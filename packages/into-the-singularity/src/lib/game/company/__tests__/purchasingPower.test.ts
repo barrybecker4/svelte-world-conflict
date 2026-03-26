@@ -21,12 +21,14 @@ function makeCompany(overrides: Partial<Company> = {}): Company {
     } as Company;
 }
 
-function makeMacro(overrides: Partial<{
-    monetaryStandard: 'fiat' | 'bitcoin' | 'transitional';
-    cumulativeInflation: number;
-    btcDeflationRate: number;
-    yearsOnBtcStandard: number;
-}> = {}): MacroState {
+function makeMacro(
+    overrides: Partial<{
+        monetaryStandard: 'fiat' | 'bitcoin' | 'transitional';
+        cumulativeInflation: number;
+        btcDeflationRate: number;
+        yearsOnBtcStandard: number;
+    }> = {}
+): MacroState {
     return {
         monetaryStandard: 'fiat',
         cumulativeInflation: 0,

@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MacroHistoryEntry, MacroHistorySnapshot } from '$lib/game/types';
-import {
-    aggregateBy4WeekBuckets,
-    aggregateHalfYearlyData,
-    aggregateLastMonthInto10Buckets
-} from '../buckets';
+import { aggregateBy4WeekBuckets, aggregateHalfYearlyData, aggregateLastMonthInto10Buckets } from '../buckets';
 
 function makeSnapshot(overrides: Partial<MacroHistorySnapshot> = {}): MacroHistorySnapshot {
     return {

@@ -6,11 +6,7 @@ const TAIL_EVENT_PROBABILITY = 0.001;
 const TAIL_EVENT_MAGNITUDE = 3;
 const GOLD_VOLATILITY_CLUSTER_DAYS = 7;
 
-export function applyTailEvent(
-    baseShock: number,
-    macro: MacroState,
-    dailyVolatility: number
-): number {
+export function applyTailEvent(baseShock: number, macro: MacroState, dailyVolatility: number): number {
     if (Math.random() >= TAIL_EVENT_PROBABILITY) return baseShock;
     const tailSign = macro.fearIndex > 60 && Math.random() < 0.7 ? -1 : Math.sign(normalRandom());
     return (tailSign || 1) * Math.abs(normalRandom()) * dailyVolatility * TAIL_EVENT_MAGNITUDE;

@@ -59,7 +59,7 @@ export function computeBlackSwanEvents(
         return { blackSwanEvents: [], lastEventCount: nextEventCount };
     }
 
-    const blackSwanEvents = activeEvents.filter((event) => {
+    const blackSwanEvents = activeEvents.filter(event => {
         if (isWorldEventDialogId(event.id)) return false;
         if (seenBlackSwanDialogEventIds.has(event.id)) return false;
         return true;
@@ -83,7 +83,7 @@ export function findUnseenSharePriceWarning(
     companyId: string,
     seenIds: Set<string>
 ): GameEvent | null {
-    const unseen = eventLog.find((event) => {
+    const unseen = eventLog.find(event => {
         if (seenIds.has(event.id)) return false;
         return isWarningForCompany(event, companyId);
     });
@@ -96,7 +96,7 @@ export function findUnseenOtherBankruptcyEvent(
     seenIds: Set<string>,
     companiesMap: Map<string, Company> | undefined
 ): GameEvent | null {
-    const event = eventLog.find((logEvent) => {
+    const event = eventLog.find(logEvent => {
         if (logEvent.type !== 'company_bankrupt') return false;
         if (logEvent.companyId == null) return false;
         if (logEvent.companyId === companyId) return false;
@@ -125,8 +125,8 @@ export function getFirstUnvotedPendingQuestion(
     pending: PendingPolicyQuestion[] | undefined,
     playerId: string | null
 ): PendingPolicyQuestion | undefined {
-    const unresolved = pending?.filter((question) => !question.resolved) ?? [];
-    return unresolved.find((question) => !hasPlayerVoted(question, playerId));
+    const unresolved = pending?.filter(question => !question.resolved) ?? [];
+    return unresolved.find(question => !hasPlayerVoted(question, playerId));
 }
 
 export function shouldShowPolicyModal(

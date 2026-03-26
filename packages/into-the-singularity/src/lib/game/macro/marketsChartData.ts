@@ -2,11 +2,8 @@ import type { AggregatedDataPoint } from './macroHistory';
 import type { MacroState } from '$lib/game/types';
 import type { Dataset } from 'shared-ui';
 
-export function getChartLabelsWithNow(
-    historyData: AggregatedDataPoint[],
-    hasMacro: boolean
-): string[] {
-    const labels = historyData.map((d) => d.label);
+export function getChartLabelsWithNow(historyData: AggregatedDataPoint[], hasMacro: boolean): string[] {
+    const labels = historyData.map(d => d.label);
     if (!hasMacro) return labels;
     return [...labels, 'Now'];
 }
@@ -31,39 +28,26 @@ export const ASSET_LABELS: Record<AssetPriceKey, string> = {
 
 export type AssetPriceKey = 'stockIndex' | 'bondIndex' | 'gold' | 'bitcoin' | 'realEstate';
 
-export const ASSET_KEYS: AssetPriceKey[] = [
-    'stockIndex',
-    'bondIndex',
-    'gold',
-    'bitcoin',
-    'realEstate'
-];
+export const ASSET_KEYS: AssetPriceKey[] = ['stockIndex', 'bondIndex', 'gold', 'bitcoin', 'realEstate'];
 
 export function historyPricesForAsset(
     history: AggregatedDataPoint[],
     assetKey: AssetPriceKey,
     currentPrice: number
 ): number[] {
-    return history.map((d) => {
+    return history.map(d => {
         const assetPrices = d.indicators.assetPrices;
         const price = assetPrices ? assetPrices[assetKey] : undefined;
         return price != null && price > 0 ? price : currentPrice;
     });
 }
 
-export function appendCurrentPrice(
-    prices: number[],
-    current: number | undefined,
-    hasMacro: boolean
-): number[] {
+export function appendCurrentPrice(prices: number[], current: number | undefined, hasMacro: boolean): number[] {
     if (!hasMacro || current == null) return prices;
     return [...prices, current];
 }
 
-function getCurrentPriceForAsset(
-    macro: MacroState | null | undefined,
-    assetKey: AssetPriceKey
-): number {
+function getCurrentPriceForAsset(macro: MacroState | null | undefined, assetKey: AssetPriceKey): number {
     const prices = macro?.assetPrices;
     if (!prices) return 0;
     const value = prices[assetKey];
@@ -122,9 +106,7 @@ function buildDualAxisAssetDatasets(
     const usdData: (number | null)[] = [];
     const btcData: (number | null)[] = [];
     const convertedBtcValue =
-        firstPostTransitionIndex !== null &&
-        lastUsdValue !== null &&
-        btcPerDollarAtTransition > 0
+        firstPostTransitionIndex !== null && lastUsdValue !== null && btcPerDollarAtTransition > 0
             ? lastUsdValue * btcPerDollarAtTransition
             : null;
 

@@ -4,10 +4,7 @@ import type { Company, MacroState } from '$lib/game/types';
 
 /** Fraction of company valuation used as credit line (fiat and Bitcoin base). */
 const CREDIT_LINE_VALUATION_FRACTION = 0.1;
-import {
-    BTC_AVAILABLE_SUPPLY,
-    EXTERNAL_BTC_HOLDING_FRACTION
-} from '$lib/game/constants/gameConstants';
+import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '$lib/game/constants/gameConstants';
 
 export interface LoanAnalysis {
     nominalRate: number;

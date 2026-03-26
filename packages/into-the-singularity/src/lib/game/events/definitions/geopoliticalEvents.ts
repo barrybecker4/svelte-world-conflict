@@ -121,9 +121,7 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
                 description: 'Crypto infrastructure seen as vulnerable'
             }
         ],
-        cascadeTriggers: [
-            { targetEvent: 'energy_blackout', probability: 0.2, delay: { type: 'months', count: 3 } }
-        ],
+        cascadeTriggers: [{ targetEvent: 'energy_blackout', probability: 0.2, delay: { type: 'months', count: 3 } }],
         repeatable: true
     },
     {

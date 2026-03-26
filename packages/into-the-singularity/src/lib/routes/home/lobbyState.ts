@@ -34,10 +34,7 @@ export function getOptimisticGameFromMessage(message?: LobbyUpdateMessage): Lobb
     return message.game as LobbyGame;
 }
 
-export function mergeOptimisticIntoGames(
-    currentGames: LobbyGame[],
-    optimisticGame: LobbyGame
-): LobbyGame[] {
+export function mergeOptimisticIntoGames(currentGames: LobbyGame[], optimisticGame: LobbyGame): LobbyGame[] {
     const alreadyHas = currentGames.some(game => game.gameId === optimisticGame.gameId);
     if (alreadyHas) {
         return currentGames;
@@ -59,11 +56,7 @@ type CreatorInfo = {
     isCreator: boolean;
 };
 
-async function saveCreatorAndGoto(
-    gameId: string,
-    creatorInfo: CreatorInfo,
-    path: string
-): Promise<void> {
+async function saveCreatorAndGoto(gameId: string, creatorInfo: CreatorInfo, path: string): Promise<void> {
     saveGameCreator(gameId, creatorInfo);
     await goto(path);
 }

@@ -34,11 +34,7 @@ export function isPatentId(id: string): boolean {
     return getPatent(id) !== undefined;
 }
 
-function computePatentProgressIncrement(
-    rdSpend: number,
-    costPerPatent: number,
-    rdEfficiency: number
-): number {
+function computePatentProgressIncrement(rdSpend: number, costPerPatent: number, rdEfficiency: number): number {
     return (rdSpend / costPerPatent) * rdEfficiency * 100 * PATENT_PROGRESS_FACTOR;
 }
 
@@ -71,10 +67,6 @@ export function applyRDToPatents(
     const next = getNextPatentForCompany(company);
     if (!next) return undefined;
 
-    const progressIncrement = computePatentProgressIncrement(
-        rdSpend,
-        costPerPatent,
-        company.techState.rdEfficiency
-    );
+    const progressIncrement = computePatentProgressIncrement(rdSpend, costPerPatent, company.techState.rdEfficiency);
     return applyProgressAndMaybeUnlock(company, next, progressIncrement);
 }

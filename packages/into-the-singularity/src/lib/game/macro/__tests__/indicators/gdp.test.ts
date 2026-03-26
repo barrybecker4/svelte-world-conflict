@@ -72,9 +72,7 @@ describe('updateGDPGrowth', () => {
         });
 
         const aiShare = calculateAIWorkforcePercentage(macro);
-        const effectiveVelocity =
-            GDP_VELOCITY_AT_BTC_TRANSITION +
-            GDP_VELOCITY_MAX_EXTRA_FROM_AI * Math.sqrt(aiShare);
+        const effectiveVelocity = GDP_VELOCITY_AT_BTC_TRANSITION + GDP_VELOCITY_MAX_EXTRA_FROM_AI * Math.sqrt(aiShare);
         const maximumBitcoinGdp = allocableSupply * effectiveVelocity;
 
         updateGDPGrowth(macro);
@@ -99,9 +97,7 @@ describe('calculateAggregateWealth', () => {
         const wealth = calculateAggregateWealth(macro);
 
         expect(wealth).toBeGreaterThan(0);
-        expect(wealth).toBe(
-            (100 * 0.5 + 100 * 0.3 + 100 * 0.8 + 100 * 0.2 + 100 * 0.2) * 1_000_000
-        );
+        expect(wealth).toBe((100 * 0.5 + 100 * 0.3 + 100 * 0.8 + 100 * 0.2 + 100 * 0.2) * 1_000_000);
     });
 });
 

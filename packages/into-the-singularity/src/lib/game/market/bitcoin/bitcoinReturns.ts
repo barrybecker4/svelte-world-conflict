@@ -116,10 +116,7 @@ function getGoldWeight(macro: MacroState): number {
     ) {
         return RETURN_GOLD_WEIGHT_RISK_OFF;
     }
-    if (
-        macro.fearIndex < RETURN_FEAR_RISK_ON_THRESHOLD &&
-        macro.marketSentiment > RETURN_SENTIMENT_RISK_ON_THRESHOLD
-    ) {
+    if (macro.fearIndex < RETURN_FEAR_RISK_ON_THRESHOLD && macro.marketSentiment > RETURN_SENTIMENT_RISK_ON_THRESHOLD) {
         return RETURN_GOLD_WEIGHT_RISK_ON;
     }
     return RETURN_GOLD_WEIGHT_NEUTRAL;
@@ -131,33 +128,22 @@ function computeHybridReturn(goldLike: number, techLike: number, goldWeight: num
 
 function computeScarcityPremium(macro: MacroState, adoptionFactor: number): number {
     const yearsForScarcity = macro.yearsElapsed + macro.yearsOnBtcStandard;
-    const sqrtPart = Math.min(
-        SCARCITY_PREMIUM_CAP,
-        RETURN_SCARCITY_SQRT_COEFF * Math.sqrt(yearsForScarcity)
-    );
+    const sqrtPart = Math.min(SCARCITY_PREMIUM_CAP, RETURN_SCARCITY_SQRT_COEFF * Math.sqrt(yearsForScarcity));
     const blend = RETURN_SCARCITY_ADOPTION_BLEND_BASE + adoptionFactor * RETURN_SCARCITY_ADOPTION_BLEND_BASE;
     return sqrtPart * blend;
 }
 
-function computeBtcMeanReversion(
-    macro: MacroState,
-    currentPrice: number,
-    btcPriceRatio: number
-): number {
+function computeBtcMeanReversion(macro: MacroState, currentPrice: number, btcPriceRatio: number): number {
     let meanReversion =
         btcPriceRatio > RETURN_BTC_MEAN_REVERSION_RATIO_THRESHOLD
             ? Math.max(
                   RETURN_BTC_MEAN_REVERSION_CAP,
-                  RETURN_BTC_MEAN_REVERSION_SLOPE *
-                      (btcPriceRatio - RETURN_BTC_MEAN_REVERSION_RATIO_THRESHOLD)
+                  RETURN_BTC_MEAN_REVERSION_SLOPE * (btcPriceRatio - RETURN_BTC_MEAN_REVERSION_RATIO_THRESHOLD)
               )
             : 0;
     if (isFiatOrTransitional(macro.monetaryStandard) && btcPriceRatio < 1 && btcPriceRatio > 0) {
         const shortfall = 1 - btcPriceRatio;
-        meanReversion += Math.min(
-            RETURN_BTC_BELOW_BASELINE_PULL_CAP_ANNUAL,
-            shortfall * 0.3
-        );
+        meanReversion += Math.min(RETURN_BTC_BELOW_BASELINE_PULL_CAP_ANNUAL, shortfall * 0.3);
     }
     const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
     const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
@@ -174,11 +160,7 @@ function computeBtcMeanReversion(
     return meanReversion * (1 - utilizationBlend);
 }
 
-function computeWealthShareAnchor(
-    macro: MacroState,
-    currentPrice: number,
-    adoptionFactor: number
-): number {
+function computeWealthShareAnchor(macro: MacroState, currentPrice: number, adoptionFactor: number): number {
     if (adoptionFactor <= RETURN_WEALTH_ANCHOR_MIN_ADOPTION) return 0;
     const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
     if (supply <= 0) return 0;

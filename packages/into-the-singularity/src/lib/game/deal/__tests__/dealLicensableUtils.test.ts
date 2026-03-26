@@ -36,11 +36,7 @@ describe('getLicensables', () => {
             }
         } as any;
 
-        expect(getLicensables(company)).toEqual([
-            'agi',
-            'ai_ml_efficient_inference',
-            'ai_ml_transformer'
-        ]);
+        expect(getLicensables(company)).toEqual(['agi', 'ai_ml_efficient_inference', 'ai_ml_transformer']);
     });
 });
 

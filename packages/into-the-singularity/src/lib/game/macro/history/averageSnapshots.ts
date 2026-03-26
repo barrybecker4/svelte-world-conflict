@@ -112,9 +112,7 @@ function buildAveragedSnapshot(
     };
 }
 
-export function averageIndicatorSnapshots(
-    snapshots: MacroHistorySnapshot[]
-): MacroHistorySnapshot {
+export function averageIndicatorSnapshots(snapshots: MacroHistorySnapshot[]): MacroHistorySnapshot {
     if (snapshots.length === 0) {
         throw new Error('Cannot average empty snapshots array');
     }

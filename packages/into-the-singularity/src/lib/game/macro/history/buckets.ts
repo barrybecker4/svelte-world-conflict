@@ -1,11 +1,6 @@
 import type { MacroHistoryEntry } from '$lib/game/types';
 import { formatDateLabel } from './labels';
-import {
-    type AggregatedDataPoint,
-    filterHistoryByDateRange,
-    sortByDate,
-    toEntryDate
-} from './shared';
+import { type AggregatedDataPoint, filterHistoryByDateRange, sortByDate, toEntryDate } from './shared';
 
 const MS_PER_4_WEEKS = 28 * 24 * 60 * 60 * 1000;
 
@@ -44,10 +39,7 @@ export function aggregateLastMonthInto10Buckets(
     for (const entry of filtered) {
         const t = toEntryDate(entry).getTime();
         if (t < startTime || t > endTime) continue;
-        const idx = Math.min(
-            LAST_MONTH_BUCKETS - 1,
-            Math.floor((t - startTime) / (span / LAST_MONTH_BUCKETS))
-        );
+        const idx = Math.min(LAST_MONTH_BUCKETS - 1, Math.floor((t - startTime) / (span / LAST_MONTH_BUCKETS)));
         const existing = bucketLatest[idx];
         if (!existing || toEntryDate(entry).getTime() > toEntryDate(existing).getTime()) {
             bucketLatest[idx] = entry;
@@ -56,9 +48,7 @@ export function aggregateLastMonthInto10Buckets(
 
     const points: AggregatedDataPoint[] = [];
     let lastPoint: AggregatedDataPoint | null = null;
-    const sortedByDate = [...filtered].sort(
-        (a, b) => toEntryDate(a).getTime() - toEntryDate(b).getTime()
-    );
+    const sortedByDate = [...filtered].sort((a, b) => toEntryDate(a).getTime() - toEntryDate(b).getTime());
     const earliestEntry = sortedByDate[0];
 
     for (let i = 0; i < LAST_MONTH_BUCKETS; i++) {
@@ -108,15 +98,10 @@ function groupBy4WeekBucket(entries: MacroHistoryEntry[]): Map<number, MacroHist
 }
 
 function earliestEntryByDate(entries: MacroHistoryEntry[]): MacroHistoryEntry {
-    return [...entries].sort(
-        (a, b) => toEntryDate(a).getTime() - toEntryDate(b).getTime()
-    )[0];
+    return [...entries].sort((a, b) => toEntryDate(a).getTime() - toEntryDate(b).getTime())[0];
 }
 
-function to4WeekPoint(
-    bucketKey: number,
-    entries: MacroHistoryEntry[]
-): AggregatedDataPoint {
+function to4WeekPoint(bucketKey: number, entries: MacroHistoryEntry[]): AggregatedDataPoint {
     const date = new Date(bucketKey * MS_PER_4_WEEKS);
     const firstEntry = earliestEntryByDate(entries);
     return {

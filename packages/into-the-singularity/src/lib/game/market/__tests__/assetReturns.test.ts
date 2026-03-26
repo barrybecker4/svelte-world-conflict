@@ -42,20 +42,8 @@ describe('calculateExpectedReturn - inflation baseline upward pull', () => {
                 cumulativeInflation: 0.1,
                 monetaryStandard: 'fiat'
             });
-            const returnBelow = calculateExpectedReturn(
-                'gold',
-                macro,
-                belowPrice,
-                gameDate,
-                MINIMAL_ASSET_CONFIGS
-            );
-            const returnAt = calculateExpectedReturn(
-                'gold',
-                macro,
-                atPrice,
-                gameDate,
-                MINIMAL_ASSET_CONFIGS
-            );
+            const returnBelow = calculateExpectedReturn('gold', macro, belowPrice, gameDate, MINIMAL_ASSET_CONFIGS);
+            const returnAt = calculateExpectedReturn('gold', macro, atPrice, gameDate, MINIMAL_ASSET_CONFIGS);
             expect(returnBelow).toBeGreaterThan(returnAt);
         });
 
@@ -106,13 +94,7 @@ describe('calculateExpectedReturn - inflation baseline upward pull', () => {
                 gameDate,
                 MINIMAL_ASSET_CONFIGS
             );
-            const returnAt = calculateExpectedReturn(
-                'real_estate',
-                macro,
-                atPrice,
-                gameDate,
-                MINIMAL_ASSET_CONFIGS
-            );
+            const returnAt = calculateExpectedReturn('real_estate', macro, atPrice, gameDate, MINIMAL_ASSET_CONFIGS);
             expect(returnBelow).toBeGreaterThan(returnAt);
         });
 

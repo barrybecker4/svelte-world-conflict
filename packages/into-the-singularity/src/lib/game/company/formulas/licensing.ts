@@ -30,11 +30,7 @@ export function suggestedLicenseValue(milestoneId: string, company: Company): nu
     return baseValue;
 }
 
-export function suggestedPatentLicenseValue(
-    patentId: string,
-    licensor: Company,
-    licensee: Company | null
-): number {
+export function suggestedPatentLicenseValue(patentId: string, licensor: Company, licensee: Company | null): number {
     const patent = getPatent(patentId);
     if (patent == null) {
         return 0;
@@ -49,17 +45,12 @@ export function suggestedPatentLicenseValue(
     }
 
     const baseValue = licensor.valuation * 0.05 * (patent.strength / 3);
-    const licenseeMultiplier =
-        licensee != null && patent.licenseeIndustries.includes(licensee.industry) ? 1.3 : 1;
+    const licenseeMultiplier = licensee != null && patent.licenseeIndustries.includes(licensee.industry) ? 1.3 : 1;
 
     return baseValue * licenseeMultiplier;
 }
 
-export function suggestedLicensableValue(
-    id: string,
-    licensor: Company,
-    licensee: Company | null
-): number {
+export function suggestedLicensableValue(id: string, licensor: Company, licensee: Company | null): number {
     if (isPatentId(id)) {
         return suggestedPatentLicenseValue(id, licensor, licensee);
     }
@@ -67,11 +58,7 @@ export function suggestedLicensableValue(
     return suggestedLicenseValue(id, licensor);
 }
 
-export function suggestedBusinessUnitValue(
-    revenueSharePercent: number,
-    company: Company,
-    macro: MacroState
-): number {
+export function suggestedBusinessUnitValue(revenueSharePercent: number, company: Company, macro: MacroState): number {
     if (revenueSharePercent <= 0 || revenueSharePercent > 100) {
         return 0;
     }

@@ -60,10 +60,7 @@ function currentGlobalGdpValue(macro: MacroState | null): number | null {
     return globalGdp / bitcoinPrice;
 }
 
-function historyGlobalGdpValue(
-    point: AggregatedDataPoint,
-    isBitcoinStandard: boolean
-): number {
+function historyGlobalGdpValue(point: AggregatedDataPoint, isBitcoinStandard: boolean): number {
     const indicators = point.indicators;
     if (!isBitcoinStandard) return (indicators.globalGdp ?? defaultGlobalGdp()) / 1e12;
     if (indicators.globalGdpBtc != null) return indicators.globalGdpBtc;
@@ -106,7 +103,7 @@ function buildGlobalGdpChartWithDualAxis(
         }
     }
     const currentBtc = currentGlobalGdpValue(macro);
-    const labels = historyData.map((p) => p.label);
+    const labels = historyData.map(p => p.label);
     if (currentBtc != null) {
         labels.push(CURRENT_LABEL);
         usdData.push(null);
@@ -160,15 +157,13 @@ function chartDefinitions(): ChartDefinition[] {
     return [
         {
             key: 'gdpChartData',
-            label: isBitcoinStandard =>
-                isBitcoinStandard ? 'Real output growth' : 'GDP Growth Rate',
+            label: isBitcoinStandard => (isBitcoinStandard ? 'Real output growth' : 'GDP Growth Rate'),
             getHistoryValue: point => point.indicators.gdpGrowthRate * 100,
             getCurrentValue: macro => (macro ? macro.gdpGrowthRate * 100 : null)
         },
         {
             key: 'globalGdpChartData',
-            label: isBitcoinStandard =>
-                isBitcoinStandard ? 'Global GDP (₿)' : 'Global GDP ($T)',
+            label: isBitcoinStandard => (isBitcoinStandard ? 'Global GDP (₿)' : 'Global GDP ($T)'),
             getHistoryValue: historyGlobalGdpValue,
             getCurrentValue: currentGlobalGdpValue
         },
@@ -176,17 +171,14 @@ function chartDefinitions(): ChartDefinition[] {
             key: 'inflationChartData',
             label: () => 'Inflation Rate',
             getHistoryValue: (point, isBitcoinStandard) =>
-                isBitcoinStandard
-                    ? -point.indicators.btcDeflationRate * 100
-                    : point.indicators.inflationRate * 100,
+                isBitcoinStandard ? -point.indicators.btcDeflationRate * 100 : point.indicators.inflationRate * 100,
             getCurrentValue: currentInflationValue
         },
         {
             key: 'unemploymentChartData',
             label: () => 'Unemployment Rate',
             getHistoryValue: point => point.indicators.unemploymentRate * 100,
-            getCurrentValue: macro =>
-                macro ? Math.min(100, Math.max(0, macro.unemploymentRate * 100)) : null
+            getCurrentValue: macro => (macro ? Math.min(100, Math.max(0, macro.unemploymentRate * 100)) : null)
         },
         {
             key: 'interestChartData',
@@ -216,8 +208,7 @@ function chartDefinitions(): ChartDefinition[] {
             key: 'aiWorkforceChartData',
             label: () => 'AI Workforce Percentage',
             getHistoryValue: point => point.indicators.aiWorkforcePercentage * 100,
-            getCurrentValue: macro =>
-                macro ? calculateAIWorkforcePercentage(macro) * 100 : null
+            getCurrentValue: macro => (macro ? calculateAIWorkforcePercentage(macro) * 100 : null)
         }
     ];
 }
@@ -231,16 +222,8 @@ export function buildWorldChartRecord(
     const result = {} as Record<WorldChartKey, ChartData>;
 
     for (const chartDefinition of chartDefinitions()) {
-        if (
-            chartDefinition.key === 'globalGdpChartData' &&
-            isBitcoinStandard &&
-            transitionDate != null
-        ) {
-            result.globalGdpChartData = buildGlobalGdpChartWithDualAxis(
-                historyData,
-                macro,
-                transitionDate
-            );
+        if (chartDefinition.key === 'globalGdpChartData' && isBitcoinStandard && transitionDate != null) {
+            result.globalGdpChartData = buildGlobalGdpChartWithDualAxis(historyData, macro, transitionDate);
             continue;
         }
         const getHistoryValue = (point: AggregatedDataPoint) =>

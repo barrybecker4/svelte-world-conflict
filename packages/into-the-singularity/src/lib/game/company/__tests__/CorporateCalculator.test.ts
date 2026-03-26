@@ -127,11 +127,7 @@ describe('CorporateCalculator AI economics', () => {
         const company = makeCompany({
             techState: makeTechState({ unlockedMilestones: ['ai_workers_viable', 'agi'] })
         });
-        const early = CorporateCalculator.calculateAIProductivityMultiplier(
-            company,
-            makeMacro(),
-            2024
-        );
+        const early = CorporateCalculator.calculateAIProductivityMultiplier(company, makeMacro(), 2024);
         const late = CorporateCalculator.calculateAIProductivityMultiplier(
             company,
             makeMacro({ achievedMilestones: ['agi'] }),
@@ -147,16 +143,8 @@ describe('CorporateCalculator AI economics', () => {
         });
         const macro = makeMacro();
 
-        const early = CorporateCalculator.calculateEffectiveAICostPerHumanEquivalent(
-            company,
-            macro,
-            2024
-        );
-        const late = CorporateCalculator.calculateEffectiveAICostPerHumanEquivalent(
-            company,
-            macro,
-            2035
-        );
+        const early = CorporateCalculator.calculateEffectiveAICostPerHumanEquivalent(company, macro, 2024);
+        const late = CorporateCalculator.calculateEffectiveAICostPerHumanEquivalent(company, macro, 2035);
 
         expect(late).toBeLessThan(early);
     });

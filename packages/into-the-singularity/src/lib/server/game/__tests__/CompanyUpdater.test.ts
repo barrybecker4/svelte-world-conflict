@@ -3,10 +3,7 @@ import { updateCompany } from '../CompanyUpdater';
 import type { Company, GameState } from '$lib/game/types';
 import { createInitialGameState } from '$lib/game/state/gameStateFactory';
 import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
-import {
-    BTC_AVAILABLE_SUPPLY,
-    EXTERNAL_BTC_HOLDING_FRACTION
-} from '$lib/game/constants/gameConstants';
+import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '$lib/game/constants/gameConstants';
 import { calculatePortfolioValue } from '$lib/game/market/investments';
 
 function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
@@ -105,7 +102,15 @@ describe('updateCompany', () => {
             company.valuation = 50_000_000;
             company.trailingAnnualRevenue = 100;
             company.totalDebt = 0;
-            if (!company.portfolio) company.portfolio = { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() };
+            if (!company.portfolio)
+                company.portfolio = {
+                    stock_index: 0,
+                    bond_index: 0,
+                    gold: 0,
+                    bitcoin: 0,
+                    real_estate: 0,
+                    player_companies: new Map()
+                };
             company.portfolio.stock_index = 0;
             company.portfolio.real_estate = 0;
 
@@ -133,7 +138,14 @@ describe('updateCompany', () => {
         company.humanEmployees = 0;
         company.aiEmployees = { assistants: 0, workers: 0, managers: 0, executives: 0 };
         if (!company.portfolio) {
-            company.portfolio = { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() };
+            company.portfolio = {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            };
         }
 
         updateCompany(company, state);
@@ -161,13 +173,28 @@ describe('updateCompany', () => {
             company.sharePriceAtBtcTransition = 1;
             company.valuationAtStartOfYear = 10_000_000;
             company.cash = 1000;
-            company.dailyCosts = { payroll: 0, aiServices: 0, infrastructure: 0, debtService: 0, rdSpend: 0, marketingSpend: 0, total: 10 };
+            company.dailyCosts = {
+                payroll: 0,
+                aiServices: 0,
+                infrastructure: 0,
+                debtService: 0,
+                rdSpend: 0,
+                marketingSpend: 0,
+                total: 10
+            };
             company.totalDebt = 0;
             company.trailingAnnualRevenue = 1e6;
             company.humanEmployees = 0;
             company.aiEmployees = { assistants: 0, workers: 0, managers: 0, executives: 0 };
             if (!company.portfolio) {
-                company.portfolio = { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() };
+                company.portfolio = {
+                    stock_index: 0,
+                    bond_index: 0,
+                    gold: 0,
+                    bitcoin: 0,
+                    real_estate: 0,
+                    player_companies: new Map()
+                };
             }
 
             updateCompany(company, state);
@@ -199,7 +226,14 @@ describe('updateCompany', () => {
             company.humanEmployees = 0;
             company.aiEmployees = { assistants: 0, workers: 0, managers: 0, executives: 0 };
             if (!company.portfolio) {
-                company.portfolio = { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() };
+                company.portfolio = {
+                    stock_index: 0,
+                    bond_index: 0,
+                    gold: 0,
+                    bitcoin: 0,
+                    real_estate: 0,
+                    player_companies: new Map()
+                };
             }
 
             updateCompany(company, state);

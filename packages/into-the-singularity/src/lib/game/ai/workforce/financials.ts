@@ -17,7 +17,6 @@ export function getWeeklyFinancials(company: Company): WeeklyFinancials {
 
 export function isInHiringDistress(financials: WeeklyFinancials, company: Company): boolean {
     return (
-        financials.weeklyCosts > financials.weeklyRevenue * 1.1 &&
-        financials.availableCash < company.valuation * 0.1
+        financials.weeklyCosts > financials.weeklyRevenue * 1.1 && financials.availableCash < company.valuation * 0.1
     );
 }

@@ -33,7 +33,14 @@ describe('executeProposal', () => {
             sharePrice: 10,
             humanEmployees: 50,
             aiEmployees: { assistants: 0, workers: 0, managers: 0, executives: 0 },
-            portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() },
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            },
             techState: {
                 milestoneProgress: new Map(),
                 unlockedMilestones: [],
@@ -51,7 +58,14 @@ describe('executeProposal', () => {
             status: 'active',
             humanEmployees: 20,
             aiEmployees: { assistants: 1, workers: 0, managers: 0, executives: 0 },
-            portfolio: { stock_index: 10, bond_index: 10, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() },
+            portfolio: {
+                stock_index: 10,
+                bond_index: 10,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            },
             techState: {
                 milestoneProgress: new Map([['m1', 0.5]]),
                 unlockedMilestones: ['m1'],
@@ -97,7 +111,14 @@ describe('executeProposal', () => {
         const buyer = minimalCompany({
             id: 'buyer',
             cash: 50_000,
-            portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() }
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            }
         });
         const target = minimalCompany({
             id: 'target',
@@ -233,11 +254,25 @@ describe('executeProposal', () => {
         const fromCompany = minimalCompany({
             id: 'from',
             cash: 0,
-            portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 100, real_estate: 0, player_companies: new Map() }
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 100,
+                real_estate: 0,
+                player_companies: new Map()
+            }
         });
         const toCompany = minimalCompany({
             id: 'to',
-            portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() }
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            }
         });
         companies.set(fromCompany.id, fromCompany);
         companies.set(toCompany.id, toCompany);

@@ -109,7 +109,7 @@ describe('MarketUpdater - Stock index recovery', () => {
         expect(dailyReturn).toBeGreaterThan(0);
         const priceRatio = 3000 / 5000;
         const bandWidth = 0.8 - 0.2;
-        const expectedAnnual = 0.03 * (0.8 - priceRatio) / bandWidth;
+        const expectedAnnual = (0.03 * (0.8 - priceRatio)) / bandWidth;
         expect(dailyReturn).toBeCloseTo(expectedAnnual / 365, 5);
     });
 });

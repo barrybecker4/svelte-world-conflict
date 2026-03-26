@@ -42,7 +42,7 @@ export const LARGE_BTC_TRADE_THRESHOLD = 1_000;
 export const BTC_TRADE_IMPACT_PER_THRESHOLD = 0.03;
 
 /** Max price impact per single trade (cap at ±30%). */
-export const BTC_MAX_TRADE_IMPACT = 0.30;
+export const BTC_MAX_TRADE_IMPACT = 0.3;
 
 /** Fraction of trade impact applied before execution (0.5 = 50% pre-trade, 50% post-trade). Reduces manipulation. */
 export const BTC_PRE_TRADE_IMPACT_FRACTION = 0.5;

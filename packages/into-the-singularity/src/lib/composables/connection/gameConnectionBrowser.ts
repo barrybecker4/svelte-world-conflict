@@ -9,9 +9,7 @@ interface FocusCallbacks {
     idleDelayMilliseconds: number;
 }
 
-export function registerGameConnectionVisibilityHandler(
-    callbacks: VisibilityCallbacks
-): () => void {
+export function registerGameConnectionVisibilityHandler(callbacks: VisibilityCallbacks): () => void {
     if (typeof document === 'undefined') return () => {};
 
     const handleVisibilityChange = (): void => {
@@ -29,9 +27,7 @@ export function registerGameConnectionVisibilityHandler(
     };
 }
 
-export function registerGameConnectionFocusHandler(
-    callbacks: FocusCallbacks
-): () => void {
+export function registerGameConnectionFocusHandler(callbacks: FocusCallbacks): () => void {
     if (typeof window === 'undefined' || typeof document === 'undefined') return () => {};
 
     let blurTimeoutId: ReturnType<typeof setTimeout> | null = null;

@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-    applyRDToPatents,
-    getPatentsForIndustry,
-    getNextPatentForCompany
-} from '../patents';
+import { applyRDToPatents, getPatentsForIndustry, getNextPatentForCompany } from '../patents';
 import { PATENT_PROGRESS_FACTOR } from '../../constants/gameConstants';
 
 function companyWithTechState(overrides: {
@@ -88,8 +84,7 @@ describe('applyRDToPatents', () => {
     it('unlocks patent at 100% and returns it', () => {
         const company = companyWithTechState({ industry: 'ai_ml' });
         const costPerPatent = 10_000_000;
-        const progressPerSpend =
-            (1 / costPerPatent) * 1 * 100 * PATENT_PROGRESS_FACTOR;
+        const progressPerSpend = (1 / costPerPatent) * 1 * 100 * PATENT_PROGRESS_FACTOR;
         const rdSpendForFull = 100 / progressPerSpend;
 
         const result = applyRDToPatents(company, rdSpendForFull, costPerPatent);
@@ -104,8 +99,7 @@ describe('applyRDToPatents', () => {
         const company = companyWithTechState({ industry: 'ai_ml' });
         const firstId = getPatentsForIndustry('ai_ml')[0]?.id;
         const costPerPatent = 10_000_000;
-        const progressPerSpend =
-            (1 / costPerPatent) * 1 * 100 * PATENT_PROGRESS_FACTOR;
+        const progressPerSpend = (1 / costPerPatent) * 1 * 100 * PATENT_PROGRESS_FACTOR;
         const rdSpendForFull = 100 / progressPerSpend;
 
         applyRDToPatents(company, rdSpendForFull, costPerPatent);

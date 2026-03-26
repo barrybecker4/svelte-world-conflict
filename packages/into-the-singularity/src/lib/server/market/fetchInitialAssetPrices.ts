@@ -54,9 +54,7 @@ async function fetchBtcPrice(date: Date): Promise<number | null> {
     const mm = String(date.getUTCMonth() + 1).padStart(2, '0');
     const yyyy = date.getUTCFullYear();
     const dateStr = `${dd}-${mm}-${yyyy}`;
-    const res = await fetchWithTimeout(
-        `https://api.coingecko.com/api/v3/coins/bitcoin/history?date=${dateStr}`
-    );
+    const res = await fetchWithTimeout(`https://api.coingecko.com/api/v3/coins/bitcoin/history?date=${dateStr}`);
     if (!res.ok) return null;
     const data = (await res.json()) as { market_data?: { current_price?: { usd?: number } } };
     const price = data?.market_data?.current_price?.usd;
@@ -108,14 +106,9 @@ export interface InitialAssetPricesResult {
  * Fetch BTC and gold prices for the given date. Returns null on any failure.
  * Caller should fall back to default initialAssetPrices when null.
  */
-export async function fetchBtcAndGoldForDate(
-    date: Date
-): Promise<InitialAssetPricesResult | null> {
+export async function fetchBtcAndGoldForDate(date: Date): Promise<InitialAssetPricesResult | null> {
     try {
-        const [btc, gold] = await Promise.all([
-            fetchBtcPrice(date),
-            fetchGoldPrice(date)
-        ]);
+        const [btc, gold] = await Promise.all([fetchBtcPrice(date), fetchGoldPrice(date)]);
         if (btc == null || gold == null) return null;
         return { bitcoinPrice: btc, goldPerOz: gold };
     } catch {

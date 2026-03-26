@@ -23,18 +23,14 @@ describe('getPolicyQuestionsForMilestone', () => {
     });
 
     it('excludes questions whose requirement is not met (dependency outcome)', () => {
-        const decisionsNo = new Map<string, PolicyDecision>([
-            ['ai_own_property', decision('no', 'ai_own_property')]
-        ]);
+        const decisionsNo = new Map<string, PolicyDecision>([['ai_own_property', decision('no', 'ai_own_property')]]);
         const resultProtoAgiNo = getPolicyQuestionsForMilestone('proto_agi', decisionsNo);
         const aiLegalPersonhood = resultProtoAgiNo.find(q => q.id === 'ai_legal_personhood');
         expect(aiLegalPersonhood).toBeUndefined();
     });
 
     it('includes questions when requirement is met', () => {
-        const decisionsYes = new Map<string, PolicyDecision>([
-            ['ai_own_property', decision('yes', 'ai_own_property')]
-        ]);
+        const decisionsYes = new Map<string, PolicyDecision>([['ai_own_property', decision('yes', 'ai_own_property')]]);
         const result = getPolicyQuestionsForMilestone('proto_agi', decisionsYes);
         const aiLegalPersonhood = result.find(q => q.id === 'ai_legal_personhood');
         expect(aiLegalPersonhood).toBeDefined();

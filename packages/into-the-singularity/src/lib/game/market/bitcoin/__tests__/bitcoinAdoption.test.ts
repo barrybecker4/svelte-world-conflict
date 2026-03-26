@@ -267,33 +267,21 @@ describe('updateBitcoinAdoption', () => {
         const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
         const steps = 250;
 
-        function runAdoption(
-            priceRatio: number,
-            utilizationFraction: number
-        ): number {
+        function runAdoption(priceRatio: number, utilizationFraction: number): number {
             const random = Math.random;
             Math.random = () => 0.5;
             try {
                 const company = makeCompany({
                     portfolio: {
                         ...createEmptyPortfolio(),
-                        bitcoin:
-                            utilizationFraction > 0
-                                ? maxGameHoldings * utilizationFraction
-                                : 0
+                        bitcoin: utilizationFraction > 0 ? maxGameHoldings * utilizationFraction : 0
                     }
                 });
-                const companies =
-                    utilizationFraction > 0
-                        ? new Map([['c1', company]])
-                        : new Map<string, Company>();
+                const companies = utilizationFraction > 0 ? new Map([['c1', company]]) : new Map<string, Company>();
                 const macro = makeMacro({
                     bitcoinAdoption: 15,
                     btcCirculatingSupply: supply,
-                    companyBtcHoldings:
-                        utilizationFraction > 0
-                            ? maxGameHoldings * utilizationFraction
-                            : 0,
+                    companyBtcHoldings: utilizationFraction > 0 ? maxGameHoldings * utilizationFraction : 0,
                     fiatConfidence: 60,
                     activeEvents: [],
                     cumulativeInflation: 0,

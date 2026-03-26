@@ -1,11 +1,7 @@
 import type { Company, ProposalTerms } from '../../types';
 import { validateLicensableIdList } from './licenseHelpers';
 
-export function validatePatentLicense(
-    terms: ProposalTerms,
-    licensor: Company,
-    licensee: Company
-): string | null {
+export function validatePatentLicense(terms: ProposalTerms, licensor: Company, licensee: Company): string | null {
     const ids = terms.licensesFromInitiator ?? [];
     if (ids.length === 0) return 'At least one patent or milestone must be offered for license';
     const err = validateLicensableIdList(licensor, ids, 'Licensor', 'Duplicate item in license list');

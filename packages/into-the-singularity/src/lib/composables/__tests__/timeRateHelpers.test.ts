@@ -32,9 +32,6 @@ describe('timeRate helpers', () => {
             { playerId: 'human-2', isAI: false }
         ];
 
-        expect(Array.from(getHumanPlayerIds(gameState as never, players as never))).toEqual([
-            'human-1',
-            'human-2'
-        ]);
+        expect(Array.from(getHumanPlayerIds(gameState as never, players as never))).toEqual(['human-1', 'human-2']);
     });
 });

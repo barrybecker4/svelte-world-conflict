@@ -11,7 +11,7 @@ function findUnseenWorldEventById(
     seenWorldEventDialogIds: Set<string>,
     worldEventId: string
 ): GameEvent | null {
-    const event = eventLog.find((entry) => {
+    const event = eventLog.find(entry => {
         if (entry.type !== 'world_event') return false;
         const data = entry.data as { eventId?: string } | undefined;
         if (data?.eventId !== worldEventId) return false;
@@ -39,7 +39,7 @@ export function appendWorldEventDialogsFromLog(
         const timestamp = getEventTimestamp(logEntry);
         if (!isEventFromThisGame(timestamp, gameStartDate)) continue;
 
-        const catalogEvent = BITCOIN_EVENTS.find((event) => event.id === worldEventId);
+        const catalogEvent = BITCOIN_EVENTS.find(event => event.id === worldEventId);
         if (!catalogEvent) continue;
 
         result.blackSwanEvents.push({

@@ -24,10 +24,7 @@ export function getMacroDataFromMemory(
     };
 }
 
-export async function resolveMacroHistoryData(
-    gameId: string,
-    platform: App.Platform
-): Promise<MacroHistoryResolution> {
+export async function resolveMacroHistoryData(gameId: string, platform: App.Platform): Promise<MacroHistoryResolution> {
     const fromMemory = getMacroDataFromMemory(gameId);
     if (fromMemory) {
         return {

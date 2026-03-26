@@ -6,7 +6,7 @@ import { TECH_MILESTONES } from '$lib/game/techTree/techTreeMilestones';
 export function licensableName(id: string): string {
     const patent = getPatent(id);
     if (patent?.name) return patent.name;
-    const milestone = TECH_MILESTONES.find((x) => x.id === id);
+    const milestone = TECH_MILESTONES.find(x => x.id === id);
     if (milestone?.name) return milestone.name;
     return id;
 }
@@ -16,8 +16,8 @@ export function getLicensables(company: Company): string[] {
     const patents = company.techState.unlockedPatents ?? [];
 
     return [...new Set([...milestones, ...patents])].sort((left, right) => {
-        const leftIsMilestone = TECH_MILESTONES.some((milestone) => milestone.id === left);
-        const rightIsMilestone = TECH_MILESTONES.some((milestone) => milestone.id === right);
+        const leftIsMilestone = TECH_MILESTONES.some(milestone => milestone.id === left);
+        const rightIsMilestone = TECH_MILESTONES.some(milestone => milestone.id === right);
 
         if (leftIsMilestone !== rightIsMilestone) {
             return leftIsMilestone ? -1 : 1;

@@ -27,11 +27,7 @@ vi.mock('multiplayer-framework/shared', () => ({
     logger: mocks.logger
 }));
 
-import {
-    loadGamePage,
-    parseGameResponse,
-    normalizeStatus
-} from '../loadGamePage';
+import { loadGamePage, parseGameResponse, normalizeStatus } from '../loadGamePage';
 
 describe('normalizeStatus', () => {
     it('uppercases status', () => {
@@ -146,11 +142,7 @@ describe('loadGamePage', () => {
         expect(result.error).toBeNull();
         expect(result.gameData?.status).toBe('ACTIVE');
         expect(mocks.fetch).toHaveBeenCalledTimes(2);
-        expect(mocks.initializeGameState).toHaveBeenCalledWith(
-            statePayload.gameState,
-            'p1',
-            'its-1'
-        );
+        expect(mocks.initializeGameState).toHaveBeenCalledWith(statePayload.gameState, 'p1', 'its-1');
     });
 
     it('returns error when state fetch fails for ACTIVE', async () => {

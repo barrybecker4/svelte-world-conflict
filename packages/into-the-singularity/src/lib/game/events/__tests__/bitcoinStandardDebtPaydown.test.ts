@@ -88,7 +88,7 @@ describe('applyDebtPaydownAtBitcoinStandard', () => {
         applyDebtPaydownAtBitcoinStandard(state, price);
 
         const paydownEntry = state.eventLog.find(
-            (e) => e.type === 'world_event' && e.description?.includes('Governments used Bitcoin reserves')
+            e => e.type === 'world_event' && e.description?.includes('Governments used Bitcoin reserves')
         );
         expect(paydownEntry).toBeDefined();
         expect(paydownEntry?.description).toMatch(/debt-to-GDP fell from \d+% to \d+%/);

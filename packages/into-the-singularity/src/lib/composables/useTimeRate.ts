@@ -1,11 +1,7 @@
 import { fetchWithConflictRetry } from '$lib/utils/fetchWithConflictRetry';
 import { logger } from 'multiplayer-framework/shared';
 import type { GameState, PlayerRecord } from '$lib/game/types';
-import {
-    clampTimeRate,
-    getHumanPlayerIds,
-    syncLocalVoteBeforeRetry
-} from '$lib/composables/timeRateHelpers';
+import { clampTimeRate, getHumanPlayerIds, syncLocalVoteBeforeRetry } from '$lib/composables/timeRateHelpers';
 import { parseTimeRateValue } from '$lib/composables/time-rate/timeRateParsing';
 import { buildTimeRateVoteRequestBody } from '$lib/composables/time-rate/timeRateVoteRequest';
 
@@ -71,11 +67,7 @@ export function useTimeRate(context: UseTimeRateContext) {
         rate: number,
         controller: AbortController
     ): Promise<Response> {
-        const [url, requestOptions, retryOptions] = buildTimeRateVoteRequest(
-            requestContext,
-            rate,
-            controller.signal
-        );
+        const [url, requestOptions, retryOptions] = buildTimeRateVoteRequest(requestContext, rate, controller.signal);
         return fetchWithConflictRetry(url, requestOptions, retryOptions);
     }
 

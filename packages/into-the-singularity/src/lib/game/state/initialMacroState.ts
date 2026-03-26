@@ -10,17 +10,14 @@ import {
 import { TECH_CATEGORIES } from '$lib/game/techTree/techTree';
 import { INDUSTRY_IDS } from '$lib/game/constants';
 
-export function computeInitialWealthBaseline(
-    prices: GameConfiguration['initialAssetPrices']
-): number {
+export function computeInitialWealthBaseline(prices: GameConfiguration['initialAssetPrices']): number {
     const stockWealth = prices.stockIndex * 0.5;
     const bondWealth = prices.bondIndex * 0.3;
     const realEstateWealth = prices.realEstateIndex * 0.8;
     const goldWealth = prices.goldPerOz * 0.2;
     const bitcoinWealth = prices.bitcoinPrice * 0.2;
     const wealthMultiplier = 1_000_000;
-    const totalWealth =
-        stockWealth + bondWealth + realEstateWealth + goldWealth + bitcoinWealth;
+    const totalWealth = stockWealth + bondWealth + realEstateWealth + goldWealth + bitcoinWealth;
     return totalWealth * wealthMultiplier;
 }
 
@@ -109,9 +106,7 @@ export function createInitialMacroState(config: GameConfiguration): MacroState {
         globalAIPopulation: defaultGlobalAIPopulation(),
         aiProductivityGain: 0,
         energyCostMultiplier: 1.0,
-        techProgressMultiplier: Object.fromEntries(
-            TECH_CATEGORIES.map(category => [category, 1.0])
-        ),
+        techProgressMultiplier: Object.fromEntries(TECH_CATEGORIES.map(category => [category, 1.0])),
         globalPopulation: 8_000_000_000,
         populationGrowthRateMultiplier: 1.0,
         lifeExpectancy: 75,

@@ -7,10 +7,7 @@ import {
     type AggregatedDataPoint
 } from '../macroHistory';
 import type { MacroHistoryEntry, MacroHistorySnapshot } from '../../types';
-import {
-    createMacroHistoryEntry,
-    createMacroHistorySnapshot
-} from './helpers/macroTestUtils';
+import { createMacroHistoryEntry, createMacroHistorySnapshot } from './helpers/macroTestUtils';
 
 function snap(overrides: Partial<MacroHistorySnapshot> = {}): MacroHistorySnapshot {
     return createMacroHistorySnapshot(overrides);
@@ -88,9 +85,15 @@ describe('getHistoryForPeriod', () => {
     it('year period uses earliest snapshot in each 4-week bucket (first point reflects game start)', () => {
         const now = new Date('2026-03-25');
         const history: MacroHistoryEntry[] = [
-            entry(new Date('2026-03-07'), { assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: 80_000, realEstate: 100 } }),
-            entry(new Date('2026-03-10'), { assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: 50_000, realEstate: 100 } }),
-            entry(new Date('2026-03-14'), { assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: 11_000, realEstate: 100 } })
+            entry(new Date('2026-03-07'), {
+                assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: 80_000, realEstate: 100 }
+            }),
+            entry(new Date('2026-03-10'), {
+                assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: 50_000, realEstate: 100 }
+            }),
+            entry(new Date('2026-03-14'), {
+                assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: 11_000, realEstate: 100 }
+            })
         ];
         const result = getHistoryForPeriod(history, 'year', now);
         expect(result.length).toBeGreaterThanOrEqual(1);
@@ -113,9 +116,15 @@ describe('getHistoryForPeriod', () => {
     it('5years period uses earliest snapshot in each half-year (first point reflects game start)', () => {
         const now = new Date('2026-08-01');
         const history: MacroHistoryEntry[] = [
-            entry(new Date('2026-02-15'), { assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: 80_000, realEstate: 100 } }),
-            entry(new Date('2026-04-01'), { assetPrices: { stockIndex: 105, bondIndex: 100, gold: 102, bitcoin: 95_000, realEstate: 100 } }),
-            entry(new Date('2026-07-10'), { assetPrices: { stockIndex: 110, bondIndex: 100, gold: 105, bitcoin: 100_000, realEstate: 100 } })
+            entry(new Date('2026-02-15'), {
+                assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: 80_000, realEstate: 100 }
+            }),
+            entry(new Date('2026-04-01'), {
+                assetPrices: { stockIndex: 105, bondIndex: 100, gold: 102, bitcoin: 95_000, realEstate: 100 }
+            }),
+            entry(new Date('2026-07-10'), {
+                assetPrices: { stockIndex: 110, bondIndex: 100, gold: 105, bitcoin: 100_000, realEstate: 100 }
+            })
         ];
         const result = getHistoryForPeriod(history, '5years', now);
         expect(result.length).toBeGreaterThanOrEqual(2);

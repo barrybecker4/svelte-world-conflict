@@ -19,10 +19,6 @@ export function getCorporateAnnualBaseFee(macro: MacroState): number {
     return getInflationAdjustedBaseline(macro, macro.corporateAnnualBaseFee, CORPORATE_ANNUAL_BASE_FEE);
 }
 
-export function getInflationAdjustedBracketThreshold(
-    macro: MacroState,
-    thresholdReal: number
-): number {
+export function getInflationAdjustedBracketThreshold(macro: MacroState, thresholdReal: number): number {
     return getInflationAdjustedBaseline(macro, undefined, thresholdReal);
 }
-

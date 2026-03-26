@@ -8,7 +8,7 @@ export function activeEventFromLogEntry(logEntry: GameEvent, eventId: string): A
     const description = typeof logEntry.description === 'string' ? logEntry.description : '';
     const severity = typeof logEntry.severity === 'number' ? logEntry.severity : 2;
     const isGood = logEntry.isGood === true;
-    const catalogEvent = BLACK_SWAN_EVENTS.find((event) => event.id === eventId);
+    const catalogEvent = BLACK_SWAN_EVENTS.find(event => event.id === eventId);
 
     return {
         id: eventId,

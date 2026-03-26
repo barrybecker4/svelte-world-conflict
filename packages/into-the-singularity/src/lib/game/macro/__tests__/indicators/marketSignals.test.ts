@@ -125,19 +125,14 @@ describe('updateBitcoinAdoption', () => {
             assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: baseline * 1.1, realEstate: 100 }
         });
         const gameStateWithHoldings = createGameState(macroWithHoldings);
-        gameStateWithHoldings.companies.set(
-            'btc-holder',
-            createBitcoinHolder(0.5 * maxGameHoldings)
-        );
+        gameStateWithHoldings.companies.set('btc-holder', createBitcoinHolder(0.5 * maxGameHoldings));
 
         for (let step = 0; step < steps; step += 1) {
             updateBitcoinAdoption(macroWithHoldings, gameStateWithHoldings);
         }
 
         vi.restoreAllMocks();
-        expect(macroWithHoldings.bitcoinAdoption).toBeGreaterThan(
-            macroWithoutHoldings.bitcoinAdoption
-        );
+        expect(macroWithHoldings.bitcoinAdoption).toBeGreaterThan(macroWithoutHoldings.bitcoinAdoption);
     });
 });
 

@@ -1,9 +1,5 @@
 import type { AiDifficulty, Company, GameState, Proposal, ProposalTerms } from '$lib/game/types';
-import {
-    calculateValuation,
-    suggestedBusinessUnitValue,
-    suggestedLicensableValue
-} from '$lib/game/company/formulas';
+import { calculateValuation, suggestedBusinessUnitValue, suggestedLicensableValue } from '$lib/game/company/formulas';
 import { SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
 import { isTradeFairForRecipient } from './tradeValuation';
 
@@ -51,20 +47,30 @@ function getStakePurchaseDecision(
 function getTradeDecision(
     proposal: Proposal,
     state: GameState,
-    threshold: number
+    threshold: number,
+    difficulty: AiDifficulty
 ): AiProposalResponse {
-    if (isTradeFairForRecipient(proposal.terms.offering, proposal.terms.requesting, state, threshold)) {
+    const effectiveThreshold = difficulty === 'hard' ? threshold * 0.78 : threshold;
+    if (isTradeFairForRecipient(proposal.terms.offering, proposal.terms.requesting, state, effectiveThreshold)) {
         return { response: 'accept' };
     }
 
     return { response: 'decline' };
 }
 
-function getPatentLicenseSuggestedTotal(
-    ids: string[],
-    licensor: Company,
-    licensee: Company
-): number {
+function getAllianceDecision(ai: Company, from: Company, difficulty: AiDifficulty): AiProposalResponse {
+    const aiW = Math.max(1, ai.netWorth ?? 0);
+    const fromW = Math.max(0, from.netWorth ?? 0);
+    if (fromW > aiW * 2.5 && difficulty !== 'hard') {
+        return { response: 'decline' };
+    }
+    if (fromW > aiW * 4) {
+        return { response: 'decline' };
+    }
+    return { response: 'accept' };
+}
+
+function getPatentLicenseSuggestedTotal(ids: string[], licensor: Company, licensee: Company): number {
     return ids.reduce((total, id) => {
         return total + suggestedLicensableValue(id, licensor, licensee);
     }, 0);
@@ -157,10 +163,12 @@ export function evaluateProposalForAI(
         return getStakePurchaseDecision(proposal, aiCompany, gameState.macro, threshold);
     }
 
-    if (proposal.type === 'alliance') return { response: 'accept' };
+    if (proposal.type === 'alliance') {
+        return getAllianceDecision(aiCompany, fromCompany, difficulty);
+    }
 
     if (proposal.type === 'trade') {
-        return getTradeDecision(proposal, gameState, threshold);
+        return getTradeDecision(proposal, gameState, threshold, difficulty);
     }
 
     if (proposal.type === 'patent_license') {

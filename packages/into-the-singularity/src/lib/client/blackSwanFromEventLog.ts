@@ -7,8 +7,4 @@ export {
     appendSingularityFallbackFromLog
 } from './eventLog';
 
-export type {
-    BlackSwanStateRef,
-    BlackSwanResultMutable,
-    MacroForWorldEvent
-} from './eventLog';
+export type { BlackSwanStateRef, BlackSwanResultMutable, MacroForWorldEvent } from './eventLog';

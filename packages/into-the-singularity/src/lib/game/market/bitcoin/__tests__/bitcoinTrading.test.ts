@@ -43,7 +43,10 @@ describe('getTotalBitcoinHeld', () => {
     it('sums bitcoin across companies', () => {
         const c1 = makeCompany({ portfolio: { ...createEmptyPortfolio(), bitcoin: 100 } });
         const c2 = makeCompany({ id: 'c2', founderId: 'p2', portfolio: { ...createEmptyPortfolio(), bitcoin: 50 } });
-        const companies = new Map([['c1', c1], ['c2', c2]]);
+        const companies = new Map([
+            ['c1', c1],
+            ['c2', c2]
+        ]);
         expect(getTotalBitcoinHeld(companies)).toBe(150);
     });
 });
@@ -111,7 +114,9 @@ describe('applyBtcScarcityPricing', () => {
 
     it('large order gets worse execution than small order when supply is abundant (order-size impact)', () => {
         const companies = new Map<string, Company>();
-        const macro = makeMacro({ assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 80_000, realEstate: 300_000 } });
+        const macro = makeMacro({
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 80_000, realEstate: 300_000 }
+        });
         const basePrice = 80_000;
         const smallOrderAmount = 800_000;
         const largeOrderAmount = 40_000_000_000;
@@ -127,7 +132,9 @@ describe('applyBtcScarcityPricing', () => {
 describe('applyLargeBtcTradeImpact', () => {
     it('does not change price when quantity below threshold', () => {
         const companies = new Map<string, Company>();
-        const macro = makeMacro({ assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50_000, realEstate: 300_000 } });
+        const macro = makeMacro({
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50_000, realEstate: 300_000 }
+        });
         const before = macro.assetPrices.bitcoin;
         applyLargeBtcTradeImpact('buy', 100, macro, companies);
         expect(macro.assetPrices.bitcoin).toBe(before);
@@ -136,7 +143,9 @@ describe('applyLargeBtcTradeImpact', () => {
     it('increases price on large buy', () => {
         const company = makeCompany({ cash: 1e15 });
         const companies = new Map([['c1', company]]);
-        const macro = makeMacro({ assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50_000, realEstate: 300_000 } });
+        const macro = makeMacro({
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50_000, realEstate: 300_000 }
+        });
         const before = macro.assetPrices.bitcoin;
         applyLargeBtcTradeImpact('buy', 2000, macro, companies);
         expect(macro.assetPrices.bitcoin).toBeGreaterThan(before);
@@ -145,7 +154,9 @@ describe('applyLargeBtcTradeImpact', () => {
     it('decreases price on large sell', () => {
         const company = makeCompany({ portfolio: { ...createEmptyPortfolio(), bitcoin: 20_000 } });
         const companies = new Map([['c1', company]]);
-        const macro = makeMacro({ assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50_000, realEstate: 300_000 } });
+        const macro = makeMacro({
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50_000, realEstate: 300_000 }
+        });
         const before = macro.assetPrices.bitcoin;
         applyLargeBtcTradeImpact('sell', 5000, macro, companies);
         expect(macro.assetPrices.bitcoin).toBeLessThan(before);

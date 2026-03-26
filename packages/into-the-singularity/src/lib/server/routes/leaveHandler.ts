@@ -8,11 +8,7 @@ export type LeaveGameBody = {
     playerId: string;
 };
 
-export async function handleLeaveGame(
-    body: LeaveGameBody,
-    gameId: string,
-    platform: App.Platform
-): Promise<Response> {
+export async function handleLeaveGame(body: LeaveGameBody, gameId: string, platform: App.Platform): Promise<Response> {
     const playerId = body.playerId;
     if (!playerId) {
         return json({ error: 'Player ID is required' }, { status: 400 });

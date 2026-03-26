@@ -52,7 +52,8 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
     {
         id: 'asteroid_impact',
         name: 'Asteroid Impact',
-        description: 'A kilometer-wide asteroid collides with Earth, causing regional devastation and global economic shock.',
+        description:
+            'A kilometer-wide asteroid collides with Earth, causing regional devastation and global economic shock.',
         baseProbability: 0.0015,
         severity: 5,
         duration: { type: 'years', count: 2 },
@@ -112,7 +113,6 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
             { targetEvent: 'financial_crisis', probability: 0.4, delay: { type: 'months', count: 3 } },
             { targetEvent: 'bitcoin_quantum_crack', probability: 0.3, delay: { type: 'months', count: 1 } }
         ]
-
     },
     {
         id: 'resource_depletion',
@@ -146,8 +146,7 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
     {
         id: 'energy_blackout',
         name: 'Energy Blackout',
-        description:
-            'Prolonged grid failure or energy supply collapse disrupts industry and drags down the economy.',
+        description: 'Prolonged grid failure or energy supply collapse disrupts industry and drags down the economy.',
         baseProbability: 0,
         severity: 4,
         duration: { type: 'months', count: 6 },

@@ -29,8 +29,7 @@ export function parsePolicyVoteResponse(
     }
 ): PolicyVoteParseResult {
     const msg = jsonPayload.error ?? '';
-    const lastUpdateAt =
-        typeof jsonPayload.lastUpdateAt === 'number' ? jsonPayload.lastUpdateAt : undefined;
+    const lastUpdateAt = typeof jsonPayload.lastUpdateAt === 'number' ? jsonPayload.lastUpdateAt : undefined;
     if (response.ok) {
         return {
             kind: 'success',

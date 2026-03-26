@@ -10,7 +10,11 @@ import { getDayOfYear } from '$lib/game/utils/dateUtils';
 import { processWeeklyUpdates } from './WeeklyUpdateProcessor';
 import { updateGlobalPopulation } from '$lib/game/macro/macroPopulation';
 import { generatePeriodicEvents } from './EventGenerator';
-import { resolvePendingPolicyQuestionsByRealtimeDeadline, prunePolicyDecisions, hasUnvotedPendingPolicy } from '$lib/game/policy/policyQueue';
+import {
+    resolvePendingPolicyQuestionsByRealtimeDeadline,
+    prunePolicyDecisions,
+    hasUnvotedPendingPolicy
+} from '$lib/game/policy/policyQueue';
 import { ensureBitcoinStandardPortfolioSanity, ensureBitcoinStandardFinancialSanity } from './bitcoinStandardSanity';
 import { updateCompaniesDaily } from './gameLoopDailyCompanies';
 import { advanceMacroAndRecordSnapshot } from './gameLoopMacroAndEvents';
@@ -83,7 +87,6 @@ export class GameLoop {
         if (!humanPlayerIds || humanPlayerIds.size === 0) return false;
         return hasUnvotedPendingPolicy(this.state.macro, humanPlayerIds);
     }
-
 
     /**
      * Check if we should broadcast state update

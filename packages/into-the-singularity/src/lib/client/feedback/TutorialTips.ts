@@ -20,11 +20,11 @@ const INSTRUCTIONS: Record<string, string> = {
     [INSTRUCTION_KEYS.ALLOCATE_FIRST]:
         'Set your weekly budget on the Allocate page: R&D, workforce, operations, engineering, and manufacturing.',
     [INSTRUCTION_KEYS.DASHBOARD]: 'Use the Dashboard to track your company and the race to the Singularity.',
-    [INSTRUCTION_KEYS.POLICY_VOTE]: 'You have a policy vote – use the "Policy Decision Pending" button or banner to vote.',
+    [INSTRUCTION_KEYS.POLICY_VOTE]:
+        'You have a policy vote – use the "Policy Decision Pending" button or banner to vote.',
     [INSTRUCTION_KEYS.FIRST_POLICY_VOTE]:
         'This is your first policy vote – your choice affects regulations and the economy.',
-    [INSTRUCTION_KEYS.FIRST_BLACK_SWAN]:
-        'A black swan event occurred – check Events and adapt your strategy.',
+    [INSTRUCTION_KEYS.FIRST_BLACK_SWAN]: 'A black swan event occurred – check Events and adapt your strategy.',
     [INSTRUCTION_KEYS.DEAL_PENDING]: 'You have a deal proposal – open Deals from the sidebar or banner to respond.',
     [INSTRUCTION_KEYS.RESEARCH]: 'Invest in R&D on the Research page to unlock patents and advance the tech tree.',
     [INSTRUCTION_KEYS.MARKETS]: 'Buy and sell assets on the Markets page to grow and protect your net worth.'
@@ -49,12 +49,20 @@ export function getTutorialTips(
 ): TutorialTipData[] {
     const tips: TutorialTipData[] = [];
 
-    if (context?.hasBlackSwanPending && context?.isFirstBlackSwan && !hasInstructionBeenShown(INSTRUCTION_KEYS.FIRST_BLACK_SWAN)) {
+    if (
+        context?.hasBlackSwanPending &&
+        context?.isFirstBlackSwan &&
+        !hasInstructionBeenShown(INSTRUCTION_KEYS.FIRST_BLACK_SWAN)
+    ) {
         tips.push({ id: INSTRUCTION_KEYS.FIRST_BLACK_SWAN, text: INSTRUCTIONS[INSTRUCTION_KEYS.FIRST_BLACK_SWAN] });
     }
     if (tips.length > 0) return tips;
 
-    if (hasPolicyVotePending && context?.isFirstPolicyVote && !hasInstructionBeenShown(INSTRUCTION_KEYS.FIRST_POLICY_VOTE)) {
+    if (
+        hasPolicyVotePending &&
+        context?.isFirstPolicyVote &&
+        !hasInstructionBeenShown(INSTRUCTION_KEYS.FIRST_POLICY_VOTE)
+    ) {
         tips.push({ id: INSTRUCTION_KEYS.FIRST_POLICY_VOTE, text: INSTRUCTIONS[INSTRUCTION_KEYS.FIRST_POLICY_VOTE] });
     }
     if (hasPolicyVotePending && !context?.isFirstPolicyVote && !hasInstructionBeenShown(INSTRUCTION_KEYS.POLICY_VOTE)) {

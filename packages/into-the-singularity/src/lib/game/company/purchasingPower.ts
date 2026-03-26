@@ -5,10 +5,7 @@
  */
 
 import type { Company, MacroState } from '$lib/game/types';
-import {
-    MIN_SHARE_PRICE_BTC_BANKRUPTCY,
-    MIN_SHARE_PRICE_BTC_WARNING
-} from '$lib/game/constants/bitcoinConstants';
+import { MIN_SHARE_PRICE_BTC_BANKRUPTCY, MIN_SHARE_PRICE_BTC_WARNING } from '$lib/game/constants/bitcoinConstants';
 import { getDayOfYear } from '$lib/game/utils/dateUtils';
 
 /**
@@ -16,13 +13,8 @@ import { getDayOfYear } from '$lib/game/utils/dateUtils';
  * happened in the current year, uses sharePriceAtBtcTransition so we compare to post-transition
  * level; otherwise uses start-of-year valuation/shares.
  */
-export function getBaselineSharePriceForWarning(
-    company: Company,
-    macro: MacroState,
-    currentDate: Date
-): number {
-    const hasValuation =
-        (company.valuationAtStartOfYear ?? 0) > 0 && (company.sharesOutstanding ?? 0) > 0;
+export function getBaselineSharePriceForWarning(company: Company, macro: MacroState, currentDate: Date): number {
+    const hasValuation = (company.valuationAtStartOfYear ?? 0) > 0 && (company.sharesOutstanding ?? 0) > 0;
     const defaultBaseline = hasValuation
         ? (company.valuationAtStartOfYear ?? 0) / (company.sharesOutstanding ?? 1)
         : company.sharePrice;
@@ -30,11 +22,7 @@ export function getBaselineSharePriceForWarning(
     if (macro.monetaryStandard !== 'bitcoin') return defaultBaseline;
 
     const transitionDate = macro.bitcoinStandardTransitionDate;
-    if (
-        transitionDate != null &&
-        company.sharePriceAtBtcTransition != null &&
-        (company.sharesOutstanding ?? 0) > 0
-    ) {
+    if (transitionDate != null && company.sharePriceAtBtcTransition != null && (company.sharesOutstanding ?? 0) > 0) {
         const t = transitionDate instanceof Date ? transitionDate : new Date(transitionDate as string);
         if (currentDate.getFullYear() === t.getFullYear()) {
             return company.sharePriceAtBtcTransition;

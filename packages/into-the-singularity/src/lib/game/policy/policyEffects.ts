@@ -101,8 +101,7 @@ function applyNumericMacroEffect(macro: MacroState, effect: PolicyEffectDescript
     const macroRecord = macro as unknown as Record<string, number>;
     const defaultForField = macroField === 'populationGrowthRateMultiplier' ? 1.0 : 0;
     const current = macroRecord[macroField] ?? defaultForField;
-    const effectiveValue =
-        macroField === 'fearIndex' && type !== 'macro_absolute' ? value * 100 : value;
+    const effectiveValue = macroField === 'fearIndex' && type !== 'macro_absolute' ? value * 100 : value;
     const newValue = type === 'macro_absolute' ? effectiveValue : current + effectiveValue;
     macroRecord[macroField] = clampField(macro, macroField, newValue);
 }

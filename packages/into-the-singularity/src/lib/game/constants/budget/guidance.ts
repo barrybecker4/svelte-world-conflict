@@ -26,11 +26,7 @@ function getAverageRatio(values: number[]): number {
     return total / values.length;
 }
 
-function getAboveAdequateMultiplier(
-    percent: number,
-    adequatePercent: number,
-    maxIncrease: number
-): number {
+function getAboveAdequateMultiplier(percent: number, adequatePercent: number, maxIncrease: number): number {
     return 0.9 + ((percent - adequatePercent) / (100 - adequatePercent)) * maxIncrease;
 }
 
@@ -44,9 +40,7 @@ function getBelowAdequateMultiplier(
     return baseline + (percent / adequatePercent) * range;
 }
 
-export function getRecommendedRange(
-    guidance: BudgetGuidance | undefined
-): [number, number] | undefined {
+export function getRecommendedRange(guidance: BudgetGuidance | undefined): [number, number] | undefined {
     if (guidance == null) {
         return undefined;
     }
@@ -86,20 +80,14 @@ export function getMaxAchievableQuality(
     return getCapFromRatio(effectiveAllocation);
 }
 
-export function getMaxAchievableBrand(
-    budget: Pick<BudgetPercentages, 'marketingPercent'>,
-    industry: Industry
-): number {
+export function getMaxAchievableBrand(budget: Pick<BudgetPercentages, 'marketingPercent'>, industry: Industry): number {
     const preferences = INDUSTRY_BUDGET_PREFERENCES[industry];
     const marketingAdequate = getMinAdvisable(preferences.marketingGuidance, 5);
     const ratio = budget.marketingPercent / marketingAdequate;
     return getCapFromRatio(ratio);
 }
 
-export function getManufacturingEfficiencyMultiplier(
-    industry: Industry,
-    manufacturingPercent: number
-): number {
+export function getManufacturingEfficiencyMultiplier(industry: Industry, manufacturingPercent: number): number {
     const preferences = INDUSTRY_BUDGET_PREFERENCES[industry];
     const adequatePercent = getManufacturingAdequatePercent(preferences);
     if (manufacturingPercent < adequatePercent) {
@@ -109,10 +97,7 @@ export function getManufacturingEfficiencyMultiplier(
     return getAboveAdequateMultiplier(manufacturingPercent, adequatePercent, 0.2);
 }
 
-export function getEngineeringEfficiencyMultiplier(
-    industry: Industry,
-    engineeringPercent: number
-): number {
+export function getEngineeringEfficiencyMultiplier(industry: Industry, engineeringPercent: number): number {
     const preferences = INDUSTRY_BUDGET_PREFERENCES[industry];
     const adequatePercent = getEngineeringAdequatePercent(preferences);
     if (engineeringPercent < adequatePercent) {

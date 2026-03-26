@@ -33,11 +33,7 @@ export function calculateWeeklyFixedCosts(company: Company): number {
     return dailyFixedCosts * DAYS_PER_WEEK;
 }
 
-function applyEarlyGameDiscretionaryCap(
-    discretionary: number,
-    company: Company,
-    macro?: MacroState
-): number {
+function applyEarlyGameDiscretionaryCap(discretionary: number, company: Company, macro?: MacroState): number {
     if (macro == null) {
         return discretionary;
     }
@@ -51,8 +47,7 @@ function applyEarlyGameDiscretionaryCap(
         return discretionary;
     }
 
-    const weeklyPersonCost =
-        company.dailyCosts.payroll * (1 + HUMAN_INFRASTRUCTURE_PERCENT) * DAYS_PER_WEEK;
+    const weeklyPersonCost = company.dailyCosts.payroll * (1 + HUMAN_INFRASTRUCTURE_PERCENT) * DAYS_PER_WEEK;
     const cap = weeklyPersonCost * MAX_DISCRETIONARY_AS_MULTIPLE_OF_PERSON_COST;
     return Math.min(discretionary, cap);
 }
@@ -70,11 +65,7 @@ function applyRestartMinimum(discretionary: number, company: Company): number {
     return Math.max(discretionary, MIN_RESTART_WEEKLY_BUDGET);
 }
 
-function calculateDiscretionaryFromWeeklyRevenue(
-    weeklyRevenue: number,
-    company: Company,
-    macro?: MacroState
-): number {
+function calculateDiscretionaryFromWeeklyRevenue(weeklyRevenue: number, company: Company, macro?: MacroState): number {
     const baseDiscretionary = Math.max(0, weeklyRevenue - calculateWeeklyFixedCosts(company));
     const cappedDiscretionary = applyEarlyGameDiscretionaryCap(baseDiscretionary, company, macro);
     return applyRestartMinimum(cappedDiscretionary, company);
@@ -85,14 +76,9 @@ export function calculateDiscretionaryBudget(company: Company, macro?: MacroStat
     return calculateDiscretionaryFromWeeklyRevenue(weeklyRevenue, company, macro);
 }
 
-export function calculateSmoothedWeeklyDiscretionary(
-    company: Company,
-    macro?: MacroState
-): number {
+export function calculateSmoothedWeeklyDiscretionary(company: Company, macro?: MacroState): number {
     const weeklyRevenue =
-        company.trailingAnnualRevenue > 0
-            ? company.trailingAnnualRevenue / 52
-            : company.dailyRevenue * DAYS_PER_WEEK;
+        company.trailingAnnualRevenue > 0 ? company.trailingAnnualRevenue / 52 : company.dailyRevenue * DAYS_PER_WEEK;
 
     return calculateDiscretionaryFromWeeklyRevenue(weeklyRevenue, company, macro);
 }

@@ -54,9 +54,9 @@ describe('evaluateProposalForAI', () => {
         expect(evaluateProposalForAI(proposal, state, ai.id).response).toBe('decline');
     });
 
-    it('returns accept for alliance', () => {
-        const ai = minimalCompany({ id: 'ai' });
-        const from = minimalCompany({ id: 'from' });
+    it('returns accept for alliance when initiator is not far ahead', () => {
+        const ai = minimalCompany({ id: 'ai', netWorth: 1_000_000 });
+        const from = minimalCompany({ id: 'from', netWorth: 1_200_000 });
         const state = gameStateWithCompanies(ai, from);
         const proposal = proposalFixture({
             type: 'alliance',
@@ -64,6 +64,30 @@ describe('evaluateProposalForAI', () => {
             toCompanyId: ai.id
         });
         expect(evaluateProposalForAI(proposal, state, ai.id).response).toBe('accept');
+    });
+
+    it('returns decline for alliance when initiator net worth far exceeds AI (non-hard)', () => {
+        const ai = minimalCompany({ id: 'ai', netWorth: 1_000_000 });
+        const from = minimalCompany({ id: 'from', netWorth: 5_000_000 });
+        const state = gameStateWithCompanies(ai, from);
+        const proposal = proposalFixture({
+            type: 'alliance',
+            fromCompanyId: from.id,
+            toCompanyId: ai.id
+        });
+        expect(evaluateProposalForAI(proposal, state, ai.id, 'medium').response).toBe('decline');
+    });
+
+    it('returns decline for alliance when initiator is extremely far ahead even on hard', () => {
+        const ai = minimalCompany({ id: 'ai', netWorth: 1_000_000 });
+        const from = minimalCompany({ id: 'from', netWorth: 5_000_000 });
+        const state = gameStateWithCompanies(ai, from);
+        const proposal = proposalFixture({
+            type: 'alliance',
+            fromCompanyId: from.id,
+            toCompanyId: ai.id
+        });
+        expect(evaluateProposalForAI(proposal, state, ai.id, 'hard').response).toBe('decline');
     });
 
     it('returns accept for trade', () => {
@@ -97,6 +121,23 @@ describe('evaluateProposalForAI', () => {
         });
 
         expect(evaluateProposalForAI(proposal, state, ai.id).response).toBe('decline');
+    });
+
+    it('hard AI accepts marginal trades that medium would decline', () => {
+        const ai = minimalCompany({ id: 'ai', cash: 500_000 });
+        const from = minimalCompany({ id: 'from', cash: 500_000 });
+        const state = gameStateWithCompanies(ai, from);
+        const proposal = proposalFixture({
+            type: 'trade',
+            fromCompanyId: from.id,
+            toCompanyId: ai.id,
+            terms: {
+                offering: [{ type: 'cash', amount: 750_000 }],
+                requesting: [{ type: 'cash', amount: 1_000_000 }]
+            }
+        });
+        expect(evaluateProposalForAI(proposal, state, ai.id, 'medium').response).toBe('decline');
+        expect(evaluateProposalForAI(proposal, state, ai.id, 'hard').response).toBe('accept');
     });
 
     it('returns decline for underpriced business unit sale', () => {

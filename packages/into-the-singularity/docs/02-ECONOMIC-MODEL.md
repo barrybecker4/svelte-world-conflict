@@ -26,7 +26,7 @@ Daily costs (payroll, AI services, infrastructure, debt service, discretionary f
 
 GDP level and growth rate updates, tech/milestone boosts, growth cap and floor, and unemployment cap are in **`src/lib/game/macro/macroEconomy.ts`** and **`src/lib/game/macro/indicators/gdp.ts`**.
 
-**Under Bitcoin standard:** The game distinguishes *real output growth* (the rate at which quantity of goods and services grows) from *nominal GDP in BTC*. With a fixed money supply, nominal GDP in BTC can **fall** over time even as real living standards rise (as in the 19th century gold standard). At transition, `globalGdpBtc` is set from `globalGdp / bitcoinPrice`; each quarter it is updated with real growth, deflation, and a small velocity-of-money term so it may trend down. The UI labels the growth rate "Real output growth" under Bitcoin standard. Velocity of money is modeled with a small upward drift and ceiling (**`gdp.ts`**).
+**Under Bitcoin standard:** The game distinguishes _real output growth_ (the rate at which quantity of goods and services grows) from _nominal GDP in BTC_. With a fixed money supply, nominal GDP in BTC can **fall** over time even as real living standards rise (as in the 19th century gold standard). At transition, `globalGdpBtc` is set from `globalGdp / bitcoinPrice`; each quarter it is updated with real growth, deflation, and a small velocity-of-money term so it may trend down. The UI labels the growth rate "Real output growth" under Bitcoin standard. Velocity of money is modeled with a small upward drift and ceiling (**`gdp.ts`**).
 
 ### 5.5.1 Energy Throughput and Median Home Price
 
@@ -34,9 +34,9 @@ GDP level and growth rate updates, tech/milestone boosts, growth cap and floor, 
 
 ### 5.6 Company Valuation
 
-Valuation formula (revenue, P/S ratio, growth/profitability/tech premiums, monetary standard) is in 
-**`src/lib/game/company/formulas.ts`** and **`src/lib/game/company/CorporateCalculator.ts`** (`getIndustryPSRatio`). 
-Under **Bitcoin standard**, company valuation is capped at 1× annual earnings (P/E ≤ 1) for profitable companies, 
+Valuation formula (revenue, P/S ratio, growth/profitability/tech premiums, monetary standard) is in
+**`src/lib/game/company/formulas.ts`** and **`src/lib/game/company/CorporateCalculator.ts`** (`getIndustryPSRatio`).
+Under **Bitcoin standard**, company valuation is capped at 1× annual earnings (P/E ≤ 1) for profitable companies,
 reflecting deflationary hard-money valuation; unprofitable companies are not subject to this cap.
 
 ---

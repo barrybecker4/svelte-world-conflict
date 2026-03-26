@@ -1,9 +1,7 @@
 export function fireWaitingRoomStarted(
     dispatch: (event: string, detail?: unknown) => void,
     gameId: string,
-    getOnGameStarted:
-        | (() => ((event: CustomEvent<{ gameId: string }>) => void) | undefined)
-        | undefined
+    getOnGameStarted: (() => ((event: CustomEvent<{ gameId: string }>) => void) | undefined) | undefined
 ): void {
     dispatch('gameStarted', { gameId });
     const onGameStarted = getOnGameStarted?.();

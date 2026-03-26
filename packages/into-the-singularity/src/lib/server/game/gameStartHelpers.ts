@@ -93,7 +93,7 @@ export function fillUnfilledOpenSlotsWithEasyAi(game: GameRecord): void {
         slot.difficulty = difficulty;
 
         if (!game.playerSetups.has(slot.slotIndex)) {
-            game.playerSetups.set(slot.slotIndex, getRandomAISetup(name));
+            game.playerSetups.set(slot.slotIndex, getRandomAISetup(name, difficulty));
         }
     }
 
@@ -127,7 +127,7 @@ export function ensurePlayerSetups(
         if (player.isAI && player.slotIndex !== undefined && !setups.has(player.slotIndex)) {
             const aiSlot = activeSlots.find(s => s.slotIndex === player.slotIndex && s.type === 'AI');
             const companyName = player.name || aiSlot?.name || `AI Company ${player.slotIndex + 1}`;
-            setups.set(player.slotIndex, getRandomAISetup(companyName));
+            setups.set(player.slotIndex, getRandomAISetup(companyName, aiSlot?.difficulty ?? 'medium'));
         }
     }
 

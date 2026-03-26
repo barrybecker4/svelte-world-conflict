@@ -68,7 +68,11 @@ async function executeAndSaveAction(context: ActionExecutionContext): Promise<Re
         return json({ error: result }, { status });
     }
 
-    const conflictResponse = await saveGameWithConflictHandling(context.storage, context.game, context.game.lastUpdateAt || 0);
+    const conflictResponse = await saveGameWithConflictHandling(
+        context.storage,
+        context.game,
+        context.game.lastUpdateAt || 0
+    );
     if (conflictResponse?.status === 409) {
         return retryActionAfterConflict(context);
     }
@@ -76,13 +80,7 @@ async function executeAndSaveAction(context: ActionExecutionContext): Promise<Re
         return conflictResponse;
     }
 
-    return buildSuccessResponse(
-        context.gameId,
-        context.storage,
-        context.game,
-        context.actionType,
-        result
-    );
+    return buildSuccessResponse(context.gameId, context.storage, context.game, context.actionType, result);
 }
 
 async function retryActionAfterConflict(context: ActionExecutionContext): Promise<Response> {

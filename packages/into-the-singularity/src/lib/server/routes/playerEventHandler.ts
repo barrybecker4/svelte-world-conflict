@@ -9,11 +9,7 @@ import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 import type { GameRecord } from '$lib/game/types';
 import { notifyGameUpdateSafe } from '$lib/server/websocket/notifyGameUpdateSafe';
 
-export async function handleReconnect(
-    platform: App.Platform,
-    gameId: string,
-    playerId: string
-): Promise<Response> {
+export async function handleReconnect(platform: App.Platform, gameId: string, playerId: string): Promise<Response> {
     const storage = GameStorage.create(platform);
     const game = await storage.getGame(gameId);
     if (!game || !game.gameState) {
@@ -51,11 +47,7 @@ function clearAwayState(macro: {
     macro.bootVotes = new Set();
 }
 
-export async function handleDisconnect(
-    platform: App.Platform,
-    gameId: string,
-    playerId: string
-): Promise<Response> {
+export async function handleDisconnect(platform: App.Platform, gameId: string, playerId: string): Promise<Response> {
     const storage = GameStorage.create(platform);
     const game = await storage.getGame(gameId);
     if (!game) {
@@ -86,11 +78,7 @@ async function handlePendingDisconnect(
     return json({ success: true, message: 'Disconnect acknowledged (pending game unchanged)' });
 }
 
-async function markActivePlayerAway(
-    storage: GameStorage,
-    game: GameRecord,
-    playerId: string
-): Promise<Response> {
+async function markActivePlayerAway(storage: GameStorage, game: GameRecord, playerId: string): Promise<Response> {
     const gameState = deserializeGameState(game.gameState!);
     const player = game.players.find(p => p.playerId === playerId);
     const playerName = player?.name ?? 'A player';
@@ -121,7 +109,10 @@ async function markActivePlayerAway(
     });
 }
 
-function setCompanyTimeVoteZero(gameState: { companies: Map<string, { founderId: string; timeVote?: number }> }, playerId: string): void {
+function setCompanyTimeVoteZero(
+    gameState: { companies: Map<string, { founderId: string; timeVote?: number }> },
+    playerId: string
+): void {
     const companies = gameState.companies;
     for (const company of companies.values()) {
         if (company.founderId === playerId) {

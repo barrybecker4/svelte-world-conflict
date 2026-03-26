@@ -49,9 +49,7 @@ const TEST_EVENT: BlackSwanEvent = {
     baseProbability: 0,
     severity: 3,
     duration: { type: 'days', count: 1 },
-    primaryEffects: [
-        { type: 'stock_change', factor: 0.8, description: 'Stock markets drop 20%' }
-    ],
+    primaryEffects: [{ type: 'stock_change', factor: 0.8, description: 'Stock markets drop 20%' }],
     secondaryEffects: [
         {
             probability: 0.5,

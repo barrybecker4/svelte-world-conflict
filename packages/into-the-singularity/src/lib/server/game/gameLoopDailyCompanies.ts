@@ -12,10 +12,7 @@ export interface SharePriceBroadcastState {
     lastSharePriceWarningDayByCompany: Map<string, number>;
 }
 
-export function updateCompaniesDaily(
-    state: GameState,
-    broadcastState: SharePriceBroadcastState
-): void {
+export function updateCompaniesDaily(state: GameState, broadcastState: SharePriceBroadcastState): void {
     const macro = state.macro;
     const nowMs = state.currentDate.getTime();
     const isBitcoinStandard = macro.monetaryStandard === 'bitcoin';
@@ -40,7 +37,11 @@ function collectPendingWarnings(
     const pendingWarnings: Array<{ company: Company }> = [];
     for (const company of state.companies.values()) {
         if (company.status !== 'active') continue;
-        const baselineSharePrice = getDeflationAdjustedBaselineSharePriceForWarning(company, state.macro, state.currentDate);
+        const baselineSharePrice = getDeflationAdjustedBaselineSharePriceForWarning(
+            company,
+            state.macro,
+            state.currentDate
+        );
         const sharePriceStartOfDay = company.sharePrice;
         const previousPrice = broadcastState.previousSharePriceByCompany.get(company.id) ?? company.sharePrice;
         updateCompany(company, state, { previousSharePrice: previousPrice });

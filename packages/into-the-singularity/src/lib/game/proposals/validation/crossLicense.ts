@@ -2,11 +2,7 @@ import type { Company, ProposalTerms } from '../../types';
 import { getCrossLicenseFeeFromInitiator, getCrossLicenseFeeFromRecipient } from '../proposalUtils';
 import { validateLicensableIdList } from './licenseHelpers';
 
-export function validateCrossLicense(
-    terms: ProposalTerms,
-    from: Company,
-    to: Company
-): string | null {
+export function validateCrossLicense(terms: ProposalTerms, from: Company, to: Company): string | null {
     const fromIds = terms.licensesFromInitiator ?? [];
     const toIds = terms.licensesFromRecipient ?? [];
     if (fromIds.length === 0 && toIds.length === 0) {

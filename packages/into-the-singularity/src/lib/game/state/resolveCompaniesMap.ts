@@ -5,8 +5,9 @@ export function resolveCompaniesMap(gameState: GameState): Map<string, Company> 
         return gameState.companies;
     }
 
-    gameState.companies = new Map(
-        Object.entries((gameState.companies as Record<string, Company>) || {})
-    ) as Map<string, Company>;
+    gameState.companies = new Map(Object.entries((gameState.companies as Record<string, Company>) || {})) as Map<
+        string,
+        Company
+    >;
     return gameState.companies;
 }

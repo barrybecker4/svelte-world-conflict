@@ -1,8 +1,5 @@
 import type { Company, MacroState } from '$lib/game/types';
-import {
-    RND_DOLLARS_PER_QUALITY_POINT,
-    MARKETING_DOLLARS_PER_BRAND_POINT
-} from '$lib/game/constants/gameConstants';
+import { RND_DOLLARS_PER_QUALITY_POINT, MARKETING_DOLLARS_PER_BRAND_POINT } from '$lib/game/constants/gameConstants';
 import { getPurchasingPowerMultiplier } from '$lib/game/company/purchasingPower';
 
 export function applyDiminishingReturns(currentValue: number, rawGain: number): number {
@@ -30,10 +27,7 @@ export function effectiveBrandGain(currentBrand: number, rawGain: number): numbe
     return applyDiminishingReturns(currentBrand, rawGain);
 }
 
-function getAdjustedDollarsPerPoint(
-    baseDollarsPerPoint: number,
-    macro?: MacroState
-): number {
+function getAdjustedDollarsPerPoint(baseDollarsPerPoint: number, macro?: MacroState): number {
     if (macro == null) {
         return baseDollarsPerPoint;
     }
@@ -49,10 +43,7 @@ export function updateProductQuality(company: Company, rdSpend: number, macro?: 
 }
 
 export function updateBrandStrength(company: Company, marketingSpend: number, macro?: MacroState): void {
-    const dollarsPerPoint = getAdjustedDollarsPerPoint(
-        MARKETING_DOLLARS_PER_BRAND_POINT,
-        macro
-    );
+    const dollarsPerPoint = getAdjustedDollarsPerPoint(MARKETING_DOLLARS_PER_BRAND_POINT, macro);
     const rawIncrease = marketingSpend / dollarsPerPoint;
     const effectiveIncrease = effectiveBrandGain(company.brandStrength, rawIncrease);
     company.brandStrength = Math.min(100, company.brandStrength + effectiveIncrease);

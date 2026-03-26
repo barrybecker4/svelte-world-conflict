@@ -4,9 +4,7 @@ export interface GameConnectionPoller {
     refreshNow: () => Promise<void>;
 }
 
-export function createGameConnectionPoller(
-    callback: () => Promise<void>
-): GameConnectionPoller {
+export function createGameConnectionPoller(callback: () => Promise<void>): GameConnectionPoller {
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
     let delayMilliseconds = 0;
     let active = false;

@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    checkMonetaryStandardTransition,
-    wouldTransitionToBitcoin
-} from '../../macroIndicators';
+import { checkMonetaryStandardTransition, wouldTransitionToBitcoin } from '../../macroIndicators';
 import { createGameState, createMacroState } from '../helpers/macroTestUtils';
 
 describe('checkMonetaryStandardTransition', () => {
@@ -47,24 +44,12 @@ describe('checkMonetaryStandardTransition', () => {
 
 describe('wouldTransitionToBitcoin', () => {
     it('returns true for hard adoption and confidence thresholds', () => {
-        expect(
-            wouldTransitionToBitcoin(
-                createMacroState({ bitcoinAdoption: 99, fiatConfidence: 50 })
-            )
-        ).toBe(true);
+        expect(wouldTransitionToBitcoin(createMacroState({ bitcoinAdoption: 99, fiatConfidence: 50 }))).toBe(true);
 
-        expect(
-            wouldTransitionToBitcoin(
-                createMacroState({ bitcoinAdoption: 65, fiatConfidence: 35 })
-            )
-        ).toBe(true);
+        expect(wouldTransitionToBitcoin(createMacroState({ bitcoinAdoption: 65, fiatConfidence: 35 }))).toBe(true);
     });
 
     it('returns false below the bitcoin standard thresholds', () => {
-        expect(
-            wouldTransitionToBitcoin(
-                createMacroState({ bitcoinAdoption: 50, fiatConfidence: 40 })
-            )
-        ).toBe(false);
+        expect(wouldTransitionToBitcoin(createMacroState({ bitcoinAdoption: 50, fiatConfidence: 40 }))).toBe(false);
     });
 });

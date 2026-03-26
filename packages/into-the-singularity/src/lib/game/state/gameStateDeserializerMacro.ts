@@ -51,31 +51,24 @@ function normalizeTechProgressMultiplier(raw: unknown): Record<string, number> {
 
 function deserializeActiveEvents(activeEvents: unknown): ActiveEvent[] {
     if (!Array.isArray(activeEvents)) return [];
-    return activeEvents.map(
-        (event: { startDate?: unknown; endDate?: unknown; [key: string]: unknown }) => ({
-            ...event,
-            startDate: deserializeDate(event.startDate as string | Date),
-            endDate: event.endDate
-                ? deserializeDate(event.endDate as string | Date)
-                : null
-        })
-    ) as ActiveEvent[];
+    return activeEvents.map((event: { startDate?: unknown; endDate?: unknown; [key: string]: unknown }) => ({
+        ...event,
+        startDate: deserializeDate(event.startDate as string | Date),
+        endDate: event.endDate ? deserializeDate(event.endDate as string | Date) : null
+    })) as ActiveEvent[];
 }
 
 function deserializePendingCascades(pendingCascades: unknown): PendingCascade[] {
     if (!Array.isArray(pendingCascades)) return [];
-    return pendingCascades.map(
-        (cascade: { triggerDate?: unknown; [key: string]: unknown }) => ({
-            ...cascade,
-            triggerDate: deserializeDate(cascade.triggerDate as string | Date)
-        })
-    ) as PendingCascade[];
+    return pendingCascades.map((cascade: { triggerDate?: unknown; [key: string]: unknown }) => ({
+        ...cascade,
+        triggerDate: deserializeDate(cascade.triggerDate as string | Date)
+    })) as PendingCascade[];
 }
 
 export function deserializeMacroState(macro: SerializedMacro | null | undefined): MacroState {
     const raw = macro || {};
-    const { policyDecisions, pendingPolicyQuestions, bootVotes } =
-        deserializeMacroPolicyState(raw);
+    const { policyDecisions, pendingPolicyQuestions, bootVotes } = deserializeMacroPolicyState(raw);
 
     const initialStockIndex = readOptionalNumber(raw, 'initialStockIndex', 5000);
     const initialGoldPrice = readOptionalNumberOrUndefined(raw, 'initialGoldPrice');
@@ -84,9 +77,7 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
     const globalGdp = readOptionalNumber(raw, 'globalGdp', 100_000_000_000_000);
     const btcCirculatingSupply = readOptionalNumber(raw, 'btcCirculatingSupply', BTC_AVAILABLE_SUPPLY);
     const assetPrices =
-        raw.assetPrices && typeof raw.assetPrices === 'object'
-            ? (raw.assetPrices as Record<string, unknown>)
-            : null;
+        raw.assetPrices && typeof raw.assetPrices === 'object' ? (raw.assetPrices as Record<string, unknown>) : null;
     const btcPriceFromAssets = validateAssetPricesBitcoin(assetPrices);
     const btcUtilizationSmoothedForMeanReversion = readOptionalNumberOrUndefined(
         raw,
@@ -99,13 +90,9 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
             : undefined;
     const btcPerDollarAtTransition =
         explicitBtcPerDollar ??
-        (raw.monetaryStandard === 'bitcoin' && btcPriceFromAssets > 0
-            ? 1 / btcPriceFromAssets
-            : undefined);
+        (raw.monetaryStandard === 'bitcoin' && btcPriceFromAssets > 0 ? 1 / btcPriceFromAssets : undefined);
 
-    const occurredEventIds = Array.isArray(raw.occurredEventIds)
-        ? (raw.occurredEventIds as string[])
-        : [];
+    const occurredEventIds = Array.isArray(raw.occurredEventIds) ? (raw.occurredEventIds as string[]) : [];
 
     return {
         ...raw,

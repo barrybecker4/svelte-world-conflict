@@ -58,11 +58,7 @@ export function getReservePercent(wb: {
     engineeringPercent: number;
     manufacturingPercent: number;
 }): number {
-    const sum =
-        wb.rdPercent +
-        wb.marketingPercent +
-        wb.engineeringPercent +
-        wb.manufacturingPercent;
+    const sum = wb.rdPercent + wb.marketingPercent + wb.engineeringPercent + wb.manufacturingPercent;
     return Math.max(0, 100 - sum);
 }
 

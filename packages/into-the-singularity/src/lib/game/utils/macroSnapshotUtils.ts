@@ -131,11 +131,7 @@ function isHalfYearBoundary(previous: MacroHistoryEntry, currentDate: Date): boo
     return currentKey !== prevKey;
 }
 
-function shouldBackfillLastMonth(
-    previous: MacroHistoryEntry,
-    currentDate: Date,
-    entriesInLast30Days: number
-): boolean {
+function shouldBackfillLastMonth(previous: MacroHistoryEntry, currentDate: Date, entriesInLast30Days: number): boolean {
     const prevDate = getPreviousDate(previous);
     const gap = Math.abs(daysBetween(prevDate, currentDate));
     if (entriesInLast30Days >= TARGET_ENTRIES_LAST_MONTH) return false;

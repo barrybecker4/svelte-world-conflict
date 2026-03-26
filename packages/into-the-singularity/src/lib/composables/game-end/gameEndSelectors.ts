@@ -15,7 +15,7 @@ export function computeWeWonLastStanding(
     if (!gameStateData?.companies || !playerId) return false;
 
     const companies = getGameEndCompanies(gameStateData);
-    const nonBankrupt = companies.filter((company) => company?.status !== 'bankrupt');
+    const nonBankrupt = companies.filter(company => company?.status !== 'bankrupt');
     if (nonBankrupt.length !== 1) return false;
     return nonBankrupt[0]?.founderId === playerId;
 }
@@ -44,10 +44,7 @@ export function computeShowLeaveActions(
     return gameEnded;
 }
 
-export function computeShowBankruptcyButton(
-    companyStatus: string | undefined,
-    hasQuitGame: boolean
-): boolean {
+export function computeShowBankruptcyButton(companyStatus: string | undefined, hasQuitGame: boolean): boolean {
     return companyStatus === 'active' && !hasQuitGame;
 }
 

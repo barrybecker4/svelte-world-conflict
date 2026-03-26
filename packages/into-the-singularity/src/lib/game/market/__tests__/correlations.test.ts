@@ -1,10 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-    normalRandom,
-    generateCorrelatedShock,
-    getAssetCorrelation,
-    updateCorrelationState
-} from '../correlations';
+import { normalRandom, generateCorrelatedShock, getAssetCorrelation, updateCorrelationState } from '../correlations';
 import type { MacroState } from '$lib/game/types';
 
 function makeMacro(overrides: Partial<MacroState> = {}): MacroState {
@@ -35,8 +30,7 @@ describe('correlations - normalRandom', () => {
             samples.push(normalRandom());
         }
         const mean = samples.reduce((a, b) => a + b, 0) / samples.length;
-        const variance =
-            samples.reduce((sum, x) => sum + (x - mean) * (x - mean), 0) / samples.length;
+        const variance = samples.reduce((sum, x) => sum + (x - mean) * (x - mean), 0) / samples.length;
         expect(Math.abs(mean)).toBeLessThan(0.1);
         expect(Math.abs(variance - 1)).toBeLessThan(0.1);
     });
@@ -45,13 +39,7 @@ describe('correlations - normalRandom', () => {
 describe('correlations - generateCorrelatedShock', () => {
     it('returns independent shock when referenceAsset or referenceShock is null', () => {
         const vol = 0.01;
-        const result = generateCorrelatedShock(
-            'gold',
-            null,
-            null,
-            0.5,
-            vol
-        );
+        const result = generateCorrelatedShock('gold', null, null, 0.5, vol);
         expect(typeof result).toBe('number');
         expect(Number.isFinite(result)).toBe(true);
     });

@@ -23,7 +23,7 @@ describe('game constants invariants', () => {
 
     it('starting tier ids and options stay in sync', () => {
         expect(STARTING_TIER_IDS).toEqual(Object.keys(STARTING_TIERS));
-        expect(STARTING_TIER_OPTIONS.map((option) => option.tier)).toEqual(STARTING_TIER_IDS);
+        expect(STARTING_TIER_OPTIONS.map(option => option.tier)).toEqual(STARTING_TIER_IDS);
     });
 
     it('ai tiers stay internally consistent', () => {

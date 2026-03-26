@@ -7,44 +7,31 @@ export interface MacroPolicyState {
     bootVotes: Set<string>;
 }
 
-export function deserializePolicyVotes(
-    rawVotes: unknown
-): Map<string, { vote: 'yes' | 'no'; lobbyDollars: number }> {
+export function deserializePolicyVotes(rawVotes: unknown): Map<string, { vote: 'yes' | 'no'; lobbyDollars: number }> {
     if (rawVotes instanceof Map) {
         return rawVotes as Map<string, { vote: 'yes' | 'no'; lobbyDollars: number }>;
     }
     if (rawVotes && typeof rawVotes === 'object') {
-        return objectToMap(
-            rawVotes as Record<string, { vote: 'yes' | 'no'; lobbyDollars: number }>
-        );
+        return objectToMap(rawVotes as Record<string, { vote: 'yes' | 'no'; lobbyDollars: number }>);
     }
     return new Map();
 }
 
-function deserializeOnePendingPolicyQuestion(
-    raw: Record<string, unknown>
-): PendingPolicyQuestion {
+function deserializeOnePendingPolicyQuestion(raw: Record<string, unknown>): PendingPolicyQuestion {
     const votes = deserializePolicyVotes(raw.votes);
     const deadline = deserializeDate(raw.deadline as string | Date);
-    const voteDeadlineAt =
-        typeof raw.voteDeadlineAt === 'number' ? raw.voteDeadlineAt : undefined;
+    const voteDeadlineAt = typeof raw.voteDeadlineAt === 'number' ? raw.voteDeadlineAt : undefined;
     return { ...raw, votes, deadline, voteDeadlineAt } as PendingPolicyQuestion;
 }
 
 export function deserializeMacroPolicyState(raw: Record<string, unknown>): MacroPolicyState {
     const policyDecisions =
-        raw.policyDecisions &&
-        typeof raw.policyDecisions === 'object' &&
-        !(raw.policyDecisions instanceof Map)
-            ? objectToMap<string, PolicyDecision>(
-                  raw.policyDecisions as Record<string, PolicyDecision>
-              )
+        raw.policyDecisions && typeof raw.policyDecisions === 'object' && !(raw.policyDecisions instanceof Map)
+            ? objectToMap<string, PolicyDecision>(raw.policyDecisions as Record<string, PolicyDecision>)
             : new Map<string, PolicyDecision>();
 
     const pendingPolicyQuestions = Array.isArray(raw.pendingPolicyQuestions)
-        ? (raw.pendingPolicyQuestions as Array<Record<string, unknown>>).map(
-              deserializeOnePendingPolicyQuestion
-          )
+        ? (raw.pendingPolicyQuestions as Array<Record<string, unknown>>).map(deserializeOnePendingPolicyQuestion)
         : [];
 
     if (Array.isArray(raw.bootVotes)) {

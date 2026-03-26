@@ -16,8 +16,7 @@ export function decideLoanRequest(context: AIDecisionContext): number {
     const debtRatio = company.valuation > 0 ? company.totalDebt / company.valuation : 0;
     if (debtRatio >= 0.2) return 0;
 
-    const debtServiceRatio =
-        company.dailyRevenue > 0 ? company.dailyCosts.debtService / company.dailyRevenue : 0;
+    const debtServiceRatio = company.dailyRevenue > 0 ? company.dailyCosts.debtService / company.dailyRevenue : 0;
     if (debtServiceRatio >= 0.15) return 0;
     if (macro.monetaryStandard === 'bitcoin') return 0;
 
@@ -27,11 +26,16 @@ export function decideLoanRequest(context: AIDecisionContext): number {
     if (remainingCredit <= 0) return 0;
 
     const requestAmount = remainingCredit * 0.15;
-    const difficultyMultiplier = getDifficultyMultiplier(difficulty, {
+    let difficultyMultiplier = getDifficultyMultiplier(difficulty, {
         easy: 0.2,
         medium: 0.35,
         hard: 0.5
     });
+
+    if (difficulty === 'hard' && context.activeCompanyCount > 1 && context.netWorthRank > 1 && context.leaderNetWorth > 0) {
+        const gapRatio = context.netWorthGapToLeader / context.leaderNetWorth;
+        difficultyMultiplier *= 1 + Math.min(0.4, gapRatio * 0.5);
+    }
 
     return requestAmount * difficultyMultiplier;
 }
@@ -42,11 +46,15 @@ export function decideLoanRepayment(context: AIDecisionContext): number {
     if (calculateCashRatio(company) < 0.2) return 0;
 
     const repaymentAmount = company.totalDebt * 0.1;
-    const difficultyMultiplier = getDifficultyMultiplier(difficulty, {
+    let difficultyMultiplier = getDifficultyMultiplier(difficulty, {
         easy: 0.05,
         medium: 0.1,
         hard: 0.15
     });
+
+    if (difficulty === 'easy' && calculateCashRatio(company) > 0.35) {
+        difficultyMultiplier *= 1.12;
+    }
 
     return repaymentAmount * difficultyMultiplier;
 }

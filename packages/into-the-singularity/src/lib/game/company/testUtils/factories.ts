@@ -55,9 +55,7 @@ export function makeTechState(overrides: Partial<CompanyTechState> = {}): Compan
     };
 }
 
-export function makeHumanityMetrics(
-    overrides: Partial<HumanityMetrics> = {}
-): HumanityMetrics {
+export function makeHumanityMetrics(overrides: Partial<HumanityMetrics> = {}): HumanityMetrics {
     return {
         techAcceleration: 0,
         jobsCreatedNet: 0,
@@ -72,9 +70,7 @@ export function makeHumanityMetrics(
     };
 }
 
-export function makeCompany(
-    overrides: Partial<Company> & { industry?: Industry } = {}
-): Company {
+export function makeCompany(overrides: Partial<Company> & { industry?: Industry } = {}): Company {
     return {
         id: 'c1',
         name: 'Test Co',

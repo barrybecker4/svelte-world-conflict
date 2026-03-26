@@ -26,6 +26,6 @@ describe('getEventsToToast', () => {
             })
         ];
         const toasts = getEventsToToast(events, null, new Set<string>(), null);
-        expect(toasts.map((event) => event.id)).toEqual(['normal']);
+        expect(toasts.map(event => event.id)).toEqual(['normal']);
     });
 });

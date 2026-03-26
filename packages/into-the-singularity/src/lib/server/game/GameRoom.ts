@@ -165,10 +165,9 @@ export class GameRoom {
         const currentState = this.loop.gameLoop.getState();
         const currentDate = currentState.currentDate;
         const dateIso = currentDate.toISOString();
-        return new Response(
-            JSON.stringify({ message: 'Tick processed', stateChanged, currentDate: dateIso }),
-            { headers: { 'Content-Type': 'application/json' } }
-        );
+        return new Response(JSON.stringify({ message: 'Tick processed', stateChanged, currentDate: dateIso }), {
+            headers: { 'Content-Type': 'application/json' }
+        });
     }
 
     private processDaysAndReturnWhetherChanged(daysToProcess: number): boolean {

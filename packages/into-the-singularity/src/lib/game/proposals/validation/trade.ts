@@ -6,12 +6,7 @@ function validateCashItem(amount: number, company: Company, isOffering: boolean)
     return null;
 }
 
-function validateBitcoinItem(
-    amount: number,
-    company: Company,
-    isOffering: boolean,
-    macro?: MacroState
-): string | null {
+function validateBitcoinItem(amount: number, company: Company, isOffering: boolean, macro?: MacroState): string | null {
     if (amount < 0) return 'Bitcoin amount cannot be negative';
     if (!isOffering) return null;
     if (macro?.monetaryStandard === 'bitcoin') {
@@ -36,12 +31,7 @@ function validateSharesItem(
     return null;
 }
 
-function validateTradeItem(
-    item: TradeItem,
-    company: Company,
-    isOffering: boolean,
-    macro?: MacroState
-): string | null {
+function validateTradeItem(item: TradeItem, company: Company, isOffering: boolean, macro?: MacroState): string | null {
     switch (item.type) {
         case 'cash':
             return validateCashItem(item.amount, company, isOffering);
@@ -54,12 +44,7 @@ function validateTradeItem(
     }
 }
 
-export function validateTrade(
-    terms: ProposalTerms,
-    from: Company,
-    to: Company,
-    macro: MacroState
-): string | null {
+export function validateTrade(terms: ProposalTerms, from: Company, to: Company, macro: MacroState): string | null {
     if (terms.offering) {
         for (const item of terms.offering) {
             const err = validateTradeItem(item, from, true, macro);

@@ -61,9 +61,7 @@ describe('applyPolicyDecisionEffects', () => {
             questionText: 'Test?',
             baseProbability: 0.5,
             requirements: [],
-            effectsYes: [
-                { macroField: 'politicalStability', type: 'macro_delta', value: 0.2, description: 'Up' }
-            ],
+            effectsYes: [{ macroField: 'politicalStability', type: 'macro_delta', value: 0.2, description: 'Up' }],
             effectsNo: []
         };
         applyPolicyDecisionEffects(macro, question, 'yes');
@@ -121,9 +119,7 @@ describe('applyPolicyDecisionEffects', () => {
             questionText: 'Test?',
             baseProbability: 0.5,
             requirements: [],
-            effectsYes: [
-                { macroField: 'fearIndex', type: 'macro_delta', value: 0.05, description: '5 points' }
-            ],
+            effectsYes: [{ macroField: 'fearIndex', type: 'macro_delta', value: 0.05, description: '5 points' }],
             effectsNo: []
         };
         applyPolicyDecisionEffects(macro, question, 'yes');
@@ -138,9 +134,7 @@ describe('applyPolicyDecisionEffects', () => {
             questionText: 'Test?',
             baseProbability: 0.5,
             requirements: [],
-            effectsYes: [
-                { macroField: 'unknownField', type: 'macro_delta', value: 1, description: 'Bad' }
-            ],
+            effectsYes: [{ macroField: 'unknownField', type: 'macro_delta', value: 1, description: 'Bad' }],
             effectsNo: []
         };
         expect(() => applyPolicyDecisionEffects(macro, question, 'yes')).toThrow(

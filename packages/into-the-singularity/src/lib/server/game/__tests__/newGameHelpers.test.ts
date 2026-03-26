@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-    createGameRecord,
-    createPlayersFromSlots,
-    createGameStateIfActive
-} from '../newGameHelpers';
+import { createGameRecord, createPlayersFromSlots, createGameStateIfActive } from '../newGameHelpers';
 import type { GameConfiguration, PlayerRecord, PlayerSetup, PlayerSlot } from '$lib/game/types';
 
 const minimalConfig: GameConfiguration = {
@@ -37,9 +33,7 @@ const minimalSetup: PlayerSetup = {
 
 describe('createPlayersFromSlots', () => {
     it('creates one human player for Set slot with creator id', () => {
-        const slots: PlayerSlot[] = [
-            { slotIndex: 0, type: 'Set', name: 'Creator' }
-        ];
+        const slots: PlayerSlot[] = [{ slotIndex: 0, type: 'Set', name: 'Creator' }];
         const players = createPlayersFromSlots(slots, 'Creator', 'creator-123');
         expect(players).toHaveLength(1);
         expect(players[0].playerId).toBe('creator-123');
@@ -48,9 +42,7 @@ describe('createPlayersFromSlots', () => {
     });
 
     it('creates AI player for AI slot', () => {
-        const slots: PlayerSlot[] = [
-            { slotIndex: 0, type: 'AI', name: 'Bot 1' }
-        ];
+        const slots: PlayerSlot[] = [{ slotIndex: 0, type: 'AI', name: 'Bot 1' }];
         const players = createPlayersFromSlots(slots, 'Human', 'human-1');
         expect(players).toHaveLength(1);
         expect(players[0].isAI).toBe(true);
@@ -71,24 +63,14 @@ describe('createPlayersFromSlots', () => {
 
 describe('createGameStateIfActive', () => {
     it('returns null for PENDING status', () => {
-        const result = createGameStateIfActive(
-            'PENDING',
-            minimalConfig,
-            [],
-            [],
-            new Map(),
-            minimalSetup,
-            'p1'
-        );
+        const result = createGameStateIfActive('PENDING', minimalConfig, [], [], new Map(), minimalSetup, 'p1');
         expect(result).toBeNull();
     });
 });
 
 describe('createGameRecord', () => {
     it('includes pendingConfiguration for PENDING status', () => {
-        const players: PlayerRecord[] = [
-            { playerId: 'p1', name: 'P1', isAI: false, joinedAt: 0, slotIndex: 0 }
-        ];
+        const players: PlayerRecord[] = [{ playerId: 'p1', name: 'P1', isAI: false, joinedAt: 0, slotIndex: 0 }];
         const slots: PlayerSlot[] = [{ slotIndex: 0, type: 'Set', name: 'P1' }];
         const playerSetups = new Map<number, PlayerSetup>([[0, minimalSetup]]);
 
@@ -110,22 +92,11 @@ describe('createGameRecord', () => {
     });
 
     it('omits pendingConfiguration for ACTIVE status', () => {
-        const players: PlayerRecord[] = [
-            { playerId: 'p1', name: 'P1', isAI: false, joinedAt: 0, slotIndex: 0 }
-        ];
+        const players: PlayerRecord[] = [{ playerId: 'p1', name: 'P1', isAI: false, joinedAt: 0, slotIndex: 0 }];
         const slots: PlayerSlot[] = [{ slotIndex: 0, type: 'Set', name: 'P1' }];
         const playerSetups = new Map<number, PlayerSetup>([[0, minimalSetup]]);
 
-        const record = createGameRecord(
-            'its-x',
-            'ACTIVE',
-            players,
-            null,
-            slots,
-            minimalConfig,
-            'AI',
-            playerSetups
-        );
+        const record = createGameRecord('its-x', 'ACTIVE', players, null, slots, minimalConfig, 'AI', playerSetups);
 
         expect(record.status).toBe('ACTIVE');
         expect(record.pendingConfiguration).toBeUndefined();

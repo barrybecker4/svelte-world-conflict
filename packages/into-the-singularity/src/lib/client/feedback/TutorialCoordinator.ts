@@ -1,10 +1,5 @@
 import { writable, get } from 'svelte/store';
-import {
-    getTutorialTips,
-    markTooltipAsShown,
-    type TutorialTipData,
-    type TutorialTipsContext
-} from './TutorialTips';
+import { getTutorialTips, markTooltipAsShown, type TutorialTipData, type TutorialTipsContext } from './TutorialTips';
 
 /**
  * Coordinates contextual tutorial tooltip display.
@@ -30,6 +25,6 @@ export class TutorialCoordinator {
     dismissTooltip(tipId: string): void {
         markTooltipAsShown(tipId);
         const current = get(this.tipsStore);
-        this.tipsStore.set(current.filter((t) => t.id !== tipId));
+        this.tipsStore.set(current.filter(t => t.id !== tipId));
     }
 }

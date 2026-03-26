@@ -3,7 +3,7 @@ import type { MacroState } from '$lib/game/types';
 const TRANSITION_DATE_PLACEHOLDER = '{TRANSITION_DATE}';
 
 export function getBitcoinStandardTriggerDate(macro: Pick<MacroState, 'pendingCascades'>): Date | null {
-    const bitcoinStandardCascade = macro.pendingCascades.find((cascade) => cascade.eventId === 'bitcoin_standard');
+    const bitcoinStandardCascade = macro.pendingCascades.find(cascade => cascade.eventId === 'bitcoin_standard');
     const rawTriggerDate = bitcoinStandardCascade?.triggerDate;
     if (rawTriggerDate == null) return null;
     const triggerDate = rawTriggerDate instanceof Date ? rawTriggerDate : new Date(rawTriggerDate);

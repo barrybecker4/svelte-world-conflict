@@ -10,9 +10,7 @@ const WEEKS_PER_YEAR = 52;
 const MIN_POPULATION = 1_000_000;
 
 function getPopulationCeiling(macro: MacroState): number {
-    const hasColonization = COLONIZATION_MILESTONES.some(milestone =>
-        macro.achievedMilestones.includes(milestone)
-    );
+    const hasColonization = COLONIZATION_MILESTONES.some(milestone => macro.achievedMilestones.includes(milestone));
     if (hasColonization) return POPULATION_CEILING_WITH_COLONIZATION;
     return POPULATION_CEILING_DEFAULT;
 }

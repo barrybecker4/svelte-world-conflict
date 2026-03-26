@@ -9,10 +9,7 @@ const HYPERINFLATION_MULTIPLIER_CAP = 10;
 const HYPERINFLATION_SLOPE = 30;
 const HYPERINFLATION_AUSTERITY_DISCOUNT = 0.5;
 
-export function getInflationBasedProbabilityMultiplier(
-    event: BlackSwanEvent,
-    state: GameState
-): number {
+export function getInflationBasedProbabilityMultiplier(event: BlackSwanEvent, state: GameState): number {
     if (event.id === 'austerity') {
         return getAusterityMultiplier(state.macro.inflationRate);
     }

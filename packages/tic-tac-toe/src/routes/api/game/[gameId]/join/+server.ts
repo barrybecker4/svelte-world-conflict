@@ -45,9 +45,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             color: PLAYER_COLORS[joinSlot],
             isAI: false
         };
-        const updatedPlayers = game.players.map(p =>
-            p.slotIndex === joinSlot ? newPlayer : p
-        );
+        const updatedPlayers = game.players.map(p => (p.slotIndex === joinSlot ? newPlayer : p));
         const updatedGame = {
             ...game,
             players: updatedPlayers,
@@ -56,7 +54,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         await storage.saveGame(updatedGame);
 
-        const allSlotsFilled = updatedGame.players.every((p) => p.name);
+        const allSlotsFilled = updatedGame.players.every(p => p.name);
         let finalGame = updatedGame;
         if (allSlotsFilled) {
             finalGame = { ...updatedGame, status: 'ACTIVE' as const, lastMoveAt: Date.now() };

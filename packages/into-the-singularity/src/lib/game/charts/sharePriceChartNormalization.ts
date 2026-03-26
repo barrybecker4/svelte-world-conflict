@@ -29,10 +29,7 @@ export function getValidPositiveNumber(value: number): number | null {
     return toPositiveNumber(value);
 }
 
-export function getStartOfYearSharePrice(
-    valuationAtStartOfYear: number,
-    sharesOutstanding: number
-): number | null {
+export function getStartOfYearSharePrice(valuationAtStartOfYear: number, sharesOutstanding: number): number | null {
     const validValuation = toPositiveNumber(valuationAtStartOfYear);
     if (validValuation === null) return null;
     const validSharesOutstanding = toPositiveNumber(sharesOutstanding);
@@ -48,10 +45,7 @@ export function normalizeHistoricalSharePrice(
 ): number | null {
     const validPrice = toPositiveNumber(price);
     if (validPrice === null) return null;
-    const transitionDate = getTransitionDate(
-        btcPerDollarAtTransition,
-        bitcoinStandardTransitionDate
-    );
+    const transitionDate = getTransitionDate(btcPerDollarAtTransition, bitcoinStandardTransitionDate);
     if (transitionDate === null) return validPrice;
     const conversionRate = toPositiveNumber(btcPerDollarAtTransition ?? 0);
     if (conversionRate === null) return validPrice;

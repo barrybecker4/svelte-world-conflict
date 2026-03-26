@@ -54,9 +54,7 @@ export function computeAndSetHumanLaborScarcity(state: GameState): void {
     state.macro.humanLaborScarcityMultiplier = 1;
     const totalDemand = calculateTotalHumanDemand(state);
     const scarcity =
-        totalDemand > laborAvailableToGame
-            ? Math.min(HUMAN_LABOR_SCARCITY_CAP, totalDemand / laborAvailableToGame)
-            : 1;
+        totalDemand > laborAvailableToGame ? Math.min(HUMAN_LABOR_SCARCITY_CAP, totalDemand / laborAvailableToGame) : 1;
     state.macro.humanLaborScarcityMultiplier = scarcity;
 }
 
@@ -88,10 +86,7 @@ export function processWorkforceChanges(company: Company, state: GameState): voi
     const dampedHumanTarget = Math.round(
         company.humanEmployees + (targetHumanCount - company.humanEmployees) * HUMAN_TARGET_DAMP
     );
-    const humanTargetThisWeek = Math.max(
-        0,
-        Math.min(dampedHumanTarget, availableForCompany, maxHumanPerCompany)
-    );
+    const humanTargetThisWeek = Math.max(0, Math.min(dampedHumanTarget, availableForCompany, maxHumanPerCompany));
 
     const effectiveAICost = CorporateCalculator.calculateEffectiveAICostPerHumanEquivalent(
         company,
@@ -110,8 +105,7 @@ export function processWorkforceChanges(company: Company, state: GameState): voi
                 (targetAICounts.assistants - company.aiEmployees.assistants) * AI_TARGET_DAMP
         ),
         workers: Math.round(
-            company.aiEmployees.workers +
-                (targetAICounts.workers - company.aiEmployees.workers) * AI_TARGET_DAMP
+            company.aiEmployees.workers + (targetAICounts.workers - company.aiEmployees.workers) * AI_TARGET_DAMP
         ),
         managers: Math.round(
             company.aiEmployees.managers +
@@ -143,10 +137,7 @@ export function processWorkforceChanges(company: Company, state: GameState): voi
         company.aiEmployees.managers +
         company.aiEmployees.executives;
     const dampedTotalAICount =
-        dampedAICounts.workers +
-        dampedAICounts.assistants +
-        dampedAICounts.managers +
-        dampedAICounts.executives;
+        dampedAICounts.workers + dampedAICounts.assistants + dampedAICounts.managers + dampedAICounts.executives;
     const aiGap = Math.max(0, dampedTotalAICount - currentAICount);
     const maxAIChange = Math.max(
         Math.max(1, Math.floor(currentAICount * 0.15)),
@@ -211,9 +202,7 @@ function applyAIEmployeeChanges(
                 : macro.assetPrices?.bitcoin && macro.assetPrices.bitcoin > 0
                   ? 1 / macro.assetPrices.bitcoin
                   : 1;
-        totalCostNumeraire *=
-            btcPerDollar *
-            Math.pow(1 - (macro.btcDeflationRate ?? 0), macro.yearsOnBtcStandard ?? 0);
+        totalCostNumeraire *= btcPerDollar * Math.pow(1 - (macro.btcDeflationRate ?? 0), macro.yearsOnBtcStandard ?? 0);
     }
 
     const availableCash = company.cash + Math.max(0, (company.creditLine ?? 0) - (company.creditUsed ?? 0));
@@ -244,7 +233,11 @@ const TIER_SHARES = {
     executive: 0.1
 };
 
-function getAIMonthlyCostInNumeraire(tier: 'assistant' | 'worker' | 'manager' | 'executive', gameYear: number, macro: GameState['macro']): number {
+function getAIMonthlyCostInNumeraire(
+    tier: 'assistant' | 'worker' | 'manager' | 'executive',
+    gameYear: number,
+    macro: GameState['macro']
+): number {
     let cost = getAIMonthlyCost(tier, gameYear);
     if (macro.monetaryStandard === 'bitcoin') {
         const btcPerDollar =
@@ -263,10 +256,7 @@ function weeklyAIUnitCostInNumeraire(
     gameYear: number,
     macro: GameState['macro']
 ): number {
-    return Math.max(
-        MIN_WEEKLY_AI_COST_PER_UNIT,
-        getAIMonthlyCostInNumeraire(tier, gameYear, macro) / 4
-    );
+    return Math.max(MIN_WEEKLY_AI_COST_PER_UNIT, getAIMonthlyCostInNumeraire(tier, gameYear, macro) / 4);
 }
 
 /**
@@ -330,19 +320,13 @@ export function distributeAITiers(
 
     if (workerEquiv > 0) {
         const weeklyCost = weeklyAIUnitCostInNumeraire('worker', gameYear, macro);
-        result.workers = Math.max(
-            0,
-            Math.min(Math.floor(hiringCash / weeklyCost), Math.floor(workerEquiv / 1.0))
-        );
+        result.workers = Math.max(0, Math.min(Math.floor(hiringCash / weeklyCost), Math.floor(workerEquiv / 1.0)));
         hiringCash -= result.workers * weeklyCost;
     }
 
     if (managerEquiv > 0) {
         const weeklyCost = weeklyAIUnitCostInNumeraire('manager', gameYear, macro);
-        result.managers = Math.max(
-            0,
-            Math.min(Math.floor(hiringCash / weeklyCost), Math.floor(managerEquiv / 3.0))
-        );
+        result.managers = Math.max(0, Math.min(Math.floor(hiringCash / weeklyCost), Math.floor(managerEquiv / 3.0)));
         hiringCash -= result.managers * weeklyCost;
     }
 

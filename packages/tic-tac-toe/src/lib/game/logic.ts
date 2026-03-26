@@ -56,7 +56,7 @@ export function applyMove(state: TTTState, cellIndex: number): TTTState {
     const board = [...state.board] as TTTState['board'];
     board[cellIndex] = mark;
     const winner = getWinner(board);
-    const nextPlayer = winner !== null ? state.currentPlayer : (state.currentPlayer === 0 ? 1 : 0);
+    const nextPlayer = winner !== null ? state.currentPlayer : state.currentPlayer === 0 ? 1 : 0;
     return {
         ...state,
         board,

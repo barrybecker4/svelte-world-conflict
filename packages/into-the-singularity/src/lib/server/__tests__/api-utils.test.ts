@@ -1,15 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import {
-    POLICY_VOTE_TIMEOUT_MS_MAX,
-    POLICY_VOTE_TIMEOUT_MS_STEP,
-    STARTING_TIER_IDS
-} from '$lib/game/constants';
-import {
-    validateGameConfig,
-    validatePlayerSetup,
-    versionConflictResponse,
-    getHumanPlayerIds
-} from '../api-utils';
+import { POLICY_VOTE_TIMEOUT_MS_MAX, POLICY_VOTE_TIMEOUT_MS_STEP, STARTING_TIER_IDS } from '$lib/game/constants';
+import { validateGameConfig, validatePlayerSetup, versionConflictResponse, getHumanPlayerIds } from '../api-utils';
 import { VersionConflictError } from '../storage/GameStorage';
 
 describe('validateGameConfig', () => {

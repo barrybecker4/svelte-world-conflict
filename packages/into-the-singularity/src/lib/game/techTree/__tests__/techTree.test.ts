@@ -29,10 +29,7 @@ describe('applyRDInvestment', () => {
         applyRDInvestment(company, rdSpendForFullUnlock, 'ai_workers_viable', macro);
         applyRDInvestment(company, rdSpendForFullUnlock, 'ai_workers_viable', macro);
 
-        expect(company.techState.unlockedMilestones).toEqual([
-            'advanced_llms',
-            'ai_workers_viable'
-        ]);
+        expect(company.techState.unlockedMilestones).toEqual(['advanced_llms', 'ai_workers_viable']);
     });
 });
 
@@ -187,9 +184,7 @@ describe('calculateTechTreeLayout', () => {
 
     it('assigns level 0 to root milestones (no prerequisites)', () => {
         const nodes = calculateTechTreeLayout(TECH_MILESTONES);
-        const rootIds = new Set(
-            TECH_MILESTONES.filter(m => m.prerequisites.length === 0).map(m => m.id)
-        );
+        const rootIds = new Set(TECH_MILESTONES.filter(m => m.prerequisites.length === 0).map(m => m.id));
         for (const node of nodes) {
             if (rootIds.has(node.milestone.id)) {
                 expect(node.level).toBe(0);

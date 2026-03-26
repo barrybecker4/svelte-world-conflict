@@ -23,11 +23,7 @@ export type JoinGameBody = {
     slotIndex?: number;
 };
 
-export async function handleJoinGame(
-    body: JoinGameBody,
-    gameId: string,
-    platform: App.Platform
-): Promise<Response> {
+export async function handleJoinGame(body: JoinGameBody, gameId: string, platform: App.Platform): Promise<Response> {
     if (!body.playerName?.trim()) {
         return json({ error: 'Player name is required' }, { status: 400 });
     }

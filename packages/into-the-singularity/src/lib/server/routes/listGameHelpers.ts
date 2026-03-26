@@ -3,11 +3,7 @@ import { GameStorage } from '$lib/server/storage/GameStorage';
 import { logger } from 'multiplayer-framework/shared';
 import { MAX_PLAYERS_LIMIT, STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
 
-export function filterGamesByStaleness(
-    games: GameRecord[],
-    now: number,
-    keepValid: boolean
-): GameRecord[] {
+export function filterGamesByStaleness(games: GameRecord[], now: number, keepValid: boolean): GameRecord[] {
     return games.filter(game => {
         const isWithinStale = now - game.createdAt < STALE_GAME_TIMEOUT_MS;
         return keepValid ? isWithinStale : !isWithinStale;
@@ -30,10 +26,7 @@ export function mapGameToListEntry(game: GameRecord): Record<string, unknown> {
     };
 }
 
-export async function cleanupOldGames(
-    expiredGames: GameRecord[],
-    gameStorage: GameStorage
-): Promise<void> {
+export async function cleanupOldGames(expiredGames: GameRecord[], gameStorage: GameStorage): Promise<void> {
     for (const expiredGame of expiredGames) {
         try {
             await gameStorage.deleteGame(expiredGame.gameId);

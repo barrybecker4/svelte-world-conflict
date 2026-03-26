@@ -83,5 +83,5 @@ export function setOnboardingProgress(
         ...partial
     };
     save(next);
-    onboardingProgressVersion.update((v) => v + 1);
+    onboardingProgressVersion.update(v => v + 1);
 }

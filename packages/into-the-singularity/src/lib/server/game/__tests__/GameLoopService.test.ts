@@ -34,7 +34,10 @@ vi.mock('../gameLoopMerge', () => ({
     mergeMacroHistoryIfLonger: (a: unknown) => a
 }));
 vi.mock('../websocket/WebSocketNotifications', () => ({
-    WebSocketNotifications: { gameUpdate: vi.fn().mockResolvedValue(undefined), gameEnded: vi.fn().mockResolvedValue(undefined) }
+    WebSocketNotifications: {
+        gameUpdate: vi.fn().mockResolvedValue(undefined),
+        gameEnded: vi.fn().mockResolvedValue(undefined)
+    }
 }));
 
 function createGame(): GameRecord {
@@ -79,11 +82,7 @@ describe('GameLoopService', () => {
         mockProcessTimeControl.mockReturnValue({ daysThisTick: 1, humanPlayerIds: new Set<string>() });
         const storage = {
             getGame: vi.fn().mockResolvedValue(game),
-            saveGame: vi
-                .fn()
-                .mockRejectedValue(
-                    new VersionConflictError('g1', 1, 2, 'conflict')
-                )
+            saveGame: vi.fn().mockRejectedValue(new VersionConflictError('g1', 1, 2, 'conflict'))
         } as any;
         const fresh = { ...game, gameId: 'fresh-1' };
         mockReloadAndMerge.mockResolvedValue(fresh);

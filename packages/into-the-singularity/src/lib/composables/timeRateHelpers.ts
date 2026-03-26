@@ -13,13 +13,10 @@ export function clampTimeRate(rate: number): number {
 }
 
 function getAiPlayerIds(players: PlayerRecord[]): Set<string> {
-    return new Set(players.filter((player) => player.isAI).map((player) => player.playerId));
+    return new Set(players.filter(player => player.isAI).map(player => player.playerId));
 }
 
-export function getHumanPlayerIds(
-    gameStateData: GameState,
-    players: PlayerRecord[]
-): Set<string> {
+export function getHumanPlayerIds(gameStateData: GameState, players: PlayerRecord[]): Set<string> {
     const humanPlayerIds = new Set<string>();
     const voteEntries = gameStateData.timeControl.playerVotes.entries();
     for (const [voterId] of voteEntries) {
@@ -50,10 +47,7 @@ export async function syncLocalVoteBeforeRetry(
         const gameData = (await gameResponse.json()) as { gameState?: unknown };
         if (!gameData.gameState) return;
         const playerId = context.getPlayerId();
-        updateGameState(
-            gameData.gameState as Parameters<typeof updateGameState>[0],
-            playerId
-        );
+        updateGameState(gameData.gameState as Parameters<typeof updateGameState>[0], playerId);
         const state = get(gameState);
         if (!state || !playerId) return;
         const clampedRate = clampTimeRate(rate);

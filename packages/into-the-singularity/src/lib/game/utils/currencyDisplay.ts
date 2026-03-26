@@ -6,19 +6,11 @@ import {
     toNumeraireForDisplay,
     toNumeraireForDisplayCost
 } from './currencyDisplay/numeraire';
-import {
-    formatBitcoinAmount,
-    formatChartBitcoin,
-    formatUSD
-} from './currencyDisplay/formatters';
+import { formatBitcoinAmount, formatChartBitcoin, formatUSD } from './currencyDisplay/formatters';
 
 export { getBtcPerDollarForDisplay, toNumeraireForDisplay, toNumeraireForDisplayCost, getDisplayCapSupply };
 
-export function formatBitcoinAmountOrThrow(
-    btc: number,
-    macro: MacroState | null | undefined,
-    label: string
-): string {
+export function formatBitcoinAmountOrThrow(btc: number, macro: MacroState | null | undefined, label: string): string {
     if (!Number.isFinite(btc)) return `${label}: invalid (not a number)`;
     if (btc < 0) return `${label}: invalid (negative)`;
     const cap = getDisplayCapSupply(macro);
@@ -79,8 +71,8 @@ export class CurrencyDisplay {
         const supply = macro.btcCirculatingSupply;
         const globalGdp = macro.globalGdp;
         if (supply == null || supply <= 0 || globalGdp == null || globalGdp <= 0) return assetPrice;
-        const displaySupply = macro.monetaryStandard === 'bitcoin'
-            ? supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION) : supply;
+        const displaySupply =
+            macro.monetaryStandard === 'bitcoin' ? supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION) : supply;
         return Math.max(assetPrice, (globalGdp * 4) / displaySupply);
     }
 }

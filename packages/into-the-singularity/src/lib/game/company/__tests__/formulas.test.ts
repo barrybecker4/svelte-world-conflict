@@ -110,10 +110,7 @@ describe('getEffectiveHumanSalary', () => {
         const base = makeMacro({ monetaryStandard: 'transitional', cumulativeInflation: 0 });
         const inflated = makeMacro({ monetaryStandard: 'transitional', cumulativeInflation: 0.4 });
         expect(getEffectiveHumanSalary(company, inflated)).toBeGreaterThan(getEffectiveHumanSalary(company, base));
-        expect(getEffectiveHumanSalary(company, inflated)).toBeCloseTo(
-            getEffectiveHumanSalary(company, base) * 1.4,
-            0
-        );
+        expect(getEffectiveHumanSalary(company, inflated)).toBeCloseTo(getEffectiveHumanSalary(company, base) * 1.4, 0);
     });
 
     it('is lower with high unemployment (no scarcity bonus)', () => {

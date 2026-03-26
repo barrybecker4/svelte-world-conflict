@@ -1,11 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createInitialGameState, createInitialGameStateFromSlots } from '../gameStateFactory';
-import type {
-    GameConfiguration,
-    PlayerSetup,
-    PlayerSlot,
-    PlayerRecord
-} from '$lib/game/types';
+import type { GameConfiguration, PlayerSetup, PlayerSlot, PlayerRecord } from '$lib/game/types';
 
 function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
     return {
@@ -83,15 +78,8 @@ describe('createInitialGameStateFromSlots', () => {
             { playerId: 'human-1', name: 'Human', slotIndex: 0, isAI: false, joinedAt: 0 },
             { playerId: 'ai-1', name: 'AI', slotIndex: 1, isAI: true, joinedAt: 0 }
         ];
-        const playerSetups = new Map<number, PlayerSetup>([
-            [0, minimalPlayerSetup({ companyName: 'Human Corp' })]
-        ]);
-        const state = createInitialGameStateFromSlots(
-            config,
-            playerSlots,
-            players,
-            playerSetups
-        );
+        const playerSetups = new Map<number, PlayerSetup>([[0, minimalPlayerSetup({ companyName: 'Human Corp' })]]);
+        const state = createInitialGameStateFromSlots(config, playerSlots, players, playerSetups);
         expect(state.companies.size).toBe(2);
         expect(state.timeControl.playerVotes.get('human-1')).toBe(3);
         const companies = Array.from(state.companies.values());

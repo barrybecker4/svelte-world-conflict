@@ -14,12 +14,10 @@ describe('fetchBtcAndGoldForDate', () => {
     });
 
     it('returns null when BTC API fails', async () => {
-        fetchMock
-            .mockResolvedValueOnce({ ok: false })
-            .mockResolvedValueOnce({
-                ok: true,
-                json: () => Promise.resolve([{ date: '2024-01-15', price: 2000 }])
-            });
+        fetchMock.mockResolvedValueOnce({ ok: false }).mockResolvedValueOnce({
+            ok: true,
+            json: () => Promise.resolve([{ date: '2024-01-15', price: 2000 }])
+        });
         const result = await fetchBtcAndGoldForDate(new Date());
         expect(result).toBeNull();
     });
@@ -54,8 +52,7 @@ describe('fetchBtcAndGoldForDate', () => {
             })
             .mockResolvedValueOnce({
                 ok: true,
-                json: () =>
-                    Promise.resolve([{ date: todayStr, price: 2800 }])
+                json: () => Promise.resolve([{ date: todayStr, price: 2800 }])
             });
         const result = await fetchBtcAndGoldForDate(new Date());
         expect(result).toEqual({ bitcoinPrice: 97000, goldPerOz: 2800 });

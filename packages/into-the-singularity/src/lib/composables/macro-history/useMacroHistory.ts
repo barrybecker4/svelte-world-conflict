@@ -43,18 +43,17 @@ export function getRefreshIntervalMs(period: TimePeriod): number {
     return MACRO_HISTORY_REFRESH_MS_WEEK_MONTH_YEAR;
 }
 
-function parseMacroHistoryResponse(
-    data: { macroHistory?: MacroHistoryEntry[]; currentDate?: string }
-): MacroHistoryFetchResult {
+function parseMacroHistoryResponse(data: {
+    macroHistory?: MacroHistoryEntry[];
+    currentDate?: string;
+}): MacroHistoryFetchResult {
     const history = data.macroHistory ?? [];
     const fallbackDate = new Date().toISOString();
     const currentDate = data.currentDate ?? fallbackDate;
     return { macroHistory: history, currentDate };
 }
 
-export async function fetchMacroHistory(
-    gameId: string
-): Promise<MacroHistoryFetchResult | null> {
+export async function fetchMacroHistory(gameId: string): Promise<MacroHistoryFetchResult | null> {
     try {
         const url = `/api/game/${gameId}/macro-history`;
         const response = await fetch(url, { cache: 'no-store' });

@@ -7,11 +7,7 @@ function getFinanceTamMultiplier(bitcoinAdoption: number): number {
     return 1 - (bitcoinAdoption / 100) * (1 - FINANCE_TAM_AT_FULL_BTC_STANDARD);
 }
 
-function applyFinanceTamAdjustment(
-    industry: Industry,
-    tam: number,
-    bitcoinAdoption: number
-): number {
+function applyFinanceTamAdjustment(industry: Industry, tam: number, bitcoinAdoption: number): number {
     if (industry !== 'finance') {
         return tam;
     }
@@ -31,12 +27,7 @@ function calculateBitcoinNativeTAM(
     return applyFinanceTamAdjustment(industry, tamInBitcoin, macro.bitcoinAdoption);
 }
 
-function calculateNominalTAM(
-    industry: Industry,
-    macro: MacroState,
-    baseTAM: number,
-    eventModifier: number
-): number {
+function calculateNominalTAM(industry: Industry, macro: MacroState, baseTAM: number, eventModifier: number): number {
     const cumulativeGrowth = Math.pow(1 + macro.gdpGrowthRate, macro.yearsElapsed);
     let tam = baseTAM * cumulativeGrowth * eventModifier;
 

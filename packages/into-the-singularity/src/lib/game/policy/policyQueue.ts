@@ -88,11 +88,7 @@ function resolveOneQuestion(
     humanPlayerIds: Set<string>
 ): void {
     const numPlayers = Math.max(1, humanPlayerIds.size);
-    const effectiveProbability = calculateEffectiveProbability(
-        pq.question.baseProbability,
-        pq.votes,
-        numPlayers
-    );
+    const effectiveProbability = calculateEffectiveProbability(pq.question.baseProbability, pq.votes, numPlayers);
     const roll = Math.random();
     const outcome: 'yes' | 'no' = roll < effectiveProbability ? 'yes' : 'no';
 
@@ -141,9 +137,7 @@ export function queuePolicyQuestionsForMilestone(
     const deadline = new Date(voteDeadlineAt);
 
     for (const question of questions) {
-        const alreadyPending = macro.pendingPolicyQuestions.some(
-            pq => pq.question.id === question.id && !pq.resolved
-        );
+        const alreadyPending = macro.pendingPolicyQuestions.some(pq => pq.question.id === question.id && !pq.resolved);
         if (alreadyPending) continue;
 
         macro.pendingPolicyQuestions.push({
@@ -194,11 +188,7 @@ export function resolvePendingPolicyQuestionsByRealtimeDeadline(
     nowMs: number
 ): boolean {
     const macro = state.macro;
-    const toResolve = collectQuestionsToResolve(
-        macro.pendingPolicyQuestions,
-        humanPlayerIds,
-        nowMs
-    );
+    const toResolve = collectQuestionsToResolve(macro.pendingPolicyQuestions, humanPlayerIds, nowMs);
 
     for (const pq of toResolve) {
         resolveOneQuestion(state, macro, pq, humanPlayerIds);

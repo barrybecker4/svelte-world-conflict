@@ -2,11 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AggregatedDataPoint } from '$lib/game/macro/macroHistory';
 import { buildSharePriceChartData } from '../sharePriceChartData';
 
-function makeDataPoint(
-    label: string,
-    date: string,
-    companySharePrices: Record<string, number>
-): AggregatedDataPoint {
+function makeDataPoint(label: string, date: string, companySharePrices: Record<string, number>): AggregatedDataPoint {
     return {
         date: new Date(date),
         label,
@@ -34,12 +30,14 @@ function makeDataPoint(
     };
 }
 
-function makeSelectedCompany(overrides?: Partial<{
-    id: string;
-    sharePrice: number;
-    sharesOutstanding: number;
-    valuationAtStartOfYear: number;
-}>) {
+function makeSelectedCompany(
+    overrides?: Partial<{
+        id: string;
+        sharePrice: number;
+        sharesOutstanding: number;
+        valuationAtStartOfYear: number;
+    }>
+) {
     return {
         id: 'company-a',
         sharePrice: 25,

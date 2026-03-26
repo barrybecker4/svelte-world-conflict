@@ -26,28 +26,19 @@ function computeEffectiveVelocityForGdpCap(macro: MacroState): number {
     return Math.min(raw, BTC_VELOCITY_CAP);
 }
 
-function applyNominalGdpGrowth(
-    macro: MacroState,
-    effectiveQuarterlyGrowth: number
-): void {
+function applyNominalGdpGrowth(macro: MacroState, effectiveQuarterlyGrowth: number): void {
     const currentGdp = macro.globalGdp || 100_000_000_000_000;
     macro.globalGdp = currentGdp * (1 + effectiveQuarterlyGrowth);
 }
 
 function updateVelocityOfMoney(macro: MacroState): number {
     const currentVelocity = macro.velocityOfMoney ?? 1.0;
-    const nextVelocity = Math.min(
-        VELOCITY_CEILING,
-        currentVelocity * (1 + VELOCITY_GROWTH_PER_QUARTER)
-    );
+    const nextVelocity = Math.min(VELOCITY_CEILING, currentVelocity * (1 + VELOCITY_GROWTH_PER_QUARTER));
     macro.velocityOfMoney = nextVelocity;
     return nextVelocity;
 }
 
-function applyBitcoinGdpGrowth(
-    macro: MacroState,
-    effectiveQuarterlyGrowth: number
-): void {
+function applyBitcoinGdpGrowth(macro: MacroState, effectiveQuarterlyGrowth: number): void {
     if (macro.monetaryStandard !== 'bitcoin') return;
     if (macro.globalGdpBtc == null) return;
 
@@ -56,10 +47,7 @@ function applyBitcoinGdpGrowth(
     const velocityGrowth = (velocityOfMoney - 1) * 0.01;
 
     macro.globalGdpBtc =
-        macro.globalGdpBtc *
-        (1 + effectiveQuarterlyGrowth) *
-        (1 - deflationQuarterly) *
-        (1 + velocityGrowth);
+        macro.globalGdpBtc * (1 + effectiveQuarterlyGrowth) * (1 - deflationQuarterly) * (1 + velocityGrowth);
 
     if (macro.globalGdpBtc <= 0) {
         macro.globalGdpBtc = 1e-9;
@@ -73,17 +61,13 @@ function applyBitcoinGdpGrowth(
 
 export function updateGDPGrowth(macro: MacroState): void {
     const wealthStateUpdate = calculateWealthStateUpdate(macro);
-    const growthComponents = calculateGdpGrowthComponents(
-        macro,
-        wealthStateUpdate.wealthChangeRate
-    );
+    const growthComponents = calculateGdpGrowthComponents(macro, wealthStateUpdate.wealthChangeRate);
 
     applyWealthStateUpdate(macro, wealthStateUpdate);
     macro.gdpGrowthRate = calculateQuarterlyGrowthRate(macro, growthComponents);
 
     const quarterlyGrowthFactor = calculateEffectiveQuarterlyGrowthFactor(macro);
-    const effectiveQuarterlyGrowth =
-        macro.gdpGrowthRate * QUARTERLY_FACTOR * quarterlyGrowthFactor;
+    const effectiveQuarterlyGrowth = macro.gdpGrowthRate * QUARTERLY_FACTOR * quarterlyGrowthFactor;
 
     applyNominalGdpGrowth(macro, effectiveQuarterlyGrowth);
     applyBitcoinGdpGrowth(macro, effectiveQuarterlyGrowth);

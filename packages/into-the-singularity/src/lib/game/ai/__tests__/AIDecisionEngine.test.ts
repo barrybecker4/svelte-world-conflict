@@ -1,7 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { decideRDFocus, generateAIBudget } from '../AIDecisionEngine';
 import { getReservePercent } from '$lib/game/types';
+import { getMilestone } from '$lib/game/techTree/techTree';
 import { minimalCompany, minimalGameState, minimalMacro } from './aiTestHelpers';
+import { pickBestRDMilestoneFromEligible, scoreMilestoneForRDFocus } from '../research/focus';
+import { computeNetWorthStanding } from '../shared/context';
 
 describe('decideRDFocus', () => {
     it('returns first industry milestone not yet unlocked', () => {
@@ -79,10 +82,98 @@ describe('generateAIBudget', () => {
         const budget = generateAIBudget(company, state, 'easy');
         expect(getReservePercent(budget)).toBeGreaterThanOrEqual(0);
         expect(
-            budget.rdPercent +
-                budget.marketingPercent +
-                budget.engineeringPercent +
-                budget.manufacturingPercent
+            budget.rdPercent + budget.marketingPercent + budget.engineeringPercent + budget.manufacturingPercent
         ).toBeLessThanOrEqual(100);
+    });
+});
+
+describe('pickBestRDMilestoneFromEligible', () => {
+    it('prefers milestone A when global race on A is hotter than on B', () => {
+        const ma = getMilestone('advanced_llms')!;
+        const mb = getMilestone('ai_workers_viable')!;
+        const pa = ma.globalProgress;
+        const pb = mb.globalProgress;
+        try {
+            ma.globalProgress = 95;
+            mb.globalProgress = 22;
+            const company = minimalCompany({
+                id: 'c1',
+                industry: 'ai_ml',
+                techState: {
+                    ...minimalCompany({ id: 'x' }).techState,
+                    unlockedMilestones: [],
+                    milestoneProgress: new Map()
+                }
+            });
+            const choice = pickBestRDMilestoneFromEligible(company, ['advanced_llms', 'ai_workers_viable']);
+            expect(choice).toBe('advanced_llms');
+        } finally {
+            ma.globalProgress = pa;
+            mb.globalProgress = pb;
+        }
+    });
+});
+
+describe('scoreMilestoneForRDFocus', () => {
+    it('scores higher when global progress is closer to completion', () => {
+        const m = getMilestone('advanced_llms')!;
+        const prev = m.globalProgress;
+        const company = minimalCompany({ id: 'c1', industry: 'ai_ml' });
+        try {
+            m.globalProgress = 92;
+            const high = scoreMilestoneForRDFocus('advanced_llms', company);
+            m.globalProgress = 20;
+            const low = scoreMilestoneForRDFocus('advanced_llms', company);
+            expect(high).toBeGreaterThan(low);
+        } finally {
+            m.globalProgress = prev;
+        }
+    });
+});
+
+describe('computeNetWorthStanding', () => {
+    it('assigns rank 1 to the richest active company', () => {
+        const richer = minimalCompany({ id: 'a', netWorth: 200, status: 'active' });
+        const poorer = minimalCompany({ id: 'b', netWorth: 100, status: 'active' });
+        const state = minimalGameState();
+        state.companies.set(richer.id, richer);
+        state.companies.set(poorer.id, poorer);
+        expect(computeNetWorthStanding(richer, state).netWorthRank).toBe(1);
+        expect(computeNetWorthStanding(poorer, state).netWorthRank).toBe(2);
+        expect(computeNetWorthStanding(poorer, state).netWorthGapToLeader).toBe(100);
+    });
+});
+
+describe('generateAIBudget net worth tilt', () => {
+    it('increases RD vs an identical solo game when the AI trails on net worth', () => {
+        const leader = minimalCompany({
+            id: 'lead',
+            netWorth: 20_000_000,
+            industry: 'ai_ml',
+            cash: 500_000,
+            valuation: 25_000_000
+        });
+        const trailer = minimalCompany({
+            id: 'trail',
+            netWorth: 1_000_000,
+            industry: 'ai_ml',
+            cash: 500_000,
+            valuation: 10_000_000
+        });
+        const solo = minimalCompany({
+            id: 'solo',
+            netWorth: 1_000_000,
+            industry: 'ai_ml',
+            cash: 500_000,
+            valuation: 10_000_000
+        });
+        const stateMulti = minimalGameState();
+        stateMulti.companies.set(leader.id, leader);
+        stateMulti.companies.set(trailer.id, trailer);
+        const stateSolo = minimalGameState();
+        stateSolo.companies.set(solo.id, solo);
+        const rdMulti = generateAIBudget(trailer, stateMulti, 'hard').rdPercent;
+        const rdSolo = generateAIBudget(solo, stateSolo, 'hard').rdPercent;
+        expect(rdMulti).toBeGreaterThan(rdSolo);
     });
 });

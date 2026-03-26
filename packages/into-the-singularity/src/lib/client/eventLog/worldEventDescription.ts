@@ -13,7 +13,7 @@ function formatTransitionDate(triggerDate: Date): string {
 }
 
 function getTriggerDate(macro: MacroForWorldEvent): Date | null {
-    const bitcoinCascade = macro.pendingCascades?.find((cascade) => cascade.eventId === 'bitcoin_standard');
+    const bitcoinCascade = macro.pendingCascades?.find(cascade => cascade.eventId === 'bitcoin_standard');
     const cascadeDate = bitcoinCascade?.triggerDate;
     if (!cascadeDate) return null;
     if (cascadeDate instanceof Date) return cascadeDate;
@@ -23,15 +23,11 @@ function getTriggerDate(macro: MacroForWorldEvent): Date | null {
 }
 
 function getCatalogDescription(eventId: string): string {
-    const catalogEvent = BITCOIN_EVENTS.find((event) => event.id === eventId);
+    const catalogEvent = BITCOIN_EVENTS.find(event => event.id === eventId);
     return catalogEvent?.description ?? '';
 }
 
-export function resolveWorldEventDescription(
-    eventId: string,
-    logEntry: GameEvent,
-    macro: MacroForWorldEvent
-): string {
+export function resolveWorldEventDescription(eventId: string, logEntry: GameEvent, macro: MacroForWorldEvent): string {
     if (eventId !== 'bitcoin_standard_approaching') {
         return getCatalogDescription(eventId);
     }

@@ -94,7 +94,12 @@ describe('DealValidator', () => {
         it('validates stake_purchase: buyer must have enough cash', () => {
             const state = minimalGameState();
             const buyer = minimalCompany({ id: 'buyer', cash: 10 });
-            const target = minimalCompany({ id: 'target', status: 'active', sharesOutstanding: 1_000_000, sharePrice: 100 });
+            const target = minimalCompany({
+                id: 'target',
+                status: 'active',
+                sharesOutstanding: 1_000_000,
+                sharePrice: 100
+            });
             state.companies.set(buyer.id, buyer);
             state.companies.set(target.id, target);
             expect(
@@ -108,7 +113,12 @@ describe('DealValidator', () => {
         it('returns null for valid stake_purchase', () => {
             const state = minimalGameState();
             const buyer = minimalCompany({ id: 'buyer', cash: 100_000 });
-            const target = minimalCompany({ id: 'target', status: 'active', sharesOutstanding: 1_000_000, sharePrice: 100 });
+            const target = minimalCompany({
+                id: 'target',
+                status: 'active',
+                sharesOutstanding: 1_000_000,
+                sharePrice: 100
+            });
             state.companies.set(buyer.id, buyer);
             state.companies.set(target.id, target);
             expect(

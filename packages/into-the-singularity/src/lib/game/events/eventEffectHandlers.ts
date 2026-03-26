@@ -14,7 +14,11 @@ import {
     applyGoldBaselineToCurrent,
     applyStockChange
 } from './effectHandlers/assetPriceHandlers';
-export { applyAssetPriceChange, applyGoldBaselineToCurrent, applyStockChange } from './effectHandlers/assetPriceHandlers';
+export {
+    applyAssetPriceChange,
+    applyGoldBaselineToCurrent,
+    applyStockChange
+} from './effectHandlers/assetPriceHandlers';
 
 type EffectHandler = (effect: EventEffect, macro: MacroState) => void;
 
@@ -132,10 +136,7 @@ export function applyRegulatoryChange(effect: EventEffect, macro: MacroState): v
     }
 }
 
-function scaleGlobalAiPopulationByTier(
-    populationByTier: GlobalAIPopulation['byTier'],
-    growthFactor: number
-): void {
+function scaleGlobalAiPopulationByTier(populationByTier: GlobalAIPopulation['byTier'], growthFactor: number): void {
     populationByTier.assistant *= growthFactor;
     populationByTier.worker *= growthFactor;
     populationByTier.manager *= growthFactor;
@@ -190,7 +191,9 @@ export function applyTechMilestoneUnlock(effect: TechMilestoneUnlockEffect, macr
         throw new Error(`tech_milestone_unlock: unknown milestone id "${milestoneId}"`);
     }
     if (macro.achievedMilestones.includes(milestoneId)) return;
-    const prerequisitesMet = milestone.prerequisites.every((prerequisite) => macro.achievedMilestones.includes(prerequisite));
+    const prerequisitesMet = milestone.prerequisites.every(prerequisite =>
+        macro.achievedMilestones.includes(prerequisite)
+    );
     if (!prerequisitesMet) return;
     macro.achievedMilestones.push(milestoneId);
 }

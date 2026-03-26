@@ -1,9 +1,7 @@
 import type { GameEvent } from '$lib/game/types';
 
 export function getEventTimestamp(entry: GameEvent): Date {
-    return entry.timestamp instanceof Date
-        ? entry.timestamp
-        : new Date(entry.timestamp as string);
+    return entry.timestamp instanceof Date ? entry.timestamp : new Date(entry.timestamp as string);
 }
 
 export function sortEventLogByTime(events: GameEvent[]): GameEvent[] {

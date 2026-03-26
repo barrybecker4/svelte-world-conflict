@@ -1,11 +1,4 @@
-import type {
-    GameState,
-    GameConfiguration,
-    PlayerSetup,
-    PlayerSlot,
-    PlayerRecord,
-    Company
-} from '$lib/game/types';
+import type { GameState, GameConfiguration, PlayerSetup, PlayerSlot, PlayerRecord, Company } from '$lib/game/types';
 import { TimeControlImpl } from '$lib/game/time/TimeControl';
 import { createCompany } from '$lib/game/company/companyInit';
 import { getRandomAISetup } from '$lib/game/ai/aiSetup';
@@ -13,22 +6,20 @@ import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
 import { createInitialMacroState } from '$lib/game/state/initialMacroState';
 
 function findAISlotForPlayer(player: PlayerRecord, playerSlots: PlayerSlot[]): PlayerSlot | undefined {
-    return playerSlots.find(
-        slot => slot.slotIndex === player.slotIndex && slot.type === 'AI'
-    );
+    return playerSlots.find(slot => slot.slotIndex === player.slotIndex && slot.type === 'AI');
 }
 
 function getOrCreatePlayerSetup(
     player: PlayerRecord,
     playerSetups: Map<number, PlayerSetup>,
-    aiSlot: PlayerSlot | undefined
+    aiSlot: PlayerSlot | undefined,
+    config: GameConfiguration
 ): PlayerSetup | undefined {
     const setup = playerSetups.get(player.slotIndex!);
     if (setup) return setup;
     if (!player.isAI) return undefined;
-    const companyName =
-        player.name ?? aiSlot?.name ?? `AI Company ${player.slotIndex! + 1}`;
-    return getRandomAISetup(companyName);
+    const companyName = player.name ?? aiSlot?.name ?? `AI Company ${player.slotIndex! + 1}`;
+    return getRandomAISetup(companyName, aiSlot?.difficulty ?? config.aiDifficulty ?? 'medium');
 }
 
 function createCompanyForPlayer(
@@ -40,17 +31,12 @@ function createCompanyForPlayer(
     const company = createCompany(setup, config, player.playerId);
     if (player.isAI) {
         company.isAI = true;
-        company.aiDifficulty =
-            aiSlot?.difficulty ?? config.aiDifficulty ?? 'medium';
+        company.aiDifficulty = aiSlot?.difficulty ?? config.aiDifficulty ?? 'medium';
     }
     return company;
 }
 
-function applyPlayerVoteIfHuman(
-    player: PlayerRecord,
-    timeControl: TimeControlImpl,
-    baseTimeRate: number
-): void {
+function applyPlayerVoteIfHuman(player: PlayerRecord, timeControl: TimeControlImpl, baseTimeRate: number): void {
     if (player.isAI) return;
     timeControl.setPlayerVote(player.playerId, baseTimeRate);
 }
@@ -65,7 +51,7 @@ function addCompanyForPlayer(
 ): void {
     if (player.slotIndex === undefined) return;
     const aiSlot = findAISlotForPlayer(player, playerSlots);
-    const setup = getOrCreatePlayerSetup(player, playerSetups, aiSlot);
+    const setup = getOrCreatePlayerSetup(player, playerSetups, aiSlot, config);
     if (!setup) return;
     const company = createCompanyForPlayer(player, setup, config, aiSlot);
     companies.set(company.id, company);
@@ -110,14 +96,7 @@ export function createInitialGameStateFromSlots(
     const companies = new Map<string, Company>();
 
     for (const player of players) {
-        addCompanyForPlayer(
-            player,
-            playerSlots,
-            playerSetups,
-            config,
-            companies,
-            timeControl
-        );
+        addCompanyForPlayer(player, playerSlots, playerSetups, config, companies, timeControl);
     }
 
     return {

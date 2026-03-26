@@ -16,10 +16,7 @@ export interface ActiveLoopEntry {
  * When our cached state has more macroHistory entries than the fresh state (e.g. we advanced
  * time but save failed), keep our longer macroHistory so chart data is not lost.
  */
-export function mergeMacroHistoryIfLonger(
-    freshDeserialized: GameState,
-    prevState: GameState
-): GameState {
+export function mergeMacroHistoryIfLonger(freshDeserialized: GameState, prevState: GameState): GameState {
     const prevCount = (prevState.macroHistory ?? []).length;
     const freshCount = (freshDeserialized.macroHistory ?? []).length;
     if (prevCount > freshCount && prevState.macroHistory && prevState.macroHistory.length > 0) {

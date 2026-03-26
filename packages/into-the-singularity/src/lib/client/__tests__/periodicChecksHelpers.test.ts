@@ -12,7 +12,9 @@ import {
 } from '../periodic/periodicChecksHelpers';
 import type { Company, ActiveEvent, GameEvent, PendingPolicyQuestion } from '$lib/game/types';
 
-function makeCompany(overrides: Partial<Company> & { id: string; founderId: string; status: Company['status'] }): Company {
+function makeCompany(
+    overrides: Partial<Company> & { id: string; founderId: string; status: Company['status'] }
+): Company {
     return {
         name: 'Co',
         sharePrice: 1,
@@ -34,8 +36,26 @@ function makeGameEvent(overrides: Partial<GameEvent> & { id: string; type: GameE
 describe('computeBlackSwanEvents', () => {
     it('returns new events after lastEventCount and excludes world event dialog ids', () => {
         const activeEvents: ActiveEvent[] = [
-            { id: 'ev1', name: 'E1', description: 'D1', startDate: new Date(), endDate: null, severity: 2, appliedEffects: [], isGood: false },
-            { id: 'bitcoin_standard_approaching', name: 'B', description: 'D', startDate: new Date(), endDate: null, severity: 2, appliedEffects: [], isGood: true }
+            {
+                id: 'ev1',
+                name: 'E1',
+                description: 'D1',
+                startDate: new Date(),
+                endDate: null,
+                severity: 2,
+                appliedEffects: [],
+                isGood: false
+            },
+            {
+                id: 'bitcoin_standard_approaching',
+                name: 'B',
+                description: 'D',
+                startDate: new Date(),
+                endDate: null,
+                severity: 2,
+                appliedEffects: [],
+                isGood: true
+            }
         ];
         const result = computeBlackSwanEvents(0, activeEvents, new Set());
         expect(result.blackSwanEvents).toHaveLength(1);
@@ -51,17 +71,35 @@ describe('computeBlackSwanEvents', () => {
 
     it('returns unseen active events even when one expired and one new event keeps the count flat', () => {
         const activeEvents: ActiveEvent[] = [
-            { id: 'new_event', name: 'New', description: 'D', startDate: new Date(), endDate: null, severity: 3, appliedEffects: [], isGood: false }
+            {
+                id: 'new_event',
+                name: 'New',
+                description: 'D',
+                startDate: new Date(),
+                endDate: null,
+                severity: 3,
+                appliedEffects: [],
+                isGood: false
+            }
         ];
         const seenEventIds = new Set<string>(['old_event']);
         const result = computeBlackSwanEvents(1, activeEvents, seenEventIds);
-        expect(result.blackSwanEvents.map((event) => event.id)).toEqual(['new_event']);
+        expect(result.blackSwanEvents.map(event => event.id)).toEqual(['new_event']);
         expect(result.lastEventCount).toBe(1);
     });
 
     it('returns no events when initial join guard is active', () => {
         const activeEvents: ActiveEvent[] = [
-            { id: 'ev1', name: 'E1', description: 'D1', startDate: new Date(), endDate: null, severity: 2, appliedEffects: [], isGood: false }
+            {
+                id: 'ev1',
+                name: 'E1',
+                description: 'D1',
+                startDate: new Date(),
+                endDate: null,
+                severity: 2,
+                appliedEffects: [],
+                isGood: false
+            }
         ];
         const result = computeBlackSwanEvents(-1, activeEvents, new Set());
         expect(result.blackSwanEvents).toEqual([]);
@@ -99,9 +137,7 @@ describe('findUnseenSharePriceWarning', () => {
     });
 
     it('returns null when all are seen', () => {
-        const eventLog: GameEvent[] = [
-            makeGameEvent({ id: 'e1', type: 'share_price_warning', companyId: 'c1' })
-        ];
+        const eventLog: GameEvent[] = [makeGameEvent({ id: 'e1', type: 'share_price_warning', companyId: 'c1' })];
         const seen = new Set<string>(['e1']);
         expect(findUnseenSharePriceWarning(eventLog, 'c1', seen)).toBeNull();
     });
@@ -109,9 +145,7 @@ describe('findUnseenSharePriceWarning', () => {
 
 describe('findUnseenOtherBankruptcyEvent', () => {
     it('returns unseen company_bankrupt for another company that is bankrupt', () => {
-        const eventLog: GameEvent[] = [
-            makeGameEvent({ id: 'e1', type: 'company_bankrupt', companyId: 'c2' })
-        ];
+        const eventLog: GameEvent[] = [makeGameEvent({ id: 'e1', type: 'company_bankrupt', companyId: 'c2' })];
         const companies = new Map<string, Company>([
             ['c2', makeCompany({ id: 'c2', founderId: 'p2', status: 'bankrupt' })]
         ]);
@@ -120,9 +154,7 @@ describe('findUnseenOtherBankruptcyEvent', () => {
     });
 
     it('returns null when that company is not bankrupt in map', () => {
-        const eventLog: GameEvent[] = [
-            makeGameEvent({ id: 'e1', type: 'company_bankrupt', companyId: 'c2' })
-        ];
+        const eventLog: GameEvent[] = [makeGameEvent({ id: 'e1', type: 'company_bankrupt', companyId: 'c2' })];
         const companies = new Map<string, Company>([
             ['c2', makeCompany({ id: 'c2', founderId: 'p2', status: 'active' })]
         ]);
@@ -132,7 +164,15 @@ describe('findUnseenOtherBankruptcyEvent', () => {
 
 function makePendingQuestion(questionId: string, votes: Map<string, unknown> = new Map()): PendingPolicyQuestion {
     return {
-        question: { id: questionId, milestoneId: 'm1', questionText: 'Q', baseProbability: 0, requirements: [], effectsYes: [], effectsNo: [] },
+        question: {
+            id: questionId,
+            milestoneId: 'm1',
+            questionText: 'Q',
+            baseProbability: 0,
+            requirements: [],
+            effectsYes: [],
+            effectsNo: []
+        },
         resolved: false,
         votes: votes as Map<string, { vote: 'yes' | 'no'; lobbyDollars: number }>,
         deadline: new Date()
@@ -155,7 +195,6 @@ describe('getFirstUnvotedPendingQuestion', () => {
         ];
         expect(getFirstUnvotedPendingQuestion(pending, 'player1')).toBeUndefined();
     });
-
 });
 
 describe('shouldShowPolicyModal', () => {

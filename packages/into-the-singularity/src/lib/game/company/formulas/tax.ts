@@ -34,10 +34,7 @@ function calculateProgressiveAnnualTax(annualProfit: number, macro: MacroState):
 }
 
 /** Return the statutory bracket rate for a given annual profit (for UI display). */
-export function getStatutoryBracketRate(
-    annualProfitEst: number,
-    macro: MacroState
-): number | undefined {
+export function getStatutoryBracketRate(annualProfitEst: number, macro: MacroState): number | undefined {
     if (macro.corporateTaxPolicy !== 'progressive' || annualProfitEst <= 0) return undefined;
     for (let i = 0; i < CORPORATE_TAX_PROGRESSIVE_BRACKETS.length; i++) {
         const { thresholdReal, rate } = CORPORATE_TAX_PROGRESSIVE_BRACKETS[i];
@@ -56,13 +53,10 @@ export function calculateCorporateTaxes(
     const profitBeforeTax = dailyRevenue - preTaxDailyCosts;
 
     const annualRevenue =
-        company.trailingAnnualRevenue > 0
-            ? company.trailingAnnualRevenue
-            : dailyRevenue * DAYS_PER_YEAR;
+        company.trailingAnnualRevenue > 0 ? company.trailingAnnualRevenue : dailyRevenue * DAYS_PER_YEAR;
 
     const baseFeeAnnualRaw = getCorporateAnnualBaseFee(macro);
-    const baseFeeAnnual =
-        annualRevenue > 0 ? Math.min(baseFeeAnnualRaw, annualRevenue * 0.03) : 0;
+    const baseFeeAnnual = annualRevenue > 0 ? Math.min(baseFeeAnnualRaw, annualRevenue * 0.03) : 0;
     const dailyBaseFee = baseFeeAnnual / DAYS_PER_YEAR;
 
     if (profitBeforeTax <= 0) {
@@ -100,4 +94,3 @@ export function calculateCorporateTaxes(
         statutoryBracketRate
     };
 }
-

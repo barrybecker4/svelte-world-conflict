@@ -3,7 +3,9 @@ import { GameStorage } from '../GameStorage';
 import { toStoredGameRecord } from '../gameRecordSerialization';
 import type { GameRecord } from '$lib/game/types';
 
-vi.mock('multiplayer-framework/shared', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() } }));
+vi.mock('multiplayer-framework/shared', () => ({
+    logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() }
+}));
 
 const createMockRemoteStore = () => ({
     loadGame: vi.fn().mockResolvedValue(null),
@@ -16,7 +18,9 @@ const createMockRemoteStore = () => ({
 });
 
 vi.mock('../WebSocketWorkerGameRecordStore', () => ({
-    WebSocketWorkerGameRecordStore: vi.fn().mockImplementation(function (this: ReturnType<typeof createMockRemoteStore>) {
+    WebSocketWorkerGameRecordStore: vi.fn().mockImplementation(function (
+        this: ReturnType<typeof createMockRemoteStore>
+    ) {
         Object.assign(this, createMockRemoteStore());
     })
 }));

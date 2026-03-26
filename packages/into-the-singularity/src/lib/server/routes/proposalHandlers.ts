@@ -9,13 +9,7 @@ import { DealValidator } from '$lib/game/proposals/DealValidator';
 import { evaluateProposalForAI } from '$lib/game/ai/AiProposalDecision';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
 import { findCompanyIdByFounderId, resolveCompaniesMap, resolvePlayersList } from '$lib/game/proposals/proposalUtils';
-import type {
-    Company,
-    GameRecord,
-    Proposal,
-    ProposalTerms,
-    ProposalType
-} from '$lib/game/types';
+import type { Company, GameRecord, Proposal, ProposalTerms, ProposalType } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 import { resolveCreateProposalContext } from './proposalContext';
 
@@ -85,9 +79,7 @@ export async function handleCreateProposal(
     }
 
     await persistAndNotifyGame(storage, game);
-    logger.debug(
-        `Proposal ${proposal.id} created from=${fromCompanyId} to=${toCompanyId} type=${proposal.type}`
-    );
+    logger.debug(`Proposal ${proposal.id} created from=${fromCompanyId} to=${toCompanyId} type=${proposal.type}`);
     return json({ proposal });
 }
 
@@ -110,9 +102,7 @@ async function handleAiProposalResponse(
     );
 
     const proposalsMap = game.gameState!.proposals;
-    const counterProposal = respondResult.newProposalId
-        ? proposalsMap.get(respondResult.newProposalId)
-        : undefined;
+    const counterProposal = respondResult.newProposalId ? proposalsMap.get(respondResult.newProposalId) : undefined;
     return json({
         proposal,
         aiResponse: aiResponse.response,
@@ -151,8 +141,7 @@ export async function handleRespondToProposal(
         return json({ error: 'Player not found' }, { status: 404 });
     }
 
-    const responderCompanyId =
-        playerRecord.companyId ?? findCompanyIdByFounderId(companies, playerRecord.playerId);
+    const responderCompanyId = playerRecord.companyId ?? findCompanyIdByFounderId(companies, playerRecord.playerId);
     if (!responderCompanyId) {
         return json({ error: 'Company not found for player' }, { status: 404 });
     }
@@ -160,12 +149,7 @@ export async function handleRespondToProposal(
         return json({ error: 'Not authorized to respond to this proposal' }, { status: 403 });
     }
 
-    const result = respondToProposal(
-        proposalId,
-        body.response.response,
-        game.gameState,
-        body.response.counterTerms
-    );
+    const result = respondToProposal(proposalId, body.response.response, game.gameState, body.response.counterTerms);
     if (!result.success) {
         return json({ error: result.error }, { status: 400 });
     }

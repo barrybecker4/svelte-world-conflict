@@ -67,9 +67,7 @@ function formatSats(sats: number): string {
     }
     const rounded = toMaxSignificantDigits(sats);
     const formatted =
-        rounded >= 1000
-            ? rounded.toLocaleString('en-US', { maximumFractionDigits: 0 })
-            : String(Math.round(rounded));
+        rounded >= 1000 ? rounded.toLocaleString('en-US', { maximumFractionDigits: 0 }) : String(Math.round(rounded));
     return `${formatted} sat`;
 }
 

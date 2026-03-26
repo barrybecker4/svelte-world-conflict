@@ -19,11 +19,10 @@ export function getGameOverWinnerName(
     if (!gameWinnerCompanyId) return null;
     const companies = gameStateData?.companies;
     if (companies) {
-        const companiesObj =
-            companies instanceof Map ? Object.fromEntries(companies) : companies;
+        const companiesObj = companies instanceof Map ? Object.fromEntries(companies) : companies;
         const winnerCompany = (companiesObj as Record<string, Company>)[gameWinnerCompanyId];
         if (winnerCompany?.name) return winnerCompany.name;
     }
-    const winnerPlayer = players.find((p) => p.companyId === gameWinnerCompanyId);
+    const winnerPlayer = players.find(p => p.companyId === gameWinnerCompanyId);
     return winnerPlayer?.name ?? null;
 }

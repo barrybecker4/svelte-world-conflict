@@ -20,22 +20,14 @@ export const POST: RequestHandler = async ({ params, platform }) => {
         const stateChanged = updatedGame !== null;
         const serializedState = getSerializedStateForResponse(updatedGame);
         const winnerCompanyName = getWinnerNameOrNull(updatedGame);
-        const payload = buildTickResponsePayload(
-            stateChanged,
-            updatedGame,
-            serializedState,
-            winnerCompanyName
-        );
+        const payload = buildTickResponsePayload(stateChanged, updatedGame, serializedState, winnerCompanyName);
         return json(payload);
     } catch (error) {
         return handleApiError(error, 'processing game tick', { gameId: params.gameId, platform });
     }
 };
 
-async function getUpdatedGameAfterTick(
-    gameId: string,
-    storage: GameStorage
-): Promise<GameRecord | null> {
+async function getUpdatedGameAfterTick(gameId: string, storage: GameStorage): Promise<GameRecord | null> {
     const result = await processGameTick(gameId, storage);
     if (result !== null) {
         return result;

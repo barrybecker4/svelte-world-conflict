@@ -21,10 +21,7 @@ import { TimeControlImpl } from '$lib/game/time/TimeControl';
 import { objectToMap, deserializeDate } from '$lib/game/utils/serializationUtils';
 import { CompanyDeserializer } from '$lib/game/utils/CompanyDeserializer';
 import { deserializeMacroState } from '$lib/game/state/gameStateDeserializerMacro';
-import {
-    EXTERNAL_BTC_HOLDING_FRACTION,
-    BTC_AVAILABLE_SUPPLY
-} from '$lib/game/constants/gameConstants';
+import { EXTERNAL_BTC_HOLDING_FRACTION, BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
 
 /**
  * Under Bitcoin standard, portfolio.bitcoin must be in BTC and total held cannot exceed allocable supply.
@@ -78,9 +75,7 @@ function deserializeTimeControl(serialized: SerializedGameState): TimeControlImp
     }
     const baseRate = serialized.timeControl.baseRate;
     if (typeof baseRate !== 'number' || baseRate <= 0) {
-        throw new Error(
-            `timeControl.baseRate must be a positive number, got: ${baseRate}`
-        );
+        throw new Error(`timeControl.baseRate must be a positive number, got: ${baseRate}`);
     }
     const timeControl = new TimeControlImpl(baseRate);
     restorePlayerVotes(serialized.timeControl.playerVotes, timeControl);
@@ -92,10 +87,7 @@ function restorePlayerVotes(
     timeControl: TimeControlImpl
 ): void {
     if (!rawPlayerVotes) return;
-    const playerVotes =
-        rawPlayerVotes instanceof Map
-            ? rawPlayerVotes
-            : objectToMap<string, number>(rawPlayerVotes);
+    const playerVotes = rawPlayerVotes instanceof Map ? rawPlayerVotes : objectToMap<string, number>(rawPlayerVotes);
     for (const [playerId, rate] of playerVotes) {
         timeControl.setPlayerVote(playerId, rate);
     }
@@ -104,16 +96,12 @@ function restorePlayerVotes(
 function validateCompaniesShares(companies: Map<string, Company>): void {
     for (const company of companies.values()) {
         if (company.sharesOutstanding == null || company.sharesOutstanding <= 0) {
-            throw new Error(
-                `Invalid sharesOutstanding for company ${company.id}: ${company.sharesOutstanding}`
-            );
+            throw new Error(`Invalid sharesOutstanding for company ${company.id}: ${company.sharesOutstanding}`);
         }
     }
 }
 
-function deserializeEventLog(
-    eventLog: SerializedGameState['eventLog']
-): GameEvent[] {
+function deserializeEventLog(eventLog: SerializedGameState['eventLog']): GameEvent[] {
     const list = eventLog || [];
     return list.map(
         event =>
@@ -124,9 +112,7 @@ function deserializeEventLog(
     );
 }
 
-function deserializeMacroHistory(
-    macroHistory: SerializedGameState['macroHistory']
-): MacroHistoryEntry[] {
+function deserializeMacroHistory(macroHistory: SerializedGameState['macroHistory']): MacroHistoryEntry[] {
     const list = macroHistory || [];
     return list.map(
         (entry): MacroHistoryEntry => ({
@@ -136,9 +122,7 @@ function deserializeMacroHistory(
     );
 }
 
-export function deserializeGameState(
-    data: SerializedGameState | GameState | GameStateData
-): GameState {
+export function deserializeGameState(data: SerializedGameState | GameState | GameStateData): GameState {
     if (data.companies instanceof Map) {
         return data as GameState;
     }
@@ -165,9 +149,7 @@ export function deserializeGameState(
     const config = serialized.config
         ? {
               ...serialized.config,
-              startDate: deserializeDate(
-                  serialized.config.startDate as string | Date
-              )
+              startDate: deserializeDate(serialized.config.startDate as string | Date)
           }
         : serialized.config;
 

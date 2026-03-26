@@ -27,9 +27,7 @@ export function toCompanyList(companies: Map<string, Company> | Record<string, C
 /**
  * Returns true if every company is bankrupt.
  */
-export function areAllCompaniesBankrupt(
-    companies: Map<string, Company> | Record<string, Company>
-): boolean {
+export function areAllCompaniesBankrupt(companies: Map<string, Company> | Record<string, Company>): boolean {
     const list = toCompanyList(companies);
     return list.length > 0 && list.every(c => c.status === 'bankrupt');
 }

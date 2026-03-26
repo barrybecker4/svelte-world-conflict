@@ -97,8 +97,7 @@ export function updateCompany(company: Company, state: GameState, options?: Upda
     const min = previousValuation * (1 - MAX_DAILY_CHANGE);
     const max = previousValuation * (1 + MAX_DAILY_CHANGE);
     const capped = Math.max(min, Math.min(max, safeRawValuation));
-    company.valuation =
-        previousValuation * (1 - VALUATION_SMOOTHING_ALPHA) + capped * VALUATION_SMOOTHING_ALPHA;
+    company.valuation = previousValuation * (1 - VALUATION_SMOOTHING_ALPHA) + capped * VALUATION_SMOOTHING_ALPHA;
 
     const seed = `${state.currentDate.toISOString().slice(0, 10)}-${company.id}`;
     const rng = new RandomNumberGenerator(seed);
@@ -112,14 +111,9 @@ export function updateCompany(company: Company, state: GameState, options?: Upda
     let sharePriceBankrupt = false;
     if (!inBankruptcyGracePeriod) {
         if (isBitcoinStandard) {
-            const baselineSharePrice = getBaselineSharePriceForWarning(
-                company,
-                macro,
-                state.currentDate
-            );
+            const baselineSharePrice = getBaselineSharePriceForWarning(company, macro, state.currentDate);
             const minSharePriceBtc = getMinSharePriceBtcBankruptcy(macro);
-            sharePriceBankrupt =
-                baselineSharePrice > 0 && company.sharePrice < baselineSharePrice * 0.01;
+            sharePriceBankrupt = baselineSharePrice > 0 && company.sharePrice < baselineSharePrice * 0.01;
             if (!sharePriceBankrupt && company.sharePrice < minSharePriceBtc) {
                 sharePriceBankrupt = true;
             }
@@ -139,10 +133,7 @@ export function updateCompany(company: Company, state: GameState, options?: Upda
                     state.currentDate
                 );
                 const nowMs = state.currentDate.getTime();
-                const onCooldown = isSharePriceWarningOnCooldown(
-                    state.eventLog ?? [],
-                    nowMs
-                );
+                const onCooldown = isSharePriceWarningOnCooldown(state.eventLog ?? [], nowMs);
                 if (
                     !onCooldown &&
                     adjustedBaseline > 0 &&
@@ -180,15 +171,18 @@ export function updateCompany(company: Company, state: GameState, options?: Upda
 
     const companies = state.companies;
     const portfolioValue = calculatePortfolioValue(company.portfolio, macro, companies);
-    company.netWorth =
-        company.cash + company.valuation + portfolioValue - (company.totalDebt ?? 0);
+    company.netWorth = company.cash + company.valuation + portfolioValue - (company.totalDebt ?? 0);
 
     const totalCosts = dailyCosts.total;
     company.profitMargin = dailyRevenue > 0 ? (dailyRevenue - totalCosts) / dailyRevenue : 0;
     company.revenueGrowthRate = CorporateCalculator.calculateRevenueGrowthRate(company);
 }
 
-function updateTrailingAnnualRevenue(company: Company, dailyRevenue: number, macro?: { monetaryStandard?: string }): void {
+function updateTrailingAnnualRevenue(
+    company: Company,
+    dailyRevenue: number,
+    macro?: { monetaryStandard?: string }
+): void {
     const annualized = dailyRevenue * 365;
     const previousTrailing = company.trailingAnnualRevenue;
     const minFloor = macro?.monetaryStandard === 'bitcoin' ? 1e-6 : 1000;
@@ -213,10 +207,7 @@ function applyDailyBudgetConsumption(company: Company, macro: GameState['macro']
 /**
  * Calculate daily budget consumption (1/7th of weekly allocations)
  */
-function calculateDailyBudgetConsumption(
-    company: Company,
-    macro?: GameState['macro']
-): number {
+function calculateDailyBudgetConsumption(company: Company, macro?: GameState['macro']): number {
     const discretionary =
         company.weeklyBudgetRemaining !== undefined
             ? company.weeklyBudgetRemaining

@@ -29,11 +29,7 @@ export function daysBetween(startDate: Date, endDate: Date): number {
     return Math.floor((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
 }
 
-function shouldUpdateAfterDays(
-    lastUpdate: Date | string | undefined,
-    currentDate: Date,
-    minDays: number
-): boolean {
+function shouldUpdateAfterDays(lastUpdate: Date | string | undefined, currentDate: Date, minDays: number): boolean {
     if (!lastUpdate) return true;
     const lastUpdateDate = deserializeDate(lastUpdate);
     return daysBetween(lastUpdateDate, currentDate) >= minDays;
