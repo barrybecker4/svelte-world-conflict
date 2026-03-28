@@ -2,6 +2,12 @@
 
 /* Global CSS for Into the Singularity */
 
+:root {
+    /* .game-panel on bg-gray-900 */
+    --game-surface-elevated: #1f2937;
+    --game-border: #374151;
+}
+
 /* Disable double-tap zoom on iPad/touch devices (iOS Safari ignores viewport user-scalable) */
 html,
 body {
@@ -98,8 +104,8 @@ body {
 }
 
 :global(.game-panel) {
-    background-color: rgba(31, 41, 55, 0.9);
-    border: 1px solid #374151;
+    background-color: var(--game-surface-elevated);
+    border: 1px solid var(--game-border);
     border-radius: 0.5rem;
     backdrop-filter: blur(4px);
 }

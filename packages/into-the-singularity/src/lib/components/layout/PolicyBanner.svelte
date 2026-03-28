@@ -28,14 +28,18 @@
 </script>
 
 {#if hasTimePaused}
-    <div class="bg-cyan-900/80 border-b border-cyan-600/50 px-3 py-1.5 flex flex-col gap-2">
+    <div
+        class="border-b border-cyan-600/50 bg-cyan-900/80 px-3 py-1.5 flex flex-col gap-2"
+        role="status"
+        aria-live="polite"
+    >
         {#if hasDealPending}
             <div class="flex items-center justify-between gap-4 flex-wrap">
-                <p class="text-cyan-100 text-sm">Time is paused while a deal is being proposed or negotiated.</p>
+                <p class="text-sm text-cyan-100">Time is paused while a deal is being proposed or negotiated.</p>
                 {#if onOpenDeals}
                     <button
                         type="button"
-                        class="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded font-medium text-sm shrink-0"
+                        class="shrink-0 rounded bg-cyan-600 px-4 py-2 text-sm font-medium text-white hover:bg-cyan-500"
                         onclick={onOpenDeals}
                     >
                         View deals
@@ -46,14 +50,14 @@
         {#if hasPolicyVotePending}
             <div class="flex items-center justify-between gap-4 flex-wrap">
                 {#if hasPolicyQuestionToVoteOn}
-                    <p class="text-cyan-100 text-sm">
+                    <p class="text-sm text-cyan-100">
                         Time is paused pending the policy decision vote.
                         {#if bannerCountdownLabel}
                             Time resumes in <strong>{bannerCountdownLabel}</strong>.
                         {/if}
                     </p>
                 {:else}
-                    <p class="text-cyan-100 text-sm">
+                    <p class="text-sm text-cyan-100">
                         Time is paused until all human players vote on the policy decision.
                         {#if bannerCountdownLabel}
                             Next deadline <strong>{bannerCountdownLabel}</strong>.
@@ -63,7 +67,7 @@
                 {#if canViewPolicy && !showPolicyModal}
                     <button
                         type="button"
-                        class="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded font-medium text-sm shrink-0"
+                        class="shrink-0 rounded bg-cyan-600 px-4 py-2 text-sm font-medium text-white hover:bg-cyan-500"
                         onclick={onOpenPolicyModal}
                     >
                         {hasPolicyQuestionToVoteOn ? 'Vote now' : 'View policy'}

@@ -64,9 +64,9 @@
     });
 </script>
 
-<div class="bg-gray-800 border-b border-gray-700 p-3">
-    <div class="flex items-center justify-between">
-        <div class="flex items-center gap-4">
+<div class="border-b border-gray-700 bg-gray-800 px-4 py-3.5">
+    <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
             <div>
                 <div class="text-sm text-gray-400">Date</div>
                 <div class="text-lg font-semibold">{formatGameDate(gameStateData.currentDate)}</div>
@@ -82,29 +82,39 @@
                             step="0.1"
                             value={requestedTimeRate}
                             oninput={onTimeRateChange}
-                            class="w-32"
+                            class="w-32 accent-blue-500"
                         />
                         <span class="text-sm">Requested: {requestedTimeRate.toFixed(1)} days/sec</span>
                     </div>
-                    <div class="text-xs text-gray-500 ml-36">
+                    <div class="ml-36 text-xs text-gray-500">
                         Actual: {actualTimeRate.toFixed(1)} days/sec
                     </div>
                 </div>
             </div>
         </div>
-        <div class="flex items-center gap-4">
+        <div class="flex flex-wrap items-center gap-4">
             <div>
                 <div class="text-sm text-gray-400">Cash</div>
-                <div class="text-lg font-semibold"><CurrencyAmount value={macro?.monetaryStandard === 'bitcoin' ? formatBitcoinAmountOrThrow(company?.cash ?? 0, macro, 'Cash') : formatCurrency(company?.cash || 0)} /></div>
+                <div class="text-lg font-semibold">
+                    <CurrencyAmount value={macro?.monetaryStandard === 'bitcoin' ? formatBitcoinAmountOrThrow(company?.cash ?? 0, macro, 'Cash') : formatCurrency(company?.cash || 0)} />
+                </div>
             </div>
             <div>
                 <div class="text-sm text-gray-400">Net Worth</div>
-                <div class="text-lg font-semibold"><CurrencyAmount value={macro?.monetaryStandard === 'bitcoin' ? formatBitcoinAmountOrThrow(company?.netWorth ?? 0, macro, 'Net worth') : formatCurrency(company?.netWorth || 0)} /></div>
+                <div class="text-lg font-semibold">
+                    <CurrencyAmount value={macro?.monetaryStandard === 'bitcoin' ? formatBitcoinAmountOrThrow(company?.netWorth ?? 0, macro, 'Net worth') : formatCurrency(company?.netWorth || 0)} />
+                </div>
             </div>
             {#if rankLabel}
                 <div>
                     <div class="text-sm text-gray-400">Standing</div>
-                    <div class="text-base font-medium {rankLabel === 'Leading' ? 'text-emerald-400' : 'text-gray-300'}">{rankLabel}</div>
+                    <div
+                        class="text-base font-medium {rankLabel === 'Leading'
+                            ? 'text-emerald-400'
+                            : 'text-gray-300'}"
+                    >
+                        {rankLabel}
+                    </div>
                 </div>
             {/if}
             {#if macro?.monetaryStandard !== 'bitcoin'}
@@ -114,7 +124,7 @@
                             playClick?.();
                             toggleCurrencyMode();
                         }}
-                        class="px-3 py-1 bg-gray-700 hover:bg-gray-600 rounded text-sm font-medium transition-colors"
+                        class="rounded bg-gray-700 px-3 py-1 text-sm font-medium transition-colors hover:bg-gray-600"
                         title="Toggle currency display"
                     >
                         {currencyMode === 'fiat' ? '$ USD' : '₿ BTC'}
@@ -132,7 +142,7 @@
                         playClick?.();
                         onOpenPolicyModal();
                     }}
-                    class="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 rounded font-medium"
+                    class="rounded bg-cyan-600 px-4 py-2 font-medium text-white hover:bg-cyan-500"
                 >
                     {policyTopBarLabel}
                     {#if policyCountdownLabel}
