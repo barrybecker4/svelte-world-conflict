@@ -70,6 +70,7 @@
     import GameSidebar from './layout/GameSidebar.svelte';
     import VictoryDialog from './VictoryDialog.svelte';
     import GameOverDialog from './GameOverDialog.svelte';
+    import GameRecapScreen from './game-end/GameRecapScreen.svelte';
     import MilestoneHeadlineBanner from './MilestoneHeadlineBanner.svelte';
     import HeadlineFloatingText from './HeadlineFloatingText.svelte';
     import TutorialTipBanner from './TutorialTipBanner.svelte';
@@ -145,6 +146,7 @@
     let myPlayerName = $derived(playerName);
     let victoryDialogDismissed = $state(false);
     let gameOverDismissed = $state(false);
+    let showGameRecap = $state(false);
     /** Major tech milestone headline (AGI / Singularity) shown briefly over the game. */
     let milestoneHeadline = $state<{ headline: string; subline?: string } | null>(null);
     /** Short floating headline (e.g. "Patent acquired!") at center screen. */
@@ -332,6 +334,9 @@
             : []
     );
     let endGameMyStats = $derived(getMyEndStats(company));
+    let recapEventLog = $derived(
+        gameStateData?.eventLog && Array.isArray(gameStateData.eventLog) ? gameStateData.eventLog : []
+    );
 
     const gameConnection = useGameConnection();
     const timeRateContext = {
@@ -791,6 +796,13 @@
         playSoundSafe(audioSystem, SOUNDS.CLICK);
     }
 
+    function openGameRecap() {
+        playClick();
+        victoryDialogDismissed = true;
+        gameOverDismissed = true;
+        showGameRecap = true;
+    }
+
     function applyOptimisticPolicyVote(
         questionId: string,
         pid: string,
@@ -957,6 +969,8 @@
                 onShowInstructions={() => (showInstructionsModal = true)}
                 audioSystem={audioSystem}
                 playClick={playClick}
+                showRecapLink={gameStatus === 'COMPLETED'}
+                onOpenRecap={openGameRecap}
             />
 
             <div class="flex-1 overflow-y-auto p-4 {currentPage === 'allocate' ? 'pb-0' : ''}">
@@ -1110,6 +1124,7 @@
             standings={endGameStandings}
             myStats={endGameMyStats}
             formatCurrency={(amount) => (macro ? formatCurrencyUtil(amount ?? 0, macro, mode) : String(amount ?? 0))}
+            onViewRecap={openGameRecap}
             onPlayAgain={() => { playClick(); victoryDialogDismissed = true; goto('/'); }}
         />
 
@@ -1124,7 +1139,25 @@
             standings={endGameStandings}
             myStats={endGameMyStats}
             formatCurrency={(amount) => (macro ? formatCurrencyUtil(amount ?? 0, macro, mode) : String(amount ?? 0))}
+            onViewRecap={openGameRecap}
             onPlayAgain={() => { playClick(); gameOverDismissed = true; goto('/'); }}
+        />
+
+        <GameRecapScreen
+            isOpen={showGameRecap && gameStatus === 'COMPLETED'}
+            onClose={() => { playClick(); showGameRecap = false; }}
+            weWon={weWon}
+            gameEndReason={gameEndReason}
+            endDate={gameStateData?.currentDate ?? null}
+            winnerName={gameOverWinnerName}
+            isTie={gameEndReason === 'tie'}
+            diagnosticMessage={gameOverWinnerDiagnostic}
+            standings={endGameStandings}
+            myStats={endGameMyStats}
+            eventLog={recapEventLog}
+            formatCurrency={(amount) => (macro ? formatCurrencyUtil(amount ?? 0, macro, mode) : String(amount ?? 0))}
+            formatGameDate={formatGameDate}
+            onPlayAgain={() => { playClick(); showGameRecap = false; goto('/'); }}
         />
 
         {#if milestoneHeadline}
