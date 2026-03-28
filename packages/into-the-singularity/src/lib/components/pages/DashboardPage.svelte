@@ -1,13 +1,18 @@
 <script lang="ts">
-    import { gameState, currentCompany, macroState, formatGameDate } from '$lib/stores/gameState';
+    import { browser } from '$app/environment';
+    import { gameState, currentCompany, macroState } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
     import { INDUSTRIES, LOCATIONS } from '$lib/game/constants';
-    import { calculateLoanCost, calculateCreditAvailability } from '$lib/game/market/loans';
+    import { calculateLoanCost } from '$lib/game/market/loans';
     import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil, formatLargeCurrency, formatEnergyThroughputTwPerDay } from '$lib/utils/currencyFormatting';
     import { getMacroTooltip } from '$lib/game/utils/macroTooltipCopy';
     import { MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX } from '$lib/game/constants/gameConstants';
     import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
     import { MetricTooltip, CurrencyAmount } from 'shared-ui';
+    import {
+        loadDashboardSectionDisclosure,
+        saveDashboardSectionDisclosure
+    } from '$lib/client/dashboardSectionDisclosure';
 
     let company = $derived($currentCompany);
     let macro = $derived($macroState);
@@ -20,14 +25,26 @@
             : null
     );
 
-    // Reactive currency formatter - updates when mode changes
     let formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
     let formatSharePrice = $derived((amount: number | null | undefined) => formatSharePriceUtil(amount, macro, mode));
+
+    const initialSections = browser ? loadDashboardSectionDisclosure() : { financials: true, credit: true, world: true };
+    let finOpen = $state(initialSections.financials);
+    let creditOpen = $state(initialSections.credit);
+    let worldOpen = $state(initialSections.world);
+
+    $effect(() => {
+        if (!browser) return;
+        saveDashboardSectionDisclosure({
+            financials: finOpen,
+            credit: creditOpen,
+            world: worldOpen
+        });
+    });
 </script>
 
 {#if company && macro}
     <div class="space-y-4">
-        <!-- Company Overview -->
         <div class="game-panel p-4">
             <h2 class="text-xl font-bold mb-2">
                 Company Overview
@@ -87,230 +104,241 @@
             </div>
         </div>
 
-        <!-- Financials -->
-        <div class="game-panel p-4">
-            <h2 class="text-xl font-bold mb-2">Financials</h2>
-            <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
-                <div>
-                    <div class="text-xs text-gray-400 flex items-center">
-                        Daily Revenue
-                        <MetricTooltip text="The total income your company generates per day from sales and services. This is your primary source of cash flow." />
-                    </div>
-                    <div class="text-base font-semibold text-green-400">
-                        <CurrencyAmount value={formatCurrency(company.dailyRevenue)} />
-                    </div>
-                </div>
-                <div>
-                    <div class="text-xs text-gray-400 flex items-center">
-                        Daily Costs
-                        <MetricTooltip text="The total expenses your company incurs per day, including payroll, infrastructure, debt service, R&D, marketing, and other operational costs." />
-                    </div>
-                    <div class="text-base font-semibold text-red-400">
-                        <CurrencyAmount value={formatCurrency(company.dailyCosts.total)} />
-                    </div>
-                </div>
-                <div>
-                    <div class="text-xs text-gray-400 flex items-center">
-                        Daily Profit
-                        <MetricTooltip text="Daily Revenue minus Daily Costs. Positive values mean your company is profitable; negative values indicate losses." />
-                    </div>
-                    <div class="text-base font-semibold">
-                        <CurrencyAmount value={formatCurrency(company.dailyRevenue - company.dailyCosts.total)} />
-                    </div>
-                </div>
-                <div>
-                    <div class="text-xs text-gray-400 flex items-center">
-                        Valuation
-                        <MetricTooltip text="The market value of your company, calculated based on annual revenue, growth rate, profitability, tech leadership, market sentiment, and monetary standard. This represents what investors believe your company is worth." />
-                    </div>
-                    <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(company.valuation)} /></div>
-                </div>
-                <div>
-                    <div class="text-xs text-gray-400 flex items-center">
-                        Share Price
-                        <MetricTooltip text="The current market price per share of your company's stock. Calculated as Valuation divided by 10,000,000 shares outstanding." />
-                    </div>
-                    <div class="text-base font-semibold"><CurrencyAmount value={formatSharePrice(company.sharePrice)} /></div>
-                </div>
-                <div>
-                    <div class="text-xs text-gray-400 flex items-center">
-                        Profit Margin
-                        <MetricTooltip text="The percentage of revenue that remains as profit after all costs. Calculated as (Revenue - Costs) / Revenue. Higher margins indicate more efficient operations." />
-                    </div>
-                    <div class="text-base font-semibold">
-                        {(company.profitMargin * 100).toFixed(1)}%
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Credit & Loans -->
-        {#if macro}
-            {@const loanAnalysis = calculateLoanCost(1_000_000, macro.interestRate + 0.02, macro)}
-            {@const availableCredit = calculateCreditAvailability(company, macro)}
-            <div class="game-panel p-4">
-                <h2 class="text-xl font-bold mb-2">Credit & Loans</h2>
+        <details class="dashboard-disclosure game-panel overflow-hidden rounded-lg" bind:open={finOpen}>
+            <summary class="dashboard-disclosure-summary text-xl font-bold cursor-pointer list-none px-4 py-3 flex items-center gap-2 select-none [&::-webkit-details-marker]:hidden">
+                <span class="text-gray-500 text-sm w-4" aria-hidden="true">{finOpen ? '▼' : '▶'}</span>
+                Financials
+            </summary>
+            <div class="px-4 pb-4 pt-0">
                 <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
-                <div>
-                    <div class="text-xs text-gray-400 flex items-center">
-                        Credit Line
-                        <MetricTooltip text="The maximum amount of credit available to your company. Typically 10% of your valuation at the start of the year. Under Bitcoin standard, credit requires Bitcoin collateral." />
-                    </div>
-                    <div class="text-base font-semibold"><CurrencyAmount value={isBitcoinStandard ? formatBitcoinAmount(company.creditLine) : formatCurrency(company.creditLine)} /></div>
-                    <div class="text-xs text-gray-500 mt-0.5">
-                        Available: <CurrencyAmount value={isBitcoinStandard ? formatBitcoinAmount(company.creditLine - company.creditUsed) : formatCurrency(company.creditLine - company.creditUsed)} />
-                    </div>
-                </div>
-                <div>
-                    <div class="text-xs text-gray-400 flex items-center">
-                        Total Debt
-                        <MetricTooltip text="The total amount of money your company owes, including loans and credit used. Debt incurs interest costs that must be paid daily." />
-                    </div>
-                    <div class="text-base font-semibold"><CurrencyAmount value={isBitcoinStandard ? formatBitcoinAmount(company.totalDebt) : formatCurrency(company.totalDebt)} /></div>
-                    <div class="text-xs text-gray-500 mt-0.5">
-                        Interest Rate: {(macro.interestRate * 100).toFixed(1)}%
-                    </div>
-                </div>
-                <div>
-                    <div class="text-xs text-gray-400 flex items-center">
-                        Loan Attractiveness
-                        <MetricTooltip text="Whether taking a loan is financially attractive based on the real cost (interest rate adjusted for inflation/deflation). Under Bitcoin standard, loans are expensive due to BTC appreciation." />
-                    </div>
-                    <div class="text-base font-semibold">
-                        {loanAnalysis.attractive ? '✓ Attractive' : '✗ Expensive'}
-                    </div>
-                    <div class="text-xs text-gray-500 mt-0.5">
-                        Real Cost: {(loanAnalysis.realCost * 100).toFixed(1)}%
-                    </div>
-                </div>
-                </div>
-                {#if macro.monetaryStandard === 'bitcoin'}
-                    <div class="mt-3 p-2 bg-orange-900/30 border border-orange-700 rounded">
-                        <div class="text-xs text-orange-300">
-                            ⚠️ Under Bitcoin standard, borrowing is expensive. Real cost includes BTC appreciation.
-                            Credit requires Bitcoin collateral.
+                    <div>
+                        <div class="text-xs text-gray-400 flex items-center">
+                            Daily Revenue
+                            <MetricTooltip text="The total income your company generates per day from sales and services. This is your primary source of cash flow." />
+                        </div>
+                        <div class="text-base font-semibold text-green-400">
+                            <CurrencyAmount value={formatCurrency(company.dailyRevenue)} />
                         </div>
                     </div>
-                {/if}
+                    <div>
+                        <div class="text-xs text-gray-400 flex items-center">
+                            Daily Costs
+                            <MetricTooltip text="The total expenses your company incurs per day, including payroll, infrastructure, debt service, R&D, marketing, and other operational costs." />
+                        </div>
+                        <div class="text-base font-semibold text-red-400">
+                            <CurrencyAmount value={formatCurrency(company.dailyCosts.total)} />
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-gray-400 flex items-center">
+                            Daily Profit
+                            <MetricTooltip text="Daily Revenue minus Daily Costs. Positive values mean your company is profitable; negative values indicate losses." />
+                        </div>
+                        <div class="text-base font-semibold">
+                            <CurrencyAmount value={formatCurrency(company.dailyRevenue - company.dailyCosts.total)} />
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-gray-400 flex items-center">
+                            Valuation
+                            <MetricTooltip text="The market value of your company, calculated based on annual revenue, growth rate, profitability, tech leadership, market sentiment, and monetary standard. This represents what investors believe your company is worth." />
+                        </div>
+                        <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(company.valuation)} /></div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-gray-400 flex items-center">
+                            Share Price
+                            <MetricTooltip text="The current market price per share of your company's stock. Calculated as Valuation divided by 10,000,000 shares outstanding." />
+                        </div>
+                        <div class="text-base font-semibold"><CurrencyAmount value={formatSharePrice(company.sharePrice)} /></div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-gray-400 flex items-center">
+                            Profit Margin
+                            <MetricTooltip text="The percentage of revenue that remains as profit after all costs. Calculated as (Revenue - Costs) / Revenue. Higher margins indicate more efficient operations." />
+                        </div>
+                        <div class="text-base font-semibold">
+                            {(company.profitMargin * 100).toFixed(1)}%
+                        </div>
+                    </div>
+                </div>
             </div>
+        </details>
+
+        {#if macro}
+            {@const loanAnalysis = calculateLoanCost(1_000_000, macro.interestRate + 0.02, macro)}
+            <details class="dashboard-disclosure game-panel overflow-hidden rounded-lg" bind:open={creditOpen}>
+                <summary class="dashboard-disclosure-summary text-xl font-bold cursor-pointer list-none px-4 py-3 flex items-center gap-2 select-none [&::-webkit-details-marker]:hidden">
+                    <span class="text-gray-500 text-sm w-4" aria-hidden="true">{creditOpen ? '▼' : '▶'}</span>
+                    Credit & Loans
+                </summary>
+                <div class="px-4 pb-4 pt-0">
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                        <div>
+                            <div class="text-xs text-gray-400 flex items-center">
+                                Credit Line
+                                <MetricTooltip text="The maximum amount of credit available to your company. Typically 10% of your valuation at the start of the year. Under Bitcoin standard, credit requires Bitcoin collateral." />
+                            </div>
+                            <div class="text-base font-semibold"><CurrencyAmount value={isBitcoinStandard ? formatBitcoinAmount(company.creditLine) : formatCurrency(company.creditLine)} /></div>
+                            <div class="text-xs text-gray-500 mt-0.5">
+                                Available: <CurrencyAmount value={isBitcoinStandard ? formatBitcoinAmount(company.creditLine - company.creditUsed) : formatCurrency(company.creditLine - company.creditUsed)} />
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-xs text-gray-400 flex items-center">
+                                Total Debt
+                                <MetricTooltip text="The total amount of money your company owes, including loans and credit used. Debt incurs interest costs that must be paid daily." />
+                            </div>
+                            <div class="text-base font-semibold"><CurrencyAmount value={isBitcoinStandard ? formatBitcoinAmount(company.totalDebt) : formatCurrency(company.totalDebt)} /></div>
+                            <div class="text-xs text-gray-500 mt-0.5">
+                                Interest Rate: {(macro.interestRate * 100).toFixed(1)}%
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-xs text-gray-400 flex items-center">
+                                Loan Attractiveness
+                                <MetricTooltip text="Whether taking a loan is financially attractive based on the real cost (interest rate adjusted for inflation/deflation). Under Bitcoin standard, loans are expensive due to BTC appreciation." />
+                            </div>
+                            <div class="text-base font-semibold">
+                                {loanAnalysis.attractive ? '✓ Attractive' : '✗ Expensive'}
+                            </div>
+                            <div class="text-xs text-gray-500 mt-0.5">
+                                Real Cost: {(loanAnalysis.realCost * 100).toFixed(1)}%
+                            </div>
+                        </div>
+                    </div>
+                    {#if macro.monetaryStandard === 'bitcoin'}
+                        <div class="mt-3 p-2 bg-orange-900/30 border border-orange-700 rounded">
+                            <div class="text-xs text-orange-300">
+                                ⚠️ Under Bitcoin standard, borrowing is expensive. Real cost includes BTC appreciation.
+                                Credit requires Bitcoin collateral.
+                            </div>
+                        </div>
+                    {/if}
+                </div>
+            </details>
         {/if}
 
-        <!-- Macro Indicators -->
-        <div class="game-panel p-4">
-            <h2 class="text-xl font-bold mb-2">World Economy</h2>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <div>
-                    <div class="text-xs text-gray-400 flex items-center">
-                        Global GDP
-                        <MetricTooltip text={getMacroTooltip('globalGdp', macro.monetaryStandard)} />
+        <details class="dashboard-disclosure game-panel overflow-hidden rounded-lg" bind:open={worldOpen}>
+            <summary class="dashboard-disclosure-summary text-xl font-bold cursor-pointer list-none px-4 py-3 flex items-center gap-2 select-none [&::-webkit-details-marker]:hidden">
+                <span class="text-gray-500 text-sm w-4" aria-hidden="true">{worldOpen ? '▼' : '▶'}</span>
+                World Economy
+            </summary>
+            <div class="px-4 pb-4 pt-0">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div>
+                        <div class="text-xs text-gray-400 flex items-center">
+                            Global GDP
+                            <MetricTooltip text={getMacroTooltip('globalGdp', macro.monetaryStandard)} />
+                        </div>
+                        <div class="text-base font-semibold">
+                            {formatLargeCurrency(
+                                macro.monetaryStandard === 'bitcoin' && macro.globalGdpBtc != null
+                                    ? macro.globalGdpBtc
+                                    : (macro.globalGdp ?? 100_000_000_000_000),
+                                macro, mode)}
+                        </div>
                     </div>
-                    <div class="text-base font-semibold">
-                        {formatLargeCurrency(
-                            macro.monetaryStandard === 'bitcoin' && macro.globalGdpBtc != null
-                                ? macro.globalGdpBtc
-                                : (macro.globalGdp ?? 100_000_000_000_000),
-                            macro, mode)}
+                    <div>
+                        <div class="text-xs text-gray-400 flex items-center">
+                            {macro.monetaryStandard === 'bitcoin' ? 'Real output growth' : 'GDP Growth'}
+                            <MetricTooltip text={getMacroTooltip('gdpGrowthRate', macro.monetaryStandard)} />
+                        </div>
+                        <div class="text-base font-semibold">
+                            {(macro.gdpGrowthRate >= 1 ? (macro.gdpGrowthRate * 100).toFixed(0) : (macro.gdpGrowthRate * 100).toFixed(1))}%
+                        </div>
                     </div>
+                    <div>
+                        <div class="text-xs text-gray-400 flex items-center">
+                            Inflation
+                            <MetricTooltip text={getMacroTooltip('inflation', macro.monetaryStandard)} />
+                        </div>
+                        <div class="text-base font-semibold">
+                            {macro.monetaryStandard === 'bitcoin'
+                                ? `-${(macro.btcDeflationRate * 100).toFixed(1)}%`
+                                : `+${(macro.inflationRate * 100).toFixed(1)}%`}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-gray-400 flex items-center">
+                            Unemployment
+                            <MetricTooltip text={getMacroTooltip('unemployment', macro.monetaryStandard)} />
+                        </div>
+                        <div class="text-base font-semibold">
+                            {Math.min(100, Math.max(0, macro.unemploymentRate * 100)).toFixed(1)}%
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-gray-400 flex items-center">
+                            Debt/GDP
+                            <MetricTooltip text={getMacroTooltip('debtToGdp', macro.monetaryStandard)} />
+                        </div>
+                        <div class="text-base font-semibold">
+                            {(macro.debtToGdp * 100).toFixed(0)}%
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-gray-400 flex items-center">
+                            Energy Throughput
+                            <MetricTooltip text={getMacroTooltip('energyThroughput', macro.monetaryStandard)} />
+                        </div>
+                        <div class="text-base font-semibold">
+                            {formatEnergyThroughputTwPerDay(macro.energyThroughputTwPerDay ?? 18)}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-gray-400 flex items-center">
+                            Median Home {macro.monetaryStandard === 'bitcoin' ? '(₿)' : ''}
+                            <MetricTooltip text={getMacroTooltip('medianHomePrice', macro.monetaryStandard)} />
+                        </div>
+                        <div class="text-base font-semibold">
+                            {macro.monetaryStandard === 'bitcoin' && macro.medianHomePriceBtc != null
+                                ? formatCurrencyUtil(macro.medianHomePriceBtc, macro, mode)
+                                : (macro.assetPrices?.realEstate != null ? formatCurrencyUtil((macro.assetPrices.realEstate ?? 0) * MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX, macro, mode) : '—')}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-gray-400 flex items-center">
+                            Monetary Standard
+                            <MetricTooltip text="The current monetary system: Fiat (traditional currency), Transitional (mixed system), or Bitcoin (hard money standard). Bitcoin standard causes deflation and changes economic dynamics." />
+                        </div>
+                        <div class="text-base font-semibold capitalize flex items-center gap-2">
+                            {macro.monetaryStandard === 'bitcoin' ? '₿' : macro.monetaryStandard === 'transitional' ? '⚡' : '$'}
+                            {macro.monetaryStandard}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-gray-400 flex items-center">
+                            Market Sentiment
+                            <MetricTooltip text="Overall investor confidence and market mood on a scale of 0-100. Higher sentiment boosts asset prices and company valuations." />
+                        </div>
+                        <div class="text-base font-semibold">
+                            {(macro.marketSentiment * 100).toFixed(0)}/100
+                        </div>
+                    </div>
+                    {#if macro.monetaryStandard !== 'bitcoin'}
+                        <div>
+                            <div class="text-xs text-gray-400 flex items-center">
+                                Bitcoin Adoption
+                                <MetricTooltip text="The percentage of the global economy using Bitcoin as a monetary standard. Higher adoption accelerates the transition to Bitcoin standard." />
+                            </div>
+                            <div class="text-base font-semibold">
+                                {macro.bitcoinAdoption.toFixed(1)}%
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-xs text-gray-400 flex items-center">
+                                Fiat Confidence
+                                <MetricTooltip text="Public confidence in traditional fiat currency on a scale of 0-100. Lower confidence accelerates Bitcoin adoption and transition to Bitcoin standard." />
+                            </div>
+                            <div class="text-base font-semibold">
+                                {macro.fiatConfidence.toFixed(1)}/100
+                            </div>
+                        </div>
+                    {/if}
                 </div>
-                <div>
-                    <div class="text-xs text-gray-400 flex items-center">
-                        {macro.monetaryStandard === 'bitcoin' ? 'Real output growth' : 'GDP Growth'}
-                        <MetricTooltip text={getMacroTooltip('gdpGrowthRate', macro.monetaryStandard)} />
-                    </div>
-                    <div class="text-base font-semibold">
-                        {(macro.gdpGrowthRate >= 1 ? (macro.gdpGrowthRate * 100).toFixed(0) : (macro.gdpGrowthRate * 100).toFixed(1))}%
-                    </div>
-                </div>
-                <div>
-                    <div class="text-xs text-gray-400 flex items-center">
-                        Inflation
-                        <MetricTooltip text={getMacroTooltip('inflation', macro.monetaryStandard)} />
-                    </div>
-                    <div class="text-base font-semibold">
-                        {macro.monetaryStandard === 'bitcoin'
-                            ? `-${(macro.btcDeflationRate * 100).toFixed(1)}%`
-                            : `+${(macro.inflationRate * 100).toFixed(1)}%`}
-                    </div>
-                </div>
-                <div>
-                    <div class="text-xs text-gray-400 flex items-center">
-                        Unemployment
-                        <MetricTooltip text={getMacroTooltip('unemployment', macro.monetaryStandard)} />
-                    </div>
-                    <div class="text-base font-semibold">
-                        {Math.min(100, Math.max(0, macro.unemploymentRate * 100)).toFixed(1)}%
-                    </div>
-                </div>
-                <div>
-                    <div class="text-xs text-gray-400 flex items-center">
-                        Debt/GDP
-                        <MetricTooltip text={getMacroTooltip('debtToGdp', macro.monetaryStandard)} />
-                    </div>
-                    <div class="text-base font-semibold">
-                        {(macro.debtToGdp * 100).toFixed(0)}%
-                    </div>
-                </div>
-                <div>
-                    <div class="text-xs text-gray-400 flex items-center">
-                        Energy Throughput
-                        <MetricTooltip text={getMacroTooltip('energyThroughput', macro.monetaryStandard)} />
-                    </div>
-                    <div class="text-base font-semibold">
-                        {formatEnergyThroughputTwPerDay(macro.energyThroughputTwPerDay ?? 18)}
-                    </div>
-                </div>
-                <div>
-                    <div class="text-xs text-gray-400 flex items-center">
-                        Median Home {macro.monetaryStandard === 'bitcoin' ? '(₿)' : ''}
-                        <MetricTooltip text={getMacroTooltip('medianHomePrice', macro.monetaryStandard)} />
-                    </div>
-                    <div class="text-base font-semibold">
-                        {macro.monetaryStandard === 'bitcoin' && macro.medianHomePriceBtc != null
-                            ? formatCurrencyUtil(macro.medianHomePriceBtc, macro, mode)
-                            : (macro.assetPrices?.realEstate != null ? formatCurrencyUtil((macro.assetPrices.realEstate ?? 0) * MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX, macro, mode) : '—')}
-                    </div>
-                </div>
-                <div>
-                    <div class="text-xs text-gray-400 flex items-center">
-                        Monetary Standard
-                        <MetricTooltip text="The current monetary system: Fiat (traditional currency), Transitional (mixed system), or Bitcoin (hard money standard). Bitcoin standard causes deflation and changes economic dynamics." />
-                    </div>
-                    <div class="text-base font-semibold capitalize flex items-center gap-2">
-                        {macro.monetaryStandard === 'bitcoin' ? '₿' : macro.monetaryStandard === 'transitional' ? '⚡' : '$'}
-                        {macro.monetaryStandard}
-                    </div>
-                </div>
-                <div>
-                    <div class="text-xs text-gray-400 flex items-center">
-                        Market Sentiment
-                        <MetricTooltip text="Overall investor confidence and market mood on a scale of 0-100. Higher sentiment boosts asset prices and company valuations." />
-                    </div>
-                    <div class="text-base font-semibold">
-                        {(macro.marketSentiment * 100).toFixed(0)}/100
-                    </div>
-                </div>
-                {#if macro.monetaryStandard !== 'bitcoin'}
-                <div>
-                    <div class="text-xs text-gray-400 flex items-center">
-                        Bitcoin Adoption
-                        <MetricTooltip text="The percentage of the global economy using Bitcoin as a monetary standard. Higher adoption accelerates the transition to Bitcoin standard." />
-                    </div>
-                    <div class="text-base font-semibold">
-                        {macro.bitcoinAdoption.toFixed(1)}%
-                    </div>
-                </div>
-                <div>
-                    <div class="text-xs text-gray-400 flex items-center">
-                        Fiat Confidence
-                        <MetricTooltip text="Public confidence in traditional fiat currency on a scale of 0-100. Lower confidence accelerates Bitcoin adoption and transition to Bitcoin standard." />
-                    </div>
-                    <div class="text-base font-semibold">
-                        {macro.fiatConfidence.toFixed(1)}/100
-                    </div>
-                </div>
-                {/if}
             </div>
-        </div>
+        </details>
     </div>
 {/if}
 {#if !company || !macro}
@@ -318,3 +346,10 @@
         <div class="text-center text-gray-400">Loading dashboard...</div>
     </div>
 {/if}
+
+<style>
+    .dashboard-disclosure-summary:focus-visible {
+        outline: 2px solid rgb(59 130 246);
+        outline-offset: 2px;
+    }
+</style>
