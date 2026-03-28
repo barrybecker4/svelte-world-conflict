@@ -46,40 +46,49 @@
     ];
 </script>
 
-<div class="w-52 bg-gray-800 border-r border-gray-700 p-3">
+<div class="w-52 shrink-0 border-r border-gray-700 bg-gray-800 p-3">
     <nav class="space-y-2">
-        <div class="text-xs uppercase text-gray-500 font-semibold mb-1.5">Navigation</div>
+        <div class="mb-1.5 text-xs font-semibold uppercase text-gray-500">Navigation</div>
         {#each pages as { id, label }}
             <button
+                type="button"
                 onclick={() => {
                     playClick?.();
                     onPageChange(id);
                 }}
-                class="w-full text-left block px-2 py-1.5 rounded {currentPage === id ? 'bg-gray-700 text-blue-400' : 'hover:bg-gray-700'}"
+                class="block w-full rounded px-2 py-1.5 text-left transition-colors {currentPage === id
+                    ? 'bg-gray-700 text-blue-400'
+                    : 'text-white hover:bg-gray-700'}"
+                aria-current={currentPage === id ? 'page' : undefined}
             >
                 {label}
             </button>
         {/each}
         <button
+            type="button"
             onclick={() => {
                 playClick?.();
                 onOpenDeals();
             }}
-            class="w-full text-left block px-2 py-1.5 rounded hover:bg-gray-700"
+            class="block w-full rounded px-2 py-1.5 text-left text-white transition-colors hover:bg-gray-700"
         >
             Deals
         </button>
         <button
+            type="button"
             onclick={() => {
                 playClick?.();
                 onPageChange('events');
             }}
-            class="w-full text-left block px-2 py-1.5 rounded {currentPage === 'events' ? 'bg-gray-700 text-blue-400' : 'hover:bg-gray-700'}"
+            class="block w-full rounded px-2 py-1.5 text-left transition-colors {currentPage === 'events'
+                ? 'bg-gray-700 text-blue-400'
+                : 'text-white hover:bg-gray-700'}"
+            aria-current={currentPage === 'events' ? 'page' : undefined}
         >
             Events
         </button>
 
-        <div class="mt-3 pt-3 border-t border-gray-700 nav-actions-row">
+        <div class="nav-actions-row mt-3 border-t border-gray-700 pt-3">
             {#if showLeaveActions}
                 <button
                     class="leave-button"
