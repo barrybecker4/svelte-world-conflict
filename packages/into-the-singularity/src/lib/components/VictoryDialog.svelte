@@ -2,6 +2,7 @@
     import { Modal } from 'shared-ui';
     import { getGameEndReasonText, formatGameEndDate } from '$lib/composables/useGameEndState';
     import type { StandingRow, MyEndStats } from '$lib/composables/game-end/endGameSummary';
+    import EndGameSummaryPanels from './game-end/EndGameSummaryPanels.svelte';
 
     interface Props {
         isOpen: boolean;
@@ -18,6 +19,8 @@
         formatCurrency?: (amount: number) => string;
         /** Called when user clicks "Play again". */
         onPlayAgain?: () => void;
+        /** Opens full-screen recap (closes this modal). */
+        onViewRecap?: () => void;
     }
 
     let {
@@ -28,7 +31,8 @@
         standings = [],
         myStats = null,
         formatCurrency = (n: number) => String(n),
-        onPlayAgain
+        onPlayAgain,
+        onViewRecap
     }: Props = $props();
 
     const reasonText = $derived(getGameEndReasonText(reason));
@@ -59,44 +63,14 @@
         {/if}
         <p class="reason" data-testid="victory-end-reason">Why: {reasonText}</p>
 
-        {#if myStats}
-            <div class="stats-block">
-                <div class="stats-label">Your stats</div>
-                <div class="stats-row">Net worth: {formatCurrency(myStats.netWorth)}</div>
-                <div class="stats-row">Patents: {myStats.patentsCount}</div>
-                {#if myStats.milestonesReached.length > 0}
-                    <div class="stats-row">Milestones: {myStats.milestonesReached.length}</div>
-                {/if}
-            </div>
-        {/if}
-
-        {#if standings.length > 0}
-            <div class="standings-block">
-                <div class="standings-label">Final standings</div>
-                <div class="standings-scroll">
-                    <table class="standings-table" role="grid">
-                        <thead>
-                            <tr>
-                                <th>#</th>
-                                <th>Company</th>
-                                <th>Net worth</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {#each standings as row (row.rank)}
-                                <tr class:you={row.isYou}>
-                                    <td>{row.rank}</td>
-                                    <td>{row.companyName}{row.isYou ? ' (You)' : ''}</td>
-                                    <td>{formatCurrency(row.netWorth)}</td>
-                                </tr>
-                            {/each}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        {/if}
+        <EndGameSummaryPanels variant="victory" {standings} {myStats} {formatCurrency} />
 
         <div class="cta-row">
+            {#if onViewRecap}
+                <button type="button" class="cta-btn secondary" data-testid="victory-view-recap" onclick={onViewRecap}>
+                    View full recap
+                </button>
+            {/if}
             {#if onPlayAgain}
                 <button type="button" class="cta-btn primary" onclick={onPlayAgain}>Play again</button>
             {/if}
@@ -141,60 +115,8 @@
         line-height: 1.4;
     }
 
-    .stats-block,
-    .standings-block {
+    :global(.victory-content .end-game-summary) {
         text-align: left;
-        margin-top: 1rem;
-        padding-top: 1rem;
-        border-top: 1px solid rgba(34, 197, 94, 0.3);
-    }
-
-    .stats-label,
-    .standings-label {
-        font-size: 0.8rem;
-        font-weight: 600;
-        color: rgba(34, 197, 94, 0.9);
-        margin-bottom: 0.35rem;
-    }
-
-    .stats-row {
-        font-size: 0.85rem;
-        color: #e2e8f0;
-        margin: 0.2rem 0;
-    }
-
-    .standings-scroll {
-        max-height: 10.5rem;
-        overflow-y: auto;
-        overflow-x: hidden;
-        border: 1px solid rgba(34, 197, 94, 0.25);
-        border-radius: 6px;
-    }
-
-    .standings-table {
-        width: 100%;
-        font-size: 0.85rem;
-        border-collapse: collapse;
-    }
-
-    .standings-table th,
-    .standings-table td {
-        padding: 0.35rem 0.5rem;
-        text-align: left;
-    }
-
-    .standings-table th {
-        color: #94a3b8;
-        font-weight: 600;
-    }
-
-    .standings-table td {
-        color: #e2e8f0;
-    }
-
-    .standings-table tr.you td {
-        color: #22c55e;
-        font-weight: 500;
     }
 
     .cta-row {
@@ -222,5 +144,15 @@
 
     .cta-btn.primary:hover {
         background: rgba(34, 197, 94, 0.35);
+    }
+
+    .cta-btn.secondary {
+        background: rgba(15, 23, 42, 0.5);
+        color: #e2e8f0;
+        border: 1px solid rgba(148, 163, 184, 0.4);
+    }
+
+    .cta-btn.secondary:hover {
+        background: rgba(30, 41, 59, 0.7);
     }
 </style>

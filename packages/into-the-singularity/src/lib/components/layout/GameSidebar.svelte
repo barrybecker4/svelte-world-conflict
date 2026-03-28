@@ -18,6 +18,9 @@
         onShowInstructions?: () => void;
         audioSystem: AudioSystem;
         playClick?: () => void;
+        /** When the match has ended; shows a link to the full post-game recap. */
+        showRecapLink?: boolean;
+        onOpenRecap?: () => void;
     }
 
     let {
@@ -32,7 +35,9 @@
         onOpenFeedback,
         onShowInstructions,
         audioSystem,
-        playClick
+        playClick,
+        showRecapLink = false,
+        onOpenRecap
     }: Props = $props();
 
     const pages: { id: PageId; label: string }[] = [
@@ -87,6 +92,18 @@
         >
             Events
         </button>
+        {#if showRecapLink && onOpenRecap}
+            <button
+                type="button"
+                onclick={() => {
+                    playClick?.();
+                    onOpenRecap();
+                }}
+                class="block w-full rounded px-2 py-1.5 text-left text-amber-200/95 transition-colors hover:bg-gray-700 hover:text-amber-100"
+            >
+                Recap
+            </button>
+        {/if}
 
         <div class="nav-actions-row mt-3 border-t border-gray-700 pt-3">
             {#if showLeaveActions}
