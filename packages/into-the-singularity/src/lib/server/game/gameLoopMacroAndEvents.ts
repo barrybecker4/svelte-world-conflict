@@ -81,7 +81,10 @@ function appendTechMilestoneEvents(
         const title = milestoneInfo?.name ?? milestone;
         const description = milestoneInfo?.description ?? `Global tech milestone "${title}" has been achieved.`;
         const ramifications = milestoneInfo ? getMilestoneRamifications(milestoneInfo) : '';
-        if (!isFirstTick) {
+        const alreadyLogged = state.eventLog.some(
+            e => e.type === 'tech_unlock' && (e.data as { milestone?: string })?.milestone === milestone
+        );
+        if (!isFirstTick && !alreadyLogged) {
             appendEvent(state, {
                 id: uuidv4(),
                 type: 'tech_unlock',

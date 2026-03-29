@@ -93,7 +93,8 @@ export const TECH_MILESTONES: TechMilestone[] = [
         id: 'singularity',
         name: 'The Singularity',
         category: 'ai',
-        description: 'Technological singularity reached',
+        description:
+            'Global AI capacity crosses the critical threshold; the world is on the verge of the technological singularity.',
         prerequisites: ['asi'],
         minDaysAfterPrereq: 180,
         baseUnlockYear: 2050,

@@ -75,6 +75,14 @@ export function appendTriggeredEventToLog(
     type: GameEventType,
     description = event.description
 ): void {
+    if (!event.repeatable) {
+        const dup = state.eventLog.some(e => {
+            const d = e.data as { eventId?: string } | undefined;
+            return (e.type === 'world_event' || e.type === 'black_swan') && d?.eventId === event.id;
+        });
+        if (dup) return;
+    }
+
     appendEvent(state, {
         id: uuidv4(),
         type,

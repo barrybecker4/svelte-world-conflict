@@ -54,6 +54,8 @@ export function declareSharePriceBankruptcy(company: Company, state: GameState, 
 }
 
 export function appendBankruptEvent(state: GameState, company: Company): void {
+    if (state.eventLog.some(e => e.type === 'company_bankrupt' && e.companyId === company.id)) return;
+
     appendEvent(state, {
         id: uuidv4(),
         type: 'company_bankrupt',

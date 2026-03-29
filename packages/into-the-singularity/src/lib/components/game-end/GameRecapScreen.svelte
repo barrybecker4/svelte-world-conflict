@@ -3,6 +3,7 @@
     import type { StandingRow, MyEndStats } from '$lib/composables/game-end/endGameSummary';
     import { getGameEndReasonText, formatGameEndDate } from '$lib/composables/useGameEndState';
     import { getMilestone, getMilestoneRamifications } from '$lib/game/techTree/techTree';
+    import { dedupeRecapEvents } from '$lib/game/utils/recapEventDedupe';
     import EndGameSummaryPanels from './EndGameSummaryPanels.svelte';
 
     const RECAP_TYPES = new Set<GameEvent['type']>([
@@ -87,11 +88,9 @@
     });
 
     const recapEvents = $derived.by(() => {
-        const current = eventLog.slice();
-        return current
-            .filter((e) => RECAP_TYPES.has(e.type))
-            .reverse()
-            .slice(0, 48);
+        const filtered = eventLog.filter((e) => RECAP_TYPES.has(e.type));
+        const newestFirst = filtered.slice().reverse();
+        return dedupeRecapEvents(newestFirst, 48);
     });
 
     function eventTitle(event: GameEvent): string {

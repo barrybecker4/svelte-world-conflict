@@ -29,6 +29,8 @@ export function appendGameEndEvent(state: GameState, gameRecord: GameRecord): vo
     }
 
     if (!state.eventLog) state.eventLog = [];
+    if (state.eventLog.some(e => e.type === 'game_end')) return;
+
     appendEvent(state, {
         id: uuidv4(),
         type: 'game_end',
