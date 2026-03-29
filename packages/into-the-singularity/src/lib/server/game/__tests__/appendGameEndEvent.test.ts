@@ -77,4 +77,22 @@ describe('appendGameEndEvent', () => {
         expect(state.eventLog.length).toBe(1);
         expect(state.eventLog[0].description).toContain('Humanity was wiped out');
     });
+
+    it('does not append a second game_end if one already exists', () => {
+        const state = gameState({
+            eventLog: [
+                {
+                    id: 'existing',
+                    type: 'game_end',
+                    timestamp: new Date('2040-01-01'),
+                    title: 'Game ended',
+                    description: 'Earlier'
+                }
+            ] as GameState['eventLog']
+        });
+        const record = gameRecord({ status: 'COMPLETED', endReason: 'tie' });
+        appendGameEndEvent(state, record);
+        expect(state.eventLog.length).toBe(1);
+        expect(state.eventLog[0].id).toBe('existing');
+    });
 });
