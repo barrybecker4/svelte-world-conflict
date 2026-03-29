@@ -1,5 +1,5 @@
 import type { Industry, MacroState } from '$lib/game/types';
-import { INDUSTRIES, INDUSTRY_IDS } from '$lib/game/constants';
+import { INDUSTRIES, INDUSTRY_IDS, BTC_AVAILABLE_SUPPLY } from '$lib/game/constants';
 
 const FINANCE_TAM_AT_FULL_BTC_STANDARD = 0.1;
 
@@ -15,7 +15,7 @@ function applyFinanceTamAdjustment(industry: Industry, tam: number, bitcoinAdopt
     return tam * getFinanceTamMultiplier(bitcoinAdoption);
 }
 
-function calculateBitcoinNativeTAM(
+function calculateBitcoinNativeRawTAM(
     industry: Industry,
     macro: MacroState,
     baseTAM: number,
@@ -25,6 +25,27 @@ function calculateBitcoinNativeTAM(
     const industryShare = totalBaseTAM > 0 ? baseTAM / totalBaseTAM : 0;
     const tamInBitcoin = industryShare * macro.globalGdpBtc! * eventModifier;
     return applyFinanceTamAdjustment(industry, tamInBitcoin, macro.bitcoinAdoption);
+}
+
+function getBitcoinIndustryTamScale(macro: MacroState): number {
+    if (macro.monetaryStandard !== 'bitcoin' || (macro.globalGdpBtc ?? 0) <= 0) {
+        return 1;
+    }
+
+    const rawSum = INDUSTRY_IDS.reduce((sum, id) => {
+        const b = INDUSTRIES[id].baseTAM;
+        const eventModifier = macro.industryTAMModifiers?.[id] ?? 1;
+        return sum + calculateBitcoinNativeRawTAM(id, macro, b, eventModifier);
+    }, 0);
+
+    const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
+    const cap = Math.min(supply, macro.globalGdpBtc!);
+
+    if (rawSum <= cap || rawSum <= 0) {
+        return 1;
+    }
+
+    return cap / rawSum;
 }
 
 function calculateNominalTAM(industry: Industry, macro: MacroState, baseTAM: number, eventModifier: number): number {
@@ -43,7 +64,8 @@ export function calculateCurrentTAM(industry: Industry, macro: MacroState): numb
     const eventModifier = macro.industryTAMModifiers?.[industry] || 1;
 
     if (macro.monetaryStandard === 'bitcoin' && (macro.globalGdpBtc ?? 0) > 0) {
-        return calculateBitcoinNativeTAM(industry, macro, baseTAM, eventModifier);
+        const raw = calculateBitcoinNativeRawTAM(industry, macro, baseTAM, eventModifier);
+        return raw * getBitcoinIndustryTamScale(macro);
     }
 
     return calculateNominalTAM(industry, macro, baseTAM, eventModifier);

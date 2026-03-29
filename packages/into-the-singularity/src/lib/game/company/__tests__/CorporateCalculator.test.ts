@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Industry } from '$lib/game/types/core';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
-import { INDUSTRIES } from '$lib/game/constants';
+import { INDUSTRIES, INDUSTRY_IDS, BTC_AVAILABLE_SUPPLY } from '$lib/game/constants';
 import { makeCompany, makeMacro, makeTechState } from '$lib/game/company/testUtils/factories';
 
 afterEach(() => {
@@ -66,6 +66,71 @@ describe('CorporateCalculator.calculateCurrentTAM', () => {
         const tamLow = CorporateCalculator.calculateCurrentTAM(industry, lowAdoption);
         const tamHigh = CorporateCalculator.calculateCurrentTAM(industry, highAdoption);
         expect(tamHigh).toBe(tamLow);
+    });
+
+    function sumBitcoinIndustryTAM(macro: Parameters<typeof CorporateCalculator.calculateCurrentTAM>[1]): number {
+        return INDUSTRY_IDS.reduce(
+            (s, id) => s + CorporateCalculator.calculateCurrentTAM(id, macro),
+            0
+        );
+    }
+
+    it('under bitcoin standard scales industry TAMs so sum does not exceed min(supply, globalGdpBtc)', () => {
+        const globalGdpBtc = 2_000_000;
+        const macro = makeMacro({
+            monetaryStandard: 'bitcoin',
+            globalGdpBtc,
+            btcCirculatingSupply: BTC_AVAILABLE_SUPPLY,
+            industryTAMModifiers: { ai_ml: 500 }
+        });
+        const cap = Math.min(macro.btcCirculatingSupply!, globalGdpBtc);
+        const sum = sumBitcoinIndustryTAM(macro);
+        expect(sum).toBeCloseTo(cap, 5);
+    });
+
+    it('under bitcoin standard uses circulating supply when it is below globalGdpBtc', () => {
+        const macro = makeMacro({
+            monetaryStandard: 'bitcoin',
+            globalGdpBtc: 5_000_000,
+            btcCirculatingSupply: 1_000_000,
+            industryTAMModifiers: { energy: 50 }
+        });
+        const cap = Math.min(1_000_000, 5_000_000);
+        expect(sumBitcoinIndustryTAM(macro)).toBeCloseTo(cap, 5);
+    });
+
+    it('under bitcoin standard leaves TAMs unscaled when aggregate raw sum is below cap', () => {
+        const globalGdpBtc = 100_000;
+        const macro = makeMacro({
+            monetaryStandard: 'bitcoin',
+            globalGdpBtc,
+            btcCirculatingSupply: BTC_AVAILABLE_SUPPLY
+        });
+        expect(sumBitcoinIndustryTAM(macro)).toBeLessThan(
+            Math.min(BTC_AVAILABLE_SUPPLY, globalGdpBtc)
+        );
+        const energyShare = INDUSTRIES.energy.baseTAM / INDUSTRY_IDS.reduce((s, id) => s + INDUSTRIES[id].baseTAM, 0);
+        expect(CorporateCalculator.calculateCurrentTAM('energy', macro)).toBeCloseTo(
+            energyShare * globalGdpBtc,
+            5
+        );
+    });
+
+    it('under bitcoin standard scales down all industries proportionally when raw sum exceeds cap', () => {
+        const globalGdpBtc = 3_000_000;
+        const baseline = makeMacro({
+            monetaryStandard: 'bitcoin',
+            globalGdpBtc,
+            btcCirculatingSupply: BTC_AVAILABLE_SUPPLY
+        });
+        const energyBaseline = CorporateCalculator.calculateCurrentTAM('energy', baseline);
+        const scaledMacro = makeMacro({
+            monetaryStandard: 'bitcoin',
+            globalGdpBtc,
+            btcCirculatingSupply: BTC_AVAILABLE_SUPPLY,
+            industryTAMModifiers: { ai_ml: 10_000 }
+        });
+        expect(CorporateCalculator.calculateCurrentTAM('energy', scaledMacro)).toBeLessThan(energyBaseline);
     });
 });
 
