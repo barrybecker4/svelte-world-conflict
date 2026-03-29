@@ -14,7 +14,7 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
         primaryEffects: [
             { type: 'stock_change', factor: 0.7, description: 'Stock markets drop 30%' },
             { type: 'gdp_change', absolute: -0.1, description: 'GDP growth drops 10%' },
-            { type: 'population_change', absolute: -0.05, description: '5% of humanity lost to grey goo' },
+            { type: 'population_change', absolute: -0.15, description: '15% of humanity lost to grey goo' },
             {
                 type: 'industry_tam_multiply',
                 target: 'robotics',
@@ -27,7 +27,7 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
                 factor: 0.85,
                 description: 'AI industry TAM decreases 15% (backlash against advanced automation)'
             },
-            { type: 'market_sentiment_change', absolute: -50, description: 'Market sentiment drops 50 points' },
+            { type: 'market_sentiment_change', absolute: -60, description: 'Market sentiment drops 60 points' },
             { type: 'fear_index_change', absolute: 70, description: 'Fear index increases 70 points' }
         ],
         secondaryEffects: [],
