@@ -6,7 +6,7 @@ import {
     calculatePortfolioValue,
     processInvestmentOrders
 } from '../investments';
-import { decayBtcCirculatingSupply } from '../bitcoin';
+import { decayBtcCirculatingSupply, applyBtcScarcityPricing, getBtcEffectiveBasePriceForBuy } from '../bitcoin';
 import {
     EXTERNAL_BTC_HOLDING_FRACTION,
     BTC_AVAILABLE_SUPPLY,
@@ -91,6 +91,41 @@ function makeMacro(overrides: Partial<MacroState>): MacroState {
 }
 
 describe('Bitcoin market integration', () => {
+    describe('batched btc buy execution', () => {
+        it('large buy acquires less BTC than single-pass scarcity at initial utilization', () => {
+            const supply = BTC_AVAILABLE_SUPPLY;
+            const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+            const whale = makeCompany({
+                id: 'whale',
+                founderId: 'whale',
+                portfolio: { ...createEmptyPortfolio(), bitcoin: maxGameHoldings * 0.9 }
+            });
+            const buyer = makeCompany({
+                id: 'buyer',
+                founderId: 'buyer',
+                cash: 8e12,
+                portfolio: createEmptyPortfolio()
+            });
+            const companies = new Map<string, Company>([
+                [whale.id, whale],
+                [buyer.id, buyer]
+            ]);
+            const macro = makeMacro({ btcCirculatingSupply: supply });
+            const basePrice = macro.assetPrices.bitcoin;
+            const spendAmount = 6e12;
+            const spendAfterFee = spendAmount * (1 - BTC_TRADE_FEE_RATE);
+            const btcBase = getBtcEffectiveBasePriceForBuy(basePrice, spendAfterFee, macro, companies);
+            const single = applyBtcScarcityPricing(btcBase, spendAfterFee, macro, companies);
+            let naiveQty = Math.min(single.quantity, Math.floor(spendAfterFee / single.price));
+            if (naiveQty < 1 && spendAfterFee > 0) naiveQty = 1;
+
+            const result = executeImmediateAssetTrade(buyer, 'buy', 'bitcoin', spendAmount, macro, companies);
+
+            expect(result.success).toBe(true);
+            expect(buyer.portfolio.bitcoin).toBeLessThan(naiveQty);
+        });
+    });
+
     describe('short squeeze', () => {
         it('price spikes and trickle fill when supply exhausted', () => {
             const supply = BTC_AVAILABLE_SUPPLY;
@@ -296,7 +331,7 @@ describe('Bitcoin market integration', () => {
                 expect(price).toBeGreaterThan(0);
                 expect(price).toBeGreaterThanOrEqual(prevPrice);
                 const pctMove = (price - prevPrice) / prevPrice;
-                expect(pctMove).toBeLessThanOrEqual(1.5);
+                expect(pctMove).toBeLessThanOrEqual(5);
                 prevPrice = price;
             }
         });

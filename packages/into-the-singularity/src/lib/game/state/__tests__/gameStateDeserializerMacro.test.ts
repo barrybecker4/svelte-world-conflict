@@ -124,3 +124,16 @@ describe('deserializeMacroState btcPerDollarAtTransition', () => {
         expect(result.btcPerDollarAtTransition).toBeUndefined();
     });
 });
+
+describe('deserializeMacroState btcFlowPremiumAnnual', () => {
+    it('reads optional btcFlowPremiumAnnual', () => {
+        const raw = minimalMacro({ btcFlowPremiumAnnual: 0.06 });
+        const result = deserializeMacroState(raw as any);
+        expect(result.btcFlowPremiumAnnual).toBe(0.06);
+    });
+
+    it('defaults when absent', () => {
+        const result = deserializeMacroState(minimalMacro() as any);
+        expect(result.btcFlowPremiumAnnual).toBeUndefined();
+    });
+});

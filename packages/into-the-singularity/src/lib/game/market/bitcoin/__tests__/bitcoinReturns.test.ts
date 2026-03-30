@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
     getBtcScarcityUtilizationPremium,
     getHalvingCycleBoost,
-    calculateBitcoinReturnAdjustment
+    calculateBitcoinReturnAdjustment,
+    getLateFiatBitcoinHedgeRegimeWeight
 } from '../bitcoinReturns';
 import { RETURN_BTC_BASELINE_PRICE } from '../constants';
 import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
@@ -83,6 +84,39 @@ describe('getHalvingCycleBoost', () => {
         const firstCycle = getHalvingCycleBoost(2025);
         const laterCycle = getHalvingCycleBoost(2029);
         expect(laterCycle).toBeLessThanOrEqual(firstCycle);
+    });
+});
+
+describe('getLateFiatBitcoinHedgeRegimeWeight', () => {
+    it('is 0 under bitcoin standard', () => {
+        expect(getLateFiatBitcoinHedgeRegimeWeight(makeMacro({ monetaryStandard: 'bitcoin' }))).toBe(0);
+    });
+
+    it('increases with cumulative inflation, adoption, and transitional standard', () => {
+        const base = getLateFiatBitcoinHedgeRegimeWeight(
+            makeMacro({ cumulativeInflation: 0.05, bitcoinAdoption: 40 })
+        );
+        const moreInf = getLateFiatBitcoinHedgeRegimeWeight(
+            makeMacro({ cumulativeInflation: 0.55, bitcoinAdoption: 40 })
+        );
+        const moreAdopt = getLateFiatBitcoinHedgeRegimeWeight(
+            makeMacro({ cumulativeInflation: 0.55, bitcoinAdoption: 68 })
+        );
+        const transitional = getLateFiatBitcoinHedgeRegimeWeight(
+            makeMacro({ monetaryStandard: 'transitional', cumulativeInflation: 0.55, bitcoinAdoption: 68 })
+        );
+        expect(moreInf).toBeGreaterThan(base);
+        expect(moreAdopt).toBeGreaterThan(moreInf);
+        expect(transitional).toBeGreaterThanOrEqual(moreAdopt);
+    });
+
+    it('raises Bitcoin return more than baseline when late-fiat hedge weight is high', () => {
+        const lowW = makeMacro({ cumulativeInflation: 0.02, bitcoinAdoption: 15, inflationRate: 0.12 });
+        const highW = makeMacro({ cumulativeInflation: 0.45, bitcoinAdoption: 62, inflationRate: 0.12 });
+        expect(getLateFiatBitcoinHedgeRegimeWeight(highW)).toBeGreaterThan(getLateFiatBitcoinHedgeRegimeWeight(lowW));
+        const adjLow = calculateBitcoinReturnAdjustment(lowW, 100_000, 2028, 0);
+        const adjHigh = calculateBitcoinReturnAdjustment(highW, 100_000, 2028, 0);
+        expect(adjHigh).toBeGreaterThan(adjLow);
     });
 });
 

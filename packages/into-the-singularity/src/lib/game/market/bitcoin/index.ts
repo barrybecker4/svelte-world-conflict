@@ -3,7 +3,8 @@
 export {
     getBtcScarcityUtilizationPremium,
     getHalvingCycleBoost,
-    calculateBitcoinReturnAdjustment
+    calculateBitcoinReturnAdjustment,
+    getLateFiatBitcoinHedgeRegimeWeight
 } from './bitcoinReturns';
 export { getBitcoinAnnualVolatility, VOLATILITY_CLUSTER_DAYS } from './bitcoinVolatility';
 export {
