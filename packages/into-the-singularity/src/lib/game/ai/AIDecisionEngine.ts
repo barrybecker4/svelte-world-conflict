@@ -1,6 +1,6 @@
 import type { Company, GameState, WeeklyBudget } from '../types';
 import { createEmptyHiringPlan } from '../types';
-import type { AIDifficulty } from './AiDecisionHeuristics';
+import type { AIDifficulty } from './aiHeuristicsApi';
 import { buildAIDecisionContext } from './shared/context';
 import {
     decideAiPayrollPercent,
@@ -13,7 +13,7 @@ import { decideInvestments } from './budget/investments';
 import { decideLoanRepayment, decideLoanRequest, decideStockBuyback } from './budget/financing';
 import { decideRDFocus } from './research/focus';
 
-export type { AIDifficulty } from './AiDecisionHeuristics';
+export type { AIDifficulty } from './aiHeuristicsApi';
 
 /**
  * Scale four budget percentages to sum to at most 100. Reserve is always derived as leftover.

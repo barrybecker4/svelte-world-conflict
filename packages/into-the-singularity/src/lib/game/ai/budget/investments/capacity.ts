@@ -1,0 +1,108 @@
+import type { WeeklyBudget } from '$lib/game/types';
+import { getDifficultyMultiplier } from '../percentages';
+import type { AIDecisionContext } from '../../shared/context';
+import { createMarketBuyOrder, type SupportedPortfolioAsset } from './orderHelpers';
+import { BITCOIN_ADOPTION_SIGNIFICANT_PCT, MIN_ORDER_AMOUNT } from './investmentConstants';
+
+/** Smoothed 0..1 from adoption percent (smoothstep) to reduce cliff-only behavior. */
+export function smoothBitcoinAdoptionScale(macro: AIDecisionContext['macro']): number {
+    const t = Math.max(0, Math.min(1, macro.bitcoinAdoption / 100));
+    return t * t * (3 - 2 * t);
+}
+
+export interface InvestmentState {
+    orders: WeeklyBudget['investmentOrders'];
+    investedAmount: number;
+    maxInvestAmount: number;
+}
+
+export function getMinBitcoinShareOfCap(difficulty: AIDecisionContext['difficulty']): number {
+    return difficulty === 'hard' ? 0.5 : 0.4;
+}
+
+export function getInvestmentCapPercent(
+    difficulty: AIDecisionContext['difficulty'],
+    hasHighAdoption: boolean,
+    hasBitcoinPriorityAdoption: boolean
+): number {
+    if (hasHighAdoption) {
+        return getDifficultyMultiplier(difficulty, { easy: 0.1, medium: 0.2, hard: 0.42 });
+    }
+
+    if (hasBitcoinPriorityAdoption || difficulty === 'hard') {
+        return getDifficultyMultiplier(difficulty, { easy: 0.08, medium: 0.16, hard: 0.4 });
+    }
+
+    return getDifficultyMultiplier(difficulty, { easy: 0.07, medium: 0.15, hard: 0.36 });
+}
+
+export function canKeepInvesting(state: InvestmentState): boolean {
+    return state.investedAmount < state.maxInvestAmount;
+}
+
+export function addBuyOrder(
+    context: AIDecisionContext,
+    state: InvestmentState,
+    asset: SupportedPortfolioAsset,
+    cashFraction: number,
+    price: number,
+    condition: boolean
+): void {
+    if (!condition) return;
+    if (!canKeepInvesting(state)) return;
+    if (price <= 0) return;
+
+    const amount = Math.min(state.maxInvestAmount - state.investedAmount, context.company.cash * cashFraction);
+    if (amount <= MIN_ORDER_AMOUNT) return;
+
+    state.orders.push(createMarketBuyOrder(asset, amount));
+    state.investedAmount += amount;
+}
+
+export function reserveBitcoinAllocation(
+    context: AIDecisionContext,
+    state: InvestmentState,
+    hasBitcoinPriorityAdoption: boolean
+): void {
+    if (!hasBitcoinPriorityAdoption && context.difficulty !== 'hard') return;
+    if ((context.macro.assetPrices.bitcoin ?? 0) <= 0) return;
+    if (!canKeepInvesting(state)) return;
+
+    const minShare = getMinBitcoinShareOfCap(context.difficulty);
+    const bitcoinOrderedAmount = state.orders
+        .filter(order => order.asset === 'bitcoin' && order.side === 'buy')
+        .reduce((sum, order) => sum + order.amount, 0);
+    const reservedBitcoinAmount = state.maxInvestAmount * minShare;
+    if (bitcoinOrderedAmount >= reservedBitcoinAmount) return;
+
+    const shortfall = Math.min(
+        reservedBitcoinAmount - bitcoinOrderedAmount,
+        state.maxInvestAmount - state.investedAmount,
+        context.company.cash * 0.5
+    );
+    if (shortfall < MIN_ORDER_AMOUNT) return;
+
+    state.orders.push(createMarketBuyOrder('bitcoin', shortfall));
+    state.investedAmount += shortfall;
+}
+
+export function maybeAddStarterBitcoinOrder(
+    context: AIDecisionContext,
+    state: InvestmentState,
+    hasHighAdoption: boolean,
+    hasBitcoinPriorityAdoption: boolean
+): void {
+    const { company, macro, difficulty } = context;
+    if (company.portfolio.bitcoin !== 0) return;
+    if ((macro.assetPrices.bitcoin ?? 0) <= 0) return;
+    if (!canKeepInvesting(state)) return;
+    if (macro.bitcoinAdoption < BITCOIN_ADOPTION_SIGNIFICANT_PCT && difficulty !== 'hard') return;
+
+    const cashFraction = hasHighAdoption
+        ? getDifficultyMultiplier(difficulty, { easy: 0.06, medium: 0.1, hard: 0.18 })
+        : hasBitcoinPriorityAdoption || difficulty === 'hard'
+          ? getDifficultyMultiplier(difficulty, { easy: 0.05, medium: 0.08, hard: 0.15 })
+          : getDifficultyMultiplier(difficulty, { easy: 0.03, medium: 0.05, hard: 0.11 });
+
+    addBuyOrder(context, state, 'bitcoin', cashFraction, macro.assetPrices.bitcoin, true);
+}
