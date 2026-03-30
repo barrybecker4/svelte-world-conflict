@@ -65,5 +65,5 @@ export * from './utils/gameInfo';
 export * from './utils/gameId';
 
 // Types
-export type { AudioSystem, SoundItem, Dataset, TutorialCard } from './types';
+export type { AudioSystem, SoundItem, Dataset, VerticalChartMarker, TutorialCard } from './types';
 export type { TurnBannerPlayer } from './components/ui/TurnBanner.svelte';

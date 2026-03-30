@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { Company } from '$lib/game/types';
     import type { TimePeriod } from '$lib/game/macro/macroHistory';
-    import type { Dataset } from 'shared-ui';
+    import type { Dataset, VerticalChartMarker } from 'shared-ui';
     import { LineChart } from 'shared-ui';
     import { MetricTooltip, CurrencyAmount, CashAmountSlider } from 'shared-ui';
 
@@ -13,6 +13,7 @@
         timePeriod: TimePeriod;
         onTimePeriodChange: (period: TimePeriod) => void;
         sharePriceChartData: { labels: string[]; datasets: Dataset[] };
+        verticalMarkers?: VerticalChartMarker[];
         formatSharePrice: (amount: number | null | undefined) => string;
         formatCurrency: (amount: number | null | undefined) => string;
         isEditable: boolean;
@@ -31,6 +32,7 @@
         timePeriod,
         onTimePeriodChange,
         sharePriceChartData,
+        verticalMarkers = [],
         formatSharePrice,
         formatCurrency,
         isEditable,
@@ -90,6 +92,7 @@
                 : undefined}
             showLegend={sharePriceChartData.datasets.length === 2}
             tension={0}
+            verticalMarkers={verticalMarkers}
         />
     {/if}
     {#if sharePriceChartData.labels.length === 0}

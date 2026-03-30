@@ -21,6 +21,7 @@
         buildSharePriceChartData,
         type SharePriceChartResult
     } from '$lib/game/charts/sharePriceChartData';
+    import { buildChartVerticalMarkers } from '$lib/game/charts/chartVerticalMarkers';
     import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
     import { logger } from 'multiplayer-framework/shared';
     import CompanySelector from '$lib/components/pages/CompanySelector.svelte';
@@ -277,6 +278,16 @@
         });
     });
 
+    const sharePriceVerticalMarkers = $derived(
+        buildChartVerticalMarkers({
+            labels: sharePriceChartData.labels,
+            chartHistoryData: historyData,
+            chartWindowEnd: chartWindowEndDate,
+            eventLog: (gameStateSnapshot as GameState | null)?.eventLog ?? [],
+            macro
+        })
+    );
+
     async function refetchMacroHistory() {
         if (!gameId) return;
         const result = await fetchMacroHistory(gameId);
@@ -331,6 +342,7 @@
             timePeriod={timePeriod}
             onTimePeriodChange={(period) => (timePeriod = period)}
             sharePriceChartData={sharePriceChartData}
+            verticalMarkers={sharePriceVerticalMarkers}
             formatSharePrice={formatSharePrice}
             formatCurrency={formatCurrency}
             isEditable={isEditable}

@@ -22,6 +22,7 @@
         getRefreshIntervalMs,
         shouldStoreFetchedMacroHistory
     } from '$lib/composables/useMacroHistory';
+    import { buildChartVerticalMarkers } from '$lib/game/charts/chartVerticalMarkers';
 
     let macro = $derived($macroState);
     let gameStateData = $derived($gameState);
@@ -93,6 +94,16 @@
     const ECONOMIC_INDICATOR_CHART_HEIGHT = '150px';
 
     const worldCharts = $derived.by(() => buildWorldCharts({ historyData: chartHistoryData, macro }));
+
+    const chartVerticalMarkers = $derived(
+        buildChartVerticalMarkers({
+            labels: worldCharts.gdpChartData.labels,
+            chartHistoryData,
+            chartWindowEnd: chartWindowEndDate,
+            eventLog: gameStateData?.eventLog ?? [],
+            macro
+        })
+    );
 
     let currentAIWorkforcePct = $derived(macro ? calculateAIWorkforcePercentage(macro) : 0);
 
@@ -372,6 +383,7 @@
                             animate={false}
                             showLegend={false}
                             yAxisFormat={(v) => `${v.toFixed(1)}%`}
+                            verticalMarkers={chartVerticalMarkers}
                         />
                     </div>
 
@@ -394,6 +406,7 @@
                             rightAxisFormat={worldCharts.globalGdpChartData.datasets.length === 2
                                 ? (v) => '₿' + formatCompactNumber(v)
                                 : undefined}
+                            verticalMarkers={chartVerticalMarkers}
                         />
                     </div>
 
@@ -407,6 +420,7 @@
                             animate={false}
                             showLegend={false}
                             yAxisFormat={(v) => `${v.toFixed(1)}%`}
+                            verticalMarkers={chartVerticalMarkers}
                         />
                     </div>
 
@@ -420,6 +434,7 @@
                             animate={false}
                             showLegend={false}
                             yAxisFormat={(v) => `${v.toFixed(0)}%`}
+                            verticalMarkers={chartVerticalMarkers}
                         />
                     </div>
 
@@ -433,6 +448,7 @@
                             animate={false}
                             showLegend={false}
                             yAxisFormat={(v) => `${v.toFixed(1)}%`}
+                            verticalMarkers={chartVerticalMarkers}
                         />
                     </div>
 
@@ -445,6 +461,7 @@
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
                             animate={false}
                             showLegend={false}
+                            verticalMarkers={chartVerticalMarkers}
                         />
                     </div>
 
@@ -459,6 +476,7 @@
                             animate={false}
                             showLegend={false}
                             yAxisFormat={(v) => `${v.toFixed(1)}%`}
+                            verticalMarkers={chartVerticalMarkers}
                         />
                     </div>
 
@@ -471,6 +489,7 @@
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
                             animate={false}
                             showLegend={false}
+                            verticalMarkers={chartVerticalMarkers}
                         />
                     </div>
                     {/if}
@@ -485,6 +504,7 @@
                             animate={false}
                             showLegend={false}
                             yAxisFormat={(v) => `${v.toFixed(1)}%`}
+                            verticalMarkers={chartVerticalMarkers}
                         />
                     </div>
                 </div>

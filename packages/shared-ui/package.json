@@ -18,7 +18,8 @@
     },
     "license": "AGPL-3.0-only",
     "dependencies": {
-        "chart.js": "^4.5.1"
+        "chart.js": "^4.5.1",
+        "chartjs-plugin-annotation": "^3.1.0"
     },
     "devDependencies": {
         "@storybook/addon-essentials": "^8.6.15",
