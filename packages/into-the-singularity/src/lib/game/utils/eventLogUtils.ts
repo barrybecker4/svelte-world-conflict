@@ -17,3 +17,15 @@ export function appendEvent(state: GameState, event: GameEvent): void {
         state.eventLog = state.eventLog.slice(-MAX_EVENT_LOG_SIZE);
     }
 }
+
+/** Keep first occurrence per `id` (merge-safe; fixes duplicate rows in broadcast tails). */
+export function dedupeEventLogById(events: GameEvent[]): GameEvent[] {
+    const seen = new Set<string>();
+    const out: GameEvent[] = [];
+    for (const e of events) {
+        if (seen.has(e.id)) continue;
+        seen.add(e.id);
+        out.push(e);
+    }
+    return out;
+}

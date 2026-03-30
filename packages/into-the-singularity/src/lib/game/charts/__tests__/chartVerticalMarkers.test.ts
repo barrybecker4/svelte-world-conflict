@@ -152,4 +152,31 @@ describe('buildChartVerticalMarkers', () => {
         expect(m.filter(x => x.label === 'Advanced LLMs')).toHaveLength(0);
         expect(m.some(x => x.label === 'Unlock')).toBe(true);
     });
+
+    it('dedupes same xIndex and label from duplicate event log rows', () => {
+        const log: GameEvent[] = [
+            {
+                id: 'dup1',
+                type: 'tech_unlock',
+                timestamp: new Date('2025-01-12T12:00:00Z'),
+                title: 'Same Title',
+                description: ''
+            },
+            {
+                id: 'dup2',
+                type: 'tech_unlock',
+                timestamp: new Date('2025-01-12T12:00:00Z'),
+                title: 'Same Title',
+                description: ''
+            }
+        ];
+        const m = buildChartVerticalMarkers({
+            labels,
+            chartHistoryData: hist,
+            chartWindowEnd: end,
+            eventLog: log,
+            macro: null
+        });
+        expect(m.filter(x => x.label === 'Same Title')).toHaveLength(1);
+    });
 });
