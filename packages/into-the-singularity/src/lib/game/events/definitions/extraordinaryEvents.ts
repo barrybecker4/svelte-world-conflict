@@ -1,4 +1,7 @@
 import type { BlackSwanEvent } from '../../types';
+import { SINGULARITY_LOG_EVENT_IDS } from './singularityLogEventIds';
+
+const [SINGULARITY_NEAR_ID, SINGULARITY_ID] = SINGULARITY_LOG_EVENT_IDS;
 
 export const EXTRAORDINARY_EVENTS: BlackSwanEvent[] = [
     {
@@ -143,7 +146,7 @@ export const EXTRAORDINARY_EVENTS: BlackSwanEvent[] = [
         cascadeTriggers: []
     },
     {
-        id: 'singularity_near',
+        id: SINGULARITY_NEAR_ID,
         name: 'Approaching the Singularity',
         description:
             'The world is quickly approaching the technological singularity. Transformative change is imminent; the horizon of predictability is closing.',
@@ -153,11 +156,11 @@ export const EXTRAORDINARY_EVENTS: BlackSwanEvent[] = [
         duration: { type: 'instant' },
         primaryEffects: [],
         secondaryEffects: [],
-        cascadeTriggers: [{ targetEvent: 'singularity', probability: 1, delay: { type: 'weeks', count: 2 } }],
+        cascadeTriggers: [{ targetEvent: SINGULARITY_ID, probability: 1, delay: { type: 'weeks', count: 2 } }],
         isGood: true
     },
     {
-        id: 'singularity',
+        id: SINGULARITY_ID,
         name: 'The Singularity',
         description:
             'The technological singularity has been reached! The game is over — what comes next is beyond prediction.',
