@@ -57,6 +57,18 @@ export interface BuildChartVerticalMarkersParams {
     macro: MacroState | null | undefined;
 }
 
+function dedupeVerticalMarkersByXIndexAndLabel(markers: VerticalChartMarker[]): VerticalChartMarker[] {
+    const seen = new Set<string>();
+    const out: VerticalChartMarker[] = [];
+    for (const m of markers) {
+        const key = `${m.xIndex}\0${m.label}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push(m);
+    }
+    return out;
+}
+
 export function buildChartVerticalMarkers(params: BuildChartVerticalMarkersParams): VerticalChartMarker[] {
     const { labels, chartHistoryData, chartWindowEnd, eventLog, macro } = params;
     if (!labels.length || !chartHistoryData.length) return [];
@@ -121,5 +133,5 @@ export function buildChartVerticalMarkers(params: BuildChartVerticalMarkersParam
         }
     }
 
-    return markers;
+    return dedupeVerticalMarkersByXIndexAndLabel(markers);
 }
