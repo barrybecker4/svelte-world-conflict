@@ -10,8 +10,6 @@ export interface ApplyPeriodicChecksResultSetters {
     setBankruptCompany: (c: Company | null) => void;
     setPendingBankruptCompany: (c: Company | null) => void;
     setOtherPlayerBankruptEvent: (e: GameEvent | null) => void;
-    setShowPolicyModal: (v: boolean) => void;
-    onShowPolicyModal?: () => void;
 }
 
 export function applyPeriodicChecksResult(
@@ -36,9 +34,5 @@ export function applyPeriodicChecksResult(
     }
     if (result.otherPlayerBankruptEvent) {
         setters.setOtherPlayerBankruptEvent(result.otherPlayerBankruptEvent);
-    }
-    if (result.showPolicyModal) {
-        setters.setShowPolicyModal(true);
-        setters.onShowPolicyModal?.();
     }
 }

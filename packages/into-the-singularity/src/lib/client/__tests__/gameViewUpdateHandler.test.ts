@@ -11,8 +11,7 @@ describe('applyPeriodicChecksResult', () => {
             setStockPriceWarningEvent: vi.fn(),
             setBankruptCompany: vi.fn(),
             setPendingBankruptCompany: vi.fn(),
-            setOtherPlayerBankruptEvent: vi.fn(),
-            setShowPolicyModal: vi.fn()
+            setOtherPlayerBankruptEvent: vi.fn()
         };
 
         applyPeriodicChecksResult(
@@ -21,7 +20,6 @@ describe('applyPeriodicChecksResult', () => {
                 bankruptCompany: { id: 'c1' } as never,
                 otherPlayerBankruptEvent: null,
                 stockPriceWarningEvent: { id: 'e1' } as never,
-                showPolicyModal: false,
                 lastEventCount: 1,
                 previousCompanyStatus: 'active',
                 lastPolicyDebugLog: 10

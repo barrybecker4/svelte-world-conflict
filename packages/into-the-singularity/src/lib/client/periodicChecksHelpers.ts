@@ -6,8 +6,8 @@ export {
     computeBlackSwanEvents,
     findUnseenOtherBankruptcyEvent,
     findUnseenSharePriceWarning,
-    getFirstUnvotedPendingQuestion,
-    shouldShowPolicyModal,
+    isBankruptCompanyInMap,
+    isUnseenOtherBankruptLogEntry,
     updatePolicyDebugLog
 } from './periodic/periodicChecksHelpers';
 
@@ -17,4 +17,4 @@ export type {
     PeriodicChecksState,
     PeriodicChecksStateRef,
     BlackSwanResult
-} from './periodic/periodicChecksHelpers';
+} from './periodic/periodicChecksTypes';
