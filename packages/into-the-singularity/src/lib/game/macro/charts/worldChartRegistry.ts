@@ -1,5 +1,6 @@
 import type { MacroState } from '$lib/game/types';
 import type { AggregatedDataPoint } from '../macroHistory';
+import { collapseDualAxisDatasetsIfSingleUnit } from '$lib/game/charts/dualAxisCollapse';
 import { calculateAIWorkforcePercentage } from '../macroIndicators';
 
 export interface ChartDataset {
@@ -111,7 +112,7 @@ function buildGlobalGdpChartWithDualAxis(
     }
     return {
         labels,
-        datasets: [
+        datasets: collapseDualAxisDatasetsIfSingleUnit([
             {
                 label: 'Global GDP ($T)',
                 data: usdData,
@@ -124,7 +125,7 @@ function buildGlobalGdpChartWithDualAxis(
                 color: DEFAULT_CHART_COLOR,
                 yAxisID: 'y1'
             }
-        ]
+        ])
     };
 }
 

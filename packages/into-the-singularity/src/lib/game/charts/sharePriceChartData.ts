@@ -1,4 +1,5 @@
 import type { AggregatedDataPoint } from '$lib/game/macro/macroHistory';
+import { collapseDualAxisDatasetsIfSingleUnit } from '$lib/game/charts/dualAxisCollapse';
 import type { Dataset } from 'shared-ui';
 import { getStartOfYearSharePrice, getValidPositiveNumber } from './sharePriceChartNormalization';
 import {
@@ -68,7 +69,7 @@ export function buildSharePriceChartData(params: SharePriceChartParams): SharePr
         if (dual.labels.length > 0) {
             return {
                 labels: dual.labels,
-                datasets: [
+                datasets: collapseDualAxisDatasetsIfSingleUnit([
                     {
                         label: 'Share Price ($)',
                         data: dual.usdData,
@@ -81,7 +82,7 @@ export function buildSharePriceChartData(params: SharePriceChartParams): SharePr
                         color: SHARE_PRICE_CHART_COLOR,
                         yAxisID: 'y1'
                     }
-                ]
+                ])
             };
         }
     }

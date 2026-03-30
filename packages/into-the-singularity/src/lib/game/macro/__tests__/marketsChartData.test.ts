@@ -137,8 +137,9 @@ describe('buildAllMarketChartDatas', () => {
         expect(result.stockIndex.datasets[1].yAxisID).toBe('y1');
         expect(result.stockIndex.datasets[1].data).toEqual([null, 0.1, 0.05]);
 
-        expect(result.gold.datasets[0].data).toEqual([null, null, null]);
-        expect(result.gold.datasets[1].data).toEqual([null, null, 0.001]);
+        expect(result.gold.datasets).toHaveLength(1);
+        expect(result.gold.datasets[0].label).toBe('Gold (oz) (₿)');
+        expect(result.gold.datasets[0].data).toEqual([null, null, 0.001]);
     });
 
     it('uses stored BTC prices when all history points are post-transition (no fiat in window)', () => {
@@ -208,11 +209,15 @@ describe('buildAllMarketChartDatas', () => {
         const labels = ['Post1', 'Post2', 'Now'];
         const result = buildAllMarketChartDatas(history, macro, labels);
 
-        expect(result.stockIndex.datasets).toHaveLength(2);
-        expect(result.stockIndex.datasets[1].data).toEqual([0.08, 0.03, 0.05]);
+        expect(result.stockIndex.datasets).toHaveLength(1);
+        expect(result.stockIndex.datasets[0].label).toBe('Stock Index (₿)');
+        expect(result.stockIndex.datasets[0].yAxisID).toBe('y');
+        expect(result.stockIndex.datasets[0].data).toEqual([0.08, 0.03, 0.05]);
 
-        expect(result.gold.datasets[1].data).toEqual([0.35, 0.15, 0.2]);
+        expect(result.gold.datasets).toHaveLength(1);
+        expect(result.gold.datasets[0].data).toEqual([0.35, 0.15, 0.2]);
 
-        expect(result.realEstate.datasets[1].data).toEqual([0.007, 0.01, 0.01]);
+        expect(result.realEstate.datasets).toHaveLength(1);
+        expect(result.realEstate.datasets[0].data).toEqual([0.007, 0.01, 0.01]);
     });
 });
