@@ -25,7 +25,7 @@ const ALARM_BELL_EVENT_IDS = new Set([
     'exchange_hack'
 ]);
 
-export function getBlackSwanSoundForEvent(eventId: string): SoundType | string {
+export function getBlackSwanSoundForEvent(eventId: string): SoundType {
     if (EXPLOSION_EVENT_IDS.has(eventId)) return SOUNDS.BLACK_SWAN_EXPLOSION;
     if (ALARM_BELL_EVENT_IDS.has(eventId)) return SOUNDS.BLACK_SWAN_ALARM_BELL;
     return SOUNDS.BLACK_SWAN_ALARM;

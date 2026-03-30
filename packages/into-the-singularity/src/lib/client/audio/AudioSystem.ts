@@ -4,11 +4,17 @@
  * Some sounds (e.g. explosion) can use optional audio files from static/sounds/.
  */
 
-import { logger } from 'multiplayer-framework/shared';
+import { logger, VOLUME_LEVELS } from 'multiplayer-framework/shared';
 import { SOUNDS, type SoundType } from './sounds';
 import { SOUND_CONFIGS } from './soundConfigs';
 import { SOUND_FILE_URLS } from './soundFiles';
 import { BaseAudioSystem } from 'multiplayer-framework/shared';
+
+/** Matches getExplosionSoundConfig / getAlarmBellSoundConfig volume so file playback aligns with synth fallbacks. */
+const FILE_URL_CONFIG_VOLUME: Partial<Record<SoundType, number>> = {
+    [SOUNDS.BLACK_SWAN_EXPLOSION]: VOLUME_LEVELS.VICTORY * 1.1,
+    [SOUNDS.BLACK_SWAN_ALARM_BELL]: VOLUME_LEVELS.EFFECT * 1.2
+};
 
 export class AudioSystem extends BaseAudioSystem {
     constructor() {
@@ -16,10 +22,11 @@ export class AudioSystem extends BaseAudioSystem {
     }
 
     /**
-     * Play a sound from a URL (e.g. /sounds/explosion.mp3). Uses the same volume as synthesized sounds.
+     * Play a sound from a URL (e.g. /sounds/explosion.mp3).
+     * Gain uses preset-aligned config volume * master (same formula as synthesized fallbacks).
      * Returns true if played, false if fetch/decode failed.
      */
-    async playSoundFromUrl(url: string): Promise<boolean> {
+    async playSoundFromUrl(url: string, soundType: SoundType): Promise<boolean> {
         if (!this.audioContext) return false;
         try {
             const res = await fetch(url);
@@ -29,7 +36,8 @@ export class AudioSystem extends BaseAudioSystem {
             const source = this.audioContext.createBufferSource();
             source.buffer = decoded;
             const gain = this.audioContext.createGain();
-            gain.gain.value = this.volume;
+            const configVolume = FILE_URL_CONFIG_VOLUME[soundType] ?? 1;
+            gain.gain.value = configVolume * this.volume;
             source.connect(gain);
             gain.connect(this.audioContext.destination);
             source.start(0);
@@ -44,10 +52,11 @@ export class AudioSystem extends BaseAudioSystem {
 
         await this.initializeAudio();
 
-        const urls = SOUND_FILE_URLS[soundType as SoundType];
+        const st = soundType as SoundType;
+        const urls = SOUND_FILE_URLS[st];
         if (urls?.length) {
             for (const url of urls) {
-                if (await this.playSoundFromUrl(url)) return;
+                if (await this.playSoundFromUrl(url, st)) return;
             }
         }
 
