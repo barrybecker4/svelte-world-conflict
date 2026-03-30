@@ -10,7 +10,9 @@
 
     let { onSelectType, onBack }: Props = $props();
 
-    const typeEntries = $derived(Object.entries(PROPOSAL_TYPE_LABELS) as [ProposalType, string][]);
+    const typeEntries = $derived(
+        (Object.entries(PROPOSAL_TYPE_LABELS) as [ProposalType, string][]).filter(([type]) => type !== 'trade')
+    );
 </script>
 
 <div class="deal-step">

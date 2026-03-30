@@ -21,18 +21,28 @@ function hasPlayerVoted(question: PendingPolicyQuestion, playerId: string | null
     return playerId in votesRecord;
 }
 
-export function getPendingPolicyQuestion(
+function findNextUnresolvedPolicyQuestion(
     macro: MacroState | null,
     playerId: string | null,
-    companyActive: boolean
+    companyActive: boolean,
+    skipWhenPlayerAlreadyVoted: boolean
 ): PendingPolicyQuestion | null {
     const pendingQuestions = macro?.pendingPolicyQuestions;
     if (!pendingQuestions?.length || !playerId || !companyActive) return null;
     for (const question of pendingQuestions) {
         if (question.resolved) continue;
-        if (!hasPlayerVoted(question, playerId)) return question;
+        if (skipWhenPlayerAlreadyVoted && hasPlayerVoted(question, playerId)) continue;
+        return question;
     }
     return null;
+}
+
+export function getPendingPolicyQuestion(
+    macro: MacroState | null,
+    playerId: string | null,
+    companyActive: boolean
+): PendingPolicyQuestion | null {
+    return findNextUnresolvedPolicyQuestion(macro, playerId, companyActive, true);
 }
 
 /**
@@ -44,12 +54,7 @@ export function getFirstUnresolvedPendingPolicyQuestion(
     playerId: string | null,
     companyActive: boolean
 ): PendingPolicyQuestion | null {
-    const pendingQuestions = macro?.pendingPolicyQuestions;
-    if (!pendingQuestions?.length || !playerId || !companyActive) return null;
-    for (const question of pendingQuestions) {
-        if (!question.resolved) return question;
-    }
-    return null;
+    return findNextUnresolvedPolicyQuestion(macro, playerId, companyActive, false);
 }
 
 export function getHasPolicyVotePending(macro: MacroState | null): boolean {

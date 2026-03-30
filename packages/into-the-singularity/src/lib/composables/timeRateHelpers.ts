@@ -43,7 +43,10 @@ export async function syncLocalVoteBeforeRetry(
 ): Promise<void> {
     try {
         const gameResponse = await fetch(`/api/game/${gameId}`);
-        if (!gameResponse.ok) return;
+        if (!gameResponse.ok) {
+            logger.error('syncLocalVoteBeforeRetry: game fetch not ok', gameResponse.status);
+            return;
+        }
         const gameData = (await gameResponse.json()) as { gameState?: unknown };
         if (!gameData.gameState) return;
         const playerId = context.getPlayerId();

@@ -26,6 +26,7 @@ export function useGameConnection() {
     let webSocketClient: GameWebSocketClient | null = null;
     let connectedGameId: string | null = null;
     let connectedOnGameUpdate: TickGameUpdateCallback | null = null;
+    let connectedOnGameEnd: GameEndCallback | undefined;
     let stopVisibilityHandler = () => {};
     let stopFocusHandler = () => {};
 
@@ -34,7 +35,8 @@ export function useGameConnection() {
             if (connectedGameId == null || connectedOnGameUpdate == null) return;
             await runTickPoll(connectedGameId, {
                 onGameUpdate: connectedOnGameUpdate,
-                stopPolling: stopTickPolling
+                stopPolling: stopTickPolling,
+                onGameEnd: connectedOnGameEnd
             });
         });
     }
@@ -49,23 +51,10 @@ export function useGameConnection() {
         return connectedGameId != null && connectedOnGameUpdate != null;
     }
 
-    function startTickPolling(): void {
+    function startTickPollingAt(intervalMilliseconds: number): void {
         if (!hasConnectedGame()) return;
         if (!isDocumentVisible()) return;
-
-        poller.start(getTickIntervalFromFocus());
-    }
-
-    function startFocusedTickPolling(): void {
-        if (!hasConnectedGame()) return;
-        if (!isDocumentVisible()) return;
-        poller.start(TICK_POLL_MS);
-    }
-
-    function startIdleTickPolling(): void {
-        if (!hasConnectedGame()) return;
-        if (!isDocumentVisible()) return;
-        poller.start(IDLE_SLOW_POLL_MS);
+        poller.start(intervalMilliseconds);
     }
 
     function stopBrowserHandlers(): void {
@@ -79,11 +68,11 @@ export function useGameConnection() {
         stopBrowserHandlers();
         stopVisibilityHandler = registerGameConnectionVisibilityHandler({
             onHidden: stopTickPolling,
-            onVisible: startTickPolling
+            onVisible: () => startTickPollingAt(getTickIntervalFromFocus())
         });
         stopFocusHandler = registerGameConnectionFocusHandler({
-            onFocused: startFocusedTickPolling,
-            onIdleBlur: startIdleTickPolling,
+            onFocused: () => startTickPollingAt(TICK_POLL_MS),
+            onIdleBlur: () => startTickPollingAt(IDLE_SLOW_POLL_MS),
             idleDelayMilliseconds: IDLE_DELAY_MS
         });
     }
@@ -100,6 +89,7 @@ export function useGameConnection() {
         webSocketClient = new GameWebSocketClient(playerId);
         connectedGameId = gameId;
         connectedOnGameUpdate = onGameUpdate;
+        connectedOnGameEnd = onGameEnd;
 
         registerGameEndHandler(webSocketClient, onGameEnd, stopTickPolling);
         registerGameUpdateHandler(webSocketClient, onGameUpdate, stopTickPolling);
@@ -109,7 +99,7 @@ export function useGameConnection() {
         });
 
         registerBrowserHandlers();
-        startTickPolling();
+        startTickPollingAt(getTickIntervalFromFocus());
 
         const connectPromise = webSocketClient.connect(gameId);
         connectPromise.catch(error => {
@@ -131,6 +121,7 @@ export function useGameConnection() {
         stopBrowserHandlers();
         connectedGameId = null;
         connectedOnGameUpdate = null;
+        connectedOnGameEnd = undefined;
         stopTickPolling();
         if (webSocketClient != null) {
             webSocketClient.disconnect();

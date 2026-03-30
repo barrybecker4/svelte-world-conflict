@@ -1,5 +1,6 @@
 import type { TimePeriod } from '$lib/game/macro/macroHistory';
 import type { GameState, GameStateData } from '$lib/game/types';
+import { logger } from 'multiplayer-framework/shared';
 import {
     fetchMacroHistory,
     getRefreshIntervalMs,
@@ -7,11 +8,7 @@ import {
     type MacroHistoryFetchResult
 } from './useMacroHistory';
 
-export type UpdateGameStateFn = (
-    state: GameStateData | GameState,
-    playerId?: string,
-    gameId?: string
-) => void;
+export type UpdateGameStateFn = (state: GameStateData | GameState, playerId?: string, gameId?: string) => void;
 
 /**
  * Environment passed from chart pages so refresh logic stays testable without Svelte.
@@ -87,10 +84,12 @@ export function useMacroHistoryPageSync(env: MacroHistorySyncEnv) {
 export function hydrateGameStateFromApi(gameId: string, updateGameState: UpdateGameStateFn): void {
     if (typeof fetch === 'undefined') return;
     fetch(`/api/game/${gameId}/state`, { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : null))
+        .then(r => (r.ok ? r.json() : null))
         .then((data: unknown) => {
             const d = data as { gameState?: GameStateData | GameState; gameId?: string } | null;
             if (d?.gameState) updateGameState(d.gameState, undefined, d.gameId ?? gameId);
         })
-        .catch(() => {});
+        .catch((error: unknown) => {
+            logger.warn('hydrateGameStateFromApi failed:', error);
+        });
 }

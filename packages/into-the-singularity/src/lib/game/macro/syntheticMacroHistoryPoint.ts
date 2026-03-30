@@ -7,10 +7,7 @@ import type { AggregatedDataPoint } from './history/shared';
  * Single chart point from live macro when macroHistory is empty (game start / before first snapshot).
  * Keeps Markets, World, and other chart UIs aligned on the same indicator values.
  */
-export function buildSyntheticMacroHistoryPoint(
-    macro: MacroState,
-    currentDate: Date | string
-): AggregatedDataPoint {
+export function buildSyntheticMacroHistoryPoint(macro: MacroState, currentDate: Date | string): AggregatedDataPoint {
     const date = deserializeDate(currentDate);
     const ap = macro.assetPrices;
     return {
@@ -40,9 +37,6 @@ export function buildSyntheticMacroHistoryPoint(
     };
 }
 
-export function buildSyntheticMacroHistorySeries(
-    macro: MacroState,
-    currentDate: Date | string
-): AggregatedDataPoint[] {
+export function buildSyntheticMacroHistorySeries(macro: MacroState, currentDate: Date | string): AggregatedDataPoint[] {
     return [buildSyntheticMacroHistoryPoint(macro, currentDate)];
 }

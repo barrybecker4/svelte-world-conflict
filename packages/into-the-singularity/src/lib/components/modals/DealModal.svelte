@@ -1,19 +1,21 @@
 <script lang="ts">
     import { Modal, Button } from 'shared-ui';
-    import { CashAmountSlider } from 'shared-ui';
     import type { GameState, Company, Proposal, ProposalType, ProposalTerms, MacroState } from '$lib/game/types';
-    import { calculateValuation, suggestedLicensableValue, suggestedBusinessUnitValue } from '$lib/game/company/formulas';
+    import { calculateValuation } from '$lib/game/company/formulas';
     import { PROPOSAL_TYPE_LABELS } from '$lib/game/constants/dealConstants';
     import { SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
-    import { INDUSTRIES } from '$lib/game/constants';
-    import { licensableName, getLicensables, toggleLicenseList } from '$lib/game/deal/dealLicensableUtils';
+    import { licensableName, toggleLicenseList } from '$lib/game/deal/dealLicensableUtils';
     import { sendProposal, respondToProposal } from '$lib/client/dealApi';
-    import LicensableCheckboxes from './LicensableCheckboxes.svelte';
+    import {
+        getCrossLicenseFeeFromInitiator,
+        getCrossLicenseFeeFromRecipient
+    } from '$lib/client/deal/dealModalTermsUtils';
+    import { getCounterTermsPayload, resolvePendingCounterProposal } from '$lib/client/deal/dealModalActions';
     import DealStepAiOutcome from './deal/DealStepAiOutcome.svelte';
-    import CrossLicensePanel from './deal/CrossLicensePanel.svelte';
     import DealStepList from './deal/DealStepList.svelte';
     import DealStepSelect from './deal/DealStepSelect.svelte';
     import DealStepType from './deal/DealStepType.svelte';
+    import DealTermsStep from './deal/DealTermsStep.svelte';
 
     function onToggleLicenseList(
         key: 'licensesFromInitiator' | 'licensesFromRecipient',
@@ -21,26 +23,6 @@
         checked: boolean
     ) {
         terms = toggleLicenseList(terms, key, id, checked);
-    }
-
-    function getCrossLicenseFeeFromInitiator(currentTerms: ProposalTerms): number {
-        return currentTerms.crossLicenseFeeFromInitiator ?? currentTerms.licenseFee ?? 0;
-    }
-
-    function getCrossLicenseFeeFromRecipient(currentTerms: ProposalTerms): number {
-        return currentTerms.crossLicenseFeeFromRecipient ?? 0;
-    }
-
-    function getSuggestedLicensableTotal(
-        ids: string[],
-        licensor: Company | null,
-        licensee: Company | null
-    ): number {
-        if (!licensor) return 0;
-
-        return ids.reduce((sum, id) => {
-            return sum + suggestedLicensableValue(id, licensor, licensee);
-        }, 0);
     }
 
     interface Props {
@@ -236,14 +218,7 @@
             aiOutcome = response;
             aiOutcomeTargetName = selectedTargetCompany.name;
             if (response === 'counter') {
-                const fromResult = result.counterProposal;
-                if (fromResult) pendingCounterProposal = fromResult;
-                const newId = result.newProposalId;
-                const proposals = gameState?.proposals;
-                if (newId && proposals) {
-                    const fromMap = proposals.get(newId);
-                    if (fromMap) pendingCounterProposal = fromMap;
-                }
+                pendingCounterProposal = resolvePendingCounterProposal(result, gameState?.proposals);
             }
             step = 'aiOutcome';
         } finally {
@@ -251,19 +226,12 @@
         }
     }
 
-    function getCounterTermsPayload(response: 'accept' | 'decline' | 'counter') {
-        if (response !== 'counter') return {};
-        const termKeys = Object.keys(terms);
-        if (termKeys.length === 0) return {};
-        return { counterTerms: terms };
-    }
-
     async function respond(response: 'accept' | 'decline' | 'counter') {
         if (!gameId || !playerId || !viewProposal) return;
         error = null;
         isSubmitting = true;
         try {
-            const counterPayload = getCounterTermsPayload(response);
+            const counterPayload = getCounterTermsPayload(response, terms);
             const result = await respondToProposal({
                 gameId,
                 playerId,
@@ -319,185 +287,29 @@
             onBack={() => (step = 'select')}
         />
     {:else if step === 'terms'}
-        <div class="deal-step">
-            {#if error}
-                <p class="text-red-400 text-sm mb-2">{error}</p>
-            {/if}
-            {#if selectedType === 'acquisition'}
-                <p class="text-gray-400 mb-2">Acquire {selectedTargetCompany?.name}</p>
-                {#if selectedTargetCompany && macro}
-                    <p class="text-xs text-gray-500 mb-2">Suggested value: {formatCurrency(calculateValuation(selectedTargetCompany, macro))}</p>
-                {/if}
-                {#if company}
-                    <div class="mb-2">
-                        <CashAmountSlider
-                            id="deal-acquisition-price"
-                            label="Price"
-                            cashBalance={company.cash}
-                            value={terms.acquisitionPrice ?? 0}
-                            onValueChange={(v) => (terms = { ...terms, acquisitionPrice: v })}
-                            formatCurrency={formatCurrency}
-                        />
-                    </div>
-                {/if}
-                <label class="block mb-2">
-                    <span class="text-sm">Stock vs cash (0 = all cash, 1 = all stock)</span>
-                    <input type="number" min="0" max="1" step="0.1" class="input" bind:value={terms.stockVsCash} />
-                </label>
-            {:else if selectedType === 'stake_purchase'}
-                <p class="text-gray-400 mb-2">Buy shares in {selectedTargetCompany?.name}</p>
-                {#if selectedTargetCompany && terms.sharesRequested}
-                    <p class="text-xs text-gray-500 mb-2">Fair value for {terms.sharesRequested} shares: {formatCurrency(suggestedStakeValue)}</p>
-                {/if}
-                <label class="block mb-2">
-                    <span class="text-sm">Shares</span>
-                    <input type="number" min="1" max={selectedTargetCompany?.sharesOutstanding ?? SHARES_OUTSTANDING} class="input" bind:value={terms.sharesRequested} />
-                </label>
-                {#if company && (terms.sharesRequested ?? 0) > 0}
-                    <div class="mb-2">
-                        <CashAmountSlider
-                            id="deal-stake-total"
-                            label="Total offer"
-                            cashBalance={company.cash}
-                            value={((terms.sharesRequested ?? 1) * (terms.pricePerShare ?? 0))}
-                            onValueChange={(v) => (terms = { ...terms, pricePerShare: v / (terms.sharesRequested ?? 1) })}
-                            formatCurrency={formatCurrency}
-                        />
-                        <p class="text-xs text-gray-500 mt-1">Price per share: {formatCurrency((terms.pricePerShare ?? 0))}</p>
-                    </div>
-                {/if}
-            {:else if selectedType === 'alliance'}
-                <label class="block mb-2">
-                    <span class="text-sm">Duration (days)</span>
-                    <input type="number" min="0" class="input" bind:value={terms.allianceDuration} />
-                </label>
-                <label class="block mb-2">
-                    <input type="checkbox" bind:checked={terms.sharedResearch} />
-                    <span class="text-sm ml-2">Shared research</span>
-                </label>
-                <label class="block mb-2">
-                    <input type="checkbox" bind:checked={terms.nonAggression} />
-                    <span class="text-sm ml-2">Non-aggression</span>
-                </label>
-                <label class="block mb-2">
-                    <input type="checkbox" bind:checked={terms.tradeBenefits} />
-                    <span class="text-sm ml-2">Trade benefits</span>
-                </label>
-            {:else if selectedType === 'patent_license'}
-                <p class="text-gray-400 mb-2">License your patents and milestones to {selectedTargetCompany?.name}</p>
-                {#if company}
-                    <p class="text-sm mb-2">Select patents and milestones to license:</p>
-                    <LicensableCheckboxes
-                        ids={getLicensables(company)}
-                        selectedIds={terms.licensesFromInitiator ?? []}
-                        getName={licensableName}
-                        onToggle={(id, checked) => onToggleLicenseList('licensesFromInitiator', id, checked)}
-                    />
-                    {#if (terms.licensesFromInitiator?.length ?? 0) > 0 && macro && selectedTargetCompany}
-                        <p class="text-xs text-gray-500 mb-2">
-                            Suggested total: {formatCurrency((terms.licensesFromInitiator ?? []).reduce((s, id) => s + suggestedLicensableValue(id, company, selectedTargetCompany), 0))}
-                        </p>
-                    {:else if (terms.licensesFromInitiator?.length ?? 0) > 0 && macro}
-                        <p class="text-xs text-gray-500 mb-2">
-                            Suggested total: {formatCurrency((terms.licensesFromInitiator ?? []).reduce((s, id) => s + suggestedLicensableValue(id, company, null), 0))}
-                        </p>
-                    {/if}
-                {/if}
-                {#if company}
-                    <div class="mb-2">
-                        <CashAmountSlider
-                            id="deal-license-fee"
-                            label="License fee (optional)"
-                            cashBalance={company.cash}
-                            value={terms.licenseFee ?? 0}
-                            onValueChange={(v) => (terms = { ...terms, licenseFee: v })}
-                            formatCurrency={formatCurrency}
-                        />
-                    </div>
-                {/if}
-            {:else if selectedType === 'cross_license'}
-                <p class="text-gray-400 mb-2">Exchange patent and milestone licenses with {selectedTargetCompany?.name}</p>
-                {#if company && selectedTargetCompany}
-                    <div class="cross-license-panels mb-2">
-                        <CrossLicensePanel
-                            companyName={company.name}
-                            directionLabel={`Licenses to ${selectedTargetCompany.name}`}
-                            licensables={getLicensables(company)}
-                            selectedIds={terms.licensesFromInitiator ?? []}
-                            getName={licensableName}
-                            onToggle={(id, checked) => onToggleLicenseList('licensesFromInitiator', id, checked)}
-                            feeLabel={`Optional fee (${company.name} pays ${selectedTargetCompany.name})`}
-                            feeValue={getCrossLicenseFeeFromInitiator(terms)}
-                            cashBalance={company.cash}
-                            onFeeChange={(value) => (terms = { ...terms, crossLicenseFeeFromInitiator: value })}
-                            {formatCurrency}
-                            suggestedValue={getSuggestedLicensableTotal(terms.licensesFromInitiator ?? [], company, selectedTargetCompany)}
-                        />
-                        <CrossLicensePanel
-                            companyName={selectedTargetCompany.name}
-                            directionLabel={`Licenses to ${company.name}`}
-                            licensables={getLicensables(selectedTargetCompany)}
-                            selectedIds={terms.licensesFromRecipient ?? []}
-                            getName={licensableName}
-                            onToggle={(id, checked) => onToggleLicenseList('licensesFromRecipient', id, checked)}
-                            feeLabel={`Optional fee (${selectedTargetCompany.name} pays ${company.name})`}
-                            feeValue={getCrossLicenseFeeFromRecipient(terms)}
-                            cashBalance={selectedTargetCompany.cash}
-                            onFeeChange={(value) => (terms = { ...terms, crossLicenseFeeFromRecipient: value })}
-                            {formatCurrency}
-                            suggestedValue={getSuggestedLicensableTotal(terms.licensesFromRecipient ?? [], selectedTargetCompany, company)}
-                        />
-                    </div>
-                {/if}
-            {:else if selectedType === 'business_unit_sale'}
-                <p class="text-gray-400 mb-2">Buy part of {selectedTargetCompany?.name}</p>
-                {#if selectedTargetCompany && macro && terms.revenueSharePercent}
-                    <p class="text-xs text-gray-500 mb-2">Suggested value: {formatCurrency(suggestedBusinessUnitValue(terms.revenueSharePercent, selectedTargetCompany, macro))}</p>
-                {/if}
-                <label class="block mb-2">
-                    <span class="text-sm">Revenue share %</span>
-                    <input type="number" min="0" max="100" class="input" bind:value={terms.revenueSharePercent} />
-                </label>
-                <label class="block mb-2">
-                    <span class="text-sm">Workforce share %</span>
-                    <input type="number" min="0" max="100" class="input" bind:value={terms.workforceSharePercent} />
-                </label>
-                {#if company}
-                    <div class="mb-2">
-                        <CashAmountSlider
-                            id="deal-business-unit-price"
-                            label="Price"
-                            cashBalance={company.cash}
-                            value={terms.businessUnitPrice ?? 0}
-                            onValueChange={(v) => (terms = { ...terms, businessUnitPrice: v })}
-                            formatCurrency={formatCurrency}
-                        />
-                    </div>
-                {/if}
-            {:else}
-                <p class="text-gray-400">Trade: use offering/requesting arrays (simplified UI not implemented).</p>
-            {/if}
-            <div class="mt-4 flex gap-2">
-                <Button
-                    onclick={() => {
-                        if (isCountering) {
-                            step = 'view';
-                            isCountering = false;
-                            return;
-                        }
-                        step = 'type';
-                    }}
-                >
-                    Back
-                </Button>
-                <Button
-                    onclick={isCountering ? () => respond('counter') : submitProposal}
-                    disabled={isSubmitting}
-                >
-                    {isCountering ? 'Send counter' : 'Send proposal'}
-                </Button>
-            </div>
-        </div>
+        <DealTermsStep
+            bind:terms
+            {selectedType}
+            {company}
+            {selectedTargetCompany}
+            {macro}
+            {formatCurrency}
+            {error}
+            {isCountering}
+            {isSubmitting}
+            suggestedStakeValue={suggestedStakeValue}
+            onToggleLicenseList={onToggleLicenseList}
+            onBack={() => {
+                if (isCountering) {
+                    step = 'view';
+                    isCountering = false;
+                    return;
+                }
+                step = 'type';
+            }}
+            onSendProposal={submitProposal}
+            onSendCounter={() => respond('counter')}
+        />
     {:else if step === 'view' && viewProposal}
         {@const fromCompany = gameState?.companies.get(viewProposal.fromCompanyId)}
         {@const toCompany = gameState?.companies.get(viewProposal.toCompanyId)}
@@ -650,16 +462,6 @@
         color: #9ca3af;
         font-variant-numeric: tabular-nums;
     }
-    .input {
-        display: block;
-        width: 100%;
-        padding: 0.5rem;
-        margin-top: 0.25rem;
-        background: rgba(31, 41, 55, 0.8);
-        border: 1px solid rgba(148, 163, 184, 0.3);
-        border-radius: 0.375rem;
-        color: #e2e8f0;
-    }
     :global(.grid) {
         display: grid;
     }
@@ -741,16 +543,5 @@
         padding: 0.25rem 0;
         color: #e2e8f0;
         font-size: 0.875rem;
-    }
-    .cross-license-panels {
-        display: flex;
-        gap: 1rem;
-        align-items: stretch;
-    }
-
-    @media (max-width: 900px) {
-        .cross-license-panels {
-            flex-direction: column;
-        }
     }
 </style>

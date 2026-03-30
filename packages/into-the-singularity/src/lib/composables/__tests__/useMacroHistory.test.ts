@@ -34,6 +34,12 @@ describe('useMacroHistory helpers', () => {
         expect(shouldStoreFetchedMacroHistory(current as never, nextShorter as never)).toBe(false);
     });
 
+    it('allows replace when series length is unchanged (e.g. revised points)', () => {
+        const current = { macroHistory: [{}, {}], currentDate: '2026-03-01' };
+        const sameLength = { macroHistory: [{}, {}], currentDate: '2026-03-02' };
+        expect(shouldStoreFetchedMacroHistory(current as never, sameLength as never)).toBe(true);
+    });
+
     it('fetches and parses macro history responses', async () => {
         vi.stubGlobal(
             'fetch',

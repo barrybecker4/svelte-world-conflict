@@ -1,6 +1,6 @@
 import type { GameStateData } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
-import type { GameUpdateCallback } from '$lib/composables/connection/gameConnectionHandlers';
+import type { GameEndCallback, GameUpdateCallback } from '$lib/composables/connection/gameConnectionHandlers';
 
 export const TICK_POLL_MS = 1000;
 export const IDLE_SLOW_POLL_MS = 10_000;
@@ -22,9 +22,11 @@ export interface GameEndRecord {
     endReason?: string;
 }
 
-interface TickProcessingCallbacks {
+export interface TickProcessingCallbacks {
     onGameUpdate: GameUpdateCallback;
     stopPolling: () => void;
+    /** When the tick returns COMPLETED without a body, invokes the same path as WebSocket game end. */
+    onGameEnd?: GameEndCallback;
 }
 
 export async function fetchTickPayload(gameId: string): Promise<TickResult | null> {
@@ -45,10 +47,6 @@ function hasAnyGameEndField(result: GameEndRecord): boolean {
         result.winnerCompanyName != null ||
         result.endReason != null
     );
-}
-
-export function extractRecordFromTickResult(result: TickResult): GameEndRecord | undefined {
-    return extractRecordFromMessage(result);
 }
 
 export function extractRecordFromMessage(message: GameEndRecord | null | undefined): GameEndRecord | undefined {
@@ -82,9 +80,14 @@ export function getTickIntervalFromFocus(): number {
 export type { GameUpdateCallback };
 
 export function processTickResult(result: TickResult, callbacks: TickProcessingCallbacks): void {
-    if (result.status === 'COMPLETED') callbacks.stopPolling();
+    const record = extractRecordFromMessage(result);
+    if (result.status === 'COMPLETED') {
+        callbacks.stopPolling();
+        if (!result.gameState && record) {
+            callbacks.onGameEnd?.(record);
+        }
+    }
     if (!result.gameState) return;
-    const record = extractRecordFromTickResult(result);
     callbacks.onGameUpdate(
         result.gameState,
         record,
@@ -101,10 +104,11 @@ export async function runTickPoll(gameId: string, callbacks: TickProcessingCallb
 export function buildTickCallback(
     gameId: string,
     onGameUpdate: GameUpdateCallback,
-    stopPolling: () => void
+    stopPolling: () => void,
+    onGameEnd?: GameEndCallback
 ): () => Promise<void> {
     return async () => {
         if (!isDocumentVisible()) return;
-        await runTickPoll(gameId, { onGameUpdate, stopPolling });
+        await runTickPoll(gameId, { onGameUpdate, stopPolling, onGameEnd });
     };
 }

@@ -75,4 +75,26 @@ describe('game-end helpers', () => {
         await vi.advanceTimersByTimeAsync(5000);
         expect(fetchMock).toHaveBeenCalledTimes(2);
     });
+
+    it('does not schedule further polls when shouldAbortPoll becomes true', async () => {
+        const onData = vi.fn();
+        let abort = false;
+        const fetchMock = vi.fn().mockResolvedValue({
+            ok: true,
+            json: async () => ({ status: 'ACTIVE' })
+        });
+
+        vi.stubGlobal('fetch', fetchMock);
+
+        const cleanup = startGameEndPoll('game-1', onData, { shouldAbortPoll: () => abort });
+        await flushPromises();
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+
+        abort = true;
+        await vi.advanceTimersByTimeAsync(5000);
+        await flushPromises();
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+
+        cleanup();
+    });
 });
