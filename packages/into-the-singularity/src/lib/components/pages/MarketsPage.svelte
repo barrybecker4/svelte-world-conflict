@@ -29,6 +29,7 @@ import { INDUSTRIES } from '$lib/game/constants';
         getRefreshIntervalMs,
         shouldStoreFetchedMacroHistory
     } from '$lib/composables/useMacroHistory';
+    import { buildChartVerticalMarkers } from '$lib/game/charts/chartVerticalMarkers';
 
     let company = $derived($currentCompany);
     let macro = $derived($macroState);
@@ -115,6 +116,16 @@ import { INDUSTRIES } from '$lib/game/constants';
     const chartLabelsWithNow = $derived(getChartLabelsWithNow(chartHistoryData, !!macro));
     const chartDatas = $derived(
         buildAllMarketChartDatas(chartHistoryData, macro, chartLabelsWithNow)
+    );
+
+    const chartVerticalMarkers = $derived(
+        buildChartVerticalMarkers({
+            labels: chartLabelsWithNow,
+            chartHistoryData: chartHistoryData,
+            chartWindowEnd: chartWindowEndDate,
+            eventLog: gameStateData?.eventLog ?? [],
+            macro
+        })
     );
 
     const isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
@@ -323,6 +334,7 @@ import { INDUSTRIES } from '$lib/game/constants';
                             showLegend={chartDatas.stockIndex.datasets.length === 2}
                             yAxisFormat={formatChartCurrency}
                             rightAxisFormat={chartDatas.stockIndex.datasets.length === 2 ? formatChartBitcoin : undefined}
+                            verticalMarkers={chartVerticalMarkers}
                         />
                     </div>
 
@@ -338,6 +350,7 @@ import { INDUSTRIES } from '$lib/game/constants';
                             showLegend={chartDatas.bondIndex.datasets.length === 2}
                             yAxisFormat={formatChartCurrency}
                             rightAxisFormat={chartDatas.bondIndex.datasets.length === 2 ? formatChartBitcoin : undefined}
+                            verticalMarkers={chartVerticalMarkers}
                         />
                     </div>
                     {/if}
@@ -353,6 +366,7 @@ import { INDUSTRIES } from '$lib/game/constants';
                             showLegend={chartDatas.gold.datasets.length === 2}
                             yAxisFormat={formatChartCurrency}
                             rightAxisFormat={chartDatas.gold.datasets.length === 2 ? formatChartBitcoin : undefined}
+                            verticalMarkers={chartVerticalMarkers}
                         />
                     </div>
 
@@ -368,6 +382,7 @@ import { INDUSTRIES } from '$lib/game/constants';
                                 showLegend={chartDatas.bitcoin.datasets.length === 2}
                                 yAxisFormat={formatChartCurrency}
                                 rightAxisFormat={chartDatas.bitcoin.datasets.length === 2 ? formatChartBitcoin : undefined}
+                                verticalMarkers={chartVerticalMarkers}
                             />
                         </div>
                     {/if}
@@ -383,6 +398,7 @@ import { INDUSTRIES } from '$lib/game/constants';
                             showLegend={chartDatas.realEstate.datasets.length === 2}
                             yAxisFormat={formatChartCurrency}
                             rightAxisFormat={chartDatas.realEstate.datasets.length === 2 ? formatChartBitcoin : undefined}
+                            verticalMarkers={chartVerticalMarkers}
                         />
                     </div>
                     {/key}

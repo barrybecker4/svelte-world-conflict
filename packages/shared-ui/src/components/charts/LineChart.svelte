@@ -12,7 +12,20 @@
     Legend,
     Filler
   } from 'chart.js';
-  import type { Dataset } from '../../types';
+  import annotationPlugin from 'chartjs-plugin-annotation';
+  import type { Dataset, VerticalChartMarker } from '../../types';
+
+  type AnnotationChartContext = { chart: Chart };
+  import {
+    assignCollisionRanks,
+    resolvedMarkerBorderWidth,
+    shiftedCategoryValue
+  } from './lineChartAnnotations';
+  import {
+    bumpPixelHeight,
+    createLineChartExternalTooltip,
+    removeLineChartHtmlTooltip
+  } from './lineChartHtmlTooltip';
 
   // Register Chart.js components
   Chart.register(
@@ -24,10 +37,12 @@
     Title,
     Tooltip,
     Legend,
-    Filler
+    Filler,
+    annotationPlugin
   );
 
   export type { Dataset };
+  export type { VerticalChartMarker };
 
   interface Props {
     title: string;
@@ -44,13 +59,29 @@
     tension?: number;
     /** Show legend (default true). Set false when title duplicates the single series label. */
     showLegend?: boolean;
+    /** Category x-axis indices with vertical lines; labels appear in the chart tooltip at that index. */
+    verticalMarkers?: VerticalChartMarker[];
   }
 
-  let { title, labels, datasets, height = '250px', animate = true, yAxisFormat, rightAxisFormat, tension = 0.3, showLegend = true }: Props = $props();
+  let {
+    title,
+    labels,
+    datasets,
+    height = '250px',
+    animate = true,
+    yAxisFormat,
+    rightAxisFormat,
+    tension = 0.3,
+    showLegend = true,
+    verticalMarkers = []
+  }: Props = $props();
 
   let canvas: HTMLCanvasElement;
+  let chartWrapper: HTMLDivElement | undefined;
   let chart: Chart | null = null;
   let hoveredDatasetIndex: number | null = $state(null);
+
+  const displayHeight = $derived(bumpPixelHeight(height, 15));
 
   // Track previous values to avoid unnecessary updates (and Chart.js churn)
   let prevLabels: string[] = [];
@@ -59,12 +90,14 @@
   let prevAnimate = true;
   let prevTension = 0.3;
   let prevHoveredIndex: number | null = null;
+  let prevMarkersJson = '';
 
   // Convert reactive values to completely plain values to avoid Chart.js recursion
   // This must be called BEFORE any JSON.stringify or Chart.js operations
   function toPlainValues() {
     // Convert labels to plain strings
     const plainLabels = labels.map(l => String(l));
+    const labelCount = plainLabels.length;
 
     // Convert datasets to completely plain objects with plain arrays (preserve null for gaps)
     const plainDatasets = datasets.map((ds) => ({
@@ -78,19 +111,63 @@
       yAxisID: ds.yAxisID ?? 'y'
     }));
 
+    const maxX = labelCount > 0 ? labelCount - 1 : -1;
+    const plainMarkers: VerticalChartMarker[] =
+      maxX < 0
+        ? []
+        : verticalMarkers.map((m) => ({
+            xIndex: Math.max(0, Math.min(m.xIndex, maxX)),
+            label: String(m.label),
+            color: String(m.color),
+            borderWidth: m.borderWidth
+          }));
+
     return {
       labels: plainLabels,
       datasets: plainDatasets,
       title: String(title),
       animate: Boolean(animate),
       tension: Number(tension),
-      hoveredIndex: hoveredDatasetIndex
+      hoveredIndex: hoveredDatasetIndex,
+      markers: plainMarkers
     };
+  }
+
+  function buildAnnotationOptions(plain: ReturnType<typeof toPlainValues>) {
+    const markers = plain.markers;
+    if (markers.length === 0) {
+      return { clip: false as const, annotations: {} as Record<string, unknown> };
+    }
+
+    const ranks = assignCollisionRanks(markers);
+    const annotations: Record<string, unknown> = {};
+
+    for (let i = 0; i < markers.length; i++) {
+      const m = markers[i];
+      const rank = ranks[i];
+      const lineW = resolvedMarkerBorderWidth(m);
+      annotations[`vm-${i}`] = {
+        type: 'line',
+        scaleID: 'x',
+        drawTime: 'beforeDatasetsDraw',
+        value: (ctx: AnnotationChartContext) =>
+          shiftedCategoryValue(ctx.chart, m.xIndex, rank, lineW),
+        endValue: (ctx: AnnotationChartContext) =>
+          shiftedCategoryValue(ctx.chart, m.xIndex, rank, lineW),
+        borderColor: m.color,
+        borderWidth: lineW,
+        hitTolerance: Math.max(6, lineW + 4)
+      };
+    }
+
+    return { clip: false as const, annotations };
   }
 
   function createChart() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+
+    removeLineChartHtmlTooltip(chartWrapper ?? (canvas.parentElement as HTMLElement | null));
 
     // CRITICAL: Use toPlainValues() to get completely plain values
     // This prevents Chart.js from accessing reactive proxies
@@ -139,37 +216,52 @@
         title: {
           display: false
         },
-        tooltip: {
-          backgroundColor: 'rgba(15, 23, 42, 0.9)',
-          titleColor: '#f8fafc',
-          bodyColor: '#cbd5e1',
-          borderColor: '#475569',
-          borderWidth: 1,
-          padding: 10,
-          cornerRadius: 6,
-          callbacks:
-            formatFn || rightFormatFn
-              ? {
-                  label: (context: {
-                    dataset: { label: string; yAxisID?: string };
-                    parsed: { y: number };
-                  }) => {
-                    const label = context.dataset?.label || '';
-                    const value = context.parsed?.y;
-                    if (value == null || !label) return '';
-                    const fn = context.dataset?.yAxisID === 'y1' ? rightFormatFn : formatFn;
-                    if (fn) {
-                      try {
-                        return `${label}: ${fn(value)}`;
-                      } catch {
-                        return `${label}: ${value}`;
-                      }
-                    }
-                    return `${label}: ${value}`;
-                  }
+        tooltip: (() => {
+          const baseTooltip: Record<string, unknown> = {
+            backgroundColor: 'rgba(15, 23, 42, 0.9)',
+            titleColor: '#f8fafc',
+            bodyColor: '#cbd5e1',
+            borderColor: '#475569',
+            borderWidth: 1,
+            padding: 6,
+            cornerRadius: 4,
+            titleMarginBottom: 2,
+            titleSpacing: 0,
+            bodySpacing: 2,
+            boxPadding: 2,
+            titleFont: { size: 11, weight: 'bold' },
+            bodyFont: { size: 10 }
+          };
+          const callbacks: Record<string, unknown> = {};
+          if (formatFn || rightFormatFn) {
+            callbacks.label = (context: {
+              dataset: { label: string; yAxisID?: string };
+              parsed: { y: number };
+            }) => {
+              const label = context.dataset?.label || '';
+              const value = context.parsed?.y;
+              if (value == null || !label) return '';
+              const fn = context.dataset?.yAxisID === 'y1' ? rightFormatFn : formatFn;
+              if (fn) {
+                try {
+                  return `${label}: ${fn(value)}`;
+                } catch {
+                  return `${label}: ${value}`;
                 }
-              : undefined
-        }
+              }
+              return `${label}: ${value}`;
+            };
+          }
+          if (plain.markers.length > 0) {
+            baseTooltip.enabled = false;
+            baseTooltip.external = createLineChartExternalTooltip(plain.markers);
+          }
+          if (Object.keys(callbacks).length > 0) {
+            baseTooltip.callbacks = callbacks;
+          }
+          return baseTooltip;
+        })(),
+        annotation: buildAnnotationOptions(plain)
       },
       scales: {
         x: {
@@ -294,6 +386,7 @@
   });
 
   onDestroy(() => {
+    removeLineChartHtmlTooltip(chartWrapper ?? canvas?.parentElement ?? null);
     if (chart) {
       chart.destroy();
       chart = null;
@@ -320,8 +413,17 @@
     const animateChanged = plain.animate !== prevAnimate;
     const tensionChanged = plain.tension !== prevTension;
     const hoverChanged = plain.hoveredIndex !== prevHoveredIndex;
+    const markersJson = JSON.stringify(plain.markers);
+    const markersChanged = markersJson !== prevMarkersJson;
 
-    const needsUpdate = labelsChanged || datasetsChanged || titleChanged || animateChanged || tensionChanged || hoverChanged;
+    const needsUpdate =
+      labelsChanged ||
+      datasetsChanged ||
+      titleChanged ||
+      animateChanged ||
+      tensionChanged ||
+      hoverChanged ||
+      markersChanged;
 
     if (!chart) {
       createChart();
@@ -332,6 +434,7 @@
       prevAnimate = plain.animate;
       prevTension = plain.tension;
       prevHoveredIndex = plain.hoveredIndex;
+      prevMarkersJson = markersJson;
       return;
     }
 
@@ -342,6 +445,7 @@
         !animateChanged &&
         !tensionChanged &&
         !hoverChanged &&
+        !markersChanged &&
         plain.labels.length === prevLabels.length &&
         plain.datasets.length === prevDatasets.length;
 
@@ -362,13 +466,14 @@
       prevAnimate = plain.animate;
       prevTension = plain.tension;
       prevHoveredIndex = plain.hoveredIndex;
+      prevMarkersJson = markersJson;
     }
   });
 </script>
 
-<div class="chart-container" style="height: {height}">
+<div class="chart-container" style="height: {displayHeight}">
   <div class="chart-title">{title}</div>
-  <div class="chart-wrapper">
+  <div class="chart-wrapper" bind:this={chartWrapper}>
     <canvas bind:this={canvas}></canvas>
   </div>
 

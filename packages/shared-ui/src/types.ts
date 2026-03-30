@@ -36,6 +36,14 @@ export interface Dataset {
     yAxisID?: 'y' | 'y1';
 }
 
+/** Optional vertical markers for LineChart (category x-axis by data index). */
+export interface VerticalChartMarker {
+    xIndex: number;
+    label: string;
+    color: string;
+    borderWidth?: number;
+}
+
 // Tutorial types
 export interface TutorialCard {
     title: string;
