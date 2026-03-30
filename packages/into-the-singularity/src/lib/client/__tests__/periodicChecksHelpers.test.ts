@@ -6,11 +6,11 @@ import {
     findUnseenOtherBankruptcyEvent,
     applyEventLogChecks,
     type PeriodicChecksResultMutable,
-    getFirstUnvotedPendingQuestion,
-    shouldShowPolicyModal,
-    buildInitialResult
+    buildInitialResult,
+    isBankruptCompanyInMap,
+    isUnseenOtherBankruptLogEntry
 } from '../periodic/periodicChecksHelpers';
-import type { Company, ActiveEvent, GameEvent, PendingPolicyQuestion } from '$lib/game/types';
+import type { Company, ActiveEvent, GameEvent } from '$lib/game/types';
 
 function makeCompany(
     overrides: Partial<Company> & { id: string; founderId: string; status: Company['status'] }
@@ -32,6 +32,8 @@ function makeGameEvent(overrides: Partial<GameEvent> & { id: string; type: GameE
         ...overrides
     } as GameEvent;
 }
+
+const testGameDate = new Date('2026-06-01T12:00:00Z');
 
 describe('computeBlackSwanEvents', () => {
     it('returns new events after lastEventCount and excludes world event dialog ids', () => {
@@ -160,59 +162,31 @@ describe('findUnseenOtherBankruptcyEvent', () => {
         ]);
         expect(findUnseenOtherBankruptcyEvent(eventLog, 'c1', new Set(), companies)).toBeNull();
     });
-});
 
-function makePendingQuestion(questionId: string, votes: Map<string, unknown> = new Map()): PendingPolicyQuestion {
-    return {
-        question: {
-            id: questionId,
-            milestoneId: 'm1',
-            questionText: 'Q',
-            baseProbability: 0,
-            requirements: [],
-            effectsYes: [],
-            effectsNo: []
-        },
-        resolved: false,
-        votes: votes as Map<string, { vote: 'yes' | 'no'; lobbyDollars: number }>,
-        deadline: new Date()
-    } as PendingPolicyQuestion;
-}
-
-describe('getFirstUnvotedPendingQuestion', () => {
-    it('returns first unresolved question without player vote', () => {
-        const pending: PendingPolicyQuestion[] = [
-            makePendingQuestion('q1', new Map()),
-            makePendingQuestion('q2', new Map([['player1', { vote: 'yes', lobbyDollars: 0 }]]))
-        ];
-        const result = getFirstUnvotedPendingQuestion(pending, 'player1');
-        expect(result?.question.id).toBe('q1');
+    it('returns null when companies map is omitted', () => {
+        const eventLog: GameEvent[] = [makeGameEvent({ id: 'e1', type: 'company_bankrupt', companyId: 'c2' })];
+        expect(findUnseenOtherBankruptcyEvent(eventLog, 'c1', new Set(), undefined)).toBeNull();
     });
 
-    it('returns undefined when no pending or all voted', () => {
-        const pending: PendingPolicyQuestion[] = [
-            makePendingQuestion('q1', new Map([['player1', { vote: 'yes', lobbyDollars: 0 }]]))
-        ];
-        expect(getFirstUnvotedPendingQuestion(pending, 'player1')).toBeUndefined();
+    it('returns null when bankrupt company is not in map', () => {
+        const eventLog: GameEvent[] = [makeGameEvent({ id: 'e1', type: 'company_bankrupt', companyId: 'c2' })];
+        const companies = new Map<string, Company>();
+        expect(findUnseenOtherBankruptcyEvent(eventLog, 'c1', new Set(), companies)).toBeNull();
     });
 });
 
-describe('shouldShowPolicyModal', () => {
-    it('returns true when pending has unvoted question and company active and not prompted', () => {
-        const firstUnvoted = makePendingQuestion('q1', new Map());
-        const pending = [firstUnvoted];
-        const prompted = new Set<string>();
-        expect(shouldShowPolicyModal(pending, 'p1', 'active', firstUnvoted, prompted)).toBe(true);
+describe('isUnseenOtherBankruptLogEntry and isBankruptCompanyInMap', () => {
+    it('identifies other-player unseen bankruptcy log rows', () => {
+        const e = makeGameEvent({ id: 'e1', type: 'company_bankrupt', companyId: 'c2' });
+        expect(isUnseenOtherBankruptLogEntry(e, 'c1', new Set())).toBe(true);
+        expect(isUnseenOtherBankruptLogEntry(e, 'c2', new Set())).toBe(false);
+        expect(isUnseenOtherBankruptLogEntry(e, 'c1', new Set(['e1']))).toBe(false);
     });
 
-    it('returns false when company status is not active', () => {
-        const firstUnvoted = makePendingQuestion('q1', new Map());
-        expect(shouldShowPolicyModal([firstUnvoted], 'p1', 'bankrupt', firstUnvoted, new Set())).toBe(false);
-    });
-
-    it('returns false when question already prompted', () => {
-        const firstUnvoted = makePendingQuestion('q1', new Map());
-        expect(shouldShowPolicyModal([firstUnvoted], 'p1', 'active', firstUnvoted, new Set(['q1']))).toBe(false);
+    it('isBankruptCompanyInMap is true only for bankrupt status', () => {
+        const m = new Map<string, Company>([['c2', makeCompany({ id: 'c2', founderId: 'p2', status: 'bankrupt' })]]);
+        expect(isBankruptCompanyInMap(m, 'c2')).toBe(true);
+        expect(isBankruptCompanyInMap(m, 'cx')).toBe(false);
     });
 });
 
@@ -221,7 +195,6 @@ describe('buildInitialResult', () => {
         const state = {
             lastEventCount: 5,
             lastPolicyDebugLog: 100,
-            policyQuestionsPrompted: new Set<string>(),
             previousCompanyStatus: 'active' as const,
             seenSharePriceWarningIds: new Set<string>(),
             seenBankruptcyEventIds: new Set<string>(),
@@ -232,7 +205,6 @@ describe('buildInitialResult', () => {
         expect(result.lastEventCount).toBe(5);
         expect(result.previousCompanyStatus).toBe('active');
         expect(result.blackSwanEvents).toEqual([]);
-        expect(result.showPolicyModal).toBe(false);
     });
 });
 
@@ -271,7 +243,12 @@ describe('applyEventLogChecks', () => {
             stockPriceWarningEvent: null
         };
 
-        applyEventLogChecks({ eventLog, macro: { monetaryStandard: 'fiat' } as never }, company, state, result);
+        applyEventLogChecks(
+            { eventLog, macro: { monetaryStandard: 'fiat' } as never, currentDate: testGameDate },
+            company,
+            state,
+            result
+        );
         expect(result.stockPriceWarningEvent?.id).toBe('w1');
         expect(state.seenSharePriceWarningIds.has('w1')).toBe(true);
         expect(state.seenSharePriceWarningIds.has('w2')).toBe(true);
@@ -304,7 +281,12 @@ describe('applyEventLogChecks', () => {
             stockPriceWarningEvent: null
         };
 
-        applyEventLogChecks({ eventLog, macro: { monetaryStandard: 'fiat' } as never }, company, state, result);
+        applyEventLogChecks(
+            { eventLog, macro: { monetaryStandard: 'fiat' } as never, currentDate: testGameDate },
+            company,
+            state,
+            result
+        );
         expect(result.stockPriceWarningEvent).toBeNull();
         expect(state.seenSharePriceWarningIds.has('w1')).toBe(true);
     });

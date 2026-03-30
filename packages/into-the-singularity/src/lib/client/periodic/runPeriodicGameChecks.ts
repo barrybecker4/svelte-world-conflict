@@ -1,19 +1,14 @@
 import type { GameState, Company } from '$lib/game/types';
-import {
-    applyBlackSwanAndBankruptcy,
-    applyEventLogChecks,
-    buildInitialResult,
-    updatePolicyDebugLog,
-    type PeriodicChecksState,
-    type PeriodicChecksResult
-} from './periodicChecksHelpers';
+import { applyBlackSwanAndBankruptcy } from './applyPeriodicBlackSwan';
+import { getCalendarYearFromGameDate, getGameCurrentDate } from './gameCurrentDate';
+import { applyEventLogChecks, buildInitialResult, updatePolicyDebugLog } from './periodicChecksHelpers';
+import type { PeriodicChecksResult, PeriodicChecksState } from './periodicChecksTypes';
 
-export type { PeriodicChecksState, PeriodicChecksResult } from './periodicChecksHelpers';
+export type { PeriodicChecksResult, PeriodicChecksState } from './periodicChecksTypes';
 
 export function runPeriodicGameChecks(
     gameStateData: GameState | null,
     company: Company | null,
-    _playerId: string | null,
     state: PeriodicChecksState
 ): PeriodicChecksResult {
     const now = Date.now();
@@ -31,10 +26,8 @@ export function runPeriodicGameChecks(
 
     const acknowledgedYear = state.lastAcknowledgedSharePriceWarningYear;
     if (result.stockPriceWarningEvent && acknowledgedYear != null) {
-        const currentDate = gameStateData.currentDate;
-        const currentYear =
-            currentDate instanceof Date ? currentDate.getFullYear() : new Date(currentDate).getFullYear();
-        if (currentYear <= acknowledgedYear) {
+        const calendarYear = getCalendarYearFromGameDate(getGameCurrentDate(gameStateData));
+        if (calendarYear != null && calendarYear <= acknowledgedYear) {
             result.stockPriceWarningEvent = null;
         }
     }

@@ -15,6 +15,15 @@ export function isWarningForCompany(event: GameEvent, companyId: string): boolea
     return Array.isArray(data?.companyIds) && data.companyIds.includes(companyId);
 }
 
+function sharePriceBelowFiatWarning(company: Company): boolean {
+    return company.sharePrice < SHARE_PRICE_WARNING_THRESHOLD;
+}
+
+function sharePriceBelowBitcoinBaseline(company: Company, baselineSharePrice: number): boolean {
+    if (baselineSharePrice <= 0) return false;
+    return company.sharePrice < baselineSharePrice * SHARE_PRICE_WARNING_BASELINE_RATIO;
+}
+
 export function computeSharePriceStillInDanger(
     company: Company,
     macro: MacroState | undefined,
@@ -25,10 +34,9 @@ export function computeSharePriceStillInDanger(
         ? getBaselineSharePriceForWarning(company, macro, currentDate)
         : getFallbackBaselineSharePrice(company);
 
-    if (!isBitcoinStandard) return company.sharePrice < SHARE_PRICE_WARNING_THRESHOLD;
-    if (baselineSharePrice <= 0) return false;
+    if (!isBitcoinStandard) return sharePriceBelowFiatWarning(company);
 
-    return company.sharePrice < baselineSharePrice * SHARE_PRICE_WARNING_BASELINE_RATIO;
+    return sharePriceBelowBitcoinBaseline(company, baselineSharePrice);
 }
 
 function getFallbackBaselineSharePrice(company: Company): number {

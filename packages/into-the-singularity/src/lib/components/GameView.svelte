@@ -181,9 +181,7 @@
         setPendingBankruptCompany: (c: Company | null) => { pendingBankruptCompany = c; },
         setOtherPlayerBankruptEvent: (e: GameEvent | null) => {
             otherPlayerBankruptEvent = e;
-        },
-        setShowPolicyModal: (v: boolean) => { showPolicyModal = v; },
-        onShowPolicyModal: () => playSoundSafe(audioSystem, SOUNDS.POLICY_VOTE)
+        }
     };
 
     let weWonLastStanding = $derived.by(() => computeWeWonLastStanding(gameStateData, playerId));
@@ -556,10 +554,9 @@
                     prevUnlockedMilestones,
                     prevUnlockedPatents
                 );
-                const policyRes = runPeriodicGameChecks(newState, newCompany, playerId, {
+                const policyRes = runPeriodicGameChecks(newState, newCompany, {
                     lastEventCount,
                     lastPolicyDebugLog,
-                    policyQuestionsPrompted,
                     previousCompanyStatus,
                     seenSharePriceWarningIds,
                     lastAcknowledgedSharePriceWarningYear,
@@ -656,28 +653,24 @@
 
     function startPeriodicChecksInterval() {
         if (!gameId || typeof window === 'undefined') return;
+        // applyGameStateUpdate already runs periodic checks on each snapshot; this interval is a
+        // slower safety net (e.g. missed edge paths) without duplicating work every 500ms.
         updateInterval = setInterval(() => {
             const state = get(gameState);
             const comp = get(currentCompany);
-            const res = runPeriodicGameChecks(
-                state,
-                comp,
-                playerId,
-                {
-                    lastEventCount,
-                    lastPolicyDebugLog,
-                    policyQuestionsPrompted,
-                    previousCompanyStatus,
-                    seenSharePriceWarningIds,
-                    lastAcknowledgedSharePriceWarningYear,
-                    seenBankruptcyEventIds,
-                    seenWorldEventDialogIds,
-                    seenBlackSwanDialogEventIds
-                }
-            );
+            const res = runPeriodicGameChecks(state, comp, {
+                lastEventCount,
+                lastPolicyDebugLog,
+                previousCompanyStatus,
+                seenSharePriceWarningIds,
+                lastAcknowledgedSharePriceWarningYear,
+                seenBankruptcyEventIds,
+                seenWorldEventDialogIds,
+                seenBlackSwanDialogEventIds
+            });
             applyPeriodicChecksResult(res, periodicChecksSetters);
             showToastsForNewEvents(state);
-        }, 500);
+        }, 3000);
     }
 
     onMount(async () => {
