@@ -15,7 +15,10 @@ import { ASSET_CONFIGS } from './config';
 import { normalRandom, updateCorrelationState } from './correlations';
 import { updateStockBubbleState, applyStockBubbleEffects } from './stockBubble';
 import { getInflationAdjustedBaseline } from './baselines';
-import { getBitcoinAnnualVolatility } from './bitcoin';
+import { getBitcoinAnnualVolatility, getLateFiatBitcoinHedgeRegimeWeight } from './bitcoin';
+import {
+    BTC_FLOW_PREMIUM_DECAY_DAILY
+} from '$lib/game/constants/gameConstants';
 import { getEffectiveDailyVolatility } from './updater/dailyVolatility';
 import {
     computeNewPrice,
@@ -42,12 +45,14 @@ const HIGH_INFLATION_BTC_FLOOR_MULTIPLIER = 1.2;
 
 function applyBitcoinExpectedReturnFloor(expectedReturn: number, macro: MacroState): number {
     if (!isFiatOrTransitional(macro.monetaryStandard)) return expectedReturn;
-    let result = expectedReturn + macro.inflationRate * (macro.inflationRate >= HIGH_INFLATION_THRESHOLD ? 0.5 : 0.4);
-    if (
-        macro.inflationRate >= HIGH_INFLATION_THRESHOLD &&
-        result < macro.inflationRate * HIGH_INFLATION_BTC_FLOOR_MULTIPLIER
-    ) {
-        result = macro.inflationRate * HIGH_INFLATION_BTC_FLOOR_MULTIPLIER;
+    const w = getLateFiatBitcoinHedgeRegimeWeight(macro);
+    let result =
+        expectedReturn +
+        macro.inflationRate * (macro.inflationRate >= HIGH_INFLATION_THRESHOLD ? 0.5 : 0.4) +
+        w * macro.inflationRate * 0.32;
+    const floorMult = HIGH_INFLATION_BTC_FLOOR_MULTIPLIER + w * 0.48;
+    if (macro.inflationRate >= HIGH_INFLATION_THRESHOLD && result < macro.inflationRate * floorMult) {
+        result = macro.inflationRate * floorMult;
     }
     return result;
 }
@@ -66,6 +71,9 @@ function updateSingleAssetPrice(asset: TradableAsset, macro: MacroState, now: Da
     if (asset === 'bitcoin') expectedReturn = applyBitcoinExpectedReturnFloor(expectedReturn, macro);
 
     let dailyReturn = expectedReturn / 365;
+    if (asset === 'bitcoin' && isFiatOrTransitional(macro.monetaryStandard)) {
+        dailyReturn += (macro.btcFlowPremiumAnnual ?? 0) / 365;
+    }
     let burstMultiplier = 1;
     if (asset === 'stock_index') {
         const bubbleEffects = applyStockBubbleEffects(dailyReturn, macro, currentPrice);
@@ -124,6 +132,7 @@ function updateSingleAssetPrice(asset: TradableAsset, macro: MacroState, now: Da
             MIN_ASSET_PRICE_FIAT,
             currentPrice * blendOld + newPrice * (1 - blendOld)
         );
+        macro.btcFlowPremiumAnnual = (macro.btcFlowPremiumAnnual ?? 0) * BTC_FLOW_PREMIUM_DECAY_DAILY;
         return;
     }
     if (macro.monetaryStandard === 'bitcoin' && macro.assetPricesAtBtcTransition) {

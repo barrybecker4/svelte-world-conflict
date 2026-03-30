@@ -71,6 +71,8 @@ export interface MacroState {
     bitcoinAdoption: number;
     btcCirculatingSupply: number;
     companyBtcHoldings?: number;
+    /** Annualized extra drift from net BTC buy/sell flow; decays daily under fiat/transitional. */
+    btcFlowPremiumAnnual?: number;
     btcUtilizationSmoothedForMeanReversion?: number;
     btcDeflationRate: number;
     cumulativeInflation: number;

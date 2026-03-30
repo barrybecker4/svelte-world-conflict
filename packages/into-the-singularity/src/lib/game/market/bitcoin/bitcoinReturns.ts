@@ -160,6 +160,27 @@ function computeBtcMeanReversion(macro: MacroState, currentPrice: number, btcPri
     return meanReversion * (1 - utilizationBlend);
 }
 
+function smoothstep01(t: number, edge0: number, edge1: number): number {
+    if (t <= edge0) return 0;
+    if (t >= edge1) return 1;
+    const x = (t - edge0) / (edge1 - edge0);
+    return x * x * (3 - 2 * x);
+}
+
+/**
+ * Late fiat / transitional: 0–1 weight for extra BTC inflation hedge vs other assets.
+ * Rises with cumulativeInflation, bitcoinAdoption, and near-term transition (transitional standard).
+ */
+export function getLateFiatBitcoinHedgeRegimeWeight(macro: MacroState): number {
+    if (!isFiatOrTransitional(macro.monetaryStandard)) return 0;
+    const cumW = smoothstep01(macro.cumulativeInflation ?? 0, 0.12, 0.95);
+    const adoptW = smoothstep01(macro.bitcoinAdoption, 32, 74);
+    const transitionBoost =
+        macro.monetaryStandard === 'transitional' ? 1 : smoothstep01(macro.bitcoinAdoption, 52, 68);
+    const near = 0.55 + 0.45 * transitionBoost;
+    return Math.min(1, cumW * adoptW * near);
+}
+
 function computeWealthShareAnchor(macro: MacroState, currentPrice: number, adoptionFactor: number): number {
     if (adoptionFactor <= RETURN_WEALTH_ANCHOR_MIN_ADOPTION) return 0;
     const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
@@ -208,6 +229,11 @@ export function calculateBitcoinReturnAdjustment(
     const utilization = maxGameHoldings > 0 ? (macro.companyBtcHoldings ?? 0) / maxGameHoldings : 0;
     const scarcityUtilizationPremium = getBtcScarcityUtilizationPremium(utilization);
 
+    const lateFiatHedgeW = getLateFiatBitcoinHedgeRegimeWeight(macro);
+    const inflationHedgePremium =
+        lateFiatHedgeW *
+        (0.42 * macro.inflationRate + 0.065 * Math.min(1.2, macro.cumulativeInflation ?? 0));
+
     const raw =
         hybrid +
         adoptionComponent +
@@ -217,6 +243,7 @@ export function calculateBitcoinReturnAdjustment(
         aiDemandPremium +
         btcMeanReversion +
         wealthShareAnchor +
-        scarcityUtilizationPremium;
+        scarcityUtilizationPremium +
+        inflationHedgePremium;
     return Math.max(RETURN_ADJUSTMENT_FLOOR, Math.min(RETURN_ADJUSTMENT_CAP, raw));
 }

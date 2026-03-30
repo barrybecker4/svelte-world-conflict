@@ -3,7 +3,11 @@
 import type { MacroState } from '$lib/game/types';
 import type { TradableAsset } from '$lib/game/types/events';
 import { calculateAIWorkforcePercentage } from '$lib/game/macro/macroIndicators';
-import { calculateBitcoinReturnAdjustment, getBtcScarcityUtilizationPremium } from './bitcoin';
+import {
+    calculateBitcoinReturnAdjustment,
+    getBtcScarcityUtilizationPremium,
+    getLateFiatBitcoinHedgeRegimeWeight
+} from './bitcoin';
 import { getInflationAdjustedBaseline } from './baselines';
 import { isFiatOrTransitional } from './monetaryStandard';
 import { getEventReturnModifiers } from './returns/eventReturnModifiers';
@@ -108,6 +112,9 @@ function calculateStockReturnAdjustment(macro: MacroState): number {
     const unemploymentChange = macro.unemploymentRate - macro.previousUnemploymentRate;
     const unemploymentTrend = unemploymentChange > 0.001 ? 1 : unemploymentChange < -0.001 ? -1 : 0;
     const unemploymentImpact = getUnemploymentImpact(unemploymentTrend, macro.unemploymentRate);
+    const lateFiatHedge = getLateFiatBitcoinHedgeRegimeWeight(macro);
+    const riskOffRotation =
+        lateFiatHedge * 0.055 * Math.max(0, macro.inflationRate - 0.04);
     return (
         macro.gdpGrowthRate * 0.8 +
         -macro.interestRate * 0.5 +
@@ -115,7 +122,8 @@ function calculateStockReturnAdjustment(macro: MacroState): number {
         (macro.marketSentiment - 0.5) * 0.12 +
         macro.aiProductivityGain * 0.03 +
         -(macro.expectedInterestRate - macro.interestRate) * 0.3 +
-        unemploymentImpact
+        unemploymentImpact -
+        riskOffRotation
     );
 }
 

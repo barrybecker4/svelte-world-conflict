@@ -4,7 +4,18 @@ import type { Company, MacroState, InvestmentOrder, Portfolio } from '$lib/game/
 import type { TradableAsset } from '$lib/game/types/events';
 import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
 import { isTradableAsset, getAssetPrice } from './assetKeys';
-import { BTC_PRE_TRADE_IMPACT_FRACTION, BTC_TRADE_FEE_RATE } from '$lib/game/constants/gameConstants';
+import { isFiatOrTransitional } from './monetaryStandard';
+import {
+    BTC_PRE_TRADE_IMPACT_FRACTION,
+    BTC_TRADE_FEE_RATE,
+    BTC_BUY_EXECUTION_BATCH_BTC,
+    BTC_BUY_SLICE_BUDGET_EPSILON,
+    BTC_BUY_SLICE_BUDGET_HEADROOM,
+    LARGE_BTC_TRADE_THRESHOLD,
+    BTC_FLOW_PREMIUM_BUY_FROM_IMPACT,
+    BTC_FLOW_PREMIUM_SELL_FROM_IMPACT,
+    BTC_FLOW_PREMIUM_MAX_ABS_ANNUAL
+} from '$lib/game/constants/gameConstants';
 import {
     applyBtcScarcityPricing,
     applyLargeBtcTradeImpact,
@@ -146,30 +157,56 @@ function executeSell(
 function executeBtcBuy(
     company: Company,
     order: InvestmentOrder,
-    basePrice: number,
+    initialBasePrice: number,
     macro: MacroState,
     companies: Map<string, Company>
 ): { success: boolean; error?: string; executedPrice?: number; quantity?: number } {
     const spendAmount = Math.min(order.amount, company.cash);
     if (spendAmount <= 0) return { success: false, error: 'Insufficient cash' };
     const spendAfterFee = spendAmount * (1 - BTC_TRADE_FEE_RATE);
-    const btcBasePrice = getBtcEffectiveBasePriceForBuy(basePrice, spendAfterFee, macro, companies);
-    let quantity = spendAfterFee / btcBasePrice;
-    const scarcity = applyBtcScarcityPricing(btcBasePrice, spendAfterFee, macro, companies);
-    let price = scarcity.price;
-    quantity = scarcity.quantity;
-    quantity = Math.min(quantity, Math.floor(spendAfterFee / price));
-    if (quantity < 1 && spendAfterFee > 0) {
-        quantity = 1;
-        price = spendAfterFee;
-    }
     const portfolio = company.portfolio as Portfolio;
-    const buyResult = executeBuy(company, order, price, quantity, portfolio);
-    if (buyResult.error) return { success: false, error: buyResult.error };
-    company.cash -= spendAmount - quantity * price;
-    const scarcityDriven = quantity <= 1 || price > basePrice * 2;
-    if (scarcityDriven) macro.assetPrices.bitcoin = price;
-    return { success: true, executedPrice: price, quantity };
+
+    let remainingBudget = spendAfterFee;
+    let totalQuantity = 0;
+    let totalCost = 0;
+
+    while (remainingBudget > BTC_BUY_SLICE_BUDGET_EPSILON) {
+        const basePriceSlice =
+            macro.assetPrices.bitcoin > 0 ? macro.assetPrices.bitcoin : initialBasePrice;
+        const sliceBudgetCap =
+            BTC_BUY_EXECUTION_BATCH_BTC * basePriceSlice * BTC_BUY_SLICE_BUDGET_HEADROOM;
+        const sliceBudget = Math.min(remainingBudget, sliceBudgetCap);
+        if (sliceBudget <= 0) break;
+
+        const btcBasePrice = getBtcEffectiveBasePriceForBuy(basePriceSlice, sliceBudget, macro, companies);
+        const scarcity = applyBtcScarcityPricing(btcBasePrice, sliceBudget, macro, companies);
+        let price = scarcity.price;
+        let quantity = scarcity.quantity;
+        quantity = Math.min(quantity, BTC_BUY_EXECUTION_BATCH_BTC);
+        quantity = Math.min(quantity, Math.floor(remainingBudget / price));
+
+        if (quantity < 1 && remainingBudget > 0) {
+            quantity = 1;
+            price = remainingBudget;
+        }
+        if (quantity < 1) break;
+
+        const buyResult = executeBuy(company, order, price, quantity, portfolio);
+        if (buyResult.error) return { success: false, error: buyResult.error };
+
+        const sliceCost = quantity * price;
+        totalQuantity += quantity;
+        totalCost += sliceCost;
+        remainingBudget -= sliceCost;
+
+        const spot = macro.assetPrices.bitcoin ?? 0;
+        macro.assetPrices.bitcoin = Math.max(spot, price);
+    }
+
+    company.cash -= spendAmount - totalCost;
+    if (totalQuantity < 1) return { success: false, error: 'Insufficient cash' };
+
+    return { success: true, executedPrice: totalCost / totalQuantity, quantity: totalQuantity };
 }
 
 function executeBtcSell(
@@ -189,6 +226,25 @@ function executeBtcSell(
     return { executedPrice };
 }
 
+function bumpBtcFlowPremiumFromTrade(
+    side: 'buy' | 'sell',
+    quantity: number,
+    macro: MacroState,
+    companies: Map<string, Company>,
+    postImpactFraction: number
+): void {
+    if (!isFiatOrTransitional(macro.monetaryStandard)) return;
+    if (quantity < LARGE_BTC_TRADE_THRESHOLD) return;
+    const impactShare = computeBtcTradeImpact(side, quantity, macro, companies) * postImpactFraction;
+    const delta =
+        impactShare * (side === 'buy' ? BTC_FLOW_PREMIUM_BUY_FROM_IMPACT : -BTC_FLOW_PREMIUM_SELL_FROM_IMPACT);
+    const prev = macro.btcFlowPremiumAnnual ?? 0;
+    macro.btcFlowPremiumAnnual = Math.max(
+        -BTC_FLOW_PREMIUM_MAX_ABS_ANNUAL,
+        Math.min(BTC_FLOW_PREMIUM_MAX_ABS_ANNUAL, prev + delta)
+    );
+}
+
 function applyBtcPostTradeEffects(
     side: 'buy' | 'sell',
     quantity: number,
@@ -197,6 +253,7 @@ function applyBtcPostTradeEffects(
     postImpactFraction: number
 ): void {
     applyLargeBtcTradeImpact(side, quantity, macro, companies, postImpactFraction);
+    bumpBtcFlowPremiumFromTrade(side, quantity, macro, companies, postImpactFraction);
 }
 
 function executeMarketOrder(

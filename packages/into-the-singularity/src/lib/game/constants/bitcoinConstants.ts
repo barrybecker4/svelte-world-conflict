@@ -68,6 +68,27 @@ export const DEFAULT_BITCOIN_PRICE = 80_000;
 /** When allocable supply exhausted, minimum BTC per buy order (trickle at astronomical price). */
 export const BTC_MIN_FILL_WHEN_EXHAUSTED = 1;
 
+/** Max BTC per execution slice within one buy order; later slices see updated scarcity / spot. */
+export const BTC_BUY_EXECUTION_BATCH_BTC = 3_000;
+
+/** Stop batched buy loop when remaining fee-adjusted budget falls below this (dollars). */
+export const BTC_BUY_SLICE_BUDGET_EPSILON = 0.01;
+
+/** Multiplier on spot when capping per-slice dollar budget (room for scarcity markup vs batch size). */
+export const BTC_BUY_SLICE_BUDGET_HEADROOM = 32;
+
+/** Daily multiplicative decay on flow premium (fiat/transitional). ~0.99925 half-life ~930 days. */
+export const BTC_FLOW_PREMIUM_DECAY_DAILY = 0.99925;
+
+/** Clamp absolute value of annual flow premium (fraction per year). */
+export const BTC_FLOW_PREMIUM_MAX_ABS_ANNUAL = 0.28;
+
+/** Add to flow premium: buy impact * this * post fraction (annual). */
+export const BTC_FLOW_PREMIUM_BUY_FROM_IMPACT = 0.52;
+
+/** Subtract from flow premium: sell impact * this * post fraction (annual). */
+export const BTC_FLOW_PREMIUM_SELL_FROM_IMPACT = 0.62;
+
 /** Minimum share price (BTC) below which we warn: 1 sat. Avoids spam when prices are small but healthy. */
 export const MIN_SHARE_PRICE_BTC_WARNING = 1e-8;
 

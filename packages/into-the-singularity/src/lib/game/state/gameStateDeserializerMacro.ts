@@ -83,6 +83,7 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
         raw,
         'btcUtilizationSmoothedForMeanReversion'
     );
+    const btcFlowPremiumAnnual = readOptionalNumberOrUndefined(raw, 'btcFlowPremiumAnnual');
 
     const explicitBtcPerDollar =
         typeof raw.btcPerDollarAtTransition === 'number' && raw.btcPerDollarAtTransition > 0
@@ -114,6 +115,7 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
         globalGdp,
         btcCirculatingSupply,
         btcUtilizationSmoothedForMeanReversion,
+        btcFlowPremiumAnnual,
         policyDecisions,
         pendingPolicyQuestions,
         techProgressMultiplier: normalizeTechProgressMultiplier(raw.techProgressMultiplier),
