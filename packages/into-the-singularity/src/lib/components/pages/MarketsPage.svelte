@@ -130,6 +130,12 @@ import { INDUSTRIES } from '$lib/game/constants';
 
     const isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
 
+    function marketChartLeftYFormat(datasetCount: number) {
+        if (datasetCount === 2) return formatChartCurrency;
+        if (isBitcoinStandard) return formatChartBitcoin;
+        return formatChartCurrency;
+    }
+
     async function refetchMacroHistory() {
         if (!gameId) return;
         const result = await fetchMacroHistory(gameId);
@@ -332,7 +338,7 @@ import { INDUSTRIES } from '$lib/game/constants';
                             height={MARKET_TIME_SERIES_CHART_HEIGHT_PX + 'px'}
                             animate={false}
                             showLegend={chartDatas.stockIndex.datasets.length === 2}
-                            yAxisFormat={formatChartCurrency}
+                            yAxisFormat={marketChartLeftYFormat(chartDatas.stockIndex.datasets.length)}
                             rightAxisFormat={chartDatas.stockIndex.datasets.length === 2 ? formatChartBitcoin : undefined}
                             verticalMarkers={chartVerticalMarkers}
                         />
@@ -348,7 +354,7 @@ import { INDUSTRIES } from '$lib/game/constants';
                             height={MARKET_TIME_SERIES_CHART_HEIGHT_PX + 'px'}
                             animate={false}
                             showLegend={chartDatas.bondIndex.datasets.length === 2}
-                            yAxisFormat={formatChartCurrency}
+                            yAxisFormat={marketChartLeftYFormat(chartDatas.bondIndex.datasets.length)}
                             rightAxisFormat={chartDatas.bondIndex.datasets.length === 2 ? formatChartBitcoin : undefined}
                             verticalMarkers={chartVerticalMarkers}
                         />
@@ -364,7 +370,7 @@ import { INDUSTRIES } from '$lib/game/constants';
                             height={MARKET_TIME_SERIES_CHART_HEIGHT_PX + 'px'}
                             animate={false}
                             showLegend={chartDatas.gold.datasets.length === 2}
-                            yAxisFormat={formatChartCurrency}
+                            yAxisFormat={marketChartLeftYFormat(chartDatas.gold.datasets.length)}
                             rightAxisFormat={chartDatas.gold.datasets.length === 2 ? formatChartBitcoin : undefined}
                             verticalMarkers={chartVerticalMarkers}
                         />
@@ -380,7 +386,7 @@ import { INDUSTRIES } from '$lib/game/constants';
                                 height={MARKET_TIME_SERIES_CHART_HEIGHT_PX + 'px'}
                                 animate={false}
                                 showLegend={chartDatas.bitcoin.datasets.length === 2}
-                                yAxisFormat={formatChartCurrency}
+                                yAxisFormat={marketChartLeftYFormat(chartDatas.bitcoin.datasets.length)}
                                 rightAxisFormat={chartDatas.bitcoin.datasets.length === 2 ? formatChartBitcoin : undefined}
                                 verticalMarkers={chartVerticalMarkers}
                             />
@@ -396,7 +402,7 @@ import { INDUSTRIES } from '$lib/game/constants';
                             height={MARKET_TIME_SERIES_CHART_HEIGHT_PX + 'px'}
                             animate={false}
                             showLegend={chartDatas.realEstate.datasets.length === 2}
-                            yAxisFormat={formatChartCurrency}
+                            yAxisFormat={marketChartLeftYFormat(chartDatas.realEstate.datasets.length)}
                             rightAxisFormat={chartDatas.realEstate.datasets.length === 2 ? formatChartBitcoin : undefined}
                             verticalMarkers={chartVerticalMarkers}
                         />

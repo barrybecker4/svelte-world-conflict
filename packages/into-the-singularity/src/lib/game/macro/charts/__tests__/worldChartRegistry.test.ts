@@ -152,7 +152,9 @@ describe('worldChartRegistry', () => {
             })
         );
 
-        expect(charts.globalGdpChartData.datasets).toHaveLength(2);
-        expect(charts.globalGdpChartData.datasets[1].data).toEqual([2_000_000, 2_100_000]);
+        expect(charts.globalGdpChartData.datasets).toHaveLength(1);
+        expect(charts.globalGdpChartData.datasets[0].label).toBe('Global GDP (₿)');
+        expect(charts.globalGdpChartData.datasets[0].yAxisID).toBe('y');
+        expect(charts.globalGdpChartData.datasets[0].data).toEqual([2_000_000, 2_100_000]);
     });
 });

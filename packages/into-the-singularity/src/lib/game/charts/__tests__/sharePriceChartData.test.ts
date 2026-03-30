@@ -124,6 +124,25 @@ describe('buildSharePriceChartData', () => {
         expect(result.datasets[1].data).toEqual([null, 200, 250]);
     });
 
+    it('returns a single BTC series when all history is after the transition', () => {
+        const historyData = [
+            makeDataPoint('Mar', '2030-03-01', { 'company-a': 200 }),
+            makeDataPoint('Apr', '2030-04-01', { 'company-a': 220 })
+        ];
+
+        const result = buildSharePriceChartData({
+            historyData,
+            selectedCompany: makeSelectedCompany({ sharePrice: 250 }),
+            btcPerDollarAtTransition: 0.00002,
+            bitcoinStandardTransitionDate: '2030-02-01T00:00:00.000Z'
+        });
+
+        expect(result.datasets).toHaveLength(1);
+        expect(result.datasets[0].label).toBe('Share Price (₿)');
+        expect(result.datasets[0].yAxisID).toBe('y');
+        expect(result.datasets[0].data).toEqual([200, 220, 250]);
+    });
+
     it('ignores incomplete bitcoin transition metadata and returns single normalized series', () => {
         const historyData = [makeDataPoint('Jan', '2030-01-01', { 'company-a': 100 })];
 

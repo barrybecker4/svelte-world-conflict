@@ -1,5 +1,6 @@
 import type { AggregatedDataPoint } from './macroHistory';
 import type { MacroState } from '$lib/game/types';
+import { collapseDualAxisDatasetsIfSingleUnit } from '$lib/game/charts/dualAxisCollapse';
 import type { Dataset } from 'shared-ui';
 
 export function getChartLabelsWithNow(historyData: AggregatedDataPoint[], hasMacro: boolean): string[] {
@@ -171,15 +172,17 @@ export function buildAllMarketChartDatas(
             const btcPerDollar = macro?.btcPerDollarAtTransition ?? 0;
             result[key] = {
                 labels: chartLabelsWithNow,
-                datasets: buildDualAxisAssetDatasets(
-                    key,
-                    chartHistoryData,
-                    transitionDate,
-                    currentPrice,
-                    hasMacro,
-                    CHART_COLORS[key],
-                    ASSET_LABELS[key],
-                    btcPerDollar
+                datasets: collapseDualAxisDatasetsIfSingleUnit(
+                    buildDualAxisAssetDatasets(
+                        key,
+                        chartHistoryData,
+                        transitionDate,
+                        currentPrice,
+                        hasMacro,
+                        CHART_COLORS[key],
+                        ASSET_LABELS[key],
+                        btcPerDollar
+                    )
                 )
             };
         } else {
