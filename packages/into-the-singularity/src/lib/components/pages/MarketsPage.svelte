@@ -21,8 +21,8 @@
     import BuyAssetModal from '$lib/components/modals/BuyAssetModal.svelte';
     import SellAssetModal from '$lib/components/modals/SellAssetModal.svelte';
     import type { GameStateData, GameState, Industry } from '$lib/game/types';
-import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
-import { INDUSTRIES } from '$lib/game/constants';
+    import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
+    import { INDUSTRIES } from '$lib/game/constants';
     import {
         getChartCurrentDate,
         getChartMacroHistory,

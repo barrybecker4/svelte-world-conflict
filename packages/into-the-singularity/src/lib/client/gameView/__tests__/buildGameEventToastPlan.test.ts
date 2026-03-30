@@ -25,17 +25,13 @@ describe('buildGameEventToastPlan', () => {
     });
 
     it('maps patent_discovered to patent sound and floating headline', () => {
-        const plan = buildGameEventToastPlan([
-            ev({ id: '2', type: 'patent_discovered', title: 'P', companyId: 'c1' })
-        ]);
+        const plan = buildGameEventToastPlan([ev({ id: '2', type: 'patent_discovered', title: 'P', companyId: 'c1' })]);
         expect(plan[0].sound).toBe(SOUNDS.PATENT_ISSUED);
         expect(plan[0].floatingHeadline?.text).toBe('Patent acquired!');
     });
 
     it('policy_resolved includes policy sound', () => {
-        const plan = buildGameEventToastPlan([
-            ev({ id: '3', type: 'policy_resolved', title: 'Vote' })
-        ]);
+        const plan = buildGameEventToastPlan([ev({ id: '3', type: 'policy_resolved', title: 'Vote' })]);
         expect(plan[0].sound).toBe(SOUNDS.POLICY_RESULT);
     });
 });

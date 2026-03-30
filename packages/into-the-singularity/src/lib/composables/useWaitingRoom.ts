@@ -1,8 +1,12 @@
 import { logger } from 'multiplayer-framework/shared';
 import { GameWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
-import { fetchWaitingRoomGame, startWaitingRoomGame, leaveWaitingRoomGame } from '$lib/composables/waitingRoomApi';
+import { fetchWaitingRoomGame } from '$lib/composables/waitingRoomApi';
+import {
+    performLeaveWaitingRoomRequest,
+    performStartWaitingRoomGame
+} from '$lib/composables/waiting-room/waitingRoomActions';
 import { fireWaitingRoomLeft, fireWaitingRoomStarted } from '$lib/composables/waiting-room/waitingRoomEvents';
-import { loadWaitingRoomCreator, clearWaitingRoomCreator } from '$lib/composables/waiting-room/waitingRoomCreator';
+import { loadWaitingRoomCreator } from '$lib/composables/waiting-room/waitingRoomCreator';
 import { registerWaitingRoomConnectionHandlers } from '$lib/composables/waiting-room/waitingRoomConnection';
 import { startWaitingRoomPolling } from '$lib/composables/waiting-room/waitingRoomPolling';
 import type { WaitingRoomGame } from '$lib/composables/waiting-room/waitingRoomTypes';
@@ -28,11 +32,6 @@ export interface UseWaitingRoomReturn {
     handleLeaveGame: () => Promise<void>;
     mount: () => Promise<void>;
     destroy: () => void;
-}
-
-function requireActiveWaitingRoomStatus(status: string | undefined): void {
-    if (status === 'ACTIVE') return;
-    throw new Error('Game did not enter ACTIVE state');
 }
 
 export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomReturn {
@@ -86,8 +85,7 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
         setLoading(true);
         setError(null);
         try {
-            const result = await startWaitingRoomGame(gameId);
-            requireActiveWaitingRoomStatus(result.status);
+            await performStartWaitingRoomGame(gameId);
             notifyGameStarted();
         } catch (error) {
             logger.error('[WaitingRoom] Start game error:', error);
@@ -108,23 +106,15 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
         }
 
         try {
-            const leaveResult = await leaveWaitingRoomGame(gameId, playerId);
-            if (leaveResult == null) clearWaitingRoomCreator(gameId);
-            if (leaveResult?.error) {
-                logger.warn('Failed to leave game:', leaveResult.error);
+            const { serverError } = await performLeaveWaitingRoomRequest(gameId, playerId);
+            if (serverError) {
+                logger.warn('Failed to leave game:', serverError);
             }
         } catch (error) {
             logger.error('Failed to leave game:', error);
         } finally {
             notifyGameLeft();
         }
-    }
-
-    function applyCreatorInfo(): void {
-        const gameId = getGameId();
-        const creator = loadWaitingRoomCreator(gameId);
-        setCurrentPlayerId(creator.playerSlotIndex);
-        setIsCreator(creator.isCreator);
     }
 
     function setupWebSocketHandlers(): void {
@@ -153,9 +143,10 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
     }
 
     async function mount(): Promise<void> {
-        applyCreatorInfo();
         const gameId = getGameId();
         const creator = loadWaitingRoomCreator(gameId);
+        setCurrentPlayerId(creator.playerSlotIndex);
+        setIsCreator(creator.isCreator);
         const playerId = creator.playerId ?? undefined;
         try {
             webSocketClient = new GameWebSocketClient(playerId);

@@ -16,6 +16,9 @@ export type GameUpdateCallback = (
 
 export type GameEndCallback = (record: GameEndRecord) => void;
 
+/** Payload on `onGameUpdate` includes optional sync metadata alongside end fields. */
+export type GameUpdateSocketMessage = GameEndRecord & { lastUpdateAt?: number };
+
 export function registerGameEndHandler(
     client: GameWebSocketClient,
     onGameEnd: GameEndCallback | undefined,
@@ -35,14 +38,11 @@ export function registerGameUpdateHandler(
     onGameUpdate: GameUpdateCallback,
     stopPolling: () => void
 ): void {
-    client.onGameUpdate((data: GameStateData, message?: GameEndRecord) => {
+    client.onGameUpdate((data: GameStateData, message?: GameUpdateSocketMessage) => {
         if (!data) return;
 
         const record = extractRecordFromMessage(message);
-        const lastUpdateAt =
-            message && typeof message === 'object' && 'lastUpdateAt' in message
-                ? (message as { lastUpdateAt?: number }).lastUpdateAt
-                : undefined;
+        const lastUpdateAt = message?.lastUpdateAt;
         onGameUpdate(data, record, lastUpdateAt !== undefined ? { lastUpdateAt } : undefined);
         if (record?.status !== 'COMPLETED') return;
         stopPolling();

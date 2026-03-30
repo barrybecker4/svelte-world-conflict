@@ -451,20 +451,24 @@
 
     $effect(() => {
         const gid = gameId;
-        const cleanup = startGameEndPoll(gid, (data) => {
-            if (data.players) {
-                players = data.players;
-                if (playerId) {
-                    const player = data.players.find((p) => p.playerId === playerId);
-                    if (player) playerName = player.name;
+        const cleanup = startGameEndPoll(
+            gid,
+            (data) => {
+                if (data.players) {
+                    players = data.players;
+                    if (playerId) {
+                        const player = data.players.find((p) => p.playerId === playerId);
+                        if (player) playerName = player.name;
+                    }
                 }
-            }
-            if (data.status !== undefined) gameStatus = data.status;
-            if (data.winnerCompanyId !== undefined) gameWinnerCompanyId = data.winnerCompanyId;
-            if (data.winnerCompanyName !== undefined) gameWinnerCompanyName = data.winnerCompanyName;
-            if (data.endReason !== undefined) gameEndReason = data.endReason;
-            if (data.status === 'COMPLETED') clearTickIntervalSync();
-        });
+                if (data.status !== undefined) gameStatus = data.status;
+                if (data.winnerCompanyId !== undefined) gameWinnerCompanyId = data.winnerCompanyId;
+                if (data.winnerCompanyName !== undefined) gameWinnerCompanyName = data.winnerCompanyName;
+                if (data.endReason !== undefined) gameEndReason = data.endReason;
+                if (data.status === 'COMPLETED') clearTickIntervalSync();
+            },
+            { shouldAbortPoll: () => gameStatus === 'COMPLETED' }
+        );
         return cleanup;
     });
 
@@ -604,8 +608,9 @@
 
     function startPeriodicChecksInterval() {
         if (!gameId || typeof window === 'undefined') return;
-        // applyGameStateUpdate already runs periodic checks on each snapshot; this interval is a
-        // slower safety net (e.g. missed edge paths) without duplicating work every 500ms.
+        // `applyGameStateUpdate` runs `runPeriodicGameChecks` on every snapshot. This 3s interval is
+        // a cheap safety net if a path skips `onApplied` (e.g. rare client-only transitions). Remove
+        // only after confidence that all state entry points call the same checks.
         updateInterval = setInterval(() => {
             const state = get(gameState);
             const comp = get(currentCompany);

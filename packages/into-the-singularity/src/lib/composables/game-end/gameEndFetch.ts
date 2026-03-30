@@ -17,7 +17,20 @@ async function fetchGameEndData(gameId: string, signal: AbortSignal): Promise<Ga
     return (await response.json()) as GameFetchData;
 }
 
-export function startGameEndPoll(gameId: string | null, onData: (data: GameFetchData) => void): () => void {
+export interface GameEndPollOptions {
+    /**
+     * When true, stops scheduling further HTTP polls (e.g. game end already applied from WebSocket).
+     * In-flight requests may still deliver one last payload.
+     */
+    shouldAbortPoll?: () => boolean;
+}
+
+/** Polls GET /api/game/:id for completion metadata. Prefer WebSocket-driven updates when connected; this is a fallback. */
+export function startGameEndPoll(
+    gameId: string | null,
+    onData: (data: GameFetchData) => void,
+    options: GameEndPollOptions = {}
+): () => void {
     if (!gameId || typeof window === 'undefined') return () => {};
     const resolvedGameId = gameId;
 
@@ -29,6 +42,10 @@ export function startGameEndPoll(gameId: string | null, onData: (data: GameFetch
         return stopped;
     }
 
+    function shouldAbortFromClient(): boolean {
+        return options.shouldAbortPoll?.() === true;
+    }
+
     function scheduleNextPoll(runPoll: () => Promise<void>): void {
         timeoutId = setTimeout(() => {
             void runPoll();
@@ -37,6 +54,7 @@ export function startGameEndPoll(gameId: string | null, onData: (data: GameFetch
 
     function shouldContinuePolling(data: GameFetchData | null): boolean {
         if (shouldStop()) return false;
+        if (shouldAbortFromClient()) return false;
         if (data == null) return true;
         if (data.status === 'COMPLETED') return false;
         return true;
@@ -58,6 +76,7 @@ export function startGameEndPoll(gameId: string | null, onData: (data: GameFetch
 
     async function runPoll(): Promise<void> {
         if (shouldStop()) return;
+        if (shouldAbortFromClient()) return;
 
         const controller = new AbortController();
         currentController = controller;
