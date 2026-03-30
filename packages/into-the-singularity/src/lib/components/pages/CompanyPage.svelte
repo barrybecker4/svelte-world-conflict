@@ -7,11 +7,9 @@
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import type { Company, GameState, MacroState, PlayerRecord } from '$lib/game/types';
     import {
-        fetchMacroHistory,
         getChartCurrentDate,
         getChartMacroHistory,
-        getRefreshIntervalMs,
-        shouldStoreFetchedMacroHistory
+        useMacroHistoryPageSync
     } from '$lib/composables/useMacroHistory';
     import type { CurrencyMode } from '$lib/game/utils/currencyDisplay';
     import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil } from '$lib/utils/currencyFormatting';
@@ -177,6 +175,19 @@
     let macroHistoryForCharts = $state<{ macroHistory: import('$lib/game/types').MacroHistoryEntry[]; currentDate: Date | string } | null>(null);
     let refreshIntervalId: ReturnType<typeof setInterval> | null = null;
 
+    const macroHistorySync = useMacroHistoryPageSync({
+        getGameId: () => gameId ?? null,
+        getTimePeriod: () => timePeriod,
+        getMacroHistoryForCharts: () => macroHistoryForCharts,
+        setMacroHistoryForCharts: (v) => {
+            macroHistoryForCharts = v;
+        },
+        getRefreshIntervalId: () => refreshIntervalId,
+        setRefreshIntervalId: (id) => {
+            refreshIntervalId = id;
+        }
+    });
+
     const chartMacroHistory = $derived(
         getChartMacroHistory(
             macroHistoryForCharts,
@@ -288,34 +299,19 @@
         })
     );
 
-    async function refetchMacroHistory() {
-        if (!gameId) return;
-        const result = await fetchMacroHistory(gameId);
-        if (!result) return;
-        if (!shouldStoreFetchedMacroHistory(macroHistoryForCharts, result)) return;
-        macroHistoryForCharts = result;
-    }
-
-    function setupRefreshInterval() {
-        if (refreshIntervalId) clearInterval(refreshIntervalId);
-        if (!gameId || typeof setInterval === 'undefined') return;
-        const ms = getRefreshIntervalMs(timePeriod);
-        refreshIntervalId = setInterval(refetchMacroHistory, ms);
-    }
-
     onMount(() => {
         if (!gameId) return;
-        refetchMacroHistory();
-        setupRefreshInterval();
+        void macroHistorySync.refetchMacroHistory();
+        macroHistorySync.setupRefreshInterval();
     });
 
     $effect(() => {
         timePeriod;
-        if (gameId && refreshIntervalId !== null) setupRefreshInterval();
+        if (gameId && refreshIntervalId !== null) macroHistorySync.setupRefreshInterval();
     });
 
     onDestroy(() => {
-        if (refreshIntervalId) clearInterval(refreshIntervalId);
+        macroHistorySync.clearRefreshInterval();
     });
 </script>
 

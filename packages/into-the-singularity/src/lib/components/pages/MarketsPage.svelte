@@ -6,6 +6,7 @@
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import { LineChart } from 'shared-ui';
     import { getHistoryForPeriod, type TimePeriod, type AggregatedDataPoint } from '$lib/game/macro/macroHistory';
+    import { buildSyntheticMacroHistorySeries } from '$lib/game/macro/syntheticMacroHistoryPoint';
     import {
         buildAllMarketChartDatas,
         getChartLabelsWithNow,
@@ -23,11 +24,10 @@
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
 import { INDUSTRIES } from '$lib/game/constants';
     import {
-        fetchMacroHistory,
         getChartCurrentDate,
         getChartMacroHistory,
-        getRefreshIntervalMs,
-        shouldStoreFetchedMacroHistory
+        hydrateGameStateFromApi,
+        useMacroHistoryPageSync
     } from '$lib/composables/useMacroHistory';
     import { buildChartVerticalMarkers } from '$lib/game/charts/chartVerticalMarkers';
 
@@ -57,6 +57,19 @@ import { INDUSTRIES } from '$lib/game/constants';
     let refreshIntervalId: ReturnType<typeof setInterval> | null = null;
     let lastBlackSwanCount = $state(-1);
 
+    const macroHistorySync = useMacroHistoryPageSync({
+        getGameId: () => gameId,
+        getTimePeriod: () => timePeriod,
+        getMacroHistoryForCharts: () => macroHistoryForCharts,
+        setMacroHistoryForCharts: (v) => {
+            macroHistoryForCharts = v;
+        },
+        getRefreshIntervalId: () => refreshIntervalId,
+        setRefreshIntervalId: (id) => {
+            refreshIntervalId = id;
+        }
+    });
+
     const chartMacroHistory = $derived(
         getChartMacroHistory(macroHistoryForCharts, gameStateData?.macroHistory ?? [])
     );
@@ -77,40 +90,11 @@ import { INDUSTRIES } from '$lib/game/constants';
             : []
     );
 
-    // Use real history when available; when macroHistory is empty at game start, show current
-    // prices as a single point so charts appear immediately (avoid needing a page refresh)
+    // Use real history when available; when macroHistory is empty, show live macro as one point (see syntheticMacroHistoryPoint)
     let chartHistoryData = $derived.by((): AggregatedDataPoint[] => {
         if (historyData.length > 0) return historyData;
         if (!macro || !gameStateData) return [];
-        const date = deserializeDate(gameStateData.currentDate);
-        const ap = macro.assetPrices;
-        return [
-            {
-                date,
-                indicators: {
-                    gdpGrowthRate: 0,
-                    globalGdp: macro.globalGdp ?? 0,
-                    inflationRate: 0,
-                    unemploymentRate: 0,
-                    interestRate: 0,
-                    debtToGdp: macro.debtToGdp ?? 1,
-                    marketSentiment: 0,
-                    bitcoinAdoption: 0,
-                    fiatConfidence: 0,
-                    btcDeflationRate: 0,
-                    aiWorkforcePercentage: 0,
-                    assetPrices: {
-                        stockIndex: ap?.stockIndex ?? 0,
-                        bondIndex: ap?.bondIndex ?? 0,
-                        gold: ap?.gold ?? 0,
-                        bitcoin: ap?.bitcoin ?? 0,
-                        realEstate: ap?.realEstate ?? 0
-                    },
-                    companySharePrices: {}
-                },
-                label: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-            }
-        ];
+        return buildSyntheticMacroHistorySeries(macro, gameStateData.currentDate);
     });
 
     const chartLabelsWithNow = $derived(getChartLabelsWithNow(chartHistoryData, !!macro));
@@ -136,50 +120,13 @@ import { INDUSTRIES } from '$lib/game/constants';
         return formatChartCurrency;
     }
 
-    async function refetchMacroHistory() {
-        if (!gameId) return;
-        const result = await fetchMacroHistory(gameId);
-        if (!result) return;
-        if (!shouldStoreFetchedMacroHistory(macroHistoryForCharts, result)) return;
-        macroHistoryForCharts = result;
-    }
-
-    function setupRefreshInterval() {
-        if (refreshIntervalId) clearInterval(refreshIntervalId);
-        if (!gameId || typeof setInterval === 'undefined') return;
-        if (typeof document !== 'undefined' && document.hidden) return;
-        const ms = getRefreshIntervalMs(timePeriod);
-        refreshIntervalId = setInterval(() => {
-            if (typeof document !== 'undefined' && document.hidden) return;
-            refetchMacroHistory();
-        }, ms);
-    }
-
-    function onVisibilityChange() {
-        if (typeof document === 'undefined') return;
-        if (document.hidden) {
-            if (refreshIntervalId) {
-                clearInterval(refreshIntervalId);
-                refreshIntervalId = null;
-            }
-            return;
-        }
-        if (gameId) setupRefreshInterval();
-    }
-
     onMount(() => {
         if (!gameId || typeof fetch === 'undefined' || (typeof document !== 'undefined' && document.hidden))
             return;
-        fetch(`/api/game/${gameId}/state`, { cache: 'no-store' })
-            .then((r) => (r.ok ? r.json() : null))
-            .then((data: unknown) => {
-                const d = data as { gameState?: GameStateData | GameState; gameId?: string } | null;
-                if (d?.gameState) updateGameState(d.gameState, undefined, d.gameId ?? gameId ?? undefined);
-            })
-            .catch(() => {});
-        refetchMacroHistory();
-        setupRefreshInterval();
-        document.addEventListener('visibilitychange', onVisibilityChange);
+        hydrateGameStateFromApi(gameId, updateGameState);
+        void macroHistorySync.refetchMacroHistory();
+        macroHistorySync.setupRefreshInterval({ skipIfDocumentHidden: true });
+        document.addEventListener('visibilitychange', macroHistorySync.onVisibilityChange);
     });
 
     let prevChartGameId: string | null = null;
@@ -192,21 +139,25 @@ import { INDUSTRIES } from '$lib/game/constants';
 
     $effect(() => {
         timePeriod;
-        if (gameId && refreshIntervalId !== null) setupRefreshInterval();
+        if (gameId && refreshIntervalId !== null) {
+            macroHistorySync.setupRefreshInterval({ skipIfDocumentHidden: true });
+        }
     });
 
     $effect(() => {
         const log = gameStateData?.eventLog ?? [];
         const blackSwanCount = log.filter((e: { type?: string }) => e.type === 'black_swan').length;
         if (lastBlackSwanCount >= 0 && blackSwanCount > lastBlackSwanCount) {
-            refetchMacroHistory();
+            void macroHistorySync.refetchMacroHistory();
         }
         lastBlackSwanCount = blackSwanCount;
     });
 
     onDestroy(() => {
-        if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibilityChange);
-        if (refreshIntervalId) clearInterval(refreshIntervalId);
+        if (typeof document !== 'undefined') {
+            document.removeEventListener('visibilitychange', macroHistorySync.onVisibilityChange);
+        }
+        macroHistorySync.clearRefreshInterval();
     });
 </script>
 

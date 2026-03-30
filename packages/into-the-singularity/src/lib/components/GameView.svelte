@@ -56,12 +56,9 @@
     import DealModal from './modals/DealModal.svelte';
     import PolicyQuestionModal from './PolicyQuestionModal.svelte';
     import { FeedbackDialog, GameInstructionsModal, ToastContainer, toast } from 'shared-ui';
-    import {
-        getEventsToToast,
-        getToastVariantForEventType,
-        getToastLabelAndType
-    } from '$lib/client/toastEvents';
-    import { getToastIconPath } from '$lib/client/eventIconPaths';
+    import { getEventsToToast } from '$lib/client/toastEvents';
+    import { computeMilestonePatentSoundDelta } from '$lib/client/gameView/milestonePatentSoundDelta';
+    import { buildGameEventToastPlan } from '$lib/client/gameView/buildGameEventToastPlan';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
     import { VERSION } from '$lib/version';
     import GameTopBar from './layout/GameTopBar.svelte';
@@ -353,6 +350,8 @@
         return timeRate.computeActualTimeRate();
     });
 
+    // Modal open with no question object: macro tick can replace pending questions before the UI catches up.
+    // Short delay then re-read stores; avoids flashing a blank modal while staying event-driven.
     $effect(() => {
         if (!showPolicyModal) return;
         if (!displayPolicyQuestion) {
@@ -477,33 +476,6 @@
         previousCompanyStatus = currentStatus;
     }
 
-    function playSoundsForMilestonesAndPatents(
-        prevState: GameState | null,
-        newState: GameState | null,
-        prevCompany: Company | null,
-        newCompany: Company | null,
-        prevAchieved: string[],
-        prevMilestones: string[],
-        prevPatents: string[]
-    ) {
-        if (newState?.macro) {
-            const achieved = newState.macro.achievedMilestones ?? [];
-            if (prevState && achieved.length > prevAchieved.length) {
-                playSoundSafe(audioSystem, SOUNDS.MILESTONE_UNLOCKED);
-            }
-            lastAchievedMilestones = [...achieved];
-        }
-        if (newCompany?.techState) {
-            const milestones = newCompany.techState.unlockedMilestones ?? [];
-            const patents = newCompany.techState.unlockedPatents ?? [];
-            if (prevCompany && patents.length > prevPatents.length) {
-                playSoundSafe(audioSystem, SOUNDS.PATENT_ISSUED);
-            }
-            lastUnlockedMilestones = [...milestones];
-            lastUnlockedPatents = [...patents];
-        }
-    }
-
     function clearTickIntervalSync() {
         if (tickIntervalId) {
             clearInterval(tickIntervalId);
@@ -545,7 +517,7 @@
                 if (companyAfterUpdate) handleCompanyStatusChange(companyAfterUpdate);
                 if (newState?.macro?.extinctionReached) clearTickIntervalSync();
                 const newCompany = get(currentCompany);
-                playSoundsForMilestonesAndPatents(
+                const soundDelta = computeMilestonePatentSoundDelta(
                     prevState,
                     newState,
                     prevCompany,
@@ -554,6 +526,19 @@
                     prevUnlockedMilestones,
                     prevUnlockedPatents
                 );
+                if (soundDelta.playMacroMilestoneUnlock) {
+                    playSoundSafe(audioSystem, SOUNDS.MILESTONE_UNLOCKED);
+                }
+                if (soundDelta.playPatentFromTechState) {
+                    playSoundSafe(audioSystem, SOUNDS.PATENT_ISSUED);
+                }
+                if (soundDelta.achievedMilestones) {
+                    lastAchievedMilestones = soundDelta.achievedMilestones;
+                }
+                if (soundDelta.unlockedMilestones && soundDelta.unlockedPatents) {
+                    lastUnlockedMilestones = soundDelta.unlockedMilestones;
+                    lastUnlockedPatents = soundDelta.unlockedPatents;
+                }
                 const policyRes = runPeriodicGameChecks(newState, newCompany, {
                     lastEventCount,
                     lastPolicyDebugLog,
@@ -582,49 +567,15 @@
             seenToastEventIds,
             currentCompanyVal?.id ?? null
         );
-        for (const event of toShow) {
-            seenToastEventIds.add(event.id);
+        const plan = buildGameEventToastPlan(toShow);
+        for (const item of plan) {
+            seenToastEventIds.add(item.eventId);
         }
-        for (const event of toShow) {
-            const type = event.type as
-                | 'world_event'
-                | 'tech_unlock'
-                | 'macro_change'
-                | 'patent_discovered'
-                | 'player_deal'
-                | 'policy_resolved';
-            const { label, toastType } = getToastLabelAndType(type);
-            if (type === 'patent_discovered') {
-                playSoundSafe(audioSystem, SOUNDS.PATENT_ISSUED);
-                floatingHeadline = { text: 'Patent acquired!', color: '#22c55e' };
-            }
-            if (type === 'policy_resolved') {
-                playSoundSafe(audioSystem, SOUNDS.POLICY_RESULT);
-            }
-            if (type === 'macro_change') {
-                playSoundSafe(audioSystem, SOUNDS.MARKET_SPIKE);
-            }
-            if (type === 'tech_unlock') {
-                const milestone = (event.data as { milestone?: string } | undefined)?.milestone;
-                if (milestone === 'agi') {
-                    milestoneHeadline = {
-                        headline: 'AGI achieved',
-                        subline: 'Artificial General Intelligence has been reached.'
-                    };
-                } else if (milestone === 'singularity') {
-                    milestoneHeadline = {
-                        headline: 'The Singularity has been reached',
-                        subline: 'The technological singularity has arrived.'
-                    };
-                }
-            }
-            toast({
-                title: `${label}: ${event.title}`,
-                message: event.description ?? '',
-                variant: getToastVariantForEventType(type),
-                toastType,
-                imageUrl: getToastIconPath(toastType)
-            });
+        for (const item of plan) {
+            if (item.sound) playSoundSafe(audioSystem, item.sound);
+            if (item.milestoneHeadline) milestoneHeadline = item.milestoneHeadline;
+            if (item.floatingHeadline) floatingHeadline = item.floatingHeadline;
+            toast(item.toast);
         }
     }
 
