@@ -54,7 +54,7 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
         name: 'Asteroid Impact',
         description:
             'A kilometer-wide asteroid collides with Earth, causing regional devastation and global economic shock.',
-        baseProbability: 0.0015,
+        baseProbability: 0.0014,
         severity: 5,
         duration: { type: 'years', count: 2 },
         assetsAffected: ['stock_index'],
@@ -65,8 +65,8 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
             {
                 type: 'industry_tam_multiply',
                 target: 'defense',
-                factor: 1.4,
-                description: 'Defense industry TAM increases 40% (planetary defense)'
+                factor: 1.35,
+                description: 'Defense industry TAM increases 35% (planetary defense)'
             },
             { type: 'market_sentiment_change', absolute: -70, description: 'Market sentiment drops 70 points' },
             { type: 'fear_index_change', absolute: 85, description: 'Fear index increases 85 points' }
