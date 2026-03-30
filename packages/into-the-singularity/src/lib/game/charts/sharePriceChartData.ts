@@ -45,6 +45,48 @@ function appendCurrentSharePrice(labels: string[], data: number[], currentPrice:
     return toChartResult(dataWithCurrent, labelsWithCurrent);
 }
 
+function fallbackSharePriceChartResult(
+    currentPrice: number | null,
+    startOfYearPrice: number | null
+): SharePriceChartResult {
+    const fallbackPoints = buildFallbackSharePricePoints(currentPrice, startOfYearPrice);
+    const labels = fallbackPoints.map(point => point.label);
+    const data = fallbackPoints.map(point => point.price);
+    return toChartResult(data, labels);
+}
+
+function tryDualAxisSharePriceChart(
+    companyId: string,
+    historyData: AggregatedDataPoint[],
+    bitcoinStandardTransitionDate: Date | string,
+    currentPrice: number | null
+): SharePriceChartResult | null {
+    const dual = buildHistoricalSharePricePointsDual({
+        companyId,
+        historyData,
+        bitcoinStandardTransitionDate,
+        currentPriceBtc: currentPrice
+    });
+    if (dual.labels.length === 0) return null;
+    return {
+        labels: dual.labels,
+        datasets: collapseDualAxisDatasetsIfSingleUnit([
+            {
+                label: 'Share Price ($)',
+                data: dual.usdData,
+                color: SHARE_PRICE_CHART_COLOR,
+                yAxisID: 'y'
+            },
+            {
+                label: 'Share Price (₿)',
+                data: dual.btcData,
+                color: SHARE_PRICE_CHART_COLOR,
+                yAxisID: 'y1'
+            }
+        ])
+    };
+}
+
 export function buildSharePriceChartData(params: SharePriceChartParams): SharePriceChartResult {
     const { historyData, selectedCompany, btcPerDollarAtTransition, bitcoinStandardTransitionDate } = params;
     const currentPrice = getValidPositiveNumber(selectedCompany.sharePrice);
@@ -59,39 +101,18 @@ export function buildSharePriceChartData(params: SharePriceChartParams): SharePr
         bitcoinStandardTransitionDate != null &&
         historyData.length > 0;
 
-    if (useDualAxis) {
-        const dual = buildHistoricalSharePricePointsDual({
-            companyId: selectedCompany.id,
+    if (useDualAxis && bitcoinStandardTransitionDate != null) {
+        const dualResult = tryDualAxisSharePriceChart(
+            selectedCompany.id,
             historyData,
             bitcoinStandardTransitionDate,
-            currentPriceBtc: currentPrice
-        });
-        if (dual.labels.length > 0) {
-            return {
-                labels: dual.labels,
-                datasets: collapseDualAxisDatasetsIfSingleUnit([
-                    {
-                        label: 'Share Price ($)',
-                        data: dual.usdData,
-                        color: SHARE_PRICE_CHART_COLOR,
-                        yAxisID: 'y'
-                    },
-                    {
-                        label: 'Share Price (₿)',
-                        data: dual.btcData,
-                        color: SHARE_PRICE_CHART_COLOR,
-                        yAxisID: 'y1'
-                    }
-                ])
-            };
-        }
+            currentPrice
+        );
+        if (dualResult !== null) return dualResult;
     }
 
     if (historyData.length === 0) {
-        const fallbackPoints = buildFallbackSharePricePoints(currentPrice, startOfYearPrice);
-        const labels = fallbackPoints.map(point => point.label);
-        const data = fallbackPoints.map(point => point.price);
-        return toChartResult(data, labels);
+        return fallbackSharePriceChartResult(currentPrice, startOfYearPrice);
     }
 
     const historicalPoints = buildHistoricalSharePricePoints({
@@ -102,10 +123,7 @@ export function buildSharePriceChartData(params: SharePriceChartParams): SharePr
     });
 
     if (historicalPoints.length === 0) {
-        const fallbackPoints = buildFallbackSharePricePoints(currentPrice, startOfYearPrice);
-        const labels = fallbackPoints.map(point => point.label);
-        const data = fallbackPoints.map(point => point.price);
-        return toChartResult(data, labels);
+        return fallbackSharePriceChartResult(currentPrice, startOfYearPrice);
     }
 
     const labels = historicalPoints.map(point => point.label);

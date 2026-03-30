@@ -1,4 +1,4 @@
-import { deserializeDate } from '$lib/game/utils/serializationUtils';
+import { deserializeTransitionDateIfPresent } from './bitcoinStandardTransition';
 
 function toPositiveNumber(value: number): number | null {
     if (!Number.isFinite(value) || value <= 0) return null;
@@ -21,8 +21,7 @@ function getTransitionDate(
 ): Date | null {
     const conversionRate = toPositiveNumber(btcPerDollarAtTransition ?? 0);
     if (conversionRate === null) return null;
-    if (bitcoinStandardTransitionDate == null) return null;
-    return deserializeDate(bitcoinStandardTransitionDate);
+    return deserializeTransitionDateIfPresent(bitcoinStandardTransitionDate);
 }
 
 export function getValidPositiveNumber(value: number): number | null {

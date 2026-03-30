@@ -14,6 +14,36 @@ function isLiveTrailingLabel(label: string | undefined): boolean {
     return label === 'Now' || label === 'Current';
 }
 
+function hasLiveTrailingColumn(labels: string[]): boolean {
+    if (labels.length === 0) return false;
+    return isLiveTrailingLabel(labels[labels.length - 1]);
+}
+
+function closestHistoryIndexByTime(chartHistoryData: AggregatedDataPoint[], eventTimeMs: number): number {
+    let bestIdx = 0;
+    let bestAbs = Infinity;
+    for (let i = 0; i < chartHistoryData.length; i++) {
+        const d = Math.abs(chartHistoryData[i].date.getTime() - eventTimeMs);
+        if (d < bestAbs) {
+            bestAbs = d;
+            bestIdx = i;
+        }
+    }
+    return bestIdx;
+}
+
+function shouldMapDateToTrailingLiveColumn(
+    chartHistoryData: AggregatedDataPoint[],
+    labels: string[],
+    eventTimeMs: number
+): boolean {
+    if (chartHistoryData.length === 0 || labels.length === 0) return false;
+    if (!hasLiveTrailingColumn(labels)) return false;
+    if (chartHistoryData.length !== labels.length - 1) return false;
+    const lastHist = chartHistoryData[chartHistoryData.length - 1];
+    return eventTimeMs >= lastHist.date.getTime();
+}
+
 /**
  * Map a game date to category index for charts built from `chartHistoryData` + optional trailing live column.
  */
@@ -21,31 +51,19 @@ export function dateToChartXIndex(
     eventDate: Date,
     chartHistoryData: AggregatedDataPoint[],
     labels: string[],
-    chartWindowEnd: Date
+    _chartWindowEnd: Date
 ): number {
     if (labels.length === 0) return 0;
     const maxIdx = labels.length - 1;
     if (chartHistoryData.length === 0) return Math.min(0, maxIdx);
 
-    const lastLabel = labels[maxIdx];
-    const hasLiveColumn = isLiveTrailingLabel(lastLabel);
-    const lastHist = chartHistoryData[chartHistoryData.length - 1];
     const evt = eventDate.getTime();
 
-    if (hasLiveColumn && chartHistoryData.length === labels.length - 1 && evt >= lastHist.date.getTime()) {
+    if (shouldMapDateToTrailingLiveColumn(chartHistoryData, labels, evt)) {
         return maxIdx;
     }
 
-    let bestIdx = 0;
-    let bestAbs = Infinity;
-    for (let i = 0; i < chartHistoryData.length; i++) {
-        const d = Math.abs(chartHistoryData[i].date.getTime() - evt);
-        if (d < bestAbs) {
-            bestAbs = d;
-            bestIdx = i;
-        }
-    }
-
+    const bestIdx = closestHistoryIndexByTime(chartHistoryData, evt);
     return Math.min(bestIdx, maxIdx);
 }
 
@@ -69,6 +87,69 @@ function dedupeVerticalMarkersByXIndexAndLabel(markers: VerticalChartMarker[]): 
     return out;
 }
 
+type EventMarkerDirective = { add: false } | { add: true; color: string; techUnlockMilestoneId?: string };
+
+export function eventMarkerDirective(event: GameEvent): EventMarkerDirective {
+    switch (event.type) {
+        case 'black_swan':
+            return {
+                add: true,
+                color: event.isGood === true ? COLORS.blackSwanGood : COLORS.blackSwanBad
+            };
+        case 'tech_unlock': {
+            const mid = (event.data as { milestone?: string } | undefined)?.milestone;
+            const techUnlockMilestoneId = typeof mid === 'string' ? mid : undefined;
+            return { add: true, color: COLORS.tech, techUnlockMilestoneId };
+        }
+        case 'patent_discovered':
+            return { add: true, color: COLORS.tech };
+        case 'world_event':
+            return { add: true, color: COLORS.world };
+        case 'macro_change':
+        case 'monetary_standard_change':
+            return { add: false };
+        default:
+            return { add: false };
+    }
+}
+
+function appendMarkersFromAchievedMilestones(
+    markers: VerticalChartMarker[],
+    params: {
+        achievedMilestoneDates: Record<string, string>;
+        seenMilestoneIds: Set<string>;
+        windowStart: number;
+        windowEnd: number;
+        chartHistoryData: AggregatedDataPoint[];
+        labels: string[];
+        chartWindowEnd: Date;
+    }
+): void {
+    const {
+        achievedMilestoneDates,
+        seenMilestoneIds,
+        windowStart,
+        windowEnd,
+        chartHistoryData,
+        labels,
+        chartWindowEnd
+    } = params;
+    for (const [milestoneId, iso] of Object.entries(achievedMilestoneDates)) {
+        if (seenMilestoneIds.has(milestoneId)) continue;
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) continue;
+        const t = d.getTime();
+        if (t < windowStart || t > windowEnd) continue;
+        const milestone = TECH_MILESTONES.find(m => m.id === milestoneId);
+        const title = milestone?.name ?? milestoneId;
+        markers.push({
+            xIndex: dateToChartXIndex(d, chartHistoryData, labels, chartWindowEnd),
+            label: title,
+            color: COLORS.tech
+        });
+    }
+}
+
 export function buildChartVerticalMarkers(params: BuildChartVerticalMarkersParams): VerticalChartMarker[] {
     const { labels, chartHistoryData, chartWindowEnd, eventLog, macro } = params;
     if (!labels.length || !chartHistoryData.length) return [];
@@ -85,52 +166,30 @@ export function buildChartVerticalMarkers(params: BuildChartVerticalMarkersParam
         const t = ts.getTime();
         if (t < windowStart || t > windowEnd) continue;
 
-        let color: string | null = null;
-        switch (event.type) {
-            case 'black_swan':
-                color = event.isGood === true ? COLORS.blackSwanGood : COLORS.blackSwanBad;
-                break;
-            case 'tech_unlock':
-            case 'patent_discovered':
-                color = COLORS.tech;
-                if (event.type === 'tech_unlock') {
-                    const mid = (event.data as { milestone?: string } | undefined)?.milestone;
-                    if (typeof mid === 'string') seenMilestoneIds.add(mid);
-                }
-                break;
-            case 'world_event':
-                color = COLORS.world;
-                break;
-            case 'macro_change':
-            case 'monetary_standard_change':
-                continue;
-            default:
-                continue;
+        const directive = eventMarkerDirective(event);
+        if (!directive.add) continue;
+        if (directive.techUnlockMilestoneId !== undefined) {
+            seenMilestoneIds.add(directive.techUnlockMilestoneId);
         }
 
         markers.push({
             xIndex: dateToChartXIndex(ts, chartHistoryData, labels, chartWindowEnd),
             label: event.title,
-            color
+            color: directive.color
         });
     }
 
     const dates = macro?.achievedMilestoneDates;
     if (dates) {
-        for (const [milestoneId, iso] of Object.entries(dates)) {
-            if (seenMilestoneIds.has(milestoneId)) continue;
-            const d = new Date(iso);
-            if (Number.isNaN(d.getTime())) continue;
-            const t = d.getTime();
-            if (t < windowStart || t > windowEnd) continue;
-            const milestone = TECH_MILESTONES.find(m => m.id === milestoneId);
-            const title = milestone?.name ?? milestoneId;
-            markers.push({
-                xIndex: dateToChartXIndex(d, chartHistoryData, labels, chartWindowEnd),
-                label: title,
-                color: COLORS.tech
-            });
-        }
+        appendMarkersFromAchievedMilestones(markers, {
+            achievedMilestoneDates: dates,
+            seenMilestoneIds,
+            windowStart,
+            windowEnd,
+            chartHistoryData,
+            labels,
+            chartWindowEnd
+        });
     }
 
     return dedupeVerticalMarkersByXIndexAndLabel(markers);

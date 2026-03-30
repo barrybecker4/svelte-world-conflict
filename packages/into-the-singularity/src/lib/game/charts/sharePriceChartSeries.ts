@@ -1,5 +1,5 @@
 import type { AggregatedDataPoint } from '$lib/game/macro/macroHistory';
-import { deserializeDate } from '$lib/game/utils/serializationUtils';
+import { deserializeTransitionDateIfPresent } from './bitcoinStandardTransition';
 import { normalizeHistoricalSharePrice } from './sharePriceChartNormalization';
 
 export interface SharePriceSeriesPoint {
@@ -21,11 +21,6 @@ function getPersistedSharePrice(dataPoint: AggregatedDataPoint, companyId: strin
     return persistedSharePrice;
 }
 
-function getTransitionDate(bitcoinStandardTransitionDate?: Date | string | null): Date | null {
-    if (bitcoinStandardTransitionDate == null) return null;
-    return deserializeDate(bitcoinStandardTransitionDate);
-}
-
 export interface SharePriceDualSeries {
     labels: string[];
     usdData: (number | null)[];
@@ -39,7 +34,7 @@ export function buildHistoricalSharePricePointsDual(params: {
     bitcoinStandardTransitionDate?: Date | string | null;
     currentPriceBtc: number | null;
 }): SharePriceDualSeries {
-    const transitionDate = getTransitionDate(params.bitcoinStandardTransitionDate);
+    const transitionDate = deserializeTransitionDateIfPresent(params.bitcoinStandardTransitionDate);
     if (transitionDate == null) {
         return { labels: [], usdData: [], btcData: [] };
     }
