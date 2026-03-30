@@ -19,4 +19,21 @@ describe('collapseDualAxisDatasetsIfSingleUnit', () => {
         const b: Dataset = { ...btc, data: [null, null] };
         expect(collapseDualAxisDatasetsIfSingleUnit([usd, b])).toEqual([{ ...usd, yAxisID: 'y' }]);
     });
+
+    it('returns first dataset unchanged when not exactly two datasets', () => {
+        expect(collapseDualAxisDatasetsIfSingleUnit([usd])).toEqual([usd]);
+        expect(collapseDualAxisDatasetsIfSingleUnit([usd, btc, usd])).toEqual([usd, btc, usd]);
+    });
+
+    it('returns USD dataset when both series are entirely null or non-finite', () => {
+        const u: Dataset = { ...usd, data: [null, null] };
+        const b: Dataset = { ...btc, data: [null, null] };
+        expect(collapseDualAxisDatasetsIfSingleUnit([u, b])).toEqual([u]);
+    });
+
+    it('treats NaN as empty like null for collapse decision', () => {
+        const u: Dataset = { ...usd, data: [NaN, null] };
+        const b: Dataset = { ...btc, data: [null, 2] };
+        expect(collapseDualAxisDatasetsIfSingleUnit([u, b])).toEqual([{ ...btc, yAxisID: 'y' }]);
+    });
 });

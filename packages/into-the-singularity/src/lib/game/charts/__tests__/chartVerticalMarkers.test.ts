@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { AggregatedDataPoint } from '$lib/game/macro/macroHistory';
 import type { GameEvent, MacroState } from '$lib/game/types';
-import { dateToChartXIndex, buildChartVerticalMarkers } from '../chartVerticalMarkers';
+import { dateToChartXIndex, buildChartVerticalMarkers, eventMarkerDirective } from '../chartVerticalMarkers';
 
 function point(iso: string, label: string): AggregatedDataPoint {
     return {
@@ -32,6 +32,36 @@ describe('dateToChartXIndex', () => {
         const labels = ['x', 'Current'];
         const end = new Date('2025-02-01T12:00:00Z');
         expect(dateToChartXIndex(new Date('2025-02-01T12:00:00Z'), hist, labels, end)).toBe(1);
+    });
+
+    it('uses index zero when history is empty but labels exist (desync guard)', () => {
+        const labels = ['Only'];
+        const end = new Date('2025-02-01T12:00:00Z');
+        expect(dateToChartXIndex(new Date('2025-01-15T12:00:00Z'), [], labels, end)).toBe(0);
+    });
+});
+
+describe('eventMarkerDirective', () => {
+    it('treats black_swan without isGood as bad color', () => {
+        const ev = {
+            id: 'x',
+            type: 'black_swan' as const,
+            timestamp: new Date(),
+            title: 'T',
+            description: ''
+        };
+        expect(eventMarkerDirective(ev)).toEqual({ add: true, color: '#f87171' });
+    });
+
+    it('uses tech color for patent_discovered', () => {
+        const ev = {
+            id: 'p',
+            type: 'patent_discovered' as const,
+            timestamp: new Date(),
+            title: 'Patent',
+            description: ''
+        };
+        expect(eventMarkerDirective(ev)).toEqual({ add: true, color: '#a855f7' });
     });
 });
 
@@ -178,5 +208,74 @@ describe('buildChartVerticalMarkers', () => {
             macro: null
         });
         expect(m.filter(x => x.label === 'Same Title')).toHaveLength(1);
+    });
+
+    it('includes events exactly on chart window start and end', () => {
+        const log: GameEvent[] = [
+            {
+                id: 'start',
+                type: 'world_event',
+                timestamp: new Date('2025-01-01T12:00:00Z'),
+                title: 'At start',
+                description: ''
+            },
+            {
+                id: 'end',
+                type: 'world_event',
+                timestamp: end,
+                title: 'At end',
+                description: ''
+            }
+        ];
+        const m = buildChartVerticalMarkers({
+            labels,
+            chartHistoryData: hist,
+            chartWindowEnd: end,
+            eventLog: log,
+            macro: null
+        });
+        expect(m.map(x => x.label).sort()).toEqual(['At end', 'At start']);
+    });
+
+    it('colors black_swan without isGood like a bad swan', () => {
+        const log: GameEvent[] = [
+            {
+                id: 'u',
+                type: 'black_swan',
+                timestamp: new Date('2025-01-10T12:00:00Z'),
+                title: 'Uncertain',
+                description: ''
+            }
+        ];
+        const m = buildChartVerticalMarkers({
+            labels,
+            chartHistoryData: hist,
+            chartWindowEnd: end,
+            eventLog: log,
+            macro: null
+        });
+        expect(m).toHaveLength(1);
+        expect(m[0].color).toBe('#f87171');
+    });
+
+    it('shows patent_discovered with tech marker color', () => {
+        const log: GameEvent[] = [
+            {
+                id: 'pat',
+                type: 'patent_discovered',
+                timestamp: new Date('2025-01-11T12:00:00Z'),
+                title: 'New patent',
+                description: ''
+            }
+        ];
+        const m = buildChartVerticalMarkers({
+            labels,
+            chartHistoryData: hist,
+            chartWindowEnd: end,
+            eventLog: log,
+            macro: null
+        });
+        expect(m).toHaveLength(1);
+        expect(m[0].color).toBe('#a855f7');
     });
 });
