@@ -45,7 +45,7 @@ export function appendWorldEventDialogsFromLog(
         result.blackSwanEvents.push({
             id: catalogEvent.id,
             name: catalogEvent.name,
-            description: resolveWorldEventDescription(worldEventId, logEntry, macro),
+            description: resolveWorldEventDescription(worldEventId, logEntry, macro, catalogEvent.description),
             startDate: timestamp,
             endDate: null,
             severity: catalogEvent.severity,
