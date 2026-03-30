@@ -1,5 +1,16 @@
+import { readResponseJsonLoose } from '$lib/client/http/readResponseJson';
 import { isRecord } from '$lib/utils/apiResponse';
 import type { Proposal, ProposalTerms, ProposalType } from '$lib/game/types';
+
+const PROPOSAL_TYPE_SET = new Set<ProposalType>([
+    'acquisition',
+    'stake_purchase',
+    'alliance',
+    'trade',
+    'patent_license',
+    'cross_license',
+    'business_unit_sale'
+]);
 
 export interface SendProposalParams {
     gameId: string;
@@ -34,7 +45,7 @@ export interface RespondToProposalParams {
 
 interface ProposalFetchResult {
     response: Response;
-    data: unknown;
+    data: unknown | null;
 }
 
 async function proposalFetch(gameId: string, body: object): Promise<ProposalFetchResult> {
@@ -45,8 +56,15 @@ async function proposalFetch(gameId: string, body: object): Promise<ProposalFetc
         body: JSON.stringify(body)
     };
     const response = await fetch(url, options);
-    const data = await response.json().catch(() => null);
+    const data = await readResponseJsonLoose(response);
     return { response, data };
+}
+
+function jsonFailureMessage(response: Response, context: string): string {
+    if (!response.ok) {
+        return `${context} (${response.status})`;
+    }
+    return `Invalid JSON from ${context}`;
 }
 
 function parseProposalError(data: unknown): string {
@@ -55,8 +73,30 @@ function parseProposalError(data: unknown): string {
     return data.error;
 }
 
+function isProposalPayload(value: unknown): value is Proposal {
+    if (!isRecord(value)) return false;
+    if (typeof value.id !== 'string' || value.id.length === 0) return false;
+    if (typeof value.fromCompanyId !== 'string') return false;
+    if (typeof value.toCompanyId !== 'string') return false;
+    if (typeof value.type !== 'string' || !PROPOSAL_TYPE_SET.has(value.type as ProposalType)) return false;
+    if (!isRecord(value.terms)) return false;
+    if (
+        value.status !== 'pending' &&
+        value.status !== 'accepted' &&
+        value.status !== 'declined' &&
+        value.status !== 'countered' &&
+        value.status !== 'expired'
+    ) {
+        return false;
+    }
+    const createdOk = typeof value.createdAt === 'string' || typeof value.createdAt === 'number';
+    const expiresOk = typeof value.expiresAt === 'string' || typeof value.expiresAt === 'number';
+    return createdOk && expiresOk;
+}
+
 function parseSendProposalSuccess(data: unknown): SendProposalResult | null {
     if (!isRecord(data)) return null;
+    if (typeof data.error === 'string' && data.error.length > 0) return null;
 
     const aiResponse = data.aiResponse;
     const validAiResponse =
@@ -66,16 +106,29 @@ function parseSendProposalSuccess(data: unknown): SendProposalResult | null {
     const newProposalId = data.newProposalId;
     if (newProposalId !== undefined && typeof newProposalId !== 'string') return null;
 
+    let counterProposal: Proposal | undefined;
+    if (data.counterProposal !== undefined) {
+        if (!isProposalPayload(data.counterProposal)) return null;
+        counterProposal = data.counterProposal;
+    }
+
     return {
         ok: true,
         aiResponse,
         newProposalId,
-        counterProposal: data.counterProposal as Proposal | undefined
+        counterProposal
     };
 }
 
-export async function sendProposal(params: SendProposalParams): Promise<SendProposalResponse> {
-    const body = {
+function isRespondToProposalSuccess(data: unknown): boolean {
+    if (!isRecord(data)) return false;
+    if (data.success !== true) return false;
+    if (data.newProposalId !== undefined && typeof data.newProposalId !== 'string') return false;
+    return true;
+}
+
+function buildCreateProposalBody(params: SendProposalParams): object {
+    return {
         action: 'create',
         playerId: params.playerId,
         proposal: {
@@ -85,7 +138,29 @@ export async function sendProposal(params: SendProposalParams): Promise<SendProp
             terms: params.terms
         }
     };
+}
+
+function buildRespondToProposalBody(params: RespondToProposalParams): object {
+    const responseBody = {
+        proposalId: params.proposalId,
+        response: params.response,
+        ...(params.counterTerms && Object.keys(params.counterTerms).length > 0
+            ? { counterTerms: params.counterTerms }
+            : {})
+    };
+    return {
+        action: 'respond',
+        playerId: params.playerId,
+        response: responseBody
+    };
+}
+
+export async function sendProposal(params: SendProposalParams): Promise<SendProposalResponse> {
+    const body = buildCreateProposalBody(params);
     const { response, data } = await proposalFetch(params.gameId, body);
+    if (data === null) {
+        return { ok: false, error: jsonFailureMessage(response, 'proposal request') };
+    }
     if (!response.ok) {
         return { ok: false, error: parseProposalError(data) };
     }
@@ -97,21 +172,16 @@ export async function sendProposal(params: SendProposalParams): Promise<SendProp
 export async function respondToProposal(
     params: RespondToProposalParams
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-    const responseBody = {
-        proposalId: params.proposalId,
-        response: params.response,
-        ...(params.counterTerms && Object.keys(params.counterTerms).length > 0
-            ? { counterTerms: params.counterTerms }
-            : {})
-    };
-    const body = {
-        action: 'respond',
-        playerId: params.playerId,
-        response: responseBody
-    };
+    const body = buildRespondToProposalBody(params);
     const { response, data } = await proposalFetch(params.gameId, body);
+    if (data === null) {
+        return { ok: false, error: jsonFailureMessage(response, 'proposal respond') };
+    }
     if (!response.ok) {
         return { ok: false, error: parseProposalError(data) };
+    }
+    if (!isRespondToProposalSuccess(data)) {
+        return { ok: false, error: 'Invalid proposal response payload' };
     }
     return { ok: true };
 }

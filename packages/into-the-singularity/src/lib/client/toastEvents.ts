@@ -3,7 +3,7 @@ import { isEventFromThisGame } from './eventLog';
 import { isWorldEventDialogId } from './constants/worldEventDialogIds';
 import { getEventTimestamp, sortEventLogByTime } from './eventLogTime';
 
-function shouldToastEvent(e: GameEvent, currentCompanyId: string | null): boolean {
+export function shouldToastEvent(e: GameEvent, currentCompanyId: string | null): boolean {
     if (
         e.type === 'tech_unlock' ||
         e.type === 'macro_change' ||

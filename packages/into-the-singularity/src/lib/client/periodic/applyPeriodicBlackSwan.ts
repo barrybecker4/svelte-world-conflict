@@ -19,6 +19,11 @@ function markBlackSwanDialogsSeen(events: ActiveEvent[], seenSet: Set<string>): 
     }
 }
 
+/**
+ * Log-derived dialogs use two id spaces: `seenWorldEventDialogIds` stores log entry ids for catalog
+ * world events; `seenBlackSwanDialogEventIds` stores semantic event ids from fallbacks. Do not merge
+ * these sets without reconciling that distinction or dialogs can duplicate or disappear.
+ */
 function runEventLogAppenderPipeline(
     eventLog: GameEvent[],
     gameStartDate: Date | null,

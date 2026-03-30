@@ -36,28 +36,23 @@ export interface TutorialTipsContext {
     isFirstBlackSwan?: boolean;
 }
 
-/**
- * Returns contextual tutorial tips for the current game state.
- * Only returns tips that have not been shown before (persisted in client storage).
- * First-crisis tips (first policy vote, first black swan) take priority when context is provided.
- */
-export function getTutorialTips(
-    currentPage: string,
-    hasPolicyVotePending: boolean,
-    hasDealPending: boolean,
-    context?: TutorialTipsContext
-): TutorialTipData[] {
-    const tips: TutorialTipData[] = [];
-
+function collectFirstBlackSwanTip(context: TutorialTipsContext | undefined): TutorialTipData[] {
     if (
         context?.hasBlackSwanPending &&
         context?.isFirstBlackSwan &&
         !hasInstructionBeenShown(INSTRUCTION_KEYS.FIRST_BLACK_SWAN)
     ) {
-        tips.push({ id: INSTRUCTION_KEYS.FIRST_BLACK_SWAN, text: INSTRUCTIONS[INSTRUCTION_KEYS.FIRST_BLACK_SWAN] });
+        return [{ id: INSTRUCTION_KEYS.FIRST_BLACK_SWAN, text: INSTRUCTIONS[INSTRUCTION_KEYS.FIRST_BLACK_SWAN] }];
     }
-    if (tips.length > 0) return tips;
+    return [];
+}
 
+function collectPolicyVoteAndDealTips(
+    hasPolicyVotePending: boolean,
+    hasDealPending: boolean,
+    context: TutorialTipsContext | undefined
+): TutorialTipData[] {
+    const tips: TutorialTipData[] = [];
     if (
         hasPolicyVotePending &&
         context?.isFirstPolicyVote &&
@@ -71,35 +66,55 @@ export function getTutorialTips(
     if (hasDealPending && !hasInstructionBeenShown(INSTRUCTION_KEYS.DEAL_PENDING)) {
         tips.push({ id: INSTRUCTION_KEYS.DEAL_PENDING, text: INSTRUCTIONS[INSTRUCTION_KEYS.DEAL_PENDING] });
     }
+    return tips;
+}
 
-    if (tips.length > 0) return tips;
-
+function collectPageTip(currentPage: string): TutorialTipData[] {
     switch (currentPage) {
         case 'allocate':
             if (!hasInstructionBeenShown(INSTRUCTION_KEYS.ALLOCATE_FIRST)) {
-                tips.push({ id: INSTRUCTION_KEYS.ALLOCATE_FIRST, text: INSTRUCTIONS[INSTRUCTION_KEYS.ALLOCATE_FIRST] });
+                return [{ id: INSTRUCTION_KEYS.ALLOCATE_FIRST, text: INSTRUCTIONS[INSTRUCTION_KEYS.ALLOCATE_FIRST] }];
             }
             break;
         case 'dashboard':
             if (!hasInstructionBeenShown(INSTRUCTION_KEYS.DASHBOARD)) {
-                tips.push({ id: INSTRUCTION_KEYS.DASHBOARD, text: INSTRUCTIONS[INSTRUCTION_KEYS.DASHBOARD] });
+                return [{ id: INSTRUCTION_KEYS.DASHBOARD, text: INSTRUCTIONS[INSTRUCTION_KEYS.DASHBOARD] }];
             }
             break;
         case 'research':
             if (!hasInstructionBeenShown(INSTRUCTION_KEYS.RESEARCH)) {
-                tips.push({ id: INSTRUCTION_KEYS.RESEARCH, text: INSTRUCTIONS[INSTRUCTION_KEYS.RESEARCH] });
+                return [{ id: INSTRUCTION_KEYS.RESEARCH, text: INSTRUCTIONS[INSTRUCTION_KEYS.RESEARCH] }];
             }
             break;
         case 'markets':
             if (!hasInstructionBeenShown(INSTRUCTION_KEYS.MARKETS)) {
-                tips.push({ id: INSTRUCTION_KEYS.MARKETS, text: INSTRUCTIONS[INSTRUCTION_KEYS.MARKETS] });
+                return [{ id: INSTRUCTION_KEYS.MARKETS, text: INSTRUCTIONS[INSTRUCTION_KEYS.MARKETS] }];
             }
             break;
         default:
             break;
     }
+    return [];
+}
 
-    return tips;
+/**
+ * Returns contextual tutorial tips for the current game state.
+ * Only returns tips that have not been shown before (persisted in client storage).
+ * First-crisis tips (first policy vote, first black swan) take priority when context is provided.
+ */
+export function getTutorialTips(
+    currentPage: string,
+    hasPolicyVotePending: boolean,
+    hasDealPending: boolean,
+    context?: TutorialTipsContext
+): TutorialTipData[] {
+    const blackSwanTips = collectFirstBlackSwanTip(context);
+    if (blackSwanTips.length > 0) return blackSwanTips;
+
+    const voteDealTips = collectPolicyVoteAndDealTips(hasPolicyVotePending, hasDealPending, context);
+    if (voteDealTips.length > 0) return voteDealTips;
+
+    return collectPageTip(currentPage);
 }
 
 export function markTooltipAsShown(tipId: string): void {
