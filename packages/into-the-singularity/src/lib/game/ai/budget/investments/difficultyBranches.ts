@@ -99,18 +99,19 @@ export function appendHardInvestmentOrders(
 }
 
 export function appendDifficultyInvestmentOrders(
+    investmentProfile: 'easy' | 'medium' | 'hard',
     context: AIDecisionContext,
     state: InvestmentState,
     canOnlyBuyBitcoin: boolean,
     useStrongBitcoinFractions: boolean,
     adoptionPercent: number
 ): void {
-    if (context.difficulty === 'easy') {
+    if (investmentProfile === 'easy') {
         appendEasyInvestmentOrders(context, state, canOnlyBuyBitcoin, useStrongBitcoinFractions, adoptionPercent);
         return;
     }
 
-    if (context.difficulty === 'medium') {
+    if (investmentProfile === 'medium') {
         appendMediumInvestmentOrders(context, state, canOnlyBuyBitcoin, useStrongBitcoinFractions, adoptionPercent);
         return;
     }

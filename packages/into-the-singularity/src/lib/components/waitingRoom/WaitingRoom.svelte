@@ -2,6 +2,7 @@
     import { onMount, onDestroy, createEventDispatcher } from 'svelte';
     import { CopyToClipboardButton } from 'shared-ui';
     import type { PendingGameConfiguration, PlayerRecord, PlayerSlot } from '$lib/game/types';
+    import { AI_STANCE_LABELS, DEFAULT_AI_DIFFICULTY, normalizeAiStance } from '$lib/game/constants';
     import { useWaitingRoom } from '$lib/composables/useWaitingRoom';
 
     const dispatch = createEventDispatcher() as (event: string, detail?: unknown) => void;
@@ -137,7 +138,12 @@
                                             {slot.name || playerName || `Player ${slot.slotIndex + 1}`}
                                         {/if}
                                         {#if slot.type === 'AI'}
-                                            {slot.name || `AI ${slot.slotIndex + 1}`}
+                                            <span class="slot-ai-wrap">
+                                                <span class="slot-ai-title">{slot.name || `AI ${slot.slotIndex + 1}`}</span>
+                                                <span class="ai-slot-meta">
+                                                    {slot.difficulty || DEFAULT_AI_DIFFICULTY} · {AI_STANCE_LABELS[normalizeAiStance(slot.stance)]}
+                                                </span>
+                                            </span>
                                         {/if}
                                         {#if slot.type === 'Open'}
                                             {#if playerName}
@@ -339,6 +345,26 @@
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+    }
+
+    .slot-ai-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.15rem;
+        min-width: 0;
+        white-space: normal;
+    }
+
+    .slot-ai-title {
+        font-weight: 500;
+    }
+
+    .ai-slot-meta {
+        font-size: 0.65rem;
+        font-weight: 400;
+        color: #9ca3af;
+        line-height: 1.2;
     }
 
     .slot-icon {

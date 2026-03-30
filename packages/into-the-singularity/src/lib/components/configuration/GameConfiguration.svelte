@@ -1,8 +1,9 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import type { PlayerSlot, AiDifficulty, GameConfiguration, PlayerSetup } from '$lib/game/types';
+    import type { PlayerSlot, AiDifficulty, AiStance, GameConfiguration, PlayerSetup } from '$lib/game/types';
     import {
         DEFAULT_AI_DIFFICULTY,
+        DEFAULT_AI_STANCE,
         DEFAULT_BASE_TIME_RATE,
         DEFAULT_END_YEAR,
         DEFAULT_INITIAL_ASSET_PRICES,
@@ -123,13 +124,16 @@
             return;
         }
         const aiSlots = playerSlots.filter((s): s is PlayerSlot & { type: 'AI' } => s.type === 'AI');
-        const lastAiDifficulty = aiSlots.length > 0 ? aiSlots[aiSlots.length - 1].difficulty : DEFAULT_AI_DIFFICULTY;
+        const lastAi = aiSlots.length > 0 ? aiSlots[aiSlots.length - 1] : null;
+        const lastAiDifficulty = lastAi?.difficulty ?? DEFAULT_AI_DIFFICULTY;
+        const lastAiStance = lastAi?.stance ?? DEFAULT_AI_STANCE;
         const slotIndex = getNextSlotIndex();
         playerSlots = [...playerSlots, {
             slotIndex,
             type: 'AI',
             name: getDefaultPlayerName(slotIndex),
             difficulty: lastAiDifficulty,
+            stance: lastAiStance,
         }];
     }
 
@@ -138,6 +142,12 @@
             slot.slotIndex === slotIndex
                 ? { ...slot, difficulty }
                 : slot
+        );
+    }
+
+    function updateStance(slotIndex: number, stance: AiStance) {
+        playerSlots = playerSlots.map(slot =>
+            slot.slotIndex === slotIndex ? { ...slot, stance } : slot
         );
     }
 
@@ -241,6 +251,7 @@
                 onAddOpenSlot={addOpenSlot}
                 onAddAIPlayer={addAIPlayer}
                 onUpdateDifficulty={updateDifficulty}
+                onUpdateStance={updateStance}
                 onRemoveSlot={removeSlot}
             />
 

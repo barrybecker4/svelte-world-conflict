@@ -1,4 +1,5 @@
 import type { GameState, GameConfiguration, PlayerSetup, PlayerSlot, PlayerRecord, Company } from '$lib/game/types';
+import { normalizeAiStance } from '$lib/game/constants';
 import { TimeControlImpl } from '$lib/game/time/TimeControl';
 import { createCompany } from '$lib/game/company/companyInit';
 import { getRandomAISetup } from '$lib/game/ai/aiSetup';
@@ -32,6 +33,7 @@ function createCompanyForPlayer(
     if (player.isAI) {
         company.isAI = true;
         company.aiDifficulty = aiSlot?.difficulty ?? config.aiDifficulty ?? 'medium';
+        company.aiStance = normalizeAiStance(aiSlot?.stance);
     }
     return company;
 }

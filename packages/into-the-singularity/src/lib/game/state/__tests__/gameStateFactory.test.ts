@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createInitialGameState, createInitialGameStateFromSlots } from '../gameStateFactory';
 import type { GameConfiguration, PlayerSetup, PlayerSlot, PlayerRecord } from '$lib/game/types';
+import { DEFAULT_AI_STANCE } from '$lib/game/constants';
 
 function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
     return {
@@ -87,8 +88,25 @@ describe('createInitialGameStateFromSlots', () => {
         const humanCompany = companies.find(c => !c.isAI);
         expect(aiCompany).toBeDefined();
         expect(aiCompany!.aiDifficulty).toBe('hard');
+        expect(aiCompany!.aiStance).toBe(DEFAULT_AI_STANCE);
         expect(humanCompany).toBeDefined();
         expect(players[0].companyId).toBeDefined();
         expect(players[1].companyId).toBeDefined();
+    });
+
+    it('sets aiStance from AI slot when provided', () => {
+        const config = minimalConfig();
+        const playerSlots: PlayerSlot[] = [
+            { slotIndex: 0, type: 'Set' },
+            { slotIndex: 1, type: 'AI', name: 'AI Corp', difficulty: 'easy', stance: 'rd_racer' }
+        ];
+        const players: PlayerRecord[] = [
+            { playerId: 'human-1', name: 'Human', slotIndex: 0, isAI: false, joinedAt: 0 },
+            { playerId: 'ai-1', name: 'AI', slotIndex: 1, isAI: true, joinedAt: 0 }
+        ];
+        const playerSetups = new Map<number, PlayerSetup>([[0, minimalPlayerSetup({ companyName: 'Human Corp' })]]);
+        const state = createInitialGameStateFromSlots(config, playerSlots, players, playerSetups);
+        const aiCompany = [...state.companies.values()].find(c => c.isAI);
+        expect(aiCompany?.aiStance).toBe('rd_racer');
     });
 });

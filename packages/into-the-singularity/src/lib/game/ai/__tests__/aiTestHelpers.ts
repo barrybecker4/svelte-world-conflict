@@ -1,6 +1,7 @@
 // Minimal fixtures for AI tests
 
 import type { Company, GameState, MacroState, Industry } from '$lib/game/types';
+import { DEFAULT_AI_STANCE } from '$lib/game/constants';
 import type { AIDecisionContext } from '../shared/context';
 
 const defaultDailyCosts = {
@@ -215,6 +216,7 @@ export function minimalAiDecisionContext(
         macro: partial.macro ?? minimalMacro(),
         gameYear: partial.gameYear ?? 2035,
         difficulty: partial.difficulty ?? 'medium',
+        stance: partial.stance ?? partial.company.aiStance ?? DEFAULT_AI_STANCE,
         currentDate: partial.currentDate,
         netWorthRank: partial.netWorthRank ?? 1,
         activeCompanyCount: partial.activeCompanyCount ?? 1,

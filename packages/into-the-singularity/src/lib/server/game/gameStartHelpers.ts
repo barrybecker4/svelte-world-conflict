@@ -3,10 +3,11 @@
  */
 
 import type { AiDifficulty, GameRecord, PlayerRecord, PlayerSetup, PlayerSlot } from '$lib/game/types';
+import { DEFAULT_AI_STANCE } from '$lib/game/constants';
 import { getRandomAISetup } from '$lib/game/ai/aiSetup';
 import { createInitialGameStateFromSlots } from '$lib/game/state/gameStateFactory';
 import { generatePlayerId } from '$lib/server/api-utils';
-import { findDuplicatePlayerName, type PlayerLike } from 'multiplayer-framework/shared';
+import { findDuplicatePlayerName, logger, type PlayerLike } from 'multiplayer-framework/shared';
 
 /**
  * Convert player slots to active slots (filter out unfilled Open slots, convert filled Open to Set)
@@ -171,6 +172,13 @@ export function initializeGameForStart(
         game.players,
         playerSetups
     );
+
+    for (const company of gameState.companies.values()) {
+        if (!company.isAI) continue;
+        const d = company.aiDifficulty ?? 'medium';
+        const s = company.aiStance ?? DEFAULT_AI_STANCE;
+        logger.info(`[into-the-singularity] AI company: ${company.name} difficulty=${d} stance=${s}`);
+    }
 
     // Update game record
     game.status = 'ACTIVE';

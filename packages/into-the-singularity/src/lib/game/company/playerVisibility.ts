@@ -3,6 +3,7 @@
  */
 
 import type { Company, PublicCompanyInfo, GameState, Alliance } from '$lib/game/types';
+import { normalizeAiStance } from '$lib/game/constants';
 
 export const MAJOR_MILESTONE_KEYWORDS = ['agi', 'asi', 'singularity', 'fusion', 'quantum'];
 
@@ -30,6 +31,12 @@ export function getPublicCompanyInfo(company: Company): PublicCompanyInfo {
         name: company.name,
         industry: company.industry,
         location: company.location,
+        ...(company.isAI
+            ? {
+                  aiDifficulty: company.aiDifficulty,
+                  aiStance: normalizeAiStance(company.aiStance)
+              }
+            : {}),
         status: company.status,
         valuation: company.valuation,
         sharePrice: company.sharePrice,

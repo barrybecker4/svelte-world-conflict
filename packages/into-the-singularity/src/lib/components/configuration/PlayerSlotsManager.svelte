@@ -1,6 +1,11 @@
 <script lang="ts">
-    import type { PlayerSlot, AiDifficulty } from '$lib/game/types';
-    import { DEFAULT_AI_DIFFICULTY, MAX_CONFIGURATION_PLAYER_SLOTS } from '$lib/game/constants';
+    import type { PlayerSlot, AiDifficulty, AiStance } from '$lib/game/types';
+    import {
+        AI_STANCE_LABELS,
+        DEFAULT_AI_DIFFICULTY,
+        MAX_CONFIGURATION_PLAYER_SLOTS,
+        normalizeAiStance
+    } from '$lib/game/constants';
     import { MetricTooltip } from 'shared-ui';
 
     interface Props {
@@ -8,10 +13,18 @@
         onAddOpenSlot: () => void;
         onAddAIPlayer: () => void;
         onUpdateDifficulty: (slotIndex: number, difficulty: AiDifficulty) => void;
+        onUpdateStance: (slotIndex: number, stance: AiStance) => void;
         onRemoveSlot: (slotIndex: number) => void;
     }
 
-    let { playerSlots, onAddOpenSlot, onAddAIPlayer, onUpdateDifficulty, onRemoveSlot }: Props = $props();
+    let {
+        playerSlots,
+        onAddOpenSlot,
+        onAddAIPlayer,
+        onUpdateDifficulty,
+        onUpdateStance,
+        onRemoveSlot
+    }: Props = $props();
 
     const canAddMorePlayers = $derived(playerSlots.length < MAX_CONFIGURATION_PLAYER_SLOTS);
 </script>
@@ -80,7 +93,8 @@
 
                     {#if slot.type === 'AI'}
                         <select
-                            class="difficulty-select"
+                            class="ai-config-select"
+                            aria-label="AI difficulty"
                             value={slot.difficulty || DEFAULT_AI_DIFFICULTY}
                             onchange={(e) => onUpdateDifficulty(slot.slotIndex, e.currentTarget.value as AiDifficulty)}
                             onclick={(e) => e.stopPropagation()}
@@ -88,6 +102,17 @@
                             <option value="easy">Easy</option>
                             <option value="medium">Medium</option>
                             <option value="hard">Hard</option>
+                        </select>
+                        <select
+                            class="ai-config-select"
+                            aria-label="AI stance"
+                            value={normalizeAiStance(slot.stance)}
+                            onchange={(e) => onUpdateStance(slot.slotIndex, e.currentTarget.value as AiStance)}
+                            onclick={(e) => e.stopPropagation()}
+                        >
+                            {#each Object.entries(AI_STANCE_LABELS) as [value, label] (value)}
+                                <option {value}>{label}</option>
+                            {/each}
                         </select>
                     {/if}
                 </div>
@@ -255,8 +280,8 @@
         color: #9ca3af;
     }
 
-    .difficulty-select {
-        margin-top: 0.5rem;
+    .ai-config-select {
+        margin-top: 0.35rem;
         padding: 0.25rem 0.5rem;
         background: rgba(0, 0, 0, 0.3);
         border: 1px solid #4b5563;
@@ -267,11 +292,15 @@
         width: 100%;
     }
 
-    .difficulty-select:hover {
+    .ai-config-select:first-of-type {
+        margin-top: 0.5rem;
+    }
+
+    .ai-config-select:hover {
         border-color: #6b7280;
     }
 
-    .difficulty-select:focus {
+    .ai-config-select:focus {
         outline: none;
         border-color: #a855f7;
     }

@@ -113,6 +113,38 @@ describe('decideInvestments', () => {
         expect(totalBtcAmount).toBeGreaterThanOrEqual(100);
     });
 
+    it('easy AI with maximalist stance buys BTC at low adoption (bitcoinAdoption 2)', () => {
+        const company = minimalCompany({
+            id: 'c1',
+            cash: 500_000,
+            valuation: 1_000_000,
+            aiStance: 'maximalist',
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            }
+        });
+        const macro = minimalMacro({
+            bitcoinAdoption: 2,
+            marketSentiment: 0.5,
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 300000 }
+        });
+        const context = minimalAiDecisionContext({
+            company,
+            macro,
+            gameYear: 2035,
+            difficulty: 'easy',
+            stance: 'maximalist'
+        });
+        const orders = decideInvestments(context);
+        const btcBuys = orders.filter(o => o.asset === 'bitcoin' && o.side === 'buy');
+        expect(btcBuys.length).toBeGreaterThanOrEqual(1);
+    });
+
     it('hard AI buys BTC even at low adoption (bitcoinAdoption 2)', () => {
         const company = minimalCompany({
             id: 'c1',
@@ -173,11 +205,12 @@ describe('decideInvestments', () => {
         expect(btcBuys.length).toBeGreaterThanOrEqual(1);
     });
 
-    it('easy AI does not buy BTC when adoption <= 10 (bitcoinAdoption 9)', () => {
+    it('easy-investment AI (rd_racer stance) does not buy BTC when adoption <= 10 (bitcoinAdoption 9)', () => {
         const company = minimalCompany({
             id: 'c1',
             cash: 500_000,
             valuation: 1_000_000,
+            aiStance: 'rd_racer',
             portfolio: {
                 stock_index: 0,
                 bond_index: 0,
@@ -196,7 +229,8 @@ describe('decideInvestments', () => {
             company,
             macro,
             gameYear: 2035,
-            difficulty: 'easy'
+            difficulty: 'easy',
+            stance: 'rd_racer'
         });
         const orders = decideInvestments(context);
         const btcBuys = orders.filter(o => o.asset === 'bitcoin' && o.side === 'buy');

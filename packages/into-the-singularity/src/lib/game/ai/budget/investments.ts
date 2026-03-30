@@ -1,5 +1,9 @@
 import { calculateCashRatio } from './percentages';
-import type { AIDecisionContext } from '../shared/context';
+import {
+    investmentProfileForStance,
+    usesHardBitcoinInvestmentRules,
+    type AIDecisionContext
+} from '../shared/context';
 import { buildEmergencyLiquidationOrders, buildPartialDeRiskOrders } from './investments/emergencyLiquidation';
 import {
     AI_BITCOIN_STANDARD_CONVERSION_TAG,
@@ -40,11 +44,7 @@ export function decideInvestments(context: AIDecisionContext): WeeklyBudget['inv
 
     const hasHighAdoption = context.macro.bitcoinAdoption >= HIGH_ADOPTION_THRESHOLD;
     const hasBitcoinPriorityAdoption = context.macro.bitcoinAdoption >= BITCOIN_ADOPTION_SIGNIFICANT_PCT;
-    const investmentCapPercent = getInvestmentCapPercent(
-        context.difficulty,
-        hasHighAdoption,
-        hasBitcoinPriorityAdoption
-    );
+    const investmentCapPercent = getInvestmentCapPercent(context, hasHighAdoption, hasBitcoinPriorityAdoption);
     const investmentState: InvestmentState = {
         orders: [],
         investedAmount: 0,
@@ -54,10 +54,12 @@ export function decideInvestments(context: AIDecisionContext): WeeklyBudget['inv
     maybeAddStarterBitcoinOrder(context, investmentState, hasHighAdoption, hasBitcoinPriorityAdoption);
     reserveBitcoinAllocation(context, investmentState, hasBitcoinPriorityAdoption);
 
-    const useStrongBitcoinFractions = hasHighAdoption || hasBitcoinPriorityAdoption || context.difficulty === 'hard';
+    const useStrongBitcoinFractions =
+        hasHighAdoption || hasBitcoinPriorityAdoption || usesHardBitcoinInvestmentRules(context);
     const canOnlyBuyBitcoin = useStrongBitcoinFractions && cashRatio >= cashGate && cashRatio < 0.25;
 
     appendDifficultyInvestmentOrders(
+        investmentProfileForStance(context.stance),
         context,
         investmentState,
         canOnlyBuyBitcoin,
