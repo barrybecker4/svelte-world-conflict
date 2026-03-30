@@ -2,6 +2,7 @@
  * Lobby API helpers - fetch games, join, create (extracted from +page.svelte for testability)
  */
 
+import { readResponseJsonLoose } from '$lib/client/http/readResponseJson';
 import { getErrorMessageFromJson } from '$lib/utils/apiResponse';
 import { validateGameId } from '$lib/utils/gameId';
 import type { PlayerSetup } from '$lib/game/types';
@@ -34,7 +35,19 @@ export async function fetchGamesList(optimisticGame?: LobbyGame): Promise<{
 }> {
     try {
         const response = await fetch('/api/game/list');
-        const data: unknown = await response.json().catch(() => null);
+        const data = await readResponseJsonLoose(response);
+        if (data === null) {
+            if (!response.ok) {
+                return { games: [], error: `Failed to load games (${response.status})` };
+            }
+            return { games: [], error: 'Invalid JSON from games list' };
+        }
+        if (!response.ok) {
+            return {
+                games: [],
+                error: getErrorMessageFromJson(data) ?? `Failed to load games (${response.status})`
+            };
+        }
         const games = parseGamesListResponse(data);
         const merged = mergeOptimisticGame(games, optimisticGame);
         const sorted = sortGamesByCreatedAt(merged);
@@ -62,9 +75,12 @@ export async function joinGame(
         body: JSON.stringify({ playerName: displayName, playerSetup, slotIndex })
     };
     const response = await fetch(url, options);
-    const data: unknown = await response.json().catch(() => null);
+    const data = await readResponseJsonLoose(response);
     if (!response.ok) {
         throw new Error(getErrorMessageFromJson(data) ?? 'Failed to join game');
+    }
+    if (data === null) {
+        throw new Error('Invalid JSON from join game');
     }
     return parseJoinResponse(data, slotIndex);
 }
@@ -86,9 +102,12 @@ export async function createGame(payload: GameCreatedPayload): Promise<CreateGam
         })
     };
     const response = await fetch(url, options);
-    const data: unknown = await response.json().catch(() => null);
+    const data = await readResponseJsonLoose(response);
     if (!response.ok) {
         throw new Error(getErrorMessageFromJson(data) ?? 'Failed to create game');
+    }
+    if (data === null) {
+        throw new Error('Invalid JSON from create game');
     }
     const parsed = parseCreateGameResponse(data);
     if (!validateGameId(parsed.gameId)) {
