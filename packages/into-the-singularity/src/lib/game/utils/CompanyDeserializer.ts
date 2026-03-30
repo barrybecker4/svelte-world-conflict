@@ -1,6 +1,6 @@
 import type { Company } from '../types';
 import { objectToMap } from './serializationUtils';
-import { INDUSTRIES } from '../constants';
+import { INDUSTRIES, normalizeAiStance } from '../constants';
 import { buildInitialTechState } from '../company/companyInit';
 
 function ensureMap<K extends string | number, V>(
@@ -63,6 +63,9 @@ export class CompanyDeserializer {
         ensureTechStateMaps(company);
         normalizeTechStatePrimitives(company);
         ensurePortfolioPlayerCompanies(company);
+        if (company.isAI) {
+            company.aiStance = normalizeAiStance(company.aiStance);
+        }
     }
 
     /**

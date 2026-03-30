@@ -1,6 +1,6 @@
 import type { WeeklyBudget } from '$lib/game/types';
 import { getDifficultyMultiplier } from '../percentages';
-import type { AIDecisionContext } from '../../shared/context';
+import { usesHardBitcoinInvestmentRules, type AIDecisionContext } from '../../shared/context';
 import { createMarketBuyOrder, type SupportedPortfolioAsset } from './orderHelpers';
 import { BITCOIN_ADOPTION_SIGNIFICANT_PCT, MIN_ORDER_AMOUNT } from './investmentConstants';
 
@@ -16,20 +16,23 @@ export interface InvestmentState {
     maxInvestAmount: number;
 }
 
-export function getMinBitcoinShareOfCap(difficulty: AIDecisionContext['difficulty']): number {
-    return difficulty === 'hard' ? 0.5 : 0.4;
+export function getMinBitcoinShareOfCap(context: AIDecisionContext): number {
+    return usesHardBitcoinInvestmentRules(context) ? 0.5 : 0.4;
 }
 
 export function getInvestmentCapPercent(
-    difficulty: AIDecisionContext['difficulty'],
+    context: AIDecisionContext,
     hasHighAdoption: boolean,
     hasBitcoinPriorityAdoption: boolean
 ): number {
+    const { difficulty } = context;
+    const strictBitcoinPath = hasBitcoinPriorityAdoption || usesHardBitcoinInvestmentRules(context);
+
     if (hasHighAdoption) {
         return getDifficultyMultiplier(difficulty, { easy: 0.1, medium: 0.2, hard: 0.42 });
     }
 
-    if (hasBitcoinPriorityAdoption || difficulty === 'hard') {
+    if (strictBitcoinPath) {
         return getDifficultyMultiplier(difficulty, { easy: 0.08, medium: 0.16, hard: 0.4 });
     }
 
@@ -64,11 +67,11 @@ export function reserveBitcoinAllocation(
     state: InvestmentState,
     hasBitcoinPriorityAdoption: boolean
 ): void {
-    if (!hasBitcoinPriorityAdoption && context.difficulty !== 'hard') return;
+    if (!hasBitcoinPriorityAdoption && !usesHardBitcoinInvestmentRules(context)) return;
     if ((context.macro.assetPrices.bitcoin ?? 0) <= 0) return;
     if (!canKeepInvesting(state)) return;
 
-    const minShare = getMinBitcoinShareOfCap(context.difficulty);
+    const minShare = getMinBitcoinShareOfCap(context);
     const bitcoinOrderedAmount = state.orders
         .filter(order => order.asset === 'bitcoin' && order.side === 'buy')
         .reduce((sum, order) => sum + order.amount, 0);
@@ -93,14 +96,15 @@ export function maybeAddStarterBitcoinOrder(
     hasBitcoinPriorityAdoption: boolean
 ): void {
     const { company, macro, difficulty } = context;
+    const strictBitcoin = hasBitcoinPriorityAdoption || usesHardBitcoinInvestmentRules(context);
     if (company.portfolio.bitcoin !== 0) return;
     if ((macro.assetPrices.bitcoin ?? 0) <= 0) return;
     if (!canKeepInvesting(state)) return;
-    if (macro.bitcoinAdoption < BITCOIN_ADOPTION_SIGNIFICANT_PCT && difficulty !== 'hard') return;
+    if (macro.bitcoinAdoption < BITCOIN_ADOPTION_SIGNIFICANT_PCT && !usesHardBitcoinInvestmentRules(context)) return;
 
     const cashFraction = hasHighAdoption
         ? getDifficultyMultiplier(difficulty, { easy: 0.06, medium: 0.1, hard: 0.18 })
-        : hasBitcoinPriorityAdoption || difficulty === 'hard'
+        : strictBitcoin
           ? getDifficultyMultiplier(difficulty, { easy: 0.05, medium: 0.08, hard: 0.15 })
           : getDifficultyMultiplier(difficulty, { easy: 0.03, medium: 0.05, hard: 0.11 });
 

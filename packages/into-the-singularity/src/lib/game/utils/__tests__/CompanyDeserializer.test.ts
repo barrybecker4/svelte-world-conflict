@@ -119,6 +119,15 @@ describe('CompanyDeserializer.deserializeCompanyMaps', () => {
         expect(company.techState!.rdFocus).toBeNull();
         expect(company.techState!.cumulativeRDSpend).toBe(0);
     });
+
+    it('maps legacy aiStance bitcoiner to maximalist for AI companies', () => {
+        const company = minimalCompany({
+            isAI: true,
+            aiStance: 'bitcoiner' as unknown as Company['aiStance']
+        });
+        CompanyDeserializer.deserializeCompanyMaps(company);
+        expect(company.aiStance).toBe('maximalist');
+    });
 });
 
 describe('CompanyDeserializer.deserializeCompanies', () => {

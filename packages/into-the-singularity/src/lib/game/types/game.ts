@@ -1,6 +1,6 @@
 // Game state and configuration type definitions
 
-import type { Industry, Location, StartingTier, EndCondition, PlayerId } from './core';
+import type { AiStance, Industry, Location, StartingTier, EndCondition, PlayerId } from './core';
 import type { Company, PublicCompanyInfo } from './company';
 import type { MacroState, MacroHistoryEntry, MacroHistorySnapshot } from './macro';
 import type { BlackSwanEvent, GameEvent, SerializedGameEvent } from './events';
@@ -52,11 +52,14 @@ export type PlayerSlotType = 'Set' | 'AI' | 'Open';
 
 export type AiDifficulty = 'easy' | 'medium' | 'hard';
 
+export type { AiStance } from './core';
+
 export interface PlayerSlot {
     slotIndex: number;
     type: PlayerSlotType;
     name?: string;
     difficulty?: AiDifficulty;
+    stance?: AiStance;
     customName?: string;
     defaultName?: string;
 }

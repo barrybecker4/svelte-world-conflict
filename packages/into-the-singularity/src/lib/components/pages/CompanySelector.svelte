@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { Company } from '$lib/game/types';
+    import { AI_STANCE_LABELS, normalizeAiStance } from '$lib/game/constants';
 
     interface Props {
         allCompanies: Company[];
@@ -19,21 +20,31 @@
             {#each allCompanies as comp}
                 <button
                     type="button"
-                    class="cursor-pointer px-4 py-2 text-sm font-medium border-b-2 transition-colors {selectedCompanyId === comp.id
+                    class="cursor-pointer px-4 py-2 text-sm font-medium border-b-2 transition-colors text-left {selectedCompanyId === comp.id
                         ? 'border-blue-500 text-blue-400'
                         : 'border-transparent text-gray-400 hover:text-gray-300'}"
                     onclick={() => onSelect(comp.id)}
                 >
-                    {#if winnerCompanyId && comp.id === winnerCompanyId}
-                        <span class="mr-1">🏆</span>
-                    {:else if playerIsAIMap.get(comp.founderId)}
-                        <span class="mr-1">🤖</span>
-                    {:else}
-                        <span class="mr-1">👤</span>
-                    {/if}
-                    <span class={comp.status === 'bankrupt' ? 'line-through' : ''}>{comp.name}</span>
-                    {#if comp.founderId === playerId}
-                        <span class="ml-2 text-xs text-gray-500">(You)</span>
+                    <span class="inline-flex flex-wrap items-center gap-x-1">
+                        {#if winnerCompanyId && comp.id === winnerCompanyId}
+                            <span class="mr-1">🏆</span>
+                        {:else if playerIsAIMap.get(comp.founderId)}
+                            <span class="mr-1">🤖</span>
+                        {:else}
+                            <span class="mr-1">👤</span>
+                        {/if}
+                        <span class={comp.status === 'bankrupt' ? 'line-through' : ''}>{comp.name}</span>
+                        {#if comp.founderId === playerId}
+                            <span class="ml-2 text-xs text-gray-500">(You)</span>
+                        {/if}
+                    </span>
+                    {#if comp.isAI}
+                        <span class="mt-0.5 block text-[10px] font-normal leading-tight text-gray-500">
+                            {AI_STANCE_LABELS[normalizeAiStance(comp.aiStance)]}
+                            {#if comp.aiDifficulty}
+                                <span class="text-gray-600"> · {comp.aiDifficulty}</span>
+                            {/if}
+                        </span>
                     {/if}
                 </button>
             {/each}
@@ -51,6 +62,14 @@
                 <span class="mr-1">👤</span>
             {/if}
             <span class="text-white font-medium {allCompanies[0].status === 'bankrupt' ? 'line-through' : ''}">{allCompanies[0].name}</span>
+            {#if allCompanies[0].isAI}
+                <span class="ml-2 text-xs text-gray-500">
+                    {AI_STANCE_LABELS[normalizeAiStance(allCompanies[0].aiStance)]}
+                    {#if allCompanies[0].aiDifficulty}
+                        <span class="text-gray-600"> · {allCompanies[0].aiDifficulty}</span>
+                    {/if}
+                </span>
+            {/if}
         </div>
     </div>
 {/if}

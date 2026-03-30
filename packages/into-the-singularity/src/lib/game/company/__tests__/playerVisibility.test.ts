@@ -35,6 +35,25 @@ describe('getPublicCompanyInfo', () => {
         expect(publicInfo.humanEmployees).toBe(5);
     });
 
+    it('includes aiDifficulty and aiStance when company is AI', () => {
+        const company = makeCompany({
+            id: 'ai-c',
+            isAI: true,
+            aiDifficulty: 'hard',
+            aiStance: 'maximalist'
+        });
+        const publicInfo = getPublicCompanyInfo(company);
+        expect(publicInfo.aiDifficulty).toBe('hard');
+        expect(publicInfo.aiStance).toBe('maximalist');
+    });
+
+    it('omits ai fields for human companies', () => {
+        const company = makeCompany({ id: 'h-c', isAI: false });
+        const publicInfo = getPublicCompanyInfo(company);
+        expect(publicInfo.aiDifficulty).toBeUndefined();
+        expect(publicInfo.aiStance).toBeUndefined();
+    });
+
     it('filters majorMilestones by MAJOR_MILESTONE_KEYWORDS (case-sensitive substring)', () => {
         const company = makeCompany({
             techState: makeTechState({

@@ -48,8 +48,11 @@ export function decideRDPercent(context: AIDecisionContext): number {
         hard: 1.2
     });
 
-    const scaled = baseResearchAndDevelopment * difficultyMultiplier;
-    return clampPercent(applyNetWorthTilt(context, scaled, 'rd', cashRatio));
+    let rd = baseResearchAndDevelopment * difficultyMultiplier;
+    if (context.stance === 'rd_racer') {
+        rd += 12;
+    }
+    return clampPercent(applyNetWorthTilt(context, rd, 'rd', cashRatio));
 }
 
 export function decideMarketingPercent(context: AIDecisionContext): number {

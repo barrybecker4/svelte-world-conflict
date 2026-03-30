@@ -85,6 +85,29 @@ describe('generateAIBudget', () => {
             budget.rdPercent + budget.marketingPercent + budget.engineeringPercent + budget.manufacturingPercent
         ).toBeLessThanOrEqual(100);
     });
+
+    it('rd_racer stance increases rdPercent versus diversified at same difficulty', () => {
+        const diversifiedCo = minimalCompany({
+            id: 'c-div',
+            industry: 'ai_ml',
+            cash: 2e6,
+            valuation: 5e6,
+            aiStance: 'diversified'
+        });
+        const racer = minimalCompany({
+            id: 'c-race',
+            industry: 'ai_ml',
+            cash: 2e6,
+            valuation: 5e6,
+            aiStance: 'rd_racer'
+        });
+        const state = minimalGameState();
+        state.companies.set(diversifiedCo.id, diversifiedCo);
+        state.companies.set(racer.id, racer);
+        const bDiv = generateAIBudget(diversifiedCo, state, 'medium');
+        const bRace = generateAIBudget(racer, state, 'medium');
+        expect(bRace.rdPercent).toBeGreaterThan(bDiv.rdPercent);
+    });
 });
 
 describe('pickBestRDMilestoneFromEligible', () => {

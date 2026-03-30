@@ -1,10 +1,12 @@
-import type { AiDifficulty, Company, GameState } from '$lib/game/types';
+import type { AiDifficulty, AiStance, Company, GameState } from '$lib/game/types';
+import { normalizeAiStance } from '$lib/game/constants';
 
 export interface AIDecisionContext {
     company: Company;
     macro: GameState['macro'];
     gameYear: number;
     difficulty: AiDifficulty;
+    stance: AiStance;
     currentDate?: Date;
     /** 1 = highest net worth among active companies */
     netWorthRank: number;
@@ -42,6 +44,18 @@ export function computeNetWorthStanding(
     };
 }
 
+/** Asset-mix curve for weekly market orders (independent of difficulty). */
+export function investmentProfileForStance(stance: AiStance): 'easy' | 'medium' | 'hard' {
+    if (stance === 'rd_racer') return 'easy';
+    if (stance === 'diversified') return 'medium';
+    return 'hard';
+}
+
+/** Strong BTC caps, reservation, and starter paths (stance or hard difficulty). */
+export function usesHardBitcoinInvestmentRules(context: AIDecisionContext): boolean {
+    return context.difficulty === 'hard' || context.stance === 'maximalist';
+}
+
 export function buildAIDecisionContext(
     company: Company,
     state: GameState,
@@ -53,6 +67,7 @@ export function buildAIDecisionContext(
         macro: state.macro,
         gameYear: state.currentDate.getFullYear(),
         difficulty,
+        stance: normalizeAiStance(company.aiStance),
         currentDate: state.currentDate,
         ...standing
     };

@@ -1,10 +1,24 @@
-import type { AiDifficulty } from '$lib/game/types';
+import type { AiDifficulty, AiStance } from '$lib/game/types';
 import { DEFAULT_BITCOIN_PRICE } from '../bitcoinConstants';
 
 export const DEFAULT_MIN_PLAYERS = 2;
 export const MAX_PLAYERS_LIMIT = 20;
 export const MAX_CONFIGURATION_PLAYER_SLOTS = 20;
 export const DEFAULT_AI_DIFFICULTY: AiDifficulty = 'medium';
+export const DEFAULT_AI_STANCE: AiStance = 'diversified';
+
+export const AI_STANCE_LABELS: Record<AiStance, string> = {
+    maximalist: 'Maximalist',
+    diversified: 'Diversified',
+    rd_racer: 'R&D racer'
+};
+
+/** Persisted games may still have the removed `bitcoiner` stance; map to maximalist. */
+export function normalizeAiStance(value: unknown): AiStance {
+    if (value === 'bitcoiner') return 'maximalist';
+    if (value === 'maximalist' || value === 'diversified' || value === 'rd_racer') return value;
+    return DEFAULT_AI_STANCE;
+}
 export const DEFAULT_BASE_TIME_RATE = 1;
 
 export const DEFAULT_INITIAL_ASSET_PRICES = {

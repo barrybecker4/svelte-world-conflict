@@ -1,4 +1,4 @@
-import type { Industry, Location } from '../core';
+import type { AiStance, Industry, Location } from '../core';
 import type { TradableAsset } from '../events';
 
 export interface HumanWorkforce {
@@ -125,6 +125,7 @@ export interface Company {
     industry: Industry;
     isAI?: boolean;
     aiDifficulty?: 'easy' | 'medium' | 'hard';
+    aiStance?: AiStance;
     aiState?: {
         bitcoinStandardConversionCompleted?: boolean;
     };
@@ -178,6 +179,9 @@ export interface PublicCompanyInfo {
     name: string;
     industry: Industry;
     location: Location;
+    /** Present for AI-controlled companies (visible to other players). */
+    aiDifficulty?: 'easy' | 'medium' | 'hard';
+    aiStance?: AiStance;
     status: 'active' | 'bankrupt' | 'acquired';
     valuation: number;
     sharePrice: number;

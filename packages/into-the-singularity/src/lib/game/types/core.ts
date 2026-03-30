@@ -32,3 +32,6 @@ export type EndCondition =
 export type MonetaryStandard = 'fiat' | 'transitional' | 'bitcoin';
 
 export type PlayerId = string;
+
+/** Strategic investment/R&D skew for AI companies (independent of difficulty). */
+export type AiStance = 'maximalist' | 'diversified' | 'rd_racer';

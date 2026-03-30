@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { Company } from '$lib/game/types';
-    import { INDUSTRIES, LOCATIONS } from '$lib/game/constants';
+    import { AI_STANCE_LABELS, INDUSTRIES, LOCATIONS, normalizeAiStance } from '$lib/game/constants';
     import { MetricTooltip } from 'shared-ui';
 
     interface Props {
@@ -39,6 +39,18 @@
             <div class="text-xs text-gray-400">Location</div>
             <div class="text-base font-semibold">{LOCATIONS[selectedCompany.location]?.name || selectedCompany.location}</div>
         </div>
+        {#if selectedCompany.isAI}
+            <div>
+                <div class="text-xs text-gray-400">AI stance</div>
+                <div class="text-base font-semibold">
+                    {AI_STANCE_LABELS[normalizeAiStance(selectedCompany.aiStance)]}
+                </div>
+            </div>
+            <div>
+                <div class="text-xs text-gray-400">AI difficulty</div>
+                <div class="text-base font-semibold">{selectedCompany.aiDifficulty ?? 'medium'}</div>
+            </div>
+        {/if}
         <div>
             <div class="text-xs text-gray-400 flex items-center">
                 Market Share
