@@ -1,0 +1,119 @@
+import { getDifficultyMultiplier } from '../percentages';
+import type { AIDecisionContext } from '../../shared/context';
+import {
+    BITCOIN_ADOPTION_SIGNIFICANT_PCT,
+    MEDIUM_BITCOIN_ADOPTION_THRESHOLD,
+    STOCK_BUY_SENTIMENT_THRESHOLD
+} from './investmentConstants';
+import { addBuyOrder, type InvestmentState } from './capacity';
+
+export function appendEasyInvestmentOrders(
+    context: AIDecisionContext,
+    state: InvestmentState,
+    canOnlyBuyBitcoin: boolean,
+    useStrongBitcoinFractions: boolean,
+    adoptionPercent: number
+): void {
+    const { macro } = context;
+    if (macro.bitcoinAdoption > BITCOIN_ADOPTION_SIGNIFICANT_PCT) {
+        const bitcoinFraction = useStrongBitcoinFractions
+            ? 0.08 + 0.08 * adoptionPercent
+            : 0.03 + 0.04 * adoptionPercent;
+        addBuyOrder(context, state, 'bitcoin', bitcoinFraction, macro.assetPrices.bitcoin, true);
+    }
+
+    if (canOnlyBuyBitcoin) return;
+
+    addBuyOrder(
+        context,
+        state,
+        'stock_index',
+        0.08,
+        macro.assetPrices.stockIndex,
+        macro.marketSentiment > STOCK_BUY_SENTIMENT_THRESHOLD
+    );
+}
+
+export function appendMediumInvestmentOrders(
+    context: AIDecisionContext,
+    state: InvestmentState,
+    canOnlyBuyBitcoin: boolean,
+    useStrongBitcoinFractions: boolean,
+    adoptionPercent: number
+): void {
+    const { macro } = context;
+    if (macro.bitcoinAdoption > MEDIUM_BITCOIN_ADOPTION_THRESHOLD) {
+        const bitcoinFraction = useStrongBitcoinFractions
+            ? 0.12 + 0.12 * adoptionPercent
+            : 0.06 + 0.06 * adoptionPercent;
+        addBuyOrder(context, state, 'bitcoin', bitcoinFraction, macro.assetPrices.bitcoin, true);
+    }
+
+    if (!canOnlyBuyBitcoin) {
+        addBuyOrder(
+            context,
+            state,
+            'stock_index',
+            0.06,
+            macro.assetPrices.stockIndex,
+            macro.marketSentiment > STOCK_BUY_SENTIMENT_THRESHOLD
+        );
+        addBuyOrder(context, state, 'gold', 0.03, macro.assetPrices.gold, macro.inflationRate > 0.05);
+        addBuyOrder(
+            context,
+            state,
+            'bond_index',
+            0.02,
+            macro.assetPrices.bondIndex,
+            macro.monetaryStandard !== 'bitcoin'
+        );
+        addBuyOrder(context, state, 'real_estate', 0.03, macro.assetPrices.realEstate, macro.inflationRate > 0.04);
+    }
+}
+
+export function appendHardInvestmentOrders(
+    context: AIDecisionContext,
+    state: InvestmentState,
+    canOnlyBuyBitcoin: boolean,
+    useStrongBitcoinFractions: boolean,
+    adoptionPercent: number
+): void {
+    const { macro } = context;
+    const bitcoinFraction = useStrongBitcoinFractions
+        ? 0.42 + 0.28 * adoptionPercent * adoptionPercent
+        : 0.36 + 0.22 * adoptionPercent * adoptionPercent;
+    addBuyOrder(context, state, 'bitcoin', bitcoinFraction, macro.assetPrices.bitcoin, true);
+
+    if (canOnlyBuyBitcoin) return;
+
+    addBuyOrder(
+        context,
+        state,
+        'stock_index',
+        0.04,
+        macro.assetPrices.stockIndex,
+        macro.marketSentiment > STOCK_BUY_SENTIMENT_THRESHOLD
+    );
+    addBuyOrder(context, state, 'gold', 0.02, macro.assetPrices.gold, macro.inflationRate > 0.05);
+    addBuyOrder(context, state, 'real_estate', 0.02, macro.assetPrices.realEstate, macro.inflationRate > 0.04);
+}
+
+export function appendDifficultyInvestmentOrders(
+    context: AIDecisionContext,
+    state: InvestmentState,
+    canOnlyBuyBitcoin: boolean,
+    useStrongBitcoinFractions: boolean,
+    adoptionPercent: number
+): void {
+    if (context.difficulty === 'easy') {
+        appendEasyInvestmentOrders(context, state, canOnlyBuyBitcoin, useStrongBitcoinFractions, adoptionPercent);
+        return;
+    }
+
+    if (context.difficulty === 'medium') {
+        appendMediumInvestmentOrders(context, state, canOnlyBuyBitcoin, useStrongBitcoinFractions, adoptionPercent);
+        return;
+    }
+
+    appendHardInvestmentOrders(context, state, canOnlyBuyBitcoin, useStrongBitcoinFractions, adoptionPercent);
+}

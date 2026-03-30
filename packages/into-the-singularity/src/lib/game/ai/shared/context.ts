@@ -25,7 +25,7 @@ export function computeNetWorthStanding(
     const active = [...state.companies.values()].filter(c => c.status === 'active');
     const sorted = [...active].sort((a, b) => (b.netWorth ?? 0) - (a.netWorth ?? 0));
     const leaderNetWorth = sorted.length > 0 ? (sorted[0].netWorth ?? 0) : 0;
-    let netWorthRank = 1;
+    let netWorthRank = sorted.length + 1;
     for (let i = 0; i < sorted.length; i += 1) {
         if (sorted[i].id === company.id) {
             netWorthRank = i + 1;

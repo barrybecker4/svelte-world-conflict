@@ -5,25 +5,34 @@ import type { AIDecisionContext } from '../shared/context';
 
 const STOCK_BUYBACK_CASH_FRACTION = 0.15;
 
-export function decideLoanRequest(context: AIDecisionContext): number {
-    const { company, macro, difficulty } = context;
+function shouldAiRequestLoan(context: AIDecisionContext): boolean {
+    const { company, macro } = context;
     const cashRatio = calculateCashRatio(company);
     const isProfitable = company.dailyRevenue > company.dailyCosts.total;
-    if (cashRatio > 0.2) return 0;
-    if (!isProfitable) return 0;
-    if (cashRatio < 0.02) return 0;
+    if (cashRatio > 0.2) return false;
+    if (!isProfitable) return false;
+    if (cashRatio < 0.02) return false;
 
     const debtRatio = company.valuation > 0 ? company.totalDebt / company.valuation : 0;
-    if (debtRatio >= 0.2) return 0;
+    if (debtRatio >= 0.2) return false;
 
     const debtServiceRatio = company.dailyRevenue > 0 ? company.dailyCosts.debtService / company.dailyRevenue : 0;
-    if (debtServiceRatio >= 0.15) return 0;
-    if (macro.monetaryStandard === 'bitcoin') return 0;
+    if (debtServiceRatio >= 0.15) return false;
+    if (macro.monetaryStandard === 'bitcoin') return false;
 
     const creditLine = company.creditLine ?? calculateCreditAvailability(company, macro);
     const creditUsed = company.creditUsed ?? 0;
     const remainingCredit = Math.max(0, creditLine - creditUsed);
-    if (remainingCredit <= 0) return 0;
+    return remainingCredit > 0;
+}
+
+export function decideLoanRequest(context: AIDecisionContext): number {
+    const { company, macro, difficulty } = context;
+    if (!shouldAiRequestLoan(context)) return 0;
+
+    const creditLine = company.creditLine ?? calculateCreditAvailability(company, macro);
+    const creditUsed = company.creditUsed ?? 0;
+    const remainingCredit = Math.max(0, creditLine - creditUsed);
 
     const requestAmount = remainingCredit * 0.15;
     let difficultyMultiplier = getDifficultyMultiplier(difficulty, {

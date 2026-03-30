@@ -142,6 +142,25 @@ describe('computeNetWorthStanding', () => {
         expect(computeNetWorthStanding(poorer, state).netWorthRank).toBe(2);
         expect(computeNetWorthStanding(poorer, state).netWorthGapToLeader).toBe(100);
     });
+
+    it('ranks inactive company below all active companies', () => {
+        const activeRich = minimalCompany({ id: 'a', netWorth: 500, status: 'active' });
+        const inactive = minimalCompany({ id: 'b', netWorth: 9999, status: 'bankrupt' });
+        const state = minimalGameState();
+        state.companies.set(activeRich.id, activeRich);
+        state.companies.set(inactive.id, inactive);
+        expect(computeNetWorthStanding(inactive, state).netWorthRank).toBe(2);
+        expect(computeNetWorthStanding(inactive, state).activeCompanyCount).toBe(1);
+    });
+
+    it('assigns rank beyond active list when company id is not among active companies', () => {
+        const ghost = minimalCompany({ id: 'ghost', netWorth: 100, status: 'active' });
+        const other = minimalCompany({ id: 'other', netWorth: 50, status: 'active' });
+        const state = minimalGameState();
+        state.companies.set(other.id, other);
+        expect(computeNetWorthStanding(ghost, state).netWorthRank).toBe(2);
+        expect(computeNetWorthStanding(ghost, state).activeCompanyCount).toBe(1);
+    });
 });
 
 describe('generateAIBudget net worth tilt', () => {

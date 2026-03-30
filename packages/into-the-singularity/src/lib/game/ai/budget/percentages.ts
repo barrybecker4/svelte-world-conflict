@@ -8,6 +8,8 @@ import {
 } from '$lib/game/constants/industryBudgetPreferences';
 import { getWeeklyFinancials, isInHiringDistress } from '../workforce/financials';
 import type { AIDecisionContext } from '../shared/context';
+import { applyNetWorthTilt } from './percentages/netWorthTilt';
+import { getAiPayrollTargetPercent } from './percentages/aiPayrollSchedule';
 
 function getBaseResearchAndDevelopmentByIndustry(industry: Industry): number {
     if (['ai_ml', 'biotech', 'semiconductors'].includes(industry)) return 35;
@@ -26,40 +28,6 @@ export function calculateCashRatio(company: AIDecisionContext['company']): numbe
 
 export function getDifficultyMultiplier(difficulty: AiDifficulty, multipliers: Record<AiDifficulty, number>): number {
     return multipliers[difficulty];
-}
-
-/** Tilt RD/marketing when behind on net worth (multiplayer) or slightly ease when leading with cash. */
-function applyNetWorthTilt(context: AIDecisionContext, base: number, kind: 'rd' | 'marketing'): number {
-    const { netWorthRank, activeCompanyCount, leaderNetWorth, netWorthGapToLeader, difficulty } = context;
-    if (activeCompanyCount <= 1) return base;
-
-    const gapRatio = leaderNetWorth > 0 ? netWorthGapToLeader / leaderNetWorth : 0;
-
-    if (netWorthRank > 1) {
-        if (kind === 'rd') {
-            const push = Math.min(8, 3 + gapRatio * 12);
-            if (difficulty === 'easy') return base + push * 0.5;
-            if (difficulty === 'medium') return base + push * 0.75;
-            return base + push;
-        }
-        const push = Math.min(5, 2 + gapRatio * 8);
-        if (difficulty === 'easy') return base + push * 0.5;
-        if (difficulty === 'medium') return base + push * 0.75;
-        return base + push;
-    }
-
-    if (netWorthRank === 1 && calculateCashRatio(context.company) > 0.25) {
-        const pullRd = Math.min(4, 2 + gapRatio * 2);
-        const pullMkt = Math.min(3, 1.5);
-        if (kind === 'rd') {
-            const pull = difficulty === 'hard' ? pullRd * 0.5 : pullRd;
-            return base - pull;
-        }
-        const pull = difficulty === 'hard' ? pullMkt * 0.5 : pullMkt;
-        return base - pull;
-    }
-
-    return base;
 }
 
 export function decideRDPercent(context: AIDecisionContext): number {
@@ -81,7 +49,7 @@ export function decideRDPercent(context: AIDecisionContext): number {
     });
 
     const scaled = baseResearchAndDevelopment * difficultyMultiplier;
-    return clampPercent(applyNetWorthTilt(context, scaled, 'rd'));
+    return clampPercent(applyNetWorthTilt(context, scaled, 'rd', cashRatio));
 }
 
 export function decideMarketingPercent(context: AIDecisionContext): number {
@@ -96,7 +64,8 @@ export function decideMarketingPercent(context: AIDecisionContext): number {
         baseMarketing += 10;
     }
 
-    if (calculateCashRatio(company) < 0.1) {
+    const marketingCashRatio = calculateCashRatio(company);
+    if (marketingCashRatio < 0.1) {
         baseMarketing -= 10;
     }
 
@@ -107,7 +76,7 @@ export function decideMarketingPercent(context: AIDecisionContext): number {
     });
 
     const scaled = baseMarketing * difficultyMultiplier;
-    return clampPercent(applyNetWorthTilt(context, scaled, 'marketing'));
+    return clampPercent(applyNetWorthTilt(context, scaled, 'marketing', marketingCashRatio));
 }
 
 function getGuidanceTargetPercent(
@@ -147,32 +116,7 @@ export function decideManufacturingPercent(context: AIDecisionContext): number {
     );
 }
 
-export function getAiPayrollTargetPercent(
-    difficulty: AiDifficulty,
-    gameYear: number,
-    isAiCostEffective: boolean
-): number {
-    if (difficulty === 'easy') {
-        if (gameYear < 2027) return 0;
-        if (!isAiCostEffective) return 0;
-        return 5;
-    }
-
-    if (difficulty === 'medium') {
-        if (!isAiCostEffective) return 0;
-        if (gameYear < 2027) return 5;
-        if (gameYear < 2032) return 10 + (Math.max(0, gameYear - 2028) / 4) * 15;
-        if (gameYear < 2040) return 25 + ((gameYear - 2032) / 8) * 15;
-        return 40;
-    }
-
-    if (gameYear < 2024) return 0;
-    if (gameYear < 2027) return 10 + ((gameYear - 2024) / 3) * 10;
-    if (gameYear < 2030) return 25 + ((gameYear - 2027) / 3) * 20;
-    if (gameYear < 2035) return 50 + ((gameYear - 2030) / 5) * 25;
-    if (gameYear < 2045) return 79 + ((gameYear - 2035) / 10) * 20;
-    return 99;
-}
+export { getAiPayrollTargetPercent };
 
 export function decideAiPayrollPercent(context: AIDecisionContext): number {
     const { company, macro, difficulty, gameYear } = context;
