@@ -33,8 +33,8 @@ export function decayBtcCirculatingSupply(macro: MacroState): void {
 const BTC_ADOPTION_UTILIZATION_THRESHOLD = 0.23;
 const BTC_ADOPTION_UTILIZATION_K_BONUS = 0.0007;
 /** Noise applied to k only when meaningfulBuying; when passive, k stays at base rate to avoid exponential-looking growth. */
-const BTC_ADOPTION_NOISE_SCALE = 0.008;
-const BTC_ADOPTION_PASSIVE_NOISE_SCALE = 0.0009;
+const BTC_ADOPTION_NOISE_SCALE = 0.007;
+const BTC_ADOPTION_PASSIVE_NOISE_SCALE = 0.0006;
 
 /**
  * Update Bitcoin adoption via logistic S-curve: dA/dt = k*A*(1-A/100).
@@ -69,7 +69,7 @@ export function updateBitcoinAdoption(macro: MacroState, gameState: GameState): 
             growthMultiplier *= 1.5;
         }
         if (isFiatOrTransitional(macro.monetaryStandard) && macro.inflationRate > 0.2) {
-            growthMultiplier *= 2.8;
+            growthMultiplier *= 2.7;
         }
     }
 

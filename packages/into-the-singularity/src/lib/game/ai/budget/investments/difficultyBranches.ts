@@ -79,9 +79,12 @@ export function appendHardInvestmentOrders(
     adoptionPercent: number
 ): void {
     const { macro } = context;
-    const bitcoinFraction = useStrongBitcoinFractions
+    let bitcoinFraction = useStrongBitcoinFractions
         ? 0.42 + 0.28 * adoptionPercent * adoptionPercent
         : 0.36 + 0.22 * adoptionPercent * adoptionPercent;
+    if (context.stance === 'maximalist') {
+        bitcoinFraction *= 1.08;
+    }
     addBuyOrder(context, state, 'bitcoin', bitcoinFraction, macro.assetPrices.bitcoin, true);
 
     if (canOnlyBuyBitcoin) return;
