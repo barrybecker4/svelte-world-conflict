@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { MacroState } from '$lib/game/types';
 import {
     calculateAIWorkforcePercentage,
     getMaxUnemploymentCap,
     updateInflation,
     updateUnemployment
 } from '../../macroIndicators';
-import { createMacroState } from '../helpers/macroTestUtils';
+import { createGameState, createMacroState } from '../helpers/macroTestUtils';
 
 describe('getMaxUnemploymentCap', () => {
     it('returns 0.50 when AI workforce share is zero', () => {
@@ -91,7 +92,7 @@ describe('updateInflation', () => {
             gdpGrowthRate: 1
         });
 
-        updateInflation(macro);
+        updateInflation(macro, createGameState(macro));
 
         expect(macro.btcDeflationRate).toBe(0.5);
         expect(macro.inflationRate).toBe(-0.5);
@@ -103,7 +104,7 @@ describe('updateInflation', () => {
             gdpGrowthRate: 0.2
         });
 
-        updateInflation(macro);
+        updateInflation(macro, createGameState(macro));
 
         expect(macro.btcDeflationRate).toBeCloseTo(0.2 / 1.2, 10);
         expect(macro.inflationRate).toBeCloseTo(-0.2 / 1.2, 10);
@@ -115,7 +116,7 @@ describe('updateInflation', () => {
             gdpGrowthRate: -0.05
         });
 
-        updateInflation(macro);
+        updateInflation(macro, createGameState(macro));
 
         expect(macro.btcDeflationRate).toBeCloseTo(-0.05 / 0.95, 10);
         expect(macro.btcDeflationRate).toBeLessThan(0);
@@ -129,7 +130,7 @@ describe('updateInflation', () => {
             gdpGrowthRate: 0.02
         });
 
-        updateInflation(macro);
+        updateInflation(macro, createGameState(macro));
 
         expect(macro.btcDeflationRate).toBe(0);
         expect(macro.inflationRate).toBeGreaterThan(0.08);
@@ -146,7 +147,7 @@ describe('updateInflation', () => {
         });
         vi.spyOn(Math, 'random').mockReturnValue(0.5);
 
-        updateInflation(macro);
+        updateInflation(macro, createGameState(macro));
 
         expect(macro.inflationRate).toBeLessThan(0.4);
         expect(macro.inflationRate).toBeGreaterThanOrEqual(0.02);
@@ -179,8 +180,8 @@ describe('updateInflation', () => {
             ]
         });
 
-        updateInflation(macroNoEvent);
-        updateInflation(macroWithEvent);
+        updateInflation(macroNoEvent, createGameState(macroNoEvent));
+        updateInflation(macroWithEvent, createGameState(macroWithEvent));
 
         vi.restoreAllMocks();
         expect(macroWithEvent.inflationRate).toBeGreaterThan(macroNoEvent.inflationRate);
@@ -196,12 +197,38 @@ describe('updateInflation', () => {
             unemploymentRate: 0.05,
             activeEvents: []
         });
+        const gameState = createGameState(macro);
         for (let i = 0; i < 24; i++) {
-            updateInflation(macro);
+            updateInflation(macro, gameState);
         }
         vi.restoreAllMocks();
         expect(macro.inflationRate).toBeGreaterThanOrEqual(0.02);
         expect(macro.inflationRate).toBeLessThanOrEqual(0.08);
         expect(Math.abs(macro.inflationRate - 0.034)).toBeLessThan(0.02);
+    });
+
+    it('scales transitional inflation target noise by inflationVolatilityMultiplier', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(1);
+        const baseFields = {
+            monetaryStandard: 'transitional' as const,
+            inflationRate: 0.06,
+            fiatConfidence: 50,
+            gdpGrowthRate: 0.02,
+            unemploymentRate: 0.05,
+            activeEvents: [] as MacroState['activeEvents']
+        };
+        const macroLow = createMacroState(baseFields);
+        const macroHigh = createMacroState(baseFields);
+        const template = createGameState(macroLow);
+        const gsLow = createGameState(macroLow, {
+            config: { ...template.config, inflationVolatilityMultiplier: 1 }
+        });
+        const gsHigh = createGameState(macroHigh, {
+            config: { ...template.config, inflationVolatilityMultiplier: 2 }
+        });
+        updateInflation(macroLow, gsLow);
+        updateInflation(macroHigh, gsHigh);
+        vi.restoreAllMocks();
+        expect(macroHigh.inflationRate).not.toBe(macroLow.inflationRate);
     });
 });

@@ -5,6 +5,7 @@ import { createCompany } from '$lib/game/company/companyInit';
 import { getRandomAISetup } from '$lib/game/ai/aiSetup';
 import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
 import { createInitialMacroState } from '$lib/game/state/initialMacroState';
+import { normalizeGameConfiguration } from '$lib/game/state/normalizeGameConfiguration';
 
 function findAISlotForPlayer(player: PlayerRecord, playerSlots: PlayerSlot[]): PlayerSlot | undefined {
     return playerSlots.find(slot => slot.slotIndex === player.slotIndex && slot.type === 'AI');
@@ -66,6 +67,7 @@ export function createInitialGameState(
     playerSetup: PlayerSetup,
     playerId: string
 ): GameState {
+    config = normalizeGameConfiguration(config);
     const macro = createInitialMacroState(config);
     const timeControl = new TimeControlImpl(config.baseTimeRate);
     const company = createCompany(playerSetup, config, playerId);
@@ -93,6 +95,7 @@ export function createInitialGameStateFromSlots(
     players: PlayerRecord[],
     playerSetups: Map<number, PlayerSetup>
 ): GameState {
+    config = normalizeGameConfiguration(config);
     const macro = createInitialMacroState(config);
     const timeControl = new TimeControlImpl(config.baseTimeRate);
     const companies = new Map<string, Company>();

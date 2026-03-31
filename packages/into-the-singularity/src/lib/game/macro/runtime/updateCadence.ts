@@ -63,7 +63,7 @@ export function runMonthlyInflationUpdate(macro: MacroState, gameState: GameStat
     const lastUpdate = macro.lastInflationUpdate;
     const date = currentDate(gameState);
     if (!lastUpdate || !shouldUpdateMonthly(lastUpdate, date)) return;
-    updateInflation(macro);
+    updateInflation(macro, gameState);
     macro.lastInflationUpdate = updateDate(date);
 }
 

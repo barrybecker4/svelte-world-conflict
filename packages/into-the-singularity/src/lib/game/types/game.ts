@@ -31,7 +31,14 @@ export interface GameConfiguration {
     };
 
     // Event settings
-    blackSwanMultiplier: number; // 0.0 - 1.0, default 1.0
+    /** Scales black swan event probability; 0 off, 1 baseline, 2 double. */
+    blackSwanMultiplier: number;
+
+    /** Scales monthly fiat/transitional inflation target noise only. Default 1. */
+    inflationVolatilityMultiplier: number;
+
+    /** Daily logistic k for passive BTC adoption (no meaningful buying). Typical ~0.0001–0.001. */
+    btcPassiveAdoptionDailyK: number;
 
     // Victory settings
     wealthWeight: number; // 0.0 - 1.0, default 0.7

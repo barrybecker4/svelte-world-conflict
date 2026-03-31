@@ -1,8 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import type { MacroState, GameState, Company } from '$lib/game/types';
 import { updateBitcoinAdoption, decayBtcCirculatingSupply } from '../bitcoinAdoption';
 import { createEmptyPortfolio } from '../../investments';
 import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '$lib/game/constants/gameConstants';
+import { DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K } from '$lib/game/constants';
 
 const DEFAULT_ASSET_PRICES = {
     stockIndex: 1000,
@@ -36,11 +37,21 @@ function makeMacro(overrides: Partial<MacroState> = {}): MacroState {
     } as MacroState;
 }
 
-function makeGameState(macro: MacroState, companies: Map<string, Company>): GameState {
+function makeGameState(
+    macro: MacroState,
+    companies: Map<string, Company>,
+    configOverrides: Partial<GameState['config']> = {}
+): GameState {
     return {
         currentDate: new Date(),
         companies,
         macro,
+        config: {
+            blackSwanMultiplier: 1,
+            inflationVolatilityMultiplier: 1,
+            btcPassiveAdoptionDailyK: DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K,
+            ...configOverrides
+        } as GameState['config'],
         eventLog: [],
         policyQueue: { pending: [], voted: [] },
         proposals: new Map()
@@ -327,5 +338,38 @@ describe('updateBitcoinAdoption', () => {
             const adoptionPriceBelow = runAdoption(0.9, 0.5);
             expect(adoptionPriceAbove).toBeGreaterThan(adoptionPriceBelow);
         });
+    });
+
+    it('passive adoption grows faster with higher btcPassiveAdoptionDailyK when noise is zero', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        const companies = new Map<string, Company>();
+        const baseline = 100_000;
+        const macroLow = makeMacro({
+            bitcoinAdoption: 15,
+            btcCirculatingSupply: BTC_AVAILABLE_SUPPLY,
+            companyBtcHoldings: 0,
+            initialBitcoinPrice: baseline,
+            monetaryStandard: 'fiat',
+            cumulativeInflation: 0,
+            assetPrices: { ...DEFAULT_ASSET_PRICES, bitcoin: baseline * 0.9 }
+        });
+        const macroHigh = makeMacro({
+            bitcoinAdoption: 15,
+            btcCirculatingSupply: BTC_AVAILABLE_SUPPLY,
+            companyBtcHoldings: 0,
+            initialBitcoinPrice: baseline,
+            monetaryStandard: 'fiat',
+            cumulativeInflation: 0,
+            assetPrices: { ...DEFAULT_ASSET_PRICES, bitcoin: baseline * 0.9 }
+        });
+        const gsLow = makeGameState(macroLow, companies, { btcPassiveAdoptionDailyK: 0.0001 });
+        const gsHigh = makeGameState(macroHigh, companies, { btcPassiveAdoptionDailyK: 0.001 });
+        for (let i = 0; i < 400; i++) {
+            updateBitcoinAdoption(macroLow, gsLow);
+            updateBitcoinAdoption(macroHigh, gsHigh);
+        }
+        vi.restoreAllMocks();
+        expect(macroHigh.bitcoinAdoption).toBeGreaterThan(macroLow.bitcoinAdoption);
+        expect(macroLow.bitcoinAdoption).toBeGreaterThan(15);
     });
 });

@@ -103,6 +103,21 @@ describe('validateGameConfig', () => {
             error: 'Policy vote timeout must be 0 (no vote) or between 30s and 5m in 30s steps'
         });
     });
+
+    it('rejects out-of-range scenario mutators when provided', () => {
+        expect(validateGameConfig({ ...validConfig, blackSwanMultiplier: 2.5 })).toEqual({
+            valid: false,
+            error: 'blackSwanMultiplier must be between 0 and 2'
+        });
+        expect(validateGameConfig({ ...validConfig, inflationVolatilityMultiplier: 0.1 })).toEqual({
+            valid: false,
+            error: 'inflationVolatilityMultiplier must be between 0.25 and 2'
+        });
+        expect(validateGameConfig({ ...validConfig, btcPassiveAdoptionDailyK: 0.002 })).toEqual({
+            valid: false,
+            error: 'btcPassiveAdoptionDailyK must be between 0.0001 and 0.001'
+        });
+    });
 });
 
 describe('validatePlayerSetup', () => {

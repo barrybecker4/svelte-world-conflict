@@ -6,6 +6,7 @@ import {
     BITCOIN_ADOPTION_FLOOR,
     EXTERNAL_BTC_HOLDING_FRACTION
 } from '$lib/game/constants/gameConstants';
+import { DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K } from '$lib/game/constants';
 import { logisticStep } from '$lib/game/macro/dynamics/odeHelpers';
 import { getInflationAdjustedBaseline } from '$lib/game/market/baselines';
 import { isFiatOrTransitional } from '../monetaryStandard';
@@ -14,8 +15,6 @@ import { getBtcSupplyInfo } from './bitcoinTrading';
 /** Annual decay rate for BTC circulating supply (lost keys, etc.) */
 const BTC_SUPPLY_DECAY_RATE = 0.005; // 0.5% per year
 
-/** Daily growth rate for logistic dA/dt = k*A*(1-A/100). Kept low so passive adoption is slow when no one is buying. */
-const LOGISTIC_BASE_DAILY_K = 0.00042;
 const BTC_ADOPTION_CAP = 100;
 
 /** Price must be at least this ratio above inflation-adjusted baseline to allow accelerated adoption. */
@@ -73,7 +72,8 @@ export function updateBitcoinAdoption(macro: MacroState, gameState: GameState): 
         }
     }
 
-    let k = LOGISTIC_BASE_DAILY_K * growthMultiplier;
+    const baseK = gameState.config?.btcPassiveAdoptionDailyK ?? DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K;
+    let k = baseK * growthMultiplier;
     if (meaningfulBuying) {
         k += BTC_ADOPTION_UTILIZATION_K_BONUS * (utilization - BTC_ADOPTION_UTILIZATION_THRESHOLD);
     }
