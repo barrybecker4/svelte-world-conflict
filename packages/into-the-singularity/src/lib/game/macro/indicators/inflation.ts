@@ -18,14 +18,19 @@ function computeWagePressureComponent(macro: MacroState): number {
     return wagePressure * 0.3;
 }
 
+function computeSharedPiTargetBase(macro: MacroState, inflationVolatilityMultiplier: number): number {
+    return (
+        0.03 +
+        macro.gdpGrowthRate * 0.2 +
+        computeWagePressureComponent(macro) +
+        (Math.random() - 0.5) * 0.01 * inflationVolatilityMultiplier
+    );
+}
+
 function computeFiatPiTarget(macro: MacroState, inflationVolatilityMultiplier: number): number {
-    const baseInflation = 0.03;
-    const growthAdjustment = macro.gdpGrowthRate * 0.2;
-    const wagePressureComponent = computeWagePressureComponent(macro);
-    const randomChange = (Math.random() - 0.5) * 0.01 * inflationVolatilityMultiplier;
     const confidence = macro.fiatConfidence;
     const fiatConfidenceImpact = confidence < 50 ? (50 - Math.max(0, confidence)) * 0.001 : 0;
-    return baseInflation + growthAdjustment + wagePressureComponent + fiatConfidenceImpact + randomChange;
+    return computeSharedPiTargetBase(macro, inflationVolatilityMultiplier) + fiatConfidenceImpact;
 }
 
 function applyFiatInflation(macro: MacroState, inflationVolatilityMultiplier: number): void {
@@ -49,13 +54,9 @@ function hasHighInflationEventActive(macro: MacroState): boolean {
 }
 
 function computeTransitionalPiTarget(macro: MacroState, inflationVolatilityMultiplier: number): number {
-    const baseInflation = 0.03;
-    const growthAdjustment = macro.gdpGrowthRate * 0.2;
-    const wagePressureComponent = computeWagePressureComponent(macro);
-    const randomChange = (Math.random() - 0.5) * 0.01 * inflationVolatilityMultiplier;
     const confidence = Math.max(0, macro.fiatConfidence);
     const runawayImpact = (100 - confidence) * 0.004;
-    return baseInflation + growthAdjustment + wagePressureComponent + runawayImpact + randomChange;
+    return computeSharedPiTargetBase(macro, inflationVolatilityMultiplier) + runawayImpact;
 }
 
 function applyTransitionalInflation(macro: MacroState, inflationVolatilityMultiplier: number): void {

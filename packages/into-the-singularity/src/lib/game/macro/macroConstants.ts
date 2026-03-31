@@ -1,0 +1,1 @@
+export const DEFAULT_GLOBAL_GDP_USD = 100_000_000_000_000;
