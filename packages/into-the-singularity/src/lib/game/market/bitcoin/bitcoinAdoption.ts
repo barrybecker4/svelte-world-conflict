@@ -15,7 +15,7 @@ import { getBtcSupplyInfo } from './bitcoinTrading';
 const BTC_SUPPLY_DECAY_RATE = 0.005; // 0.5% per year
 
 /** Daily growth rate for logistic dA/dt = k*A*(1-A/100). Kept low so passive adoption is slow when no one is buying. */
-const LOGISTIC_BASE_DAILY_K = 0.00047;
+const LOGISTIC_BASE_DAILY_K = 0.00037;
 const BTC_ADOPTION_CAP = 100;
 
 /** Price must be at least this ratio above inflation-adjusted baseline to allow accelerated adoption. */
@@ -33,8 +33,8 @@ export function decayBtcCirculatingSupply(macro: MacroState): void {
 const BTC_ADOPTION_UTILIZATION_THRESHOLD = 0.23;
 const BTC_ADOPTION_UTILIZATION_K_BONUS = 0.0007;
 /** Noise applied to k only when meaningfulBuying; when passive, k stays at base rate to avoid exponential-looking growth. */
-const BTC_ADOPTION_NOISE_SCALE = 0.007;
-const BTC_ADOPTION_PASSIVE_NOISE_SCALE = 0.0006;
+const BTC_ADOPTION_NOISE_SCALE = 0.006;
+const BTC_ADOPTION_PASSIVE_NOISE_SCALE = 0.0005;
 
 /**
  * Update Bitcoin adoption via logistic S-curve: dA/dt = k*A*(1-A/100).
