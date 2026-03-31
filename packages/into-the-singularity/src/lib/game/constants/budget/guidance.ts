@@ -26,7 +26,12 @@ function getAverageRatio(values: number[]): number {
     return total / values.length;
 }
 
-function getAboveAdequateMultiplier(percent: number, adequatePercent: number, maxIncrease: number): number {
+/** Scales multiplier from 0.9 at adequatePercent toward 1.1 (or similar) at 100% budget. adequatePercent must be below 100. */
+export function getAboveAdequateMultiplier(percent: number, adequatePercent: number, maxIncrease: number): number {
+    if (adequatePercent >= 100) {
+        throw new Error(`adequatePercent must be less than 100 for above-adequate scaling, got ${adequatePercent}`);
+    }
+
     return 0.9 + ((percent - adequatePercent) / (100 - adequatePercent)) * maxIncrease;
 }
 

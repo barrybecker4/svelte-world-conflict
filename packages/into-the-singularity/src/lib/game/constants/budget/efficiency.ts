@@ -1,5 +1,6 @@
 import type { Industry } from '$lib/game/types';
 import { getReservePercent } from '$lib/game/types';
+import { computeGuidanceBonus } from './budgetEfficiencyBonuses';
 import {
     INDUSTRY_BUDGET_PREFERENCES,
     type BudgetGuidance,
@@ -8,7 +9,6 @@ import {
 } from './preferences';
 
 const SEVERE_PENALTY_PER_PERCENT_BELOW = 0.09;
-const BONUS_THRESHOLD_BOOST = 0.04;
 const DEFAULT_EFFICIENCY_FLOOR = 0.25;
 const MAX_EFFICIENCY = 1.3;
 
@@ -71,26 +71,6 @@ function getGuidancePenalty(value: number, guidance: BudgetGuidance | undefined)
     return ((guidance[0] - value) / 100) * SEVERE_PENALTY_PER_PERCENT_BELOW;
 }
 
-function getGuidanceBonus(value: number, guidance: BudgetGuidance, maxBonus: number): number {
-    const [, minimumAdvisable, optimal, bonusThreshold] = guidance;
-    if (value >= bonusThreshold) {
-        return BONUS_THRESHOLD_BOOST;
-    }
-
-    if (value > optimal) {
-        return -((value - optimal) / 100) * 0.015;
-    }
-
-    if (value < minimumAdvisable) {
-        return 0;
-    }
-
-    const center = (minimumAdvisable + optimal) / 2;
-    const distance = Math.abs(value - center);
-    const maxDistance = (optimal - minimumAdvisable) / 2;
-    return (1 - distance / maxDistance) * maxBonus;
-}
-
 function getMinimumPenalties(budget: BudgetPercentages, preferences: IndustryBudgetPreference): number {
     return CATEGORY_MINIMUMS.reduce((total, category) => {
         const penalty = getMinimumPenalty(budget[category.value], preferences[category.minimum], category.weight);
@@ -126,7 +106,7 @@ function getGuidanceBonuses(budget: BudgetPercentages, preferences: IndustryBudg
             return total;
         }
 
-        return total + getGuidanceBonus(budget[category.value], guidance, category.maxBonus);
+        return total + computeGuidanceBonus(budget[category.value], guidance, category.maxBonus);
     }, 0);
 }
 
