@@ -16,6 +16,7 @@ describe('getBlackSwanSoundForEvent', () => {
         expect(getBlackSwanSoundForEvent('flash_crash')).toBe(SOUNDS.BLACK_SWAN_ALARM_BELL);
         expect(getBlackSwanSoundForEvent('ai_takeover')).toBe(SOUNDS.BLACK_SWAN_ALARM_BELL);
         expect(getBlackSwanSoundForEvent('supply_chain_collapse')).toBe(SOUNDS.BLACK_SWAN_ALARM_BELL);
+        expect(getBlackSwanSoundForEvent('major_pandemic')).toBe(SOUNDS.BLACK_SWAN_ALARM_BELL);
     });
 
     it('defaults to generic alarm for unknown ids', () => {

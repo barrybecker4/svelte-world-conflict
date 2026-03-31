@@ -23,8 +23,37 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
             { type: 'fear_index_change', absolute: 40, description: 'Fear index increases 40 points' }
         ],
         secondaryEffects: [],
-        cascadeTriggers: [],
+        cascadeTriggers: [
+            { targetEvent: 'major_pandemic', probability: 0.1, delay: { type: 'months', count: 6 } }
+        ],
         repeatable: true
+    },
+    {
+        id: 'major_pandemic',
+        name: 'Major Pandemic',
+        description:
+            'The pathogen mutates or containment fails utterly; overwhelming mortality and paralysis of essential services follow.',
+        baseProbability: 0,
+        severity: 5,
+        duration: { type: 'years', count: 2 },
+        assetsAffected: ['stock_index'],
+        primaryEffects: [
+            { type: 'population_change', absolute: -0.2, description: '20% of humanity lost to pandemic' },
+            { type: 'gdp_change', absolute: -0.14, description: 'GDP growth drops 14%' },
+            {
+                type: 'industry_tam_multiply',
+                target: 'biotech',
+                factor: 1.25,
+                description: 'Biotech industry TAM increases 25%'
+            },
+            { type: 'ai_adoption_change', absolute: 0.25, description: 'AI adoption increases 25%' },
+            { type: 'market_sentiment_change', absolute: -55, description: 'Market sentiment drops 55 points' },
+            { type: 'fear_index_change', absolute: 70, description: 'Fear index increases 70 points' }
+        ],
+        secondaryEffects: [],
+        cascadeTriggers: [
+            { targetEvent: 'humanity_wipeout', probability: 0.1, delay: { type: 'months', count: 12 } }
+        ]
     },
     {
         id: 'civil_unrest',
