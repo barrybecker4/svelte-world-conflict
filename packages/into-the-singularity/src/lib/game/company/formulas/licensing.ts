@@ -1,8 +1,10 @@
 import type { Company, MacroState } from '$lib/game/types';
+import { getIndustryPriceSalesRatio } from '$lib/game/constants/gameConstants';
 import { getMilestone } from '$lib/game/techTree/techTreeMilestones';
 import { getPatent, isPatentId } from '$lib/game/patents/patents';
-import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
 import { getAnnualRevenue } from '$lib/game/company/formulas/revenue';
+import { growthPremiumFromRevenueGrowthRate } from '$lib/game/company/formulas/growthPremium';
+import { clampRevenueGrowthRate, computeRawRevenueGrowthRate } from '$lib/game/company/formulas/revenueGrowth';
 
 export function suggestedLicenseValue(milestoneId: string, company: Company): number {
     const milestone = getMilestone(milestoneId);
@@ -68,9 +70,9 @@ export function suggestedBusinessUnitValue(revenueSharePercent: number, company:
         return 0;
     }
 
-    const basePSRatio = CorporateCalculator.getIndustryPSRatio(company.industry, macro);
-    const growthRate = CorporateCalculator.calculateRevenueGrowthRate(company);
-    const growthPremium = Math.max(0.5, Math.min(3, 1 + growthRate * 2));
+    const basePSRatio = getIndustryPriceSalesRatio(company.industry, macro);
+    const growthRate = clampRevenueGrowthRate(computeRawRevenueGrowthRate(company));
+    const growthPremium = growthPremiumFromRevenueGrowthRate(growthRate);
     const sliceValue = (revenueSharePercent / 100) * annualRevenue * basePSRatio * growthPremium;
     return sliceValue * 0.8;
 }

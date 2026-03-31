@@ -191,4 +191,29 @@ describe('CorporateCalculator.redistributeMarketShareByIndustry', () => {
         expect(c.marketShare).toBeLessThanOrEqual(5);
         expect(c.marketShare).toBeGreaterThanOrEqual(MARKET_SHARE_FLOOR_PERCENT);
     });
+
+    it('normalizes when active player shares sum above 100% before competing', () => {
+        const a = makeCompany({
+            id: 'a',
+            industry: 'consumer_tech',
+            marketShare: 70,
+            productQuality: 50,
+            brandStrength: 50
+        });
+        const b = makeCompany({
+            id: 'b',
+            industry: 'consumer_tech',
+            marketShare: 50,
+            productQuality: 50,
+            brandStrength: 50
+        });
+        const map = new Map<string, Company>([
+            ['a', a],
+            ['b', b]
+        ]);
+        CorporateCalculator.redistributeMarketShareByIndustry(map);
+        const total = a.marketShare + b.marketShare;
+        expect(total).toBeGreaterThan(0);
+        expect(total).toBeLessThan(100);
+    });
 });

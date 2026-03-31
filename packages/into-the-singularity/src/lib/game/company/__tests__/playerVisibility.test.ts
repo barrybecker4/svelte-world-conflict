@@ -88,15 +88,36 @@ describe('canSeePrivateInfo', () => {
         expect(canSeePrivateInfo('c1', 'c1', state)).toBe(true);
     });
 
-    it('returns true when revealedInfo is non-empty', () => {
+    it('returns true when reveal targets the same company', () => {
         const state = makeGameState();
-        expect(canSeePrivateInfo('c1', 'c2', state, ['revenue'])).toBe(true);
+        expect(
+            canSeePrivateInfo('c1', 'c2', state, { targetCompanyId: 'c2', revealedFields: ['revenue'] })
+        ).toBe(true);
+    });
+
+    it('returns false when reveal targets a different company', () => {
+        const state = makeGameState();
+        expect(
+            canSeePrivateInfo('c1', 'c2', state, { targetCompanyId: 'c3', revealedFields: ['revenue'] })
+        ).toBe(false);
+    });
+
+    it('returns false when reveal lists empty fields', () => {
+        const state = makeGameState();
+        expect(canSeePrivateInfo('c1', 'c2', state, { targetCompanyId: 'c2', revealedFields: [] })).toBe(
+            false
+        );
+    });
+
+    it('returns true for full counterparty reveal when revealedFields is omitted', () => {
+        const state = makeGameState();
+        expect(canSeePrivateInfo('c1', 'c2', state, { targetCompanyId: 'c2' })).toBe(true);
     });
 
     it('returns false when no reveal and no alliance', () => {
         const state = makeGameState();
         expect(canSeePrivateInfo('c1', 'c2', state)).toBe(false);
-        expect(canSeePrivateInfo('c1', 'c2', state, [])).toBe(false);
+        expect(canSeePrivateInfo('c1', 'c2', state, undefined)).toBe(false);
     });
 
     it('returns true when both companies are in an alliance with sharedResearch', () => {

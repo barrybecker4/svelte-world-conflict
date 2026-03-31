@@ -59,6 +59,28 @@ export function getPublicCompaniesInfo(companies: Map<string, Company>): Map<str
 }
 
 /**
+ * When the viewer received a negotiation-side reveal, it must name the counterparty
+ * so private data is not leaked to every company in the game.
+ */
+export type PrivateInfoReveal = {
+    targetCompanyId: string;
+    /** Omit for full private visibility toward that counterparty; empty array means no disclosure. */
+    revealedFields?: string[];
+};
+
+function revealGrantsAccess(reveal: PrivateInfoReveal, targetCompanyId: string): boolean {
+    if (reveal.targetCompanyId !== targetCompanyId) {
+        return false;
+    }
+
+    if (reveal.revealedFields == null) {
+        return true;
+    }
+
+    return reveal.revealedFields.length > 0;
+}
+
+/**
  * Check if a player can see private information about another company
  * During negotiations, players can choose to reveal specific information
  */
@@ -66,19 +88,16 @@ export function canSeePrivateInfo(
     viewerCompanyId: string,
     targetCompanyId: string,
     gameState: GameState,
-    revealedInfo?: string[]
+    reveal?: PrivateInfoReveal | null
 ): boolean {
-    // Same company can always see their own info
     if (viewerCompanyId === targetCompanyId) {
         return true;
     }
 
-    // Check if information was explicitly revealed during negotiations
-    if (revealedInfo && revealedInfo.length > 0) {
+    if (reveal != null && revealGrantsAccess(reveal, targetCompanyId)) {
         return true;
     }
 
-    // Check if companies are in an alliance with shared information
     const alliance = gameState.alliances.find(
         (a: Alliance) => a.members.includes(viewerCompanyId) && a.members.includes(targetCompanyId) && a.sharedResearch
     );
