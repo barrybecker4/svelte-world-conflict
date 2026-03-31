@@ -29,6 +29,13 @@ function makeEntry(date: string, overrides: Partial<MacroHistorySnapshot> = {}):
 }
 
 describe('aggregateLastMonthInto10Buckets', () => {
+    it('throws when date range has zero span but contains points', () => {
+        const d = new Date('2030-01-15T12:00:00Z');
+        expect(() => aggregateLastMonthInto10Buckets([makeEntry('2030-01-15T12:00:00Z')], d, d)).toThrow(
+            /requires endDate after startDate/
+        );
+    });
+
     it('returns empty when range has no data', () => {
         const startDate = new Date('2030-01-01');
         const endDate = new Date('2030-01-31');

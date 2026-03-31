@@ -1,4 +1,5 @@
 import type { MacroHistorySnapshot } from '$lib/game/types';
+import { DEFAULT_GLOBAL_GDP_USD } from '../macroConstants';
 
 interface SnapshotSum {
     gdpGrowthRate: number;
@@ -64,7 +65,7 @@ function addAssetPrices(sum: SnapshotSum, snapshot: MacroHistorySnapshot): Snaps
 function addSnapshotToSum(sum: SnapshotSum, snapshot: MacroHistorySnapshot): SnapshotSum {
     return {
         gdpGrowthRate: sum.gdpGrowthRate + snapshot.gdpGrowthRate,
-        globalGdp: sum.globalGdp + (snapshot.globalGdp ?? 100_000_000_000_000),
+        globalGdp: sum.globalGdp + (snapshot.globalGdp ?? DEFAULT_GLOBAL_GDP_USD),
         globalGdpBtc: sum.globalGdpBtc + (snapshot.globalGdpBtc ?? 0),
         energyThroughputTwPerDay: sum.energyThroughputTwPerDay + (snapshot.energyThroughputTwPerDay ?? 0),
         medianHomePriceBtc: sum.medianHomePriceBtc + (snapshot.medianHomePriceBtc ?? 0),
@@ -81,6 +82,7 @@ function addSnapshotToSum(sum: SnapshotSum, snapshot: MacroHistorySnapshot): Sna
     };
 }
 
+/** Averages flow fields; globalGdp, assetPrices, and companySharePrices use the last snapshot (not the mean). */
 function buildAveragedSnapshot(
     sum: SnapshotSum,
     count: number,
@@ -88,7 +90,7 @@ function buildAveragedSnapshot(
 ): MacroHistorySnapshot {
     return {
         gdpGrowthRate: sum.gdpGrowthRate / count,
-        globalGdp: lastSnapshot.globalGdp ?? 100_000_000_000_000,
+        globalGdp: lastSnapshot.globalGdp ?? DEFAULT_GLOBAL_GDP_USD,
         globalGdpBtc: lastSnapshot.globalGdpBtc,
         energyThroughputTwPerDay: lastSnapshot.energyThroughputTwPerDay,
         medianHomePriceBtc: lastSnapshot.medianHomePriceBtc,

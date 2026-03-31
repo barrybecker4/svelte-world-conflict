@@ -23,6 +23,10 @@ export function aggregateDailyData(
 
 const LAST_MONTH_BUCKETS = 10;
 
+function bucketIndexForTime(t: number, startTime: number, span: number, bucketCount: number): number {
+    return Math.min(bucketCount - 1, Math.floor((t - startTime) / (span / bucketCount)));
+}
+
 export function aggregateLastMonthInto10Buckets(
     history: MacroHistoryEntry[],
     startDate: Date,
@@ -34,12 +38,15 @@ export function aggregateLastMonthInto10Buckets(
     const startTime = startDate.getTime();
     const endTime = endDate.getTime();
     const span = endTime - startTime;
+    if (span <= 0) {
+        throw new Error('aggregateLastMonthInto10Buckets requires endDate after startDate');
+    }
 
     const bucketLatest: (MacroHistoryEntry | null)[] = Array(LAST_MONTH_BUCKETS).fill(null);
     for (const entry of filtered) {
         const t = toEntryDate(entry).getTime();
         if (t < startTime || t > endTime) continue;
-        const idx = Math.min(LAST_MONTH_BUCKETS - 1, Math.floor((t - startTime) / (span / LAST_MONTH_BUCKETS)));
+        const idx = bucketIndexForTime(t, startTime, span, LAST_MONTH_BUCKETS);
         const existing = bucketLatest[idx];
         if (!existing || toEntryDate(entry).getTime() > toEntryDate(existing).getTime()) {
             bucketLatest[idx] = entry;

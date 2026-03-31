@@ -1,6 +1,6 @@
 import type { MacroState } from '../../types';
 
-const MAX_HISTORY_DAYS = 540;
+export const INTEREST_RATE_HISTORY_MAX_DAYS = 540;
 const PEAK_MONTHS = 15;
 const GAUSSIAN_SIGMA_SQ = 18;
 
@@ -28,7 +28,7 @@ function computeWeightedAverage(history: number[]): number {
 
 export function updateEffectiveInterestRate(macro: MacroState): void {
     const history = macro.interestRateHistory;
-    const trimmed = trimHistory(history, MAX_HISTORY_DAYS);
+    const trimmed = trimHistory(history, INTEREST_RATE_HISTORY_MAX_DAYS);
     macro.interestRateHistory = trimmed;
     if (trimmed.length === 0) {
         macro.effectiveInterestRate = macro.interestRate;

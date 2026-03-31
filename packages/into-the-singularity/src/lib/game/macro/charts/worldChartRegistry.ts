@@ -1,19 +1,11 @@
 import type { MacroState } from '$lib/game/types';
 import type { AggregatedDataPoint } from '../macroHistory';
-import { collapseDualAxisDatasetsIfSingleUnit } from '$lib/game/charts/dualAxisCollapse';
 import { calculateAIWorkforcePercentage } from '../macroIndicators';
+import { parseMacroTransitionDate } from '../bitcoinStandardTransitionDate';
+import { buildGlobalGdpChartWithDualAxis, currentGlobalGdpValue, historyGlobalGdpValue } from './globalGdpChartSeries';
+import type { ChartData } from './chartTypes';
 
-export interface ChartDataset {
-    label: string;
-    data: (number | null)[];
-    color: string;
-    yAxisID?: 'y' | 'y1';
-}
-
-export interface ChartData {
-    labels: string[];
-    datasets: ChartDataset[];
-}
+export type { ChartDataset, ChartData } from './chartTypes';
 
 export type WorldChartKey =
     | 'gdpChartData'
@@ -40,93 +32,10 @@ interface ChartDefinition {
 const CURRENT_LABEL = 'Now';
 const DEFAULT_CHART_COLOR = '#3b82f6';
 
-function defaultGlobalGdp(): number {
-    return 100_000_000_000_000;
-}
-
 function currentInflationValue(macro: MacroState | null): number | null {
     if (macro == null) return null;
     if (macro.monetaryStandard === 'bitcoin') return -macro.btcDeflationRate * 100;
     return macro.inflationRate * 100;
-}
-
-function currentGlobalGdpValue(macro: MacroState | null): number | null {
-    if (macro == null) return null;
-
-    const globalGdp = macro.globalGdp ?? defaultGlobalGdp();
-    if (macro.monetaryStandard !== 'bitcoin') return globalGdp / 1e12;
-    if (macro.globalGdpBtc != null) return macro.globalGdpBtc;
-
-    const bitcoinPrice = macro.assetPrices?.bitcoin || 1;
-    return globalGdp / bitcoinPrice;
-}
-
-function historyGlobalGdpValue(point: AggregatedDataPoint, isBitcoinStandard: boolean): number {
-    const indicators = point.indicators;
-    if (!isBitcoinStandard) return (indicators.globalGdp ?? defaultGlobalGdp()) / 1e12;
-    if (indicators.globalGdpBtc != null) return indicators.globalGdpBtc;
-
-    const bitcoinPrice = indicators.assetPrices?.bitcoin || 1;
-    return (indicators.globalGdp ?? defaultGlobalGdp()) / bitcoinPrice;
-}
-
-function historyGlobalGdpUsd(point: AggregatedDataPoint): number {
-    return (point.indicators.globalGdp ?? defaultGlobalGdp()) / 1e12;
-}
-
-function historyGlobalGdpBtc(point: AggregatedDataPoint): number {
-    const indicators = point.indicators;
-    if (indicators.globalGdpBtc != null) return indicators.globalGdpBtc;
-    const bitcoinPrice = indicators.assetPrices?.bitcoin || 1;
-    return (indicators.globalGdp ?? defaultGlobalGdp()) / bitcoinPrice;
-}
-
-function getTransitionDate(macro: MacroState | null): Date | null {
-    if (!macro?.bitcoinStandardTransitionDate) return null;
-    const d = macro.bitcoinStandardTransitionDate;
-    return d instanceof Date ? d : new Date(d as unknown as string);
-}
-
-function buildGlobalGdpChartWithDualAxis(
-    historyData: AggregatedDataPoint[],
-    macro: MacroState | null,
-    transitionDate: Date
-): ChartData {
-    const usdData: (number | null)[] = [];
-    const btcData: (number | null)[] = [];
-    for (const point of historyData) {
-        if (point.date < transitionDate) {
-            usdData.push(historyGlobalGdpUsd(point));
-            btcData.push(null);
-        } else {
-            usdData.push(null);
-            btcData.push(historyGlobalGdpBtc(point));
-        }
-    }
-    const currentBtc = currentGlobalGdpValue(macro);
-    const labels = historyData.map(p => p.label);
-    if (currentBtc != null) {
-        labels.push(CURRENT_LABEL);
-        usdData.push(null);
-        btcData.push(currentBtc);
-    }
-    return {
-        labels,
-        datasets: collapseDualAxisDatasetsIfSingleUnit([
-            {
-                label: 'Global GDP ($T)',
-                data: usdData,
-                color: DEFAULT_CHART_COLOR,
-                yAxisID: 'y'
-            },
-            {
-                label: 'Global GDP (₿)',
-                data: btcData,
-                color: DEFAULT_CHART_COLOR,
-                yAxisID: 'y1'
-            }
-        ])
-    };
 }
 
 function appendIfPresent<T>(values: T[], currentValue: T | null): T[] {
@@ -219,7 +128,7 @@ export function buildWorldChartRecord(
     macro: MacroState | null
 ): Record<WorldChartKey, ChartData> {
     const isBitcoinStandard = macro?.monetaryStandard === 'bitcoin';
-    const transitionDate = getTransitionDate(macro);
+    const transitionDate = parseMacroTransitionDate(macro);
     const result = {} as Record<WorldChartKey, ChartData>;
 
     for (const chartDefinition of chartDefinitions()) {

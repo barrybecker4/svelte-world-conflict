@@ -15,8 +15,7 @@ import {
     updateMedianHomePriceBtc,
     updateUnemployment
 } from '../macroIndicators';
-
-const INTEREST_RATE_HISTORY_MAX_DAYS = 540;
+import { INTEREST_RATE_HISTORY_MAX_DAYS } from '../indicators/interest';
 
 function currentDate(gameState: GameState): Date {
     return gameState.currentDate;
