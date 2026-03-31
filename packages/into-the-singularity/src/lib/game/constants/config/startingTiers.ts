@@ -67,7 +67,3 @@ export const STARTING_TIER_LABELS: Record<StartingTier, string> = {
 };
 
 export const STARTING_TIER_OPTIONS = STARTING_TIER_IDS.map(createStartingTierOption);
-
-export function getStartingTierLabel(tier: StartingTier): string {
-    return STARTING_TIER_LABELS[tier];
-}

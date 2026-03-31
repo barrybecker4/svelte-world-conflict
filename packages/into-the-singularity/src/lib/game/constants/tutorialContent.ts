@@ -44,7 +44,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         content: [
             'Use <b>Allocate</b> to set your weekly budget: R&D, workforce, operations, and discretionary spending.',
             'Budget is spent over the week; adjust next week based on cash flow and goals.',
-            'Keep enough liquidity for costs and opportunitie — negative cash hurts net worth and can make it harder to operate.'
+            'Keep enough liquidity for costs and opportunities — negative cash hurts net worth and can make it harder to operate.'
         ]
     },
     {

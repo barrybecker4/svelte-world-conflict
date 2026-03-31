@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Company, Industry } from '$lib/game/types';
+import { computeGuidanceBonus } from '$lib/game/constants/budget/budgetEfficiencyBonuses';
 import {
     getManufacturingEfficiencyMultiplier,
     getEngineeringEfficiencyMultiplier,
@@ -11,7 +12,8 @@ import {
     calculateBudgetAllocationEfficiency,
     getSpendingEffectivenessMultiplier,
     getMaxAchievableQuality,
-    getMaxAchievableBrand
+    getMaxAchievableBrand,
+    getAboveAdequateMultiplier
 } from '$lib/game/constants/industryBudgetPreferences';
 import { getWeeklyBrandDecay, getWeeklyQualityDecay } from '$lib/server/game/WeeklyUpdateProcessor';
 import {
@@ -308,5 +310,49 @@ describe('Budget allocation consequences - budget efficiency range', () => {
         const efficiency = calculateBudgetAllocationEfficiency(aboveBonusBudget, 'ai_ml');
         expect(efficiency).toBeGreaterThan(1.0);
         expect(efficiency).toBeLessThanOrEqual(1.3);
+    });
+
+    it('uniform shrink that lifts reserve from under 5% to at least 5% increases efficiency by at least the reserve penalty', () => {
+        const tight = {
+            rdPercent: 24,
+            marketingPercent: 24,
+            manufacturingPercent: 24,
+            engineeringPercent: 27
+        };
+        const scale = 95 / 99;
+        const scaled = {
+            rdPercent: tight.rdPercent * scale,
+            marketingPercent: tight.marketingPercent * scale,
+            manufacturingPercent: tight.manufacturingPercent * scale,
+            engineeringPercent: tight.engineeringPercent * scale
+        };
+        const effTight = calculateBudgetAllocationEfficiency(tight, 'ai_ml');
+        const effScaled = calculateBudgetAllocationEfficiency(scaled, 'ai_ml');
+        expect(effScaled).toBeGreaterThan(effTight);
+        expect(effScaled - effTight).toBeGreaterThanOrEqual(0.03);
+    });
+
+    it('balance penalty lowers efficiency when a discretionary category exceeds 70%', () => {
+        const balanced = { rdPercent: 70, marketingPercent: 10, manufacturingPercent: 10, engineeringPercent: 10 };
+        const skewed = { rdPercent: 71, marketingPercent: 9, manufacturingPercent: 10, engineeringPercent: 10 };
+        expect(calculateBudgetAllocationEfficiency(skewed, 'ai_ml')).toBeLessThan(
+            calculateBudgetAllocationEfficiency(balanced, 'ai_ml')
+        );
+    });
+});
+
+describe('Budget guidance bonus helpers', () => {
+    it('computeGuidanceBonus is maximal at center of minAdvisable–optimal band', () => {
+        const guidance: [number, number, number, number] = [9, 15, 40, 70];
+        expect(computeGuidanceBonus(27.5, guidance, 0.08)).toBeCloseTo(0.08, 10);
+    });
+
+    it('computeGuidanceBonus throws when optimal equals minimumAdvisable', () => {
+        const guidance: [number, number, number, number] = [0, 15, 15, 50];
+        expect(() => computeGuidanceBonus(15, guidance, 0.08)).toThrow(/optimal/);
+    });
+
+    it('getAboveAdequateMultiplier throws when adequatePercent is 100 or greater', () => {
+        expect(() => getAboveAdequateMultiplier(100, 100, 0.2)).toThrow(/adequatePercent/);
     });
 });

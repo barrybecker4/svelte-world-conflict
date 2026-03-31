@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     AI_EQUIVALENT_WEIGHTS,
     AI_TIERS,
+    DEFAULT_AI_STANCE,
     END_YEAR_OPTIONS,
     getAIAnnualCost,
     getAIMonthlyCost,
@@ -10,6 +11,7 @@ import {
     isEndYearOption,
     LOCATIONS,
     LOCATION_IDS,
+    normalizeAiStance,
     STARTING_TIERS,
     STARTING_TIER_IDS,
     STARTING_TIER_OPTIONS
@@ -52,5 +54,21 @@ describe('game constants invariants', () => {
         }
 
         expect(isEndYearOption(2048)).toBe(false);
+    });
+
+    it('normalizeAiStance maps legacy bitcoiner to maximalist', () => {
+        expect(normalizeAiStance('bitcoiner')).toBe('maximalist');
+    });
+
+    it('normalizeAiStance passes through valid stances', () => {
+        expect(normalizeAiStance('maximalist')).toBe('maximalist');
+        expect(normalizeAiStance('diversified')).toBe('diversified');
+        expect(normalizeAiStance('rd_racer')).toBe('rd_racer');
+    });
+
+    it('normalizeAiStance falls back for unknown values', () => {
+        expect(normalizeAiStance('aggressive')).toBe(DEFAULT_AI_STANCE);
+        expect(normalizeAiStance(null)).toBe(DEFAULT_AI_STANCE);
+        expect(normalizeAiStance(undefined)).toBe(DEFAULT_AI_STANCE);
     });
 });
