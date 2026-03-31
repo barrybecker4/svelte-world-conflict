@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { queueCascadeTriggers } from '$lib/game/events/eventCascades';
 import { BLACK_SWAN_EVENTS } from '$lib/game/events/definitions';
-import type { GameState, MacroState } from '$lib/game/types';
+import type { BlackSwanEvent, GameState, MacroState } from '$lib/game/types';
 
 function minimalState(): GameState {
     return {
@@ -44,5 +44,77 @@ describe('queueCascadeTriggers', () => {
 
         expect(state.macro.pendingCascades).toHaveLength(1);
         expect(state.macro.pendingCascades[0].eventId).toBe('alien_collaboration');
+    });
+
+    it('exclusive mode picks the last trigger when random draws near total weight', () => {
+        const state = minimalState();
+        const event = BLACK_SWAN_EVENTS.find(candidate => candidate.id === 'alien_contact');
+        if (!event) throw new Error('alien_contact event not found');
+        const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.99);
+
+        try {
+            queueCascadeTriggers(event, state);
+        } finally {
+            randomSpy.mockRestore();
+        }
+
+        expect(state.macro.pendingCascades).toHaveLength(1);
+        expect(state.macro.pendingCascades[0].eventId).toBe('alien_war');
+    });
+
+    it('does not queue when cascadeTriggers is empty', () => {
+        const state = minimalState();
+        const event = BLACK_SWAN_EVENTS.find(candidate => candidate.id === 'alien_collaboration');
+        if (!event) throw new Error('alien_collaboration event not found');
+        const noCascades: BlackSwanEvent = { ...event, cascadeTriggers: [] };
+
+        queueCascadeTriggers(noCascades, state);
+
+        expect(state.macro.pendingCascades).toHaveLength(0);
+    });
+
+    it('does not queue exclusive cascades when all weights are zero', () => {
+        const state = minimalState();
+        const event: BlackSwanEvent = {
+            id: 'test_exclusive_zero',
+            name: 'Test',
+            description: '',
+            baseProbability: 0,
+            severity: 1,
+            duration: { type: 'instant' },
+            primaryEffects: [],
+            secondaryEffects: [],
+            cascadeMode: 'exclusive',
+            cascadeTriggers: [
+                { targetEvent: 'flash_crash', probability: 0, delay: { type: 'days', count: 1 } },
+                { targetEvent: 'major_war', probability: 0, delay: { type: 'days', count: 1 } }
+            ]
+        };
+
+        const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0);
+        try {
+            queueCascadeTriggers(event, state);
+        } finally {
+            randomSpy.mockRestore();
+        }
+
+        expect(state.macro.pendingCascades).toHaveLength(0);
+    });
+
+    it('independent mode queues each trigger whose roll is below its probability', () => {
+        const state = minimalState();
+        const event = BLACK_SWAN_EVENTS.find(candidate => candidate.id === 'flash_crash');
+        if (!event) throw new Error('flash_crash event not found');
+
+        const randomSpy = vi.spyOn(Math, 'random').mockReturnValueOnce(0.1).mockReturnValueOnce(1);
+
+        try {
+            queueCascadeTriggers(event, state);
+        } finally {
+            randomSpy.mockRestore();
+        }
+
+        expect(state.macro.pendingCascades).toHaveLength(1);
+        expect(state.macro.pendingCascades[0].eventId).toBe('financial_crisis');
     });
 });

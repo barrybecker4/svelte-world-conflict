@@ -1,4 +1,5 @@
 import type { AssetPriceChangeEffect, EventEffect, MacroState, StockChangeEffect, TradableAsset } from '../../types';
+import { getSafeAssetPrice } from '../assetPriceUtils';
 
 const ASSET_PRICE_KEYS: Record<TradableAsset, keyof MacroState['assetPrices']> = {
     stock_index: 'stockIndex',
@@ -7,11 +8,6 @@ const ASSET_PRICE_KEYS: Record<TradableAsset, keyof MacroState['assetPrices']> =
     bitcoin: 'bitcoin',
     real_estate: 'realEstate'
 };
-
-function getSafeAssetPrice(value: number | undefined): number {
-    if (typeof value !== 'number' || !Number.isFinite(value)) return 0;
-    return value;
-}
 
 export function applyStockChange(effect: StockChangeEffect, macro: MacroState): void {
     if (effect.target === 'bond_index') {
@@ -38,7 +34,12 @@ export function applyAssetPriceChange(effect: AssetPriceChangeEffect, macro: Mac
 
 export function applyGoldBaselineToCurrent(_effect: EventEffect, macro: MacroState): void {
     const currentGoldPrice = Math.max(0, getSafeAssetPrice(macro.assetPrices.gold));
-    macro.initialGoldPrice = currentGoldPrice;
+    const btcPerDollar = macro.btcPerDollarAtTransition ?? 0;
+    if (macro.monetaryStandard === 'bitcoin' && btcPerDollar > 0) {
+        macro.initialGoldPrice = currentGoldPrice / btcPerDollar;
+    } else {
+        macro.initialGoldPrice = currentGoldPrice;
+    }
     if (macro.monetaryStandard !== 'bitcoin') return;
     const transitionGoldPrice = macro.assetPricesAtBtcTransition?.gold;
     if (transitionGoldPrice == null || transitionGoldPrice <= 0) return;
