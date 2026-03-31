@@ -85,8 +85,8 @@ function achieved(macro: MacroState): string[] {
 
 function getProductivityCap(macro: MacroState): number {
     const m = achieved(macro);
-    if (m.includes('asi')) return 2.5;
-    if (m.includes('agi')) return 2.0;
+    if (m.includes('asi')) return 5.7;
+    if (m.includes('agi')) return 2.2;
     return 1.0;
 }
 
