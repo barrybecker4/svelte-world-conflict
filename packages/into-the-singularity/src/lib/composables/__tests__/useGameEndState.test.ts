@@ -38,6 +38,18 @@ describe('game-end helpers', () => {
             )
         ).toBe(true);
 
+        expect(
+            computeWeWonLastStanding(
+                {
+                    companies: new Map([
+                        ['c1', { status: 'active', founderId: 'player-1' }],
+                        ['c2', { status: 'acquired', founderId: 'player-2' }]
+                    ])
+                } as never,
+                'player-1'
+            )
+        ).toBe(true);
+
         expect(computeWeWon(false, 'COMPLETED', 'company-1', 'company-1')).toBe(true);
         expect(computeShowLeaveActions(false, 'active', false, false)).toBe(false);
         expect(computeShowLeaveActions(false, 'bankrupt', false, false)).toBe(true);

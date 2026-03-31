@@ -15,9 +15,9 @@ export function computeWeWonLastStanding(
     if (!gameStateData?.companies || !playerId) return false;
 
     const companies = getGameEndCompanies(gameStateData);
-    const nonBankrupt = companies.filter(company => company?.status !== 'bankrupt');
-    if (nonBankrupt.length !== 1) return false;
-    return nonBankrupt[0]?.founderId === playerId;
+    const standing = companies.filter(company => company?.status === 'active');
+    if (standing.length !== 1) return false;
+    return standing[0]?.founderId === playerId;
 }
 
 export function computeWeWon(

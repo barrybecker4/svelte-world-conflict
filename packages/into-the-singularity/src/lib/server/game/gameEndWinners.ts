@@ -41,7 +41,7 @@ export function getWinnerByNetWorth(
     companies: Map<string, Company> | Record<string, Company>
 ): { winnerCompanyId: string } | { tie: true } {
     const list = toCompanyList(companies);
-    const nonBankrupt = list.filter(c => c.status !== 'bankrupt');
+    const nonBankrupt = list.filter(c => c.status === 'active');
     if (nonBankrupt.length === 0) return { tie: true };
     const netWorths = nonBankrupt.map(c => c.netWorth ?? 0);
     const maxWorth = Math.max(...netWorths);
@@ -61,7 +61,7 @@ export function getSingleNonBankruptCompanyId(
     const list = toCompanyList(companies);
     let winnerId: string | null = null;
     for (const company of list) {
-        if (company.status !== 'bankrupt') {
+        if (company.status === 'active') {
             if (winnerId !== null) return null;
             winnerId = company.id;
         }
