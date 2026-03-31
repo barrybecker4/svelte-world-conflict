@@ -4,6 +4,7 @@
     import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
     import { formatBitcoinAmountOrThrow } from '$lib/game/utils/currencyDisplay';
     import { getStatutoryBracketRate } from '$lib/game/company/formulas';
+    import { getPurchasingPowerTooltipSentence } from '$lib/game/company/purchasingPower';
     import { DAYS_PER_YEAR } from '$lib/game/constants/gameConstants';
 
     interface Props {
@@ -42,6 +43,13 @@
             ? formatBitcoinAmountOrThrow((selectedCompany.creditLine ?? 0) - (selectedCompany.creditUsed ?? 0), macro, 'Credit available')
             : formatCurrency((selectedCompany.creditLine ?? 0) - (selectedCompany.creditUsed ?? 0))
     );
+    const dailyCostsTooltip = $derived.by(() => {
+        const base =
+            'The total expenses your company incurs per day, including payroll, infrastructure, debt service, R&D, marketing, and other operational costs.';
+        if (!macro) return base;
+        return `${base} ${getPurchasingPowerTooltipSentence(macro)}`;
+    });
+
     const corporateTaxRateDisplay = $derived.by(() => {
         if (macro?.corporateTaxPolicy === 'progressive') {
             let statutory = selectedCompany.statutoryCorporateTaxRate;
@@ -106,7 +114,7 @@
         <div>
             <div class="text-xs text-gray-400 flex items-center">
                 Daily Costs
-                <MetricTooltip text="The total expenses your company incurs per day, including payroll, infrastructure, debt service, R&D, marketing, and other operational costs." />
+                <MetricTooltip text={dailyCostsTooltip} />
             </div>
             <div class="text-base font-semibold text-red-400"><CurrencyAmount value={formatCurrency(selectedCompany.dailyCosts.total)} /></div>
         </div>

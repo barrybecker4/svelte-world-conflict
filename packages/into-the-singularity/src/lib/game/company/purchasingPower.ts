@@ -5,7 +5,11 @@
  */
 
 import type { Company, MacroState } from '$lib/game/types';
-import { MIN_SHARE_PRICE_BTC_BANKRUPTCY, MIN_SHARE_PRICE_BTC_WARNING } from '$lib/game/constants/bitcoinConstants';
+import {
+    MIN_SHARE_PRICE_BTC_BANKRUPTCY,
+    MIN_SHARE_PRICE_BTC_WARNING,
+    SHARE_PRICE_WARNING_BASELINE_RATIO
+} from '$lib/game/constants/bitcoinConstants';
 import { getDayOfYear } from '$lib/game/utils/dateUtils';
 
 /**
@@ -74,4 +78,69 @@ export function getMinSharePriceBtcBankruptcy(macro: MacroState): number {
 export function getMinSharePriceBtcWarning(macro: MacroState): number {
     if (macro.monetaryStandard !== 'bitcoin') return MIN_SHARE_PRICE_BTC_WARNING;
     return MIN_SHARE_PRICE_BTC_WARNING * getPurchasingPowerMultiplier(macro);
+}
+
+/** Tooltip: how base-era dollar costs (R&D, marketing, patents, etc.) scale with macro. Uses getPurchasingPowerMultiplier. */
+export function getPurchasingPowerTooltipSentence(macro: MacroState): string {
+    const mult = getPurchasingPowerMultiplier(macro);
+    if (macro.monetaryStandard === 'fiat' || macro.monetaryStandard === 'transitional') {
+        const label = macro.monetaryStandard === 'transitional' ? 'Transitional' : 'Fiat';
+        const pct = macro.cumulativeInflation * 100;
+        return `${label}: those base-era dollar costs scale with cumulative inflation (×${mult.toFixed(2)}, about +${pct.toFixed(1)}% since the base era).`;
+    }
+    const r = macro.btcDeflationRate ?? 0;
+    const years = macro.yearsOnBtcStandard ?? 0;
+    return `Bitcoin standard: those costs fall with cumulative deflation (×${mult.toFixed(4)} after ${years} full years on standard; annual nominal deflation ≈ ${(r * 100).toFixed(1)}%).`;
+}
+
+/** Share price tooltip: valuation/shares line with optional BTC numeraire. */
+export function getSharePriceTooltipCoreExplanation(company: Company, macro: MacroState | null): string {
+    const shares = company.sharesOutstanding ?? 0;
+    const sharePhrase =
+        shares > 0
+            ? `Calculated as valuation divided by ${shares.toLocaleString()} shares outstanding.`
+            : 'Calculated as valuation divided by shares outstanding.';
+    let s = `The current market price per share of your company's stock. ${sharePhrase}`;
+    if (macro?.monetaryStandard === 'bitcoin') {
+        s += ' Denominated in BTC.';
+    }
+    return s;
+}
+
+/**
+ * Bitcoin-only supplement: transition anchor (sharePriceAtBtcTransition), deflation-adjusted warning baseline,
+ * and purchasing-power-scaled nominal warning floor.
+ */
+export function getSharePriceMonetaryTooltipSupplement(
+    company: Company,
+    macro: MacroState,
+    currentDate: Date,
+    formatSharePrice: (price: number) => string
+): string {
+    if (macro.monetaryStandard !== 'bitcoin') return '';
+
+    const parts: string[] = [];
+    const transitionDate = macro.bitcoinStandardTransitionDate;
+    if (transitionDate != null && company.sharePriceAtBtcTransition != null) {
+        const t = transitionDate instanceof Date ? transitionDate : new Date(transitionDate as string);
+        const y = t.getFullYear();
+        parts.push(
+            `At Bitcoin standard transition (${y}), share price was rebased to ${formatSharePrice(company.sharePriceAtBtcTransition)} BTC/share; earlier chart history may be in USD.`
+        );
+    }
+
+    const adjBaseline = getDeflationAdjustedBaselineSharePriceForWarning(company, macro, currentDate);
+    if (adjBaseline > 0) {
+        const ratioPct = Math.round(SHARE_PRICE_WARNING_BASELINE_RATIO * 100);
+        parts.push(
+            `Stock warnings compare your price to a deflation-adjusted baseline near ${formatSharePrice(adjBaseline)} BTC/share; falling below ${ratioPct}% of that triggers a warning.`
+        );
+    }
+
+    const minW = getMinSharePriceBtcWarning(macro);
+    parts.push(
+        `The nominal low-price warning threshold scales with purchasing power and is about ${formatSharePrice(minW)} BTC/share.`
+    );
+
+    return parts.join(' ');
 }

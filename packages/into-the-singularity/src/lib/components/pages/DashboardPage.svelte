@@ -6,6 +6,11 @@
     import { calculateLoanCost } from '$lib/game/market/loans';
     import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil, formatLargeCurrency, formatEnergyThroughputTwPerDay } from '$lib/utils/currencyFormatting';
     import { getMacroTooltip } from '$lib/game/utils/macroTooltipCopy';
+    import { deserializeDate } from '$lib/game/utils/serializationUtils';
+    import {
+        getSharePriceTooltipCoreExplanation,
+        getSharePriceMonetaryTooltipSupplement
+    } from '$lib/game/company/purchasingPower';
     import { MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX } from '$lib/game/constants/gameConstants';
     import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
     import { MetricTooltip, CurrencyAmount } from 'shared-ui';
@@ -27,6 +32,21 @@
 
     let formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
     let formatSharePrice = $derived((amount: number | null | undefined) => formatSharePriceUtil(amount, macro, mode));
+
+    const dashboardGameDate = $derived(
+        gameStateData?.currentDate != null
+            ? deserializeDate(gameStateData.currentDate as Date | string)
+            : new Date()
+    );
+
+    const dashboardSharePriceTooltip = $derived.by(() => {
+        if (!company || !macro) return '';
+        let t = getSharePriceTooltipCoreExplanation(company, macro);
+        if (macro.monetaryStandard === 'bitcoin') {
+            t += ' ' + getSharePriceMonetaryTooltipSupplement(company, macro, dashboardGameDate, (p) => formatSharePrice(p));
+        }
+        return t;
+    });
 
     const initialSections = browser ? loadDashboardSectionDisclosure() : { financials: true, credit: true, world: true };
     let finOpen = $state(initialSections.financials);
@@ -148,7 +168,7 @@
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             Share Price
-                            <MetricTooltip text="The current market price per share of your company's stock. Calculated as Valuation divided by 10,000,000 shares outstanding." />
+                            <MetricTooltip text={dashboardSharePriceTooltip} />
                         </div>
                         <div class="text-base font-semibold"><CurrencyAmount value={formatSharePrice(company.sharePrice)} /></div>
                     </div>
