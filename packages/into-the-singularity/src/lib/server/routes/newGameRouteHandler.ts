@@ -20,6 +20,7 @@ import type { GameConfiguration, PlayerSetup, PlayerSlot, PlayerRecord, GameStat
 import type { PlayerLike } from 'multiplayer-framework/shared';
 import { logger, findDuplicatePlayerName } from 'multiplayer-framework/shared';
 import { DEFAULT_MIN_PLAYERS } from '$lib/game/constants';
+import { normalizeGameConfiguration } from '$lib/game/state/normalizeGameConfiguration';
 import { fetchBtcAndGoldForDate } from '$lib/server/market/fetchInitialAssetPrices';
 
 export type NewGameBody = {
@@ -44,6 +45,8 @@ export async function handleCreateNewGame(body: NewGameBody, platform: App.Platf
     if (duplicateError) {
         return duplicateError;
     }
+
+    body.config = normalizeGameConfiguration(body.config);
 
     const env = platform?.env as unknown as { FETCH_INITIAL_ASSET_PRICES?: string } | undefined;
     const fetchEnabled = env?.FETCH_INITIAL_ASSET_PRICES !== 'false';

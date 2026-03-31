@@ -21,6 +21,8 @@ import { TimeControlImpl } from '$lib/game/time/TimeControl';
 import { objectToMap, deserializeDate } from '$lib/game/utils/serializationUtils';
 import { CompanyDeserializer } from '$lib/game/utils/CompanyDeserializer';
 import { deserializeMacroState } from '$lib/game/state/gameStateDeserializerMacro';
+import { normalizeGameConfiguration } from '$lib/game/state/normalizeGameConfiguration';
+import type { GameConfiguration } from '$lib/game/types';
 import { EXTERNAL_BTC_HOLDING_FRACTION, BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
 
 /**
@@ -146,12 +148,15 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
     const macroHistory = deserializeMacroHistory(serialized.macroHistory);
     const events: BlackSwanEvent[] = serialized.events ?? [];
 
-    const config = serialized.config
+    const rawConfig = serialized.config
         ? {
               ...serialized.config,
               startDate: deserializeDate(serialized.config.startDate as string | Date)
           }
         : serialized.config;
+
+    const config =
+        rawConfig != null ? normalizeGameConfiguration(rawConfig as GameConfiguration) : rawConfig;
 
     return {
         ...serialized,

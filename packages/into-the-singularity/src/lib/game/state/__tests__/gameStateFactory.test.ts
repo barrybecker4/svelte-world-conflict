@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createInitialGameState, createInitialGameStateFromSlots } from '../gameStateFactory';
 import type { GameConfiguration, PlayerSetup, PlayerSlot, PlayerRecord } from '$lib/game/types';
 import { DEFAULT_AI_STANCE } from '$lib/game/constants';
+import { normalizeGameConfiguration } from '../normalizeGameConfiguration';
 
 function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
     return {
@@ -22,6 +23,8 @@ function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfigur
             realEstateIndex: 100
         },
         blackSwanMultiplier: 1,
+        inflationVolatilityMultiplier: 1,
+        btcPassiveAdoptionDailyK: 0.00042,
         wealthWeight: 0.7,
         humanityWeight: 0.3,
         ...overrides
@@ -45,7 +48,7 @@ describe('createInitialGameState', () => {
         const state = createInitialGameState(config, setup, 'player-1');
         expect(state.companies.size).toBe(1);
         expect(state.proposals.size).toBe(0);
-        expect(state.config).toBe(config);
+        expect(state.config).toEqual(normalizeGameConfiguration(config));
         expect(state.currentDate).toEqual(config.startDate);
         expect(state.alliances).toEqual([]);
     });

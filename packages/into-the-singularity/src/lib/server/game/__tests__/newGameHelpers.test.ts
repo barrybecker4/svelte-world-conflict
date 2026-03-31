@@ -20,6 +20,8 @@ const minimalConfig: GameConfiguration = {
         realEstateIndex: 100
     },
     blackSwanMultiplier: 1,
+    inflationVolatilityMultiplier: 1,
+    btcPassiveAdoptionDailyK: 0.00042,
     wealthWeight: 0.7,
     humanityWeight: 0.3
 } as GameConfiguration;

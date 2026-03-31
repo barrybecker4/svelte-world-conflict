@@ -1,8 +1,14 @@
 import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
 import {
+    BLACK_SWAN_MULTIPLIER_MAX,
+    BLACK_SWAN_MULTIPLIER_MIN,
+    BTC_PASSIVE_ADOPTION_DAILY_K_MAX,
+    BTC_PASSIVE_ADOPTION_DAILY_K_MIN,
     DEFAULT_MIN_PLAYERS,
     END_YEAR_OPTIONS,
     INDUSTRY_IDS,
+    INFLATION_VOLATILITY_MULTIPLIER_MAX,
+    INFLATION_VOLATILITY_MULTIPLIER_MIN,
     isEndYearOption,
     LOCATION_IDS,
     MAX_PLAYERS_LIMIT,
@@ -69,6 +75,51 @@ function validateEndCondition(endCondition: unknown): { valid: boolean; error?: 
     return { valid: true };
 }
 
+function validateScenarioMutators(gameConfig: Partial<GameConfiguration>): { valid: boolean; error?: string } {
+    const { blackSwanMultiplier, inflationVolatilityMultiplier, btcPassiveAdoptionDailyK } = gameConfig;
+
+    if (blackSwanMultiplier !== undefined) {
+        if (
+            !isFiniteNumber(blackSwanMultiplier) ||
+            blackSwanMultiplier < BLACK_SWAN_MULTIPLIER_MIN ||
+            blackSwanMultiplier > BLACK_SWAN_MULTIPLIER_MAX
+        ) {
+            return {
+                valid: false,
+                error: `blackSwanMultiplier must be between ${BLACK_SWAN_MULTIPLIER_MIN} and ${BLACK_SWAN_MULTIPLIER_MAX}`
+            };
+        }
+    }
+
+    if (inflationVolatilityMultiplier !== undefined) {
+        if (
+            !isFiniteNumber(inflationVolatilityMultiplier) ||
+            inflationVolatilityMultiplier < INFLATION_VOLATILITY_MULTIPLIER_MIN ||
+            inflationVolatilityMultiplier > INFLATION_VOLATILITY_MULTIPLIER_MAX
+        ) {
+            return {
+                valid: false,
+                error: `inflationVolatilityMultiplier must be between ${INFLATION_VOLATILITY_MULTIPLIER_MIN} and ${INFLATION_VOLATILITY_MULTIPLIER_MAX}`
+            };
+        }
+    }
+
+    if (btcPassiveAdoptionDailyK !== undefined) {
+        if (
+            !isFiniteNumber(btcPassiveAdoptionDailyK) ||
+            btcPassiveAdoptionDailyK < BTC_PASSIVE_ADOPTION_DAILY_K_MIN ||
+            btcPassiveAdoptionDailyK > BTC_PASSIVE_ADOPTION_DAILY_K_MAX
+        ) {
+            return {
+                valid: false,
+                error: `btcPassiveAdoptionDailyK must be between ${BTC_PASSIVE_ADOPTION_DAILY_K_MIN} and ${BTC_PASSIVE_ADOPTION_DAILY_K_MAX}`
+            };
+        }
+    }
+
+    return { valid: true };
+}
+
 export function validateGameConfig(config: unknown): { valid: boolean; error?: string } {
     if (!config || typeof config !== 'object') {
         return { valid: false, error: 'Game configuration is required' };
@@ -102,6 +153,11 @@ export function validateGameConfig(config: unknown): { valid: boolean; error?: s
             valid: false,
             error: 'Policy vote timeout must be 0 (no vote) or between 30s and 5m in 30s steps'
         };
+    }
+
+    const scenarioValidation = validateScenarioMutators(gameConfig);
+    if (!scenarioValidation.valid) {
+        return scenarioValidation;
     }
 
     return { valid: true };

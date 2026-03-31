@@ -8,6 +8,8 @@
         DEFAULT_END_YEAR,
         DEFAULT_INITIAL_ASSET_PRICES,
         DEFAULT_BLACK_SWAN_MULTIPLIER,
+        DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K,
+        DEFAULT_INFLATION_VOLATILITY_MULTIPLIER,
         DEFAULT_WEALTH_WEIGHT,
         DEFAULT_HUMANITY_WEIGHT,
         DEFAULT_MIN_PLAYERS,
@@ -19,6 +21,7 @@
     import type { Industry, Location, StartingTier } from '$lib/game/types';
     import PlayerSetupForm from './PlayerSetupForm.svelte';
     import GameSettingsForm from './GameSettingsForm.svelte';
+    import ScenarioMutatorsForm from './ScenarioMutatorsForm.svelte';
     import PlayerSlotsManager from './PlayerSlotsManager.svelte';
     import PolicyImagesModal from './PolicyImagesModal.svelte';
     import EventImagesModal from './EventImagesModal.svelte';
@@ -74,6 +77,10 @@
     let baseTimeRate = $state(DEFAULT_BASE_TIME_RATE);
     let endYear = $state<number | null>(DEFAULT_END_YEAR);
     let policyVoteTimeoutMs = $state(POLICY_VOTE_TIMEOUT_MS);
+
+    let blackSwanMultiplier = $state(DEFAULT_BLACK_SWAN_MULTIPLIER);
+    let inflationVolatilityMultiplier = $state(DEFAULT_INFLATION_VOLATILITY_MULTIPLIER);
+    let btcPassiveAdoptionDailyK = $state(DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K);
 
     // Player slots
     let playerSlots: PlayerSlot[] = $state([]);
@@ -187,7 +194,9 @@
                 bitcoinPrice: DEFAULT_INITIAL_ASSET_PRICES.bitcoinPrice,
                 realEstateIndex: DEFAULT_INITIAL_ASSET_PRICES.realEstateIndex,
             },
-            blackSwanMultiplier: DEFAULT_BLACK_SWAN_MULTIPLIER,
+            blackSwanMultiplier,
+            inflationVolatilityMultiplier,
+            btcPassiveAdoptionDailyK,
             wealthWeight: DEFAULT_WEALTH_WEIGHT,
             humanityWeight: DEFAULT_HUMANITY_WEIGHT,
             policyVoteTimeoutMs,
@@ -244,6 +253,15 @@
                 onEndYearChange={(year) => endYear = year}
                 {policyVoteTimeoutMs}
                 onPolicyVoteTimeoutMsChange={(ms) => policyVoteTimeoutMs = ms}
+            />
+
+            <ScenarioMutatorsForm
+                {blackSwanMultiplier}
+                onBlackSwanMultiplierChange={(v) => blackSwanMultiplier = v}
+                {inflationVolatilityMultiplier}
+                onInflationVolatilityMultiplierChange={(v) => inflationVolatilityMultiplier = v}
+                {btcPassiveAdoptionDailyK}
+                onBtcPassiveAdoptionDailyKChange={(v) => btcPassiveAdoptionDailyK = v}
             />
 
             <PlayerSlotsManager
