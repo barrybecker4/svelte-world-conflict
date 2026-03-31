@@ -67,6 +67,7 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
         baseProbability: 0.02,
         severity: 3,
         duration: { type: 'weeks', count: 4 },
+        assetsAffected: ['stock_index'],
         primaryEffects: [
             { type: 'stock_change', factor: 0.9, description: 'Stock markets drop 10%' },
             { type: 'asset_price_change', target: 'gold', factor: 1.05, description: 'Gold rises 5% as safe haven' },
@@ -99,6 +100,7 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
         baseProbability: 0.03,
         severity: 3,
         duration: { type: 'weeks', count: 2 },
+        assetsAffected: ['stock_index'],
         primaryEffects: [
             { type: 'stock_change', factor: 0.92, description: 'Stock markets drop 8%' },
             {
@@ -131,6 +133,7 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
         baseProbability: 0.005,
         severity: 4,
         duration: { type: 'months', count: 6 },
+        assetsAffected: ['stock_index', 'bond_index'],
         primaryEffects: [
             { type: 'stock_change', factor: 0.85, description: 'Stock markets drop 15%' },
             { type: 'asset_price_change', target: 'gold', factor: 1.08, description: 'Gold rises 8% as safe haven' },
