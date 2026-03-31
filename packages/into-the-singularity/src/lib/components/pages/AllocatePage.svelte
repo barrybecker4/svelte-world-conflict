@@ -24,6 +24,9 @@ import {
 } from '$lib/client/allocateHelpers';
 import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
 
+    /** EMA toward true smoothed discretionary so ticks (costs, cap, daily noise) do not swing the UI 10x. */
+    const DISCRETIONARY_DISPLAY_SMOOTHING = 0.18;
+
     let company = $derived($companyAndMacro.company);
     let macro = $derived($companyAndMacro.macro);
     let mode = $derived($currencyMode);
@@ -94,11 +97,27 @@ import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
         };
     });
 
-    let discretionaryBudget = $derived(company
-        ? (company.weeklyBudgetRemaining !== undefined
-            ? company.weeklyBudgetRemaining
-            : CorporateCalculator.calculateSmoothedWeeklyDiscretionary(company, macro ?? undefined))
-        : 0);
+    // Full weekly envelope (trailing revenue / 52 − fixed costs), not weeklyBudgetRemaining.
+    let displayDiscretionaryBudget = $state(0);
+    let discretionarySmoothCompanyId = $state<string | null>(null);
+    $effect.pre(() => {
+        if (!company || !macro) {
+            if (!company) {
+                displayDiscretionaryBudget = 0;
+                discretionarySmoothCompanyId = null;
+            }
+            return;
+        }
+        const target = CorporateCalculator.calculateSmoothedWeeklyDiscretionary(company, macro);
+        if (!Number.isFinite(target)) return;
+        if (discretionarySmoothCompanyId !== company.id) {
+            discretionarySmoothCompanyId = company.id;
+            displayDiscretionaryBudget = target;
+            return;
+        }
+        const prev = displayDiscretionaryBudget;
+        displayDiscretionaryBudget = prev + (target - prev) * DISCRETIONARY_DISPLAY_SMOOTHING;
+    });
 
     // Sum of the four allocation buckets only; reserve is derived as leftover
     let allocatedPercent = $derived(budget.rdPercent + budget.marketingPercent +
@@ -224,10 +243,9 @@ import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
     let projectedWorkforce = $derived.by(() => {
         if (!company || !macro) return lastValidProjectedWorkforce;
 
-        const smoothedDiscretionary = CorporateCalculator.calculateSmoothedWeeklyDiscretionary(company, macro);
         const payrollCategories =
             budgetForProjection.engineeringPercent + budgetForProjection.manufacturingPercent;
-        const totalPayrollBudget = smoothedDiscretionary * (payrollCategories / 100);
+        const totalPayrollBudget = displayDiscretionaryBudget * (payrollCategories / 100);
 
         const hasRevenueSignal =
             (company.trailingAnnualRevenue ?? 0) > 0 ||
@@ -354,7 +372,7 @@ import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
 
             <DiscretionarySpendingSection
             {budget}
-            {discretionaryBudget}
+            discretionaryBudget={displayDiscretionaryBudget}
             allocatedPercent={allocatedPercent}
             reservePercent={reservePercent}
             {formatCurrency}

@@ -52,4 +52,22 @@ describe('discretionaryBudget helpers', () => {
         expect(calculateDiscretionaryBudget(company)).toBeGreaterThan(0);
         expect(calculateSmoothedWeeklyDiscretionary(company)).toBeGreaterThan(0);
     });
+
+    it('applies early-game discretionary cap when macro is missing (treats years as 0)', () => {
+        const company = makeCompany({
+            humanEmployees: 700,
+            trailingAnnualRevenue: 52_000_000,
+            dailyRevenue: 200_000,
+            dailyCosts: makeDailyCosts({
+                payroll: 2_000,
+                infrastructure: 500,
+                debtService: 100,
+                aiServices: 0
+            })
+        });
+        const macroEarly = makeMacro({ yearsElapsed: 1 });
+        expect(calculateSmoothedWeeklyDiscretionary(company, undefined)).toBe(
+            calculateSmoothedWeeklyDiscretionary(company, macroEarly)
+        );
+    });
 });
