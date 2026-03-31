@@ -57,7 +57,7 @@ export const NUCLEAR_EVENTS: BlackSwanEvent[] = [
         id: 'nuclear_war_extinction',
         name: 'Nuclear War Extinction',
         description: 'Total nuclear war wipes out all life on Earth. The game ends immediately.',
-        baseProbability: 0.001,
+        baseProbability: 0,
         severity: 5,
         duration: { type: 'instant' },
         primaryEffects: [{ type: 'population_change', absolute: -1.0, description: '100% of humanity destroyed' }],

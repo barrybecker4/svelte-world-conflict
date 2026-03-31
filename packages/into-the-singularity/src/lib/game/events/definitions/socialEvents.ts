@@ -8,6 +8,7 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
         baseProbability: 0.022,
         severity: 4,
         duration: { type: 'years', count: 1 },
+        assetsAffected: ['stock_index'],
         primaryEffects: [
             { type: 'population_change', absolute: -0.03, description: '3% of humanity lost to pandemic' },
             { type: 'gdp_change', absolute: -0.08, description: 'GDP growth drops 8%' },
@@ -79,7 +80,7 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
                 effect: {
                     type: 'bitcoin_adoption_change',
                     absolute: 2,
-                    description: 'Bitcoin adoption increases 4% as hedge'
+                    description: 'Bitcoin adoption increases 2% as hedge'
                 },
                 description: 'Flight to neutral store of value'
             }
@@ -94,6 +95,7 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
         baseProbability: 0.02,
         severity: 4,
         duration: { type: 'years', count: 4 },
+        assetsAffected: ['stock_index', 'bond_index'],
         primaryEffects: [
             { type: 'regulatory_change', absolute: -0.3, description: 'Regulatory environment decreases 30%' },
             { type: 'fiat_confidence_change', absolute: -10, description: 'Fiat confidence drops 10 points' }
@@ -134,6 +136,7 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
         baseProbability: 0,
         severity: 4,
         duration: { type: 'months', count: 12 },
+        assetsAffected: ['stock_index'],
         primaryEffects: [
             { type: 'political_stability_change', absolute: -35, description: 'Political stability drops 35 points' },
             { type: 'market_sentiment_change', absolute: -20, description: 'Market sentiment drops 20 points' },

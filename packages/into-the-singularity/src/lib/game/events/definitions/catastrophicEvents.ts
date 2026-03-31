@@ -10,6 +10,7 @@ const SOCIETAL_COLLAPSE_EVENT: BlackSwanEvent = {
     severity: 5,
     duration: { type: 'years', count: 5 },
     blockedByEvents: ['bitcoin_standard'],
+    assetsAffected: ['stock_index', 'bond_index', 'real_estate'],
     primaryEffects: [
         { type: 'population_change', absolute: -0.2, description: '20% of humanity lost' },
         { type: 'gdp_change', absolute: -0.15, description: 'GDP growth drops 15%' },

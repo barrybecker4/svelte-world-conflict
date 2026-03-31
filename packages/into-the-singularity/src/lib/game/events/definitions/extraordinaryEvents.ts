@@ -57,7 +57,7 @@ export const EXTRAORDINARY_EVENTS: BlackSwanEvent[] = [
         cascadeMode: 'exclusive',
         cascadeTriggers: [
             { targetEvent: 'alien_collaboration', probability: 0.4, delay: { type: 'months', count: 3 } },
-            { targetEvent: 'pandemic', probability: 0.2, delay: { type: 'months', count: 9 } },
+            { targetEvent: 'refugee_crisis', probability: 0.2, delay: { type: 'months', count: 9 } },
             { targetEvent: 'alien_war', probability: 0.4, delay: { type: 'months', count: 6 } }
         ]
     },

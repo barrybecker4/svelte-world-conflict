@@ -9,11 +9,13 @@ describe('getBlackSwanSoundForEvent', () => {
     it('maps explosion-class event ids', () => {
         expect(getBlackSwanSoundForEvent('nuclear_war_extinction')).toBe(SOUNDS.BLACK_SWAN_EXPLOSION);
         expect(getBlackSwanSoundForEvent('alien_war')).toBe(SOUNDS.BLACK_SWAN_EXPLOSION);
+        expect(getBlackSwanSoundForEvent('kessler_syndrome')).toBe(SOUNDS.BLACK_SWAN_EXPLOSION);
     });
 
     it('maps alarm-bell event ids', () => {
         expect(getBlackSwanSoundForEvent('flash_crash')).toBe(SOUNDS.BLACK_SWAN_ALARM_BELL);
         expect(getBlackSwanSoundForEvent('ai_takeover')).toBe(SOUNDS.BLACK_SWAN_ALARM_BELL);
+        expect(getBlackSwanSoundForEvent('supply_chain_collapse')).toBe(SOUNDS.BLACK_SWAN_ALARM_BELL);
     });
 
     it('defaults to generic alarm for unknown ids', () => {
