@@ -1,4 +1,5 @@
 import type { MacroState } from '../../types';
+import { getMilestoneAIWorkforceShareMultiplier } from '../runtime/aiPopulation';
 
 const SINGULARITY_GROWTH_MILESTONES = ['proto_agi', 'agi', 'asi', 'energy_free', 'singularity'];
 const AI_PRODUCTIVITY_CAP = 4.0;
@@ -14,7 +15,8 @@ function computeAIProductiveWorkforce(aiTotal: number): number {
 
 export function calculateAIWorkforcePercentage(macro: MacroState): number {
     const aiTotal = getAITotal(macro);
-    const aiProductiveWorkforce = computeAIProductiveWorkforce(aiTotal);
+    const aiProductiveWorkforce =
+        computeAIProductiveWorkforce(aiTotal) * getMilestoneAIWorkforceShareMultiplier(macro);
     const laborForce = macro.laborForce;
     const totalWorkforce = laborForce + aiProductiveWorkforce;
     if (totalWorkforce === 0) return 0;

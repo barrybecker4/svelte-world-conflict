@@ -157,4 +157,10 @@ describe('worldChartRegistry', () => {
         expect(charts.globalGdpChartData.datasets[0].yAxisID).toBe('y');
         expect(charts.globalGdpChartData.datasets[0].data).toEqual([2_000_000, 2_100_000]);
     });
+
+    it('maps AI productivity gain history and live macro to chart scale x100', () => {
+        const history = [makePoint('H1', '2030-01-01', { aiProductivityGain: 0.25 })];
+        const charts = buildWorldChartRecord(history, makeMacro({ aiProductivityGain: 0.4 }));
+        expect(charts.aiProductivityChartData.datasets[0].data).toEqual([25, 40]);
+    });
 });

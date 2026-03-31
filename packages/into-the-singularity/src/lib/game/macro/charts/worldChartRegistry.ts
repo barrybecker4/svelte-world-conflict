@@ -16,7 +16,8 @@ export type WorldChartKey =
     | 'sentimentChartData'
     | 'bitcoinChartData'
     | 'fiatChartData'
-    | 'aiWorkforceChartData';
+    | 'aiWorkforceChartData'
+    | 'aiProductivityChartData';
 
 type HistoryValueSelector = (point: AggregatedDataPoint, isBitcoinStandard: boolean) => number;
 type CurrentValueSelector = (macro: MacroState | null) => number | null;
@@ -119,6 +120,12 @@ function chartDefinitions(): ChartDefinition[] {
             label: () => 'AI Workforce Percentage',
             getHistoryValue: point => point.indicators.aiWorkforcePercentage * 100,
             getCurrentValue: macro => (macro ? calculateAIWorkforcePercentage(macro) * 100 : null)
+        },
+        {
+            key: 'aiProductivityChartData',
+            label: () => 'AI productivity gain',
+            getHistoryValue: point => (point.indicators.aiProductivityGain ?? 0) * 100,
+            getCurrentValue: macro => (macro != null ? macro.aiProductivityGain * 100 : null)
         }
     ];
 }

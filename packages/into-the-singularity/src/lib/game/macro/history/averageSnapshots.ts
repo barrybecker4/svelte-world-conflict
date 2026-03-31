@@ -16,6 +16,7 @@ interface SnapshotSum {
     fiatConfidence: number;
     btcDeflationRate: number;
     aiWorkforcePercentage: number;
+    aiProductivityGain: number;
     assetPrices: {
         stockIndex: number;
         bondIndex: number;
@@ -41,6 +42,7 @@ function createInitialSum(): SnapshotSum {
         fiatConfidence: 0,
         btcDeflationRate: 0,
         aiWorkforcePercentage: 0,
+        aiProductivityGain: 0,
         assetPrices: {
             stockIndex: 0,
             bondIndex: 0,
@@ -78,6 +80,7 @@ function addSnapshotToSum(sum: SnapshotSum, snapshot: MacroHistorySnapshot): Sna
         fiatConfidence: sum.fiatConfidence + snapshot.fiatConfidence,
         btcDeflationRate: sum.btcDeflationRate + snapshot.btcDeflationRate,
         aiWorkforcePercentage: sum.aiWorkforcePercentage + (snapshot.aiWorkforcePercentage ?? 0),
+        aiProductivityGain: sum.aiProductivityGain + (snapshot.aiProductivityGain ?? 0),
         assetPrices: addAssetPrices(sum, snapshot)
     };
 }
@@ -103,6 +106,7 @@ function buildAveragedSnapshot(
         fiatConfidence: sum.fiatConfidence / count,
         btcDeflationRate: sum.btcDeflationRate / count,
         aiWorkforcePercentage: sum.aiWorkforcePercentage / count,
+        aiProductivityGain: sum.aiProductivityGain / count,
         assetPrices: {
             stockIndex: lastSnapshot.assetPrices?.stockIndex ?? 0,
             bondIndex: lastSnapshot.assetPrices?.bondIndex ?? 0,

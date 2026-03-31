@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { POLICY_VOTE_TIMEOUT_MS_MAX, POLICY_VOTE_TIMEOUT_MS_STEP, STARTING_TIER_IDS } from '$lib/game/constants';
+import {
+    POLICY_VOTE_TIMEOUT_MS_MAX,
+    POLICY_VOTE_TIMEOUT_MS_STEP,
+    STARTING_TIER_IDS
+} from '$lib/game/constants';
+import { BLACK_SWAN_MULTIPLIER_MAX } from '$lib/game/constants/config/defaultGameConfig';
 import { validateGameConfig, validatePlayerSetup, versionConflictResponse, getHumanPlayerIds } from '../api-utils';
 import { VersionConflictError } from '../storage/GameStorage';
 
@@ -105,9 +110,9 @@ describe('validateGameConfig', () => {
     });
 
     it('rejects out-of-range scenario mutators when provided', () => {
-        expect(validateGameConfig({ ...validConfig, blackSwanMultiplier: 2.5 })).toEqual({
+        expect(validateGameConfig({ ...validConfig, blackSwanMultiplier: BLACK_SWAN_MULTIPLIER_MAX + 0.01 })).toEqual({
             valid: false,
-            error: 'blackSwanMultiplier must be between 0 and 2'
+            error: `blackSwanMultiplier must be between 0 and ${BLACK_SWAN_MULTIPLIER_MAX}`
         });
         expect(validateGameConfig({ ...validConfig, inflationVolatilityMultiplier: 0.1 })).toEqual({
             valid: false,

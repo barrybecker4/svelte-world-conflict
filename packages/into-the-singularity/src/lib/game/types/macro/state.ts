@@ -26,6 +26,8 @@ export interface MacroHistorySnapshot {
     fiatConfidence: number;
     btcDeflationRate: number;
     aiWorkforcePercentage: number;
+    /** Present for new snapshots; omitted in older persisted history. */
+    aiProductivityGain?: number;
     assetPrices: AssetPrices;
     companySharePrices: Record<string, number>;
 }

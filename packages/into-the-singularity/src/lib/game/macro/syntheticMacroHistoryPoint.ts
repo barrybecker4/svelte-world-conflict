@@ -24,6 +24,7 @@ export function buildSyntheticMacroHistoryPoint(macro: MacroState, currentDate: 
             fiatConfidence: macro.fiatConfidence,
             btcDeflationRate: macro.btcDeflationRate,
             aiWorkforcePercentage: calculateAIWorkforcePercentage(macro),
+            aiProductivityGain: macro.aiProductivityGain,
             assetPrices: {
                 stockIndex: ap?.stockIndex ?? 0,
                 bondIndex: ap?.bondIndex ?? 0,

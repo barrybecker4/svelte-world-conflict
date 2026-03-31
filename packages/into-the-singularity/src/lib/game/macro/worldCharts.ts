@@ -17,6 +17,7 @@ export interface WorldChartsResult {
     bitcoinChartData: ChartData;
     fiatChartData: ChartData;
     aiWorkforceChartData: ChartData;
+    aiProductivityChartData: ChartData;
 }
 
 export function buildWorldCharts(input: WorldChartsInput): WorldChartsResult {

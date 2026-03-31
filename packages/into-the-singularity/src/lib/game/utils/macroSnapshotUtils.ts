@@ -39,6 +39,7 @@ export function createMacroSnapshotFromMacro(macro: MacroState): MacroHistorySna
         fiatConfidence: macro.fiatConfidence,
         btcDeflationRate: macro.btcDeflationRate,
         aiWorkforcePercentage: calculateAIWorkforcePercentage(macro),
+        aiProductivityGain: macro.aiProductivityGain,
         assetPrices: {
             stockIndex: macro.assetPrices.stockIndex || 0,
             bondIndex: macro.assetPrices.bondIndex || 0,

@@ -38,18 +38,32 @@ describe('updateGlobalAIPopulation', () => {
         expect(sumAiTiers(macro)).toBe(macro.globalAIPopulation.total);
     });
 
-    it('caps productivity gain at 1 without AGI and 2 with AGI', () => {
-        const withoutAgi = createMacroState({ laborForce: 100 });
-        updateGlobalAIPopulation(withoutAgi, 2050);
-        expect(withoutAgi.aiProductivityGain).toBeLessThanOrEqual(1);
+    it('caps productivity gain by regime and adds cumulative milestone bonus for structured AI milestones', () => {
+        const laborForce = 1_000_000_000;
+        const year = 2028;
+        const baseline = createMacroState({ laborForce, achievedMilestones: [] });
+        updateGlobalAIPopulation(baseline, year);
+
+        const withProto = createMacroState({ laborForce, achievedMilestones: ['proto_agi'] });
+        updateGlobalAIPopulation(withProto, year);
+        expect(withProto.aiProductivityGain - baseline.aiProductivityGain).toBeCloseTo(0.1, 5);
+        expect(baseline.aiProductivityGain).toBeLessThanOrEqual(1);
 
         const withAgi = createMacroState({
-            laborForce: 100,
-            achievedMilestones: ['agi']
+            laborForce,
+            achievedMilestones: ['proto_agi', 'agi']
         });
-        updateGlobalAIPopulation(withAgi, 2050);
+        updateGlobalAIPopulation(withAgi, year);
         expect(withAgi.aiProductivityGain).toBeLessThanOrEqual(2);
-        expect(withAgi.aiProductivityGain).toBeGreaterThanOrEqual(withoutAgi.aiProductivityGain);
+        expect(withAgi.aiProductivityGain - baseline.aiProductivityGain).toBeCloseTo(0.25, 2);
+
+        const withAsi = createMacroState({
+            laborForce,
+            achievedMilestones: ['proto_agi', 'agi', 'asi']
+        });
+        updateGlobalAIPopulation(withAsi, year);
+        expect(withAsi.aiProductivityGain).toBeLessThanOrEqual(2.5);
+        expect(withAsi.aiProductivityGain).toBeGreaterThan(withAgi.aiProductivityGain);
     });
 });
 
