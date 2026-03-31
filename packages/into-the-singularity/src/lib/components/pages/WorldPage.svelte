@@ -23,6 +23,7 @@
     } from '$lib/composables/useMacroHistory';
     import { buildChartVerticalMarkers } from '$lib/game/charts/chartVerticalMarkers';
     import RiskDeckPanel from '$lib/components/RiskDeckPanel.svelte';
+    import MacroRegimeReadouts from '$lib/components/MacroRegimeReadouts.svelte';
     import {
         DEFAULT_BLACK_SWAN_RISK_DECK_LIMIT,
         getBlackSwanRiskDeck
@@ -304,6 +305,12 @@
                         </div>
                         <div class="text-base font-semibold">{Math.round(macro.fearIndex)}/100</div>
                     </div>
+                </div>
+                <div class="mt-3 pt-3 border-t border-gray-700/80">
+                    <MacroRegimeReadouts
+                        macro={macro}
+                        inflationVolatilityMultiplier={gameStateData.config.inflationVolatilityMultiplier}
+                    />
                 </div>
             </div>
         </div>

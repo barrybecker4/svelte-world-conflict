@@ -18,6 +18,7 @@
     import { formatCompactNumber, formatChartCurrency } from '$lib/utils/compactNumberFormatting';
     import { MetricTooltip, CurrencyAmount } from 'shared-ui';
     import PortfolioPanel from '$lib/components/PortfolioPanel.svelte';
+    import MacroRegimeReadouts from '$lib/components/MacroRegimeReadouts.svelte';
     import BuyAssetModal from '$lib/components/modals/BuyAssetModal.svelte';
     import SellAssetModal from '$lib/components/modals/SellAssetModal.svelte';
     import type { GameStateData, GameState, Industry } from '$lib/game/types';
@@ -171,7 +172,13 @@
 
 {#if company && macro}
     <div class="space-y-4">
-        <h2 class="text-xl font-bold">Markets</h2>
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <h2 class="text-xl font-bold">Markets</h2>
+            <MacroRegimeReadouts
+                macro={macro}
+                inflationVolatilityMultiplier={gameStateData?.config.inflationVolatilityMultiplier}
+            />
+        </div>
 
         <!-- Portfolio -->
         <div class="game-panel p-4">
