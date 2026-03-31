@@ -479,6 +479,20 @@
                             verticalMarkers={chartVerticalMarkers}
                         />
                     </div>
+
+                    <!-- AI productivity gain (macro model units x100) -->
+                    <div class="flex flex-col">
+                        <LineChart
+                            title="AI productivity gain (×100)"
+                            labels={worldCharts.aiProductivityChartData.labels}
+                            datasets={worldCharts.aiProductivityChartData.datasets}
+                            height={ECONOMIC_INDICATOR_CHART_HEIGHT}
+                            animate={false}
+                            showLegend={false}
+                            yAxisFormat={(v) => v.toFixed(1)}
+                            verticalMarkers={chartVerticalMarkers}
+                        />
+                    </div>
                 </div>
                 {/key}
             </div>

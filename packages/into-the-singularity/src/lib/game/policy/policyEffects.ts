@@ -42,7 +42,7 @@ const NUMERIC_FIELD_BOUNDS: Record<string, FieldBounds> = {
     fearIndex: { min: 0, max: 100 },
     fiatConfidence: { min: 0, max: 1 },
     bitcoinAdoption: { min: 0, max: 100 },
-    aiProductivityGain: { min: 0, max: 2 },
+    aiProductivityGain: { min: 0, max: 2.5 },
     energyCostMultiplier: { min: 0.01, max: 2 },
     lifeExpectancy: { min: 50, max: 950 },
     politicalStability: { min: 0, max: 1 },

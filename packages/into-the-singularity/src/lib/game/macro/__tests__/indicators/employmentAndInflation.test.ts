@@ -9,6 +9,21 @@ import {
 import { createGameState, createMacroState } from '../helpers/macroTestUtils';
 
 describe('getMaxUnemploymentCap', () => {
+    it('increases effective AI workforce share when proto_agi is achieved (same global AI population)', () => {
+        const shared = {
+            laborForce: 100_000_000,
+            globalAIPopulation: {
+                total: 20_000_000,
+                byTier: { assistant: 20_000_000, worker: 0, manager: 0, executive: 0 }
+            }
+        };
+        const plain = createMacroState({ ...shared, achievedMilestones: [] });
+        const withProto = createMacroState({ ...shared, achievedMilestones: ['proto_agi'] });
+        expect(calculateAIWorkforcePercentage(withProto)).toBeGreaterThan(
+            calculateAIWorkforcePercentage(plain)
+        );
+    });
+
     it('returns 0.50 when AI workforce share is zero', () => {
         const macro = createMacroState({
             globalAIPopulation: {

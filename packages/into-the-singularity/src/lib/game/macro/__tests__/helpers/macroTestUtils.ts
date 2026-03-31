@@ -29,6 +29,7 @@ export function createMacroHistorySnapshot(overrides: Partial<MacroHistorySnapsh
         fiatConfidence: 80,
         btcDeflationRate: 0,
         aiWorkforcePercentage: 0.1,
+        aiProductivityGain: 0,
         assetPrices: { ...BASE_ASSET_PRICES },
         companySharePrices: {},
         ...overrides

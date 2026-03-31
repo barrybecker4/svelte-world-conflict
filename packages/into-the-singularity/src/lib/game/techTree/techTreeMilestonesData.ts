@@ -53,7 +53,6 @@ export const TECH_MILESTONES: TechMilestone[] = [
         globalProgress: 0,
         effects: [
             { type: 'tam_multiply', target: 'ai_ml', factor: 3 },
-            { type: 'macro_change', macroField: 'aiProductivityGain', macroValue: 0.1 },
             { type: 'macro_change', macroField: 'marketSentiment', macroValue: 0.03 }
         ]
     },

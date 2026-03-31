@@ -16,6 +16,10 @@ function minimalMacro(overrides: Partial<MacroState> = {}): MacroState {
         btcDeflationRate: 0,
         monetaryStandard: 'fiat',
         globalPopulation: 8e9,
+        globalAIPopulation: { total: 0, byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 } },
+        laborForce: 160e6,
+        achievedMilestones: [],
+        aiProductivityGain: 0,
         assetPrices: {
             stockIndex: 100,
             bondIndex: 200,
@@ -38,6 +42,7 @@ describe('buildSyntheticMacroHistoryPoint', () => {
         expect(point.indicators.gdpGrowthRate).toBe(1.2);
         expect(point.indicators.inflationRate).toBe(4.5);
         expect(point.indicators.globalGdp).toBe(99e12);
+        expect(point.indicators.aiProductivityGain).toBe(0);
         expect(point.indicators.assetPrices.stockIndex).toBe(100);
         expect(point.indicators.companySharePrices).toEqual({});
     });
