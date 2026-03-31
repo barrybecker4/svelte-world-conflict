@@ -23,6 +23,24 @@ describe('deserializeMacroState', () => {
         expect(result.policyDecisions).toBeInstanceOf(Map);
         expect(result.pendingPolicyQuestions).toEqual([]);
         expect(result.bootVotes).toBeInstanceOf(Set);
+        expect(result.resolvedPolicyQuestionIds).toBeInstanceOf(Set);
+        expect(result.resolvedPolicyQuestionIds?.size).toBe(0);
+    });
+
+    it('merges policy decision keys into resolvedPolicyQuestionIds for older saves', () => {
+        const raw = minimalMacro({
+            policyDecisions: {
+                historic_q: {
+                    questionId: 'historic_q',
+                    outcome: 'yes',
+                    effectiveProbability: 0.5,
+                    resolvedAt: '2030-01-01T00:00:00.000Z',
+                    votes: {}
+                }
+            }
+        });
+        const result = deserializeMacroState(raw as any);
+        expect(result.resolvedPolicyQuestionIds?.has('historic_q')).toBe(true);
     });
 
     it('preserves achievedMilestoneDates and effectiveUnlockYears when objects', () => {

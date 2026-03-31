@@ -53,7 +53,7 @@ export function mergePendingPolicyVotesFromCurrent(
 
         if (!current?.macro) continue;
 
-        const cq = current.macro.pendingPolicyQuestions?.find(p => p.question.id === iq.question.id && !p.resolved);
+        const cq = current.macro.pendingPolicyQuestions?.find(p => p.question.id === iq.question.id);
         if (!cq) continue;
         const mine = getPlayerVote(cq, effectivePlayerId);
         if (!mine) continue;

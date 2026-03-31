@@ -97,6 +97,10 @@ function resolveOneQuestion(
     const decision = buildPolicyDecision(pq, outcome, effectiveProbability, new Date(state.currentDate));
     macro.policyDecisions.set(pq.question.id, decision);
     pq.resolved = true;
+    if (!macro.resolvedPolicyQuestionIds) {
+        macro.resolvedPolicyQuestionIds = new Set();
+    }
+    macro.resolvedPolicyQuestionIds.add(pq.question.id);
 
     appendPolicyResolvedEvent(state, pq, outcome, effectiveProbability);
 }
@@ -126,7 +130,11 @@ export function getActiveHumanPlayerIds(state: GameState, humanPlayerIds: Set<st
  * @param policyVoteTimeoutMs Optional override; defaults to POLICY_VOTE_TIMEOUT_MS
  */
 export function queuePolicyQuestionsForMilestone(
-    macro: { policyDecisions: Map<string, PolicyDecision>; pendingPolicyQuestions: PendingPolicyQuestion[] },
+    macro: {
+        policyDecisions: Map<string, PolicyDecision>;
+        pendingPolicyQuestions: PendingPolicyQuestion[];
+        resolvedPolicyQuestionIds?: Set<string>;
+    },
     milestoneId: string,
     nowMs: number = Date.now(),
     policyVoteTimeoutMs?: number
@@ -135,8 +143,10 @@ export function queuePolicyQuestionsForMilestone(
     const questions = getPolicyQuestionsForMilestone(milestoneId, macro.policyDecisions);
     const voteDeadlineAt = nowMs + timeoutMs;
     const deadline = new Date(voteDeadlineAt);
+    const resolvedIds = macro.resolvedPolicyQuestionIds;
 
     for (const question of questions) {
+        if (resolvedIds?.has(question.id)) continue;
         const alreadyPending = macro.pendingPolicyQuestions.some(pq => pq.question.id === question.id && !pq.resolved);
         if (alreadyPending) continue;
 

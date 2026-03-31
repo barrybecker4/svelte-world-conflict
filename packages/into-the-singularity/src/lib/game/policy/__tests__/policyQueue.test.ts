@@ -4,11 +4,13 @@ import {
     prunePolicyDecisions,
     resolvePendingPolicyQuestionsByRealtimeDeadline,
     hasUnvotedPendingPolicy,
-    getActiveHumanPlayerIds
+    getActiveHumanPlayerIds,
+    queuePolicyQuestionsForMilestone
 } from '../policyQueue';
 import type { PendingPolicyQuestion, PolicyDecision, PolicyQuestion } from '$lib/game/types/policy';
 import { minimalMacro, minimalGameState, minimalCompany } from '$lib/game/ai/__tests__/aiTestHelpers';
 import { MAX_POLICY_DECISIONS } from '$lib/game/constants/gameConstants';
+import * as policyQuestions from '../policyQuestions';
 
 function minimalPolicyQuestion(overrides: Partial<PolicyQuestion> = {}): PolicyQuestion {
     return {
@@ -123,6 +125,7 @@ describe('resolvePendingPolicyQuestionsByRealtimeDeadline', () => {
         expect(macro.policyDecisions.get(pq.question.id)?.outcome).toBe('yes');
         expect(state.eventLog.some(e => e.type === 'policy_resolved')).toBe(true);
         expect(macro.pendingPolicyQuestions.filter(p => !p.resolved).length).toBe(0);
+        expect(macro.resolvedPolicyQuestionIds?.has(pq.question.id)).toBe(true);
     });
 
     it('resolves question when vote deadline passed', () => {
@@ -167,6 +170,21 @@ describe('getActiveHumanPlayerIds', () => {
         const active = getActiveHumanPlayerIds(state, new Set(['p1', 'p2']));
         expect(active.has('p1')).toBe(true);
         expect(active.has('p2')).toBe(false);
+    });
+});
+
+describe('queuePolicyQuestionsForMilestone', () => {
+    it('does not queue a question id already in resolvedPolicyQuestionIds (e.g. after policyDecisions prune)', () => {
+        const q = minimalPolicyQuestion({ id: 'repeat_id', milestoneId: 'mile_x' });
+        const spy = vi.spyOn(policyQuestions, 'getPolicyQuestionsForMilestone').mockReturnValue([q]);
+        const macro = minimalMacro({
+            policyDecisions: new Map(),
+            pendingPolicyQuestions: [],
+            resolvedPolicyQuestionIds: new Set(['repeat_id'])
+        });
+        queuePolicyQuestionsForMilestone(macro, 'mile_x', Date.now());
+        expect(macro.pendingPolicyQuestions).toHaveLength(0);
+        spy.mockRestore();
     });
 });
 

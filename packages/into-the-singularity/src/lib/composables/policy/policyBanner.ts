@@ -21,6 +21,14 @@ function hasPlayerVoted(question: PendingPolicyQuestion, playerId: string | null
     return playerId in votesRecord;
 }
 
+/** Pending row is stale if a decision was already recorded (list can lag behind the decisions map). */
+function questionIdHasRecordedDecision(macro: MacroState | null, questionId: string): boolean {
+    const decisions = macro?.policyDecisions;
+    if (!decisions) return false;
+    if (decisions instanceof Map) return decisions.has(questionId);
+    return typeof decisions === 'object' && questionId in decisions;
+}
+
 function findNextUnresolvedPolicyQuestion(
     macro: MacroState | null,
     playerId: string | null,
@@ -31,6 +39,8 @@ function findNextUnresolvedPolicyQuestion(
     if (!pendingQuestions?.length || !playerId || !companyActive) return null;
     for (const question of pendingQuestions) {
         if (question.resolved) continue;
+        const qid = question.question?.id;
+        if (qid != null && questionIdHasRecordedDecision(macro, qid)) continue;
         if (skipWhenPlayerAlreadyVoted && hasPlayerVoted(question, playerId)) continue;
         return question;
     }
@@ -60,7 +70,12 @@ export function getFirstUnresolvedPendingPolicyQuestion(
 export function getHasPolicyVotePending(macro: MacroState | null): boolean {
     const pendingQuestions = macro?.pendingPolicyQuestions;
     if (!pendingQuestions) return false;
-    return pendingQuestions.some(question => !question.resolved);
+    return pendingQuestions.some(question => {
+        if (question.resolved) return false;
+        const qid = question.question?.id;
+        if (qid != null && questionIdHasRecordedDecision(macro, qid)) return false;
+        return true;
+    });
 }
 
 export function getHasDealPending(
@@ -81,6 +96,8 @@ export function getEarliestPolicyDeadlineAt(macro: MacroState | null): number | 
     let earliest: number | null = null;
     for (const question of pendingQuestions) {
         if (question.resolved || question.voteDeadlineAt == null) continue;
+        const qid = question.question?.id;
+        if (qid != null && questionIdHasRecordedDecision(macro, qid)) continue;
         if (earliest == null || question.voteDeadlineAt < earliest) {
             earliest = question.voteDeadlineAt;
         }

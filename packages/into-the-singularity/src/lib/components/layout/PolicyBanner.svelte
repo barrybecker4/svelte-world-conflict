@@ -9,7 +9,7 @@
         hasDealPending?: boolean;
         bannerCountdownLabel: string | null;
         showPolicyModal: boolean;
-        onOpenPolicyModal: () => void;
+        onOpenPolicyModal: () => void | Promise<void>;
         onOpenDeals?: () => void;
     }
 
