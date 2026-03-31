@@ -58,7 +58,7 @@
     let showSellModal = $state(false);
 
     // Time period selector
-    let timePeriod = $state<TimePeriod>('month');
+    let timePeriod = $state<TimePeriod>('year');
 
     // Macro history from API (on-demand, period-based refresh). Fallback to broadcast data.
     let macroHistoryForCharts = $state<{ macroHistory: import('$lib/game/types').MacroHistoryEntry[]; currentDate: Date | string } | null>(null);

@@ -43,7 +43,6 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         severity: 2,
         duration: { type: 'instant' },
         blockedByEvents: ['bitcoin_standard'],
-        repeatable: true,
         primaryEffects: [
             { type: 'bitcoin_price_change', factor: 1.2, description: 'Bitcoin price increases 20%' },
             { type: 'bitcoin_adoption_change', absolute: 6, description: 'Bitcoin adoption increases 6%' },
