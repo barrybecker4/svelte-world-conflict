@@ -19,6 +19,7 @@
         onInflationVolatilityMultiplierChange: (v: number) => void;
         btcPassiveAdoptionDailyK: number;
         onBtcPassiveAdoptionDailyKChange: (v: number) => void;
+        showHeading?: boolean;
     }
 
     let {
@@ -27,7 +28,8 @@
         inflationVolatilityMultiplier,
         onInflationVolatilityMultiplierChange,
         btcPassiveAdoptionDailyK,
-        onBtcPassiveAdoptionDailyKChange
+        onBtcPassiveAdoptionDailyKChange,
+        showHeading = true
     }: Props = $props();
 
     function roundK(v: number): number {
@@ -36,7 +38,9 @@
 </script>
 
 <section class="scenario-section">
-    <h2>Scenario</h2>
+    {#if showHeading}
+        <h2>Scenario</h2>
+    {/if}
     <div class="form-row form-row-slider">
         <label for="blackSwanMult">
             <MetricTooltip text="Scales how often black swan events are rolled. 0 disables them; 1 is default; 2 doubles frequency.">
