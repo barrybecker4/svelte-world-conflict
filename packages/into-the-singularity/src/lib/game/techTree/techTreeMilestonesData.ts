@@ -496,7 +496,19 @@ export const TECH_MILESTONES: TechMilestone[] = [
         globalProgress: 0,
         effects: []
     },
-     {
+   {
+        id: 'orbital_datacenters',
+        name: 'Data Centers in Orbit',
+        category: 'space',
+        description: 'Permanent data centers in orbit powered by solar power',
+        prerequisites: ['advanced_llms'],
+        minDaysAfterPrereq: 180,
+        baseUnlockYear: 2029,
+        variance: 2,
+        globalProgress: 0,
+        effects: []
+    },
+    {
         id: 'moon_landing',
         name: 'Human moon landing',
         category: 'space',
