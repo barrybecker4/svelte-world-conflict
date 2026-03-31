@@ -113,6 +113,62 @@ describe('decideInvestments', () => {
         expect(totalBtcAmount).toBeGreaterThanOrEqual(100);
     });
 
+    it('easy maximalist invests when cash ratio 0.10 (low cash gate); easy diversified does not', () => {
+        const macro = minimalMacro({
+            bitcoinAdoption: 11,
+            marketSentiment: 0.5,
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 300000 }
+        });
+        const maximalistCompany = minimalCompany({
+            id: 'max-co',
+            cash: 100_000,
+            valuation: 1_000_000,
+            aiStance: 'maximalist',
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            }
+        });
+        const diversifiedCompany = minimalCompany({
+            id: 'div-co',
+            cash: 100_000,
+            valuation: 1_000_000,
+            aiStance: 'diversified',
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            }
+        });
+        const maxContext = minimalAiDecisionContext({
+            company: maximalistCompany,
+            macro,
+            gameYear: 2035,
+            difficulty: 'easy',
+            stance: 'maximalist'
+        });
+        const divContext = minimalAiDecisionContext({
+            company: diversifiedCompany,
+            macro,
+            gameYear: 2035,
+            difficulty: 'easy',
+            stance: 'diversified'
+        });
+        const maxOrders = decideInvestments(maxContext);
+        const divOrders = decideInvestments(divContext);
+        const maxBuys = maxOrders.filter(o => o.side === 'buy');
+        const divBuys = divOrders.filter(o => o.side === 'buy');
+        expect(maxBuys.length).toBeGreaterThanOrEqual(1);
+        expect(divBuys.length).toBe(0);
+    });
+
     it('easy AI with maximalist stance buys BTC at low adoption (bitcoinAdoption 2)', () => {
         const company = minimalCompany({
             id: 'c1',

@@ -4,6 +4,11 @@ import { usesHardBitcoinInvestmentRules, type AIDecisionContext } from '../../sh
 import { createMarketBuyOrder, type SupportedPortfolioAsset } from './orderHelpers';
 import { BITCOIN_ADOPTION_SIGNIFICANT_PCT, MIN_ORDER_AMOUNT } from './investmentConstants';
 
+const MAXIMALIST_MIN_BITCOIN_SHARE_OF_CAP = 0.7;
+/** Weekly invest cap multiplier for maximalist stance; result capped by MAX_MAXIMALIST_WEEKLY_INVEST_CAP. */
+const MAXIMALIST_INVEST_CAP_MULTIPLIER = 1.125;
+const MAX_MAXIMALIST_WEEKLY_INVEST_CAP = 0.48;
+
 /** Smoothed 0..1 from adoption percent (smoothstep) to reduce cliff-only behavior. */
 export function smoothBitcoinAdoptionScale(macro: AIDecisionContext['macro']): number {
     const t = Math.max(0, Math.min(1, macro.bitcoinAdoption / 100));
@@ -17,6 +22,7 @@ export interface InvestmentState {
 }
 
 export function getMinBitcoinShareOfCap(context: AIDecisionContext): number {
+    if (context.stance === 'maximalist') return MAXIMALIST_MIN_BITCOIN_SHARE_OF_CAP;
     return usesHardBitcoinInvestmentRules(context) ? 0.5 : 0.4;
 }
 
@@ -29,11 +35,19 @@ export function getInvestmentCapPercent(
     const strictBitcoinPath = hasBitcoinPriorityAdoption || usesHardBitcoinInvestmentRules(context);
 
     if (hasHighAdoption) {
-        return getDifficultyMultiplier(difficulty, { easy: 0.1, medium: 0.2, hard: 0.42 });
+        let pct = getDifficultyMultiplier(difficulty, { easy: 0.1, medium: 0.2, hard: 0.42 });
+        if (context.stance === 'maximalist') {
+            pct = Math.min(pct * MAXIMALIST_INVEST_CAP_MULTIPLIER, MAX_MAXIMALIST_WEEKLY_INVEST_CAP);
+        }
+        return pct;
     }
 
     if (strictBitcoinPath) {
-        return getDifficultyMultiplier(difficulty, { easy: 0.08, medium: 0.16, hard: 0.4 });
+        let pct = getDifficultyMultiplier(difficulty, { easy: 0.08, medium: 0.16, hard: 0.4 });
+        if (context.stance === 'maximalist') {
+            pct = Math.min(pct * MAXIMALIST_INVEST_CAP_MULTIPLIER, MAX_MAXIMALIST_WEEKLY_INVEST_CAP);
+        }
+        return pct;
     }
 
     return getDifficultyMultiplier(difficulty, { easy: 0.07, medium: 0.15, hard: 0.36 });

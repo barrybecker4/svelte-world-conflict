@@ -37,7 +37,10 @@ export function decideInvestments(context: AIDecisionContext): WeeklyBudget['inv
 
     const partialDeRiskOrders = buildPartialDeRiskOrders(context);
 
-    const cashGate = context.difficulty === 'hard' ? MIN_CASH_RATIO_TO_INVEST_HARD : MIN_CASH_RATIO_TO_INVEST;
+    const cashGate =
+        context.difficulty === 'hard' || context.stance === 'maximalist'
+            ? MIN_CASH_RATIO_TO_INVEST_HARD
+            : MIN_CASH_RATIO_TO_INVEST;
     if (cashRatio < cashGate) {
         return partialDeRiskOrders;
     }
