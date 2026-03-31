@@ -496,6 +496,30 @@ export const TECH_MILESTONES: TechMilestone[] = [
         globalProgress: 0,
         effects: []
     },
+     {
+        id: 'moon_landing',
+        name: 'Human moon landing',
+        category: 'space',
+        description: 'Man returns to the Moon for the first time since 1969',
+        prerequisites: ['advanced_llms'],
+        minDaysAfterPrereq: 180,
+        baseUnlockYear: 2031,
+        variance: 2,
+        globalProgress: 0,
+        effects: []
+    },
+    {
+        id: 'moon_base',
+        name: 'Moon Base',
+        category: 'space',
+        description: 'Permanent Base established on the Moon',
+        prerequisites: ['moon_landing'],
+        minDaysAfterPrereq: 180,
+        baseUnlockYear: 2033,
+        variance: 3,
+        globalProgress: 0,
+        effects: []
+    },
     {
         id: 'mars_landing',
         name: 'Mars Landing',
@@ -503,7 +527,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         description: 'First successful human landing on Mars',
         prerequisites: ['advanced_llms'],
         minDaysAfterPrereq: 365,
-        baseUnlockYear: 2031,
+        baseUnlockYear: 2032,
         variance: 3,
         globalProgress: 0,
         effects: []
