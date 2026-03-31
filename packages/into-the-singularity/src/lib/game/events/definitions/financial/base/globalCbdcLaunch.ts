@@ -1,0 +1,44 @@
+import type { BlackSwanEvent } from '../../../../types';
+
+export const GLOBAL_CBDC_LAUNCH_EVENT: BlackSwanEvent = {
+    id: 'global_cbdc_launch',
+    name: 'Global CBDC Launch',
+    description:
+        'Major central banks launch digital currencies, reshaping the monetary landscape and competing with private alternatives.',
+    baseProbability: 0.018,
+    severity: 3,
+    duration: { type: 'months', count: 6 },
+    assetsAffected: ['stock_index'],
+    primaryEffects: [
+        {
+            type: 'fiat_confidence_change',
+            absolute: 8,
+            description: 'Fiat confidence increases 8 points (state money legitimized)'
+        },
+        { type: 'regulatory_change', absolute: 0.15, description: 'Regulatory environment increases 15%' }
+    ],
+    secondaryEffects: [
+        {
+            probability: 0.5,
+            effect: {
+                type: 'bitcoin_adoption_change',
+                absolute: 2,
+                description: 'Bitcoin adoption increases 2% (competition narrative)'
+            },
+            description: 'CBDCs highlight need for neutral alternative'
+        },
+        {
+            probability: 0.5,
+            effect: {
+                type: 'bitcoin_adoption_change',
+                absolute: -2,
+                description: 'Bitcoin adoption decreases 2% (legitimacy of state money)'
+            },
+            description: 'State digital currencies gain trust'
+        }
+    ],
+    cascadeTriggers: [
+        { targetEvent: 'currency_reset_bitcoin', probability: 0.1, delay: { type: 'months', count: 12 } },
+        { targetEvent: 'sovereign_debt_crisis', probability: 0.1, delay: { type: 'months', count: 12 } }
+    ]
+};

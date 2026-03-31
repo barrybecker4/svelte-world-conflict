@@ -289,18 +289,21 @@ describe('eventEffectHandlers - gold_baseline_to_current', () => {
     });
 
     it('lowers BTC transition gold anchor when monetary standard is bitcoin', () => {
+        const btcPerDollar = 1 / 100_000;
+        const goldBtcPerOz = 0.02;
         const macro = minimalMacro({
             monetaryStandard: 'bitcoin',
-            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 25, bitcoin: 100, realEstate: 100 },
+            btcPerDollarAtTransition: btcPerDollar,
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: goldBtcPerOz, bitcoin: 100, realEstate: 100 },
             assetPricesAtBtcTransition: {
                 stockIndex: 100,
                 bondIndex: 100,
-                gold: 250,
+                gold: 0.25,
                 realEstate: 100
             }
         });
         applyEventEffect({ type: 'gold_baseline_to_current', description: 'Gold baseline set to new price' }, macro);
-        expect(macro.initialGoldPrice).toBe(25);
-        expect(macro.assetPricesAtBtcTransition?.gold).toBe(25);
+        expect(macro.initialGoldPrice).toBeCloseTo(goldBtcPerOz / btcPerDollar, 5);
+        expect(macro.assetPricesAtBtcTransition?.gold).toBe(goldBtcPerOz);
     });
 });

@@ -6,6 +6,7 @@ import {
     triggerBitcoinStandardApproachingEvent
 } from '$lib/game/events/EventProcessor';
 import { checkPendingCascades } from '$lib/game/events/processor/cascades';
+import { getAvailableEvents } from '$lib/game/events/eventCatalog';
 import type { GameState, ActiveEvent, MacroState } from '$lib/game/types';
 import { minimalCompany } from '../../ai/__tests__/aiTestHelpers';
 import { createEmptyPortfolio } from '../../market/investments';
@@ -188,6 +189,37 @@ describe('processBlackSwanEvents', () => {
             const result = processBlackSwanEvents(state);
             expect(result).toHaveLength(0);
             expect(state.macro.activeEvents).toHaveLength(0);
+        } finally {
+            randomFn.mockRestore();
+        }
+    });
+
+    it('does not roll a non-repeatable event again after it has occurred and left activeEvents', () => {
+        const startDate = new Date('2030-01-01');
+        const afterGrace = new Date('2030-02-15');
+        const state = minimalGameState({
+            config: { blackSwanMultiplier: 1, startDate } as GameState['config'],
+            currentDate: afterGrace,
+            macro: {
+                ...minimalGameState().macro,
+                occurredEventIds: ['flash_crash'],
+                activeEvents: []
+            } as unknown as MacroState
+        });
+        const pool = getAvailableEvents({
+            achievedMilestones: state.macro.achievedMilestones,
+            unemploymentRate: state.macro.unemploymentRate,
+            inflationRate: state.macro.inflationRate,
+            debtToGdp: state.macro.debtToGdp,
+            occurredEventIds: state.macro.occurredEventIds ?? [],
+            policyDecisions: state.macro.policyDecisions
+        });
+        expect(pool.find(e => e.id === 'flash_crash')).toBeUndefined();
+        const randomFn = vi.spyOn(Math, 'random').mockReturnValue(1);
+        try {
+            const triggered = processBlackSwanEvents(state);
+            expect(triggered.every(e => e.id !== 'flash_crash')).toBe(true);
+            expect((state.macro.occurredEventIds ?? []).filter(id => id === 'flash_crash')).toHaveLength(1);
         } finally {
             randomFn.mockRestore();
         }

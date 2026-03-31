@@ -21,15 +21,20 @@ export interface BitcoinStandardTransitionOptions {
     conversionPriceMultiplier?: number;
 }
 
-function convertAssetPricesToBitcoinAtTransition(
+export function convertAssetPricesToBitcoinAtTransition(
     macro: MacroState,
     effectiveBitcoinPrice: number,
     marketBitcoinPrice: number
 ): void {
     if (effectiveBitcoinPrice <= 0) return;
     const assetPrices = macro.assetPrices;
+    if (!assetPrices) {
+        throw new Error(
+            'Bitcoin standard transition requires macro.assetPrices when converting asset prices to Bitcoin.'
+        );
+    }
     const bitcoinPerDollar = 1 / effectiveBitcoinPrice;
-    const realEstateIndex = assetPrices?.realEstate;
+    const realEstateIndex = assetPrices.realEstate;
     const priceKeys: Array<keyof typeof assetPrices> = ['stockIndex', 'bondIndex', 'gold', 'realEstate'];
     for (const priceKey of priceKeys) {
         const priceValue = assetPrices[priceKey];

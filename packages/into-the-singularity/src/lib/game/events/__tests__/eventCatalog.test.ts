@@ -107,10 +107,20 @@ describe('getAvailableEvents', () => {
         expect(result.find(e => e.id === 'quantum_cryptography_break')).toBeUndefined();
     });
 
-    it('includes events with no prerequisites regardless of macro', () => {
+    it('includes events with no prerequisites when they have not yet occurred', () => {
         const result = getAvailableEvents(macro());
         expect(result.find(e => e.id === 'flash_crash')).toBeDefined();
         expect(result.find(e => e.id === 'major_war')).toBeDefined();
+    });
+
+    it('excludes non-repeatable events already in occurredEventIds', () => {
+        const result = getAvailableEvents(macro({ occurredEventIds: ['flash_crash'] }));
+        expect(result.find(e => e.id === 'flash_crash')).toBeUndefined();
+    });
+
+    it('still includes repeatable events when that id is in occurredEventIds', () => {
+        const result = getAvailableEvents(macro({ occurredEventIds: ['exchange_hack'] }));
+        expect(result.find(e => e.id === 'exchange_hack')).toBeDefined();
     });
 
     it('excludes events with blockedByEvents when blocker is in occurredEventIds', () => {

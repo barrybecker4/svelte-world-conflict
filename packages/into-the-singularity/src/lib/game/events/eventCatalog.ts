@@ -43,7 +43,8 @@ export function prerequisiteMet(prereq: string, macro: PrerequisiteMacro): boole
 }
 
 /**
- * Get all events that match prerequisites and are not blocked by occurred events.
+ * Get all events that can be considered for a **new random roll**: prerequisites met, not blocked by
+ * occurred events, and — unless `repeatable` is true — not already listed in `occurredEventIds`.
  */
 /** Event IDs that block other events; must be preserved when pruning occurredEventIds. */
 const BLOCKER_EVENT_IDS = new Set(BLACK_SWAN_EVENTS.flatMap(e => e.blockedByEvents ?? []));
@@ -82,6 +83,9 @@ export function getAvailableEvents(macro: PrerequisiteMacro & { occurredEventIds
     const occurredEventIds = macro.occurredEventIds ?? [];
     const policyDecisions = macro.policyDecisions;
     return BLACK_SWAN_EVENTS.filter(event => {
+        if (!event.repeatable && occurredEventIds.includes(event.id)) {
+            return false;
+        }
         if (event.blockedByEvents && event.blockedByEvents.some(id => occurredEventIds.includes(id))) {
             return false;
         }
