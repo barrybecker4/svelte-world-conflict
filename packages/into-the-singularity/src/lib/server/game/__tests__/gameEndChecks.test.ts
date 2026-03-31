@@ -227,6 +227,14 @@ describe('getWinnerByNetWorth', () => {
         expect(getWinnerByNetWorth(companies)).toEqual({ winnerCompanyId: 'b' });
     });
 
+    it('ignores acquired companies when computing max netWorth', () => {
+        const companies = new Map<string, Company>([
+            ['a', company({ id: 'a', status: 'acquired', netWorth: 999 })],
+            ['b', company({ id: 'b', status: 'active', netWorth: 50 })]
+        ]);
+        expect(getWinnerByNetWorth(companies)).toEqual({ winnerCompanyId: 'b' });
+    });
+
     it('handles undefined netWorth as 0', () => {
         const c = company({ id: 'only', status: 'active', netWorth: 10 });
         delete (c as { netWorth?: number }).netWorth;
@@ -270,20 +278,20 @@ describe('getSingleNonBankruptCompanyId', () => {
         expect(getSingleNonBankruptCompanyId(companies)).toBe(null);
     });
 
-    it('treats acquired as non-bankrupt', () => {
+    it('ignores acquired shells — only active companies count as standing', () => {
         const companies = new Map<string, Company>([
             ['a', company({ id: 'a', status: 'bankrupt' })],
             ['b', company({ id: 'b', status: 'acquired' })]
         ]);
-        expect(getSingleNonBankruptCompanyId(companies)).toBe('b');
+        expect(getSingleNonBankruptCompanyId(companies)).toBe(null);
     });
 
-    it('returns null when one active and one acquired', () => {
+    it('returns sole active id when other companies are only acquired or bankrupt', () => {
         const companies = new Map<string, Company>([
             ['a', company({ id: 'a', status: 'active' })],
             ['b', company({ id: 'b', status: 'acquired' })]
         ]);
-        expect(getSingleNonBankruptCompanyId(companies)).toBe(null);
+        expect(getSingleNonBankruptCompanyId(companies)).toBe('a');
     });
 
     it('works with Record<string, Company>', () => {
@@ -482,6 +490,21 @@ describe('applyGameEndChecks', () => {
         expect(record.status).toBe('COMPLETED');
         expect(record.endReason).toBe('last_standing');
         expect(record.winnerCompanyId).toBe('b');
+    });
+
+    it('completes game with last_standing when one active remains and rivals are acquired shells', () => {
+        const record = gameRecord();
+        const state = gameState({
+            config: { ...gameState().config, endCondition: { type: 'lastPlayerStanding' } } as GameState['config'],
+            companies: new Map([
+                ['a', company({ id: 'a', status: 'active' })],
+                ['b', company({ id: 'b', status: 'acquired' })]
+            ])
+        });
+        const changed = applyGameEndChecks(record, state);
+        expect(changed).toBe(true);
+        expect(record.endReason).toBe('last_standing');
+        expect(record.winnerCompanyId).toBe('a');
     });
 
     it('completes game with end_year when past endYear and one non-bankrupt (winner by netWorth)', () => {

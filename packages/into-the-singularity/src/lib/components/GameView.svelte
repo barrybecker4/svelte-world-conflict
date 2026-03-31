@@ -513,7 +513,7 @@
             playerId,
             gameId,
             gameStateLastUpdateAt: syncMeta?.lastUpdateAt,
-            gameStateForceApply: syncMeta?.forceApply,
+            gameStateForceApply: syncMeta?.forceApply || gameRecord?.status === 'COMPLETED',
             getHasSentReconnect: () => hasSentReconnectThisSession,
             setHasSentReconnect: (v) => { hasSentReconnectThisSession = v; },
             requestedTimeRate,
