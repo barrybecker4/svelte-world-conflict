@@ -21,11 +21,9 @@ export function calculateWeeklyFixedCosts(company: Company): number {
 }
 
 function applyEarlyGameDiscretionaryCap(discretionary: number, company: Company, macro?: MacroState): number {
-    if (macro == null) {
-        return discretionary;
-    }
+    const yearsElapsed = macro?.yearsElapsed ?? 0;
 
-    if (macro.yearsElapsed >= DISCRETIONARY_CAP_YEARS) {
+    if (yearsElapsed >= DISCRETIONARY_CAP_YEARS) {
         return discretionary;
     }
 
