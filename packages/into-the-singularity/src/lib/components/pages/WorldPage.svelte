@@ -22,6 +22,11 @@
         useMacroHistoryPageSync
     } from '$lib/composables/useMacroHistory';
     import { buildChartVerticalMarkers } from '$lib/game/charts/chartVerticalMarkers';
+    import RiskDeckPanel from '$lib/components/RiskDeckPanel.svelte';
+    import {
+        DEFAULT_BLACK_SWAN_RISK_DECK_LIMIT,
+        getBlackSwanRiskDeck
+    } from '$lib/game/events/blackSwanRiskDeck';
 
     let macro = $derived($macroState);
     let gameStateData = $derived($gameState);
@@ -30,7 +35,7 @@
     const gameId = $derived($page.params?.gameId ?? null);
 
     // Time period selector
-    let timePeriod = $state<TimePeriod>('month');
+    let timePeriod = $state<TimePeriod>('year');
 
     // Macro history from API (on-demand, period-based refresh). Fallback to broadcast data.
     let macroHistoryForCharts = $state<{ macroHistory: import('$lib/game/types').MacroHistoryEntry[]; currentDate: Date | string } | null>(null);
@@ -91,6 +96,12 @@
     );
 
     let currentAIWorkforcePct = $derived(macro ? calculateAIWorkforcePercentage(macro) : 0);
+
+    const riskDeck = $derived(
+        gameStateData
+            ? getBlackSwanRiskDeck(gameStateData, { limit: DEFAULT_BLACK_SWAN_RISK_DECK_LIMIT })
+            : null
+    );
 
     onMount(() => {
         if (!gameId || typeof fetch === 'undefined' || (typeof document !== 'undefined' && document.hidden))
@@ -164,6 +175,8 @@
                     </div>
                 </div>
             </div>
+
+            <RiskDeckPanel deck={riskDeck} />
 
             <!-- Macro Indicators -->
             <div class="game-panel p-4">

@@ -1,7 +1,8 @@
 import type { ActiveEvent, BlackSwanEvent, GameState } from '../types';
-import { DAYS_PER_YEAR } from '../constants/gameConstants';
-import { getAvailableEvents, getPolicyProbabilityMultiplier } from './eventCatalog';
-import { getInflationBasedProbabilityMultiplier } from './inflationProbabilityModifiers';
+import {
+    computeAdjustedDailyBlackSwanProbability,
+    getAvailableEventsForCurrentState
+} from './blackSwanRiskDeck';
 import { applyPrimaryEffectsForEvent, applySecondaryEffectsForEvent } from './eventEffects';
 import { queueCascadeTriggers } from './eventCascades';
 import { triggerBitcoinStandardApproachingEvent, triggerBitcoinStandardEvent } from './processor/bitcoinStandard';
@@ -10,18 +11,6 @@ import { cleanupExpiredEvents } from './processor/cleanup';
 import { activateEvent, isEventActive, isPastGracePeriod } from './processor/core';
 import { triggerSingularityNearEvent } from './processor/worldEvents';
 
-function getAvailableEventsForCurrentState(state: GameState): BlackSwanEvent[] {
-    const context = {
-        achievedMilestones: state.macro.achievedMilestones,
-        unemploymentRate: state.macro.unemploymentRate,
-        inflationRate: state.macro.inflationRate,
-        debtToGdp: state.macro.debtToGdp,
-        occurredEventIds: state.macro.occurredEventIds ?? [],
-        policyDecisions: state.macro.policyDecisions
-    };
-    return getAvailableEvents(context);
-}
-
 function rollAndTriggerEvents(
     availableEvents: BlackSwanEvent[],
     state: GameState,
@@ -29,11 +18,7 @@ function rollAndTriggerEvents(
 ): void {
     for (const event of availableEvents) {
         if (isEventActive(state, event.id)) continue;
-        const policyMultiplier = getPolicyProbabilityMultiplier(event, state.macro.policyDecisions);
-        const inflationMultiplier = getInflationBasedProbabilityMultiplier(event, state);
-        const adjustedProbability =
-            event.baseProbability * state.config.blackSwanMultiplier * policyMultiplier * inflationMultiplier;
-        const dailyProbability = adjustedProbability / DAYS_PER_YEAR;
+        const dailyProbability = computeAdjustedDailyBlackSwanProbability(event, state);
         if (Math.random() >= dailyProbability) continue;
 
         const activeEvent = activateEvent(state, event);

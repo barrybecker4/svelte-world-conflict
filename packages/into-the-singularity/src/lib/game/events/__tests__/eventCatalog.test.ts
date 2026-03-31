@@ -123,6 +123,14 @@ describe('getAvailableEvents', () => {
         expect(result.find(e => e.id === 'exchange_hack')).toBeDefined();
     });
 
+    it('excludes nation_btc_reserve and nation_btc_legal_tender after they have occurred', () => {
+        const result = getAvailableEvents(
+            macro({ occurredEventIds: ['nation_btc_reserve', 'nation_btc_legal_tender'] })
+        );
+        expect(result.find(e => e.id === 'nation_btc_reserve')).toBeUndefined();
+        expect(result.find(e => e.id === 'nation_btc_legal_tender')).toBeUndefined();
+    });
+
     it('excludes events with blockedByEvents when blocker is in occurredEventIds', () => {
         const result = getAvailableEvents(macro({ occurredEventIds: ['bitcoin_standard'] }));
         expect(result.find(e => e.id === 'inflation_spike')).toBeUndefined();
