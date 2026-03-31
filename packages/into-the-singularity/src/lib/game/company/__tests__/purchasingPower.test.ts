@@ -5,7 +5,10 @@ import { getDayOfYear } from '$lib/game/utils/dateUtils';
 import {
     getPurchasingPowerMultiplier,
     getBaselineSharePriceForWarning,
-    getDeflationAdjustedBaselineSharePriceForWarning
+    getDeflationAdjustedBaselineSharePriceForWarning,
+    getPurchasingPowerTooltipSentence,
+    getSharePriceTooltipCoreExplanation,
+    getSharePriceMonetaryTooltipSupplement
 } from '$lib/game/company/purchasingPower';
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
@@ -27,6 +30,7 @@ function makeMacro(
         cumulativeInflation: number;
         btcDeflationRate: number;
         yearsOnBtcStandard: number;
+        bitcoinStandardTransitionDate: Date | string | null;
     }> = {}
 ): MacroState {
     return {
@@ -100,5 +104,76 @@ describe('getDeflationAdjustedBaselineSharePriceForWarning', () => {
         const expected = baseline * Math.pow(0.9, fractionOfYear);
         expect(adjustedMidYear).toBeCloseTo(expected, 10);
         expect(adjustedMidYear).toBeLessThan(baseline);
+    });
+});
+
+describe('getPurchasingPowerTooltipSentence', () => {
+    it('describes fiat inflation scaling', () => {
+        const macro = makeMacro({ monetaryStandard: 'fiat', cumulativeInflation: 0.25 });
+        const s = getPurchasingPowerTooltipSentence(macro);
+        expect(s).toContain('Fiat');
+        expect(s).toContain('×1.25');
+        expect(s).toContain('+25.0%');
+    });
+
+    it('describes transitional like fiat multiplier', () => {
+        const macro = makeMacro({ monetaryStandard: 'transitional', cumulativeInflation: 0.1 });
+        const s = getPurchasingPowerTooltipSentence(macro);
+        expect(s).toContain('Transitional');
+        expect(s).toContain('×1.10');
+    });
+
+    it('describes bitcoin deflation scaling', () => {
+        const macro = makeMacro({
+            monetaryStandard: 'bitcoin',
+            btcDeflationRate: 0.05,
+            yearsOnBtcStandard: 3
+        });
+        const s = getPurchasingPowerTooltipSentence(macro);
+        expect(s).toContain('Bitcoin standard');
+        expect(s).toContain('3 full years');
+        expect(s).toContain('5.0%');
+    });
+});
+
+describe('getSharePriceTooltipCoreExplanation', () => {
+    it('includes outstanding share count', () => {
+        const c = makeCompany({ sharesOutstanding: 50_000 });
+        const s = getSharePriceTooltipCoreExplanation(c, makeMacro({ monetaryStandard: 'fiat' }));
+        expect(s).toContain('50,000');
+        expect(s).not.toContain('BTC');
+    });
+
+    it('notes BTC numeraire under bitcoin standard', () => {
+        const c = makeCompany();
+        const s = getSharePriceTooltipCoreExplanation(c, makeMacro({ monetaryStandard: 'bitcoin' }));
+        expect(s).toContain('Denominated in BTC');
+    });
+});
+
+describe('getSharePriceMonetaryTooltipSupplement', () => {
+    it('returns empty when not on bitcoin standard', () => {
+        const c = makeCompany({ sharePriceAtBtcTransition: 0.5 });
+        const macro = makeMacro({ monetaryStandard: 'fiat' });
+        expect(getSharePriceMonetaryTooltipSupplement(c, macro, new Date(2030, 6, 1), p => p.toFixed(4))).toBe('');
+    });
+
+    it('includes transition year and rebased price when set', () => {
+        const c = makeCompany({
+            sharePriceAtBtcTransition: 0.001,
+            valuationAtStartOfYear: 100,
+            sharesOutstanding: 100_000
+        });
+        const macro = makeMacro({
+            monetaryStandard: 'bitcoin',
+            btcDeflationRate: 0.02,
+            yearsOnBtcStandard: 2,
+            bitcoinStandardTransitionDate: new Date(2031, 3, 15)
+        });
+        const s = getSharePriceMonetaryTooltipSupplement(c, macro, new Date(2032, 6, 1), p => p.toFixed(6));
+        expect(s).toContain('2031');
+        expect(s).toContain('0.001000');
+        expect(s).toContain('40%');
+        expect(s).toContain('warning threshold');
     });
 });

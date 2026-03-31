@@ -30,11 +30,19 @@
         useMacroHistoryPageSync
     } from '$lib/composables/useMacroHistory';
     import { buildChartVerticalMarkers } from '$lib/game/charts/chartVerticalMarkers';
+    import { getPurchasingPowerTooltipSentence } from '$lib/game/company/purchasingPower';
 
     let company = $derived($currentCompany);
     let macro = $derived($macroState);
     let gameStateData = $derived($gameState);
     let mode = $derived($currencyMode);
+
+    const tamByIndustryTooltip = $derived.by(() => {
+        const base =
+            "Current total addressable market size per industry. TAM grows with GDP over time and is modified by technology unlocks and events. Under fiat or transitional monetary systems, TAM also grows with inflation. Financial services TAM shrinks as bitcoin adoption increases (down to about 10% at full bitcoin standard). Company revenue is a share of their industry's TAM.";
+        if (!macro) return base;
+        return `${base} ${getPurchasingPowerTooltipSentence(macro)}`;
+    });
 
     const gameId = $derived($page.params?.gameId ?? null);
     const playerId = $derived.by(() => {
@@ -367,7 +375,7 @@
         <div class="game-panel p-4">
             <h3 class="text-lg font-semibold mb-2 flex items-center gap-2">
                 Total Addressable Market (TAM) by Industry
-                <MetricTooltip text="Current total addressable market size per industry. TAM grows with GDP over time and is modified by technology unlocks and events. Under fiat or transitional monetary systems, TAM also grows with inflation. Financial services TAM shrinks as bitcoin adoption increases (down to about 10% at full bitcoin standard). Company revenue is a share of their industry's TAM." />
+                <MetricTooltip text={tamByIndustryTooltip} />
             </h3>
             <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                 {#each Object.entries(INDUSTRIES) as [industryKey, config]}

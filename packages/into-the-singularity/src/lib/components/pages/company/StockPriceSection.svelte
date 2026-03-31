@@ -1,5 +1,9 @@
 <script lang="ts">
-    import type { Company } from '$lib/game/types';
+    import type { Company, MacroState } from '$lib/game/types';
+    import {
+        getSharePriceTooltipCoreExplanation,
+        getSharePriceMonetaryTooltipSupplement
+    } from '$lib/game/company/purchasingPower';
     import type { TimePeriod } from '$lib/game/macro/macroHistory';
     import type { Dataset, VerticalChartMarker } from 'shared-ui';
     import { LineChart } from 'shared-ui';
@@ -25,6 +29,9 @@
         buybackError?: string | null;
         isBuybackSubmitting?: boolean;
         onExecuteBuyback?: () => void;
+        /** Game clock for Bitcoin tooltip baselines; omit to skip monetary supplement. */
+        macro?: MacroState | null;
+        currentDate?: Date | null;
     }
 
     let {
@@ -43,17 +50,38 @@
         buybackPreview = null,
         buybackError = null,
         isBuybackSubmitting = false,
-        onExecuteBuyback
+        onExecuteBuyback,
+        macro = null,
+        currentDate = null
     }: Props = $props();
+
+    const stockPriceCurrentTooltip = $derived.by(() => {
+        let t = getSharePriceTooltipCoreExplanation(selectedCompany, macro ?? null);
+        if (macro && currentDate && macro.monetaryStandard === 'bitcoin') {
+            t += ' ' + getSharePriceMonetaryTooltipSupplement(selectedCompany, macro, currentDate, (p) => formatSharePrice(p));
+        }
+        if (showBuyback) {
+            t += ' Use Stock Buyback to reduce shares and raise the price.';
+        }
+        return t;
+    });
+
+    const stockChartDualAxisTooltip =
+        'History spans Bitcoin standard transition: USD share price before transition and BTC after, with two axes when both units appear.';
 </script>
 
 <div class="game-panel p-4">
     <div class="flex items-center justify-between mb-2">
-        <h2 class="text-xl font-bold">Stock Price</h2>
+        <h2 class="text-xl font-bold flex items-center gap-1">
+            Stock Price
+            {#if sharePriceChartData.datasets.length === 2}
+                <MetricTooltip text={stockChartDualAxisTooltip} />
+            {/if}
+        </h2>
         <div class="flex items-center gap-3">
             <div class="text-xs text-gray-400 flex items-center">
                 Current: <span class="ml-2 text-base font-semibold text-white"><CurrencyAmount value={formatSharePrice(selectedCompany.sharePrice)} /></span>
-                <MetricTooltip text="The current market price per share of your company's stock. Calculated as Valuation divided by shares outstanding. Use Stock Buyback to reduce shares and raise the price." />
+                <MetricTooltip text={stockPriceCurrentTooltip} />
             </div>
             <div class="flex gap-2">
                 <button

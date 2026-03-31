@@ -343,8 +343,10 @@
             formatCurrency={formatCurrency}
             isEditable={isEditable}
             showBuyback={false}
+            macro={macro}
+            currentDate={chartWindowEndDate}
         />
-        <CostBreakdownSection costBreakdownPieData={costBreakdownPieData} formatCurrency={formatCurrency} />
+        <CostBreakdownSection costBreakdownPieData={costBreakdownPieData} formatCurrency={formatCurrency} macro={macro} />
         <div class="game-panel p-4">
             <h2 class="text-xl font-bold mb-2">Portfolio</h2>
             <PortfolioPanel
