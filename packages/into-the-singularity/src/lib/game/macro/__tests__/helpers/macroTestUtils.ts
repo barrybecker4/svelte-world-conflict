@@ -89,6 +89,7 @@ export function createMacroState(overrides: Partial<MacroState> = {}): MacroStat
         pendingCascades: [],
         occurredEventIds: [],
         policyDecisions: new Map(),
+        resolvedPolicyQuestionIds: new Set(),
         pendingPolicyQuestions: [],
         yearsElapsed: 0,
         singularityReached: false,

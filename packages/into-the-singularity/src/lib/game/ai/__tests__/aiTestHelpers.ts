@@ -139,6 +139,7 @@ export function minimalMacro(overrides: Partial<MacroState> = {}): MacroState {
         activeEvents: [],
         pendingCascades: [],
         policyDecisions: new Map(),
+        resolvedPolicyQuestionIds: new Set(),
         pendingPolicyQuestions: [],
         yearsElapsed: 0,
         singularityReached: false,

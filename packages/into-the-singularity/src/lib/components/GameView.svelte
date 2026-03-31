@@ -255,17 +255,6 @@
         policyQuestionsPrompted = new Set(policyQuestionsPrompted).add(questionId);
     }
 
-    function openPolicyModal() {
-        const q = displayPolicyQuestion;
-        if (q?.question?.id) {
-            const qid = q.question.id;
-            if (!policyQuestionsPrompted.has(qid)) {
-                markPolicyQuestionPrompted(qid);
-            }
-        }
-        showPolicyModal = true;
-    }
-
     let hasPolicyVotePending = $derived(getHasPolicyVotePending(macro));
     let hasDealPending = $derived(getHasDealPending(gameStateData));
 
@@ -334,6 +323,24 @@
     );
 
     const gameConnection = useGameConnection();
+
+    /** Pull latest macro from server before opening — avoids showing a stale “repeat” question after vote/tick races. */
+    async function openPolicyModal() {
+        await gameConnection.requestImmediateRefresh();
+        const macroNow = get(macroState);
+        const comp = get(currentCompany);
+        const pid = playerId;
+        if (macroNow && pid && comp?.status === 'active') {
+            const q =
+                getPendingPolicyQuestion(macroNow, pid, true) ??
+                getFirstUnresolvedPendingPolicyQuestion(macroNow, pid, true);
+            if (q?.question?.id && !policyQuestionsPrompted.has(q.question.id)) {
+                markPolicyQuestionPrompted(q.question.id);
+            }
+        }
+        showPolicyModal = true;
+    }
+
     const timeRateContext = {
         getGameId: () => gameId,
         getPlayerId: () => playerId,
@@ -779,7 +786,8 @@
         return getNextUnvotedPolicyQuestionFromLib(
             state?.macro?.pendingPolicyQuestions,
             playerId,
-            comp?.status
+            comp?.status,
+            state?.macro?.policyDecisions
         );
     }
 

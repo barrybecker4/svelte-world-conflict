@@ -30,6 +30,7 @@ export interface SerializedMacro {
     globalGdp?: number;
     btcCirculatingSupply?: number;
     policyDecisions?: Record<string, PolicyDecision> | Map<string, PolicyDecision>;
+    resolvedPolicyQuestionIds?: unknown;
     pendingPolicyQuestions?: Array<Record<string, unknown>>;
     bootVotes?: unknown;
     techProgressMultiplier?: unknown;
@@ -95,6 +96,13 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
 
     const occurredEventIds = Array.isArray(raw.occurredEventIds) ? (raw.occurredEventIds as string[]) : [];
 
+    const resolvedPolicyQuestionIds = new Set<string>(
+        Array.isArray(raw.resolvedPolicyQuestionIds) ? (raw.resolvedPolicyQuestionIds as string[]) : []
+    );
+    for (const id of policyDecisions.keys()) {
+        resolvedPolicyQuestionIds.add(id);
+    }
+
     return {
         ...raw,
         btcPerDollarAtTransition,
@@ -117,6 +125,7 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
         btcUtilizationSmoothedForMeanReversion,
         btcFlowPremiumAnnual,
         policyDecisions,
+        resolvedPolicyQuestionIds,
         pendingPolicyQuestions,
         techProgressMultiplier: normalizeTechProgressMultiplier(raw.techProgressMultiplier),
         bootVotes,

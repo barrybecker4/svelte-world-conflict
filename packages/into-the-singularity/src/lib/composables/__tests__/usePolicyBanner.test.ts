@@ -68,6 +68,29 @@ describe('usePolicyBanner helpers', () => {
         expect(getFirstUnresolvedPendingPolicyQuestion(macro, 'player-1', true)).toBe(pq);
     });
 
+    it('ignores pending rows that already have a policy decision recorded', () => {
+        const stale = {
+            resolved: false,
+            question: { id: 'q1' },
+            votes: new Map(),
+            voteDeadlineAt: 99_000
+        };
+        const live = {
+            resolved: false,
+            question: { id: 'q2' },
+            votes: new Map(),
+            voteDeadlineAt: 88_000
+        };
+        const macro = {
+            pendingPolicyQuestions: [stale, live],
+            policyDecisions: new Map([['q1', { outcome: 'yes', questionId: 'q1' }]])
+        } as never;
+        expect(getHasPolicyVotePending(macro)).toBe(true);
+        expect(getPendingPolicyQuestion(macro, 'player-1', true)).toBe(live);
+        expect(getFirstUnresolvedPendingPolicyQuestion(macro, 'player-1', true)).toBe(live);
+        expect(getEarliestPolicyDeadlineAt(macro)).toBe(88_000);
+    });
+
     it('formats countdown text and finds the earliest deadline', () => {
         expect(formatPolicyCountdown(undefined, 1000)).toBeNull();
         expect(formatPolicyCountdown(10_000, 10_000)).toBe('0:00');

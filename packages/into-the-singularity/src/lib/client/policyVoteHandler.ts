@@ -20,6 +20,15 @@ function hasPlayerVote(question: PendingPolicyQuestion, playerId: string): boole
     return playerId in (votes ?? {});
 }
 
+function questionIdHasRecordedDecision(
+    policyDecisions: Map<string, unknown> | Record<string, unknown> | null | undefined,
+    questionId: string
+): boolean {
+    if (!policyDecisions) return false;
+    if (policyDecisions instanceof Map) return policyDecisions.has(questionId);
+    return typeof policyDecisions === 'object' && questionId in policyDecisions;
+}
+
 export function parsePolicyVoteResponse(
     response: Response,
     jsonPayload: {
@@ -50,11 +59,14 @@ export function parsePolicyVoteResponse(
 export function getNextUnvotedPolicyQuestion(
     pending: PendingPolicyQuestion[] | undefined,
     playerId: string | null,
-    companyStatus: 'active' | 'bankrupt' | 'acquired' | null | undefined
+    companyStatus: 'active' | 'bankrupt' | 'acquired' | null | undefined,
+    policyDecisions?: Map<string, unknown> | Record<string, unknown> | null
 ): PendingPolicyQuestion | null {
     if (!pending?.length || !playerId || companyStatus !== 'active') return null;
     for (const pq of pending) {
         if (pq.resolved) continue;
+        const qid = pq.question?.id;
+        if (qid != null && questionIdHasRecordedDecision(policyDecisions, qid)) continue;
         if (hasPlayerVote(pq, playerId)) continue;
         return pq;
     }

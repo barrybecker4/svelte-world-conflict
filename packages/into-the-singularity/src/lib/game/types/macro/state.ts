@@ -114,6 +114,8 @@ export interface MacroState {
     occurredEventIds?: string[];
 
     policyDecisions: Map<string, PolicyDecision>;
+    /** All policy question ids that have been fully resolved; never pruned (unlike `policyDecisions`). */
+    resolvedPolicyQuestionIds?: Set<string>;
     pendingPolicyQuestions: PendingPolicyQuestion[];
 
     yearsElapsed: number;

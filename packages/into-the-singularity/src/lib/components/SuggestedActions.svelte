@@ -14,7 +14,7 @@
         currentPage: PageId;
         tickCount: number;
         onNavigate: (page: PageId) => void;
-        onOpenPolicyModal?: () => void;
+        onOpenPolicyModal?: () => void | Promise<void>;
     }
 
     let {

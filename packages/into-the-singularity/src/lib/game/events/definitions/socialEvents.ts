@@ -3,7 +3,7 @@ import type { BlackSwanEvent } from '../../types';
 export const SOCIAL_EVENTS: BlackSwanEvent[] = [
     {
         id: 'pandemic',
-        name: 'Major Pandemic',
+        name: 'Pandemic',
         description: 'A new pandemic sweeps across the globe, disrupting economies and accelerating AI adoption.',
         baseProbability: 0.022,
         severity: 4,

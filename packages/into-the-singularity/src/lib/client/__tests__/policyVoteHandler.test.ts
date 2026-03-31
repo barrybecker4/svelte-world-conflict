@@ -148,4 +148,15 @@ describe('getNextUnvotedPolicyQuestion', () => {
         const next = getNextUnvotedPolicyQuestion(withServerVoteObject, 'p1', 'active');
         expect(next?.question.id).toBe('q2');
     });
+
+    it('skips pending rows that already have a policy decision (stale list)', () => {
+        const rows = [
+            { question: { id: 'q1' }, resolved: false, voteDeadlineAt: 0, votes: new Map() },
+            { question: { id: 'q2' }, resolved: false, voteDeadlineAt: 0, votes: new Map() }
+        ] as any;
+        const decisions = new Map([['q1', { outcome: 'yes' }]]);
+        const next = getNextUnvotedPolicyQuestion(rows, 'p1', 'active', decisions);
+        expect(next?.question.id).toBe('q2');
+    });
+
 });

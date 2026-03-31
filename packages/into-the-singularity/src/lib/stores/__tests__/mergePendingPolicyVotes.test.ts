@@ -92,4 +92,15 @@ describe('mergePendingPolicyVotesFromCurrent', () => {
 
         expect(incoming.macro.pendingPolicyQuestions).toHaveLength(0);
     });
+
+    it('copies vote from current when that row was marked resolved locally but incoming repeats the same question', () => {
+        const mine = { vote: 'yes' as const, lobbyDollars: 0 };
+        const current = minimalState([makePQ('q1', new Map([['p1', mine]]), true)]);
+        const incoming = minimalState([makePQ('q1', new Map())]);
+
+        mergePendingPolicyVotesFromCurrent(current, incoming, 'p1');
+
+        const q = incoming.macro.pendingPolicyQuestions[0];
+        expect(q.votes instanceof Map ? q.votes.get('p1') : null).toEqual(mine);
+    });
 });
