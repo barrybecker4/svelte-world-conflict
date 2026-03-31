@@ -22,6 +22,7 @@ const ALARM_BELL_EVENT_IDS = new Set([
     'sovereign_debt_crisis',
     'nuclear_meltdown',
     'grey_goo',
+    'major_pandemic',
     'ai_takeover',
     'exchange_hack',
     'supply_chain_collapse',
