@@ -246,23 +246,29 @@
                 onTierChange={(tier) => selectedTier = tier}
             />
 
-            <GameSettingsForm
-                {baseTimeRate}
-                onBaseTimeRateChange={(rate) => baseTimeRate = rate}
-                {endYear}
-                onEndYearChange={(year) => endYear = year}
-                {policyVoteTimeoutMs}
-                onPolicyVoteTimeoutMsChange={(ms) => policyVoteTimeoutMs = ms}
-            />
-
-            <ScenarioMutatorsForm
-                {blackSwanMultiplier}
-                onBlackSwanMultiplierChange={(v) => blackSwanMultiplier = v}
-                {inflationVolatilityMultiplier}
-                onInflationVolatilityMultiplierChange={(v) => inflationVolatilityMultiplier = v}
-                {btcPassiveAdoptionDailyK}
-                onBtcPassiveAdoptionDailyKChange={(v) => btcPassiveAdoptionDailyK = v}
-            />
+            <details class="game-settings-details">
+                <summary class="game-settings-summary">Game settings</summary>
+                <div class="game-settings-panel">
+                    <GameSettingsForm
+                        showHeading={false}
+                        {baseTimeRate}
+                        onBaseTimeRateChange={(rate) => baseTimeRate = rate}
+                        {endYear}
+                        onEndYearChange={(year) => endYear = year}
+                        {policyVoteTimeoutMs}
+                        onPolicyVoteTimeoutMsChange={(ms) => policyVoteTimeoutMs = ms}
+                    />
+                    <ScenarioMutatorsForm
+                        showHeading={false}
+                        {blackSwanMultiplier}
+                        onBlackSwanMultiplierChange={(v) => blackSwanMultiplier = v}
+                        {inflationVolatilityMultiplier}
+                        onInflationVolatilityMultiplierChange={(v) => inflationVolatilityMultiplier = v}
+                        {btcPassiveAdoptionDailyK}
+                        onBtcPassiveAdoptionDailyKChange={(v) => btcPassiveAdoptionDailyK = v}
+                    />
+                </div>
+            </details>
 
             <PlayerSlotsManager
                 {playerSlots}
@@ -451,6 +457,51 @@
     .create-btn:disabled {
         opacity: 0.5;
         cursor: not-allowed;
+    }
+
+    .game-settings-details {
+        margin-bottom: 0.75rem;
+        border: 1px solid #374151;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+    .game-settings-summary {
+        list-style: none;
+        cursor: pointer;
+        padding: 0.5rem 0.65rem;
+        font-size: 0.85rem;
+        color: #9ca3af;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        user-select: none;
+        background: rgba(0, 0, 0, 0.2);
+    }
+
+    .game-settings-summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .game-settings-summary::before {
+        content: '\25b8';
+        display: inline-block;
+        margin-right: 0.35rem;
+        font-size: 0.75em;
+        transition: transform 0.15s ease;
+    }
+
+    .game-settings-details[open] .game-settings-summary::before {
+        transform: rotate(90deg);
+    }
+
+    .game-settings-summary:hover {
+        color: #d1d5db;
+        background: rgba(0, 0, 0, 0.25);
+    }
+
+    .game-settings-panel {
+        padding: 0 0.65rem 0.65rem;
+        border-top: 1px solid #374151;
     }
 
     .media-section {

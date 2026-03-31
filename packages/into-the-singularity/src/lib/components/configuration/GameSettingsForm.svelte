@@ -14,6 +14,7 @@
         onEndYearChange: (year: number | null) => void;
         policyVoteTimeoutMs: number;
         onPolicyVoteTimeoutMsChange: (ms: number) => void;
+        showHeading?: boolean;
     }
 
     let {
@@ -22,7 +23,8 @@
         endYear,
         onEndYearChange,
         policyVoteTimeoutMs,
-        onPolicyVoteTimeoutMsChange
+        onPolicyVoteTimeoutMsChange,
+        showHeading = true
     }: Props = $props();
 
     function formatPolicyTimeout(ms: number): string {
@@ -36,7 +38,9 @@
 </script>
 
 <section class="game-settings-section">
-    <h2>Game Settings</h2>
+    {#if showHeading}
+        <h2>Game Settings</h2>
+    {/if}
     <div class="form-row form-row-slider">
         <label for="baseTimeRate">
             <MetricTooltip text="The initial rate that time passes in the game. Players can adjust this by moving a time rate slider in the game. The actual rate will be an average of players' preferences."
