@@ -34,7 +34,10 @@ export function redistributeMarketShareByIndustry(
     for (const [, list] of byIndustry) {
         if (list.length === 0) continue;
 
-        const playerShares = list.map(c => c.marketShare);
+        const rawPlayerShares = list.map(c => c.marketShare);
+        const sumPlayers = rawPlayerShares.reduce((a, b) => a + b, 0);
+        const playerShares =
+            sumPlayers > 100 ? rawPlayerShares.map(s => (s / sumPlayers) * 100) : rawPlayerShares;
         const restShare = 100 - playerShares.reduce((a, b) => a + b, 0);
 
         const scores = list.map(c => computeScore(c, macro));
@@ -46,8 +49,8 @@ export function redistributeMarketShareByIndustry(
 
         const smoothedRest = (1 - MARKET_SHARE_SMOOTHING_ALPHA) * restShare + MARKET_SHARE_SMOOTHING_ALPHA * targetRest;
         const smoothedPlayer = list.map(
-            (c, i) =>
-                (1 - MARKET_SHARE_SMOOTHING_ALPHA) * c.marketShare + MARKET_SHARE_SMOOTHING_ALPHA * targetPlayer[i]
+            (_, i) =>
+                (1 - MARKET_SHARE_SMOOTHING_ALPHA) * playerShares[i] + MARKET_SHARE_SMOOTHING_ALPHA * targetPlayer[i]
         );
 
         const regulation = macro?.regulatoryEnvironment?.[list[0].industry] ?? 0;

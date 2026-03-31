@@ -7,8 +7,10 @@ import {
     calculateDailyRevenue,
     calculateValuation,
     suggestedLicenseValue,
-    suggestedPatentLicenseValue
+    suggestedPatentLicenseValue,
+    suggestedBusinessUnitValue
 } from '$lib/game/company/formulas';
+import { getMonetaryStandardRevenueMultiplier } from '$lib/game/company/formulas/revenue';
 import { makeCompany, makeMacro } from '$lib/game/company/testUtils/factories';
 import { getPatentsForIndustry } from '$lib/game/patents/patents';
 
@@ -331,5 +333,52 @@ describe('suggestedPatentLicenseValue', () => {
         licensor.techState.unlockedPatents = [patentId];
 
         expect(suggestedPatentLicenseValue(patentId, licensor, licensee)).toBeGreaterThan(0);
+    });
+});
+
+describe('suggestedBusinessUnitValue', () => {
+    it('returns 0 for invalid revenue share', () => {
+        const company = makeCompany({ trailingAnnualRevenue: 1e6 });
+        const macro = makeMacro();
+        expect(suggestedBusinessUnitValue(0, company, macro)).toBe(0);
+        expect(suggestedBusinessUnitValue(-1, company, macro)).toBe(0);
+        expect(suggestedBusinessUnitValue(101, company, macro)).toBe(0);
+    });
+
+    it('returns 0 when annual revenue is zero', () => {
+        const company = makeCompany({ trailingAnnualRevenue: 0, dailyRevenue: 0 });
+        const macro = makeMacro();
+        expect(suggestedBusinessUnitValue(25, company, macro)).toBe(0);
+    });
+
+    it('is lower under Bitcoin P/S ratio than fiat for same company', () => {
+        const company = makeCompany({ trailingAnnualRevenue: 5e6, industry: 'ai_ml' });
+        const fiat = makeMacro({ monetaryStandard: 'fiat' });
+        const btc = makeMacro({ monetaryStandard: 'bitcoin', globalGdpBtc: 1e9 });
+        const fiatVal = suggestedBusinessUnitValue(10, company, fiat);
+        const btcVal = suggestedBusinessUnitValue(10, company, btc);
+        expect(fiatVal).toBeGreaterThan(0);
+        expect(btcVal).toBeGreaterThan(0);
+        expect(btcVal).toBeLessThan(fiatVal);
+    });
+});
+
+describe('getMonetaryStandardRevenueMultiplier', () => {
+    it('treats undefined btcDeflationRate as 0 when GDP in BTC is unset', () => {
+        const base = makeMacro({
+            monetaryStandard: 'bitcoin',
+            globalGdpBtc: undefined,
+            btcDeflationRate: undefined
+        });
+        expect(getMonetaryStandardRevenueMultiplier(base)).toBe(1);
+    });
+
+    it('uses deflation shortcut when Bitcoin and globalGdpBtc is unset', () => {
+        const macro = makeMacro({
+            monetaryStandard: 'bitcoin',
+            globalGdpBtc: undefined,
+            btcDeflationRate: 0.02
+        });
+        expect(getMonetaryStandardRevenueMultiplier(macro)).toBeCloseTo(0.98, 5);
     });
 });

@@ -6,4 +6,5 @@ export * from './game/policy';
 export * from './game/market';
 export * from './game/revenue';
 export * from './game/corporateTax';
+export * from './game/valuation';
 export * from './bitcoinConstants';

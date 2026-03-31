@@ -5,10 +5,14 @@ import {
     GDP_VELOCITY_AT_BTC_TRANSITION,
     GDP_VELOCITY_MAX_EXTRA_FROM_AI
 } from '$lib/game/constants/bitcoinConstants';
+import { getIndustryPriceSalesRatio } from '$lib/game/constants/gameConstants';
+import { calculateBudgetAllocationEfficiency } from '$lib/game/constants/industryBudgetPreferences';
 import { calculateAIWorkforcePercentage } from '$lib/game/macro/indicators/caps';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
+import { calculateTechAdvantage } from '$lib/game/company/tech/techAdvantage';
 import { getAnnualRevenue } from '$lib/game/company/formulas/revenue';
+import { growthPremiumFromRevenueGrowthRate } from '$lib/game/company/formulas/growthPremium';
+import { clampRevenueGrowthRate, computeRawRevenueGrowthRate } from '$lib/game/company/formulas/revenueGrowth';
 
 function getMonetaryStandardAdjustment(macro: MacroState): number {
     if (macro.monetaryStandard === 'bitcoin') {
@@ -64,33 +68,25 @@ function getEffectiveVelocityForValuation(macro: MacroState): number {
     return GDP_VELOCITY_AT_BTC_TRANSITION + GDP_VELOCITY_MAX_EXTRA_FROM_AI * Math.sqrt(aiShare);
 }
 
-function calculateCommonValuationMultiple(
-    company: Company,
-    macro: MacroState
-): {
-    budgetEfficiency: number;
-    effectiveMultiple: number;
-} {
-    const basePSRatio = CorporateCalculator.getIndustryPSRatio(company.industry, macro);
-    const growthRate = CorporateCalculator.calculateRevenueGrowthRate(company);
-    const growthPremium = Math.max(0.5, Math.min(3, 1 + growthRate * 2));
-    const budgetEfficiency = CorporateCalculator.calculateBudgetAllocationEfficiency(company);
+function calculateCommonValuationMultiple(company: Company, macro: MacroState): number {
+    const basePSRatio = getIndustryPriceSalesRatio(company.industry, macro);
+    const growthRate = clampRevenueGrowthRate(computeRawRevenueGrowthRate(company));
+    const growthPremium = growthPremiumFromRevenueGrowthRate(growthRate);
+    const budgetEfficiency = calculateBudgetAllocationEfficiency(company.weeklyBudget, company.industry);
     const effectiveGrowthPremium = growthPremium * (0.4 + 0.6 * budgetEfficiency);
     const profitFactor = company.profitMargin > 0 ? 1.2 : 0.8;
-    const techPremium = 1 + CorporateCalculator.calculateTechAdvantage(company, macro) * 0.7;
+    const techPremium = 1 + calculateTechAdvantage(company, macro) * 0.7;
     const sentimentFactor = 1 + (macro.marketSentiment - 0.5) * 0.6;
 
-    return {
-        budgetEfficiency,
-        effectiveMultiple:
-            basePSRatio *
-            effectiveGrowthPremium *
-            profitFactor *
-            techPremium *
-            sentimentFactor *
-            getMonetaryStandardAdjustment(macro) *
-            budgetEfficiency
-    };
+    return (
+        basePSRatio *
+        effectiveGrowthPremium *
+        profitFactor *
+        techPremium *
+        sentimentFactor *
+        getMonetaryStandardAdjustment(macro) *
+        budgetEfficiency
+    );
 }
 
 function calculateBitcoinOperationalValuation(
@@ -98,10 +94,15 @@ function calculateBitcoinOperationalValuation(
     macro: MacroState,
     effectiveMultiple: number
 ): number {
+    const gdpBtc = macro.globalGdpBtc;
+    if (gdpBtc == null || gdpBtc <= 0) {
+        return 0;
+    }
+
     const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
     const allocableSupply = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
     const effectiveVelocity = getEffectiveVelocityForValuation(macro);
-    const revenueShare = Math.min(1, annualRevenue / macro.globalGdpBtc!);
+    const revenueShare = Math.min(1, annualRevenue / gdpBtc);
     return allocableSupply * revenueShare * (effectiveMultiple / effectiveVelocity);
 }
 
@@ -134,7 +135,7 @@ export function calculateValuation(company: Company, macro: MacroState): number 
         return 0;
     }
 
-    const { effectiveMultiple } = calculateCommonValuationMultiple(company, macro);
+    const effectiveMultiple = calculateCommonValuationMultiple(company, macro);
     const operationalValuation =
         macro.monetaryStandard === 'bitcoin' && (macro.globalGdpBtc ?? 0) > 0
             ? calculateBitcoinOperationalValuation(annualRevenue, macro, effectiveMultiple)

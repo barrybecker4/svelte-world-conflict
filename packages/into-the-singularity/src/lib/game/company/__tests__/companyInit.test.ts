@@ -5,8 +5,11 @@ import {
     INITIAL_PRODUCT_QUALITY_BY_TIER,
     INITIAL_BRAND_STRENGTH_BY_TIER
 } from '$lib/game/constants/gameConstants';
+import { STARTING_TIERS } from '$lib/game/constants';
 import {
     createCompany,
+    drawStartingCapital,
+    drawStartingEmployeeCount,
     buildInitialDailyCosts,
     buildInitialWeeklyBudget,
     buildInitialTechState,
@@ -73,6 +76,34 @@ describe('buildInitialHumanityMetrics', () => {
         expect(metrics.jobsCreatedNet).toBe(75);
         expect(metrics.massLayoffs).toBe(0);
         expect(metrics.techAcceleration).toBe(0);
+    });
+});
+
+describe('drawStartingCapital and drawStartingEmployeeCount', () => {
+    beforeEach(() => {
+        vi.restoreAllMocks();
+    });
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('capital stays within tier range', () => {
+        const tier = STARTING_TIERS.medium;
+        const spy = vi.spyOn(Math, 'random');
+        spy.mockReturnValueOnce(0);
+        expect(drawStartingCapital(tier)).toBe(tier.capitalRange[0]);
+        spy.mockReturnValueOnce(0.999999);
+        const hi = drawStartingCapital(tier);
+        expect(hi).toBeGreaterThanOrEqual(tier.capitalRange[0]);
+        expect(hi).toBeLessThanOrEqual(tier.capitalRange[1]);
+    });
+
+    it('employee count stays within tier range', () => {
+        const tier = STARTING_TIERS.medium;
+        vi.spyOn(Math, 'random').mockReturnValue(0);
+        const n = drawStartingEmployeeCount(tier);
+        expect(n).toBeGreaterThanOrEqual(tier.employeeRange[0]);
+        expect(n).toBeLessThanOrEqual(tier.employeeRange[1]);
     });
 });
 

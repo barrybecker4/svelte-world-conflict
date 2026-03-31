@@ -21,14 +21,20 @@ function calculateBitcoinNativeRawTAM(
     baseTAM: number,
     eventModifier: number
 ): number {
+    const gdpBtc = macro.globalGdpBtc;
+    if (gdpBtc == null || gdpBtc <= 0) {
+        return 0;
+    }
+
     const totalBaseTAM = INDUSTRY_IDS.reduce((sum, id) => sum + INDUSTRIES[id].baseTAM, 0);
     const industryShare = totalBaseTAM > 0 ? baseTAM / totalBaseTAM : 0;
-    const tamInBitcoin = industryShare * macro.globalGdpBtc! * eventModifier;
+    const tamInBitcoin = industryShare * gdpBtc * eventModifier;
     return applyFinanceTamAdjustment(industry, tamInBitcoin, macro.bitcoinAdoption);
 }
 
 function getBitcoinIndustryTamScale(macro: MacroState): number {
-    if (macro.monetaryStandard !== 'bitcoin' || (macro.globalGdpBtc ?? 0) <= 0) {
+    const gdpBtc = macro.globalGdpBtc;
+    if (macro.monetaryStandard !== 'bitcoin' || gdpBtc == null || gdpBtc <= 0) {
         return 1;
     }
 
@@ -39,7 +45,7 @@ function getBitcoinIndustryTamScale(macro: MacroState): number {
     }, 0);
 
     const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
-    const cap = Math.min(supply, macro.globalGdpBtc!);
+    const cap = Math.min(supply, gdpBtc);
 
     if (rawSum <= cap || rawSum <= 0) {
         return 1;

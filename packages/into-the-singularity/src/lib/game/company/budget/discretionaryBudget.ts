@@ -2,26 +2,13 @@ import type { Company, MacroState } from '$lib/game/types';
 import {
     DAYS_PER_WEEK,
     HUMAN_INFRASTRUCTURE_PERCENT,
-    AI_EQUIVALENT_WEIGHTS,
     MAX_DISCRETIONARY_AS_MULTIPLE_OF_PERSON_COST,
     DISCRETIONARY_CAP_YEARS,
     DISCRETIONARY_CAP_MIN_HEADCOUNT,
     MIN_RESTART_CASH,
     MIN_RESTART_WEEKLY_BUDGET
 } from '$lib/game/constants/gameConstants';
-
-function calculateAIEquivalent(company: Company): number {
-    return (
-        company.aiEmployees.assistants * AI_EQUIVALENT_WEIGHTS.assistants +
-        company.aiEmployees.workers * AI_EQUIVALENT_WEIGHTS.workers +
-        company.aiEmployees.managers * AI_EQUIVALENT_WEIGHTS.managers +
-        company.aiEmployees.executives * AI_EQUIVALENT_WEIGHTS.executives
-    );
-}
-
-function calculateTotalHeadcount(company: Company): number {
-    return company.humanEmployees + calculateAIEquivalent(company);
-}
+import { calculateTotalHeadcount } from '$lib/game/company/workforce/headcount';
 
 export function calculateWeeklyFixedCosts(company: Company): number {
     const dailyFixedCosts =

@@ -1,6 +1,8 @@
 import type { Company, MacroState, Industry, AIEmployeeCounts } from '$lib/game/types';
 import { calculateBudgetAllocationEfficiency } from '$lib/game/constants/industryBudgetPreferences';
-import { DAYS_PER_YEAR, AI_EQUIVALENT_WEIGHTS } from '$lib/game/constants/gameConstants';
+import { getIndustryPriceSalesRatio } from '$lib/game/constants/gameConstants';
+import { clampRevenueGrowthRate, computeRawRevenueGrowthRate } from '$lib/game/company/formulas/revenueGrowth';
+import { calculateAIEquivalent, calculateTotalHeadcount } from '$lib/game/company/workforce/headcount';
 import { redistributeMarketShareByIndustry as doRedistributeMarketShare } from '$lib/game/company/marketShareRedistribution';
 import { calculateCurrentTAM } from '$lib/game/company/market/tam';
 import {
@@ -25,6 +27,7 @@ import {
 } from '$lib/game/company/market/productProgression';
 import { computeCompetitivenessScore } from '$lib/game/company/market/competitiveness';
 
+/** Façade for company financials; prefer adding logic in leaf modules (formulas/, market/, etc.). */
 export class CorporateCalculator {
     static calculateCurrentTAM(industry: Industry, macro: MacroState): number {
         return calculateCurrentTAM(industry, macro);
@@ -43,16 +46,11 @@ export class CorporateCalculator {
     }
 
     static calculateAIEquivalent(aiEmployees: AIEmployeeCounts): number {
-        return (
-            aiEmployees.assistants * AI_EQUIVALENT_WEIGHTS.assistants +
-            aiEmployees.workers * AI_EQUIVALENT_WEIGHTS.workers +
-            aiEmployees.managers * AI_EQUIVALENT_WEIGHTS.managers +
-            aiEmployees.executives * AI_EQUIVALENT_WEIGHTS.executives
-        );
+        return calculateAIEquivalent(aiEmployees);
     }
 
     static calculateTotalHeadcount(company: Company): number {
-        return company.humanEmployees + this.calculateAIEquivalent(company.aiEmployees);
+        return calculateTotalHeadcount(company);
     }
 
     static calculateEffectiveRevenueHeadcount(company: Company, macro: MacroState): number {
@@ -70,28 +68,7 @@ export class CorporateCalculator {
     }
 
     static getIndustryPSRatio(industry: Industry, macro: MacroState): number {
-        const basePSRatios: Record<Industry, number> = {
-            ai_ml: 20,
-            robotics: 15,
-            biotech: 25,
-            energy: 8,
-            finance: 12,
-            semiconductors: 18,
-            consumer_tech: 10,
-            defense: 6
-        };
-
-        let baseRatio = basePSRatios[industry];
-        if (macro.monetaryStandard === 'bitcoin') {
-            baseRatio *= 0.25;
-            return baseRatio;
-        }
-
-        if (macro.monetaryStandard === 'transitional') {
-            baseRatio *= 0.6;
-        }
-
-        return baseRatio;
+        return getIndustryPriceSalesRatio(industry, macro);
     }
 
     static getEffectiveMilestoneCount(company: Company): number {
@@ -107,18 +84,7 @@ export class CorporateCalculator {
     }
 
     static calculateRevenueGrowthRate(company: Company): number {
-        if (company.trailingAnnualRevenue <= 0) {
-            return 0;
-        }
-
-        const currentDaily = company.dailyRevenue || 0;
-        const currentAnnual = currentDaily * DAYS_PER_YEAR;
-        if (currentAnnual <= 0) {
-            return 0;
-        }
-
-        const growth = (currentAnnual - company.trailingAnnualRevenue) / company.trailingAnnualRevenue;
-        return Math.max(-0.5, Math.min(2, growth));
+        return clampRevenueGrowthRate(computeRawRevenueGrowthRate(company));
     }
 
     static effectiveQualityGain(currentQuality: number, rawGain: number): number {

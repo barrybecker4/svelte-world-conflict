@@ -72,13 +72,13 @@ function getAllocationRevenueMultiplier(company: Company): number {
     return 0.4 + 0.6 * budgetEfficiency;
 }
 
-function getMonetaryStandardRevenueMultiplier(macro: MacroState): number {
+export function getMonetaryStandardRevenueMultiplier(macro: MacroState): number {
     if (macro.monetaryStandard !== 'bitcoin') {
         return 1;
     }
 
     if (macro.globalGdpBtc == null) {
-        return 1 - macro.btcDeflationRate;
+        return 1 - (macro.btcDeflationRate ?? 0);
     }
 
     return getBitcoinDeflationMultiplier(macro);

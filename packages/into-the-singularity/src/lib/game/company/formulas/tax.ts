@@ -15,6 +15,39 @@ export interface CorporateTaxBreakdown {
     statutoryBracketRate?: number;
 }
 
+function annualRevenueForTax(company: Company, dailyRevenue: number): number {
+    return company.trailingAnnualRevenue > 0 ? company.trailingAnnualRevenue : dailyRevenue * DAYS_PER_YEAR;
+}
+
+function computeDailyBaseFee(company: Company, macro: MacroState, dailyRevenue: number): number {
+    const annualRevenue = annualRevenueForTax(company, dailyRevenue);
+    const baseFeeAnnualRaw = getCorporateAnnualBaseFee(macro);
+    const baseFeeAnnual = annualRevenue > 0 ? Math.min(baseFeeAnnualRaw, annualRevenue * 0.03) : 0;
+    return baseFeeAnnual / DAYS_PER_YEAR;
+}
+
+function computeDailyIncomeTax(
+    company: Company,
+    macro: MacroState,
+    dailyRevenue: number,
+    profitBeforeTax: number,
+    preTaxDailyCosts: number
+): { dailyIncomeTax: number; statutoryBracketRate?: number } {
+    const annualRevenueEst = annualRevenueForTax(company, dailyRevenue);
+    const annualProfitEst = annualRevenueEst - preTaxDailyCosts * DAYS_PER_YEAR;
+
+    if (macro.corporateTaxPolicy === 'progressive' && annualProfitEst > 0) {
+        const annualTax = calculateProgressiveAnnualTax(annualProfitEst, macro);
+        return {
+            dailyIncomeTax: annualTax / DAYS_PER_YEAR,
+            statutoryBracketRate: getStatutoryBracketRate(annualProfitEst, macro)
+        };
+    }
+
+    const flatRate = macro.corporateTaxRateFlat ?? CORPORATE_TAX_FLAT_RATE;
+    return { dailyIncomeTax: profitBeforeTax * flatRate };
+}
+
 function calculateProgressiveAnnualTax(annualProfit: number, macro: MacroState): number {
     let tax = 0;
     let prevThreshold = 0;
@@ -51,13 +84,7 @@ export function calculateCorporateTaxes(
     preTaxDailyCosts: number
 ): CorporateTaxBreakdown {
     const profitBeforeTax = dailyRevenue - preTaxDailyCosts;
-
-    const annualRevenue =
-        company.trailingAnnualRevenue > 0 ? company.trailingAnnualRevenue : dailyRevenue * DAYS_PER_YEAR;
-
-    const baseFeeAnnualRaw = getCorporateAnnualBaseFee(macro);
-    const baseFeeAnnual = annualRevenue > 0 ? Math.min(baseFeeAnnualRaw, annualRevenue * 0.03) : 0;
-    const dailyBaseFee = baseFeeAnnual / DAYS_PER_YEAR;
+    const dailyBaseFee = computeDailyBaseFee(company, macro, dailyRevenue);
 
     if (profitBeforeTax <= 0) {
         return {
@@ -68,20 +95,13 @@ export function calculateCorporateTaxes(
         };
     }
 
-    const annualRevenueEst =
-        company.trailingAnnualRevenue > 0 ? company.trailingAnnualRevenue : dailyRevenue * DAYS_PER_YEAR;
-    const annualProfitEst = annualRevenueEst - preTaxDailyCosts * DAYS_PER_YEAR;
-
-    let dailyIncomeTax: number;
-    let statutoryBracketRate: number | undefined;
-    if (macro.corporateTaxPolicy === 'progressive' && annualProfitEst > 0) {
-        const annualTax = calculateProgressiveAnnualTax(annualProfitEst, macro);
-        dailyIncomeTax = annualTax / DAYS_PER_YEAR;
-        statutoryBracketRate = getStatutoryBracketRate(annualProfitEst, macro);
-    } else {
-        const flatRate = macro.corporateTaxRateFlat ?? CORPORATE_TAX_FLAT_RATE;
-        dailyIncomeTax = profitBeforeTax * flatRate;
-    }
+    const { dailyIncomeTax, statutoryBracketRate } = computeDailyIncomeTax(
+        company,
+        macro,
+        dailyRevenue,
+        profitBeforeTax,
+        preTaxDailyCosts
+    );
 
     const totalDailyTax = dailyIncomeTax + dailyBaseFee;
     const effectiveRate = totalDailyTax / profitBeforeTax;
