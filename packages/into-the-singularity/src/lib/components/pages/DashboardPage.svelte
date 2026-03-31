@@ -14,6 +14,7 @@
     import { MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX } from '$lib/game/constants/gameConstants';
     import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
     import { MetricTooltip, CurrencyAmount } from 'shared-ui';
+    import MacroRegimeReadouts from '$lib/components/MacroRegimeReadouts.svelte';
     import {
         loadDashboardSectionDisclosure,
         saveDashboardSectionDisclosure
@@ -245,6 +246,12 @@
                 World Economy
             </summary>
             <div class="px-4 pb-4 pt-0">
+                <div class="mb-3">
+                    <MacroRegimeReadouts
+                        macro={macro}
+                        inflationVolatilityMultiplier={gameStateData?.config.inflationVolatilityMultiplier}
+                    />
+                </div>
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
