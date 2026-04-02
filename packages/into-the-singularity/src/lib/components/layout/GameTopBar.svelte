@@ -253,8 +253,8 @@
         right: 0;
         z-index: 99999;
         padding-top: 10px;
-        min-width: min(28rem, 92vw);
-        max-width: min(36rem, 94vw);
+        min-width: min(35rem, 96vw);
+        max-width: min(45rem, 97vw);
         padding: 0.65rem 0.75rem 0.75rem;
         border-radius: 6px;
         border: 1px solid rgba(96, 165, 250, 0.35);
