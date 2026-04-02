@@ -19,18 +19,30 @@
   );
 
   interface Props {
-    title: string;
+    /** Chart.js title; omit or empty to hide (parent panel may already have a heading). */
+    title?: string;
     labels: string[];
     data: number[];
     colors: string[];
     height?: string;
+    /** Max width/height (px) of the pie canvas area; omit for flexible sizing (e.g. Storybook). */
+    pieSize?: number;
     /** Disable Chart.js animations */
     animate?: boolean;
     /** Format function for tooltip values (e.g., currency formatting) */
     valueFormat?: (value: number) => string;
   }
 
-  let { title, labels, data, colors, height = '400px', animate = true, valueFormat }: Props = $props();
+  let {
+    title = '',
+    labels,
+    data,
+    colors,
+    height = '400px',
+    pieSize,
+    animate = true,
+    valueFormat
+  }: Props = $props();
 
   let canvas: HTMLCanvasElement;
   let chart: Chart | null = null;
@@ -49,6 +61,8 @@
     const dataCopy = [...data];
     const colorsCopy = [...colors];
 
+    const titleText = title?.trim() ?? '';
+
     chart = new Chart(ctx, {
       type: 'pie',
       data: {
@@ -64,13 +78,21 @@
         responsive: true,
         maintainAspectRatio: false,
         animation: animate ? undefined : false,
+        layout: {
+          padding: {
+            top: titleText ? 10 : pieSize != null ? 6 : 4,
+            bottom: 6,
+            left: pieSize != null ? 6 : 4,
+            right: pieSize != null ? 6 : 4
+          }
+        },
         plugins: {
           legend: {
             display: false // We'll render our own interactive legend
           },
           title: {
-            display: true,
-            text: title,
+            display: Boolean(titleText),
+            text: titleText,
             color: '#f8fafc',
             font: {
               size: 14,
@@ -112,9 +134,10 @@
   function syncChartData() {
     if (!chart) return;
 
-    // Update title
     if (chart.options?.plugins?.title) {
-      chart.options.plugins.title.text = title;
+      const titleText = title?.trim() ?? '';
+      chart.options.plugins.title.display = Boolean(titleText);
+      chart.options.plugins.title.text = titleText;
     }
     // Keep animation setting in sync
     chart.options.animation = animate ? (chart.options.animation ?? undefined) : false;
@@ -182,7 +205,6 @@
       return;
     }
 
-    // Only update if something actually changed
     if (labelsChanged || dataChanged || colorsChanged || titleChanged || animateChanged) {
       syncChartData();
       prevLabels = [...labels];
@@ -192,38 +214,57 @@
       prevAnimate = animate;
     }
   });
+
 </script>
 
-<div class="chart-container" style="height: {height}">
-  <div class="chart-wrapper">
-    <canvas bind:this={canvas}></canvas>
-  </div>
+<div class="pie-query-root">
+  <div
+    class="chart-container"
+    class:chart-container--sized-pie={pieSize != null}
+    style:height={pieSize == null ? height : undefined}
+  >
+    <div
+      class="chart-wrapper"
+      class:chart-wrapper--fixed={pieSize != null}
+      style:width={pieSize != null ? `min(${pieSize}px, 100%)` : undefined}
+      style:aspect-ratio={pieSize != null ? '1' : undefined}
+      style:max-width={pieSize != null ? '100%' : undefined}
+    >
+      <canvas bind:this={canvas}></canvas>
+    </div>
 
-  <div class="legend">
-    {#each labels as label, index}
-      {@const value = data[index] ?? 0}
-      {@const percentage = totalForPercentage > 0 ? ((value / totalForPercentage) * 100).toFixed(1) : '0.0'}
-      {@const formattedValue = valueFormat ? valueFormat(value) : value.toLocaleString()}
-      <div
-        class="legend-item"
-        class:highlighted={hoveredIndex === index}
-        class:dimmed={hoveredIndex !== null && hoveredIndex !== index}
-        class:zero={value === 0}
-        onmouseenter={() => handleLegendHover(index)}
-        onmouseleave={handleLegendLeave}
-        role="button"
-        tabindex="0"
-        onkeydown={(e) => e.key === 'Enter' && handleLegendHover(index)}
-      >
-        <span class="legend-color" style="background-color: {colors[index]}"></span>
-        <span class="legend-label">{label}</span>
-        <span class="legend-value">{formattedValue} ({percentage}%)</span>
-      </div>
-    {/each}
+    <div class="legend">
+      {#each labels as label, index}
+        {@const value = data[index] ?? 0}
+        {@const percentage = totalForPercentage > 0 ? ((value / totalForPercentage) * 100).toFixed(1) : '0.0'}
+        {@const formattedValue = valueFormat ? valueFormat(value) : value.toLocaleString()}
+        <div
+          class="legend-item"
+          class:highlighted={hoveredIndex === index}
+          class:dimmed={hoveredIndex !== null && hoveredIndex !== index}
+          class:zero={value === 0}
+          onmouseenter={() => handleLegendHover(index)}
+          onmouseleave={handleLegendLeave}
+          role="button"
+          tabindex="0"
+          onkeydown={(e) => e.key === 'Enter' && handleLegendHover(index)}
+        >
+          <span class="legend-color" style="background-color: {colors[index]}"></span>
+          <span class="legend-label">{label}</span>
+          <span class="legend-value">{formattedValue} ({percentage}%)</span>
+        </div>
+      {/each}
+    </div>
   </div>
 </div>
 
 <style>
+  /* Container on parent only; same element as flex + container-type broke side-by-side layout in practice. */
+  .pie-query-root {
+    container-type: inline-size;
+    width: 100%;
+  }
+
   .chart-container {
     display: flex;
     flex-direction: column;
@@ -233,10 +274,24 @@
     border: 1px solid rgba(71, 85, 105, 0.5);
   }
 
+  .chart-container--sized-pie {
+    height: auto;
+    min-height: 0;
+  }
+
   .chart-wrapper {
-    flex: 1;
-    min-height: 120px;
     position: relative;
+    min-height: 120px;
+  }
+
+  .chart-wrapper:not(.chart-wrapper--fixed) {
+    flex: 1;
+  }
+
+  .chart-wrapper--fixed {
+    flex-shrink: 0;
+    min-height: 0;
+    margin-inline: auto;
   }
 
   canvas {
@@ -252,6 +307,39 @@
     margin-top: 6px;
     padding-top: 6px;
     border-top: 1px solid rgba(71, 85, 105, 0.3);
+  }
+
+  @container (min-width: 400px) {
+    .chart-container {
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chart-wrapper:not(.chart-wrapper--fixed) {
+      flex: 1 1 50%;
+      min-width: 0;
+      min-height: 100px;
+    }
+
+    .chart-wrapper--fixed {
+      flex: 0 0 auto;
+      margin-inline: 0;
+      align-self: center;
+    }
+
+    .legend {
+      flex: 1 1 50%;
+      flex-direction: column;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      justify-content: center;
+      margin-top: 0;
+      padding-top: 0;
+      padding-left: 10px;
+      border-top: none;
+      border-left: 1px solid rgba(71, 85, 105, 0.3);
+    }
   }
 
   .legend-item {

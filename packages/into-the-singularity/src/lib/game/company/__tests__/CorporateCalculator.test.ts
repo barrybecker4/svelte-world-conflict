@@ -69,10 +69,7 @@ describe('CorporateCalculator.calculateCurrentTAM', () => {
     });
 
     function sumBitcoinIndustryTAM(macro: Parameters<typeof CorporateCalculator.calculateCurrentTAM>[1]): number {
-        return INDUSTRY_IDS.reduce(
-            (s, id) => s + CorporateCalculator.calculateCurrentTAM(id, macro),
-            0
-        );
+        return INDUSTRY_IDS.reduce((s, id) => s + CorporateCalculator.calculateCurrentTAM(id, macro), 0);
     }
 
     it('under bitcoin standard scales industry TAMs so sum does not exceed min(supply, globalGdpBtc)', () => {
@@ -106,14 +103,9 @@ describe('CorporateCalculator.calculateCurrentTAM', () => {
             globalGdpBtc,
             btcCirculatingSupply: BTC_AVAILABLE_SUPPLY
         });
-        expect(sumBitcoinIndustryTAM(macro)).toBeLessThan(
-            Math.min(BTC_AVAILABLE_SUPPLY, globalGdpBtc)
-        );
+        expect(sumBitcoinIndustryTAM(macro)).toBeLessThan(Math.min(BTC_AVAILABLE_SUPPLY, globalGdpBtc));
         const energyShare = INDUSTRIES.energy.baseTAM / INDUSTRY_IDS.reduce((s, id) => s + INDUSTRIES[id].baseTAM, 0);
-        expect(CorporateCalculator.calculateCurrentTAM('energy', macro)).toBeCloseTo(
-            energyShare * globalGdpBtc,
-            5
-        );
+        expect(CorporateCalculator.calculateCurrentTAM('energy', macro)).toBeCloseTo(energyShare * globalGdpBtc, 5);
     });
 
     it('under bitcoin standard scales down all industries proportionally when raw sum exceeds cap', () => {

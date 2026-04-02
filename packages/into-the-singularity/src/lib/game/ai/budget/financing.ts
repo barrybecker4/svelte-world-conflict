@@ -41,7 +41,12 @@ export function decideLoanRequest(context: AIDecisionContext): number {
         hard: 0.5
     });
 
-    if (difficulty === 'hard' && context.activeCompanyCount > 1 && context.netWorthRank > 1 && context.leaderNetWorth > 0) {
+    if (
+        difficulty === 'hard' &&
+        context.activeCompanyCount > 1 &&
+        context.netWorthRank > 1 &&
+        context.leaderNetWorth > 0
+    ) {
         const gapRatio = context.netWorthGapToLeader / context.leaderNetWorth;
         difficultyMultiplier *= 1 + Math.min(0.4, gapRatio * 0.5);
     }

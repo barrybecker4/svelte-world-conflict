@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    createRegimeHysteresisMemory,
-    getMacroRegimeReadouts,
-    getMacroRegimeReadoutsStable
-} from '../regimeReadouts';
+import { createRegimeHysteresisMemory, getMacroRegimeReadouts, getMacroRegimeReadoutsStable } from '../regimeReadouts';
 import { createMacroState } from './helpers/macroTestUtils';
 
 /**

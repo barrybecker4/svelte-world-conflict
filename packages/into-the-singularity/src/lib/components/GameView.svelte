@@ -937,7 +937,9 @@
                 onOpenRecap={openGameRecap}
             />
 
-            <div class="flex-1 overflow-y-auto p-4 {currentPage === 'allocate' ? 'pb-0' : ''}">
+            <div
+                class="flex-1 overflow-y-auto px-4 pt-2 pb-4 {currentPage === 'allocate' ? 'pb-0' : ''}"
+            >
                 {#if tutorialTips.length > 0}
                     <TutorialTipBanner
                         tips={tutorialTips}

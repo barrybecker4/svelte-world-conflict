@@ -38,5 +38,5 @@ const SOUND_ICON_OVERRIDES: Partial<Record<keyof typeof SOUNDS, string>> = {
 };
 
 export const SOUND_ICONS: Record<string, string> = Object.fromEntries(
-    (Object.keys(SOUNDS) as (keyof typeof SOUNDS)[]).map((key) => [key, SOUND_ICON_OVERRIDES[key] ?? SOUNDS[key]])
+    (Object.keys(SOUNDS) as (keyof typeof SOUNDS)[]).map(key => [key, SOUND_ICON_OVERRIDES[key] ?? SOUNDS[key]])
 );

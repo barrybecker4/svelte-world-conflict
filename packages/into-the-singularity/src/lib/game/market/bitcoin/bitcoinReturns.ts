@@ -175,8 +175,7 @@ export function getLateFiatBitcoinHedgeRegimeWeight(macro: MacroState): number {
     if (!isFiatOrTransitional(macro.monetaryStandard)) return 0;
     const cumW = smoothstep01(macro.cumulativeInflation ?? 0, 0.12, 0.95);
     const adoptW = smoothstep01(macro.bitcoinAdoption, 32, 74);
-    const transitionBoost =
-        macro.monetaryStandard === 'transitional' ? 1 : smoothstep01(macro.bitcoinAdoption, 52, 68);
+    const transitionBoost = macro.monetaryStandard === 'transitional' ? 1 : smoothstep01(macro.bitcoinAdoption, 52, 68);
     const near = 0.55 + 0.45 * transitionBoost;
     return Math.min(1, cumW * adoptW * near);
 }
@@ -231,8 +230,7 @@ export function calculateBitcoinReturnAdjustment(
 
     const lateFiatHedgeW = getLateFiatBitcoinHedgeRegimeWeight(macro);
     const inflationHedgePremium =
-        lateFiatHedgeW *
-        (0.42 * macro.inflationRate + 0.065 * Math.min(1.2, macro.cumulativeInflation ?? 0));
+        lateFiatHedgeW * (0.42 * macro.inflationRate + 0.065 * Math.min(1.2, macro.cumulativeInflation ?? 0));
 
     const raw =
         hybrid +

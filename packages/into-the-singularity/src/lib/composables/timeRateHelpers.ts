@@ -58,13 +58,11 @@ export function formatOtherPlayersTimeRateTooltip(
 
     const votes = gameState.timeControl.playerVotes;
     const others = players
-        .filter((p) => !p.isAI && p.playerId !== localPlayerId)
+        .filter(p => !p.isAI && p.playerId !== localPlayerId)
         .sort((a, b) => a.name.localeCompare(b.name));
 
     const humanVoteIds = getHumanPlayerIds(gameState, players);
-    const orphanIds = [...humanVoteIds].filter(
-        (id) => id !== localPlayerId && !others.some((p) => p.playerId === id)
-    );
+    const orphanIds = [...humanVoteIds].filter(id => id !== localPlayerId && !others.some(p => p.playerId === id));
 
     const rows: { sortKey: string; line: string }[] = [];
 
@@ -88,7 +86,7 @@ export function formatOtherPlayersTimeRateTooltip(
         return NO_OTHER_HUMANS_MESSAGE;
     }
 
-    return rows.map((r) => r.line).join('\n');
+    return rows.map(r => r.line).join('\n');
 }
 
 export interface TimeRateContextForRetry {

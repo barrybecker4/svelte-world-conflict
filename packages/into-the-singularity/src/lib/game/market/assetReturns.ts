@@ -113,8 +113,7 @@ function calculateStockReturnAdjustment(macro: MacroState): number {
     const unemploymentTrend = unemploymentChange > 0.001 ? 1 : unemploymentChange < -0.001 ? -1 : 0;
     const unemploymentImpact = getUnemploymentImpact(unemploymentTrend, macro.unemploymentRate);
     const lateFiatHedge = getLateFiatBitcoinHedgeRegimeWeight(macro);
-    const riskOffRotation =
-        lateFiatHedge * 0.055 * Math.max(0, macro.inflationRate - 0.04);
+    const riskOffRotation = lateFiatHedge * 0.055 * Math.max(0, macro.inflationRate - 0.04);
     return (
         macro.gdpGrowthRate * 0.8 +
         -macro.interestRate * 0.5 +

@@ -48,9 +48,7 @@ function isAllHumansOut(gameRecord: GameRecord, currentState: GameState): boolea
     const humanPlayerIds = new Set(gameRecord.players.filter(p => !p.isAI).map(p => p.playerId));
     if (humanPlayerIds.size === 0) return false;
     const list = toCompanyList(currentState.companies);
-    const hasActiveHuman = list.some(
-        c => c && c.status === 'active' && c.founderId && humanPlayerIds.has(c.founderId)
-    );
+    const hasActiveHuman = list.some(c => c && c.status === 'active' && c.founderId && humanPlayerIds.has(c.founderId));
     return !hasActiveHuman;
 }
 

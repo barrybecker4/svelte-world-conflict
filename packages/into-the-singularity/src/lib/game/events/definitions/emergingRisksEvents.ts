@@ -161,7 +161,11 @@ export const EMERGING_RISKS_EVENTS: BlackSwanEvent[] = [
         primaryEffects: [
             { type: 'stock_change', factor: 0.91, description: 'Stock markets drop 9%' },
             { type: 'bitcoin_price_change', factor: 0.88, description: 'Bitcoin price drops 12% (liquidity pull)' },
-            { type: 'bitcoin_adoption_change', absolute: 2, description: 'Bitcoin adoption increases 2% (flight to self-custody narrative)' },
+            {
+                type: 'bitcoin_adoption_change',
+                absolute: 2,
+                description: 'Bitcoin adoption increases 2% (flight to self-custody narrative)'
+            },
             { type: 'fiat_confidence_change', absolute: -9, description: 'Fiat confidence drops 9 points' },
             {
                 type: 'industry_tam_multiply',

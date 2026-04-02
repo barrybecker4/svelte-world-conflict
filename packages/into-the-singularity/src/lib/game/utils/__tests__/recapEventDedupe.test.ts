@@ -43,9 +43,30 @@ describe('dedupeRecapEvents', () => {
 
     it('respects maxCount after dedupe', () => {
         const log: GameEvent[] = [
-            { id: 'a', type: 'tech_unlock', timestamp: new Date(), title: 'T', description: '', data: { milestone: 'm1' } },
-            { id: 'b', type: 'tech_unlock', timestamp: new Date(), title: 'T', description: '', data: { milestone: 'm1' } },
-            { id: 'c', type: 'tech_unlock', timestamp: new Date(), title: 'T2', description: '', data: { milestone: 'm2' } }
+            {
+                id: 'a',
+                type: 'tech_unlock',
+                timestamp: new Date(),
+                title: 'T',
+                description: '',
+                data: { milestone: 'm1' }
+            },
+            {
+                id: 'b',
+                type: 'tech_unlock',
+                timestamp: new Date(),
+                title: 'T',
+                description: '',
+                data: { milestone: 'm1' }
+            },
+            {
+                id: 'c',
+                type: 'tech_unlock',
+                timestamp: new Date(),
+                title: 'T2',
+                description: '',
+                data: { milestone: 'm2' }
+            }
         ];
         expect(dedupeRecapEvents(log, 1)).toHaveLength(1);
     });

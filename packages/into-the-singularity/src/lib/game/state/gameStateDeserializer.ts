@@ -155,8 +155,7 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
           }
         : serialized.config;
 
-    const config =
-        rawConfig != null ? normalizeGameConfiguration(rawConfig as GameConfiguration) : rawConfig;
+    const config = rawConfig != null ? normalizeGameConfiguration(rawConfig as GameConfiguration) : rawConfig;
 
     return {
         ...serialized,

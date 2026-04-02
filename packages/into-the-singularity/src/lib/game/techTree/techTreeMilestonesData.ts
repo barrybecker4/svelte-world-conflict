@@ -495,7 +495,7 @@ export const TECH_MILESTONES: TechMilestone[] = [
         globalProgress: 0,
         effects: []
     },
-   {
+    {
         id: 'orbital_datacenters',
         name: 'Data Centers in Orbit',
         category: 'space',

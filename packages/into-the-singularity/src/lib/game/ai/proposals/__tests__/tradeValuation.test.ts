@@ -25,7 +25,11 @@ describe('getTradeItemValue', () => {
 
     it('under fiat, values bitcoin as amount times btc price', () => {
         const item: TradeItem = { type: 'bitcoin', amount: 2 };
-        const macro = { ...macroFiat, monetaryStandard: 'fiat' as const, assetPrices: { ...macroFiat.assetPrices, bitcoin: 40_000 } };
+        const macro = {
+            ...macroFiat,
+            monetaryStandard: 'fiat' as const,
+            assetPrices: { ...macroFiat.assetPrices, bitcoin: 40_000 }
+        };
         expect(getTradeItemValue(item, macro, companies)).toBe(80_000);
     });
 
@@ -70,7 +74,10 @@ describe('getTradeItemsValue', () => {
 
     it('returns null when any item is unpriced', () => {
         const state = minimalGameState();
-        const items: TradeItem[] = [{ type: 'cash', amount: 100 }, { type: 'asset', amount: 1 }];
+        const items: TradeItem[] = [
+            { type: 'cash', amount: 100 },
+            { type: 'asset', amount: 1 }
+        ];
         expect(getTradeItemsValue(items, state.macro, state.companies)).toBeNull();
     });
 });
