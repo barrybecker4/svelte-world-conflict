@@ -63,3 +63,18 @@ function fiatConfidenceDeltaForEvent(event: ActiveEvent, currentDate: Date): num
 export function sumFiatConfidenceFromEvents(activeEvents: ActiveEvent[], currentDate: Date): number {
     return activeEvents.reduce((total, event) => total + fiatConfidenceDeltaForEvent(event, currentDate), 0);
 }
+
+function sumGdpChangeFromEffects(effects: ActiveEvent['appliedEffects']): number {
+    const list = effects ?? [];
+    return list.filter(effect => effect.type === 'gdp_change').reduce((sum, effect) => sum + (effect.absolute ?? 0), 0);
+}
+
+function gdpChangeDeltaForEvent(event: ActiveEvent, currentDate: Date): number {
+    if (event.endDate && event.endDate <= currentDate) return 0;
+    return sumGdpChangeFromEffects(event.appliedEffects);
+}
+
+/** Sums `gdp_change` from non-expired active black-swan events (same expiry rules as fiat confidence). */
+export function sumGdpChangeFromActiveEvents(activeEvents: ActiveEvent[], currentDate: Date): number {
+    return activeEvents.reduce((total, event) => total + gdpChangeDeltaForEvent(event, currentDate), 0);
+}

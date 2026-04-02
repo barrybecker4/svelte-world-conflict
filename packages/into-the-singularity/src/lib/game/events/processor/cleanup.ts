@@ -29,10 +29,20 @@ function clearRemovedStockIndexFactors(state: GameState, removedEventIds: string
     }
 }
 
+function clearRemovedTechProgressEventFactors(state: GameState, removedEventIds: string[]): void {
+    if (removedEventIds.length === 0) return;
+    const techProgressEventFactors = state.macro.techProgressEventFactors;
+    if (!techProgressEventFactors) return;
+    for (const eventId of removedEventIds) {
+        delete techProgressEventFactors[eventId];
+    }
+}
+
 export function cleanupExpiredEvents(state: GameState): void {
     const beforeEvents = state.macro.activeEvents;
     const afterEvents = beforeEvents.filter(event => shouldKeepActiveEvent(event, state.currentDate));
     state.macro.activeEvents = afterEvents;
     const removedEventIds = getRemovedActiveEventIds(beforeEvents, afterEvents);
     clearRemovedStockIndexFactors(state, removedEventIds);
+    clearRemovedTechProgressEventFactors(state, removedEventIds);
 }

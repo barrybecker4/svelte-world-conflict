@@ -52,7 +52,7 @@ export function runQuarterlyMacroUpdates(macro: MacroState, gameState: GameState
     const date = currentDate(gameState);
     if (!lastUpdate || !shouldUpdateQuarterly(lastUpdate, date)) return;
     updateDebtToGdp(macro);
-    updateGDPGrowth(macro);
+    updateGDPGrowth(macro, gameState);
     updateEnergyThroughput(macro);
     updateMedianHomePriceBtc(macro);
     macro.lastGdpUpdate = updateDate(date);

@@ -10,6 +10,8 @@ function clamp(value: number, minimum: number, maximum: number): number {
 const DEBT_TO_GDP_MIN = 0.3;
 const DEBT_TO_GDP_MAX = 3.0;
 const MIN_BITCOIN_PRICE = 0.01;
+const LIFE_EXPECTANCY_MIN = 50;
+const LIFE_EXPECTANCY_MAX = 950;
 
 function scaleGlobalAiPopulationByTier(populationByTier: GlobalAIPopulation['byTier'], growthFactor: number): void {
     populationByTier.assistant *= growthFactor;
@@ -114,4 +116,9 @@ export function applyPopulationChange(effect: EventEffect, macro: MacroState): v
     const changeFactor = 1 + effect.absolute;
     macro.globalPopulation = Math.max(0, macro.globalPopulation * changeFactor);
     macro.laborForce = Math.max(0, macro.laborForce * changeFactor);
+}
+
+export function applyLifeExpectancyChange(effect: EventEffect, macro: MacroState): void {
+    if (effect.type !== 'life_expectancy_change') return;
+    macro.lifeExpectancy = clamp(macro.lifeExpectancy + effect.absolute, LIFE_EXPECTANCY_MIN, LIFE_EXPECTANCY_MAX);
 }

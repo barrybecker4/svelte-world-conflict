@@ -22,6 +22,13 @@ function applyStockFactorForEffect(effect: EventEffect, eventId: string, macro: 
     factors[eventId] = (factors[eventId] ?? 1.0) * (effect.factor ?? 1.0);
 }
 
+function applyTechProgressEventFactorForEffect(effect: EventEffect, eventId: string, macro: GameState['macro']): void {
+    if (effect.type !== 'tech_progress_event_factor') return;
+    const factors = macro.techProgressEventFactors ?? {};
+    macro.techProgressEventFactors = factors;
+    factors[eventId] = (factors[eventId] ?? 1.0) * (effect.factor ?? 1.0);
+}
+
 function applyOnePrimaryEffect(event: BlackSwanEvent, effect: EventEffect, state: GameState): void {
     const { macro } = state;
     const isAlienWarpSpeed =
@@ -41,6 +48,7 @@ function applyOnePrimaryEffect(event: BlackSwanEvent, effect: EventEffect, state
     }
     applyEventEffect(effectToApply, macro);
     applyStockFactorForEffect(effectToApply, event.id, macro);
+    applyTechProgressEventFactorForEffect(effectToApply, event.id, macro);
 }
 
 export function applyPrimaryEffectsForEvent(event: BlackSwanEvent, state: GameState): void {
@@ -56,6 +64,7 @@ export function applySecondaryEffectsForEvent(event: BlackSwanEvent, state: Game
             applyEventEffect(secondary.effect, macro);
             activeEvent.appliedEffects.push(secondary.effect);
             applyStockFactorForEffect(secondary.effect, event.id, macro);
+            applyTechProgressEventFactorForEffect(secondary.effect, event.id, macro);
         }
     }
 }

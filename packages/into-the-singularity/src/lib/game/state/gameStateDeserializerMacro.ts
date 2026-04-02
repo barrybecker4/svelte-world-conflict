@@ -37,6 +37,17 @@ export interface SerializedMacro {
     [key: string]: unknown;
 }
 
+function normalizeTechProgressEventFactors(raw: unknown): Record<string, number> | undefined {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+    const out: Record<string, number> = {};
+    for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+        if (typeof value === 'number' && Number.isFinite(value)) {
+            out[key] = value;
+        }
+    }
+    return Object.keys(out).length > 0 ? out : undefined;
+}
+
 function normalizeTechProgressMultiplier(raw: unknown): Record<string, number> {
     if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
         const record = raw as Record<string, number>;
@@ -128,6 +139,7 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
         resolvedPolicyQuestionIds,
         pendingPolicyQuestions,
         techProgressMultiplier: normalizeTechProgressMultiplier(raw.techProgressMultiplier),
+        techProgressEventFactors: normalizeTechProgressEventFactors(raw.techProgressEventFactors),
         bootVotes,
         achievedMilestoneDates: readOptionalRecordString(raw, 'achievedMilestoneDates'),
         effectiveUnlockYears: readOptionalRecordNumber(raw, 'effectiveUnlockYears')

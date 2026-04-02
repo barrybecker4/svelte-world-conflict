@@ -6,6 +6,16 @@ const PROGRESS_RAMP_POINTS_PER_YEAR = 20;
 const PROGRESS_RANDOM_ADJUSTMENT_RANGE = 0.5;
 const UNLOCK_YEAR_STD_DEV_MULTIPLIER = 0.5;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
+const MIN_COMBINED_TECH_EVENT_FACTOR = 0.05;
+
+function combinedTechProgressEventFactor(macro: MacroState): number {
+    const factors = macro.techProgressEventFactors;
+    if (!factors) return 1;
+    const values = Object.values(factors).filter(v => typeof v === 'number' && Number.isFinite(v));
+    if (values.length === 0) return 1;
+    const product = values.reduce((acc, v) => acc * v, 1);
+    return Math.max(MIN_COMBINED_TECH_EVENT_FACTOR, product);
+}
 
 export function getOrSampleEffectiveUnlockYear(macro: MacroState, milestone: TechMilestone): number {
     if (!macro.effectiveUnlockYears) macro.effectiveUnlockYears = {};
@@ -64,5 +74,5 @@ export function computeProgressDelta(
             progressDelta = 0;
         }
     }
-    return progressDelta;
+    return progressDelta * combinedTechProgressEventFactor(macro);
 }

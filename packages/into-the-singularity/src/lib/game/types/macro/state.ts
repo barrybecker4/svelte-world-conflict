@@ -101,6 +101,8 @@ export interface MacroState {
     regulatoryEnvironment: Record<Industry, number>;
     industryTAMModifiers?: Partial<Record<Industry, number>>;
     stockIndexEventFactors?: Record<string, number>;
+    /** Per active black-swan event id: multiplier applied to global tech progress delta (cleaned up when event expires). */
+    techProgressEventFactors?: Record<string, number>;
     structuralRegimeShifts?: Record<
         string,
         {
