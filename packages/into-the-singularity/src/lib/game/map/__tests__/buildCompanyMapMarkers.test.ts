@@ -102,7 +102,7 @@ describe('buildCompanyMapMarkers', () => {
         expect(markers.every((m) => m.radiusPx === MAP_MARKER_R_MIN_PX)).toBe(true);
     });
 
-    it('offsets labels radially from circle center when multiple companies share a city', () => {
+    it('offsets labels radially in screen px when multiple companies share a city', () => {
         const a = makeCompany({ id: 'aa', founderId: 'x', location: 'austin' });
         const b = makeCompany({ id: 'bb', founderId: 'y', location: 'austin' });
         const markers = buildCompanyMapMarkers({
@@ -112,8 +112,22 @@ describe('buildCompanyMapMarkers', () => {
         });
         const ma = markers.find((m) => m.companyId === 'aa')!;
         const mb = markers.find((m) => m.companyId === 'bb')!;
-        expect(ma.labelLat).not.toBeCloseTo(mb.labelLat, 5);
-        expect(ma.labelLng).not.toBeCloseTo(mb.labelLng, 5);
-        expect(Math.hypot(ma.labelLat - ma.lat, ma.labelLng - ma.lng)).toBeGreaterThan(0);
+        expect(ma.labelOffsetXPx).not.toBeCloseTo(mb.labelOffsetXPx, 3);
+        expect(ma.labelOffsetYPx).not.toBeCloseTo(mb.labelOffsetYPx, 3);
+        expect(Math.hypot(ma.labelOffsetXPx, ma.labelOffsetYPx)).toBeGreaterThan(0);
+    });
+
+    it('spaces multi-city labels by 360°/n in screen space (n=2 → opposite offset vectors)', () => {
+        const a = makeCompany({ id: 'aa', founderId: 'x', location: 'austin' });
+        const b = makeCompany({ id: 'bb', founderId: 'y', location: 'austin' });
+        const markers = buildCompanyMapMarkers({
+            companies: [a, b],
+            locations: LOCATIONS,
+            playerId: null
+        });
+        const ma = markers.find((m) => m.companyId === 'aa')!;
+        const mb = markers.find((m) => m.companyId === 'bb')!;
+        const dot = ma.labelOffsetXPx * mb.labelOffsetXPx + ma.labelOffsetYPx * mb.labelOffsetYPx;
+        expect(dot).toBeLessThan(0);
     });
 });

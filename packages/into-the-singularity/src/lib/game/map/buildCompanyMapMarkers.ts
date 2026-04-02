@@ -71,16 +71,10 @@ function jitterOffsetsForLocation(
     return out;
 }
 
-/** Solo company: label hugging the dot (~320 m at equator) */
-const LABEL_RADIUS_SOLO_DEG = 0.0029;
-/** Multi-HQ: ring radius grows with crowd so names fan out without huge gap */
-const LABEL_RADIUS_CLUSTER_BASE_DEG = 0.0071;
-const LABEL_RADIUS_CLUSTER_STEP_DEG = 0.0034;
-
-function lngScaleForLatitude(baseLat: number): number {
-    const cosLat = Math.cos((baseLat * Math.PI) / 180);
-    return cosLat > 0.12 ? 1 / cosLat : 1 / 0.12;
-}
+/** Pixels beyond the circle edge before the label anchor (screen space — stable across zoom) */
+const LABEL_GAP_PX = 7;
+/** Extra radius per stack index for multi-HQ (spiral) */
+const LABEL_STACK_RADIUS_PX = 5;
 
 function locationPhaseRad(locationKey: Location): number {
     let h = 0;
@@ -98,34 +92,34 @@ function soloLabelAngleRad(companyId: string, phase: number): number {
     return ((Math.abs(h) % 1000) / 1000) * 2 * Math.PI + phase * 0.35;
 }
 
-function labelLatLngRadial(
-    circleLat: number,
-    circleLng: number,
-    baseLat: number,
+/**
+ * Label position in **screen pixels** from the circle center (same at every zoom). Angle 0 = north; +x = east, +y = down.
+ * Multi-HQ: consecutive indices differ by 360°/n around the cluster.
+ */
+function labelPixelOffsetFromCircle(
+    radiusPx: number,
     stackIndex: number,
     stackCount: number,
     companyId: string,
     locationKey: Location
-): { labelLat: number; labelLng: number } {
-    const lngScale = lngScaleForLatitude(baseLat);
+): { labelOffsetXPx: number; labelOffsetYPx: number } {
     const n = Math.max(stackCount, 1);
     const phase = locationPhaseRad(locationKey);
+    const rPx = radiusPx + LABEL_GAP_PX + stackIndex * LABEL_STACK_RADIUS_PX;
 
     if (n === 1) {
         const angle = soloLabelAngleRad(companyId, phase);
-        const rDeg = LABEL_RADIUS_SOLO_DEG;
         return {
-            labelLat: circleLat + rDeg * Math.sin(angle),
-            labelLng: circleLng + rDeg * Math.cos(angle) * lngScale
+            labelOffsetXPx: Math.sin(angle) * rPx,
+            labelOffsetYPx: -Math.cos(angle) * rPx
         };
     }
 
-    const angle = (stackIndex / n) * 2 * Math.PI + phase;
-    const rDeg =
-        LABEL_RADIUS_CLUSTER_BASE_DEG + LABEL_RADIUS_CLUSTER_STEP_DEG * Math.sqrt(n - 1);
+    const stepRad = (0.5 * Math.PI) / n;
+    const angleRad = phase + stackIndex * stepRad;
     return {
-        labelLat: circleLat + rDeg * Math.sin(angle),
-        labelLng: circleLng + rDeg * Math.cos(angle) * lngScale
+        labelOffsetXPx: Math.sin(angleRad) * rPx,
+        labelOffsetYPx: -Math.cos(angleRad) * rPx
     };
 }
 
@@ -153,13 +147,13 @@ export interface CompanyMapMarkerModel {
     taxRate: number;
     revenueMultiplier: number;
     industryBonuses: { key: Industry; bonus: number }[];
-    /** Index among companies at this `locationKey` (sorted by id) — used for radial label placement */
+    /** Index among companies at this `locationKey` (sorted by id); label bearing += this × (360°/count) */
     labelStackIndex: number;
     /** Count at same location */
     labelStackCount: number;
-    /** Label anchor (radially offset from circle center so names spread around the dot) */
-    labelLat: number;
-    labelLng: number;
+    /** Label center offset from HQ in **screen px** (stable across zoom; applied in MapPage) */
+    labelOffsetXPx: number;
+    labelOffsetYPx: number;
 }
 
 export interface BuildCompanyMapMarkersParams {
@@ -257,10 +251,8 @@ export function buildCompanyMapMarkers(params: BuildCompanyMapMarkersParams): Co
 
         const stackIdx = stackIndexByCompanyId.get(company.id) ?? 0;
         const stackN = stackCountByLocation.get(company.location) ?? 1;
-        const { labelLat, labelLng } = labelLatLngRadial(
-            lat,
-            lng,
-            baseLat,
+        const { labelOffsetXPx, labelOffsetYPx } = labelPixelOffsetFromCircle(
+            radiusPx,
             stackIdx,
             stackN,
             company.id,
@@ -293,8 +285,8 @@ export function buildCompanyMapMarkers(params: BuildCompanyMapMarkersParams): Co
             industryBonuses: bonusEntries.map(([key, bonus]) => ({ key, bonus })),
             labelStackIndex: stackIdx,
             labelStackCount: stackCountByLocation.get(company.location) ?? 1,
-            labelLat,
-            labelLng
+            labelOffsetXPx,
+            labelOffsetYPx
         };
     });
 }
