@@ -21,7 +21,11 @@ export function resolveSoundFileUrl(pathPrefixIn: string, origin: string | undef
 }
 
 function absoluteUrl(relativePath: string): string {
-    return resolveSoundFileUrl(pathPrefix, typeof window === 'undefined' ? undefined : window.location.origin, relativePath);
+    return resolveSoundFileUrl(
+        pathPrefix,
+        typeof window === 'undefined' ? undefined : window.location.origin,
+        relativePath
+    );
 }
 
 export const SOUND_FILE_URLS: Partial<Record<SoundType, string[]>> = {

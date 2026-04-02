@@ -25,24 +25,27 @@
 </script>
 
 <div class="game-panel p-4">
-    <h2 class="text-xl font-bold mb-2 flex items-center gap-1">
-        Daily Cost Breakdown
-        <MetricTooltip text={headingTooltip} />
-    </h2>
-    <div class="flex items-center gap-2 mb-1.5">
-        <span class="text-base font-semibold text-white"><CurrencyAmount value={formatCurrency(costBreakdownPieData.total)} />/day</span>
-        <span class="text-xs text-gray-400 flex items-center gap-1">
-            Daily cost (all components)
-            <MetricTooltip text={sublineTooltip} />
-        </span>
+    <div class="flex flex-col gap-2 mb-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+        <h2 class="text-xl font-bold flex items-center gap-1 shrink-0">
+            Daily Cost Breakdown
+            <MetricTooltip text={headingTooltip} />
+        </h2>
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:justify-end sm:text-right">
+            <span class="text-base font-semibold text-white whitespace-nowrap">
+                <CurrencyAmount value={formatCurrency(costBreakdownPieData.total)} />/day
+            </span>
+            <span class="text-xs text-gray-400 flex items-center gap-1">
+                Daily cost (all components)
+                <MetricTooltip text={sublineTooltip} />
+            </span>
+        </div>
     </div>
     {#if costBreakdownPieData.data.length > 0}
         <PieChart
-            title="Cost breakdown"
             labels={costBreakdownPieData.labels}
             data={costBreakdownPieData.data}
             colors={costBreakdownPieData.colors}
-            height="280px"
+            pieSize={200}
             animate={false}
             valueFormat={(value) => formatCurrency(value)}
         />

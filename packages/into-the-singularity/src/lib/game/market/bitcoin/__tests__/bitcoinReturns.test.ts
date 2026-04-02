@@ -93,9 +93,7 @@ describe('getLateFiatBitcoinHedgeRegimeWeight', () => {
     });
 
     it('increases with cumulative inflation, adoption, and transitional standard', () => {
-        const base = getLateFiatBitcoinHedgeRegimeWeight(
-            makeMacro({ cumulativeInflation: 0.05, bitcoinAdoption: 40 })
-        );
+        const base = getLateFiatBitcoinHedgeRegimeWeight(makeMacro({ cumulativeInflation: 0.05, bitcoinAdoption: 40 }));
         const moreInf = getLateFiatBitcoinHedgeRegimeWeight(
             makeMacro({ cumulativeInflation: 0.55, bitcoinAdoption: 40 })
         );

@@ -90,23 +90,19 @@ describe('canSeePrivateInfo', () => {
 
     it('returns true when reveal targets the same company', () => {
         const state = makeGameState();
-        expect(
-            canSeePrivateInfo('c1', 'c2', state, { targetCompanyId: 'c2', revealedFields: ['revenue'] })
-        ).toBe(true);
+        expect(canSeePrivateInfo('c1', 'c2', state, { targetCompanyId: 'c2', revealedFields: ['revenue'] })).toBe(true);
     });
 
     it('returns false when reveal targets a different company', () => {
         const state = makeGameState();
-        expect(
-            canSeePrivateInfo('c1', 'c2', state, { targetCompanyId: 'c3', revealedFields: ['revenue'] })
-        ).toBe(false);
+        expect(canSeePrivateInfo('c1', 'c2', state, { targetCompanyId: 'c3', revealedFields: ['revenue'] })).toBe(
+            false
+        );
     });
 
     it('returns false when reveal lists empty fields', () => {
         const state = makeGameState();
-        expect(canSeePrivateInfo('c1', 'c2', state, { targetCompanyId: 'c2', revealedFields: [] })).toBe(
-            false
-        );
+        expect(canSeePrivateInfo('c1', 'c2', state, { targetCompanyId: 'c2', revealedFields: [] })).toBe(false);
     });
 
     it('returns true for full counterparty reveal when revealedFields is omitted', () => {

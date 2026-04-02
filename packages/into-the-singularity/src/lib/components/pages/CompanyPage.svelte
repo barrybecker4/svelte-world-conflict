@@ -316,8 +316,8 @@
 </script>
 
 {#if selectedCompany && macro}
-    <div class="space-y-4">
-        <div class="sticky -top-4 z-10 -mx-4 px-4 pt-0 pb-2 bg-gray-900">
+    <div class="space-y-2">
+        <div class="sticky -top-2 z-10 -mx-4 px-4 pt-0 pb-1.5 bg-gray-900">
             <CompanySelector
                 allCompanies={allCompanies}
                 selectedCompanyId={selectedCompanyId}

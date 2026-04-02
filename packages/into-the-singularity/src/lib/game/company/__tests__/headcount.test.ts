@@ -4,9 +4,7 @@ import { makeCompany } from '$lib/game/company/testUtils/factories';
 
 describe('workforce headcount', () => {
     it('calculateAIEquivalent is zero for empty AI staff', () => {
-        expect(
-            calculateAIEquivalent({ assistants: 0, workers: 0, managers: 0, executives: 0 })
-        ).toBe(0);
+        expect(calculateAIEquivalent({ assistants: 0, workers: 0, managers: 0, executives: 0 })).toBe(0);
     });
 
     it('calculateAIEquivalent weights tiers', () => {

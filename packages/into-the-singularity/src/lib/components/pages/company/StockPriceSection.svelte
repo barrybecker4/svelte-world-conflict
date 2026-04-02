@@ -110,7 +110,7 @@
             title="Share Price Over Time"
             labels={sharePriceChartData.labels}
             datasets={sharePriceChartData.datasets}
-            height="300px"
+            height="150px"
             animate={false}
             yAxisFormat={sharePriceChartData.datasets.length === 2
                 ? (v) => formatCompactCurrency(v)

@@ -60,10 +60,7 @@ export function buildPartialDeRiskOrders(context: AIDecisionContext): WeeklyBudg
     const { company, macro } = context;
     const portfolio = company.portfolio;
     const hasLiquidNonBitcoin =
-        portfolio.stock_index > 0 ||
-        portfolio.gold > 0 ||
-        portfolio.bond_index > 0 ||
-        portfolio.real_estate > 0;
+        portfolio.stock_index > 0 || portfolio.gold > 0 || portfolio.bond_index > 0 || portfolio.real_estate > 0;
     if (!hasLiquidNonBitcoin) return [];
 
     const orders: WeeklyBudget['investmentOrders'] = [];

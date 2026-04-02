@@ -100,10 +100,7 @@ describe('useMacroHistoryPageSync', () => {
     });
 
     it('setupRefreshInterval with skipIfDocumentHidden does not start interval when tab is hidden', () => {
-        vi.stubGlobal(
-            'document',
-            Object.assign(new EventTarget(), { hidden: true }) as Document
-        );
+        vi.stubGlobal('document', Object.assign(new EventTarget(), { hidden: true }) as Document);
         let intervalId: ReturnType<typeof setInterval> | null = null;
         let stored: MacroHistoryFetchResult | null = null;
         const sync = useMacroHistoryPageSync({

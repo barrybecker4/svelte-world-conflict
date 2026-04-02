@@ -16,9 +16,7 @@ import { normalRandom, updateCorrelationState } from './correlations';
 import { updateStockBubbleState, applyStockBubbleEffects } from './stockBubble';
 import { getInflationAdjustedBaseline } from './baselines';
 import { getBitcoinAnnualVolatility, getLateFiatBitcoinHedgeRegimeWeight } from './bitcoin';
-import {
-    BTC_FLOW_PREMIUM_DECAY_DAILY
-} from '$lib/game/constants/gameConstants';
+import { BTC_FLOW_PREMIUM_DECAY_DAILY } from '$lib/game/constants/gameConstants';
 import { getEffectiveDailyVolatility } from './updater/dailyVolatility';
 import {
     computeNewPrice,

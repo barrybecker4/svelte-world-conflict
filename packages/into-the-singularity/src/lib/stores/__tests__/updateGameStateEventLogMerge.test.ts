@@ -25,13 +25,7 @@ describe('updateGameState eventLog merge', () => {
         const base = minimalGameState();
         base.timeControl = new TimeControlImpl(1);
         base.companies.set('c1', minimalCompany({ id: 'c1' }));
-        base.eventLog = [
-            makeEvent('e0'),
-            makeEvent('e1'),
-            makeEvent('e2'),
-            makeEvent('e3'),
-            makeEvent('e4')
-        ];
+        base.eventLog = [makeEvent('e0'), makeEvent('e1'), makeEvent('e2'), makeEvent('e3'), makeEvent('e4')];
 
         initializeGameState(serializeGameState(base), 'p1', 'g1');
 

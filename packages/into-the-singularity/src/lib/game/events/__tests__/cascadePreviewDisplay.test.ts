@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    formatCascadeDelay,
-    getCascadePreviewDisplay
-} from '$lib/game/events/cascadePreviewDisplay';
+import { formatCascadeDelay, getCascadePreviewDisplay } from '$lib/game/events/cascadePreviewDisplay';
 import type { BlackSwanEvent } from '$lib/game/types';
 
 describe('formatCascadeDelay', () => {

@@ -158,5 +158,4 @@ describe('getNextUnvotedPolicyQuestion', () => {
         const next = getNextUnvotedPolicyQuestion(rows, 'p1', 'active', decisions);
         expect(next?.question.id).toBe('q2');
     });
-
 });

@@ -19,9 +19,7 @@ describe('getMaxUnemploymentCap', () => {
         };
         const plain = createMacroState({ ...shared, achievedMilestones: [] });
         const withProto = createMacroState({ ...shared, achievedMilestones: ['proto_agi'] });
-        expect(calculateAIWorkforcePercentage(withProto)).toBeGreaterThan(
-            calculateAIWorkforcePercentage(plain)
-        );
+        expect(calculateAIWorkforcePercentage(withProto)).toBeGreaterThan(calculateAIWorkforcePercentage(plain));
     });
 
     it('returns 0.50 when AI workforce share is zero', () => {

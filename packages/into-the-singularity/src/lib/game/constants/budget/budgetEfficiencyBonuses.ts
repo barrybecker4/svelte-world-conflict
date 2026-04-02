@@ -17,9 +17,7 @@ function bonusFromBandBetweenMinAdvisableAndOptimal(
     maxBonus: number
 ): number {
     if (optimal <= minimumAdvisable) {
-        throw new Error(
-            `BudgetGuidance requires optimal (${optimal}) > minimumAdvisable (${minimumAdvisable})`
-        );
+        throw new Error(`BudgetGuidance requires optimal (${optimal}) > minimumAdvisable (${minimumAdvisable})`);
     }
 
     const center = (minimumAdvisable + optimal) / 2;

@@ -171,10 +171,8 @@ function executeBtcBuy(
     let totalCost = 0;
 
     while (remainingBudget > BTC_BUY_SLICE_BUDGET_EPSILON) {
-        const basePriceSlice =
-            macro.assetPrices.bitcoin > 0 ? macro.assetPrices.bitcoin : initialBasePrice;
-        const sliceBudgetCap =
-            BTC_BUY_EXECUTION_BATCH_BTC * basePriceSlice * BTC_BUY_SLICE_BUDGET_HEADROOM;
+        const basePriceSlice = macro.assetPrices.bitcoin > 0 ? macro.assetPrices.bitcoin : initialBasePrice;
+        const sliceBudgetCap = BTC_BUY_EXECUTION_BATCH_BTC * basePriceSlice * BTC_BUY_SLICE_BUDGET_HEADROOM;
         const sliceBudget = Math.min(remainingBudget, sliceBudgetCap);
         if (sliceBudget <= 0) break;
 

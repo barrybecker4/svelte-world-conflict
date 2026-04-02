@@ -36,8 +36,7 @@ export function redistributeMarketShareByIndustry(
 
         const rawPlayerShares = list.map(c => c.marketShare);
         const sumPlayers = rawPlayerShares.reduce((a, b) => a + b, 0);
-        const playerShares =
-            sumPlayers > 100 ? rawPlayerShares.map(s => (s / sumPlayers) * 100) : rawPlayerShares;
+        const playerShares = sumPlayers > 100 ? rawPlayerShares.map(s => (s / sumPlayers) * 100) : rawPlayerShares;
         const restShare = 100 - playerShares.reduce((a, b) => a + b, 0);
 
         const scores = list.map(c => computeScore(c, macro));

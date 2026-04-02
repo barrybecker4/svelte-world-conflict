@@ -15,8 +15,7 @@ function computeAIProductiveWorkforce(aiTotal: number): number {
 
 export function calculateAIWorkforcePercentage(macro: MacroState): number {
     const aiTotal = getAITotal(macro);
-    const aiProductiveWorkforce =
-        computeAIProductiveWorkforce(aiTotal) * getMilestoneAIWorkforceShareMultiplier(macro);
+    const aiProductiveWorkforce = computeAIProductiveWorkforce(aiTotal) * getMilestoneAIWorkforceShareMultiplier(macro);
     const laborForce = macro.laborForce;
     const totalWorkforce = laborForce + aiProductiveWorkforce;
     if (totalWorkforce === 0) return 0;

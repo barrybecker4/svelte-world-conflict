@@ -1,9 +1,5 @@
 import { calculateCashRatio } from './percentages';
-import {
-    investmentProfileForStance,
-    usesHardBitcoinInvestmentRules,
-    type AIDecisionContext
-} from '../shared/context';
+import { investmentProfileForStance, usesHardBitcoinInvestmentRules, type AIDecisionContext } from '../shared/context';
 import { buildEmergencyLiquidationOrders, buildPartialDeRiskOrders } from './investments/emergencyLiquidation';
 import {
     AI_BITCOIN_STANDARD_CONVERSION_TAG,

@@ -23,9 +23,7 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
             { type: 'fear_index_change', absolute: 40, description: 'Fear index increases 40 points' }
         ],
         secondaryEffects: [],
-        cascadeTriggers: [
-            { targetEvent: 'major_pandemic', probability: 0.1, delay: { type: 'months', count: 6 } }
-        ],
+        cascadeTriggers: [{ targetEvent: 'major_pandemic', probability: 0.1, delay: { type: 'months', count: 6 } }],
         repeatable: true
     },
     {
@@ -51,9 +49,7 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
             { type: 'fear_index_change', absolute: 70, description: 'Fear index increases 70 points' }
         ],
         secondaryEffects: [],
-        cascadeTriggers: [
-            { targetEvent: 'humanity_wipeout', probability: 0.1, delay: { type: 'months', count: 12 } }
-        ]
+        cascadeTriggers: [{ targetEvent: 'humanity_wipeout', probability: 0.1, delay: { type: 'months', count: 12 } }]
     },
     {
         id: 'civil_unrest',

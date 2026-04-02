@@ -67,10 +67,7 @@ describe('gameConnectionTickPolling', () => {
             const onGameUpdate = vi.fn();
             const stopPolling = vi.fn();
             const onGameEnd = vi.fn();
-            processTickResult(
-                { status: 'COMPLETED', winnerCompanyId: 'w2' },
-                { onGameUpdate, stopPolling, onGameEnd }
-            );
+            processTickResult({ status: 'COMPLETED', winnerCompanyId: 'w2' }, { onGameUpdate, stopPolling, onGameEnd });
             expect(stopPolling).toHaveBeenCalledTimes(1);
             expect(onGameEnd).toHaveBeenCalledWith({
                 status: 'COMPLETED',

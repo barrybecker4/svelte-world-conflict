@@ -12,9 +12,7 @@ function serializePolicyState(macro: GameState['macro']): GameStateData['macro']
     const serialized = {
         ...macro,
         policyDecisions: macro.policyDecisions ? mapToObject(macro.policyDecisions) : {},
-        resolvedPolicyQuestionIds: macro.resolvedPolicyQuestionIds
-            ? Array.from(macro.resolvedPolicyQuestionIds)
-            : [],
+        resolvedPolicyQuestionIds: macro.resolvedPolicyQuestionIds ? Array.from(macro.resolvedPolicyQuestionIds) : [],
         pendingPolicyQuestions: (macro.pendingPolicyQuestions || []).map(pq => ({
             ...pq,
             votes: pq.votes ? mapToObject(pq.votes) : {}

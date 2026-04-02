@@ -519,10 +519,7 @@ function pickVolatilityAndStress(
  * Derive regime labels from macro with **no** hysteresis (instant thresholds).
  * Prefer `getMacroRegimeReadoutsStable` from UI; this remains for tests and diagnostics.
  */
-export function getMacroRegimeReadouts(
-    macro: MacroState,
-    options?: MacroRegimeReadoutsOptions
-): MacroRegimeReadout[] {
+export function getMacroRegimeReadouts(macro: MacroState, options?: MacroRegimeReadoutsOptions): MacroRegimeReadout[] {
     const results: MacroRegimeReadout[] = [];
     const labels = new Set<string>();
 

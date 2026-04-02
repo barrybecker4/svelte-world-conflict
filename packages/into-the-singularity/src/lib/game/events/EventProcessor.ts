@@ -1,8 +1,5 @@
 import type { ActiveEvent, BlackSwanEvent, GameState } from '../types';
-import {
-    computeAdjustedDailyBlackSwanProbability,
-    getAvailableEventsForCurrentState
-} from './blackSwanRiskDeck';
+import { computeAdjustedDailyBlackSwanProbability, getAvailableEventsForCurrentState } from './blackSwanRiskDeck';
 import { applyPrimaryEffectsForEvent, applySecondaryEffectsForEvent } from './eventEffects';
 import { queueCascadeTriggers } from './eventCascades';
 import { triggerBitcoinStandardApproachingEvent, triggerBitcoinStandardEvent } from './processor/bitcoinStandard';

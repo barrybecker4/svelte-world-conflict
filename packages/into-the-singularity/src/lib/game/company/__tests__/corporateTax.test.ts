@@ -1,8 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-    calculateCorporateTaxes,
-    getStatutoryBracketRate
-} from '$lib/game/company/formulas/tax';
+import { calculateCorporateTaxes, getStatutoryBracketRate } from '$lib/game/company/formulas/tax';
 import {
     CORPORATE_TAX_PROGRESSIVE_BRACKETS,
     getInflationAdjustedBracketThreshold

@@ -1,8 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import {
-    loadDashboardSectionDisclosure,
-    saveDashboardSectionDisclosure
-} from '../dashboardSectionDisclosure';
+import { loadDashboardSectionDisclosure, saveDashboardSectionDisclosure } from '../dashboardSectionDisclosure';
 
 describe('dashboardSectionDisclosure', () => {
     let localStorageMock: Record<string, string>;
