@@ -63,7 +63,7 @@
 
 {#if company && company.status === 'bankrupt' && company.bankruptcyCause}
     <div
-        class="fixed inset-0 bg-black/45 backdrop-none-sm flex items-center justify-center z-50"
+        class="fixed inset-0 z-[2000] bg-black/45 backdrop-none-sm flex items-center justify-center"
         onclick={onClose}
         onkeydown={(e) => e.key === 'Escape' && onClose()}
         role="button"

@@ -1,7 +1,16 @@
 <script lang="ts">
     import type { OnboardingProgress } from '$lib/client/feedback/onboardingProgress';
 
-    type PageId = 'dashboard' | 'company' | 'allocate' | 'workforce' | 'research' | 'markets' | 'world' | 'events';
+    type PageId =
+        | 'dashboard'
+        | 'company'
+        | 'allocate'
+        | 'workforce'
+        | 'research'
+        | 'markets'
+        | 'world'
+        | 'map'
+        | 'events';
 
     interface Props {
         progress: OnboardingProgress;
