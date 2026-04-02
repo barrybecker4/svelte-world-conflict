@@ -16,7 +16,11 @@ import { applyGameEndChecks } from './gameEndChecks';
 import { appendGameEndEvent } from './appendGameEndEvent';
 import { processDaysWithEndYearCheck } from './timeControlUtils';
 import { logIfMemoryPressure } from './memoryPressureLogger';
-import { reloadAndMergeGameStateAfterConflict, mergeMacroHistoryIfLonger, type ActiveLoopEntry } from './gameLoopMerge';
+import {
+    reloadAndMergeGameStateAfterConflict,
+    mergeMacroHistoryIfLonger,
+    reloadActiveLoopIfStorageIsNewer
+} from './gameLoopMerge';
 import {
     deleteActiveLoop,
     getActiveGameState,
@@ -82,14 +86,16 @@ export function stopGameLoop(gameId: string): void {
  * Returns the (possibly updated) game record so callers don't need a second storage.getGame() call.
  * Returns null if the game was not found or already completed.
  *
- * Caches the game record in activeLoops to avoid GET /state every tick (reduces worker heap pressure
- * and OOM risk for long-idle games). Only loads from storage when starting a new loop or on save conflict.
+ * Caches the game record in activeLoops to avoid loading full state every tick. Reloads from the
+ * DO when `lastUpdateAt` has moved ahead (another instance handled policy_vote, etc.); see
+ * `reloadActiveLoopIfStorageIsNewer`. Also loads on save conflict.
  */
 export async function processGameTick(gameId: string, storage: GameStorage): Promise<GameRecord | null> {
     const existing = getActiveLoop(gameId);
     let game: GameRecord | null;
 
     if (existing) {
+        await reloadActiveLoopIfStorageIsNewer(gameId, storage, existing);
         game = existing.game;
     } else {
         game = await storage.getGame(gameId);

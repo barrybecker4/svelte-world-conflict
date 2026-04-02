@@ -26,6 +26,29 @@ export function mergeMacroHistoryIfLonger(freshDeserialized: GameState, prevStat
 }
 
 /**
+ * When another Pages instance (or the DO tick path) saved a newer `lastUpdateAt`, this worker's
+ * cached loop still holds old policy votes / pending questions. Reload from the DO before ticking
+ * so multiplayer policy resolution and time pause match storage (avoids stuck "everyone voted" UI).
+ */
+export async function reloadActiveLoopIfStorageIsNewer(
+    gameId: string,
+    storage: GameStorage,
+    active: ActiveLoopEntry
+): Promise<void> {
+    const meta = await storage.getGameMeta(gameId);
+    if (!meta) return;
+    const local = active.game.lastUpdateAt ?? 0;
+    if (meta.lastUpdateAt <= local) return;
+    const fresh = await storage.getGame(gameId);
+    if (!fresh?.gameState || fresh.status === 'COMPLETED') return;
+    const prevState = active.loop.getState();
+    const freshDeserialized = deserializeGameState(fresh.gameState);
+    const mergedState = mergeMacroHistoryIfLonger(freshDeserialized, prevState);
+    active.game = fresh;
+    active.loop = new GameLoop(mergedState);
+}
+
+/**
  * Reload game from storage after version conflict and update active loop with merged state.
  * Returns the fresh GameRecord, or null if not found. Caller should delete from activeLoops
  * when fresh.status === 'COMPLETED'.
