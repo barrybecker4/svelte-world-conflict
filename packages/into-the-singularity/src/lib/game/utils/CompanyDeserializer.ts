@@ -1,4 +1,5 @@
 import type { Company } from '../types';
+import { normalizeCompanyRecurringFields } from '../market/recurringAssetBuyWeekly';
 import { objectToMap } from './serializationUtils';
 import { INDUSTRIES, normalizeAiStance } from '../constants';
 import { buildInitialTechState } from '../company/companyInit';
@@ -66,6 +67,7 @@ export class CompanyDeserializer {
         if (company.isAI) {
             company.aiStance = normalizeAiStance(company.aiStance);
         }
+        normalizeCompanyRecurringFields(company);
     }
 
     /**

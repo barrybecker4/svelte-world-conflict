@@ -7,6 +7,7 @@ const ACTION_TYPES: readonly ActionType[] = [
     'time_vote',
     'investment_order',
     'asset_trade',
+    'recurring_asset_buy_cancel',
     'declare_bankruptcy',
     'policy_vote',
     'boot_vote',

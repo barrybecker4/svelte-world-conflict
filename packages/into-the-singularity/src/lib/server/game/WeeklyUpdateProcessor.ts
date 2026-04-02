@@ -10,6 +10,7 @@ import { applyRDInvestment } from '$lib/game/techTree/techTree';
 import { applyRDToPatents } from '$lib/game/patents/patents';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { processInvestmentOrders, calculatePortfolioValue } from '$lib/game/market/investments';
+import { processRecurringAssetBuyWeekly } from '$lib/game/market/recurringAssetBuyWeekly';
 import { updateCreditLine } from '$lib/game/market/loans';
 import {
     MIN_SHARES_OUTSTANDING,
@@ -127,6 +128,8 @@ export function processOneCompanyWeekly(company: Company, state: GameState): voi
         processInvestmentOrders(company, state.macro, state.companies);
         company.weeklyBudget.investmentOrders = [];
     }
+
+    processRecurringAssetBuyWeekly(company, state);
 
     processLoans(company);
 

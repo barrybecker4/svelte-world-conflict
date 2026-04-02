@@ -7,7 +7,7 @@ import {
     handleRdFocus,
     handleTimeVote
 } from './basicHandlers';
-import { handleAssetTrade, handleStockBuyback } from './tradeHandlers';
+import { handleAssetTrade, handleRecurringAssetBuyCancel, handleStockBuyback } from './tradeHandlers';
 import { handleBootVote, handleDeclareBankruptcy } from './socialHandlers';
 import { ensureDeserialized, findCompanyByPlayerId } from './shared';
 import type { ActionContext, AssetTradePayload } from './types';
@@ -49,6 +49,9 @@ export function executeAction(ctx: ActionContext): string | null | { assetTrade:
             if (tradeResult && typeof tradeResult === 'object') assetTradePayload = tradeResult.assetTrade;
             break;
         }
+        case 'recurring_asset_buy_cancel':
+            error = handleRecurringAssetBuyCancel(company, data);
+            break;
         case 'policy_vote':
             error = handlePolicyVote(game, company, playerId, data);
             break;

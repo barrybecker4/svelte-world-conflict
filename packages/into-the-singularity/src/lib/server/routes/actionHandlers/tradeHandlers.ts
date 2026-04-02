@@ -1,6 +1,8 @@
+import { normalizeCompanyRecurringFields } from '$lib/game/market/recurringAssetBuyWeekly';
 import { executeImmediateAssetTrade, executeImmediateStakeSell } from '$lib/game/market/investments';
 import { MIN_SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
 import type { Company, GameRecord } from '$lib/game/types';
+import type { TradableAsset } from '$lib/game/types/events';
 import type { AssetTradePayload } from './types';
 import { refreshCompanyNetWorth } from './shared';
 
@@ -12,7 +14,12 @@ export function handleAssetTrade(
     data: unknown
 ): string | null | { assetTrade: AssetTradePayload } {
     if (company.status !== 'active') return 'Company is not active';
-    const payload = data as { side?: string; asset?: string | { type: string; playerId?: string }; amount?: number };
+    const payload = data as {
+        side?: string;
+        asset?: string | { type: string; playerId?: string };
+        amount?: number;
+        recurring?: boolean;
+    };
     const side = payload?.side;
     const asset = payload?.asset;
     const amount = payload?.amount;
@@ -40,7 +47,39 @@ export function handleAssetTrade(
     const result = executeImmediateAssetTrade(company, side, asset, amount, state.macro, state.companies);
     if (!result.success) return result.error ?? 'Trade failed';
     refreshCompanyNetWorth(game, company);
+    if (side === 'buy' && payload.recurring === true && !company.isAI) {
+        normalizeCompanyRecurringFields(company);
+        const ta = asset as TradableAsset;
+        const list = [...(company.recurringAssetBuys ?? [])];
+        const idx = list.findIndex(o => o.asset === ta);
+        const entry = { asset: ta, amount };
+        if (idx >= 0) list[idx] = entry;
+        else list.push(entry);
+        company.recurringAssetBuys = list;
+        delete company.recurringAssetBuy;
+    }
     return { assetTrade: { quantity: result.quantity, executedPrice: result.executedPrice } };
+}
+
+const VALID_RECURRING_CANCEL_ASSETS = ['stock_index', 'bond_index', 'gold', 'bitcoin', 'real_estate'] as const;
+
+export function handleRecurringAssetBuyCancel(company: Company, data: unknown): string | null {
+    if (company.status !== 'active') return 'Company is not active';
+    normalizeCompanyRecurringFields(company);
+    const asset = (data as { asset?: string } | null)?.asset;
+    if (typeof asset === 'string') {
+        if (!VALID_RECURRING_CANCEL_ASSETS.includes(asset as (typeof VALID_RECURRING_CANCEL_ASSETS)[number])) {
+            return 'Invalid asset';
+        }
+        const list = (company.recurringAssetBuys ?? []).filter(o => o.asset !== asset);
+        company.recurringAssetBuys = list.length > 0 ? list : undefined;
+        delete company.recurringAssetBuy;
+        return null;
+    }
+    if (asset != null) return 'Invalid asset';
+    company.recurringAssetBuys = undefined;
+    company.recurringAssetBuy = undefined;
+    return null;
 }
 
 function isStakeSellAsset(

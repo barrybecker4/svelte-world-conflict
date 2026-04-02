@@ -13,6 +13,17 @@ export interface AIEmployeeCounts {
     executives: number;
 }
 
+export interface RecurringAssetBuyEntry {
+    asset: TradableAsset;
+    amount: number;
+}
+
+export interface RecurringBuyYearRollup {
+    yearKey: string;
+    totalSpent: number;
+    spentByAsset: Partial<Record<TradableAsset, number>>;
+}
+
 export interface InvestmentOrder {
     asset: TradableAsset | { type: 'player_company'; playerId: string };
     type: 'market' | 'limit';
@@ -167,6 +178,13 @@ export interface Company {
     weeklyBudget: WeeklyBudget;
     weeklyBudgetRemaining: number;
     portfolio: Portfolio;
+
+    /** Human weekly auto-buy on Markets; one entry per asset. */
+    recurringAssetBuys?: RecurringAssetBuyEntry[];
+    /** @deprecated Loaded from old saves only; normalized to recurringAssetBuys on deserialize. */
+    recurringAssetBuy?: RecurringAssetBuyEntry;
+    /** Aggregates successful recurring spend for one combined yearly summary per company. */
+    recurringBuyYearRollup?: RecurringBuyYearRollup;
 
     techState: CompanyTechState;
     humanityMetrics: HumanityMetrics;

@@ -5,6 +5,7 @@ import {
     GDP_VELOCITY_AT_BTC_TRANSITION
 } from '../../constants/bitcoinConstants';
 import { MEDIAN_HOME_BTC_INITIAL, MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX } from '../../constants/gameConstants';
+import { cancelRecurringAssetBuysForBitcoinStandard } from '../../market/recurringAssetBuyWeekly';
 import { convertBondsToBitcoinForAllCompanies } from './bitcoinStandard/bondConversion';
 import {
     convertCashToBitcoinForAllCompanies,
@@ -101,6 +102,7 @@ export function triggerBitcoinStandardEvent(state: GameState, options?: BitcoinS
     }
 
     macro.monetaryStandard = 'bitcoin';
+    cancelRecurringAssetBuysForBitcoinStandard(state);
     const conversionPriceMultiplier = options?.conversionPriceMultiplier ?? 1;
     const effectiveBitcoinPrice = marketBitcoinPrice * conversionPriceMultiplier;
     const priceForRemainingFiat = convertBondsToBitcoinForAllCompanies(state, effectiveBitcoinPrice);

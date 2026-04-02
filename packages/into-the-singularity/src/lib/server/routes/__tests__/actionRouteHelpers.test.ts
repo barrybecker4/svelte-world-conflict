@@ -22,6 +22,7 @@ describe('parseActionType', () => {
     it('returns action type for valid actions', () => {
         expect(parseActionType('policy_vote')).toBe('policy_vote');
         expect(parseActionType('budget_update')).toBe('budget_update');
+        expect(parseActionType('recurring_asset_buy_cancel')).toBe('recurring_asset_buy_cancel');
     });
 
     it('returns null for invalid action', () => {

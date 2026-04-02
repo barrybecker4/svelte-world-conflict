@@ -92,4 +92,30 @@ describe('shouldToastEvent', () => {
         const e = makeEvent({ id: 'x', type: 'company_bankrupt' });
         expect(shouldToastEvent(e, null)).toBe(false);
     });
+
+    it('toasts recurring_buys_cancelled_bitcoin_standard only for current company', () => {
+        const mine = makeEvent({
+            id: 'rb3',
+            type: 'recurring_buys_cancelled_bitcoin_standard',
+            companyId: 'c_self'
+        });
+        expect(shouldToastEvent(mine, 'c_self')).toBe(true);
+        expect(shouldToastEvent(mine, null)).toBe(false);
+    });
+
+    it('toasts recurring_buy_year_summary only for current company', () => {
+        const mine = makeEvent({
+            id: 'rb1',
+            type: 'recurring_buy_year_summary',
+            companyId: 'c_self'
+        });
+        const other = makeEvent({
+            id: 'rb2',
+            type: 'recurring_buy_year_summary',
+            companyId: 'c_other'
+        });
+        expect(shouldToastEvent(mine, 'c_self')).toBe(true);
+        expect(shouldToastEvent(other, 'c_self')).toBe(false);
+        expect(shouldToastEvent(mine, null)).toBe(false);
+    });
 });

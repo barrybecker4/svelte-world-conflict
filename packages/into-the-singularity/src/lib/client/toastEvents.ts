@@ -14,6 +14,12 @@ export function shouldToastEvent(e: GameEvent, currentCompanyId: string | null):
     if (e.type === 'patent_discovered') {
         return currentCompanyId != null && e.companyId === currentCompanyId;
     }
+    if (e.type === 'recurring_buy_year_summary' || e.type === 'recurring_buy_month_summary') {
+        return currentCompanyId != null && e.companyId === currentCompanyId;
+    }
+    if (e.type === 'recurring_buys_cancelled_bitcoin_standard') {
+        return currentCompanyId != null && e.companyId === currentCompanyId;
+    }
     if (e.type !== 'world_event') return false;
     const eventId = (e.data as { eventId?: string } | undefined)?.eventId;
     if (eventId == null) return true;
@@ -48,7 +54,10 @@ export type ToastableEventType =
     | 'macro_change'
     | 'patent_discovered'
     | 'player_deal'
-    | 'policy_resolved';
+    | 'policy_resolved'
+    | 'recurring_buy_year_summary'
+    | 'recurring_buy_month_summary'
+    | 'recurring_buys_cancelled_bitcoin_standard';
 
 const EVENT_TYPE_TO_VARIANT: Record<ToastableEventType, ToastVariant> = {
     tech_unlock: 'success',
@@ -56,7 +65,10 @@ const EVENT_TYPE_TO_VARIANT: Record<ToastableEventType, ToastVariant> = {
     world_event: 'info',
     macro_change: 'info',
     player_deal: 'info',
-    policy_resolved: 'info'
+    policy_resolved: 'info',
+    recurring_buy_year_summary: 'info',
+    recurring_buy_month_summary: 'info',
+    recurring_buys_cancelled_bitcoin_standard: 'info'
 };
 
 export function getToastVariantForEventType(type: ToastableEventType): ToastVariant {
@@ -71,7 +83,10 @@ const EVENT_TYPE_TO_LABEL_AND_TYPE: Record<ToastableEventType, { label: string; 
     tech_unlock: { label: 'Tech', toastType: 'tech' },
     macro_change: { label: 'Macro', toastType: 'macro' },
     player_deal: { label: 'Deal', toastType: 'deal' },
-    policy_resolved: { label: 'Policy', toastType: 'policy' }
+    policy_resolved: { label: 'Policy', toastType: 'policy' },
+    recurring_buy_year_summary: { label: 'Markets', toastType: 'macro' },
+    recurring_buy_month_summary: { label: 'Markets', toastType: 'macro' },
+    recurring_buys_cancelled_bitcoin_standard: { label: 'Markets', toastType: 'macro' }
 };
 
 export function getToastLabelAndType(type: ToastableEventType): { label: string; toastType: ToastType } {

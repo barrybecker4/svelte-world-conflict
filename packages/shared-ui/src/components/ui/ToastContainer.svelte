@@ -140,6 +140,7 @@
     .toast-message {
         color: #374151;
         word-break: break-word;
+        white-space: pre-line;
     }
 
     .toast-close {

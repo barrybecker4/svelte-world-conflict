@@ -69,6 +69,7 @@
     let error = $state<string | null>(null);
     let isSubmitting = $state(false);
     let receivedQuantity = $state<number | null>(null);
+    let recurringBuy = $state(false);
 
     const price = $derived(macro ? getPrice(selectedAsset, macro) : 0);
     const isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
@@ -139,12 +140,73 @@
             : formatCurrency
     );
 
+    const activeRecurringList = $derived(
+        company && !company.isAI && company.recurringAssetBuys?.length
+            ? company.recurringAssetBuys
+            : []
+    );
+
     function handleClose() {
         if (!isSubmitting) {
             error = null;
             cashAmount = 0;
             receivedQuantity = null;
+            recurringBuy = false;
             onclose();
+        }
+    }
+
+    async function cancelAllRecurring() {
+        if (!gameId || !playerId || isSubmitting) return;
+        error = null;
+        isSubmitting = true;
+        try {
+            const response = await fetch(`/api/game/${gameId}/action`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: 'recurring_asset_buy_cancel',
+                    playerId,
+                    data: {},
+                }),
+            });
+            const data = (await response.json().catch(() => ({}))) as { error?: string };
+            if (!response.ok) {
+                error = data.error ?? 'Cancel failed';
+                return;
+            }
+        } catch (e) {
+            logger.error('Cancel recurring buy error:', e);
+            error = 'Request failed';
+        } finally {
+            isSubmitting = false;
+        }
+    }
+
+    async function cancelRecurringForAsset(asset: TradableAsset) {
+        if (!gameId || !playerId || isSubmitting) return;
+        error = null;
+        isSubmitting = true;
+        try {
+            const response = await fetch(`/api/game/${gameId}/action`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: 'recurring_asset_buy_cancel',
+                    playerId,
+                    data: { asset },
+                }),
+            });
+            const data = (await response.json().catch(() => ({}))) as { error?: string };
+            if (!response.ok) {
+                error = data.error ?? 'Cancel failed';
+                return;
+            }
+        } catch (e) {
+            logger.error('Cancel recurring buy error:', e);
+            error = 'Request failed';
+        } finally {
+            isSubmitting = false;
         }
     }
 
@@ -159,7 +221,12 @@
                 body: JSON.stringify({
                     action: 'asset_trade',
                     playerId,
-                    data: { side: 'buy', asset: selectedAsset, amount: cashAmount },
+                    data: {
+                        side: 'buy',
+                        asset: selectedAsset,
+                        amount: cashAmount,
+                        ...(recurringBuy ? { recurring: true } : {}),
+                    },
                 }),
             });
             const jsonPromise = response.json();
@@ -195,6 +262,39 @@
     {#if company && macro}
         <div class="space-y-4">
             <p class="text-sm text-gray-400">Spend cash at current market price. Available: <CurrencyAmount value={cashFormatter(company.cash)} /></p>
+
+            {#if activeRecurringList.length > 0}
+                <div class="rounded-md border border-gray-600 bg-gray-800/50 p-3 text-sm space-y-2">
+                    <p class="text-xs text-gray-500">
+                        One summary per simulated year covers all auto-buys below. Each line runs weekly; skipped if cash is below that line&apos;s full amount.
+                    </p>
+                    <ul class="space-y-2">
+                        {#each activeRecurringList as row (row.asset)}
+                            <li class="flex flex-wrap items-center justify-between gap-2 text-gray-300">
+                                <span>
+                                    <CurrencyAmount value={cashFormatter(row.amount)} /> / week — {getAssetName(row.asset)}
+                                </span>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    disabled={isSubmitting}
+                                    onclick={() => cancelRecurringForAsset(row.asset)}
+                                >
+                                    Remove
+                                </Button>
+                            </li>
+                        {/each}
+                    </ul>
+                    <Button
+                        variant="secondary"
+                        customClass="mt-1"
+                        disabled={isSubmitting}
+                        onclick={cancelAllRecurring}
+                    >
+                        Cancel all auto-buys
+                    </Button>
+                </div>
+            {/if}
 
             <div>
                 <p class="text-sm text-gray-400 block mb-2">Asset</p>
@@ -246,6 +346,20 @@
                 {#if selectedAsset === 'bitcoin' && cashAmount > 0}
                     <p class="text-xs text-gray-500">0.5% fee applies to Bitcoin trades. Actual amount may be less when supply is limited or other players trade.</p>
                 {/if}
+            {/if}
+
+            {#if !company.isAI}
+                <label class="flex items-start gap-2 cursor-pointer text-sm text-gray-300">
+                    <input
+                        type="checkbox"
+                        class="mt-1 rounded border-gray-600"
+                        bind:checked={recurringBuy}
+                        disabled={isSubmitting}
+                    />
+                    <span>
+                        Recurring buy (weekly): add or update this amount for {getAssetName(selectedAsset)} each in-game week. You can schedule multiple assets. One combined summary per simulated year.
+                    </span>
+                </label>
             {/if}
 
             {#if receivedQuantity != null && selectedAsset === 'bitcoin'}
