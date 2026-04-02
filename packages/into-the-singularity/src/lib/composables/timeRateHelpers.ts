@@ -31,6 +31,66 @@ export function getHumanPlayerIds(gameStateData: GameState, players: PlayerRecor
     return humanPlayerIds;
 }
 
+const NO_OTHER_HUMANS_MESSAGE = 'No other human players in this game.';
+
+function formatVoteRateLabel(rate: number | undefined): string {
+    if (rate !== undefined && Number.isFinite(rate)) {
+        return `${rate.toFixed(1)} days/sec`;
+    }
+    return '—';
+}
+
+function shortPlayerIdForTooltip(playerId: string): string {
+    return playerId.length > 12 ? `${playerId.slice(0, 8)}…` : playerId;
+}
+
+/**
+ * Newline-separated lines for a tooltip listing other humans' time rate requests.
+ */
+export function formatOtherPlayersTimeRateTooltip(
+    gameState: GameState | null,
+    players: PlayerRecord[],
+    localPlayerId: string | null
+): string {
+    if (!gameState) {
+        return NO_OTHER_HUMANS_MESSAGE;
+    }
+
+    const votes = gameState.timeControl.playerVotes;
+    const others = players
+        .filter((p) => !p.isAI && p.playerId !== localPlayerId)
+        .sort((a, b) => a.name.localeCompare(b.name));
+
+    const humanVoteIds = getHumanPlayerIds(gameState, players);
+    const orphanIds = [...humanVoteIds].filter(
+        (id) => id !== localPlayerId && !others.some((p) => p.playerId === id)
+    );
+
+    const rows: { sortKey: string; line: string }[] = [];
+
+    for (const p of others) {
+        rows.push({
+            sortKey: p.name,
+            line: `${p.name}: ${formatVoteRateLabel(votes.get(p.playerId))}`
+        });
+    }
+    for (const id of orphanIds) {
+        const label = shortPlayerIdForTooltip(id);
+        rows.push({
+            sortKey: label,
+            line: `${label}: ${formatVoteRateLabel(votes.get(id))}`
+        });
+    }
+
+    rows.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+
+    if (rows.length === 0) {
+        return NO_OTHER_HUMANS_MESSAGE;
+    }
+
+    return rows.map((r) => r.line).join('\n');
+}
+
 export interface TimeRateContextForRetry {
     getPlayerId: () => string | null;
     incrementVoteUpdateCounter: () => void;

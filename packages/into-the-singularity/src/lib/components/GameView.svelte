@@ -21,6 +21,7 @@
     } from '$lib/client/policyVoteHandler';
     import { useGameConnection } from '$lib/composables/useGameConnection';
     import { useTimeRate } from '$lib/composables/useTimeRate';
+    import { formatOtherPlayersTimeRateTooltip } from '$lib/composables/timeRateHelpers';
     import {
         formatPolicyCountdown,
         getPendingPolicyQuestion,
@@ -355,6 +356,11 @@
     let actualTimeRate = $derived.by(() => {
         const _ = voteUpdateCounter;
         return timeRate.computeActualTimeRate();
+    });
+
+    let timeRatePeersTooltipText = $derived.by(() => {
+        void voteUpdateCounter;
+        return formatOtherPlayersTimeRateTooltip(gameStateData, players, playerId);
     });
 
     // Modal open with no question object: macro tick can replace pending questions before the UI catches up.
@@ -881,6 +887,7 @@
             formatGameDate={formatGameDate}
             requestedTimeRate={requestedTimeRate}
             actualTimeRate={actualTimeRate}
+            timeRatePeersTooltipText={timeRatePeersTooltipText}
             onTimeRateChange={timeRate.handleTimeRateChange}
             formatCurrency={(amount) => (macro ? formatCurrencyUtil(amount ?? 0, macro, mode) : String(amount ?? 0))}
             toggleCurrencyMode={toggleCurrencyMode}
