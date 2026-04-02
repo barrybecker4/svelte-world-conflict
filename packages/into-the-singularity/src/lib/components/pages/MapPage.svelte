@@ -165,19 +165,23 @@
         }
 
         for (const row of rows) {
-            const labelHtml = `<div class="company-map-label-outer" style="width:160px;margin-left:-80px;text-align:center;line-height:1.12">
+            const ox = row.labelOffsetXPx;
+            const oy = row.labelOffsetYPx;
+            const labelHtml = `<div class="company-map-label-root">
+                    <div class="company-map-label-outer" style="left:${ox}px;top:${oy}px">
                     <span class="${row.isBankrupt ? 'company-map-name company-map-name--bankrupt' : 'company-map-name'}">${escapeHtml(row.name)}</span>
+                    </div>
                 </div>`;
             const icon = L.divIcon({
                 className: 'company-map-label-icon',
                 html: labelHtml,
-                iconSize: [160, 18],
-                iconAnchor: [80, 9]
+                iconSize: [1, 1],
+                iconAnchor: [0, 0]
             });
-            const labelMarker = L.marker([row.labelLat, row.labelLng], {
+            const labelMarker = L.marker([row.lat, row.lng], {
                 icon,
                 interactive: false,
-                zIndexOffset: -200
+                zIndexOffset: 400
             });
             layer.addLayer(labelMarker);
         }
@@ -330,20 +334,35 @@
         color: #e4e4e7 !important;
     }
 
-    :global(.company-map-label-icon) {
+    :global(.company-map-label-icon),
+    :global(.company-map-label-icon.leaflet-div-icon) {
         background: none !important;
         border: none !important;
+        overflow: visible !important;
+    }
+
+    :global(.company-map-label-root) {
+        position: relative;
+        width: 0;
+        height: 0;
+        overflow: visible;
     }
 
     :global(.company-map-label-outer) {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        width: 120px;
+        text-align: center;
+        line-height: 1.12;
         background: none !important;
         border: none !important;
+        pointer-events: none;
     }
 
     :global(.company-map-name) {
         display: block;
         width: 100%;
-        max-width: 160px;
+        max-width: 120px;
         margin: 0 auto;
         text-align: center;
         font-size: 0.65rem;
