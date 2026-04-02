@@ -192,6 +192,101 @@ describe('executeAction', () => {
         expect((result as { assetTrade: { quantity?: number } }).assetTrade.quantity).toBeGreaterThan(0);
     });
 
+    it('sets recurringAssetBuys when asset_trade buy succeeds with recurring true', () => {
+        const game = gameWithPlayer(playerId);
+        const company = getFirstCompany(game);
+        company.cash = 1_000_000;
+        expect(
+            executeAction({
+                game,
+                playerId,
+                action: 'asset_trade',
+                data: { side: 'buy', asset: 'gold', amount: 10_000, recurring: true }
+            })
+        ).not.toBeNull();
+        expect(company.recurringAssetBuys).toEqual([{ asset: 'gold', amount: 10_000 }]);
+    });
+
+    it('updates same asset entry when recurring buy repeats for that asset', () => {
+        const game = gameWithPlayer(playerId);
+        const company = getFirstCompany(game);
+        company.cash = 2_000_000;
+        company.recurringAssetBuys = [{ asset: 'gold', amount: 5_000 }];
+        expect(
+            executeAction({
+                game,
+                playerId,
+                action: 'asset_trade',
+                data: { side: 'buy', asset: 'gold', amount: 12_000, recurring: true }
+            })
+        ).not.toBeNull();
+        expect(company.recurringAssetBuys).toEqual([{ asset: 'gold', amount: 12_000 }]);
+    });
+
+    it('adds second asset to recurringAssetBuys', () => {
+        const game = gameWithPlayer(playerId);
+        const company = getFirstCompany(game);
+        company.cash = 2_000_000;
+        company.recurringAssetBuys = [{ asset: 'gold', amount: 5_000 }];
+        expect(
+            executeAction({
+                game,
+                playerId,
+                action: 'asset_trade',
+                data: { side: 'buy', asset: 'stock_index', amount: 8_000, recurring: true }
+            })
+        ).not.toBeNull();
+        expect(company.recurringAssetBuys).toEqual([
+            { asset: 'gold', amount: 5_000 },
+            { asset: 'stock_index', amount: 8_000 }
+        ]);
+    });
+
+    it('does not set recurringAssetBuys for AI company', () => {
+        const game = gameWithPlayer(playerId);
+        const company = getFirstCompany(game);
+        company.isAI = true;
+        company.cash = 1_000_000;
+        expect(
+            executeAction({
+                game,
+                playerId,
+                action: 'asset_trade',
+                data: { side: 'buy', asset: 'gold', amount: 10_000, recurring: true }
+            })
+        ).not.toBeNull();
+        expect(company.recurringAssetBuys).toBeUndefined();
+    });
+
+    it('recurring_asset_buy_cancel clears all when data has no asset', () => {
+        const game = gameWithPlayer(playerId);
+        const company = getFirstCompany(game);
+        company.recurringAssetBuys = [
+            { asset: 'gold', amount: 5_000 },
+            { asset: 'stock_index', amount: 3_000 }
+        ];
+        expect(executeAction({ game, playerId, action: 'recurring_asset_buy_cancel', data: {} })).toBeNull();
+        expect(company.recurringAssetBuys).toBeUndefined();
+    });
+
+    it('recurring_asset_buy_cancel removes one asset when data.asset is set', () => {
+        const game = gameWithPlayer(playerId);
+        const company = getFirstCompany(game);
+        company.recurringAssetBuys = [
+            { asset: 'gold', amount: 5_000 },
+            { asset: 'stock_index', amount: 3_000 }
+        ];
+        expect(
+            executeAction({
+                game,
+                playerId,
+                action: 'recurring_asset_buy_cancel',
+                data: { asset: 'gold' }
+            })
+        ).toBeNull();
+        expect(company.recurringAssetBuys).toEqual([{ asset: 'stock_index', amount: 3_000 }]);
+    });
+
     it('returns error for stock_buyback when company has insufficient cash', () => {
         const game = gameWithPlayer(playerId);
         const company = getFirstCompany(game);

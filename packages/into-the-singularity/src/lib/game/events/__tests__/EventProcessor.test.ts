@@ -259,6 +259,34 @@ describe('processBlackSwanEvents', () => {
         expect(state.macro.pendingCascades).toHaveLength(0);
     });
 
+    it('clears recurring asset buys and logs cancellation when Bitcoin standard triggers', () => {
+        const company = minimalCompany({
+            id: 'c1',
+            recurringAssetBuys: [{ asset: 'gold', amount: 10_000 }]
+        });
+        const state = minimalGameState({
+            companies: new Map([['c1', company]]),
+            macro: {
+                ...minimalGameState().macro,
+                monetaryStandard: 'fiat',
+                occurredEventIds: [],
+                assetPrices: {
+                    stockIndex: 100,
+                    bondIndex: 100,
+                    gold: 2000,
+                    bitcoin: 50_000,
+                    realEstate: 100
+                }
+            } as unknown as MacroState
+        });
+        triggerBitcoinStandardEvent(state);
+        expect(company.recurringAssetBuys).toBeUndefined();
+        const cancelled = state.eventLog.filter(e => e.type === 'recurring_buys_cancelled_bitcoin_standard');
+        expect(cancelled).toHaveLength(1);
+        expect(cancelled[0].companyId).toBe('c1');
+        expect(cancelled[0].description).toContain('Bitcoin standard');
+    });
+
     it('pushes event id to occurredEventIds when event is triggered', () => {
         const startDate = new Date('2030-01-01');
         const afterGrace = new Date('2030-02-15');

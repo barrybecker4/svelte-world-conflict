@@ -95,6 +95,11 @@
                 return 'bg-red-600';
             case 'game_end':
                 return 'bg-violet-600';
+            case 'recurring_buy_year_summary':
+            case 'recurring_buy_month_summary':
+                return 'bg-sky-600';
+            case 'recurring_buys_cancelled_bitcoin_standard':
+                return 'bg-sky-700';
             default:
                 return 'bg-gray-500';
         }
@@ -181,7 +186,12 @@
                                         <span class="text-yellow-400 text-xs">{getSeverityStars(event.severity)}</span>
                                     {/if}
                                 </div>
-                                <p class="text-gray-300 text-xs mb-1">{getDisplayDescription(event)}</p>
+                                <p
+                                    class="text-gray-300 text-xs mb-1 {event.type === 'recurring_buy_year_summary' ||
+                                    event.type === 'recurring_buy_month_summary'
+                                        ? 'whitespace-pre-line'
+                                        : ''}"
+                                >{getDisplayDescription(event)}</p>
                                 <div class="flex items-center gap-3 text-xs text-gray-500">
                                     <span>{formatGameDate(getEventDisplayTimestamp(event))}</span>
                                     <span class="capitalize">{event.type.replace('_', ' ')}</span>

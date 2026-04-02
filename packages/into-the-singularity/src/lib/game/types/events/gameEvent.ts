@@ -9,7 +9,10 @@ export type GameEventType =
     | 'share_price_warning'
     | 'company_bankrupt'
     | 'player_deal'
-    | 'game_end';
+    | 'game_end'
+    | 'recurring_buy_year_summary'
+    | 'recurring_buy_month_summary'
+    | 'recurring_buys_cancelled_bitcoin_standard';
 
 export interface GameEvent {
     id: string;

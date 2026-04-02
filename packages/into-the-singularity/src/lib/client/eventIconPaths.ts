@@ -21,7 +21,10 @@ const EVENT_TYPE_TO_ICON_KEY: Record<string, string> = {
     share_price_warning: 'share_price_warning',
     company_bankrupt: 'company_bankrupt',
     game_end: 'game_end',
-    black_swan: 'black_swan'
+    black_swan: 'black_swan',
+    recurring_buy_year_summary: 'macro',
+    recurring_buy_month_summary: 'macro',
+    recurring_buys_cancelled_bitcoin_standard: 'macro'
 };
 
 export function getEventLogIconPath(event: GameEvent): string {
