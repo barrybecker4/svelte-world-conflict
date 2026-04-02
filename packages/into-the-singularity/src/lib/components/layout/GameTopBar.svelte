@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { CurrencyAmount } from 'shared-ui';
+    import { CurrencyAmount, MetricTooltip } from 'shared-ui';
     import type { GameState, Company, MacroState } from '$lib/game/types';
     import { formatBitcoinAmountOrThrow } from '$lib/game/utils/currencyDisplay';
 
@@ -10,6 +10,7 @@
         formatGameDate: (date: Date | string) => string;
         requestedTimeRate: number;
         actualTimeRate: number;
+        timeRatePeersTooltipText: string;
         onTimeRateChange: (event: Event) => void;
         formatCurrency: (amount: number) => string;
         toggleCurrencyMode: () => void;
@@ -31,6 +32,7 @@
         formatGameDate,
         requestedTimeRate,
         actualTimeRate,
+        timeRatePeersTooltipText,
         onTimeRateChange,
         formatCurrency,
         toggleCurrencyMode,
@@ -83,10 +85,12 @@
                         oninput={onTimeRateChange}
                         class="w-32 accent-blue-500"
                     />
-                    <div class="flex flex-col gap-0 leading-tight">
-                        <span class="text-sm">Requested: {requestedTimeRate.toFixed(1)} days/sec</span>
-                        <span class="text-xs text-gray-500">Actual: {actualTimeRate.toFixed(1)} days/sec</span>
-                    </div>
+                    <MetricTooltip text={timeRatePeersTooltipText} placement="bottom">
+                        <div class="flex flex-col gap-0 leading-tight">
+                            <span class="text-sm">Requested: {requestedTimeRate.toFixed(1)} days/sec</span>
+                            <span class="text-xs text-gray-500">Actual: {actualTimeRate.toFixed(1)} days/sec</span>
+                        </div>
+                    </MetricTooltip>
                 </div>
             </div>
         </div>
