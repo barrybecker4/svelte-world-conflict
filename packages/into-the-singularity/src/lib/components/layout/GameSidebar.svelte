@@ -2,6 +2,18 @@
     import { FeedbackButton, AudioButton, IconButton } from 'shared-ui';
     import type { AudioSystem } from 'shared-ui';
     import BankruptcyIcon from '$lib/components/icons/BankruptcyIcon.svg?raw';
+    import {
+        LayoutGrid,
+        Building2,
+        Landmark,
+        Users,
+        Microscope,
+        ChartLine,
+        Globe,
+        Handshake,
+        Calendar,
+        ScrollText
+    } from 'lucide-svelte';
 
     type PageId = 'dashboard' | 'company' | 'allocate' | 'workforce' | 'research' | 'markets' | 'world' | 'events';
 
@@ -40,58 +52,66 @@
         onOpenRecap
     }: Props = $props();
 
-    const pages: { id: PageId; label: string }[] = [
-        { id: 'dashboard', label: 'Dashboard' },
-        { id: 'company', label: 'Companies' },
-        { id: 'allocate', label: 'Allocate' },
-        { id: 'workforce', label: 'Workforce' },
-        { id: 'research', label: 'Research' },
-        { id: 'markets', label: 'Markets' },
-        { id: 'world', label: 'World' }
+    type NavIcon =
+        | typeof LayoutGrid
+        | typeof Building2
+        | typeof Landmark
+        | typeof Users
+        | typeof Microscope
+        | typeof ChartLine
+        | typeof Globe
+        | typeof Handshake
+        | typeof Calendar;
+
+    type NavItem =
+        | { kind: 'page'; id: PageId; label: string; icon: NavIcon }
+        | { kind: 'deals'; label: string; icon: NavIcon };
+
+    const navItems: NavItem[] = [
+        { kind: 'page', id: 'dashboard', label: 'Dashboard', icon: LayoutGrid },
+        { kind: 'page', id: 'company', label: 'Companies', icon: Building2 },
+        { kind: 'page', id: 'allocate', label: 'Allocate', icon: Landmark },
+        { kind: 'page', id: 'workforce', label: 'Workforce', icon: Users },
+        { kind: 'page', id: 'research', label: 'Research', icon: Microscope },
+        { kind: 'page', id: 'markets', label: 'Markets', icon: ChartLine },
+        { kind: 'page', id: 'world', label: 'World', icon: Globe },
+        { kind: 'deals', label: 'Deals', icon: Handshake },
+        { kind: 'page', id: 'events', label: 'Events', icon: Calendar }
     ];
+
+    function navItemActive(item: NavItem): boolean {
+        return item.kind === 'page' && currentPage === item.id;
+    }
+
+    function handleNavClick(item: NavItem) {
+        playClick?.();
+        if (item.kind === 'page') {
+            onPageChange(item.id);
+        } else {
+            onOpenDeals();
+        }
+    }
 </script>
 
-<div class="w-52 shrink-0 border-r border-gray-700 bg-gray-800 px-3 pt-2 pb-3">
-    <nav class="space-y-2">
-        <div class="mb-1.5 text-xs font-semibold uppercase text-gray-500">Navigation</div>
-        {#each pages as { id, label }}
+<div class="w-52 shrink-0 border-r border-zinc-800 bg-zinc-950 px-2 pt-2 pb-3">
+    <nav class="space-y-1">
+        {#each navItems as item (item.kind === 'page' ? item.id : 'deals')}
+            {@const Icon = item.icon}
+            {@const active = navItemActive(item)}
             <button
                 type="button"
-                onclick={() => {
-                    playClick?.();
-                    onPageChange(id);
-                }}
-                class="block w-full rounded px-2 py-1.5 text-left transition-colors {currentPage === id
-                    ? 'bg-gray-700 text-blue-400'
-                    : 'text-white hover:bg-gray-700'}"
-                aria-current={currentPage === id ? 'page' : undefined}
+                onclick={() => handleNavClick(item)}
+                class="flex w-full items-center gap-2 rounded-r border-l-2 py-1.5 pr-2 pl-2.5 text-left text-sm transition-colors {active
+                    ? 'border-emerald-400 text-emerald-400'
+                    : 'border-transparent text-slate-400 hover:bg-zinc-800/80 hover:text-slate-300'}"
+                aria-current={active ? 'page' : undefined}
             >
-                {label}
+                <span class="inline-flex size-5 shrink-0 items-center justify-center" aria-hidden="true">
+                    <Icon class="size-5 shrink-0" strokeWidth={1.75} />
+                </span>
+                <span>{item.label}</span>
             </button>
         {/each}
-        <button
-            type="button"
-            onclick={() => {
-                playClick?.();
-                onOpenDeals();
-            }}
-            class="block w-full rounded px-2 py-1.5 text-left text-white transition-colors hover:bg-gray-700"
-        >
-            Deals
-        </button>
-        <button
-            type="button"
-            onclick={() => {
-                playClick?.();
-                onPageChange('events');
-            }}
-            class="block w-full rounded px-2 py-1.5 text-left transition-colors {currentPage === 'events'
-                ? 'bg-gray-700 text-blue-400'
-                : 'text-white hover:bg-gray-700'}"
-            aria-current={currentPage === 'events' ? 'page' : undefined}
-        >
-            Events
-        </button>
         {#if showRecapLink && onOpenRecap}
             <button
                 type="button"
@@ -99,13 +119,16 @@
                     playClick?.();
                     onOpenRecap();
                 }}
-                class="block w-full rounded px-2 py-1.5 text-left text-amber-200/95 transition-colors hover:bg-gray-700 hover:text-amber-100"
+                class="flex w-full items-center gap-2 rounded-r border-l-2 border-transparent py-1.5 pr-2 pl-2.5 text-left text-sm text-amber-200/95 transition-colors hover:bg-zinc-800/80 hover:text-amber-100"
             >
-                Recap
+                <span class="inline-flex size-5 shrink-0 items-center justify-center" aria-hidden="true">
+                    <ScrollText class="size-5 shrink-0" strokeWidth={1.75} />
+                </span>
+                <span>Recap</span>
             </button>
         {/if}
 
-        <div class="nav-actions-row mt-3 border-t border-gray-700 pt-3">
+        <div class="nav-actions-row mt-3 border-t border-zinc-800 pt-3">
             {#if showLeaveActions}
                 <button
                     class="leave-button"
