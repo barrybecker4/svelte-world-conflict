@@ -99,6 +99,15 @@ export interface PopulationChangeEffect extends AbsoluteEventEffect {
     type: 'population_change';
 }
 
+/** Multiplies global tech milestone progress delta while the parent black-swan event is active (see techProgressEventFactors). */
+export interface TechProgressEventFactorEffect extends FactorEventEffect {
+    type: 'tech_progress_event_factor';
+}
+
+export interface LifeExpectancyChangeEffect extends AbsoluteEventEffect {
+    type: 'life_expectancy_change';
+}
+
 export interface TechMilestoneUnlockEffect extends BaseEventEffect {
     type: 'tech_milestone_unlock';
     target: string;
@@ -137,6 +146,8 @@ export type EventEffect =
     | AiAdoptionChangeEffect
     | EnergyCostChangeEffect
     | PopulationChangeEffect
+    | TechProgressEventFactorEffect
+    | LifeExpectancyChangeEffect
     | TechMilestoneUnlockEffect
     | StructuralRegimeShiftEffect
     | AssetPriceChangeEffect

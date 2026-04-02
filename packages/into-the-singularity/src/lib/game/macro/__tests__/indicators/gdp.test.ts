@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { ActiveEvent } from '$lib/game/types';
 import {
     calculateAIWorkforcePercentage,
     calculateAggregateWealth,
@@ -11,7 +12,7 @@ import {
     GDP_VELOCITY_AT_BTC_TRANSITION,
     GDP_VELOCITY_MAX_EXTRA_FROM_AI
 } from '../../../constants/gameConstants';
-import { BASE_ASSET_PRICES, createMacroState } from '../helpers/macroTestUtils';
+import { BASE_ASSET_PRICES, createGameState, createMacroState } from '../helpers/macroTestUtils';
 
 function createGdpMacro(overrides: Parameters<typeof createMacroState>[0] = {}) {
     return createMacroState({
@@ -29,17 +30,17 @@ function createGdpMacro(overrides: Parameters<typeof createMacroState>[0] = {}) 
 
 describe('updateGDPGrowth', () => {
     it('yields higher growth with milestones and AI gain than the baseline case', () => {
-        const baseline = createGdpMacro();
-        updateGDPGrowth(baseline);
+        const baselineMacro = createGdpMacro();
+        updateGDPGrowth(baselineMacro, createGameState(baselineMacro));
 
         const withTechnology = createGdpMacro({
             achievedMilestones: ['fusion', 'ai_workers_viable', 'advanced_batteries'],
             yearsElapsed: 5,
             aiProductivityGain: 0.04
         });
-        updateGDPGrowth(withTechnology);
+        updateGDPGrowth(withTechnology, createGameState(withTechnology));
 
-        expect(withTechnology.gdpGrowthRate).toBeGreaterThan(baseline.gdpGrowthRate);
+        expect(withTechnology.gdpGrowthRate).toBeGreaterThan(baselineMacro.gdpGrowthRate);
     });
 
     it('increases nominal GDP over repeated quarters with positive tech bias', () => {
@@ -52,10 +53,36 @@ describe('updateGDPGrowth', () => {
 
         for (let quarter = 0; quarter < 8; quarter += 1) {
             macro.previousAggregateWealth = macro.aggregateWealth;
-            updateGDPGrowth(macro);
+            updateGDPGrowth(macro, createGameState(macro));
         }
 
         expect(macro.globalGdp).toBeGreaterThan(initialGdp * 1.05);
+    });
+
+    it('applies sustained negative gdp_change from active events to globalGdp compounding', () => {
+        const currentDate = new Date('2028-06-01');
+        const futureEnd = new Date('2035-01-01');
+        const gdpEffect = { type: 'gdp_change' as const, absolute: -0.5, description: '' };
+        const activeEvent: ActiveEvent = {
+            id: 'nuclear_war_collapse',
+            name: 'Collapse',
+            description: '',
+            startDate: new Date('2028-01-01'),
+            endDate: futureEnd,
+            severity: 5,
+            appliedEffects: [gdpEffect]
+        };
+        const macro = createGdpMacro({ activeEvents: [activeEvent] });
+        const baseline = createGdpMacro({ activeEvents: [] });
+
+        const stateWith = createGameState(macro, { currentDate });
+        const stateBaseline = createGameState(baseline, { currentDate });
+
+        updateGDPGrowth(macro, stateWith);
+        updateGDPGrowth(baseline, stateBaseline);
+
+        expect(macro.globalGdp).toBeLessThan(baseline.globalGdp);
+        expect(macro.gdpGrowthRate).toBeLessThanOrEqual(baseline.gdpGrowthRate);
     });
 
     it('caps bitcoin GDP by allocable supply and effective velocity', () => {
@@ -75,7 +102,7 @@ describe('updateGDPGrowth', () => {
         const effectiveVelocity = GDP_VELOCITY_AT_BTC_TRANSITION + GDP_VELOCITY_MAX_EXTRA_FROM_AI * Math.sqrt(aiShare);
         const maximumBitcoinGdp = allocableSupply * effectiveVelocity;
 
-        updateGDPGrowth(macro);
+        updateGDPGrowth(macro, createGameState(macro));
 
         expect(macro.globalGdpBtc).toBeLessThanOrEqual(maximumBitcoinGdp * 1.001);
         expect(macro.globalGdpBtc).toBeGreaterThan(0);

@@ -133,6 +133,23 @@ describe('cleanupExpiredEvents', () => {
         expect(state.macro.stockIndexEventFactors).toEqual({ still_active: 0.85 });
     });
 
+    it('removes expired event ids from techProgressEventFactors', () => {
+        const now = new Date('2030-06-15');
+        const past = new Date('2030-01-01');
+        const state = minimalGameState({
+            currentDate: now,
+            macro: {
+                ...minimalGameState().macro,
+                activeEvents: [activeEvent('expired_event', past), activeEvent('still_active', new Date('2031-01-01'))],
+                techProgressEventFactors: { expired_event: 0.4, still_active: 0.5 }
+            } as unknown as MacroState
+        });
+
+        cleanupExpiredEvents(state);
+
+        expect(state.macro.techProgressEventFactors).toEqual({ still_active: 0.5 });
+    });
+
     it('does not touch stockIndexEventFactors when no events removed', () => {
         const now = new Date('2030-06-15');
         const state = minimalGameState({

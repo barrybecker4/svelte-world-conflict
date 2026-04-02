@@ -4,7 +4,8 @@ import {
     calculateWealthChangeRate,
     calculateEffectiveQuarterlyGrowthFactor,
     calculateFundamentalSentiment,
-    sumFiatConfidenceFromEvents
+    sumFiatConfidenceFromEvents,
+    sumGdpChangeFromActiveEvents
 } from '../macroIndicatorsCalculations';
 import type { ActiveEvent } from '../../types/events';
 import { createMacroState } from './helpers/macroTestUtils';
@@ -167,5 +168,46 @@ describe('sumFiatConfidenceFromEvents', () => {
             }
         ];
         expect(sumFiatConfidenceFromEvents(events, new Date())).toBe(0);
+    });
+});
+
+describe('sumGdpChangeFromActiveEvents', () => {
+    it('returns 0 for empty events', () => {
+        expect(sumGdpChangeFromActiveEvents([], new Date())).toBe(0);
+    });
+
+    it('sums gdp_change from appliedEffects', () => {
+        const events: ActiveEvent[] = [
+            {
+                id: 'e1',
+                name: 'Test',
+                description: '',
+                startDate: new Date(),
+                endDate: null,
+                severity: 1,
+                appliedEffects: [
+                    { type: 'gdp_change', absolute: -0.2, description: '' },
+                    { type: 'gdp_change', absolute: -0.1, description: '' }
+                ]
+            }
+        ];
+        expect(sumGdpChangeFromActiveEvents(events, new Date())).toBeCloseTo(-0.3, 10);
+    });
+
+    it('skips expired events', () => {
+        const pastDate = new Date('2020-01-01');
+        const futureDate = new Date('2030-01-01');
+        const events: ActiveEvent[] = [
+            {
+                id: 'e1',
+                name: 'Test',
+                description: '',
+                startDate: pastDate,
+                endDate: new Date('2021-01-01'),
+                severity: 1,
+                appliedEffects: [{ type: 'gdp_change', absolute: -0.4, description: '' }]
+            }
+        ];
+        expect(sumGdpChangeFromActiveEvents(events, futureDate)).toBe(0);
     });
 });

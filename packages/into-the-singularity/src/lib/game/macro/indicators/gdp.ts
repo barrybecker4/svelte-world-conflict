@@ -1,5 +1,5 @@
-import type { MacroState } from '../../types';
-import { calculateEffectiveQuarterlyGrowthFactor } from '../macroIndicatorsCalculations';
+import type { GameState, MacroState } from '../../types';
+import { calculateEffectiveQuarterlyGrowthFactor, sumGdpChangeFromActiveEvents } from '../macroIndicatorsCalculations';
 import { calculateAIWorkforcePercentage } from './caps';
 import {
     BTC_AVAILABLE_SUPPLY,
@@ -59,12 +59,17 @@ function applyBitcoinGdpGrowth(macro: MacroState, effectiveQuarterlyGrowth: numb
     macro.globalGdpBtc = Math.min(macro.globalGdpBtc, maxGdpBtc);
 }
 
-export function updateGDPGrowth(macro: MacroState): void {
+export function updateGDPGrowth(macro: MacroState, gameState: GameState): void {
     const wealthStateUpdate = calculateWealthStateUpdate(macro);
     const growthComponents = calculateGdpGrowthComponents(macro, wealthStateUpdate.wealthChangeRate);
 
     applyWealthStateUpdate(macro, wealthStateUpdate);
-    macro.gdpGrowthRate = calculateQuarterlyGrowthRate(macro, growthComponents);
+    const baseGrowthRate = calculateQuarterlyGrowthRate(macro, growthComponents);
+    const eventGdpDelta = sumGdpChangeFromActiveEvents(macro.activeEvents ?? [], gameState.currentDate);
+    macro.gdpGrowthRate = Math.max(
+        growthComponents.minimumGrowth,
+        Math.min(growthComponents.maximumGrowth, baseGrowthRate + eventGdpDelta)
+    );
 
     const quarterlyGrowthFactor = calculateEffectiveQuarterlyGrowthFactor(macro);
     const effectiveQuarterlyGrowth = macro.gdpGrowthRate * QUARTERLY_FACTOR * quarterlyGrowthFactor;

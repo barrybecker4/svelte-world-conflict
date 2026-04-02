@@ -127,6 +127,23 @@ describe('eventEffects', () => {
         expect(stateWithoutProof.macro.bitcoinAdoption).toBe(5);
     });
 
+    it('applies tech_progress_event_factor by event id', () => {
+        const state = minimalState();
+        const event: BlackSwanEvent = {
+            id: 'eco_shock',
+            name: 'Eco shock',
+            description: '',
+            baseProbability: 0,
+            severity: 3,
+            duration: { type: 'days', count: 1 },
+            primaryEffects: [{ type: 'tech_progress_event_factor', factor: 0.4, description: 'R&D slows' }],
+            secondaryEffects: [],
+            cascadeTriggers: []
+        };
+        applyPrimaryEffectsForEvent(event, state);
+        expect(state.macro.techProgressEventFactors?.eco_shock).toBeCloseTo(0.4);
+    });
+
     it('hyperinflation raises gold and bitcoin prices dramatically', () => {
         const event = findBlackSwanEvent('hyperinflation');
         expect(event).toBeDefined();

@@ -21,6 +21,7 @@ import {
     applyIndustryTAMCollapse,
     applyIndustryTAMMultiply,
     applyInflationChange,
+    applyLifeExpectancyChange,
     applyMarketSentimentChange,
     applyPoliticalStabilityChange,
     applyPopulationChange,
@@ -39,6 +40,7 @@ export {
     applyIndustryTAMCollapse,
     applyIndustryTAMMultiply,
     applyInflationChange,
+    applyLifeExpectancyChange,
     applyMarketSentimentChange,
     applyPoliticalStabilityChange,
     applyPopulationChange,
@@ -95,6 +97,10 @@ const EFFECT_HANDLERS: Record<EventEffectType, EffectHandler> = {
     ai_adoption_change: applyAIAdoptionChange,
     energy_cost_change: applyEnergyCostChange,
     population_change: applyPopulationChange,
+    tech_progress_event_factor: () => {
+        /* Applied in eventEffects.applyTechProgressEventFactorForEffect with event id */
+    },
+    life_expectancy_change: applyLifeExpectancyChange,
     tech_milestone_unlock: (effect, macro) => {
         const milestoneId = getRequiredTechMilestoneTarget(effect);
         applyTechMilestoneUnlock(

@@ -3,6 +3,7 @@ import {
     applyEventEffect,
     applyUnemploymentChange,
     applyFiatConfidenceChange,
+    applyLifeExpectancyChange,
     applyMarketSentimentChange,
     applyFearIndexChange,
     applyPoliticalStabilityChange,
@@ -36,6 +37,7 @@ function minimalMacro(overrides: Partial<MacroState> = {}): MacroState {
         achievedMilestones: [],
         globalAIPopulation: { total: 0, byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 } },
         energyCostMultiplier: 1,
+        lifeExpectancy: 75,
         globalPopulation: 8e9,
         laborForce: 4e9,
         regulatoryEnvironment: reg,
@@ -97,6 +99,18 @@ describe('eventEffectHandlers - clamping', () => {
         const m2 = minimalMacro({ politicalStability: 30 });
         applyPoliticalStabilityChange({ type: 'political_stability_change', absolute: -50, description: '' }, m2);
         expect(m2.politicalStability).toBe(0);
+    });
+
+    it('life_expectancy_change clamps to [50, 950]', () => {
+        const macro = minimalMacro({ lifeExpectancy: 80 });
+        applyLifeExpectancyChange({ type: 'life_expectancy_change', absolute: -28, description: '' }, macro);
+        expect(macro.lifeExpectancy).toBe(52);
+        const m2 = minimalMacro({ lifeExpectancy: 60 });
+        applyLifeExpectancyChange({ type: 'life_expectancy_change', absolute: -80, description: '' }, m2);
+        expect(m2.lifeExpectancy).toBe(50);
+        const m3 = minimalMacro({ lifeExpectancy: 900 });
+        applyLifeExpectancyChange({ type: 'life_expectancy_change', absolute: 100, description: '' }, m3);
+        expect(m3.lifeExpectancy).toBe(950);
     });
 
     it('bitcoin_adoption_change clamps to [floor, 100]', () => {

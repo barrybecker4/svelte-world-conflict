@@ -34,13 +34,23 @@ export const NUCLEAR_EVENTS: BlackSwanEvent[] = [
         description: 'Nuclear war escalates, destroying 90% of humanity and causing complete economic collapse.',
         baseProbability: 0.0,
         severity: 5,
-        duration: { type: 'years', count: 5 },
+        duration: { type: 'years', count: 8 },
         assetsAffected: ['stock_index', 'bond_index', 'real_estate'],
         primaryEffects: [
             { type: 'population_change', absolute: -0.9, description: '90% of humanity destroyed' },
             { type: 'stock_change', factor: 0.2, description: 'Stock markets drop 80%' },
             { type: 'stock_change', target: 'bond_index', factor: 0.1, description: 'Bond markets drop 90%' },
             { type: 'gdp_change', absolute: -0.5, description: 'GDP growth drops 50%' },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.4,
+                description: 'Global R&D and tech deployment stall amid fallout and social collapse'
+            },
+            {
+                type: 'life_expectancy_change',
+                absolute: -28,
+                description: 'Radiation, fallout, and environmental toxins cut population health and longevity'
+            },
             { type: 'unemployment_change', absolute: 0.5, description: 'Unemployment increases 50%' },
             { type: 'inflation_change', absolute: 0.2, description: 'Inflation increases 20%' },
             { type: 'fiat_confidence_change', absolute: -80, description: 'Fiat confidence drops 80 points' },
