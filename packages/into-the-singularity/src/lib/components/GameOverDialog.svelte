@@ -76,7 +76,7 @@
             <p class="diagnostic" data-testid="game-over-diagnostic">Diagnostic (fix at source): {diagnosticMessage}</p>
         {/if}
 
-        <EndGameSummaryPanels variant="defeat" {standings} {myStats} {formatCurrency} />
+        <EndGameSummaryPanels variant="defeat" standingsColumns="compact" {standings} {myStats} {formatCurrency} />
 
         <div class="cta-row">
             {#if onViewRecap}

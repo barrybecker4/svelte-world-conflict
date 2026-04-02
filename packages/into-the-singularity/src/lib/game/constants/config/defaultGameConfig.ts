@@ -13,6 +13,12 @@ export const AI_STANCE_LABELS: Record<AiStance, string> = {
     rd_racer: 'R&D racer'
 };
 
+export const AI_DIFFICULTY_LABELS: Record<AiDifficulty, string> = {
+    easy: 'Easy',
+    medium: 'Medium',
+    hard: 'Hard'
+};
+
 /** Persisted games may still have the removed `bitcoiner` stance; map to maximalist. */
 export function normalizeAiStance(value: unknown): AiStance {
     if (value === 'bitcoiner') return 'maximalist';

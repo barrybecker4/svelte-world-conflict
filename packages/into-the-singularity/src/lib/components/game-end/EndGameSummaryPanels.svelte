@@ -3,12 +3,20 @@
 
     interface Props {
         variant: 'victory' | 'defeat';
+        /** `compact`: #, Company, Net Worth (narrow modals). `full`: adds Industry, Stance, Difficulty (recap). */
+        standingsColumns?: 'compact' | 'full';
         standings: StandingRow[];
         myStats: MyEndStats | null;
         formatCurrency: (amount: number) => string;
     }
 
-    let { variant, standings, myStats, formatCurrency }: Props = $props();
+    let {
+        variant,
+        standingsColumns = 'full',
+        standings,
+        myStats,
+        formatCurrency
+    }: Props = $props();
 </script>
 
 <div class="end-game-summary {variant === 'victory' ? 'victory' : 'defeat'}">
@@ -26,13 +34,18 @@
 {#if standings.length > 0}
     <div class="standings-block text-left">
         <div class="standings-label">Final standings</div>
-        <div class="standings-scroll">
+        <div class="standings-scroll" class:standings-scroll-wide={standingsColumns === 'full'}>
             <table class="standings-table" role="grid">
                 <thead>
                     <tr>
                         <th>#</th>
                         <th>Company</th>
-                        <th>Net worth</th>
+                        {#if standingsColumns === 'full'}
+                            <th>Industry</th>
+                            <th>Stance</th>
+                            <th>Difficulty</th>
+                        {/if}
+                        <th>Net Worth</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -40,7 +53,12 @@
                         <tr class:you-win={variant === 'victory' && row.isYou} class:you-lose={variant === 'defeat' && row.isYou}>
                             <td>{row.rank}</td>
                             <td>{row.companyName}{row.isYou ? ' (You)' : ''}</td>
-                            <td>{formatCurrency(row.netWorth)}</td>
+                            {#if standingsColumns === 'full'}
+                                <td>{row.industry}</td>
+                                <td>{row.stance}</td>
+                                <td>{row.difficulty}</td>
+                            {/if}
+                            <td class="whitespace-nowrap">{formatCurrency(row.netWorth)}</td>
                         </tr>
                     {/each}
                 </tbody>
@@ -90,6 +108,10 @@
         overflow-x: hidden;
         border: 1px solid rgba(148, 163, 184, 0.25);
         border-radius: 6px;
+    }
+
+    .standings-scroll-wide {
+        overflow-x: auto;
     }
 
     .standings-table {
