@@ -48,6 +48,7 @@
     import ResearchPage from './pages/ResearchPage.svelte';
     import MarketsPage from './pages/MarketsPage.svelte';
     import WorldPage from './pages/WorldPage.svelte';
+    import MapPage from './pages/MapPage.svelte';
     import EventsPage from './pages/EventsPage.svelte';
     import BlackSwanEventDialog from './BlackSwanEventDialog.svelte';
     import BankruptcyDialog from './BankruptcyDialog.svelte';
@@ -81,7 +82,16 @@
     } from '$lib/client/feedback/onboardingProgress';
     import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
 
-    type PageId = 'dashboard' | 'company' | 'allocate' | 'workforce' | 'research' | 'markets' | 'world' | 'events';
+    type PageId =
+        | 'dashboard'
+        | 'company'
+        | 'allocate'
+        | 'workforce'
+        | 'research'
+        | 'markets'
+        | 'world'
+        | 'map'
+        | 'events';
 
     const PAGE_CONFIG: { id: PageId; component: typeof DashboardPage }[] = [
         { id: 'dashboard', component: DashboardPage },
@@ -91,6 +101,7 @@
         { id: 'research', component: ResearchPage },
         { id: 'markets', component: MarketsPage },
         { id: 'world', component: WorldPage },
+        { id: 'map', component: MapPage },
         { id: 'events', component: EventsPage }
     ];
 
@@ -938,7 +949,7 @@
             />
 
             <div
-                class="flex-1 overflow-y-auto px-4 pt-2 pb-4 {currentPage === 'allocate' ? 'pb-0' : ''}"
+                class="flex-1 px-4 pt-2 pb-4 {currentPage === 'allocate' ? 'pb-0' : ''} {currentPage === 'map' ? 'overflow-visible' : 'overflow-y-auto'}"
             >
                 {#if tutorialTips.length > 0}
                     <TutorialTipBanner
@@ -959,7 +970,13 @@
                         onOpenPolicyModal={openPolicyModal}
                     />
                 {/if}
-                <div class="{currentPage === 'research' ? 'w-full h-full' : currentPage === 'world' ? 'w-full' : 'max-w-4xl'}">
+                <div
+                    class="{currentPage === 'research'
+                        ? 'w-full h-full'
+                        : currentPage === 'world' || currentPage === 'map'
+                          ? 'w-full'
+                          : 'max-w-4xl'}"
+                >
                     {#each PAGE_CONFIG as pageConfig (pageConfig.id)}
                         {#if currentPage === pageConfig.id}
                             {@const PageComponent = pageConfig.component}

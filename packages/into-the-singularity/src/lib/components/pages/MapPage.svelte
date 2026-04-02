@@ -1,0 +1,377 @@
+<script lang="ts">
+    import { onMount } from 'svelte';
+    import { page } from '$app/stores';
+    import type { Map as LeafletMap, LayerGroup as LeafletLayerGroup } from 'leaflet';
+    import { gameState, macroState } from '$lib/stores/gameState';
+    import { currencyMode } from '$lib/stores/currencyDisplay';
+    import { loadGameCreator } from '$lib/client/stores/clientStorage';
+    import { INDUSTRIES, LOCATIONS } from '$lib/game/constants';
+    import {
+        buildCompanyMapMarkers,
+        formatIndustryBonusLine,
+        type CompanyMapMarkerModel
+    } from '$lib/game/map/buildCompanyMapMarkers';
+    import type { Company } from '$lib/game/types/company/interfaces';
+    import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
+    import { formatBitcoinAmountOrThrow } from '$lib/game/utils/currencyDisplay';
+
+    let gameStateData = $derived($gameState);
+    let macro = $derived($macroState);
+    let mode = $derived($currencyMode);
+
+    const gameId = $derived($page.params?.gameId ?? null);
+    const playerId = $derived.by(() => {
+        if (typeof window === 'undefined' || !gameId) return null;
+        try {
+            return loadGameCreator(gameId)?.playerId ?? null;
+        } catch {
+            return null;
+        }
+    });
+
+    const companiesList = $derived.by((): Company[] => {
+        if (!gameStateData?.companies) return [];
+        const m = gameStateData.companies;
+        return m instanceof Map ? Array.from(m.values()) : Object.values(m);
+    });
+
+    const markers = $derived.by(() =>
+        buildCompanyMapMarkers({
+            companies: companiesList,
+            locations: LOCATIONS,
+            playerId
+        })
+    );
+
+    let formatCurrency = $derived((amount: number | null | undefined) =>
+        formatCurrencyUtil(amount, macro, mode)
+    );
+
+    function escapeHtml(s: string): string {
+        return s
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function formatNetWorthDisplay(m: CompanyMapMarkerModel): string {
+        if (!macro) return String(m.netWorth ?? 0);
+        if (macro.monetaryStandard === 'bitcoin') {
+            return formatBitcoinAmountOrThrow(m.netWorth ?? 0, macro, 'Net worth');
+        }
+        return formatCurrency(m.netWorth);
+    }
+
+    function statusLabel(status: CompanyMapMarkerModel['status'], isBankrupt: boolean): string {
+        if (isBankrupt) return 'Bankrupt';
+        if (status === 'acquired') return 'Acquired';
+        return 'Active';
+    }
+
+    function buildTooltipHtml(m: CompanyMapMarkerModel): string {
+        const industryName = INDUSTRIES[m.industry]?.name ?? m.industry;
+        const bonusLines = m.industryBonuses
+            .map((b) => `${formatIndustryBonusLine(b.key)}: +${(b.bonus * 100).toFixed(0)}%`)
+            .join('<br/>');
+        return [
+            `<div class="company-map-tip-title">${escapeHtml(m.name)}</div>`,
+            `<div class="company-map-tip-muted">${escapeHtml(statusLabel(m.status, m.isBankrupt))} · ${escapeHtml(industryName)}</div>`,
+            `<div class="company-map-tip-line">Net worth: ${escapeHtml(formatNetWorthDisplay(m))}</div>`,
+            `<div class="company-map-tip-muted company-map-tip-line">${escapeHtml(m.locationName)}</div>`,
+            '<hr class="company-map-tip-hr" />',
+            `<div class="company-map-tip-line">Regulatory friction: ${(m.regulatoryFriction * 100).toFixed(0)}%</div>`,
+            `<div class="company-map-tip-line">Cost multiplier: ${m.costMultiplier.toFixed(2)}×</div>`,
+            `<div class="company-map-tip-line">Talent pool: ${m.talentMultiplier.toFixed(2)}×</div>`,
+            `<div class="company-map-tip-line">Tax rate: ${(m.taxRate * 100).toFixed(0)}%</div>`,
+            `<div class="company-map-tip-line">Revenue multiplier: ${m.revenueMultiplier.toFixed(2)}×</div>`,
+            bonusLines ? `<div class="company-map-tip-bonus company-map-tip-line">${bonusLines}</div>` : ''
+        ]
+            .filter(Boolean)
+            .join('');
+    }
+
+    type LeafletNs = typeof import('leaflet');
+
+    let mapContainer: HTMLDivElement | undefined = $state();
+    let mapInstance = $state<LeafletMap | null>(null);
+    let markersLayer = $state<LeafletLayerGroup | null>(null);
+    let leafletApi = $state<LeafletNs | null>(null);
+    let resizeObserver: ResizeObserver | null = null;
+    let hasFitMarkersForGame = $state(false);
+    let lastGameIdForFit: string | null = null;
+
+    /** Pixels from map top/bottom — flip tooltip to stay inside viewport */
+    const TOOLTIP_EDGE_PX = 160;
+
+    function tooltipDirectionForMarker(
+        L: LeafletNs,
+        map: LeafletMap,
+        lat: number,
+        lng: number
+    ): 'top' | 'bottom' {
+        const pt = map.latLngToContainerPoint(L.latLng(lat, lng));
+        const h = map.getSize().y;
+        if (pt.y < TOOLTIP_EDGE_PX) return 'bottom';
+        if (pt.y > h - TOOLTIP_EDGE_PX) return 'top';
+        return 'top';
+    }
+
+    function syncLeafletMarkers(
+        L: LeafletNs,
+        m: LeafletMap,
+        layer: LeafletLayerGroup,
+        rows: CompanyMapMarkerModel[],
+        options: { fitBounds: boolean }
+    ) {
+        if (gameId !== lastGameIdForFit) {
+            lastGameIdForFit = gameId;
+            hasFitMarkersForGame = false;
+        }
+
+        layer.clearLayers();
+        if (rows.length === 0) return;
+
+        const latLngs: [number, number][] = rows.map((r) => [r.lat, r.lng]);
+
+        const circlesBottomToTop = [...rows].sort((a, b) => {
+            const d = b.radiusPx - a.radiusPx;
+            return d !== 0 ? d : a.companyId.localeCompare(b.companyId);
+        });
+
+        for (const row of circlesBottomToTop) {
+            const cm = L.circleMarker([row.lat, row.lng], {
+                radius: row.radiusPx,
+                fillColor: row.fillColor,
+                fillOpacity: row.fillOpacity,
+                color: row.strokeColor,
+                weight: row.strokeWeight,
+                dashArray: row.dashArray
+            });
+            const initialDir = tooltipDirectionForMarker(L, m, row.lat, row.lng);
+            cm.bindTooltip(buildTooltipHtml(row), {
+                sticky: false,
+                direction: initialDir,
+                opacity: 0.98,
+                className: 'company-map-tooltip-wrap'
+            });
+            cm.on('tooltipopen', () => {
+                const tip = cm.getTooltip();
+                if (!tip) return;
+                tip.options.direction = tooltipDirectionForMarker(L, m, row.lat, row.lng);
+                tip.update();
+            });
+            layer.addLayer(cm);
+        }
+
+        for (const row of rows) {
+            const labelHtml = `<div class="company-map-label-outer" style="width:160px;margin-left:-80px;text-align:center;line-height:1.12">
+                    <span class="${row.isBankrupt ? 'company-map-name company-map-name--bankrupt' : 'company-map-name'}">${escapeHtml(row.name)}</span>
+                </div>`;
+            const icon = L.divIcon({
+                className: 'company-map-label-icon',
+                html: labelHtml,
+                iconSize: [160, 18],
+                iconAnchor: [80, 9]
+            });
+            const labelMarker = L.marker([row.labelLat, row.labelLng], {
+                icon,
+                interactive: false,
+                zIndexOffset: -200
+            });
+            layer.addLayer(labelMarker);
+        }
+
+        const b = L.latLngBounds(latLngs);
+        const shouldFit =
+            b.isValid() && (options.fitBounds || (!hasFitMarkersForGame && rows.length > 0));
+        if (shouldFit) {
+            m.fitBounds(b, { padding: [48, 48], maxZoom: 5, animate: false });
+            hasFitMarkersForGame = true;
+        }
+    }
+
+    onMount(() => {
+        if (!mapContainer) return;
+
+        let cancelled = false;
+        let mountedMap: LeafletMap | null = null;
+
+        void (async () => {
+            const L = await import('leaflet');
+            await import('leaflet/dist/leaflet.css');
+            if (cancelled || !mapContainer) return;
+
+            const map = L.map(mapContainer, {
+                worldCopyJump: true,
+                minZoom: 2,
+                maxZoom: 12
+            }).setView([20, 0], 2);
+
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                attribution:
+                    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+                subdomains: 'abcd',
+                maxZoom: 20
+            }).addTo(map);
+
+            const layer = L.layerGroup().addTo(map);
+            if (cancelled) {
+                map.remove();
+                return;
+            }
+
+            mountedMap = map;
+            mapInstance = map;
+            markersLayer = layer;
+            leafletApi = L;
+
+            resizeObserver = new ResizeObserver(() => {
+                mountedMap?.invalidateSize({ animate: false });
+            });
+            resizeObserver.observe(mapContainer);
+
+            syncLeafletMarkers(L, map, layer, markers, { fitBounds: true });
+        })();
+
+        return () => {
+            cancelled = true;
+            resizeObserver?.disconnect();
+            resizeObserver = null;
+            mountedMap?.remove();
+            mountedMap = null;
+            mapInstance = null;
+            markersLayer = null;
+            leafletApi = null;
+        };
+    });
+
+    $effect(() => {
+        const L = leafletApi;
+        const m = mapInstance;
+        const lg = markersLayer;
+        const data = markers;
+        if (!L || !m || !lg) return;
+        syncLeafletMarkers(L, m, lg, data, { fitBounds: false });
+    });
+</script>
+
+<div class="map-page-root flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
+    <h1 class="text-xl font-semibold text-slate-100">Map</h1>
+    <p class="max-w-2xl text-sm text-slate-400">
+        Companies are shown at their headquarters. Circle size reflects net worth (square-root scale). Your company
+        uses the highlight color; acquired companies match their owner. Bankrupt companies use a dashed, muted style.
+    </p>
+    <div
+        bind:this={mapContainer}
+        class="map-leaflet-container min-h-[min(66vh,528px)] w-full flex-1 rounded-lg border border-zinc-800"
+        role="application"
+        aria-label="World map of companies"
+    ></div>
+</div>
+
+<style>
+    :global(.map-leaflet-container .leaflet-container) {
+        font-family: inherit;
+        height: 100%;
+        min-height: min(66vh, 528px);
+        width: 100%;
+        border-radius: 0.5rem;
+        background: #0a0a0b;
+        /* Allow tooltips to extend past the map box (still subject to ancestor overflow) */
+        overflow: visible !important;
+    }
+
+    /* Leaflet wraps HTML in .leaflet-tooltip-content and applies default gray text */
+    :global(.leaflet-tooltip.company-map-tooltip-wrap),
+    :global(.leaflet-tooltip.company-map-tooltip-wrap .leaflet-tooltip-content) {
+        color: #e4e4e7 !important;
+        background: #18181b !important;
+        border: 1px solid #52525b !important;
+        border-radius: 0.375rem;
+        box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+    }
+
+    :global(.leaflet-tooltip.company-map-tooltip-wrap) {
+        max-width: 280px;
+        padding: 0.5rem 0.65rem;
+        font-size: 0.75rem;
+        line-height: 1.35;
+    }
+
+    :global(.leaflet-tooltip.company-map-tooltip-wrap .leaflet-tooltip-content),
+    :global(.leaflet-tooltip.company-map-tooltip-wrap .leaflet-tooltip-content *) {
+        color: inherit !important;
+    }
+
+    :global(.leaflet-tooltip.company-map-tooltip-wrap .company-map-tip-title) {
+        font-weight: 600;
+        color: #fafafa !important;
+        margin-bottom: 0.15rem;
+    }
+
+    :global(.leaflet-tooltip.company-map-tooltip-wrap .company-map-tip-muted) {
+        color: #d4d4d8 !important;
+        font-size: 0.7rem;
+    }
+
+    :global(.leaflet-tooltip.company-map-tooltip-wrap .company-map-tip-line) {
+        color: #e4e4e7 !important;
+    }
+
+    :global(.leaflet-tooltip.company-map-tooltip-wrap .company-map-tip-hr) {
+        border: none;
+        border-top: 1px solid #52525b;
+        margin: 0.35rem 0;
+    }
+
+    :global(.leaflet-tooltip.company-map-tooltip-wrap .company-map-tip-bonus) {
+        margin-top: 0.25rem;
+        color: #e4e4e7 !important;
+    }
+
+    :global(.company-map-label-icon) {
+        background: none !important;
+        border: none !important;
+    }
+
+    :global(.company-map-label-outer) {
+        background: none !important;
+        border: none !important;
+    }
+
+    :global(.company-map-name) {
+        display: block;
+        width: 100%;
+        max-width: 160px;
+        margin: 0 auto;
+        text-align: center;
+        font-size: 0.65rem;
+        font-weight: 600;
+        color: #f4f4f5;
+        text-shadow:
+            0 0 4px #000,
+            0 1px 2px #000;
+        pointer-events: none;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    :global(.company-map-name--bankrupt) {
+        color: #a1a1aa;
+        text-decoration: line-through;
+        text-decoration-color: #71717a;
+    }
+
+    :global(.map-leaflet-container .leaflet-control-attribution) {
+        font-size: 0.65rem;
+        max-width: 100%;
+        background: rgb(24 24 27 / 0.85) !important;
+        color: #a1a1aa !important;
+    }
+
+    :global(.map-leaflet-container .leaflet-control-attribution a) {
+        color: #86efac !important;
+    }
+</style>

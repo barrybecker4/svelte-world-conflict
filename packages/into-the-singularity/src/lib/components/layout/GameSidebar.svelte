@@ -10,12 +10,22 @@
         Microscope,
         ChartLine,
         Globe,
+        Map,
         Handshake,
         Calendar,
         ScrollText
     } from 'lucide-svelte';
 
-    type PageId = 'dashboard' | 'company' | 'allocate' | 'workforce' | 'research' | 'markets' | 'world' | 'events';
+    type PageId =
+        | 'dashboard'
+        | 'company'
+        | 'allocate'
+        | 'workforce'
+        | 'research'
+        | 'markets'
+        | 'world'
+        | 'map'
+        | 'events';
 
     interface Props {
         currentPage: PageId;
@@ -60,6 +70,7 @@
         | typeof Microscope
         | typeof ChartLine
         | typeof Globe
+        | typeof Map
         | typeof Handshake
         | typeof Calendar;
 
@@ -75,6 +86,7 @@
         { kind: 'page', id: 'research', label: 'Research', icon: Microscope },
         { kind: 'page', id: 'markets', label: 'Markets', icon: ChartLine },
         { kind: 'page', id: 'world', label: 'World', icon: Globe },
+        { kind: 'page', id: 'map', label: 'Map', icon: Map },
         { kind: 'deals', label: 'Deals', icon: Handshake },
         { kind: 'page', id: 'events', label: 'Events', icon: Calendar }
     ];
