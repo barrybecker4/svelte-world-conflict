@@ -64,30 +64,28 @@
     });
 </script>
 
-<div class="border-b border-gray-700 bg-gray-800 px-4 py-3.5">
+<div class="border-b border-gray-700 bg-gray-800 px-4 py-2.5">
     <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <div>
+        <div class="flex flex-wrap items-start gap-x-6 gap-y-2">
+            <div class="inline-grid grid-cols-[auto_auto] gap-x-6">
                 <div class="text-sm text-gray-400">Date</div>
-                <div class="text-lg font-semibold">{formatGameDate(gameStateData.currentDate)}</div>
-            </div>
-            <div>
                 <div class="text-sm text-gray-400">Time Rate</div>
-                <div class="flex flex-col gap-1">
-                    <div class="flex items-center gap-2">
-                        <input
-                            type="range"
-                            min="0"
-                            max="10"
-                            step="0.1"
-                            value={requestedTimeRate}
-                            oninput={onTimeRateChange}
-                            class="w-32 accent-blue-500"
-                        />
+                <div class="text-lg font-semibold self-center">
+                    {formatGameDate(gameStateData.currentDate)}
+                </div>
+                <div class="flex h-full min-h-0 items-center gap-2">
+                    <input
+                        type="range"
+                        min="0"
+                        max="10"
+                        step="0.1"
+                        value={requestedTimeRate}
+                        oninput={onTimeRateChange}
+                        class="w-32 accent-blue-500"
+                    />
+                    <div class="flex flex-col gap-0 leading-tight">
                         <span class="text-sm">Requested: {requestedTimeRate.toFixed(1)} days/sec</span>
-                    </div>
-                    <div class="ml-36 text-xs text-gray-500">
-                        Actual: {actualTimeRate.toFixed(1)} days/sec
+                        <span class="text-xs text-gray-500">Actual: {actualTimeRate.toFixed(1)} days/sec</span>
                     </div>
                 </div>
             </div>
