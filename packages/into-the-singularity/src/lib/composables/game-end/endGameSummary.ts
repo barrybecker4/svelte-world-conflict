@@ -1,10 +1,19 @@
 import type { GameStateData, Company, GameState, PlayerRecord } from '$lib/game/types';
+import {
+    INDUSTRIES,
+    AI_STANCE_LABELS,
+    AI_DIFFICULTY_LABELS,
+    normalizeAiStance
+} from '$lib/game/constants';
 import { getGameEndCompanies } from './gameEndCompanies';
 
 export interface StandingRow {
     rank: number;
     companyName: string;
     playerName: string;
+    industry: string;
+    stance: string;
+    difficulty: string;
     netWorth: number;
     isYou: boolean;
 }
@@ -26,10 +35,17 @@ export function getEndGameStandings(
         .sort((a, b) => (b.netWorth ?? 0) - (a.netWorth ?? 0));
     return byNetWorth.map((c, i) => {
         const player = players.find(p => p.companyId === c.id);
+        const stanceKey = normalizeAiStance(c.aiStance);
+        const stance = c.isAI ? AI_STANCE_LABELS[stanceKey] : '—';
+        const difficulty =
+            c.isAI && c.aiDifficulty ? AI_DIFFICULTY_LABELS[c.aiDifficulty] : '—';
         return {
             rank: i + 1,
             companyName: c.name ?? 'Unknown',
             playerName: player?.name ?? '—',
+            industry: INDUSTRIES[c.industry]?.name ?? c.industry,
+            stance,
+            difficulty,
             netWorth: c.netWorth ?? 0,
             isYou: c.id === myCompanyId
         };

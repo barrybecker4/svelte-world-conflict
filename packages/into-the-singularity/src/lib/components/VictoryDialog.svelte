@@ -63,7 +63,7 @@
         {/if}
         <p class="reason" data-testid="victory-end-reason">Why: {reasonText}</p>
 
-        <EndGameSummaryPanels variant="victory" {standings} {myStats} {formatCurrency} />
+        <EndGameSummaryPanels variant="victory" standingsColumns="compact" {standings} {myStats} {formatCurrency} />
 
         <div class="cta-row">
             {#if onViewRecap}

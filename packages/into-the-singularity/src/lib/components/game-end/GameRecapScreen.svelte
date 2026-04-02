@@ -189,6 +189,7 @@
                     <h2 class="mb-3 text-base font-bold text-gray-200">Results</h2>
                     <EndGameSummaryPanels
                         variant={weWon ? 'victory' : 'defeat'}
+                        standingsColumns="full"
                         {standings}
                         {myStats}
                         {formatCurrency}
