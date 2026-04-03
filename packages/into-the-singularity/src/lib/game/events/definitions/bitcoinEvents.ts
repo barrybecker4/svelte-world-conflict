@@ -55,7 +55,7 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         id: 'nation_btc_legal_tender',
         name: 'Nation Makes Bitcoin Legal Tender',
         description: 'A major nation declares Bitcoin legal tender, accelerating adoption.',
-        baseProbability: 0.021,
+        baseProbability: 0.019,
         severity: 3,
         duration: { type: 'instant' },
         blockedByEvents: ['bitcoin_standard'],
@@ -87,7 +87,7 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         id: 'exchange_hack',
         name: 'Major Exchange Hack',
         description: 'A major cryptocurrency exchange is hacked, shaking confidence.',
-        baseProbability: 0.03,
+        baseProbability: 0.028,
         severity: 2,
         duration: { type: 'weeks', count: 2 },
         primaryEffects: [
@@ -109,6 +109,10 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         baseProbability: 0.015,
         prerequisites: ['quantum_100k_qubits'],
         blockedByEvents: ['btc_quantum_proof'],
+        probabilityModifiersFromPolicy: [
+            { decisionId: 'quantum_crack_weapons', outcome: 'yes', multiplier: 0.72 },
+            { decisionId: 'quantum_crack_weapons', outcome: 'no', multiplier: 1.18 }
+        ],
         severity: 4,
         duration: { type: 'instant' },
         primaryEffects: [

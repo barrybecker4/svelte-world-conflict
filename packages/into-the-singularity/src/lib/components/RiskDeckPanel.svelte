@@ -69,7 +69,7 @@
                                 <span class="font-medium text-gray-100 truncate" title={row.name}>{row.name}</span>
                                 <span
                                     class="text-xs text-gray-400 shrink-0 tabular-nums"
-                                    title="Policy ×{row.policyMultiplier.toFixed(2)}, inflation ×{row.inflationMultiplier.toFixed(2)}; annual adjusted {(row.adjustedAnnualProbability * 100).toFixed(2)}%"
+                                    title="Policy ×{row.policyMultiplier.toFixed(2)}, inflation ×{row.inflationMultiplier.toFixed(2)}, context ×{row.contextMultiplier.toFixed(2)}; annual adjusted {(row.adjustedAnnualProbability * 100).toFixed(2)}%"
                                 >
                                     {formatDailyPct(row.dailyProbability)} / day · {formatApproxDaysBetween(
                                         row.dailyProbability

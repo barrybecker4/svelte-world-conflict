@@ -3,6 +3,57 @@
 import type { PolicyQuestion } from '../types/policy';
 
 export const POLICY_QUESTIONS: PolicyQuestion[] = [
+    // advanced_llms
+    {
+        id: 'strict_crypto_regulation',
+        milestoneId: 'advanced_llms',
+        questionText:
+            'Should there be strict regulation and taxation of cryptocurrencies?',
+        baseProbability: 0.42,
+        requirements: [],
+        effectsYes: [
+            {
+                macroField: 'bitcoinAdoption',
+                type: 'macro_delta',
+                value: -4,
+                description: 'Heavier compliance and taxes dampen retail and institutional adoption'
+            },
+            {
+                macroField: 'regulatoryEnvironment',
+                type: 'macro_delta',
+                value: 0.04,
+                description: 'Tighter rules across industries as crypto is brought inside the perimeter'
+            },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: 0.01,
+                description: 'Clear rules reduce some fraud and consumer-harm scandals'
+            }
+        ],
+        effectsNo: [
+            {
+                macroField: 'bitcoinAdoption',
+                type: 'macro_delta',
+                value: 2,
+                description: 'Lighter rules keep on-ramps and experimentation easier'
+            },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.005,
+                description: 'Ongoing scams and losses fuel backlash'
+            }
+        ],
+        consequenceYes:
+            'Crypto faces mining taxes, stricter reporting, limits on interest-like products, and clearer walls between banking and crypto—often paving the way for state-backed digital money.',
+        consequenceNo:
+            'Crypto remains relatively light-touch versus traditional finance, preserving access and innovation but with less formal separation from the banking system.',
+        industryBenefitYes: ['finance'],
+        helpText:
+            'As digital assets grow, governments can treat them like a parallel financial system to tax and fence off from banks, or leave room for self-custody and experimentation. Strict regulation and taxation may include things like mining taxes, no de minimis exemption, limits on crypto lending yield, and stronger separation between banking and crypto.\n\nDownstream: A yes vote makes a coordinated global CBDC push more likely and weighs on Bitcoin adoption; a no vote modestly supports adoption and a looser boundary with legacy finance.'
+    },
+
     // ai_workers_viable
     {
         id: 'ai_own_property',
@@ -59,14 +110,47 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
         questionText: 'Should we adopt a highly progressive corporate tax system for large, profitable companies?',
         baseProbability: 0.5,
         requirements: [],
-        effectsYes: [],
-        effectsNo: [],
+        effectsYes: [
+            {
+                macroField: 'gdpGrowthRate',
+                type: 'macro_delta',
+                value: -0.008,
+                description: 'Higher effective rates on largest firms dampen headline growth slightly'
+            },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: 0.025,
+                description: 'Perceived fairness reduces polarization'
+            },
+            { macroField: 'fearIndex', type: 'macro_delta', value: -0.02, description: 'Less anxiety over inequality' }
+        ],
+        effectsNo: [
+            {
+                macroField: 'gdpGrowthRate',
+                type: 'macro_delta',
+                value: 0.004,
+                description: 'Flatter system keeps marginal incentives for large firms'
+            },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.01,
+                description: 'Inequality concerns weigh on legitimacy'
+            },
+            {
+                macroField: 'fearIndex',
+                type: 'macro_delta',
+                value: 0.015,
+                description: 'More public unease about concentration'
+            }
+        ],
         consequenceYes:
             'Corporate income tax becomes highly progressive, with much higher effective tax rates on the largest and most profitable firms.',
         consequenceNo:
             'Corporate tax remains a relatively flat system, keeping effective tax rates similar across firms regardless of size.',
         helpText:
-            'As AI and automation drive corporate profits, societies may choose between a relatively flat corporate tax regime or a highly progressive one that places a larger burden on the biggest, most profitable companies.\n\nDownstream: This decision will determine if there is a switch from a flat corporate tax to a highly progressive bracketed system.'
+            'As AI and automation drive corporate profits, societies may choose between a relatively flat corporate tax regime or a highly progressive one that places a larger burden on the biggest, most profitable companies.\n\nDownstream: Shifts GDP growth, political stability, and public anxiety; also switches flat vs progressive corporate tax in simulation.'
     },
 
     // proto_agi (requires ai_own_property:yes)

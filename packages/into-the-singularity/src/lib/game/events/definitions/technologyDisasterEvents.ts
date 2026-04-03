@@ -8,6 +8,14 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
             'Self-replicating nanobots convert large regions into sludge, causing massive environmental and economic damage.',
         baseProbability: 0.01,
         prerequisites: ['agi', 'humanoid_1_per_10'],
+        blockedByEvents: ['ai_safety_treaty'],
+        probabilityModifiersFromPolicy: [
+            { decisionId: 'ai_global_limits', outcome: 'yes', multiplier: 0.5 },
+            { decisionId: 'ai_alignment', outcome: 'yes', multiplier: 0.55 },
+            { decisionId: 'ai_alignment', outcome: 'no', multiplier: 1.2 },
+            { decisionId: 'kill_sentient_ai', outcome: 'yes', multiplier: 1.22 },
+            { decisionId: 'kill_sentient_ai', outcome: 'no', multiplier: 0.88 }
+        ],
         severity: 5,
         duration: { type: 'years', count: 2 },
         assetsAffected: ['stock_index', 'real_estate'],
@@ -69,6 +77,7 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
         name: 'Bioweapon Accident',
         description: 'An accidental release of an engineered pathogen from a lab causes casualties and global alarm.',
         baseProbability: 0.008,
+        prerequisites: ['gene_editing_diseases'],
         severity: 4,
         duration: { type: 'years', count: 1 },
         assetsAffected: ['stock_index'],
@@ -99,7 +108,13 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
         prerequisites: ['agi', 'humanoid_1_per_10'],
         severity: 5,
         blockedByEvents: ['ai_safety_treaty'],
-        probabilityModifiersFromPolicy: [{ decisionId: 'ai_global_limits', outcome: 'yes', multiplier: 0.5 }],
+        probabilityModifiersFromPolicy: [
+            { decisionId: 'ai_global_limits', outcome: 'yes', multiplier: 0.5 },
+            { decisionId: 'ai_alignment', outcome: 'yes', multiplier: 0.6 },
+            { decisionId: 'ai_alignment', outcome: 'no', multiplier: 1.22 },
+            { decisionId: 'kill_sentient_ai', outcome: 'yes', multiplier: 1.18 },
+            { decisionId: 'kill_sentient_ai', outcome: 'no', multiplier: 0.9 }
+        ],
         duration: { type: 'years', count: 3 },
         assetsAffected: ['stock_index'],
         primaryEffects: [

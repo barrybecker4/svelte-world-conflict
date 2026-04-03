@@ -57,12 +57,14 @@ describe('computeAdjustedDailyBlackSwanProbability', () => {
         const baseState = minimalGameState({
             macro: {
                 ...minimalGameState().macro,
+                achievedMilestones: ['orbital_datacenters'],
                 policyDecisions: new Map([['broadcast_presence', { outcome: 'no' }]])
             } as unknown as MacroState
         });
         const yesState = minimalGameState({
             macro: {
                 ...minimalGameState().macro,
+                achievedMilestones: ['orbital_datacenters'],
                 policyDecisions: new Map([['broadcast_presence', { outcome: 'yes' }]])
             } as unknown as MacroState
         });
@@ -92,6 +94,25 @@ describe('computeAdjustedDailyBlackSwanProbability', () => {
         const dailyHigh = computeAdjustedDailyBlackSwanProbability(event, highInflation);
         expect(dailyHigh).toBeGreaterThan(dailyLow);
     });
+
+    it('raises major_war daily probability when political stability is low (context multiplier)', () => {
+        const event = BLACK_SWAN_EVENTS.find(e => e.id === 'major_war')!;
+        const stable = minimalGameState({
+            macro: {
+                ...minimalGameState().macro,
+                politicalStability: 0.85
+            } as unknown as MacroState
+        });
+        const fragile = minimalGameState({
+            macro: {
+                ...minimalGameState().macro,
+                politicalStability: 0.25
+            } as unknown as MacroState
+        });
+        const dailyStable = computeAdjustedDailyBlackSwanProbability(event, stable);
+        const dailyFragile = computeAdjustedDailyBlackSwanProbability(event, fragile);
+        expect(dailyFragile).toBeGreaterThan(dailyStable);
+    });
 });
 
 describe('getBlackSwanRiskDeck', () => {
@@ -118,6 +139,7 @@ describe('getBlackSwanRiskDeck', () => {
         expect(deck.entries.length).toBeGreaterThan(0);
         for (const e of deck.entries) {
             expect(e.dailyProbability).toBeGreaterThan(0);
+            expect(e.contextMultiplier).toBeGreaterThan(0);
         }
         for (let i = 1; i < deck.entries.length; i++) {
             expect(deck.entries[i - 1]!.dailyProbability).toBeGreaterThanOrEqual(deck.entries[i]!.dailyProbability);

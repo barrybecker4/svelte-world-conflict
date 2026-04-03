@@ -28,7 +28,7 @@ Global AI population and its effect on macro (e.g. GDP, displacement) are in **`
 
 ### 9.2 Tech Milestones Catalog
 
-The full list of milestones (AI, robotics, energy, biotech, neurotech, quantum, space, economic) with ids, names, years, prerequisites, and effects is the single source of truth in **`src/lib/game/techTree/techTreeMilestones.ts`** (`TECH_MILESTONES`).
+The full list of milestones (AI, robotics, energy, biotech, neurotech, quantum, space, economic) with ids, names, years, prerequisites, and effects is the single source of truth in **`src/lib/game/techTree/techTreeMilestonesData.ts`** (`TECH_MILESTONES`), re-exported from **`src/lib/game/techTree/techTreeMilestones.ts`**.
 
 ### 9.3 Player R&D Investment
 

@@ -87,6 +87,10 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
         description: 'Quantum computers break all existing encryption, causing financial chaos and security collapse.',
         baseProbability: 0.026,
         prerequisites: ['quantum_supremacy'],
+        probabilityModifiersFromPolicy: [
+            { decisionId: 'quantum_crack_weapons', outcome: 'yes', multiplier: 0.74 },
+            { decisionId: 'quantum_crack_weapons', outcome: 'no', multiplier: 1.17 }
+        ],
         severity: 4,
         duration: { type: 'years', count: 1 },
         assetsAffected: ['stock_index', 'bond_index'],

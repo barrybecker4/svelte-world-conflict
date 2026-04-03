@@ -4,7 +4,7 @@
 
 The game uses a **policy-question** system tied to tech milestones rather than a full election cycle. Political stability and regulatory environment are macro state; policy choices affect macro and humanity metrics.
 
-**Macro political/regulatory state:** **`src/lib/game/types/macro.ts`** (`politicalStability`, `regulatoryEnvironment`).  
+**Macro political/regulatory state:** **`src/lib/game/types/macro/state.ts`** (`politicalStability`, `regulatoryEnvironment`).  
 **Policy questions (catalog, effects, resolution):** **`src/lib/game/policy/policyQuestions.ts`**, **`src/lib/game/policy/policyEffects.ts`**, **`src/lib/game/policy/policyQueue.ts`**.  
 **Lobbying and regulatory effects:** **`src/lib/game/company/formulas.ts`** and budget application (lobbying spend) in **`src/lib/server/game/WeeklyUpdateProcessor.ts`** or **`src/lib/game/constants/industryBudgetPreferences.ts`**.
 
@@ -30,11 +30,16 @@ Events are defined per category. The combined list is built in **`src/lib/game/e
 - **`src/lib/game/events/definitions/extraordinaryEvents.ts`**
 - **`src/lib/game/events/definitions/emergingRisksEvents.ts`**
 
-Event processing (probability, prerequisites, effects, cascades) is in **`src/lib/game/events/EventProcessor.ts`**. The game loop uses **`src/lib/game/events/eventCatalog.ts`** (or the definitions index) and **`src/lib/server/game/GameLoop.ts`**.
-
 ### 11.3 Event Processing
 
 Daily event roll, application of effects, and cascade queuing: **`src/lib/game/events/EventProcessor.ts`** (`processBlackSwanEvents`). Integration in the tick: **`src/lib/server/game/GameLoop.ts`**.
+
+### 11.4 Prerequisites, policy links, and context multipliers
+
+- **Milestone and macro string prerequisites** (`prerequisiteMet` in **`src/lib/game/events/eventCatalog.ts`**): `unemployment_16`, `inflation_15`, `inflation_20`, `debt_to_gdp_1`, plus any achieved tech milestone id.
+- **Policy blocking and per-event probability** (`blockedByPolicy`, `probabilityModifiersFromPolicy` on **`BlackSwanEvent`**): evaluated in **`eventCatalog.ts`** (`getAvailableEvents`, `getPolicyProbabilityMultiplier`).
+- **Inflation-linked scaling** (e.g. austerity, hyperinflation): **`src/lib/game/events/inflationProbabilityModifiers.ts`**.
+- **Cross-cutting context scaling** (stability, energy policies, robot governance, CBDC/Bitcoin adoption, space policy, fusion milestones, etc.): **`src/lib/game/events/eventContextProbabilityModifiers.ts`**, multiplied in **`src/lib/game/events/blackSwanRiskDeck.ts`** (`computeAdjustedDailyBlackSwanProbability`) together with the factors above. The World risk deck exposes the context factor per row as `contextMultiplier`.
 
 ---
 
