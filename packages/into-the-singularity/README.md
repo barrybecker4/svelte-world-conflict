@@ -108,14 +108,14 @@ When `VITE_DISCORD_INVITE_URL` is set, the **waiting room** and **create-game** 
 
 Create a small set of long-lived channels (avoid one channel per match):
 
-| Channel | Purpose |
-|--------|---------|
-| Rules (or Discord’s rules channel) | Short rules: respect, no NSFW, no piracy, how to report bugs. |
-| `#announcements` | Post-only for admins: patch notes, playtests, invite changes. |
-| `#general` | Casual chat. |
-| `#looking-for-game` | Scheduling and **paste the live game URL**; pin a template (below). |
-| `#bugs-feedback` | Repro steps and screenshots. |
-| Voice: `voice-table-1` (and optionally `voice-table-2`) | Static voice rooms for sessions. |
+| Channel                                                 | Purpose                                                             |
+| ------------------------------------------------------- | ------------------------------------------------------------------- |
+| Rules (or Discord’s rules channel)                      | Short rules: respect, no NSFW, no piracy, how to report bugs.       |
+| `#announcements`                                        | Post-only for admins: patch notes, playtests, invite changes.       |
+| `#general`                                              | Casual chat.                                                        |
+| `#looking-for-game`                                     | Scheduling and **paste the live game URL**; pin a template (below). |
+| `#bugs-feedback`                                        | Repro steps and screenshots.                                        |
+| Voice: `voice-table-1` (and optionally `voice-table-2`) | Static voice rooms for sessions.                                    |
 
 Roles: keep **Admin** / **Moderator** small; optional **@Notify** (opt-in) for scheduled lobby pings instead of frequent `@everyone`.
 

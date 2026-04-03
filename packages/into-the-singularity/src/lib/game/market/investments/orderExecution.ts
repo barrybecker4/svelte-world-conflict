@@ -7,7 +7,8 @@ export function executeBuy(
     quantity: number,
     portfolio: Portfolio
 ): { error?: string } {
-    const cost = Math.min(quantity * price, company.cash);
+    const cost = quantity * price;
+    if (cost > company.cash) return { error: 'Insufficient cash' };
     if (cost <= 0) return { error: 'Insufficient cash' };
     company.cash -= cost;
     if (typeof order.asset === 'string') {

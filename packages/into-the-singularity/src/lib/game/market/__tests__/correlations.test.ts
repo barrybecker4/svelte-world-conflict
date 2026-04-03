@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { normalRandom, generateCorrelatedShock, getAssetCorrelation, updateCorrelationState } from '../correlations';
 import type { MacroState } from '$lib/game/types';
+import type { TradableAsset } from '$lib/game/types/events';
 
 function makeMacro(overrides: Partial<MacroState> = {}): MacroState {
     return {
@@ -74,6 +75,39 @@ describe('correlations - getAssetCorrelation', () => {
         const macro = makeMacro();
         expect(getAssetCorrelation('gold', 'stock_index', macro)).toBe(-0.2);
         expect(getAssetCorrelation('stock_index', 'gold', macro)).toBe(-0.2);
+    });
+
+    const distinctPairs: [TradableAsset, TradableAsset, keyof MacroState['assetCorrelations']][] = [
+        ['stock_index', 'bond_index', 'stockBond'],
+        ['stock_index', 'gold', 'stockGold'],
+        ['stock_index', 'bitcoin', 'stockBitcoin'],
+        ['stock_index', 'real_estate', 'stockRealEstate'],
+        ['bond_index', 'gold', 'bondGold'],
+        ['bond_index', 'bitcoin', 'bondBitcoin'],
+        ['bond_index', 'real_estate', 'bondRealEstate'],
+        ['gold', 'bitcoin', 'goldBitcoin'],
+        ['gold', 'real_estate', 'goldRealEstate'],
+        ['bitcoin', 'real_estate', 'bitcoinRealEstate']
+    ];
+
+    it.each(distinctPairs)('maps pair %s/%s to macro.assetCorrelations.%s', (a, b, correlationKey) => {
+        const macro = makeMacro({
+            assetCorrelations: {
+                stockBond: 0.11,
+                stockGold: 0.12,
+                stockBitcoin: 0.13,
+                stockRealEstate: 0.14,
+                bondGold: 0.15,
+                bondBitcoin: 0.16,
+                bondRealEstate: 0.17,
+                goldBitcoin: 0.18,
+                goldRealEstate: 0.19,
+                bitcoinRealEstate: 0.21
+            }
+        });
+        const expected = macro.assetCorrelations[correlationKey];
+        expect(getAssetCorrelation(a, b, macro)).toBe(expected);
+        expect(getAssetCorrelation(b, a, macro)).toBe(expected);
     });
 });
 

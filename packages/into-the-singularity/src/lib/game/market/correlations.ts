@@ -60,6 +60,19 @@ const CRISIS_CORRELATIONS: Record<(typeof CORRELATION_KEYS)[number], number> = {
     bitcoinRealEstate: 0.3
 };
 
+const ASSET_PAIR_TO_CORRELATION_KEY: Record<string, keyof MacroState['assetCorrelations']> = {
+    bond_index_stock_index: 'stockBond',
+    gold_stock_index: 'stockGold',
+    bitcoin_stock_index: 'stockBitcoin',
+    real_estate_stock_index: 'stockRealEstate',
+    bond_index_gold: 'bondGold',
+    bitcoin_bond_index: 'bondBitcoin',
+    bond_index_real_estate: 'bondRealEstate',
+    bitcoin_gold: 'goldBitcoin',
+    gold_real_estate: 'goldRealEstate',
+    bitcoin_real_estate: 'bitcoinRealEstate'
+};
+
 /**
  * Update dynamic asset correlations based on market stress.
  * During crises, correlations increase (everything falls together).
@@ -83,20 +96,7 @@ export function getAssetCorrelation(asset1: TradableAsset, asset2: TradableAsset
     const assets = [asset1, asset2].sort();
     const key = `${assets[0]}_${assets[1]}`;
 
-    const correlationMap: Record<string, keyof MacroState['assetCorrelations']> = {
-        bond_index_stock_index: 'stockBond',
-        gold_stock_index: 'stockGold',
-        bitcoin_stock_index: 'stockBitcoin',
-        real_estate_stock_index: 'stockRealEstate',
-        bond_index_gold: 'bondGold',
-        bitcoin_bond_index: 'bondBitcoin',
-        bond_index_real_estate: 'bondRealEstate',
-        bitcoin_gold: 'goldBitcoin',
-        gold_real_estate: 'goldRealEstate',
-        bitcoin_real_estate: 'bitcoinRealEstate'
-    };
-
-    const correlationKey = correlationMap[key];
+    const correlationKey = ASSET_PAIR_TO_CORRELATION_KEY[key];
     if (correlationKey) {
         return macro.assetCorrelations[correlationKey];
     }

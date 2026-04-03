@@ -7,8 +7,7 @@ export const POLICY_QUESTIONS: PolicyQuestion[] = [
     {
         id: 'strict_crypto_regulation',
         milestoneId: 'advanced_llms',
-        questionText:
-            'Should there be strict regulation and taxation of cryptocurrencies?',
+        questionText: 'Should there be strict regulation and taxation of cryptocurrencies?',
         baseProbability: 0.42,
         requirements: [],
         effectsYes: [
