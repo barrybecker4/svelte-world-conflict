@@ -69,9 +69,7 @@ export function comparisonRowsBrandStrength(sorted: Company[], viewerFounderId: 
 }
 
 export function comparisonRowsAiStance(sorted: Company[], viewerFounderId: string | null): ComparisonTooltipRow[] {
-    return sorted.map(c =>
-        row(c, viewerFounderId, c.isAI ? AI_STANCE_LABELS[normalizeAiStance(c.aiStance)] : '—')
-    );
+    return sorted.map(c => row(c, viewerFounderId, c.isAI ? AI_STANCE_LABELS[normalizeAiStance(c.aiStance)] : '—'));
 }
 
 export function comparisonRowsAiDifficulty(sorted: Company[], viewerFounderId: string | null): ComparisonTooltipRow[] {
@@ -220,9 +218,7 @@ export function comparisonRowsFinancialDailyProfit(
     viewerFounderId: string | null,
     formatCurrency: (amount: number | null | undefined) => string
 ): ComparisonTooltipRow[] {
-    return sorted.map(c =>
-        row(c, viewerFounderId, formatCurrency(c.dailyRevenue - c.dailyCosts.total))
-    );
+    return sorted.map(c => row(c, viewerFounderId, formatCurrency(c.dailyRevenue - c.dailyCosts.total)));
 }
 
 export function comparisonRowsFinancialAnnualRevenue(

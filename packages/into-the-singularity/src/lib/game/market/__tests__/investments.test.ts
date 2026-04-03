@@ -3,6 +3,7 @@ import type { Company, MacroState } from '$lib/game/types';
 import {
     createEmptyPortfolio,
     executeImmediateAssetTrade,
+    executeImmediateStakeSell,
     calculatePortfolioValue,
     processInvestmentOrders
 } from '../investments';
@@ -378,6 +379,92 @@ describe('investments - executeImmediateAssetTrade validation', () => {
     });
 });
 
+describe('investments - executeImmediateStakeSell', () => {
+    it('sells stake for share price and updates portfolio', () => {
+        const seller = makeCompany({
+            id: 'seller',
+            founderId: 'p-seller',
+            cash: 1_000,
+            portfolio: {
+                ...createEmptyPortfolio(),
+                player_companies: new Map([['p-target', 400]])
+            }
+        });
+        const target = makeCompany({
+            id: 'target-co',
+            founderId: 'p-target',
+            sharePrice: 12,
+            status: 'active'
+        });
+        const companies = new Map<string, Company>([
+            [seller.id, seller],
+            [target.id, target]
+        ]);
+        const macro = makeMacro({});
+        const result = executeImmediateStakeSell(seller, 'p-target', 100, macro, companies);
+        expect(result.success).toBe(true);
+        expect(seller.portfolio.player_companies.get('p-target')).toBe(300);
+        expect(seller.cash).toBe(1_000 + 100 * 12);
+    });
+
+    it('rejects inactive target', () => {
+        const seller = makeCompany({
+            id: 'seller',
+            founderId: 'p-seller',
+            portfolio: {
+                ...createEmptyPortfolio(),
+                player_companies: new Map([['p-target', 100]])
+            }
+        });
+        const target = makeCompany({
+            id: 'target-co',
+            founderId: 'p-target',
+            status: 'bankrupt'
+        });
+        const companies = new Map<string, Company>([
+            [seller.id, seller],
+            [target.id, target]
+        ]);
+        const result = executeImmediateStakeSell(seller, 'p-target', 50, makeMacro({}), companies);
+        expect(result.success).toBe(false);
+        expect(result.reason).toBe('target_inactive');
+    });
+
+    it('rejects unknown founder', () => {
+        const seller = makeCompany({
+            portfolio: {
+                ...createEmptyPortfolio(),
+                player_companies: new Map([['p-target', 10]])
+            }
+        });
+        const companies = new Map<string, Company>([[seller.id, seller]]);
+        const result = executeImmediateStakeSell(seller, 'p-missing', 5, makeMacro({}), companies);
+        expect(result.success).toBe(false);
+        expect(result.reason).toBe('target_not_found');
+    });
+
+    it('rejects insufficient shares', () => {
+        const seller = makeCompany({
+            portfolio: {
+                ...createEmptyPortfolio(),
+                player_companies: new Map([['p-target', 20]])
+            }
+        });
+        const target = makeCompany({
+            id: 't',
+            founderId: 'p-target',
+            status: 'active'
+        });
+        const companies = new Map<string, Company>([
+            [seller.id, seller],
+            [target.id, target]
+        ]);
+        const result = executeImmediateStakeSell(seller, 'p-target', 50, makeMacro({}), companies);
+        expect(result.success).toBe(false);
+        expect(result.reason).toBe('insufficient_shares');
+    });
+});
+
 describe('investments - calculatePortfolioValue', () => {
     it('sums tradable assets at current prices', () => {
         const portfolio = createEmptyPortfolio();
@@ -501,5 +588,29 @@ describe('investments - processInvestmentOrders', () => {
         processInvestmentOrders(company, macro, companies);
         expect(company.weeklyBudget.investmentOrders.length).toBe(0);
         expect(company.portfolio.bitcoin).toBe(5);
+    });
+
+    it('leaves market order in list when execution fails', () => {
+        const order = { asset: 'bitcoin' as const, type: 'market' as const, side: 'buy' as const, amount: 50_000 };
+        const company = makeCompany({
+            cash: 0,
+            portfolio: createEmptyPortfolio(),
+            weeklyBudget: {
+                rdPercent: 0,
+                marketingPercent: 0,
+                engineeringPercent: 0,
+                manufacturingPercent: 0,
+                aiPayrollPercent: 0,
+                hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
+                investmentOrders: [order],
+                loanRequest: 0,
+                loanRepayment: 0
+            }
+        });
+        const companies = new Map<string, Company>([[company.id, company]]);
+        const macro = makeMacro({});
+        processInvestmentOrders(company, macro, companies);
+        expect(company.weeklyBudget.investmentOrders).toHaveLength(1);
+        expect(company.weeklyBudget.investmentOrders[0]).toBe(order);
     });
 });
