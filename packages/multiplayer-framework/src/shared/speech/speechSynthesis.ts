@@ -104,6 +104,7 @@ function selectVoice(preset: VoicePreset, voices: SpeechSynthesisVoice[]): Speec
     if (preset === 'pleasant_female') {
         const en = voices.filter(v => v.lang.startsWith('en'));
         const pool = en.length ? en : voices;
+        const preferLocal = speechLikelyRequiresUserGesture();
         const withScores = pool.map(v => ({
             voice: v,
             natural: voiceScoreNatural(v.name),
@@ -115,7 +116,10 @@ function selectVoice(preset: VoicePreset, voices: SpeechSynthesisVoice[]): Speec
         withScores.sort((a, b) => {
             if (a.female !== b.female) return a.female ? -1 : 1;
             if (a.natural !== b.natural) return b.natural - a.natural;
-            if (a.remote !== b.remote) return a.remote ? -1 : 1;
+            if (a.remote !== b.remote) {
+                if (preferLocal) return a.remote ? 1 : -1;
+                return a.remote ? -1 : 1;
+            }
             return 0;
         });
         return withScores[0]?.voice ?? pool[0] ?? voices[0];
