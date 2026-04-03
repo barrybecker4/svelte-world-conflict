@@ -74,6 +74,33 @@ describe('calculateExpectedReturn - inflation baseline upward pull', () => {
             );
             expect(returnFiat).toBeGreaterThan(returnBtc);
         });
+
+        it('gold_transmutation event removes below-baseline upward pull under fiat', () => {
+            const initialGold = 2800;
+            const cumulativeInflation = 0.1;
+            const baseline = initialGold * (1 + cumulativeInflation);
+            const belowPrice = baseline * 0.7;
+            const macroBase = makeMacro({
+                initialGoldPrice: initialGold,
+                cumulativeInflation,
+                monetaryStandard: 'fiat'
+            });
+            const macroTransmuted = makeMacro({
+                initialGoldPrice: initialGold,
+                cumulativeInflation,
+                monetaryStandard: 'fiat',
+                occurredEventIds: ['gold_transmutation']
+            });
+            const retBase = calculateExpectedReturn('gold', macroBase, belowPrice, gameDate, MINIMAL_ASSET_CONFIGS);
+            const retTransmuted = calculateExpectedReturn(
+                'gold',
+                macroTransmuted,
+                belowPrice,
+                gameDate,
+                MINIMAL_ASSET_CONFIGS
+            );
+            expect(retTransmuted).toBeLessThan(retBase);
+        });
     });
 
     describe('real_estate', () => {

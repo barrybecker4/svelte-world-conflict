@@ -14,7 +14,8 @@ import {
     BTC_TRADE_IMPACT_PER_THRESHOLD,
     BTC_MAX_TRADE_IMPACT,
     BTC_PRE_TRADE_IMPACT_FRACTION,
-    BTC_TRADE_FEE_RATE
+    BTC_TRADE_FEE_RATE,
+    BTC_BUY_EXECUTION_BATCH_BTC
 } from '$lib/game/constants/gameConstants';
 
 function makeCompany(overrides: Partial<Company>): Company {
@@ -110,6 +111,25 @@ describe('investments - Bitcoin supply cap', () => {
 
         expect(result.success).toBe(true);
         expect(startingCash - company.cash).toBeCloseTo(buyAmount, 8);
+    });
+
+    it('large BTC buy runs multiple slice iterations and still spends the full order amount', () => {
+        const company = makeCompany({
+            cash: 12_000_000_000,
+            portfolio: { ...createEmptyPortfolio(), bitcoin: 0 }
+        });
+        const companies = new Map<string, Company>([[company.id, company]]);
+        const macro = makeMacro({
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50_000, realEstate: 300_000 }
+        });
+        const buyAmount = 10_000_000_000;
+        const startingCash = company.cash;
+
+        const result = executeImmediateAssetTrade(company, 'buy', 'bitcoin', buyAmount, macro, companies);
+
+        expect(result.success).toBe(true);
+        expect(startingCash - company.cash).toBeCloseTo(buyAmount, 4);
+        expect(company.portfolio.bitcoin).toBeGreaterThan(BTC_BUY_EXECUTION_BATCH_BTC);
     });
 
     it('when allocable supply exhausted, buys 1 BTC at astronomical price (trickle fill)', () => {
@@ -275,6 +295,7 @@ describe('investments - executeImmediateAssetTrade validation', () => {
         const result = executeImmediateAssetTrade(company, 'buy', 'invalid_asset', 1000, macro, companies);
         expect(result.success).toBe(false);
         expect(result.error).toBe('Invalid asset');
+        expect(result.reason).toBe('invalid_asset');
     });
 
     it('rejects invalid amount', () => {
@@ -284,6 +305,7 @@ describe('investments - executeImmediateAssetTrade validation', () => {
         const result = executeImmediateAssetTrade(company, 'buy', 'bitcoin', 0, macro, companies);
         expect(result.success).toBe(false);
         expect(result.error).toBe('Invalid amount');
+        expect(result.reason).toBe('invalid_amount');
     });
 
     it('rejects bitcoin buy under bitcoin standard', () => {
@@ -293,6 +315,7 @@ describe('investments - executeImmediateAssetTrade validation', () => {
         const result = executeImmediateAssetTrade(company, 'buy', 'bitcoin', 1_000_000, macro, companies);
         expect(result.success).toBe(false);
         expect(result.error).toBe('Cannot buy bitcoin under bitcoin standard');
+        expect(result.reason).toBe('bitcoin_standard_buy_blocked');
     });
 
     it('rejects bitcoin sell under bitcoin standard', () => {
@@ -305,6 +328,7 @@ describe('investments - executeImmediateAssetTrade validation', () => {
         const result = executeImmediateAssetTrade(company, 'sell', 'bitcoin', 1_000, macro, companies);
         expect(result.success).toBe(false);
         expect(result.error).toBe('Cannot sell bitcoin under bitcoin standard');
+        expect(result.reason).toBe('bitcoin_standard_sell_blocked');
     });
 
     it('rejects bond buy under bitcoin standard', () => {
@@ -314,6 +338,7 @@ describe('investments - executeImmediateAssetTrade validation', () => {
         const result = executeImmediateAssetTrade(company, 'buy', 'bond_index', 1_000, macro, companies);
         expect(result.success).toBe(false);
         expect(result.error).toBe('Bonds are not tradable under Bitcoin standard');
+        expect(result.reason).toBe('bonds_bitcoin_standard_blocked');
     });
 
     it('rejects bond sell under bitcoin standard', () => {
@@ -326,6 +351,7 @@ describe('investments - executeImmediateAssetTrade validation', () => {
         const result = executeImmediateAssetTrade(company, 'sell', 'bond_index', 1_000, macro, companies);
         expect(result.success).toBe(false);
         expect(result.error).toBe('Bonds are not tradable under Bitcoin standard');
+        expect(result.reason).toBe('bonds_bitcoin_standard_blocked');
     });
 
     it('rejects insufficient cash on buy', () => {
@@ -335,6 +361,7 @@ describe('investments - executeImmediateAssetTrade validation', () => {
         const result = executeImmediateAssetTrade(company, 'buy', 'bitcoin', 1_000_000, macro, companies);
         expect(result.success).toBe(false);
         expect(result.error).toBe('Insufficient cash');
+        expect(result.reason).toBe('insufficient_cash');
     });
 
     it('rejects insufficient holdings on sell', () => {
@@ -347,6 +374,7 @@ describe('investments - executeImmediateAssetTrade validation', () => {
         const result = executeImmediateAssetTrade(company, 'sell', 'bitcoin', 100, macro, companies);
         expect(result.success).toBe(false);
         expect(result.error).toContain('Insufficient');
+        expect(result.reason).toBe('insufficient_holdings');
     });
 });
 

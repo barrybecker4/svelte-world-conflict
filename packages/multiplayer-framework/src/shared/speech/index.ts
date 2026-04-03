@@ -3,4 +3,11 @@
  */
 
 export * from './speechTypes';
-export { speak, cancel, ensureVoicesLoaded, NATURAL_HINTS, PLEASANT_FEMALE_NAMES } from './speechSynthesis';
+export {
+    speak,
+    cancel,
+    ensureVoicesLoaded,
+    primeSpeechSynthesisFromUserGesture,
+    NATURAL_HINTS,
+    PLEASANT_FEMALE_NAMES
+} from './speechSynthesis';
