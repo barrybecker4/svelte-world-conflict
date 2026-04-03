@@ -1,13 +1,15 @@
 import type { ComparisonTooltipRow } from 'shared-ui';
 import type { Company, MacroState } from '$lib/game/types';
 import { AI_STANCE_LABELS, INDUSTRIES, LOCATIONS, normalizeAiStance } from '$lib/game/constants';
+import { DAYS_PER_YEAR } from '$lib/game/constants/gameConstants';
+import { formatCorporateTaxRateDisplay } from '$lib/game/company/corporateTaxRateDisplay';
 import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
 import {
     formatBitcoinAmount,
     formatBitcoinAmountOrThrow,
     toNumeraireForDisplay
 } from '$lib/game/utils/currencyDisplay';
-import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
+import { formatEmployeeCount, getCompanyByFounderId } from '$lib/game/utils/companyUtils';
 
 export function sortCompaniesForComparison(companies: Company[], viewerFounderId: string | null): Company[] {
     const list = [...companies];
@@ -90,6 +92,188 @@ export function comparisonRowsDailyCostTotal(
     formatCurrency: (amount: number) => string
 ): ComparisonTooltipRow[] {
     return sorted.map(c => row(c, viewerFounderId, formatCurrency(c.dailyCosts.total)));
+}
+
+function formatFinancialCash(
+    c: Company,
+    macro: MacroState | null,
+    formatCurrency: (amount: number | null | undefined) => string
+): string {
+    if (macro?.monetaryStandard === 'bitcoin') {
+        return formatBitcoinAmountOrThrow(c.cash, macro, 'Cash');
+    }
+    return formatCurrency(c.cash);
+}
+
+function formatFinancialCreditLine(
+    c: Company,
+    macro: MacroState | null,
+    formatCurrency: (amount: number | null | undefined) => string
+): string {
+    const line = c.creditLine ?? 0;
+    if (macro?.monetaryStandard === 'bitcoin') {
+        return formatBitcoinAmountOrThrow(line, macro, 'Credit line');
+    }
+    return formatCurrency(line);
+}
+
+function formatFinancialCreditAvailable(
+    c: Company,
+    macro: MacroState | null,
+    formatCurrency: (amount: number | null | undefined) => string
+): string {
+    const avail = (c.creditLine ?? 0) - (c.creditUsed ?? 0);
+    if (macro?.monetaryStandard === 'bitcoin') {
+        return formatBitcoinAmountOrThrow(avail, macro, 'Credit available');
+    }
+    return formatCurrency(avail);
+}
+
+function formatFinancialTotalDebt(
+    c: Company,
+    macro: MacroState | null,
+    formatCurrency: (amount: number | null | undefined) => string
+): string {
+    const d = c.totalDebt ?? 0;
+    if (macro?.monetaryStandard === 'bitcoin') {
+        return formatBitcoinAmountOrThrow(d, macro, 'Total debt');
+    }
+    return formatCurrency(d);
+}
+
+function formatFinancialValuation(
+    c: Company,
+    macro: MacroState | null,
+    formatCurrency: (amount: number | null | undefined) => string
+): string {
+    if (macro?.monetaryStandard === 'bitcoin') {
+        return formatBitcoinAmountOrThrow(c.valuation, macro, 'Valuation');
+    }
+    return formatCurrency(c.valuation);
+}
+
+function formatFinancialNetWorth(
+    c: Company,
+    macro: MacroState | null,
+    formatCurrency: (amount: number | null | undefined) => string
+): string {
+    if (macro?.monetaryStandard === 'bitcoin') {
+        return formatBitcoinAmountOrThrow(c.netWorth, macro, 'Net worth');
+    }
+    return formatCurrency(c.netWorth);
+}
+
+export function comparisonRowsFinancialCash(
+    sorted: Company[],
+    viewerFounderId: string | null,
+    macro: MacroState | null,
+    formatCurrency: (amount: number | null | undefined) => string
+): ComparisonTooltipRow[] {
+    return sorted.map(c => row(c, viewerFounderId, formatFinancialCash(c, macro, formatCurrency)));
+}
+
+export function comparisonRowsFinancialCreditLine(
+    sorted: Company[],
+    viewerFounderId: string | null,
+    macro: MacroState | null,
+    formatCurrency: (amount: number | null | undefined) => string
+): ComparisonTooltipRow[] {
+    return sorted.map(c => row(c, viewerFounderId, formatFinancialCreditLine(c, macro, formatCurrency)));
+}
+
+export function comparisonRowsFinancialCreditAvailable(
+    sorted: Company[],
+    viewerFounderId: string | null,
+    macro: MacroState | null,
+    formatCurrency: (amount: number | null | undefined) => string
+): ComparisonTooltipRow[] {
+    return sorted.map(c => row(c, viewerFounderId, formatFinancialCreditAvailable(c, macro, formatCurrency)));
+}
+
+export function comparisonRowsFinancialTotalDebt(
+    sorted: Company[],
+    viewerFounderId: string | null,
+    macro: MacroState | null,
+    formatCurrency: (amount: number | null | undefined) => string
+): ComparisonTooltipRow[] {
+    return sorted.map(c => row(c, viewerFounderId, formatFinancialTotalDebt(c, macro, formatCurrency)));
+}
+
+export function comparisonRowsFinancialDailyRevenue(
+    sorted: Company[],
+    viewerFounderId: string | null,
+    formatCurrency: (amount: number | null | undefined) => string
+): ComparisonTooltipRow[] {
+    return sorted.map(c => row(c, viewerFounderId, formatCurrency(c.dailyRevenue)));
+}
+
+export function comparisonRowsFinancialDailyCosts(
+    sorted: Company[],
+    viewerFounderId: string | null,
+    formatCurrency: (amount: number | null | undefined) => string
+): ComparisonTooltipRow[] {
+    return sorted.map(c => row(c, viewerFounderId, formatCurrency(c.dailyCosts.total)));
+}
+
+export function comparisonRowsFinancialDailyProfit(
+    sorted: Company[],
+    viewerFounderId: string | null,
+    formatCurrency: (amount: number | null | undefined) => string
+): ComparisonTooltipRow[] {
+    return sorted.map(c =>
+        row(c, viewerFounderId, formatCurrency(c.dailyRevenue - c.dailyCosts.total))
+    );
+}
+
+export function comparisonRowsFinancialAnnualRevenue(
+    sorted: Company[],
+    viewerFounderId: string | null,
+    formatCurrency: (amount: number | null | undefined) => string
+): ComparisonTooltipRow[] {
+    return sorted.map(c => {
+        const annual = c.trailingAnnualRevenue || c.dailyRevenue * DAYS_PER_YEAR;
+        return row(c, viewerFounderId, formatCurrency(annual));
+    });
+}
+
+export function comparisonRowsFinancialValuation(
+    sorted: Company[],
+    viewerFounderId: string | null,
+    macro: MacroState | null,
+    formatCurrency: (amount: number | null | undefined) => string
+): ComparisonTooltipRow[] {
+    return sorted.map(c => row(c, viewerFounderId, formatFinancialValuation(c, macro, formatCurrency)));
+}
+
+export function comparisonRowsFinancialNetWorth(
+    sorted: Company[],
+    viewerFounderId: string | null,
+    macro: MacroState | null,
+    formatCurrency: (amount: number | null | undefined) => string
+): ComparisonTooltipRow[] {
+    return sorted.map(c => row(c, viewerFounderId, formatFinancialNetWorth(c, macro, formatCurrency)));
+}
+
+export function comparisonRowsFinancialProfitMargin(
+    sorted: Company[],
+    viewerFounderId: string | null
+): ComparisonTooltipRow[] {
+    return sorted.map(c => row(c, viewerFounderId, `${(c.profitMargin * 100).toFixed(1)}%`));
+}
+
+export function comparisonRowsFinancialCorporateTaxRate(
+    sorted: Company[],
+    viewerFounderId: string | null,
+    macro: MacroState | null
+): ComparisonTooltipRow[] {
+    return sorted.map(c => row(c, viewerFounderId, formatCorporateTaxRateDisplay(c, macro)));
+}
+
+export function comparisonRowsFinancialHumanEmployees(
+    sorted: Company[],
+    viewerFounderId: string | null
+): ComparisonTooltipRow[] {
+    return sorted.map(c => row(c, viewerFounderId, formatEmployeeCount(c.humanEmployees)));
 }
 
 export function comparisonRowsPortfolioCash(
