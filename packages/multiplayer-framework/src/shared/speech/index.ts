@@ -8,6 +8,7 @@ export {
     cancel,
     ensureVoicesLoaded,
     primeSpeechSynthesisFromUserGesture,
+    speechLikelyRequiresUserGesture,
     NATURAL_HINTS,
     PLEASANT_FEMALE_NAMES
 } from './speechSynthesis';
