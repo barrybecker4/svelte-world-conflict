@@ -338,7 +338,13 @@
             allCompanies={allCompanies}
             viewerFounderId={playerId}
         />
-        <FinancialMetrics selectedCompany={selectedCompany} macro={macro} formatCurrency={formatCurrency} />
+        <FinancialMetrics
+            selectedCompany={selectedCompany}
+            macro={macro}
+            formatCurrency={formatCurrency}
+            allCompanies={allCompanies}
+            viewerFounderId={playerId}
+        />
         <StockPriceSection
             selectedCompany={selectedCompany}
             timePeriod={timePeriod}
