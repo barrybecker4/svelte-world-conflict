@@ -17,6 +17,17 @@ function getSynth(): SpeechSynthesis | null {
     return window.speechSynthesis ?? null;
 }
 
+/**
+ * iOS/iPadOS WebKit often drops `speechSynthesis.speak()` unless it runs synchronously in a user input
+ * handler. Call sites that open UI from timers/WebSocket should defer TTS to pointer/tap handlers when true.
+ */
+export function speechLikelyRequiresUserGesture(): boolean {
+    if (typeof navigator === 'undefined') return false;
+    if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) return true;
+    if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) return true;
+    return false;
+}
+
 let voicesCache: SpeechSynthesisVoice[] | null = null;
 
 function loadVoices(): SpeechSynthesisVoice[] {
