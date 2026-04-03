@@ -1,16 +1,33 @@
 <script lang="ts">
-    import type { MacroState } from '$lib/game/types';
+    import type { Company, MacroState } from '$lib/game/types';
     import { getPurchasingPowerTooltipSentence } from '$lib/game/company/purchasingPower';
     import { PieChart } from 'shared-ui';
-    import { MetricTooltip, CurrencyAmount } from 'shared-ui';
+    import { MetricTooltip, CurrencyAmount, ComparisonValueTooltip } from 'shared-ui';
+    import {
+        sortCompaniesForComparison,
+        comparisonRowsDailyCostTotal
+    } from '$lib/client/companyComparisonRows';
 
     interface Props {
         costBreakdownPieData: { labels: string[]; data: number[]; colors: string[]; total: number };
         formatCurrency: (value: number) => string;
         macro?: MacroState | null;
+        allCompanies?: Company[];
+        viewerFounderId?: string | null;
     }
 
-    let { costBreakdownPieData, formatCurrency, macro = null }: Props = $props();
+    let {
+        costBreakdownPieData,
+        formatCurrency,
+        macro = null,
+        allCompanies = undefined,
+        viewerFounderId = null
+    }: Props = $props();
+
+    const showComparison = $derived((allCompanies?.length ?? 0) > 1);
+    const sorted = $derived(
+        sortCompaniesForComparison(allCompanies ?? [], viewerFounderId ?? null)
+    );
 
     const headingTooltip = $derived.by(() => {
         const base =
@@ -31,8 +48,19 @@
             <MetricTooltip text={headingTooltip} />
         </h2>
         <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:justify-end sm:text-right">
-            <span class="text-base font-semibold text-white whitespace-nowrap">
-                <CurrencyAmount value={formatCurrency(costBreakdownPieData.total)} />/day
+            <span class="text-base font-semibold text-white whitespace-nowrap inline-flex items-baseline gap-0">
+                {#if showComparison}
+                    <ComparisonValueTooltip
+                        title="Daily cost (total)"
+                        rows={comparisonRowsDailyCostTotal(sorted, viewerFounderId, formatCurrency)}
+                        triggerClass="cursor-help border-b border-dotted border-gray-400 border-opacity-50"
+                    >
+                        <CurrencyAmount value={formatCurrency(costBreakdownPieData.total)} />
+                    </ComparisonValueTooltip>
+                {:else}
+                    <CurrencyAmount value={formatCurrency(costBreakdownPieData.total)} />
+                {/if}
+                <span class="ml-0.5">/day</span>
             </span>
             <span class="text-xs text-gray-400 flex items-center gap-1">
                 Daily cost (all components)

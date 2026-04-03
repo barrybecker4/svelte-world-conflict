@@ -7,7 +7,8 @@
     import type { TimePeriod } from '$lib/game/macro/macroHistory';
     import type { Dataset, VerticalChartMarker } from 'shared-ui';
     import { LineChart } from 'shared-ui';
-    import { MetricTooltip, CurrencyAmount, CashAmountSlider } from 'shared-ui';
+    import { MetricTooltip, CurrencyAmount, CashAmountSlider, ComparisonValueTooltip } from 'shared-ui';
+    import { sortCompaniesForComparison, comparisonRowsSharePrice } from '$lib/client/companyComparisonRows';
 
     import { MIN_SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
     import { formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
@@ -32,6 +33,8 @@
         /** Game clock for Bitcoin tooltip baselines; omit to skip monetary supplement. */
         macro?: MacroState | null;
         currentDate?: Date | null;
+        allCompanies?: Company[];
+        viewerFounderId?: string | null;
     }
 
     let {
@@ -52,8 +55,15 @@
         isBuybackSubmitting = false,
         onExecuteBuyback,
         macro = null,
-        currentDate = null
+        currentDate = null,
+        allCompanies = undefined,
+        viewerFounderId = null
     }: Props = $props();
+
+    const showComparison = $derived((allCompanies?.length ?? 0) > 1);
+    const sorted = $derived(
+        sortCompaniesForComparison(allCompanies ?? [], viewerFounderId ?? null)
+    );
 
     const stockPriceCurrentTooltip = $derived.by(() => {
         let t = getSharePriceTooltipCoreExplanation(selectedCompany, macro ?? null);
@@ -80,7 +90,20 @@
         </h2>
         <div class="flex items-center gap-3">
             <div class="text-xs text-gray-400 flex items-center">
-                Current: <span class="ml-2 text-base font-semibold text-white"><CurrencyAmount value={formatSharePrice(selectedCompany.sharePrice)} /></span>
+                Current:
+                <span class="ml-2 text-base font-semibold text-white inline-flex items-baseline">
+                    {#if showComparison}
+                        <ComparisonValueTooltip
+                            title="Share price"
+                            rows={comparisonRowsSharePrice(sorted, viewerFounderId, formatSharePrice)}
+                            triggerClass="cursor-help border-b border-dotted border-gray-400 border-opacity-50"
+                        >
+                            <CurrencyAmount value={formatSharePrice(selectedCompany.sharePrice)} />
+                        </ComparisonValueTooltip>
+                    {:else}
+                        <CurrencyAmount value={formatSharePrice(selectedCompany.sharePrice)} />
+                    {/if}
+                </span>
                 <MetricTooltip text={stockPriceCurrentTooltip} />
             </div>
             <div class="flex gap-2">

@@ -46,8 +46,7 @@ export function normalizeCompanyRecurringFields(company: Company): void {
                 : {};
         if (typeof legacyMonth.spent === 'number') {
             totalSpent = legacyMonth.spent;
-            spentByAsset =
-                legacyMonth.asset && legacyMonth.spent > 0 ? { [legacyMonth.asset]: legacyMonth.spent } : {};
+            spentByAsset = legacyMonth.asset && legacyMonth.spent > 0 ? { [legacyMonth.asset]: legacyMonth.spent } : {};
         }
         company.recurringBuyYearRollup = {
             yearKey,
@@ -106,7 +105,10 @@ function removeRecurringOrderForAsset(company: Company, asset: TradableAsset): v
     }
 }
 
-function formatYearSummaryDescription(completedYearKey: string, spentByAsset: Partial<Record<TradableAsset, number>>): string {
+function formatYearSummaryDescription(
+    completedYearKey: string,
+    spentByAsset: Partial<Record<TradableAsset, number>>
+): string {
     const entries = (Object.entries(spentByAsset) as [TradableAsset, number][])
         .filter(([, v]) => typeof v === 'number' && v > 0)
         .sort((a, b) => getAssetName(a[0]).localeCompare(getAssetName(b[0])));
@@ -175,8 +177,7 @@ export function cancelRecurringAssetBuysForBitcoinStandard(state: GameState): vo
             type: 'recurring_buys_cancelled_bitcoin_standard',
             timestamp: new Date(state.currentDate),
             title: 'Auto-buy cancelled',
-            description:
-                'Recurring market buys were cancelled because the economy has moved to the Bitcoin standard.',
+            description: 'Recurring market buys were cancelled because the economy has moved to the Bitcoin standard.',
             companyId: company.id,
             companyName: company.name
         });
@@ -199,7 +200,14 @@ export function processRecurringAssetBuyWeekly(company: Company, state: GameStat
         if (company.cash < spec.amount) continue;
 
         const cashBefore = company.cash;
-        const result = executeImmediateAssetTrade(company, 'buy', spec.asset, spec.amount, state.macro, state.companies);
+        const result = executeImmediateAssetTrade(
+            company,
+            'buy',
+            spec.asset,
+            spec.amount,
+            state.macro,
+            state.companies
+        );
         if (!result.success) {
             const err = (result.error ?? '').toLowerCase();
             if (err.includes('insufficient')) continue;

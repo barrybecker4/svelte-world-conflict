@@ -144,8 +144,6 @@ describe('normalizeCompanyRecurringFields', () => {
             totalSpent: 500,
             spentByAsset: { gold: 500 }
         });
-        expect(
-            (company as Company & { recurringBuyMonthRollup?: unknown }).recurringBuyMonthRollup
-        ).toBeUndefined();
+        expect((company as Company & { recurringBuyMonthRollup?: unknown }).recurringBuyMonthRollup).toBeUndefined();
     });
 });

@@ -14,6 +14,8 @@ export { default as StatDisplay } from './components/ui/StatDisplay.svelte';
 export { default as Tooltip } from './components/ui/Tooltip.svelte';
 export { default as CurrencyAmount } from './components/ui/CurrencyAmount.svelte';
 export { default as MetricTooltip } from './components/ui/MetricTooltip.svelte';
+export { default as ComparisonValueTooltip } from './components/ui/ComparisonValueTooltip.svelte';
+export type { ComparisonTooltipRow } from './components/ui/ComparisonValueTooltip.svelte';
 export { default as CashAmountSlider } from './components/ui/CashAmountSlider.svelte';
 export { default as AdBanner } from './components/ui/AdBanner.svelte';
 export { default as FloatingTextMessage } from './components/ui/FloatingTextMessage.svelte';

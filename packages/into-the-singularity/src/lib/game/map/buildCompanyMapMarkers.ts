@@ -165,11 +165,10 @@ export interface BuildCompanyMapMarkersParams {
 }
 
 export function buildCompanyMapMarkers(params: BuildCompanyMapMarkersParams): CompanyMapMarkerModel[] {
-    const { companies, locations, playerId, rMaxPx = MAP_MARKER_R_MAX_PX, rMinPx = MAP_MARKER_R_MIN_PX } =
-        params;
-    const byId = new Map(companies.map((c) => [c.id, c]));
+    const { companies, locations, playerId, rMaxPx = MAP_MARKER_R_MAX_PX, rMinPx = MAP_MARKER_R_MIN_PX } = params;
+    const byId = new Map(companies.map(c => [c.id, c]));
 
-    const sqrtVals = companies.map((c) => Math.sqrt(Math.max(0, c.netWorth ?? 0)));
+    const sqrtVals = companies.map(c => Math.sqrt(Math.max(0, c.netWorth ?? 0)));
     const sMax = sqrtVals.length ? Math.max(...sqrtVals, 0) : 0;
 
     const byLocation = new Map<Location, Company[]>();
@@ -194,7 +193,7 @@ export function buildCompanyMapMarkers(params: BuildCompanyMapMarkersParams): Co
         }
     }
 
-    return companies.map((company) => {
+    return companies.map(company => {
         const locCfg = locations[company.location];
         const baseLat = locCfg?.latitude ?? 0;
         const baseLng = locCfg?.longitude ?? 0;
