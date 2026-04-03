@@ -4,7 +4,7 @@
     import { formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
     import { getPolicyImagePath } from '$lib/game/policy/policyImages';
     import { getMaxLobbyDollars } from '$lib/game/policy/maxLobby';
-    import { speak, cancel, speechLikelyRequiresUserGesture } from 'multiplayer-framework/shared';
+    import { speak, cancel } from 'multiplayer-framework/shared';
     import { audioSystem } from '$lib/client/audio';
     import { MetricTooltip } from 'shared-ui';
 
@@ -49,8 +49,6 @@
     let policyImageLoadFailed = $state(false);
     let lastSpokenQuestionId = $state<string | null>(null);
 
-    const deferPolicySpeechToGesture = speechLikelyRequiresUserGesture();
-
     $effect(() => {
         const id = effectQuestionId;
         if (id != null) policyImageLoadFailed = false;
@@ -64,7 +62,6 @@
         const questionId = effectQuestionId;
         const text = effectQuestionSpeakText ?? '';
         if (!questionId || !text.trim() || !audioSystem.getIsEnabled()) return;
-        if (deferPolicySpeechToGesture) return;
         if (lastSpokenQuestionId === questionId) return;
         lastSpokenQuestionId = questionId;
         speak(text, { voicePreset: 'pleasant_female' });
@@ -100,17 +97,6 @@
             ? pendingQuestion.votes.has(playerId)
             : playerId in (pendingQuestion.votes || {}))
     );
-
-    function trySpeakPolicyOnUserPointer(e: PointerEvent) {
-        if (!deferPolicySpeechToGesture) return;
-        if (!e.isPrimary) return;
-        const questionId = effectQuestionId;
-        const text = effectQuestionSpeakText ?? '';
-        if (!questionId || !text.trim() || !audioSystem.getIsEnabled()) return;
-        if (lastSpokenQuestionId === questionId) return;
-        lastSpokenQuestionId = questionId;
-        speak(text, { voicePreset: 'pleasant_female' });
-    }
 
     const maxLobby = $derived(getMaxLobbyDollars(companyCash));
     const lobbyStep = $derived(maxLobby > 0 ? Math.max(1, Math.min(maxLobby, Math.max(1_000, Math.floor(maxLobby / 100)))) : 1);
@@ -154,7 +140,6 @@
     <div
         class="fixed inset-0 z-[2000] bg-black/45 backdrop-none-sm flex items-center justify-center"
         onclick={hasVoted ? dismissReadOnly : undefined}
-        onpointerdown={trySpeakPolicyOnUserPointer}
         role="presentation"
     >
         <div
