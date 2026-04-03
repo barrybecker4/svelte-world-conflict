@@ -1,6 +1,5 @@
 <script lang="ts">
-    import { Modal, Button } from 'shared-ui';
-    import { CashAmountSlider, CurrencyAmount } from 'shared-ui';
+    import { Modal, Button, CashAmountSlider, CurrencyAmount, MetricTooltip } from 'shared-ui';
     import type { Company, MacroState } from '$lib/game/types';
     import type { TradableAsset } from '$lib/game/types/events';
     import { getAssetName } from '$lib/game/market/MarketUpdater';
@@ -349,17 +348,21 @@
             {/if}
 
             {#if !company.isAI}
-                <label class="flex items-start gap-2 cursor-pointer text-sm text-gray-300">
-                    <input
-                        type="checkbox"
-                        class="mt-1 rounded border-gray-600"
-                        bind:checked={recurringBuy}
-                        disabled={isSubmitting}
+                <div class="flex items-center gap-2 text-sm text-gray-300">
+                    <label class="flex cursor-pointer items-center gap-2">
+                        <input
+                            type="checkbox"
+                            class="shrink-0 rounded border-gray-600"
+                            bind:checked={recurringBuy}
+                            disabled={isSubmitting}
+                        />
+                        <span>Recurring buy (weekly)</span>
+                    </label>
+                    <MetricTooltip
+                        placement="bottom"
+                        text={`Add or update this amount for ${getAssetName(selectedAsset)} each in-game week. You can schedule multiple assets. One combined summary per simulated year.`}
                     />
-                    <span>
-                        Recurring buy (weekly): add or update this amount for {getAssetName(selectedAsset)} each in-game week. You can schedule multiple assets. One combined summary per simulated year.
-                    </span>
-                </label>
+                </div>
             {/if}
 
             {#if receivedQuantity != null && selectedAsset === 'bitcoin'}
