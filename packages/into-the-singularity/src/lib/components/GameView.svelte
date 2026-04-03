@@ -949,7 +949,7 @@
             />
 
             <div
-                class="flex-1 px-4 pt-2 pb-4 {currentPage === 'allocate' ? 'pb-0' : ''} {currentPage === 'map' ? 'overflow-visible' : 'overflow-y-auto'}"
+                class="flex-1 px-4 pt-2 pb-4 {currentPage === 'map' ? 'overflow-visible' : 'overflow-y-auto'}"
             >
                 {#if tutorialTips.length > 0}
                     <TutorialTipBanner

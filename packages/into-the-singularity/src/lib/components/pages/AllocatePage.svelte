@@ -1,31 +1,32 @@
 <script lang="ts">
+    import { onDestroy } from 'svelte';
     import { companyAndMacro, updateGameState } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
-import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
-import { calculateLoanCost } from '$lib/game/market/loans';
+    import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
     import { page } from '$app/stores';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import type { GameStateData, WeeklyBudget } from '$lib/game/types';
     import { logger } from 'multiplayer-framework/shared';
     import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil } from '$lib/utils/currencyFormatting';
-    import { CurrencyAmount } from 'shared-ui';
     import { INDUSTRY_BUDGET_PREFERENCES, getEngMfgOutlierBelow, getMarketingOutlierBelow, getMinAdvisable } from '$lib/game/constants/industryBudgetPreferences';
     import DiscretionarySpendingSection from './DiscretionarySpendingSection.svelte';
     import AllocateWorkforceSection from './allocate/AllocateWorkforceSection.svelte';
     import AllocateLoanSection from './allocate/AllocateLoanSection.svelte';
     import AllocateBuybackSection from './allocate/AllocateBuybackSection.svelte';
-import { getEffectiveHumanSalary } from '$lib/game/company/formulas';
-import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/constants/gameConstants';
-import {
-    computeBuybackPreview,
-    normalizeBudgetPercentages,
-    MIN_SHARES_OUTSTANDING,
-    weeklyBudgetEquals
-} from '$lib/client/allocateHelpers';
-import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
+    import { getEffectiveHumanSalary } from '$lib/game/company/formulas';
+    import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/constants/gameConstants';
+    import {
+        computeBuybackPreview,
+        normalizeBudgetPercentages,
+        MIN_SHARES_OUTSTANDING,
+        weeklyBudgetEquals
+    } from '$lib/client/allocateHelpers';
+    import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
 
     /** EMA toward true smoothed discretionary so ticks (costs, cap, daily noise) do not swing the UI 10x. */
     const DISCRETIONARY_DISPLAY_SMOOTHING = 0.18;
+    const BUDGET_SAVE_DEBOUNCE_MS = 500;
+    const SAVED_INDICATOR_MS = 2000;
 
     let company = $derived($companyAndMacro.company);
     let macro = $derived($companyAndMacro.macro);
@@ -54,11 +55,14 @@ import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
         loanRepayment: 0
     });
 
-    let isSubmitting = $state(false);
-    let showSuccess = $state(false);
+    let isSaving = $state(false);
+    let showSaved = $state(false);
+    let budgetSaveDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+    let saveAgainAfterCurrent = false;
+    let savedIndicatorClearTimer: ReturnType<typeof setTimeout> | null = null;
     let hasUserModified = $state(false);
     let lastCompanyId = $state<string | null>(null);
-    /** After submit we skip syncing from company until server state matches (avoids slider flicker). */
+    /** After save we skip syncing from company until server state matches (avoids slider flicker). */
     let justSubmitted = $state(false);
     /** When the action response did not include gameState, wait until store matches this snapshot. */
     let pendingBudgetAck = $state<WeeklyBudget | null>(null);
@@ -146,11 +150,105 @@ import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
         company?.status === 'active' && company.brandStrength < 20 && brandRecoveryThreshold != null
     );
 
+    function clearSavedIndicatorTimer() {
+        if (savedIndicatorClearTimer == null) return;
+        clearTimeout(savedIndicatorClearTimer);
+        savedIndicatorClearTimer = null;
+    }
+
+    function showSavedBriefly() {
+        clearSavedIndicatorTimer();
+        showSaved = true;
+        savedIndicatorClearTimer = setTimeout(() => {
+            showSaved = false;
+            savedIndicatorClearTimer = null;
+        }, SAVED_INDICATOR_MS);
+    }
+
+    function clearBudgetSaveDebounce() {
+        if (budgetSaveDebounceTimer == null) return;
+        clearTimeout(budgetSaveDebounceTimer);
+        budgetSaveDebounceTimer = null;
+    }
+
+    function scheduleDebouncedBudgetSave() {
+        clearBudgetSaveDebounce();
+        budgetSaveDebounceTimer = setTimeout(() => {
+            budgetSaveDebounceTimer = null;
+            void flushBudgetSave();
+        }, BUDGET_SAVE_DEBOUNCE_MS);
+    }
+
     function onBudgetChange() {
         hasUserModified = true;
-        showSuccess = false;
+        showSaved = false;
+        clearSavedIndicatorTimer();
         justSubmitted = false;
         pendingBudgetAck = null;
+        if (isSaving) saveAgainAfterCurrent = true;
+        scheduleDebouncedBudgetSave();
+    }
+
+    async function flushBudgetSave() {
+        if (!company || !gameId || !playerId || company.status !== 'active') return;
+
+        if (isSaving) {
+            saveAgainAfterCurrent = true;
+            return;
+        }
+
+        const sumFour =
+            budget.rdPercent + budget.marketingPercent + budget.engineeringPercent + budget.manufacturingPercent;
+        if (sumFour > 100) {
+            budget = normalizeBudgetPercentages(budget);
+        }
+
+        isSaving = true;
+        try {
+            const payload = JSON.parse(JSON.stringify(budget)) as WeeklyBudget;
+            const response = await fetch(`/api/game/${gameId}/action`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: 'budget_update',
+                    playerId,
+                    data: payload
+                })
+            });
+
+            const body = (await response.json().catch(() => ({}))) as {
+                error?: string;
+                gameState?: GameStateData;
+            };
+
+            if (!response.ok) {
+                const message = body?.error ?? `Request failed (${response.status})`;
+                throw new Error(message);
+            }
+
+            if (gameId) setOnboardingProgress(gameId, { hasSetFirstBudget: true });
+
+            if (body.gameState && playerId) {
+                updateGameState(body.gameState, playerId, gameId);
+                pendingBudgetAck = null;
+                justSubmitted = false;
+                hasUserModified = false;
+            } else {
+                justSubmitted = true;
+                pendingBudgetAck = JSON.parse(JSON.stringify(budget)) as WeeklyBudget;
+            }
+            showSavedBriefly();
+        } catch (error) {
+            logger.error('Error saving budget:', error);
+            const message = error instanceof Error ? error.message : 'Failed to update budget. Please try again.';
+            alert(message);
+        } finally {
+            isSaving = false;
+            if (saveAgainAfterCurrent) {
+                saveAgainAfterCurrent = false;
+                void flushBudgetSave();
+            }
+        }
     }
 
     $effect(() => {
@@ -307,57 +405,36 @@ import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
         }
     });
 
-    async function submitBudget() {
-        if (!company || !gameId || !playerId) return;
-
-        isSubmitting = true;
-        try {
-            const response = await fetch(`/api/game/${gameId}/action`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    action: 'budget_update',
-                    playerId: playerId,
-                    data: budget
-                })
-            });
-
-            const body = (await response.json().catch(() => ({}))) as {
-                error?: string;
-                gameState?: GameStateData;
-            };
-
-            if (!response.ok) {
-                const message = body?.error ?? `Request failed (${response.status})`;
-                throw new Error(message);
-            }
-
-            if (gameId) setOnboardingProgress(gameId, { hasSetFirstBudget: true });
-
-            if (body.gameState && playerId) {
-                updateGameState(body.gameState, playerId, gameId);
-                pendingBudgetAck = null;
-                justSubmitted = false;
-                hasUserModified = false;
-            } else {
-                justSubmitted = true;
-                pendingBudgetAck = JSON.parse(JSON.stringify(budget)) as WeeklyBudget;
-            }
-            showSuccess = true;
-        } catch (error) {
-            logger.error('Error submitting budget:', error);
-            const message = error instanceof Error ? error.message : 'Failed to update budget. Please try again.';
-            alert(message);
-        } finally {
-            isSubmitting = false;
-        }
-    }
+    onDestroy(() => {
+        clearBudgetSaveDebounce();
+        clearSavedIndicatorTimer();
+        if (!hasUserModified || !gameId || !playerId || company?.status !== 'active') return;
+        if (isSaving) return;
+        void flushBudgetSave();
+    });
 </script>
 
 {#if company && macro}
     <div class="flex flex-col">
-        <div class="space-y-4 pb-24">
-            <h2 class="text-xl font-bold">Weekly Budget Allocation</h2>
+        <div class="space-y-4 pb-8">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-xl font-bold">Weekly Budget Allocation</h2>
+                <span class="text-sm text-gray-400 min-h-[1.25rem]" aria-live="polite">
+                    {#if company.status === 'active'}
+                        {#if isSaving}
+                            Saving…
+                        {:else if showSaved}
+                            <span class="text-green-400">Saved</span>
+                        {/if}
+                    {/if}
+                </span>
+            </div>
+
+            {#if company.status !== 'active'}
+                <div class="rounded bg-amber-900/30 border border-amber-700/50 text-amber-200 px-4 py-3 text-sm">
+                    Your company is no longer active (e.g. bankrupt). Budget cannot be updated.
+                </div>
+            {/if}
 
             {#if showQualityRecoveryHint && qualityRecoveryThreshold != null}
                 <div class="rounded bg-amber-900/30 border border-amber-700/50 text-amber-200 px-4 py-3 text-sm" role="status">
@@ -412,40 +489,6 @@ import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
             isBuybackSubmitting={isBuybackSubmitting}
             onExecuteBuyback={executeBuyback}
         />
-        </div>
-
-        <!-- Sticky Submit Bar: extends to viewport bottom, opaque so content does not show through -->
-        <div class="sticky bottom-0 z-10 -mx-4 mt-4 flex flex-col gap-3 border-t border-gray-700 bg-gray-900 px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.3)] [background-color:#111827]">
-            {#if company.status !== 'active'}
-                <div class="rounded bg-amber-900/30 border border-amber-700/50 text-amber-200 px-4 py-3 text-sm">
-                    Your company is no longer active (e.g. bankrupt). Budget cannot be updated.
-                </div>
-            {/if}
-            <div class="flex justify-end">
-                <button
-                    onclick={submitBudget}
-                    disabled={isSubmitting || allocatedPercent > 100 || company.status !== 'active'}
-                    class="flex items-center gap-2 px-6 py-2 rounded font-medium transition-colors
-                        {showSuccess
-                            ? 'bg-green-600 text-white cursor-default'
-                            : 'bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed'}"
-                    aria-live="polite"
-                    aria-label={showSuccess ? 'Budget saved' : isSubmitting ? 'Submitting' : 'Submit budget'}
-                >
-                    {#if showSuccess}
-                        <svg class="shrink-0 size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                        </svg>
-                        Saved
-                    {/if}
-                    {#if !showSuccess && isSubmitting}
-                        Submitting...
-                    {/if}
-                    {#if !showSuccess && !isSubmitting}
-                        Submit Budget
-                    {/if}
-                </button>
-            </div>
         </div>
     </div>
 {/if}
