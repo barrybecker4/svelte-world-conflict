@@ -1,0 +1,126 @@
+import type { BlackSwanEvent, GameState } from '../types';
+import type { Industry } from '../types/core';
+
+const STABILITY_REF = 0.85;
+
+function normalizedPoliticalStability(macro: GameState['macro']): number {
+    const p = macro.politicalStability ?? 0.8;
+    if (p <= 1) return p;
+    return p / 100;
+}
+
+function averageRegulatoryEnvironment(macro: GameState['macro']): number {
+    const env = macro.regulatoryEnvironment;
+    if (!env) return 0.5;
+    const keys = Object.keys(env) as Industry[];
+    if (keys.length === 0) return 0.5;
+    let sum = 0;
+    for (const k of keys) {
+        sum += env[k] ?? 0.5;
+    }
+    return sum / keys.length;
+}
+
+function normalizedFiatConfidence(macro: GameState['macro']): number {
+    const f = macro.fiatConfidence ?? 0.95;
+    return f > 1 ? f / 100 : f;
+}
+
+function policyOutcome(state: GameState, decisionId: string): 'yes' | 'no' | undefined {
+    return state.macro.policyDecisions?.get(decisionId)?.outcome;
+}
+
+/**
+ * Scales black-swan roll probability from macro trends, milestones, prior events, and policy outcomes.
+ * Composes with policyModifiersFromPolicy and inflation-based modifiers in the daily roll.
+ */
+export function getContextProbabilityMultiplier(event: BlackSwanEvent, state: GameState): number {
+    let m = 1;
+    const macro = state.macro;
+    const normS = normalizedPoliticalStability(macro);
+    const milestones = macro.achievedMilestones;
+    const occurred = macro.occurredEventIds ?? [];
+
+    if (event.id === 'major_war' || event.id === 'terrorist_attack') {
+        if (normS < STABILITY_REF) {
+            const stress = (STABILITY_REF - normS) / STABILITY_REF;
+            m *= 1 + stress * 1.35;
+        }
+    }
+
+    if (event.id === 'civil_unrest') {
+        if (normS < 0.5) {
+            m *= 1 + (0.5 - normS) * 1.5;
+        }
+    }
+
+    if (event.id === 'authoritarian_rise') {
+        const reg = averageRegulatoryEnvironment(macro);
+        const fiat = normalizedFiatConfidence(macro);
+        if (reg < 0.48 && fiat < 0.62) {
+            m *= 1.22 + (0.48 - reg) * 0.9 + (0.62 - fiat) * 0.45;
+        }
+    }
+
+    if (event.id === 'nuclear_meltdown') {
+        if (milestones.includes('energy_free')) m *= 0.35;
+        else if (milestones.includes('fusion_40_percent')) m *= 0.55;
+        else if (milestones.includes('fusion_10_percent')) m *= 0.75;
+    }
+
+    if (event.id === 'pandemic' || event.id === 'major_pandemic') {
+        if (milestones.includes('gene_editing_many_diseases')) {
+            m *= 1.12;
+        }
+    }
+
+    const fusionCommons = policyOutcome(state, 'fusion_commons');
+    const energyLimits = policyOutcome(state, 'energy_limits');
+
+    if (event.id === 'resource_depletion') {
+        if (fusionCommons === 'yes') m *= 0.88;
+        if (fusionCommons === 'no') m *= 1.08;
+        if (energyLimits === 'yes') m *= 0.92;
+    }
+
+    if (event.id === 'energy_blackout' || event.id === 'solar_superstorm') {
+        if (energyLimits === 'yes') m *= 0.9;
+        if (fusionCommons === 'yes') m *= 0.94;
+        if (energyLimits === 'no') m *= 1.06;
+    }
+
+    if (event.id === 'global_cbdc_launch') {
+        const adopt = macro.bitcoinAdoption;
+        if (adopt >= 55) m *= 0.35;
+        else if (adopt >= 35) m *= 0.55;
+        else if (adopt >= 20) m *= 0.75;
+    }
+
+    if (event.id === 'stablecoin_depeg') {
+        if (occurred.includes('global_cbdc_launch')) m *= 1.28;
+        if (macro.bitcoinAdoption >= 25) m *= 1.12;
+    }
+
+    if (event.id === 'kessler_syndrome') {
+        if (policyOutcome(state, 'celestial_ownership') === 'yes') m *= 1.22;
+        if (policyOutcome(state, 'planetary_governance') === 'yes') m *= 0.88;
+    }
+
+    if (event.id === 'flash_crash' && milestones.includes('ai_workers_viable')) {
+        m *= 1.12;
+    }
+
+    if (event.id === 'major_war' && policyOutcome(state, 'robot_weapons_banned') === 'no') {
+        m *= 1.2;
+    }
+    if (event.id === 'terrorist_attack' && policyOutcome(state, 'robot_weapons_banned') === 'no') {
+        m *= 1.12;
+    }
+
+    if (event.id === 'civil_unrest') {
+        if (policyOutcome(state, 'robot_police') === 'yes') m *= 0.88;
+        if (policyOutcome(state, 'robot_police') === 'no') m *= 1.08;
+    }
+
+    return m;
+}

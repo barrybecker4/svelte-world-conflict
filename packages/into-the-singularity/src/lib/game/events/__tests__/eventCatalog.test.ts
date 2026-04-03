@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { getAvailableEvents, getPolicyProbabilityMultiplier, prerequisiteMet } from '$lib/game/events/eventCatalog';
+import { findBlackSwanEvent } from '$lib/game/events/processor/core';
 import type { BlackSwanEvent } from '$lib/game/types';
 
 const macro = (
@@ -102,12 +103,21 @@ describe('getAvailableEvents', () => {
         expect(result.find(e => e.id === 'ai_takeover')).toBeDefined();
     });
 
+    it('excludes bioweapon_accident until gene_editing_diseases is achieved', () => {
+        expect(getAvailableEvents(macro()).find(e => e.id === 'bioweapon_accident')).toBeUndefined();
+        expect(
+            getAvailableEvents(macro({ achievedMilestones: ['gene_editing_diseases'] })).find(
+                e => e.id === 'bioweapon_accident'
+            )
+        ).toBeDefined();
+    });
+
     it('excludes quantum_cryptography_break when quantum_supremacy not achieved', () => {
         const result = getAvailableEvents(macro({ achievedMilestones: [] }));
         expect(result.find(e => e.id === 'quantum_cryptography_break')).toBeUndefined();
     });
 
-    it('includes events with no prerequisites when they have not yet occurred', () => {
+    it('includes flash_crash and major_war when they have not yet occurred', () => {
         const result = getAvailableEvents(macro());
         expect(result.find(e => e.id === 'flash_crash')).toBeDefined();
         expect(result.find(e => e.id === 'major_war')).toBeDefined();
@@ -263,5 +273,12 @@ describe('getPolicyProbabilityMultiplier', () => {
             ['ai_global_limits', { outcome: 'yes' as const }]
         ]);
         expect(getPolicyProbabilityMultiplier(event, decisions)).toBe(1);
+    });
+
+    it('global_cbdc_launch scales up when strict_crypto_regulation is yes', () => {
+        const event = findBlackSwanEvent('global_cbdc_launch');
+        expect(event?.probabilityModifiersFromPolicy?.length).toBeGreaterThan(0);
+        const decisions = new Map([['strict_crypto_regulation', { outcome: 'yes' as const }]]);
+        expect(getPolicyProbabilityMultiplier(event!, decisions)).toBeCloseTo(1.75, 5);
     });
 });

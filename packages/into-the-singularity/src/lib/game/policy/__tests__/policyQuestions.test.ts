@@ -42,6 +42,12 @@ describe('getPolicyQuestionsForMilestone', () => {
         expect(result).toEqual([]);
     });
 
+    it('includes strict_crypto_regulation at advanced_llms', () => {
+        const decisions = new Map<string, PolicyDecision>();
+        const result = getPolicyQuestionsForMilestone('advanced_llms', decisions);
+        expect(result.some(q => q.id === 'strict_crypto_regulation')).toBe(true);
+    });
+
     it('works with PolicyDecision map (outcome field)', () => {
         const decisionsAsPolicy = new Map<string, PolicyDecision>([
             ['ai_own_property', decision('yes', 'ai_own_property')]

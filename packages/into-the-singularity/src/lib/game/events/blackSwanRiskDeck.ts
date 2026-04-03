@@ -2,6 +2,7 @@ import type { BlackSwanEvent, GameState } from '../types';
 import { BLACK_SWAN_GRACE_PERIOD_DAYS, DAYS_PER_YEAR } from '../constants/gameConstants';
 import { getAvailableEvents, getPolicyProbabilityMultiplier } from './eventCatalog';
 import { getInflationBasedProbabilityMultiplier } from './inflationProbabilityModifiers';
+import { getContextProbabilityMultiplier } from './eventContextProbabilityModifiers';
 import { isEventActive, isPastGracePeriod } from './processor/core';
 
 /** Default number of events shown in the World page risk outlook panel. */
@@ -22,8 +23,13 @@ export function getAvailableEventsForCurrentState(state: GameState): BlackSwanEv
 export function computeAdjustedDailyBlackSwanProbability(event: BlackSwanEvent, state: GameState): number {
     const policyMultiplier = getPolicyProbabilityMultiplier(event, state.macro.policyDecisions);
     const inflationMultiplier = getInflationBasedProbabilityMultiplier(event, state);
+    const contextMultiplier = getContextProbabilityMultiplier(event, state);
     const adjustedProbability =
-        event.baseProbability * state.config.blackSwanMultiplier * policyMultiplier * inflationMultiplier;
+        event.baseProbability *
+        state.config.blackSwanMultiplier *
+        policyMultiplier *
+        inflationMultiplier *
+        contextMultiplier;
     return adjustedProbability / DAYS_PER_YEAR;
 }
 
@@ -34,6 +40,7 @@ export interface BlackSwanRiskDeckEntry {
     adjustedAnnualProbability: number;
     policyMultiplier: number;
     inflationMultiplier: number;
+    contextMultiplier: number;
 }
 
 export type BlackSwanRiskDeckResult =
@@ -50,8 +57,13 @@ export function getBlackSwanRiskDeck(state: GameState, opts: { limit: number }):
         if (isEventActive(state, event.id)) continue;
         const policyMultiplier = getPolicyProbabilityMultiplier(event, state.macro.policyDecisions);
         const inflationMultiplier = getInflationBasedProbabilityMultiplier(event, state);
+        const contextMultiplier = getContextProbabilityMultiplier(event, state);
         const adjustedAnnualProbability =
-            event.baseProbability * state.config.blackSwanMultiplier * policyMultiplier * inflationMultiplier;
+            event.baseProbability *
+            state.config.blackSwanMultiplier *
+            policyMultiplier *
+            inflationMultiplier *
+            contextMultiplier;
         const dailyProbability = adjustedAnnualProbability / DAYS_PER_YEAR;
         if (dailyProbability <= 0) continue;
         rows.push({
@@ -60,7 +72,8 @@ export function getBlackSwanRiskDeck(state: GameState, opts: { limit: number }):
             dailyProbability,
             adjustedAnnualProbability,
             policyMultiplier,
-            inflationMultiplier
+            inflationMultiplier,
+            contextMultiplier
         });
     }
     rows.sort((a, b) => b.dailyProbability - a.dailyProbability);
