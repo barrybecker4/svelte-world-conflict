@@ -331,7 +331,13 @@
             <div class="text-sm text-amber-400 mb-2">{playerLoadError}</div>
         {/if}
 
-        <CompanyOverview selectedCompany={selectedCompany} isEditable={isEditable} acquirerName={acquirerName} />
+        <CompanyOverview
+            selectedCompany={selectedCompany}
+            isEditable={isEditable}
+            acquirerName={acquirerName}
+            allCompanies={allCompanies}
+            viewerFounderId={playerId}
+        />
         <FinancialMetrics selectedCompany={selectedCompany} macro={macro} formatCurrency={formatCurrency} />
         <StockPriceSection
             selectedCompany={selectedCompany}
@@ -345,8 +351,16 @@
             showBuyback={false}
             macro={macro}
             currentDate={chartWindowEndDate}
+            allCompanies={allCompanies}
+            viewerFounderId={playerId}
         />
-        <CostBreakdownSection costBreakdownPieData={costBreakdownPieData} formatCurrency={formatCurrency} macro={macro} />
+        <CostBreakdownSection
+            costBreakdownPieData={costBreakdownPieData}
+            formatCurrency={formatCurrency}
+            macro={macro}
+            allCompanies={allCompanies}
+            viewerFounderId={playerId}
+        />
         <div class="game-panel p-4">
             <h2 class="text-xl font-bold mb-2">Portfolio</h2>
             <PortfolioPanel
@@ -356,6 +370,8 @@
                 showCashOrLiquidBitcoin={true}
                 isOwnCompany={isEditable}
                 companies={gameStateSnapshot?.companies}
+                allCompanies={allCompanies}
+                viewerFounderId={playerId}
             />
         </div>
     </div>

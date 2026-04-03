@@ -19,7 +19,10 @@ describe('resolveControllingCompany', () => {
             status: 'acquired',
             acquiredByCompanyId: 'acq'
         });
-        const byId = new Map([['acq', acquirer], ['tgt', target]]);
+        const byId = new Map([
+            ['acq', acquirer],
+            ['tgt', target]
+        ]);
         expect(resolveControllingCompany(target, byId).id).toBe('acq');
     });
 });
@@ -41,7 +44,7 @@ describe('buildCompanyMapMarkers', () => {
             locations: LOCATIONS,
             playerId: null
         });
-        const m = markers.find((x) => x.companyId === 'tgt');
+        const m = markers.find(x => x.companyId === 'tgt');
         expect(m).toBeDefined();
         expect(m!.fillColor).toBe(colorForFounder('founder-x'));
     });
@@ -84,8 +87,8 @@ describe('buildCompanyMapMarkers', () => {
             rMaxPx: MAP_MARKER_R_MAX_PX,
             rMinPx: MAP_MARKER_R_MIN_PX
         });
-        const rSmall = markers.find((x) => x.companyId === 's')!.radiusPx;
-        const rLarge = markers.find((x) => x.companyId === 'l')!.radiusPx;
+        const rSmall = markers.find(x => x.companyId === 's')!.radiusPx;
+        const rLarge = markers.find(x => x.companyId === 'l')!.radiusPx;
         expect(rLarge).toBe(MAP_MARKER_R_MAX_PX);
         expect(rSmall).toBeGreaterThanOrEqual(MAP_MARKER_R_MIN_PX);
         expect(rSmall).toBeLessThan(rLarge);
@@ -99,7 +102,7 @@ describe('buildCompanyMapMarkers', () => {
             locations: LOCATIONS,
             playerId: null
         });
-        expect(markers.every((m) => m.radiusPx === MAP_MARKER_R_MIN_PX)).toBe(true);
+        expect(markers.every(m => m.radiusPx === MAP_MARKER_R_MIN_PX)).toBe(true);
     });
 
     it('offsets labels radially in screen px when multiple companies share a city', () => {
@@ -110,8 +113,8 @@ describe('buildCompanyMapMarkers', () => {
             locations: LOCATIONS,
             playerId: null
         });
-        const ma = markers.find((m) => m.companyId === 'aa')!;
-        const mb = markers.find((m) => m.companyId === 'bb')!;
+        const ma = markers.find(m => m.companyId === 'aa')!;
+        const mb = markers.find(m => m.companyId === 'bb')!;
         expect(ma.labelOffsetXPx).not.toBeCloseTo(mb.labelOffsetXPx, 3);
         expect(ma.labelOffsetYPx).not.toBeCloseTo(mb.labelOffsetYPx, 3);
         expect(Math.hypot(ma.labelOffsetXPx, ma.labelOffsetYPx)).toBeGreaterThan(0);
@@ -125,8 +128,8 @@ describe('buildCompanyMapMarkers', () => {
             locations: LOCATIONS,
             playerId: null
         });
-        const ma = markers.find((m) => m.companyId === 'aa')!;
-        const mb = markers.find((m) => m.companyId === 'bb')!;
+        const ma = markers.find(m => m.companyId === 'aa')!;
+        const mb = markers.find(m => m.companyId === 'bb')!;
         const dot = ma.labelOffsetXPx * mb.labelOffsetXPx + ma.labelOffsetYPx * mb.labelOffsetYPx;
         expect(dot).toBeLessThan(0);
     });

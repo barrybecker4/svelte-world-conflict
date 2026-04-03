@@ -3,7 +3,17 @@
     import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
     import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
     import { formatBitcoinAmount, formatBitcoinAmountOrThrow, toNumeraireForDisplay } from '$lib/game/utils/currencyDisplay';
-    import { MetricTooltip, CurrencyAmount } from 'shared-ui';
+    import { MetricTooltip, CurrencyAmount, ComparisonValueTooltip } from 'shared-ui';
+    import {
+        sortCompaniesForComparison,
+        comparisonRowsPortfolioCash,
+        comparisonRowsPortfolioStockIndex,
+        comparisonRowsPortfolioBondIndex,
+        comparisonRowsPortfolioGold,
+        comparisonRowsPortfolioBitcoin,
+        comparisonRowsPortfolioRealEstate,
+        comparisonRowsStakesInTarget
+    } from '$lib/client/companyComparisonRows';
 
     interface Props {
         company: Company;
@@ -15,9 +25,21 @@
         isOwnCompany?: boolean;
         /** All companies in the game (keyed by company id). Required to show the "Stakes in other companies" section. */
         companies?: Map<string, Company>;
+        /** When set with length > 1, value cells show cross-company comparison on hover. */
+        allCompanies?: Company[];
+        viewerFounderId?: string | null;
     }
 
-    let { company, macro, formatCurrency, showCashOrLiquidBitcoin = false, isOwnCompany = true, companies }: Props = $props();
+    let {
+        company,
+        macro,
+        formatCurrency,
+        showCashOrLiquidBitcoin = false,
+        isOwnCompany = true,
+        companies,
+        allCompanies = undefined,
+        viewerFounderId = null
+    }: Props = $props();
 
     const isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
     const companyLabel = $derived(isOwnCompany ? 'your company' : 'this company');
@@ -30,6 +52,14 @@
               ? company.cash / btcPrice + (company.portfolio?.bitcoin ?? 0)
               : 0
     );
+
+    const showComparison = $derived((allCompanies?.length ?? 0) > 1);
+    const sorted = $derived(
+        sortCompaniesForComparison(allCompanies ?? [], viewerFounderId ?? null)
+    );
+
+    const portfolioTriggerClass =
+        'cursor-help border-b border-dotted border-gray-500 border-opacity-60 block w-fit max-w-full';
 </script>
 
 <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
@@ -40,8 +70,25 @@
                     Cash
                     <MetricTooltip text="Cash reserves in BTC. Under Bitcoin standard the unit of account is Bitcoin; there is no separate Bitcoin asset." />
                 </div>
-                <div class="text-base font-semibold"><CurrencyAmount value={formatBitcoinAmountOrThrow(cashOrLiquidBtc, macro, 'Cash')} /></div>
-                <div class="text-xs text-gray-500">—</div>
+                {#if showComparison}
+                    <ComparisonValueTooltip
+                        title="Cash"
+                        rows={comparisonRowsPortfolioCash(sorted, viewerFounderId, macro, formatCurrency)}
+                        triggerClass={portfolioTriggerClass}
+                    >
+                        <div>
+                            <div class="text-base font-semibold">
+                                <CurrencyAmount value={formatBitcoinAmountOrThrow(cashOrLiquidBtc, macro, 'Cash')} />
+                            </div>
+                            <div class="text-xs text-gray-500">—</div>
+                        </div>
+                    </ComparisonValueTooltip>
+                {:else}
+                    <div class="text-base font-semibold">
+                        <CurrencyAmount value={formatBitcoinAmountOrThrow(cashOrLiquidBtc, macro, 'Cash')} />
+                    </div>
+                    <div class="text-xs text-gray-500">—</div>
+                {/if}
             </div>
         {:else}
             <div>
@@ -49,8 +96,23 @@
                     Cash
                     <MetricTooltip text="Cash reserves available for operations and asset purchases." />
                 </div>
-                <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(company.cash)} /></div>
-                <div class="text-xs text-gray-500">—</div>
+                {#if showComparison}
+                    <ComparisonValueTooltip
+                        title="Cash"
+                        rows={comparisonRowsPortfolioCash(sorted, viewerFounderId, macro, formatCurrency)}
+                        triggerClass={portfolioTriggerClass}
+                    >
+                        <div>
+                            <div class="text-base font-semibold">
+                                <CurrencyAmount value={formatCurrency(company.cash)} />
+                            </div>
+                            <div class="text-xs text-gray-500">—</div>
+                        </div>
+                    </ComparisonValueTooltip>
+                {:else}
+                    <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(company.cash)} /></div>
+                    <div class="text-xs text-gray-500">—</div>
+                {/if}
             </div>
         {/if}
     {/if}
@@ -59,8 +121,43 @@
             Stock Index
             <MetricTooltip text={`Number of stock index shares owned by ${companyLabel}. The value below shows the total market value of these holdings.`} />
         </div>
-        <div class="text-base font-semibold">{formatCompactNumber(company.portfolio.stock_index)} shares</div>
-        <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(isBitcoinStandard ? company.portfolio.stock_index * macro.assetPrices.stockIndex : toNumeraireForDisplay(company.portfolio.stock_index * macro.assetPrices.stockIndex, macro))} /></div>
+        {#if showComparison}
+            <ComparisonValueTooltip
+                title="Stock index"
+                rows={comparisonRowsPortfolioStockIndex(sorted, viewerFounderId, macro, formatCurrency)}
+                triggerClass={portfolioTriggerClass}
+            >
+                <div>
+                    <div class="text-base font-semibold">{formatCompactNumber(company.portfolio.stock_index)} shares</div>
+                    <div class="text-xs text-gray-500">
+                        <CurrencyAmount
+                            value={formatCurrency(
+                                isBitcoinStandard
+                                    ? company.portfolio.stock_index * macro.assetPrices.stockIndex
+                                    : toNumeraireForDisplay(
+                                          company.portfolio.stock_index * macro.assetPrices.stockIndex,
+                                          macro
+                                      )
+                            )}
+                        />
+                    </div>
+                </div>
+            </ComparisonValueTooltip>
+        {:else}
+            <div class="text-base font-semibold">{formatCompactNumber(company.portfolio.stock_index)} shares</div>
+            <div class="text-xs text-gray-500">
+                <CurrencyAmount
+                    value={formatCurrency(
+                        isBitcoinStandard
+                            ? company.portfolio.stock_index * macro.assetPrices.stockIndex
+                            : toNumeraireForDisplay(
+                                  company.portfolio.stock_index * macro.assetPrices.stockIndex,
+                                  macro
+                              )
+                    )}
+                />
+            </div>
+        {/if}
     </div>
     {#if !isBitcoinStandard}
         <div>
@@ -68,8 +165,39 @@
                 Bond Index
                 <MetricTooltip text={`Number of bond index shares owned by ${companyLabel}. The value below shows the total market value of these holdings.`} />
             </div>
-            <div class="text-base font-semibold">{formatCompactNumber(company.portfolio.bond_index)} shares</div>
-            <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(isBitcoinStandard ? company.portfolio.bond_index * macro.assetPrices.bondIndex : toNumeraireForDisplay(company.portfolio.bond_index * macro.assetPrices.bondIndex, macro))} /></div>
+            {#if showComparison}
+                <ComparisonValueTooltip
+                    title="Bond index"
+                    rows={comparisonRowsPortfolioBondIndex(sorted, viewerFounderId, macro, formatCurrency)}
+                    triggerClass={portfolioTriggerClass}
+                >
+                    <div>
+                        <div class="text-base font-semibold">{formatCompactNumber(company.portfolio.bond_index)} shares</div>
+                        <div class="text-xs text-gray-500">
+                            <CurrencyAmount
+                                value={formatCurrency(
+                                    toNumeraireForDisplay(
+                                        company.portfolio.bond_index * macro.assetPrices.bondIndex,
+                                        macro
+                                    )
+                                )}
+                            />
+                        </div>
+                    </div>
+                </ComparisonValueTooltip>
+            {:else}
+                <div class="text-base font-semibold">{formatCompactNumber(company.portfolio.bond_index)} shares</div>
+                <div class="text-xs text-gray-500">
+                    <CurrencyAmount
+                        value={formatCurrency(
+                            toNumeraireForDisplay(
+                                company.portfolio.bond_index * macro.assetPrices.bondIndex,
+                                macro
+                            )
+                        )}
+                    />
+                </div>
+            {/if}
         </div>
     {/if}
     <div>
@@ -77,8 +205,37 @@
             Gold
             <MetricTooltip text={`Amount of gold (in ounces) owned by ${companyLabel}. The value below shows the total market value of these holdings.`} />
         </div>
-        <div class="text-base font-semibold">{formatCompactNumber(company.portfolio.gold)} oz</div>
-        <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(isBitcoinStandard ? company.portfolio.gold * macro.assetPrices.gold : toNumeraireForDisplay(company.portfolio.gold * macro.assetPrices.gold, macro))} /></div>
+        {#if showComparison}
+            <ComparisonValueTooltip
+                title="Gold"
+                rows={comparisonRowsPortfolioGold(sorted, viewerFounderId, macro, formatCurrency)}
+                triggerClass={portfolioTriggerClass}
+            >
+                <div>
+                    <div class="text-base font-semibold">{formatCompactNumber(company.portfolio.gold)} oz</div>
+                    <div class="text-xs text-gray-500">
+                        <CurrencyAmount
+                            value={formatCurrency(
+                                isBitcoinStandard
+                                    ? company.portfolio.gold * macro.assetPrices.gold
+                                    : toNumeraireForDisplay(company.portfolio.gold * macro.assetPrices.gold, macro)
+                            )}
+                        />
+                    </div>
+                </div>
+            </ComparisonValueTooltip>
+        {:else}
+            <div class="text-base font-semibold">{formatCompactNumber(company.portfolio.gold)} oz</div>
+            <div class="text-xs text-gray-500">
+                <CurrencyAmount
+                    value={formatCurrency(
+                        isBitcoinStandard
+                            ? company.portfolio.gold * macro.assetPrices.gold
+                            : toNumeraireForDisplay(company.portfolio.gold * macro.assetPrices.gold, macro)
+                    )}
+                />
+            </div>
+        {/if}
     </div>
     {#if !isBitcoinStandard}
         <div>
@@ -86,8 +243,35 @@
                 Bitcoin
                 <MetricTooltip text={`Amount of Bitcoin owned by ${companyLabel}. The value below shows the total market value of these holdings.`} />
             </div>
-            <div class="text-base font-semibold"><CurrencyAmount value={formatBitcoinAmount(company.portfolio.bitcoin)} /></div>
-            <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(toNumeraireForDisplay(company.portfolio.bitcoin * macro.assetPrices.bitcoin, macro))} /></div>
+            {#if showComparison}
+                <ComparisonValueTooltip
+                    title="Bitcoin"
+                    rows={comparisonRowsPortfolioBitcoin(sorted, viewerFounderId, macro, formatCurrency)}
+                    triggerClass={portfolioTriggerClass}
+                >
+                    <div>
+                        <div class="text-base font-semibold">
+                            <CurrencyAmount value={formatBitcoinAmount(company.portfolio.bitcoin)} />
+                        </div>
+                        <div class="text-xs text-gray-500">
+                            <CurrencyAmount
+                                value={formatCurrency(
+                                    toNumeraireForDisplay(company.portfolio.bitcoin * macro.assetPrices.bitcoin, macro)
+                                )}
+                            />
+                        </div>
+                    </div>
+                </ComparisonValueTooltip>
+            {:else}
+                <div class="text-base font-semibold"><CurrencyAmount value={formatBitcoinAmount(company.portfolio.bitcoin)} /></div>
+                <div class="text-xs text-gray-500">
+                    <CurrencyAmount
+                        value={formatCurrency(
+                            toNumeraireForDisplay(company.portfolio.bitcoin * macro.assetPrices.bitcoin, macro)
+                        )}
+                    />
+                </div>
+            {/if}
         </div>
     {/if}
     <div>
@@ -95,8 +279,43 @@
             Real Estate
             <MetricTooltip text={`Number of real estate units owned by ${companyLabel}. The value below shows the total market value of these holdings.`} />
         </div>
-        <div class="text-base font-semibold">{formatCompactNumber(company.portfolio.real_estate)} units</div>
-        <div class="text-xs text-gray-500"><CurrencyAmount value={formatCurrency(isBitcoinStandard ? company.portfolio.real_estate * macro.assetPrices.realEstate : toNumeraireForDisplay(company.portfolio.real_estate * macro.assetPrices.realEstate, macro))} /></div>
+        {#if showComparison}
+            <ComparisonValueTooltip
+                title="Real estate"
+                rows={comparisonRowsPortfolioRealEstate(sorted, viewerFounderId, macro, formatCurrency)}
+                triggerClass={portfolioTriggerClass}
+            >
+                <div>
+                    <div class="text-base font-semibold">{formatCompactNumber(company.portfolio.real_estate)} units</div>
+                    <div class="text-xs text-gray-500">
+                        <CurrencyAmount
+                            value={formatCurrency(
+                                isBitcoinStandard
+                                    ? company.portfolio.real_estate * macro.assetPrices.realEstate
+                                    : toNumeraireForDisplay(
+                                          company.portfolio.real_estate * macro.assetPrices.realEstate,
+                                          macro
+                                      )
+                            )}
+                        />
+                    </div>
+                </div>
+            </ComparisonValueTooltip>
+        {:else}
+            <div class="text-base font-semibold">{formatCompactNumber(company.portfolio.real_estate)} units</div>
+            <div class="text-xs text-gray-500">
+                <CurrencyAmount
+                    value={formatCurrency(
+                        isBitcoinStandard
+                            ? company.portfolio.real_estate * macro.assetPrices.realEstate
+                            : toNumeraireForDisplay(
+                                  company.portfolio.real_estate * macro.assetPrices.realEstate,
+                                  macro
+                              )
+                    )}
+                />
+            </div>
+        {/if}
     </div>
 </div>
 
@@ -112,13 +331,54 @@
                 {@const outstanding = targetCompany?.sharesOutstanding ?? 0}
                 {@const pct = outstanding > 0 ? (100 * shares) / outstanding : 0}
                 {#if targetCompany && shares > 0}
-                    <div class="flex justify-between items-baseline text-sm">
-                        <span class="font-medium">{targetCompany.name}</span>
-                        <span class="text-gray-400">{formatCompactNumber(shares)} shares {outstanding > 0 ? `(${pct.toFixed(1)}%)` : ''}</span>
-                    </div>
-                    <div class="text-xs text-gray-500 -mt-1">
-                        <CurrencyAmount value={formatCurrency(isBitcoinStandard ? shares * targetCompany.sharePrice : toNumeraireForDisplay(shares * targetCompany.sharePrice, macro))} />
-                    </div>
+                    {#if showComparison && companies}
+                        <ComparisonValueTooltip
+                            title={`Stake in ${targetCompany.name}`}
+                            rows={comparisonRowsStakesInTarget(
+                                sorted,
+                                viewerFounderId,
+                                founderId,
+                                companies,
+                                macro,
+                                formatCurrency
+                            )}
+                            triggerClass={portfolioTriggerClass}
+                        >
+                            <div class="text-sm">
+                                <div class="flex justify-between items-baseline">
+                                    <span class="font-medium">{targetCompany.name}</span>
+                                    <span class="text-gray-400">
+                                        {formatCompactNumber(shares)} shares {outstanding > 0 ? `(${pct.toFixed(1)}%)` : ''}
+                                    </span>
+                                </div>
+                                <div class="text-xs text-gray-500 -mt-1">
+                                    <CurrencyAmount
+                                        value={formatCurrency(
+                                            isBitcoinStandard
+                                                ? shares * targetCompany.sharePrice
+                                                : toNumeraireForDisplay(shares * targetCompany.sharePrice, macro)
+                                        )}
+                                    />
+                                </div>
+                            </div>
+                        </ComparisonValueTooltip>
+                    {:else}
+                        <div class="flex justify-between items-baseline text-sm">
+                            <span class="font-medium">{targetCompany.name}</span>
+                            <span class="text-gray-400">
+                                {formatCompactNumber(shares)} shares {outstanding > 0 ? `(${pct.toFixed(1)}%)` : ''}
+                            </span>
+                        </div>
+                        <div class="text-xs text-gray-500 -mt-1">
+                            <CurrencyAmount
+                                value={formatCurrency(
+                                    isBitcoinStandard
+                                        ? shares * targetCompany.sharePrice
+                                        : toNumeraireForDisplay(shares * targetCompany.sharePrice, macro)
+                                )}
+                            />
+                        </div>
+                    {/if}
                 {/if}
             {/each}
         </div>
