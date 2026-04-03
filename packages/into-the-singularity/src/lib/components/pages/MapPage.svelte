@@ -102,7 +102,7 @@
     let lastGameIdForFit: string | null = null;
 
     /** Pixels from map top/bottom — flip tooltip to stay inside viewport */
-    const TOOLTIP_EDGE_PX = 160;
+    const TOOLTIP_EDGE_PX = 180;
 
     function tooltipDirectionForMarker(
         L: LeafletNs,
