@@ -117,6 +117,18 @@ export function cancel(): void {
     if (synth) synth.cancel();
 }
 
+/**
+ * Call synchronously from a tap/click handler (e.g. audio unlock). iOS/iPad often leaves
+ * `getVoices()` empty until after `voiceschanged`; priming here warms the list for later `speak()` calls.
+ */
+export function primeSpeechSynthesisFromUserGesture(): void {
+    if (typeof window === 'undefined') return;
+    const synth = getSynth();
+    if (!synth) return;
+    loadVoices();
+    void ensureVoicesLoaded();
+}
+
 export function speak(text: string, options?: SpeechOptions): void {
     if (typeof window === 'undefined' || !text.trim()) return;
     const synth = getSynth();
@@ -139,20 +151,17 @@ export function speak(text: string, options?: SpeechOptions): void {
         return;
     }
 
-    const trySetVoice = (voices: SpeechSynthesisVoice[]) => {
-        const voice = selectVoice(preset, voices);
-        if (voice) utterance.voice = voice;
-    };
-
     const voices = loadVoices();
     if (voices.length > 0) {
-        trySetVoice(voices);
-        synth.speak(utterance);
-        return;
+        const voice = selectVoice(preset, voices);
+        if (voice) utterance.voice = voice;
     }
 
-    ensureVoicesLoaded().then(loaded => {
-        trySetVoice(loaded);
-        if (getSynth()) getSynth()!.speak(utterance);
-    });
+    // iOS Safari blocks speechSynthesis.speak() when it runs inside a Promise/async tick (e.g. after
+    // voices load). Always enqueue synchronously; default voice is used until the voice list is ready.
+    synth.speak(utterance);
+
+    if (voices.length === 0) {
+        void ensureVoicesLoaded();
+    }
 }

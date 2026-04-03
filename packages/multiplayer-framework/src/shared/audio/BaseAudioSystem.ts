@@ -8,6 +8,7 @@
 
 import type { EnvelopeParams, Note, SoundConfig } from './audioTypes';
 import { calculateEnvelope, getEnvelopeDuration } from './envelopeUtils';
+import { primeSpeechSynthesisFromUserGesture } from '../speech/speechSynthesis';
 
 export class BaseAudioSystem {
     protected audioContext: AudioContext | null = null;
@@ -160,6 +161,7 @@ export class BaseAudioSystem {
                 this.audioContext.resume();
             }
             this.isInitialized = true;
+            primeSpeechSynthesisFromUserGesture();
         } catch (error) {
             console.warn('Could not unlock audio:', error);
         }

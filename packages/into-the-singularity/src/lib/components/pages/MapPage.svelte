@@ -1,7 +1,12 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { page } from '$app/stores';
-    import type { Map as LeafletMap, LayerGroup as LeafletLayerGroup } from 'leaflet';
+    import type {
+        Map as LeafletMap,
+        LayerGroup as LeafletLayerGroup,
+        CircleMarker as LeafletCircleMarker,
+        Marker as LeafletMarker
+    } from 'leaflet';
     import { gameState, macroState } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
@@ -91,6 +96,29 @@
             .join('');
     }
 
+    function markerVisualFingerprint(row: CompanyMapMarkerModel, tooltipHtml: string): string {
+        return [
+            tooltipHtml,
+            row.lat,
+            row.lng,
+            row.radiusPx,
+            row.fillColor,
+            row.fillOpacity,
+            row.strokeColor,
+            row.strokeWeight,
+            row.dashArray ?? '',
+            row.labelOffsetXPx,
+            row.labelOffsetYPx,
+            row.name,
+            row.isBankrupt ? '1' : '0'
+        ].join('\x1f');
+    }
+
+    const circleByCompanyId = new Map<string, LeafletCircleMarker>();
+    const labelByCompanyId = new Map<string, LeafletMarker>();
+    const lastMarkerFingerprintById = new Map<string, string>();
+    let openTooltipCompanyId: string | null = null;
+
     type LeafletNs = typeof import('leaflet');
 
     let mapContainer: HTMLDivElement | undefined = $state();
@@ -117,6 +145,19 @@
         return 'top';
     }
 
+    function clearAllCompanyMapLayers(layer: LeafletLayerGroup): void {
+        for (const cm of circleByCompanyId.values()) {
+            layer.removeLayer(cm);
+        }
+        circleByCompanyId.clear();
+        for (const lm of labelByCompanyId.values()) {
+            layer.removeLayer(lm);
+        }
+        labelByCompanyId.clear();
+        lastMarkerFingerprintById.clear();
+        openTooltipCompanyId = null;
+    }
+
     function syncLeafletMarkers(
         L: LeafletNs,
         m: LeafletMap,
@@ -127,9 +168,28 @@
         if (gameId !== lastGameIdForFit) {
             lastGameIdForFit = gameId;
             hasFitMarkersForGame = false;
+            clearAllCompanyMapLayers(layer);
         }
 
-        layer.clearLayers();
+        const nextIds = new Set(rows.map((r) => r.companyId));
+        for (const id of [...circleByCompanyId.keys()]) {
+            if (!nextIds.has(id)) {
+                const cm = circleByCompanyId.get(id);
+                if (cm) layer.removeLayer(cm);
+                circleByCompanyId.delete(id);
+                lastMarkerFingerprintById.delete(id);
+                lastMarkerFingerprintById.delete(`${id}__label`);
+                if (openTooltipCompanyId === id) openTooltipCompanyId = null;
+            }
+        }
+        for (const id of [...labelByCompanyId.keys()]) {
+            if (!nextIds.has(id)) {
+                const lm = labelByCompanyId.get(id);
+                if (lm) layer.removeLayer(lm);
+                labelByCompanyId.delete(id);
+            }
+        }
+
         if (rows.length === 0) return;
 
         const latLngs: [number, number][] = rows.map((r) => [r.lat, r.lng]);
@@ -140,31 +200,64 @@
         });
 
         for (const row of circlesBottomToTop) {
-            const cm = L.circleMarker([row.lat, row.lng], {
-                radius: row.radiusPx,
-                fillColor: row.fillColor,
-                fillOpacity: row.fillOpacity,
-                color: row.strokeColor,
-                weight: row.strokeWeight,
-                dashArray: row.dashArray
-            });
-            const initialDir = tooltipDirectionForMarker(L, m, row.lat, row.lng);
-            cm.bindTooltip(buildTooltipHtml(row), {
-                sticky: false,
-                direction: initialDir,
-                opacity: 0.98,
-                className: 'company-map-tooltip-wrap'
-            });
-            cm.on('tooltipopen', () => {
+            const id = row.companyId;
+            const tooltipHtml = buildTooltipHtml(row);
+            const fp = markerVisualFingerprint(row, tooltipHtml);
+            let cm = circleByCompanyId.get(id);
+
+            if (!cm) {
+                cm = L.circleMarker([row.lat, row.lng], {
+                    radius: row.radiusPx,
+                    fillColor: row.fillColor,
+                    fillOpacity: row.fillOpacity,
+                    color: row.strokeColor,
+                    weight: row.strokeWeight,
+                    dashArray: row.dashArray
+                });
+                const initialDir = tooltipDirectionForMarker(L, m, row.lat, row.lng);
+                cm.bindTooltip(tooltipHtml, {
+                    sticky: false,
+                    direction: initialDir,
+                    opacity: 0.98,
+                    className: 'company-map-tooltip-wrap'
+                });
+                cm.on('tooltipopen', () => {
+                    openTooltipCompanyId = id;
+                    const tip = cm!.getTooltip();
+                    if (!tip) return;
+                    tip.options.direction = tooltipDirectionForMarker(L, m, row.lat, row.lng);
+                    tip.update();
+                });
+                cm.on('tooltipclose', () => {
+                    if (openTooltipCompanyId === id) openTooltipCompanyId = null;
+                });
+                layer.addLayer(cm);
+                circleByCompanyId.set(id, cm);
+                lastMarkerFingerprintById.set(id, fp);
+            } else if (lastMarkerFingerprintById.get(id) !== fp) {
+                cm.setLatLng([row.lat, row.lng]);
+                cm.setStyle({
+                    radius: row.radiusPx,
+                    fillColor: row.fillColor,
+                    fillOpacity: row.fillOpacity,
+                    color: row.strokeColor,
+                    weight: row.strokeWeight,
+                    dashArray: row.dashArray
+                });
+                cm.setTooltipContent(tooltipHtml);
                 const tip = cm.getTooltip();
-                if (!tip) return;
-                tip.options.direction = tooltipDirectionForMarker(L, m, row.lat, row.lng);
-                tip.update();
-            });
-            layer.addLayer(cm);
+                if (tip) {
+                    tip.options.direction = tooltipDirectionForMarker(L, m, row.lat, row.lng);
+                    tip.update();
+                }
+                lastMarkerFingerprintById.set(id, fp);
+            }
         }
 
         for (const row of rows) {
+            const id = row.companyId;
+            const tooltipHtml = buildTooltipHtml(row);
+            const fp = markerVisualFingerprint(row, tooltipHtml);
             const ox = row.labelOffsetXPx;
             const oy = row.labelOffsetYPx;
             const labelHtml = `<div class="company-map-label-root">
@@ -172,18 +265,42 @@
                     <span class="${row.isBankrupt ? 'company-map-name company-map-name--bankrupt' : 'company-map-name'}">${escapeHtml(row.name)}</span>
                     </div>
                 </div>`;
-            const icon = L.divIcon({
-                className: 'company-map-label-icon',
-                html: labelHtml,
-                iconSize: [1, 1],
-                iconAnchor: [0, 0]
-            });
-            const labelMarker = L.marker([row.lat, row.lng], {
-                icon,
-                interactive: false,
-                zIndexOffset: 400
-            });
-            layer.addLayer(labelMarker);
+
+            let lm = labelByCompanyId.get(id);
+            const labelFp = `${fp}\x1flabel`;
+            const prevLabelFp = lastMarkerFingerprintById.get(`${id}__label`);
+
+            if (!lm) {
+                const icon = L.divIcon({
+                    className: 'company-map-label-icon',
+                    html: labelHtml,
+                    iconSize: [1, 1],
+                    iconAnchor: [0, 0]
+                });
+                lm = L.marker([row.lat, row.lng], {
+                    icon,
+                    interactive: false,
+                    zIndexOffset: 400
+                });
+                layer.addLayer(lm);
+                labelByCompanyId.set(id, lm);
+                lastMarkerFingerprintById.set(`${id}__label`, labelFp);
+            } else if (prevLabelFp !== labelFp) {
+                lm.setLatLng([row.lat, row.lng]);
+                lm.setIcon(
+                    L.divIcon({
+                        className: 'company-map-label-icon',
+                        html: labelHtml,
+                        iconSize: [1, 1],
+                        iconAnchor: [0, 0]
+                    })
+                );
+                lastMarkerFingerprintById.set(`${id}__label`, labelFp);
+            }
+        }
+
+        for (const row of circlesBottomToTop) {
+            circleByCompanyId.get(row.companyId)?.bringToFront();
         }
 
         const b = L.latLngBounds(latLngs);
@@ -242,6 +359,8 @@
             cancelled = true;
             resizeObserver?.disconnect();
             resizeObserver = null;
+            const lg = markersLayer;
+            if (lg) clearAllCompanyMapLayers(lg);
             mountedMap?.remove();
             mountedMap = null;
             mapInstance = null;

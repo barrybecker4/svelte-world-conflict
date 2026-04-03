@@ -2,24 +2,13 @@
 
 import type { MacroState } from '$lib/game/types';
 import { EXTERNAL_BTC_HOLDING_FRACTION, BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
-import { isFiatOrTransitional } from '../monetaryStandard';
 import {
-    HALVING_YEARS,
-    BASE_HALVING_BOOST,
-    HALVING_BOOST_YEARS_CAP,
-    HALVING_CYCLE_PHASE_THRESHOLD_YEARS,
-    HALVING_EARLY_PHASE_INTERCEPT,
-    HALVING_EARLY_PHASE_SLOPE,
-    HALVING_LATE_PHASE_INTERCEPT,
-    HALVING_LATE_PHASE_DECAY,
-    HALVING_DIMINISHING_PER_INDEX,
     SCARCITY_PREMIUM_CAP,
     AI_DEMAND_PREMIUM_CAP,
     BTC_SCARCITY_THRESHOLD,
     BTC_SCARCITY_STRENGTH,
     BTC_SCARCITY_HIGH_UTIL,
     BTC_SCARCITY_HIGH_UTIL_STRENGTH,
-    WEALTH_SHARE_ANCHOR_STRENGTH,
     RETURN_FEAR_WEIGHT,
     RETURN_FIAT_CONFIDENCE_WEIGHT,
     RETURN_REAL_RATE_WEIGHT,
@@ -40,20 +29,16 @@ import {
     RETURN_ADOPTION_SCARCITY_QUADRATIC,
     RETURN_AI_DEMAND_EXPONENT,
     RETURN_BTC_BASELINE_PRICE,
-    RETURN_BTC_BELOW_BASELINE_PULL_CAP_ANNUAL,
-    RETURN_BTC_MEAN_REVERSION_RATIO_THRESHOLD,
-    RETURN_BTC_MEAN_REVERSION_CAP,
-    RETURN_BTC_MEAN_REVERSION_SLOPE,
-    RETURN_MEAN_REVERSION_UTILIZATION_THRESHOLD,
-    RETURN_MEAN_REVERSION_UTILIZATION_BLEND,
-    RETURN_DEFAULT_GLOBAL_GDP,
-    RETURN_WEALTH_TO_GDP_MULTIPLIER,
-    RETURN_WEALTH_ANCHOR_MIN_ADOPTION,
-    RETURN_WEALTH_ANCHOR_CLAMP_NEG,
-    RETURN_WEALTH_ANCHOR_CLAMP_POS,
     RETURN_ADJUSTMENT_FLOOR,
     RETURN_ADJUSTMENT_CAP
 } from './constants';
+import { getLateFiatBitcoinHedgeRegimeWeight } from './lateFiatHedge';
+import { getHalvingCycleBoost } from './returnHalving';
+import { computeBtcMeanReversion } from './returnMeanReversion';
+import { computeWealthShareAnchor } from './returnWealthAnchor';
+
+export { getHalvingCycleBoost } from './returnHalving';
+export { getLateFiatBitcoinHedgeRegimeWeight } from './lateFiatHedge';
 
 /**
  * Annual return premium from utilization scarcity.
@@ -67,28 +52,6 @@ export function getBtcScarcityUtilizationPremium(utilization: number): number {
         premium += BTC_SCARCITY_HIGH_UTIL_STRENGTH * highExcess * highExcess;
     }
     return Math.min(1, premium);
-}
-
-/**
- * Halving cycle boost: block rewards halve ~every 4 years; effect diminishes over time.
- */
-export function getHalvingCycleBoost(gameYear: number): number {
-    let lastHalvingYear = HALVING_YEARS[0];
-    let halvingIndex = 0;
-    for (let i = 0; i < HALVING_YEARS.length; i++) {
-        if (HALVING_YEARS[i] <= gameYear) {
-            lastHalvingYear = HALVING_YEARS[i];
-            halvingIndex = i;
-        } else break;
-    }
-    const yearsSinceHalving = gameYear - lastHalvingYear;
-    if (yearsSinceHalving > HALVING_BOOST_YEARS_CAP) return 0;
-    const cyclePhase =
-        yearsSinceHalving < HALVING_CYCLE_PHASE_THRESHOLD_YEARS
-            ? HALVING_EARLY_PHASE_INTERCEPT + yearsSinceHalving * HALVING_EARLY_PHASE_SLOPE
-            : Math.max(0, HALVING_LATE_PHASE_INTERCEPT - yearsSinceHalving * HALVING_LATE_PHASE_DECAY);
-    const diminishingFactor = 1 / (1 + halvingIndex * HALVING_DIMINISHING_PER_INDEX);
-    return BASE_HALVING_BOOST * Math.max(0, cyclePhase) * diminishingFactor;
 }
 
 function computeGoldLikeComponent(macro: MacroState): number {
@@ -133,72 +96,6 @@ function computeScarcityPremium(macro: MacroState, adoptionFactor: number): numb
     return sqrtPart * blend;
 }
 
-function computeBtcMeanReversion(macro: MacroState, currentPrice: number, btcPriceRatio: number): number {
-    let meanReversion =
-        btcPriceRatio > RETURN_BTC_MEAN_REVERSION_RATIO_THRESHOLD
-            ? Math.max(
-                  RETURN_BTC_MEAN_REVERSION_CAP,
-                  RETURN_BTC_MEAN_REVERSION_SLOPE * (btcPriceRatio - RETURN_BTC_MEAN_REVERSION_RATIO_THRESHOLD)
-              )
-            : 0;
-    if (isFiatOrTransitional(macro.monetaryStandard) && btcPriceRatio < 1 && btcPriceRatio > 0) {
-        const shortfall = 1 - btcPriceRatio;
-        meanReversion += Math.min(RETURN_BTC_BELOW_BASELINE_PULL_CAP_ANNUAL, shortfall * 0.3);
-    }
-    const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
-    const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
-    const utilization = maxGameHoldings > 0 ? (macro.companyBtcHoldings ?? 0) / maxGameHoldings : 0;
-    const effectiveUtilization = macro.btcUtilizationSmoothedForMeanReversion ?? utilization;
-    const utilizationBlend = Math.min(
-        1,
-        Math.max(
-            0,
-            (effectiveUtilization - RETURN_MEAN_REVERSION_UTILIZATION_THRESHOLD) *
-                RETURN_MEAN_REVERSION_UTILIZATION_BLEND
-        )
-    );
-    return meanReversion * (1 - utilizationBlend);
-}
-
-function smoothstep01(t: number, edge0: number, edge1: number): number {
-    if (t <= edge0) return 0;
-    if (t >= edge1) return 1;
-    const x = (t - edge0) / (edge1 - edge0);
-    return x * x * (3 - 2 * x);
-}
-
-/**
- * Late fiat / transitional: 0–1 weight for extra BTC inflation hedge vs other assets.
- * Rises with cumulativeInflation, bitcoinAdoption, and near-term transition (transitional standard).
- */
-export function getLateFiatBitcoinHedgeRegimeWeight(macro: MacroState): number {
-    if (!isFiatOrTransitional(macro.monetaryStandard)) return 0;
-    const cumW = smoothstep01(macro.cumulativeInflation ?? 0, 0.12, 0.95);
-    const adoptW = smoothstep01(macro.bitcoinAdoption, 32, 74);
-    const transitionBoost = macro.monetaryStandard === 'transitional' ? 1 : smoothstep01(macro.bitcoinAdoption, 52, 68);
-    const near = 0.55 + 0.45 * transitionBoost;
-    return Math.min(1, cumW * adoptW * near);
-}
-
-function computeWealthShareAnchor(macro: MacroState, currentPrice: number, adoptionFactor: number): number {
-    if (adoptionFactor <= RETURN_WEALTH_ANCHOR_MIN_ADOPTION) return 0;
-    const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
-    if (supply <= 0) return 0;
-    const btcPrice = macro.assetPrices?.bitcoin ?? 1;
-    const globalWealth =
-        macro.monetaryStandard === 'bitcoin' && macro.globalGdpBtc != null && btcPrice > 0
-            ? macro.globalGdpBtc * btcPrice * RETURN_WEALTH_TO_GDP_MULTIPLIER
-            : (macro.globalGdp ?? RETURN_DEFAULT_GLOBAL_GDP) * RETURN_WEALTH_TO_GDP_MULTIPLIER;
-    const targetMarketCap = globalWealth * adoptionFactor;
-    const targetPrice = targetMarketCap / supply;
-    if (targetPrice <= 0) return 0;
-    const deviation = (targetPrice - currentPrice) / targetPrice;
-    return Math.max(
-        RETURN_WEALTH_ANCHOR_CLAMP_NEG,
-        Math.min(RETURN_WEALTH_ANCHOR_CLAMP_POS, WEALTH_SHARE_ANCHOR_STRENGTH * deviation)
-    );
-}
-
 /**
  * Bitcoin expected return adjustment (annual). Caller must pass aiWorkforcePct to avoid importing macro.
  */
@@ -221,7 +118,7 @@ export function calculateBitcoinReturnAdjustment(
     const btcBaseline = macro.initialBitcoinPrice ?? RETURN_BTC_BASELINE_PRICE;
     const btcInflationAdjusted = btcBaseline * (1 + macro.cumulativeInflation);
     const btcPriceRatio = btcInflationAdjusted > 0 ? currentPrice / btcInflationAdjusted : 0;
-    const btcMeanReversion = computeBtcMeanReversion(macro, currentPrice, btcPriceRatio);
+    const btcMeanReversion = computeBtcMeanReversion(macro, btcPriceRatio);
     const wealthShareAnchor = computeWealthShareAnchor(macro, currentPrice, adoptionFactor);
     const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
     const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);

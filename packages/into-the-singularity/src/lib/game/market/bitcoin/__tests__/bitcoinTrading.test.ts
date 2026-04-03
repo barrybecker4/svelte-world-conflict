@@ -4,8 +4,10 @@ import {
     getTotalBitcoinHeld,
     getBtcSupplyInfo,
     applyBtcScarcityPricing,
-    applyLargeBtcTradeImpact
+    applyLargeBtcTradeImpact,
+    computeBtcTradeImpact
 } from '../bitcoinTrading';
+import { LARGE_BTC_TRADE_THRESHOLD } from '$lib/game/constants/gameConstants';
 import { createEmptyPortfolio } from '../../investments';
 import {
     BTC_AVAILABLE_SUPPLY,
@@ -161,5 +163,47 @@ describe('applyLargeBtcTradeImpact', () => {
         applyLargeBtcTradeImpact('sell', 5000, macro, companies);
         expect(macro.assetPrices.bitcoin).toBeLessThan(before);
         expect(macro.assetPrices.bitcoin).toBeGreaterThanOrEqual(0.01);
+    });
+});
+
+describe('computeBtcTradeImpact', () => {
+    it('returns 0 when quantity is strictly below LARGE_BTC_TRADE_THRESHOLD', () => {
+        const companies = new Map<string, Company>();
+        const macro = makeMacro();
+        expect(computeBtcTradeImpact('buy', LARGE_BTC_TRADE_THRESHOLD - 1, macro, companies)).toBe(0);
+        expect(computeBtcTradeImpact('sell', LARGE_BTC_TRADE_THRESHOLD - 1, macro, companies)).toBe(0);
+    });
+
+    it('is positive at exactly LARGE_BTC_TRADE_THRESHOLD', () => {
+        const companies = new Map<string, Company>();
+        const macro = makeMacro();
+        expect(computeBtcTradeImpact('buy', LARGE_BTC_TRADE_THRESHOLD, macro, companies)).toBeGreaterThan(0);
+        expect(computeBtcTradeImpact('sell', LARGE_BTC_TRADE_THRESHOLD, macro, companies)).toBeGreaterThan(0);
+    });
+
+    it('sell impact is non-decreasing when pre-trade holdings increase (utilization path)', () => {
+        const macro = makeMacro();
+        const qty = 2_000;
+        const lowHeld = makeCompany({ portfolio: { ...createEmptyPortfolio(), bitcoin: 1_000 } });
+        const highHeld = makeCompany({ portfolio: { ...createEmptyPortfolio(), bitcoin: 80_000 } });
+        const lowImpact = computeBtcTradeImpact('sell', qty, macro, new Map([['c1', lowHeld]]));
+        const highImpact = computeBtcTradeImpact('sell', qty, macro, new Map([['c1', highHeld]]));
+        expect(highImpact).toBeGreaterThanOrEqual(lowImpact);
+    });
+
+    it('scales up when utilization exceeds BTC_UTILIZATION_IMPACT_BOOST_THRESHOLD', () => {
+        const supply = BTC_AVAILABLE_SUPPLY;
+        const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+        const highHeld = Math.floor(maxGameHoldings * 0.92);
+        const company = makeCompany({ portfolio: { ...createEmptyPortfolio(), bitcoin: highHeld } });
+        const companies = new Map([['c1', company]]);
+        const macro = makeMacro({ btcCirculatingSupply: supply });
+        const qty = 5_000;
+        const lowHeld = 1000;
+        const lowCompany = makeCompany({ portfolio: { ...createEmptyPortfolio(), bitcoin: lowHeld } });
+        const lowCompanies = new Map([['c1', lowCompany]]);
+        const highImpact = computeBtcTradeImpact('sell', qty, macro, companies);
+        const lowImpact = computeBtcTradeImpact('sell', qty, macro, lowCompanies);
+        expect(highImpact).toBeGreaterThan(lowImpact);
     });
 });

@@ -5,7 +5,7 @@ import {
     calculateBitcoinReturnAdjustment,
     getLateFiatBitcoinHedgeRegimeWeight
 } from '../bitcoinReturns';
-import { RETURN_BTC_BASELINE_PRICE } from '../constants';
+import { RETURN_BTC_BASELINE_PRICE, HALVING_YEARS } from '../constants';
 import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
 import type { MacroState } from '$lib/game/types';
 
@@ -84,6 +84,16 @@ describe('getHalvingCycleBoost', () => {
         const firstCycle = getHalvingCycleBoost(2025);
         const laterCycle = getHalvingCycleBoost(2029);
         expect(laterCycle).toBeLessThanOrEqual(firstCycle);
+    });
+
+    it('year before first HALVING_YEARS entry yields finite boost (anchor is first halving year)', () => {
+        const beforeFirst = HALVING_YEARS[0] - 1;
+        const b = getHalvingCycleBoost(beforeFirst);
+        expect(Number.isFinite(b)).toBe(true);
+    });
+
+    it('halving year in table yields non-zero boost within cap window', () => {
+        expect(getHalvingCycleBoost(HALVING_YEARS[0])).toBeGreaterThan(0);
     });
 });
 
