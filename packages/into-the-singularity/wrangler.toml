@@ -4,6 +4,11 @@ pages_build_output_dir = "dist"
 
 compatibility_flags = ["nodejs_compat"]
 
+# Build-time: Vite inlines VITE_* into the client. Plain vars here match Cloudflare projects
+# where dashboard Variables are managed via wrangler (see project Environment variables).
+[vars]
+VITE_DISCORD_INVITE_URL = "https://discord.gg/jRBq263xqs"
+
 [[kv_namespaces]]
 binding = "INTO_THE_SINGULARITY_KV"
 id = "local-dev-storage"
@@ -14,8 +19,14 @@ kv_namespaces = [
     { binding = "INTO_THE_SINGULARITY_KV", id = "local-dev-storage" }
 ]
 
+[env.preview.vars]
+VITE_DISCORD_INVITE_URL = "https://discord.gg/jRBq263xqs"
+
 [env.production]
 kv_namespaces = [
     { binding = "INTO_THE_SINGULARITY_KV", id = "b59c3d4904ba473fbc4e4e781f8ecc78" }
 ]
+
+[env.production.vars]
+VITE_DISCORD_INVITE_URL = "https://discord.gg/jRBq263xqs"
 

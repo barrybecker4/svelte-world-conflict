@@ -1,6 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy, createEventDispatcher } from 'svelte';
     import { CopyToClipboardButton } from 'shared-ui';
+    import { getDiscordInviteUrl } from '$lib/client/discordInvite';
     import type { PendingGameConfiguration, PlayerRecord, PlayerSlot } from '$lib/game/types';
     import { AI_STANCE_LABELS, DEFAULT_AI_DIFFICULTY, normalizeAiStance } from '$lib/game/constants';
     import { useWaitingRoom } from '$lib/composables/useWaitingRoom';
@@ -76,6 +77,8 @@
 
     const seatedPlayerCount = $derived(filledSlots);
     const canStartGame = $derived(seatedPlayerCount >= 2);
+
+    const discordInviteUrl = getDiscordInviteUrl();
 </script>
 
 <div class="waiting-room-overlay">
@@ -184,6 +187,21 @@
                     {/if}
                     {#if openSlots === 0}
                         <p class="ready">🚀 All players ready!</p>
+                    {/if}
+                    {#if discordInviteUrl}
+                        <p class="discord-hint">
+                            <a
+                                href={discordInviteUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="discord-link"
+                            >
+                                Community Discord
+                            </a>
+                            <span class="discord-hint-rest">
+                                — find players, schedule sessions, voice chat
+                            </span>
+                        </p>
                     {/if}
                 </div>
             {/if}
@@ -419,6 +437,28 @@
         align-items: center;
         gap: 0.5rem;
         margin-left: 0.35rem;
+    }
+
+    .discord-hint {
+        margin-top: 0.75rem;
+        font-size: 0.9rem;
+        color: #9ca3af;
+        text-align: center;
+    }
+
+    .discord-link {
+        color: #a78bfa;
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+
+    .discord-link:hover {
+        color: #c4b5fd;
+    }
+
+    .discord-hint-rest {
+        color: #9ca3af;
     }
 
     footer {

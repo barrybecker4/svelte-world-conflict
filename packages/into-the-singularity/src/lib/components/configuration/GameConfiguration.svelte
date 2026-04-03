@@ -31,6 +31,7 @@
     import { audioSystem, SOUNDS, SOUND_ICONS } from '$lib/client/audio';
     import { POLICY_QUESTIONS } from '$lib/game/policy/policyQuestions';
     import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
+    import { getDiscordInviteUrl } from '$lib/client/discordInvite';
 
     interface Props {
         onclose?: () => void;
@@ -43,6 +44,8 @@
     let showVoiceTestModal = $state(false);
     let showPolicyImagesModal = $state(false);
     let showEventImagesModal = $state(false);
+
+    const discordInviteUrl = getDiscordInviteUrl();
 
     const policyIds = $derived(POLICY_QUESTIONS.map((q) => q.id));
     const eventIds = $derived(BLACK_SWAN_EVENTS.map((e) => e.id));
@@ -323,6 +326,15 @@
                     </MetricTooltip>
                 </div>
             </section>
+
+            {#if discordInviteUrl}
+                <p class="community-hint">
+                    <a href={discordInviteUrl} target="_blank" rel="noopener noreferrer" class="community-link">
+                        Community Discord
+                    </a>
+                    <span class="community-hint-rest"> — LFG, scheduling, voice during games</span>
+                </p>
+            {/if}
         </div>
 
         <footer>
@@ -535,6 +547,28 @@
 
     .media-btn:hover {
         background: #4b5563;
+    }
+
+    .community-hint {
+        margin: 0.5rem 0 0;
+        font-size: 0.8rem;
+        color: #9ca3af;
+        line-height: 1.4;
+    }
+
+    .community-link {
+        color: #a78bfa;
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+
+    .community-link:hover {
+        color: #c4b5fd;
+    }
+
+    .community-hint-rest {
+        color: #9ca3af;
     }
 
 </style>

@@ -86,6 +86,65 @@ Weekly: Set budget allocations → Daily: Simulation ticks → Observe: Updates 
 
 ---
 
+## Community (Discord)
+
+**Join the server:** [https://discord.gg/jRBq263xqs](https://discord.gg/jRBq263xqs)
+
+### In-app link
+
+When `VITE_DISCORD_INVITE_URL` is set, the **waiting room** and **create-game** screen show a Community Discord link.
+
+- **Local dev:** add it to `packages/into-the-singularity/.env` (not committed; see root [`.env.example`](../../.env.example)). Restart Vite after changes.
+- **Cloudflare Pages:** this repo keeps the public invite in [`wrangler.toml`](./wrangler.toml) under `[vars]` and `[env.production.vars]` so builds pick it up when the project manages plain variables through Wrangler (Dashboard may only allow **Secrets** for those projects).
+
+### Operator checklist: create the server
+
+1. Create a server named **Into the Singularity** (subtitle optional, e.g. multiplayer grand strategy).
+2. Turn on **Community** in Server Settings (Rules, Welcome Screen, moderation tools).
+3. Set **verification level** to at least **Medium** to reduce spam as the invite spreads.
+4. Prefer **default notification** “only @mentions” on busy channels where Discord allows it.
+
+### Operator checklist: channels and roles
+
+Create a small set of long-lived channels (avoid one channel per match):
+
+| Channel | Purpose |
+|--------|---------|
+| Rules (or Discord’s rules channel) | Short rules: respect, no NSFW, no piracy, how to report bugs. |
+| `#announcements` | Post-only for admins: patch notes, playtests, invite changes. |
+| `#general` | Casual chat. |
+| `#looking-for-game` | Scheduling and **paste the live game URL**; pin a template (below). |
+| `#bugs-feedback` | Repro steps and screenshots. |
+| Voice: `voice-table-1` (and optionally `voice-table-2`) | Static voice rooms for sessions. |
+
+Roles: keep **Admin** / **Moderator** small; optional **@Notify** (opt-in) for scheduled lobby pings instead of frequent `@everyone`.
+
+**Pinned LFG template** (for `#looking-for-game`):
+
+```text
+Time: … (include UTC or IANA timezone) | Need: N players | Pace: casual/competitive
+Game link: <paste URL>
+Voice: optional — Discord voice-table-1
+```
+
+Encourage **threads** under a pinned “How to join a game” post so one night’s planning does not bury the channel.
+
+### Operator checklist: invites
+
+- Use a **non-expiring** invite for the site, README, `wrangler.toml`, and local `.env` (rotate if it leaks; update all copies).
+- For risky public posts (e.g. large subreddits), use a **short-lived** or **member-capped** invite instead.
+- Enable **raid** protections and **slow mode** on `#general` if spam appears.
+
+### Operator checklist: outreach
+
+Discord is a **hub after first touch**, not primary discovery. In parallel:
+
+- Reuse one **short pitch** (paragraph + screenshot + game URL + Discord) everywhere you post.
+- Post only where allowed and on-topic (strategy / sim / relevant niches); follow each community’s self-promo rules.
+- Ask playtesters to **bring one friend** when possible.
+
+---
+
 ## Implementation Phases
 
 ### Phase 1: Core Foundation
