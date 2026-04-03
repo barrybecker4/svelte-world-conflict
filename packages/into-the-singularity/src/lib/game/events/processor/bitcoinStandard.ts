@@ -22,19 +22,21 @@ export interface BitcoinStandardTransitionOptions {
     conversionPriceMultiplier?: number;
 }
 
-export function convertAssetPricesToBitcoinAtTransition(
-    macro: MacroState,
-    effectiveBitcoinPrice: number,
-    marketBitcoinPrice: number
-): void {
-    if (effectiveBitcoinPrice <= 0) return;
+/**
+ * Converts index asset prices from USD to BTC using the transition exchange rate.
+ * Use the pre-rationing spot rate (market × optional policy multiplier), not the
+ * bond-supply-capped revalued USD/BTC from bond conversion, so indices stay proportional
+ * to their last USD values and charts are not crushed to the BTC floor.
+ */
+export function convertAssetPricesToBitcoinAtTransition(macro: MacroState, transitionUsdPerBtc: number): void {
+    if (transitionUsdPerBtc <= 0) return;
     const assetPrices = macro.assetPrices;
     if (!assetPrices) {
         throw new Error(
             'Bitcoin standard transition requires macro.assetPrices when converting asset prices to Bitcoin.'
         );
     }
-    const bitcoinPerDollar = 1 / effectiveBitcoinPrice;
+    const bitcoinPerDollar = 1 / transitionUsdPerBtc;
     const realEstateIndex = assetPrices.realEstate;
     const priceKeys: Array<keyof typeof assetPrices> = ['stockIndex', 'bondIndex', 'gold', 'realEstate'];
     for (const priceKey of priceKeys) {
@@ -45,7 +47,7 @@ export function convertAssetPricesToBitcoinAtTransition(
     const medianHomeUsd =
         (typeof realEstateIndex === 'number' && realEstateIndex > 0 ? realEstateIndex : 400) *
         MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX;
-    macro.medianHomePriceBtc = marketBitcoinPrice > 0 ? medianHomeUsd / marketBitcoinPrice : MEDIAN_HOME_BTC_INITIAL;
+    macro.medianHomePriceBtc = medianHomeUsd / transitionUsdPerBtc;
 }
 
 function setInitialAssetPricesFromBtcTransition(macro: MacroState): void {
@@ -112,10 +114,10 @@ export function triggerBitcoinStandardEvent(state: GameState, options?: BitcoinS
     applyDebtPaydownAtBitcoinStandard(state, effectiveBitcoinPrice);
     setBitcoinStandardGdpValues(macro, priceForRemainingFiat);
 
-    macro.btcPerDollarAtTransition = priceForRemainingFiat > 0 ? 1 / priceForRemainingFiat : undefined;
+    macro.btcPerDollarAtTransition = effectiveBitcoinPrice > 0 ? 1 / effectiveBitcoinPrice : undefined;
     macro.bitcoinStandardTransitionDate = new Date(state.currentDate);
 
-    convertAssetPricesToBitcoinAtTransition(macro, priceForRemainingFiat, marketBitcoinPrice);
+    convertAssetPricesToBitcoinAtTransition(macro, effectiveBitcoinPrice);
     setInitialAssetPricesFromBtcTransition(macro);
     setAssetPricesAtBtcTransition(macro);
     setSharePriceAtBitcoinTransitionForAllCompanies(state);

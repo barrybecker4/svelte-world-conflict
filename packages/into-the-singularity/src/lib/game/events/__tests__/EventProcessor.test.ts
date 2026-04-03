@@ -420,10 +420,11 @@ describe('processBlackSwanEvents', () => {
         const btcShareB = (maxGameHoldings * (500_000 * bondPrice)) / totalBondDollars;
         expect(companyA.cash).toBeCloseTo(1_000_000 / effectiveBtcPrice + btcShareA, 0);
         expect(companyB.cash).toBeCloseTo(1_000_000 / effectiveBtcPrice + btcShareB, 0);
-        const btcPerDollar = 1 / effectiveBtcPrice;
-        expect(state.macro.assetPrices.stockIndex).toBeCloseTo(100 * btcPerDollar, 5);
-        expect(state.macro.assetPrices.gold).toBeCloseTo(2000 * btcPerDollar, 5);
-        expect(state.macro.assetPrices.realEstate).toBeCloseTo(300_000 * btcPerDollar, 5);
+        const btcPerDollarSpot = 1 / btcPrice;
+        expect(state.macro.btcPerDollarAtTransition).toBeCloseTo(btcPerDollarSpot, 5);
+        expect(state.macro.assetPrices.stockIndex).toBeCloseTo(100 * btcPerDollarSpot, 5);
+        expect(state.macro.assetPrices.gold).toBeCloseTo(2000 * btcPerDollarSpot, 5);
+        expect(state.macro.assetPrices.realEstate).toBeCloseTo(300_000 * btcPerDollarSpot, 5);
     });
 
     it('triggerBitcoinStandardApproachingEvent pushes event and queues bitcoin_standard cascade six months later', () => {

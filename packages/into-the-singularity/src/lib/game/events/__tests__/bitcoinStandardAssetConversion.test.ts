@@ -8,7 +8,7 @@ describe('convertAssetPricesToBitcoinAtTransition', () => {
             assetPrices: undefined
         } as unknown as MacroState;
 
-        expect(() => convertAssetPricesToBitcoinAtTransition(macro, 50_000, 50_000)).toThrow(
+        expect(() => convertAssetPricesToBitcoinAtTransition(macro, 50_000)).toThrow(
             'Bitcoin standard transition requires macro.assetPrices'
         );
     });
@@ -24,7 +24,7 @@ describe('convertAssetPricesToBitcoinAtTransition', () => {
             }
         } as unknown as MacroState;
 
-        convertAssetPricesToBitcoinAtTransition(macro, 50_000, 50_000);
+        convertAssetPricesToBitcoinAtTransition(macro, 50_000);
 
         const bitcoinPerDollar = 1 / 50_000;
         expect(macro.assetPrices!.stockIndex).toBeCloseTo(100 * bitcoinPerDollar);
