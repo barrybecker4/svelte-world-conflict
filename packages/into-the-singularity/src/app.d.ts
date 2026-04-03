@@ -1,5 +1,9 @@
 // See https://svelte.dev/docs/kit/types#app.d.ts
 
+interface ImportMetaEnv {
+    readonly VITE_DISCORD_INVITE_URL?: string;
+}
+
 declare global {
     const __APP_VERSION__: string;
 
