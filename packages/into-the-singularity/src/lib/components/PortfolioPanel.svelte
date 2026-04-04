@@ -3,7 +3,8 @@
     import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
     import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
     import { formatBitcoinAmount, formatBitcoinAmountOrThrow, toNumeraireForDisplay } from '$lib/game/utils/currencyDisplay';
-    import { MetricTooltip, CurrencyAmount, ComparisonValueTooltip } from 'shared-ui';
+    import { MetricTooltip, CurrencyAmount, ComparisonValueTooltip, PieChart } from 'shared-ui';
+    import { buildPortfolioPieChartData } from '$lib/game/company/portfolioPieChartData';
     import {
         sortCompaniesForComparison,
         comparisonRowsPortfolioCash,
@@ -28,6 +29,8 @@
         /** When set with length > 1, value cells show cross-company comparison on hover. */
         allCompanies?: Company[];
         viewerFounderId?: string | null;
+        /** When true (Markets page), show allocation pie below the asset grid. */
+        showAllocationPie?: boolean;
     }
 
     let {
@@ -38,7 +41,8 @@
         isOwnCompany = true,
         companies,
         allCompanies = undefined,
-        viewerFounderId = null
+        viewerFounderId = null,
+        showAllocationPie = false
     }: Props = $props();
 
     const isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
@@ -60,6 +64,15 @@
 
     const portfolioTriggerClass =
         'cursor-help border-b border-dotted border-gray-500 border-opacity-60 block w-fit max-w-full';
+
+    const portfolioPieData = $derived(
+        showAllocationPie
+            ? buildPortfolioPieChartData(company, macro, {
+                  companies,
+                  includeCash: showCashOrLiquidBitcoin
+              })
+            : { labels: [], data: [], colors: [], total: 0 }
+    );
 </script>
 
 <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
@@ -318,6 +331,24 @@
         {/if}
     </div>
 </div>
+
+{#if showAllocationPie}
+    <div class="mt-4 pt-4 border-t border-gray-700">
+        {#if portfolioPieData.labels.length > 0}
+            <PieChart
+                labels={portfolioPieData.labels}
+                data={portfolioPieData.data}
+                colors={portfolioPieData.colors}
+                pieSize={200}
+                animate={false}
+                legendLayout="side"
+                valueFormat={(value) => formatCurrency(value)}
+            />
+        {:else}
+            <div class="text-center text-gray-400 py-4 text-sm">No holdings to chart</div>
+        {/if}
+    </div>
+{/if}
 
 {#if companies && company.portfolio?.player_companies && company.portfolio.player_companies.size > 0}
     <div class="mt-4 pt-4 border-t border-gray-700">

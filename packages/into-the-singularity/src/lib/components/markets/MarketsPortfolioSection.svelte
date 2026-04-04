@@ -41,6 +41,7 @@
         {macro}
         {formatCurrency}
         showCashOrLiquidBitcoin={true}
+        showAllocationPie={true}
         {companies}
     />
 </div>
