@@ -57,13 +57,7 @@ export function computeRandomShockForAsset(
         dailyVolatility
     );
     if (asset === 'gold' || asset === 'bitcoin') {
-        baseShock = applyGoldOrBitcoinShockModifiers(
-            asset,
-            baseShock,
-            macro,
-            dailyVolatility,
-            currentBitcoinPrice
-        );
+        baseShock = applyGoldOrBitcoinShockModifiers(asset, baseShock, macro, dailyVolatility, currentBitcoinPrice);
     }
     return baseShock;
 }

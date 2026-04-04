@@ -60,4 +60,22 @@ describe('calculateEffectiveProbability', () => {
         expect(() => calculateEffectiveProbability(0.5, votes, 0)).toThrow(RangeError);
         expect(() => calculateEffectiveProbability(0.5, votes, -1)).toThrow(RangeError);
     });
+
+    it('returns base probability when all lobby dollars are zero (total weight is zero)', () => {
+        const votes = new Map([
+            ['p1', { vote: 'yes' as const, lobbyDollars: 0 }],
+            ['p2', { vote: 'no' as const, lobbyDollars: 0 }]
+        ]);
+        expect(calculateEffectiveProbability(0.37, votes, 2)).toBe(0.37);
+    });
+
+    it('throws when baseProbability is not finite', () => {
+        const votes = new Map([['p1', { vote: 'yes' as const, lobbyDollars: 1 }]]);
+        expect(() => calculateEffectiveProbability(Number.NaN, votes, 1)).toThrow(RangeError);
+    });
+
+    it('throws when a vote has non-finite lobbyDollars', () => {
+        const votes = new Map([['p1', { vote: 'yes' as const, lobbyDollars: Number.NaN }]]);
+        expect(() => calculateEffectiveProbability(0.5, votes, 1)).toThrow(RangeError);
+    });
 });

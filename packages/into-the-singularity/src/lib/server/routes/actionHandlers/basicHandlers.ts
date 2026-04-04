@@ -51,6 +51,9 @@ export function handlePolicyVote(game: GameRecord, company: Company, playerId: s
     if (!payload.questionId || !payload.vote || typeof payload.lobbyDollars !== 'number') {
         return 'Invalid policy vote data';
     }
+    if (!Number.isFinite(payload.lobbyDollars)) {
+        return 'Lobby dollars must be a finite number';
+    }
     if (payload.vote !== 'yes' && payload.vote !== 'no') return 'Vote must be yes or no';
     const maxLobby = getMaxLobbyDollars(company.cash);
     if (payload.lobbyDollars > maxLobby) {

@@ -322,6 +322,33 @@ describe('executeAction', () => {
         expect(game.gameState!.macro.policyDecisions.has('policy-1')).toBe(true);
     });
 
+    it('returns error for policy_vote when lobbyDollars is NaN and does not change cash', () => {
+        const game = gameWithPlayer(playerId);
+        const company = getFirstCompany(game);
+        const cashBefore = company.cash;
+        game.gameState!.macro.pendingPolicyQuestions = [makePendingPolicyQuestion('policy-nan')];
+        const result = executeAction({
+            game,
+            playerId,
+            action: 'policy_vote',
+            data: { questionId: 'policy-nan', vote: 'yes', lobbyDollars: Number.NaN }
+        });
+        expect(result).toBe('Lobby dollars must be a finite number');
+        expect(company.cash).toBe(cashBefore);
+    });
+
+    it('returns error for policy_vote when lobbyDollars is Infinity', () => {
+        const game = gameWithPlayer(playerId);
+        game.gameState!.macro.pendingPolicyQuestions = [makePendingPolicyQuestion('policy-inf')];
+        const result = executeAction({
+            game,
+            playerId,
+            action: 'policy_vote',
+            data: { questionId: 'policy-inf', vote: 'yes', lobbyDollars: Number.POSITIVE_INFINITY }
+        });
+        expect(result).toBe('Lobby dollars must be a finite number');
+    });
+
     it('boot_vote majority clears away player and bankrupts away company', () => {
         const game = gameWithPlayer(playerId);
         const firstCompany = getFirstCompany(game);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BLACK_SWAN_EVENTS } from '$lib/game/events/definitions';
-import { POLICY_QUESTIONS } from '$lib/game/policy/policyQuestionsData';
+import { POLICY_QUESTIONS } from '$lib/game/policy/policyQuestions';
 import { TECH_MILESTONES } from '$lib/game/techTree/techTreeMilestones';
 import type { TradableAsset } from '$lib/game/types';
 
