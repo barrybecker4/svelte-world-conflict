@@ -1,6 +1,11 @@
 <script lang="ts">
-    import type { PendingPolicyQuestion, MacroState } from '$lib/game/types';
+    import type { PendingPolicyQuestion, MacroState, GameState } from '$lib/game/types';
     import { formatGameDate } from '$lib/stores/gameState';
+    import {
+        getPolicyForecastMeterState,
+        committedVotesExceptPlayer,
+        getForecastProbabilityForVotes
+    } from '$lib/game/policy/policyForecast';
     import { formatCompactCurrency, getCompactNumberTooltip } from '$lib/utils/compactNumberFormatting';
     import { getPolicyImagePath } from '$lib/game/policy/policyImages';
     import { getMaxLobbyDollars } from '$lib/game/policy/maxLobby';
@@ -19,6 +24,9 @@
         playerId = '',
         macro = null,
         formatCurrency = null,
+        /** When set with pendingQuestion, drives the yes-probability forecast meter. */
+        forecastGameState = null as GameState | null,
+        forecastHumanPlayerIds = [] as string[],
         onVote = () => {},
         onDismissReadOnly = () => {}
     }: {
@@ -32,6 +40,8 @@
         playerId: string;
         macro?: MacroState | null;
         formatCurrency?: ((amount: number) => string) | null;
+        forecastGameState?: GameState | null;
+        forecastHumanPlayerIds?: string[];
         onVote: (questionId: string, vote: 'yes' | 'no', lobbyDollars: number) => void;
         /** Only when the dialog shows read-only state (already voted). Voting is mandatory until then. */
         onDismissReadOnly: () => void;
@@ -112,6 +122,58 @@
         return 'This decision affects the economy and may unlock or block future policy questions and events.';
     });
 
+    const forecastMeter = $derived.by(() => {
+        const pq = pendingQuestion;
+        const gs = forecastGameState;
+        const ids = forecastHumanPlayerIds;
+        if (!pq || !gs || !ids.length) return null;
+        return getPolicyForecastMeterState(gs, pq, new Set(ids));
+    });
+
+    /** Lobby dollars used for previews (capped like an actual submit). */
+    const previewLobbyDollars = $derived(Math.max(0, Math.min(lobbyDollars, maxLobby)));
+
+    /**
+     * If you vote Yes vs No with preview lobby, each branch’s outcome probability.
+     * Merges other players’ committed votes from state.
+     */
+    const dualVoteForecast = $derived.by(() => {
+        if (hasVoted) return null;
+        const pq = pendingQuestion;
+        const gs = forecastGameState;
+        const ids = forecastHumanPlayerIds;
+        const pid = playerId;
+        if (!pq || !gs || !pid || !ids.length) return null;
+        const idSet = new Set(ids);
+        const base = pq.question.baseProbability;
+        const lobby = previewLobbyDollars;
+        const others = committedVotesExceptPlayer(pq, pid);
+        const votesYes = new Map(others);
+        votesYes.set(pid, { vote: 'yes', lobbyDollars: lobby });
+        const votesNo = new Map(others);
+        votesNo.set(pid, { vote: 'no', lobbyDollars: lobby });
+        const pYesIfYouVoteYes = getForecastProbabilityForVotes(gs, base, votesYes, idSet);
+        const pYesIfYouVoteNo = getForecastProbabilityForVotes(gs, base, votesNo, idSet);
+        const pNoIfYouVoteNo = 1 - pYesIfYouVoteNo;
+        const meter = getPolicyForecastMeterState(gs, pq, idSet);
+        return {
+            pYesIfYouVoteYes,
+            pNoIfYouVoteNo,
+            base,
+            activeVoterCount: meter.activeVoterCount,
+            submittedActiveVoteCount: meter.submittedActiveVoteCount
+        };
+    });
+
+    function forecastBarFillPercent(forecast: number): number {
+        const clamped = Math.max(0.01, Math.min(0.99, forecast));
+        return ((clamped - 0.01) / 0.98) * 100;
+    }
+
+    function formatPct(p: number): string {
+        return `${Math.round(p * 100)}%`;
+    }
+
     function handleSubmit() {
         if (!pendingQuestion || !selectedVote) return;
         if (lobbyError || voteSubmitting) return;
@@ -186,6 +248,38 @@
                 </p>
 
                 {#if hasVoted}
+                    {#if forecastMeter}
+                        <div class="rounded-lg border border-gray-600 bg-gray-900/60 px-3 py-3 space-y-3">
+                            <div class="flex flex-wrap items-baseline justify-between gap-2">
+                                <span class="text-sm font-medium text-gray-200">Committed outcome forecast</span>
+                                <span class="text-sm tabular-nums text-cyan-300">
+                                    Base {formatPct(forecastMeter.baseProbability)} → {formatPct(forecastMeter.forecast)} Yes
+                                </span>
+                            </div>
+                            <div
+                                class="h-2.5 w-full rounded-full bg-gray-700 overflow-hidden"
+                                role="meter"
+                                aria-valuemin={1}
+                                aria-valuemax={99}
+                                aria-valuenow={Math.round(forecastMeter.forecast * 100)}
+                                aria-label="Estimated probability of yes outcome from committed votes"
+                            >
+                                <div
+                                    class="h-full rounded-full bg-gradient-to-r from-amber-600 to-cyan-500 transition-[width] duration-300 ease-out"
+                                    style={`width: ${forecastBarFillPercent(forecastMeter.forecast)}%`}
+                                ></div>
+                            </div>
+                            <p class="text-xs text-gray-500 leading-snug">
+                                {#if forecastMeter.activeVoterCount > 0 && forecastMeter.submittedActiveVoteCount < forecastMeter.activeVoterCount}
+                                    Others may still vote; this is the Yes chance if the vote closed now. {forecastMeter.submittedActiveVoteCount}/{forecastMeter.activeVoterCount} active players have voted.
+                                {:else if forecastMeter.activeVoterCount > 0}
+                                    All active players have voted; this matches the Yes chance used when the outcome is rolled.
+                                {:else}
+                                    Yes chance from submitted votes and lobby spending; vote margins shift odds even with $0 lobby.
+                                {/if}
+                            </p>
+                        </div>
+                    {/if}
                     <p class="text-green-400">You have already voted on this question.</p>
                     <div class="flex justify-end pt-2">
                         <button
@@ -228,6 +322,55 @@
                                 <p class="text-red-400 text-sm mt-1">{lobbyError}</p>
                             {/if}
                         </div>
+
+                        {#if dualVoteForecast}
+                            <div class="rounded-lg border border-gray-600 bg-gray-900/60 px-3 py-2.5 space-y-2">
+                                <div
+                                    class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 items-center"
+                                    aria-label="Forecast if you vote Yes or No using your current lobby amount"
+                                >
+                                    <span class="text-sm text-green-400 whitespace-nowrap tabular-nums"
+                                        >Vote Yes → {formatPct(dualVoteForecast.pYesIfYouVoteYes)} Yes</span
+                                    >
+                                    <div
+                                        class="h-2 min-w-0 rounded-full bg-gray-700 overflow-hidden"
+                                        role="meter"
+                                        aria-label="Probability of Yes outcome if you vote Yes"
+                                        aria-valuenow={Math.round(dualVoteForecast.pYesIfYouVoteYes * 100)}
+                                        aria-valuemin={1}
+                                        aria-valuemax={99}
+                                    >
+                                        <div
+                                            class="h-full rounded-full bg-gradient-to-r from-emerald-700 to-cyan-500 transition-[width] duration-300 ease-out"
+                                            style={`width: ${forecastBarFillPercent(dualVoteForecast.pYesIfYouVoteYes)}%`}
+                                        ></div>
+                                    </div>
+                                    <span class="text-sm text-red-400 whitespace-nowrap tabular-nums"
+                                        >Vote No → {formatPct(dualVoteForecast.pNoIfYouVoteNo)} No</span
+                                    >
+                                    <div
+                                        class="h-2 min-w-0 rounded-full bg-gray-700 overflow-hidden"
+                                        role="meter"
+                                        aria-label="Probability of No outcome if you vote No"
+                                        aria-valuenow={Math.round(dualVoteForecast.pNoIfYouVoteNo * 100)}
+                                        aria-valuemin={1}
+                                        aria-valuemax={99}
+                                    >
+                                        <div
+                                            class="h-full rounded-full bg-gradient-to-r from-rose-700 to-amber-600 transition-[width] duration-300 ease-out"
+                                            style={`width: ${forecastBarFillPercent(dualVoteForecast.pNoIfYouVoteNo)}%`}
+                                        ></div>
+                                    </div>
+                                </div>
+                                <p class="text-xs text-gray-500 leading-snug">
+                                    Base rate {formatPct(dualVoteForecast.base)}. Includes other players’ submitted votes.
+                                    {#if dualVoteForecast.activeVoterCount > 0 && dualVoteForecast.submittedActiveVoteCount < dualVoteForecast.activeVoterCount}
+                                        {dualVoteForecast.submittedActiveVoteCount}/{dualVoteForecast.activeVoterCount} active players have voted so far.
+                                    {/if}
+                                    With $0 lobby, each vote still shifts the odds; spending adds extra leverage on top.
+                                </p>
+                            </div>
+                        {/if}
 
                         <div class="flex justify-end gap-2">
                             <button

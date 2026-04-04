@@ -61,12 +61,21 @@ describe('calculateEffectiveProbability', () => {
         expect(() => calculateEffectiveProbability(0.5, votes, -1)).toThrow(RangeError);
     });
 
-    it('returns base probability when all lobby dollars are zero (total weight is zero)', () => {
+    it('when all lobby dollars are zero, balanced yes/no votes keep the base probability', () => {
         const votes = new Map([
             ['p1', { vote: 'yes' as const, lobbyDollars: 0 }],
             ['p2', { vote: 'no' as const, lobbyDollars: 0 }]
         ]);
         expect(calculateEffectiveProbability(0.37, votes, 2)).toBe(0.37);
+    });
+
+    it('when all lobby dollars are zero, extra yes votes raise probability', () => {
+        const votes = new Map([
+            ['p1', { vote: 'yes' as const, lobbyDollars: 0 }],
+            ['p2', { vote: 'yes' as const, lobbyDollars: 0 }]
+        ]);
+        const result = calculateEffectiveProbability(0.45, votes, 3);
+        expect(result).toBeCloseTo(0.45 + 2 / (2 * 3), 10);
     });
 
     it('throws when baseProbability is not finite', () => {
