@@ -324,6 +324,8 @@
 
     let players = $state<PlayerRecord[]>([]);
 
+    let policyForecastHumanPlayerIds = $derived(players.filter((p) => !p.isAI).map((p) => p.playerId));
+
     let endGameStandings = $derived(
         gameStatus === 'COMPLETED'
             ? getEndGameStandings(gameStateData, players, company?.id ?? null)
@@ -1079,6 +1081,8 @@
             playerId={playerId ?? ''}
             macro={macro}
             formatCurrency={(amount) => (macro ? formatCurrencyUtil(amount ?? 0, macro, mode) : String(amount ?? 0))}
+            forecastGameState={showPolicyModal ? gameStateData : null}
+            forecastHumanPlayerIds={showPolicyModal ? policyForecastHumanPlayerIds : []}
             onVote={(id, vote, dollars) => { playClick(); handlePolicyVote(id, vote, dollars); }}
             onDismissReadOnly={() => {
                 playClick();

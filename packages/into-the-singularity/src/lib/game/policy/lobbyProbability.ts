@@ -6,14 +6,19 @@ const BASE_FACTOR = 0.1;
 
 /**
  * Calculate effective probability of a "yes" outcome based on votes and lobby dollars.
- * Formula:
+ *
+ * When any lobby money was spent (sum of lobbyDollars > 0):
  *   SUM_LOBBY_DOLLARS = sum of all lobby dollars spent
  *   MIN_LOBBY = BASE_FACTOR * SUM_LOBBY_DOLLARS
  *   LOBBY_FOR = sum over yes voters of (lobbyDollars + MIN_LOBBY)
  *   LOBBY_AGAINST = sum over no voters of (lobbyDollars + MIN_LOBBY)
  *   TOTAL = LOBBY_FOR + LOBBY_AGAINST
  *   probability = BASE_PROBABILITY + (LOBBY_FOR - LOBBY_AGAINST) / (TOTAL * numPlayers)
- *   effectiveProbability = clamp(probability, 0.01, 0.99)
+ *
+ * When sum of lobbyDollars is 0 but there are votes, each vote counts as weight 1 on its side:
+ *   probability = BASE_PROBABILITY + (yesCount - noCount) / (totalVotes * numPlayers)
+ *
+ * effectiveProbability = clamp(probability, 0.01, 0.99)
  */
 export function calculateEffectiveProbability(
     baseProbability: number,
@@ -44,6 +49,25 @@ export function calculateEffectiveProbability(
     }
 
     const sumLobby = voteValues.reduce((s, v) => s + v.lobbyDollars, 0);
+
+    if (sumLobby === 0) {
+        let yesCount = 0;
+        let noCount = 0;
+        for (const v of voteValues) {
+            if (v.vote === 'yes') {
+                yesCount++;
+            } else {
+                noCount++;
+            }
+        }
+        const totalVotes = yesCount + noCount;
+        const probability = baseProbability + (yesCount - noCount) / (totalVotes * numPlayers);
+        if (!Number.isFinite(probability)) {
+            throw new RangeError('calculateEffectiveProbability: computed probability is not finite');
+        }
+        return Math.max(0.01, Math.min(0.99, probability));
+    }
+
     const minLobby = BASE_FACTOR * sumLobby;
 
     let lobbyFor = 0;
