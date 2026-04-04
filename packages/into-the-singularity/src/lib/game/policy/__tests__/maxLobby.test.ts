@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { roundTo1SignificantDigit, getMaxLobbyDollars } from '../maxLobby';
+import { roundTo1SignificantDigit, getMaxLobbyDollars, getLobbySliderStep } from '../maxLobby';
 
 describe('roundTo1SignificantDigit', () => {
     it('returns 0 for zero or negative', () => {
@@ -27,5 +27,22 @@ describe('getMaxLobbyDollars', () => {
         expect(getMaxLobbyDollars(50_000_000)).toBe(5_000_000); // 10% = 5M, 1 sig fig = 5M
         expect(getMaxLobbyDollars(123_456)).toBe(10_000); // 10% = 12345.6, 1 sig fig = 10000
         expect(getMaxLobbyDollars(5_000)).toBe(500); // 10% = 500, 1 sig fig = 500
+    });
+});
+
+describe('getLobbySliderStep', () => {
+    it('uses a fraction of max for bitcoin-sized caps (not min 1000)', () => {
+        expect(getLobbySliderStep(10, 'bitcoin')).toBe(0.1);
+        expect(getLobbySliderStep(0.5, 'bitcoin')).toBe(0.005);
+    });
+
+    it('floors bitcoin step at satoshi scale', () => {
+        expect(getLobbySliderStep(1e-10, 'bitcoin')).toBe(1e-8);
+    });
+
+    it('uses a fraction of max for fiat with a cent floor', () => {
+        expect(getLobbySliderStep(50_000_000, 'fiat')).toBe(500_000);
+        expect(getLobbySliderStep(500, 'fiat')).toBe(5);
+        expect(getLobbySliderStep(0.5, 'fiat')).toBe(0.01);
     });
 });
