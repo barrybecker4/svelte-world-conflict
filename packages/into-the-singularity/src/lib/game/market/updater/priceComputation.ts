@@ -10,6 +10,29 @@ import { getCompanyBtcUtilization } from '../bitcoin/btcAllocableSupply';
 const LARGE_MOVE_VOL_MULTIPLIER = 2;
 const MIN_BOND_PRICE = 10;
 
+function applyGoldOrBitcoinShockModifiers(
+    asset: TradableAsset,
+    baseShock: number,
+    macro: MacroState,
+    dailyVolatility: number,
+    currentBitcoinPrice?: number
+): number {
+    let shock = applyTailEvent(baseShock, macro, dailyVolatility);
+    if (asset === 'bitcoin') {
+        shock = applyBitcoinNegativeShockCap(shock, macro, currentBitcoinPrice);
+    }
+    if (Math.abs(shock) > LARGE_MOVE_VOL_MULTIPLIER * dailyVolatility) {
+        triggerVolatilityCluster(macro, asset, VOLATILITY_CLUSTER_DAYS);
+    }
+    return shock;
+}
+
+function applyBondPriceFloors(newPrice: number, bondPriceMultiplier: number, minAssetPrice: number): number {
+    let p = newPrice * bondPriceMultiplier;
+    p = Math.max(MIN_BOND_PRICE, p);
+    return Math.max(minAssetPrice, p);
+}
+
 export interface SingleAssetContext {
     interestRateChange: number;
     isCorrelationBreakdown: boolean;
@@ -34,13 +57,13 @@ export function computeRandomShockForAsset(
         dailyVolatility
     );
     if (asset === 'gold' || asset === 'bitcoin') {
-        baseShock = applyTailEvent(baseShock, macro, dailyVolatility);
-        if (asset === 'bitcoin') {
-            baseShock = applyBitcoinNegativeShockCap(baseShock, macro, currentBitcoinPrice);
-        }
-        if (Math.abs(baseShock) > LARGE_MOVE_VOL_MULTIPLIER * dailyVolatility) {
-            triggerVolatilityCluster(macro, asset, VOLATILITY_CLUSTER_DAYS);
-        }
+        baseShock = applyGoldOrBitcoinShockModifiers(
+            asset,
+            baseShock,
+            macro,
+            dailyVolatility,
+            currentBitcoinPrice
+        );
     }
     return baseShock;
 }
@@ -54,12 +77,11 @@ export function computeNewPrice(
     asset: TradableAsset,
     minAssetPrice: number
 ): number {
-    let newPrice = currentPrice * (1 + dailyReturn) * (1 + randomShock) * burstMultiplier;
+    const raw = currentPrice * (1 + dailyReturn) * (1 + randomShock) * burstMultiplier;
     if (asset === 'bond_index') {
-        newPrice *= bondPriceMultiplier;
-        newPrice = Math.max(MIN_BOND_PRICE, newPrice);
+        return applyBondPriceFloors(raw, bondPriceMultiplier, minAssetPrice);
     }
-    return Math.max(minAssetPrice, newPrice);
+    return Math.max(minAssetPrice, raw);
 }
 
 export function updateBtcUtilizationSmoothedForMeanReversion(macro: MacroState): void {

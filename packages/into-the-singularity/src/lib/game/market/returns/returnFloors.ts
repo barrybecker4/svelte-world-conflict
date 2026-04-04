@@ -1,5 +1,6 @@
 import type { MacroState } from '$lib/game/types';
 import { getInflationAdjustedBaseline } from '../baselines';
+import { RETURN_BTC_BASELINE_PRICE } from '../bitcoin/constants';
 import { isFiatOrTransitional } from '../monetaryStandard';
 
 const TOTAL_COLLAPSE_EVENT_IDS = new Set(['nuclear_war_extinction', 'humanity_wipeout', 'nuclear_war_collapse']);
@@ -50,7 +51,7 @@ export function applyBitcoinDepressedDailyReturnFloor(
     currentPrice: number
 ): number {
     if (!isFiatOrTransitional(macro.monetaryStandard)) return dailyReturn;
-    const baseline = getInflationAdjustedBaseline(macro, macro.initialBitcoinPrice, 100_000);
+    const baseline = getInflationAdjustedBaseline(macro, macro.initialBitcoinPrice, RETURN_BTC_BASELINE_PRICE);
     if (baseline <= 0) return dailyReturn;
     const priceRatio = currentPrice / baseline;
     const recoveryRealAnnual = getBitcoinRecoveryRealAnnual(priceRatio);

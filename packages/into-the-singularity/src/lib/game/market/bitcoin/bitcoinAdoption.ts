@@ -6,6 +6,7 @@ import { DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K } from '$lib/game/constants';
 import { logisticStep } from '$lib/game/macro/dynamics/odeHelpers';
 import { getInflationAdjustedBaseline } from '$lib/game/market/baselines';
 import { isFiatOrTransitional } from '../monetaryStandard';
+import { RETURN_BTC_BASELINE_PRICE } from './constants';
 import { getBtcSupplyInfo } from './bitcoinTrading';
 
 /** Annual decay rate for BTC circulating supply (lost keys, etc.) */
@@ -85,7 +86,7 @@ export function updateBitcoinAdoption(macro: MacroState, gameState: GameState): 
     }
 
     const currentPrice = macro.assetPrices?.bitcoin ?? 0;
-    const baseline = getInflationAdjustedBaseline(macro, macro.initialBitcoinPrice, 100_000);
+    const baseline = getInflationAdjustedBaseline(macro, macro.initialBitcoinPrice, RETURN_BTC_BASELINE_PRICE);
     const priceRatio = baseline > 0 ? currentPrice / baseline : 0;
     const priceAboveBaseline = priceRatio >= BTC_ADOPTION_PRICE_ABOVE_BASELINE_THRESHOLD;
     const utilization = computeAdoptionUtilization(macro, gameState.companies);
