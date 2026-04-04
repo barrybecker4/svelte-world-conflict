@@ -6,7 +6,13 @@ import { parseMacroTransitionDate } from './bitcoinStandardTransitionDate';
 import { buildDualAxisAssetDatasets } from './marketsChartDualAxis';
 import { ASSET_KEYS, ASSET_LABELS, CHART_COLORS, type AssetPriceKey } from './marketsChartAssets';
 
-export { ASSET_KEYS, ASSET_LABELS, CHART_COLORS, type AssetPriceKey } from './marketsChartAssets';
+export {
+    ASSET_KEYS,
+    ASSET_LABELS,
+    CHART_COLORS,
+    type AssetPriceKey,
+    type MarketChartColorKey
+} from './marketsChartAssets';
 
 export function getChartLabelsWithNow(historyData: AggregatedDataPoint[], hasMacro: boolean): string[] {
     const labels = historyData.map(d => d.label);

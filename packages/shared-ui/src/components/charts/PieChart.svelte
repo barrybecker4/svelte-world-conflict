@@ -31,6 +31,11 @@
     animate?: boolean;
     /** Format function for tooltip values (e.g., currency formatting) */
     valueFormat?: (value: number) => string;
+    /**
+     * responsive: legend moves beside the pie when the chart root is wide enough (container query).
+     * side: always place legend to the right of the pie (compact vertical height on narrow layouts).
+     */
+    legendLayout?: 'responsive' | 'side';
   }
 
   let {
@@ -41,7 +46,8 @@
     height = '400px',
     pieSize,
     animate = true,
-    valueFormat
+    valueFormat,
+    legendLayout = 'responsive'
   }: Props = $props();
 
   let canvas: HTMLCanvasElement;
@@ -217,7 +223,7 @@
 
 </script>
 
-<div class="pie-query-root">
+<div class="pie-query-root" class:pie-query-root--legend-side={legendLayout === 'side'}>
   <div
     class="chart-container"
     class:chart-container--sized-pie={pieSize != null}
@@ -310,25 +316,25 @@
   }
 
   @container (min-width: 400px) {
-    .chart-container {
+    .pie-query-root:not(.pie-query-root--legend-side) .chart-container {
       flex-direction: row;
       align-items: center;
       gap: 10px;
     }
 
-    .chart-wrapper:not(.chart-wrapper--fixed) {
+    .pie-query-root:not(.pie-query-root--legend-side) .chart-wrapper:not(.chart-wrapper--fixed) {
       flex: 1 1 50%;
       min-width: 0;
       min-height: 100px;
     }
 
-    .chart-wrapper--fixed {
+    .pie-query-root:not(.pie-query-root--legend-side) .chart-wrapper--fixed {
       flex: 0 0 auto;
       margin-inline: 0;
       align-self: center;
     }
 
-    .legend {
+    .pie-query-root:not(.pie-query-root--legend-side) .legend {
       flex: 1 1 50%;
       flex-direction: column;
       flex-wrap: nowrap;
@@ -340,6 +346,32 @@
       border-top: none;
       border-left: 1px solid rgba(71, 85, 105, 0.3);
     }
+  }
+
+  .pie-query-root--legend-side .chart-container {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .pie-query-root--legend-side .chart-wrapper--fixed {
+    flex: 0 0 auto;
+    margin-inline: 0;
+    align-self: center;
+  }
+
+  .pie-query-root--legend-side .legend {
+    flex: 1 1 50%;
+    min-width: 0;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: center;
+    margin-top: 0;
+    padding-top: 0;
+    padding-left: 10px;
+    border-top: none;
+    border-left: 1px solid rgba(71, 85, 105, 0.3);
   }
 
   .legend-item {
