@@ -8,7 +8,7 @@
     } from '$lib/game/policy/policyForecast';
     import { formatCompactCurrency, getCompactNumberTooltip } from '$lib/utils/compactNumberFormatting';
     import { getPolicyImagePath } from '$lib/game/policy/policyImages';
-    import { getMaxLobbyDollars } from '$lib/game/policy/maxLobby';
+    import { getMaxLobbyDollars, getLobbySliderStep } from '$lib/game/policy/maxLobby';
     import { speak, cancel } from 'multiplayer-framework/shared';
     import { audioSystem } from '$lib/client/audio';
     import { MetricTooltip } from 'shared-ui';
@@ -109,7 +109,9 @@
     );
 
     const maxLobby = $derived(getMaxLobbyDollars(companyCash));
-    const lobbyStep = $derived(maxLobby > 0 ? Math.max(1, Math.min(maxLobby, Math.max(1_000, Math.floor(maxLobby / 100)))) : 1);
+    const lobbyStep = $derived(
+        getLobbySliderStep(maxLobby, macro?.monetaryStandard === 'bitcoin' ? 'bitcoin' : 'fiat')
+    );
     const lobbyError = $derived(
         lobbyDollars > maxLobby ? 'Cannot exceed 10% of available funds (rounded to 1 significant digit)' :
         lobbyDollars < 0 ? 'Must be non-negative' : null
@@ -315,7 +317,10 @@
                                 step={lobbyStep}
                                 value={lobbyDollars}
                                 disabled={voteSubmitting}
-                                oninput={(e) => { lobbyDollars = Math.min(maxLobby, parseInt((e.target as HTMLInputElement).value, 10) || 0); }}
+                                oninput={(e) => {
+                                    const v = Number.parseFloat((e.target as HTMLInputElement).value);
+                                    lobbyDollars = Math.min(maxLobby, Number.isFinite(v) ? v : 0);
+                                }}
                                 class="w-full cursor-pointer"
                             />
                             {#if lobbyError}
