@@ -8,7 +8,7 @@ export function shouldExecuteLimitOrder(
 ): boolean {
     if (!order.limitPrice) return false;
     const quote = resolveTradableQuote(order.asset, macro, companies);
-    if (quote.error) return false;
+    if ('error' in quote) return false;
     if (order.side === 'buy') return quote.price <= order.limitPrice;
     return quote.price >= order.limitPrice;
 }

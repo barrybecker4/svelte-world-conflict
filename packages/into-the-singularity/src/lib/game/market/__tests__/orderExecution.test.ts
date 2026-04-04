@@ -17,7 +17,7 @@ describe('orderExecution', () => {
         const company = companyWithPortfolio(portfolio, 1000);
         const order: InvestmentOrder = { asset: 'gold', type: 'market', side: 'buy', amount: 1000 };
         const result = executeBuy(company, order, 100, 10, portfolio);
-        expect(result.error).toBeUndefined();
+        expect(result).toEqual({});
         expect(company.cash).toBe(0);
         expect(portfolio.gold).toBe(10);
     });
@@ -27,7 +27,8 @@ describe('orderExecution', () => {
         const company = companyWithPortfolio(portfolio, 100);
         const order: InvestmentOrder = { asset: 'gold', type: 'market', side: 'buy', amount: 10_000 };
         const result = executeBuy(company, order, 100, 10, portfolio);
-        expect(result.error).toBe('Insufficient cash');
+        expect('error' in result && result.error).toBe('Insufficient cash');
+        expect('reason' in result && result.reason).toBe('insufficient_cash');
         expect(company.cash).toBe(100);
         expect(portfolio.gold).toBe(0);
     });
@@ -38,7 +39,7 @@ describe('orderExecution', () => {
         const company = companyWithPortfolio(portfolio, 0);
         const order: InvestmentOrder = { asset: 'gold', type: 'market', side: 'sell', amount: 2 };
         const result = executeSell(company, order, 1000, 2, portfolio);
-        expect(result.error).toBeUndefined();
+        expect(result).toEqual({});
         expect(portfolio.gold).toBe(3);
         expect(company.cash).toBe(2000);
     });
@@ -49,7 +50,8 @@ describe('orderExecution', () => {
         const company = companyWithPortfolio(portfolio, 0);
         const order: InvestmentOrder = { asset: 'bitcoin', type: 'market', side: 'sell', amount: 2 };
         const result = executeSell(company, order, 50_000, 2, portfolio);
-        expect(result.error).toContain('Insufficient');
+        expect('error' in result && result.error).toContain('Insufficient');
+        expect('reason' in result && result.reason).toBe('insufficient_holdings');
         expect(portfolio.bitcoin).toBe(1);
     });
 });

@@ -613,4 +613,31 @@ describe('investments - processInvestmentOrders', () => {
         expect(company.weeklyBudget.investmentOrders).toHaveLength(1);
         expect(company.weeklyBudget.investmentOrders[0]).toBe(order);
     });
+
+    it('keeps second queue slot when same order object fails on second execution', () => {
+        const order = { asset: 'gold' as const, type: 'market' as const, side: 'buy' as const, amount: 500_000 };
+        const company = makeCompany({
+            cash: 500_000,
+            portfolio: createEmptyPortfolio(),
+            weeklyBudget: {
+                rdPercent: 0,
+                marketingPercent: 0,
+                engineeringPercent: 0,
+                manufacturingPercent: 0,
+                aiPayrollPercent: 0,
+                hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
+                investmentOrders: [order, order],
+                loanRequest: 0,
+                loanRepayment: 0
+            }
+        });
+        const companies = new Map<string, Company>([[company.id, company]]);
+        const macro = makeMacro({
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50_000, realEstate: 300_000 }
+        });
+        processInvestmentOrders(company, macro, companies);
+        expect(company.weeklyBudget.investmentOrders).toHaveLength(1);
+        expect(company.weeklyBudget.investmentOrders[0]).toBe(order);
+        expect(company.cash).toBe(0);
+    });
 });

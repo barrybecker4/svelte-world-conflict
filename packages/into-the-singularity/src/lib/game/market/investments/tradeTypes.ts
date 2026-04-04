@@ -13,6 +13,43 @@ export type InvestmentTradeFailureReason =
     | 'insufficient_holdings'
     | 'quote_error';
 
+export type TradeFailureContext = {
+    tradableAsset?: string;
+};
+
+export function tradeFailureMessage(reason: InvestmentTradeFailureReason, ctx?: TradeFailureContext): string {
+    switch (reason) {
+        case 'invalid_quantity':
+            return 'Invalid quantity';
+        case 'target_not_found':
+            return 'Target company not found';
+        case 'target_inactive':
+            return 'Cannot trade stake in an acquired or bankrupt company';
+        case 'insufficient_shares':
+            return 'Insufficient shares';
+        case 'invalid_asset':
+            return 'Invalid asset';
+        case 'invalid_amount':
+            return 'Invalid amount';
+        case 'bitcoin_standard_buy_blocked':
+            return 'Cannot buy bitcoin under bitcoin standard';
+        case 'bitcoin_standard_sell_blocked':
+            return 'Cannot sell bitcoin under bitcoin standard';
+        case 'bonds_bitcoin_standard_blocked':
+            return 'Bonds are not tradable under Bitcoin standard';
+        case 'asset_price_unavailable':
+            return ctx?.tradableAsset != null
+                ? `Invalid asset price for ${ctx.tradableAsset}`
+                : 'Asset price not available';
+        case 'insufficient_cash':
+            return 'Insufficient cash';
+        case 'insufficient_holdings':
+            return `Insufficient ${ctx?.tradableAsset ?? 'asset'} holdings`;
+        case 'quote_error':
+            return 'Trade could not be completed';
+    }
+}
+
 export type ImmediateTradeResult = {
     success: boolean;
     error?: string;
@@ -20,16 +57,3 @@ export type ImmediateTradeResult = {
     quantity?: number;
     executedPrice?: number;
 };
-
-export function tradeReasonFromQuoteError(message: string): InvestmentTradeFailureReason {
-    if (message === 'Target company not found') return 'target_not_found';
-    if (message.startsWith('Invalid asset price')) return 'asset_price_unavailable';
-    return 'quote_error';
-}
-
-export function tradeReasonFromBuySellError(message: string): InvestmentTradeFailureReason {
-    if (message === 'Insufficient cash') return 'insufficient_cash';
-    if (message === 'Insufficient shares') return 'insufficient_shares';
-    if (message.startsWith('Insufficient ') && message.endsWith(' holdings')) return 'insufficient_holdings';
-    return 'quote_error';
-}

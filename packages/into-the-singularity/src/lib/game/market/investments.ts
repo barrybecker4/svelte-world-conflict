@@ -9,10 +9,11 @@ import { guardImmediateTradableAssetTrade } from './investments/immediateTradeGu
 import { executeMarketOrder } from './investments/marketOrderExecution';
 import { shouldExecuteLimitOrder } from './investments/limitOrders';
 import { markCompletedAiStrategies } from './investments/aiStrategies';
-import type { ImmediateTradeResult } from './investments/tradeTypes';
+import { tradeFailureMessage, type ImmediateTradeResult } from './investments/tradeTypes';
 
 export { calculatePortfolioValue, createEmptyPortfolio } from './investments/portfolio';
-export type { ImmediateTradeResult, InvestmentTradeFailureReason } from './investments/tradeTypes';
+export { tradeFailureMessage } from './investments/tradeTypes';
+export type { ImmediateTradeResult, InvestmentTradeFailureReason, TradeFailureContext } from './investments/tradeTypes';
 
 /**
  * Execute an immediate sell of a stake in another company (player_company).
@@ -26,20 +27,20 @@ export function executeImmediateStakeSell(
     companies: Map<string, Company>
 ): ImmediateTradeResult {
     if (typeof quantity !== 'number' || quantity <= 0) {
-        return { success: false, error: 'Invalid quantity', reason: 'invalid_quantity' };
+        return { success: false, error: tradeFailureMessage('invalid_quantity'), reason: 'invalid_quantity' };
     }
     const targetCompany = getCompanyByFounderId(companies, founderId);
-    if (!targetCompany) return { success: false, error: 'Company not found', reason: 'target_not_found' };
+    if (!targetCompany) {
+        return { success: false, error: tradeFailureMessage('target_not_found'), reason: 'target_not_found' };
+    }
     if (targetCompany.status !== 'active') {
-        return {
-            success: false,
-            error: 'Cannot sell stake in an acquired or bankrupt company',
-            reason: 'target_inactive'
-        };
+        return { success: false, error: tradeFailureMessage('target_inactive'), reason: 'target_inactive' };
     }
     const portfolio = ensurePortfolio(company);
     const current = portfolio.player_companies.get(founderId) || 0;
-    if (quantity > current) return { success: false, error: 'Insufficient shares', reason: 'insufficient_shares' };
+    if (quantity > current) {
+        return { success: false, error: tradeFailureMessage('insufficient_shares'), reason: 'insufficient_shares' };
+    }
     const order: InvestmentOrder = {
         asset: { type: 'player_company', playerId: founderId },
         type: 'market',
@@ -90,24 +91,25 @@ export function processInvestmentOrders(company: Company, macro: MacroState, com
     ensurePortfolio(company);
 
     const orders = company.weeklyBudget.investmentOrders;
-    const executedOrders: InvestmentOrder[] = [];
+    const executedIndices = new Set<number>();
 
-    const tryExecuteOrder = (order: InvestmentOrder): void => {
+    const tryExecuteOrder = (index: number, order: InvestmentOrder): void => {
         const result = executeMarketOrder(company, order, macro, companies);
         if (!result.success) return;
         markCompletedAiStrategies(company, order);
-        executedOrders.push(order);
+        executedIndices.add(index);
     };
 
-    for (const order of orders) {
-        if (order.type === 'market') tryExecuteOrder(order);
+    for (let i = 0; i < orders.length; i++) {
+        if (orders[i].type === 'market') tryExecuteOrder(i, orders[i]);
     }
 
-    for (const order of orders) {
+    for (let i = 0; i < orders.length; i++) {
+        const order = orders[i];
         if (order.type === 'limit' && shouldExecuteLimitOrder(order, macro, companies)) {
-            tryExecuteOrder(order);
+            tryExecuteOrder(i, order);
         }
     }
 
-    company.weeklyBudget.investmentOrders = orders.filter(o => !executedOrders.includes(o));
+    company.weeklyBudget.investmentOrders = orders.filter((_, i) => !executedIndices.has(i));
 }
