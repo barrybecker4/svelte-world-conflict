@@ -3,7 +3,6 @@
     import type { GameState, Company, MacroState } from '$lib/game/types';
     import { INDUSTRIES, AI_STANCE_LABELS, normalizeAiStance } from '$lib/game/constants';
     import { formatBitcoinAmountOrThrow } from '$lib/game/utils/currencyDisplay';
-    import { getUsdFiatScaleTooltip } from '$lib/utils/compactNumberFormatting';
 
     function formatOrdinal(n: number): string {
         const v = n % 100;
@@ -148,7 +147,8 @@
                 <div class="text-lg font-semibold">
                     <CurrencyAmount
                         value={macro?.monetaryStandard === 'bitcoin' ? formatBitcoinAmountOrThrow(company?.cash ?? 0, macro, 'Cash') : formatCurrency(company?.cash || 0)}
-                        title={macro?.monetaryStandard !== 'bitcoin' ? (getUsdFiatScaleTooltip(company?.cash ?? 0) ?? undefined) : undefined}
+                        scaleAmount={company?.cash ?? 0}
+                        scaleTooltipMode={macro?.monetaryStandard === 'bitcoin' ? 'compact' : 'usdFiat'}
                     />
                 </div>
             </div>
@@ -157,7 +157,8 @@
                 <div class="text-lg font-semibold">
                     <CurrencyAmount
                         value={macro?.monetaryStandard === 'bitcoin' ? formatBitcoinAmountOrThrow(company?.netWorth ?? 0, macro, 'Net worth') : formatCurrency(company?.netWorth || 0)}
-                        title={macro?.monetaryStandard !== 'bitcoin' ? (getUsdFiatScaleTooltip(company?.netWorth ?? 0) ?? undefined) : undefined}
+                        scaleAmount={company?.netWorth ?? 0}
+                        scaleTooltipMode={macro?.monetaryStandard === 'bitcoin' ? 'compact' : 'usdFiat'}
                     />
                 </div>
             </div>

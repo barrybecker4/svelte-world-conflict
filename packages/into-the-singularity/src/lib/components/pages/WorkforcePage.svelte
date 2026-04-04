@@ -24,6 +24,8 @@
     let formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
     // AI costs from getAIAnnualCost are in dollars; convert to numeraire for display when bitcoin standard
     let costInNumeraire = $derived((dollars: number) => toNumeraireForDisplayCost(dollars, macro));
+    const isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
+    const currencyScaleMode = $derived(isBitcoinStandard ? ('compact' as const) : ('usdFiat' as const));
 </script>
 
 {#if company && macro}
@@ -46,21 +48,39 @@
                         Average Salary
                         <MetricTooltip text="The average annual salary paid to human employees. Higher salaries increase costs." />
                     </div>
-                    <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(company.humanWorkforce.averageSalary)} /></div>
+                    <div class="text-base font-semibold">
+                        <CurrencyAmount
+                            value={formatCurrency(company.humanWorkforce.averageSalary)}
+                            scaleAmount={company.humanWorkforce.averageSalary}
+                            scaleTooltipMode={currencyScaleMode}
+                        />
+                    </div>
                 </div>
                 <div>
                     <div class="text-xs text-gray-400 flex items-center">
                         Daily Payroll
                         <MetricTooltip text="Total daily cost of human employee salaries. This is calculated from the number of employees and their average salary." />
                     </div>
-                    <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(company.dailyCosts.payroll)} /></div>
+                    <div class="text-base font-semibold">
+                        <CurrencyAmount
+                            value={formatCurrency(company.dailyCosts.payroll)}
+                            scaleAmount={company.dailyCosts.payroll}
+                            scaleTooltipMode={currencyScaleMode}
+                        />
+                    </div>
                 </div>
                 <div>
                     <div class="text-xs text-gray-400 flex items-center">
                         Annual Payroll
                         <MetricTooltip text="Total annual cost of human employee salaries. Calculated as daily payroll multiplied by 365." />
                     </div>
-                    <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(company.dailyCosts.payroll * 365)} /></div>
+                    <div class="text-base font-semibold">
+                        <CurrencyAmount
+                            value={formatCurrency(company.dailyCosts.payroll * 365)}
+                            scaleAmount={company.dailyCosts.payroll * 365}
+                            scaleTooltipMode={currencyScaleMode}
+                        />
+                    </div>
                 </div>
             </div>
         </div>
@@ -84,13 +104,23 @@
                             <div class="text-right">
                                 <div class="text-base font-semibold">{formatEmployeeCount(count)}</div>
                                 {#if isAvailable}
-                                    <div class="text-xs text-gray-400"><CurrencyAmount value={formatCurrency(costInNumeraire(annualCost))} />/yr</div>
+                                    <div class="text-xs text-gray-400">
+                                        <CurrencyAmount
+                                            value={formatCurrency(costInNumeraire(annualCost))}
+                                            scaleAmount={costInNumeraire(annualCost)}
+                                            scaleTooltipMode={currencyScaleMode}
+                                        />/yr
+                                    </div>
                                 {/if}
                             </div>
                         </div>
                         {#if isAvailable && count > 0}
                             <div class="text-xs text-gray-500">
-                                Total: <CurrencyAmount value={formatCurrency(costInNumeraire(annualCost * count))} />/yr
+                                Total: <CurrencyAmount
+                                    value={formatCurrency(costInNumeraire(annualCost * count))}
+                                    scaleAmount={costInNumeraire(annualCost * count)}
+                                    scaleTooltipMode={currencyScaleMode}
+                                />/yr
                             </div>
                         {/if}
                     </div>
@@ -98,7 +128,13 @@
             </div>
             <div class="mt-3 pt-3 border-t border-gray-700">
                 <div class="text-xs text-gray-400">Total Daily AI Costs</div>
-                <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(company.dailyCosts.aiServices)} /></div>
+                <div class="text-base font-semibold">
+                    <CurrencyAmount
+                        value={formatCurrency(company.dailyCosts.aiServices)}
+                        scaleAmount={company.dailyCosts.aiServices}
+                        scaleTooltipMode={currencyScaleMode}
+                    />
+                </div>
             </div>
         </div>
     </div>

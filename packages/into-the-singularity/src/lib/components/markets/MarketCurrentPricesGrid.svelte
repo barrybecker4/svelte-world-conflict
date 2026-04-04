@@ -1,8 +1,6 @@
 <script lang="ts">
     import { MetricTooltip, CurrencyAmount } from 'shared-ui';
     import type { MacroState } from '$lib/game/types';
-    import { getUsdFiatScaleTooltip } from '$lib/utils/compactNumberFormatting';
-
     interface Props {
         macro: MacroState;
         isBitcoinStandard: boolean;
@@ -28,7 +26,8 @@
             <div class="text-base font-semibold">
                 <CurrencyAmount
                     value={formatCurrency(macro.assetPrices.stockIndex)}
-                    title={!isBitcoinStandard ? (getUsdFiatScaleTooltip(macro.assetPrices.stockIndex) ?? undefined) : undefined}
+                    scaleAmount={macro.assetPrices.stockIndex}
+                    scaleTooltipMode={isBitcoinStandard ? 'compact' : 'usdFiat'}
                 />
             </div>
         </div>
@@ -44,7 +43,8 @@
             <div class="text-base font-semibold">
                 <CurrencyAmount
                     value={formatCurrency(macro.assetPrices.bondIndex)}
-                    title={!isBitcoinStandard ? (getUsdFiatScaleTooltip(macro.assetPrices.bondIndex) ?? undefined) : undefined}
+                    scaleAmount={macro.assetPrices.bondIndex}
+                    scaleTooltipMode={isBitcoinStandard ? 'compact' : 'usdFiat'}
                 />
             </div>
         </div>
@@ -58,7 +58,8 @@
             <div class="text-base font-semibold">
                 <CurrencyAmount
                     value={formatCurrency(macro.assetPrices.gold)}
-                    title={!isBitcoinStandard ? (getUsdFiatScaleTooltip(macro.assetPrices.gold) ?? undefined) : undefined}
+                    scaleAmount={macro.assetPrices.gold}
+                    scaleTooltipMode={isBitcoinStandard ? 'compact' : 'usdFiat'}
                 />
             </div>
         </div>
@@ -80,10 +81,7 @@
                 {#if isBitcoinStandard}
                     <CurrencyAmount value="₿1" />
                 {:else}
-                    <CurrencyAmount
-                        value={formatCurrency(macro.assetPrices.bitcoin)}
-                        title={!isBitcoinStandard ? (getUsdFiatScaleTooltip(macro.assetPrices.bitcoin) ?? undefined) : undefined}
-                    />
+                    <CurrencyAmount value={formatCurrency(macro.assetPrices.bitcoin)} scaleAmount={macro.assetPrices.bitcoin} />
                 {/if}
             </div>
         </div>
@@ -97,7 +95,8 @@
             <div class="text-base font-semibold">
                 <CurrencyAmount
                     value={formatCurrency(macro.assetPrices.realEstate)}
-                    title={!isBitcoinStandard ? (getUsdFiatScaleTooltip(macro.assetPrices.realEstate) ?? undefined) : undefined}
+                    scaleAmount={macro.assetPrices.realEstate}
+                    scaleTooltipMode={isBitcoinStandard ? 'compact' : 'usdFiat'}
                 />
             </div>
         </div>

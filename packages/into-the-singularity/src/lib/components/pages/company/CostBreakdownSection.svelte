@@ -39,6 +39,8 @@
         const base = 'Budget allocations (R&D/Marketing/Engineering/Manufacturing), Debt Service, and Taxes.';
         return macro ? `${base} ${getPurchasingPowerTooltipSentence(macro)}` : base;
     });
+
+    const currencyScaleMode = $derived(macro?.monetaryStandard === 'bitcoin' ? ('compact' as const) : ('usdFiat' as const));
 </script>
 
 <div class="game-panel p-4">
@@ -55,10 +57,18 @@
                         rows={comparisonRowsDailyCostTotal(sorted, viewerFounderId, formatCurrency)}
                         triggerClass="cursor-help border-b border-dotted border-gray-400 border-opacity-50"
                     >
-                        <CurrencyAmount value={formatCurrency(costBreakdownPieData.total)} />
+                        <CurrencyAmount
+                            value={formatCurrency(costBreakdownPieData.total)}
+                            scaleAmount={costBreakdownPieData.total}
+                            scaleTooltipMode={currencyScaleMode}
+                        />
                     </ComparisonValueTooltip>
                 {:else}
-                    <CurrencyAmount value={formatCurrency(costBreakdownPieData.total)} />
+                    <CurrencyAmount
+                        value={formatCurrency(costBreakdownPieData.total)}
+                        scaleAmount={costBreakdownPieData.total}
+                        scaleTooltipMode={currencyScaleMode}
+                    />
                 {/if}
                 <span class="ml-0.5">/day</span>
             </span>

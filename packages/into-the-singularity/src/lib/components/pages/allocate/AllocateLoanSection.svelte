@@ -31,6 +31,7 @@
     const formatAmount = $derived((amount: number | null | undefined) =>
         isBitcoinStandard ? formatBitcoinAmount(amount ?? 0) : formatCurrency(amount)
     );
+    const currencyScaleMode = $derived(isBitcoinStandard ? ('compact' as const) : ('usdFiat' as const));
 
     function handleLoanRequestInput(event: Event) {
         const target = event.target as HTMLInputElement;
@@ -53,7 +54,13 @@
         <div>
             <div class="flex justify-between mb-1">
                 <label for="loan-request-input" class="text-xs text-gray-400">Request Loan</label>
-                <span class="text-xs font-medium tabular-nums">{formatAmount(budget.loanRequest)}</span>
+                <span class="text-xs font-medium tabular-nums">
+                    <CurrencyAmount
+                        value={formatAmount(budget.loanRequest)}
+                        scaleAmount={budget.loanRequest}
+                        scaleTooltipMode={currencyScaleMode}
+                    />
+                </span>
             </div>
             <input
                 id="loan-request-input"
@@ -66,13 +73,23 @@
                 class="w-full cursor-pointer"
             />
             <div class="text-xs text-gray-500 mt-0.5">
-                Available Credit: <CurrencyAmount value={formatAmount(maxLoanRequest)} />
+                Available Credit: <CurrencyAmount
+                    value={formatAmount(maxLoanRequest)}
+                    scaleAmount={maxLoanRequest}
+                    scaleTooltipMode={currencyScaleMode}
+                />
             </div>
         </div>
         <div>
             <div class="flex justify-between mb-1">
                 <label for="loan-repayment-input" class="text-xs text-gray-400">Repay Loan</label>
-                <span class="text-xs font-medium tabular-nums">{formatAmount(budget.loanRepayment)}</span>
+                <span class="text-xs font-medium tabular-nums">
+                    <CurrencyAmount
+                        value={formatAmount(budget.loanRepayment)}
+                        scaleAmount={budget.loanRepayment}
+                        scaleTooltipMode={currencyScaleMode}
+                    />
+                </span>
             </div>
             <input
                 id="loan-repayment-input"
@@ -85,7 +102,11 @@
                 class="w-full cursor-pointer"
             />
             <div class="text-xs text-gray-500 mt-0.5">
-                Current Debt: <CurrencyAmount value={formatAmount(company.totalDebt)} />
+                Current Debt: <CurrencyAmount
+                    value={formatAmount(company.totalDebt)}
+                    scaleAmount={company.totalDebt}
+                    scaleTooltipMode={currencyScaleMode}
+                />
             </div>
         </div>
     </div>

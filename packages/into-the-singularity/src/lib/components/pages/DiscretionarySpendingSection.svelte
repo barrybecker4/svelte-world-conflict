@@ -3,6 +3,7 @@
     import { INDUSTRY_BUDGET_PREFERENCES, getRecommendedRange } from '$lib/game/constants/industryBudgetPreferences';
     import BudgetSlider from './BudgetSlider.svelte';
     import { CurrencyAmount, MetricTooltip } from 'shared-ui';
+    import type { CurrencyScaleTooltipMode } from 'shared-ui/utils/currencyScaleTooltip';
 
     const TOOLTIP_RD = `R&D (research and development) improves product quality and unlocks technology milestones, which boosts revenue and valuation. Allocating within your industry's recommended range improves budget efficiency.
 
@@ -33,9 +34,20 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
         normalizePercentages: () => void;
         onBudgetChange?: () => void;
         industry?: Industry;
+        currencyScaleTooltipMode?: CurrencyScaleTooltipMode;
     }
 
-    let { budget, discretionaryBudget, allocatedPercent, reservePercent, formatCurrency, normalizePercentages, onBudgetChange, industry }: Props = $props();
+    let {
+        budget,
+        discretionaryBudget,
+        allocatedPercent,
+        reservePercent,
+        formatCurrency,
+        normalizePercentages,
+        onBudgetChange,
+        industry,
+        currencyScaleTooltipMode = 'usdFiat'
+    }: Props = $props();
 
     const prefs = $derived(industry ? INDUSTRY_BUDGET_PREFERENCES[industry] : undefined);
 
@@ -87,7 +99,11 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
     <h3 class="text-lg font-semibold mb-2">Discretionary Spending</h3>
     <div class="mb-2">
         <div class="text-xs text-gray-400 mb-1">
-            Available Discretionary Budget: <CurrencyAmount value={formatCurrency(discretionaryBudget)} />
+            Available Discretionary Budget: <CurrencyAmount
+                value={formatCurrency(discretionaryBudget)}
+                scaleAmount={discretionaryBudget}
+                scaleTooltipMode={currencyScaleTooltipMode}
+            />
         </div>
         <div class="text-xs {allocatedPercent > 100 ? 'text-red-400' : 'text-gray-400'}">
             Allocated: {allocatedPercent.toFixed(1)}% {allocatedPercent > 100 ? '(exceeds 100%)' : ''} · Reserve: {reservePercent.toFixed(1)}%
@@ -100,6 +116,8 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
             label="R&D"
             value={budget.rdPercent}
             amount={formatCurrency(rdAmount)}
+            scaleAmount={rdAmount}
+            scaleTooltipMode={currencyScaleTooltipMode}
             onChange={handleRdChange}
             recommendedRange={getRecommendedRange(prefs?.rdGuidance)}
             tooltip={TOOLTIP_RD}
@@ -109,6 +127,8 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
             label="Marketing"
             value={budget.marketingPercent}
             amount={formatCurrency(marketingAmount)}
+            scaleAmount={marketingAmount}
+            scaleTooltipMode={currencyScaleTooltipMode}
             onChange={handleMarketingChange}
             recommendedRange={getRecommendedRange(prefs?.marketingGuidance)}
             tooltip={TOOLTIP_MARKETING}
@@ -118,6 +138,8 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
             label="Engineering"
             value={budget.engineeringPercent}
             amount={formatCurrency(engineeringAmount)}
+            scaleAmount={engineeringAmount}
+            scaleTooltipMode={currencyScaleTooltipMode}
             onChange={handleEngineeringChange}
             recommendedRange={getRecommendedRange(prefs?.engineeringGuidance)}
             tooltip={TOOLTIP_ENGINEERING}
@@ -127,6 +149,8 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
             label="Manufacturing"
             value={budget.manufacturingPercent}
             amount={formatCurrency(manufacturingAmount)}
+            scaleAmount={manufacturingAmount}
+            scaleTooltipMode={currencyScaleTooltipMode}
             onChange={handleManufacturingChange}
             recommendedRange={getRecommendedRange(prefs?.manufacturingGuidance)}
             tooltip={TOOLTIP_MANUFACTURING}
@@ -136,7 +160,13 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
                 <span class="text-xs font-medium text-gray-400">Reserve (leftover): {reservePercent.toFixed(1)}%</span>
                 <MetricTooltip text={TOOLTIP_RESERVE} />
             </span>
-            <span class="text-xs text-gray-400 shrink-0"><CurrencyAmount value={formatCurrency(reserveAmount)} /></span>
+            <span class="text-xs text-gray-400 shrink-0">
+                <CurrencyAmount
+                    value={formatCurrency(reserveAmount)}
+                    scaleAmount={reserveAmount}
+                    scaleTooltipMode={currencyScaleTooltipMode}
+                />
+            </span>
         </div>
     </div>
 </div>

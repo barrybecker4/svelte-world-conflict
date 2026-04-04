@@ -455,6 +455,7 @@
             {formatCurrency}
             {normalizePercentages}
             industry={company.industry}
+            currencyScaleTooltipMode={macro.monetaryStandard === 'bitcoin' ? 'compact' : 'usdFiat'}
             onBudgetChange={() => onBudgetChange()}
         />
 
@@ -479,6 +480,7 @@
         />
         <AllocateBuybackSection
             {company}
+            {macro}
             {formatSharePrice}
             {formatCurrency}
             {buybackAmount}
