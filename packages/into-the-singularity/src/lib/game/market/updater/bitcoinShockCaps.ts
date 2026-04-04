@@ -1,5 +1,6 @@
 import type { MacroState } from '$lib/game/types';
 import { getInflationAdjustedBaseline } from '../baselines';
+import { RETURN_BTC_BASELINE_PRICE } from '../bitcoin/constants';
 import { isFiatOrTransitional } from '../monetaryStandard';
 
 const BTC_BELOW_BASELINE_MAX_NEGATIVE_DAILY_SHOCK = -0.02;
@@ -15,7 +16,7 @@ export function applyBitcoinNegativeShockCap(
     if (!isFiatOrTransitional(macro.monetaryStandard)) return baseShock;
     if (baseShock >= 0) return baseShock;
 
-    const baseline = getInflationAdjustedBaseline(macro, macro.initialBitcoinPrice, 100_000);
+    const baseline = getInflationAdjustedBaseline(macro, macro.initialBitcoinPrice, RETURN_BTC_BASELINE_PRICE);
     if (baseline <= 0 || currentBitcoinPrice >= baseline) return baseShock;
 
     const ratio = currentBitcoinPrice / baseline;

@@ -3,12 +3,28 @@ import type { TradableAsset } from '$lib/game/types/events';
 import type { AssetConfig } from '../assetReturns';
 import { getInflationAdjustedBaseline } from '../baselines';
 import { getBitcoinAnnualVolatility } from '../bitcoin';
+import { RETURN_BTC_BASELINE_PRICE } from '../bitcoin/constants';
 import { isFiatOrTransitional } from '../monetaryStandard';
 
 const BTC_BELOW_BASELINE_VOL_MULTIPLIER = 0.6;
 const BTC_BELOW_BASELINE_VOL_RATIO_THRESHOLD = 0.8;
 const CLUSTER_VOL_MULTIPLIER = 1.5;
 
+/** One cluster day consumed; undefined if cluster was inactive (caller must not write macro). */
+function tickVolatilityClusterDay(
+    dailyVolatility: number,
+    remaining: number | undefined,
+    clusterMultiplier: number
+): { dailyVolatility: number; nextRemaining?: number } {
+    const r = remaining ?? 0;
+    if (r <= 0) return { dailyVolatility };
+    return {
+        dailyVolatility: dailyVolatility * clusterMultiplier,
+        nextRemaining: Math.max(0, r - 1)
+    };
+}
+
+/** Also decrements gold/BTC cluster remaining when active; do not call twice per asset per day. */
 export function getEffectiveDailyVolatility(
     asset: TradableAsset,
     config: AssetConfig,
@@ -19,7 +35,11 @@ export function getEffectiveDailyVolatility(
     if (asset === 'bitcoin') {
         annualVolatility = getBitcoinAnnualVolatility(macro, config.volatility);
         if (currentPrice != null && isFiatOrTransitional(macro.monetaryStandard)) {
-            const baseline = getInflationAdjustedBaseline(macro, macro.initialBitcoinPrice, 100_000);
+            const baseline = getInflationAdjustedBaseline(
+                macro,
+                macro.initialBitcoinPrice,
+                RETURN_BTC_BASELINE_PRICE
+            );
             if (baseline > 0 && currentPrice / baseline < BTC_BELOW_BASELINE_VOL_RATIO_THRESHOLD) {
                 annualVolatility *= BTC_BELOW_BASELINE_VOL_MULTIPLIER;
             }
@@ -27,13 +47,23 @@ export function getEffectiveDailyVolatility(
     }
 
     let dailyVolatility = annualVolatility / Math.sqrt(365);
-    if (asset === 'gold' && (macro.goldVolatilityClusterRemaining ?? 0) > 0) {
-        dailyVolatility *= CLUSTER_VOL_MULTIPLIER;
-        macro.goldVolatilityClusterRemaining = Math.max(0, (macro.goldVolatilityClusterRemaining ?? 0) - 1);
+    if (asset === 'gold') {
+        const out = tickVolatilityClusterDay(
+            dailyVolatility,
+            macro.goldVolatilityClusterRemaining,
+            CLUSTER_VOL_MULTIPLIER
+        );
+        dailyVolatility = out.dailyVolatility;
+        if (out.nextRemaining !== undefined) macro.goldVolatilityClusterRemaining = out.nextRemaining;
     }
-    if (asset === 'bitcoin' && (macro.bitcoinVolatilityClusterRemaining ?? 0) > 0) {
-        dailyVolatility *= CLUSTER_VOL_MULTIPLIER;
-        macro.bitcoinVolatilityClusterRemaining = Math.max(0, (macro.bitcoinVolatilityClusterRemaining ?? 0) - 1);
+    if (asset === 'bitcoin') {
+        const out = tickVolatilityClusterDay(
+            dailyVolatility,
+            macro.bitcoinVolatilityClusterRemaining,
+            CLUSTER_VOL_MULTIPLIER
+        );
+        dailyVolatility = out.dailyVolatility;
+        if (out.nextRemaining !== undefined) macro.bitcoinVolatilityClusterRemaining = out.nextRemaining;
     }
     return dailyVolatility;
 }

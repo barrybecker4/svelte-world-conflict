@@ -16,6 +16,29 @@ const MIN_ASSET_PRICE_BTC = 1e-8;
 
 export { applyBitcoinExpectedReturnFloor } from './singleAssetDailyReturn';
 
+function resolveMinAssetPrice(macro: MacroState, asset: TradableAsset): number {
+    return macro.monetaryStandard === 'bitcoin' && asset !== 'bitcoin' ? MIN_ASSET_PRICE_BTC : MIN_ASSET_PRICE_FIAT;
+}
+
+function writeUpdatedAssetPrice(
+    macro: MacroState,
+    asset: TradableAsset,
+    priceKey: keyof MacroState['assetPrices'],
+    currentPrice: number,
+    newPrice: number
+): void {
+    if (asset === 'bitcoin') {
+        macro.assetPrices[priceKey] = blendBitcoinSpotAgainstNew(macro, currentPrice, newPrice, MIN_ASSET_PRICE_FIAT);
+        macro.btcFlowPremiumAnnual = (macro.btcFlowPremiumAnnual ?? 0) * BTC_FLOW_PREMIUM_DECAY_DAILY;
+        return;
+    }
+    if (macro.monetaryStandard === 'bitcoin' && macro.assetPricesAtBtcTransition) {
+        macro.assetPrices[priceKey] = Math.max(MIN_ASSET_PRICE_BTC, newPrice);
+    } else {
+        macro.assetPrices[priceKey] = newPrice;
+    }
+}
+
 export function updateSingleAssetPrice(
     asset: TradableAsset,
     macro: MacroState,
@@ -26,6 +49,7 @@ export function updateSingleAssetPrice(
     const config = ASSET_CONFIGS[asset];
     const priceKey = getAssetPriceKey(asset);
     const currentPrice = macro.assetPrices[priceKey] || 0;
+    // Stale zero prices are not revived here; other systems must reset positive prices first.
     if (currentPrice <= 0) return;
 
     const { dailyReturn, burstMultiplier } = computePreShockDailyReturn(asset, macro, currentPrice, now, ctx);
@@ -50,17 +74,7 @@ export function updateSingleAssetPrice(
         burstMultiplier,
         bondPriceMultiplier,
         asset,
-        macro.monetaryStandard === 'bitcoin' && asset !== 'bitcoin' ? MIN_ASSET_PRICE_BTC : MIN_ASSET_PRICE_FIAT
+        resolveMinAssetPrice(macro, asset)
     );
-
-    if (asset === 'bitcoin') {
-        macro.assetPrices[priceKey] = blendBitcoinSpotAgainstNew(macro, currentPrice, newPrice, MIN_ASSET_PRICE_FIAT);
-        macro.btcFlowPremiumAnnual = (macro.btcFlowPremiumAnnual ?? 0) * BTC_FLOW_PREMIUM_DECAY_DAILY;
-        return;
-    }
-    if (macro.monetaryStandard === 'bitcoin' && macro.assetPricesAtBtcTransition) {
-        macro.assetPrices[priceKey] = Math.max(MIN_ASSET_PRICE_BTC, newPrice);
-    } else {
-        macro.assetPrices[priceKey] = newPrice;
-    }
+    writeUpdatedAssetPrice(macro, asset, priceKey, currentPrice, newPrice);
 }
