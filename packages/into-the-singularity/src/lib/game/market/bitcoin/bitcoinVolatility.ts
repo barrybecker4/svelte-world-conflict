@@ -2,8 +2,11 @@
 
 import type { MacroState } from '$lib/game/types';
 
-/** Days of elevated volatility after a large move (volatility clustering). */
-export const VOLATILITY_CLUSTER_DAYS = 7;
+/**
+ * Bitcoin large-move volatility cluster duration.
+ *The updater imports this constant (see `market/updater/priceComputation`).
+ */
+export const VOLATILITY_CLUSTER_DAYS = 14;
 
 /**
  * Annual volatility for Bitcoin, scaled down by adoption (more adoption = less volatility).

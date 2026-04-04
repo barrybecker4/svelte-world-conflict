@@ -1,6 +1,6 @@
 import type { MacroState } from '$lib/game/types';
-import { EXTERNAL_BTC_HOLDING_FRACTION, BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
 import { isFiatOrTransitional } from '../monetaryStandard';
+import { getCompanyBtcUtilization } from './btcAllocableSupply';
 import {
     RETURN_BTC_BELOW_BASELINE_PULL_CAP_ANNUAL,
     RETURN_BTC_MEAN_REVERSION_RATIO_THRESHOLD,
@@ -22,9 +22,7 @@ export function computeBtcMeanReversion(macro: MacroState, btcPriceRatio: number
         const shortfall = 1 - btcPriceRatio;
         meanReversion += Math.min(RETURN_BTC_BELOW_BASELINE_PULL_CAP_ANNUAL, shortfall * 0.3);
     }
-    const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
-    const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
-    const utilization = maxGameHoldings > 0 ? (macro.companyBtcHoldings ?? 0) / maxGameHoldings : 0;
+    const utilization = getCompanyBtcUtilization(macro);
     const effectiveUtilization = macro.btcUtilizationSmoothedForMeanReversion ?? utilization;
     const utilizationBlend = Math.min(
         1,

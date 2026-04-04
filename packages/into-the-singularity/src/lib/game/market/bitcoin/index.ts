@@ -1,11 +1,9 @@
 // Bitcoin market dynamics - public API
 
-export {
-    getBtcScarcityUtilizationPremium,
-    getHalvingCycleBoost,
-    calculateBitcoinReturnAdjustment,
-    getLateFiatBitcoinHedgeRegimeWeight
-} from './bitcoinReturns';
+export { getBtcScarcityUtilizationPremium, calculateBitcoinReturnAdjustment } from './bitcoinReturns';
+export { getHalvingCycleBoost, findLastHalvingYearAndIndex } from './returnHalving';
+export { getLateFiatBitcoinHedgeRegimeWeight } from './lateFiatHedge';
+export { getMaxGameBtcHoldings, getCompanyBtcUtilization } from './btcAllocableSupply';
 export { getBitcoinAnnualVolatility, VOLATILITY_CLUSTER_DAYS } from './bitcoinVolatility';
 export {
     getTotalBitcoinHeld,

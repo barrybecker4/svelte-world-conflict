@@ -1,11 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import {
-    getBtcScarcityUtilizationPremium,
-    getHalvingCycleBoost,
-    calculateBitcoinReturnAdjustment,
-    getLateFiatBitcoinHedgeRegimeWeight
-} from '../bitcoinReturns';
-import { RETURN_BTC_BASELINE_PRICE, HALVING_YEARS } from '../constants';
+import { getBtcScarcityUtilizationPremium, calculateBitcoinReturnAdjustment } from '../bitcoinReturns';
+import { getHalvingCycleBoost, findLastHalvingYearAndIndex } from '../returnHalving';
+import { getLateFiatBitcoinHedgeRegimeWeight } from '../lateFiatHedge';
+import { RETURN_BTC_BASELINE_PRICE, HALVING_YEARS, HALVING_BOOST_YEARS_CAP } from '../constants';
 import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
 import type { MacroState } from '$lib/game/types';
 
@@ -94,6 +91,28 @@ describe('getHalvingCycleBoost', () => {
 
     it('halving year in table yields non-zero boost within cap window', () => {
         expect(getHalvingCycleBoost(HALVING_YEARS[0])).toBeGreaterThan(0);
+    });
+
+    it('returns 0 when years since last halving exceed cap (after final table year)', () => {
+        const lastHalvingInTable = HALVING_YEARS[HALVING_YEARS.length - 1];
+        const beyondCap = lastHalvingInTable + HALVING_BOOST_YEARS_CAP + 1;
+        expect(getHalvingCycleBoost(beyondCap)).toBe(0);
+    });
+});
+
+describe('findLastHalvingYearAndIndex', () => {
+    it('before first listed halving year keeps first table entry as anchor', () => {
+        const before = HALVING_YEARS[0] - 1;
+        const { lastHalvingYear, halvingIndex } = findLastHalvingYearAndIndex(before);
+        expect(lastHalvingYear).toBe(HALVING_YEARS[0]);
+        expect(halvingIndex).toBe(0);
+    });
+
+    it('selects correct halving after first cycle', () => {
+        const y = HALVING_YEARS[1] + 1;
+        const { lastHalvingYear, halvingIndex } = findLastHalvingYearAndIndex(y);
+        expect(lastHalvingYear).toBe(HALVING_YEARS[1]);
+        expect(halvingIndex).toBe(1);
     });
 });
 

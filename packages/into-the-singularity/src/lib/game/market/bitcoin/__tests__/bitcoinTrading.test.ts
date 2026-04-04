@@ -5,35 +5,26 @@ import {
     getBtcSupplyInfo,
     applyBtcScarcityPricing,
     applyLargeBtcTradeImpact,
-    computeBtcTradeImpact
+    computeBtcTradeImpact,
+    getBtcEffectiveBasePriceForBuy
 } from '../bitcoinTrading';
 import { LARGE_BTC_TRADE_THRESHOLD } from '$lib/game/constants/gameConstants';
 import { createEmptyPortfolio } from '../../investments';
 import {
     BTC_AVAILABLE_SUPPLY,
     EXTERNAL_BTC_HOLDING_FRACTION,
-    BTC_LIQUIDITY_FLOOR
+    BTC_LIQUIDITY_FLOOR,
+    BTC_MIN_FILL_WHEN_EXHAUSTED,
+    BTC_MAX_TRADE_IMPACT
 } from '$lib/game/constants/gameConstants';
+import { makeBtcTradingCompany, makeBtcTradingMacro } from './fixtures';
 
 function makeCompany(overrides: Partial<Company>): Company {
-    return {
-        id: 'c1',
-        name: 'Test',
-        founderId: 'p1',
-        industry: 'ai_ml',
-        location: 'san_francisco',
-        status: 'active',
-        portfolio: createEmptyPortfolio(),
-        ...overrides
-    } as Company;
+    return makeBtcTradingCompany(overrides);
 }
 
 function makeMacro(overrides: Partial<MacroState> = {}): MacroState {
-    return {
-        btcCirculatingSupply: BTC_AVAILABLE_SUPPLY,
-        assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50_000, realEstate: 300_000 },
-        ...overrides
-    } as MacroState;
+    return makeBtcTradingMacro(overrides);
 }
 
 describe('getTotalBitcoinHeld', () => {
@@ -129,6 +120,20 @@ describe('applyBtcScarcityPricing', () => {
         const largeWouldGetAtBase = largeOrderAmount / basePrice;
         expect(large.quantity).toBeLessThan(largeWouldGetAtBase * 0.9);
     });
+
+    it('applies min fill when exhausted and fractional quantity', () => {
+        const supply = BTC_AVAILABLE_SUPPLY;
+        const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+        const whale = makeCompany({
+            portfolio: { ...createEmptyPortfolio(), bitcoin: maxGameHoldings }
+        });
+        const companies = new Map([['w', whale]]);
+        const macro = makeMacro({ btcCirculatingSupply: supply });
+        const basePrice = 50_000;
+        const { price, quantity } = applyBtcScarcityPricing(basePrice, 500, macro, companies);
+        expect(quantity).toBe(BTC_MIN_FILL_WHEN_EXHAUSTED);
+        expect(price * quantity).toBe(500);
+    });
 });
 
 describe('applyLargeBtcTradeImpact', () => {
@@ -205,5 +210,41 @@ describe('computeBtcTradeImpact', () => {
         const highImpact = computeBtcTradeImpact('sell', qty, macro, companies);
         const lowImpact = computeBtcTradeImpact('sell', qty, macro, lowCompanies);
         expect(highImpact).toBeGreaterThan(lowImpact);
+    });
+
+    it('does not produce NaN for large buy when aggregate held is below trade size (utilization clamped)', () => {
+        const companies = new Map<string, Company>();
+        const macro = makeMacro();
+        const qty = LARGE_BTC_TRADE_THRESHOLD * 3;
+        const impact = computeBtcTradeImpact('buy', qty, macro, companies);
+        expect(Number.isFinite(impact)).toBe(true);
+        expect(impact).toBeGreaterThan(0);
+        expect(impact).toBeLessThanOrEqual(BTC_MAX_TRADE_IMPACT);
+    });
+});
+
+describe('getBtcEffectiveBasePriceForBuy', () => {
+    it('returns basePrice unchanged when basePrice is zero or negative', () => {
+        const companies = new Map<string, Company>();
+        const macro = makeMacro();
+        expect(getBtcEffectiveBasePriceForBuy(0, 1e12, macro, companies)).toBe(0);
+        expect(getBtcEffectiveBasePriceForBuy(-100, 1e12, macro, companies)).toBe(-100);
+    });
+
+    it('returns base price when estimated quantity is below large-trade threshold', () => {
+        const companies = new Map<string, Company>();
+        const macro = makeMacro();
+        const basePrice = 50_000;
+        const spend = (LARGE_BTC_TRADE_THRESHOLD - 1) * basePrice;
+        expect(getBtcEffectiveBasePriceForBuy(basePrice, spend, macro, companies)).toBe(basePrice);
+    });
+
+    it('raises effective base when spend implies quantity at large-trade threshold', () => {
+        const companies = new Map<string, Company>();
+        const macro = makeMacro();
+        const basePrice = 50_000;
+        const spend = LARGE_BTC_TRADE_THRESHOLD * basePrice;
+        const effective = getBtcEffectiveBasePriceForBuy(basePrice, spend, macro, companies);
+        expect(effective).toBeGreaterThan(basePrice);
     });
 });
