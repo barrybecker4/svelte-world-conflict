@@ -11,17 +11,17 @@ import {
 import { applyLargeBtcTradeImpact, computeBtcTradeImpact } from '../bitcoin';
 import { executeBtcMarketBuy } from './btcMarketBuy';
 import { executeBuy, executeSell } from './orderExecution';
+import { ensurePortfolio } from './portfolioInit';
 import { resolveTradableQuote } from './quotes';
-import { tradeReasonFromBuySellError, tradeReasonFromQuoteError, type ImmediateTradeResult } from './tradeTypes';
+import {
+    tradeFailureMessage,
+    type ImmediateTradeResult,
+    type InvestmentTradeFailureReason,
+    type TradeFailureContext
+} from './tradeTypes';
 
-function resolveOrderPrice(
-    order: InvestmentOrder,
-    macro: MacroState,
-    companies: Map<string, Company>
-): { price: number; error?: string } {
-    const quote = resolveTradableQuote(order.asset, macro, companies);
-    if (quote.error) return { price: 0, error: quote.error };
-    return { price: quote.price };
+function failTrade(reason: InvestmentTradeFailureReason, ctx?: TradeFailureContext): ImmediateTradeResult {
+    return { success: false, error: tradeFailureMessage(reason, ctx), reason };
 }
 
 function executeBtcSell(
@@ -32,11 +32,11 @@ function executeBtcSell(
     portfolio: Portfolio,
     macro: MacroState,
     companies: Map<string, Company>
-): { error?: string; executedPrice?: number } {
+): { error?: string; executedPrice?: number; reason?: InvestmentTradeFailureReason } {
     const preImpact = computeBtcTradeImpact('sell', quantity, macro, companies) * BTC_PRE_TRADE_IMPACT_FRACTION;
     const executedPrice = price * (1 - preImpact);
     const sellResult = executeSell(company, order, executedPrice, quantity, portfolio);
-    if (sellResult.error) return sellResult;
+    if ('error' in sellResult && sellResult.error) return sellResult;
     company.cash -= quantity * executedPrice * BTC_TRADE_FEE_RATE;
     return { executedPrice };
 }
@@ -74,14 +74,6 @@ function applyBtcPostTradeEffects(
 type MarketLegOk = { ok: true; price: number; quantity: number };
 type MarketLegResult = MarketLegOk | { ok: false; result: ImmediateTradeResult };
 
-function failFromQuote(error: string): ImmediateTradeResult {
-    return { success: false, error, reason: tradeReasonFromQuoteError(error) };
-}
-
-function failFromBuySell(error: string): ImmediateTradeResult {
-    return { success: false, error, reason: tradeReasonFromBuySellError(error) };
-}
-
 function runMarketBuyLeg(
     company: Company,
     order: InvestmentOrder,
@@ -94,15 +86,24 @@ function runMarketBuyLeg(
     if (isBtc) {
         const btcResult = executeBtcMarketBuy(company, order, initialPrice, macro, companies);
         if (!btcResult.success) {
-            return { ok: false, result: failFromBuySell(btcResult.error ?? '') };
+            return {
+                ok: false,
+                result: {
+                    success: false,
+                    error: btcResult.error!,
+                    reason: btcResult.reason!
+                }
+            };
         }
         return { ok: true, price: btcResult.executedPrice!, quantity: btcResult.quantity! };
     }
     const spendAmount = Math.min(order.amount, company.cash);
-    if (spendAmount <= 0) return { ok: false, result: failFromBuySell('Insufficient cash') };
+    if (spendAmount <= 0) return { ok: false, result: failTrade('insufficient_cash') };
     const quantity = spendAmount / initialPrice;
     const buyResult = executeBuy(company, order, initialPrice, quantity, portfolio);
-    if (buyResult.error) return { ok: false, result: failFromBuySell(buyResult.error) };
+    if ('error' in buyResult && buyResult.error) {
+        return { ok: false, result: { success: false, error: buyResult.error, reason: buyResult.reason } };
+    }
     return { ok: true, price: initialPrice, quantity };
 }
 
@@ -118,11 +119,18 @@ function runMarketSellLeg(
     const quantity = order.amount;
     if (isBtc) {
         const sellResult = executeBtcSell(company, order, initialPrice, quantity, portfolio, macro, companies);
-        if (sellResult.error) return { ok: false, result: failFromBuySell(sellResult.error) };
+        if (sellResult.error) {
+            return {
+                ok: false,
+                result: { success: false, error: sellResult.error, reason: sellResult.reason! }
+            };
+        }
         return { ok: true, price: sellResult.executedPrice!, quantity };
     }
     const sellResult = executeSell(company, order, initialPrice, quantity, portfolio);
-    if (sellResult.error) return { ok: false, result: failFromBuySell(sellResult.error) };
+    if ('error' in sellResult && sellResult.error) {
+        return { ok: false, result: { success: false, error: sellResult.error, reason: sellResult.reason } };
+    }
     return { ok: true, price: initialPrice, quantity };
 }
 
@@ -132,17 +140,18 @@ export function executeMarketOrder(
     macro: MacroState,
     companies: Map<string, Company>
 ): ImmediateTradeResult {
-    const resolved = resolveOrderPrice(order, macro, companies);
-    if (resolved.error) return failFromQuote(resolved.error);
-
-    const portfolio = company.portfolio as Portfolio;
+    const portfolio = ensurePortfolio(company);
+    const quote = resolveTradableQuote(order.asset, macro, companies);
+    if ('error' in quote) {
+        return { success: false, error: quote.error, reason: quote.reason };
+    }
     const postImpactFraction = 1 - BTC_PRE_TRADE_IMPACT_FRACTION;
     const isBtc = typeof order.asset === 'string' && order.asset === 'bitcoin';
 
     const leg =
         order.side === 'buy'
-            ? runMarketBuyLeg(company, order, macro, companies, portfolio, resolved.price, isBtc)
-            : runMarketSellLeg(company, order, macro, companies, portfolio, resolved.price, isBtc);
+            ? runMarketBuyLeg(company, order, macro, companies, portfolio, quote.price, isBtc)
+            : runMarketSellLeg(company, order, macro, companies, portfolio, quote.price, isBtc);
 
     if (!leg.ok) return leg.result;
 

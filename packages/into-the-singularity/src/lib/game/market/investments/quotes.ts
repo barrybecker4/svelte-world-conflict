@@ -1,18 +1,42 @@
 import type { Company, InvestmentOrder, MacroState } from '$lib/game/types';
 import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
 import { getAssetPrice } from '../assetKeys';
+import type { InvestmentTradeFailureReason } from './tradeTypes';
+import { tradeFailureMessage } from './tradeTypes';
+
+export type TradableQuoteOk = { price: number };
+export type TradableQuoteErr = {
+    price: 0;
+    error: string;
+    reason: InvestmentTradeFailureReason;
+};
+export type TradableQuoteResult = TradableQuoteOk | TradableQuoteErr;
 
 export function resolveTradableQuote(
     asset: InvestmentOrder['asset'],
     macro: MacroState,
     companies: Map<string, Company>
-): { price: number; error?: string } {
+): TradableQuoteResult {
     if (typeof asset === 'string') {
         const price = getAssetPrice(asset, macro);
-        if (price <= 0) return { price: 0, error: `Invalid asset price for ${asset}` };
+        if (price <= 0) {
+            const reason: InvestmentTradeFailureReason = 'asset_price_unavailable';
+            return {
+                price: 0,
+                error: tradeFailureMessage(reason, { tradableAsset: asset }),
+                reason
+            };
+        }
         return { price };
     }
     const targetCompany = getCompanyByFounderId(companies, asset.playerId);
-    if (!targetCompany) return { price: 0, error: 'Target company not found' };
+    if (!targetCompany) {
+        const reason: InvestmentTradeFailureReason = 'target_not_found';
+        return { price: 0, error: tradeFailureMessage(reason), reason };
+    }
+    if (targetCompany.status !== 'active') {
+        const reason: InvestmentTradeFailureReason = 'target_inactive';
+        return { price: 0, error: tradeFailureMessage(reason), reason };
+    }
     return { price: targetCompany.sharePrice };
 }

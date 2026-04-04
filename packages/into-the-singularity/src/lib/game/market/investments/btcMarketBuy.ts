@@ -1,12 +1,9 @@
 import type { Company, MacroState, InvestmentOrder, Portfolio } from '$lib/game/types';
-import {
-    BTC_TRADE_FEE_RATE,
-    BTC_BUY_EXECUTION_BATCH_BTC,
-    BTC_BUY_SLICE_BUDGET_EPSILON,
-    BTC_BUY_SLICE_BUDGET_HEADROOM
-} from '$lib/game/constants/gameConstants';
-import { applyBtcScarcityPricing, getBtcEffectiveBasePriceForBuy } from '../bitcoin';
+import { BTC_TRADE_FEE_RATE, BTC_BUY_SLICE_BUDGET_EPSILON } from '$lib/game/constants/gameConstants';
+import { computeNextBtcBuySlice } from './btcMarketBuySlice';
 import { executeBuy } from './orderExecution';
+import type { InvestmentTradeFailureReason } from './tradeTypes';
+import { tradeFailureMessage } from './tradeTypes';
 
 export function executeBtcMarketBuy(
     company: Company,
@@ -14,9 +11,18 @@ export function executeBtcMarketBuy(
     initialBasePrice: number,
     macro: MacroState,
     companies: Map<string, Company>
-): { success: boolean; error?: string; executedPrice?: number; quantity?: number } {
+): {
+    success: boolean;
+    error?: string;
+    reason?: InvestmentTradeFailureReason;
+    executedPrice?: number;
+    quantity?: number;
+} {
     const spendAmount = Math.min(order.amount, company.cash);
-    if (spendAmount <= 0) return { success: false, error: 'Insufficient cash' };
+    if (spendAmount <= 0) {
+        const reason: InvestmentTradeFailureReason = 'insufficient_cash';
+        return { success: false, error: tradeFailureMessage(reason), reason };
+    }
     const spendAfterFee = spendAmount * (1 - BTC_TRADE_FEE_RATE);
     const portfolio = company.portfolio as Portfolio;
 
@@ -26,37 +32,32 @@ export function executeBtcMarketBuy(
 
     while (remainingBudget > BTC_BUY_SLICE_BUDGET_EPSILON) {
         const basePriceSlice = macro.assetPrices.bitcoin > 0 ? macro.assetPrices.bitcoin : initialBasePrice;
-        const sliceBudgetCap = BTC_BUY_EXECUTION_BATCH_BTC * basePriceSlice * BTC_BUY_SLICE_BUDGET_HEADROOM;
-        const sliceBudget = Math.min(remainingBudget, sliceBudgetCap);
-        if (sliceBudget <= 0) break;
+        const slice = computeNextBtcBuySlice({
+            remainingBudget,
+            basePriceSlice,
+            macro,
+            companies
+        });
+        if (!slice) break;
 
-        const btcBasePrice = getBtcEffectiveBasePriceForBuy(basePriceSlice, sliceBudget, macro, companies);
-        const scarcity = applyBtcScarcityPricing(btcBasePrice, sliceBudget, macro, companies);
-        let price = scarcity.price;
-        let quantity = scarcity.quantity;
-        quantity = Math.min(quantity, BTC_BUY_EXECUTION_BATCH_BTC);
-        quantity = Math.min(quantity, Math.floor(remainingBudget / price));
-
-        if (quantity < 1 && remainingBudget > 0) {
-            quantity = 1;
-            price = remainingBudget;
+        const buyResult = executeBuy(company, order, slice.price, slice.quantity, portfolio);
+        if ('error' in buyResult && buyResult.error) {
+            return { success: false, error: buyResult.error, reason: buyResult.reason };
         }
-        if (quantity < 1) break;
 
-        const buyResult = executeBuy(company, order, price, quantity, portfolio);
-        if (buyResult.error) return { success: false, error: buyResult.error };
-
-        const sliceCost = quantity * price;
-        totalQuantity += quantity;
-        totalCost += sliceCost;
-        remainingBudget -= sliceCost;
+        totalQuantity += slice.quantity;
+        totalCost += slice.cost;
+        remainingBudget -= slice.cost;
 
         const spot = macro.assetPrices.bitcoin ?? 0;
-        macro.assetPrices.bitcoin = Math.max(spot, price);
+        macro.assetPrices.bitcoin = Math.max(spot, slice.price);
     }
 
     company.cash -= spendAmount - totalCost;
-    if (totalQuantity < 1) return { success: false, error: 'Insufficient cash' };
+    if (totalQuantity < 1) {
+        const reason: InvestmentTradeFailureReason = 'insufficient_cash';
+        return { success: false, error: tradeFailureMessage(reason), reason };
+    }
 
     return { success: true, executedPrice: totalCost / totalQuantity, quantity: totalQuantity };
 }
