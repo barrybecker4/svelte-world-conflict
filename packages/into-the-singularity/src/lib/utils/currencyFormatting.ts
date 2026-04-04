@@ -31,7 +31,7 @@ export function formatSharePrice(
 }
 
 /**
- * Format very large amounts (e.g. global GDP) in compact form: $4.88B, $100.50T, $1.25Q.
+ * Format very large amounts (e.g. global GDP) in compact form: $4.88B, $100.50T, $1.25Qa.
  * When macro.monetaryStandard === 'bitcoin' or mode is 'bitcoin', displays in BTC only.
  * "Exceeds supply" warning uses global circulating supply (not player-allocable slice) so TAM and other flows can exceed allocable supply without triggering the message.
  */

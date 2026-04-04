@@ -9,7 +9,12 @@
     import { buildSyntheticMacroHistorySeries } from '$lib/game/macro/syntheticMacroHistoryPoint';
     import { buildWorldCharts } from '$lib/game/macro/worldCharts';
     import { formatCurrency as formatCurrencyUtil, formatLargeCurrency, formatEnergyThroughputTwPerDay } from '$lib/utils/currencyFormatting';
-    import { formatCompactNumber, formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
+    import CompactNumber from '$lib/components/CompactNumber.svelte';
+    import {
+        formatCompactCurrency,
+        formatCompactNumber,
+        getCompactNumberTooltip
+    } from '$lib/utils/compactNumberFormatting';
     import { calculateAIWorkforcePercentage, getEffectiveLifeExpectancy } from '$lib/game/macro/macroIndicators';
     import { deserializeDate } from '$lib/game/utils/serializationUtils';
     import { MetricTooltip } from 'shared-ui';
@@ -86,6 +91,13 @@
 
     const worldCharts = $derived.by(() => buildWorldCharts({ historyData: chartHistoryData, macro }));
 
+    const worldGdpRawForTooltip = $derived.by(() => {
+        if (!macro) return null as number | null;
+        return macro.monetaryStandard === 'bitcoin' && macro.globalGdpBtc != null
+            ? macro.globalGdpBtc
+            : (macro.globalGdp ?? 100_000_000_000_000);
+    });
+
     const chartVerticalMarkers = $derived(
         buildChartVerticalMarkers({
             labels: worldCharts.gdpChartData.labels,
@@ -151,7 +163,7 @@
                             Global Population
                             <MetricTooltip text="Total human population worldwide. Population growth affects economic demand and market size." />
                         </div>
-                        <div class="text-base font-semibold">{formatCompactNumber(macro.globalPopulation)}</div>
+                        <div class="text-base font-semibold"><CompactNumber value={macro.globalPopulation} /></div>
                     </div>
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
@@ -165,7 +177,7 @@
                             Global AI Population
                             <MetricTooltip text="Total number of AI entities worldwide across all tiers. AI population growth reflects technological advancement and adoption." />
                         </div>
-                        <div class="text-base font-semibold">{formatCompactNumber(macro.globalAIPopulation.total)}</div>
+                        <div class="text-base font-semibold"><CompactNumber value={macro.globalAIPopulation.total} /></div>
                     </div>
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
@@ -188,7 +200,10 @@
                             Global GDP
                             <MetricTooltip text={getMacroTooltip('globalGdp', macro.monetaryStandard)} />
                         </div>
-                        <div class="text-base font-semibold">{formatLargeCurrency(
+                        <div
+                            class="text-base font-semibold"
+                            title={getCompactNumberTooltip(worldGdpRawForTooltip) ?? undefined}
+                        >{formatLargeCurrency(
                             macro.monetaryStandard === 'bitcoin' && macro.globalGdpBtc != null
                                 ? macro.globalGdpBtc
                                 : (macro.globalGdp ?? 100_000_000_000_000),
@@ -238,7 +253,10 @@
                             Energy Throughput
                             <MetricTooltip text={getMacroTooltip('energyThroughput', macro.monetaryStandard)} />
                         </div>
-                        <div class="text-base font-semibold">{formatEnergyThroughputTwPerDay(macro.energyThroughputTwPerDay ?? 18)}</div>
+                        <div
+                            class="text-base font-semibold"
+                            title={getCompactNumberTooltip(macro.energyThroughputTwPerDay ?? 18) ?? undefined}
+                        >{formatEnergyThroughputTwPerDay(macro.energyThroughputTwPerDay ?? 18)}</div>
                     </div>
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">

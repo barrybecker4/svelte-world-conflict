@@ -7,7 +7,8 @@
     import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
     import { BTC_TRADE_FEE_RATE } from '$lib/game/constants/gameConstants';
     import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
-    import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
+    import CompactNumber from '$lib/components/CompactNumber.svelte';
+    import { formatCompactNumber, getCompactNumberTooltip, getUsdFiatScaleTooltip } from '$lib/utils/compactNumberFormatting';
     import { logger } from 'multiplayer-framework/shared';
 
     const TRADABLE_ASSETS: TradableAsset[] = [
@@ -235,7 +236,10 @@
                                         error = null;
                                     }}
                                 >
-                                    {getAssetName(asset)} (<CurrencyAmount value={formatQuantity(asset, h)} />)
+                                    {getAssetName(asset)} (<CurrencyAmount
+                                        value={formatQuantity(asset, h)}
+                                        title={asset !== 'bitcoin' ? (getCompactNumberTooltip(h) ?? undefined) : undefined}
+                                    />)
                                 </button>
                             {/each}
                         </div>
@@ -255,14 +259,17 @@
                                         error = null;
                                     }}
                                 >
-                                    {stake.companyName} ({formatCompactNumber(stake.shares)} shares)
+                                    {stake.companyName} (<CompactNumber value={stake.shares} /> shares)
                                 </button>
                             {/each}
                         </div>
                     {/if}
                     {#if (selectedAsset || selectedStake) && price > 0}
                         <p class="text-xs text-gray-500 mt-1">
-                            Price: <CurrencyAmount value={formatCurrency(priceInSpendCurrency)} />
+                            Price: <CurrencyAmount
+                                value={formatCurrency(priceInSpendCurrency)}
+                                title={!isBitcoinStandard ? (getUsdFiatScaleTooltip(priceInSpendCurrency) ?? undefined) : undefined}
+                            />
                         </p>
                     {/if}
                 </div>
@@ -273,9 +280,14 @@
                             <span>Quantity to sell</span>
                             <span class="text-white">
                                 {#if selectedStake}
-                                    {formatCompactNumber(quantityToSell)} shares
+                                    <CompactNumber value={quantityToSell} /> shares
                                 {:else if selectedAsset}
-                                    <CurrencyAmount value={formatQuantity(selectedAsset, quantityToSell)} />
+                                    <CurrencyAmount
+                                        value={formatQuantity(selectedAsset, quantityToSell)}
+                                        title={selectedAsset !== 'bitcoin'
+                                            ? (getCompactNumberTooltip(quantityToSell) ?? undefined)
+                                            : undefined}
+                                    />
                                 {/if}
                             </span>
                         </label>
@@ -295,13 +307,21 @@
                         />
                         <div class="flex justify-between text-xs text-gray-500 mt-1">
                             <span>0</span>
-                            <span>Max: {#if selectedStake}{formatCompactNumber(holdings)} shares{:else if selectedAsset}<CurrencyAmount value={formatQuantity(selectedAsset, holdings)} />{/if}</span>
+                            <span>Max: {#if selectedStake}<CompactNumber value={holdings} /> shares{:else if selectedAsset}<CurrencyAmount
+                                        value={formatQuantity(selectedAsset, holdings)}
+                                        title={selectedAsset !== 'bitcoin'
+                                            ? (getCompactNumberTooltip(holdings) ?? undefined)
+                                            : undefined}
+                                    />{/if}</span>
                         </div>
                     </div>
 
                     {#if quantityToSell > 0 && price > 0}
                         <p class="text-sm text-gray-400">
-                            You will receive: <CurrencyAmount value={formatCurrency(cashPreview)} />
+                            You will receive: <CurrencyAmount
+                                value={formatCurrency(cashPreview)}
+                                title={!isBitcoinStandard ? (getUsdFiatScaleTooltip(cashPreview) ?? undefined) : undefined}
+                            />
                         </p>
                         {#if selectedAsset === 'bitcoin'}
                             <p class="text-xs text-gray-500">0.5% fee applies to Bitcoin trades.</p>

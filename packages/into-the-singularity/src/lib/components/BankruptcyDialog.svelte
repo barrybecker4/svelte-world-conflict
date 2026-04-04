@@ -1,18 +1,22 @@
 <script lang="ts">
     import type { Company, BankruptcyCause } from '$lib/game/types';
     import { formatGameDate } from '$lib/stores/gameState';
-    import { formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
+    import { formatCompactCurrency, getCurrencyScaleTooltip, type CurrencyScaleTooltipMode } from '$lib/utils/compactNumberFormatting';
+    import { CurrencyAmount } from 'shared-ui';
 
     let {
         company = null,
         onClose = () => {},
         formatCurrency = (amount: number) => formatCompactCurrency(amount),
-        formatSharePrice = (_amount: number) => '$0.00'
+        formatSharePrice = (_amount: number) => '$0.00',
+        currencyTooltipMode = 'usdFiat' as CurrencyScaleTooltipMode
     }: {
         company?: Company | null;
         onClose?: () => void;
         formatCurrency?: (amount: number) => string;
         formatSharePrice?: (amount: number) => string;
+        /** Matches GameView formatCurrency: full fiat (K+) vs compact-only fallback. */
+        currencyTooltipMode?: CurrencyScaleTooltipMode;
     } = $props();
 
     function getCauseTypeLabel(type: BankruptcyCause['type']): string {
@@ -149,11 +153,21 @@
                         </div>
                         <div>
                             <div class="text-gray-400">Final Cash</div>
-                            <div class="text-gray-300">{formatCurrency(company.cash)}</div>
+                            <div class="text-gray-300">
+                                <CurrencyAmount
+                                    value={formatCurrency(company.cash)}
+                                    title={getCurrencyScaleTooltip(company.cash, currencyTooltipMode) ?? undefined}
+                                />
+                            </div>
                         </div>
                         <div>
                             <div class="text-gray-400">Total Debt</div>
-                            <div class="text-gray-300">{formatCurrency(company.totalDebt ?? 0)}</div>
+                            <div class="text-gray-300">
+                                <CurrencyAmount
+                                    value={formatCurrency(company.totalDebt ?? 0)}
+                                    title={getCurrencyScaleTooltip(company.totalDebt ?? 0, currencyTooltipMode) ?? undefined}
+                                />
+                            </div>
                         </div>
                     </div>
                 </div>

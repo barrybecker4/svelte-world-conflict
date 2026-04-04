@@ -1,25 +1,75 @@
 /**
- * Format a number for display with M, B, T, Q, P, S suffixes.
+ * Format a number for display with M, B, T and two-letter suffixes Qa, Qi, Sx, Sp (quadrillion–septillion).
  * Uses 2 decimal places when scaled value is in [1, 1000); comma-style for scaled >= 1000.
  * Tier is determined from the raw value so e.g. 1234e9 stays as 1,234B not 1.23T.
  */
+
+const SCALE_TIERS: { min: number; label: string }[] = [
+    { min: 1e24, label: 'Septillion (10^24)' },
+    { min: 1e21, label: 'Sextillion (10^21)' },
+    { min: 1e18, label: 'Quintillion (10^18)' },
+    { min: 1e15, label: 'Quadrillion (10^15)' },
+    { min: 1e12, label: 'Trillion (10^12)' },
+    { min: 1e9, label: 'Billion (10^9)' },
+    { min: 1e6, label: 'Million (10^6)' },
+    { min: 1e3, label: 'Thousand (10^3)' }
+];
+
+function scaleTooltipLabel(absValue: number, minTier: number): string | undefined {
+    if (!Number.isFinite(absValue) || absValue <= 0) return undefined;
+    for (const { min, label } of SCALE_TIERS) {
+        if (absValue >= min && min >= minTier) return label;
+    }
+    return undefined;
+}
+
+/** Tooltip for values shown with formatCompactNumber / formatCompactCurrency (suffixes from 10^6 up). */
+export function getCompactNumberTooltip(value: number | null | undefined): string | undefined {
+    if (value == null || !Number.isFinite(value)) return undefined;
+    return scaleTooltipLabel(Math.abs(value), 1e6);
+}
+
+/**
+ * Tooltip for values shown with formatUSD (K/M/B/… from 10^3 up).
+ * Use when the display path is CurrencyDisplay.formatUSD, not compact currency.
+ */
+export function getUsdFiatScaleTooltip(amount: number | null | undefined): string | undefined {
+    if (amount == null || !Number.isFinite(amount)) return undefined;
+    return scaleTooltipLabel(Math.abs(amount), 1e3);
+}
+
+export type CurrencyScaleTooltipMode = 'compact' | 'usdFiat';
+
+/** Picks tooltip to match GameView-style formatCurrency (full USD vs compact fallback). */
+export function getCurrencyScaleTooltip(
+    amount: number | null | undefined,
+    mode: CurrencyScaleTooltipMode
+): string | undefined {
+    return mode === 'compact' ? getCompactNumberTooltip(amount) : getUsdFiatScaleTooltip(amount);
+}
+
 export function formatCompactNumber(value: number | null | undefined): string {
     if (value == null || isNaN(value) || value < 0) return '0';
     const v = value;
+    if (v >= 1e24) {
+        const sp = v / 1e24;
+        const s = sp >= 1000 ? sp.toLocaleString(undefined, { maximumFractionDigits: 0 }) : sp.toFixed(2);
+        return `${s}Sp`;
+    }
     if (v >= 1e21) {
         const sx = v / 1e21;
         const s = sx >= 1000 ? sx.toLocaleString(undefined, { maximumFractionDigits: 0 }) : sx.toFixed(2);
-        return `${s}S`;
+        return `${s}Sx`;
     }
     if (v >= 1e18) {
-        const p = v / 1e18;
-        const s = p >= 1000 ? p.toLocaleString(undefined, { maximumFractionDigits: 0 }) : p.toFixed(2);
-        return `${s}P`;
+        const qi = v / 1e18;
+        const s = qi >= 1000 ? qi.toLocaleString(undefined, { maximumFractionDigits: 0 }) : qi.toFixed(2);
+        return `${s}Qi`;
     }
     if (v >= 1e15) {
-        const q = v / 1e15;
-        const s = q >= 1000 ? q.toLocaleString(undefined, { maximumFractionDigits: 0 }) : q.toFixed(2);
-        return `${s}Q`;
+        const qa = v / 1e15;
+        const s = qa >= 1000 ? qa.toLocaleString(undefined, { maximumFractionDigits: 0 }) : qa.toFixed(2);
+        return `${s}Qa`;
     }
     if (v >= 1e12) {
         const t = v / 1e12;
@@ -53,26 +103,31 @@ export function formatCompactCurrency(amount: number | null | undefined): string
 }
 
 /**
- * Format currency for chart y-axis and tooltips: commas for values >= 1000, M/B/T/Q/P/S for very large.
+ * Format currency for chart y-axis and tooltips: commas for values >= 1000, M/B/T/Qa/Qi/Sx/Sp for very large.
  * Use for LineChart yAxisFormat/rightAxisFormat so labels and tooltips are readable.
  */
 export function formatChartCurrency(value: number | null | undefined): string {
     if (value == null || isNaN(value)) return '$0.00';
     const v = value;
+    if (v >= 1e24) {
+        const sp = v / 1e24;
+        const s = sp >= 1000 ? sp.toLocaleString(undefined, { maximumFractionDigits: 0 }) : sp.toFixed(2);
+        return `$${s}Sp`;
+    }
     if (v >= 1e21) {
         const sx = v / 1e21;
         const s = sx >= 1000 ? sx.toLocaleString(undefined, { maximumFractionDigits: 0 }) : sx.toFixed(2);
-        return `$${s}S`;
+        return `$${s}Sx`;
     }
     if (v >= 1e18) {
-        const p = v / 1e18;
-        const s = p >= 1000 ? p.toLocaleString(undefined, { maximumFractionDigits: 0 }) : p.toFixed(2);
-        return `$${s}P`;
+        const qi = v / 1e18;
+        const s = qi >= 1000 ? qi.toLocaleString(undefined, { maximumFractionDigits: 0 }) : qi.toFixed(2);
+        return `$${s}Qi`;
     }
     if (v >= 1e15) {
-        const q = v / 1e15;
-        const s = q >= 1000 ? q.toLocaleString(undefined, { maximumFractionDigits: 0 }) : q.toFixed(2);
-        return `$${s}Q`;
+        const qa = v / 1e15;
+        const s = qa >= 1000 ? qa.toLocaleString(undefined, { maximumFractionDigits: 0 }) : qa.toFixed(2);
+        return `$${s}Qa`;
     }
     if (v >= 1e12) {
         const t = v / 1e12;

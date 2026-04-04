@@ -1,7 +1,8 @@
 <script lang="ts">
     import type { Company, MacroState } from '$lib/game/types';
     import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
-    import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
+    import CompactNumber from '$lib/components/CompactNumber.svelte';
+    import { getUsdFiatScaleTooltip } from '$lib/utils/compactNumberFormatting';
     import { formatBitcoinAmount, formatBitcoinAmountOrThrow, toNumeraireForDisplay } from '$lib/game/utils/currencyDisplay';
     import { MetricTooltip, CurrencyAmount, ComparisonValueTooltip, PieChart } from 'shared-ui';
     import { buildPortfolioPieChartData } from '$lib/game/company/portfolioPieChartData';
@@ -117,13 +118,21 @@
                     >
                         <div>
                             <div class="text-base font-semibold">
-                                <CurrencyAmount value={formatCurrency(company.cash)} />
+                                <CurrencyAmount
+                                    value={formatCurrency(company.cash)}
+                                    title={getUsdFiatScaleTooltip(company.cash) ?? undefined}
+                                />
                             </div>
                             <div class="text-xs text-gray-500">—</div>
                         </div>
                     </ComparisonValueTooltip>
                 {:else}
-                    <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(company.cash)} /></div>
+                    <div class="text-base font-semibold">
+                        <CurrencyAmount
+                            value={formatCurrency(company.cash)}
+                            title={getUsdFiatScaleTooltip(company.cash) ?? undefined}
+                        />
+                    </div>
                     <div class="text-xs text-gray-500">—</div>
                 {/if}
             </div>
@@ -140,34 +149,34 @@
                 rows={comparisonRowsPortfolioStockIndex(sorted, viewerFounderId, macro, formatCurrency)}
                 triggerClass={portfolioTriggerClass}
             >
+                {@const idxMv = isBitcoinStandard
+                    ? company.portfolio.stock_index * macro.assetPrices.stockIndex
+                    : toNumeraireForDisplay(
+                          company.portfolio.stock_index * macro.assetPrices.stockIndex,
+                          macro
+                      )}
                 <div>
-                    <div class="text-base font-semibold">{formatCompactNumber(company.portfolio.stock_index)} shares</div>
+                    <div class="text-base font-semibold"><CompactNumber value={company.portfolio.stock_index} /> shares</div>
                     <div class="text-xs text-gray-500">
                         <CurrencyAmount
-                            value={formatCurrency(
-                                isBitcoinStandard
-                                    ? company.portfolio.stock_index * macro.assetPrices.stockIndex
-                                    : toNumeraireForDisplay(
-                                          company.portfolio.stock_index * macro.assetPrices.stockIndex,
-                                          macro
-                                      )
-                            )}
+                            value={formatCurrency(idxMv)}
+                            title={isBitcoinStandard ? undefined : (getUsdFiatScaleTooltip(idxMv) ?? undefined)}
                         />
                     </div>
                 </div>
             </ComparisonValueTooltip>
         {:else}
-            <div class="text-base font-semibold">{formatCompactNumber(company.portfolio.stock_index)} shares</div>
+            {@const idxMv = isBitcoinStandard
+                ? company.portfolio.stock_index * macro.assetPrices.stockIndex
+                : toNumeraireForDisplay(
+                      company.portfolio.stock_index * macro.assetPrices.stockIndex,
+                      macro
+                  )}
+            <div class="text-base font-semibold"><CompactNumber value={company.portfolio.stock_index} /> shares</div>
             <div class="text-xs text-gray-500">
                 <CurrencyAmount
-                    value={formatCurrency(
-                        isBitcoinStandard
-                            ? company.portfolio.stock_index * macro.assetPrices.stockIndex
-                            : toNumeraireForDisplay(
-                                  company.portfolio.stock_index * macro.assetPrices.stockIndex,
-                                  macro
-                              )
-                    )}
+                    value={formatCurrency(idxMv)}
+                    title={isBitcoinStandard ? undefined : (getUsdFiatScaleTooltip(idxMv) ?? undefined)}
                 />
             </div>
         {/if}
@@ -184,30 +193,30 @@
                     rows={comparisonRowsPortfolioBondIndex(sorted, viewerFounderId, macro, formatCurrency)}
                     triggerClass={portfolioTriggerClass}
                 >
+                    {@const bondMv = toNumeraireForDisplay(
+                        company.portfolio.bond_index * macro.assetPrices.bondIndex,
+                        macro
+                    )}
                     <div>
-                        <div class="text-base font-semibold">{formatCompactNumber(company.portfolio.bond_index)} shares</div>
+                        <div class="text-base font-semibold"><CompactNumber value={company.portfolio.bond_index} /> shares</div>
                         <div class="text-xs text-gray-500">
                             <CurrencyAmount
-                                value={formatCurrency(
-                                    toNumeraireForDisplay(
-                                        company.portfolio.bond_index * macro.assetPrices.bondIndex,
-                                        macro
-                                    )
-                                )}
+                                value={formatCurrency(bondMv)}
+                                title={getUsdFiatScaleTooltip(bondMv) ?? undefined}
                             />
                         </div>
                     </div>
                 </ComparisonValueTooltip>
             {:else}
-                <div class="text-base font-semibold">{formatCompactNumber(company.portfolio.bond_index)} shares</div>
+                {@const bondMv = toNumeraireForDisplay(
+                    company.portfolio.bond_index * macro.assetPrices.bondIndex,
+                    macro
+                )}
+                <div class="text-base font-semibold"><CompactNumber value={company.portfolio.bond_index} /> shares</div>
                 <div class="text-xs text-gray-500">
                     <CurrencyAmount
-                        value={formatCurrency(
-                            toNumeraireForDisplay(
-                                company.portfolio.bond_index * macro.assetPrices.bondIndex,
-                                macro
-                            )
-                        )}
+                        value={formatCurrency(bondMv)}
+                        title={getUsdFiatScaleTooltip(bondMv) ?? undefined}
                     />
                 </div>
             {/if}
@@ -224,28 +233,28 @@
                 rows={comparisonRowsPortfolioGold(sorted, viewerFounderId, macro, formatCurrency)}
                 triggerClass={portfolioTriggerClass}
             >
+                {@const goldMv = isBitcoinStandard
+                    ? company.portfolio.gold * macro.assetPrices.gold
+                    : toNumeraireForDisplay(company.portfolio.gold * macro.assetPrices.gold, macro)}
                 <div>
-                    <div class="text-base font-semibold">{formatCompactNumber(company.portfolio.gold)} oz</div>
+                    <div class="text-base font-semibold"><CompactNumber value={company.portfolio.gold} /> oz</div>
                     <div class="text-xs text-gray-500">
                         <CurrencyAmount
-                            value={formatCurrency(
-                                isBitcoinStandard
-                                    ? company.portfolio.gold * macro.assetPrices.gold
-                                    : toNumeraireForDisplay(company.portfolio.gold * macro.assetPrices.gold, macro)
-                            )}
+                            value={formatCurrency(goldMv)}
+                            title={isBitcoinStandard ? undefined : (getUsdFiatScaleTooltip(goldMv) ?? undefined)}
                         />
                     </div>
                 </div>
             </ComparisonValueTooltip>
         {:else}
-            <div class="text-base font-semibold">{formatCompactNumber(company.portfolio.gold)} oz</div>
+            {@const goldMv = isBitcoinStandard
+                ? company.portfolio.gold * macro.assetPrices.gold
+                : toNumeraireForDisplay(company.portfolio.gold * macro.assetPrices.gold, macro)}
+            <div class="text-base font-semibold"><CompactNumber value={company.portfolio.gold} /> oz</div>
             <div class="text-xs text-gray-500">
                 <CurrencyAmount
-                    value={formatCurrency(
-                        isBitcoinStandard
-                            ? company.portfolio.gold * macro.assetPrices.gold
-                            : toNumeraireForDisplay(company.portfolio.gold * macro.assetPrices.gold, macro)
-                    )}
+                    value={formatCurrency(goldMv)}
+                    title={isBitcoinStandard ? undefined : (getUsdFiatScaleTooltip(goldMv) ?? undefined)}
                 />
             </div>
         {/if}
@@ -262,26 +271,32 @@
                     rows={comparisonRowsPortfolioBitcoin(sorted, viewerFounderId, macro, formatCurrency)}
                     triggerClass={portfolioTriggerClass}
                 >
+                    {@const btcUsdMv = toNumeraireForDisplay(
+                        company.portfolio.bitcoin * macro.assetPrices.bitcoin,
+                        macro
+                    )}
                     <div>
                         <div class="text-base font-semibold">
                             <CurrencyAmount value={formatBitcoinAmount(company.portfolio.bitcoin)} />
                         </div>
                         <div class="text-xs text-gray-500">
                             <CurrencyAmount
-                                value={formatCurrency(
-                                    toNumeraireForDisplay(company.portfolio.bitcoin * macro.assetPrices.bitcoin, macro)
-                                )}
+                                value={formatCurrency(btcUsdMv)}
+                                title={getUsdFiatScaleTooltip(btcUsdMv) ?? undefined}
                             />
                         </div>
                     </div>
                 </ComparisonValueTooltip>
             {:else}
+                {@const btcUsdMv = toNumeraireForDisplay(
+                    company.portfolio.bitcoin * macro.assetPrices.bitcoin,
+                    macro
+                )}
                 <div class="text-base font-semibold"><CurrencyAmount value={formatBitcoinAmount(company.portfolio.bitcoin)} /></div>
                 <div class="text-xs text-gray-500">
                     <CurrencyAmount
-                        value={formatCurrency(
-                            toNumeraireForDisplay(company.portfolio.bitcoin * macro.assetPrices.bitcoin, macro)
-                        )}
+                        value={formatCurrency(btcUsdMv)}
+                        title={getUsdFiatScaleTooltip(btcUsdMv) ?? undefined}
                     />
                 </div>
             {/if}
@@ -298,34 +313,34 @@
                 rows={comparisonRowsPortfolioRealEstate(sorted, viewerFounderId, macro, formatCurrency)}
                 triggerClass={portfolioTriggerClass}
             >
+                {@const reMv = isBitcoinStandard
+                    ? company.portfolio.real_estate * macro.assetPrices.realEstate
+                    : toNumeraireForDisplay(
+                          company.portfolio.real_estate * macro.assetPrices.realEstate,
+                          macro
+                      )}
                 <div>
-                    <div class="text-base font-semibold">{formatCompactNumber(company.portfolio.real_estate)} units</div>
+                    <div class="text-base font-semibold"><CompactNumber value={company.portfolio.real_estate} /> units</div>
                     <div class="text-xs text-gray-500">
                         <CurrencyAmount
-                            value={formatCurrency(
-                                isBitcoinStandard
-                                    ? company.portfolio.real_estate * macro.assetPrices.realEstate
-                                    : toNumeraireForDisplay(
-                                          company.portfolio.real_estate * macro.assetPrices.realEstate,
-                                          macro
-                                      )
-                            )}
+                            value={formatCurrency(reMv)}
+                            title={isBitcoinStandard ? undefined : (getUsdFiatScaleTooltip(reMv) ?? undefined)}
                         />
                     </div>
                 </div>
             </ComparisonValueTooltip>
         {:else}
-            <div class="text-base font-semibold">{formatCompactNumber(company.portfolio.real_estate)} units</div>
+            {@const reMv = isBitcoinStandard
+                ? company.portfolio.real_estate * macro.assetPrices.realEstate
+                : toNumeraireForDisplay(
+                      company.portfolio.real_estate * macro.assetPrices.realEstate,
+                      macro
+                  )}
+            <div class="text-base font-semibold"><CompactNumber value={company.portfolio.real_estate} /> units</div>
             <div class="text-xs text-gray-500">
                 <CurrencyAmount
-                    value={formatCurrency(
-                        isBitcoinStandard
-                            ? company.portfolio.real_estate * macro.assetPrices.realEstate
-                            : toNumeraireForDisplay(
-                                  company.portfolio.real_estate * macro.assetPrices.realEstate,
-                                  macro
-                              )
-                    )}
+                    value={formatCurrency(reMv)}
+                    title={isBitcoinStandard ? undefined : (getUsdFiatScaleTooltip(reMv) ?? undefined)}
                 />
             </div>
         {/if}
@@ -375,38 +390,38 @@
                             )}
                             triggerClass={portfolioTriggerClass}
                         >
+                            {@const stakeMv = isBitcoinStandard
+                                ? shares * targetCompany.sharePrice
+                                : toNumeraireForDisplay(shares * targetCompany.sharePrice, macro)}
                             <div class="text-sm">
                                 <div class="flex justify-between items-baseline">
                                     <span class="font-medium">{targetCompany.name}</span>
                                     <span class="text-gray-400">
-                                        {formatCompactNumber(shares)} shares {outstanding > 0 ? `(${pct.toFixed(1)}%)` : ''}
+                                        <CompactNumber value={shares} /> shares {outstanding > 0 ? `(${pct.toFixed(1)}%)` : ''}
                                     </span>
                                 </div>
                                 <div class="text-xs text-gray-500 -mt-1">
                                     <CurrencyAmount
-                                        value={formatCurrency(
-                                            isBitcoinStandard
-                                                ? shares * targetCompany.sharePrice
-                                                : toNumeraireForDisplay(shares * targetCompany.sharePrice, macro)
-                                        )}
+                                        value={formatCurrency(stakeMv)}
+                                        title={isBitcoinStandard ? undefined : (getUsdFiatScaleTooltip(stakeMv) ?? undefined)}
                                     />
                                 </div>
                             </div>
                         </ComparisonValueTooltip>
                     {:else}
+                        {@const stakeMv = isBitcoinStandard
+                            ? shares * targetCompany.sharePrice
+                            : toNumeraireForDisplay(shares * targetCompany.sharePrice, macro)}
                         <div class="flex justify-between items-baseline text-sm">
                             <span class="font-medium">{targetCompany.name}</span>
                             <span class="text-gray-400">
-                                {formatCompactNumber(shares)} shares {outstanding > 0 ? `(${pct.toFixed(1)}%)` : ''}
+                                <CompactNumber value={shares} /> shares {outstanding > 0 ? `(${pct.toFixed(1)}%)` : ''}
                             </span>
                         </div>
                         <div class="text-xs text-gray-500 -mt-1">
                             <CurrencyAmount
-                                value={formatCurrency(
-                                    isBitcoinStandard
-                                        ? shares * targetCompany.sharePrice
-                                        : toNumeraireForDisplay(shares * targetCompany.sharePrice, macro)
-                                )}
+                                value={formatCurrency(stakeMv)}
+                                title={isBitcoinStandard ? undefined : (getUsdFiatScaleTooltip(stakeMv) ?? undefined)}
                             />
                         </div>
                     {/if}

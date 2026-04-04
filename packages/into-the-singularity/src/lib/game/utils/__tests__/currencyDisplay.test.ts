@@ -119,9 +119,10 @@ describe('CurrencyDisplay', () => {
             expect(display.formatUSD(1_000_000)).toBe('$1.00M');
             expect(display.formatUSD(1_000_000_000)).toBe('$1.00B');
             expect(display.formatUSD(1e12)).toBe('$1.00T');
-            expect(display.formatUSD(1e15)).toBe('$1.00Q');
-            expect(display.formatUSD(1e18)).toBe('$1.00P');
-            expect(display.formatUSD(1e21)).toBe('$1.00S');
+            expect(display.formatUSD(1e15)).toBe('$1.00Qa');
+            expect(display.formatUSD(1e18)).toBe('$1.00Qi');
+            expect(display.formatUSD(1e21)).toBe('$1.00Sx');
+            expect(display.formatUSD(1e24)).toBe('$1.00Sp');
         });
 
         it('should format negative amounts with same units and commas as positives', () => {
@@ -407,5 +408,10 @@ describe('formatChartBitcoin', () => {
 
     it('formats tiny values in sats', () => {
         expect(formatChartBitcoin(0.0005)).toBe('50,000 sat');
+    });
+
+    it('uses compact two-letter tiers for very large BTC', () => {
+        expect(formatChartBitcoin(1e15)).toBe('₿1.00Qa');
+        expect(formatChartBitcoin(1e24)).toBe('₿1.00Sp');
     });
 });

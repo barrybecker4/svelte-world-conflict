@@ -4,7 +4,7 @@ import type { Company } from '../types';
 import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
 
 /**
- * Format employee count: compact suffix (M/B/T/Q) when >= 1M, comma-separated for 1K–1M, plain below 1K.
+ * Format employee count: compact suffix (M/B/T/Qa/…) when >= 1M, comma-separated for 1K–1M, plain below 1K.
  */
 export function formatEmployeeCount(count: number): string {
     if (count >= 1e6) return formatCompactNumber(count);

@@ -1000,6 +1000,7 @@
             company={bankruptCompany}
             formatCurrency={(amount) => (macro ? formatCurrencyUtil(amount ?? 0, macro, mode) : formatCompactCurrency(amount))}
             formatSharePrice={(amount) => (macro ? formatSharePriceUtil(amount, macro, mode) : '$0.00')}
+            currencyTooltipMode={macro ? 'usdFiat' : 'compact'}
             onClose={() => { playClick(); bankruptCompany = null; }}
         />
 

@@ -3,7 +3,7 @@
     import { Modal } from 'shared-ui';
     import type { PlayerSetup, Industry, Location, StartingTier } from '$lib/game/types';
     import { INDUSTRIES, LOCATIONS, STARTING_TIER_OPTIONS } from '$lib/game/constants';
-    import { formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
+    import { formatCompactCurrency, getCompactNumberTooltip } from '$lib/utils/compactNumberFormatting';
 
     interface Props {
         isOpen?: boolean;
@@ -148,7 +148,10 @@
                 <label for="tier">Starting Tier</label>
                 <select id="tier" bind:value={selectedTier} class="select">
                     {#each tiers as { key, name, capitalRange, employeeRange }}
-                        <option value={key}>
+                        <option
+                            value={key}
+                            title={getCompactNumberTooltip(Math.max(capitalRange[0], capitalRange[1])) ?? undefined}
+                        >
                             {name} ({formatCompactCurrency(capitalRange[0])}-{formatCompactCurrency(capitalRange[1])}, {employeeRange[0]}-{employeeRange[1]} employees)
                         </option>
                     {/each}

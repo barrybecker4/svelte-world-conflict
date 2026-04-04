@@ -6,7 +6,8 @@
     import { applyBtcScarcityPricing, getBtcEffectiveBasePriceForBuy, getBtcSupplyInfo } from '$lib/game/market/bitcoin';
     import { BTC_TRADE_FEE_RATE } from '$lib/game/constants/gameConstants';
     import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
-    import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
+    import CompactNumber from '$lib/components/CompactNumber.svelte';
+    import { getUsdFiatScaleTooltip } from '$lib/utils/compactNumberFormatting';
     import { logger } from 'multiplayer-framework/shared';
 
     const ALL_TRADABLE_ASSETS: TradableAsset[] = [
@@ -260,7 +261,12 @@
 >
     {#if company && macro}
         <div class="space-y-4">
-            <p class="text-sm text-gray-400">Spend cash at current market price. Available: <CurrencyAmount value={cashFormatter(company.cash)} /></p>
+            <p class="text-sm text-gray-400">
+                Spend cash at current market price. Available: <CurrencyAmount
+                    value={cashFormatter(company.cash)}
+                    title={!isBitcoinStandard ? (getUsdFiatScaleTooltip(company.cash) ?? undefined) : undefined}
+                />
+            </p>
 
             {#if activeRecurringList.length > 0}
                 <div class="rounded-md border border-gray-600 bg-gray-800/50 p-3 text-sm space-y-2">
@@ -271,7 +277,10 @@
                         {#each activeRecurringList as row (row.asset)}
                             <li class="flex flex-wrap items-center justify-between gap-2 text-gray-300">
                                 <span>
-                                    <CurrencyAmount value={cashFormatter(row.amount)} /> / week — {getAssetName(row.asset)}
+                                    <CurrencyAmount
+                                        value={cashFormatter(row.amount)}
+                                        title={!isBitcoinStandard ? (getUsdFiatScaleTooltip(row.amount) ?? undefined) : undefined}
+                                    /> / week — {getAssetName(row.asset)}
                                 </span>
                                 <Button
                                     variant="ghost"
@@ -311,7 +320,10 @@
                     {/each}
                 </div>
                 <p class="text-xs text-gray-500 mt-1">
-                    Price: <CurrencyAmount value={formatCurrency(priceInSpendCurrency)} />
+                    Price: <CurrencyAmount
+                        value={formatCurrency(priceInSpendCurrency)}
+                        title={!isBitcoinStandard ? (getUsdFiatScaleTooltip(priceInSpendCurrency) ?? undefined) : undefined}
+                    />
                 </p>
             </div>
 
@@ -332,13 +344,23 @@
                         Due to limited supply, your order will only be partially filled. You will get
                         <CurrencyAmount value={formatBitcoinAmount(btcPreview.quantity)} />
                         for
-                        <CurrencyAmount value={formatCurrency(btcPreview.effectivePrice * btcPreview.quantity)} />
-                        (<CurrencyAmount value={formatCurrency(btcPreview.effectivePrice)} /> per ฿)
+                        <CurrencyAmount
+                            value={formatCurrency(btcPreview.effectivePrice * btcPreview.quantity)}
+                            title={!isBitcoinStandard
+                                ? (getUsdFiatScaleTooltip(btcPreview.effectivePrice * btcPreview.quantity) ?? undefined)
+                                : undefined}
+                        />
+                        (<CurrencyAmount
+                            value={formatCurrency(btcPreview.effectivePrice)}
+                            title={!isBitcoinStandard
+                                ? (getUsdFiatScaleTooltip(btcPreview.effectivePrice) ?? undefined)
+                                : undefined}
+                        /> per ฿)
                     {:else}
                         You will receive: {#if selectedAsset === 'bitcoin'}
                             <CurrencyAmount value={formatBitcoinAmount(quantityPreview)} />
                         {:else}
-                            {formatCompactNumber(quantityPreview)} {selectedAsset === 'gold' ? 'oz' : selectedAsset === 'real_estate' ? 'units' : 'shares'}
+                            <CompactNumber value={quantityPreview} /> {selectedAsset === 'gold' ? 'oz' : selectedAsset === 'real_estate' ? 'units' : 'shares'}
                         {/if}
                     {/if}
                 </p>
