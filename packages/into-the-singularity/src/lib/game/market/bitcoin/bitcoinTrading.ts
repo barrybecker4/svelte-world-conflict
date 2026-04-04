@@ -2,8 +2,6 @@
 
 import type { Company, MacroState } from '$lib/game/types';
 import {
-    EXTERNAL_BTC_HOLDING_FRACTION,
-    BTC_AVAILABLE_SUPPLY,
     BTC_SCARCITY_BASE_MULTIPLIER,
     BTC_SCARCITY_EXPONENT,
     BTC_SCARCITY_CRITICAL_UTILIZATION,
@@ -19,6 +17,7 @@ import {
     BTC_ORDER_SIZE_IMPACT_THRESHOLD,
     BTC_ORDER_SIZE_IMPACT_STRENGTH
 } from '$lib/game/constants/gameConstants';
+import { getMaxGameBtcHoldings } from './btcAllocableSupply';
 
 export function getTotalBitcoinHeld(companies: Map<string, Company>): number {
     let total = 0;
@@ -32,8 +31,7 @@ export function getBtcSupplyInfo(
     macro: MacroState,
     companies: Map<string, Company>
 ): { available: number; maxGameHoldings: number; totalHeld: number } {
-    const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
-    const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+    const maxGameHoldings = getMaxGameBtcHoldings(macro);
     const totalHeld = getTotalBitcoinHeld(companies);
     const available = Math.max(BTC_LIQUIDITY_FLOOR, maxGameHoldings - totalHeld);
     return { available, maxGameHoldings, totalHeld };
@@ -63,6 +61,32 @@ function getOrderSizeImpactMultiplier(rawQuantity: number, available: number): n
     return 1 + BTC_ORDER_SIZE_IMPACT_STRENGTH * excessRatio;
 }
 
+function computeBtcScarcityExecutionPrice(
+    basePrice: number,
+    orderAmount: number,
+    utilization: number,
+    availableRatio: number,
+    available: number
+): { price: number; fillFraction: number } {
+    const scarcityMultiplier = Math.max(1, BTC_SCARCITY_BASE_MULTIPLIER * Math.pow(utilization, BTC_SCARCITY_EXPONENT));
+    const criticalMultiplier = utilization >= BTC_SCARCITY_CRITICAL_UTILIZATION ? BTC_SCARCITY_CRITICAL_MULTIPLIER : 1;
+    let price = basePrice * scarcityMultiplier * criticalMultiplier;
+    const rawQuantity = orderAmount / price;
+    price *= getOrderSizeImpactMultiplier(rawQuantity, available);
+    const fillFraction = getScarcityFillFraction(availableRatio);
+    return { price, fillFraction };
+}
+
+function applyMinBtcFillWhenExhausted(
+    price: number,
+    quantity: number,
+    orderAmount: number
+): { price: number; quantity: number } {
+    if (quantity >= 1 || orderAmount <= 0) return { price, quantity };
+    const q = BTC_MIN_FILL_WHEN_EXHAUSTED;
+    return { price: orderAmount / q, quantity: q };
+}
+
 /** Trade execution: fractional fills and scarcity pricing. Price rises as supply depletes; exhausted allows min 1 BTC at astronomical price. */
 export function applyBtcScarcityPricing(
     basePrice: number,
@@ -73,24 +97,15 @@ export function applyBtcScarcityPricing(
     const { available, maxGameHoldings, totalHeld } = getBtcSupplyInfo(macro, companies);
     const utilization = maxGameHoldings > 0 ? Math.min(1, totalHeld / maxGameHoldings) : 0;
     const availableRatio = maxGameHoldings > 0 ? available / maxGameHoldings : 0;
-
-    const scarcityMultiplier = Math.max(1, BTC_SCARCITY_BASE_MULTIPLIER * Math.pow(utilization, BTC_SCARCITY_EXPONENT));
-    const criticalMultiplier = utilization >= BTC_SCARCITY_CRITICAL_UTILIZATION ? BTC_SCARCITY_CRITICAL_MULTIPLIER : 1;
-    let price = basePrice * scarcityMultiplier * criticalMultiplier;
-
-    const rawQuantity = orderAmount / price;
-    const orderSizeImpact = getOrderSizeImpactMultiplier(rawQuantity, available);
-    price *= orderSizeImpact;
-
-    const fillFraction = getScarcityFillFraction(availableRatio);
-    let quantity = Math.min((orderAmount / price) * fillFraction, available);
-
-    if (quantity < 1 && orderAmount > 0) {
-        quantity = BTC_MIN_FILL_WHEN_EXHAUSTED;
-        price = orderAmount / quantity;
-    }
-
-    return { price, quantity };
+    const { price, fillFraction } = computeBtcScarcityExecutionPrice(
+        basePrice,
+        orderAmount,
+        utilization,
+        availableRatio,
+        available
+    );
+    const quantity = Math.min((orderAmount / price) * fillFraction, available);
+    return applyMinBtcFillWhenExhausted(price, quantity, orderAmount);
 }
 
 /**
@@ -107,7 +122,8 @@ export function computeBtcTradeImpact(
     const { maxGameHoldings } = getBtcSupplyInfo(macro, companies);
     const totalHeldNow = getTotalBitcoinHeld(companies);
     const preTradeHeld = side === 'buy' ? totalHeldNow - quantity : totalHeldNow + quantity;
-    const utilization = maxGameHoldings > 0 ? Math.min(2, preTradeHeld / maxGameHoldings) : 0;
+    const rawUtilizationRatio = maxGameHoldings > 0 ? preTradeHeld / maxGameHoldings : 0;
+    const utilization = Math.min(2, Math.max(0, rawUtilizationRatio));
     const utilizationBoost =
         utilization > BTC_UTILIZATION_IMPACT_BOOST_THRESHOLD
             ? 1 + (utilization - BTC_UTILIZATION_IMPACT_BOOST_THRESHOLD) * BTC_UTILIZATION_IMPACT_BOOST_STRENGTH

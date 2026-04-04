@@ -28,7 +28,7 @@ describe('getBitcoinAnnualVolatility', () => {
 });
 
 describe('VOLATILITY_CLUSTER_DAYS', () => {
-    it('is 7', () => {
-        expect(VOLATILITY_CLUSTER_DAYS).toBe(7);
+    it('matches updater large-move BTC cluster duration', () => {
+        expect(VOLATILITY_CLUSTER_DAYS).toBe(14);
     });
 });

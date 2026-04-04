@@ -1,13 +1,13 @@
 import type { MacroState } from '$lib/game/types';
 import type { TradableAsset } from '$lib/game/types/events';
-import { EXTERNAL_BTC_HOLDING_FRACTION, BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
 import { getAssetCorrelation, generateCorrelatedShock } from '../correlations';
 import { applyTailEvent, triggerVolatilityCluster } from './tailAndCluster';
 import { applyBitcoinNegativeShockCap } from './bitcoinShockCaps';
 import { RETURN_MEAN_REVERSION_UTILIZATION_SMOOTH_ALPHA } from '../bitcoin/constants';
+import { VOLATILITY_CLUSTER_DAYS } from '../bitcoin/bitcoinVolatility';
+import { getCompanyBtcUtilization } from '../bitcoin/btcAllocableSupply';
 
 const LARGE_MOVE_VOL_MULTIPLIER = 2;
-const BTC_VOLATILITY_CLUSTER_DAYS = 14;
 const MIN_BOND_PRICE = 10;
 
 export interface SingleAssetContext {
@@ -39,7 +39,7 @@ export function computeRandomShockForAsset(
             baseShock = applyBitcoinNegativeShockCap(baseShock, macro, currentBitcoinPrice);
         }
         if (Math.abs(baseShock) > LARGE_MOVE_VOL_MULTIPLIER * dailyVolatility) {
-            triggerVolatilityCluster(macro, asset, BTC_VOLATILITY_CLUSTER_DAYS);
+            triggerVolatilityCluster(macro, asset, VOLATILITY_CLUSTER_DAYS);
         }
     }
     return baseShock;
@@ -64,9 +64,7 @@ export function computeNewPrice(
 
 export function updateBtcUtilizationSmoothedForMeanReversion(macro: MacroState): void {
     if (macro.monetaryStandard === 'bitcoin') return;
-    const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
-    const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
-    const currentUtil = maxGameHoldings > 0 ? (macro.companyBtcHoldings ?? 0) / maxGameHoldings : 0;
+    const currentUtil = getCompanyBtcUtilization(macro);
     const previous = macro.btcUtilizationSmoothedForMeanReversion;
     if (previous == null) {
         macro.btcUtilizationSmoothedForMeanReversion = currentUtil;

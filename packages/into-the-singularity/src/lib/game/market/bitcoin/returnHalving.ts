@@ -10,10 +10,7 @@ import {
     HALVING_DIMINISHING_PER_INDEX
 } from './constants';
 
-/**
- * Halving cycle boost: block rewards halve ~every 4 years; effect diminishes over time.
- */
-export function getHalvingCycleBoost(gameYear: number): number {
+export function findLastHalvingYearAndIndex(gameYear: number): { lastHalvingYear: number; halvingIndex: number } {
     let lastHalvingYear = HALVING_YEARS[0];
     let halvingIndex = 0;
     for (let i = 0; i < HALVING_YEARS.length; i++) {
@@ -22,6 +19,14 @@ export function getHalvingCycleBoost(gameYear: number): number {
             halvingIndex = i;
         } else break;
     }
+    return { lastHalvingYear, halvingIndex };
+}
+
+/**
+ * Halving cycle boost: block rewards halve ~every 4 years; effect diminishes over time.
+ */
+export function getHalvingCycleBoost(gameYear: number): number {
+    const { lastHalvingYear, halvingIndex } = findLastHalvingYearAndIndex(gameYear);
     const yearsSinceHalving = gameYear - lastHalvingYear;
     if (yearsSinceHalving > HALVING_BOOST_YEARS_CAP) return 0;
     const cyclePhase =

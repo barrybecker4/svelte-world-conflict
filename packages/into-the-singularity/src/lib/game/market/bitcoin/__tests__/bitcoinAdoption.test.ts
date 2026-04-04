@@ -1,6 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { MacroState, GameState, Company } from '$lib/game/types';
-import { updateBitcoinAdoption, decayBtcCirculatingSupply } from '../bitcoinAdoption';
+import {
+    updateBitcoinAdoption,
+    decayBtcCirculatingSupply,
+    computeAdoptionDailyK,
+    computeAdoptionGrowthMultiplier,
+    isMeaningfulBitcoinBuying
+} from '../bitcoinAdoption';
 import { createEmptyPortfolio } from '../../investments';
 import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '$lib/game/constants/gameConstants';
 import { DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K } from '$lib/game/constants';
@@ -121,8 +127,7 @@ describe('updateBitcoinAdoption', () => {
     });
 
     it('adoption stays in [0, 100] and approaches 100 over many days when k > 0 and price above baseline', () => {
-        const random = Math.random;
-        Math.random = () => 0.5;
+        const spy = vi.spyOn(Math, 'random').mockReturnValue(0.5);
         try {
             const companies = new Map<string, Company>();
             const baseline = 100_000;
@@ -143,7 +148,7 @@ describe('updateBitcoinAdoption', () => {
             expect(macro.bitcoinAdoption).toBeLessThanOrEqual(100);
             expect(macro.bitcoinAdoption).toBeGreaterThan(30);
         } finally {
-            Math.random = random;
+            spy.mockRestore();
         }
     });
 
@@ -161,8 +166,7 @@ describe('updateBitcoinAdoption', () => {
     });
 
     it('increases adoption more when inflation > 20%, price above baseline, and meaningful utilization', () => {
-        const random = Math.random;
-        Math.random = () => 0.5;
+        const spy = vi.spyOn(Math, 'random').mockReturnValue(0.5);
         try {
             const baseline = 100_000;
             const supply = BTC_AVAILABLE_SUPPLY;
@@ -198,13 +202,12 @@ describe('updateBitcoinAdoption', () => {
             }
             expect(macroHigh.bitcoinAdoption).toBeGreaterThan(macroLow.bitcoinAdoption);
         } finally {
-            Math.random = random;
+            spy.mockRestore();
         }
     });
 
     it('adoption stays low when price at baseline and no utilization', () => {
-        const random = Math.random;
-        Math.random = () => 0.5;
+        const spy = vi.spyOn(Math, 'random').mockReturnValue(0.5);
         try {
             const companies = new Map<string, Company>();
             const baseline = 100_000;
@@ -225,13 +228,12 @@ describe('updateBitcoinAdoption', () => {
             expect(macro.bitcoinAdoption).toBeGreaterThanOrEqual(0);
             expect(macro.bitcoinAdoption).toBeLessThan(75);
         } finally {
-            Math.random = random;
+            spy.mockRestore();
         }
     });
 
     it('adoption accelerates when price above baseline and high utilization', () => {
-        const random = Math.random;
-        Math.random = () => 0.5;
+        const spy = vi.spyOn(Math, 'random').mockReturnValue(0.5);
         try {
             const supply = BTC_AVAILABLE_SUPPLY;
             const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
@@ -268,7 +270,7 @@ describe('updateBitcoinAdoption', () => {
             }
             expect(macroAbove.bitcoinAdoption).toBeGreaterThan(macroAt.bitcoinAdoption);
         } finally {
-            Math.random = random;
+            spy.mockRestore();
         }
     });
 
@@ -279,8 +281,7 @@ describe('updateBitcoinAdoption', () => {
         const steps = 250;
 
         function runAdoption(priceRatio: number, utilizationFraction: number): number {
-            const random = Math.random;
-            Math.random = () => 0.5;
+            const spy = vi.spyOn(Math, 'random').mockReturnValue(0.5);
             try {
                 const company = makeCompany({
                     portfolio: {
@@ -308,7 +309,7 @@ describe('updateBitcoinAdoption', () => {
                 }
                 return macro.bitcoinAdoption;
             } finally {
-                Math.random = random;
+                spy.mockRestore();
             }
         }
 
@@ -371,5 +372,26 @@ describe('updateBitcoinAdoption', () => {
         vi.restoreAllMocks();
         expect(macroHigh.bitcoinAdoption).toBeGreaterThan(macroLow.bitcoinAdoption);
         expect(macroLow.bitcoinAdoption).toBeGreaterThan(15);
+    });
+});
+
+describe('adoption k helpers', () => {
+    it('isMeaningfulBitcoinBuying requires both price gate and utilization', () => {
+        expect(isMeaningfulBitcoinBuying(true, 0.1)).toBe(false);
+        expect(isMeaningfulBitcoinBuying(false, 0.5)).toBe(false);
+        expect(isMeaningfulBitcoinBuying(true, 0.25)).toBe(true);
+    });
+
+    it('computeAdoptionGrowthMultiplier is 1 when not meaningful', () => {
+        const macro = makeMacro();
+        expect(computeAdoptionGrowthMultiplier(macro, false)).toBe(1);
+    });
+
+    it('computeAdoptionDailyK is deterministic when random always returns 0.5 (zero noise)', () => {
+        const fixed = () => 0.5;
+        const passive = computeAdoptionDailyK(0.001, 1, false, 0, fixed);
+        expect(passive).toBe(0.001);
+        const active = computeAdoptionDailyK(0.001, 1.8, true, 0.3, fixed);
+        expect(active).toBeGreaterThan(0.001);
     });
 });

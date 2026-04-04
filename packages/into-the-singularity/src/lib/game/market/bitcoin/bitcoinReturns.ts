@@ -1,7 +1,6 @@
 // Bitcoin expected return and scarcity premium
 
 import type { MacroState } from '$lib/game/types';
-import { EXTERNAL_BTC_HOLDING_FRACTION, BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
 import {
     SCARCITY_PREMIUM_CAP,
     AI_DEMAND_PREMIUM_CAP,
@@ -36,9 +35,7 @@ import { getLateFiatBitcoinHedgeRegimeWeight } from './lateFiatHedge';
 import { getHalvingCycleBoost } from './returnHalving';
 import { computeBtcMeanReversion } from './returnMeanReversion';
 import { computeWealthShareAnchor } from './returnWealthAnchor';
-
-export { getHalvingCycleBoost } from './returnHalving';
-export { getLateFiatBitcoinHedgeRegimeWeight } from './lateFiatHedge';
+import { getCompanyBtcUtilization } from './btcAllocableSupply';
 
 /**
  * Annual return premium from utilization scarcity.
@@ -120,10 +117,7 @@ export function calculateBitcoinReturnAdjustment(
     const btcPriceRatio = btcInflationAdjusted > 0 ? currentPrice / btcInflationAdjusted : 0;
     const btcMeanReversion = computeBtcMeanReversion(macro, btcPriceRatio);
     const wealthShareAnchor = computeWealthShareAnchor(macro, currentPrice, adoptionFactor);
-    const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
-    const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
-    const utilization = maxGameHoldings > 0 ? (macro.companyBtcHoldings ?? 0) / maxGameHoldings : 0;
-    const scarcityUtilizationPremium = getBtcScarcityUtilizationPremium(utilization);
+    const scarcityUtilizationPremium = getBtcScarcityUtilizationPremium(getCompanyBtcUtilization(macro));
 
     const lateFiatHedgeW = getLateFiatBitcoinHedgeRegimeWeight(macro);
     const inflationHedgePremium =
