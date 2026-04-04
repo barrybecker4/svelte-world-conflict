@@ -20,6 +20,10 @@ export function calculateEffectiveProbability(
     votes: Map<string, PolicyVote>,
     numPlayers: number
 ): number {
+    if (!Number.isFinite(baseProbability)) {
+        throw new RangeError(`calculateEffectiveProbability: baseProbability must be finite, got ${baseProbability}`);
+    }
+
     const voteValues = [...votes.values()];
     if (voteValues.length === 0) {
         return baseProbability;
@@ -29,6 +33,14 @@ export function calculateEffectiveProbability(
         throw new RangeError(
             `calculateEffectiveProbability: numPlayers must be >= 1 when there are votes, got ${numPlayers}`
         );
+    }
+
+    for (const v of voteValues) {
+        if (!Number.isFinite(v.lobbyDollars)) {
+            throw new RangeError(
+                `calculateEffectiveProbability: lobbyDollars must be finite for each vote, got ${v.lobbyDollars}`
+            );
+        }
     }
 
     const sumLobby = voteValues.reduce((s, v) => s + v.lobbyDollars, 0);
@@ -52,5 +64,8 @@ export function calculateEffectiveProbability(
     }
 
     const probability = baseProbability + (lobbyFor - lobbyAgainst) / (total * numPlayers);
+    if (!Number.isFinite(probability)) {
+        throw new RangeError('calculateEffectiveProbability: computed probability is not finite');
+    }
     return Math.max(0.01, Math.min(0.99, probability));
 }

@@ -35,11 +35,7 @@ export function getEffectiveDailyVolatility(
     if (asset === 'bitcoin') {
         annualVolatility = getBitcoinAnnualVolatility(macro, config.volatility);
         if (currentPrice != null && isFiatOrTransitional(macro.monetaryStandard)) {
-            const baseline = getInflationAdjustedBaseline(
-                macro,
-                macro.initialBitcoinPrice,
-                RETURN_BTC_BASELINE_PRICE
-            );
+            const baseline = getInflationAdjustedBaseline(macro, macro.initialBitcoinPrice, RETURN_BTC_BASELINE_PRICE);
             if (baseline > 0 && currentPrice / baseline < BTC_BELOW_BASELINE_VOL_RATIO_THRESHOLD) {
                 annualVolatility *= BTC_BELOW_BASELINE_VOL_MULTIPLIER;
             }

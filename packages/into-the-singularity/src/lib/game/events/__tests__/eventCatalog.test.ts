@@ -279,6 +279,6 @@ describe('getPolicyProbabilityMultiplier', () => {
         const event = findBlackSwanEvent('global_cbdc_launch');
         expect(event?.probabilityModifiersFromPolicy?.length).toBeGreaterThan(0);
         const decisions = new Map([['strict_crypto_regulation', { outcome: 'yes' as const }]]);
-        expect(getPolicyProbabilityMultiplier(event!, decisions)).toBeCloseTo(1.75, 5);
+        expect(getPolicyProbabilityMultiplier(event!, decisions)).toBeCloseTo(1.85, 5);
     });
 });

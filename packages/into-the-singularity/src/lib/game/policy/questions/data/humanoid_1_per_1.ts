@@ -1,0 +1,66 @@
+import type { PolicyQuestion } from '../../../types/policy';
+
+export const POLICY_QUESTIONS_HUMANOID_1_PER_1: PolicyQuestion[] = [
+    {
+        id: 'robot_contracts',
+        milestoneId: 'humanoid_1_per_1',
+        questionText: 'Should robots be permitted to own property or enter contracts?',
+        baseProbability: 0.5,
+        requirements: [{ decisionId: 'ai_legal_personhood', value: 'yes' }],
+        effectsYes: [
+            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'Faster robot integration' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.01,
+                description: 'Human dissatisfaction'
+            },
+            {
+                macroField: 'bitcoinAdoption',
+                type: 'macro_delta',
+                value: 2,
+                description: 'Robot economic integration boosts adoption'
+            }
+        ],
+        effectsNo: [
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.02,
+                description: 'Robot dissatisfaction and protest'
+            },
+            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.004, description: 'Slower integration' }
+        ],
+        consequenceYes: 'Faster integration of robots into society. Potential for human dissatisfaction',
+        consequenceNo: 'Potential for robot dissatisfaction and protest',
+        industryBenefitYes: ['robotics', 'ai_ml'],
+        helpText:
+            'Legal personhood for AI leads to the economy: participation as independent actors (contracts, property in their own name) or only through human owners. The choice shapes how robotics and AI/ML integrate into markets.\n\nDownstream: Only if AI legal personhood was approved. Affects robotics and AI/ML industries.'
+    },
+
+    {
+        id: 'robot_responsibility',
+        milestoneId: 'humanoid_1_per_1',
+        questionText:
+            'When a robot causes harm, should it ever be the robot (rather than its creators or owners) that is held responsible?',
+        baseProbability: 0.4,
+        requirements: [{ decisionId: 'ai_legal_personhood', value: 'yes' }],
+        effectsYes: [
+            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'Faster robot integration' }
+        ],
+        effectsNo: [
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: 0.01,
+                description: 'More robot safety guardrails'
+            },
+            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.005, description: 'Slower development' }
+        ],
+        consequenceYes: 'Faster robot integration into society',
+        consequenceNo: 'Slower development of robots, more robot safety guardrails',
+        industryBenefitYes: ['robotics'],
+        helpText:
+            'Assigning liability for harm caused by robots shapes both innovation and accountability. Holding the robot itself liable could accelerate integration; holding creators or owners liable may improve safety and clarity.\n\nDownstream: Only if legal personhood was approved. Affects robotics industry.'
+    }
+];

@@ -58,6 +58,17 @@ describe('recordPolicyVote', () => {
         expect(err).toBe('Lobby dollars must be non-negative');
     });
 
+    it('returns error when lobbyDollars is not finite', () => {
+        const pq = pendingQuestion();
+        const macro = minimalMacro({ pendingPolicyQuestions: [pq] });
+        expect(recordPolicyVote(macro, pq.question.id, 'p1', 'yes', Number.NaN)).toBe(
+            'Lobby dollars must be a finite number'
+        );
+        expect(recordPolicyVote(macro, pq.question.id, 'p1', 'yes', Number.POSITIVE_INFINITY)).toBe(
+            'Lobby dollars must be a finite number'
+        );
+    });
+
     it('returns null and stores vote on success', () => {
         const pq = pendingQuestion();
         const macro = minimalMacro({ pendingPolicyQuestions: [pq] });

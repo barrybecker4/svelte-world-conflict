@@ -4,6 +4,7 @@ import type { MacroState } from '$lib/game/types/macro';
 import type { PolicyQuestion } from '$lib/game/types/policy';
 import type { Industry } from '$lib/game/types/core';
 import { INDUSTRIES } from '$lib/game/constants';
+import { getMaxGdpGrowthCap } from '$lib/game/macro/macroIndicators';
 
 function minimalMacro(overrides: Partial<MacroState> = {}): MacroState {
     const regulatoryEnvironment = Object.keys(INDUSTRIES).reduce(
@@ -164,5 +165,96 @@ describe('applyPolicyDecisionEffects', () => {
         expect(macro.industryTAMModifiers?.ai_ml).toBeCloseTo(0.95, 10);
         applyPolicyDecisionEffects(macro, question, 'no');
         expect(macro.industryTAMModifiers?.robotics).toBeCloseTo(0.9, 10);
+    });
+
+    it('applies regulatoryEnvironment macro_delta to every industry and clamps to [0,1]', () => {
+        const macro = minimalMacro();
+        const question: PolicyQuestion = {
+            id: 'test',
+            milestoneId: 'test',
+            questionText: 'Test?',
+            baseProbability: 0.5,
+            requirements: [],
+            effectsYes: [{ macroField: 'regulatoryEnvironment', type: 'macro_delta', value: 0.2, description: '' }],
+            effectsNo: []
+        };
+        applyPolicyDecisionEffects(macro, question, 'yes');
+        for (const key of Object.keys(INDUSTRIES) as Industry[]) {
+            expect(macro.regulatoryEnvironment[key]).toBeCloseTo(0.7, 10);
+        }
+        applyPolicyDecisionEffects(macro, question, 'yes');
+        for (const key of Object.keys(INDUSTRIES) as Industry[]) {
+            expect(macro.regulatoryEnvironment[key]).toBeCloseTo(0.9, 10);
+        }
+        applyPolicyDecisionEffects(macro, question, 'yes');
+        for (const key of Object.keys(INDUSTRIES) as Industry[]) {
+            expect(macro.regulatoryEnvironment[key]).toBe(1);
+        }
+    });
+
+    it('applies regulatoryEnvironment macro_absolute to every industry', () => {
+        const macro = minimalMacro();
+        const question: PolicyQuestion = {
+            id: 'test',
+            milestoneId: 'test',
+            questionText: 'Test?',
+            baseProbability: 0.5,
+            requirements: [],
+            effectsYes: [{ macroField: 'regulatoryEnvironment', type: 'macro_absolute', value: 0.25, description: '' }],
+            effectsNo: []
+        };
+        applyPolicyDecisionEffects(macro, question, 'yes');
+        for (const key of Object.keys(INDUSTRIES) as Industry[]) {
+            expect(macro.regulatoryEnvironment[key]).toBe(0.25);
+        }
+    });
+
+    it('sets corporateTaxPolicy for corporate_highly_progressive_tax id', () => {
+        const base: PolicyQuestion = {
+            id: 'corporate_highly_progressive_tax',
+            milestoneId: 'test',
+            questionText: 'Tax?',
+            baseProbability: 0.5,
+            requirements: [],
+            effectsYes: [],
+            effectsNo: []
+        };
+        const macroYes = minimalMacro();
+        applyPolicyDecisionEffects(macroYes, base, 'yes');
+        expect(macroYes.corporateTaxPolicy).toBe('progressive');
+        const macroNo = minimalMacro();
+        applyPolicyDecisionEffects(macroNo, base, 'no');
+        expect(macroNo.corporateTaxPolicy).toBe('flat');
+    });
+
+    it('does not scale fearIndex when type is macro_absolute', () => {
+        const macro = minimalMacro({ fearIndex: 10 });
+        const question: PolicyQuestion = {
+            id: 'test',
+            milestoneId: 'test',
+            questionText: 'Test?',
+            baseProbability: 0.5,
+            requirements: [],
+            effectsYes: [{ macroField: 'fearIndex', type: 'macro_absolute', value: 42, description: '' }],
+            effectsNo: []
+        };
+        applyPolicyDecisionEffects(macro, question, 'yes');
+        expect(macro.fearIndex).toBe(42);
+    });
+
+    it('clamps gdpGrowthRate to getMaxGdpGrowthCap when delta would exceed it', () => {
+        const macro = minimalMacro({ gdpGrowthRate: 0.09 });
+        const cap = getMaxGdpGrowthCap(macro);
+        const question: PolicyQuestion = {
+            id: 'test',
+            milestoneId: 'test',
+            questionText: 'Test?',
+            baseProbability: 0.5,
+            requirements: [],
+            effectsYes: [{ macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.5, description: '' }],
+            effectsNo: []
+        };
+        applyPolicyDecisionEffects(macro, question, 'yes');
+        expect(macro.gdpGrowthRate).toBeCloseTo(cap, 10);
     });
 });
