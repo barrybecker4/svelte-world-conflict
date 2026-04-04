@@ -4,49 +4,12 @@
  * Tier is determined from the raw value so e.g. 1234e9 stays as 1,234B not 1.23T.
  */
 
-const SCALE_TIERS: { min: number; label: string }[] = [
-    { min: 1e24, label: 'Septillion (10^24)' },
-    { min: 1e21, label: 'Sextillion (10^21)' },
-    { min: 1e18, label: 'Quintillion (10^18)' },
-    { min: 1e15, label: 'Quadrillion (10^15)' },
-    { min: 1e12, label: 'Trillion (10^12)' },
-    { min: 1e9, label: 'Billion (10^9)' },
-    { min: 1e6, label: 'Million (10^6)' },
-    { min: 1e3, label: 'Thousand (10^3)' }
-];
-
-function scaleTooltipLabel(absValue: number, minTier: number): string | undefined {
-    if (!Number.isFinite(absValue) || absValue <= 0) return undefined;
-    for (const { min, label } of SCALE_TIERS) {
-        if (absValue >= min && min >= minTier) return label;
-    }
-    return undefined;
-}
-
-/** Tooltip for values shown with formatCompactNumber / formatCompactCurrency (suffixes from 10^6 up). */
-export function getCompactNumberTooltip(value: number | null | undefined): string | undefined {
-    if (value == null || !Number.isFinite(value)) return undefined;
-    return scaleTooltipLabel(Math.abs(value), 1e6);
-}
-
-/**
- * Tooltip for values shown with formatUSD (K/M/B/… from 10^3 up).
- * Use when the display path is CurrencyDisplay.formatUSD, not compact currency.
- */
-export function getUsdFiatScaleTooltip(amount: number | null | undefined): string | undefined {
-    if (amount == null || !Number.isFinite(amount)) return undefined;
-    return scaleTooltipLabel(Math.abs(amount), 1e3);
-}
-
-export type CurrencyScaleTooltipMode = 'compact' | 'usdFiat';
-
-/** Picks tooltip to match GameView-style formatCurrency (full USD vs compact fallback). */
-export function getCurrencyScaleTooltip(
-    amount: number | null | undefined,
-    mode: CurrencyScaleTooltipMode
-): string | undefined {
-    return mode === 'compact' ? getCompactNumberTooltip(amount) : getUsdFiatScaleTooltip(amount);
-}
+export type { CurrencyScaleTooltipMode } from 'shared-ui/utils/currencyScaleTooltip';
+export {
+    getCompactNumberTooltip,
+    getCurrencyScaleTooltip,
+    getUsdFiatScaleTooltip
+} from 'shared-ui/utils/currencyScaleTooltip';
 
 export function formatCompactNumber(value: number | null | undefined): string {
     if (value == null || isNaN(value) || value < 0) return '0';

@@ -60,6 +60,7 @@
     const annualRevenue = $derived(selectedCompany.trailingAnnualRevenue || selectedCompany.dailyRevenue * 365);
     const dailyProfit = $derived(selectedCompany.dailyRevenue - selectedCompany.dailyCosts.total);
     const isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
+    const currencyScaleMode = $derived(isBitcoinStandard ? ('compact' as const) : ('usdFiat' as const));
     const cashDisplay = $derived(
         isBitcoinStandard
             ? formatBitcoinAmountOrThrow(selectedCompany.cash, macro, 'Cash')
@@ -114,10 +115,22 @@
                         title="Cash"
                         rows={comparisonRowsFinancialCash(sorted, viewerFounderId, macro, formatCurrency)}
                     >
-                        <span class="text-base font-semibold"><CurrencyAmount value={cashDisplay} /></span>
+                        <span class="text-base font-semibold">
+                            <CurrencyAmount
+                                value={cashDisplay}
+                                scaleAmount={selectedCompany.cash}
+                                scaleTooltipMode={currencyScaleMode}
+                            />
+                        </span>
                     </ComparisonValueTooltip>
                 {:else}
-                    <div class="text-base font-semibold"><CurrencyAmount value={cashDisplay} /></div>
+                    <div class="text-base font-semibold">
+                        <CurrencyAmount
+                            value={cashDisplay}
+                            scaleAmount={selectedCompany.cash}
+                            scaleTooltipMode={currencyScaleMode}
+                        />
+                    </div>
                 {/if}
             </div>
             <div>
@@ -130,10 +143,22 @@
                         title="Credit line"
                         rows={comparisonRowsFinancialCreditLine(sorted, viewerFounderId, macro, formatCurrency)}
                     >
-                        <span class="text-base font-semibold"><CurrencyAmount value={creditLineDisplay} /></span>
+                        <span class="text-base font-semibold">
+                            <CurrencyAmount
+                                value={creditLineDisplay}
+                                scaleAmount={selectedCompany.creditLine ?? 0}
+                                scaleTooltipMode={currencyScaleMode}
+                            />
+                        </span>
                     </ComparisonValueTooltip>
                 {:else}
-                    <div class="text-base font-semibold"><CurrencyAmount value={creditLineDisplay} /></div>
+                    <div class="text-base font-semibold">
+                        <CurrencyAmount
+                            value={creditLineDisplay}
+                            scaleAmount={selectedCompany.creditLine ?? 0}
+                            scaleTooltipMode={currencyScaleMode}
+                        />
+                    </div>
                 {/if}
                 <div class="text-xs text-gray-500 mt-0.5">
                     {#if showComparison}
@@ -147,10 +172,18 @@
                                 formatCurrency
                             )}
                         >
-                            <CurrencyAmount value={creditAvailableDisplay} />
+                            <CurrencyAmount
+                                value={creditAvailableDisplay}
+                                scaleAmount={(selectedCompany.creditLine ?? 0) - (selectedCompany.creditUsed ?? 0)}
+                                scaleTooltipMode={currencyScaleMode}
+                            />
                         </ComparisonValueTooltip>
                     {:else}
-                        Available: <CurrencyAmount value={creditAvailableDisplay} />
+                        Available: <CurrencyAmount
+                            value={creditAvailableDisplay}
+                            scaleAmount={(selectedCompany.creditLine ?? 0) - (selectedCompany.creditUsed ?? 0)}
+                            scaleTooltipMode={currencyScaleMode}
+                        />
                     {/if}
                 </div>
             </div>
@@ -164,10 +197,22 @@
                         title="Total debt"
                         rows={comparisonRowsFinancialTotalDebt(sorted, viewerFounderId, macro, formatCurrency)}
                     >
-                        <span class="text-base font-semibold"><CurrencyAmount value={totalDebtDisplay} /></span>
+                        <span class="text-base font-semibold">
+                            <CurrencyAmount
+                                value={totalDebtDisplay}
+                                scaleAmount={selectedCompany.totalDebt ?? 0}
+                                scaleTooltipMode={currencyScaleMode}
+                            />
+                        </span>
                     </ComparisonValueTooltip>
                 {:else}
-                    <div class="text-base font-semibold"><CurrencyAmount value={totalDebtDisplay} /></div>
+                    <div class="text-base font-semibold">
+                        <CurrencyAmount
+                            value={totalDebtDisplay}
+                            scaleAmount={selectedCompany.totalDebt ?? 0}
+                            scaleTooltipMode={currencyScaleMode}
+                        />
+                    </div>
                 {/if}
             </div>
             <div>
@@ -181,12 +226,20 @@
                         rows={comparisonRowsFinancialDailyRevenue(sorted, viewerFounderId, formatCurrency)}
                     >
                         <span class="text-base font-semibold text-green-400">
-                            <CurrencyAmount value={formatCurrency(selectedCompany.dailyRevenue)} />
+                            <CurrencyAmount
+                                value={formatCurrency(selectedCompany.dailyRevenue)}
+                                scaleAmount={selectedCompany.dailyRevenue}
+                                scaleTooltipMode={currencyScaleMode}
+                            />
                         </span>
                     </ComparisonValueTooltip>
                 {:else}
                     <div class="text-base font-semibold text-green-400">
-                        <CurrencyAmount value={formatCurrency(selectedCompany.dailyRevenue)} />
+                        <CurrencyAmount
+                            value={formatCurrency(selectedCompany.dailyRevenue)}
+                            scaleAmount={selectedCompany.dailyRevenue}
+                            scaleTooltipMode={currencyScaleMode}
+                        />
                     </div>
                 {/if}
             </div>
@@ -201,12 +254,20 @@
                         rows={comparisonRowsFinancialDailyCosts(sorted, viewerFounderId, formatCurrency)}
                     >
                         <span class="text-base font-semibold text-red-400">
-                            <CurrencyAmount value={formatCurrency(selectedCompany.dailyCosts.total)} />
+                            <CurrencyAmount
+                                value={formatCurrency(selectedCompany.dailyCosts.total)}
+                                scaleAmount={selectedCompany.dailyCosts.total}
+                                scaleTooltipMode={currencyScaleMode}
+                            />
                         </span>
                     </ComparisonValueTooltip>
                 {:else}
                     <div class="text-base font-semibold text-red-400">
-                        <CurrencyAmount value={formatCurrency(selectedCompany.dailyCosts.total)} />
+                        <CurrencyAmount
+                            value={formatCurrency(selectedCompany.dailyCosts.total)}
+                            scaleAmount={selectedCompany.dailyCosts.total}
+                            scaleTooltipMode={currencyScaleMode}
+                        />
                     </div>
                 {/if}
             </div>
@@ -220,10 +281,22 @@
                         title="Daily profit"
                         rows={comparisonRowsFinancialDailyProfit(sorted, viewerFounderId, formatCurrency)}
                     >
-                        <span class="text-base font-semibold"><CurrencyAmount value={formatCurrency(dailyProfit)} /></span>
+                        <span class="text-base font-semibold">
+                            <CurrencyAmount
+                                value={formatCurrency(dailyProfit)}
+                                scaleAmount={dailyProfit}
+                                scaleTooltipMode={currencyScaleMode}
+                            />
+                        </span>
                     </ComparisonValueTooltip>
                 {:else}
-                    <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(dailyProfit)} /></div>
+                    <div class="text-base font-semibold">
+                        <CurrencyAmount
+                            value={formatCurrency(dailyProfit)}
+                            scaleAmount={dailyProfit}
+                            scaleTooltipMode={currencyScaleMode}
+                        />
+                    </div>
                 {/if}
             </div>
             <div>
@@ -236,10 +309,22 @@
                         title="Annual revenue"
                         rows={comparisonRowsFinancialAnnualRevenue(sorted, viewerFounderId, formatCurrency)}
                     >
-                        <span class="text-base font-semibold"><CurrencyAmount value={formatCurrency(annualRevenue)} /></span>
+                        <span class="text-base font-semibold">
+                            <CurrencyAmount
+                                value={formatCurrency(annualRevenue)}
+                                scaleAmount={annualRevenue}
+                                scaleTooltipMode={currencyScaleMode}
+                            />
+                        </span>
                     </ComparisonValueTooltip>
                 {:else}
-                    <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(annualRevenue)} /></div>
+                    <div class="text-base font-semibold">
+                        <CurrencyAmount
+                            value={formatCurrency(annualRevenue)}
+                            scaleAmount={annualRevenue}
+                            scaleTooltipMode={currencyScaleMode}
+                        />
+                    </div>
                 {/if}
             </div>
             <div>
@@ -257,6 +342,8 @@
                                 value={isBitcoinStandard
                                     ? formatBitcoinAmountOrThrow(selectedCompany.valuation, macro, 'Valuation')
                                     : formatCurrency(selectedCompany.valuation)}
+                                scaleAmount={selectedCompany.valuation}
+                                scaleTooltipMode={currencyScaleMode}
                             />
                         </span>
                     </ComparisonValueTooltip>
@@ -266,6 +353,8 @@
                             value={isBitcoinStandard
                                 ? formatBitcoinAmountOrThrow(selectedCompany.valuation, macro, 'Valuation')
                                 : formatCurrency(selectedCompany.valuation)}
+                            scaleAmount={selectedCompany.valuation}
+                            scaleTooltipMode={currencyScaleMode}
                         />
                     </div>
                 {/if}
@@ -280,10 +369,22 @@
                         title="Net worth"
                         rows={comparisonRowsFinancialNetWorth(sorted, viewerFounderId, macro, formatCurrency)}
                     >
-                        <span class="text-base font-semibold"><CurrencyAmount value={netWorthDisplay} /></span>
+                        <span class="text-base font-semibold">
+                            <CurrencyAmount
+                                value={netWorthDisplay}
+                                scaleAmount={selectedCompany.netWorth}
+                                scaleTooltipMode={currencyScaleMode}
+                            />
+                        </span>
                     </ComparisonValueTooltip>
                 {:else}
-                    <div class="text-base font-semibold"><CurrencyAmount value={netWorthDisplay} /></div>
+                    <div class="text-base font-semibold">
+                        <CurrencyAmount
+                            value={netWorthDisplay}
+                            scaleAmount={selectedCompany.netWorth}
+                            scaleTooltipMode={currencyScaleMode}
+                        />
+                    </div>
                 {/if}
             </div>
             <div>

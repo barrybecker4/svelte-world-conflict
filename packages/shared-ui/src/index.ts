@@ -61,6 +61,7 @@ export { default as WaitingRoomStatusMessage } from './components/waitingRoom/Wa
 export { default as GameInfoHeader } from './components/waitingRoom/GameInfoHeader.svelte';
 
 // Utils
+export * from './utils/currencyScaleTooltip';
 export * from './utils/slotUtils';
 export * from './utils/browserDetection';
 export * from './utils/gameInfo';

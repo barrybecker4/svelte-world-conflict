@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { Company, BankruptcyCause } from '$lib/game/types';
     import { formatGameDate } from '$lib/stores/gameState';
-    import { formatCompactCurrency, getCurrencyScaleTooltip, type CurrencyScaleTooltipMode } from '$lib/utils/compactNumberFormatting';
+    import { formatCompactCurrency, type CurrencyScaleTooltipMode } from '$lib/utils/compactNumberFormatting';
     import { CurrencyAmount } from 'shared-ui';
 
     let {
@@ -156,7 +156,8 @@
                             <div class="text-gray-300">
                                 <CurrencyAmount
                                     value={formatCurrency(company.cash)}
-                                    title={getCurrencyScaleTooltip(company.cash, currencyTooltipMode) ?? undefined}
+                                    scaleAmount={company.cash}
+                                    scaleTooltipMode={currencyTooltipMode}
                                 />
                             </div>
                         </div>
@@ -165,7 +166,8 @@
                             <div class="text-gray-300">
                                 <CurrencyAmount
                                     value={formatCurrency(company.totalDebt ?? 0)}
-                                    title={getCurrencyScaleTooltip(company.totalDebt ?? 0, currencyTooltipMode) ?? undefined}
+                                    scaleAmount={company.totalDebt ?? 0}
+                                    scaleTooltipMode={currencyTooltipMode}
                                 />
                             </div>
                         </div>

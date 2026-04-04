@@ -78,6 +78,9 @@
 
     const stockChartDualAxisTooltip =
         'History spans Bitcoin standard transition: USD share price before transition and BTC after, with two axes when both units appear.';
+
+    const isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
+    const currencyScaleMode = $derived(isBitcoinStandard ? ('compact' as const) : ('usdFiat' as const));
 </script>
 
 <div class="game-panel p-4">
@@ -98,10 +101,18 @@
                             rows={comparisonRowsSharePrice(sorted, viewerFounderId, formatSharePrice)}
                             triggerClass="cursor-help border-b border-dotted border-gray-400 border-opacity-50"
                         >
-                            <CurrencyAmount value={formatSharePrice(selectedCompany.sharePrice)} />
+                            <CurrencyAmount
+                                value={formatSharePrice(selectedCompany.sharePrice)}
+                                scaleAmount={selectedCompany.sharePrice}
+                                scaleTooltipMode={currencyScaleMode}
+                            />
                         </ComparisonValueTooltip>
                     {:else}
-                        <CurrencyAmount value={formatSharePrice(selectedCompany.sharePrice)} />
+                        <CurrencyAmount
+                            value={formatSharePrice(selectedCompany.sharePrice)}
+                            scaleAmount={selectedCompany.sharePrice}
+                            scaleTooltipMode={currencyScaleMode}
+                        />
                     {/if}
                 </span>
                 <MetricTooltip text={stockPriceCurrentTooltip} />
@@ -166,6 +177,7 @@
                         onValueChange={onBuybackAmountChange ?? (() => {})}
                         formatCurrency={formatCurrency}
                         maxAmountOverride={maxBuybackAmount}
+                        scaleTooltipMode={currencyScaleMode}
                     />
                 </div>
                 {#if buybackPreview}
@@ -174,7 +186,11 @@
                     {/if}
                     {#if buybackPreview.sharesRetired != null && buybackPreview.newPrice != null}
                         <p class="text-sm text-gray-400">
-                            Retires {buybackPreview.sharesRetired.toLocaleString()} shares. New price: <CurrencyAmount value={formatSharePrice(buybackPreview.newPrice)} />
+                            Retires {buybackPreview.sharesRetired.toLocaleString()} shares. New price: <CurrencyAmount
+                                value={formatSharePrice(buybackPreview.newPrice)}
+                                scaleAmount={buybackPreview.newPrice}
+                                scaleTooltipMode={currencyScaleMode}
+                            />
                         </p>
                     {/if}
                 {/if}
@@ -190,7 +206,11 @@
                 <p class="text-red-400 text-sm mt-2">{buybackError}</p>
             {/if}
             <p class="text-xs text-gray-500 mt-2">
-                Max: <CurrencyAmount value={formatCurrency(selectedCompany.cash)} />. Min shares after buyback: {MIN_SHARES_OUTSTANDING.toLocaleString()}.
+                Max: <CurrencyAmount
+                    value={formatCurrency(selectedCompany.cash)}
+                    scaleAmount={selectedCompany.cash}
+                    scaleTooltipMode={currencyScaleMode}
+                />. Min shares after buyback: {MIN_SHARES_OUTSTANDING.toLocaleString()}.
             </p>
         </div>
     {/if}

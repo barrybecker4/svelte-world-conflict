@@ -1,5 +1,6 @@
 <script lang="ts">
     import { CashAmountSlider } from 'shared-ui';
+    import type { CurrencyScaleTooltipMode } from 'shared-ui/utils/currencyScaleTooltip';
 
     interface Props {
         companyName: string;
@@ -14,6 +15,7 @@
         formatCurrency: (amount: number | null | undefined) => string;
         onFeeChange: (value: number) => void;
         suggestedValue?: number;
+        scaleTooltipMode?: CurrencyScaleTooltipMode;
     }
 
     let {
@@ -28,7 +30,8 @@
         cashBalance,
         formatCurrency,
         onFeeChange,
-        suggestedValue
+        suggestedValue,
+        scaleTooltipMode = 'usdFiat'
     }: Props = $props();
 
     function handleChange(id: string, event: Event) {
@@ -75,6 +78,7 @@
             value={feeValue}
             onValueChange={onFeeChange}
             {formatCurrency}
+            {scaleTooltipMode}
         />
     </div>
 </div>

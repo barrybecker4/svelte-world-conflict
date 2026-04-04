@@ -76,6 +76,8 @@
 
     // Reactive currency formatter - updates when mode changes
     let formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
+    const isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
+    const currencyScaleMode = $derived(isBitcoinStandard ? ('compact' as const) : ('usdFiat' as const));
 </script>
 
 {#if company && macro}
@@ -94,7 +96,13 @@
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <div class="text-xs text-gray-400">Cumulative R&D Spend</div>
-                            <div class="text-base font-semibold"><CurrencyAmount value={formatCurrency(company.techState.cumulativeRDSpend)} /></div>
+                            <div class="text-base font-semibold">
+                                <CurrencyAmount
+                                    value={formatCurrency(company.techState.cumulativeRDSpend)}
+                                    scaleAmount={company.techState.cumulativeRDSpend}
+                                    scaleTooltipMode={currencyScaleMode}
+                                />
+                            </div>
                         </div>
                         <div>
                             <div class="text-xs text-gray-400">R&D Efficiency</div>

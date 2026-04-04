@@ -30,6 +30,8 @@
     const showEarlyGameWarning = $derived(gameYear < 2027);
     const multiplier = $derived(CorporateCalculator.calculateAIProductivityMultiplier(company, macro));
     const aiEquivalent = $derived(CorporateCalculator.calculateAIEquivalent(company.aiEmployees));
+    const isBitcoinStandard = $derived(macro.monetaryStandard === 'bitcoin');
+    const currencyScaleMode = $derived(isBitcoinStandard ? ('compact' as const) : ('usdFiat' as const));
 </script>
 
 <div class="game-panel p-4">
@@ -48,6 +50,8 @@
         label="AI Payroll Percentage"
         value={budget.aiPayrollPercent}
         amount={formatCurrency(projectedWorkforce.aiPayroll)}
+        scaleAmount={projectedWorkforce.aiPayroll}
+        scaleTooltipMode={currencyScaleMode}
         onChange={(newValue) => {
             budget.aiPayrollPercent = newValue;
             onBudgetChange();
@@ -64,13 +68,25 @@
                     <div class="text-xs text-amber-400">Requested: {formatEmployeeCount(projectedWorkforce.humanCount)} (max 1% of population)</div>
                 {/if}
                 <div class="text-xs text-gray-500">Current: {formatEmployeeCount(company.humanEmployees)}</div>
-                <div class="text-xs text-gray-500">Payroll: <CurrencyAmount value={formatCurrency(projectedWorkforce.humanPayroll)} />/week</div>
+                <div class="text-xs text-gray-500">
+                    Payroll: <CurrencyAmount
+                        value={formatCurrency(projectedWorkforce.humanPayroll)}
+                        scaleAmount={projectedWorkforce.humanPayroll}
+                        scaleTooltipMode={currencyScaleMode}
+                    />/week
+                </div>
             </div>
             <div>
                 <div class="text-gray-400">AI Employees (human-equivalent)</div>
                 <div class="text-base font-semibold">{formatEmployeeCount(projectedWorkforce.aiCount)}</div>
                 <div class="text-xs text-gray-500">Current: {formatEmployeeCount(Math.floor(aiEquivalent))}</div>
-                <div class="text-xs text-gray-500">Payroll: <CurrencyAmount value={formatCurrency(projectedWorkforce.aiPayroll)} />/week</div>
+                <div class="text-xs text-gray-500">
+                    Payroll: <CurrencyAmount
+                        value={formatCurrency(projectedWorkforce.aiPayroll)}
+                        scaleAmount={projectedWorkforce.aiPayroll}
+                        scaleTooltipMode={currencyScaleMode}
+                    />/week
+                </div>
             </div>
         </div>
         {#if showEarlyGameWarning}

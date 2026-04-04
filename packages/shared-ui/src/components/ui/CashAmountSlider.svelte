@@ -1,4 +1,7 @@
 <script lang="ts">
+    import type { CurrencyScaleTooltipMode } from '../../utils/currencyScaleTooltip';
+    import CurrencyAmount from './CurrencyAmount.svelte';
+
     interface Props {
         id: string;
         label: string;
@@ -8,9 +11,22 @@
         formatCurrency: (amount: number | null | undefined) => string;
         /** Optional cap (e.g. for buyback: max amount that leaves min shares). Slider max = min(90% cash, maxAmountOverride). */
         maxAmountOverride?: number;
+        /** Native tooltip for K/M/B/Qa/… on the current and max labels. */
+        enableScaleTooltip?: boolean;
+        scaleTooltipMode?: CurrencyScaleTooltipMode;
     }
 
-    let { id, label, cashBalance, value, onValueChange, formatCurrency, maxAmountOverride }: Props = $props();
+    let {
+        id,
+        label,
+        cashBalance,
+        value,
+        onValueChange,
+        formatCurrency,
+        maxAmountOverride,
+        enableScaleTooltip = true,
+        scaleTooltipMode = 'usdFiat'
+    }: Props = $props();
 
     const baseMax = $derived(Math.max(0, cashBalance * 0.9));
     const maxAmount = $derived(
@@ -30,7 +46,17 @@
 <div>
     <div class="flex justify-between mb-2">
         <label for={id} class="text-sm">{label}</label>
-        <span class="text-sm font-medium tabular-nums">{formatCurrency(value)}</span>
+        {#if enableScaleTooltip}
+            <span class="text-sm font-medium tabular-nums">
+                <CurrencyAmount
+                    value={formatCurrency(value)}
+                    scaleAmount={value}
+                    scaleTooltipMode={scaleTooltipMode}
+                />
+            </span>
+        {:else}
+            <span class="text-sm font-medium tabular-nums">{formatCurrency(value)}</span>
+        {/if}
     </div>
     <input
         {id}
@@ -42,7 +68,17 @@
         oninput={handleInput}
         class="cash-slider"
     />
-    <p class="text-xs text-gray-500 mt-1">0 to {formatCurrency(maxAmount)}{maxAmountOverride != null && maxAmountOverride < baseMax ? ' (capped by min shares)' : ' (90% of cash)'}</p>
+    <p class="text-xs text-gray-500 mt-1">
+        0 to {#if enableScaleTooltip}
+            <CurrencyAmount
+                value={formatCurrency(maxAmount)}
+                scaleAmount={maxAmount}
+                scaleTooltipMode={scaleTooltipMode}
+            />
+        {:else}
+            {formatCurrency(maxAmount)}
+        {/if}{maxAmountOverride != null && maxAmountOverride < baseMax ? ' (capped by min shares)' : ' (90% of cash)'}
+    </p>
 </div>
 
 <style>

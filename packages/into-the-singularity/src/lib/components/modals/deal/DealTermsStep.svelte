@@ -50,6 +50,10 @@
         onSendProposal,
         onSendCounter
     }: Props = $props();
+
+    const dealCurrencyScaleMode = $derived(
+        macro?.monetaryStandard === 'bitcoin' ? ('compact' as const) : ('usdFiat' as const)
+    );
 </script>
 
 <div class="deal-step">
@@ -72,6 +76,7 @@
                     value={terms.acquisitionPrice ?? 0}
                     onValueChange={(v) => (terms = { ...terms, acquisitionPrice: v })}
                     {formatCurrency}
+                    scaleTooltipMode={dealCurrencyScaleMode}
                 />
             </div>
         {/if}
@@ -105,6 +110,7 @@
                     value={(terms.sharesRequested ?? 1) * (terms.pricePerShare ?? 0)}
                     onValueChange={(v) => (terms = { ...terms, pricePerShare: v / (terms.sharesRequested ?? 1) })}
                     {formatCurrency}
+                    scaleTooltipMode={dealCurrencyScaleMode}
                 />
                 <p class="text-xs text-gray-500 mt-1">
                     Price per share: {formatCurrency(terms.pricePerShare ?? 0)}
@@ -167,6 +173,7 @@
                     value={terms.licenseFee ?? 0}
                     onValueChange={(v) => (terms = { ...terms, licenseFee: v })}
                     {formatCurrency}
+                    scaleTooltipMode={dealCurrencyScaleMode}
                 />
             </div>
         {/if}
@@ -186,6 +193,7 @@
                     cashBalance={company.cash}
                     onFeeChange={(value) => (terms = { ...terms, crossLicenseFeeFromInitiator: value })}
                     {formatCurrency}
+                    scaleTooltipMode={dealCurrencyScaleMode}
                     suggestedValue={getSuggestedLicensableTotal(
                         terms.licensesFromInitiator ?? [],
                         company,
@@ -204,6 +212,7 @@
                     cashBalance={selectedTargetCompany.cash}
                     onFeeChange={(value) => (terms = { ...terms, crossLicenseFeeFromRecipient: value })}
                     {formatCurrency}
+                    scaleTooltipMode={dealCurrencyScaleMode}
                     suggestedValue={getSuggestedLicensableTotal(
                         terms.licensesFromRecipient ?? [],
                         selectedTargetCompany,
@@ -238,6 +247,7 @@
                     value={terms.businessUnitPrice ?? 0}
                     onValueChange={(v) => (terms = { ...terms, businessUnitPrice: v })}
                     {formatCurrency}
+                    scaleTooltipMode={dealCurrencyScaleMode}
                 />
             </div>
         {/if}

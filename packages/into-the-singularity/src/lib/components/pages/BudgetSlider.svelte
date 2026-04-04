@@ -1,11 +1,15 @@
 <script lang="ts">
     import { CurrencyAmount, MetricTooltip } from 'shared-ui';
+    import type { CurrencyScaleTooltipMode } from 'shared-ui/utils/currencyScaleTooltip';
 
     interface Props {
         id: string;
         label: string;
         value: number;
         amount: string;
+        /** Raw dollar/BTC amount matching `amount` for K/M/B/Qa… native tooltip. */
+        scaleAmount?: number;
+        scaleTooltipMode?: CurrencyScaleTooltipMode;
         onChange: (newValue: number) => void;
         onInput?: () => void;
         /** Recommended [min, max] range for this allocation (e.g. industry-specific optimal) */
@@ -14,7 +18,18 @@
         tooltip?: string;
     }
 
-    let { id, label, value: propValue, amount, onChange, onInput, recommendedRange, tooltip }: Props = $props();
+    let {
+        id,
+        label,
+        value: propValue,
+        amount,
+        scaleAmount = undefined,
+        scaleTooltipMode = 'usdFiat',
+        onChange,
+        onInput,
+        recommendedRange,
+        tooltip
+    }: Props = $props();
 
     const effectiveRange = $derived(recommendedRange);
     const displayAmount = $derived(amount);
@@ -50,7 +65,13 @@
 
 <div>
     <div class="flex justify-between items-baseline gap-2 mb-1 flex-wrap">
-        <span class="text-xs text-gray-400 shrink-0 order-2"><CurrencyAmount value={displayAmount} /></span>
+        <span class="text-xs text-gray-400 shrink-0 order-2">
+            <CurrencyAmount
+                value={displayAmount}
+                scaleAmount={scaleAmount}
+                scaleTooltipMode={scaleTooltipMode}
+            />
+        </span>
         <span class="flex items-baseline gap-2 flex-wrap order-1 min-w-0">
             <label for={id} class="text-xs font-medium">{label}: {sliderValue.toFixed(1)}%</label>
             {#if tooltip}

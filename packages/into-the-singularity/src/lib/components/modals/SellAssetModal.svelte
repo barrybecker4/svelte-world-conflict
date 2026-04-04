@@ -8,7 +8,7 @@
     import { BTC_TRADE_FEE_RATE } from '$lib/game/constants/gameConstants';
     import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
     import CompactNumber from '$lib/components/CompactNumber.svelte';
-    import { formatCompactNumber, getCompactNumberTooltip, getUsdFiatScaleTooltip } from '$lib/utils/compactNumberFormatting';
+    import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
     import { logger } from 'multiplayer-framework/shared';
 
     const TRADABLE_ASSETS: TradableAsset[] = [
@@ -238,7 +238,8 @@
                                 >
                                     {getAssetName(asset)} (<CurrencyAmount
                                         value={formatQuantity(asset, h)}
-                                        title={asset !== 'bitcoin' ? (getCompactNumberTooltip(h) ?? undefined) : undefined}
+                                        scaleAmount={h}
+                                        scaleTooltipMode="compact"
                                     />)
                                 </button>
                             {/each}
@@ -268,7 +269,8 @@
                         <p class="text-xs text-gray-500 mt-1">
                             Price: <CurrencyAmount
                                 value={formatCurrency(priceInSpendCurrency)}
-                                title={!isBitcoinStandard ? (getUsdFiatScaleTooltip(priceInSpendCurrency) ?? undefined) : undefined}
+                                scaleAmount={priceInSpendCurrency}
+                                scaleTooltipMode={isBitcoinStandard ? 'compact' : 'usdFiat'}
                             />
                         </p>
                     {/if}
@@ -284,9 +286,8 @@
                                 {:else if selectedAsset}
                                     <CurrencyAmount
                                         value={formatQuantity(selectedAsset, quantityToSell)}
-                                        title={selectedAsset !== 'bitcoin'
-                                            ? (getCompactNumberTooltip(quantityToSell) ?? undefined)
-                                            : undefined}
+                                        scaleAmount={quantityToSell}
+                                        scaleTooltipMode="compact"
                                     />
                                 {/if}
                             </span>
@@ -309,9 +310,8 @@
                             <span>0</span>
                             <span>Max: {#if selectedStake}<CompactNumber value={holdings} /> shares{:else if selectedAsset}<CurrencyAmount
                                         value={formatQuantity(selectedAsset, holdings)}
-                                        title={selectedAsset !== 'bitcoin'
-                                            ? (getCompactNumberTooltip(holdings) ?? undefined)
-                                            : undefined}
+                                        scaleAmount={holdings}
+                                        scaleTooltipMode="compact"
                                     />{/if}</span>
                         </div>
                     </div>
@@ -320,7 +320,8 @@
                         <p class="text-sm text-gray-400">
                             You will receive: <CurrencyAmount
                                 value={formatCurrency(cashPreview)}
-                                title={!isBitcoinStandard ? (getUsdFiatScaleTooltip(cashPreview) ?? undefined) : undefined}
+                                scaleAmount={cashPreview}
+                                scaleTooltipMode={isBitcoinStandard ? 'compact' : 'usdFiat'}
                             />
                         </p>
                         {#if selectedAsset === 'bitcoin'}

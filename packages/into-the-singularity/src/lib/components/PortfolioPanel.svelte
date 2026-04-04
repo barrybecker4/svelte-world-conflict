@@ -2,7 +2,6 @@
     import type { Company, MacroState } from '$lib/game/types';
     import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
     import CompactNumber from '$lib/components/CompactNumber.svelte';
-    import { getUsdFiatScaleTooltip } from '$lib/utils/compactNumberFormatting';
     import { formatBitcoinAmount, formatBitcoinAmountOrThrow, toNumeraireForDisplay } from '$lib/game/utils/currencyDisplay';
     import { MetricTooltip, CurrencyAmount, ComparisonValueTooltip, PieChart } from 'shared-ui';
     import { buildPortfolioPieChartData } from '$lib/game/company/portfolioPieChartData';
@@ -92,14 +91,22 @@
                     >
                         <div>
                             <div class="text-base font-semibold">
-                                <CurrencyAmount value={formatBitcoinAmountOrThrow(cashOrLiquidBtc, macro, 'Cash')} />
+                                <CurrencyAmount
+                                    value={formatBitcoinAmountOrThrow(cashOrLiquidBtc, macro, 'Cash')}
+                                    scaleAmount={cashOrLiquidBtc}
+                                    scaleTooltipMode="compact"
+                                />
                             </div>
                             <div class="text-xs text-gray-500">—</div>
                         </div>
                     </ComparisonValueTooltip>
                 {:else}
                     <div class="text-base font-semibold">
-                        <CurrencyAmount value={formatBitcoinAmountOrThrow(cashOrLiquidBtc, macro, 'Cash')} />
+                        <CurrencyAmount
+                            value={formatBitcoinAmountOrThrow(cashOrLiquidBtc, macro, 'Cash')}
+                            scaleAmount={cashOrLiquidBtc}
+                            scaleTooltipMode="compact"
+                        />
                     </div>
                     <div class="text-xs text-gray-500">—</div>
                 {/if}
@@ -118,20 +125,14 @@
                     >
                         <div>
                             <div class="text-base font-semibold">
-                                <CurrencyAmount
-                                    value={formatCurrency(company.cash)}
-                                    title={getUsdFiatScaleTooltip(company.cash) ?? undefined}
-                                />
+                                <CurrencyAmount value={formatCurrency(company.cash)} scaleAmount={company.cash} />
                             </div>
                             <div class="text-xs text-gray-500">—</div>
                         </div>
                     </ComparisonValueTooltip>
                 {:else}
                     <div class="text-base font-semibold">
-                        <CurrencyAmount
-                            value={formatCurrency(company.cash)}
-                            title={getUsdFiatScaleTooltip(company.cash) ?? undefined}
-                        />
+                        <CurrencyAmount value={formatCurrency(company.cash)} scaleAmount={company.cash} />
                     </div>
                     <div class="text-xs text-gray-500">—</div>
                 {/if}
@@ -160,7 +161,8 @@
                     <div class="text-xs text-gray-500">
                         <CurrencyAmount
                             value={formatCurrency(idxMv)}
-                            title={isBitcoinStandard ? undefined : (getUsdFiatScaleTooltip(idxMv) ?? undefined)}
+                            scaleAmount={idxMv}
+                            scaleTooltipMode={isBitcoinStandard ? 'compact' : 'usdFiat'}
                         />
                     </div>
                 </div>
@@ -176,7 +178,8 @@
             <div class="text-xs text-gray-500">
                 <CurrencyAmount
                     value={formatCurrency(idxMv)}
-                    title={isBitcoinStandard ? undefined : (getUsdFiatScaleTooltip(idxMv) ?? undefined)}
+                    scaleAmount={idxMv}
+                    scaleTooltipMode={isBitcoinStandard ? 'compact' : 'usdFiat'}
                 />
             </div>
         {/if}
@@ -200,10 +203,7 @@
                     <div>
                         <div class="text-base font-semibold"><CompactNumber value={company.portfolio.bond_index} /> shares</div>
                         <div class="text-xs text-gray-500">
-                            <CurrencyAmount
-                                value={formatCurrency(bondMv)}
-                                title={getUsdFiatScaleTooltip(bondMv) ?? undefined}
-                            />
+                            <CurrencyAmount value={formatCurrency(bondMv)} scaleAmount={bondMv} />
                         </div>
                     </div>
                 </ComparisonValueTooltip>
@@ -214,10 +214,7 @@
                 )}
                 <div class="text-base font-semibold"><CompactNumber value={company.portfolio.bond_index} /> shares</div>
                 <div class="text-xs text-gray-500">
-                    <CurrencyAmount
-                        value={formatCurrency(bondMv)}
-                        title={getUsdFiatScaleTooltip(bondMv) ?? undefined}
-                    />
+                    <CurrencyAmount value={formatCurrency(bondMv)} scaleAmount={bondMv} />
                 </div>
             {/if}
         </div>
@@ -241,7 +238,8 @@
                     <div class="text-xs text-gray-500">
                         <CurrencyAmount
                             value={formatCurrency(goldMv)}
-                            title={isBitcoinStandard ? undefined : (getUsdFiatScaleTooltip(goldMv) ?? undefined)}
+                            scaleAmount={goldMv}
+                            scaleTooltipMode={isBitcoinStandard ? 'compact' : 'usdFiat'}
                         />
                     </div>
                 </div>
@@ -254,7 +252,8 @@
             <div class="text-xs text-gray-500">
                 <CurrencyAmount
                     value={formatCurrency(goldMv)}
-                    title={isBitcoinStandard ? undefined : (getUsdFiatScaleTooltip(goldMv) ?? undefined)}
+                    scaleAmount={goldMv}
+                    scaleTooltipMode={isBitcoinStandard ? 'compact' : 'usdFiat'}
                 />
             </div>
         {/if}
@@ -277,13 +276,14 @@
                     )}
                     <div>
                         <div class="text-base font-semibold">
-                            <CurrencyAmount value={formatBitcoinAmount(company.portfolio.bitcoin)} />
+                            <CurrencyAmount
+                                value={formatBitcoinAmount(company.portfolio.bitcoin)}
+                                scaleAmount={company.portfolio.bitcoin}
+                                scaleTooltipMode="compact"
+                            />
                         </div>
                         <div class="text-xs text-gray-500">
-                            <CurrencyAmount
-                                value={formatCurrency(btcUsdMv)}
-                                title={getUsdFiatScaleTooltip(btcUsdMv) ?? undefined}
-                            />
+                            <CurrencyAmount value={formatCurrency(btcUsdMv)} scaleAmount={btcUsdMv} />
                         </div>
                     </div>
                 </ComparisonValueTooltip>
@@ -292,12 +292,15 @@
                     company.portfolio.bitcoin * macro.assetPrices.bitcoin,
                     macro
                 )}
-                <div class="text-base font-semibold"><CurrencyAmount value={formatBitcoinAmount(company.portfolio.bitcoin)} /></div>
-                <div class="text-xs text-gray-500">
+                <div class="text-base font-semibold">
                     <CurrencyAmount
-                        value={formatCurrency(btcUsdMv)}
-                        title={getUsdFiatScaleTooltip(btcUsdMv) ?? undefined}
+                        value={formatBitcoinAmount(company.portfolio.bitcoin)}
+                        scaleAmount={company.portfolio.bitcoin}
+                        scaleTooltipMode="compact"
                     />
+                </div>
+                <div class="text-xs text-gray-500">
+                    <CurrencyAmount value={formatCurrency(btcUsdMv)} scaleAmount={btcUsdMv} />
                 </div>
             {/if}
         </div>
@@ -324,7 +327,8 @@
                     <div class="text-xs text-gray-500">
                         <CurrencyAmount
                             value={formatCurrency(reMv)}
-                            title={isBitcoinStandard ? undefined : (getUsdFiatScaleTooltip(reMv) ?? undefined)}
+                            scaleAmount={reMv}
+                            scaleTooltipMode={isBitcoinStandard ? 'compact' : 'usdFiat'}
                         />
                     </div>
                 </div>
@@ -340,7 +344,8 @@
             <div class="text-xs text-gray-500">
                 <CurrencyAmount
                     value={formatCurrency(reMv)}
-                    title={isBitcoinStandard ? undefined : (getUsdFiatScaleTooltip(reMv) ?? undefined)}
+                    scaleAmount={reMv}
+                    scaleTooltipMode={isBitcoinStandard ? 'compact' : 'usdFiat'}
                 />
             </div>
         {/if}
@@ -403,7 +408,8 @@
                                 <div class="text-xs text-gray-500 -mt-1">
                                     <CurrencyAmount
                                         value={formatCurrency(stakeMv)}
-                                        title={isBitcoinStandard ? undefined : (getUsdFiatScaleTooltip(stakeMv) ?? undefined)}
+                                        scaleAmount={stakeMv}
+                                        scaleTooltipMode={isBitcoinStandard ? 'compact' : 'usdFiat'}
                                     />
                                 </div>
                             </div>
@@ -421,7 +427,8 @@
                         <div class="text-xs text-gray-500 -mt-1">
                             <CurrencyAmount
                                 value={formatCurrency(stakeMv)}
-                                title={isBitcoinStandard ? undefined : (getUsdFiatScaleTooltip(stakeMv) ?? undefined)}
+                                scaleAmount={stakeMv}
+                                scaleTooltipMode={isBitcoinStandard ? 'compact' : 'usdFiat'}
                             />
                         </div>
                     {/if}
