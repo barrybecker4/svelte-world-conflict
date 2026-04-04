@@ -1,11 +1,16 @@
 /**
- * Format a number for display with M, B, T, Q, P suffixes.
+ * Format a number for display with M, B, T, Q, P, S suffixes.
  * Uses 2 decimal places when scaled value is in [1, 1000); comma-style for scaled >= 1000.
  * Tier is determined from the raw value so e.g. 1234e9 stays as 1,234B not 1.23T.
  */
 export function formatCompactNumber(value: number | null | undefined): string {
     if (value == null || isNaN(value) || value < 0) return '0';
     const v = value;
+    if (v >= 1e21) {
+        const sx = v / 1e21;
+        const s = sx >= 1000 ? sx.toLocaleString(undefined, { maximumFractionDigits: 0 }) : sx.toFixed(2);
+        return `${s}S`;
+    }
     if (v >= 1e18) {
         const p = v / 1e18;
         const s = p >= 1000 ? p.toLocaleString(undefined, { maximumFractionDigits: 0 }) : p.toFixed(2);
@@ -48,12 +53,17 @@ export function formatCompactCurrency(amount: number | null | undefined): string
 }
 
 /**
- * Format currency for chart y-axis and tooltips: commas for values >= 1000, M/B/T/Q for very large.
+ * Format currency for chart y-axis and tooltips: commas for values >= 1000, M/B/T/Q/P/S for very large.
  * Use for LineChart yAxisFormat/rightAxisFormat so labels and tooltips are readable.
  */
 export function formatChartCurrency(value: number | null | undefined): string {
     if (value == null || isNaN(value)) return '$0.00';
     const v = value;
+    if (v >= 1e21) {
+        const sx = v / 1e21;
+        const s = sx >= 1000 ? sx.toLocaleString(undefined, { maximumFractionDigits: 0 }) : sx.toFixed(2);
+        return `$${s}S`;
+    }
     if (v >= 1e18) {
         const p = v / 1e18;
         const s = p >= 1000 ? p.toLocaleString(undefined, { maximumFractionDigits: 0 }) : p.toFixed(2);

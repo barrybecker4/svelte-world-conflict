@@ -121,6 +121,7 @@ describe('CurrencyDisplay', () => {
             expect(display.formatUSD(1e12)).toBe('$1.00T');
             expect(display.formatUSD(1e15)).toBe('$1.00Q');
             expect(display.formatUSD(1e18)).toBe('$1.00P');
+            expect(display.formatUSD(1e21)).toBe('$1.00S');
         });
 
         it('should format negative amounts with same units and commas as positives', () => {

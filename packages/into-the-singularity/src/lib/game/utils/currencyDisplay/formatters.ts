@@ -6,6 +6,7 @@ const SATS_SIGNIFICANT_DIGITS_THRESHOLD = 100;
 const SATS_MIN_SIG_DIGITS = 4;
 
 const USD_TIERS: { threshold: number; divisor: number; suffix: string }[] = [
+    { threshold: 1e21, divisor: 1e21, suffix: 'S' },
     { threshold: 1e18, divisor: 1e18, suffix: 'P' },
     { threshold: 1e15, divisor: 1e15, suffix: 'Q' },
     { threshold: 1e12, divisor: 1e12, suffix: 'T' },
@@ -90,6 +91,7 @@ export function formatChartBitcoin(btc: number | null | undefined): string {
     if (btc == null || isNaN(btc)) return '₿0';
     if (btc > 0 && btc < SATOSHI_THRESHOLD_BTC) return formatSats(btc * SATOSHI_PER_BTC);
     const value = btc;
+    if (value >= 1e21) return `₿${(value / 1e21).toFixed(2)}S`;
     if (value >= 1e18) return `₿${(value / 1e18).toFixed(2)}P`;
     if (value >= 1e15) return `₿${(value / 1e15).toFixed(2)}Q`;
     if (value >= 1e12) return `₿${(value / 1e12).toFixed(2)}T`;
