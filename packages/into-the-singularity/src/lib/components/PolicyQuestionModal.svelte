@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { PendingPolicyQuestion, MacroState } from '$lib/game/types';
     import { formatGameDate } from '$lib/stores/gameState';
-    import { formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
+    import { formatCompactCurrency, getCompactNumberTooltip } from '$lib/utils/compactNumberFormatting';
     import { getPolicyImagePath } from '$lib/game/policy/policyImages';
     import { getMaxLobbyDollars } from '$lib/game/policy/maxLobby';
     import { speak, cancel } from 'multiplayer-framework/shared';
@@ -201,9 +201,17 @@
                         <div>
                             <div class="flex justify-between mb-2">
                                 <label for="lobby-dollars" class="block text-sm text-gray-400">
-                                    Lobby amount (optional, max {formatLobbyAmount(maxLobby)})
+                                    Lobby amount (optional, max <span
+                                        title={getCompactNumberTooltip(maxLobby) ?? undefined}
+                                        class="cursor-help border-b border-dotted border-gray-500 border-opacity-60"
+                                        >{formatLobbyAmount(maxLobby)}</span
+                                    >)
                                 </label>
-                                <span class="text-sm font-medium tabular-nums text-white">{formatLobbyAmount(lobbyDollars)}</span>
+                                <span
+                                    class="text-sm font-medium tabular-nums text-white"
+                                    title={getCompactNumberTooltip(lobbyDollars) ?? undefined}
+                                    >{formatLobbyAmount(lobbyDollars)}</span
+                                >
                             </div>
                             <input
                                 id="lobby-dollars"

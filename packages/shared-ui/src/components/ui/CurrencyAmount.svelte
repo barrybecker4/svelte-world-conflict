@@ -1,9 +1,11 @@
 <script lang="ts">
     interface Props {
         value: string;
+        /** Native tooltip for compact scale (e.g. Million (10^6)); optional. */
+        title?: string | undefined;
     }
 
-    let { value }: Props = $props();
+    let { value, title = undefined }: Props = $props();
 
     const SAT_TOOLTIP = 'sat = Satoshi. There are 100,000,000 Satoshis in a Bitcoin';
 
@@ -25,17 +27,17 @@
 </script>
 
 {#if parts.symbol}
-    <span class="currency-amount">
+    <span class="currency-amount" {title}>
         <span class="currency-symbol">{parts.symbol}</span><span class="currency-number">{parts.number}</span>
     </span>
 {/if}
 {#if !parts.symbol && parts.isSat}
-    <span class="currency-amount">
+    <span class="currency-amount" {title}>
         <span class="currency-number">{parts.number}</span> <span class="currency-unit" title={SAT_TOOLTIP}>sat</span>
     </span>
 {/if}
 {#if !parts.symbol && !parts.isSat}
-    <span class="currency-number">{parts.number}</span>
+    <span class="currency-number" {title}>{parts.number}</span>
 {/if}
 
 <style>

@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { formatCompactNumber, formatCompactCurrency } from '../compactNumberFormatting';
+import {
+    formatCompactNumber,
+    formatCompactCurrency,
+    getCompactNumberTooltip,
+    getUsdFiatScaleTooltip,
+    getCurrencyScaleTooltip
+} from '../compactNumberFormatting';
 
 describe('formatCompactNumber', () => {
     it('returns "0" for null, undefined, NaN, or negative', () => {
@@ -37,25 +43,51 @@ describe('formatCompactNumber', () => {
         expect(formatCompactNumber(100.5e12)).toBe('100.50T');
     });
 
-    it('formats quadrillions with Q suffix and 2 decimals', () => {
-        expect(formatCompactNumber(1e15)).toBe('1.00Q');
-        expect(formatCompactNumber(2.5e15)).toBe('2.50Q');
+    it('formats quadrillions with Qa suffix and 2 decimals', () => {
+        expect(formatCompactNumber(1e15)).toBe('1.00Qa');
+        expect(formatCompactNumber(2.5e15)).toBe('2.50Qa');
     });
 
-    it('formats pentillions with P suffix and 2 decimals', () => {
-        expect(formatCompactNumber(1e18)).toBe('1.00P');
-        expect(formatCompactNumber(2.5e18)).toBe('2.50P');
-        expect(formatCompactNumber(999e18)).toBe('999.00P');
+    it('formats quintillions with Qi suffix and 2 decimals', () => {
+        expect(formatCompactNumber(1e18)).toBe('1.00Qi');
+        expect(formatCompactNumber(2.5e18)).toBe('2.50Qi');
+        expect(formatCompactNumber(999e18)).toBe('999.00Qi');
     });
 
-    it('formats sextillions with S suffix and 2 decimals', () => {
-        expect(formatCompactNumber(1e21)).toBe('1.00S');
-        expect(formatCompactNumber(2.5e21)).toBe('2.50S');
-        expect(formatCompactNumber(1000e21)).toBe('1,000S');
+    it('formats sextillions with Sx suffix and 2 decimals', () => {
+        expect(formatCompactNumber(1e21)).toBe('1.00Sx');
+        expect(formatCompactNumber(2.5e21)).toBe('2.50Sx');
+        expect(formatCompactNumber(999e21)).toBe('999.00Sx');
+    });
+
+    it('formats septillions with Sp suffix and 2 decimals', () => {
+        expect(formatCompactNumber(1e24)).toBe('1.00Sp');
+        expect(formatCompactNumber(3e24)).toBe('3.00Sp');
+        expect(formatCompactNumber(1e27)).toBe('1,000Sp');
     });
 
     it('formats values in the next tier when they cross the boundary', () => {
         expect(formatCompactNumber(1234e9)).toBe('1.23T');
+    });
+});
+
+describe('scale tooltips', () => {
+    it('getCompactNumberTooltip is undefined below 1e6', () => {
+        expect(getCompactNumberTooltip(999_999)).toBeUndefined();
+        expect(getCompactNumberTooltip(1e6)).toBe('Million (10^6)');
+        expect(getCompactNumberTooltip(1e15)).toBe('Quadrillion (10^15)');
+        expect(getCompactNumberTooltip(1e24)).toBe('Septillion (10^24)');
+    });
+
+    it('getUsdFiatScaleTooltip includes thousands', () => {
+        expect(getUsdFiatScaleTooltip(500)).toBeUndefined();
+        expect(getUsdFiatScaleTooltip(5000)).toBe('Thousand (10^3)');
+        expect(getUsdFiatScaleTooltip(1e6)).toBe('Million (10^6)');
+    });
+
+    it('getCurrencyScaleTooltip switches mode', () => {
+        expect(getCurrencyScaleTooltip(5000, 'compact')).toBeUndefined();
+        expect(getCurrencyScaleTooltip(5000, 'usdFiat')).toBe('Thousand (10^3)');
     });
 });
 

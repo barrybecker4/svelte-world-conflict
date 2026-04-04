@@ -6,9 +6,10 @@ const SATS_SIGNIFICANT_DIGITS_THRESHOLD = 100;
 const SATS_MIN_SIG_DIGITS = 4;
 
 const USD_TIERS: { threshold: number; divisor: number; suffix: string }[] = [
-    { threshold: 1e21, divisor: 1e21, suffix: 'S' },
-    { threshold: 1e18, divisor: 1e18, suffix: 'P' },
-    { threshold: 1e15, divisor: 1e15, suffix: 'Q' },
+    { threshold: 1e24, divisor: 1e24, suffix: 'Sp' },
+    { threshold: 1e21, divisor: 1e21, suffix: 'Sx' },
+    { threshold: 1e18, divisor: 1e18, suffix: 'Qi' },
+    { threshold: 1e15, divisor: 1e15, suffix: 'Qa' },
     { threshold: 1e12, divisor: 1e12, suffix: 'T' },
     { threshold: 1_000_000_000, divisor: 1_000_000_000, suffix: 'B' },
     { threshold: 1_000_000, divisor: 1_000_000, suffix: 'M' },
@@ -91,9 +92,10 @@ export function formatChartBitcoin(btc: number | null | undefined): string {
     if (btc == null || isNaN(btc)) return '₿0';
     if (btc > 0 && btc < SATOSHI_THRESHOLD_BTC) return formatSats(btc * SATOSHI_PER_BTC);
     const value = btc;
-    if (value >= 1e21) return `₿${(value / 1e21).toFixed(2)}S`;
-    if (value >= 1e18) return `₿${(value / 1e18).toFixed(2)}P`;
-    if (value >= 1e15) return `₿${(value / 1e15).toFixed(2)}Q`;
+    if (value >= 1e24) return `₿${(value / 1e24).toFixed(2)}Sp`;
+    if (value >= 1e21) return `₿${(value / 1e21).toFixed(2)}Sx`;
+    if (value >= 1e18) return `₿${(value / 1e18).toFixed(2)}Qi`;
+    if (value >= 1e15) return `₿${(value / 1e15).toFixed(2)}Qa`;
     if (value >= 1e12) return `₿${(value / 1e12).toFixed(2)}T`;
     if (value >= 1e9) return `₿${(value / 1e9).toFixed(2)}B`;
     if (value >= 1e6) return `₿${(value / 1e6).toFixed(2)}M`;
