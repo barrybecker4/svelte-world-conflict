@@ -1,0 +1,37 @@
+<script lang="ts">
+    import type { PolicyResolvedAftermathCardFields } from '$lib/game/policy/policyAftermath';
+
+    let {
+        aftermath,
+        variant = 'events'
+    }: {
+        aftermath: PolicyResolvedAftermathCardFields;
+        variant?: 'events' | 'recap';
+    } = $props();
+
+    const outerClass = $derived(
+        variant === 'events'
+            ? 'rounded border border-cyan-500/30 bg-cyan-950/20 p-2 mt-0.5 mb-1 space-y-1.5 text-xs'
+            : 'mt-1.5 rounded border border-cyan-500/30 bg-cyan-950/20 p-2 space-y-1.5 text-xs'
+    );
+
+    const consequenceClass = $derived(
+        variant === 'events' ? 'text-gray-200 leading-snug' : 'text-gray-300 leading-snug'
+    );
+</script>
+
+<div class={outerClass}>
+    {#if aftermath.consequence}
+        <p class={consequenceClass}>{aftermath.consequence}</p>
+    {/if}
+    {#if aftermath.hints.length}
+        <ul class="list-disc list-inside text-gray-400 space-y-0.5 leading-snug">
+            {#each aftermath.hints as hint (hint)}
+                <li>{hint}</li>
+            {/each}
+        </ul>
+    {/if}
+    {#if aftermath.industryLine}
+        <p class="text-gray-400 leading-snug">{aftermath.industryLine}</p>
+    {/if}
+</div>

@@ -1,8 +1,10 @@
 <script lang="ts">
     import { gameState, macroState, formatGameDate } from '$lib/stores/gameState';
     import type { GameEvent } from '$lib/game/types';
-    import { getMilestone, getMilestoneRamifications } from '$lib/game/techTree/techTree';
     import { getEventLogIconPath } from '$lib/client/eventIconPaths';
+    import { getGameEventLogDescription, getGameEventLogTitle } from '$lib/client/gameEventLogDisplay';
+    import { getPolicyResolvedAftermathCardFields } from '$lib/game/policy/policyAftermath';
+    import PolicyAftermathCard from '$lib/components/policy/PolicyAftermathCard.svelte';
 
     let gameStateData = $derived($gameState);
     let macro = $derived($macroState);
@@ -25,8 +27,8 @@
                     const ts = event.timestamp instanceof Date ? event.timestamp : new Date(event.timestamp as string);
                     if (!isNaN(ts.getTime()) && ts.getTime() > currentDate.getTime()) return false;
                 }
-                const displayTitle = getDisplayTitle(event);
-                const displayDesc = getDisplayDescription(event);
+                const displayTitle = getGameEventLogTitle(event);
+                const displayDesc = getGameEventLogDescription(event);
                 if (searchQuery && !displayTitle.toLowerCase().includes(searchQuery.toLowerCase()) &&
                     !displayDesc.toLowerCase().includes(searchQuery.toLowerCase())) {
                     return false;
@@ -34,45 +36,6 @@
                 return true;
             });
     });
-
-    function getDisplayTitle(event: GameEvent): string {
-        const d = event.data as Record<string, unknown> | undefined;
-        switch (event.type) {
-            case 'tech_unlock':
-                if (d?.milestone && typeof d.milestone === 'string') {
-                    return getMilestone(d.milestone)?.name ?? d.milestone;
-                }
-                break;
-            case 'patent_discovered':
-                return event.title;
-            case 'policy_resolved':
-                if (d?.questionText && typeof d.questionText === 'string' && d?.outcome) {
-                    return `${d.questionText} ${String(d.outcome).toUpperCase()}`;
-                }
-                break;
-        }
-        return event.title;
-    }
-
-    function getDisplayDescription(event: GameEvent): string {
-        const d = event.data as Record<string, unknown> | undefined;
-        switch (event.type) {
-            case 'tech_unlock':
-                if (d?.milestone && typeof d.milestone === 'string') {
-                    const m = getMilestone(d.milestone);
-                    if (m) return m.description + getMilestoneRamifications(m);
-                }
-                break;
-            case 'patent_discovered':
-                return event.description;
-            case 'policy_resolved':
-                if (d?.consequence && typeof d.consequence === 'string') {
-                    return d.consequence;
-                }
-                break;
-        }
-        return event.description;
-    }
 
     function getEventTypeColor(event: GameEvent): string {
         if (event.type === 'black_swan') {
@@ -181,17 +144,28 @@
                             />
                             <div class="flex-1 min-w-0">
                                 <div class="flex items-center gap-2 mb-0.5">
-                                    <h3 class="font-semibold text-base">{getDisplayTitle(event)}</h3>
+                                    <h3 class="font-semibold text-base">{getGameEventLogTitle(event)}</h3>
                                     {#if event.severity}
                                         <span class="text-yellow-400 text-xs">{getSeverityStars(event.severity)}</span>
                                     {/if}
                                 </div>
-                                <p
-                                    class="text-gray-300 text-xs mb-1 {event.type === 'recurring_buy_year_summary' ||
-                                    event.type === 'recurring_buy_month_summary'
-                                        ? 'whitespace-pre-line'
-                                        : ''}"
-                                >{getDisplayDescription(event)}</p>
+                                {#if event.type === 'policy_resolved'}
+                                    {@const aftermath = getPolicyResolvedAftermathCardFields(
+                                        event.data as Record<string, unknown> | undefined
+                                    )}
+                                    {#if aftermath}
+                                        <PolicyAftermathCard aftermath={aftermath} variant="events" />
+                                    {:else}
+                                        <p class="text-gray-300 text-xs mb-1">{getGameEventLogDescription(event)}</p>
+                                    {/if}
+                                {:else}
+                                    <p
+                                        class="text-gray-300 text-xs mb-1 {event.type === 'recurring_buy_year_summary' ||
+                                        event.type === 'recurring_buy_month_summary'
+                                            ? 'whitespace-pre-line'
+                                            : ''}"
+                                    >{getGameEventLogDescription(event)}</p>
+                                {/if}
                                 <div class="flex items-center gap-3 text-xs text-gray-500">
                                     <span>{formatGameDate(getEventDisplayTimestamp(event))}</span>
                                     <span class="capitalize">{event.type.replace('_', ' ')}</span>

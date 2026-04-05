@@ -2,8 +2,11 @@
     import type { GameEvent } from '$lib/game/types';
     import type { StandingRow, MyEndStats } from '$lib/composables/game-end/endGameSummary';
     import { getGameEndReasonText, formatGameEndDate } from '$lib/composables/useGameEndState';
-    import { getMilestone, getMilestoneRamifications } from '$lib/game/techTree/techTree';
+    import { getMilestone } from '$lib/game/techTree/techTree';
     import { dedupeRecapEvents } from '$lib/game/utils/recapEventDedupe';
+    import { getGameEventLogDescription, getGameEventLogTitle } from '$lib/client/gameEventLogDisplay';
+    import { getPolicyResolvedAftermathCardFields } from '$lib/game/policy/policyAftermath';
+    import PolicyAftermathCard from '$lib/components/policy/PolicyAftermathCard.svelte';
     import EndGameSummaryPanels from './EndGameSummaryPanels.svelte';
 
     const RECAP_TYPES = new Set<GameEvent['type']>([
@@ -93,45 +96,6 @@
         return dedupeRecapEvents(newestFirst, 48);
     });
 
-    function eventTitle(event: GameEvent): string {
-        const d = event.data as Record<string, unknown> | undefined;
-        switch (event.type) {
-            case 'tech_unlock':
-                if (d?.milestone && typeof d.milestone === 'string') {
-                    return getMilestone(d.milestone)?.name ?? d.milestone;
-                }
-                break;
-            case 'patent_discovered':
-                return event.title;
-            case 'policy_resolved':
-                if (d?.questionText && typeof d.questionText === 'string' && d?.outcome) {
-                    return `${d.questionText} ${String(d.outcome).toUpperCase()}`;
-                }
-                break;
-        }
-        return event.title;
-    }
-
-    function eventDescription(event: GameEvent): string {
-        const d = event.data as Record<string, unknown> | undefined;
-        switch (event.type) {
-            case 'tech_unlock':
-                if (d?.milestone && typeof d.milestone === 'string') {
-                    const m = getMilestone(d.milestone);
-                    if (m) return m.description + getMilestoneRamifications(m);
-                }
-                break;
-            case 'patent_discovered':
-                return event.description;
-            case 'policy_resolved':
-                if (d?.consequence && typeof d.consequence === 'string') {
-                    return d.consequence;
-                }
-                break;
-        }
-        return event.description;
-    }
-
     function typeLabel(type: GameEvent['type']): string {
         return type.replace(/_/g, ' ');
     }
@@ -214,6 +178,7 @@
                     <p class="mb-3 text-xs text-gray-500">Notable events from this game (most recent first).</p>
                     <ul class="space-y-3">
                         {#each recapEvents as event, recapIdx (`${recapIdx}-${event.type}-${String(event.timestamp)}`)}
+                            {@const logDesc = getGameEventLogDescription(event)}
                             <li class="border-l-2 border-gray-600 pl-3 text-sm">
                                 <div class="flex flex-wrap items-baseline gap-2">
                                     <span class="text-xs font-medium uppercase text-gray-500">{typeLabel(event.type)}</span>
@@ -221,9 +186,18 @@
                                         <span class="text-xs text-gray-500">{eventWhen(event)}</span>
                                     {/if}
                                 </div>
-                                <div class="font-medium text-gray-200">{eventTitle(event)}</div>
-                                {#if eventDescription(event)}
-                                    <div class="mt-0.5 text-xs text-gray-400">{eventDescription(event)}</div>
+                                <div class="font-medium text-gray-200">{getGameEventLogTitle(event)}</div>
+                                {#if event.type === 'policy_resolved'}
+                                    {@const aftermath = getPolicyResolvedAftermathCardFields(
+                                        event.data as Record<string, unknown> | undefined
+                                    )}
+                                    {#if aftermath}
+                                        <PolicyAftermathCard aftermath={aftermath} variant="recap" />
+                                    {:else if logDesc}
+                                        <div class="mt-0.5 text-xs text-gray-400">{logDesc}</div>
+                                    {/if}
+                                {:else if logDesc}
+                                    <div class="mt-0.5 text-xs text-gray-400">{logDesc}</div>
                                 {/if}
                             </li>
                         {/each}

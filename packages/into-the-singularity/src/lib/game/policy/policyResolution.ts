@@ -5,6 +5,7 @@ import type { GameState, MacroState } from '../types';
 import type { PendingPolicyQuestion, PolicyDecision } from '../types/policy';
 import { calculateEffectiveProbability } from './lobbyProbability';
 import { applyPolicyDecisionEffects } from './policyEffects';
+import { buildPolicyAftermathParts, formatPolicyAftermathSummary } from './policyAftermath';
 import { appendEvent } from '../utils/eventLogUtils';
 
 export function assertPendingVotesMap(pq: PendingPolicyQuestion): void {
@@ -70,6 +71,8 @@ function appendPolicyResolvedEvent(
     effectiveProbability: number
 ): void {
     const consequence = outcome === 'yes' ? pq.question.consequenceYes : pq.question.consequenceNo;
+    const aftermathParts = buildPolicyAftermathParts(pq.question, outcome);
+    const aftermathSummary = formatPolicyAftermathSummary(aftermathParts);
     const resultLabel = outcome.toUpperCase();
     const title = `${pq.question.questionText} ${resultLabel}`;
     const event = {
@@ -77,13 +80,16 @@ function appendPolicyResolvedEvent(
         type: 'policy_resolved' as const,
         timestamp: new Date(state.currentDate),
         title,
-        description: consequence ?? '',
+        description: aftermathSummary || (consequence ?? ''),
         data: {
             questionId: pq.question.id,
             questionText: pq.question.questionText,
             outcome,
             effectiveProbability,
-            consequence
+            consequence,
+            aftermathSummary: aftermathSummary || undefined,
+            aftermathMacroHints: aftermathParts.macroHints.length ? aftermathParts.macroHints : undefined,
+            aftermathIndustryLine: aftermathParts.aftermathIndustryLine || undefined
         }
     };
     appendEvent(state, event);
