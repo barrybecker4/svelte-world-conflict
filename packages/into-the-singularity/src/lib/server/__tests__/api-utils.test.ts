@@ -7,7 +7,13 @@ import {
     STARTING_TIER_IDS
 } from '$lib/game/constants';
 import { BLACK_SWAN_MULTIPLIER_MAX } from '$lib/game/constants/config/defaultGameConfig';
-import { validateGameConfig, validatePlayerSetup, versionConflictResponse, getHumanPlayerIds } from '../api-utils';
+import {
+    validateGameConfig,
+    validatePlayerSetup,
+    versionConflictResponse,
+    getHumanPlayerIds,
+    parseValidGameIdParam
+} from '../api-utils';
 import { VersionConflictError } from '../storage/GameStorage';
 
 describe('validateGameConfig', () => {
@@ -193,6 +199,36 @@ describe('versionConflictResponse', () => {
         expect(body.code).toBe('VERSION_CONFLICT');
         expect(body.expectedLastUpdateAt).toBe(100);
         expect(body.actualLastUpdateAt).toBe(200);
+    });
+});
+
+describe('parseValidGameIdParam', () => {
+    it('returns ok with gameId for valid its- id', () => {
+        const result = parseValidGameIdParam('its-abc');
+        expect(result.ok).toBe(true);
+        if (result.ok) {
+            expect(result.gameId).toBe('its-abc');
+        }
+    });
+
+    it('returns 400 response for invalid id', async () => {
+        const result = parseValidGameIdParam('bad-id');
+        expect(result.ok).toBe(false);
+        if (!result.ok) {
+            expect(result.response.status).toBe(400);
+            const body = (await result.response.json()) as { error: string };
+            expect(body.error).toContain('Invalid game ID format');
+            expect(body.error).toContain('bad-id');
+        }
+    });
+
+    it('returns 400 with (empty) for undefined', async () => {
+        const result = parseValidGameIdParam(undefined);
+        expect(result.ok).toBe(false);
+        if (!result.ok) {
+            const body = (await result.response.json()) as { error: string };
+            expect(body.error).toContain('(empty)');
+        }
     });
 });
 

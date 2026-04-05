@@ -149,10 +149,9 @@ export function useLobbyPage(options: UseLobbyPageOptions) {
     }
 
     async function handleGameCreated(payload: GameCreatedPayload) {
-        const fallback = setViewToPrevious;
-        const result = await submitCreateGame(payload, fallback);
+        const result = await submitCreateGame(payload);
         if (result.error) {
-            alert(`Failed to create game: ${result.error}`);
+            setError(`Failed to create game: ${result.error}`);
         }
     }
 

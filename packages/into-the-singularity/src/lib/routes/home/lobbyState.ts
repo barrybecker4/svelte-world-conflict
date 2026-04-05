@@ -86,10 +86,7 @@ export async function submitJoinGame(
     }
 }
 
-export async function submitCreateGame(
-    payload: GameCreatedPayload,
-    fallbackView: () => void
-): Promise<{ error: string | null }> {
+export async function submitCreateGame(payload: GameCreatedPayload): Promise<{ error: string | null }> {
     try {
         const result = await createGame(payload);
         const companyName = getCompanyNameFromPayload(payload);
@@ -106,7 +103,6 @@ export async function submitCreateGame(
         return { error: null };
     } catch (error) {
         logger.error('Failed to create game:', error);
-        fallbackView();
         const message = getErrorMessage(error, 'Failed to create game');
         return { error: message };
     }

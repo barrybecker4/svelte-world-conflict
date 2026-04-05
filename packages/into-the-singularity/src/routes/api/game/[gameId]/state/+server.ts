@@ -4,6 +4,7 @@ import { GameStorage } from '$lib/server/storage/GameStorage';
 import {
     getHumanPlayerIds,
     handleApiError,
+    parseValidGameIdParam,
     requirePlatform,
     serializeGameStateForResponse
 } from '$lib/server/api-utils';
@@ -12,7 +13,11 @@ export const GET: RequestHandler = async ({ params, platform }) => {
     try {
         const validPlatform = requirePlatform(platform);
 
-        const { gameId } = params;
+        const parsed = parseValidGameIdParam(params.gameId);
+        if (!parsed.ok) {
+            return parsed.response;
+        }
+        const { gameId } = parsed;
         const storage = GameStorage.create(validPlatform);
         const game = await storage.getGame(gameId);
 

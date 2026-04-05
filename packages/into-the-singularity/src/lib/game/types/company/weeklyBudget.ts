@@ -6,6 +6,9 @@ export type DiscretionaryBudgetPercents = Pick<
     'rdPercent' | 'marketingPercent' | 'engineeringPercent' | 'manufacturingPercent'
 >;
 
+/** Allow sums like 100.00000000000003 from floating-point accumulation; reject real over-allocations. */
+const DISCRETIONARY_SUM_EPSILON = 1e-9;
+
 function assertFiniteNonNegative(name: string, value: number): void {
     if (!Number.isFinite(value)) {
         throw new Error(`getReservePercent: ${name} must be finite`);
@@ -22,12 +25,13 @@ export function getReservePercent(wb: DiscretionaryBudgetPercents): number {
     assertFiniteNonNegative('engineeringPercent', engineeringPercent);
     assertFiniteNonNegative('manufacturingPercent', manufacturingPercent);
     const sum = rdPercent + marketingPercent + engineeringPercent + manufacturingPercent;
-    if (sum > 100) {
+    const reserve = 100 - sum;
+    if (reserve < -DISCRETIONARY_SUM_EPSILON) {
         throw new Error(
             `getReservePercent: discretionary percents sum to ${sum} (> 100); rd/marketing/engineering/manufacturing must total at most 100`
         );
     }
-    return 100 - sum;
+    return Math.max(0, reserve);
 }
 
 export function createEmptyHiringPlan(): HiringPlan {

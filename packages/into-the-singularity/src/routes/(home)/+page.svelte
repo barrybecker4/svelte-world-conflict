@@ -13,6 +13,7 @@
     } from '$lib/routes/home/homeLobbyWebSocket';
     import { fetchGamesForLobby, submitJoinGame, submitCreateGame } from '$lib/routes/home/lobbyState';
     import type { LobbyGame, GameCreatedPayload } from '$lib/routes/home/lobbyState';
+    import { targetViewAfterLeavingConfigure } from '$lib/routes/home/homePageNavigation';
     import { loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
     import { VERSION } from '$lib/version';
@@ -83,6 +84,9 @@
     function setView(next: View) {
         previousView = currentView;
         currentView = next;
+        if (next === 'configure') {
+            error = null;
+        }
     }
 
     function handleNameSubmit(name: string) {
@@ -122,10 +126,6 @@
         pendingJoinSlotIndex = null;
     }
 
-    function handleGameJoin(event: { gameId: string; slotIndex: number }) {
-        handleJoinGame(event.gameId, event.slotIndex);
-    }
-
     function openHowToPlay() {
         userName = loadPlayerName() || '';
         showInstructionsModal = true;
@@ -136,13 +136,14 @@
     }
 
     function handleConfigurationClose() {
-        setView(previousView === 'configure' ? 'home' : previousView);
+        error = null;
+        setView(targetViewAfterLeavingConfigure(previousView));
     }
 
     async function handleGameCreated(payload: GameCreatedPayload) {
-        const result = await submitCreateGame(payload, () => setView(previousView === 'configure' ? 'home' : previousView));
+        const result = await submitCreateGame(payload);
         if (result.error) {
-            alert(`Failed to create game: ${result.error}`);
+            error = `Failed to create game: ${result.error}`;
         }
     }
 </script>
@@ -195,13 +196,24 @@
             onhowToPlay={openHowToPlay}
         >
             {#snippet gameCardSlot(game)}
-                <GameCard {game} onjoin={handleGameJoin} />
+                <GameCard
+                    {game}
+                    onjoin={(e) => handleJoinGame(e.gameId, e.slotIndex)}
+                />
             {/snippet}
         </Lobby>
     {/if}
 {/if}
 
 {#if currentView === 'configure'}
+    {#if error}
+        <div
+            class="bg-gray-900 px-4 py-3 text-center text-sm text-red-400"
+            role="alert"
+        >
+            {error}
+        </div>
+    {/if}
     <GameConfiguration
         onclose={handleConfigurationClose}
         ongameCreated={handleGameCreated}
