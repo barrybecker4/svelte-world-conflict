@@ -54,6 +54,47 @@
     const dealCurrencyScaleMode = $derived(
         macro?.monetaryStandard === 'bitcoin' ? ('compact' as const) : ('usdFiat' as const)
     );
+
+    const stakeSharesCap = $derived(
+        selectedTargetCompany ? (selectedTargetCompany.sharesOutstanding ?? SHARES_OUTSTANDING) : SHARES_OUTSTANDING
+    );
+    /** Largest multiple of 10 not above cap; at least 10 when cap >= 10. */
+    const stakeSliderMaxRounded = $derived(
+        stakeSharesCap >= 10 ? Math.max(10, Math.floor(stakeSharesCap / 10) * 10) : Math.max(1, stakeSharesCap)
+    );
+    const stakeSliderMin = $derived(stakeSharesCap >= 10 ? 10 : 1);
+    const stakeSliderStep = $derived(stakeSharesCap >= 10 ? 10 : 1);
+
+    function clampStakeSharesForSlider(n: number): number {
+        const cap = stakeSharesCap;
+        if (cap < 10) {
+            const hi = Math.max(1, cap);
+            return Math.min(hi, Math.max(1, Math.round(n)));
+        }
+        const maxS = Math.floor(cap / 10) * 10;
+        let v = Math.round(n / 10) * 10;
+        v = Math.min(maxS, Math.max(10, v));
+        return v;
+    }
+
+    $effect(() => {
+        if (selectedType !== 'stake_purchase' || !selectedTargetCompany) return;
+        if (terms.sharesRequested == null) {
+            terms = { ...terms, sharesRequested: stakeSharesCap >= 10 ? 10 : Math.max(1, stakeSharesCap) };
+            return;
+        }
+        const snapped = clampStakeSharesForSlider(terms.sharesRequested);
+        if (snapped !== terms.sharesRequested) {
+            terms = { ...terms, sharesRequested: snapped };
+        }
+    });
+
+    function onStakeSharesInput(event: Event) {
+        const raw = parseInt((event.target as HTMLInputElement).value, 10);
+        const v = Number.isFinite(raw) ? raw : stakeSliderMin;
+        const clamped = Math.min(stakeSliderMaxRounded, Math.max(stakeSliderMin, v));
+        terms = { ...terms, sharesRequested: clamped };
+    }
 </script>
 
 <div class="deal-step">
@@ -86,29 +127,44 @@
         </label>
     {:else if selectedType === 'stake_purchase'}
         <p class="text-gray-400 mb-2">Buy shares in {selectedTargetCompany?.name}</p>
-        {#if selectedTargetCompany && terms.sharesRequested}
+        {#if selectedTargetCompany && (terms.sharesRequested ?? 0) > 0}
             <p class="text-xs text-gray-500 mb-2">
                 Fair value for {terms.sharesRequested} shares: {formatCurrency(suggestedStakeValue)}
             </p>
         {/if}
-        <label class="block mb-2">
-            <span class="text-sm">Shares</span>
-            <input
-                type="number"
-                min="1"
-                max={selectedTargetCompany?.sharesOutstanding ?? SHARES_OUTSTANDING}
-                class="input"
-                bind:value={terms.sharesRequested}
-            />
-        </label>
+        {#if selectedTargetCompany}
+            <div class="mb-2">
+                <div class="flex justify-between mb-2">
+                    <label for="deal-stake-shares" class="text-sm">Shares</label>
+                    <span class="text-sm font-medium tabular-nums">{terms.sharesRequested ?? stakeSliderMin}</span>
+                </div>
+                <input
+                    id="deal-stake-shares"
+                    type="range"
+                    min={stakeSliderMin}
+                    max={stakeSliderMaxRounded}
+                    step={stakeSliderStep}
+                    value={terms.sharesRequested ?? stakeSliderMin}
+                    oninput={onStakeSharesInput}
+                    class="cash-slider"
+                />
+                <p class="text-xs text-gray-500 mt-1">
+                    {stakeSliderMin.toLocaleString()} to {stakeSliderMaxRounded.toLocaleString()} shares
+                </p>
+            </div>
+        {/if}
         {#if company && (terms.sharesRequested ?? 0) > 0}
             <div class="mb-2">
                 <CashAmountSlider
                     id="deal-stake-total"
                     label="Total offer"
                     cashBalance={company.cash}
-                    value={(terms.sharesRequested ?? 1) * (terms.pricePerShare ?? 0)}
-                    onValueChange={(v) => (terms = { ...terms, pricePerShare: v / (terms.sharesRequested ?? 1) })}
+                    value={(terms.sharesRequested ?? stakeSliderMin) * (terms.pricePerShare ?? 0)}
+                    onValueChange={(v) =>
+                        (terms = {
+                            ...terms,
+                            pricePerShare: v / (terms.sharesRequested ?? stakeSliderMin)
+                        })}
                     {formatCurrency}
                     scaleTooltipMode={dealCurrencyScaleMode}
                 />
@@ -282,5 +338,9 @@
         .cross-license-panels {
             flex-direction: column;
         }
+    }
+    .cash-slider {
+        width: 100%;
+        cursor: pointer;
     }
 </style>
