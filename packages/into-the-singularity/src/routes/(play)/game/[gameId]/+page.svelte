@@ -12,6 +12,7 @@
     let gameData = $state<import('$lib/routes/game/loadGamePage').GamePageData | null>(null);
 
     const gameId = $derived($page.params.gameId);
+    const spectate = $derived($page.url.searchParams.get('spectate') === '1');
 
     onMount(async () => {
         await reloadGamePage();
@@ -26,7 +27,7 @@
         error = null;
         gameData = null;
         const id = gameId ?? '';
-        const result = await loadGamePage(id);
+        const result = await loadGamePage(id, { spectate });
         loading = false;
         error = result.error;
         gameData = result.gameData;

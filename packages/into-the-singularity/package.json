@@ -56,6 +56,7 @@
         "@types/seedrandom": "^3.0.8",
         "@types/uuid": "^10.0.0",
         "chart.js": "^4.5.1",
+        "html-to-image": "^1.11.13",
         "leaflet": "^1.9.4",
         "lucide-svelte": "^0.446.0",
         "multiplayer-framework": "*",

@@ -7,6 +7,7 @@ export interface GameFetchData {
     winnerCompanyId?: string;
     winnerCompanyName?: string;
     endReason?: string;
+    completedAt?: number;
 }
 
 const GAME_END_POLL_MILLISECONDS = 5000;

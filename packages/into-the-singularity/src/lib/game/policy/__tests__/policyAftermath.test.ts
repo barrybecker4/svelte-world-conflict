@@ -13,7 +13,7 @@ import { POLICY_QUESTIONS_AGI } from '../questions/data/agi';
 
 describe('buildMacroHintsForOutcome', () => {
     it('sorts by absolute value and caps at three, deduping descriptions', () => {
-        const q = POLICY_QUESTIONS_PROTO_AGI.find((x) => x.id === 'ai_legal_personhood');
+        const q = POLICY_QUESTIONS_PROTO_AGI.find(x => x.id === 'ai_legal_personhood');
         expect(q).toBeDefined();
         const hints = buildMacroHintsForOutcome(q!, 'yes');
         expect(hints).toEqual([
@@ -26,7 +26,7 @@ describe('buildMacroHintsForOutcome', () => {
 
 describe('buildPolicyAftermathParts', () => {
     it('ties proto AGI personhood yes to macro hints and AI tailwind', () => {
-        const q = POLICY_QUESTIONS_PROTO_AGI.find((x) => x.id === 'ai_legal_personhood')!;
+        const q = POLICY_QUESTIONS_PROTO_AGI.find(x => x.id === 'ai_legal_personhood')!;
         const parts = buildPolicyAftermathParts(q, 'yes');
         expect(parts.consequence).toContain('social unrest');
         expect(parts.macroHints).toHaveLength(3);
@@ -35,7 +35,7 @@ describe('buildPolicyAftermathParts', () => {
     });
 
     it('uses industryBenefitNo as tailwinds when outcome is no (kill_sentient_ai)', () => {
-        const q = POLICY_QUESTIONS_AGI.find((x) => x.id === 'kill_sentient_ai')!;
+        const q = POLICY_QUESTIONS_AGI.find(x => x.id === 'kill_sentient_ai')!;
         const parts = buildPolicyAftermathParts(q, 'no');
         expect(parts.aftermathIndustryLine).toContain('Tailwinds');
         expect(parts.aftermathIndustryLine).toContain('AI & Machine Learning');

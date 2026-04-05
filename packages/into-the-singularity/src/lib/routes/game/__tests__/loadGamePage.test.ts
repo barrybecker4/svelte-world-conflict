@@ -145,6 +145,22 @@ describe('loadGamePage', () => {
         expect(mocks.initializeGameState).toHaveBeenCalledWith(statePayload.gameState, 'p1', 'its-1');
     });
 
+    it('initializes with null player id when spectate option is true', async () => {
+        const gamePayload = { status: 'COMPLETED', gameId: 'its-1', players: [] };
+        const statePayload = { gameState: { currentDate: 0 } };
+        mocks.fetch
+            .mockResolvedValueOnce({ ok: true, json: async () => gamePayload })
+            .mockResolvedValueOnce({ ok: true, json: async () => statePayload });
+        mocks.getCurrentGameId.mockReturnValue(null);
+        mocks.get.mockReturnValue(null);
+        mocks.loadGameCreator.mockReturnValue({ playerId: 'p1' });
+
+        const result = await loadGamePage('its-1', { spectate: true });
+
+        expect(result.error).toBeNull();
+        expect(mocks.initializeGameState).toHaveBeenCalledWith(statePayload.gameState, null, 'its-1');
+    });
+
     it('returns error when state fetch fails for ACTIVE', async () => {
         mocks.fetch
             .mockResolvedValueOnce({
