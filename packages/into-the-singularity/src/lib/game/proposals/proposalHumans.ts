@@ -14,10 +14,7 @@ export function collectHumanCompanyIds(
     return humanCompanyIds;
 }
 
-export function hasPendingProposalForCompanies(
-    proposals: Map<string, Proposal>,
-    companyIds: Set<string>
-): boolean {
+export function hasPendingProposalForCompanies(proposals: Map<string, Proposal>, companyIds: Set<string>): boolean {
     for (const p of proposals.values()) {
         if (p.status !== 'pending') continue;
         if (companyIds.has(p.fromCompanyId) || companyIds.has(p.toCompanyId)) {

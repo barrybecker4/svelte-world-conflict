@@ -1,8 +1,17 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { get } from 'svelte/store';
+    import { browser } from '$app/environment';
     import { goto } from '$app/navigation';
-    import { gameState, currentCompany, macroState, formatGameDate, updateGameState, clearGameState } from '$lib/stores/gameState';
+    import {
+        gameState,
+        currentCompany,
+        macroState,
+        formatGameDate,
+        updateGameState,
+        clearGameState,
+        setCurrentPlayerId
+    } from '$lib/stores/gameState';
     import { currencyMode, toggleCurrencyMode } from '$lib/stores/currencyDisplay';
     import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil } from '$lib/utils/currencyFormatting';
     import { formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
@@ -70,6 +79,7 @@
     import VictoryDialog from './VictoryDialog.svelte';
     import GameOverDialog from './GameOverDialog.svelte';
     import GameRecapScreen from './game-end/GameRecapScreen.svelte';
+    import type { RecapMacroFromState } from './game-end/recapTypes';
     import MilestoneHeadlineBanner from './MilestoneHeadlineBanner.svelte';
     import HeadlineFloatingText from './HeadlineFloatingText.svelte';
     import TutorialTipBanner from './TutorialTipBanner.svelte';
@@ -107,6 +117,8 @@
 
     let gameId = $state<string | null>(null);
     let playerId = $state<string | null>(null);
+    let isSpectator = $state(false);
+    let completedAtFromApi = $state<number | null>(null);
     let requestedTimeRate = $state(1);
     let voteUpdateCounter = $state(0);
     let currentPage = $state<PageId>('dashboard');
@@ -204,7 +216,9 @@
             (macro?.extinctionReached === true)
     );
     let showLeaveActions = $derived(computeShowLeaveActions(hasQuitGame, company?.status, weWon, gameEnded));
-    let showBankruptcyButton = $derived(computeShowBankruptcyButton(company?.status, hasQuitGame));
+    let showBankruptcyButton = $derived(
+        !isSpectator && computeShowBankruptcyButton(company?.status, hasQuitGame)
+    );
 
     let gameOverWinnerName = $derived.by(() =>
         getGameOverWinnerName(
@@ -247,7 +261,10 @@
     let haveIVotedToBoot = $derived(
         !!(playerId && (bootVotes instanceof Set ? bootVotes.has(playerId) : Array.isArray(bootVotes) && (bootVotes as string[]).includes(playerId)))
     );
-    let showAwayBanner = $derived(!!(awayPlayerId && awayPlayerName && awayPlayerId !== playerId && company?.status === 'active'));
+    let showAwayBanner = $derived(
+        !isSpectator &&
+            !!(awayPlayerId && awayPlayerName && awayPlayerId !== playerId && company?.status === 'active')
+    );
 
     let pendingPolicyQuestion = $derived.by(() => {
         if (!macro || !playerId || company?.status !== 'active') return null;
@@ -260,7 +277,7 @@
         return getFirstUnresolvedPendingPolicyQuestion(macro, playerId, company?.status === 'active');
     });
 
-    let showPolicyActionButton = $derived(!!displayPolicyQuestion);
+    let showPolicyActionButton = $derived(!isSpectator && !!displayPolicyQuestion);
     let topBarPolicyQuestion = $derived(displayPolicyQuestion);
 
     function markPolicyQuestionPrompted(questionId: string) {
@@ -282,7 +299,9 @@
         return getOnboardingProgress(gameId);
     });
     let showSuggestedActions = $derived(
-        company?.status === 'active' && !onboardingProgress.hasCompletedOnboarding
+        !isSpectator &&
+            company?.status === 'active' &&
+            !onboardingProgress.hasCompletedOnboarding
     );
     let tickCount = $derived(gameStateData?.tickCount ?? 0);
     let earliestPolicyDeadlineAt = $derived(getEarliestPolicyDeadlineAt(macro));
@@ -292,6 +311,7 @@
     $effect(() => {
         const state = gameStateData;
         const comp = company;
+        if (isSpectator) return;
         if (!state || !comp || comp.status !== 'active') return;
         if (showDealModal) return;
         const proposals: Map<string, Proposal> =
@@ -328,10 +348,24 @@
 
     let endGameStandings = $derived(
         gameStatus === 'COMPLETED'
-            ? getEndGameStandings(gameStateData, players, company?.id ?? null)
+            ? getEndGameStandings(gameStateData, players, isSpectator ? null : company?.id ?? null)
             : []
     );
-    let endGameMyStats = $derived(getMyEndStats(company));
+    let endGameMyStats = $derived(isSpectator ? null : getMyEndStats(company));
+
+    let shareGameUrl = $derived(
+        browser && gameId && typeof window !== 'undefined' ? `${window.location.origin}/game/${gameId}` : ''
+    );
+
+    let recapMacroFromState = $derived.by((): RecapMacroFromState | null => {
+        const m = gameStateData?.macro;
+        if (!m) return null;
+        return {
+            achievedMilestones: m.achievedMilestones ?? [],
+            singularityReached: !!m.singularityReached,
+            extinctionReached: !!m.extinctionReached
+        };
+    });
     let recapEventLog = $derived(
         gameStateData?.eventLog && Array.isArray(gameStateData.eventLog) ? gameStateData.eventLog : []
     );
@@ -476,6 +510,13 @@
     });
 
     $effect(() => {
+        if (isSpectator) {
+            showPolicyModal = false;
+            showDealModal = false;
+        }
+    });
+
+    $effect(() => {
         const gid = gameId;
         const cleanup = startGameEndPoll(
             gid,
@@ -491,6 +532,7 @@
                 if (data.winnerCompanyId !== undefined) gameWinnerCompanyId = data.winnerCompanyId;
                 if (data.winnerCompanyName !== undefined) gameWinnerCompanyName = data.winnerCompanyName;
                 if (data.endReason !== undefined) gameEndReason = data.endReason;
+                if (data.completedAt !== undefined) completedAtFromApi = data.completedAt;
                 if (data.status === 'COMPLETED') clearTickIntervalSync();
             },
             { shouldAbortPoll: () => gameStatus === 'COMPLETED' }
@@ -638,6 +680,7 @@
         // a cheap safety net if a path skips `onApplied` (e.g. rare client-only transitions). Remove
         // only after confidence that all state entry points call the same checks.
         updateInterval = setInterval(() => {
+            if (isSpectator) return;
             const state = get(gameState);
             const comp = get(currentCompany);
             const res = runPeriodicGameChecks(state, comp, {
@@ -662,8 +705,42 @@
         const resolved = resolveGameAndPlayerId();
         gameId = resolved.gameId;
         playerId = resolved.playerId;
-        clearStaleGameState();
-        if (gameId && typeof window !== 'undefined') {
+        isSpectator = resolved.spectateMode;
+
+        if (!isSpectator) {
+            clearStaleGameState();
+        } else {
+            lastEventCount = -1;
+            seenWorldEventDialogIds = new Set();
+            seenBlackSwanDialogEventIds = new Set();
+            seenToastEventIds = new Set();
+            lastAcknowledgedSharePriceWarningYear = null;
+            pendingBankruptCompany = null;
+            requestedTimeRate = getRequestedTimeRateFromState(get(gameState), null);
+            setCurrentPlayerId(null);
+            if (gameId) {
+                try {
+                    const r = await fetch(`/api/game/${gameId}`);
+                    if (r.ok) {
+                        const j = (await r.json()) as {
+                            status?: string;
+                            winnerCompanyId?: string;
+                            winnerCompanyName?: string;
+                            endReason?: string;
+                            completedAt?: number;
+                            players?: PlayerRecord[];
+                        };
+                        updateGameEndFromRecord(gameEndSetters, j);
+                        if (typeof j.completedAt === 'number') completedAtFromApi = j.completedAt;
+                        if (Array.isArray(j.players)) players = j.players;
+                    }
+                } catch {
+                    /* ignore */
+                }
+            }
+        }
+
+        if (gameId && typeof window !== 'undefined' && !isSpectator) {
             await gameConnection.connect(gameId, playerId ?? undefined, handleGameUpdate, (record) => {
                 updateGameEndFromRecord(gameEndSetters, record);
                 if (record.status === 'COMPLETED') clearTickIntervalSync();
@@ -695,6 +772,7 @@
 
     function onVisibilityChange() {
         if (typeof document === 'undefined' || document.visibilityState !== 'visible') return;
+        if (isSpectator) return;
         if (!gameId || !playerId || get(currentCompany)?.status !== 'active') return;
         timeRate.sendTimeRateVote(requestedTimeRate);
         fetch(`/api/game/${gameId}/player-event`, {
@@ -705,7 +783,7 @@
     }
 
     async function sendBootVote() {
-        if (!gameId || !playerId || isSendingBootVote) return;
+        if (isSpectator || !gameId || !playerId || isSendingBootVote) return;
         isSendingBootVote = true;
         try {
             const response = await fetch(`/api/game/${gameId}/action`, {
@@ -724,7 +802,7 @@
     }
 
     async function declareBankruptcy() {
-        if (!gameId || !playerId) return;
+        if (isSpectator || !gameId || !playerId) return;
         try {
             const response = await fetchWithConflictRetry(
                 `/api/game/${gameId}/action`,
@@ -753,6 +831,10 @@
     }
 
     async function handleLeaveToHome() {
+        if (isSpectator) {
+            goto('/');
+            return;
+        }
         if (gameId && playerId) {
             try {
                 await fetch(`/api/game/${gameId}/leave`, {
@@ -826,7 +908,7 @@
         vote: 'yes' | 'no',
         lobbyDollars: number
     ) {
-        if (!gameId || !playerId || policyVoteInFlight) return;
+        if (isSpectator || !gameId || !playerId || policyVoteInFlight) return;
         policyVoteInFlight = true;
         try {
             const response = await fetchWithConflictRetry(
@@ -893,6 +975,24 @@
 
 {#if gameStateData && company}
     <div class="h-screen flex flex-col bg-gray-900 text-white">
+        {#if isSpectator && gameStatus === 'COMPLETED'}
+            <div
+                class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-amber-600/35 bg-amber-950/40 px-4 py-2 text-sm text-amber-100"
+                data-testid="spectator-completed-banner"
+            >
+                <span>Spectator view — read-only. Browse the world state or open the recap.</span>
+                <button
+                    type="button"
+                    class="rounded bg-amber-700/80 px-3 py-1 text-xs font-medium text-white hover:bg-amber-600"
+                    onclick={() => {
+                        playClick();
+                        openGameRecap();
+                    }}
+                >
+                    View recap
+                </button>
+            </div>
+        {/if}
         <GameTopBar
             gameStateData={gameStateData}
             company={company}
@@ -902,27 +1002,30 @@
             actualTimeRate={actualTimeRate}
             timeRatePeersTooltipText={timeRatePeersTooltipText}
             onTimeRateChange={timeRate.handleTimeRateChange}
+            timeRateReadOnly={isSpectator || gameStatus === 'COMPLETED'}
             formatCurrency={(amount) => (macro ? formatCurrencyUtil(amount ?? 0, macro, mode) : String(amount ?? 0))}
             toggleCurrencyMode={toggleCurrencyMode}
             currencyMode={mode}
-            pendingPolicyQuestion={topBarPolicyQuestion}
-            policyNeedsYourVote={!!pendingPolicyQuestion}
+            pendingPolicyQuestion={isSpectator ? null : topBarPolicyQuestion}
+            policyNeedsYourVote={!isSpectator && !!pendingPolicyQuestion}
             policyCountdownLabel={policyCountdownLabel}
             showPolicyModal={showPolicyModal}
             onOpenPolicyModal={openPolicyModal}
             playClick={playClick}
         />
 
-        <PolicyBanner
-            hasPolicyVotePending={hasPolicyVotePending}
-            hasPolicyQuestionToVoteOn={!!pendingPolicyQuestion}
-            canViewPolicy={showPolicyActionButton}
-            hasDealPending={hasDealPending}
-            bannerCountdownLabel={bannerCountdownLabel}
-            showPolicyModal={showPolicyModal}
-            onOpenPolicyModal={openPolicyModal}
-            onOpenDeals={() => (showDealModal = true)}
-        />
+        {#if !isSpectator}
+            <PolicyBanner
+                hasPolicyVotePending={hasPolicyVotePending}
+                hasPolicyQuestionToVoteOn={!!pendingPolicyQuestion}
+                canViewPolicy={showPolicyActionButton}
+                hasDealPending={hasDealPending}
+                bannerCountdownLabel={bannerCountdownLabel}
+                showPolicyModal={showPolicyModal}
+                onOpenPolicyModal={openPolicyModal}
+                onOpenDeals={() => (showDealModal = true)}
+            />
+        {/if}
 
         <AwayBanner
             showAwayBanner={showAwayBanner}
@@ -936,7 +1039,9 @@
             <GameSidebar
                 currentPage={currentPage}
                 onPageChange={(p) => (currentPage = p)}
-                onOpenDeals={() => (showDealModal = true)}
+                onOpenDeals={() => {
+                    if (!isSpectator) showDealModal = true;
+                }}
                 showLeaveActions={showLeaveActions}
                 showBankruptcyButton={showBankruptcyButton}
                 onLeave={handleLeaveToHome}
@@ -1105,7 +1210,7 @@
         />
 
         <VictoryDialog
-            isOpen={weWon && !victoryDialogDismissed}
+            isOpen={weWon && !victoryDialogDismissed && !isSpectator}
             onClose={() => { playClick(); victoryDialogDismissed = true; }}
             reason={gameEndReason}
             endDate={gameStatus === 'COMPLETED' ? gameStateData?.currentDate : null}
@@ -1117,7 +1222,7 @@
         />
 
         <GameOverDialog
-            isOpen={gameStatus === 'COMPLETED' && !weWon && !gameOverDismissed}
+            isOpen={gameStatus === 'COMPLETED' && !weWon && !gameOverDismissed && !isSpectator}
             onClose={() => { playClick(); gameOverDismissed = true; }}
             winnerName={gameOverWinnerName}
             isTie={gameEndReason === 'tie'}
@@ -1146,6 +1251,11 @@
             formatCurrency={(amount) => (macro ? formatCurrencyUtil(amount ?? 0, macro, mode) : String(amount ?? 0))}
             formatGameDate={formatGameDate}
             onPlayAgain={() => { playClick(); showGameRecap = false; goto('/'); }}
+            gameId={gameId}
+            recapMacroFromState={recapMacroFromState}
+            spectateMode={isSpectator}
+            shareGameUrl={shareGameUrl}
+            completedAt={completedAtFromApi}
         />
 
         {#if milestoneHeadline}

@@ -39,6 +39,8 @@
         showPolicyModal: boolean;
         onOpenPolicyModal: () => void | Promise<void>;
         playClick?: () => void;
+        /** Spectator / completed replay: do not allow changing global time rate. */
+        timeRateReadOnly?: boolean;
     }
 
     let {
@@ -58,7 +60,8 @@
         policyCountdownLabel,
         showPolicyModal,
         onOpenPolicyModal,
-        playClick
+        playClick,
+        timeRateReadOnly = false
     }: Props = $props();
 
     let standingBoardOpen = $state(false);
@@ -130,7 +133,8 @@
                         step="0.1"
                         value={requestedTimeRate}
                         oninput={onTimeRateChange}
-                        class="w-32 accent-blue-500"
+                        disabled={timeRateReadOnly}
+                        class="w-32 accent-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <MetricTooltip text={timeRatePeersTooltipText} placement="bottom">
                         <div class="flex flex-col gap-0 leading-tight">

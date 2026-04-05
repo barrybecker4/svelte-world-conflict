@@ -7,6 +7,8 @@ import type { GameState, Company, GameEvent } from '$lib/game/types';
 export interface ResolveGameAndPlayerIdResult {
     gameId: string | null;
     playerId: string | null;
+    /** `?spectate=1` — read-only; no real player id (avoid creator / first-company fallback). */
+    spectateMode: boolean;
 }
 
 function getPlayerIdFromCreatorStorage(gameId: string | null): string | null {
@@ -30,12 +32,17 @@ function getPlayerIdFromFirstCompany(gameStateData: GameState | null): string | 
 export function resolveGameAndPlayerId(): ResolveGameAndPlayerIdResult {
     const pageStore = get(page);
     const gameId = pageStore.params.gameId || null;
+    const spectateMode = pageStore.url.searchParams.get('spectate') === '1';
+    if (spectateMode && gameId) {
+        setCurrentPlayerId(null);
+        return { gameId, playerId: null, spectateMode: true };
+    }
     let playerId = getPlayerIdFromCreatorStorage(gameId);
     if (!playerId) {
         const state = get(gameState);
         playerId = getPlayerIdFromFirstCompany(state);
     }
-    return { gameId, playerId };
+    return { gameId, playerId, spectateMode: false };
 }
 
 export function getExistingBankruptcyEventIds(state: GameState | null, currentCompany: Company | null): string[] {

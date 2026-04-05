@@ -148,8 +148,7 @@ export function getPolicyResolvedAftermathCardFields(
     const hints = Array.isArray(data.aftermathMacroHints)
         ? data.aftermathMacroHints.filter((x): x is string => typeof x === 'string')
         : [];
-    const industryLine =
-        typeof data.aftermathIndustryLine === 'string' ? data.aftermathIndustryLine.trim() : '';
+    const industryLine = typeof data.aftermathIndustryLine === 'string' ? data.aftermathIndustryLine.trim() : '';
     if (hints.length === 0 && !industryLine) return null;
     const consequence = typeof data.consequence === 'string' ? data.consequence.trim() : '';
     return { consequence, hints, industryLine };

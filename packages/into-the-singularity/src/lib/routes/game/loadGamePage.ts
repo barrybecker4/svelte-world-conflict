@@ -32,6 +32,11 @@ export type LoadGameResult = {
     gameData: GamePageData | null;
 };
 
+export type LoadGamePageOptions = {
+    /** Load state with no player id (read-only / recap links). */
+    spectate?: boolean;
+};
+
 function getFetchErrorFromResponse(response: Response, body: unknown): string {
     const parsed = body as { error?: string };
     return parsed?.error ?? 'Failed to load game';
@@ -75,7 +80,7 @@ async function fetchStateJson(gameId: string): Promise<{ gameState?: unknown } |
     return json as { gameState?: unknown };
 }
 
-async function loadGameStateIfNeeded(gameId: string): Promise<boolean> {
+async function loadGameStateIfNeeded(gameId: string, options?: LoadGamePageOptions): Promise<boolean> {
     if (isGameStateAlreadyLoaded(gameId)) {
         return true;
     }
@@ -84,18 +89,22 @@ async function loadGameStateIfNeeded(gameId: string): Promise<boolean> {
         return false;
     }
     const creator = loadGameCreator(gameId);
-    const playerId = creator?.playerId ?? null;
+    const playerId = options?.spectate ? null : (creator?.playerId ?? null);
     initializeGameState(stateJson.gameState as GameStateData, playerId, gameId);
     return true;
 }
 
-async function handleLoadResult(data: GamePageData, gameId: string): Promise<LoadGameResult> {
+async function handleLoadResult(
+    data: GamePageData,
+    gameId: string,
+    options?: LoadGamePageOptions
+): Promise<LoadGameResult> {
     const status = data.status;
     if (status === 'PENDING') {
         return { error: null, gameData: data };
     }
     if (status === 'ACTIVE' || status === 'COMPLETED') {
-        const loaded = await loadGameStateIfNeeded(gameId);
+        const loaded = await loadGameStateIfNeeded(gameId, options);
         if (!loaded) {
             return { error: 'Failed to load game state', gameData: null };
         }
@@ -129,7 +138,7 @@ async function fetchGameAndParse(gameId: string): Promise<{ error: string | null
     return { error: null, gameData };
 }
 
-export async function loadGamePage(gameId: string): Promise<LoadGameResult> {
+export async function loadGamePage(gameId: string, options?: LoadGamePageOptions): Promise<LoadGameResult> {
     if (!validateGameId(gameId)) {
         const displayId = gameId ?? '(empty)';
         return {
@@ -142,7 +151,7 @@ export async function loadGamePage(gameId: string): Promise<LoadGameResult> {
         if (result.error) {
             return { error: result.error, gameData: null };
         }
-        return handleLoadResult(result.gameData!, gameId);
+        return handleLoadResult(result.gameData!, gameId, options);
     } catch (error) {
         const message = error instanceof Error ? error.message : 'Failed to load game';
         return { error: message, gameData: null };
