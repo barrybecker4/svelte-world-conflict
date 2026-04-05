@@ -1,7 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
-import { handleApiError, parseValidGameIdParam, requirePlatform } from '$lib/server/api-utils';
 import {
     handleCreateProposal,
     handleRespondToProposal,
@@ -10,6 +9,7 @@ import {
     type RespondProposalBody
 } from '$lib/server/routes/proposalHandlers';
 import type { ProposalType, ProposalTerms } from '$lib/game/types';
+import { handleGameIdPostRoute } from '$lib/server/routes/gameRouteShell';
 
 type ProposalPostBody = {
     action: 'create' | 'respond';
@@ -27,22 +27,20 @@ type ProposalPostBody = {
     };
 };
 
-export const POST: RequestHandler = async ({ params, request, platform }) => {
-    try {
-        const validPlatform = requirePlatform(platform);
-        const parsed = parseValidGameIdParam(params.gameId);
-        if (!parsed.ok) {
-            return parsed.response;
-        }
-        const { gameId } = parsed;
+export const POST: RequestHandler = handleGameIdPostRoute(
+    'handling proposal',
+    async ({ gameId, platform, request }) => {
         const body = (await request.json()) as ProposalPostBody;
         const action = body.action;
 
-        const storage = GameStorage.create(validPlatform);
+        const storage = GameStorage.create(platform);
         const game = await storage.getGame(gameId);
 
-        if (!game || !game.gameState) {
+        if (!game) {
             return json({ error: 'Game not found' }, { status: 404 });
+        }
+        if (!game.gameState) {
+            return json({ error: 'Game state not initialized' }, { status: 500 });
         }
 
         cleanupExpiredProposalsOnGame(game);
@@ -55,7 +53,5 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         return json({ error: 'Invalid action' }, { status: 400 });
-    } catch (error) {
-        return handleApiError(error, 'handling proposal', { gameId: params.gameId, platform });
     }
-};
+);

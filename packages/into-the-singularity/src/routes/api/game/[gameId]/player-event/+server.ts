@@ -1,40 +1,37 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { logger } from 'multiplayer-framework/shared';
-import { handleApiError, parseValidGameIdParam, requirePlatform } from '$lib/server/api-utils';
 import { handleReconnect, handleDisconnect } from '$lib/server/routes/playerEventHandler';
+import { handleGameIdPostRoute } from '$lib/server/routes/gameRouteShell';
+
+type PlayerEventType = 'disconnect' | 'reconnect';
 
 interface PlayerEventRequest {
-    type: 'disconnect' | 'reconnect' | 'idle';
+    type: string;
     playerId: string;
     timestamp: number;
 }
 
-export const POST: RequestHandler = async ({ params, request, platform }) => {
-    try {
-        const validPlatform = requirePlatform(platform);
-        const parsed = parseValidGameIdParam(params.gameId);
-        if (!parsed.ok) {
-            return parsed.response;
-        }
-        const validGameId = parsed.gameId;
+function isPlayerEventType(value: string): value is PlayerEventType {
+    return value === 'disconnect' || value === 'reconnect';
+}
 
+export const POST: RequestHandler = handleGameIdPostRoute(
+    'handling player event',
+    async ({ gameId, platform, request }) => {
         const body = (await request.json()) as PlayerEventRequest;
-        logger.info(`[PlayerEvent] Game ${validGameId}, Player ${body.playerId}, Event: ${body.type}`);
-
         if (!body.playerId) {
             return json({ error: 'playerId is required' }, { status: 400 });
         }
+        if (!isPlayerEventType(body.type)) {
+            return json({ error: 'Invalid event type' }, { status: 400 });
+        }
+
+        logger.info(`[PlayerEvent] Game ${gameId}, Player ${body.playerId}, Event: ${body.type}`);
 
         if (body.type === 'reconnect') {
-            return await handleReconnect(validPlatform, validGameId, body.playerId);
+            return await handleReconnect(platform, gameId, body.playerId);
         }
-        if (body.type === 'disconnect') {
-            return await handleDisconnect(validPlatform, validGameId, body.playerId);
-        }
-
-        return json({ success: true, message: 'Player event acknowledged' });
-    } catch (error) {
-        return handleApiError(error, 'handling player event', { gameId: params.gameId, platform });
+        return await handleDisconnect(platform, gameId, body.playerId);
     }
-};
+);

@@ -151,4 +151,60 @@ describe('handleActionPost', () => {
 
         expect(res.status).toBe(409);
     });
+
+    it('returns 400 for invalid action without loading game', async () => {
+        const res = await handleActionPost({
+            gameId: 'its-action',
+            body: {
+                action: 'not_a_valid_action',
+                playerId: 'player-1',
+                data: {}
+            },
+            platform: platform()
+        });
+
+        expect(res.status).toBe(400);
+        expect(storageMocks.getGame).not.toHaveBeenCalled();
+    });
+
+    it('returns 409 when retry save also conflicts', async () => {
+        const game = makeActiveGame();
+        const freshGame = { ...game, lastUpdateAt: 1 };
+        storageMocks.getGame.mockResolvedValueOnce(game).mockResolvedValueOnce(freshGame);
+        storageMocks.saveGame.mockImplementation(async () => {
+            throw new VersionConflictError('its-action', game.lastUpdateAt ?? 0, 999, 'conflict');
+        });
+
+        const res = await handleActionPost({
+            gameId: 'its-action',
+            body: {
+                action: 'rd_focus',
+                playerId: 'player-1',
+                data: { milestoneId: 'agi' }
+            },
+            platform: platform()
+        });
+
+        expect(res.status).toBe(409);
+        expect(storageMocks.saveGame).toHaveBeenCalledTimes(2);
+    });
+
+    it('notifies on successful action', async () => {
+        const game = makeActiveGame();
+        storageMocks.getGame.mockResolvedValue(game);
+        storageMocks.saveGame.mockResolvedValue(undefined);
+
+        const res = await handleActionPost({
+            gameId: 'its-action',
+            body: {
+                action: 'rd_focus',
+                playerId: 'player-1',
+                data: { milestoneId: 'agi' }
+            },
+            platform: platform()
+        });
+
+        expect(res.status).toBe(200);
+        expect(notifyMock).toHaveBeenCalledTimes(1);
+    });
 });

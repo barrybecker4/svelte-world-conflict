@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
 import { filterGamesByStaleness, mapGameToListEntry, cleanupOldGames } from '../listGameHelpers';
 import type { GameRecord } from '$lib/game/types';
 
@@ -13,8 +14,6 @@ function minimalGameRecord(overrides: Partial<GameRecord> = {}): GameRecord {
         ...overrides
     };
 }
-
-const STALE_GAME_TIMEOUT_MS = 24 * 60 * 60 * 1000;
 
 describe('filterGamesByStaleness', () => {
     it('keeps games within stale window when keepValid is true', () => {
@@ -49,6 +48,20 @@ describe('filterGamesByStaleness', () => {
         const games = [minimalGameRecord({ gameId: 'a', createdAt: recentCreatedAt })];
         const result = filterGamesByStaleness(games, now, false);
         expect(result).toHaveLength(0);
+    });
+
+    it('excludes games at exact stale boundary when keepValid is true', () => {
+        const now = 1_000_000;
+        const createdAt = now - STALE_GAME_TIMEOUT_MS;
+        const games = [minimalGameRecord({ gameId: 'boundary', createdAt })];
+        expect(filterGamesByStaleness(games, now, true)).toHaveLength(0);
+    });
+
+    it('keeps games one ms inside stale window when keepValid is true', () => {
+        const now = 1_000_000;
+        const createdAt = now - STALE_GAME_TIMEOUT_MS + 1;
+        const games = [minimalGameRecord({ gameId: 'inside', createdAt })];
+        expect(filterGamesByStaleness(games, now, true)).toHaveLength(1);
     });
 });
 
