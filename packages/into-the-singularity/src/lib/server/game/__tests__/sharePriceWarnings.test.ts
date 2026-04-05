@@ -10,7 +10,7 @@ import {
     getLastSharePriceWarningTimestampMs,
     isSharePriceWarningOnCooldown,
     SHARE_PRICE_WARNING_COOLDOWN_MS
-} from '../sharePriceWarnings';
+} from '../loop/sharePriceWarnings';
 
 describe('sharePriceWarnings', () => {
     describe('isSharePriceInDangerZone', () => {

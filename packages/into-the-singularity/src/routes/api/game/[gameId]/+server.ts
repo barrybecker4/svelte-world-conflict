@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { handleApiError, parseValidGameIdParam, requirePlatform } from '$lib/server/api-utils';
-import { getWinnerCompanyName } from '$lib/server/game/getWinnerCompanyName';
+import { getWinnerCompanyName } from '$lib/server/game/lifecycle/getWinnerCompanyName';
 
 export const GET: RequestHandler = async ({ params, platform }) => {
     try {

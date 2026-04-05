@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createGameRecord, createPlayersFromSlots, createGameStateIfActive } from '../newGameHelpers';
+import { createGameRecord, createPlayersFromSlots, createGameStateIfActive } from '../lifecycle/newGameHelpers';
 import type { GameConfiguration, PlayerRecord, PlayerSetup, PlayerSlot } from '$lib/game/types';
 
 const minimalConfig: GameConfiguration = {

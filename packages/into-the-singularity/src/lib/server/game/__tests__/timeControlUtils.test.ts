@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { processDaysWithEndYearCheck } from '../timeControlUtils';
-import type { GameLoop } from '../GameLoop';
+import { processDaysWithEndYearCheck } from '../loop/timeControlUtils';
+import type { GameLoop } from '../loop/GameLoop';
 
 describe('processDaysWithEndYearCheck', () => {
     it('processes all requested days when no end year', () => {

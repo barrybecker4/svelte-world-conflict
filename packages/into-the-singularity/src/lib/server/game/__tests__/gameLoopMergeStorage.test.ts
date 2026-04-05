@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { reloadActiveLoopIfStorageIsNewer, type ActiveLoopEntry } from '../gameLoopMerge';
-import { GameLoop } from '../GameLoop';
+import { reloadActiveLoopIfStorageIsNewer, type ActiveLoopEntry } from '../loop/gameLoopMerge';
+import { GameLoop } from '../loop/GameLoop';
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 import { serializeGameState } from '$lib/game/state/gameStateSerializer';
 import { minimalGameState, minimalCompany } from '$lib/game/ai/__tests__/aiTestHelpers';

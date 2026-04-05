@@ -5,7 +5,7 @@
 import { json } from '@sveltejs/kit';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { generatePlayerId, validatePlayerSetup } from '$lib/server/api-utils';
-import { startGameLoop } from '$lib/server/game/GameLoopService';
+import { startGameLoop } from '$lib/server/game/loop/GameLoopService';
 import type { PlayerSetup, GameRecord, PlayerRecord } from '$lib/game/types';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
 import type { PlayerLike } from 'multiplayer-framework/shared';
@@ -15,7 +15,7 @@ import {
     ensurePlayerSetups,
     shouldAutoStartGame,
     initializeGameForStart
-} from '$lib/server/game/gameStartHelpers';
+} from '$lib/server/game/lifecycle/gameStartHelpers';
 
 export type JoinGameBody = {
     playerName: string;

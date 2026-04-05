@@ -1,5 +1,5 @@
-import { applyGameEndChecks } from '$lib/server/game/gameEndChecks';
-import { appendGameEndEvent } from '$lib/server/game/appendGameEndEvent';
+import { applyGameEndChecks } from '$lib/server/game/lifecycle/gameEndChecks';
+import { appendGameEndEvent } from '$lib/server/game/lifecycle/appendGameEndEvent';
 import {
     handleBudgetUpdate,
     handleInvestmentOrder,

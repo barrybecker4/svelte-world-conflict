@@ -5,7 +5,7 @@ import { createInitialGameState } from '$lib/game/state/gameStateFactory';
 import { processBlackSwanEvents } from '$lib/game/events/EventProcessor';
 import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
 import { createMacroSnapshotFromMacro } from '$lib/game/utils/macroSnapshotUtils';
-import { GameLoop } from '../GameLoop';
+import { GameLoop } from '../loop/GameLoop';
 import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
 
 function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {

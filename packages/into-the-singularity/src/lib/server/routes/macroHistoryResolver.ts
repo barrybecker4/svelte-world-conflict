@@ -1,4 +1,4 @@
-import { getGameState } from '$lib/server/game/GameLoopService';
+import { getGameState } from '$lib/server/game/loop/GameLoopService';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { getHumanPlayerIds } from '$lib/server/api-utils';
 import { serializeGameState } from '$lib/game/state/gameStateSerializer';

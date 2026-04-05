@@ -1,7 +1,7 @@
 import type { GameState, GameRecord } from '$lib/game/types';
 import { GameLoop } from './GameLoop';
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
-import type { GameStorage } from '../storage/GameStorage';
+import type { GameStorage } from '../../storage/GameStorage';
 
 export interface ActiveLoopEntry {
     loop: GameLoop;

@@ -4,7 +4,7 @@
  */
 
 import type { GameLoop } from './GameLoop';
-import { getCurrentGameYear } from './gameEndChecks';
+import { getCurrentGameYear } from '../lifecycle/gameEndChecks';
 import { isEndYearOption } from '$lib/game/constants';
 
 /**

@@ -14,7 +14,7 @@ vi.mock('$lib/server/storage/GameStorage', () => ({
         create: () => ({ saveGame: saveGameMock })
     }
 }));
-vi.mock('$lib/server/game/GameLoopService', () => ({
+vi.mock('$lib/server/game/loop/GameLoopService', () => ({
     startGameLoop: vi.fn().mockResolvedValue(undefined)
 }));
 vi.mock('$lib/server/websocket/WebSocketNotifications', () => ({

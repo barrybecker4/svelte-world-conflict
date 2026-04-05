@@ -27,7 +27,8 @@ export function isSharePriceWarningOnCooldown(eventLog: GameEvent[], nowMs: numb
     return nowMs - lastMs < SHARE_PRICE_WARNING_COOLDOWN_MS;
 }
 
-const WARNING_SUFFIX = ' Consider stock buybacks, selling parts of the company, or reviewing expense allocations.';
+export const SHARE_PRICE_WARNING_ACTION_SUFFIX =
+    ' Consider stock buybacks, selling parts of the company, or reviewing expense allocations.';
 
 export function isSharePriceInDangerZone(
     sharePrice: number,
@@ -79,7 +80,7 @@ function appendSharePriceWarningEvent(
         type: 'share_price_warning',
         timestamp: new Date(state.currentDate),
         title: 'Stock Price Warning',
-        description: description + WARNING_SUFFIX,
+        description: description + SHARE_PRICE_WARNING_ACTION_SUFFIX,
         companyId: company.id,
         companyName: company.name,
         data: { sharePrice }
@@ -118,7 +119,7 @@ export function appendSummarySharePriceWarning(state: GameState, companies: Comp
     const companyIds = companies.map(c => c.id);
     const description =
         `The following companies' stocks have dropped to ${ratioPercent}% or less of their start-of-year level: ${names}. Bankruptcy risk is imminent.` +
-        WARNING_SUFFIX;
+        SHARE_PRICE_WARNING_ACTION_SUFFIX;
     appendEvent(state, {
         id: uuidv4(),
         type: 'share_price_warning',

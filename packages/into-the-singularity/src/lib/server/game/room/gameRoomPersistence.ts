@@ -4,7 +4,7 @@
  */
 
 import type { GameRecord, GameState } from '$lib/game/types';
-import { GameStorage, VersionConflictError } from '../storage/GameStorage';
+import { GameStorage, VersionConflictError } from '../../storage/GameStorage';
 import { logger } from 'multiplayer-framework/shared';
 
 /**

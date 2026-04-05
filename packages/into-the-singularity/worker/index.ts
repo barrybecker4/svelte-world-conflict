@@ -3,7 +3,7 @@
  * This allows Durable Objects to work in local development
  */
 
-import { GameRoom } from '../src/lib/server/game/GameRoom';
+import { GameRoom } from '../src/lib/server/game/room/GameRoom';
 
 // Export the Durable Object class
 export { GameRoom };

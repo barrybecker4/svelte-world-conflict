@@ -1,6 +1,6 @@
-export { GameLoop, type GameLoopBroadcastState } from './GameLoop';
-export type { GameRoomEnv, GameRoomDependencies, GameRoomLoopState } from './GameRoom';
-export { GameRoom } from './GameRoom';
+export { GameLoop, type GameLoopBroadcastState } from './loop/GameLoop';
+export type { GameRoomEnv, GameRoomDependencies, GameRoomLoopState } from './room/GameRoom';
+export { GameRoom } from './room/GameRoom';
 export {
     startGameLoop,
     stopGameLoop,
@@ -9,8 +9,8 @@ export {
     getGameState,
     isGameLoopRunning,
     refreshGameLoopCacheAfterExternalSave
-} from './GameLoopService';
-export { saveGameWithVersionRetry } from './gameRoomPersistence';
+} from './loop/GameLoopService';
+export { saveGameWithVersionRetry } from './room/gameRoomPersistence';
 export {
     applyGameEndChecks,
     getCurrentGameYear,
@@ -18,29 +18,29 @@ export {
     getWinnerByNetWorth,
     getSingleNonBankruptCompanyId,
     toCompanyList
-} from './gameEndChecks';
-export { appendGameEndEvent } from './appendGameEndEvent';
-export { getWinnerCompanyName } from './getWinnerCompanyName';
-export { processTimeControl } from './TimeControlProcessor';
-export { processDaysWithEndYearCheck } from './timeControlUtils';
-export { updateCompany, type UpdateCompanyOptions } from './CompanyUpdater';
-export { determineBankruptcyCause } from './companyBankruptcyCause';
+} from './lifecycle/gameEndChecks';
+export { appendGameEndEvent } from './lifecycle/appendGameEndEvent';
+export { getWinnerCompanyName } from './lifecycle/getWinnerCompanyName';
+export { processTimeControl } from './loop/TimeControlProcessor';
+export { processDaysWithEndYearCheck } from './loop/timeControlUtils';
+export { updateCompany, type UpdateCompanyOptions } from './loop/CompanyUpdater';
+export { determineBankruptcyCause } from './lifecycle/companyBankruptcyCause';
 export {
     processWeeklyUpdates,
     processOneCompanyWeekly,
     getWeeklyBrandDecay,
     getWeeklyQualityDecay
-} from './WeeklyUpdateProcessor';
+} from './weekly/WeeklyUpdateProcessor';
 export {
     processWorkforceChanges,
     computeAndSetHumanLaborScarcity,
     distributeAITiers,
     type AITierCounts
-} from './WorkforceProcessor';
-export { generatePeriodicEvents } from './EventGenerator';
-export { recordSnapshot, updateAssetPrices, updateLastSnapshotAfterEvents } from './MacroHistoryManager';
-export { logIfMemoryPressure } from './memoryPressureLogger';
-export { createPlayersFromSlots, createGameStateIfActive, createGameRecord } from './newGameHelpers';
+} from './weekly/WorkforceProcessor';
+export { generatePeriodicEvents } from './loop/EventGenerator';
+export { recordSnapshot, updateAssetPrices, updateLastSnapshotAfterEvents } from './macro/MacroHistoryManager';
+export { logIfMemoryPressure } from './loop/memoryPressureLogger';
+export { createPlayersFromSlots, createGameStateIfActive, createGameRecord } from './lifecycle/newGameHelpers';
 export {
     convertSlotsToActive,
     fillUnfilledOpenSlotsWithEasyAi,
@@ -49,5 +49,5 @@ export {
     initializeGameForStart,
     validateStartRequest,
     prepareActiveSlots
-} from './gameStartHelpers';
-export { mergeMacroHistoryIfLonger, reloadAndMergeGameStateAfterConflict, type ActiveLoopEntry } from './gameLoopMerge';
+} from './lifecycle/gameStartHelpers';
+export { mergeMacroHistoryIfLonger, reloadAndMergeGameStateAfterConflict, type ActiveLoopEntry } from './loop/gameLoopMerge';

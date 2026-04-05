@@ -5,17 +5,16 @@
 
 import type { GameState, GameRecord } from '$lib/game/types';
 import { GameLoop } from './GameLoop';
-import { GameStorage } from '../storage/GameStorage';
-import { WebSocketNotifications } from '../websocket/WebSocketNotifications';
+import { GameStorage } from '../../storage/GameStorage';
+import { WebSocketNotifications } from '../../websocket/WebSocketNotifications';
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 import { logger } from 'multiplayer-framework/shared';
-import { processTimeControl } from './TimeControlProcessor';
-import { getActiveHumanPlayerIds, hasUnvotedPendingPolicy } from '$lib/game/policy/policyQueue';
-import { hasPendingProposalsInvolvingHumans } from '$lib/game/proposals/proposals';
-import { applyGameEndChecks } from './gameEndChecks';
-import { appendGameEndEvent } from './appendGameEndEvent';
-import { processDaysWithEndYearCheck } from './timeControlUtils';
 import { logIfMemoryPressure } from './memoryPressureLogger';
+import {
+    advanceSimulationTick,
+    computePagesTickElapsed,
+    shouldSkipPagesTickAfterSimulation
+} from './tickPipeline';
 import {
     reloadAndMergeGameStateAfterConflict,
     mergeMacroHistoryIfLonger,
@@ -31,16 +30,6 @@ import {
     setActiveLoop
 } from './activeGameLoopRegistry';
 import { persistTickState } from './persistTickState';
-
-const TICK_INTERVAL_MS = 1000; // Process ticks every 1 second (client requests at this interval)
-
-/**
- * Minimum real-time interval between game ticks.
- * Multiple clients each poll /tick every second - without this cap, N clients
- * would advance time ~Nx faster (each processes partial elapsed, sum > 1 sec).
- * This restores correct black swan frequency (and general time rate).
- */
-const MIN_TICK_INTERVAL_MS = 800;
 
 /**
  * Start the game loop for a game
@@ -110,59 +99,31 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
 
     const gameState = deserializeGameState(game.gameState);
     const now = Date.now();
-    // First tick ever: lastTickAt unset - use (now - 1s) so we process ~1 sec. Don't throttle.
-    const lastTickAt = game.lastTickAt ?? now - 1000;
-    const elapsedMs = Math.max(0, now - lastTickAt);
-
-    // Throttle: multiple clients poll /tick; without this, N clients advance time ~Nx faster
-    const effectiveElapsedMs = game.lastTickAt != null && elapsedMs < MIN_TICK_INTERVAL_MS ? 0 : elapsedMs;
-    const elapsedSeconds = effectiveElapsedMs / 1000;
+    const { effectiveElapsedMs, elapsedSeconds } = computePagesTickElapsed(now, game.lastTickAt);
 
     const active = getOrCreateActiveLoop(gameId, gameState, game);
     active.lastTick = now;
 
-    const { daysThisTick, humanPlayerIds } = processTimeControl(gameState, elapsedSeconds, game.players);
-    active.accumulatedDays += daysThisTick;
+    const tickResult = advanceSimulationTick({
+        gameLoop: active.loop,
+        gameRecord: game,
+        now,
+        elapsedSeconds,
+        accumulatedDays: active.accumulatedDays
+    });
+    active.accumulatedDays = tickResult.accumulatedDays;
 
-    const humanIds = humanPlayerIds ?? new Set<string>();
-    const state = active.loop.getState();
-    const activeHumanIds = getActiveHumanPlayerIds(state, humanIds);
-    let stateChanged = active.loop.resolvePolicyVoteTimeouts(now, activeHumanIds);
-
-    const stateAfter = active.loop.getState();
-    const shouldPauseTime =
-        hasUnvotedPendingPolicy(stateAfter.macro, activeHumanIds) ||
-        hasPendingProposalsInvolvingHumans(stateAfter, game.players);
-    let daysToProcess = shouldPauseTime ? 0 : Math.floor(active.accumulatedDays);
-    // When we just resolved policy (time was paused), advance at least 1 day so the client
-    // receives an updated currentDate and the date display does not stay stuck while the tick sound plays.
-    if (stateChanged && daysToProcess === 0 && !shouldPauseTime) {
-        daysToProcess = 1;
-    }
-    active.accumulatedDays = Math.max(0, active.accumulatedDays - daysToProcess);
-
-    // Throttled and no days to process - skip save unless we resolved policy (must persist so time can resume)
-    if (effectiveElapsedMs === 0 && daysToProcess === 0 && !stateChanged) {
+    if (shouldSkipPagesTickAfterSimulation(effectiveElapsedMs, tickResult)) {
         return game;
-    }
-
-    if (daysToProcess > 0) {
-        stateChanged = true;
-        processDaysWithEndYearCheck(active.loop, daysToProcess, activeHumanIds);
     }
 
     const currentState = active.loop.getState();
     logIfMemoryPressure(currentState, gameId);
-    const gameCompleted = applyGameEndChecks(game, currentState);
-    if (gameCompleted) {
-        appendGameEndEvent(currentState, game);
-        stateChanged = true;
-    }
 
     game.lastTickAt = now;
-    if (stateChanged) game.gameState = currentState;
+    if (tickResult.stateMutated) game.gameState = currentState;
 
-    const saveSucceeded = await persistTickState(game, storage, active, now, stateChanged);
+    const saveSucceeded = await persistTickState(game, storage, active, now, tickResult.stateMutated);
     if (!saveSucceeded) {
         const fresh = await reloadAndMergeGameStateAfterConflict(gameId, storage, active);
         if (fresh) {
@@ -171,7 +132,7 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
         }
     }
 
-    if (gameCompleted) {
+    if (tickResult.gameCompleted) {
         WebSocketNotifications.gameEnded(game.gameId, game).catch(() => {});
         deleteActiveLoop(gameId);
     }
