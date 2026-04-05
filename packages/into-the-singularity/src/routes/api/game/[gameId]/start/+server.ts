@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
-import { handleApiError, requirePlatform, validateGameId } from '$lib/server/api-utils';
+import { handleApiError, parseValidGameIdParam, requirePlatform } from '$lib/server/api-utils';
 import { startGameLoop } from '$lib/server/game/GameLoopService';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
 import { logger } from 'multiplayer-framework/shared';
@@ -15,10 +15,11 @@ import {
 
 export const POST: RequestHandler = async ({ params, platform }) => {
     try {
-        const validGameId = validateGameId(params.gameId);
-        if (!validGameId) {
-            return json({ error: `Invalid game ID format: ${params.gameId}` }, { status: 400 });
+        const parsed = parseValidGameIdParam(params.gameId);
+        if (!parsed.ok) {
+            return parsed.response;
         }
+        const validGameId = parsed.gameId;
 
         const validPlatform = requirePlatform(platform);
         const gameStorage = GameStorage.create(validPlatform);

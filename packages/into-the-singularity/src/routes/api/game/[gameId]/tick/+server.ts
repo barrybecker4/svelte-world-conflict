@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { handleApiError, requirePlatform } from '$lib/server/api-utils';
+import { handleApiError, parseValidGameIdParam, requirePlatform } from '$lib/server/api-utils';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { processGameTick } from '$lib/server/game/GameLoopService';
 import { getWinnerCompanyName } from '$lib/server/game/getWinnerCompanyName';
@@ -9,10 +9,11 @@ import { buildTickResponsePayload, getSerializedStateForResponse } from '$lib/se
 
 export const POST: RequestHandler = async ({ params, platform }) => {
     try {
-        const gameId = params.gameId;
-        if (!gameId) {
-            return json({ error: 'Game ID required' }, { status: 400 });
+        const parsed = parseValidGameIdParam(params.gameId);
+        if (!parsed.ok) {
+            return parsed.response;
         }
+        const { gameId } = parsed;
 
         const validPlatform = requirePlatform(platform);
         const storage = GameStorage.create(validPlatform);

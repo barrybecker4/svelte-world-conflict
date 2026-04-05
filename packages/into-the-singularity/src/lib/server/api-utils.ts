@@ -10,9 +10,29 @@ import { GameStorage, VersionConflictError } from '$lib/server/storage/GameStora
 import { serializeGameState } from '$lib/game/state/gameStateSerializer';
 import { generateShortGameId } from 'shared-ui';
 import { isTimeoutError } from './networkUtils';
+import { validateGameId, GAME_ID_PREFIX } from '$lib/utils/gameId';
 
-export { validateGameId, GAME_ID_PREFIX } from '$lib/utils/gameId';
+export { validateGameId, GAME_ID_PREFIX };
 export { validateGameConfig, validatePlayerSetup } from './api-utilsValidate';
+
+export type ParsedValidGameId =
+    | { ok: true; gameId: string }
+    | { ok: false; response: Response };
+
+export function parseValidGameIdParam(rawGameId: string | undefined): ParsedValidGameId {
+    const gameId = validateGameId(rawGameId);
+    if (gameId) {
+        return { ok: true, gameId };
+    }
+    const displayId = rawGameId ?? '(empty)';
+    return {
+        ok: false,
+        response: json(
+            { error: `Invalid game ID format. Expected game ID starting with 'its-', got: ${displayId}` },
+            { status: 400 }
+        )
+    };
+}
 
 /**
  * Build standard 409 response for version conflicts

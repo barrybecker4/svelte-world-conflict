@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
-import { handleApiError, requirePlatform } from '$lib/server/api-utils';
+import { handleApiError, parseValidGameIdParam, requirePlatform } from '$lib/server/api-utils';
 import {
     handleCreateProposal,
     handleRespondToProposal,
@@ -30,7 +30,11 @@ type ProposalPostBody = {
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
         const validPlatform = requirePlatform(platform);
-        const gameId = params.gameId;
+        const parsed = parseValidGameIdParam(params.gameId);
+        if (!parsed.ok) {
+            return parsed.response;
+        }
+        const { gameId } = parsed;
         const body = (await request.json()) as ProposalPostBody;
         const action = body.action;
 

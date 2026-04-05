@@ -166,8 +166,7 @@ describe('submitCreateGame', () => {
             playerId: 'p1',
             playerSlotIndex: 0
         });
-        const fallbackView = vi.fn();
-        const result = await submitCreateGame(payload, fallbackView);
+        const result = await submitCreateGame(payload);
         expect(result.error).toBeNull();
         expect(mocks.saveGameCreator).toHaveBeenCalledWith('its-new', {
             playerId: 'p1',
@@ -176,20 +175,17 @@ describe('submitCreateGame', () => {
             isCreator: true
         });
         expect(mocks.goto).toHaveBeenCalledWith('/game/its-new');
-        expect(fallbackView).not.toHaveBeenCalled();
     });
 
-    it('calls fallbackView and returns error when createGame throws', async () => {
+    it('returns error when createGame throws', async () => {
         const payload = {
             playerSlots: [],
             config: {},
             playerSetup: { companyName: 'Acme' }
         } as unknown as GameCreatedPayload;
         mocks.createGame.mockRejectedValue(new Error('Create failed'));
-        const fallbackView = vi.fn();
-        const result = await submitCreateGame(payload, fallbackView);
+        const result = await submitCreateGame(payload);
         expect(result.error).toBe('Create failed');
-        expect(fallbackView).toHaveBeenCalled();
         expect(mocks.goto).not.toHaveBeenCalled();
         expect(mocks.logger.error).toHaveBeenCalled();
     });

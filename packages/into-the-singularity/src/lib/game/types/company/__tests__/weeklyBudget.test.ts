@@ -24,6 +24,17 @@ describe('getReservePercent', () => {
         ).toBe(0);
     });
 
+    it('treats floating-point sum slightly over 100 as full allocation (reserve 0)', () => {
+        expect(
+            getReservePercent({
+                rdPercent: 0.1 + 0.2,
+                marketingPercent: 0.3,
+                engineeringPercent: 99.4,
+                manufacturingPercent: 0
+            })
+        ).toBe(0);
+    });
+
     it('returns 100 when all four discretionary percents are 0', () => {
         expect(
             getReservePercent({
@@ -44,6 +55,17 @@ describe('getReservePercent', () => {
                 manufacturingPercent: 30
             })
         ).toThrow(/sum to 120/);
+    });
+
+    it('throws when sum exceeds 100 beyond floating-point tolerance', () => {
+        expect(() =>
+            getReservePercent({
+                rdPercent: 50,
+                marketingPercent: 50,
+                engineeringPercent: 0.01,
+                manufacturingPercent: 0
+            })
+        ).toThrow(/sum to 100.01/);
     });
 
     it('throws when a percent is negative', () => {

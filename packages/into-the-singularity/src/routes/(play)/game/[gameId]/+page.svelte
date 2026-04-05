@@ -22,6 +22,9 @@
     }
 
     async function reloadGamePage() {
+        loading = true;
+        error = null;
+        gameData = null;
         const id = gameId ?? '';
         const result = await loadGamePage(id);
         loading = false;
@@ -54,7 +57,12 @@
     <div class="h-screen flex items-center justify-center bg-gray-900 text-white">
         <div class="text-center">
             <div class="text-red-400 mb-4">{error}</div>
-            <div class="text-sm text-gray-400">Redirecting to lobby...</div>
+            <button
+                class="px-4 py-2 bg-blue-600 rounded-lg hover:bg-blue-700"
+                onclick={() => goto('/')}
+            >
+                Back to lobby
+            </button>
         </div>
     </div>
 {:else if waitingRoomGame && gameId}
