@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { DealValidator } from '../DealValidator';
-import { minimalGameState, minimalCompany } from '../../ai/__tests__/aiTestHelpers';
+import { minimalGameState, minimalCompany, minimalMacro } from '../../ai/__tests__/aiTestHelpers';
 
 describe('DealValidator', () => {
     describe('validateProposal', () => {
@@ -75,6 +75,34 @@ describe('DealValidator', () => {
                     stockVsCash: 0
                 })
             ).toBeNull();
+        });
+
+        it('validates acquisition: stock consideration requires positive acquirer share price', () => {
+            const state = minimalGameState();
+            const acquirer = minimalCompany({ id: 'acquirer', cash: 1e9, sharePrice: 0 });
+            const target = minimalCompany({ id: 'target', status: 'active' });
+            state.companies.set(acquirer.id, acquirer);
+            state.companies.set(target.id, target);
+            expect(
+                DealValidator.validateProposal(state, acquirer.id, target.id, 'acquisition', {
+                    acquisitionPrice: 500_000,
+                    stockVsCash: 0.5
+                })
+            ).toBe('Acquirer must have a positive share price for stock consideration');
+        });
+
+        it('validates trade: rejects asset items', () => {
+            const state = minimalGameState();
+            state.macro = minimalMacro();
+            const from = minimalCompany({ id: 'from', cash: 1e9 });
+            const to = minimalCompany({ id: 'to', cash: 1e9 });
+            state.companies.set(from.id, from);
+            state.companies.set(to.id, to);
+            expect(
+                DealValidator.validateProposal(state, from.id, to.id, 'trade', {
+                    offering: [{ type: 'asset', amount: 1 }]
+                })
+            ).toBe('Asset trades are not supported');
         });
 
         it('validates stake_purchase: shares must be positive', () => {

@@ -249,6 +249,44 @@ describe('executeProposal', () => {
         expect(() => executeProposal(proposal, state as any)).toThrow(/Insufficient cash/);
     });
 
+    it('executeTrade uses cash as bitcoin when monetary standard is bitcoin', () => {
+        const companies = new Map();
+        const fromCompany = minimalCompany({ id: 'from', cash: 100 });
+        const toCompany = minimalCompany({
+            id: 'to',
+            cash: 0,
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            }
+        });
+        companies.set(fromCompany.id, fromCompany);
+        companies.set(toCompany.id, toCompany);
+        const state = {
+            companies,
+            currentDate: new Date(),
+            alliances: [],
+            macro: { globalPopulation: 8e9, monetaryStandard: 'bitcoin' }
+        };
+        const proposal = {
+            id: 'p-btc-std',
+            fromCompanyId: fromCompany.id,
+            toCompanyId: toCompany.id,
+            type: 'trade' as const,
+            terms: { offering: [{ type: 'bitcoin' as const, amount: 40 }], requesting: [] },
+            status: 'accepted' as const,
+            createdAt: new Date(),
+            expiresAt: new Date()
+        };
+        executeProposal(proposal, state as any);
+        expect(fromCompany.cash).toBe(60);
+        expect(toCompany.cash).toBe(40);
+    });
+
     it('executeTrade transfers bitcoin from portfolio when not monetary standard', () => {
         const companies = new Map();
         const fromCompany = minimalCompany({

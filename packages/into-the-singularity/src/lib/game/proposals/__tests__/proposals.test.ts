@@ -123,6 +123,39 @@ describe('respondToProposal', () => {
         expect(proposal.status).toBe('declined');
     });
 
+    it('returns error when counter without terms', () => {
+        const state = gameStateForProposals();
+        const fromId = 'company-a';
+        const toId = 'company-b';
+        state.companies.set(fromId, minimalCompany({ id: fromId }));
+        state.companies.set(toId, minimalCompany({ id: toId }));
+        const proposal = createProposal(fromId, toId, 'alliance', { allianceDuration: 30 }, state);
+        const result = respondToProposal(proposal.id, 'counter', state);
+        expect(result.success).toBe(false);
+        expect(result.error).toBe('Counter offer requires terms');
+        expect(proposal.status).toBe('pending');
+    });
+
+    it('accept fails when validation fails after offer (e.g. insufficient cash)', () => {
+        const state = gameStateForProposals();
+        const acquirer = minimalCompany({ id: 'acquirer', cash: 500_000, name: 'Acquirer' });
+        const target = minimalCompany({ id: 'target', status: 'active', name: 'Target' });
+        state.companies.set(acquirer.id, acquirer);
+        state.companies.set(target.id, target);
+        const proposal = createProposal(
+            acquirer.id,
+            target.id,
+            'acquisition',
+            { acquisitionPrice: 400_000, stockVsCash: 0 },
+            state
+        );
+        acquirer.cash = 100_000;
+        const result = respondToProposal(proposal.id, 'accept', state);
+        expect(result.success).toBe(false);
+        expect(result.error).toBe('Acquirer does not have enough cash');
+        expect(proposal.status).toBe('pending');
+    });
+
     it('counter with valid terms creates new proposal and returns newProposalId', () => {
         const state = gameStateForProposals();
         const fromId = 'company-a';
@@ -194,6 +227,15 @@ describe('hasPendingProposalsInvolvingHumans', () => {
             { playerId: 'p1', companyId: 'c1', isAI: false },
             { playerId: 'p2', companyId: 'c2', isAI: false }
         ];
+        expect(hasPendingProposalsInvolvingHumans(state, players)).toBe(true);
+    });
+
+    it('resolves human company via founderId when companyId omitted', () => {
+        const state = gameStateForProposals();
+        state.companies.set('c1', minimalCompany({ id: 'c1', founderId: 'human-p1' }));
+        state.companies.set('c2', minimalCompany({ id: 'c2', founderId: 'p2' }));
+        createProposal('c1', 'c2', 'alliance', {}, state);
+        const players = [{ playerId: 'human-p1', isAI: false }];
         expect(hasPendingProposalsInvolvingHumans(state, players)).toBe(true);
     });
 });
