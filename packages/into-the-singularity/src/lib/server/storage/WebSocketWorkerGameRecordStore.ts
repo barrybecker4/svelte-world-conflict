@@ -17,6 +17,11 @@ import { isConnectionError, isTimeoutError } from '../networkUtils';
 import { isLocalNodeDev } from '../runtimeUtils';
 import { RemoteVersionConflictError } from './versionConflict';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import {
+    interpretPutStateSaveResponse,
+    parseGetStateGameRecordResponse,
+    parseGetStateMetaResponse
+} from './workerGameStateHttpHelpers';
 
 const LOAD_TIMEOUT_MS = 5000;
 const SAVE_TIMEOUT_MS = 6000;
@@ -62,16 +67,7 @@ export class WebSocketWorkerGameRecordStore {
     async loadGameMeta(gameId: string): Promise<{ lastUpdateAt: number } | null> {
         try {
             const res = await this.fetchState(gameId, { method: 'GET' }, LOAD_TIMEOUT_MS, true);
-
-            if (res.status === 404) return null;
-            if (!res.ok) {
-                const text = await res.text();
-                logger.warn(`[WebSocketWorkerGameRecordStore] loadGameMeta failed (${res.status}): ${text}`);
-                return null;
-            }
-
-            const data = (await res.json()) as { lastUpdateAt?: number };
-            return typeof data.lastUpdateAt === 'number' ? { lastUpdateAt: data.lastUpdateAt } : null;
+            return await parseGetStateMetaResponse(res);
         } catch (error) {
             if (!isConnectionError(error)) {
                 logger.warn(`[WebSocketWorkerGameRecordStore] loadGameMeta error for ${gameId}:`, error);
@@ -83,16 +79,7 @@ export class WebSocketWorkerGameRecordStore {
     async loadGame(gameId: string): Promise<GameRecord | null> {
         try {
             const res = await this.fetchState(gameId, { method: 'GET' }, LOAD_TIMEOUT_MS);
-
-            if (res.status === 404) return null;
-            if (!res.ok) {
-                const text = await res.text();
-                logger.warn(`[WebSocketWorkerGameRecordStore] loadGame failed (${res.status}): ${text}`);
-                return null;
-            }
-
-            const data = (await res.json()) as { gameRecord?: GameRecord };
-            return data.gameRecord ?? null;
+            return await parseGetStateGameRecordResponse(res);
         } catch (error) {
             // Handle fetch failures (network errors, timeouts, etc.)
             // This is expected when the WebSocket worker isn't running (e.g., local dev)
@@ -114,30 +101,8 @@ export class WebSocketWorkerGameRecordStore {
         for (let attempt = 1; attempt <= SAVE_MAX_RETRIES; attempt++) {
             try {
                 const res = await this.fetchState(gameId, { method: 'PUT', body }, SAVE_TIMEOUT_MS);
-
-                if (res.status === 409) {
-                    const conflictBody = (await res.json().catch(() => ({}))) as {
-                        expectedLastUpdateAt?: number;
-                        actualLastUpdateAt?: number;
-                    };
-                    throw new RemoteVersionConflictError(
-                        'Version conflict',
-                        conflictBody.expectedLastUpdateAt ?? expectedLastUpdateAt,
-                        conflictBody.actualLastUpdateAt
-                    );
-                }
-
-                if (!res.ok) {
-                    const text = await res.text();
-                    throw new Error(`[WebSocketWorkerGameRecordStore] saveGame failed (${res.status}): ${text}`);
-                }
-
-                const data = (await res.json()) as { success?: boolean; lastUpdateAt?: number };
-                if (!data.lastUpdateAt) {
-                    throw new Error('[WebSocketWorkerGameRecordStore] saveGame did not return lastUpdateAt');
-                }
-
-                gameRecord.lastUpdateAt = data.lastUpdateAt;
+                const lastUpdateAt = await interpretPutStateSaveResponse(res, expectedLastUpdateAt);
+                gameRecord.lastUpdateAt = lastUpdateAt;
                 return gameRecord;
             } catch (error) {
                 if (error instanceof RemoteVersionConflictError) {

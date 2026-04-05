@@ -1,13 +1,13 @@
 import { logger } from 'multiplayer-framework/shared';
-import { serializeGameState } from '$lib/game/state/gameStateSerializer';
 import type { GameRecord } from '$lib/game/types';
 import type { StoredGameRecord } from './gameRecordSerialization';
 import { toStoredGameRecord } from './gameRecordSerialization';
 import type { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
 import { throwIfVersionConflict } from './versionConflict';
 import { isConnectionError } from '../networkUtils';
-import { isKvFallbackAllowed } from '../runtimeUtils';
+import { isKvFallbackAllowed as defaultIsKvFallbackAllowed } from '../runtimeUtils';
 import { removeFromOpenGamesCache, updateOpenGamesCache } from './OpenGamesCache';
+import { itsGameRecordKey } from './gameStorageKeys';
 
 interface KvStorageLike {
     put<T>(key: string, value: T): Promise<void>;
@@ -20,11 +20,13 @@ interface SavePathDependencies {
     addToActiveRegistry: (gameId: string) => Promise<void>;
     removeFromActiveRegistry: (gameId: string) => Promise<void>;
     recordCompleted: (game: GameRecord) => Promise<void>;
+    /** Override for tests; defaults to env-based `isKvFallbackAllowed`. */
+    isKvFallbackAllowed?: () => boolean;
 }
 
 export async function savePendingGame(deps: SavePathDependencies, game: GameRecord): Promise<void> {
     const stored = toStoredGameRecord(game);
-    await deps.storage.put<StoredGameRecord>(`its_game:${game.gameId}`, stored);
+    await deps.storage.put<StoredGameRecord>(itsGameRecordKey(game.gameId), stored);
     await updateOpenGamesCache(game, deps.storage as never);
     try {
         await deps.remoteStore.saveGame(game.gameId, stored as unknown as GameRecord, undefined);
@@ -42,7 +44,7 @@ export async function saveCompletedGame(
     previousStatus: string | undefined
 ): Promise<void> {
     await deps.removeFromActiveRegistry(game.gameId);
-    await deps.storage.put<StoredGameRecord>(`its_game:${game.gameId}`, toStoredGameRecord(game));
+    await deps.storage.put<StoredGameRecord>(itsGameRecordKey(game.gameId), toStoredGameRecord(game));
     await deps.remoteStore.removeFromLobbyRegistry(game.gameId);
     try {
         await deps.remoteStore.deleteGame(game.gameId);
@@ -60,24 +62,25 @@ export async function saveActiveGame(
     expectedLastUpdateAt?: number
 ): Promise<void> {
     try {
-        const gameToSave = {
-            ...game,
-            gameState: game.gameState ? serializeGameState(game.gameState) : null,
-            lastUpdateAt: game.lastUpdateAt || Date.now()
-        };
-        const saved = await deps.remoteStore.saveGame(game.gameId, gameToSave as GameRecord, expectedLastUpdateAt);
+        const stored = toStoredGameRecord(game);
+        const saved = await deps.remoteStore.saveGame(
+            game.gameId,
+            stored as unknown as GameRecord,
+            expectedLastUpdateAt
+        );
         game.lastUpdateAt = saved.lastUpdateAt;
         await removeFromOpenGamesCache(game.gameId, deps.storage as never);
         await deps.remoteStore.removeFromLobbyRegistry(game.gameId);
         await deps.addToActiveRegistry(game.gameId);
         try {
-            await deps.storage.delete(`its_game:${game.gameId}`);
+            await deps.storage.delete(itsGameRecordKey(game.gameId));
         } catch (error) {
             logger.warn(`[GameStorage] Failed to delete stale KV record for ${game.gameId}:`, error);
         }
     } catch (error) {
         throwIfVersionConflict(error, game.gameId, expectedLastUpdateAt);
-        if (!isKvFallbackAllowed()) throw error;
+        const allowKvFallback = deps.isKvFallbackAllowed ?? defaultIsKvFallbackAllowed;
+        if (!allowKvFallback()) throw error;
         if (isConnectionError(error)) {
             logger.debug(
                 `[GameStorage] DO not available for ${game.gameId}, using KV fallback. ` +
@@ -86,6 +89,6 @@ export async function saveActiveGame(
         } else {
             logger.warn(`[GameStorage] DO save failed for ${game.gameId}, falling back to KV.`, error);
         }
-        await deps.storage.put<StoredGameRecord>(`its_game:${game.gameId}`, toStoredGameRecord(game));
+        await deps.storage.put<StoredGameRecord>(itsGameRecordKey(game.gameId), toStoredGameRecord(game));
     }
 }
