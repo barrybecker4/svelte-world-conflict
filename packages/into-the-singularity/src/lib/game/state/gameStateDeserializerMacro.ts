@@ -78,6 +78,24 @@ function deserializePendingCascades(pendingCascades: unknown): PendingCascade[] 
     })) as PendingCascade[];
 }
 
+function resolveBtcPerDollarAtTransition(raw: SerializedMacro, btcPriceFromAssets: number): number | undefined {
+    const explicit =
+        typeof raw.btcPerDollarAtTransition === 'number' && raw.btcPerDollarAtTransition > 0
+            ? raw.btcPerDollarAtTransition
+            : undefined;
+    return (
+        explicit ?? (raw.monetaryStandard === 'bitcoin' && btcPriceFromAssets > 0 ? 1 / btcPriceFromAssets : undefined)
+    );
+}
+
+function mergeResolvedPolicyQuestionIds(rawIds: unknown, policyDecisions: Map<string, PolicyDecision>): Set<string> {
+    const resolved = new Set<string>(Array.isArray(rawIds) ? (rawIds as string[]) : []);
+    for (const id of policyDecisions.keys()) {
+        resolved.add(id);
+    }
+    return resolved;
+}
+
 export function deserializeMacroState(macro: SerializedMacro | null | undefined): MacroState {
     const raw = macro || {};
     const { policyDecisions, pendingPolicyQuestions, bootVotes } = deserializeMacroPolicyState(raw);
@@ -97,22 +115,11 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
     );
     const btcFlowPremiumAnnual = readOptionalNumberOrUndefined(raw, 'btcFlowPremiumAnnual');
 
-    const explicitBtcPerDollar =
-        typeof raw.btcPerDollarAtTransition === 'number' && raw.btcPerDollarAtTransition > 0
-            ? raw.btcPerDollarAtTransition
-            : undefined;
-    const btcPerDollarAtTransition =
-        explicitBtcPerDollar ??
-        (raw.monetaryStandard === 'bitcoin' && btcPriceFromAssets > 0 ? 1 / btcPriceFromAssets : undefined);
+    const btcPerDollarAtTransition = resolveBtcPerDollarAtTransition(raw, btcPriceFromAssets);
 
     const occurredEventIds = Array.isArray(raw.occurredEventIds) ? (raw.occurredEventIds as string[]) : [];
 
-    const resolvedPolicyQuestionIds = new Set<string>(
-        Array.isArray(raw.resolvedPolicyQuestionIds) ? (raw.resolvedPolicyQuestionIds as string[]) : []
-    );
-    for (const id of policyDecisions.keys()) {
-        resolvedPolicyQuestionIds.add(id);
-    }
+    const resolvedPolicyQuestionIds = mergeResolvedPolicyQuestionIds(raw.resolvedPolicyQuestionIds, policyDecisions);
 
     return {
         ...raw,

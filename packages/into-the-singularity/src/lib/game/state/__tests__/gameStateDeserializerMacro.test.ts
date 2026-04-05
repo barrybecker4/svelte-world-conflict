@@ -143,6 +143,38 @@ describe('deserializeMacroState btcPerDollarAtTransition', () => {
     });
 });
 
+describe('deserializeMacroState techProgressEventFactors', () => {
+    it('returns undefined for null, array, or non-object', () => {
+        expect(
+            deserializeMacroState(minimalMacro({ techProgressEventFactors: null }) as any).techProgressEventFactors
+        ).toBeUndefined();
+        expect(
+            deserializeMacroState(minimalMacro({ techProgressEventFactors: [] }) as any).techProgressEventFactors
+        ).toBeUndefined();
+        expect(
+            deserializeMacroState(minimalMacro({ techProgressEventFactors: 'x' }) as any).techProgressEventFactors
+        ).toBeUndefined();
+    });
+
+    it('returns undefined when object has no finite numeric entries', () => {
+        expect(
+            deserializeMacroState(minimalMacro({ techProgressEventFactors: { a: NaN, b: '1' } }) as any)
+                .techProgressEventFactors
+        ).toBeUndefined();
+        expect(
+            deserializeMacroState(minimalMacro({ techProgressEventFactors: {} }) as any).techProgressEventFactors
+        ).toBeUndefined();
+    });
+
+    it('keeps only finite numeric entries', () => {
+        const raw = minimalMacro({
+            techProgressEventFactors: { ai: 1.5, bad: NaN, skip: 'x', robotics: 0.5 }
+        });
+        const result = deserializeMacroState(raw as any);
+        expect(result.techProgressEventFactors).toEqual({ ai: 1.5, robotics: 0.5 });
+    });
+});
+
 describe('deserializeMacroState btcFlowPremiumAnnual', () => {
     it('reads optional btcFlowPremiumAnnual', () => {
         const raw = minimalMacro({ btcFlowPremiumAnnual: 0.06 });

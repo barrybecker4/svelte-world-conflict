@@ -115,4 +115,66 @@ describe('deserializeGameState', () => {
         };
         expect(() => deserializeGameState(serialized as any)).not.toThrow();
     });
+
+    it('throws when timeControl is missing', () => {
+        const companyState = minimalCompany({ id: 'c1' });
+        const serialized = {
+            companies: { c1: companyState },
+            proposals: {},
+            currentDate: '2035-06-01',
+            eventLog: [],
+            macro: { globalGdp: 1e15, assetPrices: { bitcoin: 1 } },
+            macroHistory: []
+        };
+        expect(() => deserializeGameState(serialized as any)).toThrow(/timeControl is required/);
+    });
+
+    it('throws when timeControl.baseRate is not a positive number', () => {
+        const companyState = minimalCompany({ id: 'c1' });
+        const serialized = {
+            companies: { c1: companyState },
+            proposals: {},
+            currentDate: '2035-06-01',
+            timeControl: { baseRate: 0, playerVotes: {} },
+            eventLog: [],
+            macro: { globalGdp: 1e15, assetPrices: { bitcoin: 1 } },
+            macroHistory: []
+        };
+        expect(() => deserializeGameState(serialized as any)).toThrow(
+            /timeControl\.baseRate must be a positive number/
+        );
+    });
+
+    it('throws when a company has invalid sharesOutstanding', () => {
+        const companyState = minimalCompany({ id: 'c1', sharesOutstanding: 0 });
+        const serialized = {
+            companies: { c1: companyState },
+            proposals: {},
+            currentDate: '2035-06-01',
+            timeControl: { baseRate: 1, playerVotes: {} },
+            eventLog: [],
+            macro: {
+                globalGdp: 1e15,
+                assetPrices: { bitcoin: 50_000, stockIndex: 100, gold: 1, bondIndex: 1, realEstate: 1 }
+            },
+            macroHistory: []
+        };
+        expect(() => deserializeGameState(serialized as any)).toThrow(/Invalid sharesOutstanding/);
+    });
+
+    it('throws when currentDate is missing', () => {
+        const companyState = minimalCompany({ id: 'c1' });
+        const serialized = {
+            companies: { c1: companyState },
+            proposals: {},
+            timeControl: { baseRate: 1, playerVotes: {} },
+            eventLog: [],
+            macro: {
+                globalGdp: 1e15,
+                assetPrices: { bitcoin: 50_000, stockIndex: 100, gold: 1, bondIndex: 1, realEstate: 1 }
+            },
+            macroHistory: []
+        };
+        expect(() => deserializeGameState(serialized as any)).toThrow(/Date is required/);
+    });
 });

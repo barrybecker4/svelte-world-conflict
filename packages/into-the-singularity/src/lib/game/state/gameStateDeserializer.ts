@@ -23,34 +23,7 @@ import { CompanyDeserializer } from '$lib/game/utils/CompanyDeserializer';
 import { deserializeMacroState } from '$lib/game/state/gameStateDeserializerMacro';
 import { normalizeGameConfiguration } from '$lib/game/state/normalizeGameConfiguration';
 import type { GameConfiguration } from '$lib/game/types';
-import { EXTERNAL_BTC_HOLDING_FRACTION, BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
-
-/**
- * Under Bitcoin standard, portfolio.bitcoin must be in BTC and total held cannot exceed allocable supply.
- * Throws if loaded state violates this so we fail fast instead of displaying wrong values.
- */
-function assertPortfolioBitcoinUnits(
-    companies: Map<string, Company>,
-    macro: { monetaryStandard?: string; btcCirculatingSupply?: number }
-): void {
-    if (macro?.monetaryStandard !== 'bitcoin') return;
-    const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
-    if (supply == null || supply <= 0) return;
-    const displaySupply = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
-    if (displaySupply <= 0) return;
-    let totalHeld = 0;
-    for (const company of companies.values()) {
-        if (!company.portfolio || typeof company.portfolio !== 'object') continue;
-        const raw = company.portfolio.bitcoin ?? 0;
-        if (Number.isFinite(raw) && raw > 0) totalHeld += raw;
-    }
-    if (totalHeld > displaySupply) {
-        throw new Error(
-            `Invalid state: total portfolio.bitcoin (${totalHeld}) exceeds allocable supply (${displaySupply}). ` +
-                `portfolio.bitcoin must be in BTC, not satoshis.`
-        );
-    }
-}
+import { assertPortfolioBitcoinUnits } from '$lib/game/state/portfolioBitcoinInvariant';
 
 interface SerializedGameState {
     companies?: Record<string, Company> | Map<string, Company>;
@@ -66,6 +39,16 @@ interface SerializedGameState {
     macro?: Parameters<typeof deserializeMacroState>[0];
     macroHistory?: Array<{ date: Date | string; indicators: unknown }>;
     [key: string]: unknown;
+}
+
+function toCompanyAndProposalMaps(serialized: SerializedGameState): {
+    companies: Map<string, Company>;
+    proposals: Map<string, Proposal>;
+} {
+    return {
+        companies: objectToMap<string, Company>(serialized.companies || {}),
+        proposals: objectToMap<string, Proposal>(serialized.proposals || {})
+    };
 }
 
 function deserializeTimeControl(serialized: SerializedGameState): TimeControlImpl {
@@ -130,8 +113,7 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
     }
 
     const serialized = data as SerializedGameState;
-    const companies = objectToMap<string, Company>(serialized.companies || {});
-    const proposals = objectToMap<string, Proposal>(serialized.proposals || {});
+    const { companies, proposals } = toCompanyAndProposalMaps(serialized);
     const currentDate = deserializeDate(serialized.currentDate);
     const timeControl = deserializeTimeControl(serialized);
 
@@ -165,7 +147,7 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
         currentDate,
         timeControl,
         events,
-        eventLog: eventLog || [],
+        eventLog,
         macro: macro || serialized.macro,
         macroHistory: macroHistory || []
     } as GameState;

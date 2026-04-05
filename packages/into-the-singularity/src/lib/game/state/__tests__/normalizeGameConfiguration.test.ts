@@ -1,0 +1,95 @@
+import { describe, it, expect } from 'vitest';
+import { normalizeGameConfiguration } from '../normalizeGameConfiguration';
+import type { GameConfiguration } from '$lib/game/types';
+import {
+    BLACK_SWAN_MULTIPLIER_MAX,
+    BLACK_SWAN_MULTIPLIER_MIN,
+    DEFAULT_BLACK_SWAN_MULTIPLIER,
+    DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K,
+    DEFAULT_INFLATION_VOLATILITY_MULTIPLIER,
+    BTC_PASSIVE_ADOPTION_DAILY_K_MAX,
+    BTC_PASSIVE_ADOPTION_DAILY_K_MIN,
+    INFLATION_VOLATILITY_MULTIPLIER_MAX,
+    INFLATION_VOLATILITY_MULTIPLIER_MIN
+} from '$lib/game/constants';
+
+function baseConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
+    return {
+        maxPlayers: 4,
+        aiPlayerCount: 0,
+        aiDifficulty: 'medium',
+        startDate: new Date('2030-01-01'),
+        endCondition: { type: 'lastPlayerStanding' },
+        baseTimeRate: 1,
+        startingTier: 'small',
+        startingCapitalRange: [0, 0],
+        startingEmployeeRange: [0, 0],
+        initialAssetPrices: {
+            stockIndex: 100,
+            bondIndex: 100,
+            goldPerOz: 2000,
+            bitcoinPrice: 50_000,
+            realEstateIndex: 100
+        },
+        blackSwanMultiplier: 1,
+        inflationVolatilityMultiplier: 1,
+        btcPassiveAdoptionDailyK: 0.00042,
+        wealthWeight: 0.7,
+        humanityWeight: 0.3,
+        ...overrides
+    } as GameConfiguration;
+}
+
+describe('normalizeGameConfiguration', () => {
+    it('applies defaults when mutator fields are undefined', () => {
+        const raw = baseConfig({
+            blackSwanMultiplier: undefined as unknown as number,
+            inflationVolatilityMultiplier: undefined as unknown as number,
+            btcPassiveAdoptionDailyK: undefined as unknown as number
+        });
+        const out = normalizeGameConfiguration(raw);
+        expect(out.blackSwanMultiplier).toBe(DEFAULT_BLACK_SWAN_MULTIPLIER);
+        expect(out.inflationVolatilityMultiplier).toBe(DEFAULT_INFLATION_VOLATILITY_MULTIPLIER);
+        expect(out.btcPassiveAdoptionDailyK).toBe(DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K);
+    });
+
+    it('clamps blackSwanMultiplier to min and max', () => {
+        expect(normalizeGameConfiguration(baseConfig({ blackSwanMultiplier: -10 })).blackSwanMultiplier).toBe(
+            BLACK_SWAN_MULTIPLIER_MIN
+        );
+        expect(normalizeGameConfiguration(baseConfig({ blackSwanMultiplier: 99 })).blackSwanMultiplier).toBe(
+            BLACK_SWAN_MULTIPLIER_MAX
+        );
+    });
+
+    it('clamps inflationVolatilityMultiplier to min and max', () => {
+        expect(
+            normalizeGameConfiguration(baseConfig({ inflationVolatilityMultiplier: 0 })).inflationVolatilityMultiplier
+        ).toBe(INFLATION_VOLATILITY_MULTIPLIER_MIN);
+        expect(
+            normalizeGameConfiguration(baseConfig({ inflationVolatilityMultiplier: 5 })).inflationVolatilityMultiplier
+        ).toBe(INFLATION_VOLATILITY_MULTIPLIER_MAX);
+    });
+
+    it('clamps btcPassiveAdoptionDailyK to min and max', () => {
+        expect(normalizeGameConfiguration(baseConfig({ btcPassiveAdoptionDailyK: 0 })).btcPassiveAdoptionDailyK).toBe(
+            BTC_PASSIVE_ADOPTION_DAILY_K_MIN
+        );
+        expect(normalizeGameConfiguration(baseConfig({ btcPassiveAdoptionDailyK: 1 })).btcPassiveAdoptionDailyK).toBe(
+            BTC_PASSIVE_ADOPTION_DAILY_K_MAX
+        );
+    });
+
+    it('preserves in-range values', () => {
+        const out = normalizeGameConfiguration(
+            baseConfig({
+                blackSwanMultiplier: 2.5,
+                inflationVolatilityMultiplier: 1.25,
+                btcPassiveAdoptionDailyK: 0.001
+            })
+        );
+        expect(out.blackSwanMultiplier).toBe(2.5);
+        expect(out.inflationVolatilityMultiplier).toBe(1.25);
+        expect(out.btcPassiveAdoptionDailyK).toBe(0.001);
+    });
+});

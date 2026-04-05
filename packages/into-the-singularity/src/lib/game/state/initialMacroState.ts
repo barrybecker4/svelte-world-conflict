@@ -10,7 +10,7 @@ import {
 import { TECH_CATEGORIES } from '$lib/game/techTree/techTree';
 import { INDUSTRY_IDS } from '$lib/game/constants';
 
-export function computeInitialWealthBaseline(prices: GameConfiguration['initialAssetPrices']): number {
+function computeInitialWealthBaseline(prices: GameConfiguration['initialAssetPrices']): number {
     const stockWealth = prices.stockIndex * 0.5;
     const bondWealth = prices.bondIndex * 0.3;
     const realEstateWealth = prices.realEstateIndex * 0.8;
