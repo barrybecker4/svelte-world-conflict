@@ -115,7 +115,7 @@ function labelPixelOffsetFromCircle(
         };
     }
 
-    const stepRad = (0.5 * Math.PI) / n;
+    const stepRad = (2 * Math.PI) / n;
     const angleRad = phase + stackIndex * stepRad;
     return {
         labelOffsetXPx: Math.sin(angleRad) * rPx,

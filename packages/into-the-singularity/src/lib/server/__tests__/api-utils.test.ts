@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { POLICY_VOTE_TIMEOUT_MS_MAX, POLICY_VOTE_TIMEOUT_MS_STEP, STARTING_TIER_IDS } from '$lib/game/constants';
+import {
+    BTC_PASSIVE_ADOPTION_DAILY_K_MAX,
+    BTC_PASSIVE_ADOPTION_DAILY_K_MIN,
+    POLICY_VOTE_TIMEOUT_MS_MAX,
+    POLICY_VOTE_TIMEOUT_MS_STEP,
+    STARTING_TIER_IDS
+} from '$lib/game/constants';
 import { BLACK_SWAN_MULTIPLIER_MAX } from '$lib/game/constants/config/defaultGameConfig';
 import { validateGameConfig, validatePlayerSetup, versionConflictResponse, getHumanPlayerIds } from '../api-utils';
 import { VersionConflictError } from '../storage/GameStorage';
@@ -114,9 +120,11 @@ describe('validateGameConfig', () => {
             valid: false,
             error: 'inflationVolatilityMultiplier must be between 0.25 and 2'
         });
-        expect(validateGameConfig({ ...validConfig, btcPassiveAdoptionDailyK: 0.002 })).toEqual({
+        expect(
+            validateGameConfig({ ...validConfig, btcPassiveAdoptionDailyK: BTC_PASSIVE_ADOPTION_DAILY_K_MAX + 0.00001 })
+        ).toEqual({
             valid: false,
-            error: 'btcPassiveAdoptionDailyK must be between 0.0001 and 0.001'
+            error: `btcPassiveAdoptionDailyK must be between ${BTC_PASSIVE_ADOPTION_DAILY_K_MIN} and ${BTC_PASSIVE_ADOPTION_DAILY_K_MAX}`
         });
     });
 });
