@@ -35,3 +35,5 @@ export type PlayerId = string;
 
 /** Strategic investment/R&D skew for AI companies (independent of difficulty). */
 export type AiStance = 'maximalist' | 'diversified' | 'rd_racer';
+
+export type AiDifficulty = 'easy' | 'medium' | 'hard';

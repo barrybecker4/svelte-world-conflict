@@ -1,6 +1,6 @@
 // Game state and configuration type definitions
 
-import type { AiStance, Industry, Location, StartingTier, EndCondition, PlayerId } from './core';
+import type { AiDifficulty, AiStance, Industry, Location, StartingTier, EndCondition, PlayerId } from './core';
 import type { Company, PublicCompanyInfo } from './company';
 import type { MacroState, MacroHistoryEntry, MacroHistorySnapshot } from './macro';
 import type { BlackSwanEvent, GameEvent, SerializedGameEvent } from './events';
@@ -9,7 +9,7 @@ import type { Proposal, Alliance } from './proposals';
 export interface GameConfiguration {
     maxPlayers: number; // 2-100
     aiPlayerCount: number; // 0 to (maxPlayers - 1)
-    aiDifficulty: 'easy' | 'medium' | 'hard';
+    aiDifficulty: AiDifficulty;
 
     // Time settings
     startDate: Date;
@@ -57,9 +57,7 @@ export interface PlayerSetup {
 
 export type PlayerSlotType = 'Set' | 'AI' | 'Open';
 
-export type AiDifficulty = 'easy' | 'medium' | 'hard';
-
-export type { AiStance } from './core';
+export type { AiDifficulty, AiStance } from './core';
 
 export interface PlayerSlot {
     slotIndex: number;
