@@ -102,15 +102,11 @@ export async function handleCreateNewGame(body: NewGameBody, platform: App.Platf
     });
 }
 
-async function notifyLobbyIfPending(gameRecord: { status: string }): Promise<void> {
+async function notifyLobbyIfPending(gameRecord: GameRecord): Promise<void> {
     if (gameRecord.status !== 'PENDING') {
         return;
     }
-    try {
-        await WebSocketNotifications.lobbyGameCreated(gameRecord as any);
-    } catch (error) {
-        logger.warn('Failed to notify lobby of new game:', error);
-    }
+    await WebSocketNotifications.lobbyGameCreated(gameRecord);
 }
 
 async function recordStats(platform: App.Platform, gameRecord: GameRecord): Promise<void> {

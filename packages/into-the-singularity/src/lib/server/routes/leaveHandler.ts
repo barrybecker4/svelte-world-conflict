@@ -65,6 +65,9 @@ async function removePlayerAndNotify(
     playerId: string,
     player: PlayerRecord
 ): Promise<Response> {
+    if (game.playerSetups && player.slotIndex !== undefined) {
+        game.playerSetups.delete(player.slotIndex);
+    }
     const updatedPlayers = game.players.filter(candidate => candidate.playerId !== playerId);
     const updatedGame = {
         ...game,

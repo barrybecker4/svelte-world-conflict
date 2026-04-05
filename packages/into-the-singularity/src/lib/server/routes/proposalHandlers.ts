@@ -11,6 +11,7 @@ import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotificat
 import { findCompanyIdByFounderId, resolveCompaniesMap, resolvePlayersList } from '$lib/game/proposals/proposalUtils';
 import type { Company, GameRecord, GameState, Proposal, ProposalTerms, ProposalType } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
+import type { GameRecordWithState } from './gameLoadResponses';
 import { resolveCreateProposalContext } from './proposalContext';
 
 export type CreateProposalBody = {
@@ -33,15 +34,12 @@ export type RespondProposalBody = {
 };
 
 export async function handleCreateProposal(
-    game: GameRecord,
+    game: GameRecordWithState,
     body: CreateProposalBody,
     storage: GameStorage
 ): Promise<Response> {
     if (!body.proposal) {
         return json({ error: 'Proposal data required' }, { status: 400 });
-    }
-    if (!game.gameState) {
-        return json({ error: 'Game state not found' }, { status: 404 });
     }
 
     const context = resolveCreateProposalContext(
@@ -84,13 +82,13 @@ export async function handleCreateProposal(
 }
 
 async function handleAiProposalResponse(
-    game: GameRecord,
+    game: GameRecordWithState,
     proposal: Proposal,
     toCompany: Company,
     storage: GameStorage,
     fromCompanyId: string
 ): Promise<Response> {
-    const state = game.gameState!;
+    const state = game.gameState;
     const difficulty = state.config?.aiDifficulty ?? 'medium';
     const aiResponse = evaluateProposalForAI(proposal, state, toCompany.id, difficulty);
     const respondResult = respondToProposal(proposal.id, aiResponse.response, state);
@@ -136,15 +134,12 @@ function resolveResponderCompanyForPlayer(
 }
 
 export async function handleRespondToProposal(
-    game: GameRecord,
+    game: GameRecordWithState,
     body: RespondProposalBody,
     storage: GameStorage
 ): Promise<Response> {
     if (!body.response) {
         return json({ error: 'Response data required' }, { status: 400 });
-    }
-    if (!game.gameState) {
-        return json({ error: 'Game state not found' }, { status: 404 });
     }
 
     const proposalId = body.response.proposalId;

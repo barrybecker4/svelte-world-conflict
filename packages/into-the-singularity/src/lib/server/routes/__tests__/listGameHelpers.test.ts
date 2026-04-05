@@ -110,4 +110,13 @@ describe('cleanupOldGames', () => {
         expect(deleteGame).toHaveBeenCalledWith('its-1');
         expect(deleteGame).toHaveBeenCalledWith('its-2');
     });
+
+    it('propagates first deleteGame failure', async () => {
+        const deleteGame = vi.fn().mockRejectedValue(new Error('storage down'));
+        const storage = { deleteGame } as unknown as import('$lib/server/storage/GameStorage').GameStorage;
+        const games = [minimalGameRecord({ gameId: 'its-1' }), minimalGameRecord({ gameId: 'its-2' })];
+        await expect(cleanupOldGames(games, storage)).rejects.toThrow('storage down');
+        expect(deleteGame).toHaveBeenCalledTimes(1);
+        expect(deleteGame).toHaveBeenCalledWith('its-1');
+    });
 });

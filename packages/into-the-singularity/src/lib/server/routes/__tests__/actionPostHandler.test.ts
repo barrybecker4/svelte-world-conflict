@@ -152,6 +152,25 @@ describe('handleActionPost', () => {
         expect(res.status).toBe(409);
     });
 
+    it('returns 500 when game exists but gameState is null', async () => {
+        const game = { ...makeActiveGame(), gameState: null };
+        storageMocks.getGame.mockResolvedValue(game);
+
+        const res = await handleActionPost({
+            gameId: 'its-action',
+            body: {
+                action: 'rd_focus',
+                playerId: 'player-1',
+                data: { milestoneId: 'agi' }
+            },
+            platform: platform()
+        });
+
+        expect(res.status).toBe(500);
+        expect(await res.json()).toEqual({ error: 'Game state not initialized' });
+        expect(storageMocks.saveGame).not.toHaveBeenCalled();
+    });
+
     it('returns 400 for invalid action without loading game', async () => {
         const res = await handleActionPost({
             gameId: 'its-action',

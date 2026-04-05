@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { handleCreateProposal, handleRespondToProposal } from '../proposalHandlers';
-import type { Company, GameRecord, GameState, Proposal } from '$lib/game/types';
+import type { GameRecordWithState } from '../gameLoadResponses';
+import type { Company, GameState, Proposal } from '$lib/game/types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 
 const saveGame = vi.fn();
@@ -38,7 +39,7 @@ function company(id: string, founderId: string): Company {
     } as Company;
 }
 
-function baseGame(): GameRecord {
+function baseGame(): GameRecordWithState {
     const proposals = new Map<string, Proposal>();
     const gameState = {
         companies: new Map([
@@ -93,7 +94,7 @@ describe('handleRespondToProposal', () => {
             createdAt: new Date(),
             expiresAt: new Date()
         };
-        game.gameState!.proposals.set('pr1', proposal);
+        game.gameState.proposals.set('pr1', proposal);
         const storage = { saveGame } as unknown as GameStorage;
         const res = await handleRespondToProposal(
             game,

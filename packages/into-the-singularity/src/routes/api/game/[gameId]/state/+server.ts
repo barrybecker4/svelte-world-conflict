@@ -2,19 +2,16 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { getHumanPlayerIds, serializeGameStateForResponse } from '$lib/server/api-utils';
+import { requireGameRecordWithState } from '$lib/server/routes/gameLoadResponses';
 import { handleGameIdRoute } from '$lib/server/routes/gameRouteShell';
 
 export const GET: RequestHandler = handleGameIdRoute('getting game state', async ({ gameId, platform }) => {
     const storage = GameStorage.create(platform);
-    const game = await storage.getGame(gameId);
-
-    if (!game) {
-        return json({ error: 'Game not found' }, { status: 404 });
+    const loaded = requireGameRecordWithState(await storage.getGame(gameId));
+    if (!loaded.ok) {
+        return loaded.response;
     }
-
-    if (!game.gameState) {
-        return json({ error: 'Game state not initialized' }, { status: 500 });
-    }
+    const game = loaded.game;
 
     const humanPlayerIds = getHumanPlayerIds(game);
     const humanIdsOptional = humanPlayerIds.size > 0 ? humanPlayerIds : undefined;

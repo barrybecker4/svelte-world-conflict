@@ -40,9 +40,13 @@ export async function handleActionPost(params: {
 
     const storage = GameStorage.create(params.platform);
     const game = await storage.getGame(params.gameId);
-    if (!game || !game.gameState) {
+    if (!game) {
         logger.warn(`[action] Game not found: gameId=${params.gameId}`);
         return json({ error: 'Game not found' }, { status: 404 });
+    }
+    if (!game.gameState) {
+        logger.warn(`[action] Game state not initialized: gameId=${params.gameId}`);
+        return json({ error: 'Game state not initialized' }, { status: 500 });
     }
 
     return executeAndSaveAction({

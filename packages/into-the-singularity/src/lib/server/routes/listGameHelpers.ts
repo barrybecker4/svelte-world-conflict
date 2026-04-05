@@ -1,6 +1,5 @@
 import type { GameRecord } from '$lib/game/types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
-import { logger } from 'multiplayer-framework/shared';
 import { MAX_PLAYERS_LIMIT, STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
 
 export function filterGamesByStaleness(games: GameRecord[], now: number, keepValid: boolean): GameRecord[] {
@@ -28,10 +27,6 @@ export function mapGameToListEntry(game: GameRecord): Record<string, unknown> {
 
 export async function cleanupOldGames(expiredGames: GameRecord[], gameStorage: GameStorage): Promise<void> {
     for (const expiredGame of expiredGames) {
-        try {
-            await gameStorage.deleteGame(expiredGame.gameId);
-        } catch (error) {
-            logger.error(`Failed to delete expired game ${expiredGame.gameId}:`, error);
-        }
+        await gameStorage.deleteGame(expiredGame.gameId);
     }
 }
