@@ -113,4 +113,42 @@ describe('handleLeaveGame', () => {
         expect(mocks.saveGame).toHaveBeenCalledTimes(1);
         expect(mocks.playerLeft).toHaveBeenCalledTimes(1);
     });
+
+    it('removes playerSetups entry for leaver slot on pending leave', async () => {
+        const playerSetups = new Map([
+            [
+                0,
+                {
+                    companyName: 'Co0',
+                    industry: 'ai_ml',
+                    location: 'san_francisco',
+                    startingTier: 'small'
+                }
+            ],
+            [
+                1,
+                {
+                    companyName: 'Co1',
+                    industry: 'ai_ml',
+                    location: 'san_francisco',
+                    startingTier: 'small'
+                }
+            ]
+        ]);
+        mocks.getGame.mockResolvedValue({
+            gameId: 'its-1',
+            status: 'PENDING',
+            players: [
+                { playerId: 'p1', name: 'One', isAI: false, slotIndex: 0, joinedAt: 1 },
+                { playerId: 'p2', name: 'Two', isAI: false, slotIndex: 1, joinedAt: 1 }
+            ],
+            playerSetups
+        });
+
+        await handleLeaveGame({ playerId: 'p1' }, 'its-1', makePlatform());
+
+        const saved = mocks.saveGame.mock.calls[0][0] as { playerSetups?: Map<number, unknown> };
+        expect(saved.playerSetups?.has(0)).toBe(false);
+        expect(saved.playerSetups?.has(1)).toBe(true);
+    });
 });

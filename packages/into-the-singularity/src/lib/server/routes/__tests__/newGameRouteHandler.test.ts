@@ -9,6 +9,8 @@ vi.mock('$lib/server/market/fetchInitialAssetPrices', () => ({
 }));
 
 const saveGameMock = vi.fn().mockResolvedValue(undefined);
+const lobbyGameCreatedMock = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+
 vi.mock('$lib/server/storage/GameStorage', () => ({
     GameStorage: {
         create: () => ({ saveGame: saveGameMock })
@@ -18,7 +20,7 @@ vi.mock('$lib/server/game/loop/GameLoopService', () => ({
     startGameLoop: vi.fn().mockResolvedValue(undefined)
 }));
 vi.mock('$lib/server/websocket/WebSocketNotifications', () => ({
-    WebSocketNotifications: { lobbyGameCreated: vi.fn().mockResolvedValue(undefined) }
+    WebSocketNotifications: { lobbyGameCreated: (...args: unknown[]) => lobbyGameCreatedMock(...args) }
 }));
 vi.mock('$lib/server/storage/GameStatsService', () => ({
     GameStatsService: { create: () => ({ recordGameStarted: vi.fn().mockResolvedValue(undefined) }) }
@@ -81,10 +83,23 @@ function minimalPlatform(env?: Record<string, string>): App.Platform {
     };
 }
 
+function minimalPendingBody() {
+    const base = minimalBody();
+    return {
+        ...base,
+        playerSlots: [
+            { slotIndex: 0, type: 'Set' as const, name: 'Creator' },
+            { slotIndex: 1, type: 'Open' as const }
+        ]
+    };
+}
+
 describe('handleCreateNewGame - initial asset prices from API', () => {
     beforeEach(() => {
         fetchBtcAndGoldForDateMock.mockReset();
         saveGameMock.mockClear();
+        lobbyGameCreatedMock.mockReset();
+        lobbyGameCreatedMock.mockResolvedValue(undefined);
     });
 
     it('overwrites initialAssetPrices.bitcoinPrice and goldPerOz when fetcher returns data', async () => {
@@ -123,5 +138,24 @@ describe('handleCreateNewGame - initial asset prices from API', () => {
         expect(fetchBtcAndGoldForDateMock).not.toHaveBeenCalled();
         expect(body.config.initialAssetPrices.bitcoinPrice).toBe(50000);
         expect(body.config.initialAssetPrices.goldPerOz).toBe(2000);
+    });
+});
+
+describe('handleCreateNewGame - lobby notify', () => {
+    beforeEach(() => {
+        fetchBtcAndGoldForDateMock.mockReset();
+        saveGameMock.mockClear();
+        lobbyGameCreatedMock.mockReset();
+        lobbyGameCreatedMock.mockResolvedValue(undefined);
+    });
+
+    it('propagates when lobbyGameCreated rejects for pending games', async () => {
+        lobbyGameCreatedMock.mockRejectedValue(new Error('websocket unavailable'));
+        const body = minimalPendingBody();
+        const platform = minimalPlatform({ FETCH_INITIAL_ASSET_PRICES: 'false' });
+
+        await expect(handleCreateNewGame(body, platform)).rejects.toThrow('websocket unavailable');
+        expect(saveGameMock).toHaveBeenCalled();
+        expect(lobbyGameCreatedMock).toHaveBeenCalledTimes(1);
     });
 });

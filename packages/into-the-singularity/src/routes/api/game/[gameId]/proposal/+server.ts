@@ -9,6 +9,7 @@ import {
     type RespondProposalBody
 } from '$lib/server/routes/proposalHandlers';
 import type { ProposalType, ProposalTerms } from '$lib/game/types';
+import { requireGameRecordWithState } from '$lib/server/routes/gameLoadResponses';
 import { handleGameIdPostRoute } from '$lib/server/routes/gameRouteShell';
 
 type ProposalPostBody = {
@@ -34,14 +35,11 @@ export const POST: RequestHandler = handleGameIdPostRoute(
         const action = body.action;
 
         const storage = GameStorage.create(platform);
-        const game = await storage.getGame(gameId);
-
-        if (!game) {
-            return json({ error: 'Game not found' }, { status: 404 });
+        const loaded = requireGameRecordWithState(await storage.getGame(gameId));
+        if (!loaded.ok) {
+            return loaded.response;
         }
-        if (!game.gameState) {
-            return json({ error: 'Game state not initialized' }, { status: 500 });
-        }
+        const game = loaded.game;
 
         cleanupExpiredProposalsOnGame(game);
 
