@@ -1,4 +1,4 @@
-import type { AiStance, Industry, Location } from '../core';
+import type { AiDifficulty, AiStance, Industry, Location } from '../core';
 import type { TradableAsset } from '../events';
 
 export interface HumanWorkforce {
@@ -63,26 +63,6 @@ export interface WeeklyBudget {
     stockBuybackAmount?: number;
 }
 
-export function getReservePercent(wb: {
-    rdPercent: number;
-    marketingPercent: number;
-    engineeringPercent: number;
-    manufacturingPercent: number;
-}): number {
-    const sum = wb.rdPercent + wb.marketingPercent + wb.engineeringPercent + wb.manufacturingPercent;
-    return Math.max(0, 100 - sum);
-}
-
-export function createEmptyHiringPlan(): HiringPlan {
-    return {
-        humans: 0,
-        aiAssistants: 0,
-        aiWorkers: 0,
-        aiManagers: 0,
-        aiExecutives: 0
-    };
-}
-
 export interface DailyCosts {
     payroll: number;
     aiServices: number;
@@ -135,7 +115,7 @@ export interface Company {
     founderId: string;
     industry: Industry;
     isAI?: boolean;
-    aiDifficulty?: 'easy' | 'medium' | 'hard';
+    aiDifficulty?: AiDifficulty;
     aiStance?: AiStance;
     aiState?: {
         bitcoinStandardConversionCompleted?: boolean;
@@ -198,7 +178,7 @@ export interface PublicCompanyInfo {
     industry: Industry;
     location: Location;
     /** Present for AI-controlled companies (visible to other players). */
-    aiDifficulty?: 'easy' | 'medium' | 'hard';
+    aiDifficulty?: AiDifficulty;
     aiStance?: AiStance;
     status: 'active' | 'bankrupt' | 'acquired';
     valuation: number;
