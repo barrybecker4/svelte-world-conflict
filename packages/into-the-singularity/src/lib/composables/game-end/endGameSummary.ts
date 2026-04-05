@@ -4,6 +4,7 @@ import { getGameEndCompanies } from './gameEndCompanies';
 
 export interface StandingRow {
     rank: number;
+    companyId: string;
     companyName: string;
     playerName: string;
     industry: string;
@@ -35,6 +36,7 @@ export function getEndGameStandings(
         const difficulty = c.isAI && c.aiDifficulty ? AI_DIFFICULTY_LABELS[c.aiDifficulty] : '—';
         return {
             rank: i + 1,
+            companyId: c.id,
             companyName: c.name ?? 'Unknown',
             playerName: player?.name ?? '—',
             industry: INDUSTRIES[c.industry]?.name ?? c.industry,
