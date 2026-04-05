@@ -26,6 +26,7 @@ export async function handleLeaveGame(body: LeaveGameBody, gameId: string, platf
     }
 
     if (game.status === 'ACTIVE') {
+        // Treat leaving an active session as abandoning the whole game (no mid-game drop-in).
         await storage.deleteGame(gameId);
         logger.info(`Player ${player.name} left active game ${gameId} (recorded as abandoned)`);
         return json({

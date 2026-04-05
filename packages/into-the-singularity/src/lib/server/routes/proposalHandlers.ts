@@ -9,7 +9,7 @@ import { DealValidator } from '$lib/game/proposals/DealValidator';
 import { evaluateProposalForAI } from '$lib/game/ai/AiProposalDecision';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
 import { findCompanyIdByFounderId, resolveCompaniesMap, resolvePlayersList } from '$lib/game/proposals/proposalUtils';
-import type { Company, GameRecord, Proposal, ProposalTerms, ProposalType } from '$lib/game/types';
+import type { Company, GameRecord, GameState, Proposal, ProposalTerms, ProposalType } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 import { resolveCreateProposalContext } from './proposalContext';
 
@@ -90,9 +90,10 @@ async function handleAiProposalResponse(
     storage: GameStorage,
     fromCompanyId: string
 ): Promise<Response> {
-    const difficulty = game.gameState!.config?.aiDifficulty ?? 'medium';
-    const aiResponse = evaluateProposalForAI(proposal, game.gameState!, toCompany.id, difficulty);
-    const respondResult = respondToProposal(proposal.id, aiResponse.response, game.gameState!);
+    const state = game.gameState!;
+    const difficulty = state.config?.aiDifficulty ?? 'medium';
+    const aiResponse = evaluateProposalForAI(proposal, state, toCompany.id, difficulty);
+    const respondResult = respondToProposal(proposal.id, aiResponse.response, state);
     if (!respondResult.success) {
         return json({ error: respondResult.error }, { status: 400 });
     }
@@ -101,7 +102,7 @@ async function handleAiProposalResponse(
         `Proposal ${proposal.id} ai_response=${aiResponse.response} from=${fromCompanyId} to=${toCompany.id} type=${proposal.type}`
     );
 
-    const proposalsMap = game.gameState!.proposals;
+    const proposalsMap = state.proposals;
     const counterProposal = respondResult.newProposalId ? proposalsMap.get(respondResult.newProposalId) : undefined;
     return json({
         proposal,
@@ -114,6 +115,24 @@ async function handleAiProposalResponse(
 async function persistAndNotifyGame(storage: GameStorage, game: GameRecord): Promise<void> {
     await storage.saveGame(game);
     await WebSocketNotifications.gameUpdate(game);
+}
+
+function resolveResponderCompanyForPlayer(
+    game: GameRecord,
+    gameState: GameState,
+    playerId: string
+): { ok: true; companyId: string } | { ok: false; error: string; status: 404 } {
+    const companies = resolveCompaniesMap(gameState);
+    const playersList = resolvePlayersList(game, companies);
+    const playerRecord = playersList.find(player => player.playerId === playerId);
+    if (!playerRecord) {
+        return { ok: false, error: 'Player not found', status: 404 };
+    }
+    const companyId = playerRecord.companyId ?? findCompanyIdByFounderId(companies, playerRecord.playerId);
+    if (!companyId) {
+        return { ok: false, error: 'Company not found for player', status: 404 };
+    }
+    return { ok: true, companyId };
 }
 
 export async function handleRespondToProposal(
@@ -134,18 +153,11 @@ export async function handleRespondToProposal(
         return json({ error: 'Proposal not found' }, { status: 404 });
     }
 
-    const companies = resolveCompaniesMap(game.gameState);
-    const playersList = resolvePlayersList(game, companies);
-    const playerRecord = playersList.find(player => player.playerId === body.playerId);
-    if (!playerRecord) {
-        return json({ error: 'Player not found' }, { status: 404 });
+    const responder = resolveResponderCompanyForPlayer(game, game.gameState, body.playerId);
+    if (!responder.ok) {
+        return json({ error: responder.error }, { status: responder.status });
     }
-
-    const responderCompanyId = playerRecord.companyId ?? findCompanyIdByFounderId(companies, playerRecord.playerId);
-    if (!responderCompanyId) {
-        return json({ error: 'Company not found for player' }, { status: 404 });
-    }
-    if (proposal.toCompanyId !== responderCompanyId) {
+    if (proposal.toCompanyId !== responder.companyId) {
         return json({ error: 'Not authorized to respond to this proposal' }, { status: 403 });
     }
 
@@ -156,7 +168,7 @@ export async function handleRespondToProposal(
 
     await persistAndNotifyGame(storage, game);
     logger.debug(
-        `Proposal ${proposalId} response=${body.response.response} by=${body.playerId} company=${responderCompanyId}`
+        `Proposal ${proposalId} response=${body.response.response} by=${body.playerId} company=${responder.companyId}`
     );
     return json({ success: true, newProposalId: result.newProposalId });
 }

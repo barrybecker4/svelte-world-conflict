@@ -86,18 +86,30 @@ describe('executeAction', () => {
     it('returns error when game state is missing', () => {
         const game = gameWithPlayer(playerId);
         game.gameState = null;
-        expect(executeAction({ game, playerId, action: 'budget_update', data: {} })).toBe('Game not found');
+        expect(executeAction({ game, playerId, action: 'budget_update', data: {} })).toEqual({
+            ok: false,
+            status: 404,
+            message: 'Game not found'
+        });
     });
 
     it('returns error when company not found for player', () => {
         const game = gameWithPlayer(playerId);
         const otherId = 'player-2';
-        expect(executeAction({ game, playerId: otherId, action: 'budget_update', data: {} })).toBe('Company not found');
+        expect(executeAction({ game, playerId: otherId, action: 'budget_update', data: {} })).toEqual({
+            ok: false,
+            status: 404,
+            message: 'Company not found'
+        });
     });
 
     it('returns error for invalid action', () => {
         const game = gameWithPlayer(playerId);
-        expect(executeAction({ game, playerId, action: 'invalid_action' as any, data: {} })).toBe('Invalid action');
+        expect(executeAction({ game, playerId, action: 'invalid_action' as any, data: {} })).toEqual({
+            ok: false,
+            status: 400,
+            message: 'Invalid action'
+        });
     });
 
     it('succeeds for budget_update with valid data', () => {
@@ -113,7 +125,7 @@ describe('executeAction', () => {
             loanRequest: 0,
             loanRepayment: 0
         };
-        expect(executeAction({ game, playerId, action: 'budget_update', data: budget })).toBeNull();
+        expect(executeAction({ game, playerId, action: 'budget_update', data: budget })).toEqual({ ok: true });
         const wb = game.gameState!.companies.get(Array.from(game.gameState!.companies.keys())[0])!.weeklyBudget;
         expect(wb.rdPercent).toBe(10);
         expect(wb.aiPayrollPercent).toBe(50);
@@ -133,27 +145,68 @@ describe('executeAction', () => {
             loanRepayment: 0
         };
         const result = executeAction({ game, playerId, action: 'budget_update', data: budget });
-        expect(typeof result).toBe('string');
-        expect(result as string).toContain('Invalid');
+        expect(result).toEqual({ ok: false, status: 400, message: expect.stringContaining('Invalid') });
+    });
+
+    it('succeeds for investment_order with valid market buy payload', () => {
+        const game = gameWithPlayer(playerId);
+        const company = getFirstCompany(game);
+        const before = company.weeklyBudget.investmentOrders.length;
+        const order = {
+            type: 'market' as const,
+            side: 'buy' as const,
+            amount: 1000,
+            asset: 'gold' as const
+        };
+        expect(executeAction({ game, playerId, action: 'investment_order', data: order })).toEqual({ ok: true });
+        expect(company.weeklyBudget.investmentOrders.length).toBe(before + 1);
+        expect(company.weeklyBudget.investmentOrders.at(-1)).toMatchObject({
+            type: 'market',
+            side: 'buy',
+            amount: 1000
+        });
+    });
+
+    it('returns error for investment_order with invalid type', () => {
+        const game = gameWithPlayer(playerId);
+        expect(
+            executeAction({
+                game,
+                playerId,
+                action: 'investment_order',
+                data: { type: 'stop', side: 'buy', amount: 1, asset: 'gold' }
+            })
+        ).toEqual({ ok: false, status: 400, message: expect.stringContaining('Invalid investment order') });
+    });
+
+    it('returns error for investment_order when payload is not an object', () => {
+        const game = gameWithPlayer(playerId);
+        expect(executeAction({ game, playerId, action: 'investment_order', data: null })).toEqual({
+            ok: false,
+            status: 400,
+            message: expect.stringContaining('Invalid investment order')
+        });
     });
 
     it('succeeds for time_vote with valid rate', () => {
         const game = gameWithPlayer(playerId);
-        expect(executeAction({ game, playerId, action: 'time_vote', data: { rate: 5 } })).toBeNull();
+        expect(executeAction({ game, playerId, action: 'time_vote', data: { rate: 5 } })).toEqual({ ok: true });
     });
 
     it('returns error for time_vote out of range', () => {
         const game = gameWithPlayer(playerId);
-        expect(executeAction({ game, playerId, action: 'time_vote', data: { rate: 11 } })).toBe(
-            'Time vote must be between 0 and 10'
-        );
+        expect(executeAction({ game, playerId, action: 'time_vote', data: { rate: 11 } })).toEqual({
+            ok: false,
+            status: 403,
+            message: 'Time vote must be between 0 and 10'
+        });
     });
 
     it('succeeds for declare_bankruptcy and marks company bankrupt with 0 employees', () => {
         const game = gameWithPlayer(playerId);
         const company = getFirstCompany(game);
         expect(company.status).toBe('active');
-        expect(executeAction({ game, playerId, action: 'declare_bankruptcy', data: {} })).toBeNull();
+        expect(executeAction({ game, playerId, action: 'declare_bankruptcy', data: {} })).toEqual({ ok: true });
         expect(company.status).toBe('bankrupt');
         expect(company.humanEmployees).toBe(0);
         expect(company.aiEmployees).toEqual({
@@ -174,7 +227,7 @@ describe('executeAction', () => {
                 action: 'asset_trade',
                 data: { side: 'buy', asset: 'not_real_asset', amount: 100 }
             })
-        ).toBe('Invalid asset');
+        ).toEqual({ ok: false, status: 400, message: 'Invalid asset' });
     });
 
     it('succeeds for asset_trade buy and returns executed payload', () => {
@@ -187,9 +240,10 @@ describe('executeAction', () => {
             action: 'asset_trade',
             data: { side: 'buy', asset: 'gold', amount: 10_000 }
         });
-        expect(result).not.toBeNull();
-        expect(typeof result).toBe('object');
-        expect((result as { assetTrade: { quantity?: number } }).assetTrade.quantity).toBeGreaterThan(0);
+        expect(result.ok).toBe(true);
+        if (result.ok) {
+            expect(result.assetTrade?.quantity).toBeGreaterThan(0);
+        }
     });
 
     it('sets recurringAssetBuys when asset_trade buy succeeds with recurring true', () => {
@@ -203,7 +257,7 @@ describe('executeAction', () => {
                 action: 'asset_trade',
                 data: { side: 'buy', asset: 'gold', amount: 10_000, recurring: true }
             })
-        ).not.toBeNull();
+        ).toMatchObject({ ok: true });
         expect(company.recurringAssetBuys).toEqual([{ asset: 'gold', amount: 10_000 }]);
     });
 
@@ -219,7 +273,7 @@ describe('executeAction', () => {
                 action: 'asset_trade',
                 data: { side: 'buy', asset: 'gold', amount: 12_000, recurring: true }
             })
-        ).not.toBeNull();
+        ).toMatchObject({ ok: true });
         expect(company.recurringAssetBuys).toEqual([{ asset: 'gold', amount: 12_000 }]);
     });
 
@@ -235,7 +289,7 @@ describe('executeAction', () => {
                 action: 'asset_trade',
                 data: { side: 'buy', asset: 'stock_index', amount: 8_000, recurring: true }
             })
-        ).not.toBeNull();
+        ).toMatchObject({ ok: true });
         expect(company.recurringAssetBuys).toEqual([
             { asset: 'gold', amount: 5_000 },
             { asset: 'stock_index', amount: 8_000 }
@@ -254,7 +308,7 @@ describe('executeAction', () => {
                 action: 'asset_trade',
                 data: { side: 'buy', asset: 'gold', amount: 10_000, recurring: true }
             })
-        ).not.toBeNull();
+        ).toMatchObject({ ok: true });
         expect(company.recurringAssetBuys).toBeUndefined();
     });
 
@@ -265,7 +319,7 @@ describe('executeAction', () => {
             { asset: 'gold', amount: 5_000 },
             { asset: 'stock_index', amount: 3_000 }
         ];
-        expect(executeAction({ game, playerId, action: 'recurring_asset_buy_cancel', data: {} })).toBeNull();
+        expect(executeAction({ game, playerId, action: 'recurring_asset_buy_cancel', data: {} })).toEqual({ ok: true });
         expect(company.recurringAssetBuys).toBeUndefined();
     });
 
@@ -283,7 +337,7 @@ describe('executeAction', () => {
                 action: 'recurring_asset_buy_cancel',
                 data: { asset: 'gold' }
             })
-        ).toBeNull();
+        ).toEqual({ ok: true });
         expect(company.recurringAssetBuys).toEqual([{ asset: 'stock_index', amount: 3_000 }]);
     });
 
@@ -291,9 +345,11 @@ describe('executeAction', () => {
         const game = gameWithPlayer(playerId);
         const company = getFirstCompany(game);
         company.cash = 0;
-        expect(executeAction({ game, playerId, action: 'stock_buyback', data: { amount: 100 } })).toBe(
-            'Insufficient cash for buyback'
-        );
+        expect(executeAction({ game, playerId, action: 'stock_buyback', data: { amount: 100 } })).toEqual({
+            ok: false,
+            status: 403,
+            message: 'Insufficient cash for buyback'
+        });
     });
 
     it('returns error for policy_vote when player is AI', () => {
@@ -305,7 +361,11 @@ describe('executeAction', () => {
             action: 'policy_vote',
             data: { questionId: 'q1', vote: 'yes', lobbyDollars: 1 }
         });
-        expect(result).toBe('Only human players may vote on policy decisions');
+        expect(result).toEqual({
+            ok: false,
+            status: 403,
+            message: 'Only human players may vote on policy decisions'
+        });
     });
 
     it('policy_vote resolves immediately in single-human game', () => {
@@ -317,7 +377,7 @@ describe('executeAction', () => {
             action: 'policy_vote',
             data: { questionId: 'policy-1', vote: 'yes', lobbyDollars: 0 }
         });
-        expect(result).toBeNull();
+        expect(result).toEqual({ ok: true });
         expect(game.gameState!.macro.pendingPolicyQuestions).toHaveLength(0);
         expect(game.gameState!.macro.policyDecisions.has('policy-1')).toBe(true);
     });
@@ -333,7 +393,11 @@ describe('executeAction', () => {
             action: 'policy_vote',
             data: { questionId: 'policy-nan', vote: 'yes', lobbyDollars: Number.NaN }
         });
-        expect(result).toBe('Lobby dollars must be a finite number');
+        expect(result).toEqual({
+            ok: false,
+            status: 403,
+            message: 'Lobby dollars must be a finite number'
+        });
         expect(company.cash).toBe(cashBefore);
     });
 
@@ -346,7 +410,11 @@ describe('executeAction', () => {
             action: 'policy_vote',
             data: { questionId: 'policy-inf', vote: 'yes', lobbyDollars: Number.POSITIVE_INFINITY }
         });
-        expect(result).toBe('Lobby dollars must be a finite number');
+        expect(result).toEqual({
+            ok: false,
+            status: 403,
+            message: 'Lobby dollars must be a finite number'
+        });
     });
 
     it('boot_vote majority clears away player and bankrupts away company', () => {
@@ -364,7 +432,7 @@ describe('executeAction', () => {
         game.gameState!.macro.awayPlayerName = 'P1';
 
         const result = executeAction({ game, playerId: secondPlayerId, action: 'boot_vote', data: {} });
-        expect(result).toBeNull();
+        expect(result).toEqual({ ok: true });
         expect(game.gameState!.macro.awayPlayerId).toBeNull();
         expect(firstCompany.status).toBe('bankrupt');
     });

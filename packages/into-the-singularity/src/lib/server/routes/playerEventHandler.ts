@@ -55,7 +55,9 @@ export async function handleDisconnect(platform: App.Platform, gameId: string, p
     }
 
     if (game.status === 'PENDING') {
-        return await handlePendingDisconnect(storage, game, gameId, playerId);
+        // Do not remove players on WebSocket disconnect for PENDING games (transient disconnects).
+        // Only explicit POST /leave should change membership.
+        return json({ success: true, message: 'Disconnect acknowledged (pending game unchanged)' });
     }
 
     if (game.status !== 'ACTIVE' || !game.gameState) {
@@ -63,19 +65,6 @@ export async function handleDisconnect(platform: App.Platform, gameId: string, p
     }
 
     return await markActivePlayerAway(storage, game, playerId);
-}
-
-async function handlePendingDisconnect(
-    _storage: GameStorage,
-    _game: GameRecord,
-    _gameId: string,
-    _playerId: string
-): Promise<Response> {
-    // Do NOT remove players or delete on WebSocket disconnect for PENDING games.
-    // Disconnect is often transient (tab hidden, network blip). Creator switching tabs
-    // to open a joiner would trigger disconnect and incorrectly delete the game.
-    // Only explicit Leave (POST /leave) should remove players or delete.
-    return json({ success: true, message: 'Disconnect acknowledged (pending game unchanged)' });
 }
 
 async function markActivePlayerAway(storage: GameStorage, game: GameRecord, playerId: string): Promise<Response> {

@@ -23,3 +23,7 @@ export interface AssetTradePayload {
     quantity?: number;
     executedPrice?: number;
 }
+
+export type ExecuteActionResult =
+    | { ok: true; assetTrade?: AssetTradePayload }
+    | { ok: false; status: 400 | 403 | 404; message: string };

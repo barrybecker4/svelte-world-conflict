@@ -1,20 +1,20 @@
 import { describe, it, expect } from 'vitest';
-import { actionErrorToStatus, buildActionPayload, parseActionType } from '../actionRouteHelpers';
+import { httpStatusForHandlerError, buildActionPayload, parseActionType } from '../actionRouteHelpers';
 
-describe('actionErrorToStatus', () => {
+describe('httpStatusForHandlerError', () => {
     it('returns 404 for "not found" messages', () => {
-        expect(actionErrorToStatus('Player not found')).toBe(404);
-        expect(actionErrorToStatus('Game not found')).toBe(404);
+        expect(httpStatusForHandlerError('Player not found')).toBe(404);
+        expect(httpStatusForHandlerError('Game not found')).toBe(404);
     });
 
     it('returns 400 for "Invalid" messages', () => {
-        expect(actionErrorToStatus('Invalid budget')).toBe(400);
-        expect(actionErrorToStatus('Invalid action')).toBe(400);
+        expect(httpStatusForHandlerError('Invalid budget')).toBe(400);
+        expect(httpStatusForHandlerError('Invalid action')).toBe(400);
     });
 
     it('returns 403 for other messages', () => {
-        expect(actionErrorToStatus('Not your turn')).toBe(403);
-        expect(actionErrorToStatus('Forbidden')).toBe(403);
+        expect(httpStatusForHandlerError('Not your turn')).toBe(403);
+        expect(httpStatusForHandlerError('Forbidden')).toBe(403);
     });
 });
 
