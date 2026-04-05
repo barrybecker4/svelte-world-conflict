@@ -12,7 +12,7 @@ import {
     type LobbyGame
 } from '$lib/client/lobby/lobbyApi';
 import { getCompanyNameFromPayload } from '$lib/client/lobby/lobbyApiParsers';
-import { saveGameCreator } from '$lib/client/stores/clientStorage';
+import { saveGameCreator, savePlayerSetupDraft } from '$lib/client/stores/clientStorage';
 import type { PlayerSetup } from '$lib/game/types';
 import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { logger } from 'multiplayer-framework/shared';
@@ -32,6 +32,10 @@ export function getOptimisticGameFromMessage(message?: LobbyUpdateMessage): Lobb
         return undefined;
     }
     return message.game as LobbyGame;
+}
+
+export function isGameCreatedMessage(message?: LobbyUpdateMessage | null): boolean {
+    return getOptimisticGameFromMessage(message ?? undefined) !== undefined;
 }
 
 export function mergeOptimisticIntoGames(currentGames: LobbyGame[], optimisticGame: LobbyGame): LobbyGame[] {
@@ -56,6 +60,15 @@ type CreatorInfo = {
     isCreator: boolean;
 };
 
+function buildCreatorInfo(
+    playerId: string,
+    playerSlotIndex: number,
+    playerName: string,
+    isCreator: boolean
+): CreatorInfo {
+    return { playerId, playerSlotIndex, playerName, isCreator };
+}
+
 async function saveCreatorAndGoto(gameId: string, creatorInfo: CreatorInfo, path: string): Promise<void> {
     saveGameCreator(gameId, creatorInfo);
     await goto(path);
@@ -70,14 +83,8 @@ export async function submitJoinGame(
     try {
         const result = await joinGame(gameId, slotIndex, playerName, playerSetup);
         const displayName = playerName || 'Player';
-        const creatorInfo: CreatorInfo = {
-            playerId: result.playerId,
-            playerSlotIndex: result.playerSlotIndex,
-            playerName: displayName,
-            isCreator: false
-        };
-        const path = `/game/${gameId}`;
-        await saveCreatorAndGoto(gameId, creatorInfo, path);
+        const creatorInfo = buildCreatorInfo(result.playerId, result.playerSlotIndex, displayName, false);
+        await saveCreatorAndGoto(gameId, creatorInfo, `/game/${gameId}`);
         return { error: null };
     } catch (error) {
         logger.error('Failed to join game:', error);
@@ -90,16 +97,9 @@ export async function submitCreateGame(payload: GameCreatedPayload): Promise<{ e
     try {
         const result = await createGame(payload);
         const companyName = getCompanyNameFromPayload(payload);
-        const creatorInfo: CreatorInfo = {
-            playerId: result.playerId,
-            playerSlotIndex: result.playerSlotIndex,
-            playerName: companyName,
-            isCreator: true
-        };
-        const setupJson = JSON.stringify(payload.playerSetup);
-        localStorage.setItem('its_player_setup', setupJson);
-        const path = `/game/${result.gameId}`;
-        await saveCreatorAndGoto(result.gameId, creatorInfo, path);
+        savePlayerSetupDraft(payload.playerSetup);
+        const creatorInfo = buildCreatorInfo(result.playerId, result.playerSlotIndex, companyName, true);
+        await saveCreatorAndGoto(result.gameId, creatorInfo, `/game/${result.gameId}`);
         return { error: null };
     } catch (error) {
         logger.error('Failed to create game:', error);

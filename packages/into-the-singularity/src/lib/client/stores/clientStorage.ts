@@ -11,6 +11,7 @@ export interface GameCreatorInfo extends BaseGameCreatorInfo {
 }
 
 const CREATOR_KEY = 'its_creator';
+const PLAYER_SETUP_KEY = 'its_player_setup';
 
 const storage = createClientStorage({ prefix: 'its_' });
 
@@ -20,6 +21,14 @@ export function loadPlayerName(): string | null {
 
 export function savePlayerName(name: string): void {
     storage.savePlayerName(name);
+}
+
+export function savePlayerSetupDraft(setup: unknown): void {
+    try {
+        localStorage.setItem(PLAYER_SETUP_KEY, JSON.stringify(setup));
+    } catch (error) {
+        logger.error('Error saving player setup draft:', error);
+    }
 }
 
 export function saveGameCreator(gameId: string, info: GameCreatorInfo): void {

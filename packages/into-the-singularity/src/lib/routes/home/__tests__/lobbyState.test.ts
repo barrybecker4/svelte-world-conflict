@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
     joinGame: vi.fn(),
     createGame: vi.fn(),
     saveGameCreator: vi.fn(),
+    savePlayerSetupDraft: vi.fn(),
     goto: vi.fn(),
     logger: { error: vi.fn() }
 }));
@@ -18,7 +19,8 @@ vi.mock('$lib/client/lobby/lobbyApi', async importOriginal => {
 });
 
 vi.mock('$lib/client/stores/clientStorage', () => ({
-    saveGameCreator: mocks.saveGameCreator
+    saveGameCreator: mocks.saveGameCreator,
+    savePlayerSetupDraft: mocks.savePlayerSetupDraft
 }));
 
 vi.mock('$app/navigation', () => ({
@@ -31,6 +33,7 @@ vi.mock('multiplayer-framework/shared', () => ({
 
 import {
     getOptimisticGameFromMessage,
+    isGameCreatedMessage,
     mergeOptimisticIntoGames,
     submitJoinGame,
     submitCreateGame,
@@ -57,6 +60,20 @@ describe('getOptimisticGameFromMessage', () => {
         const game = { gameId: 'its-1', status: 'PENDING', playerCount: 0, maxPlayers: 4, createdAt: 1 };
         const message = { event: 'gameCreated', game };
         expect(getOptimisticGameFromMessage(message as never)).toEqual(game);
+    });
+});
+
+describe('isGameCreatedMessage', () => {
+    it('matches getOptimisticGameFromMessage presence', () => {
+        expect(isGameCreatedMessage(undefined)).toBe(false);
+        expect(isGameCreatedMessage({ event: 'other', game: { gameId: 'its-1' } } as never)).toBe(false);
+        expect(isGameCreatedMessage({ event: 'gameCreated' } as never)).toBe(false);
+        expect(
+            isGameCreatedMessage({
+                event: 'gameCreated',
+                game: { gameId: 'its-1', status: 'PENDING', playerCount: 0, maxPlayers: 4, createdAt: 1 }
+            } as never)
+        ).toBe(true);
     });
 });
 
@@ -147,12 +164,9 @@ describe('submitCreateGame', () => {
     beforeEach(() => {
         mocks.createGame.mockReset();
         mocks.saveGameCreator.mockReset();
+        mocks.savePlayerSetupDraft.mockReset();
         mocks.goto.mockReset();
         mocks.goto.mockResolvedValue(undefined);
-        Object.defineProperty(global, 'localStorage', {
-            value: { setItem: vi.fn() },
-            writable: true
-        });
     });
 
     it('saves creator and navigates on success', async () => {
@@ -168,6 +182,7 @@ describe('submitCreateGame', () => {
         });
         const result = await submitCreateGame(payload);
         expect(result.error).toBeNull();
+        expect(mocks.savePlayerSetupDraft).toHaveBeenCalledWith(payload.playerSetup);
         expect(mocks.saveGameCreator).toHaveBeenCalledWith('its-new', {
             playerId: 'p1',
             playerSlotIndex: 0,
