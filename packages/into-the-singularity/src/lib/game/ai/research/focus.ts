@@ -1,13 +1,12 @@
 import type { Company, GameState, Industry } from '$lib/game/types';
 import { getMilestone } from '$lib/game/techTree/techTree';
+import { prerequisitesMetForCompany } from '$lib/game/techTree/techTreePrerequisites';
 import { INDUSTRY_MILESTONE_ORDER } from './milestones';
 
 function milestonePrereqsMet(milestoneId: string, company: Company, macro: GameState['macro']): boolean {
     const milestone = getMilestone(milestoneId);
     if (!milestone) return false;
-    return milestone.prerequisites.every(
-        p => company.techState.unlockedMilestones.includes(p) || macro.achievedMilestones.includes(p)
-    );
+    return prerequisitesMetForCompany(milestone, company, macro);
 }
 
 function industryMilestoneIndex(industry: Industry, milestoneId: string): number {

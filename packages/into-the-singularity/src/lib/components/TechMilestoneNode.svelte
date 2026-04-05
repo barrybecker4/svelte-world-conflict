@@ -19,8 +19,6 @@
         Atom,
         Rocket,
         Globe,
-        DollarSign,
-        TrendingUp,
         Infinity,
         Circle,
     } from 'lucide-svelte';
@@ -59,8 +57,6 @@
         Atom,
         Rocket,
         Globe,
-        DollarSign,
-        TrendingUp,
         Infinity,
     };
     
@@ -77,7 +73,6 @@
         neurotech: 'border-pink-500/60 text-pink-200',
         quantum: 'border-cyan-500/60 text-cyan-200',
         space: 'border-indigo-500/60 text-indigo-200',
-        economic: 'border-orange-500/60 text-orange-200',
     };
     
     const categoryColor = $derived(categoryColors[milestone.category] || 'border-gray-500/60 text-gray-200');

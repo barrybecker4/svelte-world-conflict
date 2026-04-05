@@ -1,19 +1,26 @@
 // Tech tree layout calculation
 
-import type { TechMilestone, TechCategory } from './techTreeMilestones';
+import type { TechMilestone } from './techTreeMilestones';
+
+function validPrereqsFor(m: TechMilestone, milestoneMap: Map<string, TechMilestone>): string[] {
+    return m.prerequisites.filter(p => p !== m.id && milestoneMap.has(p));
+}
+
+function buildMilestoneMap(milestones: TechMilestone[]): Map<string, TechMilestone> {
+    const milestoneMap = new Map<string, TechMilestone>();
+    for (const m of milestones) milestoneMap.set(m.id, m);
+    return milestoneMap;
+}
 
 /**
  * Calculate milestone dependency levels
  */
-function calculateMilestoneLevels(milestones: TechMilestone[]): Map<string, number> {
-    const milestoneMap = new Map<string, TechMilestone>();
-    for (const m of milestones) milestoneMap.set(m.id, m);
-
+function calculateMilestoneLevels(
+    milestones: TechMilestone[],
+    milestoneMap: Map<string, TechMilestone>
+): Map<string, number> {
     const levelMemo = new Map<string, number>();
     const visiting = new Set<string>();
-
-    const validPrereqsFor = (m: TechMilestone): string[] =>
-        m.prerequisites.filter(p => p !== m.id && milestoneMap.has(p));
 
     const getLevel = (id: string): number => {
         const cached = levelMemo.get(id);
@@ -30,7 +37,7 @@ function calculateMilestoneLevels(milestones: TechMilestone[]): Map<string, numb
             return 0;
         }
 
-        const prereqs = validPrereqsFor(m);
+        const prereqs = validPrereqsFor(m, milestoneMap);
         const level = prereqs.length === 0 ? 0 : 1 + Math.max(...prereqs.map(getLevel));
 
         visiting.delete(id);
@@ -50,14 +57,9 @@ function calculateMilestoneLevels(milestones: TechMilestone[]): Map<string, numb
  */
 function positionMilestones(
     milestones: TechMilestone[],
-    levels: Map<string, number>
+    levels: Map<string, number>,
+    milestoneMap: Map<string, TechMilestone>
 ): Array<{ milestone: TechMilestone; x: number; y: number; level: number }> {
-    const milestoneMap = new Map<string, TechMilestone>();
-    for (const m of milestones) milestoneMap.set(m.id, m);
-
-    const validPrereqsFor = (m: TechMilestone): string[] =>
-        m.prerequisites.filter(p => p !== m.id && milestoneMap.has(p));
-
     // Group milestones by level
     const levelGroups: TechMilestone[][] = [];
     for (const m of milestones) {
@@ -88,7 +90,7 @@ function positionMilestones(
         const x = paddingX + level * levelSpacing;
 
         const withBarycenter = levelMilestones.map(m => {
-            const prereqs = validPrereqsFor(m);
+            const prereqs = validPrereqsFor(m, milestoneMap);
             const ys = prereqs.map(p => placed.get(p)?.y).filter((y): y is number => typeof y === 'number');
             const barycenter = ys.length ? ys.reduce((acc, y) => acc + y, 0) / ys.length : null;
             return { m, barycenter };
@@ -119,6 +121,7 @@ function positionMilestones(
 export function calculateTechTreeLayout(
     milestones: TechMilestone[]
 ): Array<{ milestone: TechMilestone; x: number; y: number; level: number }> {
-    const levels = calculateMilestoneLevels(milestones);
-    return positionMilestones(milestones, levels);
+    const milestoneMap = buildMilestoneMap(milestones);
+    const levels = calculateMilestoneLevels(milestones, milestoneMap);
+    return positionMilestones(milestones, levels, milestoneMap);
 }

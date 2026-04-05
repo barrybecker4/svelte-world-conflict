@@ -1,5 +1,5 @@
 import type { MacroState } from '../types';
-import type { TechMilestone } from './techTreeMilestones';
+import type { TechMilestone } from './techTreeMilestonesTypes';
 import { normalRandom } from '../market/correlations';
 
 const PROGRESS_RAMP_POINTS_PER_YEAR = 20;
@@ -34,22 +34,61 @@ export function computeTargetProgress(gameYear: number, effectiveUnlockYear: num
     return Math.max(0, Math.min(100, 100 - yearsUntilExpected * PROGRESS_RAMP_POINTS_PER_YEAR));
 }
 
+function requiresPrereqDatesForMinDaysGate(milestone: TechMilestone): boolean {
+    return milestone.minDaysAfterPrereq != null && milestone.prerequisites.length > 0;
+}
+
 function getLatestPrereqTimeMs(
     milestone: TechMilestone,
     achievedMilestoneDates: Record<string, string> | undefined
-): number {
+): number | null {
     const dates = achievedMilestoneDates ?? {};
+    if (requiresPrereqDatesForMinDaysGate(milestone)) {
+        let latest = 0;
+        for (const prereqId of milestone.prerequisites) {
+            const iso = dates[prereqId];
+            if (!iso) return null;
+            const time = new Date(iso).getTime();
+            if (!Number.isFinite(time)) return null;
+            if (time > latest) latest = time;
+        }
+        return latest;
+    }
     let latest = 0;
     for (const prereqId of milestone.prerequisites) {
-        const time = dates[prereqId] ? new Date(dates[prereqId]).getTime() : 0;
+        const iso = dates[prereqId];
+        const time = iso ? new Date(iso).getTime() : 0;
         if (time > latest) latest = time;
     }
     return latest;
 }
 
-export function daysSinceLatestPrereq(milestone: TechMilestone, macro: MacroState, gameDate: Date): number {
+/** Null if min-days gating applies but a prerequisite achievement date is missing. */
+export function daysSinceLatestPrereq(milestone: TechMilestone, macro: MacroState, gameDate: Date): number | null {
     const latestMs = getLatestPrereqTimeMs(milestone, macro.achievedMilestoneDates);
+    if (latestMs === null) return null;
     return (gameDate.getTime() - latestMs) / MS_PER_DAY;
+}
+
+function clampNegativeDeltaWhenLockedAt100(
+    milestone: TechMilestone,
+    macro: MacroState,
+    targetProgress: number,
+    progressDelta: number,
+    gameDate: Date
+): number {
+    if (milestone.globalProgress >= 100 && targetProgress >= 100 && progressDelta < 0) {
+        return 0;
+    }
+    const hasMinDays = milestone.minDaysAfterPrereq != null && milestone.prerequisites.length > 0;
+    if (milestone.globalProgress >= 100 && hasMinDays && progressDelta < 0) {
+        const daysSince = daysSinceLatestPrereq(milestone, macro, gameDate);
+        const minDaysAfterPrereq = milestone.minDaysAfterPrereq;
+        if (minDaysAfterPrereq != null && (daysSince === null || daysSince < minDaysAfterPrereq)) {
+            return 0;
+        }
+    }
+    return progressDelta;
 }
 
 export function computeProgressDelta(
@@ -62,17 +101,6 @@ export function computeProgressDelta(
     const baseDelta = (targetProgress - milestone.globalProgress) * 0.01 + randomAdjustment;
     const categoryMultiplier = macro.techProgressMultiplier?.[milestone.category] ?? 1.0;
     let progressDelta = baseDelta * categoryMultiplier;
-
-    if (milestone.globalProgress >= 100 && targetProgress >= 100 && progressDelta < 0) {
-        progressDelta = 0;
-    }
-    const hasMinDays = milestone.minDaysAfterPrereq != null && milestone.prerequisites.length > 0;
-    if (milestone.globalProgress >= 100 && hasMinDays && progressDelta < 0) {
-        const daysSince = daysSinceLatestPrereq(milestone, macro, gameDate);
-        const minDaysAfterPrereq = milestone.minDaysAfterPrereq;
-        if (minDaysAfterPrereq != null && daysSince < minDaysAfterPrereq) {
-            progressDelta = 0;
-        }
-    }
+    progressDelta = clampNegativeDeltaWhenLockedAt100(milestone, macro, targetProgress, progressDelta, gameDate);
     return progressDelta * combinedTechProgressEventFactor(macro);
 }
