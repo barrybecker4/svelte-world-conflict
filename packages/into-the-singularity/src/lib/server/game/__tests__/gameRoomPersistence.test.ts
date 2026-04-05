@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { saveGameWithVersionRetry } from '../gameRoomPersistence';
+import { saveGameWithVersionRetry } from '../room/gameRoomPersistence';
 import { VersionConflictError } from '../../storage/GameStorage';
 import type { GameStorage } from '../../storage/GameStorage';
 import type { GameRecord, GameState } from '$lib/game/types';

@@ -12,8 +12,8 @@ import {
     serializeGameStateForResponse
 } from '$lib/server/api-utils';
 import { getRandomAISetup } from '$lib/game/ai/aiSetup';
-import { startGameLoop } from '$lib/server/game/GameLoopService';
-import { createGameRecord, createGameStateIfActive, createPlayersFromSlots } from '$lib/server/game/newGameHelpers';
+import { startGameLoop } from '$lib/server/game/loop/GameLoopService';
+import { createGameRecord, createGameStateIfActive, createPlayersFromSlots } from '$lib/server/game/lifecycle/newGameHelpers';
 import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
 import type { GameConfiguration, PlayerSetup, PlayerSlot, PlayerRecord, GameState, GameRecord } from '$lib/game/types';

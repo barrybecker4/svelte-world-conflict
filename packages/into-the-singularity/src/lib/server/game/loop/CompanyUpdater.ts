@@ -26,8 +26,12 @@ import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { calculatePortfolioValue } from '$lib/game/market/investments';
 import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
-import { declareValuationBankruptcy, declareSharePriceBankruptcy } from './companyBankruptcy';
-import { isSharePriceWarningOnCooldown } from './sharePriceWarnings';
+import { declareValuationBankruptcy, declareSharePriceBankruptcy } from '../lifecycle/companyBankruptcy';
+import {
+    getSharePriceWarningDescription,
+    isSharePriceWarningOnCooldown,
+    SHARE_PRICE_WARNING_ACTION_SUFFIX
+} from './sharePriceWarnings';
 
 const FIAT_SHARE_PRICE_BANKRUPTCY_THRESHOLD = 0.01;
 
@@ -139,14 +143,15 @@ export function updateCompany(company: Company, state: GameState, options?: Upda
                     adjustedBaseline > 0 &&
                     previousPrice >= adjustedBaseline * SHARE_PRICE_WARNING_BASELINE_RATIO
                 ) {
-                    const pct = Math.round(SHARE_PRICE_WARNING_BASELINE_RATIO * 100);
-                    const warningDesc = `${company.name}'s stock has dropped to ${pct}% or less of its start-of-year level (current: ${company.sharePrice.toFixed(6)} BTC/share). Bankruptcy risk is imminent.`;
+                    const warningDesc =
+                        getSharePriceWarningDescription(company.name, company.sharePrice, true) +
+                        SHARE_PRICE_WARNING_ACTION_SUFFIX;
                     appendEvent(state, {
                         id: uuidv4(),
                         type: 'share_price_warning',
                         timestamp: new Date(state.currentDate),
                         title: 'Stock Price Warning',
-                        description: `${warningDesc} Consider stock buybacks, selling parts of the company, or reviewing expense allocations.`,
+                        description: warningDesc,
                         companyId: company.id,
                         companyName: company.name,
                         data: { sharePrice: company.sharePrice }

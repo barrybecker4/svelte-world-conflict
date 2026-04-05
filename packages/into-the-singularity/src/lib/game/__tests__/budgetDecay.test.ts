@@ -15,7 +15,7 @@ import {
     getMaxAchievableBrand,
     getAboveAdequateMultiplier
 } from '$lib/game/constants/industryBudgetPreferences';
-import { getWeeklyBrandDecay, getWeeklyQualityDecay } from '$lib/server/game/WeeklyUpdateProcessor';
+import { getWeeklyBrandDecay, getWeeklyQualityDecay } from '$lib/server/game/weekly/WeeklyUpdateProcessor';
 import {
     BRAND_DECAY_PER_MONTH,
     QUALITY_DECAY_PER_MONTH,

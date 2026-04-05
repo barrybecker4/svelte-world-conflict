@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { processGameTick, stopGameLoop } from '../GameLoopService';
+import { processGameTick, stopGameLoop } from '../loop/GameLoopService';
 import { VersionConflictError } from '$lib/server/storage/GameStorage';
 import type { GameRecord } from '$lib/game/types';
 
@@ -11,13 +11,13 @@ const mockGetState = vi.fn();
 vi.mock('$lib/game/state/gameStateDeserializer', () => ({
     deserializeGameState: (state: unknown) => state
 }));
-vi.mock('../GameLoop', () => ({
+vi.mock('$lib/server/game/loop/GameLoop', () => ({
     GameLoop: class {
         resolvePolicyVoteTimeouts = mockResolvePolicy;
         getState = mockGetState;
     }
 }));
-vi.mock('../TimeControlProcessor', () => ({
+vi.mock('$lib/server/game/loop/TimeControlProcessor', () => ({
     processTimeControl: (...args: unknown[]) => mockProcessTimeControl(...args)
 }));
 vi.mock('$lib/game/policy/policyQueue', () => ({
@@ -25,15 +25,16 @@ vi.mock('$lib/game/policy/policyQueue', () => ({
     hasUnvotedPendingPolicy: () => false
 }));
 vi.mock('$lib/game/proposals/proposals', () => ({ hasPendingProposalsInvolvingHumans: () => false }));
-vi.mock('../gameEndChecks', () => ({ applyGameEndChecks: () => false }));
-vi.mock('../appendGameEndEvent', () => ({ appendGameEndEvent: vi.fn() }));
-vi.mock('../timeControlUtils', () => ({ processDaysWithEndYearCheck: vi.fn() }));
-vi.mock('../memoryPressureLogger', () => ({ logIfMemoryPressure: vi.fn() }));
-vi.mock('../gameLoopMerge', () => ({
+vi.mock('$lib/server/game/lifecycle/gameEndChecks', () => ({ applyGameEndChecks: () => false }));
+vi.mock('$lib/server/game/lifecycle/appendGameEndEvent', () => ({ appendGameEndEvent: vi.fn() }));
+vi.mock('$lib/server/game/loop/timeControlUtils', () => ({ processDaysWithEndYearCheck: vi.fn() }));
+vi.mock('$lib/server/game/loop/memoryPressureLogger', () => ({ logIfMemoryPressure: vi.fn() }));
+vi.mock('$lib/server/game/loop/gameLoopMerge', () => ({
     reloadAndMergeGameStateAfterConflict: (...args: unknown[]) => mockReloadAndMerge(...args),
-    mergeMacroHistoryIfLonger: (a: unknown) => a
+    mergeMacroHistoryIfLonger: (a: unknown) => a,
+    reloadActiveLoopIfStorageIsNewer: vi.fn().mockResolvedValue(undefined)
 }));
-vi.mock('../websocket/WebSocketNotifications', () => ({
+vi.mock('$lib/server/websocket/WebSocketNotifications', () => ({
     WebSocketNotifications: {
         gameUpdate: vi.fn().mockResolvedValue(undefined),
         gameEnded: vi.fn().mockResolvedValue(undefined)

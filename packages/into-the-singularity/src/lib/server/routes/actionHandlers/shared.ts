@@ -1,6 +1,6 @@
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 import { calculatePortfolioValue } from '$lib/game/market/investments';
-import { appendBankruptEvent } from '$lib/server/game/companyBankruptcy';
+import { appendBankruptEvent } from '$lib/server/game/lifecycle/companyBankruptcy';
 import { clearCompanyEmployees } from '$lib/game/company/clearCompanyEmployees';
 import type { Company, GameRecord } from '$lib/game/types';
 

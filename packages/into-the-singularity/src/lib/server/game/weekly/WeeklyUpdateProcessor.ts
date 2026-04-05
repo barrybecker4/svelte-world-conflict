@@ -16,21 +16,14 @@ import {
     MIN_SHARES_OUTSTANDING,
     RD_BASE_COST_PER_PATENT,
     PATENT_COST_GROWTH_PER_UNLOCK,
-    BRAND_DECAY_PER_MONTH,
-    BRAND_DECAY_EXTRA_WHEN_ZERO_PER_MONTH,
-    QUALITY_DECAY_PER_MONTH,
-    QUALITY_DECAY_MULTIPLIER_WHEN_LOW_ENG_MFG,
     QUALITY_RECOVERY_BONUS_PER_WEEK,
     QUALITY_RECOVERY_THRESHOLD,
     BRAND_RECOVERY_BONUS_PER_WEEK,
-    BRAND_RECOVERY_THRESHOLD,
-    WEEKS_PER_MONTH
+    BRAND_RECOVERY_THRESHOLD
 } from '$lib/game/constants/gameConstants';
 import { cleanupExpiredProposals, pruneOldProposals } from '$lib/game/proposals/proposals';
 import {
     INDUSTRY_BUDGET_PREFERENCES,
-    getMarketingOutlierBelow,
-    getEngMfgOutlierBelow,
     getSpendingEffectivenessMultiplier,
     getMinAdvisable,
     getEngineeringAdequatePercent,
@@ -39,7 +32,11 @@ import {
     getMaxAchievableBrand
 } from '$lib/game/constants/industryBudgetPreferences';
 import { getPurchasingPowerMultiplier } from '$lib/game/company/purchasingPower';
-import { applyAiWeeklyBudgets } from './weekly/weeklyAiBudgetPass';
+import { applyAiWeeklyBudgets } from './weeklyAiBudgetPass';
+import { getWeeklyBrandDecay, getWeeklyQualityDecay } from './weeklyBrandQualityDecay';
+import { processWeeklyLoans } from './weeklyLoans';
+
+export { getWeeklyBrandDecay, getWeeklyQualityDecay };
 
 /**
  * Process weekly updates for all active companies
@@ -131,7 +128,7 @@ export function processOneCompanyWeekly(company: Company, state: GameState): voi
 
     processRecurringAssetBuyWeekly(company, state);
 
-    processLoans(company);
+    processWeeklyLoans(company);
 
     const buybackAmount = company.weeklyBudget.stockBuybackAmount ?? 0;
     if (company.isAI && buybackAmount > 0 && company.sharePrice > 0 && company.cash >= buybackAmount) {
@@ -153,36 +150,6 @@ export function processOneCompanyWeekly(company: Company, state: GameState): voi
     company.weeklyRevenue = 0;
 }
 
-export function getWeeklyBrandDecay(company: Company): number {
-    const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
-    const minAdvisable = getMinAdvisable(prefs.marketingGuidance, 5);
-    const threshold = Math.max(getMarketingOutlierBelow(prefs), minAdvisable);
-    if (company.weeklyBudget.marketingPercent >= threshold) return 0;
-    let base = BRAND_DECAY_PER_MONTH / WEEKS_PER_MONTH;
-    if (company.weeklyBudget.marketingPercent === 0) {
-        base += BRAND_DECAY_EXTRA_WHEN_ZERO_PER_MONTH / WEEKS_PER_MONTH;
-    }
-    const belowThresholdScale = 1 + (threshold - company.weeklyBudget.marketingPercent) / Math.max(1, threshold);
-    const qualityDecayMultiplier = 1 + (1 - company.productQuality / 100) * 0.5;
-    return base * belowThresholdScale * qualityDecayMultiplier;
-}
-
-export function getWeeklyQualityDecay(company: Company): number {
-    const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
-    const engMin = getMinAdvisable(prefs.engineeringGuidance, 10);
-    const mfgMin = getMinAdvisable(prefs.manufacturingGuidance, 3);
-    const combinedMin = engMin + mfgMin;
-    const threshold = Math.max(getEngMfgOutlierBelow(prefs), combinedMin);
-    const engMfgSum = company.weeklyBudget.engineeringPercent + company.weeklyBudget.manufacturingPercent;
-    if (engMfgSum >= threshold) return 0;
-    const base = QUALITY_DECAY_PER_MONTH / WEEKS_PER_MONTH;
-    const belowThresholdScale = 1 + (threshold - engMfgSum) / Math.max(1, threshold);
-    return base * QUALITY_DECAY_MULTIPLIER_WHEN_LOW_ENG_MFG * belowThresholdScale;
-}
-
-/**
- * Calculate weekly spending for a category
- */
 function calculateWeeklySpending(
     company: Company,
     category: 'rd' | 'marketing' | 'engineering' | 'manufacturing',
@@ -203,9 +170,6 @@ function calculateWeeklySpending(
     return discretionary * (percent / 100);
 }
 
-/**
- * Apply engineering spending effects (quality gain scaled by allocation adequacy)
- */
 function applyEngineeringEffects(company: Company, engineeringSpend: number): void {
     const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
     const engAdequate = getEngineeringAdequatePercent(prefs);
@@ -215,9 +179,6 @@ function applyEngineeringEffects(company: Company, engineeringSpend: number): vo
     company.productQuality = Math.min(100, company.productQuality + effective);
 }
 
-/**
- * Apply manufacturing spending effects (quality and brand gains scaled by allocation adequacy)
- */
 function applyManufacturingEffects(company: Company, manufacturingSpend: number): void {
     const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
     const mfgAdequate = getManufacturingAdequatePercent(prefs);
@@ -229,30 +190,4 @@ function applyManufacturingEffects(company: Company, manufacturingSpend: number)
     const rawBrandIncrease = (manufacturingSpend / 1_000_000) * 0.3 * mfgEffectiveness;
     const effectiveBrand = CorporateCalculator.effectiveBrandGain(company.brandStrength, rawBrandIncrease);
     company.brandStrength = Math.min(100, company.brandStrength + effectiveBrand);
-}
-
-/**
- * Process loans (requests and repayments)
- */
-function processLoans(company: Company): void {
-    // Process loan requests
-    if (company.weeklyBudget.loanRequest > 0) {
-        const availableCredit = company.creditLine - company.creditUsed;
-        const loanAmount = Math.min(company.weeklyBudget.loanRequest, availableCredit);
-        if (loanAmount > 0) {
-            company.cash += loanAmount;
-            company.creditUsed += loanAmount;
-            company.totalDebt += loanAmount;
-        }
-        company.weeklyBudget.loanRequest = 0;
-    }
-
-    // Process loan repayments
-    if (company.weeklyBudget.loanRepayment > 0) {
-        const repayment = Math.min(company.weeklyBudget.loanRepayment, company.totalDebt, company.cash);
-        company.cash -= repayment;
-        company.totalDebt -= repayment;
-        company.creditUsed = Math.max(0, company.creditUsed - repayment);
-        company.weeklyBudget.loanRepayment = 0;
-    }
 }

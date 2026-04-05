@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { handleApiError, requirePlatform } from '$lib/server/api-utils';
 import { GameStorage } from '$lib/server/storage/GameStorage';
-import { processAllTicks } from '$lib/server/game/GameLoopService';
+import { processAllTicks } from '$lib/server/game/loop/GameLoopService';
 
 export const POST: RequestHandler = async ({ platform }) => {
     try {

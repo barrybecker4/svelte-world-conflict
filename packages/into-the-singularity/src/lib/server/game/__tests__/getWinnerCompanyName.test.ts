@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { getWinnerCompanyName } from '../getWinnerCompanyName';
+import { getWinnerCompanyName } from '../lifecycle/getWinnerCompanyName';
 import type { GameRecord, GameState } from '$lib/game/types';
 
 vi.mock('multiplayer-framework/shared', () => ({

@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { handleApiError, parseValidGameIdParam, requirePlatform } from '$lib/server/api-utils';
-import { startGameLoop } from '$lib/server/game/GameLoopService';
+import { startGameLoop } from '$lib/server/game/loop/GameLoopService';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
 import { logger } from 'multiplayer-framework/shared';
 import {
@@ -11,7 +11,7 @@ import {
     initializeGameForStart,
     prepareActiveSlots,
     validateStartRequest
-} from '$lib/server/game/gameStartHelpers';
+} from '$lib/server/game/lifecycle/gameStartHelpers';
 
 export const POST: RequestHandler = async ({ params, platform }) => {
     try {

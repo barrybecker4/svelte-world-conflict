@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { updateCompany } from '../CompanyUpdater';
+import { updateCompany } from '../loop/CompanyUpdater';
 import type { Company, GameState } from '$lib/game/types';
 import { createInitialGameState } from '$lib/game/state/gameStateFactory';
 import type { GameConfiguration, PlayerSetup } from '$lib/game/types';

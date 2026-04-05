@@ -1,7 +1,7 @@
 import type { GameRecord } from '$lib/game/types';
-import type { GameStorage } from '../storage/GameStorage';
-import { VersionConflictError } from '../storage/GameStorage';
-import { notifyGameUpdateSafe } from '../websocket/notifyGameUpdateSafe';
+import type { GameStorage } from '../../storage/GameStorage';
+import { VersionConflictError } from '../../storage/GameStorage';
+import { notifyGameUpdateSafe } from '../../websocket/notifyGameUpdateSafe';
 import type { GameLoop } from './GameLoop';
 
 const BROADCAST_INTERVAL_MS = 5000;

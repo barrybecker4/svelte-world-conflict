@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getEffectiveHumanSalary } from '$lib/game/company/formulas';
 import { WEEKS_PER_YEAR } from '$lib/game/constants';
 import { minimalCompany, minimalGameState, minimalMacro } from '$lib/game/ai/__tests__/aiTestHelpers';
-import { distributeAITiers, processWorkforceChanges } from '../WorkforceProcessor';
+import { distributeAITiers, processWorkforceChanges } from '../weekly/WorkforceProcessor';
 
 describe('processWorkforceChanges', () => {
     it('uses payroll budget and aiPayrollPercent instead of hiringPlan', () => {

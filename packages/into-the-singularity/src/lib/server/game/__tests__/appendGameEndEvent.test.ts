@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { appendGameEndEvent } from '../appendGameEndEvent';
+import { appendGameEndEvent } from '../lifecycle/appendGameEndEvent';
 import type { GameRecord, GameState } from '$lib/game/types';
 
 vi.mock('multiplayer-framework/shared', () => ({

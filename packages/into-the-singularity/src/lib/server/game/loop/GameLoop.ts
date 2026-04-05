@@ -7,7 +7,7 @@ import type { GameState } from '$lib/game/types';
 import { decayStructuralRegimeShifts } from '$lib/game/market/MarketUpdater';
 import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
 import { getDayOfYear } from '$lib/game/utils/dateUtils';
-import { processWeeklyUpdates } from './WeeklyUpdateProcessor';
+import { processWeeklyUpdates } from '../weekly/WeeklyUpdateProcessor';
 import { updateGlobalPopulation } from '$lib/game/macro/macroPopulation';
 import { generatePeriodicEvents } from './EventGenerator';
 import {

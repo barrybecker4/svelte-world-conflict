@@ -6,7 +6,7 @@ import {
     getWinnerByNetWorth,
     getSingleNonBankruptCompanyId,
     applyGameEndChecks
-} from '../gameEndChecks';
+} from '../lifecycle/gameEndChecks';
 
 function company(overrides: Partial<Company> & { id: string; status: Company['status'] }): Company {
     const { id, name, status, netWorth, ...rest } = overrides;

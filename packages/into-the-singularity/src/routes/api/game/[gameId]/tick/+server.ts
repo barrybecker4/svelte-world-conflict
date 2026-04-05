@@ -2,8 +2,8 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { handleApiError, parseValidGameIdParam, requirePlatform } from '$lib/server/api-utils';
 import { GameStorage } from '$lib/server/storage/GameStorage';
-import { processGameTick } from '$lib/server/game/GameLoopService';
-import { getWinnerCompanyName } from '$lib/server/game/getWinnerCompanyName';
+import { processGameTick } from '$lib/server/game/loop/GameLoopService';
+import { getWinnerCompanyName } from '$lib/server/game/lifecycle/getWinnerCompanyName';
 import type { GameRecord } from '$lib/game/types';
 import { buildTickResponsePayload, getSerializedStateForResponse } from '$lib/server/routes/tickResponse';
 

@@ -3,7 +3,7 @@ import { executeAction } from '$lib/server/routes/actionHandlers';
 import { actionErrorToStatus, buildActionPayload, parseActionType } from '$lib/server/routes/actionRouteHelpers';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { getHumanPlayerIds, saveGameWithConflictHandling, serializeGameStateForResponse } from '$lib/server/api-utils';
-import { getGameState, processGameTick, refreshGameLoopCacheAfterExternalSave } from '$lib/server/game/GameLoopService';
+import { getGameState, processGameTick, refreshGameLoopCacheAfterExternalSave } from '$lib/server/game/loop/GameLoopService';
 import { notifyGameUpdateSafe } from '$lib/server/websocket/notifyGameUpdateSafe';
 import type { GameRecord, GameStateData } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';

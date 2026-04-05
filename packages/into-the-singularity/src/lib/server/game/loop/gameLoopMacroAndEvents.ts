@@ -8,7 +8,7 @@ import {
     processBlackSwanEvents,
     triggerSingularityNearEvent
 } from '$lib/game/events/EventProcessor';
-import { recordSnapshot, updateAssetPrices, updateLastSnapshotAfterEvents } from './MacroHistoryManager';
+import { recordSnapshot, updateAssetPrices, updateLastSnapshotAfterEvents } from '../macro/MacroHistoryManager';
 import { advanceGlobalTech, getMilestone, getMilestoneRamifications } from '$lib/game/techTree/techTree';
 import { queuePolicyQuestionsForMilestone } from '$lib/game/policy/policyQueue';
 import type { GameState } from '$lib/game/types';

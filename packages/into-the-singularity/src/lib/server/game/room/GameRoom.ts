@@ -5,20 +5,15 @@
 
 import type { DurableObjectState } from '@cloudflare/workers-types';
 import type { GameRecord } from '$lib/game/types';
-import { GameLoop } from './GameLoop';
+import { GameLoop } from '../loop/GameLoop';
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 import { serializeGameState } from '$lib/game/state/gameStateSerializer';
-import { GameStorage } from '../storage/GameStorage';
-import { WebSocketNotifications } from '../websocket/WebSocketNotifications';
+import { GameStorage } from '../../storage/GameStorage';
+import { WebSocketNotifications } from '../../websocket/WebSocketNotifications';
 import { logger } from 'multiplayer-framework/shared';
-import { processTimeControl } from './TimeControlProcessor';
-import { processDaysWithEndYearCheck } from './timeControlUtils';
-import { applyGameEndChecks } from './gameEndChecks';
-import { appendGameEndEvent } from './appendGameEndEvent';
 import { saveGameWithVersionRetry } from './gameRoomPersistence';
-import { getActiveHumanPlayerIds, hasUnvotedPendingPolicy } from '$lib/game/policy/policyQueue';
-import { hasPendingProposalsInvolvingHumans } from '$lib/game/proposals/proposals';
-import { logIfMemoryPressure } from './memoryPressureLogger';
+import { logIfMemoryPressure } from '../loop/memoryPressureLogger';
+import { advanceSimulationTick } from '../loop/tickPipeline';
 import { isStorageRecordNewerThan } from './gameRoomFreshness';
 
 export interface GameRoomEnv {
@@ -134,6 +129,7 @@ export class GameRoom {
         });
     }
 
+    /** Manual tick (same simulation rules as the interval loop: policy pause, proposals, end checks). */
     private async handleTick(): Promise<Response> {
         await this.loadGameState();
         if (!this.loop.gameLoop || !this.loop.gameRecord) {
@@ -147,35 +143,40 @@ export class GameRoom {
         const elapsedSeconds = (now - this.loop.lastTickTime) / 1000;
         this.loop.lastTickTime = now;
 
-        const gameState = this.loop.gameLoop.getState();
-        const players = this.loop.gameRecord.players;
-        const timeControlResult = processTimeControl(gameState, elapsedSeconds, players);
-        this.loop.accumulatedDays += timeControlResult.daysThisTick;
+        const gameLoop = this.loop.gameLoop;
+        const gameRecord = this.loop.gameRecord;
+        const tickResult = advanceSimulationTick({
+            gameLoop,
+            gameRecord,
+            now,
+            elapsedSeconds,
+            accumulatedDays: this.loop.accumulatedDays
+        });
+        this.loop.accumulatedDays = tickResult.accumulatedDays;
 
-        const daysToProcess = Math.floor(this.loop.accumulatedDays);
-        this.loop.accumulatedDays -= daysToProcess;
+        if (gameRecord.status === 'COMPLETED') {
+            await this.handleGameCompleted(tickResult.stateMutated);
+            const currentDate = gameLoop.getState().currentDate.toISOString();
+            return new Response(
+                JSON.stringify({ message: 'Tick processed', stateChanged: tickResult.stateMutated, currentDate }),
+                { headers: { 'Content-Type': 'application/json' } }
+            );
+        }
 
-        const stateChanged = this.processDaysAndReturnWhetherChanged(daysToProcess);
-
-        if (stateChanged) {
+        if (tickResult.stateMutated) {
             await this.saveGameState();
             await this.broadcastUpdate();
         }
 
-        const currentState = this.loop.gameLoop.getState();
-        const currentDate = currentState.currentDate;
-        const dateIso = currentDate.toISOString();
-        return new Response(JSON.stringify({ message: 'Tick processed', stateChanged, currentDate: dateIso }), {
-            headers: { 'Content-Type': 'application/json' }
-        });
-    }
-
-    private processDaysAndReturnWhetherChanged(daysToProcess: number): boolean {
-        if (daysToProcess <= 0) return false;
-        for (let i = 0; i < daysToProcess; i++) {
-            this.loop.gameLoop!.processDayTick();
-        }
-        return true;
+        const currentState = gameLoop.getState();
+        return new Response(
+            JSON.stringify({
+                message: 'Tick processed',
+                stateChanged: tickResult.stateMutated,
+                currentDate: currentState.currentDate.toISOString()
+            }),
+            { headers: { 'Content-Type': 'application/json' } }
+        );
     }
 
     private async handleGetState(): Promise<Response> {
@@ -227,46 +228,21 @@ export class GameRoom {
 
         const gameLoop = this.loop.gameLoop!;
         const gameRecord = this.loop.gameRecord!;
-        const gameState = gameLoop.getState();
-        const players = gameRecord.players;
-        const timeControlResult = processTimeControl(gameState, elapsedSeconds, players);
-        this.loop.accumulatedDays += timeControlResult.daysThisTick;
-
-        const humanPlayerIds = timeControlResult.humanPlayerIds ?? new Set<string>();
-        const activeHumanIds = getActiveHumanPlayerIds(gameState, humanPlayerIds);
-        const policyResolved = gameLoop.resolvePolicyVoteTimeouts(now, activeHumanIds);
-
-        const stateAfterPolicy = gameLoop.getState();
-        const macro = stateAfterPolicy.macro;
-        const hasUnvoted = hasUnvotedPendingPolicy(macro, activeHumanIds);
-        const hasPendingProposals = hasPendingProposalsInvolvingHumans(stateAfterPolicy, players);
-        const shouldPauseTime = hasUnvoted || hasPendingProposals;
-        let daysToProcess = shouldPauseTime ? 0 : Math.floor(this.loop.accumulatedDays);
-        // When we just resolved policy (time was paused), advance at least 1 day so the client
-        // receives an updated currentDate and the date display does not stay stuck.
-        if (policyResolved && daysToProcess === 0 && !shouldPauseTime) {
-            daysToProcess = 1;
-        }
-        this.loop.accumulatedDays = Math.max(0, this.loop.accumulatedDays - daysToProcess);
-
-        let stateChanged = policyResolved;
-        if (daysToProcess > 0) {
-            processDaysWithEndYearCheck(gameLoop, daysToProcess, activeHumanIds);
-            stateChanged = true;
-        }
-
-        const currentState = gameLoop.getState();
-        if (applyGameEndChecks(gameRecord, currentState)) {
-            appendGameEndEvent(currentState, gameRecord);
-            stateChanged = true;
-        }
+        const tickResult = advanceSimulationTick({
+            gameLoop,
+            gameRecord,
+            now,
+            elapsedSeconds,
+            accumulatedDays: this.loop.accumulatedDays
+        });
+        this.loop.accumulatedDays = tickResult.accumulatedDays;
 
         if (gameRecord.status === 'COMPLETED') {
-            await this.handleGameCompleted(stateChanged);
+            await this.handleGameCompleted(tickResult.stateMutated);
             return;
         }
 
-        await this.maybePeriodicSaveAndBroadcast(now, stateChanged);
+        await this.maybePeriodicSaveAndBroadcast(now, tickResult.stateMutated);
     }
 
     private async handleGameCompleted(stateChanged: boolean): Promise<void> {

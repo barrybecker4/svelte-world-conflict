@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
     getHumanPlayerIds: vi.fn()
 }));
 
-vi.mock('$lib/server/game/GameLoopService', () => ({
+vi.mock('$lib/server/game/loop/GameLoopService', () => ({
     getGameState: mocks.getGameState
 }));
 

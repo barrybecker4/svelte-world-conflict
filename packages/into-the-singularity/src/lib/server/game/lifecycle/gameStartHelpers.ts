@@ -13,12 +13,15 @@ import { findDuplicatePlayerName, logger, type PlayerLike } from 'multiplayer-fr
  * Convert player slots to active slots (filter out unfilled Open slots, convert filled Open to Set)
  */
 export function convertSlotsToActive(playerSlots: PlayerSlot[], players: PlayerRecord[]): PlayerSlot[] {
+    const playerBySlot = new Map<number, PlayerRecord>();
+    for (const p of players) {
+        if (typeof p.slotIndex === 'number') playerBySlot.set(p.slotIndex, p);
+    }
     return playerSlots
-        .filter(s => s.type !== 'Open' || players.some(p => p.slotIndex === s.slotIndex))
+        .filter(s => s.type !== 'Open' || playerBySlot.has(s.slotIndex))
         .map(s => {
-            // Convert filled Open slots to Set type for game state creation
-            if (s.type === 'Open' && players.some(p => p.slotIndex === s.slotIndex)) {
-                const slotPlayer = players.find(p => p.slotIndex === s.slotIndex);
+            if (s.type === 'Open' && playerBySlot.has(s.slotIndex)) {
+                const slotPlayer = playerBySlot.get(s.slotIndex);
                 return {
                     ...s,
                     type: 'Set' as const,
