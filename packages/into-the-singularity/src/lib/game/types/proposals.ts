@@ -1,7 +1,5 @@
 // Proposal and negotiation type definitions
 
-import type { PlayerId } from './core';
-
 export type ProposalType =
     | 'acquisition'
     | 'stake_purchase'
@@ -34,10 +32,6 @@ export interface ProposalTerms {
     nonAggression?: boolean;
     tradeBenefits?: boolean;
 
-    // For joint ventures
-    contributionSplit?: [number, number]; // [fromPlayer, toPlayer]
-    revenueSplit?: [number, number];
-
     // For trades
     offering?: TradeItem[];
     requesting?: TradeItem[];
@@ -48,7 +42,6 @@ export interface ProposalTerms {
     licenseFee?: number; // Used by patent_license and as a legacy fallback for older cross_license proposals
     crossLicenseFeeFromInitiator?: number;
     crossLicenseFeeFromRecipient?: number;
-    crossLicense?: boolean;
 
     // For business_unit_sale
     revenueSharePercent?: number;

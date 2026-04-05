@@ -1,6 +1,10 @@
 import type { AiDifficulty, Company, GameState, Proposal, ProposalTerms } from '$lib/game/types';
 import { calculateValuation, suggestedBusinessUnitValue, suggestedLicensableValue } from '$lib/game/company/formulas';
 import { SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
+import {
+    getCrossLicenseFeeFromInitiator,
+    getCrossLicenseFeeFromRecipient
+} from '$lib/game/proposals/proposalUtils';
 import { isTradeFairForRecipient } from './tradeValuation';
 
 const THRESHOLDS: Record<AiDifficulty, number> = {
@@ -74,14 +78,6 @@ function getPatentLicenseSuggestedTotal(ids: string[], licensor: Company, licens
     return ids.reduce((total, id) => {
         return total + suggestedLicensableValue(id, licensor, licensee);
     }, 0);
-}
-
-function getCrossLicenseFeeFromInitiator(terms: ProposalTerms): number {
-    return terms.crossLicenseFeeFromInitiator ?? terms.licenseFee ?? 0;
-}
-
-function getCrossLicenseFeeFromRecipient(terms: ProposalTerms): number {
-    return terms.crossLicenseFeeFromRecipient ?? 0;
 }
 
 function getPatentLicenseDecision(
