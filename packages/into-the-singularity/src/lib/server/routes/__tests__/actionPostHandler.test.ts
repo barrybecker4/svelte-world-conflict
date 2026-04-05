@@ -1,0 +1,154 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { handleActionPost } from '../actionPostHandler';
+import { createInitialGameState } from '$lib/game/state/gameStateFactory';
+import type { GameConfiguration, GameRecord, PlayerSetup } from '$lib/game/types';
+import { VersionConflictError } from '$lib/server/storage/versionConflict';
+
+const notifyMock = vi.fn();
+vi.mock('$lib/server/websocket/notifyGameUpdateSafe', () => ({
+    notifyGameUpdateSafe: (...args: unknown[]) => notifyMock(...args)
+}));
+
+const loopMocks = vi.hoisted(() => ({
+    refresh: vi.fn(),
+    processGameTick: vi.fn().mockResolvedValue(undefined),
+    getGameState: vi.fn().mockReturnValue(null)
+}));
+
+vi.mock('$lib/server/game/loop/GameLoopService', () => ({
+    refreshGameLoopCacheAfterExternalSave: (...a: unknown[]) => loopMocks.refresh(...a),
+    processGameTick: (...a: unknown[]) => loopMocks.processGameTick(...a),
+    getGameState: (...a: unknown[]) => loopMocks.getGameState(...a)
+}));
+
+const storageMocks = vi.hoisted(() => ({
+    getGame: vi.fn(),
+    saveGame: vi.fn()
+}));
+
+vi.mock('$lib/server/storage/GameStorage', async importOriginal => {
+    const actual = await importOriginal<typeof import('$lib/server/storage/GameStorage')>();
+    return {
+        ...actual,
+        GameStorage: {
+            create: () => ({
+                getGame: storageMocks.getGame,
+                saveGame: storageMocks.saveGame
+            })
+        }
+    };
+});
+
+function minimalConfig(): GameConfiguration {
+    return {
+        maxPlayers: 4,
+        aiPlayerCount: 0,
+        aiDifficulty: 'medium',
+        startDate: new Date('2030-01-01'),
+        endCondition: { type: 'lastPlayerStanding' },
+        baseTimeRate: 1,
+        startingTier: 'small',
+        startingCapitalRange: [0, 0],
+        startingEmployeeRange: [0, 0],
+        initialAssetPrices: {
+            stockIndex: 100,
+            bondIndex: 100,
+            goldPerOz: 2000,
+            bitcoinPrice: 50000,
+            realEstateIndex: 100
+        },
+        blackSwanMultiplier: 1,
+        inflationVolatilityMultiplier: 1,
+        btcPassiveAdoptionDailyK: 0.00042,
+        wealthWeight: 0.7,
+        humanityWeight: 0.3
+    } as GameConfiguration;
+}
+
+function minimalSetup(): PlayerSetup {
+    return {
+        companyName: 'Co',
+        industry: 'ai_ml',
+        location: 'san_francisco',
+        startingTier: 'small'
+    };
+}
+
+function makeActiveGame(): GameRecord {
+    const playerId = 'player-1';
+    const gameState = createInitialGameState(minimalConfig(), minimalSetup(), playerId);
+    return {
+        gameId: 'its-action',
+        status: 'ACTIVE',
+        players: [{ playerId, name: 'P1', isAI: false, joinedAt: 0, slotIndex: 0 }],
+        gameState,
+        createdAt: 0,
+        lastUpdateAt: 0
+    };
+}
+
+function platform(): App.Platform {
+    return {
+        env: {} as App.Platform['env'],
+        context: { waitUntil: vi.fn() },
+        caches: {} as App.Platform['caches']
+    };
+}
+
+describe('handleActionPost', () => {
+    beforeEach(() => {
+        storageMocks.getGame.mockReset();
+        storageMocks.saveGame.mockReset();
+        notifyMock.mockReset();
+        loopMocks.refresh.mockReset();
+        loopMocks.processGameTick.mockReset();
+        loopMocks.getGameState.mockReset();
+        loopMocks.getGameState.mockReturnValue(null);
+    });
+
+    it('retries once on version conflict then returns 200', async () => {
+        const game = makeActiveGame();
+        let saveCount = 0;
+        storageMocks.getGame.mockResolvedValue(game);
+        storageMocks.saveGame.mockImplementation(async () => {
+            saveCount++;
+            if (saveCount === 1) {
+                throw new VersionConflictError('its-action', game.lastUpdateAt ?? 0, 999, 'conflict');
+            }
+        });
+
+        const res = await handleActionPost({
+            gameId: 'its-action',
+            body: {
+                action: 'rd_focus',
+                playerId: 'player-1',
+                data: { milestoneId: 'agi' }
+            },
+            platform: platform()
+        });
+
+        expect(res.status).toBe(200);
+        expect(storageMocks.saveGame).toHaveBeenCalledTimes(2);
+        expect(storageMocks.getGame).toHaveBeenCalledTimes(2);
+    });
+
+    it('returns 409 when reload after conflict has no state', async () => {
+        const game = makeActiveGame();
+        storageMocks.getGame.mockResolvedValueOnce(game).mockResolvedValueOnce({ ...game, gameState: null });
+        storageMocks.saveGame.mockRejectedValue(
+            new VersionConflictError('its-action', game.lastUpdateAt ?? 0, 999, 'conflict')
+        );
+
+        const res = await handleActionPost({
+            gameId: 'its-action',
+            body: {
+                action: 'rd_focus',
+                playerId: 'player-1',
+                data: { milestoneId: null }
+            },
+            platform: platform()
+        });
+
+        expect(res.status).toBe(409);
+    });
+});

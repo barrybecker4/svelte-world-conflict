@@ -1,13 +1,17 @@
 import { json } from '@sveltejs/kit';
 import { executeAction } from '$lib/server/routes/actionHandlers';
-import { actionErrorToStatus, buildActionPayload, parseActionType } from '$lib/server/routes/actionRouteHelpers';
+import { buildActionPayload, parseActionType } from '$lib/server/routes/actionRouteHelpers';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { getHumanPlayerIds, saveGameWithConflictHandling, serializeGameStateForResponse } from '$lib/server/api-utils';
-import { getGameState, processGameTick, refreshGameLoopCacheAfterExternalSave } from '$lib/server/game/loop/GameLoopService';
+import {
+    getGameState,
+    processGameTick,
+    refreshGameLoopCacheAfterExternalSave
+} from '$lib/server/game/loop/GameLoopService';
 import { notifyGameUpdateSafe } from '$lib/server/websocket/notifyGameUpdateSafe';
 import type { GameRecord, GameStateData } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
-import type { ActionType } from './actionHandlers';
+import type { ActionType, ExecuteActionResult } from './actionHandlers';
 
 type ActionRequestBody = {
     action: string;
@@ -51,21 +55,27 @@ export async function handleActionPost(params: {
     });
 }
 
+function jsonForExecuteFailure(
+    context: ActionExecutionContext,
+    result: Extract<ExecuteActionResult, { ok: false }>
+): Response {
+    if (result.status === 404) {
+        logger.warn(
+            `[action] ${context.actionType} rejected: ${result.message} gameId=${context.gameId} playerId=${context.playerId}`
+        );
+    }
+    return json({ error: result.message }, { status: result.status });
+}
+
 async function executeAndSaveAction(context: ActionExecutionContext): Promise<Response> {
-    const result = executeAction({
+    const exec = executeAction({
         game: context.game,
         playerId: context.playerId,
         action: context.actionType,
         data: context.data
     });
-    if (typeof result === 'string') {
-        const status = actionErrorToStatus(result);
-        if (status === 404) {
-            logger.warn(
-                `[action] ${context.actionType} rejected: ${result} gameId=${context.gameId} playerId=${context.playerId}`
-            );
-        }
-        return json({ error: result }, { status });
+    if (!exec.ok) {
+        return jsonForExecuteFailure(context, exec);
     }
 
     const conflictResponse = await saveGameWithConflictHandling(
@@ -80,24 +90,24 @@ async function executeAndSaveAction(context: ActionExecutionContext): Promise<Re
         return conflictResponse;
     }
 
-    return buildSuccessResponse(context.gameId, context.storage, context.game, context.actionType, result);
+    return buildSuccessResponse(context.gameId, context.storage, context.game, context.actionType, exec);
 }
 
+/** Single reload + re-execute after optimistic concurrency conflict (not a poll loop). */
 async function retryActionAfterConflict(context: ActionExecutionContext): Promise<Response> {
     const freshGame = await context.storage.getGame(context.gameId);
     if (!freshGame?.gameState) {
         return json({ error: 'Failed to save game due to conflict' }, { status: 409 });
     }
 
-    const retryResult = executeAction({
+    const retryExec = executeAction({
         game: freshGame,
         playerId: context.playerId,
         action: context.actionType,
         data: context.data
     });
-    if (typeof retryResult === 'string') {
-        const status = actionErrorToStatus(retryResult);
-        return json({ error: retryResult }, { status });
+    if (!retryExec.ok) {
+        return json({ error: retryExec.message }, { status: retryExec.status });
     }
 
     const retryConflictResponse = await saveGameWithConflictHandling(
@@ -109,7 +119,7 @@ async function retryActionAfterConflict(context: ActionExecutionContext): Promis
         return retryConflictResponse;
     }
 
-    return buildSuccessResponse(context.gameId, context.storage, freshGame, context.actionType, retryResult);
+    return buildSuccessResponse(context.gameId, context.storage, freshGame, context.actionType, retryExec);
 }
 
 const ACTIONS_RETURNING_GAME_STATE: readonly ActionType[] = ['policy_vote', 'budget_update'];
@@ -119,12 +129,14 @@ async function buildSuccessResponse(
     storage: GameStorage,
     game: GameRecord,
     actionType: ActionType,
-    result: Exclude<ReturnType<typeof executeAction>, string>
+    result: Extract<ExecuteActionResult, { ok: true }>
 ): Promise<Response> {
     refreshGameLoopCacheAfterExternalSave(gameId, game, storage);
     const gameStatePayload = await getGameStatePayloadForAction(actionType, gameId, game, storage);
     notifyGameUpdateSafe(game, gameId);
-    const payload = buildActionPayload(result, gameStatePayload, { lastUpdateAt: game.lastUpdateAt });
+    const payload = buildActionPayload(result.assetTrade ? { assetTrade: result.assetTrade } : null, gameStatePayload, {
+        lastUpdateAt: game.lastUpdateAt
+    });
     return json(payload);
 }
 

@@ -1,4 +1,4 @@
-import type { ActionType } from './actionHandlers';
+import type { ActionType } from './actionHandlers/types';
 import type { GameStateData } from '$lib/game/types';
 
 const ACTION_TYPES: readonly ActionType[] = [
@@ -21,9 +21,13 @@ export function parseActionType(action: string): ActionType | null {
     return null;
 }
 
-export function actionErrorToStatus(errorMessage: string): 404 | 400 | 403 {
-    if (errorMessage.includes('not found')) return 404;
-    if (errorMessage.includes('Invalid')) return 400;
+/**
+ * Maps in-game validation strings from action handlers to HTTP status.
+ * Prefer explicit `{ ok: false, status }` on the route for new errors.
+ */
+export function httpStatusForHandlerError(message: string): 404 | 400 | 403 {
+    if (message.includes('not found')) return 404;
+    if (message.includes('Invalid')) return 400;
     return 403;
 }
 

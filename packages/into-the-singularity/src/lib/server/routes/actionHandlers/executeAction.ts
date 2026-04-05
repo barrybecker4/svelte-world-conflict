@@ -10,17 +10,22 @@ import {
 import { handleAssetTrade, handleRecurringAssetBuyCancel, handleStockBuyback } from './tradeHandlers';
 import { handleBootVote, handleDeclareBankruptcy } from './socialHandlers';
 import { ensureDeserialized, findCompanyByPlayerId } from './shared';
-import type { ActionContext, AssetTradePayload } from './types';
+import type { ActionContext, AssetTradePayload, ExecuteActionResult } from './types';
+import { httpStatusForHandlerError } from '../actionRouteHelpers';
 
-export function executeAction(ctx: ActionContext): string | null | { assetTrade: AssetTradePayload } {
+export function executeAction(ctx: ActionContext): ExecuteActionResult {
     const { game, playerId, action, data } = ctx;
-    if (!game.gameState) return 'Game not found';
+    if (!game.gameState) {
+        return { ok: false, status: 404, message: 'Game not found' };
+    }
 
     ensureDeserialized(game);
     const company = findCompanyByPlayerId(game, playerId);
-    if (!company) return 'Company not found';
+    if (!company) {
+        return { ok: false, status: 404, message: 'Company not found' };
+    }
 
-    const macro = game.gameState!.macro;
+    const macro = game.gameState.macro;
     if (macro?.awayPlayerId === playerId) {
         macro.awayPlayerId = null;
         macro.awayPlayerName = null;
@@ -65,11 +70,13 @@ export function executeAction(ctx: ActionContext): string | null | { assetTrade:
             error = handleBootVote(game, company, playerId);
             break;
         default:
-            return 'Invalid action';
+            return { ok: false, status: 400, message: 'Invalid action' };
     }
-    if (error !== null) return error;
-    if (applyGameEndChecks(game, game.gameState!)) {
-        appendGameEndEvent(game.gameState!, game);
+    if (error !== null) {
+        return { ok: false, status: httpStatusForHandlerError(error), message: error };
     }
-    return assetTradePayload ? { assetTrade: assetTradePayload } : null;
+    if (applyGameEndChecks(game, game.gameState)) {
+        appendGameEndEvent(game.gameState, game);
+    }
+    return assetTradePayload ? { ok: true, assetTrade: assetTradePayload } : { ok: true };
 }
