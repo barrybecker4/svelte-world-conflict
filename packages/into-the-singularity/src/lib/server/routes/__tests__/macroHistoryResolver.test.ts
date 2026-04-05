@@ -93,4 +93,19 @@ describe('resolveMacroHistoryData', () => {
             expect(result.macroHistory).toHaveLength(1);
         }
     });
+
+    it('does not load from storage when in-memory macro history exists', async () => {
+        mocks.getGameState.mockReturnValue({
+            macroHistory: [{ date: '2030-01-01', indicators: { gdp: 1 } }],
+            currentDate: '2030-01-01'
+        });
+
+        const result = await resolveMacroHistoryData('its-1', makePlatform());
+
+        expect(result.kind).toBe('ok');
+        expect(mocks.getGame).not.toHaveBeenCalled();
+        if (result.kind === 'ok') {
+            expect(result.macroHistory).toHaveLength(1);
+        }
+    });
 });

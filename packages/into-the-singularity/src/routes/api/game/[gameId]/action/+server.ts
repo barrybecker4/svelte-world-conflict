@@ -1,17 +1,8 @@
 import type { RequestHandler } from './$types';
-import { handleApiError, parseValidGameIdParam, requirePlatform } from '$lib/server/api-utils';
 import { handleActionPost } from '$lib/server/routes/actionPostHandler';
+import { handleGameIdPostRoute } from '$lib/server/routes/gameRouteShell';
 
-export const POST: RequestHandler = async ({ params, request, platform }) => {
-    try {
-        const validPlatform = requirePlatform(platform);
-        const parsed = parseValidGameIdParam(params.gameId);
-        if (!parsed.ok) {
-            return parsed.response;
-        }
-        const body = (await request.json()) as { action: string; playerId: string; data: unknown };
-        return handleActionPost({ gameId: parsed.gameId, body, platform: validPlatform });
-    } catch (error) {
-        return handleApiError(error, 'executing action', { gameId: params.gameId, platform });
-    }
-};
+export const POST: RequestHandler = handleGameIdPostRoute('executing action', async ({ gameId, platform, request }) => {
+    const body = (await request.json()) as { action: string; playerId: string; data: unknown };
+    return handleActionPost({ gameId, body, platform });
+});
