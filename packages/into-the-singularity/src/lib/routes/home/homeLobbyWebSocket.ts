@@ -2,6 +2,8 @@ import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import type { LobbyGame } from '$lib/routes/home/lobbyState';
 import { mergeOptimisticIntoGames, getOptimisticGameFromMessage } from '$lib/routes/home/lobbyState';
 
+export { isGameCreatedMessage } from '$lib/routes/home/lobbyState';
+
 type SharedUiLobbyGame = {
     gameId: string;
     status: string;
@@ -22,10 +24,6 @@ export function reduceLobbyGamesAfterWebSocketMessage(
         return currentGames;
     }
     return mergeOptimisticIntoGames(currentGames, optimisticGame);
-}
-
-export function isGameCreatedMessage(message: LobbyUpdateMessage | null | undefined): boolean {
-    return message?.event === 'gameCreated' && Boolean(message.game);
 }
 
 export function asLobbyGamesForSharedUi(games: LobbyGame[]): SharedUiLobbyGame[] {

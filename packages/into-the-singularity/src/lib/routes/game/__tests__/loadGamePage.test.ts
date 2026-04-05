@@ -167,7 +167,58 @@ describe('loadGamePage', () => {
                 ok: true,
                 json: async () => ({ status: 'ACTIVE', gameId: 'its-1', players: [] })
             })
-            .mockResolvedValueOnce({ ok: false });
+            .mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) });
+        mocks.getCurrentGameId.mockReturnValue(null);
+        mocks.get.mockReturnValue(null);
+
+        const result = await loadGamePage('its-1');
+
+        expect(result.error).toBe('Failed to load game state (HTTP 500)');
+        expect(result.gameData).toBeNull();
+    });
+
+    it('returns API error body when state fetch is not ok and body has error', async () => {
+        mocks.fetch
+            .mockResolvedValueOnce({
+                ok: true,
+                json: async () => ({ status: 'ACTIVE', gameId: 'its-1', players: [] })
+            })
+            .mockResolvedValueOnce({
+                ok: false,
+                status: 403,
+                json: async () => ({ error: 'State forbidden' })
+            });
+        mocks.getCurrentGameId.mockReturnValue(null);
+        mocks.get.mockReturnValue(null);
+
+        const result = await loadGamePage('its-1');
+
+        expect(result.error).toBe('State forbidden');
+        expect(result.gameData).toBeNull();
+    });
+
+    it('does not fetch state when game state is already loaded for this game', async () => {
+        mocks.fetch.mockResolvedValueOnce({
+            ok: true,
+            json: async () => ({ status: 'ACTIVE', gameId: 'its-1', players: [] })
+        });
+        mocks.getCurrentGameId.mockReturnValue('its-1');
+        mocks.get.mockReturnValue({ currentDate: 1 });
+
+        const result = await loadGamePage('its-1');
+
+        expect(result.error).toBeNull();
+        expect(mocks.fetch).toHaveBeenCalledTimes(1);
+        expect(mocks.initializeGameState).not.toHaveBeenCalled();
+    });
+
+    it('returns error when state response is ok but gameState is missing', async () => {
+        mocks.fetch
+            .mockResolvedValueOnce({
+                ok: true,
+                json: async () => ({ status: 'ACTIVE', gameId: 'its-1', players: [] })
+            })
+            .mockResolvedValueOnce({ ok: true, json: async () => ({}) });
         mocks.getCurrentGameId.mockReturnValue(null);
         mocks.get.mockReturnValue(null);
 
@@ -175,6 +226,7 @@ describe('loadGamePage', () => {
 
         expect(result.error).toBe('Failed to load game state');
         expect(result.gameData).toBeNull();
+        expect(mocks.initializeGameState).not.toHaveBeenCalled();
     });
 
     it('returns error for unknown status', async () => {

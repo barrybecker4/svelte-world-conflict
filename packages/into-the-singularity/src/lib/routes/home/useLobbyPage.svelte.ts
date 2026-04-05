@@ -11,14 +11,13 @@ import {
 import { loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
 import type { PlayerSetup } from '$lib/game/types';
 import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
+import { logger } from 'multiplayer-framework/shared';
 
 export type View = 'home' | 'lobby' | 'configure';
 
 export interface UseLobbyPageOptions {
     setView: (next: View) => void;
-    setViewToPrevious: () => void;
     getPlayerName: () => string;
-    getShowNameInput: () => boolean;
     setPlayerName: (name: string) => void;
     setShowNameInput: (show: boolean) => void;
     getGames: () => LobbyGame[];
@@ -28,14 +27,13 @@ export interface UseLobbyPageOptions {
     setShowInstructionsModal: (show: boolean) => void;
     setUserName: (name: string) => void;
     setShowJoinDialog: (show: boolean) => void;
+    onConfigurationClose: () => void;
 }
 
 export function useLobbyPage(options: UseLobbyPageOptions) {
     const {
         setView,
-        setViewToPrevious,
         getPlayerName,
-        getShowNameInput,
         setPlayerName,
         setShowNameInput,
         getGames,
@@ -44,7 +42,8 @@ export function useLobbyPage(options: UseLobbyPageOptions) {
         setError,
         setShowInstructionsModal,
         setUserName,
-        setShowJoinDialog
+        setShowJoinDialog,
+        onConfigurationClose
     } = options;
     let pendingJoinGameId = $state<string | null>(null);
     let pendingJoinSlotIndex = $state<number | null>(null);
@@ -75,16 +74,17 @@ export function useLobbyPage(options: UseLobbyPageOptions) {
     async function loadGames(optimisticGame?: LobbyGame) {
         if (isInitialLoad) setLoading(true);
         setError(null);
-        const result = await fetchGamesForLobby(optimisticGame);
-        if (result.error) {
-            setError(result.error);
+        try {
+            const result = await fetchGamesForLobby(optimisticGame);
+            setGames(result.games);
+            if (result.error) setError(result.error);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'Failed to load games');
+            logger.error('Failed to load games:', err);
+        } finally {
             setLoading(false);
             isInitialLoad = false;
-            return;
         }
-        setGames(result.games);
-        setLoading(false);
-        isInitialLoad = false;
     }
 
     function clearPendingJoin() {
@@ -107,7 +107,8 @@ export function useLobbyPage(options: UseLobbyPageOptions) {
         const result = await submitJoinGame(gameId, slotIndex, getPlayerName(), playerSetup);
         if (result.error) {
             setError(result.error);
-            clearPendingJoin();
+            pendingJoinGameId = null;
+            pendingJoinSlotIndex = null;
         }
     }
 
@@ -145,7 +146,7 @@ export function useLobbyPage(options: UseLobbyPageOptions) {
     }
 
     function handleConfigurationClose() {
-        setViewToPrevious();
+        onConfigurationClose();
     }
 
     async function handleGameCreated(payload: GameCreatedPayload) {

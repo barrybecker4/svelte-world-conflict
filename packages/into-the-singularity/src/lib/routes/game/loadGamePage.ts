@@ -42,6 +42,11 @@ function getFetchErrorFromResponse(response: Response, body: unknown): string {
     return parsed?.error ?? 'Failed to load game';
 }
 
+function unknownGameStatusError(status: string): string {
+    logger.warn(`Unknown game status: ${status}`);
+    return `Unknown game status: ${status}. Expected PENDING, ACTIVE, or COMPLETED.`;
+}
+
 export function parseGameResponse(raw: Record<string, unknown>): GamePageData | null {
     const status = normalizeStatus(String(raw?.status ?? ''));
     if (status !== 'PENDING' && status !== 'ACTIVE' && status !== 'COMPLETED') {
@@ -70,28 +75,38 @@ function isGameStateAlreadyLoaded(gameId: string): boolean {
     return state != null;
 }
 
-async function fetchStateJson(gameId: string): Promise<{ gameState?: unknown } | null> {
+type FetchedState = { gameState: unknown } | { error: string };
+
+async function fetchStateJson(gameId: string): Promise<FetchedState> {
     const stateUrl = `/api/game/${gameId}/state`;
     const response = await fetch(stateUrl);
     if (!response.ok) {
-        return null;
+        const body = await response.json().catch(() => ({}));
+        const parsed = body as { error?: string };
+        const msg = parsed?.error ?? `Failed to load game state (HTTP ${response.status})`;
+        return { error: msg };
     }
-    const json = await response.json();
-    return json as { gameState?: unknown };
+    const json = (await response.json()) as { gameState?: unknown };
+    if (json?.gameState === undefined) {
+        return { error: 'Failed to load game state' };
+    }
+    return { gameState: json.gameState };
 }
 
-async function loadGameStateIfNeeded(gameId: string, options?: LoadGamePageOptions): Promise<boolean> {
+type StateHydrateResult = { ok: true } | { ok: false; error: string };
+
+async function loadGameStateIfNeeded(gameId: string, options?: LoadGamePageOptions): Promise<StateHydrateResult> {
     if (isGameStateAlreadyLoaded(gameId)) {
-        return true;
+        return { ok: true };
     }
-    const stateJson = await fetchStateJson(gameId);
-    if (!stateJson?.gameState) {
-        return false;
+    const stateResult = await fetchStateJson(gameId);
+    if ('error' in stateResult) {
+        return { ok: false, error: stateResult.error };
     }
     const creator = loadGameCreator(gameId);
     const playerId = options?.spectate ? null : (creator?.playerId ?? null);
-    initializeGameState(stateJson.gameState as GameStateData, playerId, gameId);
-    return true;
+    initializeGameState(stateResult.gameState as GameStateData, playerId, gameId);
+    return { ok: true };
 }
 
 async function handleLoadResult(
@@ -105,14 +120,13 @@ async function handleLoadResult(
     }
     if (status === 'ACTIVE' || status === 'COMPLETED') {
         const loaded = await loadGameStateIfNeeded(gameId, options);
-        if (!loaded) {
-            return { error: 'Failed to load game state', gameData: null };
+        if (!loaded.ok) {
+            return { error: loaded.error, gameData: null };
         }
         return { error: null, gameData: data };
     }
-    logger.warn(`Unknown game status: ${data.status}`);
     return {
-        error: `Unknown game status: ${data.status}. Expected PENDING, ACTIVE, or COMPLETED.`,
+        error: unknownGameStatusError(data.status),
         gameData: null
     };
 }
@@ -129,11 +143,7 @@ async function fetchGameAndParse(gameId: string): Promise<{ error: string | null
     const gameData = parseGameResponse(raw);
     if (!gameData) {
         const status = String(raw?.status ?? '');
-        logger.warn(`Unknown game status: ${status}`);
-        return {
-            error: `Unknown game status: ${status}. Expected PENDING, ACTIVE, or COMPLETED.`,
-            gameData: null
-        };
+        return { error: unknownGameStatusError(status), gameData: null };
     }
     return { error: null, gameData };
 }
