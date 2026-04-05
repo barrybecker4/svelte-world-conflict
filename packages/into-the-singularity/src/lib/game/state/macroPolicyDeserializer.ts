@@ -24,11 +24,18 @@ function deserializeOnePendingPolicyQuestion(raw: Record<string, unknown>): Pend
     return { ...raw, votes, deadline, voteDeadlineAt } as PendingPolicyQuestion;
 }
 
+function deserializePolicyDecisionsMap(raw: unknown): Map<string, PolicyDecision> {
+    if (raw instanceof Map) {
+        return new Map(raw as Map<string, PolicyDecision>);
+    }
+    if (raw && typeof raw === 'object') {
+        return objectToMap<string, PolicyDecision>(raw as Record<string, PolicyDecision>);
+    }
+    return new Map<string, PolicyDecision>();
+}
+
 export function deserializeMacroPolicyState(raw: Record<string, unknown>): MacroPolicyState {
-    const policyDecisions =
-        raw.policyDecisions && typeof raw.policyDecisions === 'object' && !(raw.policyDecisions instanceof Map)
-            ? objectToMap<string, PolicyDecision>(raw.policyDecisions as Record<string, PolicyDecision>)
-            : new Map<string, PolicyDecision>();
+    const policyDecisions = deserializePolicyDecisionsMap(raw.policyDecisions);
 
     const pendingPolicyQuestions = Array.isArray(raw.pendingPolicyQuestions)
         ? (raw.pendingPolicyQuestions as Array<Record<string, unknown>>).map(deserializeOnePendingPolicyQuestion)
