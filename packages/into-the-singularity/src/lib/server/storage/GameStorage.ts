@@ -15,12 +15,7 @@ import { toStoredGameRecord, type StoredGameRecord } from './gameRecordSerializa
 import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
 import { GameStatsService } from './GameStatsService';
 import { VersionConflictError } from './versionConflict';
-import {
-    updateOpenGamesCache,
-    removeFromOpenGamesCache,
-    getOpenGamesCache,
-    type OpenGamesList
-} from './OpenGamesCache';
+import { updateOpenGamesCache, removeFromOpenGamesCache, getOpenGamesCache } from './OpenGamesCache';
 import { STALE_ACTIVE_GAME_TIMEOUT_MS } from '$lib/game/constants';
 import {
     getActiveGameIds as getActiveGameIdsFromRegistry,
@@ -33,6 +28,7 @@ import {
     mergePendingGamesFromDoRegistry
 } from './openGamesListBuilder';
 import { saveActiveGame, saveCompletedGame, savePendingGame } from './gameStorageSavePaths';
+import { itsGameRecordKey, ITS_GAME_RECORD_KEY_PREFIX } from './gameStorageKeys';
 
 export type { StoredGameRecord } from './gameRecordSerialization';
 export { toStoredGameRecord } from './gameRecordSerialization';
@@ -143,7 +139,7 @@ export class GameStorage {
 
     private async loadFromKv(gameId: string): Promise<GameRecord | null> {
         const storage = this.storage;
-        const key = `its_game:${gameId}`;
+        const key = itsGameRecordKey(gameId);
         const fromKv = await storage.get<StoredGameRecord>(key);
         if (!fromKv) return null;
         return hydrateStoredRecord(fromKv);
@@ -203,7 +199,7 @@ export class GameStorage {
         await removeFromOpenGamesCache(gameId, storage);
         await remoteStore.removeFromLobbyRegistry(gameId);
         await this.removeFromActiveRegistry(gameId);
-        await storage.delete(`its_game:${gameId}`);
+        await storage.delete(itsGameRecordKey(gameId));
     }
 
     /**
@@ -216,7 +212,7 @@ export class GameStorage {
         await mergePendingGamesFromDoRegistry(remoteStore, byGameId);
         const [cached, listResult] = await Promise.all([
             getOpenGamesCache(this.storage),
-            this.storage.list('its_game:')
+            this.storage.list(ITS_GAME_RECORD_KEY_PREFIX)
         ]);
         mergeOpenGamesFromCache(byGameId, cached);
         await mergeOpenGamesFromList(byGameId, listResult.keys, key => this.storage.get<StoredGameRecord>(key));

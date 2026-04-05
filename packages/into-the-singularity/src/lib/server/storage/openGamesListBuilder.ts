@@ -3,6 +3,7 @@ import { hydrateStoredRecord } from './hydrateStoredRecord';
 import type { StoredGameRecord } from './gameRecordSerialization';
 import type { OpenGamesList } from './OpenGamesCache';
 import type { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
+import { gameIdFromItsGameRecordKey } from './gameStorageKeys';
 
 export async function mergePendingGamesFromDoRegistry(
     remoteStore: WebSocketWorkerGameRecordStore,
@@ -22,6 +23,7 @@ export async function mergePendingGamesFromDoRegistry(
 export function mergeOpenGamesFromCache(byGameId: Map<string, GameRecord>, cached: OpenGamesList | null): void {
     if (!cached?.games?.length) return;
     for (const game of cached.games) {
+        if (byGameId.has(game.gameId)) continue;
         byGameId.set(game.gameId, {
             gameId: game.gameId,
             status: 'PENDING',
@@ -38,9 +40,8 @@ export async function mergeOpenGamesFromList(
     keys: { name: string }[],
     getStoredRecord: (key: string) => Promise<StoredGameRecord | null>
 ): Promise<void> {
-    const prefix = 'its_game:';
     for (const key of keys) {
-        const gameId = key.name.startsWith(prefix) ? key.name.slice(prefix.length) : key.name;
+        const gameId = gameIdFromItsGameRecordKey(key.name);
         if (byGameId.has(gameId)) continue;
         const game = await getStoredRecord(key.name);
         if (!game || game.status !== 'PENDING') continue;

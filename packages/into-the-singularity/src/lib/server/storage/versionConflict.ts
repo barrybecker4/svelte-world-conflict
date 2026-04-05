@@ -1,7 +1,7 @@
 /**
  * Version conflict error types for optimistic locking.
  * RemoteVersionConflictError is thrown by WebSocketWorkerGameRecordStore on 409.
- * VersionConflictError (in GameStorage) is thrown after mapping remote to local.
+ * VersionConflictError is thrown after mapping remote to local (re-exported from GameStorage).
  */
 
 export class RemoteVersionConflictError extends Error {
