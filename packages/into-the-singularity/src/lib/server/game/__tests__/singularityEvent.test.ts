@@ -59,8 +59,6 @@ describe('singularity deferred event', () => {
 
         afterEach(() => {
             restoreRandom();
-            const milestone = TECH_MILESTONES.find(m => m.id === 'singularity');
-            if (milestone) milestone.globalProgress = 0;
         });
 
         it('sets singularityEventScheduledFor 7 days ahead and does not set singularityReached when singularity unlocks', () => {
@@ -76,11 +74,11 @@ describe('singularity deferred event', () => {
             state.macro.singularityReached = false;
             // Effective unlock year at or before gameDate so targetProgress is 100 and pre-set progress is not pulled down
             state.macro.effectiveUnlockYears = { singularity: 2049 };
-            // Pre-set singularity progress to 100 so it unlocks on first advanceGlobalTech (tests scheduling, not progress formula)
-            const singularityMilestone = TECH_MILESTONES.find(m => m.id === 'singularity');
+            const catalog = structuredClone(TECH_MILESTONES);
+            const singularityMilestone = catalog.find(m => m.id === 'singularity');
             if (singularityMilestone) singularityMilestone.globalProgress = 100;
 
-            advanceGlobalTech(state.macro, gameDate);
+            advanceGlobalTech(state.macro, gameDate, catalog);
 
             expect(state.macro.achievedMilestones).toContain('singularity');
             expect(state.macro.singularityReached).toBe(false);
@@ -89,8 +87,6 @@ describe('singularity deferred event', () => {
         });
 
         it('does not unlock milestone until minDaysAfterPrereq has passed since latest prerequisite', () => {
-            for (const m of TECH_MILESTONES) m.globalProgress = 0;
-
             const state = createInitialGameState(minimalConfig(), minimalPlayerSetup(), 'player-1');
             const baseDate = new Date(2029, 0, 1);
             state.macro.achievedMilestones = ['quantum_10_qubits', 'advanced_llms'];
@@ -100,19 +96,18 @@ describe('singularity deferred event', () => {
             };
             state.macro.effectiveUnlockYears = { quantum_100_qubits: 2029 };
 
-            const q100 = TECH_MILESTONES.find(m => m.id === 'quantum_100_qubits');
+            const catalog = structuredClone(TECH_MILESTONES);
+            const q100 = catalog.find(m => m.id === 'quantum_100_qubits');
             if (!q100) throw new Error('quantum_100_qubits milestone not found');
             q100.globalProgress = 100;
 
-            advanceGlobalTech(state.macro, baseDate);
+            advanceGlobalTech(state.macro, baseDate, catalog);
             expect(state.macro.achievedMilestones).not.toContain('quantum_100_qubits');
 
             const laterDate = addDays(baseDate, 182);
-            advanceGlobalTech(state.macro, laterDate);
+            advanceGlobalTech(state.macro, laterDate, catalog);
             expect(state.macro.achievedMilestones).toContain('quantum_100_qubits');
             expect(state.macro.achievedMilestoneDates?.['quantum_100_qubits']).toBe(laterDate.toISOString());
-
-            q100.globalProgress = 0;
         });
     });
 

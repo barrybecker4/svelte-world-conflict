@@ -1,5 +1,6 @@
 import type { MacroState, StructuralRegimeShiftEffect, TechMilestoneUnlockEffect } from '../../types';
 import { TECH_MILESTONES } from '../../techTree/techTreeMilestones';
+import { prerequisitesMetForMacro } from '../../techTree/techTreePrerequisites';
 
 export function applyStructuralRegimeShift(
     effect: StructuralRegimeShiftEffect,
@@ -27,9 +28,6 @@ export function applyTechMilestoneUnlock(effect: TechMilestoneUnlockEffect, macr
         throw new Error(`tech_milestone_unlock: unknown milestone id "${milestoneId}"`);
     }
     if (macro.achievedMilestones.includes(milestoneId)) return;
-    const prerequisitesMet = milestone.prerequisites.every(prerequisite =>
-        macro.achievedMilestones.includes(prerequisite)
-    );
-    if (!prerequisitesMet) return;
+    if (!prerequisitesMetForMacro(milestone, macro)) return;
     macro.achievedMilestones.push(milestoneId);
 }

@@ -8,8 +8,6 @@ export type LucideIconName =
     | 'Cpu'
     | 'Sparkles'
     | 'Bot'
-    | 'Cog'
-    | 'Wrench'
     | 'Zap'
     | 'Battery'
     | 'Flame'
@@ -22,11 +20,6 @@ export type LucideIconName =
     | 'Atom'
     | 'Rocket'
     | 'Globe'
-    | 'DollarSign'
-    | 'Users'
-    | 'TrendingUp'
-    | 'Target'
-    | 'Shield'
     | 'Infinity';
 
 // Map milestone IDs to specific icons
@@ -88,8 +81,7 @@ export const CATEGORY_ICONS: Record<TechCategory, LucideIconName> = {
     biotech: 'Dna',
     neurotech: 'Headphones',
     quantum: 'Atom',
-    space: 'Rocket',
-    economic: 'DollarSign'
+    space: 'Rocket'
 };
 
 /**

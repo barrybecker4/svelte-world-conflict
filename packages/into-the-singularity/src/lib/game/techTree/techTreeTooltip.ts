@@ -11,6 +11,17 @@ export function formatEffectText(effect: TechEffect): string {
     return '';
 }
 
+function appendLabeledTextRow(parent: HTMLElement, label: string, value: string): void {
+    const row = document.createElement('div');
+    row.className = 'mb-1';
+    const labelSpan = document.createElement('span');
+    labelSpan.className = 'font-semibold';
+    labelSpan.textContent = label;
+    row.appendChild(labelSpan);
+    row.appendChild(document.createTextNode(` ${value}`));
+    parent.appendChild(row);
+}
+
 export function buildTooltipContent(milestone: TechMilestone): HTMLDivElement {
     const root = document.createElement('div');
     root.className = 'tech-tree-tooltip-portal-inner';
@@ -24,20 +35,15 @@ export function buildTooltipContent(milestone: TechMilestone): HTMLDivElement {
     root.appendChild(descEl);
     const meta = document.createElement('div');
     meta.className = 'text-xs';
-    const cat = document.createElement('div');
-    cat.className = 'mb-1';
-    cat.innerHTML = '<span class="font-semibold">Category:</span> ';
-    cat.appendChild(document.createTextNode(milestone.category));
-    meta.appendChild(cat);
-    const year = document.createElement('div');
-    year.className = 'mb-1';
-    year.innerHTML = '<span class="font-semibold">Expected Year:</span> ';
-    year.appendChild(document.createTextNode(`${milestone.baseUnlockYear} ± ${milestone.variance}`));
-    meta.appendChild(year);
+    appendLabeledTextRow(meta, 'Category:', milestone.category);
+    appendLabeledTextRow(meta, 'Expected Year:', `${milestone.baseUnlockYear} ± ${milestone.variance}`);
     if (milestone.effects.length > 0) {
         const effectsWrap = document.createElement('div');
         effectsWrap.className = 'mt-2';
-        effectsWrap.innerHTML = '<span class="font-semibold">Effects:</span>';
+        const effectsLabel = document.createElement('span');
+        effectsLabel.className = 'font-semibold';
+        effectsLabel.textContent = 'Effects:';
+        effectsWrap.appendChild(effectsLabel);
         const ul = document.createElement('ul');
         ul.className = 'list-disc list-inside mt-1 space-y-0.5';
         for (const effect of milestone.effects) {
@@ -53,6 +59,26 @@ export function buildTooltipContent(milestone: TechMilestone): HTMLDivElement {
     return root;
 }
 
+export function clampTooltipPosition(
+    centerX: number,
+    top: number,
+    tooltipRect: DOMRectReadOnly,
+    viewportWidth: number,
+    viewportHeight: number
+): { leftPx: number; topPx: number } {
+    let leftPx = centerX;
+    let topPx = top;
+    if (tooltipRect.left < VIEWPORT_PADDING) leftPx += VIEWPORT_PADDING - tooltipRect.left;
+    if (tooltipRect.right > viewportWidth - VIEWPORT_PADDING) {
+        leftPx -= tooltipRect.right - (viewportWidth - VIEWPORT_PADDING);
+    }
+    if (tooltipRect.top < VIEWPORT_PADDING) topPx += VIEWPORT_PADDING - tooltipRect.top;
+    if (tooltipRect.bottom > viewportHeight - VIEWPORT_PADDING) {
+        topPx -= tooltipRect.bottom - (viewportHeight - VIEWPORT_PADDING);
+    }
+    return { leftPx, topPx };
+}
+
 export function positionTooltip(portalEl: HTMLElement, triggerEl: HTMLElement): void {
     const rect = triggerEl.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
@@ -64,12 +90,7 @@ export function positionTooltip(portalEl: HTMLElement, triggerEl: HTMLElement): 
         const tr = portalEl.getBoundingClientRect();
         const vw = typeof window !== 'undefined' ? window.innerWidth : 0;
         const vh = typeof window !== 'undefined' ? window.innerHeight : 0;
-        let leftPx = centerX;
-        let topPx = top;
-        if (tr.left < VIEWPORT_PADDING) leftPx += VIEWPORT_PADDING - tr.left;
-        if (tr.right > vw - VIEWPORT_PADDING) leftPx -= tr.right - (vw - VIEWPORT_PADDING);
-        if (tr.top < VIEWPORT_PADDING) topPx += VIEWPORT_PADDING - tr.top;
-        if (tr.bottom > vh - VIEWPORT_PADDING) topPx -= tr.bottom - (vh - VIEWPORT_PADDING);
+        const { leftPx, topPx } = clampTooltipPosition(centerX, top, tr, vw, vh);
         portalEl.style.left = `${leftPx}px`;
         portalEl.style.top = `${topPx}px`;
     });

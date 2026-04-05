@@ -1,0 +1,75 @@
+import type { TechMilestone } from '../techTreeMilestonesTypes';
+
+export const QUANTUM_TECH_MILESTONES: TechMilestone[] = [
+    {
+        id: 'quantum_10_qubits',
+        name: '10 logical Qubits',
+        category: 'quantum',
+        description: 'Quantum computers reach 10 logical qubits',
+        prerequisites: [],
+        baseUnlockYear: 2027,
+        variance: 1,
+        globalProgress: 0,
+        effects: [{ type: 'tam_multiply', target: 'semiconductors', factor: 1.2 }]
+    },
+    {
+        id: 'quantum_100_qubits',
+        name: '100 logical Qubits',
+        category: 'quantum',
+        description: 'Quantum computers reach 100 logical qubits',
+        prerequisites: ['quantum_10_qubits', 'advanced_llms'],
+        minDaysAfterPrereq: 180,
+        baseUnlockYear: 2029,
+        variance: 2,
+        globalProgress: 0,
+        effects: [{ type: 'tam_multiply', target: 'semiconductors', factor: 1.2 }]
+    },
+    {
+        id: 'quantum_1000_qubits',
+        name: '1K Qubits',
+        category: 'quantum',
+        description: 'Quantum computers reach 1000 qubits',
+        prerequisites: ['quantum_100_qubits', 'multimodal_agents'],
+        minDaysAfterPrereq: 180,
+        baseUnlockYear: 2031,
+        variance: 2,
+        globalProgress: 0,
+        effects: [{ type: 'tam_multiply', target: 'semiconductors', factor: 1.2 }]
+    },
+    {
+        id: 'quantum_100k_qubits',
+        name: '100K logical Qubits',
+        category: 'quantum',
+        description: 'Quantum computers reach 100,000 logical qubits',
+        prerequisites: ['quantum_1000_qubits'],
+        minDaysAfterPrereq: 180,
+        baseUnlockYear: 2034,
+        variance: 3,
+        globalProgress: 0,
+        effects: [{ type: 'tam_multiply', target: 'semiconductors', factor: 1.5 }]
+    },
+    {
+        id: 'quantum_supremacy',
+        name: 'Quantum Supremacy',
+        category: 'quantum',
+        description: 'Quantum computers achieve supremacy over classical computers',
+        prerequisites: ['quantum_100k_qubits'],
+        minDaysAfterPrereq: 180,
+        baseUnlockYear: 2037,
+        variance: 4,
+        globalProgress: 0,
+        effects: []
+    },
+    {
+        id: 'quantum_billion',
+        name: '1B Qubits',
+        category: 'quantum',
+        description: 'Quantum computers reach 1 billion qubits',
+        prerequisites: ['quantum_supremacy'],
+        minDaysAfterPrereq: 180,
+        baseUnlockYear: 2042,
+        variance: 4,
+        globalProgress: 0,
+        effects: []
+    }
+];

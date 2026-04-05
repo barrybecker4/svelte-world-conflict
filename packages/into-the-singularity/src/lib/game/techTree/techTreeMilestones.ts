@@ -4,6 +4,11 @@ import type { Company, MacroState } from '../types';
 import type { Industry } from '../types/core';
 import { INDUSTRIES } from '../constants';
 import { TECH_MILESTONES } from './techTreeMilestonesData';
+import { prerequisitesMetForCompany } from './techTreePrerequisites';
+import type { TechCategory, TechEffect, TechMilestone } from './techTreeMilestonesTypes';
+
+export type { TechCategory, TechEffect, TechMilestone } from './techTreeMilestonesTypes';
+export { TECH_CATEGORIES } from './techTreeMilestonesTypes';
 
 const CAPABILITY_LABELS: Record<string, string> = {
     ai_assistants: 'AI assistants',
@@ -22,42 +27,25 @@ const MACRO_FIELD_LABELS: Record<string, string> = {
     lifeExpectancy: 'life expectancy'
 };
 
-export type TechCategory = 'ai' | 'robotics' | 'energy' | 'biotech' | 'neurotech' | 'quantum' | 'space' | 'economic';
-
-export const TECH_CATEGORIES: TechCategory[] = [
-    'ai',
-    'robotics',
-    'energy',
-    'biotech',
-    'neurotech',
-    'quantum',
-    'space',
-    'economic'
-];
-
-export interface TechEffect {
-    type: 'tam_multiply' | 'tam_collapse' | 'unlock_capability' | 'macro_change';
-    target?: string;
-    factor?: number;
-    capability?: string;
-    macroField?: string;
-    macroValue?: number;
-}
-
-export interface TechMilestone {
-    id: string;
-    name: string;
-    category: TechCategory;
-    description: string;
-    prerequisites: string[];
-    minDaysAfterPrereq?: number;
-    baseUnlockYear: number;
-    variance: number;
-    globalProgress: number;
-    effects: TechEffect[];
-}
-
 export { TECH_MILESTONES };
+
+export function ramificationLineForEffect(e: TechEffect): string | null {
+    if (e.type === 'unlock_capability' && e.capability) {
+        return `Unlocks: ${CAPABILITY_LABELS[e.capability] ?? e.capability}`;
+    }
+    if (e.type === 'tam_multiply' && e.target) {
+        const name = INDUSTRIES[e.target as Industry]?.name ?? e.target;
+        return `Expands addressable market: ${name}`;
+    }
+    if (e.type === 'tam_collapse' && e.target) {
+        const name = INDUSTRIES[e.target as Industry]?.name ?? e.target;
+        return `Transforms market: ${name}`;
+    }
+    if (e.type === 'macro_change' && e.macroField) {
+        return `Shifts macro: ${MACRO_FIELD_LABELS[e.macroField] ?? e.macroField}`;
+    }
+    return null;
+}
 
 /**
  * Get milestone by ID
@@ -75,17 +63,8 @@ export function getMilestoneRamifications(milestone: TechMilestone): string {
     if (!effects?.length) return '';
     const parts: string[] = [];
     for (const e of effects) {
-        if (e.type === 'unlock_capability' && e.capability) {
-            parts.push(`Unlocks: ${CAPABILITY_LABELS[e.capability] ?? e.capability}`);
-        } else if (e.type === 'tam_multiply' && e.target) {
-            const name = INDUSTRIES[e.target as Industry]?.name ?? e.target;
-            parts.push(`Expands addressable market: ${name}`);
-        } else if (e.type === 'tam_collapse' && e.target) {
-            const name = INDUSTRIES[e.target as Industry]?.name ?? e.target;
-            parts.push(`Transforms market: ${name}`);
-        } else if (e.type === 'macro_change' && e.macroField) {
-            parts.push(`Shifts macro: ${MACRO_FIELD_LABELS[e.macroField] ?? e.macroField}`);
-        }
+        const line = ramificationLineForEffect(e);
+        if (line) parts.push(line);
     }
     if (parts.length === 0) return '';
     return ' Ramifications: ' + parts.join('; ') + '.';
@@ -114,12 +93,7 @@ export function getMilestoneUnlockStatus(
         return 'in_progress';
     }
 
-    // Check if prerequisites are met
-    const prereqsMet = milestone.prerequisites.every(
-        p => company.techState.unlockedMilestones.includes(p) || macro.achievedMilestones.includes(p)
-    );
-
-    if (prereqsMet) {
+    if (prerequisitesMetForCompany(milestone, company, macro)) {
         return 'available';
     }
 
@@ -140,7 +114,6 @@ export function getMilestoneProgress(milestone: TechMilestone, company: Company,
     const companyProgress = company.techState.milestoneProgress.get(milestone.id) || 0;
     const globalProgress = milestone.globalProgress;
 
-    // Return the higher of the two
     return Math.max(companyProgress, globalProgress);
 }
 
