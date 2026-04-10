@@ -193,6 +193,66 @@ describe('evaluateProposalForAI', () => {
         expect(evaluateProposalForAI(proposal, state, ai.id).response).toBe('accept');
     });
 
+    it('hard AI accepts patent license fee above the strict 0.95 cap but within hard patent threshold', () => {
+        const ai = minimalCompany({ id: 'ai', valuation: 5_000_000 });
+        const from = minimalCompany({
+            id: 'from',
+            valuation: 14_000_000,
+            techState: {
+                ...minimalCompany({ id: 'from-pat' }).techState,
+                unlockedMilestones: ['agi']
+            } as any
+        });
+        const state = gameStateWithCompanies(ai, from);
+        const suggested = 14_000_000 * 0.05 * 1.5;
+        const fee = Math.ceil(suggested * 1.07);
+        expect(fee * 0.95).toBeGreaterThan(suggested);
+        const proposal = proposalFixture({
+            type: 'patent_license',
+            fromCompanyId: from.id,
+            toCompanyId: ai.id,
+            terms: {
+                licensesFromInitiator: ['agi'],
+                licenseFee: fee
+            }
+        });
+        expect(evaluateProposalForAI(proposal, state, ai.id, 'hard').response).toBe('accept');
+    });
+
+    it('hard AI accepts cross_license ratio that medium rejects', () => {
+        const ai = minimalCompany({
+            id: 'ai',
+            valuation: 100_000_000,
+            techState: {
+                ...minimalCompany({ id: 'ai-xl' }).techState,
+                unlockedMilestones: ['agi']
+            } as any
+        });
+        const from = minimalCompany({
+            id: 'from',
+            valuation: 79_000_000,
+            techState: {
+                ...minimalCompany({ id: 'from-xl' }).techState,
+                unlockedMilestones: ['agi']
+            } as any
+        });
+        const state = gameStateWithCompanies(ai, from);
+        const ratio = 79 / 100;
+        expect(ratio).toBeGreaterThanOrEqual(0.79);
+        expect(ratio).toBeLessThan(0.8);
+        const proposal = proposalFixture({
+            type: 'cross_license',
+            fromCompanyId: from.id,
+            toCompanyId: ai.id,
+            terms: {
+                licensesFromInitiator: ['agi'],
+                licensesFromRecipient: ['agi']
+            }
+        });
+        expect(evaluateProposalForAI(proposal, state, ai.id, 'medium').response).toBe('decline');
+        expect(evaluateProposalForAI(proposal, state, ai.id, 'hard').response).toBe('accept');
+    });
+
     it('returns decline for a cross_license where AI gives more than it gets', () => {
         const ai = minimalCompany({
             id: 'ai',

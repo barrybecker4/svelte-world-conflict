@@ -18,6 +18,18 @@ function getThreshold(difficulty: AiDifficulty): number {
     return THRESHOLDS[difficulty] ?? THRESHOLDS.medium;
 }
 
+/** AI licensee: max acceptable fee scales as suggestedTotal * (1/threshold); hard uses a looser cap than THRESHOLDS.hard. */
+function getPatentLicenseFeeThreshold(difficulty: AiDifficulty): number {
+    if (difficulty === 'hard') return 0.9;
+    return getThreshold(difficulty);
+}
+
+function getCrossLicenseFairnessThreshold(difficulty: AiDifficulty): number {
+    /** Hard only: below medium (0.8) so inbound cross-licenses can clear slightly asymmetric splits. */
+    if (difficulty === 'hard') return 0.79;
+    return getThreshold(difficulty);
+}
+
 function getAcquisitionDecision(
     proposal: Proposal,
     target: Company,
@@ -51,7 +63,7 @@ function getTradeDecision(
     threshold: number,
     difficulty: AiDifficulty
 ): AiProposalResponse {
-    const effectiveThreshold = difficulty === 'hard' ? threshold * 0.78 : threshold;
+    const effectiveThreshold = difficulty === 'hard' ? threshold * 0.75 : threshold;
     if (isTradeFairForRecipient(proposal.terms.offering, proposal.terms.requesting, state, effectiveThreshold)) {
         return { response: 'accept' };
     }
@@ -81,7 +93,7 @@ function getPatentLicenseDecision(
     proposal: Proposal,
     licensee: Company,
     licensor: Company,
-    threshold: number
+    difficulty: AiDifficulty
 ): AiProposalResponse {
     const suggestedTotal = getPatentLicenseSuggestedTotal(
         proposal.terms.licensesFromInitiator ?? [],
@@ -89,7 +101,8 @@ function getPatentLicenseDecision(
         licensee
     );
     const fee = proposal.terms.licenseFee ?? 0;
-    if (fee <= suggestedTotal * (1 / threshold)) return { response: 'accept' };
+    const feeThreshold = getPatentLicenseFeeThreshold(difficulty);
+    if (fee <= suggestedTotal * (1 / feeThreshold)) return { response: 'accept' };
     return { response: 'decline' };
 }
 
@@ -97,7 +110,7 @@ function getCrossLicenseDecision(
     proposal: Proposal,
     aiCompany: Company,
     fromCompany: Company,
-    threshold: number
+    difficulty: AiDifficulty
 ): AiProposalResponse {
     const valueToAi = getPatentLicenseSuggestedTotal(
         proposal.terms.licensesFromInitiator ?? [],
@@ -111,7 +124,8 @@ function getCrossLicenseDecision(
     );
     const totalToAi = valueToAi + getCrossLicenseFeeFromInitiator(proposal.terms);
     const totalFromAi = valueFromAi + getCrossLicenseFeeFromRecipient(proposal.terms);
-    const isFairExchange = totalToAi >= totalFromAi * threshold;
+    const fairnessThreshold = getCrossLicenseFairnessThreshold(difficulty);
+    const isFairExchange = totalToAi >= totalFromAi * fairnessThreshold;
 
     if (!isFairExchange) return { response: 'decline' };
     return { response: 'accept' };
@@ -165,11 +179,11 @@ export function evaluateProposalForAI(
     }
 
     if (proposal.type === 'patent_license') {
-        return getPatentLicenseDecision(proposal, aiCompany, fromCompany, threshold);
+        return getPatentLicenseDecision(proposal, aiCompany, fromCompany, difficulty);
     }
 
     if (proposal.type === 'cross_license') {
-        return getCrossLicenseDecision(proposal, aiCompany, fromCompany, threshold);
+        return getCrossLicenseDecision(proposal, aiCompany, fromCompany, difficulty);
     }
 
     if (proposal.type === 'business_unit_sale') {

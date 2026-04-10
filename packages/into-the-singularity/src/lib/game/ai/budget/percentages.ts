@@ -45,7 +45,7 @@ export function decideRDPercent(context: AIDecisionContext): number {
     const difficultyMultiplier = getDifficultyMultiplier(difficulty, {
         easy: 0.8,
         medium: 1.0,
-        hard: 1.2
+        hard: 1.28
     });
 
     let rd = baseResearchAndDevelopment * difficultyMultiplier;
@@ -75,7 +75,7 @@ export function decideMarketingPercent(context: AIDecisionContext): number {
     const difficultyMultiplier = getDifficultyMultiplier(difficulty, {
         easy: 0.9,
         medium: 1.0,
-        hard: 1.1
+        hard: 1.16
     });
 
     const scaled = baseMarketing * difficultyMultiplier;

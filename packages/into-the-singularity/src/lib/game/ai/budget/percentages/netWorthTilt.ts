@@ -15,14 +15,24 @@ export function applyNetWorthTilt(
     if (netWorthRank > 1) {
         if (kind === 'rd') {
             const push = Math.min(8, 3 + gapRatio * 12);
-            if (difficulty === 'easy') return base + push * 0.5;
-            if (difficulty === 'medium') return base + push * 0.75;
-            return base + push;
+            let out =
+                difficulty === 'easy'
+                    ? base + push * 0.5
+                    : difficulty === 'medium'
+                      ? base + push * 0.75
+                      : base + push;
+            if (difficulty === 'hard') out += 3;
+            return out;
         }
         const push = Math.min(5, 2 + gapRatio * 8);
-        if (difficulty === 'easy') return base + push * 0.5;
-        if (difficulty === 'medium') return base + push * 0.75;
-        return base + push;
+        let out =
+            difficulty === 'easy'
+                ? base + push * 0.5
+                : difficulty === 'medium'
+                  ? base + push * 0.75
+                  : base + push;
+        if (difficulty === 'hard') out += 2;
+        return out;
     }
 
     if (netWorthRank === 1 && cashRatio > 0.25) {

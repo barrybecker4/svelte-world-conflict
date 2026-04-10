@@ -3,8 +3,18 @@ import { decideRDFocus, generateAIBudget } from '../AIDecisionEngine';
 import { getReservePercent } from '$lib/game/types';
 import { getMilestone } from '$lib/game/techTree/techTree';
 import { minimalCompany, minimalGameState, minimalMacro } from './aiTestHelpers';
-import { pickBestRDMilestoneFromEligible, scoreMilestoneForRDFocus } from '../research/focus';
+import {
+    pickBestRDMilestoneFromEligible,
+    scoreMilestoneForRDFocus,
+    type RDFocusScoringContext
+} from '../research/focus';
 import { computeNetWorthStanding } from '../shared/context';
+
+function stateForRDFocus(company: ReturnType<typeof minimalCompany>, macroOverrides: Parameters<typeof minimalMacro>[0]) {
+    const state = minimalGameState({ macro: minimalMacro(macroOverrides) });
+    state.companies.set(company.id, company);
+    return state;
+}
 
 describe('decideRDFocus', () => {
     it('returns first industry milestone not yet unlocked', () => {
@@ -16,8 +26,8 @@ describe('decideRDFocus', () => {
                 unlockedMilestones: []
             }
         });
-        const macro = minimalMacro({ achievedMilestones: [] });
-        expect(decideRDFocus(company, macro)).toBe('advanced_llms');
+        const state = stateForRDFocus(company, { achievedMilestones: [] });
+        expect(decideRDFocus(company, state, 'medium')).toBe('advanced_llms');
     });
 
     it('returns next milestone when first is already unlocked', () => {
@@ -29,8 +39,8 @@ describe('decideRDFocus', () => {
                 unlockedMilestones: ['advanced_llms']
             }
         });
-        const macro = minimalMacro({ achievedMilestones: [] });
-        expect(decideRDFocus(company, macro)).toBe('ai_workers_viable');
+        const state = stateForRDFocus(company, { achievedMilestones: [] });
+        expect(decideRDFocus(company, state, 'medium')).toBe('ai_workers_viable');
     });
 
     it('returns agi when all industry milestones achieved', () => {
@@ -42,8 +52,8 @@ describe('decideRDFocus', () => {
                 unlockedMilestones: ['digital_payments']
             }
         });
-        const macro = minimalMacro({ achievedMilestones: [] });
-        expect(decideRDFocus(company, macro)).toBe('agi');
+        const state = stateForRDFocus(company, { achievedMilestones: [] });
+        expect(decideRDFocus(company, state, 'medium')).toBe('agi');
     });
 
     it('returns null when all industry milestones done and agi achieved', () => {
@@ -55,8 +65,42 @@ describe('decideRDFocus', () => {
                 unlockedMilestones: ['advanced_llms', 'ai_workers_viable', 'multimodal_agents', 'proto_agi']
             }
         });
-        const macro = minimalMacro({ achievedMilestones: ['agi'] });
-        expect(decideRDFocus(company, macro)).toBe(null);
+        const state = stateForRDFocus(company, { achievedMilestones: ['agi'] });
+        expect(decideRDFocus(company, state, 'medium')).toBe(null);
+    });
+
+    it('when trailing, hard picks higher-global milestone over one with more local progress that medium prefers', () => {
+        const ma = getMilestone('advanced_llms')!;
+        const mb = getMilestone('ai_workers_viable')!;
+        const pa = ma.globalProgress;
+        const pb = mb.globalProgress;
+        try {
+            ma.globalProgress = 70;
+            mb.globalProgress = 40;
+            const trailer = minimalCompany({
+                id: 'trail',
+                industry: 'ai_ml',
+                netWorth: 1,
+                techState: {
+                    ...minimalCompany({ id: 'x' }).techState,
+                    unlockedMilestones: [],
+                    milestoneProgress: new Map([['ai_workers_viable', 57]])
+                }
+            });
+            const eligible = ['advanced_llms', 'ai_workers_viable'] as const;
+            const trailing: RDFocusScoringContext = {
+                difficulty: 'medium',
+                netWorthRank: 2,
+                activeCompanyCount: 2
+            };
+            expect(pickBestRDMilestoneFromEligible(trailer, [...eligible], trailing)).toBe('ai_workers_viable');
+            expect(
+                pickBestRDMilestoneFromEligible(trailer, [...eligible], { ...trailing, difficulty: 'hard' })
+            ).toBe('advanced_llms');
+        } finally {
+            ma.globalProgress = pa;
+            mb.globalProgress = pb;
+        }
     });
 });
 
@@ -217,5 +261,29 @@ describe('generateAIBudget net worth tilt', () => {
         const rdMulti = generateAIBudget(trailer, stateMulti, 'hard').rdPercent;
         const rdSolo = generateAIBudget(solo, stateSolo, 'hard').rdPercent;
         expect(rdMulti).toBeGreaterThan(rdSolo);
+    });
+
+    it('hard trailing AI allocates more RD and marketing than medium when behind', () => {
+        const leader = minimalCompany({
+            id: 'lead',
+            netWorth: 20_000_000,
+            industry: 'ai_ml',
+            cash: 500_000,
+            valuation: 25_000_000
+        });
+        const trailer = minimalCompany({
+            id: 'trail',
+            netWorth: 1_000_000,
+            industry: 'ai_ml',
+            cash: 500_000,
+            valuation: 10_000_000
+        });
+        const state = minimalGameState();
+        state.companies.set(leader.id, leader);
+        state.companies.set(trailer.id, trailer);
+        const hard = generateAIBudget(trailer, state, 'hard');
+        const medium = generateAIBudget(trailer, state, 'medium');
+        expect(hard.rdPercent).toBeGreaterThan(medium.rdPercent);
+        expect(hard.marketingPercent).toBeGreaterThan(medium.marketingPercent);
     });
 });
