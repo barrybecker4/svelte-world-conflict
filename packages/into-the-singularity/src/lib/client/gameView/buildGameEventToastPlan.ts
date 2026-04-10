@@ -20,6 +20,7 @@ export interface GameEventToastPlanItem {
         variant: ToastVariant;
         toastType: ToastType;
         imageUrl: string;
+        compact?: boolean;
     };
 }
 
@@ -30,7 +31,8 @@ function toastPayloadForEvent(event: GameEvent, type: ToastableEventType) {
         message: event.description ?? '',
         variant: getToastVariantForEventType(type),
         toastType,
-        imageUrl: getToastIconPath(toastType)
+        imageUrl: getToastIconPath(toastType),
+        compact: true
     };
 }
 

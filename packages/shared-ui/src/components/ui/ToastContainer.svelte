@@ -21,7 +21,14 @@
 
 <div class="toast-container" aria-live="polite">
     {#each $toastStore as item (item.id)}
-        <div class="toast {variantClasses[item.variant]}" role="status">
+        {@const compactMode = Boolean(item.compact && item.title)}
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <div
+            class="toast {variantClasses[item.variant]}"
+            class:toast-compact={compactMode}
+            role="status"
+            tabindex={compactMode ? 0 : undefined}
+        >
             {#if item.imageUrl}
                 <div class="toast-image" aria-hidden="true">
                     <img src={item.imageUrl} alt="" width="48" height="48" />
@@ -37,7 +44,9 @@
                 {#if item.title}
                     <div class="toast-title">{item.title}</div>
                 {/if}
-                <div class="toast-message">{item.message}</div>
+                {#if item.message}
+                    <div class="toast-message" class:toast-message-compact={compactMode}>{item.message}</div>
+                {/if}
             </div>
             <button
                 type="button"
@@ -141,6 +150,42 @@
         color: #374151;
         word-break: break-word;
         white-space: pre-line;
+    }
+
+    @media (hover: hover) {
+        .toast-compact:not(:hover, :focus-within) .toast-title {
+            margin-bottom: 0;
+        }
+
+        .toast-compact:not(:hover, :focus-within) .toast-message-compact {
+            display: none;
+        }
+
+        .toast-compact:not(:hover, :focus-within) .toast-image {
+            width: 1.25rem;
+            height: 1.25rem;
+        }
+    }
+
+    @media (hover: none) {
+        .toast-compact .toast-message-compact {
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 3;
+            line-clamp: 3;
+            overflow: hidden;
+            white-space: normal;
+        }
+
+        .toast-compact .toast-image {
+            width: 1.25rem;
+            height: 1.25rem;
+        }
+    }
+
+    .toast-compact:focus-visible {
+        outline: 2px solid #2563eb;
+        outline-offset: 2px;
     }
 
     .toast-close {
