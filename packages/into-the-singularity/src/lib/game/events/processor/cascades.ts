@@ -1,5 +1,5 @@
 import type { GameState, PendingCascade } from '../../types';
-import { prerequisiteMet } from '../eventCatalog';
+import { blockerIsActive, prerequisiteMet } from '../eventCatalog';
 import { applyPrimaryEffectsForEvent, applySecondaryEffectsForEvent } from '../eventEffects';
 import { queueCascadeTriggers } from '../eventCascades';
 import { triggerBitcoinStandardEvent } from './bitcoinStandard';
@@ -52,7 +52,9 @@ function eventCanTriggerFromCascade(state: GameState, eventId: string): boolean 
 
     const isBlocked =
         event.blockedByEvents != null &&
-        event.blockedByEvents.some(blockedEventId => occurredEventIds.includes(blockedEventId));
+        event.blockedByEvents.some(blockedEventId =>
+            blockerIsActive(blockedEventId, occurredEventIds, state.macro.monetaryStandard)
+        );
     if (isBlocked) return false;
 
     const policyDecisions = state.macro.policyDecisions;

@@ -6,7 +6,7 @@ import { getContextProbabilityMultiplier } from './eventContextProbabilityModifi
 import { isEventActive, isPastGracePeriod } from './processor/core';
 
 /** Default number of events shown in the World page risk outlook panel. */
-export const DEFAULT_BLACK_SWAN_RISK_DECK_LIMIT = 8;
+export const DEFAULT_BLACK_SWAN_RISK_DECK_LIMIT = 7;
 
 export function getAvailableEventsForCurrentState(state: GameState): BlackSwanEvent[] {
     const context = {
@@ -14,6 +14,7 @@ export function getAvailableEventsForCurrentState(state: GameState): BlackSwanEv
         unemploymentRate: state.macro.unemploymentRate,
         inflationRate: state.macro.inflationRate,
         debtToGdp: state.macro.debtToGdp,
+        monetaryStandard: state.macro.monetaryStandard,
         occurredEventIds: state.macro.occurredEventIds ?? [],
         policyDecisions: state.macro.policyDecisions
     };

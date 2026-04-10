@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { getAvailableEvents, getPolicyProbabilityMultiplier, prerequisiteMet } from '$lib/game/events/eventCatalog';
 import { findBlackSwanEvent } from '$lib/game/events/processor/core';
+import type { MonetaryStandard } from '$lib/game/types/core';
 import type { BlackSwanEvent } from '$lib/game/types';
 
 const macro = (
@@ -10,6 +11,7 @@ const macro = (
         inflationRate?: number;
         debtToGdp?: number;
         occurredEventIds?: string[];
+        monetaryStandard?: MonetaryStandard;
         policyDecisions?: Map<string, { outcome: 'yes' | 'no' }>;
     } = {}
 ) => ({
@@ -146,8 +148,17 @@ describe('getAvailableEvents', () => {
         expect(result.find(e => e.id === 'inflation_spike')).toBeUndefined();
         expect(result.find(e => e.id === 'financial_crisis')).toBeUndefined();
         expect(result.find(e => e.id === 'sovereign_debt_crisis')).toBeUndefined();
+        expect(result.find(e => e.id === 'global_cbdc_launch')).toBeUndefined();
         expect(result.find(e => e.id === 'nation_btc_reserve')).toBeUndefined();
         expect(result.find(e => e.id === 'nation_btc_legal_tender')).toBeUndefined();
+    });
+
+    it('excludes events blocked by bitcoin_standard when monetaryStandard is bitcoin even if id missing from occurredEventIds', () => {
+        const result = getAvailableEvents(
+            macro({ occurredEventIds: [], monetaryStandard: 'bitcoin' })
+        );
+        expect(result.find(e => e.id === 'global_cbdc_launch')).toBeUndefined();
+        expect(result.find(e => e.id === 'nation_btc_reserve')).toBeUndefined();
     });
 
     it('includes events with blockedByEvents when occurredEventIds is empty', () => {
