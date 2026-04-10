@@ -46,7 +46,7 @@ export const POLICY_QUESTIONS_GENE_EDITING_DISEASES: PolicyQuestion[] = [
         consequenceNo: 'Humans stay as they are. Somewhat slower technological advancement',
         industryBenefitYes: ['biotech'],
         helpText:
-            'Gene editing can eliminate disease or enhance embryos. Allowing enhancement at all balances medical benefit against the risk of mistakes and a shift in what it means to be human.\n\nDownstream: Yes unlocks genetic-capabilities and related questions; benefits biotech.'
+            'Gene editing can eliminate disease or enhance embryos. Allowing enhancement at all balances medical benefit against the risk of mistakes and a shift in what it means to be human.\n\nModel: Yes raises life expectancy and biotech tech multiplier but lowers political stability; No lowers GDP and biotech multiplier. Global.\n\nDownstream: Yes unlocks genetic-capabilities and related questions; benefits biotech.'
     },
 
     {
@@ -70,7 +70,7 @@ export const POLICY_QUESTIONS_GENE_EDITING_DISEASES: PolicyQuestion[] = [
         consequenceYes: 'Humans start to evolve faster. Direction controlled by AI and humans rather than nature',
         consequenceNo: 'Humans evolve slower',
         helpText:
-            'Once enhancement for disease is allowed, the frontier shifts to pushing past the current human range. The stakes rise: are we only healing, or deliberately redesigning the species?\n\nDownstream: Only if genetic enhancement was approved. Unlocks parent choice and chimeras questions.'
+            'Once enhancement for disease is allowed, the frontier shifts to pushing past the current human range. The stakes rise: are we only healing, or deliberately redesigning the species?\n\nModel: Yes raises life expectancy and lowers political stability; No raises life expectancy less. Global.\n\nDownstream: Only if genetic enhancement was approved. Unlocks parent choice and chimeras questions.'
     },
 
     {
@@ -108,6 +108,6 @@ export const POLICY_QUESTIONS_GENE_EDITING_DISEASES: PolicyQuestion[] = [
         consequenceNo: 'Slower, more cautious progress',
         industryBenefitYes: ['biotech'],
         helpText:
-            'Heritable genetic diseases may soon be editable out of the gene pool. The stakes include eradication of suffering, unintended consequences, equity of access, and lasting demographic change.\n\nDownstream: Affects biotech industry and demographic trends.'
+            'Heritable genetic diseases may soon be editable out of the gene pool. The stakes include eradication of suffering, unintended consequences, equity of access, and lasting demographic change.\n\nModel: Yes raises life expectancy and biotech multiplier but lowers stability; No raises life expectancy less and lowers GDP. Global.\n\nDownstream: Affects biotech industry and demographic trends.'
     }
 ];

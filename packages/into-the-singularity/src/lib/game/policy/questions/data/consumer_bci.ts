@@ -36,7 +36,7 @@ export const POLICY_QUESTIONS_CONSUMER_BCI: PolicyQuestion[] = [
         consequenceNo: 'Status quo, slower BCI progress',
         industryBenefitYes: ['consumer_tech'],
         helpText:
-            'Technology that can decode or influence mental states is advancing. The benefits for communication, medicine, and control are large, but so are the risks to privacy and autonomy.\n\nDownstream: Affects neurotech progress and consumer tech industry.'
+            'Technology that can decode or influence mental states is advancing. The benefits for communication, medicine, and control are large, but so are the risks to privacy and autonomy.\n\nModel: Yes raises GDP, cuts political stability, and speeds the neurotech tech multiplier. No lowers GDP and slows neurotech. Not limited to consumer tech as an industry.\n\nDownstream: Affects neurotech progress and consumer tech industry.'
     },
 
     {
@@ -73,6 +73,6 @@ export const POLICY_QUESTIONS_CONSUMER_BCI: PolicyQuestion[] = [
         consequenceNo: 'Slower, more cautious progress',
         industryBenefitYes: ['consumer_tech', 'semiconductors'],
         helpText:
-            'Neural implants could enhance cognition, blurring the line between human and augmented. The decision affects equality, employability, and how we define human capability and rights.\n\nDownstream: Yes unlocks enhanced-individuals responsibilities and mind-upload questions.'
+            'Neural implants could enhance cognition, blurring the line between human and augmented. The decision affects equality, employability, and how we define human capability and rights.\n\nModel: Yes raises AI productivity gain, cuts political stability, and speeds neurotech; No trims GDP and slows neurotech. Industry labels are flavor.\n\nDownstream: Yes unlocks enhanced-individuals responsibilities and mind-upload questions.'
     }
 ];

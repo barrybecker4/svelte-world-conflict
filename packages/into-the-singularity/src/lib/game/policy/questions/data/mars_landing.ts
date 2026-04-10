@@ -29,7 +29,7 @@ export const POLICY_QUESTIONS_MARS_LANDING: PolicyQuestion[] = [
         consequenceYes: 'Important for humans to diversify away from Earth',
         consequenceNo: 'Higher risk of human extinction in the future',
         helpText:
-            'Making Mars or other bodies habitable might destroy native life (e.g. microbes). The choice weighs human diversification and survival against the moral status of potential extraterrestrial life.\n\nDownstream: Affects population growth and space colonization narrative.'
+            'Making Mars or other bodies habitable might destroy native life (e.g. microbes). The choice weighs human diversification and survival against the moral status of potential extraterrestrial life.\n\nModel: Yes nudges population growth multiplier up and political stability down; No raises political stability and fear index (scaled in simulation). Global.\n\nDownstream: Affects population growth and space colonization narrative.'
     },
 
     {
@@ -60,7 +60,7 @@ export const POLICY_QUESTIONS_MARS_LANDING: PolicyQuestion[] = [
         consequenceYes: 'If all humanity at risk, make large sacrifices to preserve our species',
         consequenceNo: 'Every effort to collaborate and harmonize with other life, even if it puts humanity at risk',
         helpText:
-            'How much weight to give human survival relative to other values? Prioritizing it justifies extreme measures to prevent extinction; deprioritizing it opens the door to sacrificing human interests for other life or principles.\n\nDownstream: Shapes how extinction and alien-contact events are framed.'
+            'How much weight to give human survival relative to other values? Prioritizing it justifies extreme measures to prevent extinction; deprioritizing it opens the door to sacrificing human interests for other life or principles.\n\nModel: Yes raises political stability and lowers fear index; No lowers stability and raises fear index. Global.\n\nDownstream: Shapes how extinction and alien-contact events are framed.'
     },
 
     {
@@ -95,7 +95,7 @@ export const POLICY_QUESTIONS_MARS_LANDING: PolicyQuestion[] = [
         consequenceYes: 'Accelerates space exploration. May lead to conflict and wars',
         consequenceNo: 'Slows exploration. Still likely leads to conflict inevitably',
         helpText:
-            'Mining and settlement create pressure to assign ownership of moons, asteroids, and planets. Allowing it could accelerate exploration and investment but spark conflict; common heritage could slow development but reduce territorial disputes.\n\nDownstream: Affects space economy and colonization incentives.'
+            'Mining and settlement create pressure to assign ownership of moons, asteroids, and planets. Allowing it could accelerate exploration and investment but spark conflict; common heritage could slow development but reduce territorial disputes.\n\nModel: Yes raises GDP and lowers political stability; No lowers GDP and political stability. Global.\n\nDownstream: Affects space economy and colonization incentives.'
     },
 
     {
@@ -124,6 +124,6 @@ export const POLICY_QUESTIONS_MARS_LANDING: PolicyQuestion[] = [
         consequenceYes: 'Increased likelihood of alien contact. Good if friendly, very bad if not',
         consequenceNo: 'Reduced likelihood of alien contact',
         helpText:
-            'Deliberately broadcasting our presence could attract friendly civilizations or hostile ones. The "great filter" and Fermi paradox make the outcome uncertain; the decision is whether to take the risk of contact.\n\nDownstream: Can affect event probabilities and fear-driven outcomes.'
+            'Deliberately broadcasting our presence could attract friendly civilizations or hostile ones. The "great filter" and Fermi paradox make the outcome uncertain; the decision is whether to take the risk of contact.\n\nModel: Yes raises fear index and GDP slightly; No raises political stability. Fear deltas are scaled in simulation.\n\nDownstream: Can affect event probabilities and fear-driven outcomes.'
     }
 ];

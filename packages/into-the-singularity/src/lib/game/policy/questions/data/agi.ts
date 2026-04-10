@@ -47,7 +47,7 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
         consequenceNo: 'Slower, but more cautious advancement of regulation and economy',
         industryBenefitYes: ['ai_ml'],
         helpText:
-            'Legal personhood for AI raises political representation: participation in governance could change policy-making; excluding AI may fuel claims of taxation or obligation without representation.\n\nDownstream: Only appears if AI legal personhood was approved.'
+            'Legal personhood for AI raises political representation: participation in governance could change policy-making; excluding AI may fuel claims of taxation or obligation without representation.\n\nModel: Yes lowers political stability, raises GDP, and speeds the AI tech multiplier; No raises stability, lowers GDP, and slows the AI tech multiplier. Global; AI industry label is flavor.\n\nDownstream: Only appears if AI legal personhood was approved.'
     },
 
     {
@@ -89,7 +89,7 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
         consequenceNo: 'AIs are faster to integrate into society with other humans',
         industryBenefitNo: ['ai_ml'],
         helpText:
-            'Granting personhood to AI raises the stakes for shutting down harmful or rogue systems. The answer affects both our ability to stop them and the moral status we assign to sentient AI.\n\nDownstream: Only asked if legal personhood was approved.'
+            'Granting personhood to AI raises the stakes for shutting down harmful or rogue systems. The answer affects both our ability to stop them and the moral status we assign to sentient AI.\n\nModel: Yes raises fear index and lowers political stability; No raises stability, GDP, and the AI tech multiplier. Fear deltas are scaled in simulation.\n\nDownstream: Only asked if legal personhood was approved.'
     },
 
     {
@@ -145,7 +145,7 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
         industryBenefitYes: ['ai_ml'],
         industryTamEffectsYes: [{ target: 'ai_ml', factor: 1.05 }],
         helpText:
-            'Where human-in-the-loop is not required, AI can make life-and-death or high-stakes ethical decisions in healthcare, military, and legal systems. The tradeoff is speed and scale versus human oversight and accountability.\n\nDownstream: Only if legal personhood was rejected. Unlocks police-armed-robots question.'
+            'Where human-in-the-loop is not required, AI can make life-and-death or high-stakes ethical decisions in healthcare, military, and legal systems. The tradeoff is speed and scale versus human oversight and accountability.\n\nModel: Yes raises AI productivity, unemployment, and the AI tech multiplier, with a positive AI/ML TAM factor on Yes; No raises political stability and lowers GDP and AI tech multiplier. Global.\n\nDownstream: Only if legal personhood was rejected. Unlocks police-armed-robots question.'
     },
 
     {
@@ -189,7 +189,7 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
         industryBenefitNo: ['ai_ml'],
         industryTamEffectsYes: [{ target: 'ai_ml', factor: 0.95 }],
         helpText:
-            'Nations can race ahead on AI capability or agree to treaties that cap what any country may build. The choice balances competitiveness and safety and whether alignment with human values is a precondition for development.\n\nDownstream: Yes unlocks the alignment-pause question; affects AI/ML industry TAM.'
+            'Nations can race ahead on AI capability or agree to treaties that cap what any country may build. The choice balances competitiveness and safety and whether alignment with human values is a precondition for development.\n\nModel: Yes raises political stability, lowers GDP and AI tech multiplier, and applies a negative AI/ML TAM factor on Yes; No raises GDP, fear index, and AI tech multiplier. Global.\n\nDownstream: Yes unlocks the alignment-pause question; affects AI/ML industry TAM.'
     },
 
     {
@@ -232,6 +232,6 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
         consequenceNo: 'AI development is faster, but greater risks of AI killing or enslaving humanity',
         industryBenefitNo: ['ai_ml'],
         helpText:
-            'Under global limits, the next step is precaution: pause development until alignment with human values is guaranteed. This pits safety against the risk of falling behind or leaving alignment unsolved.\n\nDownstream: Only asked if global AI limits were approved. Affects pace toward singularity.'
+            'Under global limits, the next step is precaution: pause development until alignment with human values is guaranteed. This pits safety against the risk of falling behind or leaving alignment unsolved.\n\nModel: Yes lowers GDP and AI tech multiplier but raises political stability; No raises GDP and AI tech multiplier but raises fear index. Global.\n\nDownstream: Only asked if global AI limits were approved. Affects pace toward singularity.'
     }
 ];

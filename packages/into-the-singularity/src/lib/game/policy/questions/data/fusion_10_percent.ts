@@ -37,6 +37,6 @@ export const POLICY_QUESTIONS_FUSION_10_PERCENT: PolicyQuestion[] = [
         consequenceNo: 'Slightly higher energy costs',
         industryBenefitNo: ['energy'],
         helpText:
-            'Abundant fusion could enable unlimited consumption or be capped to curb waste and environmental impact. Limits would slow expansion but encourage efficiency; no limits would maximize growth at the cost of sustainability.\n\nDownstream: Affects energy industry TAM and tech progress.'
+            'Abundant fusion could enable unlimited consumption or be capped to curb waste and environmental impact. Limits would slow expansion but encourage efficiency; no limits would maximize growth at the cost of sustainability.\n\nModel: Yes lowers energy cost multiplier, trims GDP growth, and slows the energy tech multiplier. No raises energy costs and GDP and speeds the energy tech multiplier. Industry labels are flavor; no automatic TAM change in this question.\n\nDownstream: Affects energy industry TAM and tech progress.'
     }
 ];

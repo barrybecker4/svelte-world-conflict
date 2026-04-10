@@ -40,9 +40,7 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         name: 'Nation Adopts Bitcoin Reserve',
         description: 'A major nation adds Bitcoin to its reserves, driving adoption and price.',
         baseProbability: 0.029,
-        probabilityModifiersFromPolicy: [
-            { decisionId: 'strict_crypto_regulation', outcome: 'yes', multiplier: 0.55 }
-        ],
+        probabilityModifiersFromPolicy: [{ decisionId: 'strict_crypto_regulation', outcome: 'yes', multiplier: 0.55 }],
         severity: 2,
         duration: { type: 'instant' },
         blockedByEvents: ['bitcoin_standard'],
@@ -59,9 +57,7 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         name: 'Nation Makes Bitcoin Legal Tender',
         description: 'A major nation declares Bitcoin legal tender, accelerating adoption.',
         baseProbability: 0.019,
-        probabilityModifiersFromPolicy: [
-            { decisionId: 'strict_crypto_regulation', outcome: 'yes', multiplier: 0.8 }
-        ],
+        probabilityModifiersFromPolicy: [{ decisionId: 'strict_crypto_regulation', outcome: 'yes', multiplier: 0.8 }],
         severity: 2,
         duration: { type: 'instant' },
         blockedByEvents: ['bitcoin_standard'],

@@ -52,7 +52,7 @@ export const POLICY_QUESTIONS_HUMANOID_1_PER_100: PolicyQuestion[] = [
         industryBenefitYes: ['robotics'],
         industryTamEffectsYes: [{ target: 'robotics', factor: 1.08 }],
         helpText:
-            'Companion and care robots that elicit attachment could improve adoption and wellbeing—but also raise questions about dependency and what we owe to entities that seem to care.\n\nDownstream: Yes unlocks the robot-sex question; affects robotics TAM.'
+            'Companion and care robots that elicit attachment could improve adoption and wellbeing—but also raise questions about dependency and what we owe to entities that seem to care.\n\nModel: Yes raises GDP, life expectancy, and robotics tech multiplier; No lowers GDP, stability, and robotics multiplier. Yes applies a positive robotics TAM factor. Global.\n\nDownstream: Yes unlocks the robot-sex question; affects robotics TAM.'
     },
 
     {
@@ -73,7 +73,7 @@ export const POLICY_QUESTIONS_HUMANOID_1_PER_100: PolicyQuestion[] = [
         consequenceYes: 'Less inequality. People have money to spend on products produced by robots',
         consequenceNo: 'More inequality. Company shareholders get massive wealth. Wealth increases faster',
         helpText:
-            'As robots and AI generate most economic value, who should benefit? The question of universal distribution versus ownership by capital and firms will define inequality and demand in the economy.\n\nDownstream: Yes unlocks the socialism-vs-UBI distribution method question.'
+            'As robots and AI generate most economic value, who should benefit? The question of universal distribution versus ownership by capital and firms will define inequality and demand in the economy.\n\nModel: Yes raises political stability and GDP; No lowers stability but raises GDP. Global.\n\nDownstream: Yes unlocks the socialism-vs-UBI distribution method question.'
     },
 
     {
@@ -94,6 +94,6 @@ export const POLICY_QUESTIONS_HUMANOID_1_PER_100: PolicyQuestion[] = [
         consequenceYes: 'All companies nationalized and profits evenly distributed to all people',
         consequenceNo: 'Corporate tax rates increased; money distributed via Universal Basic Income',
         helpText:
-            'Once the decision is to share value from robots, the mechanism matters: collective ownership and redistribution (socialism) versus taxation and UBI within a market economy. The choice shapes incentives and long-run growth.\n\nDownstream: Only asked if value-distribution was approved. Shapes long-run political economy.'
+            'Once the decision is to share value from robots, the mechanism matters: collective ownership and redistribution (socialism) versus taxation and UBI within a market economy. The choice shapes incentives and long-run growth.\n\nModel: Yes raises political stability but lowers GDP; No raises UBI amount and GDP slightly. Global.\n\nDownstream: Only asked if value-distribution was approved. Shapes long-run political economy.'
     }
 ];

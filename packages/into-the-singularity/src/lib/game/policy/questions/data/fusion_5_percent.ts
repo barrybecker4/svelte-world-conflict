@@ -40,7 +40,7 @@ export const POLICY_QUESTIONS_FUSION_5_PERCENT: PolicyQuestion[] = [
         consequenceNo: 'More inequality between nations. Slower to solve climate change',
         industryBenefitYes: ['energy'],
         helpText:
-            'Fusion and clean energy are capital-intensive; developing nations may not afford the transition alone. Who pays—and whether funding is mandatory—balances climate goals against cost and sovereignty.\n\nDownstream: Yes unlocks the fusion-commons question; benefits energy industry.'
+            'Fusion and clean energy are capital-intensive; developing nations may not afford the transition alone. Who pays—and whether funding is mandatory—balances climate goals against cost and sovereignty.\n\nModel: Yes lowers energy costs and trims political stability; No lowers stability more and raises energy costs. Global macro; energy industry label is flavor.\n\nDownstream: Yes unlocks the fusion-commons question; benefits energy industry.'
     },
 
     {
@@ -82,6 +82,6 @@ export const POLICY_QUESTIONS_FUSION_5_PERCENT: PolicyQuestion[] = [
         consequenceNo: 'Developing nations catch up faster. Greater global economic activity',
         industryBenefitYes: ['energy'],
         helpText:
-            'Widespread fusion creates a fork: treat it as a global commons (no nation owns it) or allow national property. Commons could speed climate progress but reduce incentives; ownership could fuel development and inequality.\n\nDownstream: Only if energy-developing-transition was approved. Affects energy industry.'
+            'Widespread fusion creates a fork: treat it as a global commons (no nation owns it) or allow national property. Commons could speed climate progress but reduce incentives; ownership could fuel development and inequality.\n\nModel: Yes lowers energy costs and raises fear index (scaled in simulation); No raises GDP and lowers energy costs less. Global effects.\n\nDownstream: Only if energy-developing-transition was approved. Affects energy industry.'
     }
 ];
