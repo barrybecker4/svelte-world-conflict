@@ -1,12 +1,20 @@
 import { v4 as uuidv4 } from 'uuid';
-import type { Proposal, ProposalType, ProposalTerms, GameState } from '../types';
+import type { Proposal, ProposalType, ProposalTerms, GameState, AcquisitionImpactReport } from '../types';
 import { executeProposal } from './proposalExecution';
 import { DealValidator } from './DealValidator';
 import { appendEvent } from '../utils/eventLogUtils';
 import { PROPOSAL_TYPE_LABELS } from '../constants/dealConstants';
 import { createProposal } from './proposalCreate';
 
-type RespondResult = { success: boolean; error?: string; newProposalId?: string };
+export type ProposalRespondResult = {
+    success: boolean;
+    error?: string;
+    newProposalId?: string;
+    acquisitionImpact?: AcquisitionImpactReport;
+    playerDealEventId?: string;
+};
+
+type RespondResult = ProposalRespondResult;
 
 const DEAL_DESCRIPTION_BY_TYPE: Record<ProposalType, (from: string, to: string) => string> = {
     acquisition: (from, to) => `${from} acquired ${to}.`,
@@ -38,15 +46,17 @@ function appendPlayerDealEvent(
     gameState: GameState,
     proposal: Proposal,
     fromCompanyName: string,
-    toCompanyName: string
-): void {
+    toCompanyName: string,
+    acquisitionImpact?: AcquisitionImpactReport
+): string {
     const title = PROPOSAL_TYPE_LABELS[proposal.type];
     const description = DEAL_DESCRIPTION_BY_TYPE[proposal.type](fromCompanyName, toCompanyName);
     if (!gameState.eventLog) gameState.eventLog = [];
     const timestamp =
         gameState.currentDate instanceof Date ? gameState.currentDate : new Date(gameState.currentDate as string);
+    const id = uuidv4();
     appendEvent(gameState, {
-        id: uuidv4(),
+        id,
         type: 'player_deal',
         timestamp,
         title,
@@ -58,22 +68,28 @@ function appendPlayerDealEvent(
             fromCompanyId: proposal.fromCompanyId,
             toCompanyId: proposal.toCompanyId,
             fromCompanyName,
-            toCompanyName
+            toCompanyName,
+            ...(acquisitionImpact ? { acquisitionImpact } : {})
         }
     });
+    return id;
 }
 
 function handleAccept(proposal: Proposal, gameState: GameState): RespondResult {
     const validationError = DealValidator.validateProposalForAcceptance(gameState, proposal);
     if (validationError) return { success: false, error: validationError };
     proposal.status = 'accepted';
-    executeProposal(proposal, gameState);
+    const acquisitionImpact = executeProposal(proposal, gameState);
     const fromCompany = gameState.companies.get(proposal.fromCompanyId);
     const toCompany = gameState.companies.get(proposal.toCompanyId);
     const fromName = fromCompany?.name ?? 'Unknown';
     const toName = toCompany?.name ?? 'Unknown';
-    appendPlayerDealEvent(gameState, proposal, fromName, toName);
-    return { success: true };
+    const playerDealEventId = appendPlayerDealEvent(gameState, proposal, fromName, toName, acquisitionImpact);
+    return {
+        success: true,
+        acquisitionImpact,
+        playerDealEventId
+    };
 }
 
 function handleDecline(proposal: Proposal): RespondResult {

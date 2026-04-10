@@ -69,3 +69,29 @@ export interface Alliance {
     nonAggression: boolean;
     tradeBenefits: boolean;
 }
+
+/** Serializable acquisition impact for UI and event log (JSON-safe). */
+export interface AcquisitionImpactMetricRow {
+    key: string;
+    label: string;
+    previous: number;
+    delta: number;
+    next: number;
+}
+
+export interface AcquisitionImpactStakeRow {
+    founderId: string;
+    companyName: string;
+    previous: number;
+    delta: number;
+    next: number;
+}
+
+export interface AcquisitionImpactReport {
+    targetCompanyId: string;
+    targetCompanyName: string;
+    rows: AcquisitionImpactMetricRow[];
+    stakeRows: AcquisitionImpactStakeRow[];
+    milestonesGained: number;
+    patentsGained: number;
+}

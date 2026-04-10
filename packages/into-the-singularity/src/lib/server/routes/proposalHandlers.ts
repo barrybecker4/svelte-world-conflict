@@ -106,7 +106,11 @@ async function handleAiProposalResponse(
         proposal,
         aiResponse: aiResponse.response,
         newProposalId: respondResult.newProposalId,
-        counterProposal: counterProposal ?? undefined
+        counterProposal: counterProposal ?? undefined,
+        ...(respondResult.acquisitionImpact !== undefined && {
+            acquisitionImpact: respondResult.acquisitionImpact,
+            playerDealEventId: respondResult.playerDealEventId
+        })
     });
 }
 

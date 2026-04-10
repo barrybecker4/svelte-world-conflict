@@ -16,7 +16,16 @@
     import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil } from '$lib/utils/currencyFormatting';
     import { formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
-    import type { GameStateData, GameState, PlayerRecord, Company, ActiveEvent, Proposal, GameEvent } from '$lib/game/types';
+    import type {
+        GameStateData,
+        GameState,
+        PlayerRecord,
+        Company,
+        ActiveEvent,
+        Proposal,
+        GameEvent,
+        AcquisitionImpactReport
+    } from '$lib/game/types';
     import { logger } from 'multiplayer-framework/shared';
     import { objectToMap } from '$lib/game/utils/serializationUtils';
     import { applyGameStateUpdate } from '$lib/client/applyGameStateUpdate';
@@ -65,9 +74,11 @@
     import StockPriceWarningModal from './StockPriceWarningModal.svelte';
     import DeclareBankruptcyConfirmModal from './DeclareBankruptcyConfirmModal.svelte';
     import DealModal from './modals/DealModal.svelte';
+    import AcquisitionImpactModal from './modals/AcquisitionImpactModal.svelte';
     import PolicyQuestionModal from './PolicyQuestionModal.svelte';
     import { FeedbackDialog, GameInstructionsModal, ToastContainer, toast } from 'shared-ui';
     import { getEventsToToast } from '$lib/client/toastEvents';
+    import { findNextUnseenAcquisitionImpactForAcquirer } from '$lib/client/acquisitionImpactFromEventLog';
     import { computeMilestonePatentSoundDelta } from '$lib/client/gameView/milestonePatentSoundDelta';
     import { buildGameEventToastPlan } from '$lib/client/gameView/buildGameEventToastPlan';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
@@ -145,6 +156,9 @@
     let seenWorldEventDialogIds = $state<Set<string>>(new Set());
     let seenBlackSwanDialogEventIds = $state<Set<string>>(new Set());
     let seenToastEventIds = $state<Set<string>>(new Set());
+    let seenAcquisitionImpactEventIds = $state<Set<string>>(new Set());
+    let showGlobalAcquisitionImpact = $state(false);
+    let globalAcquisitionImpactReport = $state<AcquisitionImpactReport | null>(null);
     let showPolicyModal = $state(false);
     let showInstructionsModal = $state(false);
     let isSendingBootVote = $state(false);
@@ -623,8 +637,40 @@
                 });
                 applyPeriodicChecksResult(policyRes, periodicChecksSetters);
                 showToastsForNewEvents(newState);
+                checkAcquisitionImpactModal(newState);
             }
         });
+    }
+
+    function onAcquisitionImpactShownFromDeal(eventId: string | null) {
+        if (eventId) {
+            seenAcquisitionImpactEventIds = new Set([...seenAcquisitionImpactEventIds, eventId]);
+        }
+    }
+
+    function closeGlobalAcquisitionImpact() {
+        showGlobalAcquisitionImpact = false;
+        globalAcquisitionImpactReport = null;
+        queueMicrotask(() => checkAcquisitionImpactModal(get(gameState)));
+    }
+
+    function checkAcquisitionImpactModal(state: GameState | null) {
+        if (isSpectator || !state?.eventLog?.length || showGlobalAcquisitionImpact) return;
+        const comp = get(currentCompany);
+        if (!comp) return;
+        const startDate = state.config?.startDate;
+        const gameStartDate =
+            startDate == null ? null : typeof startDate === 'string' ? new Date(startDate) : startDate;
+        const next = findNextUnseenAcquisitionImpactForAcquirer(
+            state.eventLog,
+            gameStartDate,
+            seenAcquisitionImpactEventIds,
+            comp.id
+        );
+        if (!next) return;
+        seenAcquisitionImpactEventIds = new Set([...seenAcquisitionImpactEventIds, next.eventId]);
+        globalAcquisitionImpactReport = next.impact;
+        showGlobalAcquisitionImpact = true;
     }
 
     function showToastsForNewEvents(state: GameState | null) {
@@ -659,6 +705,9 @@
         seenWorldEventDialogIds = new Set();
         seenBlackSwanDialogEventIds = new Set();
         seenToastEventIds = new Set();
+        seenAcquisitionImpactEventIds = new Set();
+        showGlobalAcquisitionImpact = false;
+        globalAcquisitionImpactReport = null;
         lastAcknowledgedSharePriceWarningYear = null;
         pendingBankruptCompany = null;
         requestedTimeRate = getRequestedTimeRateFromState(stateBeforeClear, playerId);
@@ -695,6 +744,7 @@
             });
             applyPeriodicChecksResult(res, periodicChecksSetters);
             showToastsForNewEvents(state);
+            checkAcquisitionImpactModal(state);
         }, 3000);
     }
 
@@ -1215,6 +1265,18 @@
             onclose={() => { playClick(); showDealModal = false; }}
             onProposalSent={() => {}}
             onResponseSent={() => {}}
+            onAcquisitionImpactShown={onAcquisitionImpactShownFromDeal}
+        />
+
+        <AcquisitionImpactModal
+            isOpen={showGlobalAcquisitionImpact && globalAcquisitionImpactReport !== null}
+            report={globalAcquisitionImpactReport}
+            macro={macro}
+            currencyMode={mode}
+            onclose={() => {
+                playClick();
+                closeGlobalAcquisitionImpact();
+            }}
         />
 
         <VictoryDialog

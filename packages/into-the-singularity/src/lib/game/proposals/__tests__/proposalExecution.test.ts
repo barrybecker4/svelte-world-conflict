@@ -96,7 +96,7 @@ describe('executeProposal', () => {
             expiresAt: new Date()
         };
 
-        executeProposal(proposal, state as any);
+        const impact = executeProposal(proposal, state as any);
 
         expect(acquirer.cash).toBe(1_000_000 - 400_000 + 100_000);
         expect(acquirer.humanEmployees).toBe(70);
@@ -104,6 +104,111 @@ describe('executeProposal', () => {
         expect(acquirer.techState.unlockedMilestones).toContain('m1');
         expect(target.status).toBe('acquired');
         expect(target.acquiredByCompanyId).toBe(acquirer.id);
+
+        expect(impact).toBeDefined();
+        expect(impact!.targetCompanyId).toBe('target');
+        expect(impact!.milestonesGained).toBe(1);
+        expect(impact!.patentsGained).toBe(0);
+        const cashRow = impact!.rows.find(r => r.key === 'cash');
+        expect(cashRow).toEqual({
+            key: 'cash',
+            label: 'Cash',
+            previous: 1_000_000,
+            delta: -300_000,
+            next: 700_000
+        });
+        expect(impact!.rows.find(r => r.key === 'humanEmployees')).toMatchObject({
+            previous: 50,
+            delta: 20,
+            next: 70
+        });
+        expect(impact!.rows.find(r => r.key === 'stock_index')).toMatchObject({
+            previous: 0,
+            delta: 10,
+            next: 10
+        });
+    });
+
+    it('executeAcquisition impact report includes stake delta for stock consideration', () => {
+        const companies = new Map();
+        const acquirer = minimalCompany({
+            id: 'acquirer',
+            founderId: 'founder-a',
+            cash: 2_000_000,
+            sharePrice: 25,
+            humanEmployees: 10,
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            },
+            techState: {
+                milestoneProgress: new Map(),
+                unlockedMilestones: [],
+                unlockedPatents: [],
+                firstMoverBonuses: new Map(),
+                patentProgress: new Map(),
+                cumulativeRDSpend: 0,
+                rdEfficiency: 1,
+                rdFocus: null
+            }
+        });
+        const target = minimalCompany({
+            id: 'target',
+            founderId: 'founder-b',
+            cash: 50_000,
+            status: 'active',
+            humanEmployees: 5,
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            },
+            techState: {
+                milestoneProgress: new Map(),
+                unlockedMilestones: [],
+                unlockedPatents: [],
+                firstMoverBonuses: new Map(),
+                patentProgress: new Map(),
+                cumulativeRDSpend: 0,
+                rdEfficiency: 1,
+                rdFocus: null
+            }
+        });
+        companies.set(acquirer.id, acquirer);
+        companies.set(target.id, target);
+        const state = {
+            companies,
+            currentDate: new Date(),
+            alliances: [],
+            macro: { globalPopulation: 8e9 }
+        };
+        const price = 100_000;
+        const newShares = price / acquirer.sharePrice;
+        const proposal = {
+            id: 'p2',
+            fromCompanyId: acquirer.id,
+            toCompanyId: target.id,
+            type: 'acquisition' as const,
+            terms: { acquisitionPrice: price, stockVsCash: 1 },
+            status: 'accepted' as const,
+            createdAt: new Date(),
+            expiresAt: new Date()
+        };
+
+        const impact = executeProposal(proposal, state as any);
+
+        const stake = impact!.stakeRows.find(s => s.founderId === 'founder-b');
+        expect(stake).toBeDefined();
+        expect(stake!.delta).toBeCloseTo(newShares);
+        expect(stake!.previous).toBe(0);
+        expect(stake!.next).toBeCloseTo(newShares);
     });
 
     it('executeStakePurchase transfers cash and shares', () => {
