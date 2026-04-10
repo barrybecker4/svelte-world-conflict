@@ -71,8 +71,6 @@ const baseCompany: Company = {
         aiPayrollPercent: 0,
         hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
         investmentOrders: [],
-        loanRequest: 0,
-        loanRepayment: 0
     },
     weeklyBudgetRemaining: 0,
     portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() },

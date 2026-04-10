@@ -23,6 +23,8 @@ describe('parseActionType', () => {
         expect(parseActionType('policy_vote')).toBe('policy_vote');
         expect(parseActionType('budget_update')).toBe('budget_update');
         expect(parseActionType('recurring_asset_buy_cancel')).toBe('recurring_asset_buy_cancel');
+        expect(parseActionType('loan_originate')).toBe('loan_originate');
+        expect(parseActionType('loan_payoff')).toBe('loan_payoff');
     });
 
     it('returns null for invalid action', () => {

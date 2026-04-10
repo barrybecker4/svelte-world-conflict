@@ -68,15 +68,6 @@ export function validateAndMergeWeeklyBudget(data: unknown, previous: WeeklyBudg
         d.investmentOrders === undefined ? previous.investmentOrders : parseInvestmentOrdersArray(d.investmentOrders);
     if (typeof orders === 'string') return orders;
 
-    const loanRequest = d.loanRequest;
-    const loanRepayment = d.loanRepayment;
-    if (loanRequest !== undefined && !isNonNegativeFinite(loanRequest)) {
-        return 'Invalid budget: loanRequest must be a non-negative number';
-    }
-    if (loanRepayment !== undefined && !isNonNegativeFinite(loanRepayment)) {
-        return 'Invalid budget: loanRepayment must be a non-negative number';
-    }
-
     let stockBuybackAmount = previous.stockBuybackAmount;
     if (d.stockBuybackAmount !== undefined) {
         if (!isNonNegativeFinite(d.stockBuybackAmount)) {
@@ -93,8 +84,6 @@ export function validateAndMergeWeeklyBudget(data: unknown, previous: WeeklyBudg
         aiPayrollPercent,
         hiringPlan: hiring,
         investmentOrders: orders,
-        loanRequest: loanRequest !== undefined ? loanRequest : previous.loanRequest,
-        loanRepayment: loanRepayment !== undefined ? loanRepayment : previous.loanRepayment,
         stockBuybackAmount
     };
 }

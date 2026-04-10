@@ -10,7 +10,7 @@ import {
     decideRDPercent
 } from './budget/percentages';
 import { decideInvestments } from './budget/investments';
-import { decideLoanRepayment, decideLoanRequest, decideStockBuyback } from './budget/financing';
+import { decideStockBuyback } from './budget/financing';
 import { decideRDFocus } from './research/focus';
 
 export type { AIDifficulty } from './aiHeuristicsApi';
@@ -44,8 +44,6 @@ export function generateAIBudget(company: Company, state: GameState, difficulty:
         aiPayrollPercent: decideAiPayrollPercent(context),
         hiringPlan: createEmptyHiringPlan(),
         investmentOrders: decideInvestments(context),
-        loanRequest: decideLoanRequest(context),
-        loanRepayment: decideLoanRepayment(context),
         stockBuybackAmount: decideStockBuyback(context)
     };
 

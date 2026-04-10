@@ -1,6 +1,7 @@
 // Loan and credit calculations under different monetary standards
 
 import type { Company, MacroState } from '$lib/game/types';
+import { trimActiveLoansToCreditLine } from './companyLoanLifecycle';
 
 /** Fraction of company valuation used as credit line (fiat and Bitcoin base). */
 const CREDIT_LINE_VALUATION_FRACTION = 0.1;
@@ -96,10 +97,7 @@ export function updateCreditLine(company: Company, macro: MacroState): void {
     const newCreditLine = calculateCreditAvailability(company, macro);
     company.creditLine = newCreditLine;
 
-    // If credit used exceeds new limit, force repayment
     if (company.creditUsed > company.creditLine) {
-        const excess = company.creditUsed - company.creditLine;
-        company.totalDebt = Math.max(0, company.totalDebt - excess);
-        company.creditUsed = company.creditLine;
+        trimActiveLoansToCreditLine(company);
     }
 }

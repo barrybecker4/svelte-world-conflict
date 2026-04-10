@@ -50,8 +50,6 @@ describe('buildInitialWeeklyBudget', () => {
         expect(budget.manufacturingPercent).toBe(3);
         expect(budget.hiringPlan.humans).toBe(0);
         expect(budget.investmentOrders).toEqual([]);
-        expect(budget.loanRequest).toBe(0);
-        expect(budget.loanRepayment).toBe(0);
     });
 });
 

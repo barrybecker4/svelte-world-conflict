@@ -15,9 +15,7 @@ const basePrevious: WeeklyBudget = {
         aiManagers: 0,
         aiExecutives: 0
     },
-    investmentOrders: [],
-    loanRequest: 0,
-    loanRepayment: 0
+    investmentOrders: []
 };
 
 describe('validateAndMergeWeeklyBudget', () => {

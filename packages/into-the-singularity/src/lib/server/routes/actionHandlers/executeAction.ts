@@ -8,6 +8,7 @@ import {
     handleTimeVote
 } from './basicHandlers';
 import { handleAssetTrade, handleRecurringAssetBuyCancel, handleStockBuyback } from './tradeHandlers';
+import { handleLoanOriginate, handleLoanPayoff } from './loanHandlers';
 import { handleBootVote, handleDeclareBankruptcy } from './socialHandlers';
 import { ensureDeserialized, findCompanyByPlayerId } from './shared';
 import type { ActionContext, AssetTradePayload, ExecuteActionResult } from './types';
@@ -65,6 +66,12 @@ export function executeAction(ctx: ActionContext): ExecuteActionResult {
             break;
         case 'stock_buyback':
             error = handleStockBuyback(game, company, data);
+            break;
+        case 'loan_originate':
+            error = handleLoanOriginate(game, company, data);
+            break;
+        case 'loan_payoff':
+            error = handleLoanPayoff(game, company, data);
             break;
         case 'boot_vote':
             error = handleBootVote(game, company, playerId);

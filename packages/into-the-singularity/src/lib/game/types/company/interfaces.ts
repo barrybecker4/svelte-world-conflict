@@ -58,9 +58,18 @@ export interface WeeklyBudget {
     aiPayrollPercent: number;
     hiringPlan: HiringPlan;
     investmentOrders: InvestmentOrder[];
-    loanRequest: number;
-    loanRepayment: number;
     stockBuybackAmount?: number;
+}
+
+/** Amortizing corporate loan; weekly payment is fixed at origination. */
+export interface CompanyLoan {
+    id: string;
+    principalRemaining: number;
+    originalPrincipal: number;
+    annualRate: number;
+    weeklyPayment: number;
+    weeksRemaining: number;
+    termYears: number;
 }
 
 export interface DailyCosts {
@@ -170,6 +179,9 @@ export interface Company {
     humanityMetrics: HumanityMetrics;
 
     timeVote: number;
+
+    /** Amortizing loans; totalDebt and creditUsed are derived from principal remaining. */
+    activeLoans?: CompanyLoan[];
 }
 
 export interface PublicCompanyInfo {

@@ -11,7 +11,9 @@ const ACTION_TYPES: readonly ActionType[] = [
     'declare_bankruptcy',
     'policy_vote',
     'boot_vote',
-    'stock_buyback'
+    'stock_buyback',
+    'loan_originate',
+    'loan_payoff'
 ];
 
 export function parseActionType(action: string): ActionType | null {

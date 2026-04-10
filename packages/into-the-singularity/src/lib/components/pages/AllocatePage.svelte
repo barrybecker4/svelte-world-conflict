@@ -50,9 +50,7 @@
             aiManagers: 0,
             aiExecutives: 0
         },
-        investmentOrders: [],
-        loanRequest: 0,
-        loanRepayment: 0
+        investmentOrders: []
     });
 
     let isSaving = $state(false);
@@ -318,14 +316,6 @@
         }
     }
 
-    // Loan slider limits (for Request Loan and Repay Loan)
-    let maxLoanRequest = $derived(company ? Math.max(0, (company.creditLine ?? 0) - (company.creditUsed ?? 0)) : 0);
-    let stepLoanRequest = $derived(Math.max(1, maxLoanRequest / 1000));
-    let maxLoanRepay = $derived(
-        company ? Math.min(company.totalDebt, Math.max(0, company.cash)) : 0
-    );
-    let stepLoanRepay = $derived(Math.max(1, maxLoanRepay / 1000));
-
     // Calculate projected workforce based on AI payroll percentage (human count capped at 1% of population)
     // Use smoothed discretionary so projection does not jump with weekly remaining or daily revenue.
     // When company/macro are briefly missing (e.g. during store updates), return last valid so numbers don't bounce to 0.
@@ -471,15 +461,11 @@
             onBudgetChange={() => onBudgetChange()}
         />
         <AllocateLoanSection
-            {budget}
-            {maxLoanRequest}
-            {stepLoanRequest}
-            {maxLoanRepay}
-            {stepLoanRepay}
+            {gameId}
+            {playerId}
             {company}
             {macro}
             {formatCurrency}
-            onBudgetChange={() => onBudgetChange()}
         />
         <AllocateBuybackSection
             {company}

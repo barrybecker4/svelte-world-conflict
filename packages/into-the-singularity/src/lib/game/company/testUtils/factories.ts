@@ -33,8 +33,6 @@ export function makeWeeklyBudget(overrides: Partial<WeeklyBudget> = {}): WeeklyB
         aiPayrollPercent: 0,
         hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
         investmentOrders: [],
-        loanRequest: 0,
-        loanRepayment: 0,
         stockBuybackAmount: 0,
         ...overrides
     };
@@ -102,6 +100,7 @@ export function makeCompany(overrides: Partial<Company> & { industry?: Industry 
         weeklyBudget: makeWeeklyBudget(),
         weeklyBudgetRemaining: 100_000,
         portfolio: createEmptyPortfolio(),
+        activeLoans: [],
         techState: makeTechState(),
         humanityMetrics: makeHumanityMetrics(),
         timeVote: 1,
