@@ -329,11 +329,14 @@
                 maxZoom: 12
             }).setView([20, 0], 2);
 
+            map.setMaxBounds(L.latLngBounds(L.latLng(-85, -180), L.latLng(85, 180)));
+
             L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
                 attribution:
                     '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
                 subdomains: 'abcd',
-                maxZoom: 20
+                maxZoom: 20,
+                noWrap: true
             }).addTo(map);
 
             const layer = L.layerGroup().addTo(map);
@@ -379,30 +382,31 @@
     });
 </script>
 
-<div class="map-page-root flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
-    <h1 class="text-xl font-semibold text-slate-100">Map</h1>
-    <p class="max-w-2xl text-sm text-slate-400">
+<div class="map-page-root flex h-full min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden">
+    <h1 class="relative z-10 shrink-0 text-xl font-semibold text-slate-100">Map</h1>
+    <p class="relative z-10 max-w-2xl shrink-0 text-sm text-slate-400">
         Companies are shown at their headquarters. Circle size reflects net worth (square-root scale). Your company
         uses the highlight color; acquired companies match their owner. Bankrupt companies use a dashed, muted style.
     </p>
     <div
         bind:this={mapContainer}
-        class="map-leaflet-container min-h-[min(66vh,528px)] w-full flex-1 rounded-lg border border-zinc-800"
+        class="map-leaflet-container relative z-0 min-h-0 w-full min-w-0 flex-1 overflow-hidden rounded-lg border border-zinc-800 bg-black"
         role="application"
         aria-label="World map of companies"
     ></div>
 </div>
 
 <style>
-    :global(.map-leaflet-container .leaflet-container) {
+    /* Same element has both classes; descendant selector .map-leaflet-container .leaflet-container did not match */
+    :global(.map-leaflet-container.leaflet-container) {
         font-family: inherit;
         height: 100%;
-        min-height: min(66vh, 528px);
+        min-height: 0;
         width: 100%;
         border-radius: 0.5rem;
-        background: #0a0a0b;
-        /* Allow tooltips to extend past the map box (still subject to ancestor overflow) */
-        overflow: visible !important;
+        background: #000 !important;
+        /* Clip transformed panes; overflow:visible let the map paint over the heading above */
+        overflow: hidden;
     }
 
     /* Leaflet wraps HTML in .leaflet-tooltip-content and applies default gray text */
