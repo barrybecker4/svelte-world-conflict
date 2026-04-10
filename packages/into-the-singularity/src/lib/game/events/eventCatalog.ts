@@ -1,5 +1,6 @@
 // Black Swan Events Catalog
 
+import type { MonetaryStandard } from '../types/core';
 import type { BlackSwanEvent } from '../types';
 import { BLACK_SWAN_EVENTS } from './definitions';
 
@@ -13,6 +14,8 @@ export interface PrerequisiteMacro {
     unemploymentRate: number;
     inflationRate?: number;
     debtToGdp?: number;
+    /** When set, treated like `bitcoin_standard` in occurredEventIds for blocker checks (save/sync edge cases). */
+    monetaryStandard?: MonetaryStandard;
     /** Policy decisions by question id; used to block events when blockedByPolicy matches. */
     policyDecisions?: Map<string, { outcome: 'yes' | 'no' }>;
 }
@@ -53,6 +56,17 @@ export function getBlockerEventIds(): Set<string> {
     return BLOCKER_EVENT_IDS;
 }
 
+/** True if a blocker id is satisfied by occurred events or by macro (e.g. Bitcoin standard in effect). */
+export function blockerIsActive(
+    blockedEventId: string,
+    occurredEventIds: string[],
+    monetaryStandard: MonetaryStandard | undefined
+): boolean {
+    if (occurredEventIds.includes(blockedEventId)) return true;
+    if (blockedEventId === 'bitcoin_standard' && monetaryStandard === 'bitcoin') return true;
+    return false;
+}
+
 function isBlockedByPolicy(
     event: BlackSwanEvent,
     policyDecisions: Map<string, { outcome: 'yes' | 'no' }> | undefined
@@ -86,7 +100,10 @@ export function getAvailableEvents(macro: PrerequisiteMacro & { occurredEventIds
         if (!event.repeatable && occurredEventIds.includes(event.id)) {
             return false;
         }
-        if (event.blockedByEvents && event.blockedByEvents.some(id => occurredEventIds.includes(id))) {
+        if (
+            event.blockedByEvents &&
+            event.blockedByEvents.some(id => blockerIsActive(id, occurredEventIds, macro.monetaryStandard))
+        ) {
             return false;
         }
         if (
