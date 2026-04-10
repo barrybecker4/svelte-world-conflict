@@ -417,7 +417,10 @@
 {#if company && macro}
     <div class="flex flex-col">
         <div class="space-y-4 pb-8">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+            <!-- pt-0 on scroll column for allocate: opaque sticky + ::before bleed cover scrolled lines (e.g. Allocated %) -->
+            <div
+                class="sticky top-0 z-30 relative flex flex-wrap items-center justify-between gap-2 border-b border-gray-700/60 bg-gray-900 py-3 shadow-[0_4px_6px_-1px_rgba(0,0,0,0.35)] before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-gray-900"
+            >
                 <h2 class="text-xl font-bold">Weekly Budget Allocation</h2>
                 <span class="text-sm text-gray-400 min-h-[1.25rem]" aria-live="polite">
                     {#if company.status === 'active'}

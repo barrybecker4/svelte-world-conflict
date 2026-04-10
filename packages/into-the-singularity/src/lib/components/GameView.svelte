@@ -1106,9 +1106,11 @@
             />
 
             <div
-                class="min-h-0 flex-1 px-4 pt-2 pb-4 {currentPage === 'map'
-                    ? 'flex flex-col overflow-visible'
-                    : 'overflow-y-auto'}"
+                class="min-h-0 flex-1 px-4 pb-4 {currentPage === 'map'
+                    ? 'flex flex-col overflow-visible pt-2'
+                    : currentPage === 'allocate'
+                      ? 'overflow-y-auto pt-0'
+                      : 'overflow-y-auto pt-2'}"
             >
                 <div
                     class="{currentPage === 'map' ? 'shrink-0 space-y-2' : 'contents'}"
