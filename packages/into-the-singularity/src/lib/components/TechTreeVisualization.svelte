@@ -51,9 +51,9 @@
         return conns;
     });
     
-    // Filter controls
-    let selectedCategory: string | null = $state(null);
-    let selectedStatus: string | null = $state(null);
+    // Filter controls (use 'all' so <select> shows option labels; null leaves the control blank)
+    let selectedCategory = $state('all');
+    let selectedStatus = $state('all');
     
     const categories = $derived(Array.from(milestonesByCategory.keys()));
     
