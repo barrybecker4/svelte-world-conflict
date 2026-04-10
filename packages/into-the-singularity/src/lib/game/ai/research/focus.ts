@@ -1,7 +1,14 @@
-import type { Company, GameState, Industry } from '$lib/game/types';
+import type { AiDifficulty, Company, GameState, Industry } from '$lib/game/types';
 import { getMilestone } from '$lib/game/techTree/techTree';
 import { prerequisitesMetForCompany } from '$lib/game/techTree/techTreePrerequisites';
+import { computeNetWorthStanding } from '../shared/context';
 import { INDUSTRY_MILESTONE_ORDER } from './milestones';
+
+export interface RDFocusScoringContext {
+    difficulty: AiDifficulty;
+    netWorthRank: number;
+    activeCompanyCount: number;
+}
 
 function milestonePrereqsMet(milestoneId: string, company: Company, macro: GameState['macro']): boolean {
     const milestone = getMilestone(milestoneId);
@@ -15,14 +22,43 @@ function industryMilestoneIndex(industry: Industry, milestoneId: string): number
     return idx === -1 ? 999 : idx;
 }
 
+const HARD_TRAILING_GLOBAL_WEIGHT = 0.12;
+const AI_ML_PATH_BONUS_PER_STEP = 0.9;
+
 /** Score for picking RD focus: urgent global races and finishing in-progress work. */
-export function scoreMilestoneForRDFocus(milestoneId: string, company: Company): number {
+export function scoreMilestoneForRDFocus(
+    milestoneId: string,
+    company: Company,
+    context?: RDFocusScoringContext
+): number {
     const milestone = getMilestone(milestoneId);
     if (!milestone) return Number.NEGATIVE_INFINITY;
     const companyProgress = company.techState.milestoneProgress.get(milestoneId) ?? 0;
     const globalG = milestone.globalProgress;
     const urgencyBonus = globalG >= 88 ? 40 : globalG >= 75 ? 15 : 0;
-    return globalG * 0.6 + companyProgress * 0.35 + urgencyBonus;
+    let score = globalG * 0.6 + companyProgress * 0.35 + urgencyBonus;
+
+    if (
+        context?.difficulty === 'hard' &&
+        context.activeCompanyCount > 1 &&
+        context.netWorthRank > 1
+    ) {
+        score += globalG * HARD_TRAILING_GLOBAL_WEIGHT;
+    }
+
+    if (
+        context?.difficulty === 'hard' &&
+        company.industry === 'ai_ml' &&
+        context.activeCompanyCount > 1
+    ) {
+        const order = INDUSTRY_MILESTONE_ORDER.ai_ml ?? [];
+        const idx = order.indexOf(milestoneId);
+        if (idx >= 0) {
+            score += idx * AI_ML_PATH_BONUS_PER_STEP;
+        }
+    }
+
+    return score;
 }
 
 export function getEligibleIndustryRDMilestones(company: Company, macro: GameState['macro']): string[] {
@@ -38,14 +74,18 @@ export function getEligibleIndustryRDMilestones(company: Company, macro: GameSta
 }
 
 /** Pick best focus among pre-filtered eligible ids (race-aware scoring + industry order tie-break). */
-export function pickBestRDMilestoneFromEligible(company: Company, eligible: string[]): string | null {
+export function pickBestRDMilestoneFromEligible(
+    company: Company,
+    eligible: string[],
+    context?: RDFocusScoringContext
+): string | null {
     if (eligible.length === 0) return null;
     if (eligible.length === 1) return eligible[0];
     let best = eligible[0];
-    let bestScore = scoreMilestoneForRDFocus(best, company);
+    let bestScore = scoreMilestoneForRDFocus(best, company, context);
     for (let i = 1; i < eligible.length; i += 1) {
         const id = eligible[i];
-        const s = scoreMilestoneForRDFocus(id, company);
+        const s = scoreMilestoneForRDFocus(id, company, context);
         if (s > bestScore) {
             best = id;
             bestScore = s;
@@ -64,7 +104,8 @@ export function getNextRDMilestone(company: Company, achievedMilestones: string[
     return pickBestRDMilestoneFromEligible(company, eligible);
 }
 
-export function decideRDFocus(company: Company, macro: GameState['macro']): string | null {
+export function decideRDFocus(company: Company, state: GameState, difficulty: AiDifficulty): string | null {
+    const macro = state.macro;
     const eligible = getEligibleIndustryRDMilestones(company, macro);
     if (eligible.length === 0) {
         if (!macro.achievedMilestones.includes('agi')) {
@@ -72,5 +113,11 @@ export function decideRDFocus(company: Company, macro: GameState['macro']): stri
         }
         return null;
     }
-    return pickBestRDMilestoneFromEligible(company, eligible);
+    const standing = computeNetWorthStanding(company, state);
+    const scoringContext: RDFocusScoringContext = {
+        difficulty,
+        netWorthRank: standing.netWorthRank,
+        activeCompanyCount: standing.activeCompanyCount
+    };
+    return pickBestRDMilestoneFromEligible(company, eligible, scoringContext);
 }
