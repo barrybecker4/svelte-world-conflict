@@ -10,7 +10,10 @@ import {
 } from '../research/focus';
 import { computeNetWorthStanding } from '../shared/context';
 
-function stateForRDFocus(company: ReturnType<typeof minimalCompany>, macroOverrides: Parameters<typeof minimalMacro>[0]) {
+function stateForRDFocus(
+    company: ReturnType<typeof minimalCompany>,
+    macroOverrides: Parameters<typeof minimalMacro>[0]
+) {
     const state = minimalGameState({ macro: minimalMacro(macroOverrides) });
     state.companies.set(company.id, company);
     return state;
@@ -94,9 +97,9 @@ describe('decideRDFocus', () => {
                 activeCompanyCount: 2
             };
             expect(pickBestRDMilestoneFromEligible(trailer, [...eligible], trailing)).toBe('ai_workers_viable');
-            expect(
-                pickBestRDMilestoneFromEligible(trailer, [...eligible], { ...trailing, difficulty: 'hard' })
-            ).toBe('advanced_llms');
+            expect(pickBestRDMilestoneFromEligible(trailer, [...eligible], { ...trailing, difficulty: 'hard' })).toBe(
+                'advanced_llms'
+            );
         } finally {
             ma.globalProgress = pa;
             mb.globalProgress = pb;

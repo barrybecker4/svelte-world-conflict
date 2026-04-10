@@ -99,7 +99,12 @@ export function tryWhatIfFromEventLog(ctx: WhatIfEventContext): string | null {
         );
     }
 
-    if (anyIdMatches(ids, id => id.includes('bitcoin_standard') || id.includes('hyperbitcoin') || id === 'btc_quantum_proof')) {
+    if (
+        anyIdMatches(
+            ids,
+            id => id.includes('bitcoin_standard') || id.includes('hyperbitcoin') || id === 'btc_quantum_proof'
+        )
+    ) {
         return deterministicPickVariant(
             [
                 'If the Bitcoin-standard transition had stalled, numeraire chaos might have favored different balance sheets at the close.',
@@ -185,8 +190,7 @@ export function tryWhatIfFromEventLog(ctx: WhatIfEventContext): string | null {
         const outcome = (last.data as { outcome?: string } | undefined)?.outcome;
         if (typeof q === 'string' && q.trim().length > 0) {
             const shortQ = truncateWords(q, 72);
-            const outcomeBit =
-                outcome === 'yes' || outcome === 'no' ? ` (${outcome.toUpperCase()})` : '';
+            const outcomeBit = outcome === 'yes' || outcome === 'no' ? ` (${outcome.toUpperCase()})` : '';
             return deterministicPickVariant(
                 [
                     `If the vote had gone the other way on “${shortQ}”${outcomeBit}, the macro glide path might have bent much earlier.`,

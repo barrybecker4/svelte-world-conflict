@@ -30,6 +30,7 @@ import { declareValuationBankruptcy, declareSharePriceBankruptcy } from '../life
 import {
     getSharePriceWarningDescription,
     isSharePriceWarningOnCooldown,
+    isWithinPostBitcoinStandardSharePriceWarningGrace,
     SHARE_PRICE_WARNING_ACTION_SUFFIX
 } from './sharePriceWarnings';
 
@@ -140,6 +141,7 @@ export function updateCompany(company: Company, state: GameState, options?: Upda
                 const onCooldown = isSharePriceWarningOnCooldown(state.eventLog ?? [], nowMs);
                 if (
                     !onCooldown &&
+                    !isWithinPostBitcoinStandardSharePriceWarningGrace(macro, state.currentDate) &&
                     adjustedBaseline > 0 &&
                     previousPrice >= adjustedBaseline * SHARE_PRICE_WARNING_BASELINE_RATIO
                 ) {

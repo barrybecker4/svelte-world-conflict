@@ -121,7 +121,7 @@ describe('executeAction', () => {
             manufacturingPercent: 30,
             aiPayrollPercent: 50,
             hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
-            investmentOrders: [],
+            investmentOrders: []
         };
         expect(executeAction({ game, playerId, action: 'budget_update', data: budget })).toEqual({ ok: true });
         const wb = game.gameState!.companies.get(Array.from(game.gameState!.companies.keys())[0])!.weeklyBudget;
@@ -138,7 +138,7 @@ describe('executeAction', () => {
             manufacturingPercent: 50,
             aiPayrollPercent: 0,
             hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
-            investmentOrders: [],
+            investmentOrders: []
         };
         const result = executeAction({ game, playerId, action: 'budget_update', data: budget });
         expect(result).toEqual({ ok: false, status: 400, message: expect.stringContaining('Invalid') });

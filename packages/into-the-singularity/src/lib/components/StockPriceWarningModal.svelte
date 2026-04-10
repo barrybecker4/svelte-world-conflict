@@ -45,8 +45,8 @@
                     <p class="text-xl text-amber-200 font-semibold">
                         {event.description ??
                             (isBitcoinStandard
-                                ? "Your company's stock has fallen far below its deflation-adjusted baseline. Bankruptcy risk is imminent."
-                                : "Your company's stock has dropped below $1. Bankruptcy risk is imminent.")}
+                                ? "Nominal BTC/share has fallen far below its deflation-adjusted reference. That can reflect Bitcoin's purchasing power, not only operations; sustained lows increase delisting risk."
+                                : "Your company's stock has dropped below $1. Prolonged lows increase bankruptcy risk.")}
                     </p>
                 </div>
 

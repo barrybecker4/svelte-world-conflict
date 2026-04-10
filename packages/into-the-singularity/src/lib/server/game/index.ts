@@ -50,4 +50,8 @@ export {
     validateStartRequest,
     prepareActiveSlots
 } from './lifecycle/gameStartHelpers';
-export { mergeMacroHistoryIfLonger, reloadAndMergeGameStateAfterConflict, type ActiveLoopEntry } from './loop/gameLoopMerge';
+export {
+    mergeMacroHistoryIfLonger,
+    reloadAndMergeGameStateAfterConflict,
+    type ActiveLoopEntry
+} from './loop/gameLoopMerge';

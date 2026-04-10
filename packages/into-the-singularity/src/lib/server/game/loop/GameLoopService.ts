@@ -10,11 +10,7 @@ import { WebSocketNotifications } from '../../websocket/WebSocketNotifications';
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 import { logger } from 'multiplayer-framework/shared';
 import { logIfMemoryPressure } from './memoryPressureLogger';
-import {
-    advanceSimulationTick,
-    computePagesTickElapsed,
-    shouldSkipPagesTickAfterSimulation
-} from './tickPipeline';
+import { advanceSimulationTick, computePagesTickElapsed, shouldSkipPagesTickAfterSimulation } from './tickPipeline';
 import {
     reloadAndMergeGameStateAfterConflict,
     mergeMacroHistoryIfLonger,

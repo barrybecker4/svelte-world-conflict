@@ -38,7 +38,7 @@ function makeCompanyForDecay(overrides: {
         manufacturingPercent: overrides.manufacturingPercent ?? 5,
         aiPayrollPercent: 0,
         hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
-        investmentOrders: [],
+        investmentOrders: []
     };
     return {
         id: 'c1',

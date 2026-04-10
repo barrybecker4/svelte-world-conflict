@@ -11,12 +11,7 @@ const impact = {
     patentsGained: 0
 };
 
-function dealEvent(
-    id: string,
-    fromCompanyId: string,
-    timestamp: Date,
-    opts?: { includeImpact?: boolean }
-): GameEvent {
+function dealEvent(id: string, fromCompanyId: string, timestamp: Date, opts?: { includeImpact?: boolean }): GameEvent {
     return {
         id,
         type: 'player_deal',

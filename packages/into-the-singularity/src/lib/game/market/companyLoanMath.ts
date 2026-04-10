@@ -51,10 +51,7 @@ export function computeLoanTerms(
     principal: number,
     termYears: number
 ): ComputedLoanTerms {
-    const clampedYears = Math.min(
-        LOAN_TERM_MAX_YEARS,
-        Math.max(LOAN_TERM_MIN_YEARS, Math.round(termYears))
-    );
+    const clampedYears = Math.min(LOAN_TERM_MAX_YEARS, Math.max(LOAN_TERM_MIN_YEARS, Math.round(termYears)));
     const annualRate = computeLoanAnnualRate(macro, company, principal, clampedYears);
     const weeklyPayment = computeWeeklyPayment(principal, annualRate, clampedYears);
     return {

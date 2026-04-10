@@ -1,11 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import type { Company, CompanyLoan, MacroState } from '$lib/game/types';
-import {
-    computeLoanTerms,
-    LOAN_TERM_MAX_YEARS,
-    LOAN_TERM_MIN_YEARS,
-    type ComputedLoanTerms
-} from './companyLoanMath';
+import { computeLoanTerms, LOAN_TERM_MAX_YEARS, LOAN_TERM_MIN_YEARS, type ComputedLoanTerms } from './companyLoanMath';
 
 export function ensureActiveLoansArray(company: Company): CompanyLoan[] {
     if (!Array.isArray(company.activeLoans)) {
@@ -66,10 +61,7 @@ export function validateLoanTermYears(termYears: unknown): termYears is number {
     return y >= LOAN_TERM_MIN_YEARS && y <= LOAN_TERM_MAX_YEARS;
 }
 
-export function buildCompanyLoanFromTerms(
-    principal: number,
-    terms: ComputedLoanTerms
-): CompanyLoan {
+export function buildCompanyLoanFromTerms(principal: number, terms: ComputedLoanTerms): CompanyLoan {
     return {
         id: uuidv4(),
         principalRemaining: principal,
@@ -109,7 +101,7 @@ export function originateLoan(
 export function payoffLoanById(company: Company, loanId: string): string | null {
     if (company.status !== 'active') return 'Company is not active';
     const loans = ensureActiveLoansArray(company);
-    const idx = loans.findIndex((L) => L.id === loanId);
+    const idx = loans.findIndex(L => L.id === loanId);
     if (idx < 0) return 'Loan not found';
     const loan = loans[idx];
     const due = loan.principalRemaining;

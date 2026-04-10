@@ -1,9 +1,31 @@
 import type { GameState } from '$lib/game/types';
-import type { Company, GameEvent } from '$lib/game/types';
+import type { Company, GameEvent, MacroState } from '$lib/game/types';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { v4 as uuidv4 } from 'uuid';
-import { STOCK_PRICE_WARNING_GRACE_PERIOD_DAYS } from '$lib/game/constants/gameConstants';
+import {
+    STOCK_PRICE_WARNING_GRACE_PERIOD_DAYS,
+    SHARE_PRICE_WARNING_POST_BTC_TRANSITION_GRACE_DAYS
+} from '$lib/game/constants/gameConstants';
 import { SHARE_PRICE_WARNING_BASELINE_RATIO } from '$lib/game/constants/bitcoinConstants';
+
+const MS_PER_DAY = 86400000;
+
+/**
+ * True during the first SHARE_PRICE_WARNING_POST_BTC_TRANSITION_GRACE_DAYS in-game days after
+ * bitcoinStandardTransitionDate (Bitcoin standard only). Suppresses share-price warning emissions.
+ */
+export function isWithinPostBitcoinStandardSharePriceWarningGrace(
+    macro: MacroState | null | undefined,
+    currentDate: Date
+): boolean {
+    if (!macro || macro.monetaryStandard !== 'bitcoin') return false;
+    const t = macro.bitcoinStandardTransitionDate;
+    if (t == null) return false;
+    const transition = t instanceof Date ? t : new Date(t as string);
+    const daysSince = Math.floor((currentDate.getTime() - transition.getTime()) / MS_PER_DAY);
+    if (daysSince < 0) return false;
+    return daysSince < SHARE_PRICE_WARNING_POST_BTC_TRANSITION_GRACE_DAYS;
+}
 
 /** Cooldown: at most one share price warning (any company) every 6 months. Persisted via event log. */
 export const SHARE_PRICE_WARNING_COOLDOWN_MS = 180 * 24 * 60 * 60 * 1000;
@@ -28,7 +50,7 @@ export function isSharePriceWarningOnCooldown(eventLog: GameEvent[], nowMs: numb
 }
 
 export const SHARE_PRICE_WARNING_ACTION_SUFFIX =
-    ' Consider stock buybacks, selling parts of the company, or reviewing expense allocations.';
+    ' Consider buybacks, divesting units, or reviewing expense allocations if pressure persists.';
 
 export function isSharePriceInDangerZone(
     sharePrice: number,
@@ -64,9 +86,9 @@ export function getSharePriceWarningDescription(
 ): string {
     const ratioPercent = Math.round(SHARE_PRICE_WARNING_BASELINE_RATIO * 100);
     if (isBitcoinStandard) {
-        return `${companyName}'s stock has dropped to ${ratioPercent}% or less of its start-of-year level (current: ${sharePrice.toFixed(6)} BTC/share). Bankruptcy risk is imminent.`;
+        return `${companyName}'s nominal BTC share price has fallen to ${ratioPercent}% or less of its deflation-adjusted reference (current: ${sharePrice.toFixed(6)} BTC/share). That can reflect Bitcoin's increasing purchasing power as much as weaker fundamentals; sustained lows increase delisting risk.`;
     }
-    return `${companyName}'s stock has dropped below $1 (current: $${sharePrice.toFixed(4)}). Bankruptcy risk is imminent.`;
+    return `${companyName}'s stock has dropped below $1 (current: $${sharePrice.toFixed(4)}). Prolonged lows increase bankruptcy risk.`;
 }
 
 function appendSharePriceWarningEvent(
@@ -117,9 +139,10 @@ export function appendSummarySharePriceWarning(state: GameState, companies: Comp
     const ratioPercent = Math.round(SHARE_PRICE_WARNING_BASELINE_RATIO * 100);
     const names = companies.map(c => c.name).join(', ');
     const companyIds = companies.map(c => c.id);
-    const description =
-        `The following companies' stocks have dropped to ${ratioPercent}% or less of their start-of-year level: ${names}. Bankruptcy risk is imminent.` +
-        SHARE_PRICE_WARNING_ACTION_SUFFIX;
+    const isBitcoinStandard = state.macro?.monetaryStandard === 'bitcoin';
+    const description = isBitcoinStandard
+        ? `The following companies' nominal BTC share prices have fallen to ${ratioPercent}% or less of their deflation-adjusted reference: ${names}. This may be partly due to Bitcoin's purchasing power; sustained weakness raises delisting risk.${SHARE_PRICE_WARNING_ACTION_SUFFIX}`
+        : `The following companies' stocks have dropped below $1: ${names}. Prolonged lows increase bankruptcy risk.${SHARE_PRICE_WARNING_ACTION_SUFFIX}`;
     appendEvent(state, {
         id: uuidv4(),
         type: 'share_price_warning',
@@ -141,6 +164,7 @@ export function tryEmitStartOfDayWarning(
     lastWarnedByCompany: Map<string, number>
 ): void {
     if (tickCount < STOCK_PRICE_WARNING_GRACE_PERIOD_DAYS || company.status !== 'active') return;
+    if (isWithinPostBitcoinStandardSharePriceWarningGrace(state.macro, state.currentDate)) return;
     const lastWarnedMs = lastWarnedByCompany.get(company.id);
     const cooldownExpired = lastWarnedMs == null || nowMs - lastWarnedMs >= SHARE_PRICE_WARNING_COOLDOWN_MS;
     if (!cooldownExpired) return;
@@ -162,6 +186,7 @@ export function tryEmitCrossingWarning(
     lastWarnedByCompany: Map<string, number>
 ): void {
     if (tickCount < STOCK_PRICE_WARNING_GRACE_PERIOD_DAYS || company.status === 'bankrupt') return;
+    if (isWithinPostBitcoinStandardSharePriceWarningGrace(state.macro, state.currentDate)) return;
     if (!shouldEmitSharePriceWarningCrossing(previousPrice, sharePrice, baselineSharePrice, isBitcoinStandard)) return;
     const lastWarnedMs = lastWarnedByCompany.get(company.id);
     const cooldownExpired = lastWarnedMs == null || nowMs - lastWarnedMs >= SHARE_PRICE_WARNING_COOLDOWN_MS;
