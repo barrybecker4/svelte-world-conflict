@@ -9,7 +9,8 @@ import type {
     BaseMessage,
     GameUpdateMessage,
     NotificationPayload,
-    LobbyUpdateMessage
+    LobbyUpdateMessage,
+    LobbyGameSummary
 } from 'multiplayer-framework/shared';
 import { logger, getWorkerHttpUrl, isLocalDevelopment, getLobbyGameId } from 'multiplayer-framework/shared';
 import { isConnectionError } from '../networkUtils';
@@ -188,28 +189,22 @@ async function playerLeft(gameId: string, playerId: string, game: GameRecord): P
     await notifyClients(gameId, message);
 }
 
-/** Retry delay between lobby notify attempts (cold DO or transient failure) */
-/**
- * Notify lobby clients that a new game was created (fail-fast, no retries).
- * Includes game summary so clients can add it optimistically.
- */
-async function lobbyGameCreated(gameRecord: GameRecord): Promise<void> {
-    const lobbyGameId = getLobbyGameId('into-the-singularity');
-    const message: LobbyUpdateMessage = {
-        type: 'lobbyUpdate',
-        event: 'gameCreated',
-        timestamp: Date.now(),
-        game: {
-            gameId: gameRecord.gameId,
-            status: gameRecord.status,
-            playerCount: gameRecord.players.length,
-            maxPlayers: gameRecord.pendingConfiguration?.playerSlots?.length ?? MAX_PLAYERS_LIMIT,
-            createdAt: gameRecord.createdAt,
-            players: gameRecord.players,
-            pendingConfiguration: gameRecord.pendingConfiguration
-        }
+function gameRecordToLobbySummary(gameRecord: GameRecord): LobbyGameSummary {
+    const slotsLen = gameRecord.pendingConfiguration?.playerSlots?.length;
+    const configMax = gameRecord.gameState?.config?.maxPlayers;
+    return {
+        gameId: gameRecord.gameId,
+        status: gameRecord.status,
+        playerCount: gameRecord.players.length,
+        maxPlayers: slotsLen ?? configMax ?? MAX_PLAYERS_LIMIT,
+        createdAt: gameRecord.createdAt,
+        players: gameRecord.players,
+        pendingConfiguration: gameRecord.pendingConfiguration
     };
+}
 
+async function notifyLobby(message: LobbyUpdateMessage): Promise<void> {
+    const lobbyGameId = getLobbyGameId('into-the-singularity');
     try {
         const url = `${WORKER_URL}/notify?gameId=${encodeURIComponent(lobbyGameId)}`;
         const payload: NotificationPayload<LobbyUpdateMessage> = { gameId: lobbyGameId, message };
@@ -221,6 +216,41 @@ async function lobbyGameCreated(gameRecord: GameRecord): Promise<void> {
     } catch (err) {
         logger.warn('Lobby notify error (worker may be down):', err);
     }
+}
+
+/**
+ * Notify lobby clients that a new game was created (fail-fast, no retries).
+ * Includes game summary so clients can add it optimistically.
+ */
+async function lobbyGameCreated(gameRecord: GameRecord): Promise<void> {
+    await notifyLobby({
+        type: 'lobbyUpdate',
+        event: 'gameCreated',
+        timestamp: Date.now(),
+        game: gameRecordToLobbySummary(gameRecord)
+    });
+}
+
+/**
+ * Notify lobby subscribers when a pending game's roster changes (join/leave) or when it leaves the lobby (e.g. starts).
+ */
+async function lobbyGameUpdated(gameRecord: GameRecord): Promise<void> {
+    await notifyLobby({
+        type: 'lobbyUpdate',
+        event: 'gameUpdated',
+        timestamp: Date.now(),
+        gameId: gameRecord.gameId,
+        game: gameRecordToLobbySummary(gameRecord)
+    });
+}
+
+async function lobbyGameRemoved(gameId: string): Promise<void> {
+    await notifyLobby({
+        type: 'lobbyUpdate',
+        event: 'gameRemoved',
+        timestamp: Date.now(),
+        gameId
+    });
 }
 
 async function postGzipNotification(url: string, body: string): Promise<Response> {
@@ -242,5 +272,7 @@ export const WebSocketNotifications = {
     gameEnded,
     playerJoined,
     playerLeft,
-    lobbyGameCreated
+    lobbyGameCreated,
+    lobbyGameUpdated,
+    lobbyGameRemoved
 };

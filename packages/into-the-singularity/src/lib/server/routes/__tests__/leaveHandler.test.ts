@@ -6,6 +6,8 @@ const mocks = vi.hoisted(() => ({
     deleteGame: vi.fn(),
     saveGame: vi.fn(),
     playerLeft: vi.fn(),
+    lobbyGameUpdated: vi.fn(),
+    lobbyGameRemoved: vi.fn(),
     loggerInfo: vi.fn()
 }));
 
@@ -21,7 +23,9 @@ vi.mock('$lib/server/storage/GameStorage', () => ({
 
 vi.mock('$lib/server/websocket/WebSocketNotifications', () => ({
     WebSocketNotifications: {
-        playerLeft: mocks.playerLeft
+        playerLeft: mocks.playerLeft,
+        lobbyGameUpdated: mocks.lobbyGameUpdated,
+        lobbyGameRemoved: mocks.lobbyGameRemoved
     }
 }));
 
@@ -60,6 +64,8 @@ describe('handleLeaveGame', () => {
         mocks.deleteGame.mockReset();
         mocks.saveGame.mockReset();
         mocks.playerLeft.mockReset();
+        mocks.lobbyGameUpdated.mockReset();
+        mocks.lobbyGameRemoved.mockReset();
         mocks.loggerInfo.mockReset();
     });
 
@@ -101,6 +107,8 @@ describe('handleLeaveGame', () => {
         expect(body.gameDeleted).toBe(true);
         expect(mocks.deleteGame).toHaveBeenCalledWith('its-1');
         expect(mocks.playerLeft).not.toHaveBeenCalled();
+        expect(mocks.lobbyGameRemoved).toHaveBeenCalledWith('its-1');
+        expect(mocks.lobbyGameUpdated).not.toHaveBeenCalled();
     });
 
     it('removes one pending player and notifies others', async () => {
@@ -112,6 +120,8 @@ describe('handleLeaveGame', () => {
         expect((body.game as { players: unknown[] }).players).toHaveLength(1);
         expect(mocks.saveGame).toHaveBeenCalledTimes(1);
         expect(mocks.playerLeft).toHaveBeenCalledTimes(1);
+        expect(mocks.lobbyGameUpdated).toHaveBeenCalledTimes(1);
+        expect(mocks.lobbyGameRemoved).not.toHaveBeenCalled();
     });
 
     it('removes playerSetups entry for leaver slot on pending leave', async () => {

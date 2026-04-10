@@ -26,6 +26,45 @@ describe('reduceLobbyGamesAfterWebSocketMessage', () => {
         const next = reduceLobbyGamesAfterWebSocketMessage(currentGames, { event: 'other' } as never);
         expect(next).toEqual(currentGames);
     });
+
+    it('merges gameUpdated for an existing pending game', () => {
+        const currentGames: LobbyGame[] = [
+            { gameId: 'its-1', status: 'PENDING', playerCount: 1, maxPlayers: 3, createdAt: 100, players: [] }
+        ];
+        const next = reduceLobbyGamesAfterWebSocketMessage(currentGames, {
+            type: 'lobbyUpdate',
+            event: 'gameUpdated',
+            game: {
+                gameId: 'its-1',
+                status: 'PENDING',
+                playerCount: 2,
+                maxPlayers: 3,
+                createdAt: 100,
+                players: [
+                    { slotIndex: 0, name: 'A' },
+                    { slotIndex: 2, name: 'B' }
+                ]
+            }
+        } as never);
+
+        expect(next).toHaveLength(1);
+        expect(next[0].playerCount).toBe(2);
+        expect((next[0].players as { slotIndex: number }[]).map(p => p.slotIndex)).toEqual([0, 2]);
+    });
+
+    it('removes a game on gameRemoved', () => {
+        const currentGames: LobbyGame[] = [
+            { gameId: 'its-1', status: 'PENDING', playerCount: 1, maxPlayers: 4, createdAt: 100 },
+            { gameId: 'its-2', status: 'PENDING', playerCount: 1, maxPlayers: 4, createdAt: 200 }
+        ];
+        const next = reduceLobbyGamesAfterWebSocketMessage(currentGames, {
+            type: 'lobbyUpdate',
+            event: 'gameRemoved',
+            gameId: 'its-1'
+        } as never);
+
+        expect(next.map(g => g.gameId)).toEqual(['its-2']);
+    });
 });
 
 describe('isGameCreatedMessage', () => {

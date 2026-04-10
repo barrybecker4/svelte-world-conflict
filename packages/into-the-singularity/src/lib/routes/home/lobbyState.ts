@@ -46,6 +46,36 @@ export function mergeOptimisticIntoGames(currentGames: LobbyGame[], optimisticGa
     return sortGamesByCreatedAt([optimisticGame, ...currentGames]);
 }
 
+export function getGameUpdatedFromMessage(message?: LobbyUpdateMessage): LobbyGame | undefined {
+    if (!message || message.event !== 'gameUpdated' || !message.game) {
+        return undefined;
+    }
+    return message.game as LobbyGame;
+}
+
+export function getGameRemovedIdFromMessage(message?: LobbyUpdateMessage): string | undefined {
+    if (!message || message.event !== 'gameRemoved' || !message.gameId) {
+        return undefined;
+    }
+    return message.gameId;
+}
+
+/**
+ * Replace a lobby row when a pending game changes; drop rows that are no longer open (not PENDING).
+ */
+export function mergeGameUpdateIntoGames(currentGames: LobbyGame[], updated: LobbyGame): LobbyGame[] {
+    if (updated.status !== 'PENDING') {
+        return currentGames.filter(g => g.gameId !== updated.gameId);
+    }
+    const idx = currentGames.findIndex(g => g.gameId === updated.gameId);
+    if (idx === -1) {
+        return sortGamesByCreatedAt([updated, ...currentGames]);
+    }
+    const copy = [...currentGames];
+    copy[idx] = updated;
+    return sortGamesByCreatedAt(copy);
+}
+
 function getErrorMessage(error: unknown, fallback: string): string {
     if (error instanceof Error) {
         return error.message;

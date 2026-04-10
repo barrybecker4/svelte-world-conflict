@@ -50,6 +50,7 @@ export async function handleLeaveGame(body: LeaveGameBody, gameId: string, platf
 
 async function deleteGameWhenAllLeft(storage: GameStorage, gameId: string): Promise<Response> {
     await storage.deleteGame(gameId);
+    await WebSocketNotifications.lobbyGameRemoved(gameId);
     logger.info(`Deleted pending game ${gameId} - all humans left`);
     return json({
         success: true,
@@ -77,6 +78,7 @@ async function removePlayerAndNotify(
     await storage.saveGame(updatedGame);
     logger.info(`Player ${player.name} left pending game ${gameId}`);
     await WebSocketNotifications.playerLeft(gameId, playerId, updatedGame);
+    await WebSocketNotifications.lobbyGameUpdated(updatedGame);
     return json({
         success: true,
         message: `${player.name} left the game`,
