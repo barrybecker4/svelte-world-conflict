@@ -90,6 +90,17 @@
         line-height: 1.4;
     }
 
+    .toast-compact {
+        font-size: 0.8rem;
+        line-height: 1.2;
+        padding: 0.4rem 0.7rem;
+        gap: 0.3rem;
+    }
+
+    .toast-compact .toast-title {
+        margin-bottom: 0.05rem;
+    }
+
     .toast-info {
         --toast-border: #93c5fd;
         --toast-bg: #eff6ff;

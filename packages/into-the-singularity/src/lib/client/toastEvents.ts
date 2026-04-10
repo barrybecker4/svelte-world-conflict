@@ -4,13 +4,10 @@ import { isWorldEventDialogId } from './constants/worldEventDialogIds';
 import { getEventTimestamp, sortEventLogByTime } from './eventLogTime';
 
 export function shouldToastEvent(e: GameEvent, currentCompanyId: string | null): boolean {
-    if (
-        e.type === 'tech_unlock' ||
-        e.type === 'macro_change' ||
-        e.type === 'player_deal' ||
-        e.type === 'policy_resolved'
-    )
-        return true;
+    if (e.type === 'macro_change') {
+        return false;
+    }
+    if (e.type === 'tech_unlock' || e.type === 'player_deal' || e.type === 'policy_resolved') return true;
     if (e.type === 'patent_discovered') {
         return currentCompanyId != null && e.companyId === currentCompanyId;
     }
@@ -28,8 +25,9 @@ export function shouldToastEvent(e: GameEvent, currentCompanyId: string | null):
 
 /**
  * Returns event log entries that should trigger a toast (world_event excluding dialog ids,
- * tech_unlock, macro_change, patent_discovered for current company only, policy_resolved), from this game
- * and not yet seen. Sorted by timestamp.
+ * tech_unlock, patent_discovered for current company only, policy_resolved). Periodic
+ * macro_change events (e.g. inflation / GDP headline updates) are excluded. Entries are from
+ * this game, not yet seen, and sorted by timestamp.
  */
 export function getEventsToToast(
     eventLog: GameEvent[],
