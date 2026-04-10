@@ -1,7 +1,10 @@
+import type { AiDifficulty, Company, GameState } from '$lib/game/types';
 import { calculateCreditAvailability } from '$lib/game/market/loans';
+import { originateLoan, payoffLoanById } from '$lib/game/market/companyLoanLifecycle';
 import { getDeflationAdjustedBaselineSharePriceForWarning } from '$lib/game/company/purchasingPower';
 import { calculateCashRatio, getDifficultyMultiplier } from './percentages';
 import type { AIDecisionContext } from '../shared/context';
+import { buildAIDecisionContext } from '../shared/context';
 
 const STOCK_BUYBACK_CASH_FRACTION = 0.15;
 
@@ -52,6 +55,30 @@ export function decideLoanRequest(context: AIDecisionContext): number {
     }
 
     return requestAmount * difficultyMultiplier;
+}
+
+function pickSmallestPayableLoanId(company: Company): string | null {
+    const loans = [...(company.activeLoans ?? [])].sort((a, b) => a.principalRemaining - b.principalRemaining);
+    for (const L of loans) {
+        if (L.principalRemaining <= company.cash) return L.id;
+    }
+    return null;
+}
+
+/**
+ * After weekly budget is assigned, originate or pay off structured loans for AI companies.
+ */
+export function applyAiLoanFinancing(company: Company, state: GameState, difficulty: AiDifficulty): void {
+    const context = buildAIDecisionContext(company, state, difficulty);
+    const req = decideLoanRequest(context);
+    if (req > 0) {
+        const principal = Math.max(1, Math.floor(req));
+        originateLoan(company, state.macro, principal, 5);
+    }
+    if (decideLoanRepayment(context) > 0) {
+        const id = pickSmallestPayableLoanId(company);
+        if (id) payoffLoanById(company, id);
+    }
 }
 
 export function decideLoanRepayment(context: AIDecisionContext): number {

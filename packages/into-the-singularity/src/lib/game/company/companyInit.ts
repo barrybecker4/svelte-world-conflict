@@ -59,8 +59,6 @@ export function buildInitialWeeklyBudget(industry: Industry): WeeklyBudget {
         aiPayrollPercent: 0,
         hiringPlan: createEmptyHiringPlan(),
         investmentOrders: [],
-        loanRequest: 0,
-        loanRepayment: 0,
         stockBuybackAmount: 0
     };
 }
@@ -147,6 +145,7 @@ function buildCompanyRecord(
         weeklyBudget: buildInitialWeeklyBudget(setup.industry),
         weeklyBudgetRemaining: startingCapital * 0.1,
         portfolio: createEmptyPortfolio(),
+        activeLoans: [],
         techState: buildInitialTechState(setup.industry),
         humanityMetrics: buildInitialHumanityMetrics(startingEmployees),
         timeVote: config.baseTimeRate

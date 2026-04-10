@@ -10,7 +10,9 @@ export type ActionType =
     | 'declare_bankruptcy'
     | 'policy_vote'
     | 'boot_vote'
-    | 'stock_buyback';
+    | 'stock_buyback'
+    | 'loan_originate'
+    | 'loan_payoff';
 
 export interface ActionContext {
     game: GameRecord;

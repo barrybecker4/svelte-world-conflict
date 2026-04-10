@@ -9,10 +9,18 @@ import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
 import { applyBitcoinStandardAmount } from '$lib/game/company/monetary/monetaryStandard';
 import { getEffectiveHumanSalary } from '$lib/game/company/formulas/salary';
 
-function calculateDailyDebtService(company: Company, macro: MacroState): number {
-    const creditSpread = 0.02;
-    const effectiveRate = macro.interestRate + creditSpread;
-    return (company.totalDebt * effectiveRate) / DAYS_PER_YEAR;
+/**
+ * Smooth amortizing loan cash outflow: each loan's fixed weekly payment spread evenly across days.
+ * Actual principal/interest split is applied on the weekly tick (Sunday) in applyWeeklyLoanAmortization.
+ */
+function calculateDailyDebtService(company: Company, _macro: MacroState): number {
+    const loans = company.activeLoans;
+    if (!loans?.length) return 0;
+    let sum = 0;
+    for (const L of loans) {
+        sum += L.weeklyPayment / DAYS_PER_WEEK;
+    }
+    return sum;
 }
 
 function calculateAiMonthlyCosts(company: Company, macro: MacroState): number {

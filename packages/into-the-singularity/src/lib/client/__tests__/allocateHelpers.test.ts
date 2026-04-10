@@ -57,8 +57,6 @@ describe('normalizeBudgetPercentages', () => {
             aiPayrollPercent: 0,
             hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
             investmentOrders: [],
-            loanRequest: 0,
-            loanRepayment: 0
         } as any;
         expect(normalizeBudgetPercentages(budget)).toBe(budget);
     });
@@ -72,8 +70,6 @@ describe('normalizeBudgetPercentages', () => {
             aiPayrollPercent: 0,
             hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
             investmentOrders: [],
-            loanRequest: 0,
-            loanRepayment: 0
         } as any;
         const result = normalizeBudgetPercentages(budget);
         expect(result.rdPercent).toBe(25);
@@ -92,8 +88,6 @@ describe('weeklyBudgetEquals', () => {
         aiPayrollPercent: 33,
         hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
         investmentOrders: [],
-        loanRequest: 0,
-        loanRepayment: 0
     } as any;
 
     it('returns true for equal budgets', () => {

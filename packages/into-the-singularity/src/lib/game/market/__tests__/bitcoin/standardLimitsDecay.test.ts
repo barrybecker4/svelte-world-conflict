@@ -48,8 +48,6 @@ describe('Bitcoin integration — standard, limits, decay', () => {
                     investmentOrders: [
                         { asset: 'bitcoin', type: 'limit', side: 'buy', amount: 50_000, limitPrice: 100_000 }
                     ],
-                    loanRequest: 0,
-                    loanRepayment: 0
                 }
             });
             const companies = new Map<string, Company>([[company.id, company]]);

@@ -65,8 +65,6 @@ function makeCompany(overrides: Partial<Company>): Company {
             aiPayrollPercent: 0,
             hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
             investmentOrders: [],
-            loanRequest: 0,
-            loanRepayment: 0
         },
         weeklyBudgetRemaining: 100_000,
         portfolio,
@@ -525,8 +523,6 @@ describe('investments - processInvestmentOrders', () => {
                 aiPayrollPercent: 0,
                 hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
                 investmentOrders: [{ asset: 'bitcoin', type: 'market', side: 'buy', amount: 50_000 }],
-                loanRequest: 0,
-                loanRepayment: 0
             }
         });
         const companies = new Map<string, Company>([[company.id, company]]);
@@ -551,8 +547,6 @@ describe('investments - processInvestmentOrders', () => {
                 investmentOrders: [
                     { asset: 'bitcoin', type: 'limit', side: 'buy', amount: 50_000, limitPrice: 100_000 }
                 ],
-                loanRequest: 0,
-                loanRepayment: 0
             }
         });
         const companies = new Map<string, Company>([[company.id, company]]);
@@ -577,8 +571,6 @@ describe('investments - processInvestmentOrders', () => {
                 aiPayrollPercent: 0,
                 hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
                 investmentOrders: [{ asset: 'bitcoin', type: 'limit', side: 'sell', amount: 5, limitPrice: 40_000 }],
-                loanRequest: 0,
-                loanRepayment: 0
             }
         });
         const companies = new Map<string, Company>([[company.id, company]]);
@@ -603,8 +595,6 @@ describe('investments - processInvestmentOrders', () => {
                 aiPayrollPercent: 0,
                 hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
                 investmentOrders: [order],
-                loanRequest: 0,
-                loanRepayment: 0
             }
         });
         const companies = new Map<string, Company>([[company.id, company]]);
@@ -627,8 +617,6 @@ describe('investments - processInvestmentOrders', () => {
                 aiPayrollPercent: 0,
                 hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
                 investmentOrders: [order, order],
-                loanRequest: 0,
-                loanRepayment: 0
             }
         });
         const companies = new Map<string, Company>([[company.id, company]]);

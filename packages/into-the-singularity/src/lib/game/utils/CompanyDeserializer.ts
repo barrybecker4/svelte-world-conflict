@@ -1,4 +1,5 @@
 import type { Company } from '../types';
+import { ensureActiveLoansArray } from '../market/companyLoanLifecycle';
 import { normalizeCompanyRecurringFields } from '../market/recurringAssetBuyWeekly';
 import { objectToMap } from './serializationUtils';
 import { INDUSTRIES, normalizeAiStance } from '../constants';
@@ -56,6 +57,13 @@ function ensurePortfolioPlayerCompanies(company: Company): void {
     );
 }
 
+function normalizeWeeklyBudgetLegacy(company: Company): void {
+    const wb = company.weeklyBudget as unknown as Record<string, unknown> | undefined;
+    if (!wb) return;
+    delete wb.loanRequest;
+    delete wb.loanRepayment;
+}
+
 export class CompanyDeserializer {
     static deserializeCompanyMaps(company: Company): void {
         if (!company.industry || !(company.industry in INDUSTRIES)) {
@@ -64,6 +72,8 @@ export class CompanyDeserializer {
         ensureTechStateMaps(company);
         normalizeTechStatePrimitives(company);
         ensurePortfolioPlayerCompanies(company);
+        ensureActiveLoansArray(company);
+        normalizeWeeklyBudgetLegacy(company);
         if (company.isAI) {
             company.aiStance = normalizeAiStance(company.aiStance);
         }

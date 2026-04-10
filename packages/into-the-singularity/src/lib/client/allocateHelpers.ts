@@ -38,9 +38,7 @@ export function weeklyBudgetEquals(a: WeeklyBudget, b: WeeklyBudget): boolean {
         'marketingPercent',
         'engineeringPercent',
         'manufacturingPercent',
-        'aiPayrollPercent',
-        'loanRequest',
-        'loanRepayment'
+        'aiPayrollPercent'
     ] as const;
     for (const k of numKeys) {
         if (Math.abs((a[k] ?? 0) - (b[k] ?? 0)) > tol) return false;
