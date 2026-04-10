@@ -1,7 +1,10 @@
 import { onMount } from 'svelte';
 import {
     fetchGamesForLobby,
+    getGameRemovedIdFromMessage,
+    getGameUpdatedFromMessage,
     getOptimisticGameFromMessage,
+    mergeGameUpdateIntoGames,
     mergeOptimisticIntoGames,
     submitJoinGame,
     submitCreateGame,
@@ -66,6 +69,16 @@ export function useLobbyPage(options: UseLobbyPageOptions) {
         const optimisticGame = getOptimisticGameFromMessage(message);
         if (optimisticGame) {
             setGames(mergeOptimisticIntoGames(getGames(), optimisticGame));
+            return;
+        }
+        const removedId = getGameRemovedIdFromMessage(message);
+        if (removedId) {
+            setGames(getGames().filter(g => g.gameId !== removedId));
+            return;
+        }
+        const updatedGame = getGameUpdatedFromMessage(message);
+        if (updatedGame) {
+            setGames(mergeGameUpdateIntoGames(getGames(), updatedGame));
             return;
         }
         loadGames();

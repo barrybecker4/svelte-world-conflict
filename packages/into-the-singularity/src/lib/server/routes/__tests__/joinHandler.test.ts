@@ -7,7 +7,8 @@ const mocks = vi.hoisted(() => ({
     saveGame: vi.fn(),
     startGameLoop: vi.fn(),
     playerJoined: vi.fn(),
-    gameStarted: vi.fn()
+    gameStarted: vi.fn(),
+    lobbyGameUpdated: vi.fn()
 }));
 
 vi.mock('$lib/server/storage/GameStorage', () => ({
@@ -26,7 +27,8 @@ vi.mock('$lib/server/game/loop/GameLoopService', () => ({
 vi.mock('$lib/server/websocket/WebSocketNotifications', () => ({
     WebSocketNotifications: {
         playerJoined: (...args: unknown[]) => mocks.playerJoined(...args),
-        gameStarted: (...args: unknown[]) => mocks.gameStarted(...args)
+        gameStarted: (...args: unknown[]) => mocks.gameStarted(...args),
+        lobbyGameUpdated: (...args: unknown[]) => mocks.lobbyGameUpdated(...args)
     }
 }));
 
@@ -105,6 +107,7 @@ describe('handleJoinGame', () => {
         mocks.startGameLoop.mockReset();
         mocks.playerJoined.mockReset();
         mocks.gameStarted.mockReset();
+        mocks.lobbyGameUpdated.mockReset();
     });
 
     it('returns 404 when game does not exist', async () => {
@@ -141,6 +144,7 @@ describe('handleJoinGame', () => {
         expect(mocks.startGameLoop).not.toHaveBeenCalled();
         expect(mocks.gameStarted).not.toHaveBeenCalled();
         expect(mocks.playerJoined).toHaveBeenCalled();
+        expect(mocks.lobbyGameUpdated).toHaveBeenCalledTimes(1);
     });
 
     it('starts loop when last open slot is filled', async () => {
@@ -153,5 +157,6 @@ describe('handleJoinGame', () => {
         expect(res.status).toBe(200);
         expect(mocks.startGameLoop).toHaveBeenCalledWith('its-join', expect.anything());
         expect(mocks.gameStarted).toHaveBeenCalled();
+        expect(mocks.lobbyGameUpdated).toHaveBeenCalledTimes(1);
     });
 });

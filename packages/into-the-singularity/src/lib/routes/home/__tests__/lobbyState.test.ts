@@ -32,8 +32,11 @@ vi.mock('multiplayer-framework/shared', () => ({
 }));
 
 import {
+    getGameRemovedIdFromMessage,
+    getGameUpdatedFromMessage,
     getOptimisticGameFromMessage,
     isGameCreatedMessage,
+    mergeGameUpdateIntoGames,
     mergeOptimisticIntoGames,
     submitJoinGame,
     submitCreateGame,
@@ -74,6 +77,62 @@ describe('isGameCreatedMessage', () => {
                 game: { gameId: 'its-1', status: 'PENDING', playerCount: 0, maxPlayers: 4, createdAt: 1 }
             } as never)
         ).toBe(true);
+    });
+});
+
+describe('getGameUpdatedFromMessage', () => {
+    it('returns game when event is gameUpdated and game is present', () => {
+        const game = { gameId: 'its-1', status: 'PENDING', playerCount: 2, maxPlayers: 3, createdAt: 1 };
+        expect(
+            getGameUpdatedFromMessage({ event: 'gameUpdated', game } as never)
+        ).toEqual(game);
+    });
+
+    it('returns undefined when event is not gameUpdated', () => {
+        expect(getGameUpdatedFromMessage({ event: 'gameCreated', game: {} } as never)).toBeUndefined();
+    });
+});
+
+describe('getGameRemovedIdFromMessage', () => {
+    it('returns gameId for gameRemoved', () => {
+        expect(getGameRemovedIdFromMessage({ event: 'gameRemoved', gameId: 'g1' } as never)).toBe('g1');
+    });
+
+    it('returns undefined when gameId missing', () => {
+        expect(getGameRemovedIdFromMessage({ event: 'gameRemoved' } as never)).toBeUndefined();
+    });
+});
+
+describe('mergeGameUpdateIntoGames', () => {
+    it('replaces row when game is still PENDING', () => {
+        const current: LobbyGame[] = [
+            { gameId: 'its-1', status: 'PENDING', playerCount: 1, maxPlayers: 3, createdAt: 100, players: [] }
+        ];
+        const updated: LobbyGame = {
+            gameId: 'its-1',
+            status: 'PENDING',
+            playerCount: 2,
+            maxPlayers: 3,
+            createdAt: 100,
+            players: [{ slotIndex: 2, name: 'B' }]
+        };
+        const result = mergeGameUpdateIntoGames(current, updated);
+        expect(result).toHaveLength(1);
+        expect(result[0].playerCount).toBe(2);
+    });
+
+    it('drops row when status is no longer PENDING', () => {
+        const current: LobbyGame[] = [
+            { gameId: 'its-1', status: 'PENDING', playerCount: 2, maxPlayers: 3, createdAt: 100 }
+        ];
+        const updated: LobbyGame = {
+            gameId: 'its-1',
+            status: 'ACTIVE',
+            playerCount: 2,
+            maxPlayers: 3,
+            createdAt: 100
+        };
+        expect(mergeGameUpdateIntoGames(current, updated)).toHaveLength(0);
     });
 });
 
