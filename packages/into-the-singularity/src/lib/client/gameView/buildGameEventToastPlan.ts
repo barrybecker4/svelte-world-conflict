@@ -54,9 +54,6 @@ export function buildGameEventToastPlan(events: GameEvent[]): GameEventToastPlan
         if (type === 'policy_resolved') {
             item.sound = SOUNDS.POLICY_RESULT;
         }
-        if (type === 'macro_change') {
-            item.sound = SOUNDS.MARKET_SPIKE;
-        }
         if (type === 'tech_unlock') {
             const milestone = (event.data as { milestone?: string } | undefined)?.milestone;
             if (milestone === 'agi') {

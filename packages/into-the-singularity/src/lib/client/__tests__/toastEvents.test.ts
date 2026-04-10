@@ -93,6 +93,17 @@ describe('shouldToastEvent', () => {
         expect(shouldToastEvent(e, null)).toBe(false);
     });
 
+    it('skips macro_change periodic metric updates', () => {
+        const e = makeEvent({
+            id: 'm1',
+            type: 'macro_change',
+            title: 'Inflation Rate Update',
+            description: 'Current Inflation Rate: 2.00%',
+            data: { metric: 'Inflation Rate', value: 0.02 }
+        });
+        expect(shouldToastEvent(e, null)).toBe(false);
+    });
+
     it('toasts recurring_buys_cancelled_bitcoin_standard only for current company', () => {
         const mine = makeEvent({
             id: 'rb3',
