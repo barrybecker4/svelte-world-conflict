@@ -6,6 +6,7 @@ import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 import { dedupeEventLogById } from '$lib/game/utils/eventLogUtils';
 import { deserializeDate } from '$lib/game/utils/serializationUtils';
 import { mergePendingPolicyVotesFromCurrent } from './mergePendingPolicyVotes';
+import { mergeEventLogsForUpdate } from './mergeEventLogsForUpdate';
 
 // Main game state store
 export const gameState: Writable<GameState | null> = writable(null);
@@ -140,17 +141,7 @@ export function updateGameState(
         }
     }
     if (!isDifferentGame && current?.eventLog && deserialized.eventLog) {
-        const curr = current.eventLog;
-        const incoming = dedupeEventLogById(deserialized.eventLog);
-        if (curr.length > incoming.length && incoming.length > 0) {
-            const currIds = new Set(curr.map(e => e.id));
-            const newEntries = incoming.filter(e => !currIds.has(e.id));
-            if (newEntries.length > 0) {
-                deserialized.eventLog = [...curr, ...newEntries];
-            } else {
-                deserialized.eventLog = curr;
-            }
-        }
+        deserialized.eventLog = mergeEventLogsForUpdate(current.eventLog, deserialized.eventLog);
     }
     if (deserialized.eventLog?.length) {
         deserialized.eventLog = dedupeEventLogById(deserialized.eventLog);
