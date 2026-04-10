@@ -10,7 +10,7 @@
     let macro = $derived($macroState);
     let events = $derived(gameStateData?.eventLog || []);
 
-    let filterType = $state<string | null>(null); // null = All Types
+    let filterType = $state('');
     let searchQuery = $state('');
 
     const effectiveFilterType = $derived(filterType === '' ? null : filterType);
