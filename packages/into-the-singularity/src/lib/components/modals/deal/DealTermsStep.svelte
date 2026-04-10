@@ -55,6 +55,15 @@
         macro?.monetaryStandard === 'bitcoin' ? ('compact' as const) : ('usdFiat' as const)
     );
 
+    const acquisitionExtendMax = $derived(
+        selectedTargetCompany && macro
+            ? Math.max(
+                  2 * calculateValuation(selectedTargetCompany, macro),
+                  terms.acquisitionPrice ?? 0
+              )
+            : Math.max(0, terms.acquisitionPrice ?? 0)
+    );
+
     const stakeSharesCap = $derived(
         selectedTargetCompany ? (selectedTargetCompany.sharesOutstanding ?? SHARES_OUTSTANDING) : SHARES_OUTSTANDING
     );
@@ -118,13 +127,35 @@
                     onValueChange={(v) => (terms = { ...terms, acquisitionPrice: v })}
                     {formatCurrency}
                     scaleTooltipMode={dealCurrencyScaleMode}
+                    extendMaxTo={acquisitionExtendMax > 0 ? acquisitionExtendMax : undefined}
                 />
             </div>
         {/if}
-        <label class="block mb-2">
-            <span class="text-sm">Stock vs cash (0 = all cash, 1 = all stock)</span>
-            <input type="number" min="0" max="1" step="0.1" class="input" bind:value={terms.stockVsCash} />
-        </label>
+        <div class="mb-2">
+            <div class="flex justify-between mb-2">
+                <label for="deal-acquisition-stock-vs-cash" class="text-sm">Stock vs cash</label>
+                <span class="text-sm font-medium tabular-nums">
+                    {Math.round((terms.stockVsCash ?? 0) * 100)}% stock / {Math.round(
+                        (1 - (terms.stockVsCash ?? 0)) * 100
+                    )}% cash
+                </span>
+            </div>
+            <input
+                id="deal-acquisition-stock-vs-cash"
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                value={terms.stockVsCash ?? 0}
+                oninput={(e) => {
+                    const raw = parseFloat((e.target as HTMLInputElement).value);
+                    const v = Number.isFinite(raw) ? Math.min(1, Math.max(0, raw)) : 0;
+                    terms = { ...terms, stockVsCash: v };
+                }}
+                class="cash-slider"
+            />
+            <p class="text-xs text-gray-500 mt-1">0 = all cash, 1 = all stock</p>
+        </div>
     {:else if selectedType === 'stake_purchase'}
         <p class="text-gray-400 mb-2">Buy shares in {selectedTargetCompany?.name}</p>
         {#if selectedTargetCompany && (terms.sharesRequested ?? 0) > 0}

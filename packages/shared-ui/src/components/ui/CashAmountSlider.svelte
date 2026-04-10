@@ -9,8 +9,10 @@
         value: number;
         onValueChange: (value: number) => void;
         formatCurrency: (amount: number | null | undefined) => string;
-        /** Optional cap (e.g. for buyback: max amount that leaves min shares). Slider max = min(90% cash, maxAmountOverride). */
+        /** Optional cap (e.g. for buyback: max amount that leaves min shares). Slider max = min(extendedMax, maxAmountOverride). */
         maxAmountOverride?: number;
+        /** When set, slider max is max(90% cash, extendMaxTo). Use when headline total can exceed cash (e.g. stock-funded acquisition). */
+        extendMaxTo?: number;
         /** Native tooltip for K/M/B/Qa/… on the current and max labels. */
         enableScaleTooltip?: boolean;
         scaleTooltipMode?: CurrencyScaleTooltipMode;
@@ -24,15 +26,19 @@
         onValueChange,
         formatCurrency,
         maxAmountOverride,
+        extendMaxTo,
         enableScaleTooltip = true,
         scaleTooltipMode = 'usdFiat'
     }: Props = $props();
 
     const baseMax = $derived(Math.max(0, cashBalance * 0.9));
+    const extendedMax = $derived(
+        extendMaxTo != null && extendMaxTo >= 0 ? Math.max(baseMax, extendMaxTo) : baseMax
+    );
     const maxAmount = $derived(
         maxAmountOverride != null && maxAmountOverride >= 0
-            ? Math.min(baseMax, maxAmountOverride)
-            : baseMax
+            ? Math.min(extendedMax, maxAmountOverride)
+            : extendedMax
     );
     const step = $derived(Math.max(1, maxAmount / 1000));
 
@@ -77,7 +83,11 @@
             />
         {:else}
             {formatCurrency(maxAmount)}
-        {/if}{maxAmountOverride != null && maxAmountOverride < baseMax ? ' (capped by min shares)' : ' (90% of cash)'}
+        {/if}{maxAmountOverride != null && maxAmountOverride < baseMax
+            ? ' (capped by min shares)'
+            : extendMaxTo != null && extendMaxTo > 0 && extendedMax > baseMax
+              ? ' (headline total can exceed cash on hand when using stock)'
+              : ' (90% of cash)'}
     </p>
 </div>
 
