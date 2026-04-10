@@ -4,6 +4,7 @@ import { updateCompany } from './CompanyUpdater';
 import {
     appendSummarySharePriceWarning,
     isSharePriceWarningOnCooldown,
+    isWithinPostBitcoinStandardSharePriceWarningGrace,
     wouldCompanyEmitSharePriceWarning
 } from './sharePriceWarnings';
 
@@ -14,6 +15,7 @@ export interface SharePriceBroadcastState {
 
 export function updateCompaniesDaily(state: GameState, broadcastState: SharePriceBroadcastState): void {
     const macro = state.macro;
+    if (isWithinPostBitcoinStandardSharePriceWarningGrace(macro, state.currentDate)) return;
     const nowMs = state.currentDate.getTime();
     const isBitcoinStandard = macro.monetaryStandard === 'bitcoin';
     const pendingWarnings = collectPendingWarnings(state, broadcastState, isBitcoinStandard, nowMs);

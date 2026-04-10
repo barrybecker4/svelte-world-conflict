@@ -26,7 +26,7 @@ describe('processWorkforceChanges', () => {
                     aiManagers: -500,
                     aiExecutives: -500
                 },
-                investmentOrders: [],
+                investmentOrders: []
             },
             weeklyBudgetRemaining: 120_000
         });
@@ -128,7 +128,7 @@ describe('processWorkforceChanges stability (2040)', () => {
                     aiManagers: 0,
                     aiExecutives: 0
                 },
-                investmentOrders: [],
+                investmentOrders: []
             },
             weeklyBudgetRemaining: 8_000_000
         });
@@ -175,7 +175,7 @@ describe('processWorkforceChanges stability (2040)', () => {
                     aiManagers: 0,
                     aiExecutives: 0
                 },
-                investmentOrders: [],
+                investmentOrders: []
             },
             weeklyBudgetRemaining: 2_000_000
         });

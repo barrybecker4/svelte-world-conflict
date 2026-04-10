@@ -31,7 +31,13 @@ describe('updateGameState eventLog merge', () => {
     });
 
     it('dedupes duplicate ids in incoming broadcast tail when merging with longer local log', () => {
-        const base = stateWithLog([makeEvent('e0'), makeEvent('e1'), makeEvent('e2'), makeEvent('e3'), makeEvent('e4')]);
+        const base = stateWithLog([
+            makeEvent('e0'),
+            makeEvent('e1'),
+            makeEvent('e2'),
+            makeEvent('e3'),
+            makeEvent('e4')
+        ]);
 
         initializeGameState(serializeGameState(base), 'p1', 'g1');
 
@@ -73,9 +79,14 @@ describe('updateGameState eventLog merge', () => {
 
     it('forceApply with lower lastUpdateAt still merges eventLog with current store', () => {
         initializeGameState(serializeGameState(stateWithLog([makeEvent('a'), makeEvent('b')])), 'p1', 'g1');
-        updateGameState(serializeGameState(stateWithLog([makeEvent('a'), makeEvent('b'), makeEvent('c')])), 'p1', 'g1', {
-            lastUpdateAt: 500
-        });
+        updateGameState(
+            serializeGameState(stateWithLog([makeEvent('a'), makeEvent('b'), makeEvent('c')])),
+            'p1',
+            'g1',
+            {
+                lastUpdateAt: 500
+            }
+        );
         expect(get(gameState)?.eventLog.map(e => e.id)).toEqual(['a', 'b', 'c']);
 
         updateGameState(serializeGameState(stateWithLog([makeEvent('c'), makeEvent('d')])), 'p1', 'g1', {

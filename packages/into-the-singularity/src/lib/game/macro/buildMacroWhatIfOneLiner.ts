@@ -50,7 +50,10 @@ function normalizedSwing(a0: number, a1: number, scale: number): number {
     return Math.abs(a1 - a0) / scale;
 }
 
-function pickDominantMetric(first: Partial<MacroHistorySnapshot>, last: Partial<MacroHistorySnapshot>): MetricKey | null {
+function pickDominantMetric(
+    first: Partial<MacroHistorySnapshot>,
+    last: Partial<MacroHistorySnapshot>
+): MetricKey | null {
     type Cand = { key: MetricKey; score: number };
     const cands: Cand[] = [];
 

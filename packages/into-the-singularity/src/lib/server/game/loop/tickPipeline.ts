@@ -31,7 +31,10 @@ export interface AdvanceSimulationTickResult {
     gameCompleted: boolean;
 }
 
-export function computePagesTickElapsed(now: number, lastTickAt: number | null | undefined): {
+export function computePagesTickElapsed(
+    now: number,
+    lastTickAt: number | null | undefined
+): {
     effectiveElapsedMs: number;
     elapsedSeconds: number;
 } {

@@ -54,10 +54,7 @@ describe('mergeEventLogsForUpdate', () => {
     });
 
     it('simulates rolling 30/30 WS tails — retains black_swan dropped from newer tail', () => {
-        const curr = [
-            ...Array.from({ length: 29 }, (_, i) => ev(`e${i}`)),
-            blackSwanLog('swan-log', 'pandemic')
-        ];
+        const curr = [...Array.from({ length: 29 }, (_, i) => ev(`e${i}`)), blackSwanLog('swan-log', 'pandemic')];
         const incoming = Array.from({ length: 30 }, (_, i) => ev(`e${i + 1}`));
         expect(curr).toHaveLength(30);
         expect(incoming).toHaveLength(30);

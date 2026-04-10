@@ -83,9 +83,7 @@ describe('isGameCreatedMessage', () => {
 describe('getGameUpdatedFromMessage', () => {
     it('returns game when event is gameUpdated and game is present', () => {
         const game = { gameId: 'its-1', status: 'PENDING', playerCount: 2, maxPlayers: 3, createdAt: 1 };
-        expect(
-            getGameUpdatedFromMessage({ event: 'gameUpdated', game } as never)
-        ).toEqual(game);
+        expect(getGameUpdatedFromMessage({ event: 'gameUpdated', game } as never)).toEqual(game);
     });
 
     it('returns undefined when event is not gameUpdated', () => {

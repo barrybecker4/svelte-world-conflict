@@ -166,9 +166,7 @@ function buildAcquisitionImpactReport(
     stakeRows.sort((a, b) => a.companyName.localeCompare(b.companyName));
 
     const milestonesGained = target.techState.unlockedMilestones.filter(m => !before.unlockedMilestones.has(m)).length;
-    const patentsGained = (target.techState.unlockedPatents ?? []).filter(
-        p => !before.unlockedPatents.has(p)
-    ).length;
+    const patentsGained = (target.techState.unlockedPatents ?? []).filter(p => !before.unlockedPatents.has(p)).length;
 
     return {
         targetCompanyId: target.id,

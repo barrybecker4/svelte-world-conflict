@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { GameState, Company } from '$lib/game/types';
+import type { GameState, Company, MacroState } from '$lib/game/types';
 import {
     isSharePriceInDangerZone,
     shouldEmitSharePriceWarningCrossing,
@@ -9,10 +9,56 @@ import {
     appendSummarySharePriceWarning,
     getLastSharePriceWarningTimestampMs,
     isSharePriceWarningOnCooldown,
+    isWithinPostBitcoinStandardSharePriceWarningGrace,
     SHARE_PRICE_WARNING_COOLDOWN_MS
 } from '../loop/sharePriceWarnings';
 
 describe('sharePriceWarnings', () => {
+    describe('isWithinPostBitcoinStandardSharePriceWarningGrace', () => {
+        const transition = new Date('2030-01-01');
+
+        it('returns false when not on Bitcoin standard', () => {
+            const macro = { monetaryStandard: 'fiat' } as MacroState;
+            expect(isWithinPostBitcoinStandardSharePriceWarningGrace(macro, new Date('2030-02-01'))).toBe(false);
+        });
+
+        it('returns false when transition date is missing', () => {
+            const macro = { monetaryStandard: 'bitcoin' } as MacroState;
+            expect(isWithinPostBitcoinStandardSharePriceWarningGrace(macro, new Date('2030-02-01'))).toBe(false);
+        });
+
+        it('returns true from transition day through day 89 after transition', () => {
+            const macro = {
+                monetaryStandard: 'bitcoin',
+                bitcoinStandardTransitionDate: transition
+            } as MacroState;
+            expect(isWithinPostBitcoinStandardSharePriceWarningGrace(macro, new Date(transition))).toBe(true);
+            const day89 = new Date(transition);
+            day89.setDate(day89.getDate() + 89);
+            expect(isWithinPostBitcoinStandardSharePriceWarningGrace(macro, day89)).toBe(true);
+        });
+
+        it('returns false starting day 90 after transition', () => {
+            const macro = {
+                monetaryStandard: 'bitcoin',
+                bitcoinStandardTransitionDate: transition
+            } as MacroState;
+            const MS_PER_DAY = 86400000;
+            const day90 = new Date(transition.getTime() + 90 * MS_PER_DAY);
+            expect(isWithinPostBitcoinStandardSharePriceWarningGrace(macro, day90)).toBe(false);
+        });
+
+        it('returns false before transition date', () => {
+            const macro = {
+                monetaryStandard: 'bitcoin',
+                bitcoinStandardTransitionDate: transition
+            } as MacroState;
+            const before = new Date(transition);
+            before.setDate(before.getDate() - 1);
+            expect(isWithinPostBitcoinStandardSharePriceWarningGrace(macro, before)).toBe(false);
+        });
+    });
+
     describe('isSharePriceInDangerZone', () => {
         it('returns true when fiat share price below 1', () => {
             expect(isSharePriceInDangerZone(0.5, 10, false)).toBe(true);
@@ -46,11 +92,13 @@ describe('sharePriceWarnings', () => {
             const desc = getSharePriceWarningDescription('Acme', 0.5, false);
             expect(desc).toContain('Acme');
             expect(desc).toContain('$0.5000');
+            expect(desc).toContain('Prolonged lows');
         });
         it('includes company name and BTC share price for Bitcoin standard', () => {
             const desc = getSharePriceWarningDescription('Acme', 0.00001, true);
             expect(desc).toContain('Acme');
             expect(desc).toContain('0.000010 BTC/share');
+            expect(desc).toContain('deflation-adjusted reference');
         });
     });
 
@@ -197,7 +245,8 @@ describe('sharePriceWarnings', () => {
         it('appends one event with no companyId and description containing company names', () => {
             const state = {
                 eventLog: [],
-                currentDate: new Date('2030-04-17')
+                currentDate: new Date('2030-04-17'),
+                macro: { monetaryStandard: 'bitcoin' } as MacroState
             } as unknown as GameState;
             const companies = [
                 { id: 'c1', name: 'Cosmos' } as Company,

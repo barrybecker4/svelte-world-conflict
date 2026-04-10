@@ -16,21 +16,13 @@ export function applyNetWorthTilt(
         if (kind === 'rd') {
             const push = Math.min(8, 3 + gapRatio * 12);
             let out =
-                difficulty === 'easy'
-                    ? base + push * 0.5
-                    : difficulty === 'medium'
-                      ? base + push * 0.75
-                      : base + push;
+                difficulty === 'easy' ? base + push * 0.5 : difficulty === 'medium' ? base + push * 0.75 : base + push;
             if (difficulty === 'hard') out += 3;
             return out;
         }
         const push = Math.min(5, 2 + gapRatio * 8);
         let out =
-            difficulty === 'easy'
-                ? base + push * 0.5
-                : difficulty === 'medium'
-                  ? base + push * 0.75
-                  : base + push;
+            difficulty === 'easy' ? base + push * 0.5 : difficulty === 'medium' ? base + push * 0.75 : base + push;
         if (difficulty === 'hard') out += 2;
         return out;
     }

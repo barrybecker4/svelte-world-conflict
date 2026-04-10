@@ -38,19 +38,11 @@ export function scoreMilestoneForRDFocus(
     const urgencyBonus = globalG >= 88 ? 40 : globalG >= 75 ? 15 : 0;
     let score = globalG * 0.6 + companyProgress * 0.35 + urgencyBonus;
 
-    if (
-        context?.difficulty === 'hard' &&
-        context.activeCompanyCount > 1 &&
-        context.netWorthRank > 1
-    ) {
+    if (context?.difficulty === 'hard' && context.activeCompanyCount > 1 && context.netWorthRank > 1) {
         score += globalG * HARD_TRAILING_GLOBAL_WEIGHT;
     }
 
-    if (
-        context?.difficulty === 'hard' &&
-        company.industry === 'ai_ml' &&
-        context.activeCompanyCount > 1
-    ) {
+    if (context?.difficulty === 'hard' && company.industry === 'ai_ml' && context.activeCompanyCount > 1) {
         const order = INDUSTRY_MILESTONE_ORDER.ai_ml ?? [];
         const idx = order.indexOf(milestoneId);
         if (idx >= 0) {

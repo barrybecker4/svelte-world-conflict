@@ -78,7 +78,7 @@ function minimalCompany(
             manufacturingPercent: 0,
             aiPayrollPercent: 0,
             hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
-            investmentOrders: [],
+            investmentOrders: []
         },
         weeklyBudgetRemaining: 0,
         portfolio: {

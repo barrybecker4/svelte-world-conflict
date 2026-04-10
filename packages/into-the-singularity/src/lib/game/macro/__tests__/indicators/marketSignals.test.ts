@@ -62,7 +62,7 @@ function createBitcoinHolder(bitcoin: number): Company {
                 aiManagers: 0,
                 aiExecutives: 0
             },
-            investmentOrders: [],
+            investmentOrders: []
         },
         weeklyBudgetRemaining: 0,
         portfolio: { ...createEmptyPortfolio(), bitcoin },

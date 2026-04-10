@@ -154,9 +154,7 @@ describe('getAvailableEvents', () => {
     });
 
     it('excludes events blocked by bitcoin_standard when monetaryStandard is bitcoin even if id missing from occurredEventIds', () => {
-        const result = getAvailableEvents(
-            macro({ occurredEventIds: [], monetaryStandard: 'bitcoin' })
-        );
+        const result = getAvailableEvents(macro({ occurredEventIds: [], monetaryStandard: 'bitcoin' }));
         expect(result.find(e => e.id === 'global_cbdc_launch')).toBeUndefined();
         expect(result.find(e => e.id === 'nation_btc_reserve')).toBeUndefined();
     });

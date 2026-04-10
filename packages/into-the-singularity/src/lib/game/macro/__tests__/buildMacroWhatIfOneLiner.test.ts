@@ -35,9 +35,7 @@ describe('buildMacroWhatIfOneLiner', () => {
             variantSalt: 'sparse-test-salt'
         });
         expect(line.length).toBeGreaterThan(20);
-        expect(
-            /Too little macro history|tape is too thin|Not enough macro samples/i.test(line)
-        ).toBe(true);
+        expect(/Too little macro history|tape is too thin|Not enough macro samples/i.test(line)).toBe(true);
     });
 
     it('prefers event-log line when it matches before macro/milestone fallbacks', () => {
@@ -57,9 +55,7 @@ describe('buildMacroWhatIfOneLiner', () => {
             ],
             variantSalt: 'evt'
         });
-        expect(
-            /nuclear|deterrence|escalation/i.test(line)
-        ).toBe(true);
+        expect(/nuclear|deterrence|escalation/i.test(line)).toBe(true);
     });
 
     it('uses milestone fallback when history has fewer than two points and events do not match', () => {
@@ -81,9 +77,7 @@ describe('buildMacroWhatIfOneLiner', () => {
             variantSalt: 'ms'
         });
         expect(line).toContain(unknownId);
-        expect(
-            /already in play|changed what|Once .+ landed/i.test(line)
-        ).toBe(true);
+        expect(/already in play|changed what|Once .+ landed/i.test(line)).toBe(true);
     });
 
     it('picks AI line when AI swing dominates normalized deltas', () => {
