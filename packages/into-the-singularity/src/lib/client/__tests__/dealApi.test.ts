@@ -96,6 +96,49 @@ describe('sendProposal', () => {
         }
     });
 
+    it('accepts acquisitionImpact and playerDealEventId on AI accept', async () => {
+        const acquisitionImpact = {
+            targetCompanyId: 't1',
+            targetCompanyName: 'Target Co',
+            rows: [{ key: 'cash', label: 'Cash', previous: 1, delta: 1, next: 2 }],
+            stakeRows: [],
+            milestonesGained: 0,
+            patentsGained: 0
+        };
+        vi.mocked(fetch).mockResolvedValueOnce({
+            ok: true,
+            status: 200,
+            json: async () => ({
+                aiResponse: 'accept',
+                acquisitionImpact,
+                playerDealEventId: 'deal-event-uuid'
+            })
+        } as Response);
+
+        const result = await sendProposal(baseParams);
+
+        expect(result.ok).toBe(true);
+        if (result.ok) {
+            expect(result.acquisitionImpact).toEqual(acquisitionImpact);
+            expect(result.playerDealEventId).toBe('deal-event-uuid');
+        }
+    });
+
+    it('rejects malformed acquisitionImpact', async () => {
+        vi.mocked(fetch).mockResolvedValueOnce({
+            ok: true,
+            status: 200,
+            json: async () => ({
+                aiResponse: 'accept',
+                acquisitionImpact: { targetCompanyId: 'x' }
+            })
+        } as Response);
+
+        const result = await sendProposal(baseParams);
+
+        expect(result).toEqual({ ok: false, error: 'Invalid proposal response payload' });
+    });
+
     it('rejects invalid aiResponse', async () => {
         vi.mocked(fetch).mockResolvedValueOnce({
             ok: true,

@@ -1,6 +1,7 @@
 import { readResponseJsonLoose } from '$lib/client/http/readResponseJson';
 import { isRecord } from '$lib/utils/apiResponse';
-import type { Proposal, ProposalTerms, ProposalType } from '$lib/game/types';
+import type { AcquisitionImpactReport, Proposal, ProposalTerms, ProposalType } from '$lib/game/types';
+import { isAcquisitionImpactReport } from '$lib/client/acquisitionImpactFromEventLog';
 
 const PROPOSAL_TYPE_SET = new Set<ProposalType>([
     'acquisition',
@@ -26,6 +27,8 @@ export interface SendProposalResult {
     aiResponse?: 'accept' | 'decline' | 'counter';
     newProposalId?: string;
     counterProposal?: Proposal;
+    acquisitionImpact?: AcquisitionImpactReport;
+    playerDealEventId?: string;
 }
 
 export interface SendProposalError {
@@ -112,11 +115,25 @@ function parseSendProposalSuccess(data: unknown): SendProposalResult | null {
         counterProposal = data.counterProposal;
     }
 
+    let acquisitionImpact: AcquisitionImpactReport | undefined;
+    if (data.acquisitionImpact !== undefined) {
+        if (!isAcquisitionImpactReport(data.acquisitionImpact)) return null;
+        acquisitionImpact = data.acquisitionImpact;
+    }
+
+    let playerDealEventId: string | undefined;
+    if (data.playerDealEventId !== undefined) {
+        if (typeof data.playerDealEventId !== 'string' || data.playerDealEventId.length === 0) return null;
+        playerDealEventId = data.playerDealEventId;
+    }
+
     return {
         ok: true,
         aiResponse,
         newProposalId,
-        counterProposal
+        counterProposal,
+        acquisitionImpact,
+        playerDealEventId
     };
 }
 

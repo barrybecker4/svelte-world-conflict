@@ -1,6 +1,14 @@
 <script lang="ts">
     import { Modal, Button } from 'shared-ui';
-    import type { GameState, Company, Proposal, ProposalType, ProposalTerms, MacroState } from '$lib/game/types';
+    import type {
+        GameState,
+        Company,
+        Proposal,
+        ProposalType,
+        ProposalTerms,
+        MacroState,
+        AcquisitionImpactReport
+    } from '$lib/game/types';
     import { calculateValuation } from '$lib/game/company/formulas';
     import { PROPOSAL_TYPE_LABELS } from '$lib/game/constants/dealConstants';
     import { SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
@@ -16,6 +24,7 @@
     import DealStepSelect from './deal/DealStepSelect.svelte';
     import DealStepType from './deal/DealStepType.svelte';
     import DealTermsStep from './deal/DealTermsStep.svelte';
+    import AcquisitionImpactModal from './AcquisitionImpactModal.svelte';
 
     function onToggleLicenseList(
         key: 'licensesFromInitiator' | 'licensesFromRecipient',
@@ -37,6 +46,8 @@
         onclose: () => void;
         onProposalSent?: () => void;
         onResponseSent?: () => void;
+        /** When the player completes an acquisition via AI accept, pass the deal event id for deduping with WebSocket updates. */
+        onAcquisitionImpactShown?: (eventId: string | null) => void;
     }
 
     let {
@@ -50,10 +61,11 @@
         formatCurrency,
         onclose,
         onProposalSent,
-        onResponseSent
+        onResponseSent,
+        onAcquisitionImpactShown
     }: Props = $props();
 
-    type Step = 'list' | 'select' | 'type' | 'terms' | 'view' | 'aiOutcome';
+    type Step = 'list' | 'select' | 'type' | 'terms' | 'view' | 'aiOutcome' | 'acquisitionImpact';
     let step = $state<Step>('list');
     let selectedTargetCompany = $state<Company | null>(null);
     let selectedType = $state<ProposalType>('trade');
@@ -65,6 +77,7 @@
     let aiOutcome = $state<'accept' | 'decline' | 'counter' | null>(null);
     let aiOutcomeTargetName = $state<string>('');
     let pendingCounterProposal = $state<Proposal | null>(null);
+    let pendingAcquisitionImpact = $state<AcquisitionImpactReport | null>(null);
 
     const companiesArray = $derived(
         gameState ? Array.from(gameState.companies.values()) : []
@@ -124,6 +137,7 @@
         aiOutcome = null;
         aiOutcomeTargetName = '';
         pendingCounterProposal = null;
+        pendingAcquisitionImpact = null;
     }
 
     function handleClose() {
@@ -192,6 +206,11 @@
         error = 'Counter proposal not found.';
     }
 
+    function dismissAcquisitionImpact() {
+        pendingAcquisitionImpact = null;
+        step = 'aiOutcome';
+    }
+
     async function submitProposal() {
         if (!gameId || !playerId || !company || !selectedTargetCompany) return;
         error = null;
@@ -213,6 +232,20 @@
             const response = result.aiResponse;
             if (!response) {
                 handleClose();
+                return;
+            }
+            if (
+                response === 'accept' &&
+                selectedType === 'acquisition' &&
+                result.acquisitionImpact
+            ) {
+                if (result.playerDealEventId) {
+                    onAcquisitionImpactShown?.(result.playerDealEventId);
+                }
+                pendingAcquisitionImpact = result.acquisitionImpact;
+                aiOutcome = response;
+                aiOutcomeTargetName = selectedTargetCompany.name;
+                step = 'acquisitionImpact';
                 return;
             }
             aiOutcome = response;
@@ -252,7 +285,7 @@
 </script>
 
 <Modal
-    isOpen={isOpen}
+    isOpen={isOpen && step !== 'acquisitionImpact'}
     title={step === 'aiOutcome' ? 'Deal response' : step === 'view' ? 'Deal proposal' : 'Deals'}
     width={modalWidth}
     height="85vh"
@@ -402,6 +435,14 @@
         </div>
     {/if}
 </Modal>
+
+<AcquisitionImpactModal
+    isOpen={isOpen && step === 'acquisitionImpact' && pendingAcquisitionImpact !== null}
+    report={pendingAcquisitionImpact}
+    macro={macro}
+    currencyMode={currencyMode}
+    onclose={dismissAcquisitionImpact}
+/>
 
 <style>
     :global(.deal-list) {

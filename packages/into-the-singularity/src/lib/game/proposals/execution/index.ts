@@ -1,4 +1,4 @@
-import type { Proposal, GameState } from '../../types';
+import type { Proposal, GameState, AcquisitionImpactReport } from '../../types';
 import { executeAcquisition } from './acquisition';
 import { executeStakePurchase } from './stakePurchase';
 import { executeAlliance } from './alliance';
@@ -6,7 +6,7 @@ import { executeTrade } from './trade';
 import { executePatentLicense, executeCrossLicense } from './license';
 import { executeBusinessUnitSale } from './businessUnitSale';
 
-export function executeProposal(proposal: Proposal, gameState: GameState): void {
+export function executeProposal(proposal: Proposal, gameState: GameState): AcquisitionImpactReport | undefined {
     const fromCompany = gameState.companies.get(proposal.fromCompanyId);
     const toCompany = gameState.companies.get(proposal.toCompanyId);
     if (!fromCompany || !toCompany) {
@@ -16,8 +16,7 @@ export function executeProposal(proposal: Proposal, gameState: GameState): void 
     }
     switch (proposal.type) {
         case 'acquisition':
-            executeAcquisition(fromCompany, toCompany, proposal.terms, gameState);
-            break;
+            return executeAcquisition(fromCompany, toCompany, proposal.terms, gameState);
         case 'stake_purchase':
             executeStakePurchase(fromCompany, toCompany, proposal.terms, gameState);
             break;
@@ -37,4 +36,5 @@ export function executeProposal(proposal: Proposal, gameState: GameState): void 
             executeBusinessUnitSale(fromCompany, toCompany, proposal.terms, gameState);
             break;
     }
+    return undefined;
 }
