@@ -1056,33 +1056,41 @@
             />
 
             <div
-                class="flex-1 px-4 pt-2 pb-4 {currentPage === 'map' ? 'overflow-visible' : 'overflow-y-auto'}"
+                class="min-h-0 flex-1 px-4 pt-2 pb-4 {currentPage === 'map'
+                    ? 'flex flex-col overflow-visible'
+                    : 'overflow-y-auto'}"
             >
-                {#if tutorialTips.length > 0}
-                    <TutorialTipBanner
-                        tips={tutorialTips}
-                        onDismiss={(id) => tutorialCoordinator.dismissTooltip(id)}
-                    />
-                {/if}
-                {#if showSuggestedActions}
-                    <SuggestedActions
-                        progress={onboardingProgress}
-                        hasPolicyVotePending={hasPolicyVotePending}
-                        policyNeedsYourVote={!!pendingPolicyQuestion}
-                        policyModalAvailable={showPolicyActionButton}
-                        hasBlackSwanPending={blackSwanPending.length > 0}
-                        currentPage={currentPage}
-                        tickCount={tickCount}
-                        onNavigate={(p) => (currentPage = p)}
-                        onOpenPolicyModal={openPolicyModal}
-                    />
-                {/if}
+                <div
+                    class="{currentPage === 'map' ? 'shrink-0 space-y-2' : 'contents'}"
+                >
+                    {#if tutorialTips.length > 0}
+                        <TutorialTipBanner
+                            tips={tutorialTips}
+                            onDismiss={(id) => tutorialCoordinator.dismissTooltip(id)}
+                        />
+                    {/if}
+                    {#if showSuggestedActions}
+                        <SuggestedActions
+                            progress={onboardingProgress}
+                            hasPolicyVotePending={hasPolicyVotePending}
+                            policyNeedsYourVote={!!pendingPolicyQuestion}
+                            policyModalAvailable={showPolicyActionButton}
+                            hasBlackSwanPending={blackSwanPending.length > 0}
+                            currentPage={currentPage}
+                            tickCount={tickCount}
+                            onNavigate={(p) => (currentPage = p)}
+                            onOpenPolicyModal={openPolicyModal}
+                        />
+                    {/if}
+                </div>
                 <div
                     class="{currentPage === 'research'
                         ? 'w-full h-full'
-                        : currentPage === 'world' || currentPage === 'map'
-                          ? 'w-full'
-                          : 'max-w-4xl'}"
+                        : currentPage === 'map'
+                          ? 'flex min-h-0 w-full min-w-0 flex-1 flex-col'
+                          : currentPage === 'world'
+                            ? 'w-full'
+                            : 'max-w-4xl'}"
                 >
                     {#each PAGE_CONFIG as pageConfig (pageConfig.id)}
                         {#if currentPage === pageConfig.id}
