@@ -56,6 +56,6 @@ export const POLICY_QUESTIONS_HUMANOID_1_PER_1000: PolicyQuestion[] = [
             { target: 'defense', factor: 0.95 }
         ],
         helpText:
-            'Lethal systems that can act without a human in the loop are already feasible. Banning them under international law could slow an arms race but disadvantage compliant nations; allowing them accelerates military robotics and risk.\n\nDownstream: Affects robotics and defense industry TAM and event probabilities.'
+            'Lethal systems that can act without a human in the loop are already feasible. Banning them under international law could slow an arms race but disadvantage compliant nations; allowing them accelerates military robotics and risk.\n\nModel: Yes raises political stability, trims GDP slightly, slows the robotics tech multiplier, and applies a small negative TAM factor to robotics and defense. No raises fear index and GDP, speeds the robotics tech multiplier, with flavor tailwinds for robotics and defense industries.\n\nDownstream: Affects robotics and defense industry TAM and event probabilities.'
     }
 ];

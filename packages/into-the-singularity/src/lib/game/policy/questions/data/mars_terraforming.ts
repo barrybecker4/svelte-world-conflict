@@ -33,7 +33,7 @@ export const POLICY_QUESTIONS_MARS_TERRAFORMING: PolicyQuestion[] = [
         consequenceYes: 'If benign, learn and research advances. If malignant, possible catastrophic result',
         consequenceNo: 'Space exploration slower and more cautious',
         helpText:
-            'Discovery of microbial life elsewhere forces a stance on its moral status and our obligations. Benign life could advance research; malignant or invasive life could pose existential risk. The answer shapes how we explore and exploit space.\n\nDownstream: Affects space exploration pace and risk events.'
+            'Discovery of microbial life elsewhere forces a stance on its moral status and our obligations. Benign life could advance research; malignant or invasive life could pose existential risk. The answer shapes how we explore and exploit space.\n\nModel: Yes lowers GDP slightly and raises fear index; No lowers GDP more. Fear deltas are scaled in simulation.\n\nDownstream: Affects space exploration pace and risk events.'
     },
 
     {
@@ -61,7 +61,7 @@ export const POLICY_QUESTIONS_MARS_TERRAFORMING: PolicyQuestion[] = [
         consequenceYes: 'We can try. Outcome depends on goals and ability of the alien',
         consequenceNo: 'Aliens may side with one nation over another based on interaction',
         helpText:
-            'First contact would test human coordination. A single voice could reduce the chance of aliens playing nations off each other; multiple voices might allow flexibility and competition for alliance.\n\nDownstream: Shapes first-contact and geopolitical event outcomes.'
+            'First contact would test human coordination. A single voice could reduce the chance of aliens playing nations off each other; multiple voices might allow flexibility and competition for alliance.\n\nModel: Yes raises political stability; No lowers it. Global.\n\nDownstream: Shapes first-contact and geopolitical event outcomes.'
     },
 
     {
@@ -85,7 +85,7 @@ export const POLICY_QUESTIONS_MARS_TERRAFORMING: PolicyQuestion[] = [
         consequenceYes: 'Faster settlement of other worlds',
         consequenceNo: 'Slower colonization',
         helpText:
-            'Surviving long-term in space or on other planets may require genetic modification. Modifying humans for off-Earth environments could accelerate colonization but raises ethical questions about altering the human form for a new niche.\n\nDownstream: Only if genetic capabilities was approved. Affects space settlement pace.'
+            'Surviving long-term in space or on other planets may require genetic modification. Modifying humans for off-Earth environments could accelerate colonization but raises ethical questions about altering the human form for a new niche.\n\nModel: Yes raises population growth multiplier and life expectancy; No lowers GDP slightly. Global.\n\nDownstream: Only if genetic capabilities was approved. Affects space settlement pace.'
     },
 
     {
@@ -114,6 +114,6 @@ export const POLICY_QUESTIONS_MARS_TERRAFORMING: PolicyQuestion[] = [
         consequenceYes: 'Leads to inequality, social unrest, primacy of Earth',
         consequenceNo: 'Stronger incentive for colonization',
         helpText:
-            'Humans born off-Earth may differ in physiology, culture, and interests. Treating them as a distinct legal category could acknowledge that difference but also create inequality and unrest; treating them the same could strengthen colonization incentives.\n\nDownstream: Affects space colonization incentives and stability.'
+            'Humans born off-Earth may differ in physiology, culture, and interests. Treating them as a distinct legal category could acknowledge that difference but also create inequality and unrest; treating them the same could strengthen colonization incentives.\n\nModel: Yes lowers political stability and GDP slightly; No raises GDP. Global.\n\nDownstream: Affects space colonization incentives and stability.'
     }
 ];

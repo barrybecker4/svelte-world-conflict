@@ -36,6 +36,6 @@ export const POLICY_QUESTIONS_QUANTUM_10_QUBITS: PolicyQuestion[] = [
         consequenceYes: 'Their use may be made illegal. Slows proliferation',
         consequenceNo: 'Strong incentives to accelerate quantum resistance in all systems',
         helpText:
-            'Quantum computers may break current encryption. Treating such capability as a weapon would slow proliferation and restrict use but also slow beneficial development; not doing so accelerates both quantum and quantum-resistant security.\n\nDownstream: Affects quantum tech progress and security landscape.'
+            'Quantum computers may break current encryption. Treating such capability as a weapon would slow proliferation and restrict use but also slow beneficial development; not doing so accelerates both quantum and quantum-resistant security.\n\nModel: Yes nudges political stability up, GDP growth down, and slows the global quantum tech multiplier. No nudges GDP up and speeds the quantum tech multiplier. There is no per-industry TAM change and no robotics-specific lever: every company feels GDP and macro conditions; you only see a direct tech-tree impact if you pursue quantum milestones.\n\nDownstream: Affects quantum tech progress and security narrative.'
     }
 ];

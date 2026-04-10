@@ -42,6 +42,6 @@ export const POLICY_QUESTIONS_PROTO_AGI: PolicyQuestion[] = [
         consequenceNo: 'Risk of AI discontent. Slower growth in the economy',
         industryBenefitYes: ['ai_ml'],
         helpText:
-            'With AI able to own property, the next step is rights and responsibilities before the law. Granting legal personhood shapes how AI integrates into contracts, liability, and society.\n\nDownstream: Required "yes" for AI political office and other personhood-dependent questions.'
+            'With AI able to own property, the next step is rights and responsibilities before the law. Granting legal personhood shapes how AI integrates into contracts, liability, and society.\n\nModel: Yes lowers political stability but raises GDP and the AI tech multiplier. No lowers stability less, lowers GDP, and slows the AI tech multiplier. Effects are global.\n\nDownstream: Required "yes" for AI political office and other personhood-dependent questions.'
     }
 ];

@@ -24,7 +24,7 @@ export const POLICY_QUESTIONS_GENE_EDITING_MANY_DISEASES: PolicyQuestion[] = [
         consequenceNo: 'Humans evolve slower',
         industryBenefitYes: ['biotech'],
         helpText:
-            "Once enhancement beyond the natural range is possible, parental choice over children's traits pits autonomy and potential benefit against the child's inability to consent and the risk of harmful or frivolous choices.\n\nDownstream: Only if genetic capabilities was approved. Unlocks enhancement-for-all question."
+            "Once enhancement beyond the natural range is possible, parental choice over children's traits pits autonomy and potential benefit against the child's inability to consent and the risk of harmful or frivolous choices.\n\nModel: Yes raises life expectancy and lowers political stability; No raises life expectancy less. Global.\n\nDownstream: Only if genetic capabilities was approved. Unlocks enhancement-for-all question."
     },
 
     {
@@ -60,7 +60,7 @@ export const POLICY_QUESTIONS_GENE_EDITING_MANY_DISEASES: PolicyQuestion[] = [
         consequenceYes: 'Highly diverse outcomes. Choices based on fad or fashion possible',
         consequenceNo: 'Humans evolve slower',
         helpText:
-            'Where parental enhancement is allowed, access becomes the next divide. Universal access could reduce inequality but increase cost; restricted access could create an enhancement elite and fuel unrest.\n\nDownstream: Only if parent choice was approved.'
+            'Where parental enhancement is allowed, access becomes the next divide. Universal access could reduce inequality but increase cost; restricted access could create an enhancement elite and fuel unrest.\n\nModel: Yes lowers political stability and raises life expectancy; No lowers life expectancy less but cuts stability more and nudges GDP. Global.\n\nDownstream: Only if parent choice was approved.'
     },
 
     {
@@ -103,7 +103,7 @@ export const POLICY_QUESTIONS_GENE_EDITING_MANY_DISEASES: PolicyQuestion[] = [
         industryBenefitYes: ['biotech'],
         industryTamEffectsYes: [{ target: 'biotech', factor: 1.1 }],
         helpText:
-            'Living 200+ years may soon be within reach. Pursuing it could transform society, work, and demographics; forgoing it preserves the status quo but leaves a possible escape from aging on the table.\n\nDownstream: Yes unlocks life-extension-for-all; boosts biotech TAM.'
+            'Living 200+ years may soon be within reach. Pursuing it could transform society, work, and demographics; forgoing it preserves the status quo but leaves a possible escape from aging on the table.\n\nModel: Yes raises life expectancy, Bitcoin adoption, and biotech multiplier but lowers stability; No raises life expectancy less. Yes also applies a positive biotech TAM factor. Global.\n\nDownstream: Yes unlocks life-extension-for-all; boosts biotech TAM.'
     },
 
     {
@@ -142,6 +142,6 @@ export const POLICY_QUESTIONS_GENE_EDITING_MANY_DISEASES: PolicyQuestion[] = [
         consequenceNo: 'Inequality as those with access accumulate even more wealth',
         industryBenefitYes: ['biotech'],
         helpText:
-            'Once life extension exists, access divides society. Universal access could cause overpopulation and fiscal strain; restricted access could create a long-lived elite and deepen inequality.\n\nDownstream: Only if pursue-life-extension was approved. Affects biotech.'
+            'Once life extension exists, access divides society. Universal access could cause overpopulation and fiscal strain; restricted access could create a long-lived elite and deepen inequality.\n\nModel: Yes raises life expectancy and Bitcoin adoption but lowers stability; No lowers stability more, raises life expectancy less, and nudges GDP. Global.\n\nDownstream: Only if pursue-life-extension was approved. Affects biotech.'
     }
 ];

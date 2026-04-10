@@ -21,7 +21,7 @@ export const POLICY_QUESTIONS_HUMANOID_1_PER_10: PolicyQuestion[] = [
         consequenceNo: 'Status quo',
         industryTamEffectsYes: [{ target: 'ai_ml', factor: 0.96 }],
         helpText:
-            'Armed robots could dramatically cut crime but also enable state or corporate misuse. The decision arises once AI is permitted to make lethal decisions without human approval.\n\nDownstream: Only if AI lethal decisions were approved. Slightly reduces AI/ML TAM.'
+            'Armed robots could dramatically cut crime but also enable state or corporate misuse. The decision arises once AI is permitted to make lethal decisions without human approval.\n\nModel: Yes raises political stability and fear index (scaled in simulation); No is status quo on stability. Yes applies a small negative AI/ML TAM factor.\n\nDownstream: Only if AI lethal decisions were approved. Slightly reduces AI/ML TAM.'
     },
 
     {
@@ -46,6 +46,6 @@ export const POLICY_QUESTIONS_HUMANOID_1_PER_10: PolicyQuestion[] = [
             { target: 'ai_ml', factor: 0.97 }
         ],
         helpText:
-            'Companion robots can be extended to romantic or sexual purposes. Allowing that market affects human relationships and labor; prohibiting it slows integration in other domains.\n\nDownstream: Only if emotional-bonds robots were approved. Affects robotics and AI/ML TAM.'
+            'Companion robots can be extended to romantic or sexual purposes. Allowing that market affects human relationships and labor; prohibiting it slows integration in other domains.\n\nModel: Yes nudges GDP up and stability down; No lowers GDP. Yes adjusts robotics and AI/ML TAM factors. Global.\n\nDownstream: Only if emotional-bonds robots were approved. Affects robotics and AI/ML TAM.'
     }
 ];
