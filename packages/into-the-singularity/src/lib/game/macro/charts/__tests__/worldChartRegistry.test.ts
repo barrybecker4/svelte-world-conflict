@@ -120,6 +120,25 @@ describe('worldChartRegistry', () => {
         expect(btcCharts.inflationChartData.datasets[0].data).toEqual([-2, -5]);
     });
 
+    it('uses fiat inflation from history before transition date, deflation after (btc std)', () => {
+        const transition = new Date('2040-12-01');
+        const history = [
+            makePoint('Fiat era', '2040-06-01', { inflationRate: 0.6, btcDeflationRate: 0 }),
+            makePoint('BTC era', '2041-06-01', { inflationRate: 0, btcDeflationRate: 0.02 })
+        ];
+
+        const charts = buildWorldChartRecord(
+            history,
+            makeMacro({
+                monetaryStandard: 'bitcoin',
+                bitcoinStandardTransitionDate: transition,
+                btcDeflationRate: 0.025
+            })
+        );
+
+        expect(charts.inflationChartData.datasets[0].data).toEqual([60, -2, -2.5]);
+    });
+
     it('builds dual-axis global GDP around transition date', () => {
         const history = [
             makePoint('Pre', '2035-01-01', { globalGdp: 120_000_000_000_000 }),
