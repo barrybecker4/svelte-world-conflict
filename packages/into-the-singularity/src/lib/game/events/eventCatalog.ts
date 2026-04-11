@@ -75,6 +75,11 @@ function isBlockedByPolicy(
     return event.blockedByPolicy.some(b => policyDecisions.get(b.decisionId)?.outcome === b.outcome);
 }
 
+export function isBlockedByAchievedMilestones(event: BlackSwanEvent, achievedMilestones: string[]): boolean {
+    if (!event.blockedWhenMilestones?.length) return false;
+    return event.blockedWhenMilestones.some(m => achievedMilestones.includes(m));
+}
+
 /**
  * Product of all policy modifiers that match current decisions. Used to scale roll probability.
  * Returns 1.0 if no modifiers or no policy decisions.
@@ -113,6 +118,7 @@ export function getAvailableEvents(macro: PrerequisiteMacro & { occurredEventIds
             return false;
         }
         if (isBlockedByPolicy(event, policyDecisions)) return false;
+        if (isBlockedByAchievedMilestones(event, macro.achievedMilestones)) return false;
         if (!event.prerequisites) return true;
         return event.prerequisites.every(prereq => prerequisiteMet(prereq, macro));
     });

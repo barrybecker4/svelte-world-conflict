@@ -61,4 +61,14 @@ describe('event definition integrity', () => {
             }
         }
     });
+
+    it('references only known tech milestone ids in blockedWhenMilestones', () => {
+        const milestoneIds = new Set(TECH_MILESTONES.map(milestone => milestone.id));
+
+        for (const event of BLACK_SWAN_EVENTS) {
+            for (const m of event.blockedWhenMilestones ?? []) {
+                expect(milestoneIds.has(m), `${event.id} blockedWhenMilestones ${m}`).toBe(true);
+            }
+        }
+    });
 });

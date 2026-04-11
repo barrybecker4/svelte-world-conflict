@@ -14,6 +14,8 @@ export interface BlackSwanEvent {
     prerequisites?: string[];
     blockedByEvents?: string[];
     blockedByPolicy?: BlockedByPolicy[];
+    /** If any listed milestone is achieved, this event cannot trigger (random roll or cascade). */
+    blockedWhenMilestones?: string[];
     /** Scale roll probability when policy outcome matches; product of all matching modifiers (default 1.0). */
     probabilityModifiersFromPolicy?: { decisionId: string; outcome: 'yes' | 'no'; multiplier: number }[];
     isGood?: boolean;
