@@ -264,34 +264,29 @@
 
                 <details bind:open={policyDetailsOpen} class="group rounded-lg border border-gray-600 bg-gray-900/40">
                     <summary
-                        class="cursor-pointer list-none flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium text-gray-200 hover:bg-gray-700/40 rounded-lg select-none [&::-webkit-details-marker]:hidden"
+                        class="cursor-pointer list-none flex items-center justify-between gap-3 px-3 py-2.5 text-sm font-medium text-gray-200 hover:bg-gray-700/40 rounded-lg select-none [&::-webkit-details-marker]:hidden"
                     >
-                        <span>Details</span>
+                        <span class="shrink-0">Details</span>
+                        <span class="text-xs font-normal text-gray-400 text-right flex-1 min-w-0 leading-snug">
+                            {#if countdownLabel}
+                                Remaining time to vote is <strong class="text-gray-300">{countdownLabel}</strong>
+                            {:else}
+                                Vote by {formatGameDate(pendingQuestion.deadline)}
+                            {/if}
+                        </span>
                         <span
-                            class="text-gray-500 text-xs transition-transform group-open:rotate-180"
+                            class="text-gray-500 text-xs shrink-0 transition-transform group-open:rotate-180"
                             aria-hidden="true"
                         >
                             ▼
                         </span>
                     </summary>
-                    <div class="px-3 pb-3 pt-1 space-y-4 border-t border-gray-700/80">
-                        <p class="text-sm text-gray-500 pt-2">
-                            {#if countdownLabel}
-                                Remaining time to vote is <strong>{countdownLabel}</strong>
-                            {:else}
-                                Vote by {formatGameDate(pendingQuestion.deadline)}
-                            {/if}
-                        </p>
-
+                    <div class="px-3 pb-3 pt-2 space-y-4 border-t border-gray-700/80">
                         {#if policyEffectPreviews && policyPreviewLineCount(policyEffectPreviews.yes) + policyPreviewLineCount(policyEffectPreviews.no) > 0}
                             <div
-                                class="rounded-lg border border-gray-600 bg-gray-900/60 px-3 py-3 space-y-3"
+                                class="rounded-lg border border-gray-600 bg-gray-900/60 px-3 py-3"
                                 aria-label="Simulation effects by vote outcome"
                             >
-                                <p class="text-xs text-gray-500 leading-snug">
-                                    Model effects if this branch wins the vote (macro and tech multipliers; not a forecast
-                                    of your firm’s profit).
-                                </p>
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div class="space-y-2 min-w-0">
                                         <h3 class="text-sm font-semibold text-green-400">If Yes wins</h3>
