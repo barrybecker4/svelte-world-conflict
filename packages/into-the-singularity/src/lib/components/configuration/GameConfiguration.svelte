@@ -25,12 +25,14 @@
     import PlayerSlotsManager from './PlayerSlotsManager.svelte';
     import PolicyImagesModal from './PolicyImagesModal.svelte';
     import EventImagesModal from './EventImagesModal.svelte';
+    import TechImagesModal from './TechImagesModal.svelte';
     import VoiceTestModal from './VoiceTestModal.svelte';
     import { MetricTooltip } from 'shared-ui';
     import { AudioButton, SoundTestModal } from 'shared-ui';
     import { audioSystem, SOUNDS, SOUND_ICONS } from '$lib/client/audio';
     import { POLICY_QUESTIONS } from '$lib/game/policy/policyQuestions';
     import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
+    import { TECH_MILESTONES } from '$lib/game/techTree/techTreeMilestonesData';
     import { getDiscordInviteUrl } from '$lib/client/discordInvite';
 
     interface Props {
@@ -44,11 +46,13 @@
     let showVoiceTestModal = $state(false);
     let showPolicyImagesModal = $state(false);
     let showEventImagesModal = $state(false);
+    let showTechImagesModal = $state(false);
 
     const discordInviteUrl = getDiscordInviteUrl();
 
     const policyIds = $derived(POLICY_QUESTIONS.map((q) => q.id));
     const eventIds = $derived(BLACK_SWAN_EVENTS.map((e) => e.id));
+    const techMilestoneIds = $derived(TECH_MILESTONES.map((m) => m.id));
 
     function formatSoundName(key: string): string {
         return key
@@ -324,6 +328,15 @@
                             Event images
                         </button>
                     </MetricTooltip>
+                    <MetricTooltip text="Preview all tech milestone images at full resolution">
+                        <button
+                            type="button"
+                            class="media-btn"
+                            onclick={() => (showTechImagesModal = true)}
+                        >
+                            Tech images
+                        </button>
+                    </MetricTooltip>
                 </div>
             </section>
 
@@ -381,6 +394,14 @@
         isOpen={showEventImagesModal}
         eventIds={eventIds}
         onclose={() => (showEventImagesModal = false)}
+    />
+{/if}
+
+{#if showTechImagesModal}
+    <TechImagesModal
+        isOpen={showTechImagesModal}
+        milestoneIds={techMilestoneIds}
+        onclose={() => (showTechImagesModal = false)}
     />
 {/if}
 

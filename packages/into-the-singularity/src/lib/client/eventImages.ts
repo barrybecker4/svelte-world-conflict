@@ -1,5 +1,35 @@
+import type { GameEvent } from '$lib/game/types';
+import { getPolicyImagePath } from '$lib/game/policy/policyImages';
 import { getStaticImagePath } from '$lib/game/utils/imagePaths';
 
 export function getBlackSwanEventImagePath(eventId: string): string {
     return getStaticImagePath('events', eventId);
+}
+
+export function getTechMilestoneEventImagePath(milestoneId: string): string {
+    return getStaticImagePath('events/tech', milestoneId);
+}
+
+export function getEventLogHoverImagePath(event: GameEvent): string | null {
+    const d = event.data as Record<string, unknown> | undefined;
+    switch (event.type) {
+        case 'black_swan':
+        case 'world_event': {
+            const eventId = d?.eventId;
+            if (typeof eventId !== 'string' || !eventId) return null;
+            return getBlackSwanEventImagePath(eventId);
+        }
+        case 'policy_resolved': {
+            const questionId = d?.questionId;
+            if (typeof questionId !== 'string' || !questionId) return null;
+            return getPolicyImagePath(questionId);
+        }
+        case 'tech_unlock': {
+            const milestone = d?.milestone;
+            if (typeof milestone !== 'string' || !milestone) return null;
+            return getTechMilestoneEventImagePath(milestone);
+        }
+        default:
+            return null;
+    }
 }
