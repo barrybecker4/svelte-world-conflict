@@ -39,6 +39,19 @@ function currentInflationValue(macro: MacroState | null): number | null {
     return macro.inflationRate * 100;
 }
 
+/** History points before BTC standard store fiat inflation; snapshots keep btcDeflationRate at 0 there. */
+export function inflationHistoryDisplayPercent(
+    point: AggregatedDataPoint,
+    isBitcoinStandard: boolean,
+    transitionDate: Date | null
+): number {
+    if (!isBitcoinStandard) return point.indicators.inflationRate * 100;
+    if (transitionDate != null && point.date < transitionDate) {
+        return point.indicators.inflationRate * 100;
+    }
+    return -point.indicators.btcDeflationRate * 100;
+}
+
 function appendIfPresent<T>(values: T[], currentValue: T | null): T[] {
     if (currentValue == null) return values;
     return [...values, currentValue];
@@ -81,8 +94,7 @@ function chartDefinitions(): ChartDefinition[] {
         {
             key: 'inflationChartData',
             label: () => 'Inflation Rate',
-            getHistoryValue: (point, isBitcoinStandard) =>
-                isBitcoinStandard ? -point.indicators.btcDeflationRate * 100 : point.indicators.inflationRate * 100,
+            getHistoryValue: point => point.indicators.inflationRate * 100,
             getCurrentValue: currentInflationValue
         },
         {
@@ -143,8 +155,12 @@ export function buildWorldChartRecord(
             result.globalGdpChartData = buildGlobalGdpChartWithDualAxis(historyData, macro, transitionDate);
             continue;
         }
-        const getHistoryValue = (point: AggregatedDataPoint) =>
-            chartDefinition.getHistoryValue(point, isBitcoinStandard ?? false);
+        const getHistoryValue = (point: AggregatedDataPoint) => {
+            if (chartDefinition.key === 'inflationChartData') {
+                return inflationHistoryDisplayPercent(point, isBitcoinStandard ?? false, transitionDate);
+            }
+            return chartDefinition.getHistoryValue(point, isBitcoinStandard ?? false);
+        };
         result[chartDefinition.key] = buildSingleSeriesChart(
             historyData,
             chartDefinition.label(isBitcoinStandard ?? false),
