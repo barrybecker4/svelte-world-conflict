@@ -1,7 +1,9 @@
 <script lang="ts">
     import { gameState, macroState, formatGameDate } from '$lib/stores/gameState';
     import type { GameEvent } from '$lib/game/types';
+    import { getEventLogHoverImagePath } from '$lib/client/eventImages';
     import { getEventLogIconPath } from '$lib/client/eventIconPaths';
+    import EventLogImageHover from '$lib/components/pages/EventLogImageHover.svelte';
     import { getGameEventLogDescription, getGameEventLogTitle } from '$lib/client/gameEventLogDisplay';
     import { getPolicyResolvedAftermathCardFields } from '$lib/game/policy/policyAftermath';
     import PolicyAftermathCard from '$lib/components/policy/PolicyAftermathCard.svelte';
@@ -133,49 +135,52 @@
         <div class="space-y-1.5 max-h-[calc(100vh-300px)] overflow-y-auto">
             {#if filteredEvents.length > 0}
                 {#each filteredEvents as event (event.id)}
-                    <div class="game-panel p-3 hover:bg-gray-800 transition-colors">
-                        <div class="flex items-start gap-3">
-                            <img
-                                src={getEventLogIconPath(event)}
-                                alt=""
-                                class="w-12 h-12 object-contain flex-shrink-0"
-                                width="48"
-                                height="48"
-                            />
-                            <div class="flex-1 min-w-0">
-                                <div class="flex items-center gap-2 mb-0.5">
-                                    <h3 class="font-semibold text-base">{getGameEventLogTitle(event)}</h3>
-                                    {#if event.severity}
-                                        <span class="text-yellow-400 text-xs">{getSeverityStars(event.severity)}</span>
-                                    {/if}
-                                </div>
-                                {#if event.type === 'policy_resolved'}
-                                    {@const aftermath = getPolicyResolvedAftermathCardFields(
-                                        event.data as Record<string, unknown> | undefined
-                                    )}
-                                    {#if aftermath}
-                                        <PolicyAftermathCard aftermath={aftermath} variant="events" />
+                    {@const hoverImageSrc = getEventLogHoverImagePath(event)}
+                    <EventLogImageHover imageUrl={hoverImageSrc}>
+                        <div class="game-panel p-3 hover:bg-gray-800 transition-colors">
+                            <div class="flex items-start gap-3">
+                                <img
+                                    src={getEventLogIconPath(event)}
+                                    alt=""
+                                    class="w-12 h-12 object-contain flex-shrink-0"
+                                    width="48"
+                                    height="48"
+                                />
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center gap-2 mb-0.5">
+                                        <h3 class="font-semibold text-base">{getGameEventLogTitle(event)}</h3>
+                                        {#if event.severity}
+                                            <span class="text-yellow-400 text-xs">{getSeverityStars(event.severity)}</span>
+                                        {/if}
+                                    </div>
+                                    {#if event.type === 'policy_resolved'}
+                                        {@const aftermath = getPolicyResolvedAftermathCardFields(
+                                            event.data as Record<string, unknown> | undefined
+                                        )}
+                                        {#if aftermath}
+                                            <PolicyAftermathCard aftermath={aftermath} variant="events" />
+                                        {:else}
+                                            <p class="text-gray-300 text-xs mb-1">{getGameEventLogDescription(event)}</p>
+                                        {/if}
                                     {:else}
-                                        <p class="text-gray-300 text-xs mb-1">{getGameEventLogDescription(event)}</p>
+                                        <p
+                                            class="text-gray-300 text-xs mb-1 {event.type === 'recurring_buy_year_summary' ||
+                                            event.type === 'recurring_buy_month_summary'
+                                                ? 'whitespace-pre-line'
+                                                : ''}"
+                                        >{getGameEventLogDescription(event)}</p>
                                     {/if}
-                                {:else}
-                                    <p
-                                        class="text-gray-300 text-xs mb-1 {event.type === 'recurring_buy_year_summary' ||
-                                        event.type === 'recurring_buy_month_summary'
-                                            ? 'whitespace-pre-line'
-                                            : ''}"
-                                    >{getGameEventLogDescription(event)}</p>
-                                {/if}
-                                <div class="flex items-center gap-3 text-xs text-gray-500">
-                                    <span>{formatGameDate(getEventDisplayTimestamp(event))}</span>
-                                    <span class="capitalize">{event.type.replace('_', ' ')}</span>
-                                    {#if event.companyName}
-                                        <span>• {event.companyName}</span>
-                                    {/if}
+                                    <div class="flex items-center gap-3 text-xs text-gray-500">
+                                        <span>{formatGameDate(getEventDisplayTimestamp(event))}</span>
+                                        <span class="capitalize">{event.type.replace('_', ' ')}</span>
+                                        {#if event.companyName}
+                                            <span>• {event.companyName}</span>
+                                        {/if}
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    </EventLogImageHover>
                 {/each}
             {/if}
             {#if filteredEvents.length === 0}
