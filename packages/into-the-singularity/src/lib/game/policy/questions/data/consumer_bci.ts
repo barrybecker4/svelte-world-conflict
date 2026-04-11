@@ -5,10 +5,20 @@ export const POLICY_QUESTIONS_CONSUMER_BCI: PolicyQuestion[] = [
     {
         id: 'tech_read_thoughts',
         milestoneId: 'consumer_bci',
-        questionText: 'Should thoughts ever be readable by external technology?',
+        questionText:
+            'Should there be regulation to prevent thoughts from being read by external technology?',
         baseProbability: 0.4,
         requirements: [],
         effectsYes: [
+            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.01, description: 'Slower GDP growth' },
+            {
+                macroField: 'techProgressMultiplier_neurotech',
+                type: 'macro_delta',
+                value: -0.03,
+                description: 'Slower BCI (Brain Computer Interface) progress'
+            }
+        ],
+        effectsNo: [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'Faster progress' },
             {
                 macroField: 'politicalStability',
@@ -23,20 +33,11 @@ export const POLICY_QUESTIONS_CONSUMER_BCI: PolicyQuestion[] = [
                 description: 'Faster BCI (Brain Computer Interface) progress'
             }
         ],
-        effectsNo: [
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.01, description: 'Slower BCI progress' },
-            {
-                macroField: 'techProgressMultiplier_neurotech',
-                type: 'macro_delta',
-                value: -0.03,
-                description: 'Slower BCI progress'
-            }
-        ],
-        consequenceYes: 'Faster progress. Many interesting applications. Major privacy concerns',
-        consequenceNo: 'Status quo, slower BCI progress',
-        industryBenefitYes: ['consumer_tech'],
+        consequenceYes: 'Mental privacy is protected; BCI development and GDP growth slow relative to an unregulated path',
+        consequenceNo: 'Faster progress and BCI adoption; major privacy concerns',
+        industryBenefitNo: ['consumer_tech'],
         helpText:
-            'Technology that can decode or influence mental states is advancing. The benefits for communication, medicine, and control are large, but so are the risks to privacy and autonomy.\n\nModel: Yes raises GDP, cuts political stability, and speeds the neurotech tech multiplier. No lowers GDP and slows neurotech. Not limited to consumer tech as an industry.\n\nDownstream: Affects neurotech progress and consumer tech industry.'
+            'Technology that can decode or influence mental states is advancing. Regulation to block reading thoughts trades off privacy and autonomy against communication, medicine, and control use cases.\n\nModel: Yes adds such regulation: lower GDP growth and a slower global neurotech tech-tree multiplier (neurotech here is a research category on the world tech tree, not a player industry). No avoids that regulation: higher GDP growth, lower political stability, faster neurotech multiplier.\n\nDownstream: Affects neurotech milestone pace; relative tailwinds for Consumer Tech if regulation is rejected (No).'
     },
 
     {
