@@ -36,6 +36,7 @@ import {
     getGameUpdatedFromMessage,
     getOptimisticGameFromMessage,
     isGameCreatedMessage,
+    mergeFetchedLobbyGamesWithExisting,
     mergeGameUpdateIntoGames,
     mergeOptimisticIntoGames,
     submitJoinGame,
@@ -131,6 +132,34 @@ describe('mergeGameUpdateIntoGames', () => {
             createdAt: 100
         };
         expect(mergeGameUpdateIntoGames(current, updated)).toHaveLength(0);
+    });
+});
+
+describe('mergeFetchedLobbyGamesWithExisting', () => {
+    it('keeps PENDING games from current when the fetch list omits them (KV lag)', () => {
+        const wsOnly: LobbyGame = {
+            gameId: 'its-new',
+            status: 'PENDING',
+            playerCount: 1,
+            maxPlayers: 4,
+            createdAt: 300
+        };
+        const current: LobbyGame[] = [wsOnly];
+        const fetched: LobbyGame[] = [];
+        const merged = mergeFetchedLobbyGamesWithExisting(current, fetched);
+        expect(merged.map(g => g.gameId)).toEqual(['its-new']);
+    });
+
+    it('prefers fetched row when the same gameId appears in both', () => {
+        const current: LobbyGame[] = [
+            { gameId: 'its-1', status: 'PENDING', playerCount: 1, maxPlayers: 4, createdAt: 100 }
+        ];
+        const fetched: LobbyGame[] = [
+            { gameId: 'its-1', status: 'PENDING', playerCount: 2, maxPlayers: 4, createdAt: 100 }
+        ];
+        const merged = mergeFetchedLobbyGamesWithExisting(current, fetched);
+        expect(merged).toHaveLength(1);
+        expect(merged[0].playerCount).toBe(2);
     });
 });
 

@@ -75,6 +75,14 @@ export class MessageHandler<TGameState = unknown> {
                     this.callbacks.unsubscribed?.(message.gameId);
                     break;
 
+                case 'lobbyUpdate': {
+                    const lobbyHandler = this.customHandlers.get('lobbyUpdate');
+                    if (lobbyHandler) {
+                        lobbyHandler(message);
+                    }
+                    break;
+                }
+
                 default: {
                     // Support custom message types (falls through for subscribe, unsubscribe, ping)
                     const customHandler = this.customHandlers.get(message.type);

@@ -226,6 +226,23 @@ describe('MessageHandler', () => {
                 expect(callback).toHaveBeenCalledWith(message);
             });
 
+            it('should call lobbyUpdate handler with the full message', () => {
+                const callback = vi.fn();
+                handler.on('lobbyUpdate', callback);
+
+                const message = {
+                    type: 'lobbyUpdate' as const,
+                    event: 'gameCreated' as const,
+                    timestamp: 1,
+                    game: { gameId: 'lobby-g1', status: 'PENDING', playerCount: 1, maxPlayers: 4, createdAt: 2 }
+                };
+
+                handler.handleMessage(message as StandardMessage);
+
+                expect(callback).toHaveBeenCalledOnce();
+                expect(callback).toHaveBeenCalledWith(message);
+            });
+
             it('should not call error callback for known framework messages (subscribe, unsubscribe, ping)', () => {
                 const errorCallback = vi.fn();
                 handler.onError(errorCallback);
