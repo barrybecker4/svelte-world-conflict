@@ -4,6 +4,7 @@ import {
     getGameRemovedIdFromMessage,
     getGameUpdatedFromMessage,
     getOptimisticGameFromMessage,
+    mergeFetchedLobbyGamesWithExisting,
     mergeGameUpdateIntoGames,
     mergeOptimisticIntoGames,
     submitJoinGame,
@@ -68,16 +69,19 @@ export function useLobbyPage(options: UseLobbyPageOptions) {
     function handleLobbyUpdate(message?: LobbyUpdateMessage) {
         const optimisticGame = getOptimisticGameFromMessage(message);
         if (optimisticGame) {
+            setLoading(false);
             setGames(mergeOptimisticIntoGames(getGames(), optimisticGame));
             return;
         }
         const removedId = getGameRemovedIdFromMessage(message);
         if (removedId) {
+            setLoading(false);
             setGames(getGames().filter(g => g.gameId !== removedId));
             return;
         }
         const updatedGame = getGameUpdatedFromMessage(message);
         if (updatedGame) {
+            setLoading(false);
             setGames(mergeGameUpdateIntoGames(getGames(), updatedGame));
             return;
         }
@@ -89,7 +93,7 @@ export function useLobbyPage(options: UseLobbyPageOptions) {
         setError(null);
         try {
             const result = await fetchGamesForLobby(optimisticGame);
-            setGames(result.games);
+            setGames(mergeFetchedLobbyGamesWithExisting(getGames(), result.games));
             if (result.error) setError(result.error);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Failed to load games');

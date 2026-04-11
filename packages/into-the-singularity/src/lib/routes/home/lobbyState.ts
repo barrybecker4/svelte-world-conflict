@@ -11,6 +11,19 @@ import {
     type GameCreatedPayload,
     type LobbyGame
 } from '$lib/client/lobby/lobbyApi';
+
+/**
+ * Merge GET /api/game/list results with games already on the client (e.g. from WebSocket).
+ * The list endpoint can lag KV briefly; without this, a fetch can overwrite a live lobby row.
+ */
+export function mergeFetchedLobbyGamesWithExisting(current: LobbyGame[], fetched: LobbyGame[]): LobbyGame[] {
+    if (!current.length) {
+        return sortGamesByCreatedAt(fetched);
+    }
+    const fetchedIds = new Set(fetched.map(g => g.gameId));
+    const extra = current.filter(g => !fetchedIds.has(g.gameId) && g.status === 'PENDING');
+    return sortGamesByCreatedAt([...fetched, ...extra]);
+}
 import { getCompanyNameFromPayload } from '$lib/client/lobby/lobbyApiParsers';
 import { saveGameCreator, savePlayerSetupDraft } from '$lib/client/stores/clientStorage';
 import type { PlayerSetup } from '$lib/game/types';
