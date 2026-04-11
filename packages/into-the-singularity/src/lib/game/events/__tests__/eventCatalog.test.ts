@@ -203,6 +203,30 @@ describe('getAvailableEvents', () => {
             getAvailableEvents(macro({ achievedMilestones: ['agi'] })).find(e => e.id === 'ai_safety_treaty')
         ).toBeDefined();
     });
+
+    it('excludes climate_catastrophe when terraforming policy is yes', () => {
+        const policyDecisions = new Map<string, { outcome: 'yes' | 'no' }>([['terraforming', { outcome: 'yes' }]]);
+        const result = getAvailableEvents(macro({ policyDecisions }));
+        expect(result.find(e => e.id === 'climate_catastrophe')).toBeUndefined();
+    });
+
+    it('includes climate_catastrophe when terraforming is no or unset', () => {
+        const noTerraform = new Map<string, { outcome: 'yes' | 'no' }>([['terraforming', { outcome: 'no' }]]);
+        expect(
+            getAvailableEvents(macro({ policyDecisions: noTerraform })).find(e => e.id === 'climate_catastrophe')
+        ).toBeDefined();
+        expect(getAvailableEvents(macro()).find(e => e.id === 'climate_catastrophe')).toBeDefined();
+    });
+
+    it('excludes resource_depletion when fusion_40_percent is achieved', () => {
+        const result = getAvailableEvents(macro({ achievedMilestones: ['fusion_40_percent'] }));
+        expect(result.find(e => e.id === 'resource_depletion')).toBeUndefined();
+    });
+
+    it('includes resource_depletion when fusion_40_percent is not achieved', () => {
+        const result = getAvailableEvents(macro());
+        expect(result.find(e => e.id === 'resource_depletion')).toBeDefined();
+    });
 });
 
 describe('getPolicyProbabilityMultiplier', () => {

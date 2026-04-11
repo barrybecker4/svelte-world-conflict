@@ -30,6 +30,7 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
         baseProbability: 0.025,
         severity: 4,
         duration: { type: 'years', count: 3 },
+        blockedByPolicy: [{ decisionId: 'terraforming', outcome: 'yes' }],
         assetsAffected: ['stock_index', 'real_estate'],
         primaryEffects: [
             { type: 'stock_change', factor: 0.85, description: 'Stock markets drop 15%' },
@@ -124,6 +125,7 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
         name: 'Resource Depletion',
         description: 'Critical resource shortages cause economic disruption and geopolitical tensions.',
         baseProbability: 0.022,
+        blockedWhenMilestones: ['fusion_40_percent'],
         severity: 3,
         duration: { type: 'years', count: 2 },
         assetsAffected: ['stock_index'],

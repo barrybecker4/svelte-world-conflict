@@ -1,5 +1,5 @@
 import type { GameState, PendingCascade } from '../../types';
-import { blockerIsActive, prerequisiteMet } from '../eventCatalog';
+import { blockerIsActive, isBlockedByAchievedMilestones, prerequisiteMet } from '../eventCatalog';
 import { applyPrimaryEffectsForEvent, applySecondaryEffectsForEvent } from '../eventEffects';
 import { queueCascadeTriggers } from '../eventCascades';
 import { triggerBitcoinStandardEvent } from './bitcoinStandard';
@@ -64,6 +64,8 @@ function eventCanTriggerFromCascade(state: GameState, eventId: string): boolean 
         );
         if (blockedByPolicy) return false;
     }
+
+    if (isBlockedByAchievedMilestones(event, state.macro.achievedMilestones)) return false;
 
     return true;
 }
