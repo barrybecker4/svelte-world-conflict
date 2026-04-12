@@ -1,3 +1,4 @@
+import { getStaticImagePath } from '../utils/imagePaths';
 import type { TechEffect, TechMilestone } from './techTreeMilestones';
 
 const TOOLTIP_GAP = 8;
@@ -24,15 +25,20 @@ function appendLabeledTextRow(parent: HTMLElement, label: string, value: string)
 
 export function buildTooltipContent(milestone: TechMilestone): HTMLDivElement {
     const root = document.createElement('div');
-    root.className = 'tech-tree-tooltip-portal-inner';
+    root.className =
+        'tech-tree-tooltip-portal-inner flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-3';
+
+    const textCol = document.createElement('div');
+    textCol.className = 'min-w-0 flex-1';
+
     const nameEl = document.createElement('div');
     nameEl.className = 'text-sm font-semibold mb-1';
     nameEl.textContent = milestone.name;
-    root.appendChild(nameEl);
+    textCol.appendChild(nameEl);
     const descEl = document.createElement('div');
     descEl.className = 'text-xs text-gray-400 mb-2';
     descEl.textContent = milestone.description;
-    root.appendChild(descEl);
+    textCol.appendChild(descEl);
     const meta = document.createElement('div');
     meta.className = 'text-xs';
     appendLabeledTextRow(meta, 'Category:', milestone.category);
@@ -55,7 +61,17 @@ export function buildTooltipContent(milestone: TechMilestone): HTMLDivElement {
         effectsWrap.appendChild(ul);
         meta.appendChild(effectsWrap);
     }
-    root.appendChild(meta);
+    textCol.appendChild(meta);
+    root.appendChild(textCol);
+
+    const img = document.createElement('img');
+    img.className =
+        'tech-tree-tooltip-milestone-img h-[200px] w-full max-w-[300px] flex-shrink-0 rounded border border-gray-600 object-cover sm:w-[300px]';
+    img.src = getStaticImagePath('events/tech', milestone.id);
+    img.alt = milestone.name;
+    img.decoding = 'async';
+    root.appendChild(img);
+
     return root;
 }
 
