@@ -244,8 +244,9 @@
     :global(.tech-tree-tooltip-portal) {
         position: fixed;
         transform: translate(-50%, -100%);
-        width: 16rem;
-        max-width: calc(100vw - 2 * 8px);
+        width: max-content;
+        max-width: min(100vw - 2 * 8px, 42rem);
+        min-width: 14rem;
         padding: 0.75rem;
         background: rgb(31 41 55);
         border: 1px solid rgb(55 65 81);
@@ -257,6 +258,10 @@
 
     :global(.tech-tree-tooltip-portal-inner) {
         color: rgb(243 244 246);
+    }
+
+    :global(.tech-tree-tooltip-milestone-img) {
+        background: rgb(17 24 39);
     }
 </style>
 
