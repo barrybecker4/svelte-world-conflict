@@ -5,8 +5,7 @@ export const POLICY_QUESTIONS_CONSUMER_BCI: PolicyQuestion[] = [
     {
         id: 'tech_read_thoughts',
         milestoneId: 'consumer_bci',
-        questionText:
-            'Should there be regulation to prevent thoughts from being read by external technology?',
+        questionText: 'Should there be regulation to prevent thoughts from being read by external technology?',
         baseProbability: 0.4,
         requirements: [],
         effectsYes: [
@@ -33,7 +32,8 @@ export const POLICY_QUESTIONS_CONSUMER_BCI: PolicyQuestion[] = [
                 description: 'Faster BCI (Brain Computer Interface) progress'
             }
         ],
-        consequenceYes: 'Mental privacy is protected; BCI development and GDP growth slow relative to an unregulated path',
+        consequenceYes:
+            'Mental privacy is protected; BCI development and GDP growth slow relative to an unregulated path',
         consequenceNo: 'Faster progress and BCI adoption; major privacy concerns',
         industryBenefitNo: ['consumer_tech'],
         helpText:

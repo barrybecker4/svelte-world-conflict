@@ -21,11 +21,11 @@ export function suggestedLicenseValue(milestoneId: string, company: Company): nu
     }
 
     const baseValue = company.valuation * 0.05;
-    if (milestone.baseUnlockYear <= 2027) {
+    if (milestone.licenseTier === 1) {
         return baseValue * 0.5;
     }
 
-    if (milestone.baseUnlockYear >= 2036) {
+    if (milestone.licenseTier === 3) {
         return baseValue * 1.5;
     }
 

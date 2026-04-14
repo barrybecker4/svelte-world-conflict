@@ -7,7 +7,7 @@ import { TECH_MILESTONES } from './techTreeMilestonesData';
 import { prerequisitesMetForCompany } from './techTreePrerequisites';
 import type { TechCategory, TechEffect, TechMilestone } from './techTreeMilestonesTypes';
 
-export type { TechCategory, TechEffect, TechMilestone } from './techTreeMilestonesTypes';
+export type { TechCategory, TechEffect, TechLicenseTier, TechMilestone } from './techTreeMilestonesTypes';
 export { TECH_CATEGORIES } from './techTreeMilestonesTypes';
 
 const CAPABILITY_LABELS: Record<string, string> = {

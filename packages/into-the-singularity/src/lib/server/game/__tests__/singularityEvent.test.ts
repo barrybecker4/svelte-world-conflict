@@ -65,15 +65,16 @@ describe('singularity deferred event', () => {
             const config = minimalConfig();
             const setup = minimalPlayerSetup();
             const state = createInitialGameState(config, setup, 'player-1');
-            state.macro.achievedMilestones = ['asi'];
+            // advanced_llms is at globalProgress 100 in catalog data; include it here so it does not consume
+            // a global unlock slot before singularity (daily cap still applies to other ready milestones).
+            state.macro.achievedMilestones = ['asi', 'advanced_llms'];
             // ASI at least 180 days before so minDaysAfterPrereq is satisfied
             const gameDate = new Date(2050, 0, 1);
             state.macro.achievedMilestoneDates = {
-                asi: addDays(gameDate, -200).toISOString()
+                asi: addDays(gameDate, -200).toISOString(),
+                advanced_llms: addDays(gameDate, -400).toISOString()
             };
             state.macro.singularityReached = false;
-            // Effective unlock year at or before gameDate so targetProgress is 100 and pre-set progress is not pulled down
-            state.macro.effectiveUnlockYears = { singularity: 2049 };
             const catalog = structuredClone(TECH_MILESTONES);
             const singularityMilestone = catalog.find(m => m.id === 'singularity');
             if (singularityMilestone) singularityMilestone.globalProgress = 100;
@@ -89,13 +90,12 @@ describe('singularity deferred event', () => {
         it('does not unlock milestone until minDaysAfterPrereq has passed since latest prerequisite', () => {
             const state = createInitialGameState(minimalConfig(), minimalPlayerSetup(), 'player-1');
             const baseDate = new Date(2029, 0, 1);
-            state.macro.achievedMilestones = ['quantum_10_qubits', 'advanced_llms'];
+            state.macro.achievedMilestones = ['quantum_10_qubits', 'advanced_llms', 'multimodal_agents'];
             state.macro.achievedMilestoneDates = {
                 quantum_10_qubits: baseDate.toISOString(),
-                advanced_llms: baseDate.toISOString()
+                advanced_llms: baseDate.toISOString(),
+                multimodal_agents: baseDate.toISOString()
             };
-            state.macro.effectiveUnlockYears = { quantum_100_qubits: 2029 };
-
             const catalog = structuredClone(TECH_MILESTONES);
             const q100 = catalog.find(m => m.id === 'quantum_100_qubits');
             if (!q100) throw new Error('quantum_100_qubits milestone not found');
@@ -104,7 +104,7 @@ describe('singularity deferred event', () => {
             advanceGlobalTech(state.macro, baseDate, catalog);
             expect(state.macro.achievedMilestones).not.toContain('quantum_100_qubits');
 
-            const laterDate = addDays(baseDate, 182);
+            const laterDate = addDays(baseDate, 200);
             advanceGlobalTech(state.macro, laterDate, catalog);
             expect(state.macro.achievedMilestones).toContain('quantum_100_qubits');
             expect(state.macro.achievedMilestoneDates?.['quantum_100_qubits']).toBe(laterDate.toISOString());

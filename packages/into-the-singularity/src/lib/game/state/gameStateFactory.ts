@@ -6,6 +6,10 @@ import { getRandomAISetup } from '$lib/game/ai/aiSetup';
 import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
 import { createInitialMacroState } from '$lib/game/state/initialMacroState';
 import { normalizeGameConfiguration } from '$lib/game/state/normalizeGameConfiguration';
+import {
+    resetLiveTechMilestoneCatalogToBaseline,
+    snapshotBaselineTechMilestoneCatalogForNewGame
+} from '$lib/game/techTree/techMilestoneCatalogSync';
 
 function findAISlotForPlayer(player: PlayerRecord, playerSlots: PlayerSlot[]): PlayerSlot | undefined {
     return playerSlots.find(slot => slot.slotIndex === player.slotIndex && slot.type === 'AI');
@@ -68,6 +72,7 @@ export function createInitialGameState(
     playerId: string
 ): GameState {
     config = normalizeGameConfiguration(config);
+    resetLiveTechMilestoneCatalogToBaseline();
     const macro = createInitialMacroState(config);
     const timeControl = new TimeControlImpl(config.baseTimeRate);
     const company = createCompany(playerSetup, config, playerId);
@@ -79,7 +84,7 @@ export function createInitialGameState(
         eventLog: [],
         proposals: new Map(),
         alliances: [],
-        techMilestones: [],
+        techMilestones: snapshotBaselineTechMilestoneCatalogForNewGame(),
         currentDate: new Date(config.startDate),
         tickCount: 0,
         timeControl,
@@ -96,6 +101,7 @@ export function createInitialGameStateFromSlots(
     playerSetups: Map<number, PlayerSetup>
 ): GameState {
     config = normalizeGameConfiguration(config);
+    resetLiveTechMilestoneCatalogToBaseline();
     const macro = createInitialMacroState(config);
     const timeControl = new TimeControlImpl(config.baseTimeRate);
     const companies = new Map<string, Company>();
@@ -112,7 +118,7 @@ export function createInitialGameStateFromSlots(
         eventLog: [],
         proposals: new Map(),
         alliances: [],
-        techMilestones: [],
+        techMilestones: snapshotBaselineTechMilestoneCatalogForNewGame(),
         currentDate: new Date(config.startDate),
         tickCount: 0,
         timeControl,

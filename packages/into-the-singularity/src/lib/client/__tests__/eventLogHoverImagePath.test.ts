@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    getEventLogHoverImagePath,
-    getTechMilestoneEventImagePath
-} from '$lib/client/eventImages';
+import { getEventLogHoverImagePath, getTechMilestoneEventImagePath } from '$lib/client/eventImages';
 import type { GameEvent } from '$lib/game/types';
 
 function baseEvent(overrides: Partial<GameEvent>): GameEvent {

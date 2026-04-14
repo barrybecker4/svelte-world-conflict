@@ -75,7 +75,7 @@ function positionMilestones(
     const paddingY = 150;
 
     const sortFallback = (a: TechMilestone, b: TechMilestone) => {
-        if (a.baseUnlockYear !== b.baseUnlockYear) return a.baseUnlockYear - b.baseUnlockYear;
+        if (a.displayOrder !== b.displayOrder) return a.displayOrder - b.displayOrder;
         if (a.category !== b.category) return a.category.localeCompare(b.category);
         return a.name.localeCompare(b.name);
     };

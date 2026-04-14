@@ -64,7 +64,8 @@ export function createMacroState(overrides: Partial<MacroState> = {}): MacroStat
         yearsOnBtcStandard: 0,
         achievedMilestones: [],
         achievedMilestoneDates: {},
-        effectiveUnlockYears: {},
+        aggregateHumanityTechAcceleration: 0,
+        aggregateHumanityOpenResearch: 0,
         globalAIPopulation: {
             total: 0,
             byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 }

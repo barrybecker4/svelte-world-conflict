@@ -19,6 +19,7 @@
             .filter((p): p is Patent => p != null)
     );
     let macro = $derived($macroState);
+    let gameStateSnapshot = $derived($gameState);
     let mode = $derived($currencyMode);
     let gameId = $derived($page.params.gameId);
     let playerId = $derived.by(() => {
@@ -160,7 +161,13 @@
             </div>
             <div class="flex-1 min-h-[720px]">
                 {#if company && macro}
-                    <TechTreeVisualization {company} {macro} onSetRDFocus={gameId && playerId ? setRDFocus : undefined} />
+                    <TechTreeVisualization
+                        {company}
+                        {macro}
+                        gameDate={gameStateSnapshot?.currentDate}
+                        simulationDayIndex={gameStateSnapshot?.tickCount ?? 0}
+                        onSetRDFocus={gameId && playerId ? setRDFocus : undefined}
+                    />
                 {/if}
             </div>
         </div>

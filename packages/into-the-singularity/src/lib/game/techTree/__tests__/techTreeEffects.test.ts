@@ -13,8 +13,9 @@ describe('applyTechMilestoneEffects', () => {
             category: 'ai',
             description: '',
             prerequisites: [],
-            baseUnlockYear: 2030,
-            variance: 0,
+            difficulty: 30,
+            displayOrder: 0,
+            licenseTier: 2,
             globalProgress: 0,
             effects: [
                 { type: 'tam_multiply', target: 'ai_ml', factor: 2 },
@@ -33,8 +34,9 @@ describe('applyTechMilestoneEffects', () => {
             category: 'energy',
             description: '',
             prerequisites: [],
-            baseUnlockYear: 2030,
-            variance: 0,
+            difficulty: 30,
+            displayOrder: 0,
+            licenseTier: 2,
             globalProgress: 0,
             effects: [{ type: 'tam_collapse', target: 'energy' }]
         };
@@ -51,8 +53,9 @@ describe('applyTechMilestoneEffects', () => {
             category: 'ai',
             description: '',
             prerequisites: [],
-            baseUnlockYear: 2050,
-            variance: 0,
+            difficulty: 80,
+            displayOrder: 0,
+            licenseTier: 3,
             globalProgress: 0,
             effects: [{ type: 'macro_change', macroField: 'singularityReached', macroValue: 1 }]
         };

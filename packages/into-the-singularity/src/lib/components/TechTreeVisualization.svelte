@@ -15,10 +15,13 @@
     interface Props {
         company: Company;
         macro: MacroState;
+        /** For global pacing hints on tooltips (matches `advanceGlobalTech`). */
+        gameDate?: Date;
+        simulationDayIndex?: number;
         onSetRDFocus?: (milestoneId: string) => void;
     }
     
-    let { company, macro, onSetRDFocus }: Props = $props();
+    let { company, macro, gameDate, simulationDayIndex, onSetRDFocus }: Props = $props();
     
     const layout = $derived(calculateTechTreeLayout(TECH_MILESTONES));
     const milestonesByCategory = $derived(getMilestonesByCategory());
@@ -285,6 +288,9 @@
                             isFocused={company.techState.rdFocus === node.milestone.id}
                             x={node.x}
                             y={node.y}
+                            macro={macro}
+                            gameDate={gameDate}
+                            simulationDayIndex={simulationDayIndex}
                             onSetRDFocus={onSetRDFocus}
                             onTooltipOpen={onNodeTooltipOpen}
                             onTooltipClose={onNodeTooltipClose}

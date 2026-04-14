@@ -16,8 +16,9 @@ describe('validateTechMilestones', () => {
                 category: 'ai',
                 description: '',
                 prerequisites: [],
-                baseUnlockYear: 2030,
-                variance: 0,
+                difficulty: 30,
+                displayOrder: 0,
+                licenseTier: 2,
                 globalProgress: 0,
                 effects: []
             },
@@ -27,8 +28,9 @@ describe('validateTechMilestones', () => {
                 category: 'ai',
                 description: '',
                 prerequisites: [],
-                baseUnlockYear: 2030,
-                variance: 0,
+                difficulty: 30,
+                displayOrder: 1,
+                licenseTier: 2,
                 globalProgress: 0,
                 effects: []
             }
@@ -44,8 +46,9 @@ describe('validateTechMilestones', () => {
                 category: 'space',
                 description: '',
                 prerequisites: ['missing_prereq'],
-                baseUnlockYear: 2030,
-                variance: 0,
+                difficulty: 30,
+                displayOrder: 0,
+                licenseTier: 2,
                 globalProgress: 0,
                 effects: []
             }
@@ -61,8 +64,9 @@ describe('validateTechMilestones', () => {
                 category: 'ai',
                 description: '',
                 prerequisites: [],
-                baseUnlockYear: 2030,
-                variance: 0,
+                difficulty: 30,
+                displayOrder: 0,
+                licenseTier: 2,
                 globalProgress: 0,
                 effects: [{ type: 'tam_multiply', target: 'not_an_industry', factor: 2 }]
             }
@@ -78,8 +82,9 @@ describe('validateTechMilestones', () => {
                 category: 'ai',
                 description: '',
                 prerequisites: [],
-                baseUnlockYear: 2030,
-                variance: 0,
+                difficulty: 30,
+                displayOrder: 0,
+                licenseTier: 2,
                 globalProgress: 0,
                 effects: [{ type: 'macro_change', macroField: 'gdpGrowthRate', macroValue: 1 }]
             }

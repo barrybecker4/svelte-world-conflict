@@ -12,6 +12,10 @@ import {
 } from '../techTree';
 import { RD_BASE_COST_PER_PERCENT } from '../../constants/gameConstants';
 import { minimalCompany, minimalMacro } from '../../ai/__tests__/aiTestHelpers';
+import { computeMilestoneProgressDelta } from '../techProgress';
+import { addDays } from '../../utils/dateUtils';
+import type { TechMilestone } from '../techTreeMilestonesTypes';
+import { achievedMilestoneDateInvariantViolations } from '../techMilestoneCatalogSync';
 
 function milestoneCatalogClone(): typeof TECH_MILESTONES {
     return structuredClone(TECH_MILESTONES);
@@ -54,26 +58,40 @@ describe('advanceGlobalTech', () => {
         vi.unstubAllGlobals();
     });
 
-    it('ramps global progress toward 100 as game year approaches effective unlock year', () => {
-        const macro = minimalMacro({ achievedMilestones: [] });
-        macro.effectiveUnlockYears = { fusion_net_gain: 2028 };
+    it('increases global progress over successive days when prerequisites are met', () => {
+        const macro = minimalMacro({
+            achievedMilestones: ['advanced_llms', 'ai_workers_viable'],
+            achievedMilestoneDates: {
+                advanced_llms: new Date(2025, 0, 1).toISOString(),
+                ai_workers_viable: new Date(2026, 0, 1).toISOString()
+            }
+        });
         const catalog = milestoneCatalogClone();
         const milestone = catalog.find(m => m.id === 'fusion_net_gain');
         if (!milestone) throw new Error('fusion_net_gain not found');
         milestone.globalProgress = 0;
 
-        advanceGlobalTech(macro, new Date(2027, 0, 1), catalog);
-        const after2027 = milestone.globalProgress;
-        expect(after2027).toBeGreaterThan(0);
-        expect(after2027).toBeLessThan(100);
+        for (let day = 1; day <= 5; day++) {
+            advanceGlobalTech(macro, new Date(2027, 0, day), catalog);
+        }
+        expect(milestone.globalProgress).toBeGreaterThan(0);
+        expect(milestone.globalProgress).toBeLessThan(100);
+    });
 
-        advanceGlobalTech(macro, new Date(2028, 5, 1), catalog);
-        expect(milestone.globalProgress).toBeGreaterThan(after2027);
+    it('records achievedMilestoneDates for every id in achievedMilestones after global unlocks', () => {
+        vi.stubGlobal('Math.random', () => 0.5);
+        const macro = minimalMacro({
+            achievedMilestones: ['advanced_llms'],
+            achievedMilestoneDates: { advanced_llms: new Date(2025, 0, 1).toISOString() }
+        });
+        const catalog = milestoneCatalogClone();
+        advanceGlobalTech(macro, new Date(2030, 5, 1), catalog, 500);
+        expect(achievedMilestoneDateInvariantViolations(macro)).toEqual([]);
+        vi.unstubAllGlobals();
     });
 
     it('does not double-achieve a milestone', () => {
         const macro = minimalMacro({ achievedMilestones: ['advanced_llms'] });
-        macro.effectiveUnlockYears = { ai_workers_viable: 2027 };
         macro.achievedMilestoneDates = { advanced_llms: new Date(2026, 0, 1).toISOString() };
         const catalog = milestoneCatalogClone();
         const m = catalog.find(x => x.id === 'ai_workers_viable');
@@ -93,7 +111,6 @@ describe('advanceGlobalTech', () => {
             achievedMilestones: ['advanced_llms', 'quantum_10_qubits'],
             achievedMilestoneDates: {}
         });
-        macro.effectiveUnlockYears = { quantum_100_qubits: 2025 };
         const catalog = milestoneCatalogClone();
         const m = catalog.find(x => x.id === 'quantum_100_qubits');
         if (!m) throw new Error('quantum_100_qubits not found');
@@ -101,6 +118,237 @@ describe('advanceGlobalTech', () => {
 
         advanceGlobalTech(macro, new Date(2030, 0, 1), catalog);
         expect(macro.achievedMilestones).not.toContain('quantum_100_qubits');
+    });
+
+    it('does not increase global progress before simulation index reaches globalProgressEarliestSimulationDay', () => {
+        const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        try {
+            const macro = minimalMacro({
+                achievedMilestones: ['advanced_llms', 'ai_workers_viable'],
+                achievedMilestoneDates: {
+                    advanced_llms: new Date(2025, 0, 1).toISOString(),
+                    ai_workers_viable: new Date(2026, 0, 1).toISOString()
+                }
+            });
+            const catalog = milestoneCatalogClone();
+            const m = catalog.find(x => x.id === 'quantum_10_qubits');
+            if (!m) throw new Error('quantum_10_qubits not found');
+            m.globalProgress = 0;
+            m.globalProgressEarliestSimulationDay = 4;
+            const gameDate = new Date(2031, 3, 1);
+
+            expect(computeMilestoneProgressDelta(m, macro, gameDate, 0)).toBe(0);
+            expect(computeMilestoneProgressDelta(m, macro, gameDate, 3)).toBe(0);
+            expect(computeMilestoneProgressDelta(m, macro, gameDate, 4)).toBeGreaterThan(0);
+
+            advanceGlobalTech(macro, gameDate, catalog, 0);
+            expect(m.globalProgress).toBe(0);
+            advanceGlobalTech(macro, gameDate, catalog, 3);
+            expect(m.globalProgress).toBe(0);
+            advanceGlobalTech(macro, gameDate, catalog, 4);
+            expect(m.globalProgress).toBeGreaterThan(0);
+        } finally {
+            randomSpy.mockRestore();
+        }
+    });
+
+    it('does not achieve at 100% until simulation index reaches globalProgressEarliestSimulationDay', () => {
+        const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        try {
+            const macro = minimalMacro({
+                achievedMilestones: ['advanced_llms', 'ai_workers_viable'],
+                achievedMilestoneDates: {
+                    advanced_llms: new Date(2025, 0, 1).toISOString(),
+                    ai_workers_viable: new Date(2026, 0, 1).toISOString()
+                }
+            });
+            const catalog = milestoneCatalogClone();
+            const m = catalog.find(x => x.id === 'quantum_10_qubits');
+            if (!m) throw new Error('quantum_10_qubits not found');
+            m.globalProgress = 100;
+            m.globalProgressEarliestSimulationDay = 7;
+            const gameDate = new Date(2031, 3, 1);
+
+            advanceGlobalTech(macro, gameDate, catalog, 5);
+            expect(macro.achievedMilestones).not.toContain('quantum_10_qubits');
+            advanceGlobalTech(macro, gameDate, catalog, 7);
+            expect(macro.achievedMilestones).toContain('quantum_10_qubits');
+        } finally {
+            randomSpy.mockRestore();
+        }
+    });
+
+    it(
+        'achieves several global milestones over a long horizon (regression: progression not stuck; catalog matches macro for advanced_llms)',
+        { timeout: 60_000 },
+        () => {
+            vi.stubGlobal('Math.random', () => 0.5);
+            const macro = minimalMacro({
+                achievedMilestones: ['advanced_llms', 'ai_workers_viable'],
+                achievedMilestoneDates: {
+                    advanced_llms: new Date(2025, 0, 1).toISOString(),
+                    ai_workers_viable: new Date(2025, 0, 15).toISOString()
+                },
+                techProgressMultiplier: {
+                    ai: 10,
+                    robotics: 10,
+                    energy: 10,
+                    biotech: 10,
+                    neurotech: 10,
+                    quantum: 10,
+                    space: 10
+                }
+            });
+            const catalog = milestoneCatalogClone();
+            let d = new Date(2026, 0, 1);
+            const days = 50_000;
+            for (let t = 0; t < days; t++) {
+                advanceGlobalTech(macro, d, catalog, t);
+                d = new Date(d.getTime() + 86_400_000);
+            }
+            expect(macro.achievedMilestones.length).toBeGreaterThanOrEqual(6);
+            expect(macro.achievedMilestones).toContain('fusion_net_gain');
+            expect(macro.achievedMilestones).toContain('quantum_10_qubits');
+        }
+    );
+
+    it('defers a second ready milestone when min-days-after-prereq is not satisfied (fusion 5% after fusion net gain)', () => {
+        const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        try {
+            const macro = minimalMacro({
+                achievedMilestones: ['advanced_llms', 'ai_workers_viable'],
+                achievedMilestoneDates: {
+                    advanced_llms: new Date(2026, 0, 1).toISOString(),
+                    ai_workers_viable: new Date(2026, 2, 1).toISOString()
+                }
+            });
+            const catalog = milestoneCatalogClone();
+            const fusion = catalog.find(m => m.id === 'fusion_net_gain');
+            const fusion5 = catalog.find(m => m.id === 'fusion_5_percent');
+            if (!fusion || !fusion5) throw new Error('expected milestones');
+            fusion.globalProgress = 100;
+            fusion5.globalProgress = 100;
+            const day1 = new Date(2027, 6, 1);
+            advanceGlobalTech(macro, day1, catalog, 500);
+            expect(macro.achievedMilestones).toContain('fusion_net_gain');
+            expect(macro.achievedMilestones).not.toContain('fusion_5_percent');
+            const day2 = addDays(day1, 200);
+            advanceGlobalTech(macro, day2, catalog, 501);
+            expect(macro.achievedMilestones).toContain('fusion_5_percent');
+        } finally {
+            randomSpy.mockRestore();
+        }
+    });
+
+    it('caps global milestone unlocks per day so ready milestones spread across successive days when budget is 1', () => {
+        const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        try {
+            const macro = minimalMacro({
+                achievedMilestones: ['advanced_llms'],
+                achievedMilestoneDates: { advanced_llms: new Date(2026, 0, 1).toISOString() }
+            });
+            const base = (id: string): TechMilestone => ({
+                id,
+                name: id,
+                category: 'ai',
+                description: '',
+                prerequisites: ['advanced_llms'],
+                difficulty: 1,
+                displayOrder: 0,
+                licenseTier: 1,
+                globalProgress: 100,
+                effects: []
+            });
+            const catalog = [base('budget_test_a'), base('budget_test_b'), base('budget_test_c')];
+            const day = new Date(2027, 6, 1);
+            advanceGlobalTech(macro, day, catalog, 500);
+            expect(macro.achievedMilestones.filter(id => id.startsWith('budget_test_'))).toEqual(['budget_test_a']);
+            const day2 = addDays(day, 1);
+            advanceGlobalTech(macro, day2, catalog, 501);
+            expect(macro.achievedMilestones.filter(id => id.startsWith('budget_test_'))).toEqual(['budget_test_a']);
+            const dayMonth2 = new Date(2027, 7, 1);
+            advanceGlobalTech(macro, dayMonth2, catalog, 560);
+            expect(macro.achievedMilestones.filter(id => id.startsWith('budget_test_'))).toEqual([
+                'budget_test_a',
+                'budget_test_b'
+            ]);
+            const dayMonth3 = new Date(2027, 8, 1);
+            advanceGlobalTech(macro, dayMonth3, catalog, 620);
+            expect(macro.achievedMilestones).toContain('budget_test_c');
+        } finally {
+            randomSpy.mockRestore();
+        }
+    });
+
+    it('allows at most one major global unlock per calendar month (extra unlock budget does not bypass)', () => {
+        const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        try {
+            const pad = Array.from({ length: 36 }, (_, i) => `budget_pad_${i}`);
+            const macro = minimalMacro({
+                achievedMilestones: ['advanced_llms', ...pad],
+                achievedMilestoneDates: { advanced_llms: new Date(2026, 0, 1).toISOString() }
+            });
+            const base = (id: string): TechMilestone => ({
+                id,
+                name: id,
+                category: 'ai',
+                description: '',
+                prerequisites: ['advanced_llms'],
+                difficulty: 10,
+                displayOrder: 0,
+                licenseTier: 1,
+                globalProgress: 100,
+                effects: []
+            });
+            const catalog = [base('budget_multi_a'), base('budget_multi_b'), base('budget_multi_c')];
+            advanceGlobalTech(macro, new Date(2027, 6, 1), catalog, 500);
+            expect(macro.achievedMilestones.filter(id => id.startsWith('budget_multi_'))).toEqual([
+                'budget_multi_a'
+            ]);
+            advanceGlobalTech(macro, new Date(2027, 7, 1), catalog, 560);
+            expect(macro.achievedMilestones.filter(id => id.startsWith('budget_multi_'))).toEqual([
+                'budget_multi_a',
+                'budget_multi_b'
+            ]);
+            advanceGlobalTech(macro, new Date(2027, 8, 1), catalog, 620);
+            expect(macro.achievedMilestones.filter(id => id.startsWith('budget_multi_'))).toEqual([
+                'budget_multi_a',
+                'budget_multi_b',
+                'budget_multi_c'
+            ]);
+        } finally {
+            randomSpy.mockRestore();
+        }
+    });
+
+    it('applies lagging-frontier bonus to the eligible milestone with lowest global progress', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        try {
+            const macro = minimalMacro({
+                achievedMilestones: ['advanced_llms'],
+                achievedMilestoneDates: { advanced_llms: new Date(2026, 0, 1).toISOString() }
+            });
+            const mk = (id: string, progress: number): TechMilestone => ({
+                id,
+                name: id,
+                category: 'ai',
+                description: '',
+                prerequisites: ['advanced_llms'],
+                difficulty: 100_000,
+                displayOrder: 0,
+                licenseTier: 1,
+                globalProgress: progress,
+                effects: []
+            });
+            const catalog = [mk('frontier_a', 40), mk('frontier_b', 5)];
+            advanceGlobalTech(macro, new Date(2027, 6, 1), catalog, 500);
+            const a = catalog.find(m => m.id === 'frontier_a')!;
+            const b = catalog.find(m => m.id === 'frontier_b')!;
+            expect(b.globalProgress - 5).toBeGreaterThan(a.globalProgress - 40);
+            expect(b.globalProgress).toBeGreaterThanOrEqual(5.005);
+        } finally {
+            vi.restoreAllMocks();
+        }
     });
 });
 

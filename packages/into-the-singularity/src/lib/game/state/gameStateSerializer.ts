@@ -6,6 +6,8 @@ import type { GameState, GameStateData, PlayerId, Company } from '$lib/game/type
 import { mapToObject } from '$lib/game/utils/serializationUtils';
 import { getPublicCompaniesInfo } from '../company/playerVisibility.js';
 import { BROADCAST_EVENT_LOG_ENTRIES, BROADCAST_MACRO_HISTORY_RECENT_ENTRIES } from '$lib/game/constants/gameConstants';
+import { snapshotTechMilestoneCatalogForSave } from '$lib/game/techTree/techMilestoneCatalogSync';
+import type { TechMilestone } from '$lib/game/techTree/techTreeMilestonesTypes';
 
 function serializePolicyState(macro: GameState['macro']): GameStateData['macro'] {
     if (!macro) return macro as GameStateData['macro'];
@@ -75,6 +77,9 @@ export function serializeGameState(gameState: GameState, humanPlayerIds?: Set<Pl
     const currentDate =
         gameState.currentDate instanceof Date ? gameState.currentDate.toISOString() : gameState.currentDate;
 
+    const techMilestones: TechMilestone[] =
+        gameState.techMilestones?.length > 0 ? structuredClone(gameState.techMilestones) : snapshotTechMilestoneCatalogForSave();
+
     return {
         ...stateWithoutEvents,
         macro,
@@ -84,7 +89,8 @@ export function serializeGameState(gameState: GameState, humanPlayerIds?: Set<Pl
         currentDate,
         timeControl,
         macroHistory,
-        eventLog
+        eventLog,
+        techMilestones
     };
 }
 

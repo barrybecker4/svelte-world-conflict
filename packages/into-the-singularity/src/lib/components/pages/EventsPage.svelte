@@ -22,7 +22,14 @@
         const currentDate = current instanceof Date ? current : (current ? new Date(current as string) : null);
         return log
             .slice()
-            .reverse()
+            .sort((a: GameEvent, b: GameEvent) => {
+                const ta =
+                    a.timestamp instanceof Date ? a.timestamp.getTime() : new Date(a.timestamp as string).getTime();
+                const tb =
+                    b.timestamp instanceof Date ? b.timestamp.getTime() : new Date(b.timestamp as string).getTime();
+                if (Number.isFinite(ta) && Number.isFinite(tb) && ta !== tb) return tb - ta;
+                return b.id.localeCompare(a.id);
+            })
             .filter((event: GameEvent) => {
                 if (effectiveFilterType && event.type !== effectiveFilterType) return false;
                 if (currentDate && event.timestamp) {

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { serializeGameState, serializeGameStateForBroadcast } from '../gameStateSerializer';
 import { minimalGameState, minimalMacro, minimalCompany } from '../../ai/__tests__/aiTestHelpers';
 import { TimeControlImpl } from '../../time/TimeControl';
+import { TECH_MILESTONES } from '$lib/game/techTree/techTreeMilestonesData';
 
 describe('serializeGameState', () => {
     it('converts companies Map to object and currentDate to ISO string', () => {
@@ -33,6 +34,15 @@ describe('serializeGameState', () => {
         const serialized = serializeGameState(state);
         expect(serialized.proposals).toHaveProperty('p1');
         expect(serialized.proposals.p1.id).toBe('p1');
+    });
+
+    it('snapshots live tech milestone catalog so globalProgress persists', () => {
+        const state = minimalGameState();
+        state.timeControl = new TimeControlImpl(1);
+        state.macro = minimalMacro();
+        const serialized = serializeGameState(state);
+        expect(serialized.techMilestones?.length).toBe(TECH_MILESTONES.length);
+        expect(typeof serialized.techMilestones?.[0]?.globalProgress).toBe('number');
     });
 });
 

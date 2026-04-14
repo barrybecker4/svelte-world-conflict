@@ -85,7 +85,10 @@ export interface MacroState {
 
     achievedMilestones: string[];
     achievedMilestoneDates?: Record<string, string>;
-    effectiveUnlockYears?: Record<string, number>;
+    /** Mean of active companies' humanityMetrics.techAcceleration; refreshed before global tech step. */
+    aggregateHumanityTechAcceleration: number;
+    /** Mean of active companies' humanityMetrics.openResearch; refreshed before global tech step. */
+    aggregateHumanityOpenResearch: number;
     globalAIPopulation: GlobalAIPopulation;
     aiProductivityGain: number;
     energyCostMultiplier: number;
