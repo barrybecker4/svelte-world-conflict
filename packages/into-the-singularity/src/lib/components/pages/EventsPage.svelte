@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { browser } from '$app/environment';
     import { gameState, macroState, formatGameDate } from '$lib/stores/gameState';
     import type { GameEvent } from '$lib/game/types';
     import { getEventLogHoverImagePath } from '$lib/client/eventImages';
@@ -8,12 +9,61 @@
     import { getPolicyResolvedAftermathCardFields } from '$lib/game/policy/policyAftermath';
     import PolicyAftermathCard from '$lib/components/policy/PolicyAftermathCard.svelte';
 
+    const STORAGE_FILTER = 'its_events_log_filter_type';
+    const STORAGE_SEARCH = 'its_events_log_search';
+
+    const ALLOWED_EVENT_FILTER_VALUES = new Set([
+        '',
+        'black_swan',
+        'tech_unlock',
+        'patent_discovered',
+        'world_event',
+        'macro_change',
+        'policy_resolved',
+        'player_deal',
+        'share_price_warning',
+        'game_end'
+    ]);
+
+    function loadStoredFilter(): string {
+        if (!browser || typeof localStorage === 'undefined') return '';
+        try {
+            const v = localStorage.getItem(STORAGE_FILTER);
+            if (v === null || v === '') return '';
+            if (ALLOWED_EVENT_FILTER_VALUES.has(v)) return v;
+            return '';
+        } catch {
+            return '';
+        }
+    }
+
+    function loadStoredSearch(): string {
+        if (!browser || typeof localStorage === 'undefined') return '';
+        try {
+            return localStorage.getItem(STORAGE_SEARCH) ?? '';
+        } catch {
+            return '';
+        }
+    }
+
     let gameStateData = $derived($gameState);
     let macro = $derived($macroState);
     let events = $derived(gameStateData?.eventLog || []);
 
-    let filterType = $state('');
-    let searchQuery = $state('');
+    let filterType = $state(loadStoredFilter());
+    let searchQuery = $state(loadStoredSearch());
+
+    $effect(() => {
+        const ft = filterType;
+        const sq = searchQuery;
+        if (!browser) return;
+        try {
+            localStorage.setItem(STORAGE_FILTER, ft);
+            localStorage.setItem(STORAGE_SEARCH, sq);
+        } catch {
+            // ignore quota / private mode
+        }
+    });
 
     const effectiveFilterType = $derived(filterType === '' ? null : filterType);
     let filteredEvents = $derived.by(() => {
