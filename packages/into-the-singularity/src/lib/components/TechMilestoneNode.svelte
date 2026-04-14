@@ -24,6 +24,7 @@
         Globe,
         Infinity,
         Circle,
+        CheckCircle2,
     } from 'lucide-svelte';
     import type { ComponentType } from 'svelte';
 
@@ -116,6 +117,10 @@
     const isInProgress = $derived(unlockStatus === 'in_progress');
     const isAvailable = $derived(unlockStatus === 'available');
     const isLocked = $derived(unlockStatus === 'locked');
+
+    /** Progress track for milestones not yet unlocked (skip locked: no misleading 0%). */
+    const showProgressTrack = $derived(!isUnlocked && (isAvailable || isInProgress));
+    const progressDisplay = $derived(Math.min(100, Math.max(0, Math.round(progress))));
     
     const nodeClasses = $derived([
         'tech-milestone-node',
@@ -249,26 +254,39 @@
             {/if}
         </div>
     </div>
-    
-    {#if isInProgress}
-        <div class="w-full bg-gray-700 rounded-full h-1.5 mb-1">
+
+    <!-- Fixed-height row: progress track, completion check, or spacer (locked). -->
+    <div class="h-[22px] mb-1 flex items-center w-full">
+        {#if showProgressTrack}
             <div
-                class="bg-blue-500 h-1.5 rounded-full transition-all duration-300"
-                style="width: {progress}%"
-            ></div>
-        </div>
-    {/if}
-    
-    {#if isUnlocked}
-        <div class="text-xs flex items-center gap-1">
-            {#if isCompanyUnlocked}
-                <span class="text-green-400">✓ Company</span>
-            {/if}
-            {#if isGlobalUnlocked}
-                <span class="text-blue-400">✓ Global</span>
-            {/if}
-        </div>
-    {/if}
+                class="w-full bg-gray-700 rounded-full h-1.5 overflow-hidden"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progressDisplay}
+                aria-label="Milestone progress, {progressDisplay} percent"
+            >
+                <div
+                    class="bg-blue-500 h-1.5 rounded-full transition-all duration-300"
+                    style="width: {progressDisplay}%"
+                ></div>
+            </div>
+        {:else if isUnlocked}
+            <div class="flex items-center gap-1.5 min-w-0 w-full" aria-label="Milestone unlocked">
+                <CheckCircle2 size={18} class="text-green-400 shrink-0" aria-hidden="true" />
+                <div class="text-[10px] leading-tight flex flex-wrap gap-x-1.5 gap-y-0 min-w-0">
+                    {#if isCompanyUnlocked}
+                        <span class="text-green-400/90">Company</span>
+                    {/if}
+                    {#if isGlobalUnlocked}
+                        <span class="text-blue-400/90">Global</span>
+                    {/if}
+                </div>
+            </div>
+        {:else}
+            <div class="h-1.5 w-full" aria-hidden="true"></div>
+        {/if}
+    </div>
     {#if isFocused}
         <div class="text-xs text-green-400 mt-1 font-medium">R&amp;D Focus</div>
     {:else if (isAvailable || isInProgress) && onSetRDFocus}
