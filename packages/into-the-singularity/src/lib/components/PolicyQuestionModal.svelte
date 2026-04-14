@@ -223,19 +223,20 @@
 
 {#if pendingQuestion}
     <div
-        class="fixed inset-0 z-[2000] bg-black/45 backdrop-none-sm flex items-center justify-center"
+        class="fixed inset-0 z-[2000] overflow-y-auto overscroll-y-contain bg-black/45 backdrop-none-sm"
         onclick={hasVoted ? dismissReadOnly : undefined}
         role="presentation"
     >
-        <div
-            class="bg-gray-800 rounded-lg p-6 max-w-2xl w-full mx-4 border border-gray-600"
-            onclick={(e) => e.stopPropagation()}
-            onkeydown={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="policy-question-title"
-            tabindex="-1"
-        >
+        <div class="min-h-full flex items-center justify-center px-4 py-4 sm:py-8">
+            <div
+                class="bg-gray-800 rounded-lg p-6 max-w-2xl w-full border border-gray-600"
+                onclick={(e) => e.stopPropagation()}
+                onkeydown={(e) => e.stopPropagation()}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="policy-question-title"
+                tabindex="-1"
+            >
             <div class="flex items-center gap-2 min-w-0 mb-4">
                 <h2 id="policy-question-title" class="text-xl font-bold text-cyan-400">
                     {pendingQuestion.question.questionText}
@@ -476,6 +477,7 @@
                     </div>
                 {/if}
             </div>
+        </div>
         </div>
     </div>
 {/if}
