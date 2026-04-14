@@ -319,7 +319,14 @@ describe('getPolicyProbabilityMultiplier', () => {
         const event = findBlackSwanEvent('nation_btc_reserve');
         expect(event?.probabilityModifiersFromPolicy?.length).toBeGreaterThan(0);
         const decisions = new Map([['strict_crypto_regulation', { outcome: 'yes' as const }]]);
-        expect(getPolicyProbabilityMultiplier(event!, decisions)).toBeCloseTo(0.55, 5);
+        expect(getPolicyProbabilityMultiplier(event!, decisions)).toBeCloseTo(0.45, 5);
+    });
+
+    it('stablecoin_depeg scales down when strict_crypto_regulation is yes', () => {
+        const event = findBlackSwanEvent('stablecoin_depeg');
+        expect(event?.probabilityModifiersFromPolicy?.length).toBeGreaterThan(0);
+        const decisions = new Map([['strict_crypto_regulation', { outcome: 'yes' as const }]]);
+        expect(getPolicyProbabilityMultiplier(event!, decisions)).toBeCloseTo(0.7, 5);
     });
 
     it('nation_btc_legal_tender scales down slightly when strict_crypto_regulation is yes', () => {
