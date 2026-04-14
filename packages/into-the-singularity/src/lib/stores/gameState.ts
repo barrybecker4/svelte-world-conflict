@@ -3,7 +3,7 @@
 import { writable, derived, get, type Writable } from 'svelte/store';
 import type { GameState, Company, MacroState, GameStateData } from '$lib/game/types';
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
-import { dedupeEventLogById } from '$lib/game/utils/eventLogUtils';
+import { dedupeEventLogByIdAndTechUnlockMilestone } from '$lib/game/utils/eventLogUtils';
 import { deserializeDate } from '$lib/game/utils/serializationUtils';
 import { mergePendingPolicyVotesFromCurrent } from './mergePendingPolicyVotes';
 import { mergeEventLogsForUpdate } from './mergeEventLogsForUpdate';
@@ -90,6 +90,9 @@ export function initializeGameState(
         if (gameId) lastAppliedLastUpdateAtByGameId.delete(gameId);
     }
     const deserialized = deserializeGameState(state);
+    if (deserialized.eventLog?.length) {
+        deserialized.eventLog = dedupeEventLogByIdAndTechUnlockMilestone(deserialized.eventLog);
+    }
     gameState.set(deserialized);
     updateDerivedStores(deserialized);
 }
@@ -144,7 +147,7 @@ export function updateGameState(
         deserialized.eventLog = mergeEventLogsForUpdate(current.eventLog, deserialized.eventLog);
     }
     if (deserialized.eventLog?.length) {
-        deserialized.eventLog = dedupeEventLogById(deserialized.eventLog);
+        deserialized.eventLog = dedupeEventLogByIdAndTechUnlockMilestone(deserialized.eventLog);
     }
     if (
         !isDifferentGame &&

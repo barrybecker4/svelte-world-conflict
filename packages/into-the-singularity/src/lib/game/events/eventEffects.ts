@@ -2,17 +2,19 @@
 
 import type { GameState, ActiveEvent, BlackSwanEvent } from '../types';
 import type { EventEffect } from '../types';
+import { recordGlobalMilestoneAchievement } from '../techTree/techMilestoneCatalogSync';
 import { applyEventEffect } from './eventEffectHandlers';
 
 function applyAlienCollaborationTechUnlock(effect: EventEffect, state: GameState): void {
     if (effect.type !== 'tech_milestone_unlock' || effect.target !== 'warp_speed') return;
+    const d = state.currentDate;
     if (state.macro.achievedMilestones.includes('warp_speed')) {
         if (!state.macro.achievedMilestones.includes('energy_free')) {
-            state.macro.achievedMilestones.push('energy_free');
+            recordGlobalMilestoneAchievement(state.macro, 'energy_free', d);
         }
         return;
     }
-    state.macro.achievedMilestones.push('warp_speed');
+    recordGlobalMilestoneAchievement(state.macro, 'warp_speed', d);
 }
 
 function applyStockFactorForEffect(effect: EventEffect, eventId: string, macro: GameState['macro']): void {
@@ -46,7 +48,7 @@ function applyOnePrimaryEffect(event: BlackSwanEvent, effect: EventEffect, state
             absolute: hasBtcQuantumProof ? 15 : -15
         };
     }
-    applyEventEffect(effectToApply, macro);
+    applyEventEffect(effectToApply, macro, { currentDate: state.currentDate });
     applyStockFactorForEffect(effectToApply, event.id, macro);
     applyTechProgressEventFactorForEffect(effectToApply, event.id, macro);
 }
@@ -61,7 +63,7 @@ export function applySecondaryEffectsForEvent(event: BlackSwanEvent, state: Game
     const { macro } = state;
     for (const secondary of event.secondaryEffects) {
         if (Math.random() < secondary.probability) {
-            applyEventEffect(secondary.effect, macro);
+            applyEventEffect(secondary.effect, macro, { currentDate: state.currentDate });
             activeEvent.appliedEffects.push(secondary.effect);
             applyStockFactorForEffect(secondary.effect, event.id, macro);
             applyTechProgressEventFactorForEffect(secondary.effect, event.id, macro);

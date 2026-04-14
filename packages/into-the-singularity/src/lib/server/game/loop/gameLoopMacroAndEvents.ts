@@ -9,9 +9,10 @@ import {
     triggerSingularityNearEvent
 } from '$lib/game/events/EventProcessor';
 import { recordSnapshot, updateAssetPrices, updateLastSnapshotAfterEvents } from '../macro/MacroHistoryManager';
-import { advanceGlobalTech, getMilestone, getMilestoneRamifications } from '$lib/game/techTree/techTree';
+import { advanceGlobalTech, getMilestone, getMilestoneRamifications, TECH_MILESTONES } from '$lib/game/techTree/techTree';
 import { queuePolicyQuestionsForMilestone } from '$lib/game/policy/policyQueue';
 import type { GameState } from '$lib/game/types';
+import { updateMacroTechDriverRollups } from '$lib/game/macro/macroTechDriverRollups';
 
 type EnsurePolicyStateFn = () => void;
 
@@ -43,8 +44,13 @@ function processBlackSwanAndTechMilestones(state: GameState, ensurePolicyState: 
         state.macro.extinctionReached = true;
     }
     const previousMilestones = [...state.macro.achievedMilestones];
-    advanceGlobalTech(state.macro, state.currentDate);
-    const newMilestones = state.macro.achievedMilestones.filter(milestone => !previousMilestones.includes(milestone));
+    updateMacroTechDriverRollups(state);
+    // Use tickCount (days processed), not calendar diff from config.startDate — saved/merged state can
+    // have startDate === currentDate or bad dates, which kept simulationDayIndex at 0 and blocked milestones.
+    const milestoneCatalog = state.techMilestones.length > 0 ? state.techMilestones : TECH_MILESTONES;
+    advanceGlobalTech(state.macro, state.currentDate, milestoneCatalog, state.tickCount);
+    const newlyAdded = state.macro.achievedMilestones.filter(milestone => !previousMilestones.includes(milestone));
+    const newMilestones = [...new Set(newlyAdded)];
     appendTechMilestoneEvents(state, newMilestones, ensurePolicyState);
     maybeTriggerSingularityNearEvent(state);
     updateGlobalAIPopulation(state.macro, state.currentDate.getFullYear());

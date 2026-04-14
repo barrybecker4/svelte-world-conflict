@@ -164,15 +164,29 @@ describe('eventEffectHandlers - structural_regime_shift', () => {
 });
 
 describe('eventEffectHandlers - tech_milestone_unlock', () => {
-    it('adds to achievedMilestones when prerequisites met', () => {
+    const achievementDate = new Date('2030-09-15T12:00:00.000Z');
+
+    it('adds to achievedMilestones when prerequisites met and records achievedMilestoneDates', () => {
         const macro = minimalMacro({ achievedMilestones: [] });
-        applyTechMilestoneUnlock({ type: 'tech_milestone_unlock', target: 'advanced_llms', description: '' }, macro);
+        applyTechMilestoneUnlock(
+            { type: 'tech_milestone_unlock', target: 'advanced_llms', description: '' },
+            macro,
+            achievementDate
+        );
         expect(macro.achievedMilestones).toContain('advanced_llms');
+        expect(macro.achievedMilestoneDates?.['advanced_llms']).toBe(achievementDate.toISOString());
     });
 
     it('does not add when already unlocked', () => {
-        const macro = minimalMacro({ achievedMilestones: ['advanced_llms'] });
-        applyTechMilestoneUnlock({ type: 'tech_milestone_unlock', target: 'advanced_llms', description: '' }, macro);
+        const macro = minimalMacro({
+            achievedMilestones: ['advanced_llms'],
+            achievedMilestoneDates: { advanced_llms: '2025-01-01T00:00:00.000Z' }
+        });
+        applyTechMilestoneUnlock(
+            { type: 'tech_milestone_unlock', target: 'advanced_llms', description: '' },
+            macro,
+            achievementDate
+        );
         expect(macro.achievedMilestones.filter(m => m === 'advanced_llms').length).toBe(1);
     });
 
@@ -180,7 +194,8 @@ describe('eventEffectHandlers - tech_milestone_unlock', () => {
         const macro = minimalMacro({ achievedMilestones: [] });
         applyTechMilestoneUnlock(
             { type: 'tech_milestone_unlock', target: 'ai_workers_viable', description: '' },
-            macro
+            macro,
+            achievementDate
         );
         expect(macro.achievedMilestones).not.toContain('ai_workers_viable');
     });
@@ -189,9 +204,11 @@ describe('eventEffectHandlers - tech_milestone_unlock', () => {
         const macro = minimalMacro({ achievedMilestones: ['advanced_llms'] });
         applyTechMilestoneUnlock(
             { type: 'tech_milestone_unlock', target: 'ai_workers_viable', description: '' },
-            macro
+            macro,
+            achievementDate
         );
         expect(macro.achievedMilestones).toContain('ai_workers_viable');
+        expect(macro.achievedMilestoneDates?.['ai_workers_viable']).toBe(achievementDate.toISOString());
     });
 
     it('throws on unknown milestone id', () => {
@@ -199,9 +216,21 @@ describe('eventEffectHandlers - tech_milestone_unlock', () => {
         expect(() =>
             applyTechMilestoneUnlock(
                 { type: 'tech_milestone_unlock', target: 'nonexistent_milestone_xyz', description: '' },
-                macro
+                macro,
+                achievementDate
             )
         ).toThrow('unknown milestone id');
+    });
+});
+
+describe('eventEffectHandlers - applyEventEffect tech_milestone_unlock context', () => {
+    it('records achievedMilestoneDates from context.currentDate', () => {
+        const macro = minimalMacro({ achievedMilestones: [] });
+        const d = new Date('2028-01-01T00:00:00.000Z');
+        applyEventEffect({ type: 'tech_milestone_unlock', target: 'advanced_llms', description: '' }, macro, {
+            currentDate: d
+        });
+        expect(macro.achievedMilestoneDates?.['advanced_llms']).toBe(d.toISOString());
     });
 });
 

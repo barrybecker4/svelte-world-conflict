@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { appendEvent } from '../eventLogUtils';
+import { appendEvent, dedupeEventLogByIdAndTechUnlockMilestone } from '../eventLogUtils';
 import { MAX_EVENT_LOG_SIZE } from '$lib/game/constants/gameConstants';
 import type { GameState, GameEvent } from '$lib/game/types';
 
@@ -30,5 +30,27 @@ describe('appendEvent', () => {
         expect(state.eventLog.length).toBe(MAX_EVENT_LOG_SIZE);
         expect(state.eventLog[0].id).toBe('old-1');
         expect(state.eventLog[state.eventLog.length - 1].id).toBe('new');
+    });
+});
+
+describe('dedupeEventLogByIdAndTechUnlockMilestone', () => {
+    it('keeps first tech_unlock per milestone when ids differ', () => {
+        const a: GameEvent = {
+            id: 'uuid-a',
+            type: 'tech_unlock',
+            timestamp: new Date('2026-04-13'),
+            title: 'Advanced LLMs',
+            description: 'd',
+            data: { milestone: 'advanced_llms' }
+        };
+        const b: GameEvent = {
+            id: 'uuid-b',
+            type: 'tech_unlock',
+            timestamp: new Date('2026-04-13'),
+            title: 'Advanced LLMs',
+            description: 'd',
+            data: { milestone: 'advanced_llms' }
+        };
+        expect(dedupeEventLogByIdAndTechUnlockMilestone([a, b])).toEqual([a]);
     });
 });

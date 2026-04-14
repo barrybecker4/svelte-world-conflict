@@ -50,7 +50,9 @@ export {
 import { applyStructuralRegimeShift, applyTechMilestoneUnlock } from './effectHandlers/structuralRegimeEffectHandlers';
 export { applyStructuralRegimeShift, applyTechMilestoneUnlock } from './effectHandlers/structuralRegimeEffectHandlers';
 
-type EffectHandler = (effect: EventEffect, macro: MacroState) => void;
+export type ApplyEventEffectContext = { currentDate: Date };
+
+type EffectHandler = (effect: EventEffect, macro: MacroState, context?: ApplyEventEffectContext) => void;
 
 function getRequiredTechMilestoneTarget(effect: EventEffect): string {
     const target = 'target' in effect ? effect.target : undefined;
@@ -101,15 +103,17 @@ const EFFECT_HANDLERS: Record<EventEffectType, EffectHandler> = {
         /* Applied in eventEffects.applyTechProgressEventFactorForEffect with event id */
     },
     life_expectancy_change: applyLifeExpectancyChange,
-    tech_milestone_unlock: (effect, macro) => {
+    tech_milestone_unlock: (effect, macro, context) => {
         const milestoneId = getRequiredTechMilestoneTarget(effect);
+        const achievementDate = context?.currentDate ?? new Date();
         applyTechMilestoneUnlock(
             {
                 type: 'tech_milestone_unlock',
                 target: milestoneId,
                 description: effect.description
             },
-            macro
+            macro,
+            achievementDate
         );
     },
     structural_regime_shift: (effect, macro) => {
@@ -136,6 +140,6 @@ const EFFECT_HANDLERS: Record<EventEffectType, EffectHandler> = {
     gold_baseline_to_current: applyGoldBaselineToCurrent
 };
 
-export function applyEventEffect(effect: EventEffect, macro: MacroState): void {
-    EFFECT_HANDLERS[effect.type](effect, macro);
+export function applyEventEffect(effect: EventEffect, macro: MacroState, context?: ApplyEventEffectContext): void {
+    EFFECT_HANDLERS[effect.type](effect, macro, context);
 }

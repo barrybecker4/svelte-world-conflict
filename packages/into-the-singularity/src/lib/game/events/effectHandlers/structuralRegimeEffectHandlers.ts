@@ -1,4 +1,5 @@
 import type { MacroState, StructuralRegimeShiftEffect, TechMilestoneUnlockEffect } from '../../types';
+import { recordGlobalMilestoneAchievement } from '../../techTree/techMilestoneCatalogSync';
 import { TECH_MILESTONES } from '../../techTree/techTreeMilestones';
 import { prerequisitesMetForMacro } from '../../techTree/techTreePrerequisites';
 
@@ -21,7 +22,7 @@ export function applyStructuralRegimeShift(
     };
 }
 
-export function applyTechMilestoneUnlock(effect: TechMilestoneUnlockEffect, macro: MacroState): void {
+export function applyTechMilestoneUnlock(effect: TechMilestoneUnlockEffect, macro: MacroState, achievementDate: Date): void {
     const milestoneId = effect.target;
     const milestone = TECH_MILESTONES.find(m => m.id === milestoneId);
     if (!milestone) {
@@ -29,5 +30,5 @@ export function applyTechMilestoneUnlock(effect: TechMilestoneUnlockEffect, macr
     }
     if (macro.achievedMilestones.includes(milestoneId)) return;
     if (!prerequisitesMetForMacro(milestone, macro)) return;
-    macro.achievedMilestones.push(milestoneId);
+    recordGlobalMilestoneAchievement(macro, milestoneId, achievementDate);
 }

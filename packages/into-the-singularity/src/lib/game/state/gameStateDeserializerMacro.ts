@@ -11,7 +11,6 @@ import {
     readOptionalNumberOrUndefined,
     deserializeOptionalDate,
     readOptionalRecordString,
-    readOptionalRecordNumber,
     validateAssetPricesBitcoin
 } from '$lib/game/state/deserializerHelpers';
 import { deserializeMacroPolicyState } from '$lib/game/state/macroPolicyDeserializer';
@@ -121,8 +120,11 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
 
     const resolvedPolicyQuestionIds = mergeResolvedPolicyQuestionIds(raw.resolvedPolicyQuestionIds, policyDecisions);
 
+    const rawSansLegacy = { ...(raw as Record<string, unknown>) };
+    delete rawSansLegacy.effectiveUnlockYears;
+
     return {
-        ...raw,
+        ...rawSansLegacy,
         btcPerDollarAtTransition,
         initialStockIndex,
         initialGoldPrice,
@@ -149,6 +151,7 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
         techProgressEventFactors: normalizeTechProgressEventFactors(raw.techProgressEventFactors),
         bootVotes,
         achievedMilestoneDates: readOptionalRecordString(raw, 'achievedMilestoneDates'),
-        effectiveUnlockYears: readOptionalRecordNumber(raw, 'effectiveUnlockYears')
+        aggregateHumanityTechAcceleration: readOptionalNumber(raw, 'aggregateHumanityTechAcceleration', 0),
+        aggregateHumanityOpenResearch: readOptionalNumber(raw, 'aggregateHumanityOpenResearch', 0)
     } as MacroState;
 }

@@ -24,6 +24,11 @@ import { deserializeMacroState } from '$lib/game/state/gameStateDeserializerMacr
 import { normalizeGameConfiguration } from '$lib/game/state/normalizeGameConfiguration';
 import type { GameConfiguration } from '$lib/game/types';
 import { assertPortfolioBitcoinUnits } from '$lib/game/state/portfolioBitcoinInvariant';
+import {
+    applySavedGlobalProgressToTechCatalog,
+    backfillAchievedMilestoneDates
+} from '$lib/game/techTree/techMilestoneCatalogSync';
+import type { TechMilestone } from '$lib/game/techTree/techTreeMilestonesTypes';
 
 interface SerializedGameState {
     companies?: Record<string, Company> | Map<string, Company>;
@@ -109,7 +114,16 @@ function deserializeMacroHistory(macroHistory: SerializedGameState['macroHistory
 
 export function deserializeGameState(data: SerializedGameState | GameState | GameStateData): GameState {
     if (data.companies instanceof Map) {
-        return data as GameState;
+        const gs = data as GameState;
+        if (gs.macro) {
+            backfillAchievedMilestoneDates(gs.macro, gs.config?.startDate ?? gs.currentDate);
+        }
+        /**
+         * `data.companies instanceof Map` means caller already passed a live/deserialized GameState.
+         * Re-applying `gs.techMilestones` here can replay stale snapshots and regress the module-level
+         * TECH_MILESTONES catalog during runtime loops.
+         */
+        return gs;
     }
 
     const serialized = data as SerializedGameState;
@@ -138,6 +152,11 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
         : serialized.config;
 
     const config = rawConfig != null ? normalizeGameConfiguration(rawConfig as GameConfiguration) : rawConfig;
+
+    if (macro) {
+        backfillAchievedMilestoneDates(macro, config?.startDate ?? currentDate);
+    }
+    applySavedGlobalProgressToTechCatalog(serialized.techMilestones as TechMilestone[] | undefined);
 
     return {
         ...serialized,

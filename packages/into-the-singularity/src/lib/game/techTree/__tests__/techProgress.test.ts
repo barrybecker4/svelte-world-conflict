@@ -1,10 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-    computeProgressDelta,
-    computeTargetProgress,
+    combinedTechProgressEventFactor,
+    computeGlobalTechImpulseForCategory,
+    computeMilestoneProgressDelta,
+    countMajorGlobalTechAchievementsInCalendarMonth,
     daysSinceLatestPrereq,
-    getOrSampleEffectiveUnlockYear
+    effectiveGlobalProgressEarliestSimulationDay,
+    effectiveMinDaysAfterPrereq,
+    milestoneIdCountsTowardMonthlyMajorGlobalCap,
+    monthlyMajorGlobalTechUnlockAllows,
+    simulationDayIndexFromStart
 } from '../techProgress';
+import type { MacroState } from '../../types';
 import type { TechMilestone } from '../techTreeMilestonesTypes';
 import { createMacroState } from '../../macro/__tests__/helpers/macroTestUtils';
 
@@ -14,35 +21,120 @@ const stubMilestone: TechMilestone = {
     category: 'ai',
     description: '',
     prerequisites: [],
-    baseUnlockYear: 2100,
-    variance: 1,
+    difficulty: 40,
+    displayOrder: 0,
+    licenseTier: 2,
     globalProgress: 50,
     effects: []
 };
 
-describe('computeTargetProgress', () => {
-    it('is 100 when game year is at or past effective unlock year', () => {
-        expect(computeTargetProgress(2030, 2025)).toBe(100);
-        expect(computeTargetProgress(2025, 2025)).toBe(100);
+describe('simulationDayIndexFromStart', () => {
+    it('returns 0 when gameDate equals startDate even if many ticks ran in reality', () => {
+        const t = new Date('2030-06-01T12:00:00.000Z');
+        expect(simulationDayIndexFromStart(t, new Date(t.getTime()))).toBe(0);
     });
 
-    it('ramps down when game year is before unlock year', () => {
-        expect(computeTargetProgress(2020, 2030)).toBe(0);
-        const mid = computeTargetProgress(2026, 2030);
-        expect(mid).toBe(20);
-        expect(mid).toBeGreaterThan(0);
-        expect(mid).toBeLessThan(100);
+    it('counts whole days between start and game date', () => {
+        const start = new Date('2030-01-01T00:00:00.000Z');
+        const game = new Date('2030-01-05T00:00:00.000Z');
+        expect(simulationDayIndexFromStart(start, game)).toBe(4);
     });
 });
 
-describe('getOrSampleEffectiveUnlockYear', () => {
-    it('returns the same value on subsequent calls for the same macro', () => {
-        const macro = createMacroState({});
-        const m: TechMilestone = { ...stubMilestone, id: 'sample_m', variance: 2, baseUnlockYear: 2040 };
-        const a = getOrSampleEffectiveUnlockYear(macro, m);
-        const b = getOrSampleEffectiveUnlockYear(macro, m);
-        expect(b).toBe(a);
-        expect(macro.effectiveUnlockYears?.sample_m).toBe(a);
+describe('computeGlobalTechImpulseForCategory', () => {
+    it('returns finite positive impulse when politicalStability and regulatoryEnvironment are missing', () => {
+        const base = createMacroState({});
+        const stripped = {
+            ...base,
+            politicalStability: undefined,
+            regulatoryEnvironment: undefined
+        } as unknown as MacroState;
+        const impulse = computeGlobalTechImpulseForCategory(stripped, 'ai');
+        expect(Number.isFinite(impulse)).toBe(true);
+        expect(impulse).toBeGreaterThan(0);
+    });
+
+    it('increases with higher gdpGrowthRate', () => {
+        const low = createMacroState({ gdpGrowthRate: 0.01 });
+        const high = createMacroState({ gdpGrowthRate: 0.05 });
+        expect(computeGlobalTechImpulseForCategory(high, 'ai')).toBeGreaterThan(
+            computeGlobalTechImpulseForCategory(low, 'ai')
+        );
+    });
+
+    it('keeps positive tech impulse when gdpGrowthRate is deeply negative (GDP factor floor)', () => {
+        const depressed = createMacroState({ gdpGrowthRate: -0.08 });
+        expect(computeGlobalTechImpulseForCategory(depressed, 'ai')).toBeGreaterThan(0);
+    });
+
+    it('increases with aiProductivityGain', () => {
+        const base = createMacroState({ aiProductivityGain: 0 });
+        const boosted = createMacroState({ aiProductivityGain: 0.5 });
+        expect(computeGlobalTechImpulseForCategory(boosted, 'robotics')).toBeGreaterThan(
+            computeGlobalTechImpulseForCategory(base, 'robotics')
+        );
+    });
+
+    it('increases with achieved global milestone count (cumulative tech momentum)', () => {
+        const early = createMacroState({ achievedMilestones: [] });
+        const late = createMacroState({
+            achievedMilestones: Array.from({ length: 45 }, (_, i) => `momentum_pad_${i}`)
+        });
+        expect(computeGlobalTechImpulseForCategory(late, 'ai')).toBeGreaterThan(
+            computeGlobalTechImpulseForCategory(early, 'ai') * 2.5
+        );
+    });
+
+    it('applies early-game impulse ramp: few achievements yield lower impulse than mid-game', () => {
+        const few = createMacroState({ achievedMilestones: ['a', 'b', 'c'] });
+        const mid = createMacroState({
+            achievedMilestones: Array.from({ length: 25 }, (_, i) => `pad_${i}`)
+        });
+        expect(computeGlobalTechImpulseForCategory(mid, 'ai')).toBeGreaterThan(
+            computeGlobalTechImpulseForCategory(few, 'ai') * 1.2
+        );
+    });
+
+    it('does not vary impulse by regulatory or TAM across categories', () => {
+        const macro = createMacroState({
+            regulatoryEnvironment: {
+                ai_ml: 0.95,
+                semiconductors: 0.9,
+                consumer_tech: 0.9,
+                energy: 0.15,
+                finance: 0.5,
+                biotech: 0.5,
+                robotics: 0.7,
+                defense: 0.5
+            },
+            industryTAMModifiers: {
+                ai_ml: 1.35,
+                semiconductors: 1.2,
+                consumer_tech: 1.2,
+                energy: 0.55,
+                finance: 1,
+                biotech: 1,
+                robotics: 1,
+                defense: 1
+            }
+        });
+        expect(computeGlobalTechImpulseForCategory(macro, 'ai')).toBe(
+            computeGlobalTechImpulseForCategory(macro, 'energy')
+        );
+    });
+});
+
+describe('combinedTechProgressEventFactor', () => {
+    it('uses geometric mean so several moderate penalties do not multiply toward zero', () => {
+        const macro = createMacroState({
+            techProgressEventFactors: { a: 0.5, b: 0.5, c: 0.5 }
+        });
+        expect(combinedTechProgressEventFactor(macro)).toBeCloseTo(0.5, 10);
+    });
+
+    it('matches a single modifier when only one is active', () => {
+        const macro = createMacroState({ techProgressEventFactors: { war: 0.4 } });
+        expect(combinedTechProgressEventFactor(macro)).toBeCloseTo(0.4, 10);
     });
 });
 
@@ -60,18 +152,16 @@ describe('daysSinceLatestPrereq', () => {
     });
 });
 
-describe('computeProgressDelta', () => {
+describe('computeMilestoneProgressDelta', () => {
     it('multiplies progress delta by combined techProgressEventFactors', () => {
         const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.5);
         try {
             const macroBase = createMacroState({});
             const macroSlow = createMacroState({ techProgressEventFactors: { war: 0.4 } });
-
-            const targetProgress = 60;
             const gameDate = new Date('2030-06-01');
 
-            const deltaBase = computeProgressDelta(stubMilestone, macroBase, targetProgress, gameDate);
-            const deltaSlow = computeProgressDelta(stubMilestone, macroSlow, targetProgress, gameDate);
+            const deltaBase = computeMilestoneProgressDelta(stubMilestone, macroBase, gameDate);
+            const deltaSlow = computeMilestoneProgressDelta(stubMilestone, macroSlow, gameDate);
 
             expect(deltaSlow).toBeCloseTo(deltaBase * 0.4, 10);
         } finally {
@@ -79,7 +169,7 @@ describe('computeProgressDelta', () => {
         }
     });
 
-    it('zeros negative delta at 100% when minDaysAfterPrereq not satisfied and target below 100', () => {
+    it('zeros negative delta at 100% when minDaysAfterPrereq not satisfied', () => {
         vi.spyOn(Math, 'random').mockReturnValue(0.5);
         const milestone: TechMilestone = {
             ...stubMilestone,
@@ -92,8 +182,118 @@ describe('computeProgressDelta', () => {
             techProgressMultiplier: { ai: 1 }
         });
         const gameDate = new Date('2030-01-15');
-        const delta = computeProgressDelta(milestone, macro, 50, gameDate);
+        const delta = computeMilestoneProgressDelta(milestone, macro, gameDate);
         expect(delta).toBe(0);
         vi.restoreAllMocks();
+    });
+
+    it('is lower for higher milestone difficulty given the same macro', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        const macro = createMacroState({});
+        const easy: TechMilestone = { ...stubMilestone, difficulty: 20 };
+        const hard: TechMilestone = { ...stubMilestone, difficulty: 80 };
+        const gameDate = new Date('2030-06-01');
+        expect(computeMilestoneProgressDelta(easy, macro, gameDate)).toBeGreaterThan(
+            computeMilestoneProgressDelta(hard, macro, gameDate)
+        );
+        vi.restoreAllMocks();
+    });
+
+    it('returns 0 until globalProgressEarliestSimulationDay is reached', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        const macro = createMacroState({});
+        const gated: TechMilestone = {
+            ...stubMilestone,
+            globalProgressEarliestSimulationDay: 100
+        };
+        const gameDate = new Date('2030-06-01');
+        expect(computeMilestoneProgressDelta(gated, macro, gameDate, 50)).toBe(0);
+        expect(computeMilestoneProgressDelta(gated, macro, gameDate, 100)).toBeGreaterThan(0);
+        vi.restoreAllMocks();
+    });
+
+    it('keeps daily jitter from swamping tiny base progress on high-difficulty milestones', () => {
+        const macro = createMacroState({
+            techProgressMultiplier: { energy: 0.5 }
+        });
+        const hard: TechMilestone = {
+            ...stubMilestone,
+            category: 'energy',
+            difficulty: 30,
+            globalProgress: 10
+        };
+        const gameDate = new Date('2030-06-01');
+        vi.spyOn(Math, 'random').mockReturnValue(0);
+        expect(computeMilestoneProgressDelta(hard, macro, gameDate)).toBeGreaterThan(0);
+        vi.spyOn(Math, 'random').mockReturnValue(0.999999);
+        expect(computeMilestoneProgressDelta(hard, macro, gameDate)).toBeGreaterThan(0);
+        vi.restoreAllMocks();
+    });
+});
+
+describe('monthly major global tech cap', () => {
+    it('does not count advanced_llms toward the monthly cap', () => {
+        expect(milestoneIdCountsTowardMonthlyMajorGlobalCap('advanced_llms')).toBe(false);
+        expect(milestoneIdCountsTowardMonthlyMajorGlobalCap('fusion_net_gain')).toBe(true);
+    });
+
+    it('counts major achievements in the same UTC calendar month as gameDate', () => {
+        const macro = {
+            achievedMilestones: ['m1', 'm2'],
+            achievedMilestoneDates: {
+                m1: '2028-03-15T12:00:00.000Z',
+                m2: '2028-03-20T00:00:00.000Z'
+            }
+        } as unknown as MacroState;
+        expect(countMajorGlobalTechAchievementsInCalendarMonth(macro, new Date('2028-03-01T00:00:00.000Z'))).toBe(2);
+        expect(countMajorGlobalTechAchievementsInCalendarMonth(macro, new Date('2028-04-01T00:00:00.000Z'))).toBe(0);
+    });
+
+    it('monthlyMajorGlobalTechUnlockAllows is false when one major already achieved this month', () => {
+        const macro = {
+            achievedMilestones: ['m1'],
+            achievedMilestoneDates: { m1: '2028-03-10T00:00:00.000Z' }
+        } as unknown as MacroState;
+        expect(monthlyMajorGlobalTechUnlockAllows(macro, 'm2', new Date('2028-03-15T00:00:00.000Z'))).toBe(false);
+        expect(monthlyMajorGlobalTechUnlockAllows(macro, 'm2', new Date('2028-04-01T00:00:00.000Z'))).toBe(true);
+    });
+});
+
+describe('effectiveMinDaysAfterPrereq / effectiveGlobalProgressEarliestSimulationDay', () => {
+    it('shortens long min-days waits as more milestones are achieved', () => {
+        const m: TechMilestone = {
+            ...stubMilestone,
+            prerequisites: ['advanced_llms'],
+            minDaysAfterPrereq: 365
+        };
+        const early = createMacroState({ achievedMilestones: [] });
+        const late = createMacroState({
+            achievedMilestones: Array.from({ length: 40 }, (_, i) => `pad_${i}`)
+        });
+        expect(effectiveMinDaysAfterPrereq(m, early)).toBe(365);
+        expect(effectiveMinDaysAfterPrereq(m, late)).toBeLessThan(220);
+        expect(effectiveMinDaysAfterPrereq(m, late)).toBeGreaterThanOrEqual(28);
+    });
+
+    it('does not shrink small simulation-day gates (avoids same-tick collapse with new achievements)', () => {
+        const m: TechMilestone = {
+            ...stubMilestone,
+            globalProgressEarliestSimulationDay: 4
+        };
+        const macro = createMacroState({
+            achievedMilestones: ['advanced_llms', 'm1', 'm2']
+        });
+        expect(effectiveGlobalProgressEarliestSimulationDay(m, macro)).toBe(4);
+    });
+
+    it('softens large simulation-day gates when many milestones exist', () => {
+        const m: TechMilestone = {
+            ...stubMilestone,
+            globalProgressEarliestSimulationDay: 490
+        };
+        const macro = createMacroState({
+            achievedMilestones: Array.from({ length: 50 }, (_, i) => `pad_${i}`)
+        });
+        expect(effectiveGlobalProgressEarliestSimulationDay(m, macro)).toBeLessThan(200);
     });
 });

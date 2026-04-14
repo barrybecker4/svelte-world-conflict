@@ -29,3 +29,24 @@ export function dedupeEventLogById(events: GameEvent[]): GameEvent[] {
     }
     return out;
 }
+
+/**
+ * Id-dedupe first, then collapse duplicate tech_unlock rows for the same milestone.
+ * Needed when merge retains two rows with different ids (same logical unlock).
+ */
+export function dedupeEventLogByIdAndTechUnlockMilestone(events: GameEvent[]): GameEvent[] {
+    const byId = dedupeEventLogById(events);
+    const seenMilestones = new Set<string>();
+    const out: GameEvent[] = [];
+    for (const e of byId) {
+        if (e.type === 'tech_unlock') {
+            const m = (e.data as { milestone?: string } | undefined)?.milestone;
+            if (typeof m === 'string') {
+                if (seenMilestones.has(m)) continue;
+                seenMilestones.add(m);
+            }
+        }
+        out.push(e);
+    }
+    return out;
+}

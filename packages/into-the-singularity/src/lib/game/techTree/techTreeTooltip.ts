@@ -1,5 +1,18 @@
 import { getStaticImagePath } from '../utils/imagePaths';
+import type { MacroState } from '../types';
 import type { TechEffect, TechMilestone } from './techTreeMilestones';
+import { computeParallelFrontierDamp, TECH_MILESTONES } from './techTree';
+import {
+    computeExpectedDailyGlobalProgressPercent,
+    estimateInGameDaysToGlobal100Percent
+} from './techProgress';
+
+export interface TechTreeTooltipGlobalContext {
+    macro: MacroState;
+    gameDate: Date;
+    /** Same value passed to `advanceGlobalTech` (e.g. `state.tickCount`). */
+    simulationDayIndex: number;
+}
 
 const TOOLTIP_GAP = 8;
 const VIEWPORT_PADDING = 8;
@@ -23,10 +36,53 @@ function appendLabeledTextRow(parent: HTMLElement, label: string, value: string)
     parent.appendChild(row);
 }
 
-export function buildTooltipContent(milestone: TechMilestone): HTMLDivElement {
+function appendGlobalPacingSection(meta: HTMLElement, milestone: TechMilestone, ctx: TechTreeTooltipGlobalContext): void {
+    const achieved = ctx.macro.achievedMilestones.includes(milestone.id);
+    if (achieved) {
+        appendLabeledTextRow(meta, 'Global:', 'Achieved');
+        return;
+    }
+    const damp = computeParallelFrontierDamp(ctx.macro, TECH_MILESTONES, ctx.simulationDayIndex);
+    const daily = computeExpectedDailyGlobalProgressPercent(
+        milestone,
+        ctx.macro,
+        ctx.gameDate,
+        ctx.simulationDayIndex,
+        damp
+    );
+    if (daily > 0 && milestone.globalProgress < 100) {
+        appendLabeledTextRow(
+            meta,
+            'Global pace (expected):',
+            `~${daily.toFixed(3)}%/in-game day (no RNG; actual progress varies)`
+        );
+        const days = estimateInGameDaysToGlobal100Percent(
+            milestone,
+            ctx.macro,
+            ctx.gameDate,
+            ctx.simulationDayIndex,
+            damp
+        );
+        if (days != null && Number.isFinite(days)) {
+            appendLabeledTextRow(
+                meta,
+                'To 100% global (rough):',
+                `~${Math.round(days)} in-game days at that pace`
+            );
+        }
+    } else if (milestone.globalProgress >= 100) {
+        appendLabeledTextRow(meta, 'Global:', '100% — waiting on min-days or tick gates before unlock');
+    } else {
+        appendLabeledTextRow(meta, 'Global pace (expected):', '0%/day (gates or prerequisites)');
+    }
+}
+
+export function buildTooltipContent(
+    milestone: TechMilestone,
+    globalContext?: TechTreeTooltipGlobalContext
+): HTMLDivElement {
     const root = document.createElement('div');
-    root.className =
-        'tech-tree-tooltip-portal-inner flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-3';
+    root.className = 'tech-tree-tooltip-portal-inner flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-3';
 
     const textCol = document.createElement('div');
     textCol.className = 'min-w-0 flex-1';
@@ -42,7 +98,13 @@ export function buildTooltipContent(milestone: TechMilestone): HTMLDivElement {
     const meta = document.createElement('div');
     meta.className = 'text-xs';
     appendLabeledTextRow(meta, 'Category:', milestone.category);
-    appendLabeledTextRow(meta, 'Expected Year:', `${milestone.baseUnlockYear} ± ${milestone.variance}`);
+    appendLabeledTextRow(meta, 'Research difficulty:', String(milestone.difficulty));
+    if (globalContext) {
+        const paceWrap = document.createElement('div');
+        paceWrap.className = 'mt-2 pt-2 border-t border-gray-600';
+        appendGlobalPacingSection(paceWrap, milestone, globalContext);
+        meta.appendChild(paceWrap);
+    }
     if (milestone.effects.length > 0) {
         const effectsWrap = document.createElement('div');
         effectsWrap.className = 'mt-2';

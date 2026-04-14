@@ -89,4 +89,29 @@ describe('mergeEventLogsForUpdate', () => {
         expect(out).toHaveLength(1);
         expect(out[0].title).toBe('new');
     });
+
+    it('same tech milestone with different ids — keeps one row (WS merge tail vs retained)', () => {
+        const techA: GameEvent = {
+            id: 'log-a',
+            type: 'tech_unlock',
+            timestamp: new Date('2026-04-13'),
+            title: 'Advanced LLMs',
+            description: 'd',
+            data: { milestone: 'advanced_llms' }
+        };
+        const techB: GameEvent = {
+            id: 'log-b',
+            type: 'tech_unlock',
+            timestamp: new Date('2026-04-13'),
+            title: 'Advanced LLMs',
+            description: 'd',
+            data: { milestone: 'advanced_llms' }
+        };
+        const curr = [ev('older'), techA];
+        const incoming = [techB];
+        const out = mergeEventLogsForUpdate(curr, incoming);
+        expect(out.filter(e => e.type === 'tech_unlock')).toHaveLength(1);
+        expect(out.map(e => e.id)).toContain('log-a');
+        expect(out.map(e => e.id)).not.toContain('log-b');
+    });
 });

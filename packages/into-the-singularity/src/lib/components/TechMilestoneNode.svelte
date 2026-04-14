@@ -1,5 +1,8 @@
 <script lang="ts">
     import type { TechMilestone } from '$lib/game/techTree/techTree';
+    import { computeParallelFrontierDamp, TECH_MILESTONES } from '$lib/game/techTree/techTree';
+    import type { MacroState } from '$lib/game/types';
+    import { computeExpectedDailyGlobalProgressPercent } from '$lib/game/techTree/techProgress';
     import { getMilestoneIcon } from '$lib/game/techTree/techTreeIcons';
     import { buildTooltipContent, positionTooltip } from '$lib/game/techTree/techTreeTooltip';
     import {
@@ -36,9 +39,41 @@
         onTooltipOpen?: () => void;
         onTooltipClose?: () => void;
         onSetRDFocus?: (milestoneId: string) => void;
+        macro?: MacroState | null;
+        gameDate?: Date;
+        simulationDayIndex?: number;
     }
     
-    let { milestone, unlockStatus, progress, isCompanyUnlocked, isGlobalUnlocked, isFocused, x, y, onTooltipOpen, onTooltipClose, onSetRDFocus }: Props = $props();
+    let {
+        milestone,
+        unlockStatus,
+        progress,
+        isCompanyUnlocked,
+        isGlobalUnlocked,
+        isFocused,
+        x,
+        y,
+        onTooltipOpen,
+        onTooltipClose,
+        onSetRDFocus,
+        macro,
+        gameDate,
+        simulationDayIndex
+    }: Props = $props();
+
+    const dailyGlobalHint = $derived.by(() => {
+        if (!macro || !gameDate || simulationDayIndex === undefined) return null;
+        if (milestone.globalProgress >= 100) return null;
+        const damp = computeParallelFrontierDamp(macro, TECH_MILESTONES, simulationDayIndex);
+        const d = computeExpectedDailyGlobalProgressPercent(
+            milestone,
+            macro,
+            gameDate,
+            simulationDayIndex,
+            damp
+        );
+        return d > 0 ? d : null;
+    });
     
     const iconMap: Record<string, ComponentType> = {
         Brain,
@@ -126,7 +161,11 @@
             document.body.appendChild(portalEl);
         }
         portalEl.innerHTML = '';
-        portalEl.appendChild(buildTooltipContent(milestone));
+        const globalCtx =
+            macro && gameDate && simulationDayIndex !== undefined
+                ? { macro, gameDate, simulationDayIndex }
+                : undefined;
+        portalEl.appendChild(buildTooltipContent(milestone, globalCtx));
         positionTooltip(portalEl, nodeEl);
         const handleUpdate = () => {
             if (nodeEl && document.body.contains(portalEl)) positionTooltip(portalEl, nodeEl);
@@ -203,8 +242,11 @@
                 {milestone.name}
             </div>
             <div class="text-xs opacity-75">
-                {milestone.baseUnlockYear}
+                Difficulty {milestone.difficulty}
             </div>
+            {#if dailyGlobalHint != null}
+                <div class="text-[10px] opacity-70 leading-tight">Global ~{dailyGlobalHint.toFixed(2)}%/day exp.</div>
+            {/if}
         </div>
     </div>
     

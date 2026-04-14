@@ -43,22 +43,23 @@ describe('deserializeMacroState', () => {
         expect(result.resolvedPolicyQuestionIds?.has('historic_q')).toBe(true);
     });
 
-    it('preserves achievedMilestoneDates and effectiveUnlockYears when objects', () => {
+    it('preserves achievedMilestoneDates and strips legacy effectiveUnlockYears', () => {
         const raw = minimalMacro({
             achievedMilestoneDates: { m1: '2035-01-01' },
             effectiveUnlockYears: { ai: 2 }
         });
         const result = deserializeMacroState(raw as any);
         expect(result.achievedMilestoneDates).toEqual({ m1: '2035-01-01' });
-        expect(result.effectiveUnlockYears).toEqual({ ai: 2 });
+        expect((result as any).effectiveUnlockYears).toBeUndefined();
     });
 
-    it('defaults achievedMilestoneDates and effectiveUnlockYears when absent or invalid', () => {
+    it('defaults achievedMilestoneDates and humanity rollups when absent or invalid', () => {
         expect(deserializeMacroState(minimalMacro() as any).achievedMilestoneDates).toEqual({});
         expect(
             deserializeMacroState(minimalMacro({ achievedMilestoneDates: [] }) as any).achievedMilestoneDates
         ).toEqual({});
-        expect(deserializeMacroState(minimalMacro() as any).effectiveUnlockYears).toBeUndefined();
+        expect(deserializeMacroState(minimalMacro() as any).aggregateHumanityTechAcceleration).toBe(0);
+        expect(deserializeMacroState(minimalMacro() as any).aggregateHumanityOpenResearch).toBe(0);
     });
 });
 
