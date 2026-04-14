@@ -61,6 +61,7 @@ function restoreLocalTimeVoteIfNeeded(
     if (!updatedState) return;
     const playerVotes = updatedState.timeControl.playerVotes;
     playerVotes.set(playerId, localVote);
+    delete updatedState.serverActualTimeRate;
     updateGameState(updatedState, playerId);
 }
 

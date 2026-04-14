@@ -25,6 +25,11 @@ export function useTimeRate(context: UseTimeRateContext) {
         const gameStateData = context.getGameState();
         if (!gameStateData) return 1;
 
+        const serverRate = gameStateData.serverActualTimeRate;
+        if (typeof serverRate === 'number' && Number.isFinite(serverRate)) {
+            return serverRate;
+        }
+
         const humanPlayerIds = getHumanPlayerIds(gameStateData, context.getPlayers());
         const voterSet = humanPlayerIds.size > 0 ? humanPlayerIds : undefined;
         return gameStateData.timeControl.calculateActualRate(voterSet);
@@ -105,6 +110,7 @@ export function useTimeRate(context: UseTimeRateContext) {
 
     function applyLocalVote(gameStateData: GameState, playerId: string, rate: number): void {
         gameStateData.timeControl.playerVotes.set(playerId, clampTimeRate(rate));
+        delete gameStateData.serverActualTimeRate;
         context.incrementVoteUpdateCounter();
     }
 

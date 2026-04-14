@@ -27,6 +27,18 @@ describe('deserializeGameState', () => {
         expect(restored.timeControl).toBeInstanceOf(TimeControlImpl);
     });
 
+    it('copies timeControl.actualRate from wire into serverActualTimeRate', () => {
+        const state = minimalGameState();
+        state.timeControl = new TimeControlImpl(1);
+        state.companies.set('c1', minimalCompany({ id: 'c1' }));
+        state.timeControl.setPlayerVote('p1', 10);
+        state.timeControl.setPlayerVote('p2', 1);
+        const serialized = serializeGameState(state, new Set(['p1', 'p2']));
+        expect(serialized.timeControl.actualRate).toBe(5.5);
+        const restored = deserializeGameState(serialized);
+        expect(restored.serverActualTimeRate).toBe(5.5);
+    });
+
     it('preserves events when present in serialized data', () => {
         const serialized = {
             companies: {},

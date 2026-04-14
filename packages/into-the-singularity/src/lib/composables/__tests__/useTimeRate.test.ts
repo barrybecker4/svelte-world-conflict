@@ -24,6 +24,7 @@ vi.mock('multiplayer-framework/shared', () => ({
     logger: mocks.logger
 }));
 
+import type { GameState } from '$lib/game/types';
 import { useTimeRate } from '../useTimeRate';
 
 describe('useTimeRate', () => {
@@ -117,5 +118,31 @@ describe('useTimeRate', () => {
         await subject.sendTimeRateVote(4);
 
         expect(mocks.logger.error).not.toHaveBeenCalled();
+    });
+
+    it('uses serverActualTimeRate for display when present on game state', () => {
+        const gameStateStub = {
+            serverActualTimeRate: 5.5,
+            timeControl: {
+                playerVotes: new Map<string, number>([
+                    ['p1', 10],
+                    ['p2', 1]
+                ]),
+                calculateActualRate: () => 99
+            }
+        } as unknown as GameState;
+
+        const context = {
+            getGameId: () => 'game-1',
+            getPlayerId: () => 'p1',
+            getGameState: () => gameStateStub,
+            getPlayers: () => [],
+            getRequestedTimeRate: () => 10,
+            setRequestedTimeRate: vi.fn(),
+            incrementVoteUpdateCounter: vi.fn()
+        };
+
+        const subject = useTimeRate(context);
+        expect(subject.computeActualTimeRate()).toBe(5.5);
     });
 });
