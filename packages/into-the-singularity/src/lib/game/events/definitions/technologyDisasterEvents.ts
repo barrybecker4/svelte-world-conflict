@@ -36,7 +36,12 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
                 description: 'AI industry TAM decreases 15% (backlash against advanced automation)'
             },
             { type: 'market_sentiment_change', absolute: -60, description: 'Market sentiment drops 60 points' },
-            { type: 'fear_index_change', absolute: 70, description: 'Fear index increases 70 points' }
+            { type: 'fear_index_change', absolute: 70, description: 'Fear index increases 70 points' },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.79,
+                description: 'Global R&D and deployment slow amid disaster response and moratoriums on advanced fabrication'
+            }
         ],
         secondaryEffects: [],
         cascadeTriggers: [
@@ -63,7 +68,12 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
                 description: 'Energy industry TAM decreases 30%'
             },
             { type: 'market_sentiment_change', absolute: -40, description: 'Market sentiment drops 40 points' },
-            { type: 'fear_index_change', absolute: 60, description: 'Fear index increases 60 points' }
+            { type: 'fear_index_change', absolute: 60, description: 'Fear index increases 60 points' },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.96,
+                description: 'Exclusion zones and energy disruption stall labs and heavy industry'
+            }
         ],
         secondaryEffects: [],
         cascadeTriggers: [
@@ -91,7 +101,12 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
             { type: 'population_change', absolute: -0.02, description: '2% of humanity lost to outbreak' },
             { type: 'fear_index_change', absolute: 55, description: 'Fear index increases 55 points' },
             { type: 'stock_change', factor: 0.88, description: 'Stock markets drop 12%' },
-            { type: 'market_sentiment_change', absolute: -25, description: 'Market sentiment drops 25 points' }
+            { type: 'market_sentiment_change', absolute: -25, description: 'Market sentiment drops 25 points' },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.94,
+                description: 'Biosafety lockdowns and diverted funding slow non-essential research worldwide'
+            }
         ],
         secondaryEffects: [],
         cascadeTriggers: [
@@ -129,7 +144,12 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
                 description: 'AI industry TAM decreases 25% (trust collapse in AI)'
             },
             { type: 'market_sentiment_change', absolute: -55, description: 'Market sentiment drops 55 points' },
-            { type: 'fear_index_change', absolute: 75, description: 'Fear index increases 75 points' }
+            { type: 'fear_index_change', absolute: 75, description: 'Fear index increases 75 points' },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.78,
+                description: 'Governance chaos and export controls disrupt AI supply chains and frontier projects'
+            }
         ],
         secondaryEffects: [],
         cascadeTriggers: [

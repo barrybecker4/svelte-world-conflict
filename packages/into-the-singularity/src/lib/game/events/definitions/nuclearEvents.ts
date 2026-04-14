@@ -20,7 +20,12 @@ export const NUCLEAR_EVENTS: BlackSwanEvent[] = [
             { type: 'fiat_confidence_change', absolute: -30, description: 'Fiat confidence drops 30 points' },
             { type: 'market_sentiment_change', absolute: -60, description: 'Market sentiment drops 60 points' },
             { type: 'fear_index_change', absolute: 85, description: 'Fear index increases 85 points' },
-            { type: 'political_stability_change', absolute: -50, description: 'Political stability drops 50 points' }
+            { type: 'political_stability_change', absolute: -50, description: 'Political stability drops 50 points' },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.81,
+                description: 'Fallout zones, mobilization, and capital flight slow global R&D outside bunkered programs'
+            }
         ],
         secondaryEffects: [],
         cascadeTriggers: [

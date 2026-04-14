@@ -21,7 +21,12 @@ export const EMERGING_RISKS_EVENTS: BlackSwanEvent[] = [
             { type: 'inflation_change', absolute: 0.02, description: 'Inflation increases 2%' },
             { type: 'energy_cost_change', factor: 1.12, description: 'Energy costs increase 12%' },
             { type: 'market_sentiment_change', absolute: -22, description: 'Market sentiment drops 22 points' },
-            { type: 'fear_index_change', absolute: 35, description: 'Fear index increases 35 points' }
+            { type: 'fear_index_change', absolute: 35, description: 'Fear index increases 35 points' },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.92,
+                description: 'Parts shortages and shipping delays stall prototypes and factory bring-up'
+            }
         ],
         secondaryEffects: [],
         cascadeTriggers: [
@@ -57,7 +62,12 @@ export const EMERGING_RISKS_EVENTS: BlackSwanEvent[] = [
                 description: 'Finance industry TAM decreases 8% (connectivity and latency shock)'
             },
             { type: 'market_sentiment_change', absolute: -40, description: 'Market sentiment drops 40 points' },
-            { type: 'fear_index_change', absolute: 65, description: 'Fear index increases 65 points' }
+            { type: 'fear_index_change', absolute: 65, description: 'Fear index increases 65 points' },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.78,
+                description: 'LEO debris destroys comms and sensing; launch cadence and orbital labs stall'
+            }
         ],
         secondaryEffects: [],
         cascadeTriggers: [
@@ -89,7 +99,12 @@ export const EMERGING_RISKS_EVENTS: BlackSwanEvent[] = [
                 description: 'Finance industry TAM increases 6% (clarity on PQ migration)'
             },
             { type: 'market_sentiment_change', absolute: 15, description: 'Market sentiment increases 15 points' },
-            { type: 'political_stability_change', absolute: 12, description: 'Political stability increases 12 points' }
+            { type: 'political_stability_change', absolute: 12, description: 'Political stability increases 12 points' },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 1.04,
+                description: 'Clear PQ timelines and liability rules unblock enterprise and finance modernization'
+            }
         ],
         secondaryEffects: [],
         cascadeTriggers: [],
@@ -111,7 +126,12 @@ export const EMERGING_RISKS_EVENTS: BlackSwanEvent[] = [
             { type: 'stock_change', target: 'bond_index', factor: 0.88, description: 'Bond markets drop 12%' },
             { type: 'fiat_confidence_change', absolute: -14, description: 'Fiat confidence drops 14 points' },
             { type: 'market_sentiment_change', absolute: -28, description: 'Market sentiment drops 28 points' },
-            { type: 'political_stability_change', absolute: -22, description: 'Political stability drops 22 points' }
+            { type: 'political_stability_change', absolute: -22, description: 'Political stability drops 22 points' },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.96,
+                description: 'Grant freezes and procurement paralysis delay grants, visas, and megaproject starts'
+            }
         ],
         secondaryEffects: [],
         cascadeTriggers: [
@@ -139,7 +159,12 @@ export const EMERGING_RISKS_EVENTS: BlackSwanEvent[] = [
                 factor: 1.18,
                 description: 'Energy industry TAM increases 18% (grid repair and redundancy)'
             },
-            { type: 'fear_index_change', absolute: 45, description: 'Fear index increases 45 points' }
+            { type: 'fear_index_change', absolute: 45, description: 'Fear index increases 45 points' },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.93,
+                description: 'Grid hardening and transformer lead times divert capex from pure research'
+            }
         ],
         secondaryEffects: [],
         cascadeTriggers: [
@@ -175,6 +200,11 @@ export const EMERGING_RISKS_EVENTS: BlackSwanEvent[] = [
                 target: 'finance',
                 factor: 0.88,
                 description: 'Finance industry TAM decreases 12% (crypto counterparty stress)'
+            },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.97,
+                description: 'Risk-off liquidity and hiring freezes trim startup and venture-funded R&D'
             }
         ],
         secondaryEffects: [],

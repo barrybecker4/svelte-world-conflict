@@ -23,7 +23,7 @@ export const POLICY_QUESTIONS_HUMANOID_1_PER_100: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_robotics',
                 type: 'macro_delta',
-                value: 0.02,
+                value: 0.025,
                 description: 'Faster robot adoption'
             }
         ],
@@ -43,7 +43,7 @@ export const POLICY_QUESTIONS_HUMANOID_1_PER_100: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_robotics',
                 type: 'macro_delta',
-                value: -0.02,
+                value: -0.025,
                 description: 'Slower robot integration'
             }
         ],

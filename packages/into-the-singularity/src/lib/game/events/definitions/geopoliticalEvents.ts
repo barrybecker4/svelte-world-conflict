@@ -32,6 +32,11 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
                     assetMultipliers: { stock_index: -0.015, bond_index: -0.01 }
                 },
                 description: 'Long-term geopolitical risk premium'
+            },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.87,
+                description: 'Trade embargoes and defense mobilization divert fabs, talent, and funding from civilian science'
             }
         ],
         secondaryEffects: [
@@ -77,7 +82,12 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
                 factor: 1.15,
                 description: 'Defense industry TAM increases 15%'
             },
-            { type: 'fear_index_change', absolute: 50, description: 'Fear index increases 50 points' }
+            { type: 'fear_index_change', absolute: 50, description: 'Fear index increases 50 points' },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.98,
+                description: 'Short-term risk-off and travel restrictions slightly slow conferences and field work'
+            }
         ],
         secondaryEffects: [
             {
@@ -110,7 +120,12 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
                 description: 'Finance industry TAM decreases 15%'
             },
             { type: 'market_sentiment_change', absolute: -25, description: 'Market sentiment drops 25 points' },
-            { type: 'fear_index_change', absolute: 30, description: 'Fear index increases 30 points' }
+            { type: 'fear_index_change', absolute: 30, description: 'Fear index increases 30 points' },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.96,
+                description: 'Critical digital and lab infrastructure outages disrupt research workflows'
+            }
         ],
         secondaryEffects: [
             {
@@ -138,7 +153,12 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
             { type: 'stock_change', factor: 0.85, description: 'Stock markets drop 15%' },
             { type: 'asset_price_change', target: 'gold', factor: 1.08, description: 'Gold rises 8% as safe haven' },
             { type: 'fear_index_change', absolute: 70, description: 'Fear index increases 70 points' },
-            { type: 'political_stability_change', absolute: -40, description: 'Political stability drops 40 points' }
+            { type: 'political_stability_change', absolute: -40, description: 'Political stability drops 40 points' },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.93,
+                description: 'Policy uncertainty and security crackdowns slow cross-border collaboration and hiring'
+            }
         ],
         secondaryEffects: [],
         cascadeTriggers: []
