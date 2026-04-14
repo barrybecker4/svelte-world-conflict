@@ -114,6 +114,15 @@ describe('getAvailableEvents', () => {
         ).toBeDefined();
     });
 
+    it('excludes kessler_syndrome until orbital_datacenters (Data Centers in Orbit) is achieved', () => {
+        expect(getAvailableEvents(macro()).find(e => e.id === 'kessler_syndrome')).toBeUndefined();
+        expect(
+            getAvailableEvents(macro({ achievedMilestones: ['orbital_datacenters'] })).find(
+                e => e.id === 'kessler_syndrome'
+            )
+        ).toBeDefined();
+    });
+
     it('excludes quantum_cryptography_break when quantum_supremacy not achieved', () => {
         const result = getAvailableEvents(macro({ achievedMilestones: [] }));
         expect(result.find(e => e.id === 'quantum_cryptography_break')).toBeUndefined();
