@@ -232,7 +232,7 @@ describe('advanceGlobalTech', () => {
             advanceGlobalTech(macro, day1, catalog, 500);
             expect(macro.achievedMilestones).toContain('fusion_net_gain');
             expect(macro.achievedMilestones).not.toContain('fusion_5_percent');
-            const day2 = addDays(day1, 200);
+            const day2 = addDays(day1, 290);
             advanceGlobalTech(macro, day2, catalog, 501);
             expect(macro.achievedMilestones).toContain('fusion_5_percent');
         } finally {
@@ -266,14 +266,14 @@ describe('advanceGlobalTech', () => {
             const day2 = addDays(day, 1);
             advanceGlobalTech(macro, day2, catalog, 501);
             expect(macro.achievedMilestones.filter(id => id.startsWith('budget_test_'))).toEqual(['budget_test_a']);
-            const dayMonth2 = new Date(2027, 7, 1);
-            advanceGlobalTech(macro, dayMonth2, catalog, 560);
+            const dayB = addDays(day, 72);
+            advanceGlobalTech(macro, dayB, catalog, 560);
             expect(macro.achievedMilestones.filter(id => id.startsWith('budget_test_'))).toEqual([
                 'budget_test_a',
                 'budget_test_b'
             ]);
-            const dayMonth3 = new Date(2027, 8, 1);
-            advanceGlobalTech(macro, dayMonth3, catalog, 620);
+            const dayC = addDays(dayB, 72);
+            advanceGlobalTech(macro, dayC, catalog, 620);
             expect(macro.achievedMilestones).toContain('budget_test_c');
         } finally {
             randomSpy.mockRestore();

@@ -250,12 +250,14 @@ describe('monthly major global tech cap', () => {
     });
 
     it('monthlyMajorGlobalTechUnlockAllows is false when one major already achieved this month', () => {
+        const m1Iso = '2028-03-10T00:00:00.000Z';
         const macro = {
             achievedMilestones: ['m1'],
-            achievedMilestoneDates: { m1: '2028-03-10T00:00:00.000Z' }
+            achievedMilestoneDates: { m1: m1Iso }
         } as unknown as MacroState;
         expect(monthlyMajorGlobalTechUnlockAllows(macro, 'm2', new Date('2028-03-15T00:00:00.000Z'))).toBe(false);
-        expect(monthlyMajorGlobalTechUnlockAllows(macro, 'm2', new Date('2028-04-01T00:00:00.000Z'))).toBe(true);
+        expect(monthlyMajorGlobalTechUnlockAllows(macro, 'm2', new Date('2028-04-01T00:00:00.000Z'))).toBe(false);
+        expect(monthlyMajorGlobalTechUnlockAllows(macro, 'm2', new Date('2028-05-22T00:00:00.000Z'))).toBe(true);
     });
 });
 
