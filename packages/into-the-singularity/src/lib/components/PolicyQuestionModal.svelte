@@ -54,7 +54,6 @@
             : (amount: number) => formatCompactCurrency(amount)
     );
 
-    let selectedVote = $state<'yes' | 'no' | null>(null);
     let lobbyDollars = $state(0);
     let countdownNow = $state(0);
     let policyImageLoadFailed = $state(false);
@@ -197,16 +196,15 @@
         return `${Math.round(p * 100)}%`;
     }
 
-    function handleSubmit() {
-        if (!pendingQuestion || !selectedVote) return;
+    function submitVote(vote: 'yes' | 'no') {
+        if (!pendingQuestion) return;
         if (lobbyError || voteSubmitting) return;
         cancel();
-        onVote(pendingQuestion.question.id, selectedVote, Math.max(0, lobbyDollars));
+        onVote(pendingQuestion.question.id, vote, Math.max(0, lobbyDollars));
     }
 
     function dismissReadOnly() {
         cancel();
-        selectedVote = null;
         lobbyDollars = 0;
         onDismissReadOnly();
     }
@@ -463,14 +461,14 @@
                         <button
                             class="px-6 py-2 rounded bg-gray-600 hover:bg-green-700 disabled:opacity-50"
                             disabled={!!lobbyError || voteSubmitting}
-                            onclick={() => { selectedVote = 'yes'; handleSubmit(); }}
+                            onclick={() => submitVote('yes')}
                         >
                             Yes
                         </button>
                         <button
                             class="px-6 py-2 rounded bg-gray-600 hover:bg-red-700 disabled:opacity-50"
                             disabled={!!lobbyError || voteSubmitting}
-                            onclick={() => { selectedVote = 'no'; handleSubmit(); }}
+                            onclick={() => submitVote('no')}
                         >
                             No
                         </button>

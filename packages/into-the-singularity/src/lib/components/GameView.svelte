@@ -1012,8 +1012,8 @@
             const next = getNextUnvotedPolicyQuestion();
             if (next && next.question.id !== questionId) {
                 showPolicyModal = true;
-                playSoundSafe(audioSystem, SOUNDS.POLICY_VOTE);
             }
+            playSoundSafe(audioSystem, SOUNDS.POLICY_VOTE);
         } catch (error: unknown) {
             logger.error('[GameView] Failed to submit policy vote:', error);
             alert(error instanceof Error ? error.message : 'Failed to submit vote');
