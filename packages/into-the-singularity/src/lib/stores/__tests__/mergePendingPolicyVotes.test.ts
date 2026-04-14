@@ -24,12 +24,17 @@ function makePQ(
     } as PendingPolicyQuestion;
 }
 
-function minimalState(pending: PendingPolicyQuestion[], policyDecisions?: Map<string, unknown>): GameState {
+function minimalState(
+    pending: PendingPolicyQuestion[],
+    policyDecisions?: Map<string, unknown>,
+    eventLog?: { type: string; data?: Record<string, unknown> }[]
+): GameState {
     return {
         macro: {
             pendingPolicyQuestions: pending,
             policyDecisions: policyDecisions ?? new Map()
-        } as GameState['macro']
+        } as GameState['macro'],
+        eventLog: eventLog as GameState['eventLog']
     } as GameState;
 }
 
@@ -102,5 +107,18 @@ describe('mergePendingPolicyVotesFromCurrent', () => {
 
         const q = incoming.macro.pendingPolicyQuestions[0];
         expect(q.votes instanceof Map ? q.votes.get('p1') : null).toEqual(mine);
+    });
+
+    it('strips pending when current eventLog has policy_resolved (decisions map may be pruned)', () => {
+        const current = minimalState(
+            [],
+            new Map(),
+            [{ type: 'policy_resolved', data: { questionId: 'q1' } }]
+        );
+        const incoming = minimalState([makePQ('q1', new Map())]);
+
+        mergePendingPolicyVotesFromCurrent(current, incoming, 'p1');
+
+        expect(incoming.macro.pendingPolicyQuestions).toHaveLength(0);
     });
 });

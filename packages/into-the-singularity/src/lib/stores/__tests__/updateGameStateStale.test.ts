@@ -33,6 +33,20 @@ describe('updateGameState lastUpdateAt guard', () => {
         expect(get(gameState)?.tickCount).toBe(1);
     });
 
+    it('ignores duplicate same lastUpdateAt when tickCount does not advance', () => {
+        initializeGameState(serializedSnapshot(0), 'p1', 'g1');
+        updateGameState(serializedSnapshot(1), 'p1', 'g1', { lastUpdateAt: 200 });
+        updateGameState(serializedSnapshot(1), 'p1', 'g1', { lastUpdateAt: 200 });
+        expect(get(gameState)?.tickCount).toBe(1);
+    });
+
+    it('applies same lastUpdateAt when tickCount advances (same version, newer simulation)', () => {
+        initializeGameState(serializedSnapshot(0), 'p1', 'g1');
+        updateGameState(serializedSnapshot(1), 'p1', 'g1', { lastUpdateAt: 200 });
+        updateGameState(serializedSnapshot(2), 'p1', 'g1', { lastUpdateAt: 200 });
+        expect(get(gameState)?.tickCount).toBe(2);
+    });
+
     it('applies when lastUpdateAt is lower but forceApply is true (policy_vote vs tick race)', () => {
         initializeGameState(serializedSnapshot(0), 'p1', 'g1');
         updateGameState(serializedSnapshot(1), 'p1', 'g1', { lastUpdateAt: 500 });

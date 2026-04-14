@@ -1,6 +1,18 @@
 import type { GameState, PendingPolicyQuestion } from '$lib/game/types';
 import { objectToMap } from '$lib/game/utils/serializationUtils';
 
+function questionIdInPolicyResolvedEventLog(current: GameState | null, questionId: string): boolean {
+    const log = current?.eventLog;
+    if (!log?.length) return false;
+    for (let i = log.length - 1; i >= 0; i--) {
+        const e = log[i];
+        if (e?.type !== 'policy_resolved' || !e.data || typeof e.data !== 'object') continue;
+        const qid = (e.data as { questionId?: string }).questionId;
+        if (qid === questionId) return true;
+    }
+    return false;
+}
+
 type PolicyVoteEntry = { vote: 'yes' | 'no'; lobbyDollars: number };
 
 function getPlayerVote(pq: PendingPolicyQuestion, playerId: string): PolicyVoteEntry | undefined {
@@ -42,6 +54,11 @@ export function mergePendingPolicyVotesFromCurrent(
 
     for (const iq of incomingList) {
         if (iq.resolved) continue;
+
+        if (questionIdInPolicyResolvedEventLog(current, iq.question.id)) {
+            iq.resolved = true;
+            continue;
+        }
 
         if (
             questionHasPolicyDecision(current?.macro ?? null, iq.question.id) ||

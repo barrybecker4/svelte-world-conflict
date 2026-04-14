@@ -129,6 +129,13 @@ export function updateGameState(
         if (meta.lastUpdateAt < prev) {
             return;
         }
+        if (meta.lastUpdateAt === prev) {
+            const incomingTick = deserialized.tickCount ?? 0;
+            const currentTick = current.tickCount ?? 0;
+            if (incomingTick <= currentTick) {
+                return;
+            }
+        }
     }
     if (!isDifferentGame && current?.macroHistory && deserialized.macroHistory) {
         const incoming = deserialized.macroHistory;
