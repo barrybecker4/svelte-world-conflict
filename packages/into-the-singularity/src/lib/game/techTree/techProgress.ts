@@ -48,8 +48,8 @@ const MIN_GDP_FACTOR_FOR_TECH_IMPULSE = 0.12;
  * After `cumulativeMomentum`, multiplies impulse so the first many global achievements advance more
  * slowly than mid/late (parallel trees otherwise finish in a tight calendar band). Ramps to 1.0.
  */
-const EARLY_TECH_IMPULSE_RAMP_ACHIEVEMENTS = 32;
-const EARLY_TECH_IMPULSE_START_FRACTION = 0.07;
+const EARLY_TECH_IMPULSE_RAMP_ACHIEVEMENTS = 52;
+const EARLY_TECH_IMPULSE_START_FRACTION = 0.034;
 
 function earlyTechImpulseFraction(achievedCount: number): number {
     const t = Math.min(1, achievedCount / Math.max(1, EARLY_TECH_IMPULSE_RAMP_ACHIEVEMENTS));
@@ -127,7 +127,7 @@ function computeMacroTechImpulseCore(macro: MacroState): number {
     const n = macro.achievedMilestones?.length ?? 0;
     const cumulativeMomentum = 1 + cumulativeTechMomentumBonus(n);
     /** Extra slowdown while the world has few global breakthroughs (parallel trees still advance). Ramps to 1. */
-    const firstWaveThrottle = Math.min(1, 0.34 + n * 0.042);
+    const firstWaveThrottle = Math.min(1, 0.12 + n * 0.05);
     return base * cumulativeMomentum * earlyTechImpulseFraction(n) * firstWaveThrottle;
 }
 
@@ -212,7 +212,7 @@ export function monthlyMajorGlobalTechUnlockAllows(
     if (countMajorGlobalTechAchievementsInCalendarMonth(macro, gameDate) >= 1) return false;
 
     const achievedCount = macro.achievedMilestones?.length ?? 0;
-    const cooldownDays = achievedCount < 14 ? 72 : achievedCount < 20 ? 54 : achievedCount < 26 ? 38 : 0;
+    const cooldownDays = achievedCount < 16 ? 92 : achievedCount < 22 ? 58 : achievedCount < 28 ? 40 : 0;
     if (cooldownDays <= 0) return true;
 
     const dates = macro.achievedMilestoneDates ?? {};

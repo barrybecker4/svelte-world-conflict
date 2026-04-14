@@ -19,7 +19,7 @@ const SOCIETAL_COLLAPSE_EVENT: BlackSwanEvent = {
         { type: 'fiat_confidence_change', absolute: -100, description: 'Fiat confidence destroyed' },
         {
             type: 'tech_progress_event_factor',
-            factor: 0.52,
+            factor: 0.42,
             description: 'Institutional collapse and broken supply chains halt most coordinated R&D'
         }
     ],

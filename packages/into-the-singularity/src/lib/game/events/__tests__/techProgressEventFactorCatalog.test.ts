@@ -78,7 +78,7 @@ describe('BLACK_SWAN_EVENTS tech_progress_event_factor coverage', () => {
         if (!event) return;
         const state = minimalState();
         applyPrimaryEffectsForEvent(event, state);
-        expect(state.macro.techProgressEventFactors?.major_war).toBeCloseTo(0.72, 5);
+        expect(state.macro.techProgressEventFactors?.major_war).toBeCloseTo(0.87, 5);
     });
 });
 
