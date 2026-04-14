@@ -312,9 +312,9 @@ describe('formatBitcoinAmountOrThrow', () => {
         expect(formatBitcoinAmountOrThrow(Infinity, null, 'debt')).toContain('invalid');
     });
 
-    it('returns invalid message for negative btc', () => {
-        expect(formatBitcoinAmountOrThrow(-1, null, 'netWorth')).toContain('invalid');
-        expect(formatBitcoinAmountOrThrow(-0.01, null, 'x')).toContain('negative');
+    it('formats negative btc (e.g. cash debt after bitcoin standard transition)', () => {
+        expect(formatBitcoinAmountOrThrow(-1, null, 'netWorth')).toBe('₿-1');
+        expect(formatBitcoinAmountOrThrow(-0.01, null, 'x')).toBe('₿-0.01');
     });
 
     it('returns exceeds supply message when btc over cap', () => {

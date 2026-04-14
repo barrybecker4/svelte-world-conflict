@@ -12,7 +12,6 @@ export { getBtcPerDollarForDisplay, toNumeraireForDisplay, toNumeraireForDisplay
 
 export function formatBitcoinAmountOrThrow(btc: number, macro: MacroState | null | undefined, label: string): string {
     if (!Number.isFinite(btc)) return `${label}: invalid (not a number)`;
-    if (btc < 0) return `${label}: invalid (negative)`;
     const cap = getDisplayCapSupply(macro);
     if (btc > cap) return `${label}: exceeds supply (max ${formatBitcoinAmount(cap)})`;
     return formatBitcoinAmount(btc);
