@@ -24,7 +24,7 @@ export const POLICY_QUESTIONS_GENE_EDITING_DISEASES: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_biotech',
                 type: 'macro_delta',
-                value: 0.03,
+                value: 0.04,
                 description: 'Faster biotech progress'
             }
         ],
@@ -38,7 +38,7 @@ export const POLICY_QUESTIONS_GENE_EDITING_DISEASES: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_biotech',
                 type: 'macro_delta',
-                value: -0.02,
+                value: -0.025,
                 description: 'Slower biotech progress'
             }
         ],
@@ -95,7 +95,7 @@ export const POLICY_QUESTIONS_GENE_EDITING_DISEASES: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_biotech',
                 type: 'macro_delta',
-                value: 0.03,
+                value: 0.04,
                 description: 'Faster biotech progress'
             }
         ],

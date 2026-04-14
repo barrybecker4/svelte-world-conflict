@@ -45,7 +45,7 @@ export const POLICY_QUESTIONS_COGNITIVE_ENHANCEMENT: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_neurotech',
                 type: 'macro_delta',
-                value: 0.02,
+                value: 0.025,
                 description: 'Faster mind-upload progress'
             }
         ],
@@ -60,7 +60,7 @@ export const POLICY_QUESTIONS_COGNITIVE_ENHANCEMENT: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_neurotech',
                 type: 'macro_delta',
-                value: -0.02,
+                value: -0.025,
                 description: 'Slower adoption'
             }
         ],

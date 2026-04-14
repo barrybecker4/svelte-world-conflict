@@ -57,7 +57,7 @@ export const POLICY_QUESTIONS_CONSUMER_BCI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_neurotech',
                 type: 'macro_delta',
-                value: 0.03,
+                value: 0.04,
                 description: 'Faster neurotech progress'
             }
         ],
@@ -66,7 +66,7 @@ export const POLICY_QUESTIONS_CONSUMER_BCI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_neurotech',
                 type: 'macro_delta',
-                value: -0.02,
+                value: -0.025,
                 description: 'Slower neurotech progress'
             }
         ],

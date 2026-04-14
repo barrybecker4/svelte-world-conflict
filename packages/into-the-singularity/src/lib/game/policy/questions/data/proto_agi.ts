@@ -19,7 +19,7 @@ export const POLICY_QUESTIONS_PROTO_AGI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: 0.03,
+                value: 0.04,
                 description: 'Faster AI integration'
             }
         ],
@@ -34,7 +34,7 @@ export const POLICY_QUESTIONS_PROTO_AGI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: -0.02,
+                value: -0.025,
                 description: 'Slower AI growth'
             }
         ],

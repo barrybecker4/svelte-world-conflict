@@ -19,7 +19,7 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: 0.02,
+                value: 0.025,
                 description: 'Faster advancement'
             }
         ],

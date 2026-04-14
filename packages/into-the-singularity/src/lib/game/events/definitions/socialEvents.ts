@@ -20,7 +20,12 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
             },
             { type: 'ai_adoption_change', absolute: 0.2, description: 'AI adoption increases 20%' },
             { type: 'market_sentiment_change', absolute: -30, description: 'Market sentiment drops 30 points' },
-            { type: 'fear_index_change', absolute: 40, description: 'Fear index increases 40 points' }
+            { type: 'fear_index_change', absolute: 40, description: 'Fear index increases 40 points' },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.94,
+                description: 'Lab access and travel restrictions slow non-AI field research despite remote work surge'
+            }
         ],
         secondaryEffects: [],
         cascadeTriggers: [{ targetEvent: 'major_pandemic', probability: 0.1, delay: { type: 'months', count: 6 } }],
@@ -46,7 +51,12 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
             },
             { type: 'ai_adoption_change', absolute: 0.25, description: 'AI adoption increases 25%' },
             { type: 'market_sentiment_change', absolute: -55, description: 'Market sentiment drops 55 points' },
-            { type: 'fear_index_change', absolute: 70, description: 'Fear index increases 70 points' }
+            { type: 'fear_index_change', absolute: 70, description: 'Fear index increases 70 points' },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.68,
+                description: 'Essential services collapse and mortality spike derail most long-horizon science'
+            }
         ],
         secondaryEffects: [],
         cascadeTriggers: [{ targetEvent: 'humanity_wipeout', probability: 0.1, delay: { type: 'months', count: 12 } }]
@@ -67,6 +77,11 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
                 target: 'defense',
                 factor: 1.1,
                 description: 'Defense industry TAM increases 10%'
+            },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.96,
+                description: 'Strikes and unsafe field conditions slow trials, construction, and shipping'
             }
         ],
         secondaryEffects: [
@@ -97,6 +112,11 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
                 target: 'defense',
                 factor: 1.1,
                 description: 'Defense industry TAM increases 10%'
+            },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.97,
+                description: 'Chronic uncertainty and capital flight trim discretionary R&D budgets'
             }
         ],
         secondaryEffects: [
@@ -123,7 +143,12 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
         assetsAffected: ['stock_index', 'bond_index'],
         primaryEffects: [
             { type: 'regulatory_change', absolute: -0.3, description: 'Regulatory environment decreases 30%' },
-            { type: 'fiat_confidence_change', absolute: -10, description: 'Fiat confidence drops 10 points' }
+            { type: 'fiat_confidence_change', absolute: -10, description: 'Fiat confidence drops 10 points' },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.98,
+                description: 'Brain drain, surveillance overhead, and visa barriers slow open science'
+            }
         ],
         secondaryEffects: [],
         cascadeTriggers: [{ targetEvent: 'major_war', probability: 0.3, delay: { type: 'months', count: 6 } }]
@@ -147,7 +172,12 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
                 description: 'AI industry TAM decreases slightly (safety compliance)'
             },
             { type: 'fear_index_change', absolute: -25, description: 'Fear index decreases 25 points' },
-            { type: 'political_stability_change', absolute: 20, description: 'Political stability increases 20 points' }
+            { type: 'political_stability_change', absolute: 20, description: 'Political stability increases 20 points' },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 1.04,
+                description: 'Coordinated standards and shared safety funding modestly accelerate trustworthy deployment'
+            }
         ],
         secondaryEffects: [],
         cascadeTriggers: [],
@@ -165,7 +195,12 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
         primaryEffects: [
             { type: 'political_stability_change', absolute: -35, description: 'Political stability drops 35 points' },
             { type: 'market_sentiment_change', absolute: -20, description: 'Market sentiment drops 20 points' },
-            { type: 'gdp_change', absolute: -0.02, description: 'GDP growth drops 2%' }
+            { type: 'gdp_change', absolute: -0.02, description: 'GDP growth drops 2%' },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.97,
+                description: 'Strained public services and housing shortages pull researchers into relief roles'
+            }
         ],
         secondaryEffects: [],
         cascadeTriggers: [{ targetEvent: 'civil_unrest', probability: 0.25, delay: { type: 'months', count: 6 } }],
@@ -197,7 +232,12 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
                 description: 'AI industry TAM decreases 40%'
             },
             { type: 'market_sentiment_change', absolute: -45, description: 'Market sentiment drops 45 points' },
-            { type: 'fear_index_change', absolute: 80, description: 'Fear index increases 80 points' }
+            { type: 'fear_index_change', absolute: 80, description: 'Fear index increases 80 points' },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.81,
+                description: 'Trust collapse and emergency shutdowns idle AI labs and frontier robotics lines'
+            }
         ],
         secondaryEffects: [],
         cascadeTriggers: []

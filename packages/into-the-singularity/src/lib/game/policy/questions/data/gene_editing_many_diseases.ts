@@ -91,7 +91,7 @@ export const POLICY_QUESTIONS_GENE_EDITING_MANY_DISEASES: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_biotech',
                 type: 'macro_delta',
-                value: 0.04,
+                value: 0.05,
                 description: 'Faster biotech and longevity research'
             }
         ],

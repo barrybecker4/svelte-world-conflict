@@ -52,6 +52,11 @@ export const EXTRAORDINARY_EVENTS: BlackSwanEvent[] = [
                 target: 'defense',
                 factor: 1.8,
                 description: 'Defense industry TAM increases 80%'
+            },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.93,
+                description: 'Global shock and reallocation to defense and messaging slow civilian science'
             }
         ],
         secondaryEffects: [],

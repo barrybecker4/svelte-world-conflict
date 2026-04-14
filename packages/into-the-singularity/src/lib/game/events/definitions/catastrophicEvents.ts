@@ -16,7 +16,12 @@ const SOCIETAL_COLLAPSE_EVENT: BlackSwanEvent = {
         { type: 'gdp_change', absolute: -0.15, description: 'GDP growth drops 15%' },
         { type: 'political_stability_change', absolute: -80, description: 'Political stability collapses' },
         { type: 'market_sentiment_change', absolute: -90, description: 'Market sentiment collapses' },
-        { type: 'fiat_confidence_change', absolute: -100, description: 'Fiat confidence destroyed' }
+        { type: 'fiat_confidence_change', absolute: -100, description: 'Fiat confidence destroyed' },
+        {
+            type: 'tech_progress_event_factor',
+            factor: 0.52,
+            description: 'Institutional collapse and broken supply chains halt most coordinated R&D'
+        }
     ],
     secondaryEffects: [],
     cascadeTriggers: []
@@ -43,7 +48,12 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
                 description: 'Energy industry TAM increases 30% (renewable push)'
             },
             { type: 'market_sentiment_change', absolute: -30, description: 'Market sentiment drops 30 points' },
-            { type: 'fear_index_change', absolute: 50, description: 'Fear index increases 50 points' }
+            { type: 'fear_index_change', absolute: 50, description: 'Fear index increases 50 points' },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.88,
+                description: 'Displacement and infrastructure loss divert talent and capital from long-horizon science'
+            }
         ],
         secondaryEffects: [],
         cascadeTriggers: [
@@ -71,7 +81,12 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
                 description: 'Defense industry TAM increases 35% (planetary defense)'
             },
             { type: 'market_sentiment_change', absolute: -70, description: 'Market sentiment drops 70 points' },
-            { type: 'fear_index_change', absolute: 85, description: 'Fear index increases 85 points' }
+            { type: 'fear_index_change', absolute: 85, description: 'Fear index increases 85 points' },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.55,
+                description: 'Regional wipeout and dust clouds disrupt research networks and logistics worldwide'
+            }
         ],
         secondaryEffects: [],
         cascadeTriggers: [
@@ -112,7 +127,12 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
                     'Bitcoin adoption +15% if already quantum-proof (safe haven), -15% otherwise (loss of trust until proofed)'
             },
             { type: 'market_sentiment_change', absolute: -50, description: 'Market sentiment drops 50 points' },
-            { type: 'fear_index_change', absolute: 65, description: 'Fear index increases 65 points' }
+            { type: 'fear_index_change', absolute: 65, description: 'Fear index increases 65 points' },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.82,
+                description: 'Emergency migration and trust collapse slow digital and quantum R&D roadmaps'
+            }
         ],
         secondaryEffects: [],
         cascadeTriggers: [
@@ -141,7 +161,12 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
                 description: 'Energy industry TAM increases 25% (scarcity drives investment in alternatives)'
             },
             { type: 'market_sentiment_change', absolute: -30, description: 'Market sentiment drops 30 points' },
-            { type: 'fear_index_change', absolute: 40, description: 'Fear index increases 40 points' }
+            { type: 'fear_index_change', absolute: 40, description: 'Fear index increases 40 points' },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.91,
+                description: 'Input scarcity and rerouted investment delay materials and energy-intensive research'
+            }
         ],
         secondaryEffects: [],
         cascadeTriggers: [
@@ -167,6 +192,11 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
                 target: 'energy',
                 factor: 1.2,
                 description: 'Energy industry TAM increases 20% (scramble for supply)'
+            },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.88,
+                description: 'Rolling outages and factory idling interrupt experiments and chip fabrication'
             }
         ],
         secondaryEffects: [],
