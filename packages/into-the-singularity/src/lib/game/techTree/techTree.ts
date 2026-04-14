@@ -105,6 +105,13 @@ export function applyRDInvestment(company: Company, rdSpend: number, targetMiles
 
 /** Extra %/day on the eligible milestone with the lowest global progress (ties: earlier in catalog). */
 const LAGGING_FRONTIER_BONUS_PERCENT = 0.012;
+/** Soft cap: lagging bonus is slightly weaker at the very start, full strength once the tree has breadth. */
+const LAGGING_FRONTIER_BONUS_EARLY_RAMP_ACHIEVEMENTS = 15;
+
+function laggingFrontierBonusScale(achievedCount: number): number {
+    const t = Math.min(1, achievedCount / Math.max(1, LAGGING_FRONTIER_BONUS_EARLY_RAMP_ACHIEVEMENTS));
+    return Math.min(1, 0.72 + t * 0.28);
+}
 
 /**
  * Max global milestone achievements per in-game day (raised as more milestones are achieved so
@@ -120,6 +127,13 @@ const LATE_GAME_PARALLEL_FRONTIER_DAMP_MIN = 0.68;
 const DEEP_LATE_GAME_PARALLEL_FRONTIER_DAMP_MIN = 0.78;
 const LATE_GAME_PARALLEL_FRONTIER_DAMP_START_ACHIEVEMENTS = 18;
 const LATE_GAME_PARALLEL_FRONTIER_DAMP_MAX_GRINDING = 8;
+/** Extra multiplier on parallel damp while achievement count is low (many open frontiers, slow the rush). */
+const EARLY_PARALLEL_BREADTH_SLOWDOWN_START = 22;
+
+function earlyParallelBreadthSlowdown(achievedCount: number): number {
+    if (achievedCount >= EARLY_PARALLEL_BREADTH_SLOWDOWN_START) return 1;
+    return Math.min(1, 0.52 + achievedCount * 0.022);
+}
 
 /**
  * When many milestones are grinding 0→100% global progress at once, damp each branch so the opening
@@ -145,7 +159,9 @@ export function computeParallelFrontierDamp(
         lateGameFloor =
             achievedCount >= 24 ? DEEP_LATE_GAME_PARALLEL_FRONTIER_DAMP_MIN : LATE_GAME_PARALLEL_FRONTIER_DAMP_MIN;
     }
-    return Math.max(lateGameFloor, Math.min(1, raw));
+    let damp = Math.max(lateGameFloor, Math.min(1, raw));
+    damp *= earlyParallelBreadthSlowdown(achievedCount);
+    return Math.min(1, damp);
 }
 
 function maxGlobalMilestoneUnlocksPerDay(macro: MacroState): number {
@@ -186,10 +202,12 @@ function applyLaggingFrontierBonus(
     }
     if (pick === null) return;
 
+    const achievedCount = macro.achievedMilestones?.length ?? 0;
+    const laggingScale = laggingFrontierBonusScale(achievedCount);
     const m = pick.milestone;
     m.globalProgress = Math.min(
         100,
-        m.globalProgress + LAGGING_FRONTIER_BONUS_PERCENT * parallelFrontierDampFactor
+        m.globalProgress + LAGGING_FRONTIER_BONUS_PERCENT * parallelFrontierDampFactor * laggingScale
     );
 
     if (m.globalProgress >= 100) {

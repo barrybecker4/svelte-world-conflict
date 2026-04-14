@@ -201,7 +201,7 @@ describe('advanceGlobalTech', () => {
             });
             const catalog = milestoneCatalogClone();
             let d = new Date(2026, 0, 1);
-            const days = 50_000;
+            const days = 280_000;
             for (let t = 0; t < days; t++) {
                 advanceGlobalTech(macro, d, catalog, t);
                 d = new Date(d.getTime() + 86_400_000);
@@ -266,13 +266,13 @@ describe('advanceGlobalTech', () => {
             const day2 = addDays(day, 1);
             advanceGlobalTech(macro, day2, catalog, 501);
             expect(macro.achievedMilestones.filter(id => id.startsWith('budget_test_'))).toEqual(['budget_test_a']);
-            const dayB = addDays(day, 72);
+            const dayB = addDays(day, 95);
             advanceGlobalTech(macro, dayB, catalog, 560);
             expect(macro.achievedMilestones.filter(id => id.startsWith('budget_test_'))).toEqual([
                 'budget_test_a',
                 'budget_test_b'
             ]);
-            const dayC = addDays(dayB, 72);
+            const dayC = addDays(dayB, 95);
             advanceGlobalTech(macro, dayC, catalog, 620);
             expect(macro.achievedMilestones).toContain('budget_test_c');
         } finally {
@@ -345,7 +345,7 @@ describe('advanceGlobalTech', () => {
             const a = catalog.find(m => m.id === 'frontier_a')!;
             const b = catalog.find(m => m.id === 'frontier_b')!;
             expect(b.globalProgress - 5).toBeGreaterThan(a.globalProgress - 40);
-            expect(b.globalProgress).toBeGreaterThanOrEqual(5.005);
+            expect(b.globalProgress).toBeGreaterThanOrEqual(5.003);
         } finally {
             vi.restoreAllMocks();
         }
