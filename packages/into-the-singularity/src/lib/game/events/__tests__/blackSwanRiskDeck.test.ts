@@ -52,6 +52,26 @@ function activeEvent(id: string, endDate: Date | null): ActiveEvent {
 }
 
 describe('computeAdjustedDailyBlackSwanProbability', () => {
+    it('reduces nation_btc_reserve daily probability under strict crypto regulation', () => {
+        const event = BLACK_SWAN_EVENTS.find(e => e.id === 'nation_btc_reserve')!;
+        const baseState = minimalGameState({
+            macro: {
+                ...minimalGameState().macro,
+                policyDecisions: new Map([['strict_crypto_regulation', { outcome: 'no' }]])
+            } as unknown as MacroState
+        });
+        const yesState = minimalGameState({
+            macro: {
+                ...minimalGameState().macro,
+                policyDecisions: new Map([['strict_crypto_regulation', { outcome: 'yes' }]])
+            } as unknown as MacroState
+        });
+        const dailyNo = computeAdjustedDailyBlackSwanProbability(event, baseState);
+        const dailyYes = computeAdjustedDailyBlackSwanProbability(event, yesState);
+        expect(dailyYes).toBeLessThan(dailyNo);
+        expect(dailyYes / dailyNo).toBeCloseTo(0.4, 5);
+    });
+
     it('matches policy multiplier effect on alien_contact', () => {
         const event = BLACK_SWAN_EVENTS.find(e => e.id === 'alien_contact')!;
         const baseState = minimalGameState({

@@ -40,7 +40,7 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         name: 'Nation Adopts Bitcoin Reserve',
         description: 'A major nation adds Bitcoin to its reserves, driving adoption and price.',
         baseProbability: 0.029,
-        probabilityModifiersFromPolicy: [{ decisionId: 'strict_crypto_regulation', outcome: 'yes', multiplier: 0.55 }],
+        probabilityModifiersFromPolicy: [{ decisionId: 'strict_crypto_regulation', outcome: 'yes', multiplier: 0.45 }],
         severity: 2,
         duration: { type: 'instant' },
         blockedByEvents: ['bitcoin_standard'],
