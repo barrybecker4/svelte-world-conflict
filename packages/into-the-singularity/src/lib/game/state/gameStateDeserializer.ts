@@ -38,6 +38,8 @@ interface SerializedGameState {
     timeControl?: {
         baseRate?: number;
         playerVotes?: Record<string, number> | Map<string, number>;
+        /** Present on wire format from serializeGameState; not stored on TimeControlImpl. */
+        actualRate?: number;
     };
     eventLog?: Array<{ timestamp: Date | string; [key: string]: unknown }>;
     events?: BlackSwanEvent[];
@@ -102,6 +104,14 @@ function deserializeEventLog(eventLog: SerializedGameState['eventLog']): GameEve
     );
 }
 
+function readServerActualTimeRateFromSerialized(
+    timeControl: SerializedGameState['timeControl']
+): number | undefined {
+    if (timeControl == null || timeControl instanceof TimeControlImpl) return undefined;
+    const ar = (timeControl as { actualRate?: unknown }).actualRate;
+    return typeof ar === 'number' && Number.isFinite(ar) ? ar : undefined;
+}
+
 function deserializeMacroHistory(macroHistory: SerializedGameState['macroHistory']): MacroHistoryEntry[] {
     const list = macroHistory || [];
     return list.map(
@@ -158,6 +168,8 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
     }
     applySavedGlobalProgressToTechCatalog(serialized.techMilestones as TechMilestone[] | undefined);
 
+    const serverActualTimeRate = readServerActualTimeRateFromSerialized(serialized.timeControl);
+
     return {
         ...serialized,
         companies,
@@ -168,6 +180,7 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
         events,
         eventLog,
         macro: macro || serialized.macro,
-        macroHistory: macroHistory || []
+        macroHistory: macroHistory || [],
+        ...(serverActualTimeRate !== undefined && { serverActualTimeRate })
     } as GameState;
 }

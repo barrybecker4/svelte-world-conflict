@@ -96,6 +96,11 @@ export interface GameState {
     tickCount: number;
     timeControl: TimeControl;
     macroHistory: MacroHistoryEntry[];
+    /**
+     * From serialized snapshots (API/WS). Prefer for UI "actual" rate so all clients match the server.
+     * Cleared when local time votes are adjusted without a matching server snapshot.
+     */
+    serverActualTimeRate?: number;
 }
 
 export interface GameRecord {

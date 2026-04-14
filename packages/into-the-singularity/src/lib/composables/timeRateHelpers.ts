@@ -113,6 +113,7 @@ export async function syncLocalVoteBeforeRetry(
         if (!state || !playerId) return;
         const clampedRate = clampTimeRate(rate);
         state.timeControl.playerVotes.set(playerId, clampedRate);
+        delete state.serverActualTimeRate;
         context.incrementVoteUpdateCounter();
     } catch (error) {
         logger.warn('Failed to sync local vote before retry:', error);
