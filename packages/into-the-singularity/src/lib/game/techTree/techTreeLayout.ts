@@ -72,7 +72,7 @@ function positionMilestones(
     const levelSpacing = 300; // Horizontal spacing between levels (columns)
     const nodeSpacing = 180; // Vertical spacing between nodes within a level
     const paddingX = 150;
-    const paddingY = 150;
+    const paddingY = 70;
 
     const sortFallback = (a: TechMilestone, b: TechMilestone) => {
         if (a.displayOrder !== b.displayOrder) return a.displayOrder - b.displayOrder;
