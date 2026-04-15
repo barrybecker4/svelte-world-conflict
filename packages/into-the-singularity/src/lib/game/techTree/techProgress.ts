@@ -35,7 +35,7 @@ export function simulationDayIndexFromStart(startDate: Date, gameDate: Date): nu
  * **`EARLY_TECH_IMPULSE_RAMP_ACHIEVEMENTS` direction:** smaller N reaches full `earlyTechImpulseFraction`
  * sooner — i.e. it **speeds** the transition out of the early penalty if you lower N.
  */
-const DAILY_PROGRESS_BASE_SCALE = 0.3;
+const DAILY_PROGRESS_BASE_SCALE = 80;
 
 /**
  * `clamp01(0.55 + gdpGrowthRate * 14)` hits **0** when growth is about −3.9% or worse. That zeros the
@@ -48,8 +48,8 @@ const MIN_GDP_FACTOR_FOR_TECH_IMPULSE = 0.12;
  * After `cumulativeMomentum`, multiplies impulse so the first many global achievements advance more
  * slowly than mid/late (parallel trees otherwise finish in a tight calendar band). Ramps to 1.0.
  */
-const EARLY_TECH_IMPULSE_RAMP_ACHIEVEMENTS = 52;
-const EARLY_TECH_IMPULSE_START_FRACTION = 0.034;
+const EARLY_TECH_IMPULSE_RAMP_ACHIEVEMENTS = 18;
+const EARLY_TECH_IMPULSE_START_FRACTION = 0.32;
 
 function earlyTechImpulseFraction(achievedCount: number): number {
     const t = Math.min(1, achievedCount / Math.max(1, EARLY_TECH_IMPULSE_RAMP_ACHIEVEMENTS));
@@ -127,7 +127,7 @@ function computeMacroTechImpulseCore(macro: MacroState): number {
     const n = macro.achievedMilestones?.length ?? 0;
     const cumulativeMomentum = 1 + cumulativeTechMomentumBonus(n);
     /** Extra slowdown while the world has few global breakthroughs (parallel trees still advance). Ramps to 1. */
-    const firstWaveThrottle = Math.min(1, 0.12 + n * 0.05);
+    const firstWaveThrottle = Math.min(1, 0.85 + n * 0.03);
     return base * cumulativeMomentum * earlyTechImpulseFraction(n) * firstWaveThrottle;
 }
 
@@ -209,7 +209,8 @@ export function monthlyMajorGlobalTechUnlockAllows(
     gameDate: Date
 ): boolean {
     if (!milestoneIdCountsTowardMonthlyMajorGlobalCap(milestoneId)) return true;
-    if (countMajorGlobalTechAchievementsInCalendarMonth(macro, gameDate) >= 1) return false;
+    const unlocksThisMonth = countMajorGlobalTechAchievementsInCalendarMonth(macro, gameDate);
+    if (unlocksThisMonth >= 1) return false;
 
     const achievedCount = macro.achievedMilestones?.length ?? 0;
     const cooldownDays = achievedCount < 16 ? 92 : achievedCount < 22 ? 58 : achievedCount < 28 ? 40 : 0;

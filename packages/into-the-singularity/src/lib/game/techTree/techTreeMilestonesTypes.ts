@@ -1,6 +1,23 @@
-export type TechCategory = 'ai' | 'robotics' | 'energy' | 'biotech' | 'neurotech' | 'quantum' | 'space';
+export type TechCategory =
+    | 'ai'
+    | 'robotics'
+    | 'energy'
+    | 'materials'
+    | 'biotech'
+    | 'neurotech'
+    | 'quantum'
+    | 'space';
 
-export const TECH_CATEGORIES: TechCategory[] = ['ai', 'robotics', 'energy', 'biotech', 'neurotech', 'quantum', 'space'];
+export const TECH_CATEGORIES: TechCategory[] = [
+    'ai',
+    'robotics',
+    'energy',
+    'materials',
+    'biotech',
+    'neurotech',
+    'quantum',
+    'space'
+];
 
 /** License valuation band (replaces calendar-era heuristics). */
 export type TechLicenseTier = 1 | 2 | 3;

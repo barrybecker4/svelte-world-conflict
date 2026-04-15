@@ -13,7 +13,7 @@ const ENERGY_MILESTONE_GROWTH_BOOST = 0.25;
 /** Energy milestones that boost energy throughput growth. */
 const ENERGY_MILESTONES = [
     'fusion_net_gain',
-    'fusion_5_percent',
+    'fusion_1_percent',
     'fusion_10_percent',
     'fusion_40_percent',
     'energy_free'

@@ -29,6 +29,7 @@ const TECH_CATEGORY_LABELS: Record<string, string> = {
     ai: 'AI tech progress',
     robotics: 'Robotics tech progress',
     energy: 'Energy tech progress',
+    materials: 'Materials tech progress',
     biotech: 'Biotech tech progress',
     neurotech: 'Neurotech tech progress',
     quantum: 'Quantum tech progress',

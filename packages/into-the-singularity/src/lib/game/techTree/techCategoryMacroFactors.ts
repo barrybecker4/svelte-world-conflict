@@ -10,6 +10,7 @@ export const TECH_CATEGORY_INDUSTRY_WEIGHTS: Record<TechCategory, Partial<Record
     ai: { ai_ml: 0.55, semiconductors: 0.25, consumer_tech: 0.2 },
     robotics: { robotics: 0.55, semiconductors: 0.25, defense: 0.2 },
     energy: { energy: 0.85, finance: 0.15 },
+    materials: { semiconductors: 0.35, energy: 0.35, robotics: 0.3 },
     biotech: { biotech: 0.85, finance: 0.15 },
     neurotech: { biotech: 0.45, consumer_tech: 0.35, ai_ml: 0.2 },
     quantum: { semiconductors: 0.6, ai_ml: 0.25, defense: 0.15 },

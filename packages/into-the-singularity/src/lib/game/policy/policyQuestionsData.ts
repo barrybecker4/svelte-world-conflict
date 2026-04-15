@@ -8,7 +8,7 @@ import { POLICY_QUESTIONS_HUMANOID_1_PER_1000 } from './questions/data/humanoid_
 import { POLICY_QUESTIONS_HUMANOID_1_PER_100 } from './questions/data/humanoid_1_per_100';
 import { POLICY_QUESTIONS_HUMANOID_1_PER_10 } from './questions/data/humanoid_1_per_10';
 import { POLICY_QUESTIONS_HUMANOID_1_PER_1 } from './questions/data/humanoid_1_per_1';
-import { POLICY_QUESTIONS_FUSION_5_PERCENT } from './questions/data/fusion_5_percent';
+import { POLICY_QUESTIONS_fusion_1_percent } from './questions/data/fusion_1_percent';
 import { POLICY_QUESTIONS_FUSION_10_PERCENT } from './questions/data/fusion_10_percent';
 import { POLICY_QUESTIONS_GENE_EDITING_DISEASES } from './questions/data/gene_editing_diseases';
 import { POLICY_QUESTIONS_GENE_EDITING_MANY_DISEASES } from './questions/data/gene_editing_many_diseases';
@@ -30,7 +30,7 @@ export const POLICY_QUESTIONS = [
     ...POLICY_QUESTIONS_HUMANOID_1_PER_100,
     ...POLICY_QUESTIONS_HUMANOID_1_PER_10,
     ...POLICY_QUESTIONS_HUMANOID_1_PER_1,
-    ...POLICY_QUESTIONS_FUSION_5_PERCENT,
+    ...POLICY_QUESTIONS_fusion_1_percent,
     ...POLICY_QUESTIONS_FUSION_10_PERCENT,
     ...POLICY_QUESTIONS_GENE_EDITING_DISEASES,
     ...POLICY_QUESTIONS_GENE_EDITING_MANY_DISEASES,
