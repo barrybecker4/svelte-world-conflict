@@ -989,6 +989,7 @@
                 } else {
                     markPolicyQuestionResolvedOptimistically(questionId);
                 }
+                playSoundSafe(audioSystem, SOUNDS.POLICY_VOTE);
                 gameConnection.requestImmediateRefresh();
                 return;
             }
@@ -1001,6 +1002,7 @@
             markPolicyQuestionPrompted(questionId);
             if (gameId) setOnboardingProgress(gameId, { hasCompletedFirstPolicyVote: true });
             applyOptimisticPolicyVote(questionId, playerId, vote, lobbyDollars);
+            playSoundSafe(audioSystem, SOUNDS.POLICY_VOTE);
             if (parsed.gameState) {
                 handleGameUpdate(parsed.gameState, undefined, {
                     lastUpdateAt: parsed.lastUpdateAt,
@@ -1013,7 +1015,6 @@
             if (next && next.question.id !== questionId) {
                 showPolicyModal = true;
             }
-            playSoundSafe(audioSystem, SOUNDS.POLICY_VOTE);
         } catch (error: unknown) {
             logger.error('[GameView] Failed to submit policy vote:', error);
             alert(error instanceof Error ? error.message : 'Failed to submit vote');
