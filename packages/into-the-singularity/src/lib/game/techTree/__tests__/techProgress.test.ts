@@ -5,15 +5,27 @@ import {
     computeMilestoneProgressDelta,
     countMajorGlobalTechAchievementsInCalendarMonth,
     daysSinceLatestPrereq,
+    earthboundSpacePolicyProgressMultiplier,
     effectiveGlobalProgressEarliestSimulationDay,
     effectiveMinDaysAfterPrereq,
     milestoneIdCountsTowardMonthlyMajorGlobalCap,
     monthlyMajorGlobalTechUnlockAllows,
     simulationDayIndexFromStart
 } from '../techProgress';
-import type { MacroState } from '../../types';
+import type { MacroState, PolicyDecision } from '../../types';
 import type { TechMilestone } from '../techTreeMilestonesTypes';
 import { createMacroState } from '../../macro/__tests__/helpers/macroTestUtils';
+
+/** Minimal `PolicyDecision` for macro tests that only read `outcome`. */
+function decisionStub(outcome: 'yes' | 'no', questionId: string): PolicyDecision {
+    return {
+        questionId,
+        outcome,
+        effectiveProbability: 0.5,
+        resolvedAt: new Date('2030-01-01'),
+        votes: {}
+    };
+}
 
 const stubMilestone: TechMilestone = {
     id: 'test_milestone',
@@ -152,6 +164,78 @@ describe('daysSinceLatestPrereq', () => {
     });
 });
 
+describe('earthboundSpacePolicyProgressMultiplier', () => {
+    const bundleDecisions = new Map<string, PolicyDecision>([
+        ['tech_read_thoughts', decisionStub('no', 'tech_read_thoughts')],
+        ['energy_limits', decisionStub('yes', 'energy_limits')],
+        ['planetary_governance', decisionStub('yes', 'planetary_governance')],
+        ['terraforming', decisionStub('no', 'terraforming')],
+        ['human_sanctity', decisionStub('no', 'human_sanctity')],
+        ['celestial_ownership', decisionStub('no', 'celestial_ownership')],
+        ['broadcast_presence', decisionStub('no', 'broadcast_presence')]
+    ]);
+
+    it('returns 1 when any policy in the bundle does not match', () => {
+        const macro = createMacroState({
+            policyDecisions: new Map([['energy_limits', decisionStub('no', 'energy_limits')]])
+        });
+        const space: TechMilestone = { ...stubMilestone, category: 'space', displayOrder: 7 };
+        expect(earthboundSpacePolicyProgressMultiplier(macro, space)).toBe(1);
+    });
+
+    it('returns 1 for non-space milestones even when the bundle matches', () => {
+        const macro = createMacroState({ policyDecisions: new Map(bundleDecisions) });
+        expect(earthboundSpacePolicyProgressMultiplier(macro, stubMilestone)).toBe(1);
+    });
+
+    it('slows later space milestones more than earlier ones when the full bundle matches', () => {
+        const macro = createMacroState({ policyDecisions: bundleDecisions });
+        const early: TechMilestone = { ...stubMilestone, category: 'space', displayOrder: 0 };
+        const late: TechMilestone = { ...stubMilestone, category: 'space', displayOrder: 7 };
+        const mEarly = earthboundSpacePolicyProgressMultiplier(macro, early);
+        const mLate = earthboundSpacePolicyProgressMultiplier(macro, late);
+        expect(mEarly).toBe(1);
+        expect(mLate).toBeLessThan(mEarly);
+        expect(mLate).toBeCloseTo(0.405, 10);
+    });
+
+    it('scales computeMilestoneProgressDelta for space by the bundle multiplier', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        try {
+            const macroBase = createMacroState({});
+            const macroBundle = createMacroState({ policyDecisions: bundleDecisions });
+            const gameDate = new Date('2030-06-01');
+            const spaceLate: TechMilestone = {
+                ...stubMilestone,
+                category: 'space',
+                displayOrder: 7,
+                difficulty: 40
+            };
+            const damp = 0.05;
+            const deltaBase = computeMilestoneProgressDelta(
+                spaceLate,
+                macroBase,
+                gameDate,
+                Number.POSITIVE_INFINITY,
+                damp
+            );
+            const deltaBundle = computeMilestoneProgressDelta(
+                spaceLate,
+                macroBundle,
+                gameDate,
+                Number.POSITIVE_INFINITY,
+                damp
+            );
+            expect(deltaBundle).toBeCloseTo(
+                deltaBase * earthboundSpacePolicyProgressMultiplier(macroBundle, spaceLate),
+                10
+            );
+        } finally {
+            vi.restoreAllMocks();
+        }
+    });
+});
+
 describe('computeMilestoneProgressDelta', () => {
     it('multiplies progress delta by combined techProgressEventFactors', () => {
         const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.5);
@@ -160,8 +244,21 @@ describe('computeMilestoneProgressDelta', () => {
             const macroSlow = createMacroState({ techProgressEventFactors: { war: 0.4 } });
             const gameDate = new Date('2030-06-01');
 
-            const deltaBase = computeMilestoneProgressDelta(stubMilestone, macroBase, gameDate);
-            const deltaSlow = computeMilestoneProgressDelta(stubMilestone, macroSlow, gameDate);
+            const damp = 0.05;
+            const deltaBase = computeMilestoneProgressDelta(
+                stubMilestone,
+                macroBase,
+                gameDate,
+                Number.POSITIVE_INFINITY,
+                damp
+            );
+            const deltaSlow = computeMilestoneProgressDelta(
+                stubMilestone,
+                macroSlow,
+                gameDate,
+                Number.POSITIVE_INFINITY,
+                damp
+            );
 
             expect(deltaSlow).toBeCloseTo(deltaBase * 0.4, 10);
         } finally {
@@ -193,8 +290,11 @@ describe('computeMilestoneProgressDelta', () => {
         const easy: TechMilestone = { ...stubMilestone, difficulty: 20 };
         const hard: TechMilestone = { ...stubMilestone, difficulty: 80 };
         const gameDate = new Date('2030-06-01');
-        expect(computeMilestoneProgressDelta(easy, macro, gameDate)).toBeGreaterThan(
-            computeMilestoneProgressDelta(hard, macro, gameDate)
+        const damp = 0.05;
+        expect(
+            computeMilestoneProgressDelta(easy, macro, gameDate, Number.POSITIVE_INFINITY, damp)
+        ).toBeGreaterThan(
+            computeMilestoneProgressDelta(hard, macro, gameDate, Number.POSITIVE_INFINITY, damp)
         );
         vi.restoreAllMocks();
     });

@@ -27,14 +27,18 @@ export const POLICY_QUESTIONS_PROTO_AGI: PolicyQuestion[] = [
             {
                 macroField: 'politicalStability',
                 type: 'macro_delta',
-                value: -0.02,
+                value: -0.015,
                 description: 'Risk of AI discontent'
             },
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.01, description: 'Slow growth in economy' },
+            {
+                macroField: 'gdpGrowthRate',
+                type: 'macro_delta',
+                value: -0.015,
+                description: 'Slow growth in economy' },
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: -0.025,
+                value: -0.06,
                 description: 'Slower AI growth'
             }
         ],

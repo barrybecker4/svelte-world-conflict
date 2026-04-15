@@ -122,5 +122,23 @@ export function getContextProbabilityMultiplier(event: BlackSwanEvent, state: Ga
         if (policyOutcome(state, 'robot_police') === 'no') m *= 1.08;
     }
 
+    if (event.id === 'ai_takeover') {
+        const guardrails = [
+            policyOutcome(state, 'ai_political_office') === 'no',
+            policyOutcome(state, 'ai_ethical_lethal_decisions') === 'no',
+            policyOutcome(state, 'ai_global_limits') === 'yes',
+            policyOutcome(state, 'ai_alignment') === 'yes'
+        ];
+        const guardrailCount = guardrails.filter(Boolean).length;
+        if (guardrailCount > 0) {
+            // Each aligned governance decision incrementally reduces takeover risk.
+            m *= Math.pow(0.88, guardrailCount);
+        }
+        if (guardrailCount === 4) {
+            // Extra compound effect when full guardrail stack is in place.
+            m *= 0.62;
+        }
+    }
+
     return m;
 }

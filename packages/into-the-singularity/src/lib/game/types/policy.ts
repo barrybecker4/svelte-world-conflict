@@ -14,6 +14,15 @@ export interface PolicyEffectDescriptor {
     type: PolicyEffectType;
     value: number;
     description: string;
+    /**
+     * When set, this value is the anti-tech drag score for this effect (before decision-level cap/scale).
+     * Ignores registry inference and `antiTechWeight`. Use ≥0; negative values are treated as 0.
+     */
+    antiTechDrag?: number;
+    /**
+     * When set (and `antiTechDrag` is not), multiplies the registry default score from `macroField` / `type` / `value`.
+     */
+    antiTechWeight?: number;
 }
 
 /** Industry TAM multiplier applied when this policy outcome is resolved. Stacks with event modifiers. */

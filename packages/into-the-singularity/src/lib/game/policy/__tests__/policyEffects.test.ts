@@ -5,6 +5,7 @@ import type { PolicyQuestion } from '$lib/game/types/policy';
 import type { Industry } from '$lib/game/types/core';
 import { INDUSTRIES } from '$lib/game/constants';
 import { getMaxGdpGrowthCap } from '$lib/game/macro/macroIndicators';
+import { TECH_CATEGORIES } from '$lib/game/techTree/techTree';
 
 function minimalMacro(overrides: Partial<MacroState> = {}): MacroState {
     const regulatoryEnvironment = Object.keys(INDUSTRIES).reduce(
@@ -95,6 +96,149 @@ describe('applyPolicyDecisionEffects', () => {
         expect(macro.techProgressMultiplier?.ai).toBeCloseTo(1.1, 10);
         applyPolicyDecisionEffects(macro, question, 'yes');
         expect(macro.techProgressMultiplier?.ai).toBeCloseTo(1.2, 10);
+    });
+
+    it('applies additional global anti-tech drag when policy effects indicate restrictive tech stance', () => {
+        const macro = minimalMacro({
+            techProgressMultiplier: Object.fromEntries(TECH_CATEGORIES.map(category => [category, 1.0]))
+        });
+        const question: PolicyQuestion = {
+            id: 'restrictive_tech',
+            milestoneId: 'test',
+            questionText: 'Restrict?',
+            baseProbability: 0.5,
+            requirements: [],
+            effectsYes: [],
+            effectsNo: [
+                { macroField: 'techProgressMultiplier_ai', type: 'macro_delta', value: -0.05, description: '' },
+                { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.01, description: '' },
+                { macroField: 'fearIndex', type: 'macro_delta', value: 0.03, description: '' }
+            ]
+        };
+
+        applyPolicyDecisionEffects(macro, question, 'no');
+
+        for (const category of TECH_CATEGORIES) {
+            expect((macro.techProgressMultiplier?.[category] ?? 1)).toBeLessThan(1);
+            expect((macro.techProgressMultiplier?.[category] ?? 1)).toBeGreaterThanOrEqual(0.5);
+        }
+    });
+
+    it('uses antiTechDrag when set instead of inferred score', () => {
+        const macro = minimalMacro({
+            techProgressMultiplier: Object.fromEntries(TECH_CATEGORIES.map(category => [category, 1.0]))
+        });
+        const question: PolicyQuestion = {
+            id: 'explicit_drag',
+            milestoneId: 'test',
+            questionText: '?',
+            baseProbability: 0.5,
+            requirements: [],
+            effectsYes: [
+                {
+                    macroField: 'gdpGrowthRate',
+                    type: 'macro_delta',
+                    value: -0.01,
+                    description: '',
+                    antiTechDrag: 0.5
+                }
+            ],
+            effectsNo: []
+        };
+
+        applyPolicyDecisionEffects(macro, question, 'yes');
+
+        for (const category of TECH_CATEGORIES) {
+            expect((macro.techProgressMultiplier?.[category] ?? 1)).toBeLessThan(1);
+        }
+    });
+
+    it('antiTechDrag takes precedence over antiTechWeight', () => {
+        const macro = minimalMacro({
+            techProgressMultiplier: Object.fromEntries(TECH_CATEGORIES.map(category => [category, 1.0]))
+        });
+        const question: PolicyQuestion = {
+            id: 'drag_wins',
+            milestoneId: 'test',
+            questionText: '?',
+            baseProbability: 0.5,
+            requirements: [],
+            effectsYes: [
+                {
+                    macroField: 'fearIndex',
+                    type: 'macro_delta',
+                    value: 0.1,
+                    description: '',
+                    antiTechDrag: 0.01,
+                    antiTechWeight: 99
+                }
+            ],
+            effectsNo: []
+        };
+
+        applyPolicyDecisionEffects(macro, question, 'yes');
+
+        const robotics = macro.techProgressMultiplier?.robotics ?? 1;
+        expect(robotics).toBeGreaterThan(0.99);
+    });
+
+    it('scales inferred anti-tech by antiTechWeight when antiTechDrag is unset', () => {
+        const macroNoWeight = minimalMacro({
+            techProgressMultiplier: Object.fromEntries(TECH_CATEGORIES.map(category => [category, 1.0]))
+        });
+        const macroHalfFear = minimalMacro({
+            techProgressMultiplier: Object.fromEntries(TECH_CATEGORIES.map(category => [category, 1.0]))
+        });
+        const baseQuestion: PolicyQuestion = {
+            id: 'fear_only',
+            milestoneId: 'test',
+            questionText: '?',
+            baseProbability: 0.5,
+            requirements: [],
+            effectsYes: [{ macroField: 'fearIndex', type: 'macro_delta', value: 0.05, description: '' }],
+            effectsNo: []
+        };
+        const weightedQuestion: PolicyQuestion = {
+            ...baseQuestion,
+            id: 'fear_half',
+            effectsYes: [
+                { macroField: 'fearIndex', type: 'macro_delta', value: 0.05, description: '', antiTechWeight: 0.5 }
+            ]
+        };
+
+        applyPolicyDecisionEffects(macroNoWeight, baseQuestion, 'yes');
+        applyPolicyDecisionEffects(macroHalfFear, weightedQuestion, 'yes');
+
+        const r0 = macroNoWeight.techProgressMultiplier?.robotics ?? 1;
+        const r1 = macroHalfFear.techProgressMultiplier?.robotics ?? 1;
+        expect(r0).toBeLessThan(1);
+        expect(r1).toBeLessThan(1);
+        expect(r1).toBeGreaterThan(r0);
+    });
+
+    it('does not apply global anti-tech drag when policy branch is pro-tech', () => {
+        const macro = minimalMacro({
+            techProgressMultiplier: Object.fromEntries(TECH_CATEGORIES.map(category => [category, 1.0]))
+        });
+        const question: PolicyQuestion = {
+            id: 'pro_tech',
+            milestoneId: 'test',
+            questionText: 'Accelerate?',
+            baseProbability: 0.5,
+            requirements: [],
+            effectsYes: [
+                { macroField: 'techProgressMultiplier_ai', type: 'macro_delta', value: 0.05, description: '' },
+                { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: '' },
+                { macroField: 'fearIndex', type: 'macro_delta', value: -0.02, description: '' }
+            ],
+            effectsNo: []
+        };
+
+        applyPolicyDecisionEffects(macro, question, 'yes');
+
+        expect(macro.techProgressMultiplier?.ai).toBeGreaterThan(1);
+        expect(macro.techProgressMultiplier?.robotics).toBe(1);
+        expect(macro.techProgressMultiplier?.energy).toBe(1);
     });
 
     it('applies effectsNo when outcome is no', () => {

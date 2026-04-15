@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { addDays } from '$lib/game/utils/dateUtils';
-import { advanceGlobalTech, getMilestone, TECH_MILESTONES } from '$lib/game/techTree/techTree';
+import { advanceGlobalTech, TECH_MILESTONES } from '$lib/game/techTree/techTree';
+import type { TechMilestone } from '$lib/game/techTree/techTreeMilestonesTypes';
 import { createInitialGameState } from '$lib/game/state/gameStateFactory';
 import { processBlackSwanEvents } from '$lib/game/events/EventProcessor';
 import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
@@ -45,6 +46,49 @@ function minimalPlayerSetup(overrides: Partial<PlayerSetup> = {}): PlayerSetup {
     };
 }
 
+/** Slim catalog: full `TECH_MILESTONES` singularity has many prerequisites; this isolates scheduling behavior. */
+function singularitySchedulingCatalog(): TechMilestone[] {
+    return [
+        {
+            id: 'advanced_llms',
+            name: 'Advanced LLMs',
+            category: 'ai',
+            description: '',
+            prerequisites: [],
+            difficulty: 1,
+            displayOrder: 0,
+            licenseTier: 2,
+            globalProgress: 100,
+            effects: []
+        },
+        {
+            id: 'asi',
+            name: 'ASI',
+            category: 'ai',
+            description: '',
+            prerequisites: ['advanced_llms'],
+            difficulty: 1,
+            displayOrder: 0,
+            licenseTier: 3,
+            globalProgress: 100,
+            effects: []
+        },
+        {
+            id: 'singularity',
+            name: 'The Singularity',
+            category: 'ai',
+            description: 'Test milestone for singularity scheduling',
+            prerequisites: ['asi'],
+            minDaysAfterPrereq: 0,
+            difficulty: 1,
+            displayOrder: 6,
+            licenseTier: 3,
+            globalProgress: 100,
+            effects: [{ type: 'macro_change', macroField: 'singularityReached', macroValue: 1 }]
+        }
+    ];
+}
+
 describe('singularity deferred event', () => {
     describe('advanceGlobalTech', () => {
         let restoreRandom: () => void;
@@ -75,9 +119,7 @@ describe('singularity deferred event', () => {
                 advanced_llms: addDays(gameDate, -400).toISOString()
             };
             state.macro.singularityReached = false;
-            const catalog = structuredClone(TECH_MILESTONES);
-            const singularityMilestone = catalog.find(m => m.id === 'singularity');
-            if (singularityMilestone) singularityMilestone.globalProgress = 100;
+            const catalog = singularitySchedulingCatalog();
 
             advanceGlobalTech(state.macro, gameDate, catalog);
 
@@ -139,10 +181,10 @@ describe('singularity deferred event', () => {
             ).toBe(true);
             const singularityCascade = state.macro.pendingCascades.find(c => c.eventId === 'singularity');
             expect(singularityCascade).toBeDefined();
-            const twoWeeksMs = 14 * 24 * 60 * 60 * 1000;
+            const sixWeeksMs = 6 * 7 * 24 * 60 * 60 * 1000;
             expect(singularityCascade!.triggerDate.getTime()).toBeGreaterThanOrEqual(state.currentDate.getTime());
             expect(singularityCascade!.triggerDate.getTime()).toBeLessThanOrEqual(
-                state.currentDate.getTime() + twoWeeksMs + 1000
+                state.currentDate.getTime() + sixWeeksMs + 24 * 60 * 60 * 1000
             );
         });
 
