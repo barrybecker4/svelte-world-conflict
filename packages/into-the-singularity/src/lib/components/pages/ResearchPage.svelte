@@ -164,6 +164,7 @@
                     <TechTreeVisualization
                         {company}
                         {macro}
+                        gameTechMilestones={gameStateSnapshot?.techMilestones}
                         gameDate={gameStateSnapshot?.currentDate}
                         simulationDayIndex={gameStateSnapshot?.tickCount ?? 0}
                         onSetRDFocus={gameId && playerId ? setRDFocus : undefined}

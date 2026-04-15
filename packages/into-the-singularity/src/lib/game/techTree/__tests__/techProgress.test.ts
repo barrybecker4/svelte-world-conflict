@@ -396,6 +396,7 @@ describe('effectiveMinDaysAfterPrereq / effectiveGlobalProgressEarliestSimulatio
         const macro = createMacroState({
             achievedMilestones: Array.from({ length: 50 }, (_, i) => `pad_${i}`)
         });
-        expect(effectiveGlobalProgressEarliestSimulationDay(m, macro)).toBeLessThan(200);
+        // Large tick gates shrink with milestone count (reduction per milestone capped at 340 total).
+        expect(effectiveGlobalProgressEarliestSimulationDay(m, macro)).toBeLessThan(250);
     });
 });

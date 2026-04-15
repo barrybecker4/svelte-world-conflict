@@ -1,18 +1,43 @@
 import { describe, it, expect } from 'vitest';
 import { deserializeGameState } from '../gameStateDeserializer';
-import { minimalGameState, minimalCompany } from '../../ai/__tests__/aiTestHelpers';
+import { minimalGameState, minimalCompany, minimalMacro } from '../../ai/__tests__/aiTestHelpers';
 import { TimeControlImpl } from '../../time/TimeControl';
 import { serializeGameState } from '../gameStateSerializer';
 import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '../../constants/gameConstants';
+import { TECH_MILESTONES } from '../../techTree/techTreeMilestonesData';
+import { snapshotBaselineTechMilestoneCatalogForNewGame } from '../../techTree/techMilestoneCatalogSync';
 
 describe('deserializeGameState', () => {
     it('returns input unchanged when companies is already a Map', () => {
         const state = minimalGameState();
         state.timeControl = new TimeControlImpl(1);
         state.companies.set('c1', minimalCompany({ id: 'c1' }));
+        state.techMilestones = snapshotBaselineTechMilestoneCatalogForNewGame();
         const result = deserializeGameState(state);
         expect(result).toBe(state);
         expect(result.companies).toBe(state.companies);
+    });
+
+    it('merges tech milestone globalProgress into module catalog when deserializing live GameState', () => {
+        const quantum = TECH_MILESTONES.find((m) => m.id === 'quantum_10_qubits');
+        if (!quantum) throw new Error('quantum_10_qubits');
+        const prevModule = quantum.globalProgress;
+        quantum.globalProgress = 99;
+
+        const state = minimalGameState({
+            macro: minimalMacro(),
+            techMilestones: snapshotBaselineTechMilestoneCatalogForNewGame(),
+            timeControl: new TimeControlImpl(1)
+        });
+        state.companies.set('c1', minimalCompany({ id: 'c1' }));
+        const tm = state.techMilestones.find((m) => m.id === 'quantum_10_qubits');
+        if (!tm) throw new Error('quantum in snapshot');
+        tm.globalProgress = 12.5;
+
+        deserializeGameState(state);
+
+        expect(quantum.globalProgress).toBe(12.5);
+        quantum.globalProgress = prevModule;
     });
 
     it('converts serialized object to Map-based GameState', () => {

@@ -9,10 +9,10 @@ export const MATERIALS_TECH_MILESTONES: TechMilestone[] = [
         prerequisites: ['advanced_llms'],
         globalProgressEarliestSimulationDay: 65,
         minDaysAfterPrereq: 40,
-        difficulty: 14,
+        difficulty: 15,
         displayOrder: 0,
         licenseTier: 1,
-        globalProgress: 25,
+        globalProgress: 45,
         effects: [{ type: 'tam_multiply', target: 'semiconductors', factor: 1.10 }]
     },
     {
@@ -22,7 +22,7 @@ export const MATERIALS_TECH_MILESTONES: TechMilestone[] = [
         description: 'High-field superconducting magnets manufactured for commercial fusion reactors',
         prerequisites: ['graphene_industrial'],
         minDaysAfterPrereq: 110,
-        difficulty: 24,
+        difficulty: 26,
         displayOrder: 1,
         licenseTier: 2,
         globalProgress: 0,

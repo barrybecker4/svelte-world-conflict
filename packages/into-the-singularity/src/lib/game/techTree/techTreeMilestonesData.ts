@@ -20,3 +20,8 @@ export const TECH_MILESTONES: TechMilestone[] = [
     ...QUANTUM_TECH_MILESTONES,
     ...SPACE_TECH_MILESTONES
 ];
+
+/** Immutable `globalProgress` from milestone data files; used when resetting / new game (see `techMilestoneCatalogSync`). */
+export const TECH_MILESTONE_DATA_FILE_GLOBAL_PROGRESS: Readonly<Record<string, number>> = Object.freeze(
+    Object.fromEntries(TECH_MILESTONES.map(m => [m.id, m.globalProgress]))
+);

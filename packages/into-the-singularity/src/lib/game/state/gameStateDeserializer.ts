@@ -129,10 +129,14 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
             backfillAchievedMilestoneDates(gs.macro, gs.config?.startDate ?? gs.currentDate);
         }
         /**
-         * `data.companies instanceof Map` means caller already passed a live/deserialized GameState.
-         * Re-applying `gs.techMilestones` here can replay stale snapshots and regress the module-level
-         * TECH_MILESTONES catalog during runtime loops.
+         * Live `GameState` carries authoritative `techMilestones` (cloned catalog advanced on the server).
+         * The research UI reads `globalProgress` from the module-level `TECH_MILESTONES` array; JSON
+         * deserialization merges saved progress into that module, but updates that pass an already
+         * materialized `GameState` (e.g. `companies` as Map) used to skip this step and left the module
+         * stale — often showing full progress bars. Keep the module aligned whenever we apply a full
+         * in-memory snapshot.
          */
+        applySavedGlobalProgressToTechCatalog(gs.techMilestones);
         return gs;
     }
 

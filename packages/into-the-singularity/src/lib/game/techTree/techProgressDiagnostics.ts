@@ -29,7 +29,9 @@ import { prerequisitesMetForMacro } from './techTreePrerequisites';
  * - **Daily unlock cap** — `maxGlobalMilestoneUnlocksPerDay` can hold several nodes at 99.99% until
  *   later days (`techTree.ts`).
  * - **Monthly major cap** — at most one major global milestone per **calendar month** (UTC), excluding
- *   `advanced_llms` (`monthlyMajorGlobalTechUnlockAllows` in `techProgress.ts`).
+ *   `advanced_llms` (`monthlyMajorGlobalTechUnlockAllows` in `techProgress.ts`). Early-game also
+ *   enforces a minimum day gap after the previous major; once achievement count is high enough that
+ *   gap is not applied (pacing is from progress, prereq waits, and the daily unlock budget).
  * - **Parallel frontier damp** — when many milestones grind 0→100% at once, per-branch daily gain is
  *   scaled down (`computeParallelFrontierDamp` in `techTree.ts`); tooltips use the same factor.
  * - **Difficulty exponent** — global pace uses `impulse / pow(difficulty, exponent)` so late nodes do
