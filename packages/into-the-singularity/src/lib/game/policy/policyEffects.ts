@@ -33,9 +33,10 @@ const NUMERIC_MACRO_FIELDS = new Set([
     'yearsElapsed'
 ]);
 
-const MIN_POLICY_TECH_MULTIPLIER = 0.5;
-const MAX_POLICY_ANTI_TECH_DRAG_PER_DECISION = 0.24;
-const POLICY_ANTI_TECH_DRAG_SCALE = 0.6;
+/** Floor for per-category `techProgressMultiplier` from policy; aligned with daily progress clamp in `techProgress.ts`. */
+export const MIN_POLICY_TECH_MULTIPLIER = 0.35;
+const MAX_POLICY_ANTI_TECH_DRAG_PER_DECISION = 0.28;
+const POLICY_ANTI_TECH_DRAG_SCALE = 0.65;
 
 type FieldBounds = { min: number; max: number } | ((macro: MacroState) => { min: number; max: number });
 

@@ -15,13 +15,28 @@
     interface Props {
         company: Company;
         macro: MacroState;
+        /** Authoritative global progress per milestone (from `gameState.techMilestones`). When set, bars use this instead of the module catalog so the UI matches saves/ticks and stays reactive. */
+        gameTechMilestones?: TechMilestone[] | null;
         /** For global pacing hints on tooltips (matches `advanceGlobalTech`). */
         gameDate?: Date;
         simulationDayIndex?: number;
         onSetRDFocus?: (milestoneId: string) => void;
     }
     
-    let { company, macro, gameDate, simulationDayIndex, onSetRDFocus }: Props = $props();
+    let { company, macro, gameTechMilestones, gameDate, simulationDayIndex, onSetRDFocus }: Props = $props();
+
+    const globalProgressByMilestoneId = $derived.by(() => {
+        const list = gameTechMilestones;
+        if (!list?.length) return undefined as ReadonlyMap<string, number> | undefined;
+        return new Map(list.map((m) => [m.id, m.globalProgress]));
+    });
+
+    function milestoneForUi(base: TechMilestone): TechMilestone {
+        const lookup = globalProgressByMilestoneId;
+        if (!lookup) return base;
+        const g = lookup.get(base.id);
+        return g === undefined ? base : { ...base, globalProgress: g };
+    }
     
     const layout = $derived(calculateTechTreeLayout(TECH_MILESTONES));
     const milestonesByCategory = $derived(getMilestonesByCategory());
@@ -61,13 +76,16 @@
     const categories = $derived(Array.from(milestonesByCategory.keys()));
     
     const filteredLayout = $derived.by(() => {
+        const lookup = globalProgressByMilestoneId;
         let filtered = layout;
         if (selectedCategory && selectedCategory !== 'all') {
             filtered = filtered.filter((n) => n.milestone.category === selectedCategory);
         }
         if (selectedStatus && selectedStatus !== 'all') {
             filtered = filtered.filter((n) => {
-                const status = getMilestoneUnlockStatus(n.milestone, company, macro);
+                const g = lookup?.get(n.milestone.id);
+                const m = g !== undefined ? { ...n.milestone, globalProgress: g } : n.milestone;
+                const status = getMilestoneUnlockStatus(m, company, macro);
                 return status === selectedStatus;
             });
         }
@@ -274,13 +292,14 @@
                     <!-- Nodes Container (on top of lines) -->
                     <div class="absolute inset-0 z-10" style="width: {svgWidth}px; height: {svgHeight}px;">
                     {#each filteredLayout as node}
-                        {@const status = getMilestoneUnlockStatus(node.milestone, company, macro)}
-                        {@const progress = getMilestoneProgress(node.milestone, company, macro)}
+                        {@const milestone = milestoneForUi(node.milestone)}
+                        {@const status = getMilestoneUnlockStatus(milestone, company, macro)}
+                        {@const progress = getMilestoneProgress(milestone, company, macro)}
                         {@const isCompanyUnlocked = company.techState.unlockedMilestones.includes(node.milestone.id)}
                         {@const isGlobalUnlocked = macro.achievedMilestones.includes(node.milestone.id)}
                         
                         <TechMilestoneNode
-                            milestone={node.milestone}
+                            milestone={milestone}
                             unlockStatus={status}
                             progress={progress}
                             isCompanyUnlocked={isCompanyUnlocked}

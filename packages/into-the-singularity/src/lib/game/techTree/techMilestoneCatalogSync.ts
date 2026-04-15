@@ -1,13 +1,21 @@
 import type { MacroState } from '../types';
 import type { TechMilestone } from './techTreeMilestonesTypes';
-import { TECH_MILESTONES } from './techTreeMilestonesData';
+import { TECH_MILESTONES, TECH_MILESTONE_DATA_FILE_GLOBAL_PROGRESS } from './techTreeMilestonesData';
 
+/** Optional overrides of data-file `globalProgress` for new games / reset (e.g. force a value if data changes). */
 const STARTING_GLOBAL_PROGRESS_OVERRIDES: Record<string, number> = {
     advanced_llms: 100
 };
 
 function baselineGlobalProgressForMilestoneId(milestoneId: string): number {
-    return STARTING_GLOBAL_PROGRESS_OVERRIDES[milestoneId] ?? 0;
+    if (Object.prototype.hasOwnProperty.call(STARTING_GLOBAL_PROGRESS_OVERRIDES, milestoneId)) {
+        return Math.max(0, Math.min(100, STARTING_GLOBAL_PROGRESS_OVERRIDES[milestoneId]));
+    }
+    const fromData = TECH_MILESTONE_DATA_FILE_GLOBAL_PROGRESS[milestoneId];
+    if (typeof fromData === 'number' && Number.isFinite(fromData)) {
+        return Math.max(0, Math.min(100, fromData));
+    }
+    return 0;
 }
 
 function applyDeterministicBaselineProgress(catalog: readonly TechMilestone[]): TechMilestone[] {

@@ -25,7 +25,7 @@ export const ENERGY_TECH_MILESTONES: TechMilestone[] = [
         description: 'Fusion provides 1% of global energy',
         prerequisites: ['fusion_net_gain', 'fusion_commercial_magnets'],
         minDaysAfterPrereq: 325,
-        difficulty: 39,
+        difficulty: 43,
         displayOrder: 1,
         licenseTier: 2,
         globalProgress: 0,

@@ -1,10 +1,11 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { TECH_MILESTONES } from '../techTreeMilestonesData';
+import { TECH_MILESTONES, TECH_MILESTONE_DATA_FILE_GLOBAL_PROGRESS } from '../techTreeMilestonesData';
 import {
     achievedMilestoneDateInvariantViolations,
     applySavedGlobalProgressToTechCatalog,
     backfillAchievedMilestoneDates,
-    recordGlobalMilestoneAchievement
+    recordGlobalMilestoneAchievement,
+    resetLiveTechMilestoneCatalogToBaseline
 } from '../techMilestoneCatalogSync';
 import type { MacroState } from '../../types';
 import type { TechMilestone } from '../techTreeMilestonesTypes';
@@ -23,6 +24,16 @@ describe('techMilestoneCatalogSync', () => {
         quantum.globalProgress = 0;
         applySavedGlobalProgressToTechCatalog([{ id: 'quantum_10_qubits', globalProgress: 42.5 }] as TechMilestone[]);
         expect(quantum.globalProgress).toBe(42.5);
+    });
+
+    it('resetLiveTechMilestoneCatalogToBaseline restores data-file globalProgress (e.g. graphene_industrial)', () => {
+        const expected = TECH_MILESTONE_DATA_FILE_GLOBAL_PROGRESS['graphene_industrial'];
+        expect(expected).toBeGreaterThan(0);
+        const graphene = TECH_MILESTONES.find(m => m.id === 'graphene_industrial');
+        if (!graphene) throw new Error('graphene_industrial');
+        graphene.globalProgress = 0;
+        resetLiveTechMilestoneCatalogToBaseline();
+        expect(graphene.globalProgress).toBe(expected);
     });
 
     it('backfillAchievedMilestoneDates fills missing keys using fallback date', () => {

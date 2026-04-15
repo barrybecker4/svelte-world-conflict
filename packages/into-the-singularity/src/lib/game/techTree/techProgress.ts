@@ -1,6 +1,13 @@
 import type { MacroState } from '../types';
+import { MIN_POLICY_TECH_MULTIPLIER } from '../policy/policyEffects';
 import type { TechCategory } from './techTreeMilestonesTypes';
 import type { TechMilestone } from './techTreeMilestonesTypes';
+
+/**
+ * Upper bound on per-category `techProgressMultiplier` when computing daily / expected global
+ * milestone progress (above policy-apply max 1.5 so edge or legacy macro values behave consistently).
+ */
+const MAX_DAILY_CATEGORY_TECH_MULTIPLIER = 1.6;
 
 /**
  * Floors combined event influence so stacked crises still leave meaningful global progress (see
@@ -35,7 +42,7 @@ export function simulationDayIndexFromStart(startDate: Date, gameDate: Date): nu
  * **`EARLY_TECH_IMPULSE_RAMP_ACHIEVEMENTS` direction:** smaller N reaches full `earlyTechImpulseFraction`
  * sooner — i.e. it **speeds** the transition out of the early penalty if you lower N.
  */
-const DAILY_PROGRESS_BASE_SCALE = 80;
+const DAILY_PROGRESS_BASE_SCALE = 65;
 
 /**
  * `clamp01(0.55 + gdpGrowthRate * 14)` hits **0** when growth is about −3.9% or worse. That zeros the
@@ -61,15 +68,30 @@ function earlyTechImpulseFraction(achievedCount: number): number {
  * `difficulty`) do not dominate calendar time — keeps milestone completion rate from collapsing
  * as the tree advances.
  */
-/** Caps the bonus at 1 + this value (e.g. 4 → multiplier up to 5×). */
-const MAX_CUMULATIVE_TECH_MOMENTUM_BONUS = 4;
+/** Caps the bonus at 1 + this value (e.g. 3.0 → multiplier up to 4.0×). */
+const MAX_CUMULATIVE_TECH_MOMENTUM_BONUS = 3;
 
 function cumulativeTechMomentumBonus(achievedCount: number): number {
     // Deliberately slower early curve, stronger late acceleration to avoid pre-2028 spikes and post-2031 stalls.
-    const early = Math.min(achievedCount, 18) * 0.04;
-    const mid = Math.min(Math.max(achievedCount - 18, 0), 10) * 0.08;
-    const late = Math.max(achievedCount - 28, 0) * 0.14;
+    const early = Math.min(achievedCount, 17) * 0.035;
+    const mid = Math.min(Math.max(achievedCount - 17, 0), 10) * 0.07;
+    const late = Math.max(achievedCount - 28, 0) * 0.08;
     return Math.min(MAX_CUMULATIVE_TECH_MOMENTUM_BONUS, early + mid + late);
+}
+
+/**
+ * After enough global milestones, taper shared impulse so endgame tech does not converge on the same
+ * calendar year regardless of policy. Ramps from 1.0 (no extra dampening) to `LATE_GAME_TECH_IMPULSE_FLOOR`.
+ */
+const LATE_GAME_DAMP_START_MILESTONES = 20;
+const LATE_GAME_DAMP_END_MILESTONES = 48;
+const LATE_GAME_TECH_IMPULSE_FLOOR = 0.88;
+
+function lateGameTechImpulseDampening(achievedCount: number): number {
+    if (achievedCount <= LATE_GAME_DAMP_START_MILESTONES) return 1;
+    const span = Math.max(1, LATE_GAME_DAMP_END_MILESTONES - LATE_GAME_DAMP_START_MILESTONES);
+    const t = Math.min(1, (achievedCount - LATE_GAME_DAMP_START_MILESTONES) / span);
+    return 1 + (LATE_GAME_TECH_IMPULSE_FLOOR - 1) * t;
 }
 
 function clamp01(x: number): number {
@@ -164,7 +186,8 @@ function computeMacroTechImpulseCore(macro: MacroState): number {
     const cumulativeMomentum = 1 + cumulativeTechMomentumBonus(n);
     /** Extra slowdown while the world has few global breakthroughs (parallel trees still advance). Ramps to 1. */
     const firstWaveThrottle = Math.min(1, 0.85 + n * 0.04);
-    return base * cumulativeMomentum * earlyTechImpulseFraction(n) * firstWaveThrottle;
+    const lateDamp = lateGameTechImpulseDampening(n);
+    return base * cumulativeMomentum * earlyTechImpulseFraction(n) * firstWaveThrottle * lateDamp;
 }
 
 /**
@@ -303,7 +326,7 @@ export function effectiveGlobalProgressEarliestSimulationDay(milestone: TechMile
         return raw;
     }
     const n = macro.achievedMilestones?.length ?? 0;
-    const reduction = Math.min(340, Math.floor(n * 6.5));
+    const reduction = Math.min(340, Math.floor(n * 5.25));
     return Math.max(0, raw - reduction);
 }
 
@@ -350,7 +373,10 @@ export function computeMilestoneProgressDelta(
         combinedTechProgressEventFactor(macro) *
         parallelFrontierDampFactor;
     const rawMult = macro.techProgressMultiplier?.[milestone.category] ?? 1.0;
-    const categoryMultiplier = Math.max(0.4, Math.min(1.6, Number.isFinite(rawMult) ? rawMult : 1.0));
+    const categoryMultiplier = Math.max(
+        MIN_POLICY_TECH_MULTIPLIER,
+        Math.min(MAX_DAILY_CATEGORY_TECH_MULTIPLIER, Number.isFinite(rawMult) ? rawMult : 1.0)
+    );
     const scaledBase =
         rawDaily * categoryMultiplier * earthboundSpacePolicyProgressMultiplier(macro, milestone);
     // Absolute ±0.02 jitter swamps tiny daily gains on hard milestones (stalls for decades). Cap jitter
@@ -394,7 +420,10 @@ export function computeExpectedDailyGlobalProgressPercent(
         combinedTechProgressEventFactor(macro) *
         parallelFrontierDampFactor;
     const rawMult = macro.techProgressMultiplier?.[milestone.category] ?? 1.0;
-    const categoryMultiplier = Math.max(0.4, Math.min(1.6, Number.isFinite(rawMult) ? rawMult : 1.0));
+    const categoryMultiplier = Math.max(
+        MIN_POLICY_TECH_MULTIPLIER,
+        Math.min(MAX_DAILY_CATEGORY_TECH_MULTIPLIER, Number.isFinite(rawMult) ? rawMult : 1.0)
+    );
     let scaledBase =
         rawDaily * categoryMultiplier * earthboundSpacePolicyProgressMultiplier(macro, milestone);
     scaledBase = clampNegativeDeltaWhenLockedAt100(milestone, macro, scaledBase, gameDate);

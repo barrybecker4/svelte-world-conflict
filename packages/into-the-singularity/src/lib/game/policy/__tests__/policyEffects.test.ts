@@ -74,7 +74,7 @@ describe('applyPolicyDecisionEffects', () => {
         expect(macro.politicalStability).toBe(1);
     });
 
-    it('applies techProgressMultiplier effect and clamps to [0.5, 1.5]', () => {
+    it('applies techProgressMultiplier effect and clamps to [0.35, 1.5]', () => {
         const macro = minimalMacro();
         const question: PolicyQuestion = {
             id: 'test',
@@ -120,7 +120,7 @@ describe('applyPolicyDecisionEffects', () => {
 
         for (const category of TECH_CATEGORIES) {
             expect((macro.techProgressMultiplier?.[category] ?? 1)).toBeLessThan(1);
-            expect((macro.techProgressMultiplier?.[category] ?? 1)).toBeGreaterThanOrEqual(0.5);
+            expect((macro.techProgressMultiplier?.[category] ?? 1)).toBeGreaterThanOrEqual(0.35);
         }
     });
 
