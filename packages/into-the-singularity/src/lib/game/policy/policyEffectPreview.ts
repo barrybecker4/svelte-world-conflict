@@ -1,8 +1,7 @@
 import type { Industry } from '../types/core';
 import type { PolicyEffectDescriptor, PolicyQuestion } from '../types/policy';
 import { INDUSTRIES } from '../constants';
-
-const TECH_PROGRESS_PREFIX = 'techProgressMultiplier_';
+import { TECH_PROGRESS_MULTIPLIER_PREFIX } from './policyAntiTechScoring';
 
 const MACRO_FIELD_LABELS: Record<string, string> = {
     gdpGrowthRate: 'GDP growth rate',
@@ -41,7 +40,7 @@ function industryDisplayName(id: Industry): string {
 }
 
 function techProgressLabel(macroField: string): string {
-    const cat = macroField.slice(TECH_PROGRESS_PREFIX.length);
+    const cat = macroField.slice(TECH_PROGRESS_MULTIPLIER_PREFIX.length);
     return TECH_CATEGORY_LABELS[cat] ?? `${cat} tech progress`;
 }
 
@@ -49,7 +48,7 @@ export function labelForPolicyMacroField(macroField: string): string {
     if (macroField === 'regulatoryEnvironment') {
         return MACRO_FIELD_LABELS.regulatoryEnvironment;
     }
-    if (macroField.startsWith(TECH_PROGRESS_PREFIX)) {
+    if (macroField.startsWith(TECH_PROGRESS_MULTIPLIER_PREFIX)) {
         return techProgressLabel(macroField);
     }
     return MACRO_FIELD_LABELS[macroField] ?? macroField;

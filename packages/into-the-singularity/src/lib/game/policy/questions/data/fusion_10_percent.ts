@@ -10,11 +10,11 @@ export const POLICY_QUESTIONS_FUSION_10_PERCENT: PolicyQuestion[] = [
         requirements: [],
         effectsYes: [
             { macroField: 'energyCostMultiplier', type: 'macro_delta', value: -0.03, description: 'More efficient' },
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.01, description: 'Slower expansion' },
+            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.015, description: 'Slower expansion' },
             {
                 macroField: 'techProgressMultiplier_energy',
                 type: 'macro_delta',
-                value: -0.04,
+                value: -0.08,
                 description: 'Slower tech expansion'
             }
         ],

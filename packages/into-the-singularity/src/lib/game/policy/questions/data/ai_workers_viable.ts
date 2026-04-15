@@ -35,12 +35,12 @@ export const POLICY_QUESTIONS_AI_WORKERS_VIABLE: PolicyQuestion[] = [
             }
         ],
         effectsNo: [
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.005, description: 'Slower growth of AI' },
+            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.01, description: 'Slower growth of AI' },
             { macroField: 'politicalStability', type: 'macro_delta', value: 0.02, description: 'More cautious growth' },
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: -0.03,
+                value: -0.07,
                 description: 'Slower AI tech development'
             }
         ],

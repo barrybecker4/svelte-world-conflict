@@ -101,17 +101,53 @@ export function combinedTechProgressEventFactor(macro: MacroState): number {
 }
 
 /**
+ * Tight energy/planetary rules plus refusal to expand or signal outward: cumulative drag on
+ * large off-world programs. When **all** listed policy outcomes match, space global %/day is
+ * scaled down; later milestones (`displayOrder`) are slowed more than early ones.
+ */
+const EARTHBOUND_SPACE_POLICY_OUTCOMES: ReadonlyArray<readonly [decisionId: string, outcome: 'yes' | 'no']> = [
+    ['tech_read_thoughts', 'no'],
+    ['energy_limits', 'yes'],
+    ['planetary_governance', 'yes'],
+    ['terraforming', 'no'],
+    ['human_sanctity', 'no'],
+    ['celestial_ownership', 'no'],
+    ['broadcast_presence', 'no']
+];
+
+const EARTHBOUND_SPACE_ORDER_SLOW_PER_STEP = 0.085;
+const EARTHBOUND_SPACE_PROGRESS_FLOOR = 0.4;
+
+function macroPolicyOutcome(macro: MacroState, decisionId: string): 'yes' | 'no' | undefined {
+    return macro.policyDecisions?.get(decisionId)?.outcome;
+}
+
+export function earthboundSpacePolicyProgressMultiplier(macro: MacroState, milestone: TechMilestone): number {
+    if (milestone.category !== 'space') return 1;
+    for (const [id, expected] of EARTHBOUND_SPACE_POLICY_OUTCOMES) {
+        if (macroPolicyOutcome(macro, id) !== expected) {
+            return 1;
+        }
+    }
+    const order = Math.max(0, milestone.displayOrder ?? 0);
+    return Math.max(
+        EARTHBOUND_SPACE_PROGRESS_FLOOR,
+        1 - EARTHBOUND_SPACE_ORDER_SLOW_PER_STEP * order
+    );
+}
+
+/**
  * Shared macro factors for global tech (everything except per-category regulatory × TAM stretch).
  */
 function computeMacroTechImpulseCore(macro: MacroState): number {
     const gdp = macro.gdpGrowthRate ?? 0.025;
-    const gdpFactor = Math.max(MIN_GDP_FACTOR_FOR_TECH_IMPULSE, clamp01(0.55 + gdp * 14));
-    const aiFactor = 1 + Math.max(0, macro.aiProductivityGain ?? 0) * 2.5;
-    const stabilityFactor = 0.62 + 0.38 * clamp01(macro.politicalStability ?? 0.8);
+    const gdpFactor = Math.max(MIN_GDP_FACTOR_FOR_TECH_IMPULSE, clamp01(0.55 + gdp * 12));
+    const aiFactor = 1 + Math.max(0, macro.aiProductivityGain ?? 0) * 2.3;
+    const stabilityFactor = 0.52 + 0.38 * clamp01(macro.politicalStability ?? 0.8);
     const fearIdx = macro.fearIndex ?? 20;
-    const fearFactor = 0.68 + 0.32 * (1 - clamp01(fearIdx / 100));
+    const fearFactor = 0.7 + 0.3 * (1 - clamp01(fearIdx / 100));
     const energyFactor =
-        macro.energyCostMultiplier > 0 ? Math.min(1.15, 1.35 / Math.max(0.35, macro.energyCostMultiplier)) : 1;
+        macro.energyCostMultiplier > 0 ? Math.min(1.1, 1.35 / Math.max(0.35, macro.energyCostMultiplier)) : 1;
     const humanityTa = 1 + clamp(macro.aggregateHumanityTechAcceleration, 0, 500) * 0.0025;
     const humanityOr = 1 + clamp(macro.aggregateHumanityOpenResearch, 0, 500) * 0.0018;
 
@@ -127,7 +163,7 @@ function computeMacroTechImpulseCore(macro: MacroState): number {
     const n = macro.achievedMilestones?.length ?? 0;
     const cumulativeMomentum = 1 + cumulativeTechMomentumBonus(n);
     /** Extra slowdown while the world has few global breakthroughs (parallel trees still advance). Ramps to 1. */
-    const firstWaveThrottle = Math.min(1, 0.85 + n * 0.03);
+    const firstWaveThrottle = Math.min(1, 0.85 + n * 0.04);
     return base * cumulativeMomentum * earlyTechImpulseFraction(n) * firstWaveThrottle;
 }
 
@@ -315,7 +351,8 @@ export function computeMilestoneProgressDelta(
         parallelFrontierDampFactor;
     const rawMult = macro.techProgressMultiplier?.[milestone.category] ?? 1.0;
     const categoryMultiplier = Math.max(0.4, Math.min(1.6, Number.isFinite(rawMult) ? rawMult : 1.0));
-    const scaledBase = rawDaily * categoryMultiplier;
+    const scaledBase =
+        rawDaily * categoryMultiplier * earthboundSpacePolicyProgressMultiplier(macro, milestone);
     // Absolute ±0.02 jitter swamps tiny daily gains on hard milestones (stalls for decades). Cap jitter
     // relative to scaledBase so noise cannot negate expected forward progress.
     const maxAbsJitter = Math.min(0.02, Math.max(scaledBase * 0.5, Number.EPSILON));
@@ -358,7 +395,8 @@ export function computeExpectedDailyGlobalProgressPercent(
         parallelFrontierDampFactor;
     const rawMult = macro.techProgressMultiplier?.[milestone.category] ?? 1.0;
     const categoryMultiplier = Math.max(0.4, Math.min(1.6, Number.isFinite(rawMult) ? rawMult : 1.0));
-    let scaledBase = rawDaily * categoryMultiplier;
+    let scaledBase =
+        rawDaily * categoryMultiplier * earthboundSpacePolicyProgressMultiplier(macro, milestone);
     scaledBase = clampNegativeDeltaWhenLockedAt100(milestone, macro, scaledBase, gameDate);
     return Math.min(MAX_DAILY_GLOBAL_MILESTONE_PROGRESS, Math.max(0, scaledBase));
 }

@@ -5,6 +5,11 @@ import type { MacroState } from '../types/macro';
 import type { PolicyQuestion, PolicyEffectDescriptor } from '../types/policy';
 import { INDUSTRIES } from '../constants';
 import { getMaxGdpGrowthCap } from '../macro/macroIndicators';
+import { TECH_CATEGORIES } from '../techTree/techTreeMilestonesTypes';
+import {
+    defaultAntiTechDeltaForEffect,
+    TECH_PROGRESS_MULTIPLIER_PREFIX
+} from './policyAntiTechScoring';
 
 const INDUSTRY_KEYS = Object.keys(INDUSTRIES) as Industry[];
 
@@ -28,7 +33,9 @@ const NUMERIC_MACRO_FIELDS = new Set([
     'yearsElapsed'
 ]);
 
-const TECH_PROGRESS_PREFIX = 'techProgressMultiplier_';
+const MIN_POLICY_TECH_MULTIPLIER = 0.5;
+const MAX_POLICY_ANTI_TECH_DRAG_PER_DECISION = 0.24;
+const POLICY_ANTI_TECH_DRAG_SCALE = 0.6;
 
 type FieldBounds = { min: number; max: number } | ((macro: MacroState) => { min: number; max: number });
 
@@ -68,6 +75,7 @@ export function applyPolicyDecisionEffects(macro: MacroState, question: PolicyQu
 
     const industryTamEffects = outcome === 'yes' ? question.industryTamEffectsYes : question.industryTamEffectsNo;
     applyIndustryTamEffects(macro, industryTamEffects);
+    applyAntiTechPolicyDrag(macro, effects);
 }
 
 function applyIndustryTamEffects(macro: MacroState, industryTamEffects: PolicyQuestion['industryTamEffectsYes']): void {
@@ -90,13 +98,37 @@ function applyRegulatoryEffect(macro: MacroState, effect: PolicyEffectDescriptor
 
 function applyTechProgressEffect(macro: MacroState, effect: PolicyEffectDescriptor): void {
     const { macroField, type, value } = effect;
-    const category = macroField.slice(TECH_PROGRESS_PREFIX.length);
+    const category = macroField.slice(TECH_PROGRESS_MULTIPLIER_PREFIX.length);
     const existing = macro.techProgressMultiplier ?? {};
     const current = existing[category] ?? 1.0;
     const newValue = type === 'macro_absolute' ? value : current + value;
-    const clamped = Math.max(0.5, Math.min(1.5, newValue));
+    const clamped = Math.max(MIN_POLICY_TECH_MULTIPLIER, Math.min(1.5, newValue));
     const mods = macro.techProgressMultiplier ?? (macro.techProgressMultiplier = {});
     mods[category] = clamped;
+}
+
+function antiTechScoreForEffect(effect: PolicyEffectDescriptor): number {
+    if (typeof effect.antiTechDrag === 'number' && Number.isFinite(effect.antiTechDrag)) {
+        return Math.max(0, effect.antiTechDrag);
+    }
+    const base = defaultAntiTechDeltaForEffect(effect);
+    if (typeof effect.antiTechWeight === 'number' && Number.isFinite(effect.antiTechWeight)) {
+        return Math.max(0, base * effect.antiTechWeight);
+    }
+    return base;
+}
+
+function applyAntiTechPolicyDrag(macro: MacroState, effects: PolicyEffectDescriptor[]): void {
+    if (!effects.length) return;
+    const score = effects.reduce((sum, effect) => sum + antiTechScoreForEffect(effect), 0);
+    if (score <= 0) return;
+    const drag = Math.min(MAX_POLICY_ANTI_TECH_DRAG_PER_DECISION, score * POLICY_ANTI_TECH_DRAG_SCALE);
+    const factor = Math.max(0.01, 1 - drag);
+    const mods = macro.techProgressMultiplier ?? (macro.techProgressMultiplier = {});
+    for (const category of TECH_CATEGORIES) {
+        const current = mods[category] ?? 1.0;
+        mods[category] = Math.max(MIN_POLICY_TECH_MULTIPLIER, current * factor);
+    }
 }
 
 function applyNumericMacroEffect(macro: MacroState, effect: PolicyEffectDescriptor): void {
@@ -117,7 +149,7 @@ function applyEffect(macro: MacroState, effect: PolicyEffectDescriptor): void {
         return;
     }
 
-    if (macroField.startsWith(TECH_PROGRESS_PREFIX)) {
+    if (macroField.startsWith(TECH_PROGRESS_MULTIPLIER_PREFIX)) {
         applyTechProgressEffect(macro, effect);
         return;
     }

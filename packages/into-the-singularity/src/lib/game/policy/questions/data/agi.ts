@@ -39,7 +39,7 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: -0.03,
+                value: -0.07,
                 description: 'Slower advancement'
             }
         ],
@@ -135,7 +135,7 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: -0.03,
+                value: -0.06,
                 description: 'Slower AI rollout'
             }
         ],
@@ -170,7 +170,7 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: -0.05,
+                value: -0.09,
                 description: 'Slower AI development'
             }
         ],
@@ -209,7 +209,7 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: -0.08,
+                value: -0.12,
                 description: 'AI development pauses'
             }
         ],

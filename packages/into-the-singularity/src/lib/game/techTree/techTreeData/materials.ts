@@ -12,7 +12,7 @@ export const MATERIALS_TECH_MILESTONES: TechMilestone[] = [
         difficulty: 14,
         displayOrder: 0,
         licenseTier: 1,
-        globalProgress: 10,
+        globalProgress: 25,
         effects: [{ type: 'tam_multiply', target: 'semiconductors', factor: 1.10 }]
     },
     {
