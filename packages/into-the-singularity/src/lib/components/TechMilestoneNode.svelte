@@ -1,5 +1,9 @@
 <script lang="ts">
     import type { TechMilestone } from '$lib/game/techTree/techTree';
+    import {
+        techCategoryAccentBorderHex60,
+        techCategoryLabelTextHex,
+    } from '$lib/game/techTree/techCategoryAccentHex';
     import { computeParallelFrontierDamp, TECH_MILESTONES } from '$lib/game/techTree/techTree';
     import type { MacroState } from '$lib/game/types';
     import { computeExpectedDailyGlobalProgressPercent } from '$lib/game/techTree/techProgress';
@@ -119,20 +123,10 @@
     const iconName = $derived(getMilestoneIcon(milestone.id, milestone.category));
     const IconComponent = $derived(iconMap[iconName] || Circle);
     
-    // Keep category tint in border/text, but make the card background opaque enough that
-    // dependency lines behind it don't show through.
-    const categoryColors: Record<string, string> = {
-        ai: 'border-purple-500/60 text-purple-200',
-        robotics: 'border-blue-500/60 text-blue-200',
-        energy: 'border-yellow-500/60 text-yellow-200',
-        materials: 'border-amber-500/60 text-amber-200',
-        biotech: 'border-green-500/60 text-green-200',
-        neurotech: 'border-pink-500/60 text-pink-200',
-        quantum: 'border-cyan-500/60 text-cyan-200',
-        space: 'border-indigo-500/60 text-indigo-200',
-    };
-    
-    const categoryColor = $derived(categoryColors[milestone.category] || 'border-gray-500/60 text-gray-200');
+    const categoryTint = $derived({
+        borderColor: techCategoryAccentBorderHex60(milestone.category),
+        labelText: techCategoryLabelTextHex(milestone.category),
+    });
     
     const isUnlocked = $derived(unlockStatus === 'unlocked');
     const isInProgress = $derived(unlockStatus === 'in_progress');
@@ -156,7 +150,6 @@
         'cursor-pointer',
         'hover:scale-105',
         'hover:z-50',
-        categoryColor,
         // Keep the card background opaque so dependency lines don't show through.
         // Use filters/accents instead of opacity on the whole card.
         isInProgress && 'ring-1 ring-blue-400/30',
@@ -247,7 +240,11 @@
 <div
     bind:this={nodeEl}
     class={nodeClasses}
-    style="left: {x}px; top: {y}px; width: 180px;"
+    style:left="{x}px"
+    style:top="{y}px"
+    style:width="180px"
+    style:border-color={categoryTint.borderColor}
+    style:color={categoryTint.labelText}
     onmouseenter={handleMouseEnter}
     onmouseleave={handleMouseLeave}
     onclick={handleClick}

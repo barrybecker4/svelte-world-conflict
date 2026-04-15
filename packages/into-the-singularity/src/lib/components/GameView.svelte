@@ -1109,12 +1109,14 @@
             <div
                 class="min-h-0 flex-1 px-4 pb-4 {currentPage === 'map'
                     ? 'flex flex-col overflow-visible pt-2'
+                    : currentPage === 'research'
+                      ? 'flex flex-col overflow-hidden pt-2'
                     : currentPage === 'allocate'
                       ? 'overflow-y-auto pt-0'
                       : 'overflow-y-auto pt-2'}"
             >
                 <div
-                    class="{currentPage === 'map' ? 'shrink-0 space-y-2' : 'contents'}"
+                    class="{currentPage === 'map' || currentPage === 'research' ? 'shrink-0 space-y-2' : 'contents'}"
                 >
                     {#if tutorialTips.length > 0}
                         <TutorialTipBanner
@@ -1138,7 +1140,7 @@
                 </div>
                 <div
                     class="{currentPage === 'research'
-                        ? 'w-full h-full'
+                        ? 'flex min-h-0 w-full flex-1 flex-col'
                         : currentPage === 'map'
                           ? 'flex min-h-0 w-full min-w-0 flex-1 flex-col'
                           : currentPage === 'world'
