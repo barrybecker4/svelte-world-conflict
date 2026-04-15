@@ -1,10 +1,10 @@
 import type { PolicyQuestion } from '../../../types/policy';
 
-export const POLICY_QUESTIONS_FUSION_5_PERCENT: PolicyQuestion[] = [
-    // fusion_5_percent
+export const POLICY_QUESTIONS_fusion_1_percent: PolicyQuestion[] = [
+    // fusion_1_percent
     {
         id: 'energy_developing_transition',
-        milestoneId: 'fusion_5_percent',
+        milestoneId: 'fusion_1_percent',
         questionText: 'Should wealthy nations be required to fund energy transitions in developing nations?',
         baseProbability: 0.45,
         requirements: [],
@@ -45,7 +45,7 @@ export const POLICY_QUESTIONS_FUSION_5_PERCENT: PolicyQuestion[] = [
 
     {
         id: 'fusion_commons',
-        milestoneId: 'fusion_5_percent',
+        milestoneId: 'fusion_1_percent',
         questionText:
             'If fusion power becomes widespread, should it be treated as a global commons rather than national property?',
         baseProbability: 0.4,

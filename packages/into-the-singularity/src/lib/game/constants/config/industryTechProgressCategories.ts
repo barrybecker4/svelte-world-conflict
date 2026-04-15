@@ -7,11 +7,11 @@ import type { TechCategory } from '../../techTree/techTreeMilestonesTypes';
  */
 export const INDUSTRY_TECH_PROGRESS_CATEGORIES: Record<Industry, TechCategory[]> = {
     ai_ml: ['ai', 'robotics', 'neurotech'],
-    robotics: ['robotics', 'ai', 'quantum'],
+    robotics: ['robotics', 'ai', 'materials'],
     biotech: ['biotech', 'neurotech'],
-    energy: ['energy', 'space'],
+    energy: ['energy', 'materials', 'space'],
     finance: ['ai', 'quantum'],
-    semiconductors: ['ai', 'quantum', 'energy'],
+    semiconductors: ['ai', 'quantum', 'materials'],
     consumer_tech: ['ai', 'robotics'],
-    defense: ['space', 'ai', 'robotics']
+    defense: ['space', 'ai', 'materials']
 };

@@ -121,18 +121,18 @@ const MAX_GLOBAL_MILESTONE_UNLOCKS_PER_DAY_CAP = 5;
 /** +1 unlock slot per this many achieved milestones (first slot always available). */
 const UNLOCK_BUDGET_EXTRA_EVERY_N_ACHIEVEMENTS = 18;
 
-const PARALLEL_FRONTIER_DAMP_MIN = 0.1;
-const PARALLEL_FRONTIER_DAMP_POWER = 0.62;
+const PARALLEL_FRONTIER_DAMP_MIN = 0.22;
+const PARALLEL_FRONTIER_DAMP_POWER = 0.35;
 const LATE_GAME_PARALLEL_FRONTIER_DAMP_MIN = 0.68;
 const DEEP_LATE_GAME_PARALLEL_FRONTIER_DAMP_MIN = 0.78;
 const LATE_GAME_PARALLEL_FRONTIER_DAMP_START_ACHIEVEMENTS = 18;
 const LATE_GAME_PARALLEL_FRONTIER_DAMP_MAX_GRINDING = 8;
 /** Extra multiplier on parallel damp while achievement count is low (many open frontiers, slow the rush). */
-const EARLY_PARALLEL_BREADTH_SLOWDOWN_START = 22;
+const EARLY_PARALLEL_BREADTH_SLOWDOWN_START = 14;
 
 function earlyParallelBreadthSlowdown(achievedCount: number): number {
     if (achievedCount >= EARLY_PARALLEL_BREADTH_SLOWDOWN_START) return 1;
-    return Math.min(1, 0.52 + achievedCount * 0.022);
+    return Math.min(1, 0.8 + achievedCount * 0.02);
 }
 
 /**

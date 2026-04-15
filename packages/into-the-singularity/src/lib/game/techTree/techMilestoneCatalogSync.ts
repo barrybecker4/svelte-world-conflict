@@ -2,7 +2,23 @@ import type { MacroState } from '../types';
 import type { TechMilestone } from './techTreeMilestonesTypes';
 import { TECH_MILESTONES } from './techTreeMilestonesData';
 
-const BASELINE_TECH_MILESTONES = structuredClone(TECH_MILESTONES);
+const STARTING_GLOBAL_PROGRESS_OVERRIDES: Record<string, number> = {
+    advanced_llms: 100
+};
+
+function baselineGlobalProgressForMilestoneId(milestoneId: string): number {
+    return STARTING_GLOBAL_PROGRESS_OVERRIDES[milestoneId] ?? 0;
+}
+
+function applyDeterministicBaselineProgress(catalog: readonly TechMilestone[]): TechMilestone[] {
+    const next = structuredClone(catalog) as TechMilestone[];
+    for (const m of next) {
+        m.globalProgress = Math.max(0, Math.min(100, baselineGlobalProgressForMilestoneId(m.id)));
+    }
+    return next;
+}
+
+const BASELINE_TECH_MILESTONES = applyDeterministicBaselineProgress(TECH_MILESTONES);
 
 /**
  * The game loop advances global progress on the module-level TECH_MILESTONES catalog. Persisted
@@ -10,13 +26,20 @@ const BASELINE_TECH_MILESTONES = structuredClone(TECH_MILESTONES);
  * from saved values instead of resetting to data-file defaults.
  */
 export function applySavedGlobalProgressToTechCatalog(saved: readonly TechMilestone[] | undefined | null): void {
-    if (!saved?.length) return;
+    if (!saved?.length) {
+        // Use deterministic defaults when no saved milestone snapshot is present.
+        for (const m of TECH_MILESTONES) {
+            m.globalProgress = Math.max(0, Math.min(100, baselineGlobalProgressForMilestoneId(m.id)));
+        }
+        return;
+    }
     const byId = new Map(saved.map(m => [m.id, m]));
     for (const m of TECH_MILESTONES) {
         const s = byId.get(m.id);
         if (s != null && typeof s.globalProgress === 'number' && Number.isFinite(s.globalProgress)) {
-            const merged = Math.max(m.globalProgress, s.globalProgress);
-            m.globalProgress = Math.max(0, Math.min(100, merged));
+            m.globalProgress = Math.max(0, Math.min(100, s.globalProgress));
+        } else {
+            m.globalProgress = Math.max(0, Math.min(100, baselineGlobalProgressForMilestoneId(m.id)));
         }
     }
 }
@@ -28,16 +51,13 @@ export function snapshotTechMilestoneCatalogForSave(): TechMilestone[] {
 
 /** Immutable-baseline snapshot for initializing new games. */
 export function snapshotBaselineTechMilestoneCatalogForNewGame(): TechMilestone[] {
-    return structuredClone(BASELINE_TECH_MILESTONES);
+    return applyDeterministicBaselineProgress(BASELINE_TECH_MILESTONES);
 }
 
 /** Reset live module catalog to data-file defaults (new game boundary). */
 export function resetLiveTechMilestoneCatalogToBaseline(): void {
-    const byId = new Map(BASELINE_TECH_MILESTONES.map(m => [m.id, m]));
     for (const m of TECH_MILESTONES) {
-        const baseline = byId.get(m.id);
-        if (!baseline) continue;
-        m.globalProgress = Math.max(0, Math.min(100, baseline.globalProgress));
+        m.globalProgress = Math.max(0, Math.min(100, baselineGlobalProgressForMilestoneId(m.id)));
     }
 }
 

@@ -80,13 +80,13 @@ export function getMilestoneUnlockStatus(
 ): 'unlocked' | 'in_progress' | 'available' | 'locked' {
     const isCompanyUnlocked = company.techState.unlockedMilestones.includes(milestone.id);
     const isGlobalUnlocked = macro.achievedMilestones.includes(milestone.id);
+    const companyProgress = company.techState.milestoneProgress.get(milestone.id) || 0;
+    const globalProgress = milestone.globalProgress;
 
     if (isCompanyUnlocked || isGlobalUnlocked) {
         return 'unlocked';
     }
 
-    const companyProgress = company.techState.milestoneProgress.get(milestone.id) || 0;
-    const globalProgress = milestone.globalProgress;
     const hasProgress = companyProgress > 0 || globalProgress > 0;
 
     if (hasProgress) {
@@ -113,7 +113,6 @@ export function getMilestoneProgress(milestone: TechMilestone, company: Company,
 
     const companyProgress = company.techState.milestoneProgress.get(milestone.id) || 0;
     const globalProgress = milestone.globalProgress;
-
     return Math.max(companyProgress, globalProgress);
 }
 

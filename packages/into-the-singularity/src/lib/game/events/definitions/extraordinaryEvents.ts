@@ -162,7 +162,7 @@ export const EXTRAORDINARY_EVENTS: BlackSwanEvent[] = [
         duration: { type: 'instant' },
         primaryEffects: [],
         secondaryEffects: [],
-        cascadeTriggers: [{ targetEvent: SINGULARITY_ID, probability: 1, delay: { type: 'weeks', count: 2 } }],
+        cascadeTriggers: [{ targetEvent: SINGULARITY_ID, probability: 1, delay: { type: 'weeks', count: 6 } }],
         isGood: true
     },
     {

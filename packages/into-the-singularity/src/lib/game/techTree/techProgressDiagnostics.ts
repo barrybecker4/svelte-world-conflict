@@ -17,8 +17,9 @@ import { prerequisitesMetForMacro } from './techTreePrerequisites';
  * `currentDate`). The in-game year is a **correlate** of how many ticks have run and which gates are
  * still open. Cross-category stalls share the same mechanics:
  *
- * - **Long `minDaysAfterPrereq` everywhere** — energy, quantum, biotech, robotics, AI, neurotech, and
- *   space all use multi-month waits between prereq achievement and global unlock (see `techTreeData/`).
+ * - **Long `minDaysAfterPrereq` everywhere** — energy, materials, quantum, biotech, robotics, AI,
+ *   neurotech, and space all use multi-month waits between prereq achievement and global unlock (see
+ *   `techTreeData/`).
  *   Reducing space-only numbers does not shorten waits on other branches.
  * - **DAG bottlenecks** — e.g. `mars_colony` needs fusion and humanoid milestones; until *every*
  *   prerequisite is globally achieved, that milestone (and dependents) never appear as eligible.

@@ -110,7 +110,7 @@ export function createInitialGameStateFromSlots(
         addCompanyForPlayer(player, playerSlots, playerSetups, config, companies, timeControl);
     }
 
-    return {
+    const state: GameState = {
         config,
         macro,
         companies,
@@ -124,4 +124,5 @@ export function createInitialGameStateFromSlots(
         timeControl,
         macroHistory: []
     };
+    return state;
 }

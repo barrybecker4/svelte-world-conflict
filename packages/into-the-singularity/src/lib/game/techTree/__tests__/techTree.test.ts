@@ -67,8 +67,8 @@ describe('advanceGlobalTech', () => {
             }
         });
         const catalog = milestoneCatalogClone();
-        const milestone = catalog.find(m => m.id === 'fusion_net_gain');
-        if (!milestone) throw new Error('fusion_net_gain not found');
+        const milestone = catalog.find(m => m.id === 'quantum_10_qubits');
+        if (!milestone) throw new Error('quantum_10_qubits not found');
         milestone.globalProgress = 0;
 
         for (let day = 1; day <= 5; day++) {
@@ -190,13 +190,14 @@ describe('advanceGlobalTech', () => {
                     ai_workers_viable: new Date(2025, 0, 15).toISOString()
                 },
                 techProgressMultiplier: {
-                    ai: 10,
-                    robotics: 10,
-                    energy: 10,
-                    biotech: 10,
-                    neurotech: 10,
-                    quantum: 10,
-                    space: 10
+                    ai: 25,
+                    robotics: 25,
+                    energy: 25,
+                    materials: 25,
+                    biotech: 25,
+                    neurotech: 25,
+                    quantum: 25,
+                    space: 25
                 }
             });
             const catalog = milestoneCatalogClone();
@@ -207,34 +208,43 @@ describe('advanceGlobalTech', () => {
                 d = new Date(d.getTime() + 86_400_000);
             }
             expect(macro.achievedMilestones.length).toBeGreaterThanOrEqual(6);
-            expect(macro.achievedMilestones).toContain('fusion_net_gain');
             expect(macro.achievedMilestones).toContain('quantum_10_qubits');
         }
     );
+
+    it('fusion_net_gain is gated by fusion_commercial_magnets in the catalog', () => {
+        const fusion = getMilestone('fusion_net_gain');
+        expect(fusion?.prerequisites).toEqual(['fusion_commercial_magnets']);
+        const magnets = getMilestone('fusion_commercial_magnets');
+        expect(magnets?.prerequisites.sort()).toEqual(
+            ['ai_workers_viable', 'graphene_industrial', 'quantum_10_qubits'].sort()
+        );
+    });
 
     it('defers a second ready milestone when min-days-after-prereq is not satisfied (fusion 5% after fusion net gain)', () => {
         const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.5);
         try {
             const macro = minimalMacro({
-                achievedMilestones: ['advanced_llms', 'ai_workers_viable'],
+                achievedMilestones: ['advanced_llms', 'ai_workers_viable', 'fusion_commercial_magnets'],
                 achievedMilestoneDates: {
                     advanced_llms: new Date(2026, 0, 1).toISOString(),
-                    ai_workers_viable: new Date(2026, 2, 1).toISOString()
+                    ai_workers_viable: new Date(2026, 2, 1).toISOString(),
+                    fusion_commercial_magnets: new Date(2026, 5, 1).toISOString()
                 }
             });
             const catalog = milestoneCatalogClone();
             const fusion = catalog.find(m => m.id === 'fusion_net_gain');
-            const fusion5 = catalog.find(m => m.id === 'fusion_5_percent');
+            const fusion5 = catalog.find(m => m.id === 'fusion_1_percent');
             if (!fusion || !fusion5) throw new Error('expected milestones');
             fusion.globalProgress = 100;
             fusion5.globalProgress = 100;
             const day1 = new Date(2027, 6, 1);
             advanceGlobalTech(macro, day1, catalog, 500);
             expect(macro.achievedMilestones).toContain('fusion_net_gain');
-            expect(macro.achievedMilestones).not.toContain('fusion_5_percent');
+            expect(macro.achievedMilestones).not.toContain('fusion_1_percent');
             const day2 = addDays(day1, 290);
             advanceGlobalTech(macro, day2, catalog, 501);
-            expect(macro.achievedMilestones).toContain('fusion_5_percent');
+            expect(macro.achievedMilestones).toContain('fusion_1_percent');
         } finally {
             randomSpy.mockRestore();
         }

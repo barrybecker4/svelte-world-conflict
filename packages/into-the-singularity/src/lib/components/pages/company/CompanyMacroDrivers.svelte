@@ -50,6 +50,7 @@
         ai: 'AI',
         robotics: 'Robotics',
         energy: 'Energy',
+        materials: 'Materials',
         biotech: 'Biotech',
         neurotech: 'Neurotech',
         quantum: 'Quantum',

@@ -20,7 +20,17 @@ export type LucideIconName =
     | 'Atom'
     | 'Rocket'
     | 'Globe'
-    | 'Infinity';
+    | 'Infinity'
+    | 'Layers'
+    | 'Sun'
+    | 'Recycle'
+    | 'Box'
+    | 'Shield'
+    | 'Hammer'
+    | 'Magnet'
+    | 'Factory'
+    | 'Gem'
+    | 'Hand';
 
 // Map milestone IDs to specific icons
 export const MILESTONE_ICONS: Record<string, LucideIconName> = {
@@ -46,6 +56,21 @@ export const MILESTONE_ICONS: Record<string, LucideIconName> = {
     fusion_10_percent: 'Battery',
     fusion_40_percent: 'Battery',
     energy_free: 'Flame',
+
+    // Materials
+    graphene_industrial: 'Layers',
+    perovskite_solar_commercial: 'Sun',
+    solid_state_batteries_sustainable: 'Battery',
+    advanced_recycling_circularity: 'Recycle',
+    structural_steel_3d_printed: 'Box',
+    metamaterials_protection: 'Shield',
+    self_healing_infrastructure: 'Hammer',
+    electronic_skin_tissue: 'Hand',
+    fusion_commercial_magnets: 'Magnet',
+    room_temperature_superconductor: 'Zap',
+    molecular_machines: 'Atom',
+    molecular_manufacturing: 'Factory',
+    manufacturing_4d: 'Gem',
 
     // Biotech
     gene_editing_diseases: 'Dna',
@@ -78,6 +103,7 @@ export const CATEGORY_ICONS: Record<TechCategory, LucideIconName> = {
     ai: 'Brain',
     robotics: 'Bot',
     energy: 'Zap',
+    materials: 'Layers',
     biotech: 'Dna',
     neurotech: 'Headphones',
     quantum: 'Atom',

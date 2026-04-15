@@ -39,11 +39,11 @@ describe('techMilestoneCatalogSync', () => {
     it('backfillAchievedMilestoneDates replaces invalid ISO strings so min-days gating does not deadlock', () => {
         const start = new Date('2026-01-15T00:00:00.000Z');
         const macro = {
-            achievedMilestones: ['fusion_5_percent'],
-            achievedMilestoneDates: { fusion_5_percent: '' }
+            achievedMilestones: ['fusion_1_percent'],
+            achievedMilestoneDates: { fusion_1_percent: '' }
         } as unknown as MacroState;
         backfillAchievedMilestoneDates(macro, start);
-        expect(macro.achievedMilestoneDates?.['fusion_5_percent']).toBe(start.toISOString());
+        expect(macro.achievedMilestoneDates?.['fusion_1_percent']).toBe(start.toISOString());
     });
 
     it('recordGlobalMilestoneAchievement keeps achievedMilestones and achievedMilestoneDates in sync', () => {
