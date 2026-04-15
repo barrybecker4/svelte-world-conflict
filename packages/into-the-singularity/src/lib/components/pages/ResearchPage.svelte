@@ -82,7 +82,7 @@
 </script>
 
 {#if company && macro}
-    <div class="flex flex-col h-full">
+    <div class="flex h-full min-h-0 flex-col">
         <div class="flex-shrink-0 mb-4">
             <div class="flex items-center justify-between mb-4">
                 <h2 class="text-xl font-bold">Research & Development</h2>
@@ -154,12 +154,8 @@
             </div>
         </div>
 
-        <div class="game-panel p-4 flex-1 flex flex-col min-h-[800px]">
-            <div class="flex items-center justify-between mb-2 flex-shrink-0">
-                <h3 class="text-lg font-semibold">Global Tech Progress</h3>
-                <span class="text-xs text-gray-400">Global Milestones Achieved: {macro.achievedMilestones.length}</span>
-            </div>
-            <div class="flex-1 min-h-[720px]">
+        <div class="game-panel flex min-h-[16rem] flex-1 flex-col p-4 sm:min-h-[18rem] lg:min-h-[22rem]">
+            <div class="flex min-h-0 flex-1 flex-col">
                 {#if company && macro}
                     <TechTreeVisualization
                         {company}

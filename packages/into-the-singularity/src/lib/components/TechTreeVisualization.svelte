@@ -9,12 +9,32 @@
         getMilestonesByCategory,
     } from '$lib/game/techTree/techTree';
     import type { TechMilestone } from '$lib/game/techTree/techTree';
+    import { techCategoryAccentHex } from '$lib/game/techTree/techCategoryAccentHex';
     import TechMilestoneNode from './TechMilestoneNode.svelte';
     import { ZoomIn, ZoomOut } from 'lucide-svelte';
+
+    const EDGE_STOP_OPACITY = 0.55;
+    const EDGE_MARKER_OPACITY = 0.95;
+    /**
+     * Half-extents of the axis-aligned card around each layout center (180px border-box width,
+     * translate(-50%,-50%)). Must match the actual rendered card dimensions.
+     */
+    const NODE_CARD_HALF_W = 90;
+    const NODE_CARD_HALF_H = 58;
+    /** Nudge line start slightly past the source outline into the gap (toward destination). */
+    const EDGE_SOURCE_OUTSET_PX = 0;
+    /** Nudge destination end slightly inward so the arrow tip sits exactly on the visible border. */
+    const EDGE_DEST_INSET_PX = 0;
+    const MARKER_DIM = 14;
+    /** Tip of the marker polygon (at 14,4) aligns with the path end — arrow meets the destination card edge. */
+    const MARKER_REF_X = 14;
+    const MARKER_REF_Y = 4;
     
     interface Props {
         company: Company;
         macro: MacroState;
+        /** Section heading shown with filters on one row (Research page). */
+        panelTitle?: string;
         /** Authoritative global progress per milestone (from `gameState.techMilestones`). When set, bars use this instead of the module catalog so the UI matches saves/ticks and stays reactive. */
         gameTechMilestones?: TechMilestone[] | null;
         /** For global pacing hints on tooltips (matches `advanceGlobalTech`). */
@@ -23,13 +43,84 @@
         onSetRDFocus?: (milestoneId: string) => void;
     }
     
-    let { company, macro, gameTechMilestones, gameDate, simulationDayIndex, onSetRDFocus }: Props = $props();
+    let {
+        company,
+        macro,
+        panelTitle = 'Global Tech Progress',
+        gameTechMilestones,
+        gameDate,
+        simulationDayIndex,
+        onSetRDFocus,
+    }: Props = $props();
 
     const globalProgressByMilestoneId = $derived.by(() => {
         const list = gameTechMilestones;
         if (!list?.length) return undefined as ReadonlyMap<string, number> | undefined;
         return new Map(list.map((m) => [m.id, m.globalProgress]));
     });
+
+    /**
+     * Distance from rect center to boundary along unit direction (ux,uy) — same for source and dest
+     * when both cards use the same half-extents. Always use this instead of Liang–Barsky on the
+     * destination rect: if the source center lies inside the dest AABB, LB sets u1=0 and the
+     * “destination” endpoint collapses near the source (huge gaps).
+     */
+    function distanceCenterToCardBoundaryAlongUnit(ux: number, uy: number): number {
+        const ax = Math.abs(ux);
+        const ay = Math.abs(uy);
+        const sx = ax < 1e-9 ? Infinity : NODE_CARD_HALF_W / ax;
+        const sy = ay < 1e-9 ? Infinity : NODE_CARD_HALF_H / ay;
+        return Math.min(sx, sy);
+    }
+
+    /**
+     * Edge from exit point on the source outline (toward dest) to entry point on the dest outline
+     * (toward dest), along the line between layout centers.
+     */
+    function clipEdgeBetweenAnchoredCards(
+        from: { x: number; y: number },
+        to: { x: number; y: number }
+    ): { from: { x: number; y: number }; to: { x: number; y: number } } {
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
+        const len = Math.hypot(dx, dy);
+        if (len < 1e-6) {
+            return { from: { ...from }, to: { ...to } };
+        }
+        const ux = dx / len;
+        const uy = dy / len;
+        const s = distanceCenterToCardBoundaryAlongUnit(ux, uy);
+
+        const pStart = {
+            x: from.x + ux * (s + EDGE_SOURCE_OUTSET_PX),
+            y: from.y + uy * (s + EDGE_SOURCE_OUTSET_PX),
+        };
+        const sEnd = Math.max(0, s - EDGE_DEST_INSET_PX);
+        const pEnd = {
+            x: to.x - ux * sEnd,
+            y: to.y - uy * sEnd,
+        };
+
+        const projStart = (pStart.x - from.x) * ux + (pStart.y - from.y) * uy;
+        const projEnd = (pEnd.x - from.x) * ux + (pEnd.y - from.y) * uy;
+        if (projStart >= projEnd - 1e-2) {
+            const mid = len * 0.45;
+            return {
+                from: { x: from.x + ux * mid * 0.5, y: from.y + uy * mid * 0.5 },
+                to: { x: to.x - ux * mid * 0.5, y: to.y - uy * mid * 0.5 },
+            };
+        }
+
+        const backLen = Math.hypot(pEnd.x - pStart.x, pEnd.y - pStart.y);
+        if (backLen < 8) {
+            const mid = len / 2;
+            return {
+                from: { x: from.x + ux * mid * 0.5, y: from.y + uy * mid * 0.5 },
+                to: { x: to.x - ux * mid * 0.5, y: to.y - uy * mid * 0.5 },
+            };
+        }
+        return { from: pStart, to: pEnd };
+    }
 
     function milestoneForUi(base: TechMilestone): TechMilestone {
         const lookup = globalProgressByMilestoneId;
@@ -50,24 +141,43 @@
     const svgHeight = $derived(Math.max(800, maxY));
     
     const connections = $derived.by(() => {
-        const conns: Array<{ from: { x: number; y: number }; to: { x: number; y: number } }> = [];
+        const conns: Array<{
+            edgeKey: string;
+            from: { x: number; y: number };
+            to: { x: number; y: number };
+            fromCategory: string;
+            toCategory: string;
+        }> = [];
         const nodePositions = new Map<string, { x: number; y: number }>();
+        const milestoneById = new Map<string, TechMilestone>();
         for (const node of layout) {
             nodePositions.set(node.milestone.id, { x: node.x, y: node.y });
+            milestoneById.set(node.milestone.id, node.milestone);
         }
         for (const node of layout) {
             for (const prereqId of node.milestone.prerequisites) {
                 const prereqPos = nodePositions.get(prereqId);
-                if (prereqPos) {
+                const prereqMilestone = milestoneById.get(prereqId);
+                if (prereqPos && prereqMilestone) {
                     conns.push({
+                        edgeKey: `${prereqId}-${node.milestone.id}`,
                         from: prereqPos,
-                        to: { x: node.x, y: node.y }
+                        to: { x: node.x, y: node.y },
+                        fromCategory: prereqMilestone.category,
+                        toCategory: node.milestone.category,
                     });
                 }
             }
         }
         return conns;
     });
+
+    const connectionsDraw = $derived.by(() =>
+        connections.map((c) => ({
+            ...c,
+            seg: clipEdgeBetweenAnchoredCards(c.from, c.to),
+        }))
+    );
     
     // Filter controls (use 'all' so <select> shows option labels; null leaves the control blank)
     let selectedCategory = $state('all');
@@ -160,81 +270,101 @@
     }
 </script>
 
-<div class="tech-tree-container relative w-full h-full bg-gray-900 rounded-lg overflow-hidden">
-    <!-- Controls -->
-    <div class="absolute top-4 left-4 z-10 flex gap-2 flex-wrap">
-        <select
-            bind:value={selectedCategory}
-            class="px-3 py-1 bg-gray-800 border border-gray-700 rounded text-sm"
-        >
-            <option value="all">All Categories</option>
-            {#each categories as category}
-                <option value={category}>{category}</option>
-            {/each}
-        </select>
-        
-        <select
-            bind:value={selectedStatus}
-            class="px-3 py-1 bg-gray-800 border border-gray-700 rounded text-sm"
-        >
-            <option value="all">All Status</option>
-            <option value="unlocked">Unlocked</option>
-            <option value="in_progress">In Progress</option>
-            <option value="available">Available</option>
-            <option value="locked">Locked</option>
-        </select>
-        
-        <button
-            onclick={resetView}
-            class="px-3 py-1 bg-gray-800 border border-gray-700 rounded text-sm hover:bg-gray-700"
-        >
-            Reset View
-        </button>
-        
-        <!-- Zoom Controls -->
-        <div class="flex items-center gap-1 border border-gray-700 rounded overflow-hidden">
-            <button
-                onclick={zoomOut}
-                class="px-2 py-1 bg-gray-800 hover:bg-gray-700 text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
-                disabled={zoom <= 0.5}
-                title="Zoom Out"
+<div
+    class="tech-tree-container relative flex h-full min-h-0 w-full flex-col bg-gray-900 rounded-lg overflow-hidden"
+>
+    <div
+        class="flex flex-shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-3 pt-3 pb-2 z-20"
+    >
+        <h3 class="text-lg font-semibold shrink-0">{panelTitle}</h3>
+        <div class="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
+            <span class="text-xs text-gray-400 whitespace-nowrap shrink-0">
+                Global Milestones Achieved: {macro.achievedMilestones.length}
+            </span>
+            <select
+                bind:value={selectedCategory}
+                class="px-3 py-1 bg-gray-800 border border-gray-700 rounded text-sm"
             >
-                <ZoomOut size={16} />
-            </button>
-            <button
-                onclick={zoomIn}
-                class="px-2 py-1 bg-gray-800 hover:bg-gray-700 text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
-                disabled={zoom >= 2}
-                title="Zoom In"
+                <option value="all">All Categories</option>
+                {#each categories as category}
+                    <option value={category}>{category}</option>
+                {/each}
+            </select>
+
+            <select
+                bind:value={selectedStatus}
+                class="px-3 py-1 bg-gray-800 border border-gray-700 rounded text-sm"
             >
-                <ZoomIn size={16} />
+                <option value="all">All Status</option>
+                <option value="unlocked">Unlocked</option>
+                <option value="in_progress">In Progress</option>
+                <option value="available">Available</option>
+                <option value="locked">Locked</option>
+            </select>
+
+            <button
+                onclick={resetView}
+                class="px-3 py-1 bg-gray-800 border border-gray-700 rounded text-sm hover:bg-gray-700"
+            >
+                Reset View
             </button>
-        </div>
-    </div>
-    
-    <!-- Legend -->
-    <div class="absolute top-4 right-4 z-10 bg-gray-800/90 border border-gray-700 rounded p-3 text-xs">
-        <div class="font-semibold mb-2">Status</div>
-        <div class="space-y-1">
-            <div class="flex items-center gap-2">
-                <div class="w-4 h-4 bg-purple-500/20 border-2 border-purple-500/50 rounded"></div>
-                <span>Unlocked</span>
-            </div>
-            <div class="flex items-center gap-2">
-                <div class="w-4 h-4 bg-purple-500/20 border-2 border-purple-500/50 rounded opacity-90"></div>
-                <span>In Progress</span>
-            </div>
-            <div class="flex items-center gap-2">
-                <div class="w-4 h-4 bg-purple-500/20 border-2 border-purple-500/50 rounded opacity-70 grayscale-[30%]"></div>
-                <span>Available</span>
-            </div>
-            <div class="flex items-center gap-2">
-                <div class="w-4 h-4 bg-gray-500/20 border-2 border-gray-500/50 rounded opacity-40 grayscale-100"></div>
-                <span>Locked</span>
+
+            <div class="flex items-center gap-1 border border-gray-700 rounded overflow-hidden">
+                <button
+                    onclick={zoomOut}
+                    class="px-2 py-1 bg-gray-800 hover:bg-gray-700 text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                    disabled={zoom <= 0.5}
+                    title="Zoom Out"
+                >
+                    <ZoomOut size={16} />
+                </button>
+                <button
+                    onclick={zoomIn}
+                    class="px-2 py-1 bg-gray-800 hover:bg-gray-700 text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                    disabled={zoom >= 2}
+                    title="Zoom In"
+                >
+                    <ZoomIn size={16} />
+                </button>
             </div>
         </div>
     </div>
-    
+
+    <div class="relative min-h-0 flex-1">
+    <!-- Legend + zoom hint: bottom-left (avoids top-right overlap with late-tree cards) -->
+    <div
+        class="pointer-events-none absolute bottom-4 left-4 z-10 flex max-w-[min(100%,18rem)] flex-col items-start gap-2"
+    >
+        <div
+            class="pointer-events-auto bg-gray-800/90 border border-gray-700 rounded p-3 text-xs shadow-lg"
+        >
+            <div class="font-semibold mb-2">Status</div>
+            <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 bg-purple-500/20 border-2 border-purple-500/50 rounded"></div>
+                    <span>Unlocked</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 bg-purple-500/20 border-2 border-purple-500/50 rounded opacity-90"></div>
+                    <span>In Progress</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div
+                        class="w-4 h-4 bg-purple-500/20 border-2 border-purple-500/50 rounded opacity-70 grayscale-[30%]"
+                    ></div>
+                    <span>Available</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 bg-gray-500/20 border-2 border-gray-500/50 rounded opacity-40 grayscale-100"></div>
+                    <span>Locked</span>
+                </div>
+            </div>
+        </div>
+        <p class="text-xs text-gray-400 drop-shadow-sm">
+            Zoom: {Math.round(zoom * 100)}% | Scroll to zoom, drag to pan
+        </p>
+    </div>
+
     <!-- Scrollable Container (scrollbars stay normal size); z-20 when tooltip open so tooltip appears above controls -->
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <div
@@ -261,32 +391,58 @@
                 <div class="relative" style="width: {svgWidth}px; height: {svgHeight}px;">
                     <!-- SVG Container for connections (behind nodes) -->
                     <svg
-                        class="absolute inset-0 w-full h-full pointer-events-none z-0"
+                        class="absolute inset-0 z-0 h-full w-full overflow-visible pointer-events-none"
                         style="width: {svgWidth}px; height: {svgHeight}px;"
                     >
-                    {#each connections as conn}
+                    <defs>
+                        {#each connectionsDraw as conn (conn.edgeKey)}
+                            {@const seg = conn.seg}
+                            {@const fromHex = techCategoryAccentHex(conn.fromCategory)}
+                            {@const toHex = techCategoryAccentHex(conn.toCategory)}
+                            {@const gradId = `tech-edge-grad-${conn.edgeKey}`}
+                            {@const markerId = `tech-edge-arrow-${conn.edgeKey}`}
+                            <linearGradient
+                                id={gradId}
+                                gradientUnits="userSpaceOnUse"
+                                x1={seg.from.x}
+                                y1={seg.from.y}
+                                x2={seg.to.x}
+                                y2={seg.to.y}
+                            >
+                                <stop offset="0%" stop-color={fromHex} stop-opacity={EDGE_STOP_OPACITY} />
+                                <stop offset="100%" stop-color={toHex} stop-opacity={EDGE_STOP_OPACITY} />
+                            </linearGradient>
+                            <marker
+                                id={markerId}
+                                markerUnits="userSpaceOnUse"
+                                markerWidth={MARKER_DIM}
+                                markerHeight={MARKER_DIM}
+                                refX={MARKER_REF_X}
+                                refY={MARKER_REF_Y}
+                                orient="auto"
+                            >
+                                <polygon
+                                    points="0 0, 14 4, 0 8"
+                                    fill={toHex}
+                                    fill-opacity={EDGE_MARKER_OPACITY}
+                                />
+                            </marker>
+                        {/each}
+                    </defs>
+                    {#each connectionsDraw as conn (conn.edgeKey)}
+                        {@const seg = conn.seg}
+                        {@const gradId = `tech-edge-grad-${conn.edgeKey}`}
+                        {@const markerId = `tech-edge-arrow-${conn.edgeKey}`}
                         <line
-                            x1={conn.from.x}
-                            y1={conn.from.y}
-                            x2={conn.to.x}
-                            y2={conn.to.y}
-                            stroke="rgba(100, 100, 100, 0.3)"
+                            x1={seg.from.x}
+                            y1={seg.from.y}
+                            x2={seg.to.x}
+                            y2={seg.to.y}
+                            stroke="url(#{gradId})"
                             stroke-width="2"
-                            marker-end="url(#arrowhead)"
+                            marker-end="url(#{markerId})"
                         />
                     {/each}
-                    <defs>
-                        <marker
-                            id="arrowhead"
-                            markerWidth="10"
-                            markerHeight="10"
-                            refX="9"
-                            refY="3"
-                            orient="auto"
-                        >
-                            <polygon points="0 0, 10 3, 0 6" fill="rgba(100, 100, 100, 0.3)" />
-                        </marker>
-                    </defs>
                     </svg>
                     
                     <!-- Nodes Container (on top of lines) -->
@@ -320,10 +476,6 @@
             </div>
         </div>
     </div>
-    
-    <!-- Zoom indicator -->
-    <div class="absolute bottom-4 left-4 z-10 text-xs text-gray-400">
-        Zoom: {Math.round(zoom * 100)}% | Scroll to zoom, drag to pan
     </div>
 </div>
 
