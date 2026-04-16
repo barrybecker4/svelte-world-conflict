@@ -12,7 +12,6 @@ import {
 } from '../techTree';
 import { RD_BASE_COST_PER_PERCENT } from '../../constants/gameConstants';
 import { minimalCompany, minimalMacro } from '../../ai/__tests__/aiTestHelpers';
-import { computeMilestoneProgressDelta } from '../techProgress';
 import { addDays } from '../../utils/dateUtils';
 import type { TechMilestone } from '../techTreeMilestonesTypes';
 import { achievedMilestoneDateInvariantViolations } from '../techMilestoneCatalogSync';
@@ -258,64 +257,6 @@ describe('advanceGlobalTech', () => {
         expect(macro.achievedMilestones).not.toContain('quantum_100_qubits');
     });
 
-    it('does not increase global progress before simulation index reaches globalProgressEarliestSimulationDay', () => {
-        const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.5);
-        try {
-            const macro = minimalMacro({
-                achievedMilestones: ['advanced_llms', 'ai_workers_viable'],
-                achievedMilestoneDates: {
-                    advanced_llms: new Date(2025, 0, 1).toISOString(),
-                    ai_workers_viable: new Date(2026, 0, 1).toISOString()
-                }
-            });
-            const catalog = milestoneCatalogClone();
-            const m = catalog.find(x => x.id === 'quantum_10_qubits');
-            if (!m) throw new Error('quantum_10_qubits not found');
-            m.globalProgress = 0;
-            m.globalProgressEarliestSimulationDay = 4;
-            const gameDate = new Date(2031, 3, 1);
-
-            expect(computeMilestoneProgressDelta(m, macro, gameDate, 0)).toBe(0);
-            expect(computeMilestoneProgressDelta(m, macro, gameDate, 3)).toBe(0);
-            expect(computeMilestoneProgressDelta(m, macro, gameDate, 4)).toBeGreaterThan(0);
-
-            advanceGlobalTech(macro, gameDate, catalog, 0);
-            expect(m.globalProgress).toBe(0);
-            advanceGlobalTech(macro, gameDate, catalog, 3);
-            expect(m.globalProgress).toBe(0);
-            advanceGlobalTech(macro, gameDate, catalog, 4);
-            expect(m.globalProgress).toBeGreaterThan(0);
-        } finally {
-            randomSpy.mockRestore();
-        }
-    });
-
-    it('does not achieve at 100% until simulation index reaches globalProgressEarliestSimulationDay', () => {
-        const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.5);
-        try {
-            const macro = minimalMacro({
-                achievedMilestones: ['advanced_llms', 'ai_workers_viable'],
-                achievedMilestoneDates: {
-                    advanced_llms: new Date(2025, 0, 1).toISOString(),
-                    ai_workers_viable: new Date(2026, 0, 1).toISOString()
-                }
-            });
-            const catalog = milestoneCatalogClone();
-            const m = catalog.find(x => x.id === 'quantum_10_qubits');
-            if (!m) throw new Error('quantum_10_qubits not found');
-            m.globalProgress = 100;
-            m.globalProgressEarliestSimulationDay = 7;
-            const gameDate = new Date(2031, 3, 1);
-
-            advanceGlobalTech(macro, gameDate, catalog, 5);
-            expect(macro.achievedMilestones).not.toContain('quantum_10_qubits');
-            advanceGlobalTech(macro, gameDate, catalog, 7);
-            expect(macro.achievedMilestones).toContain('quantum_10_qubits');
-        } finally {
-            randomSpy.mockRestore();
-        }
-    });
-
     it(
         'achieves several global milestones over a long horizon (regression: progression not stuck; catalog matches macro for advanced_llms)',
         { timeout: 60_000 },
@@ -452,12 +393,12 @@ describe('advanceGlobalTech', () => {
             expect(macro.achievedMilestones.filter(id => id.startsWith('budget_multi_'))).toEqual([
                 'budget_multi_a'
             ]);
-            advanceGlobalTech(macro, new Date(2027, 7, 1), catalog, 560);
+            advanceGlobalTech(macro, new Date(2027, 8, 15), catalog, 560);
             expect(macro.achievedMilestones.filter(id => id.startsWith('budget_multi_'))).toEqual([
                 'budget_multi_a',
                 'budget_multi_b'
             ]);
-            advanceGlobalTech(macro, new Date(2027, 8, 1), catalog, 620);
+            advanceGlobalTech(macro, new Date(2027, 11, 1), catalog, 620);
             expect(macro.achievedMilestones.filter(id => id.startsWith('budget_multi_'))).toEqual([
                 'budget_multi_a',
                 'budget_multi_b',
@@ -527,6 +468,20 @@ describe('getMilestoneUnlockStatus', () => {
         expect(getMilestoneUnlockStatus(milestone, company, macro)).toBe('locked');
     });
 
+    it('returns locked when prerequisites are unmet even if globalProgress is non-zero', () => {
+        const company = minimalCompany({
+            id: 'c1',
+            techState: {
+                ...minimalCompany({ id: 't' }).techState,
+                unlockedMilestones: [],
+                milestoneProgress: new Map()
+            } as any
+        });
+        const macro = minimalMacro({ achievedMilestones: [] });
+        const milestone = { ...getMilestone('agi')!, globalProgress: 99 };
+        expect(getMilestoneUnlockStatus(milestone, company, macro)).toBe('locked');
+    });
+
     it('returns available when prerequisites met and no progress', () => {
         const company = minimalCompany({
             id: 'c1',
@@ -585,6 +540,20 @@ describe('getMilestoneProgress', () => {
         const clone = catalog.find(m => m.id === 'ai_workers_viable')!;
         clone.globalProgress = 60;
         expect(getMilestoneProgress(clone, company, macro)).toBe(60);
+    });
+
+    it('returns 0 global progress when prerequisites are unmet', () => {
+        const company = minimalCompany({
+            id: 'c1',
+            techState: {
+                ...minimalCompany({ id: 't' }).techState,
+                unlockedMilestones: [],
+                milestoneProgress: new Map()
+            } as any
+        });
+        const macro = minimalMacro({ achievedMilestones: [] });
+        const milestone = { ...getMilestone('agi')!, globalProgress: 99 };
+        expect(getMilestoneProgress(milestone, company, macro)).toBe(0);
     });
 });
 

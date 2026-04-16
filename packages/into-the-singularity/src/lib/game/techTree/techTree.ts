@@ -8,7 +8,6 @@ import { recordGlobalMilestoneAchievement } from './techMilestoneCatalogSync';
 import {
     computeMilestoneProgressDelta,
     daysSinceLatestPrereq,
-    effectiveGlobalProgressEarliestSimulationDay,
     effectiveMinDaysAfterPrereq,
     monthlyMajorGlobalTechUnlockAllows
 } from './techProgress';
@@ -33,30 +32,28 @@ function canAchieveMilestoneNow(
     milestone: TechMilestone,
     macro: MacroState,
     gameDate: Date,
-    simulationDayIndex: number
+    _simulationDayIndex: number,
+    blockedAt100Count: number
 ): boolean {
     if (milestone.globalProgress < 100) return false;
-    const earliestSim = effectiveGlobalProgressEarliestSimulationDay(milestone, macro);
-    if (simulationDayIndex < earliestSim) {
-        return false;
-    }
     if (milestone.minDaysAfterPrereq == null || milestone.prerequisites.length === 0) {
-        return monthlyMajorGlobalTechUnlockAllows(macro, milestone.id, gameDate);
+        return monthlyMajorGlobalTechUnlockAllows(macro, milestone.id, gameDate, blockedAt100Count);
     }
     const daysSince = daysSinceLatestPrereq(milestone, macro, gameDate);
     if (daysSince === null) return false;
-    const minDays = effectiveMinDaysAfterPrereq(milestone, macro);
+    const minDays = effectiveMinDaysAfterPrereq(milestone, macro, blockedAt100Count);
     if (daysSince < minDays) return false;
-    return monthlyMajorGlobalTechUnlockAllows(macro, milestone.id, gameDate);
+    return monthlyMajorGlobalTechUnlockAllows(macro, milestone.id, gameDate, blockedAt100Count);
 }
 
 function tryAchieveMilestone(
     macro: MacroState,
     milestone: TechMilestone,
     gameDate: Date,
-    simulationDayIndex: number
+    simulationDayIndex: number,
+    blockedAt100Count: number
 ): void {
-    if (!canAchieveMilestoneNow(milestone, macro, gameDate, simulationDayIndex)) return;
+    if (!canAchieveMilestoneNow(milestone, macro, gameDate, simulationDayIndex, blockedAt100Count)) return;
 
     recordGlobalMilestoneAchievement(macro, milestone.id, gameDate);
     applyTechMilestoneEffects(macro, milestone, gameDate);
@@ -117,18 +114,18 @@ function laggingFrontierBonusScale(achievedCount: number): number {
  * Max global milestone achievements per in-game day (raised as more milestones are achieved so
  * parallel branches do not queue indefinitely at 99.99% while the tree is wide).
  */
-const MAX_GLOBAL_MILESTONE_UNLOCKS_PER_DAY_CAP = 5;
+const MAX_GLOBAL_MILESTONE_UNLOCKS_PER_DAY_CAP = 2;
 /** +1 unlock slot per this many achieved milestones (first slot always available). */
-const UNLOCK_BUDGET_EXTRA_EVERY_N_ACHIEVEMENTS = 18;
+const UNLOCK_BUDGET_EXTRA_EVERY_N_ACHIEVEMENTS = 20;
 
 const PARALLEL_FRONTIER_DAMP_MIN = 0.22;
-const PARALLEL_FRONTIER_DAMP_POWER = 0.35;
+const PARALLEL_FRONTIER_DAMP_POWER = 0.33;
 const LATE_GAME_PARALLEL_FRONTIER_DAMP_MIN = 0.68;
 const DEEP_LATE_GAME_PARALLEL_FRONTIER_DAMP_MIN = 0.78;
 const LATE_GAME_PARALLEL_FRONTIER_DAMP_START_ACHIEVEMENTS = 18;
 const LATE_GAME_PARALLEL_FRONTIER_DAMP_MAX_GRINDING = 8;
 /** Extra multiplier on parallel damp while achievement count is low (many open frontiers, slow the rush). */
-const EARLY_PARALLEL_BREADTH_SLOWDOWN_START = 14;
+const EARLY_PARALLEL_BREADTH_SLOWDOWN_START = 16;
 
 function earlyParallelBreadthSlowdown(achievedCount: number): number {
     if (achievedCount >= EARLY_PARALLEL_BREADTH_SLOWDOWN_START) return 1;
@@ -149,7 +146,6 @@ export function computeParallelFrontierDamp(
         if (macro.achievedMilestones.includes(m.id)) continue;
         if (!prerequisitesMetForMacro(m, macro)) continue;
         if (m.globalProgress >= 100) continue;
-        if (simulationDayIndex < effectiveGlobalProgressEarliestSimulationDay(m, macro)) continue;
         grinding++;
     }
     const raw = 1 / Math.pow(Math.max(1, grinding), PARALLEL_FRONTIER_DAMP_POWER);
@@ -188,10 +184,6 @@ function applyLaggingFrontierBonus(
         if (macro.achievedMilestones.includes(milestone.id)) continue;
         if (!prerequisitesMetForMacro(milestone, macro)) continue;
         if (milestone.globalProgress >= 100) continue;
-        const earliestSim = effectiveGlobalProgressEarliestSimulationDay(milestone, macro);
-        if (simulationDayIndex < earliestSim) {
-            continue;
-        }
         if (
             pick === null ||
             milestone.globalProgress < pick.milestone.globalProgress ||
@@ -211,12 +203,14 @@ function applyLaggingFrontierBonus(
     );
 
     if (m.globalProgress >= 100) {
-        if (!canAchieveMilestoneNow(m, macro, gameDate, simulationDayIndex)) {
-            m.globalProgress = 100;
+        const blockedAt100Count = countBackloggedGlobalMilestones(macro, milestoneCatalog);
+        if (!canAchieveMilestoneNow(m, macro, gameDate, simulationDayIndex, blockedAt100Count)) {
+            // Keep blocked milestones visibly near-ready without accumulating hard 100% stalls.
+            m.globalProgress = 99.99;
             return;
         }
         if (unlockBudget.remaining > 0) {
-            tryAchieveMilestone(macro, m, gameDate, simulationDayIndex);
+            tryAchieveMilestone(macro, m, gameDate, simulationDayIndex, blockedAt100Count);
             unlockBudget.remaining -= 1;
         } else {
             m.globalProgress = 99.99;
@@ -226,6 +220,7 @@ function applyLaggingFrontierBonus(
 
 function stepGlobalMilestoneProgress(
     milestone: TechMilestone,
+    milestoneCatalog: readonly TechMilestone[],
     macro: MacroState,
     gameDate: Date,
     simulationDayIndex: number,
@@ -233,9 +228,10 @@ function stepGlobalMilestoneProgress(
     parallelFrontierDampFactor: number
 ): void {
     if (milestone.globalProgress >= 100) {
-        if (canAchieveMilestoneNow(milestone, macro, gameDate, simulationDayIndex)) {
+        const blockedAt100Count = countBackloggedGlobalMilestones(macro, milestoneCatalog);
+        if (canAchieveMilestoneNow(milestone, macro, gameDate, simulationDayIndex, blockedAt100Count)) {
             if (unlockBudget.remaining > 0) {
-                tryAchieveMilestone(macro, milestone, gameDate, simulationDayIndex);
+                tryAchieveMilestone(macro, milestone, gameDate, simulationDayIndex, blockedAt100Count);
                 unlockBudget.remaining -= 1;
             } else {
                 milestone.globalProgress = 99.99;
@@ -254,17 +250,29 @@ function stepGlobalMilestoneProgress(
     milestone.globalProgress = Math.max(0, Math.min(100, milestone.globalProgress + progressDelta));
 
     if (milestone.globalProgress >= 100) {
-        if (!canAchieveMilestoneNow(milestone, macro, gameDate, simulationDayIndex)) {
-            milestone.globalProgress = 100;
+        const blockedAt100Count = countBackloggedGlobalMilestones(macro, milestoneCatalog);
+        if (!canAchieveMilestoneNow(milestone, macro, gameDate, simulationDayIndex, blockedAt100Count)) {
+            // Keep blocked milestones visibly near-ready without accumulating hard 100% stalls.
+            milestone.globalProgress = 99.99;
             return;
         }
         if (unlockBudget.remaining > 0) {
-            tryAchieveMilestone(macro, milestone, gameDate, simulationDayIndex);
+            tryAchieveMilestone(macro, milestone, gameDate, simulationDayIndex, blockedAt100Count);
             unlockBudget.remaining -= 1;
         } else {
             milestone.globalProgress = 99.99;
         }
     }
+}
+
+function countBackloggedGlobalMilestones(macro: MacroState, milestoneCatalog: readonly TechMilestone[]): number {
+    let count = 0;
+    for (const milestone of milestoneCatalog) {
+        if (macro.achievedMilestones.includes(milestone.id)) continue;
+        if (milestone.globalProgress < 99.99) continue;
+        count++;
+    }
+    return count;
 }
 
 /**
@@ -286,6 +294,7 @@ export function advanceGlobalTech(
         if (!prerequisitesMetForMacro(milestone, macro)) continue;
         stepGlobalMilestoneProgress(
             milestone,
+            milestoneCatalog,
             macro,
             gameDate,
             simulationDayIndex,

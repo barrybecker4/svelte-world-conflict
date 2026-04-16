@@ -2,7 +2,6 @@ import type { MacroState } from '../types';
 import type { TechMilestone } from './techTreeMilestonesTypes';
 import {
     daysSinceLatestPrereq,
-    effectiveGlobalProgressEarliestSimulationDay,
     effectiveMinDaysAfterPrereq,
     monthlyMajorGlobalTechUnlockAllows
 } from './techProgress';
@@ -10,8 +9,8 @@ import { prerequisitesMetForMacro } from './techTreePrerequisites';
 
 /**
  * Explains why lowering `difficulty` may not speed global tech: progress and achievements also depend on
- * `globalProgressEarliestSimulationDay` (tick index), `minDaysAfterPrereq` (calendar after prereqs),
- * `achievedMilestoneDates` completeness, and the daily unlock budget — none of which use `difficulty`.
+ * `minDaysAfterPrereq` (calendar after prereqs), `achievedMilestoneDates` completeness, and the daily
+ * unlock budget — none of which use `difficulty`.
  *
  * "No milestones after ~20XX" is usually **not** a calendar-year check in code (there is none on
  * `currentDate`). The in-game year is a **correlate** of how many ticks have run and which gates are
@@ -23,7 +22,7 @@ import { prerequisitesMetForMacro } from './techTreePrerequisites';
  *   Reducing space-only numbers does not shorten waits on other branches.
  * - **DAG bottlenecks** — e.g. `mars_colony` needs fusion and humanoid milestones; until *every*
  *   prerequisite is globally achieved, that milestone (and dependents) never appear as eligible.
- * - **100% + gates** — milestones at 100% wait for min-days and/or tick index; missing
+ * - **100% + gates** — milestones at 100% wait for min-days; missing
  *   `achievedMilestoneDates` for any prerequisite makes `daysSinceLatestPrereq` null → **permanent**
  *   block for that milestone (`techProgress.ts` / `recordGlobalMilestoneAchievement`).
  * - **Daily unlock cap** — `maxGlobalMilestoneUnlocksPerDay` can hold several nodes at 99.99% until
@@ -77,7 +76,7 @@ export function diagnoseGlobalTechMilestone(
     milestone: TechMilestone,
     macro: MacroState,
     gameDate: Date,
-    simulationDayIndex: number
+    _simulationDayIndex: number
 ): GlobalTechMilestoneDiagnostic {
     const achieved = macro.achievedMilestones.includes(milestone.id);
     if (achieved) {
@@ -106,13 +105,6 @@ export function diagnoseGlobalTechMilestone(
             blockers: [`Waiting on prerequisites: ${missingPrerequisites.join(', ')}`],
             globalProgress: milestone.globalProgress
         };
-    }
-
-    const earliestSim = effectiveGlobalProgressEarliestSimulationDay(milestone, macro);
-    if (simulationDayIndex < earliestSim) {
-        blockers.push(
-            `Simulation day ${simulationDayIndex} < earliest ${earliestSim} (globalProgressEarliestSimulationDay gate)`
-        );
     }
 
     const missingDates = missingPrereqDatesForMinDaysGate(milestone, macro);

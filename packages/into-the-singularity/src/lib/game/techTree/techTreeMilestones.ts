@@ -4,7 +4,7 @@ import type { Company, MacroState } from '../types';
 import type { Industry } from '../types/core';
 import { INDUSTRIES } from '../constants';
 import { TECH_MILESTONES } from './techTreeMilestonesData';
-import { prerequisitesMetForCompany } from './techTreePrerequisites';
+import { prerequisitesMetForCompany, prerequisitesMetForMacro } from './techTreePrerequisites';
 import type { TechCategory, TechEffect, TechMilestone } from './techTreeMilestonesTypes';
 
 export type { TechCategory, TechEffect, TechLicenseTier, TechMilestone } from './techTreeMilestonesTypes';
@@ -81,7 +81,8 @@ export function getMilestoneUnlockStatus(
     const isCompanyUnlocked = company.techState.unlockedMilestones.includes(milestone.id);
     const isGlobalUnlocked = macro.achievedMilestones.includes(milestone.id);
     const companyProgress = company.techState.milestoneProgress.get(milestone.id) || 0;
-    const globalProgress = milestone.globalProgress;
+    // Hide global progress for downstream milestones until global prerequisites are satisfied.
+    const globalProgress = prerequisitesMetForMacro(milestone, macro) ? milestone.globalProgress : 0;
 
     if (isCompanyUnlocked || isGlobalUnlocked) {
         return 'unlocked';
@@ -112,7 +113,8 @@ export function getMilestoneProgress(milestone: TechMilestone, company: Company,
     }
 
     const companyProgress = company.techState.milestoneProgress.get(milestone.id) || 0;
-    const globalProgress = milestone.globalProgress;
+    // Do not render downstream global progress before global prerequisites are unlocked.
+    const globalProgress = prerequisitesMetForMacro(milestone, macro) ? milestone.globalProgress : 0;
     return Math.max(companyProgress, globalProgress);
 }
 
