@@ -4,7 +4,7 @@ export const POLICY_QUESTIONS_FUSION_10_PERCENT: PolicyQuestion[] = [
     // fusion_10_percent
     {
         id: 'energy_limits',
-        milestoneId: 'fusion_10_percent',
+        milestoneId: 'fusion_1_percent',
         questionText: 'Should there be upper limits on individual or corporate energy consumption?',
         baseProbability: 0.4,
         requirements: [],
@@ -14,7 +14,7 @@ export const POLICY_QUESTIONS_FUSION_10_PERCENT: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_energy',
                 type: 'macro_delta',
-                value: -0.08,
+                value: -0.09,
                 description: 'Slower tech expansion'
             }
         ],

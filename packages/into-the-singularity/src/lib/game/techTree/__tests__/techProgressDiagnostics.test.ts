@@ -10,7 +10,7 @@ describe('techProgressDiagnostics', () => {
         category: 'space',
         description: '',
         prerequisites: ['advanced_llms'],
-        globalProgressEarliestSimulationDay: 200,
+        minDaysAfterPrereq: 200,
         difficulty: 10,
         displayOrder: 0,
         licenseTier: 2,
@@ -19,12 +19,15 @@ describe('techProgressDiagnostics', () => {
         ...overrides
     });
 
-    it('reports tick gate when simulation day is below earliest', () => {
-        const macro = minimalMacro({ achievedMilestones: ['advanced_llms'] });
-        const m = moonLanding();
+    it('reports min-days blocker when prerequisite is too recent', () => {
+        const macro = minimalMacro({
+            achievedMilestones: ['advanced_llms'],
+            achievedMilestoneDates: { advanced_llms: new Date('2028-12-01T00:00:00.000Z').toISOString() }
+        });
+        const m = moonLanding({ globalProgress: 100 });
         const d = diagnoseGlobalTechMilestone(m, macro, new Date(2029, 0, 1), 50);
         expect(d.canAdvanceThisTick).toBe(false);
-        expect(d.blockers.some(b => b.includes('earliest'))).toBe(true);
+        expect(d.blockers.some(b => b.includes('minDaysAfterPrereq'))).toBe(true);
     });
 
     it('reports missing prerequisite ids when frontier is blocked on another branch', () => {
@@ -47,7 +50,10 @@ describe('techProgressDiagnostics', () => {
     });
 
     it('diagnoseGlobalTechFrontier only lists prereq-met non-achieved milestones', () => {
-        const macro = minimalMacro({ achievedMilestones: ['advanced_llms'] });
+        const macro = minimalMacro({
+            achievedMilestones: ['advanced_llms'],
+            achievedMilestoneDates: { advanced_llms: new Date('2028-01-01T00:00:00.000Z').toISOString() }
+        });
         const catalog: TechMilestone[] = [moonLanding()];
         const rows = diagnoseGlobalTechFrontier(macro, catalog, new Date(2029, 0, 1), 5000);
         expect(rows).toHaveLength(1);

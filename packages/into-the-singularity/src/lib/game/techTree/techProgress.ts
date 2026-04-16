@@ -1,6 +1,6 @@
 import type { MacroState } from '../types';
 import { MIN_POLICY_TECH_MULTIPLIER } from '../policy/policyEffects';
-import type { TechCategory } from './techTreeMilestonesTypes';
+import { TECH_CATEGORIES, type TechCategory } from './techTreeMilestonesTypes';
 import type { TechMilestone } from './techTreeMilestonesTypes';
 
 /**
@@ -21,8 +21,9 @@ const MIN_COMBINED_TECH_EVENT_FACTOR = 0.28;
  */
 const GLOBAL_PROGRESS_DIFFICULTY_EXPONENT = 0.88;
 /** Caps per-milestone daily gain so macro multipliers cannot sprint 0→100 in a handful of days. */
-const MAX_DAILY_GLOBAL_MILESTONE_PROGRESS = 0.26;
+const MAX_DAILY_GLOBAL_MILESTONE_PROGRESS = 0.16;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
+const MIN_MAJOR_UNLOCK_COOLDOWN_DAYS = 24;
 
 /** Whole days since config startDate for the current simulation calendar day. */
 export function simulationDayIndexFromStart(startDate: Date, gameDate: Date): number {
@@ -42,7 +43,23 @@ export function simulationDayIndexFromStart(startDate: Date, gameDate: Date): nu
  * **`EARLY_TECH_IMPULSE_RAMP_ACHIEVEMENTS` direction:** smaller N reaches full `earlyTechImpulseFraction`
  * sooner — i.e. it **speeds** the transition out of the early penalty if you lower N.
  */
-const DAILY_PROGRESS_BASE_SCALE = 65;
+const DAILY_PROGRESS_BASE_SCALE = 36;
+const TECH_POLICY_CLIMATE_IMPULSE_EXPONENT = 0.8;
+/**
+ * Floor was 0.72 — too generous: even at the lowest per-category multiplier (`MIN_POLICY_TECH_MULTIPLIER = 0.25`)
+ * the climate factor couldn’t drop below 0.72, so a player voting anti-tech on every question barely slowed
+ * the macro impulse. Drop the floor so persistent anti-tech policy actually bites (without bricking progress).
+ */
+const MIN_TECH_POLICY_CLIMATE_IMPULSE_FACTOR = 0.55;
+const MAX_TECH_POLICY_CLIMATE_IMPULSE_FACTOR = 1.34;
+
+/**
+ * Late-game `cumulativeTechMomentumBonus` otherwise ignored policy, so an anti-tech world still
+ * enjoyed the same feedback acceleration as a pro-tech one. Scale the bonus by the policy climate
+ * so anti-tech worlds decelerate compounding and pro-tech worlds keep most of it.
+ */
+const MIN_POLICY_CLIMATE_MOMENTUM_SCALE = 0.55;
+const MAX_POLICY_CLIMATE_MOMENTUM_SCALE = 1.15;
 
 /**
  * `clamp01(0.55 + gdpGrowthRate * 14)` hits **0** when growth is about −3.9% or worse. That zeros the
@@ -55,8 +72,8 @@ const MIN_GDP_FACTOR_FOR_TECH_IMPULSE = 0.12;
  * After `cumulativeMomentum`, multiplies impulse so the first many global achievements advance more
  * slowly than mid/late (parallel trees otherwise finish in a tight calendar band). Ramps to 1.0.
  */
-const EARLY_TECH_IMPULSE_RAMP_ACHIEVEMENTS = 18;
-const EARLY_TECH_IMPULSE_START_FRACTION = 0.32;
+const EARLY_TECH_IMPULSE_RAMP_ACHIEVEMENTS = 24;
+const EARLY_TECH_IMPULSE_START_FRACTION = 0.22;
 
 function earlyTechImpulseFraction(achievedCount: number): number {
     const t = Math.min(1, achievedCount / Math.max(1, EARLY_TECH_IMPULSE_RAMP_ACHIEVEMENTS));
@@ -161,10 +178,45 @@ export function earthboundSpacePolicyProgressMultiplier(macro: MacroState, miles
 /**
  * Shared macro factors for global tech (everything except per-category regulatory × TAM stretch).
  */
+/**
+ * Even after `aiProductivityGain` is damped by policy, the milestone-gated structured bonus (+0.5
+ * cumulatively once AGI/ASI unlock) still feeds `aiFactor` and gives anti-AI worlds a second wind
+ * via the `aiFactor = 1 + 2.3 * aiProductivityGain` term. Scale that amplification by the AI
+ * policy multiplier so restrictive AI policy *also* dampens how much each unit of productivity
+ * accelerates other tech, not just the productivity value itself.
+ */
+const AI_IMPULSE_POLICY_EXPONENT = 0.7;
+const AI_IMPULSE_POLICY_MIN_SCALE = 0.35;
+const AI_IMPULSE_POLICY_MAX_SCALE = 1.15;
+
+function aiPolicyImpulseScale(macro: MacroState): number {
+    const mods = macro.techProgressMultiplier;
+    if (!mods) return 1;
+    const aiMult = typeof mods.ai === 'number' && Number.isFinite(mods.ai) ? mods.ai : 1;
+    let sum = 0;
+    let count = 0;
+    for (const category of TECH_CATEGORIES) {
+        const raw = mods[category];
+        if (typeof raw === 'number' && Number.isFinite(raw)) {
+            sum += raw;
+            count++;
+        }
+    }
+    const avgMult = count > 0 ? sum / count : 1;
+    const weighted = 0.6 * aiMult + 0.4 * avgMult;
+    return clamp(
+        Math.pow(weighted, AI_IMPULSE_POLICY_EXPONENT),
+        AI_IMPULSE_POLICY_MIN_SCALE,
+        AI_IMPULSE_POLICY_MAX_SCALE
+    );
+}
+
 function computeMacroTechImpulseCore(macro: MacroState): number {
     const gdp = macro.gdpGrowthRate ?? 0.025;
     const gdpFactor = Math.max(MIN_GDP_FACTOR_FOR_TECH_IMPULSE, clamp01(0.55 + gdp * 12));
-    const aiFactor = 1 + Math.max(0, macro.aiProductivityGain ?? 0) * 2.3;
+    const aiProductivity = Math.max(0, macro.aiProductivityGain ?? 0);
+    const aiImpulseScale = aiPolicyImpulseScale(macro);
+    const aiFactor = 1 + aiProductivity * 2.3 * aiImpulseScale;
     const stabilityFactor = 0.52 + 0.38 * clamp01(macro.politicalStability ?? 0.8);
     const fearIdx = macro.fearIndex ?? 20;
     const fearFactor = 0.7 + 0.3 * (1 - clamp01(fearIdx / 100));
@@ -172,6 +224,17 @@ function computeMacroTechImpulseCore(macro: MacroState): number {
         macro.energyCostMultiplier > 0 ? Math.min(1.1, 1.35 / Math.max(0.35, macro.energyCostMultiplier)) : 1;
     const humanityTa = 1 + clamp(macro.aggregateHumanityTechAcceleration, 0, 500) * 0.0025;
     const humanityOr = 1 + clamp(macro.aggregateHumanityOpenResearch, 0, 500) * 0.0018;
+    const avgMult = averageTechProgressMultiplier(macro);
+    const techPolicyClimateFactor = clamp(
+        Math.pow(avgMult, TECH_POLICY_CLIMATE_IMPULSE_EXPONENT),
+        MIN_TECH_POLICY_CLIMATE_IMPULSE_FACTOR,
+        MAX_TECH_POLICY_CLIMATE_IMPULSE_FACTOR
+    );
+    const climateMomentumScale = clamp(
+        Math.pow(avgMult, 0.7),
+        MIN_POLICY_CLIMATE_MOMENTUM_SCALE,
+        MAX_POLICY_CLIMATE_MOMENTUM_SCALE
+    );
 
     const base =
         DAILY_PROGRESS_BASE_SCALE *
@@ -181,11 +244,12 @@ function computeMacroTechImpulseCore(macro: MacroState): number {
         fearFactor *
         energyFactor *
         humanityTa *
-        humanityOr;
+        humanityOr *
+        techPolicyClimateFactor;
     const n = macro.achievedMilestones?.length ?? 0;
-    const cumulativeMomentum = 1 + cumulativeTechMomentumBonus(n);
+    const cumulativeMomentum = 1 + cumulativeTechMomentumBonus(n) * climateMomentumScale;
     /** Extra slowdown while the world has few global breakthroughs (parallel trees still advance). Ramps to 1. */
-    const firstWaveThrottle = Math.min(1, 0.85 + n * 0.04);
+    const firstWaveThrottle = Math.min(1, 0.58 + n * 0.018);
     const lateDamp = lateGameTechImpulseDampening(n);
     return base * cumulativeMomentum * earlyTechImpulseFraction(n) * firstWaveThrottle * lateDamp;
 }
@@ -262,17 +326,88 @@ export function countMajorGlobalTechAchievementsInCalendarMonth(macro: MacroStat
     return n;
 }
 
+function averageTechProgressMultiplier(macro: MacroState): number {
+    const mods = macro.techProgressMultiplier ?? {};
+    let sum = 0;
+    for (const category of TECH_CATEGORIES) {
+        const raw = mods[category];
+        sum += typeof raw === 'number' && Number.isFinite(raw) ? raw : 1;
+    }
+    return sum / TECH_CATEGORIES.length;
+}
+
+/**
+ * Major global unlock cadence can accelerate when society is both pro-tech and stable.
+ * This keeps policy trajectories from collapsing into the same calendar year.
+ */
+function backlogMonthlyMajorLimit(blockedAt100Count: number): number {
+    // Keep major milestones mostly at one unlock per month; allow a second slot only
+    // when pressure is extreme so queues can still drain.
+    if (blockedAt100Count >= 10) return 2;
+    return 1;
+}
+
+/**
+ * Under strong anti-tech policy, backlog pressure is an *artifact* of too-fast underlying progress —
+ * unlocking 2/month anyway would erase the player's stated intent. Gate the second slot on a
+ * non-restrictive climate so anti-tech policy keeps the cap at 1/month even when the queue is long.
+ */
+function monthlyMajorGlobalTechUnlockLimit(macro: MacroState, blockedAt100Count: number): number {
+    const avgMult = averageTechProgressMultiplier(macro);
+    const fear = macro.fearIndex ?? 20;
+    const stability = macro.politicalStability ?? 0.8;
+    const gdp = macro.gdpGrowthRate ?? 0.02;
+    const fastTrackReady = avgMult >= 1.2 && fear <= 35 && stability >= 0.62 && gdp >= 0.02;
+    const baseLimit = backlogMonthlyMajorLimit(blockedAt100Count);
+    const policyLimit = fastTrackReady && blockedAt100Count >= 10 ? 2 : 1;
+    const raw = Math.max(baseLimit, policyLimit);
+    // Hard floor of 1/month whenever the tech climate is restrictive (avgMult < 0.85) — backlog
+    // alone should not be able to double unlock throughput against player policy choice.
+    if (raw > 1 && avgMult < 0.85) return 1;
+    return raw;
+}
+
+function backlogMajorUnlockCooldownDays(blockedAt100Count: number): number {
+    if (blockedAt100Count >= 10) return 18;
+    if (blockedAt100Count >= 6) return 24;
+    if (blockedAt100Count >= 3) return 30;
+    return 42;
+}
+
+/**
+ * Anti-tech climates previously could still collapse cooldown to ~18 days via backlog, producing
+ * the "2 unlocks/month regardless of policy" bug the player reports. Widen the anti-tech end of
+ * `cooldownScale` and multiply the backlog-reduced base by an anti-tech floor so restrictive
+ * policy actively reinflates cooldown.
+ */
+function majorUnlockCooldownDays(macro: MacroState, blockedAt100Count: number): number {
+    const baseCooldown = backlogMajorUnlockCooldownDays(blockedAt100Count);
+    const avgMult = averageTechProgressMultiplier(macro);
+    const fearPenalty = clamp01(((macro.fearIndex ?? 20) - 20) / 80);
+    const stabilityPenalty = clamp01((0.75 - (macro.politicalStability ?? 0.8)) / 0.45);
+    const recessionPenalty = clamp01((0.015 - (macro.gdpGrowthRate ?? 0.02)) / 0.05);
+    const policyPressure = clamp(avgMult - 1, -0.75, 0.6);
+    const slowdownPressure = fearPenalty * 0.44 + stabilityPenalty * 0.3 + recessionPenalty * 0.26;
+    // Wider upper clamp (1.75 vs 1.45) so strong anti-tech can push cooldown back toward baseline
+    // even when backlog would otherwise slash it.
+    const cooldownScale = clamp(1 - policyPressure * 0.6 + slowdownPressure * 0.45, 0.72, 1.75);
+    const scaled = Math.round(baseCooldown * cooldownScale);
+    // Enforce a stricter floor under anti-tech: backlog can accelerate, but only so far.
+    const antiTechFloor = avgMult < 0.85 ? 32 : MIN_MAJOR_UNLOCK_COOLDOWN_DAYS;
+    return Math.max(antiTechFloor, scaled);
+}
+
 export function monthlyMajorGlobalTechUnlockAllows(
     macro: MacroState,
     milestoneId: string,
-    gameDate: Date
+    gameDate: Date,
+    blockedAt100Count: number = 0
 ): boolean {
     if (!milestoneIdCountsTowardMonthlyMajorGlobalCap(milestoneId)) return true;
     const unlocksThisMonth = countMajorGlobalTechAchievementsInCalendarMonth(macro, gameDate);
-    if (unlocksThisMonth >= 1) return false;
+    if (unlocksThisMonth >= monthlyMajorGlobalTechUnlockLimit(macro, blockedAt100Count)) return false;
 
-    const achievedCount = macro.achievedMilestones?.length ?? 0;
-    const cooldownDays = achievedCount < 16 ? 92 : achievedCount < 22 ? 58 : achievedCount < 28 ? 40 : 0;
+    const cooldownDays = majorUnlockCooldownDays(macro, blockedAt100Count);
     if (cooldownDays <= 0) return true;
 
     const dates = macro.achievedMilestoneDates ?? {};
@@ -290,44 +425,61 @@ export function monthlyMajorGlobalTechUnlockAllows(
     return daysSince >= cooldownDays;
 }
 
-const MIN_EFFECTIVE_MIN_DAYS_AFTER_PREREQ = 28;
+const MIN_EFFECTIVE_MIN_DAYS_AFTER_PREREQ = 45;
+
+function difficultyBandMinDaysCap(difficulty: number): number {
+    if (difficulty <= 16) return 55;
+    if (difficulty <= 22) return 75;
+    if (difficulty <= 28) return 95;
+    if (difficulty <= 34) return 120;
+    if (difficulty <= 40) return 140;
+    return 165;
+}
+
+function stageMinDaysCap(achievedCount: number): number {
+    if (achievedCount <= 10) return 150;
+    if (achievedCount <= 20) return 120;
+    if (achievedCount <= 35) return 95;
+    return 80;
+}
+
+function blockedAt100MinDaysMultiplier(blockedAt100Count: number): number {
+    if (blockedAt100Count >= 7) return 0.55;
+    if (blockedAt100Count >= 4) return 0.7;
+    if (blockedAt100Count >= 2) return 0.85;
+    return 1;
+}
 
 /**
  * Long `minDaysAfterPrereq` values (e.g. 365–580) were stacking on top of slow 0→100% grinds on hard
  * milestones, producing multi-year stretches with almost no global unlocks. Scale those waits down as
  * more milestones exist so pacing stays closer to steady.
  */
-export function effectiveMinDaysAfterPrereq(milestone: TechMilestone, macro: MacroState): number {
+export function effectiveMinDaysAfterPrereq(
+    milestone: TechMilestone,
+    macro: MacroState,
+    blockedAt100Count: number = 0
+): number {
     const raw = milestone.minDaysAfterPrereq;
     if (raw == null || milestone.prerequisites.length === 0) return 0;
     const n = macro.achievedMilestones?.length ?? 0;
-    const taper = Math.min(0.62, n * 0.0145);
-    const scale = Math.max(0.42, 1 - taper);
-    let scaled = Math.round(raw * scale);
-    // After the first unlock wave, many branches still use 100–200d literal waits; without a cap those
-    // stack into years of calendar silence even while tickCount and macro move on.
-    if (n >= 12) {
-        const maxWait = n >= 28 ? 88 : n >= 18 ? 118 : 152;
-        scaled = Math.min(scaled, maxWait);
+    const taper = Math.min(0.28, n * 0.0075);
+    const scale = Math.max(0.95, 1 - taper);
+    const difficultyCap = difficultyBandMinDaysCap(milestone.difficulty);
+    const chapterCap = stageMinDaysCap(n);
+    const backlogScale = blockedAt100MinDaysMultiplier(blockedAt100Count);
+    let scaled = Math.round(Math.min(raw, difficultyCap, chapterCap) * scale * backlogScale);
+    const minEffective = milestone.minEffectiveDaysAfterPrereq ?? MIN_EFFECTIVE_MIN_DAYS_AFTER_PREREQ;
+    if (blockedAt100Count >= 7) {
+        return Math.max(14, scaled);
     }
-    return Math.max(MIN_EFFECTIVE_MIN_DAYS_AFTER_PREREQ, scaled);
+    return Math.max(minEffective, scaled);
 }
 
-/**
- * Softens large tick-index gates (`globalProgressEarliestSimulationDay`) once the world has substantial
- * tech so space and other late trees are not idle for a year+ while the calendar advances.
- * Small values (tests, per-branch lead-ins) stay literal so the same tick cannot collapse them when
- * `advanced_llms` or other roots register in `achievedMilestones`.
- */
-export function effectiveGlobalProgressEarliestSimulationDay(milestone: TechMilestone, macro: MacroState): number {
+export function effectiveGlobalProgressEarliestSimulationDay(milestone: TechMilestone): number {
     const raw = milestone.globalProgressEarliestSimulationDay;
-    if (raw == null) return 0;
-    if (raw < 60) {
-        return raw;
-    }
-    const n = macro.achievedMilestones?.length ?? 0;
-    const reduction = Math.min(340, Math.floor(n * 5.25));
-    return Math.max(0, raw - reduction);
+    if (raw == null || !Number.isFinite(raw)) return 0;
+    return Math.max(0, Math.floor(raw));
 }
 
 function clampNegativeDeltaWhenLockedAt100(
@@ -356,10 +508,8 @@ export function computeMilestoneProgressDelta(
     parallelFrontierDampFactor: number = 1
 ): number {
     if (milestone.difficulty <= 0) return 0;
-    const earliestSim = effectiveGlobalProgressEarliestSimulationDay(milestone, macro);
-    if (simulationDayIndex < earliestSim) {
-        return 0;
-    }
+    const earliestSim = effectiveGlobalProgressEarliestSimulationDay(milestone);
+    if (simulationDayIndex < earliestSim) return 0;
     if (milestone.globalProgress >= 100) {
         const minEff = effectiveMinDaysAfterPrereq(milestone, macro);
         if (minEff > 0) {
@@ -379,11 +529,12 @@ export function computeMilestoneProgressDelta(
     );
     const scaledBase =
         rawDaily * categoryMultiplier * earthboundSpacePolicyProgressMultiplier(macro, milestone);
-    // Absolute ±0.02 jitter swamps tiny daily gains on hard milestones (stalls for decades). Cap jitter
-    // relative to scaledBase so noise cannot negate expected forward progress.
-    const maxAbsJitter = Math.min(0.02, Math.max(scaledBase * 0.5, Number.EPSILON));
-    const randomAdjustment = (Math.random() - 0.5) * 2 * maxAbsJitter;
-    let progressDelta = scaledBase + randomAdjustment;
+    // Keep progress positive, but allow broader stochastic pacing (especially late) so multi-year outcomes
+    // do not collapse into the same end date.
+    const achievedCount = macro.achievedMilestones?.length ?? 0;
+    const jitterRatio = Math.min(0.82, 0.44 + achievedCount * 0.009);
+    const randomScale = 1 + (Math.random() - 0.5) * 2 * jitterRatio;
+    let progressDelta = scaledBase * Math.max(0.12, randomScale);
     progressDelta = clampNegativeDeltaWhenLockedAt100(milestone, macro, progressDelta, gameDate);
     if (progressDelta > MAX_DAILY_GLOBAL_MILESTONE_PROGRESS) {
         progressDelta = MAX_DAILY_GLOBAL_MILESTONE_PROGRESS;
@@ -403,10 +554,8 @@ export function computeExpectedDailyGlobalProgressPercent(
     parallelFrontierDampFactor: number = 1
 ): number {
     if (milestone.difficulty <= 0) return 0;
-    const earliestSim = effectiveGlobalProgressEarliestSimulationDay(milestone, macro);
-    if (simulationDayIndex < earliestSim) {
-        return 0;
-    }
+    const earliestSim = effectiveGlobalProgressEarliestSimulationDay(milestone);
+    if (simulationDayIndex < earliestSim) return 0;
     if (milestone.globalProgress >= 100) {
         const minEff = effectiveMinDaysAfterPrereq(milestone, macro);
         if (minEff > 0) {

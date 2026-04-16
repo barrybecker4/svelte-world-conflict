@@ -8,7 +8,6 @@ export const NEUROTECH_TECH_MILESTONES: TechMilestone[] = [
         description: 'Brain-computer interfaces available to consumers',
         prerequisites: ['multimodal_agents'],
         minDaysAfterPrereq: 90,
-        globalProgressEarliestSimulationDay: 240,
         difficulty: 16,
         displayOrder: 0,
         licenseTier: 2,

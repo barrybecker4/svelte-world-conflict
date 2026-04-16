@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { applyPolicyDecisionEffects } from '../policyEffects';
+import {
+    applyPolicyDecisionEffects,
+    MAX_POLICY_TECH_MULTIPLIER,
+    MIN_POLICY_TECH_MULTIPLIER
+} from '../policyEffects';
 import type { MacroState } from '$lib/game/types/macro';
 import type { PolicyQuestion } from '$lib/game/types/policy';
 import type { Industry } from '$lib/game/types/core';
@@ -74,7 +78,7 @@ describe('applyPolicyDecisionEffects', () => {
         expect(macro.politicalStability).toBe(1);
     });
 
-    it('applies techProgressMultiplier effect and clamps to [0.35, 1.5]', () => {
+    it('applies techProgressMultiplier effect and clamps to configured policy bounds', () => {
         const macro = minimalMacro();
         const question: PolicyQuestion = {
             id: 'test',
@@ -120,7 +124,7 @@ describe('applyPolicyDecisionEffects', () => {
 
         for (const category of TECH_CATEGORIES) {
             expect((macro.techProgressMultiplier?.[category] ?? 1)).toBeLessThan(1);
-            expect((macro.techProgressMultiplier?.[category] ?? 1)).toBeGreaterThanOrEqual(0.35);
+            expect((macro.techProgressMultiplier?.[category] ?? 1)).toBeGreaterThanOrEqual(MIN_POLICY_TECH_MULTIPLIER);
         }
     });
 
@@ -237,8 +241,27 @@ describe('applyPolicyDecisionEffects', () => {
         applyPolicyDecisionEffects(macro, question, 'yes');
 
         expect(macro.techProgressMultiplier?.ai).toBeGreaterThan(1);
-        expect(macro.techProgressMultiplier?.robotics).toBe(1);
-        expect(macro.techProgressMultiplier?.energy).toBe(1);
+        expect(macro.techProgressMultiplier?.robotics).toBeGreaterThan(1);
+        expect(macro.techProgressMultiplier?.energy).toBeGreaterThan(1);
+    });
+
+    it('clamps pro-tech stacking at MAX_POLICY_TECH_MULTIPLIER', () => {
+        const macro = minimalMacro();
+        const question: PolicyQuestion = {
+            id: 'pro_stack',
+            milestoneId: 'test',
+            questionText: 'Speed up?',
+            baseProbability: 0.5,
+            requirements: [],
+            effectsYes: [{ macroField: 'techProgressMultiplier_ai', type: 'macro_delta', value: 0.3, description: '' }],
+            effectsNo: []
+        };
+
+        for (let i = 0; i < 8; i++) {
+            applyPolicyDecisionEffects(macro, question, 'yes');
+        }
+
+        expect(macro.techProgressMultiplier?.ai).toBe(MAX_POLICY_TECH_MULTIPLIER);
     });
 
     it('applies effectsNo when outcome is no', () => {

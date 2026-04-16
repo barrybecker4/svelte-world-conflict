@@ -34,9 +34,10 @@ const NUMERIC_MACRO_FIELDS = new Set([
 ]);
 
 /** Floor for per-category `techProgressMultiplier` from policy; aligned with daily progress clamp in `techProgress.ts`. */
-export const MIN_POLICY_TECH_MULTIPLIER = 0.35;
-const MAX_POLICY_ANTI_TECH_DRAG_PER_DECISION = 0.28;
-const POLICY_ANTI_TECH_DRAG_SCALE = 0.65;
+export const MIN_POLICY_TECH_MULTIPLIER = 0.25;
+export const MAX_POLICY_TECH_MULTIPLIER = 1.9;
+const MAX_POLICY_ANTI_TECH_DRAG_PER_DECISION = 0.5;
+const POLICY_ANTI_TECH_DRAG_SCALE = 0.95;
 
 type FieldBounds = { min: number; max: number } | ((macro: MacroState) => { min: number; max: number });
 
@@ -103,9 +104,24 @@ function applyTechProgressEffect(macro: MacroState, effect: PolicyEffectDescript
     const existing = macro.techProgressMultiplier ?? {};
     const current = existing[category] ?? 1.0;
     const newValue = type === 'macro_absolute' ? value : current + value;
-    const clamped = Math.max(MIN_POLICY_TECH_MULTIPLIER, Math.min(1.5, newValue));
+    const clamped = Math.max(MIN_POLICY_TECH_MULTIPLIER, Math.min(MAX_POLICY_TECH_MULTIPLIER, newValue));
     const mods = macro.techProgressMultiplier ?? (macro.techProgressMultiplier = {});
     mods[category] = clamped;
+
+    // Positive category policy tends to spill into adjacent research ecosystems (talent, tooling, capital).
+    if (type === 'macro_delta' && value > 0) {
+        const spill = value * 0.12;
+        if (spill > 0) {
+            for (const other of TECH_CATEGORIES) {
+                if (other === category) continue;
+                const prior = mods[other] ?? 1.0;
+                mods[other] = Math.max(
+                    MIN_POLICY_TECH_MULTIPLIER,
+                    Math.min(MAX_POLICY_TECH_MULTIPLIER, prior + spill)
+                );
+            }
+        }
+    }
 }
 
 function antiTechScoreForEffect(effect: PolicyEffectDescriptor): number {
@@ -123,9 +139,12 @@ function applyAntiTechPolicyDrag(macro: MacroState, effects: PolicyEffectDescrip
     if (!effects.length) return;
     const score = effects.reduce((sum, effect) => sum + antiTechScoreForEffect(effect), 0);
     if (score <= 0) return;
-    const drag = Math.min(MAX_POLICY_ANTI_TECH_DRAG_PER_DECISION, score * POLICY_ANTI_TECH_DRAG_SCALE);
-    const factor = Math.max(0.01, 1 - drag);
     const mods = macro.techProgressMultiplier ?? (macro.techProgressMultiplier = {});
+    const averageCurrent =
+        TECH_CATEGORIES.reduce((sum, category) => sum + (mods[category] ?? 1.0), 0) / TECH_CATEGORIES.length;
+    const persistenceBias = Math.max(0, Math.min(0.12, (1 - averageCurrent) * 0.35));
+    const drag = Math.min(MAX_POLICY_ANTI_TECH_DRAG_PER_DECISION, score * POLICY_ANTI_TECH_DRAG_SCALE + persistenceBias);
+    const factor = Math.max(0.01, 1 - drag);
     for (const category of TECH_CATEGORIES) {
         const current = mods[category] ?? 1.0;
         mods[category] = Math.max(MIN_POLICY_TECH_MULTIPLIER, current * factor);

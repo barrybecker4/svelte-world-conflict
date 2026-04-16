@@ -6,7 +6,6 @@ import {
     countMajorGlobalTechAchievementsInCalendarMonth,
     daysSinceLatestPrereq,
     earthboundSpacePolicyProgressMultiplier,
-    effectiveGlobalProgressEarliestSimulationDay,
     effectiveMinDaysAfterPrereq,
     milestoneIdCountsTowardMonthlyMajorGlobalCap,
     monthlyMajorGlobalTechUnlockAllows,
@@ -299,19 +298,6 @@ describe('computeMilestoneProgressDelta', () => {
         vi.restoreAllMocks();
     });
 
-    it('returns 0 until globalProgressEarliestSimulationDay is reached', () => {
-        vi.spyOn(Math, 'random').mockReturnValue(0.5);
-        const macro = createMacroState({});
-        const gated: TechMilestone = {
-            ...stubMilestone,
-            globalProgressEarliestSimulationDay: 100
-        };
-        const gameDate = new Date('2030-06-01');
-        expect(computeMilestoneProgressDelta(gated, macro, gameDate, 50)).toBe(0);
-        expect(computeMilestoneProgressDelta(gated, macro, gameDate, 100)).toBeGreaterThan(0);
-        vi.restoreAllMocks();
-    });
-
     it('keeps daily jitter from swamping tiny base progress on high-difficulty milestones', () => {
         const macro = createMacroState({
             techProgressMultiplier: { energy: 0.5 }
@@ -349,7 +335,7 @@ describe('monthly major global tech cap', () => {
         expect(countMajorGlobalTechAchievementsInCalendarMonth(macro, new Date('2028-04-01T00:00:00.000Z'))).toBe(0);
     });
 
-    it('monthlyMajorGlobalTechUnlockAllows is false when one major already achieved this month', () => {
+    it('monthlyMajorGlobalTechUnlockAllows enforces month cap and cooldown before next unlock', () => {
         const m1Iso = '2028-03-10T00:00:00.000Z';
         const macro = {
             achievedMilestones: ['m1'],
@@ -359,9 +345,77 @@ describe('monthly major global tech cap', () => {
         expect(monthlyMajorGlobalTechUnlockAllows(macro, 'm2', new Date('2028-04-01T00:00:00.000Z'))).toBe(false);
         expect(monthlyMajorGlobalTechUnlockAllows(macro, 'm2', new Date('2028-06-15T00:00:00.000Z'))).toBe(true);
     });
+
+    it('raises monthly major cap only under extreme 100% backlog pressure', () => {
+        const macro = {
+            achievedMilestones: ['m1'],
+            achievedMilestoneDates: {
+                m1: '2028-03-03T00:00:00.000Z'
+            }
+        } as unknown as MacroState;
+        expect(monthlyMajorGlobalTechUnlockAllows(macro, 'm3', new Date('2028-03-30T00:00:00.000Z'), 0)).toBe(false);
+        expect(monthlyMajorGlobalTechUnlockAllows(macro, 'm3', new Date('2028-03-30T00:00:00.000Z'), 4)).toBe(false);
+        expect(monthlyMajorGlobalTechUnlockAllows(macro, 'm3', new Date('2028-03-30T00:00:00.000Z'), 10)).toBe(true);
+    });
+
+    /**
+     * The player reported unlocking the full tech tree by 2030 despite voting anti-tech on every
+     * policy question. Backlog pressure was doubling the monthly unlock cap and collapsing the
+     * cooldown to ~18 days regardless of policy, which masked anti-tech choices. Lock in that
+     * restrictive climates prevent the backlog-driven acceleration.
+     */
+    it('keeps monthly major cap at 1/month under anti-tech climate even with heavy backlog', () => {
+        const macro = {
+            achievedMilestones: ['m1'],
+            achievedMilestoneDates: { m1: '2028-03-03T00:00:00.000Z' },
+            techProgressMultiplier: Object.fromEntries(
+                ['ai', 'robotics', 'energy', 'materials', 'biotech', 'neurotech', 'quantum', 'space'].map(c => [c, 0.3])
+            ),
+            fearIndex: 65,
+            politicalStability: 0.35,
+            gdpGrowthRate: -0.005
+        } as unknown as MacroState;
+        expect(
+            monthlyMajorGlobalTechUnlockAllows(macro, 'm3', new Date('2028-03-30T00:00:00.000Z'), 12)
+        ).toBe(false);
+        expect(
+            monthlyMajorGlobalTechUnlockAllows(macro, 'm3', new Date('2028-03-30T00:00:00.000Z'), 12)
+        ).toBe(false);
+    });
+
+    it('anti-tech climate stretches cooldown beyond backlog floor', () => {
+        // Under backlog=12 and pro-tech climate the cooldown drops to ~18 days; anti-tech should
+        // never let it fall that low even with the same backlog.
+        const antiTech = {
+            achievedMilestones: ['m1'],
+            achievedMilestoneDates: { m1: '2028-03-03T00:00:00.000Z' },
+            techProgressMultiplier: Object.fromEntries(
+                ['ai', 'robotics', 'energy', 'materials', 'biotech', 'neurotech', 'quantum', 'space'].map(c => [c, 0.3])
+            ),
+            fearIndex: 65,
+            politicalStability: 0.35,
+            gdpGrowthRate: -0.005
+        } as unknown as MacroState;
+        // 30 days after last unlock with backlog=12: anti-tech should still block; pro-tech should allow.
+        expect(
+            monthlyMajorGlobalTechUnlockAllows(antiTech, 'm3', new Date('2028-04-02T00:00:00.000Z'), 12)
+        ).toBe(false);
+        const proTech = {
+            ...antiTech,
+            techProgressMultiplier: Object.fromEntries(
+                ['ai', 'robotics', 'energy', 'materials', 'biotech', 'neurotech', 'quantum', 'space'].map(c => [c, 1.4])
+            ),
+            fearIndex: 25,
+            politicalStability: 0.75,
+            gdpGrowthRate: 0.03
+        } as unknown as MacroState;
+        expect(
+            monthlyMajorGlobalTechUnlockAllows(proTech, 'm3', new Date('2028-04-02T00:00:00.000Z'), 12)
+        ).toBe(true);
+    });
 });
 
-describe('effectiveMinDaysAfterPrereq / effectiveGlobalProgressEarliestSimulationDay', () => {
+describe('effectiveMinDaysAfterPrereq', () => {
     it('shortens long min-days waits as more milestones are achieved', () => {
         const m: TechMilestone = {
             ...stubMilestone,
@@ -372,31 +426,25 @@ describe('effectiveMinDaysAfterPrereq / effectiveGlobalProgressEarliestSimulatio
         const late = createMacroState({
             achievedMilestones: Array.from({ length: 40 }, (_, i) => `pad_${i}`)
         });
-        expect(effectiveMinDaysAfterPrereq(m, early)).toBe(365);
-        expect(effectiveMinDaysAfterPrereq(m, late)).toBeLessThan(220);
-        expect(effectiveMinDaysAfterPrereq(m, late)).toBeGreaterThanOrEqual(28);
+        expect(effectiveMinDaysAfterPrereq(m, early)).toBe(140);
+        expect(effectiveMinDaysAfterPrereq(m, late)).toBeLessThanOrEqual(80);
+        expect(effectiveMinDaysAfterPrereq(m, late)).toBeGreaterThanOrEqual(14);
     });
 
-    it('does not shrink small simulation-day gates (avoids same-tick collapse with new achievements)', () => {
+    it('applies additional min-days relaxation when many milestones are blocked at 100%', () => {
         const m: TechMilestone = {
             ...stubMilestone,
-            globalProgressEarliestSimulationDay: 4
+            prerequisites: ['advanced_llms'],
+            minDaysAfterPrereq: 120,
+            difficulty: 34
         };
         const macro = createMacroState({
-            achievedMilestones: ['advanced_llms', 'm1', 'm2']
+            achievedMilestones: Array.from({ length: 22 }, (_, i) => `pad_${i}`)
         });
-        expect(effectiveGlobalProgressEarliestSimulationDay(m, macro)).toBe(4);
+        const base = effectiveMinDaysAfterPrereq(m, macro, 0);
+        const pressured = effectiveMinDaysAfterPrereq(m, macro, 7);
+        expect(pressured).toBeLessThan(base);
+        expect(pressured).toBeGreaterThanOrEqual(14);
     });
 
-    it('softens large simulation-day gates when many milestones exist', () => {
-        const m: TechMilestone = {
-            ...stubMilestone,
-            globalProgressEarliestSimulationDay: 490
-        };
-        const macro = createMacroState({
-            achievedMilestones: Array.from({ length: 50 }, (_, i) => `pad_${i}`)
-        });
-        // Large tick gates shrink with milestone count (reduction per milestone capped at 340 total).
-        expect(effectiveGlobalProgressEarliestSimulationDay(m, macro)).toBeLessThan(250);
-    });
 });

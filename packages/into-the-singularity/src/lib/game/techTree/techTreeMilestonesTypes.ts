@@ -39,13 +39,12 @@ export interface TechMilestone {
     description: string;
     prerequisites: string[];
     minDaysAfterPrereq?: number;
+    /** Earliest simulation day index when global progress can advance for this milestone. */
+    globalProgressEarliestSimulationDay?: number;
+    /** Optional config floor for effective wait after scaling/caps in pacing logic. */
+    minEffectiveDaysAfterPrereq?: number;
     /** Higher = slower global progress toward this milestone (tune with computeGlobalTechImpulse constants). */
     difficulty: number;
-    /**
-     * Global progress stays at 0 (and achievement is blocked while at 100%) until game tickCount reaches
-     * this value (one tick ≈ one simulated day). Spreads parallel trees that would otherwise unlock together.
-     */
-    globalProgressEarliestSimulationDay?: number;
     /** Stable tie-break for tree layout within the same dependency level. */
     displayOrder: number;
     /** Patent-style license value band. */
