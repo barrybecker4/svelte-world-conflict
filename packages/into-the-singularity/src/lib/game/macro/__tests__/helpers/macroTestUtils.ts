@@ -7,6 +7,10 @@ import type {
     MacroState,
     Proposal
 } from '$lib/game/types';
+import {
+    DEFAULT_BITCOIN_INITIAL_ANNUAL_VOLATILITY,
+    DEFAULT_BITCOIN_VOLATILITY_ADOPTION_REDUCTION
+} from '$lib/game/constants';
 
 export const BASE_ASSET_PRICES = {
     stockIndex: 100,
@@ -73,6 +77,7 @@ export function createMacroState(overrides: Partial<MacroState> = {}): MacroStat
         aiProductivityGain: 0,
         energyCostMultiplier: 1,
         techProgressMultiplier: {},
+        globalTechProgressPolicyMultiplier: 1.0,
         globalPopulation: 8_000_000_000,
         lifeExpectancy: 75,
         ubiAmount: 0,
@@ -143,6 +148,8 @@ export function createGameState(macro: MacroState, overrides: Partial<GameState>
             blackSwanMultiplier: 1,
             inflationVolatilityMultiplier: 1,
             btcPassiveAdoptionDailyK: 0.00042,
+            bitcoinInitialAnnualVolatility: DEFAULT_BITCOIN_INITIAL_ANNUAL_VOLATILITY,
+            bitcoinVolatilityAdoptionReduction: DEFAULT_BITCOIN_VOLATILITY_ADOPTION_REDUCTION,
             wealthWeight: 0.7,
             humanityWeight: 0.3
         },

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
     combinedTechProgressEventFactor,
+    computeExpectedDailyGlobalProgressPercent,
     computeGlobalTechImpulseForCategory,
     computeMilestoneProgressDelta,
     countMajorGlobalTechAchievementsInCalendarMonth,
@@ -296,6 +297,34 @@ describe('computeMilestoneProgressDelta', () => {
             computeMilestoneProgressDelta(hard, macro, gameDate, Number.POSITIVE_INFINITY, damp)
         );
         vi.restoreAllMocks();
+    });
+
+    it('scales expected daily global progress by globalTechProgressPolicyMultiplier (no RNG jitter)', () => {
+        const highDifficultyMilestone: TechMilestone = { ...stubMilestone, difficulty: 200 };
+        const base = createMacroState({
+            globalTechProgressPolicyMultiplier: 1,
+            techProgressMultiplier: { ai: 1 }
+        });
+        const boosted = createMacroState({
+            globalTechProgressPolicyMultiplier: 1.2,
+            techProgressMultiplier: { ai: 1 }
+        });
+        const gameDate = new Date('2030-06-01');
+        const e0 = computeExpectedDailyGlobalProgressPercent(
+            highDifficultyMilestone,
+            base,
+            gameDate,
+            Number.POSITIVE_INFINITY,
+            1
+        );
+        const e1 = computeExpectedDailyGlobalProgressPercent(
+            highDifficultyMilestone,
+            boosted,
+            gameDate,
+            Number.POSITIVE_INFINITY,
+            1
+        );
+        expect(e1).toBeCloseTo(e0 * 1.2, 5);
     });
 
     it('keeps daily jitter from swamping tiny base progress on high-difficulty milestones', () => {

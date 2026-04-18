@@ -36,6 +36,12 @@ export const POLICY_QUESTIONS_ADVANCED_LLMS: PolicyQuestion[] = [
                 description: 'Lighter rules keep on-ramps and experimentation easier'
             },
             {
+                macroField: 'techProgressMultiplier_ai',
+                type: 'macro_delta',
+                value: 0.04,
+                description: 'More open compute and data regimes speed AI research'
+            },
+            {
                 macroField: 'politicalStability',
                 type: 'macro_delta',
                 value: -0.005,

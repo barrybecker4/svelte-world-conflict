@@ -527,8 +527,16 @@ export function computeMilestoneProgressDelta(
         MIN_POLICY_TECH_MULTIPLIER,
         Math.min(MAX_DAILY_CATEGORY_TECH_MULTIPLIER, Number.isFinite(rawMult) ? rawMult : 1.0)
     );
+    const rawGlobalMult = macro.globalTechProgressPolicyMultiplier ?? 1.0;
+    const globalTechMultiplier = Math.max(
+        MIN_POLICY_TECH_MULTIPLIER,
+        Math.min(MAX_DAILY_CATEGORY_TECH_MULTIPLIER, Number.isFinite(rawGlobalMult) ? rawGlobalMult : 1.0)
+    );
     const scaledBase =
-        rawDaily * categoryMultiplier * earthboundSpacePolicyProgressMultiplier(macro, milestone);
+        rawDaily *
+        categoryMultiplier *
+        globalTechMultiplier *
+        earthboundSpacePolicyProgressMultiplier(macro, milestone);
     // Keep progress positive, but allow broader stochastic pacing (especially late) so multi-year outcomes
     // do not collapse into the same end date.
     const achievedCount = macro.achievedMilestones?.length ?? 0;
@@ -573,8 +581,16 @@ export function computeExpectedDailyGlobalProgressPercent(
         MIN_POLICY_TECH_MULTIPLIER,
         Math.min(MAX_DAILY_CATEGORY_TECH_MULTIPLIER, Number.isFinite(rawMult) ? rawMult : 1.0)
     );
+    const rawGlobalMult = macro.globalTechProgressPolicyMultiplier ?? 1.0;
+    const globalTechMultiplier = Math.max(
+        MIN_POLICY_TECH_MULTIPLIER,
+        Math.min(MAX_DAILY_CATEGORY_TECH_MULTIPLIER, Number.isFinite(rawGlobalMult) ? rawGlobalMult : 1.0)
+    );
     let scaledBase =
-        rawDaily * categoryMultiplier * earthboundSpacePolicyProgressMultiplier(macro, milestone);
+        rawDaily *
+        categoryMultiplier *
+        globalTechMultiplier *
+        earthboundSpacePolicyProgressMultiplier(macro, milestone);
     scaledBase = clampNegativeDeltaWhenLockedAt100(milestone, macro, scaledBase, gameDate);
     return Math.min(MAX_DAILY_GLOBAL_MILESTONE_PROGRESS, Math.max(0, scaledBase));
 }

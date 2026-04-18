@@ -14,7 +14,13 @@ export const POLICY_QUESTIONS_HUMANOID_1_PER_10: PolicyQuestion[] = [
                 value: 0.03,
                 description: 'Crime goes down dramatically'
             },
-            { macroField: 'fearIndex', type: 'macro_delta', value: 0.02, description: 'Potential for misuse' }
+            { macroField: 'fearIndex', type: 'macro_delta', value: 0.02, description: 'Potential for misuse' },
+            {
+                macroField: 'techProgressMultiplier_robotics',
+                type: 'macro_delta',
+                value: 0.045,
+                description: 'Large deployments fund robotics advances'
+            }
         ],
         effectsNo: [{ macroField: 'politicalStability', type: 'macro_delta', value: 0, description: 'Status quo' }],
         consequenceYes: 'Crime goes down dramatically. Some potential for misuse',
@@ -32,7 +38,13 @@ export const POLICY_QUESTIONS_HUMANOID_1_PER_10: PolicyQuestion[] = [
         requirements: [{ decisionId: 'robot_emotional_bonds', value: 'yes' }],
         effectsYes: [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.005, description: 'More robot adoption' },
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.01, description: 'Moral decay concerns' }
+            { macroField: 'politicalStability', type: 'macro_delta', value: -0.01, description: 'Moral decay concerns' },
+            {
+                macroField: 'techProgressMultiplier_robotics',
+                type: 'macro_delta',
+                value: 0.07,
+                description: 'Humanoid industry scales hardware and control stacks'
+            }
         ],
         effectsNo: [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.004, description: 'Slows integration' }

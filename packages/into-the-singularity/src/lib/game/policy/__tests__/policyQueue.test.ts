@@ -5,7 +5,8 @@ import {
     resolvePendingPolicyQuestionsByRealtimeDeadline,
     hasUnvotedPendingPolicy,
     getActiveHumanPlayerIds,
-    queuePolicyQuestionsForMilestone
+    queuePolicyQuestionsForMilestone,
+    requeuePolicyQuestionsFromAchievedMilestones
 } from '../policyQueue';
 import type { PendingPolicyQuestion, PolicyDecision, PolicyQuestion } from '$lib/game/types/policy';
 import { minimalMacro, minimalGameState, minimalCompany } from '$lib/game/ai/__tests__/aiTestHelpers';
@@ -181,6 +182,42 @@ describe('getActiveHumanPlayerIds', () => {
         const active = getActiveHumanPlayerIds(state, new Set(['p1', 'p2']));
         expect(active.has('p1')).toBe(true);
         expect(active.has('p2')).toBe(false);
+    });
+});
+
+describe('requeuePolicyQuestionsFromAchievedMilestones', () => {
+    it('queues fusion_commons once energy_developing_transition is yes (same-milestone prerequisite)', () => {
+        const decision: PolicyDecision = {
+            questionId: 'energy_developing_transition',
+            outcome: 'yes',
+            effectiveProbability: 0.5,
+            resolvedAt: new Date(),
+            votes: {}
+        };
+        const macro = minimalMacro({
+            achievedMilestones: ['fusion_1_percent'],
+            policyDecisions: new Map([['energy_developing_transition', decision]]),
+            pendingPolicyQuestions: []
+        });
+        requeuePolicyQuestionsFromAchievedMilestones(macro, Date.now());
+        expect(macro.pendingPolicyQuestions.some(p => p.question.id === 'fusion_commons')).toBe(true);
+    });
+
+    it('does not queue fusion_commons when energy_developing_transition is no', () => {
+        const decision: PolicyDecision = {
+            questionId: 'energy_developing_transition',
+            outcome: 'no',
+            effectiveProbability: 0.5,
+            resolvedAt: new Date(),
+            votes: {}
+        };
+        const macro = minimalMacro({
+            achievedMilestones: ['fusion_1_percent'],
+            policyDecisions: new Map([['energy_developing_transition', decision]]),
+            pendingPolicyQuestions: []
+        });
+        requeuePolicyQuestionsFromAchievedMilestones(macro, Date.now());
+        expect(macro.pendingPolicyQuestions.some(p => p.question.id === 'fusion_commons')).toBe(false);
     });
 });
 

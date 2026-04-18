@@ -21,6 +21,12 @@ export const POLICY_QUESTIONS_PROTO_AGI: PolicyQuestion[] = [
                 type: 'macro_delta',
                 value: 0.04,
                 description: 'Faster AI integration'
+            },
+            {
+                macroField: 'globalTechProgressPolicyMultiplier',
+                type: 'macro_delta',
+                value: 0.04,
+                description: 'Personhood clarifies incentives for broad automation R&D'
             }
         ],
         effectsNo: [
@@ -40,6 +46,12 @@ export const POLICY_QUESTIONS_PROTO_AGI: PolicyQuestion[] = [
                 type: 'macro_delta',
                 value: -0.06,
                 description: 'Slower AI growth'
+            },
+            {
+                macroField: 'globalTechProgressPolicyMultiplier',
+                type: 'macro_delta',
+                value: -0.04,
+                description: 'Legal limbo slows cross-industry deployment of AI labor'
             }
         ],
         consequenceYes: 'More social unrest, but also higher economic activity and consumption',

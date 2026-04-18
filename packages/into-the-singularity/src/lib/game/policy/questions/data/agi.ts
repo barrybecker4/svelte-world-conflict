@@ -172,6 +172,12 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
                 type: 'macro_delta',
                 value: -0.09,
                 description: 'Slower AI development'
+            },
+            {
+                macroField: 'globalTechProgressPolicyMultiplier',
+                type: 'macro_delta',
+                value: -0.04,
+                description: 'Treaty compliance slows overall R&D coordination'
             }
         ],
         effectsNo: [
@@ -182,6 +188,12 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
                 type: 'macro_delta',
                 value: 0.05,
                 description: 'Faster AI development'
+            },
+            {
+                macroField: 'globalTechProgressPolicyMultiplier',
+                type: 'macro_delta',
+                value: 0.03,
+                description: 'Open national competition lifts broad research effort'
             }
         ],
         consequenceYes: 'Slower, safer AI development, but also slower economic and technological growth',
@@ -211,6 +223,12 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
                 type: 'macro_delta',
                 value: -0.12,
                 description: 'AI development pauses'
+            },
+            {
+                macroField: 'globalTechProgressPolicyMultiplier',
+                type: 'macro_delta',
+                value: -0.08,
+                description: 'Alignment pauses and reviews slow many research fronts'
             }
         ],
         effectsNo: [
@@ -226,6 +244,12 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
                 type: 'macro_delta',
                 value: 0.05,
                 description: 'AI development accelerates'
+            },
+            {
+                macroField: 'globalTechProgressPolicyMultiplier',
+                type: 'macro_delta',
+                value: 0.04,
+                description: 'Without a pause, cross-domain innovation keeps pace'
             }
         ],
         consequenceYes: 'AI development slows, but more guardrails are put in place',

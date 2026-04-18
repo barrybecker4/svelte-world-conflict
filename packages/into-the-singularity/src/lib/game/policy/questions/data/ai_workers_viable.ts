@@ -80,6 +80,12 @@ export const POLICY_QUESTIONS_AI_WORKERS_VIABLE: PolicyQuestion[] = [
                 description: 'Flatter system keeps marginal incentives for large firms'
             },
             {
+                macroField: 'globalTechProgressPolicyMultiplier',
+                type: 'macro_delta',
+                value: 0.025,
+                description: 'Stronger retained earnings for frontier firms lift R&D'
+            },
+            {
                 macroField: 'politicalStability',
                 type: 'macro_delta',
                 value: -0.01,

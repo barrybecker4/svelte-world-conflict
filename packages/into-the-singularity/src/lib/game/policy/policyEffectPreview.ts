@@ -21,6 +21,7 @@ const MACRO_FIELD_LABELS: Record<string, string> = {
     globalPopulation: 'Global population',
     populationGrowthRateMultiplier: 'Population growth multiplier',
     yearsElapsed: 'Years elapsed',
+    globalTechProgressPolicyMultiplier: 'Global tech progress (all categories)',
     regulatoryEnvironment: 'Regulatory environment (all industries)'
 };
 
