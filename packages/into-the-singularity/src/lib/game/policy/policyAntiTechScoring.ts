@@ -2,6 +2,13 @@ import type { PolicyEffectDescriptor } from '../types/policy';
 
 export const TECH_PROGRESS_MULTIPLIER_PREFIX = 'techProgressMultiplier_';
 
+/** Policy field that scales all tech categories’ milestone progress (see `techProgress.ts`). */
+export const GLOBAL_TECH_PROGRESS_POLICY_FIELD = 'globalTechProgressPolicyMultiplier';
+
+function isTechProgressMultiplierLikeField(macroField: string): boolean {
+    return macroField === GLOBAL_TECH_PROGRESS_POLICY_FIELD || macroField.startsWith(TECH_PROGRESS_MULTIPLIER_PREFIX);
+}
+
 /**
  * Default weights for inferring anti-tech drag from macro effects (before per-decision cap/scale).
  * Tune here instead of scattering literals in `policyEffects`.
@@ -56,7 +63,7 @@ export function defaultAntiTechDeltaForEffect(effect: PolicyEffectDescriptor): n
     const { macroField, type, value } = effect;
     const W = POLICY_ANTI_TECH_WEIGHTS;
 
-    if (macroField.startsWith(TECH_PROGRESS_MULTIPLIER_PREFIX)) {
+    if (isTechProgressMultiplierLikeField(macroField)) {
         if (type === 'macro_delta' && value < 0) {
             return Math.abs(value) * W.techProgressNegativeDelta;
         }
@@ -100,7 +107,7 @@ export function policyBranchMacroImpulseScoreDeltaForEffect(effect: PolicyEffect
     const { macroField, type, value } = effect;
     const W = POLICY_BRANCH_IMPULSE_WEIGHTS;
 
-    if (macroField.startsWith(TECH_PROGRESS_MULTIPLIER_PREFIX)) {
+    if (isTechProgressMultiplierLikeField(macroField)) {
         if (type === 'macro_delta') {
             return value * W.techProgressDelta;
         }

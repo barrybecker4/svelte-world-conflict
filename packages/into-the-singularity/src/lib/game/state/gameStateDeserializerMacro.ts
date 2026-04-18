@@ -13,6 +13,10 @@ import {
     readOptionalRecordString,
     validateAssetPricesBitcoin
 } from '$lib/game/state/deserializerHelpers';
+import {
+    DEFAULT_BITCOIN_INITIAL_ANNUAL_VOLATILITY,
+    DEFAULT_BITCOIN_VOLATILITY_ADOPTION_REDUCTION
+} from '$lib/game/constants/config/defaultGameConfig';
 import { deserializeMacroPolicyState } from '$lib/game/state/macroPolicyDeserializer';
 
 export interface SerializedMacro {
@@ -129,6 +133,16 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
         initialStockIndex,
         initialGoldPrice,
         initialBitcoinPrice,
+        bitcoinAnnualVolatilityBase: readOptionalNumber(
+            rawSansLegacy,
+            'bitcoinAnnualVolatilityBase',
+            DEFAULT_BITCOIN_INITIAL_ANNUAL_VOLATILITY
+        ),
+        bitcoinVolatilityAdoptionReduction: readOptionalNumber(
+            rawSansLegacy,
+            'bitcoinVolatilityAdoptionReduction',
+            DEFAULT_BITCOIN_VOLATILITY_ADOPTION_REDUCTION
+        ),
         initialRealEstateIndex,
         activeEvents: deserializeActiveEvents(raw.activeEvents),
         pendingCascades: deserializePendingCascades(raw.pendingCascades),
@@ -148,6 +162,7 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
         resolvedPolicyQuestionIds,
         pendingPolicyQuestions,
         techProgressMultiplier: normalizeTechProgressMultiplier(raw.techProgressMultiplier),
+        globalTechProgressPolicyMultiplier: readOptionalNumber(raw, 'globalTechProgressPolicyMultiplier', 1),
         techProgressEventFactors: normalizeTechProgressEventFactors(raw.techProgressEventFactors),
         bootVotes,
         achievedMilestoneDates: readOptionalRecordString(raw, 'achievedMilestoneDates'),

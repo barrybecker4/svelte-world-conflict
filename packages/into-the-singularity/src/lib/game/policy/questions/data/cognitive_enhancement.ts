@@ -4,7 +4,7 @@ export const POLICY_QUESTIONS_COGNITIVE_ENHANCEMENT: PolicyQuestion[] = [
     // cognitive_enhancement (neurotech)
     {
         id: 'cognitive_enhancement_responsibilities',
-        milestoneId: 'cognitive_enhancement',
+        milestoneId: 'consumer_bci',
         questionText: 'Should enhanced individuals have additional rights or responsibilities?',
         baseProbability: 0.45,
         requirements: [{ decisionId: 'cognitive_enhancement', value: 'yes' }],
@@ -14,6 +14,12 @@ export const POLICY_QUESTIONS_COGNITIVE_ENHANCEMENT: PolicyQuestion[] = [
                 type: 'macro_delta',
                 value: 0.05,
                 description: 'Certain jobs require enhancements'
+            },
+            {
+                macroField: 'globalTechProgressPolicyMultiplier',
+                type: 'macro_delta',
+                value: 0.08,
+                description: 'Clear rules for enhanced talent unlock broader innovation'
             },
             {
                 macroField: 'politicalStability',
@@ -31,7 +37,7 @@ export const POLICY_QUESTIONS_COGNITIVE_ENHANCEMENT: PolicyQuestion[] = [
 
     {
         id: 'mind_upload_continuation',
-        milestoneId: 'cognitive_enhancement',
+        milestoneId: 'consumer_bci',
         questionText: 'Should "uploading" a mind to a computer be considered a continuation of the original person?',
         baseProbability: 0.5,
         requirements: [],
@@ -47,6 +53,12 @@ export const POLICY_QUESTIONS_COGNITIVE_ENHANCEMENT: PolicyQuestion[] = [
                 type: 'macro_delta',
                 value: 0.025,
                 description: 'Faster mind-upload progress'
+            },
+            {
+                macroField: 'globalTechProgressPolicyMultiplier',
+                type: 'macro_delta',
+                value: 0.06,
+                description: 'Legal continuity boosts investment in substrate R&D'
             }
         ],
         effectsNo: [

@@ -15,6 +15,12 @@ export const POLICY_QUESTIONS_CONSUMER_BCI: PolicyQuestion[] = [
                 type: 'macro_delta',
                 value: -0.03,
                 description: 'Slower BCI (Brain Computer Interface) progress'
+            },
+            {
+                macroField: 'globalTechProgressPolicyMultiplier',
+                type: 'macro_delta',
+                value: 0.025,
+                description: 'Privacy rules build public trust, funding safer neurotech at scale'
             }
         ],
         effectsNo: [
@@ -59,6 +65,12 @@ export const POLICY_QUESTIONS_CONSUMER_BCI: PolicyQuestion[] = [
                 type: 'macro_delta',
                 value: 0.04,
                 description: 'Faster neurotech progress'
+            },
+            {
+                macroField: 'globalTechProgressPolicyMultiplier',
+                type: 'macro_delta',
+                value: 0.06,
+                description: 'Augmented cognition lifts productivity across research sectors'
             }
         ],
         effectsNo: [

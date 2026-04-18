@@ -15,6 +15,12 @@ export const POLICY_QUESTIONS_CANCER_CURED: PolicyQuestion[] = [
                 description: 'Humans with animal attributes'
             },
             {
+                macroField: 'techProgressMultiplier_biotech',
+                type: 'macro_delta',
+                value: 0.06,
+                description: 'Chimera research accelerates biotech'
+            },
+            {
                 macroField: 'politicalStability',
                 type: 'macro_delta',
                 value: -0.02,

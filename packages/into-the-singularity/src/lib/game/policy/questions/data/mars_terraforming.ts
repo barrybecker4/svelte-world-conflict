@@ -77,7 +77,19 @@ export const POLICY_QUESTIONS_MARS_TERRAFORMING: PolicyQuestion[] = [
                 value: 0.005,
                 description: 'Faster colonization'
             },
-            { macroField: 'lifeExpectancy', type: 'macro_delta', value: 1, description: 'Space-adapted humans' }
+            { macroField: 'lifeExpectancy', type: 'macro_delta', value: 1, description: 'Space-adapted humans' },
+            {
+                macroField: 'techProgressMultiplier_space',
+                type: 'macro_delta',
+                value: 0.07,
+                description: 'Radiation and physiology work feeds off-world programs'
+            },
+            {
+                macroField: 'techProgressMultiplier_biotech',
+                type: 'macro_delta',
+                value: 0.07,
+                description: 'Human redesign for environments advances biotech'
+            }
         ],
         effectsNo: [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: -0.005, description: 'Slower colonization' }

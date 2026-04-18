@@ -93,6 +93,13 @@ describe('deserializeMacroState techProgressMultiplier', () => {
             expect(result.techProgressMultiplier[category]).toBe(1.0);
         }
     });
+
+    it('defaults globalTechProgressPolicyMultiplier to 1 when omitted in saved macro', () => {
+        const base = minimalMacro() as Record<string, unknown>;
+        delete base.globalTechProgressPolicyMultiplier;
+        const result = deserializeMacroState(base as any);
+        expect(result.globalTechProgressPolicyMultiplier).toBe(1);
+    });
 });
 
 describe('deserializeMacroState assetPrices.bitcoin', () => {

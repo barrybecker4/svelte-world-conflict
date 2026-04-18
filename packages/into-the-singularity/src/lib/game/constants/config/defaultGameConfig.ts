@@ -50,6 +50,22 @@ export const DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K = 0.00042;
 export const BTC_PASSIVE_ADOPTION_DAILY_K_MIN = 0.0001;
 export const BTC_PASSIVE_ADOPTION_DAILY_K_MAX = 0.005;
 export const BTC_PASSIVE_ADOPTION_DAILY_K_STEP = 0.00001;
+
+/** Annualized BTC price volatility (fraction of price), scenario default ~73%. */
+export const BITCOIN_INITIAL_ANNUAL_VOLATILITY_MIN = 0.1;
+export const BITCOIN_INITIAL_ANNUAL_VOLATILITY_MAX = 0.8;
+export const DEFAULT_BITCOIN_INITIAL_ANNUAL_VOLATILITY = 0.73;
+export const BITCOIN_INITIAL_ANNUAL_VOLATILITY_STEP = 0.01;
+
+/**
+ * How strongly volatility falls as Bitcoin adoption rises: scales the `(1 − adoption/200)` term.
+ * 0 = no reduction with adoption; 1 = full historic curve; default 0.9.
+ */
+export const BITCOIN_VOLATILITY_ADOPTION_REDUCTION_MIN = 0;
+export const BITCOIN_VOLATILITY_ADOPTION_REDUCTION_MAX = 1;
+export const DEFAULT_BITCOIN_VOLATILITY_ADOPTION_REDUCTION = 0.9;
+export const BITCOIN_VOLATILITY_ADOPTION_REDUCTION_STEP = 0.01;
+
 export const DEFAULT_WEALTH_WEIGHT = 0.7;
 export const DEFAULT_HUMANITY_WEIGHT = 0.3;
 export const STALE_GAME_TIMEOUT_MS = 24 * 60 * 60 * 1000;

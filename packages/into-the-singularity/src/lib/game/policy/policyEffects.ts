@@ -30,7 +30,8 @@ const NUMERIC_MACRO_FIELDS = new Set([
     'ubiAmount',
     'globalPopulation',
     'populationGrowthRateMultiplier',
-    'yearsElapsed'
+    'yearsElapsed',
+    'globalTechProgressPolicyMultiplier'
 ]);
 
 /** Floor for per-category `techProgressMultiplier` from policy; aligned with daily progress clamp in `techProgress.ts`. */
@@ -58,7 +59,8 @@ const NUMERIC_FIELD_BOUNDS: Record<string, FieldBounds> = {
     ubiAmount: { min: 0, max: 1e7 },
     globalPopulation: { min: 1e9, max: 1e12 },
     populationGrowthRateMultiplier: { min: 0.5, max: 2 },
-    yearsElapsed: { min: 0, max: 1e4 }
+    yearsElapsed: { min: 0, max: 1e4 },
+    globalTechProgressPolicyMultiplier: { min: MIN_POLICY_TECH_MULTIPLIER, max: MAX_POLICY_TECH_MULTIPLIER }
 };
 
 /**
@@ -149,12 +151,17 @@ function applyAntiTechPolicyDrag(macro: MacroState, effects: PolicyEffectDescrip
         const current = mods[category] ?? 1.0;
         mods[category] = Math.max(MIN_POLICY_TECH_MULTIPLIER, current * factor);
     }
+    // Intentionally do not apply this drag to `globalTechProgressPolicyMultiplier`: daily progress
+    // already multiplies category × global, so scaling both would double-count the same stance.
 }
 
 function applyNumericMacroEffect(macro: MacroState, effect: PolicyEffectDescriptor): void {
     const { macroField, type, value } = effect;
     const macroRecord = macro as unknown as Record<string, number>;
-    const defaultForField = macroField === 'populationGrowthRateMultiplier' ? 1.0 : 0;
+    const defaultForField =
+        macroField === 'populationGrowthRateMultiplier' || macroField === 'globalTechProgressPolicyMultiplier'
+            ? 1.0
+            : 0;
     const current = macroRecord[macroField] ?? defaultForField;
     const effectiveValue = macroField === 'fearIndex' && type !== 'macro_absolute' ? value * 100 : value;
     const newValue = type === 'macro_absolute' ? effectiveValue : current + effectiveValue;

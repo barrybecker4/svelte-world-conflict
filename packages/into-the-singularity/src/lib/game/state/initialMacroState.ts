@@ -1,6 +1,7 @@
 import type { GameConfiguration, MacroState } from '$lib/game/types';
 import type { Industry } from '$lib/game/types';
 import type { GlobalAIPopulation } from '$lib/game/types';
+import { normalizeGameConfiguration } from '$lib/game/state/normalizeGameConfiguration';
 import {
     BTC_AVAILABLE_SUPPLY,
     CORPORATE_ANNUAL_BASE_FEE,
@@ -68,6 +69,7 @@ function defaultMacroDates(startDate: Date) {
 }
 
 export function createInitialMacroState(config: GameConfiguration): MacroState {
+    config = normalizeGameConfiguration(config);
     const wealthBaseline = computeInitialWealthBaseline(config.initialAssetPrices);
     const prices = config.initialAssetPrices;
     const dates = defaultMacroDates(config.startDate);
@@ -91,6 +93,8 @@ export function createInitialMacroState(config: GameConfiguration): MacroState {
         initialStockIndex: prices.stockIndex,
         initialGoldPrice: prices.goldPerOz,
         initialBitcoinPrice: prices.bitcoinPrice,
+        bitcoinAnnualVolatilityBase: config.bitcoinInitialAnnualVolatility,
+        bitcoinVolatilityAdoptionReduction: config.bitcoinVolatilityAdoptionReduction,
         initialRealEstateIndex: prices.realEstateIndex,
         marketSentiment: 0.5,
         fearIndex: 20,
@@ -109,6 +113,7 @@ export function createInitialMacroState(config: GameConfiguration): MacroState {
         aiProductivityGain: 0,
         energyCostMultiplier: 1.0,
         techProgressMultiplier: Object.fromEntries(TECH_CATEGORIES.map(category => [category, 1.0])),
+        globalTechProgressPolicyMultiplier: 1.0,
         globalPopulation: 8_000_000_000,
         populationGrowthRateMultiplier: 1.0,
         lifeExpectancy: 75,

@@ -19,7 +19,7 @@ describe('buildMacroHintsForOutcome', () => {
         expect(hints).toEqual([
             'More social unrest',
             'Faster AI integration',
-            'Higher economic activity and consumption'
+            'Personhood clarifies incentives for broad automation R&D'
         ]);
     });
 });

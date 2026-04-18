@@ -20,6 +20,12 @@ export const POLICY_QUESTIONS_HUMANOID_1_PER_1: PolicyQuestion[] = [
                 type: 'macro_delta',
                 value: 2,
                 description: 'Robot economic integration boosts adoption'
+            },
+            {
+                macroField: 'globalTechProgressPolicyMultiplier',
+                type: 'macro_delta',
+                value: 0.025,
+                description: 'Contract rights unlock automation investment'
             }
         ],
         effectsNo: [
@@ -46,7 +52,13 @@ export const POLICY_QUESTIONS_HUMANOID_1_PER_1: PolicyQuestion[] = [
         baseProbability: 0.4,
         requirements: [{ decisionId: 'ai_legal_personhood', value: 'yes' }],
         effectsYes: [
-            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'Faster robot integration' }
+            { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'Faster robot integration' },
+            {
+                macroField: 'techProgressMultiplier_robotics',
+                type: 'macro_delta',
+                value: 0.04,
+                description: 'Clear liability speeds robotics adoption and R&D'
+            }
         ],
         effectsNo: [
             {

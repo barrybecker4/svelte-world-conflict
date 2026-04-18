@@ -67,6 +67,27 @@ export function queuePolicyQuestionsForMilestone(
 }
 
 /**
+ * After a policy decision resolves, prerequisites for other questions on the same tech milestone may
+ * now be satisfied. Re-run enqueue for every achieved milestone so dependent questions (e.g.
+ * `fusion_commons` after `energy_developing_transition`) are not lost.
+ */
+export function requeuePolicyQuestionsFromAchievedMilestones(
+    macro: {
+        policyDecisions: Map<string, PolicyDecision>;
+        pendingPolicyQuestions: PendingPolicyQuestion[];
+        resolvedPolicyQuestionIds?: Set<string>;
+        achievedMilestones?: string[];
+    },
+    nowMs: number,
+    policyVoteTimeoutMs?: number
+): void {
+    const milestones = macro.achievedMilestones ?? [];
+    for (const milestoneId of milestones) {
+        queuePolicyQuestionsForMilestone(macro, milestoneId, nowMs, policyVoteTimeoutMs);
+    }
+}
+
+/**
  * Record a player's policy vote
  * Returns error string or null on success
  */
@@ -107,9 +128,11 @@ export function resolvePendingPolicyQuestionsByRealtimeDeadline(
 ): boolean {
     const macro = state.macro;
     const toResolve = collectQuestionsToResolve(macro.pendingPolicyQuestions, humanPlayerIds, nowMs);
+    const policyVoteTimeoutMs = state.config?.policyVoteTimeoutMs;
 
     for (const pq of toResolve) {
         resolveOneQuestion(state, macro, pq, humanPlayerIds);
+        requeuePolicyQuestionsFromAchievedMilestones(macro, nowMs, policyVoteTimeoutMs);
     }
 
     macro.pendingPolicyQuestions = macro.pendingPolicyQuestions.filter(pq => !pq.resolved);

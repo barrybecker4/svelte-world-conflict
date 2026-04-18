@@ -78,6 +78,28 @@ describe('applyPolicyDecisionEffects', () => {
         expect(macro.politicalStability).toBe(1);
     });
 
+    it('applies globalTechProgressPolicyMultiplier and clamps like category tech multipliers', () => {
+        const macro = minimalMacro();
+        const question: PolicyQuestion = {
+            id: 'test_global',
+            milestoneId: 'test',
+            questionText: 'Test?',
+            baseProbability: 0.5,
+            requirements: [],
+            effectsYes: [
+                {
+                    macroField: 'globalTechProgressPolicyMultiplier',
+                    type: 'macro_delta',
+                    value: 0.08,
+                    description: 'Broad R&D push'
+                }
+            ],
+            effectsNo: []
+        };
+        applyPolicyDecisionEffects(macro, question, 'yes');
+        expect(macro.globalTechProgressPolicyMultiplier).toBeCloseTo(1.08, 10);
+    });
+
     it('applies techProgressMultiplier effect and clamps to configured policy bounds', () => {
         const macro = minimalMacro();
         const question: PolicyQuestion = {

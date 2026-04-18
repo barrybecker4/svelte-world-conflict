@@ -64,6 +64,12 @@ export interface MacroState {
     initialStockIndex?: number;
     initialGoldPrice?: number;
     initialBitcoinPrice?: number;
+    /** Annual BTC volatility baseline for this game (fraction, e.g. 0.73). */
+    bitcoinAnnualVolatilityBase?: number;
+    /**
+     * Scales adoption-driven volatility damping (0 = none, 1 = full `(1 − adoption/200)` effect).
+     */
+    bitcoinVolatilityAdoptionReduction?: number;
     initialRealEstateIndex?: number;
     marketSentiment: number;
     fearIndex: number;
@@ -93,6 +99,11 @@ export interface MacroState {
     aiProductivityGain: number;
     energyCostMultiplier: number;
     techProgressMultiplier: Record<string, number>;
+    /**
+     * Multiplies every tech category’s daily global milestone progress (after per-category policy
+     * multiplier). Default 1.0; policy uses `macro_delta` / `macro_absolute` like category multipliers.
+     */
+    globalTechProgressPolicyMultiplier: number;
 
     globalPopulation: number;
     populationGrowthRateMultiplier?: number;

@@ -15,7 +15,13 @@ export const POLICY_QUESTIONS_MARS_LANDING: PolicyQuestion[] = [
                 value: 0.01,
                 description: 'Important for human diversification'
             },
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.01, description: 'Ethical concerns' }
+            { macroField: 'politicalStability', type: 'macro_delta', value: -0.01, description: 'Ethical concerns' },
+            {
+                macroField: 'techProgressMultiplier_space',
+                type: 'macro_delta',
+                value: 0.06,
+                description: 'Terraforming programs drive heavy space engineering'
+            }
         ],
         effectsNo: [
             {
@@ -81,6 +87,12 @@ export const POLICY_QUESTIONS_MARS_LANDING: PolicyQuestion[] = [
                 type: 'macro_delta',
                 value: -0.02,
                 description: 'May lead to conflict and wars'
+            },
+            {
+                macroField: 'techProgressMultiplier_space',
+                type: 'macro_delta',
+                value: 0.12,
+                description: 'Property rights accelerate launch, mining, and logistics R&D'
             }
         ],
         effectsNo: [

@@ -131,6 +131,7 @@ export function minimalMacro(overrides: Partial<MacroState> = {}): MacroState {
         aiProductivityGain: 0,
         energyCostMultiplier: 1,
         techProgressMultiplier: {},
+        globalTechProgressPolicyMultiplier: 1.0,
         globalPopulation: 8e9,
         populationGrowthRateMultiplier: 1,
         lifeExpectancy: 75,

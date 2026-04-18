@@ -11,6 +11,12 @@ export const POLICY_QUESTIONS_GENE_EDITING_MANY_DISEASES: PolicyQuestion[] = [
         effectsYes: [
             { macroField: 'lifeExpectancy', type: 'macro_delta', value: 2, description: 'Humans evolve faster' },
             {
+                macroField: 'globalTechProgressPolicyMultiplier',
+                type: 'macro_delta',
+                value: 0.025,
+                description: 'Selecting for capability compounds human capital over generations'
+            },
+            {
                 macroField: 'politicalStability',
                 type: 'macro_delta',
                 value: -0.02,
@@ -30,7 +36,7 @@ export const POLICY_QUESTIONS_GENE_EDITING_MANY_DISEASES: PolicyQuestion[] = [
     {
         id: 'genetic_enhancement_for_all',
         milestoneId: 'gene_editing_many_diseases',
-        questionText: 'Must human genetic enhancement be available to all, or may only some access it?',
+        questionText: 'Must human genetic enhancement be available to all rather than just those that can afford it?',
         baseProbability: 0.5,
         requirements: [{ decisionId: 'genetic_parent_choice', value: 'yes' }],
         effectsYes: [
