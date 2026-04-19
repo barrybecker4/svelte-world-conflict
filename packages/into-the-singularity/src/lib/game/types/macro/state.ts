@@ -132,6 +132,11 @@ export interface MacroState {
     occurredEventIds?: string[];
 
     policyDecisions: Map<string, PolicyDecision>;
+    /**
+     * Resolved question id → yes/no; never pruned. Used with `getResolvedPolicyOutcome` so dependency
+     * checks and event modifiers stay correct after `prunePolicyDecisions` drops old `policyDecisions` rows.
+     */
+    policyOutcomeLedger?: Map<string, 'yes' | 'no'>;
     /** All policy question ids that have been fully resolved; never pruned (unlike `policyDecisions`). */
     resolvedPolicyQuestionIds?: Set<string>;
     pendingPolicyQuestions: PendingPolicyQuestion[];

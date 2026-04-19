@@ -7,11 +7,11 @@ export const ROBOTICS_TECH_MILESTONES: TechMilestone[] = [
         category: 'robotics',
         description: 'First working humanoid robot prototypes',
         prerequisites: ['ai_workers_viable'],
-        minDaysAfterPrereq: 35,
-        difficulty: 14,
+        minDaysAfterPrereq: 50,
+        difficulty: 16,
         displayOrder: 0,
         licenseTier: 1,
-        globalProgress: 0,
+        globalProgress: 5,
         effects: []
     },
     {
@@ -20,7 +20,7 @@ export const ROBOTICS_TECH_MILESTONES: TechMilestone[] = [
         category: 'robotics',
         description: 'One robot per 1000 humans',
         prerequisites: ['humanoid_prototype', 'graphene_industrial'],
-        minDaysAfterPrereq: 78,
+        minDaysAfterPrereq: 98,
         difficulty: 26,
         displayOrder: 1,
         licenseTier: 2,

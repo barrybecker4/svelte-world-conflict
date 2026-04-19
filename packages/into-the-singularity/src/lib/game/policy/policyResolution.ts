@@ -111,6 +111,10 @@ export function resolveOneQuestion(
 
     const decision = buildPolicyDecision(pq, outcome, effectiveProbability, new Date(state.currentDate));
     macro.policyDecisions.set(pq.question.id, decision);
+    if (!macro.policyOutcomeLedger) {
+        macro.policyOutcomeLedger = new Map();
+    }
+    macro.policyOutcomeLedger.set(pq.question.id, outcome);
     pq.resolved = true;
     if (!macro.resolvedPolicyQuestionIds) {
         macro.resolvedPolicyQuestionIds = new Set();

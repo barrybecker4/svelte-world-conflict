@@ -124,6 +124,7 @@ export function createInitialMacroState(config: GameConfiguration): MacroState {
         pendingCascades: [],
         occurredEventIds: [],
         policyDecisions: new Map(),
+        policyOutcomeLedger: new Map(),
         resolvedPolicyQuestionIds: new Set(),
         pendingPolicyQuestions: [],
         yearsElapsed: 0,

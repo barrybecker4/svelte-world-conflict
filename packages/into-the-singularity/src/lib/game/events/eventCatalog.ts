@@ -2,6 +2,7 @@
 
 import type { MonetaryStandard } from '../types/core';
 import type { BlackSwanEvent } from '../types';
+import { getResolvedPolicyOutcome } from '../policy/policyOutcomeLedger';
 import { BLACK_SWAN_EVENTS } from './definitions';
 
 export { BLACK_SWAN_EVENTS };
@@ -18,6 +19,8 @@ export interface PrerequisiteMacro {
     monetaryStandard?: MonetaryStandard;
     /** Policy decisions by question id; used to block events when blockedByPolicy matches. */
     policyDecisions?: Map<string, { outcome: 'yes' | 'no' }>;
+    /** Survives pruning of `policyDecisions`; used with it for policy lookups. */
+    policyOutcomeLedger?: Map<string, 'yes' | 'no'>;
 }
 
 /**
@@ -67,12 +70,12 @@ export function blockerIsActive(
     return false;
 }
 
-function isBlockedByPolicy(
-    event: BlackSwanEvent,
-    policyDecisions: Map<string, { outcome: 'yes' | 'no' }> | undefined
-): boolean {
-    if (!event.blockedByPolicy || !policyDecisions?.size) return false;
-    return event.blockedByPolicy.some(b => policyDecisions.get(b.decisionId)?.outcome === b.outcome);
+function isBlockedByPolicy(event: BlackSwanEvent, macro: PrerequisiteMacro): boolean {
+    if (!event.blockedByPolicy?.length) return false;
+    const policyDecisions = macro.policyDecisions ?? new Map<string, { outcome: 'yes' | 'no' }>();
+    const readable = { policyDecisions, policyOutcomeLedger: macro.policyOutcomeLedger };
+    if (!policyDecisions.size && !(macro.policyOutcomeLedger?.size ?? 0)) return false;
+    return event.blockedByPolicy.some(b => getResolvedPolicyOutcome(readable, b.decisionId) === b.outcome);
 }
 
 export function isBlockedByAchievedMilestones(event: BlackSwanEvent, achievedMilestones: string[]): boolean {
@@ -84,14 +87,16 @@ export function isBlockedByAchievedMilestones(event: BlackSwanEvent, achievedMil
  * Product of all policy modifiers that match current decisions. Used to scale roll probability.
  * Returns 1.0 if no modifiers or no policy decisions.
  */
-export function getPolicyProbabilityMultiplier(
-    event: BlackSwanEvent,
-    policyDecisions: Map<string, { outcome: 'yes' | 'no' }> | undefined
-): number {
-    if (!event.probabilityModifiersFromPolicy?.length || !policyDecisions?.size) return 1;
+export function getPolicyProbabilityMultiplier(event: BlackSwanEvent, macro: PrerequisiteMacro | undefined): number {
+    if (!event.probabilityModifiersFromPolicy?.length) return 1;
+    if (!macro) return 1;
+    const policyDecisions = macro.policyDecisions ?? new Map<string, { outcome: 'yes' | 'no' }>();
+    const hasAny = policyDecisions.size > 0 || (macro.policyOutcomeLedger?.size ?? 0) > 0;
+    if (!hasAny) return 1;
+    const readable = { policyDecisions, policyOutcomeLedger: macro.policyOutcomeLedger };
     let product = 1;
     for (const mod of event.probabilityModifiersFromPolicy) {
-        if (policyDecisions.get(mod.decisionId)?.outcome === mod.outcome) {
+        if (getResolvedPolicyOutcome(readable, mod.decisionId) === mod.outcome) {
             product *= mod.multiplier;
         }
     }
@@ -100,7 +105,6 @@ export function getPolicyProbabilityMultiplier(
 
 export function getAvailableEvents(macro: PrerequisiteMacro & { occurredEventIds?: string[] }): BlackSwanEvent[] {
     const occurredEventIds = macro.occurredEventIds ?? [];
-    const policyDecisions = macro.policyDecisions;
     return BLACK_SWAN_EVENTS.filter(event => {
         if (!event.repeatable && occurredEventIds.includes(event.id)) {
             return false;
@@ -117,7 +121,7 @@ export function getAvailableEvents(macro: PrerequisiteMacro & { occurredEventIds
         ) {
             return false;
         }
-        if (isBlockedByPolicy(event, policyDecisions)) return false;
+        if (isBlockedByPolicy(event, macro)) return false;
         if (isBlockedByAchievedMilestones(event, macro.achievedMilestones)) return false;
         if (!event.prerequisites) return true;
         return event.prerequisites.every(prereq => prerequisiteMet(prereq, macro));

@@ -1,6 +1,7 @@
 // Policy question API - filtering by milestone and requirements
 
 import type { PolicyQuestion, PolicyDecision } from '../types/policy';
+import { getResolvedPolicyOutcome } from './policyOutcomeLedger';
 import { POLICY_QUESTIONS } from './questions';
 
 export { POLICY_QUESTIONS };
@@ -10,13 +11,15 @@ export { POLICY_QUESTIONS };
  */
 export function getPolicyQuestionsForMilestone(
     milestoneId: string,
-    policyDecisions: Map<string, PolicyDecision>
+    policyDecisions: Map<string, PolicyDecision>,
+    policyOutcomeLedger?: Map<string, 'yes' | 'no'>
 ): PolicyQuestion[] {
+    const macroLike = { policyDecisions, policyOutcomeLedger };
     return POLICY_QUESTIONS.filter(q => {
         if (q.milestoneId !== milestoneId) return false;
         for (const req of q.requirements) {
-            const decision = policyDecisions.get(req.decisionId);
-            if (!decision || decision.outcome !== req.value) return false;
+            const outcome = getResolvedPolicyOutcome(macroLike, req.decisionId);
+            if (!outcome || outcome !== req.value) return false;
         }
         return true;
     });

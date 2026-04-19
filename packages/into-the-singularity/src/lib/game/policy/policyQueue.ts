@@ -46,7 +46,7 @@ export function queuePolicyQuestionsForMilestone(
     policyVoteTimeoutMs?: number
 ): void {
     const timeoutMs = policyVoteTimeoutMs ?? POLICY_VOTE_TIMEOUT_MS;
-    const questions = getPolicyQuestionsForMilestone(milestoneId, macro.policyDecisions);
+    const questions = getPolicyQuestionsForMilestone(milestoneId, macro.policyDecisions, macro.policyOutcomeLedger);
     const voteDeadlineAt = nowMs + timeoutMs;
     const deadline = new Date(voteDeadlineAt);
     const resolvedIds = macro.resolvedPolicyQuestionIds;
@@ -161,7 +161,8 @@ export function hasUnvotedPendingPolicy(
     humanPlayerIds: Set<string>
 ): boolean {
     if (!humanPlayerIds.size) return false;
-    return macro.pendingPolicyQuestions.some(pq => {
+    const pending = macro.pendingPolicyQuestions ?? [];
+    return pending.some(pq => {
         if (pq.resolved) return false;
         return Array.from(humanPlayerIds).some(id => !hasPlayerVotedOnPending(pq, id));
     });

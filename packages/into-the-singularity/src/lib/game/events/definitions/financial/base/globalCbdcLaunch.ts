@@ -8,7 +8,10 @@ export const GLOBAL_CBDC_LAUNCH_EVENT: BlackSwanEvent = {
     blockedByEvents: ['bitcoin_standard'],
     baseProbability: 0.019,
     severity: 3,
-    probabilityModifiersFromPolicy: [{ decisionId: 'strict_crypto_regulation', outcome: 'yes', multiplier: 1.85 }],
+    probabilityModifiersFromPolicy: [
+        { decisionId: 'strict_crypto_regulation', outcome: 'yes', multiplier: 1.85 },
+        { decisionId: 'debank_crypto', outcome: 'yes', multiplier: 1.38 }
+    ],
     duration: { type: 'months', count: 6 },
     assetsAffected: ['stock_index'],
     primaryEffects: [
