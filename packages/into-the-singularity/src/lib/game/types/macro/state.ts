@@ -135,6 +135,12 @@ export interface MacroState {
     /** All policy question ids that have been fully resolved; never pruned (unlike `policyDecisions`). */
     resolvedPolicyQuestionIds?: Set<string>;
     pendingPolicyQuestions: PendingPolicyQuestion[];
+    /**
+     * Wire-only hint: true while simulation would pause for an unvoted policy (matches
+     * `hasUnvotedPendingPolicy` on the server). Clients should prefer this for the cyan banner
+     * instead of re-deriving from pending rows + roster (snapshots can be asymmetric).
+     */
+    policyPauseForHumanVotes?: boolean;
 
     yearsElapsed: number;
     singularityReached: boolean;

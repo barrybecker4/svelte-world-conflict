@@ -139,7 +139,8 @@ async function buildSuccessResponse(
     const gameStatePayload = await getGameStatePayloadForAction(actionType, gameId, game, storage);
     notifyGameUpdateSafe(game, gameId);
     const payload = buildActionPayload(result.assetTrade ? { assetTrade: result.assetTrade } : null, gameStatePayload, {
-        lastUpdateAt: game.lastUpdateAt
+        lastUpdateAt: game.lastUpdateAt,
+        players: game.players
     });
     return json(payload);
 }

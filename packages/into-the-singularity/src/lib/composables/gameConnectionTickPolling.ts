@@ -1,4 +1,4 @@
-import type { GameStateData } from '$lib/game/types';
+import type { GameStateData, PlayerRecord } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 import type { GameEndCallback, GameUpdateCallback } from '$lib/composables/connection/gameConnectionHandlers';
 
@@ -9,6 +9,8 @@ export const IDLE_DELAY_MS = 2 * 60 * 1000;
 export interface TickResult {
     gameState?: GameStateData;
     lastUpdateAt?: number;
+    /** Authoritative roster from server — keep client `players` in sync for policy banner logic. */
+    players?: PlayerRecord[];
     status?: string;
     winnerCompanyId?: string;
     winnerCompanyName?: string;
@@ -88,11 +90,14 @@ export function processTickResult(result: TickResult, callbacks: TickProcessingC
         }
     }
     if (!result.gameState) return;
-    callbacks.onGameUpdate(
-        result.gameState,
-        record,
-        result.lastUpdateAt !== undefined ? { lastUpdateAt: result.lastUpdateAt } : undefined
-    );
+    const syncMeta =
+        result.lastUpdateAt !== undefined || result.players?.length
+            ? {
+                  ...(result.lastUpdateAt !== undefined ? { lastUpdateAt: result.lastUpdateAt } : {}),
+                  ...(result.players?.length ? { players: result.players } : {})
+              }
+            : undefined;
+    callbacks.onGameUpdate(result.gameState, record, syncMeta);
 }
 
 export async function runTickPoll(gameId: string, callbacks: TickProcessingCallbacks): Promise<void> {

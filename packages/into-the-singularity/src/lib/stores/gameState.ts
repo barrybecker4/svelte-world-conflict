@@ -5,7 +5,7 @@ import type { GameState, Company, MacroState, GameStateData } from '$lib/game/ty
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 import { dedupeEventLogByIdAndTechUnlockMilestone } from '$lib/game/utils/eventLogUtils';
 import { deserializeDate } from '$lib/game/utils/serializationUtils';
-import { mergePendingPolicyVotesFromCurrent } from './mergePendingPolicyVotes';
+import { mergePendingPolicyVotesFromCurrent, clearLocalPolicyVoteAcksForGame } from './mergePendingPolicyVotes';
 import { mergeEventLogsForUpdate } from './mergeEventLogsForUpdate';
 
 // Main game state store
@@ -53,6 +53,9 @@ export interface UpdateGameStateMeta {
  * load is not treated as the same game.
  */
 export function clearGameState(): void {
+    if (currentGameId) {
+        clearLocalPolicyVoteAcksForGame(currentGameId);
+    }
     currentGameId = null;
     lastAppliedLastUpdateAtByGameId.clear();
     currentPlayerIdStore.set(null);
@@ -86,7 +89,11 @@ export function initializeGameState(
         currentPlayerIdStore.set(playerId);
     }
     if (gameId !== undefined) {
+        const prevId = currentGameId;
         currentGameId = gameId;
+        if (prevId && gameId && prevId !== gameId) {
+            clearLocalPolicyVoteAcksForGame(prevId);
+        }
         if (gameId) lastAppliedLastUpdateAtByGameId.delete(gameId);
     }
     const deserialized = deserializeGameState(state);
@@ -122,6 +129,9 @@ export function updateGameState(
     const isDifferentGame = gameId != null && gameId !== currentGameId;
     const effectivePlayerId = playerId !== undefined ? playerId : get(currentPlayerIdStore);
     if (isDifferentGame) {
+        if (currentGameId) {
+            clearLocalPolicyVoteAcksForGame(currentGameId);
+        }
         currentGameId = gameId;
     }
     if (!isDifferentGame && meta?.lastUpdateAt != null && gameId != null && current != null && !meta?.forceApply) {
@@ -164,7 +174,7 @@ export function updateGameState(
         deserialized.macro.monetaryStandard = 'bitcoin';
     }
     if (!isDifferentGame && current) {
-        mergePendingPolicyVotesFromCurrent(current, deserialized, effectivePlayerId);
+        mergePendingPolicyVotesFromCurrent(current, deserialized, effectivePlayerId, gameId);
     }
     gameState.set(deserialized);
     updateDerivedStores(deserialized);

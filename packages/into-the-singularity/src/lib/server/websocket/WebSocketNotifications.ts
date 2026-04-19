@@ -99,11 +99,13 @@ async function gameUpdate(game: GameRecord): Promise<void> {
         winnerCompanyName?: string;
         endReason?: string;
         lastUpdateAt?: number;
+        players: typeof game.players;
     } = {
         type: 'gameUpdate',
         gameId: game.gameId,
         gameState: gameStateData,
         lastUpdateAt: game.lastUpdateAt,
+        players: game.players,
         ...(game.status && { status: game.status }),
         ...(game.winnerCompanyId && { winnerCompanyId: game.winnerCompanyId }),
         ...(winnerCompanyName && { winnerCompanyName }),

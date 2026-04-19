@@ -3,6 +3,7 @@
  */
 
 import type { GameState, GameStateData, PlayerId, Company } from '$lib/game/types';
+import { getActiveHumanPlayerIds, hasUnvotedPendingPolicy } from '$lib/game/policy/policyQueue';
 import { mapToObject } from '$lib/game/utils/serializationUtils';
 import { getPublicCompaniesInfo } from '../company/playerVisibility.js';
 import { BROADCAST_EVENT_LOG_ENTRIES, BROADCAST_MACRO_HISTORY_RECENT_ENTRIES } from '$lib/game/constants/gameConstants';
@@ -70,7 +71,12 @@ function serializeTimeControl(timeControl: GameState['timeControl'], humanPlayer
 
 export function serializeGameState(gameState: GameState, humanPlayerIds?: Set<PlayerId>): GameStateData {
     const { events, ...stateWithoutEvents } = gameState;
-    const macro = serializePolicyState(gameState.macro);
+    const macroBase = serializePolicyState(gameState.macro);
+    const policyPauseForHumanVotes =
+        humanPlayerIds && humanPlayerIds.size > 0
+            ? hasUnvotedPendingPolicy(gameState.macro, getActiveHumanPlayerIds(gameState, humanPlayerIds))
+            : false;
+    const macro = { ...macroBase, policyPauseForHumanVotes };
     const eventLog = serializeEventLog(gameState.eventLog);
     const macroHistory = serializeMacroHistory(gameState.macroHistory);
     const timeControl = serializeTimeControl(gameState.timeControl, humanPlayerIds);

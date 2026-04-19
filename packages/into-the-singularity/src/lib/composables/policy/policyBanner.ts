@@ -1,4 +1,5 @@
-import type { MacroState, PendingPolicyQuestion } from '$lib/game/types';
+import type { GameState, MacroState, PendingPolicyQuestion } from '$lib/game/types';
+import { getActiveHumanPlayerIds } from '$lib/game/policy/policyQueue';
 import { getProposalValues } from './policyProposalUtils';
 
 const MILLISECONDS_PER_SECOND = 1000;
@@ -76,6 +77,41 @@ export function getHasPolicyVotePending(macro: MacroState | null): boolean {
         if (qid != null && questionIdHasRecordedDecision(macro, qid)) return false;
         return true;
     });
+}
+
+/**
+ * True only while at least one **active** human still must vote on a pending row (matches server
+ * `hasUnvotedPendingPolicy`). Prefer this for “time paused for policy” UI: raw
+ * {@link getHasPolicyVotePending} stays true if a stale unresolved row exists after everyone voted,
+ * which wrongly keeps the cyan banner up until the next tick resolves the question.
+ */
+export function hasPendingPolicyAwaitingActiveHumanVote(
+    macro: MacroState | null,
+    gameState: GameState | null,
+    humanPlayerIds: Set<string>
+): boolean {
+    if (!humanPlayerIds.size || !gameState) {
+        return getHasPolicyVotePending(macro);
+    }
+    const activeHumanIds = getActiveHumanPlayerIds(gameState, humanPlayerIds);
+    if (!activeHumanIds.size) {
+        return getHasPolicyVotePending(macro);
+    }
+    const pendingQuestions = macro?.pendingPolicyQuestions;
+    if (!pendingQuestions?.length) return false;
+
+    for (const pq of pendingQuestions) {
+        if (pq.resolved) continue;
+        const qid = pq.question?.id;
+        if (qid != null && questionIdHasRecordedDecision(macro, qid)) continue;
+
+        for (const pid of activeHumanIds) {
+            if (!hasPlayerVoted(pq, pid)) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 export function getHasDealPending(

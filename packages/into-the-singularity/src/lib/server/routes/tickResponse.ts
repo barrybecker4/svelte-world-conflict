@@ -37,6 +37,7 @@ export function buildTickResponsePayload(
         currentDate: formatCurrentDateForResponse(updatedGame?.gameState),
         gameState: serializedState,
         lastUpdateAt: updatedGame?.lastUpdateAt,
+        ...(updatedGame?.players?.length ? { players: updatedGame.players } : {}),
         status: updatedGame?.status,
         winnerCompanyId: updatedGame?.winnerCompanyId,
         winnerCompanyName: winnerCompanyName ?? undefined,

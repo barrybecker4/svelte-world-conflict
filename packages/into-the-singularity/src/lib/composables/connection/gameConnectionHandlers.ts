@@ -1,12 +1,12 @@
 import type { GameWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
-import type { GameStateData } from '$lib/game/types';
+import type { GameStateData, PlayerRecord } from '$lib/game/types';
 import {
     extractRecordFromMessage,
     extractRecordFromUnknown,
     type GameEndRecord
 } from '$lib/composables/gameConnectionTickPolling';
 
-export type GameSyncMeta = { lastUpdateAt?: number };
+export type GameSyncMeta = { lastUpdateAt?: number; players?: PlayerRecord[] };
 
 export type GameUpdateCallback = (
     gameStateData: GameStateData,
@@ -17,7 +17,7 @@ export type GameUpdateCallback = (
 export type GameEndCallback = (record: GameEndRecord) => void;
 
 /** Payload on `onGameUpdate` includes optional sync metadata alongside end fields. */
-export type GameUpdateSocketMessage = GameEndRecord & { lastUpdateAt?: number };
+export type GameUpdateSocketMessage = GameEndRecord & { lastUpdateAt?: number; players?: PlayerRecord[] };
 
 export function registerGameEndHandler(
     client: GameWebSocketClient,
@@ -43,7 +43,15 @@ export function registerGameUpdateHandler(
 
         const record = extractRecordFromMessage(message);
         const lastUpdateAt = message?.lastUpdateAt;
-        onGameUpdate(data, record, lastUpdateAt !== undefined ? { lastUpdateAt } : undefined);
+        const players = message?.players;
+        const syncMeta =
+            lastUpdateAt !== undefined || players?.length
+                ? {
+                      ...(lastUpdateAt !== undefined ? { lastUpdateAt } : {}),
+                      ...(players?.length ? { players } : {})
+                  }
+                : undefined;
+        onGameUpdate(data, record, syncMeta);
         if (record?.status !== 'COMPLETED') return;
         stopPolling();
     });
