@@ -1,8 +1,58 @@
 import type { GameState, PendingPolicyQuestion } from '$lib/game/types';
 import { objectToMap } from '$lib/game/utils/serializationUtils';
 
-function questionIdInPolicyResolvedEventLog(current: GameState | null, questionId: string): boolean {
-    const log = current?.eventLog;
+/** WebSocket/broadcast snapshots trim eventLog; policy_resolved often missing. Survives races until TTL. */
+const LOCAL_POLICY_VOTE_ACK_TTL_MS = 3 * 60 * 1000;
+
+type LocalPolicyVoteAck = { vote: 'yes' | 'no'; lobbyDollars: number; submittedAt: number };
+
+const localPolicyVoteAcks = new Map<string, LocalPolicyVoteAck>();
+
+function localAckKey(gameId: string, playerId: string, questionId: string): string {
+    return `${gameId}\x1f${playerId}\x1f${questionId}`;
+}
+
+function pruneExpiredLocalPolicyVoteAcks(): void {
+    const now = Date.now();
+    for (const [k, v] of localPolicyVoteAcks) {
+        if (now - v.submittedAt > LOCAL_POLICY_VOTE_ACK_TTL_MS) {
+            localPolicyVoteAcks.delete(k);
+        }
+    }
+}
+
+/** Call when submitting policy_vote (before fetch returns). */
+export function registerLocalPolicyVoteAck(
+    gameId: string,
+    playerId: string,
+    questionId: string,
+    vote: 'yes' | 'no',
+    lobbyDollars: number
+): void {
+    pruneExpiredLocalPolicyVoteAcks();
+    localPolicyVoteAcks.set(localAckKey(gameId, playerId, questionId), {
+        vote,
+        lobbyDollars,
+        submittedAt: Date.now()
+    });
+}
+
+export function clearLocalPolicyVoteAck(gameId: string, playerId: string, questionId: string): void {
+    localPolicyVoteAcks.delete(localAckKey(gameId, playerId, questionId));
+}
+
+/** Clear all acks for a game (e.g. leave game / clear client state). */
+export function clearLocalPolicyVoteAcksForGame(gameId: string): void {
+    const prefix = `${gameId}\x1f`;
+    for (const k of localPolicyVoteAcks.keys()) {
+        if (k.startsWith(prefix)) {
+            localPolicyVoteAcks.delete(k);
+        }
+    }
+}
+
+function questionIdInPolicyResolvedEventLog(state: GameState | null, questionId: string): boolean {
+    const log = state?.eventLog;
     if (!log?.length) return false;
     for (let i = log.length - 1; i >= 0; i--) {
         const e = log[i];
@@ -42,21 +92,39 @@ function questionHasPolicyDecision(macro: GameState['macro'] | null | undefined,
  * Incoming snapshots can be newer by `lastUpdateAt` but still omit this player's vote (race:
  * tick/DO save vs policy_vote). Copy vote from the current store and strip rows already in
  * `policyDecisions` (current or incoming snapshot) so the UI does not ask to vote again.
+ *
+ * @param gameId When set, applies `registerLocalPolicyVoteAck` entries for WS/broadcast races
+ *        where eventLog is trimmed and the pending row is duplicated without this player's vote.
  */
 export function mergePendingPolicyVotesFromCurrent(
     current: GameState | null,
     incoming: GameState,
-    effectivePlayerId: string | null
+    effectivePlayerId: string | null,
+    gameId?: string | null
 ): void {
+    pruneExpiredLocalPolicyVoteAcks();
     if (!incoming.macro || !effectivePlayerId) return;
     const incomingList = incoming.macro.pendingPolicyQuestions;
-    if (!incomingList?.length) return;
+    if (!incomingList?.length) {
+        if (gameId) {
+            clearLocalPolicyVoteAcksForGame(gameId);
+        }
+        return;
+    }
 
     for (const iq of incomingList) {
         if (iq.resolved) continue;
 
-        if (questionIdInPolicyResolvedEventLog(current, iq.question.id)) {
+        // Authoritative HTTP responses include policy_resolved before the client store; ticks can
+        // also carry the event while pending rows are duplicated. Check both snapshots.
+        if (
+            questionIdInPolicyResolvedEventLog(current, iq.question.id) ||
+            questionIdInPolicyResolvedEventLog(incoming, iq.question.id)
+        ) {
             iq.resolved = true;
+            if (gameId) {
+                clearLocalPolicyVoteAck(gameId, effectivePlayerId, iq.question.id);
+            }
             continue;
         }
 
@@ -65,7 +133,18 @@ export function mergePendingPolicyVotesFromCurrent(
             questionHasPolicyDecision(incoming.macro, iq.question.id)
         ) {
             iq.resolved = true;
+            if (gameId) {
+                clearLocalPolicyVoteAck(gameId, effectivePlayerId, iq.question.id);
+            }
             continue;
+        }
+
+        if (gameId) {
+            const ack = localPolicyVoteAcks.get(localAckKey(gameId, effectivePlayerId, iq.question.id));
+            if (ack && !getPlayerVote(iq, effectivePlayerId)) {
+                ensureVotesMap(iq).set(effectivePlayerId, { vote: ack.vote, lobbyDollars: ack.lobbyDollars });
+                clearLocalPolicyVoteAck(gameId, effectivePlayerId, iq.question.id);
+            }
         }
 
         if (!current?.macro) continue;
@@ -77,6 +156,9 @@ export function mergePendingPolicyVotesFromCurrent(
         if (getPlayerVote(iq, effectivePlayerId)) continue;
         const map = ensureVotesMap(iq);
         map.set(effectivePlayerId, mine);
+        if (gameId) {
+            clearLocalPolicyVoteAck(gameId, effectivePlayerId, iq.question.id);
+        }
     }
 
     incoming.macro.pendingPolicyQuestions = incomingList.filter(q => !q.resolved);

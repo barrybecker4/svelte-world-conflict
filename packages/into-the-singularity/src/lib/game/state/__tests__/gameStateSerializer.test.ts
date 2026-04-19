@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { serializeGameState, serializeGameStateForBroadcast } from '../gameStateSerializer';
 import { minimalGameState, minimalMacro, minimalCompany } from '../../ai/__tests__/aiTestHelpers';
+import type { PendingPolicyQuestion } from '$lib/game/types';
 import { TimeControlImpl } from '../../time/TimeControl';
 import { TECH_MILESTONES } from '$lib/game/techTree/techTreeMilestonesData';
 
@@ -43,6 +44,41 @@ describe('serializeGameState', () => {
         const serialized = serializeGameState(state);
         expect(serialized.techMilestones?.length).toBe(TECH_MILESTONES.length);
         expect(typeof serialized.techMilestones?.[0]?.globalProgress).toBe('number');
+    });
+
+    it('sets policyPauseForHumanVotes from the same rule as simulation (authoritative for clients)', () => {
+        const pq: PendingPolicyQuestion = {
+            question: {
+                id: 'q1',
+                milestoneId: 'm',
+                questionText: 't',
+                baseProbability: 0.5,
+                requirements: [],
+                effectsYes: [],
+                effectsNo: []
+            },
+            resolved: false,
+            votes: new Map(),
+            deadline: new Date(),
+            voteDeadlineAt: Date.now() + 60_000
+        };
+        const state = minimalGameState();
+        state.timeControl = new TimeControlImpl(1);
+        state.macro = minimalMacro({ pendingPolicyQuestions: [pq] });
+        state.companies = new Map([
+            ['c1', minimalCompany({ id: 'c1', founderId: 'p1' })],
+            ['c2', minimalCompany({ id: 'c2', founderId: 'p2' })]
+        ]);
+
+        const humans = new Set(['p1', 'p2']);
+        expect(serializeGameState(state, humans).macro.policyPauseForHumanVotes).toBe(true);
+
+        pq.votes = new Map([
+            ['p1', { vote: 'yes', lobbyDollars: 0 }],
+            ['p2', { vote: 'yes', lobbyDollars: 0 }]
+        ]);
+        state.macro = minimalMacro({ pendingPolicyQuestions: [pq] });
+        expect(serializeGameState(state, humans).macro.policyPauseForHumanVotes).toBe(false);
     });
 });
 

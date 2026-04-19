@@ -1,5 +1,5 @@
 import type { ActionType } from './actionHandlers/types';
-import type { GameStateData } from '$lib/game/types';
+import type { GameStateData, PlayerRecord } from '$lib/game/types';
 
 const ACTION_TYPES: readonly ActionType[] = [
     'budget_update',
@@ -38,7 +38,7 @@ type ActionSuccessResult = null | { assetTrade: { quantity?: number; executedPri
 export function buildActionPayload(
     result: ActionSuccessResult,
     gameStatePayload?: GameStateData,
-    meta?: { lastUpdateAt?: number }
+    meta?: { lastUpdateAt?: number; players?: PlayerRecord[] }
 ): Record<string, unknown> {
     const base =
         result && typeof result === 'object' && 'assetTrade' in result
@@ -48,7 +48,8 @@ export function buildActionPayload(
         return {
             ...base,
             gameState: gameStatePayload,
-            ...(meta?.lastUpdateAt != null ? { lastUpdateAt: meta.lastUpdateAt } : {})
+            ...(meta?.lastUpdateAt != null ? { lastUpdateAt: meta.lastUpdateAt } : {}),
+            ...(meta?.players?.length ? { players: meta.players } : {})
         };
     }
     return base;

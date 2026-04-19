@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { mergePendingPolicyVotesFromCurrent } from '../mergePendingPolicyVotes';
+import {
+    mergePendingPolicyVotesFromCurrent,
+    registerLocalPolicyVoteAck,
+    clearLocalPolicyVoteAck
+} from '../mergePendingPolicyVotes';
 import type { GameState, PendingPolicyQuestion } from '$lib/game/types';
 
 function makePQ(
@@ -120,5 +124,30 @@ describe('mergePendingPolicyVotesFromCurrent', () => {
         mergePendingPolicyVotesFromCurrent(current, incoming, 'p1');
 
         expect(incoming.macro.pendingPolicyQuestions).toHaveLength(0);
+    });
+
+    it('strips pending when only incoming eventLog has policy_resolved (vote HTTP ahead of client log)', () => {
+        const current = minimalState([makePQ('q1', new Map())]);
+        const incoming = minimalState(
+            [makePQ('q1', new Map())],
+            new Map(),
+            [{ type: 'policy_resolved', data: { questionId: 'q1' } }]
+        );
+
+        mergePendingPolicyVotesFromCurrent(current, incoming, 'p1');
+
+        expect(incoming.macro.pendingPolicyQuestions).toHaveLength(0);
+    });
+
+    it('applies registerLocalPolicyVoteAck when broadcast omits vote and current pending row is gone', () => {
+        registerLocalPolicyVoteAck('g1', 'p1', 'q1', 'yes', 0);
+        const current = minimalState([]);
+        const incoming = minimalState([makePQ('q1', new Map())]);
+
+        mergePendingPolicyVotesFromCurrent(current, incoming, 'p1', 'g1');
+
+        const q = incoming.macro.pendingPolicyQuestions[0];
+        expect(q.votes instanceof Map ? q.votes.get('p1') : null).toEqual({ vote: 'yes', lobbyDollars: 0 });
+        clearLocalPolicyVoteAck('g1', 'p1', 'q1');
     });
 });

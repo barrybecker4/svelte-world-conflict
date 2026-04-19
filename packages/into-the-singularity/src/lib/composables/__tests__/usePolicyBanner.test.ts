@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import type { GameState } from '$lib/game/types';
 import {
     formatPolicyCountdown,
     getEarliestPolicyDeadlineAt,
     getFirstUnresolvedPendingPolicyQuestion,
     getHasDealPending,
     getHasPolicyVotePending,
-    getPendingPolicyQuestion
+    getPendingPolicyQuestion,
+    hasPendingPolicyAwaitingActiveHumanVote
 } from '../usePolicyBanner';
 
 describe('usePolicyBanner helpers', () => {
@@ -66,6 +68,30 @@ describe('usePolicyBanner helpers', () => {
         expect(getHasPolicyVotePending(macro)).toBe(true);
         expect(getPendingPolicyQuestion(macro, 'player-1', true)).toBeNull();
         expect(getFirstUnresolvedPendingPolicyQuestion(macro, 'player-1', true)).toBe(pq);
+    });
+
+    it('does not keep policy banner pending when every active human has voted (stale unresolved row)', () => {
+        const pq = {
+            resolved: false,
+            question: { id: 'q1' },
+            votes: new Map([['player-1', { vote: 'yes' as const, lobbyDollars: 0 }]]),
+            voteDeadlineAt: 99_000
+        };
+        const macro = {
+            pendingPolicyQuestions: [pq],
+            policyDecisions: new Map()
+        };
+        const gameState = {
+            macro,
+            companies: new Map([
+                ['c1', { founderId: 'player-1', status: 'active' as const }]
+            ])
+        } as unknown as GameState;
+
+        expect(hasPendingPolicyAwaitingActiveHumanVote(macro, gameState, new Set(['player-1']))).toBe(
+            false
+        );
+        expect(getHasPolicyVotePending(macro as never)).toBe(true);
     });
 
     it('ignores pending rows that already have a policy decision recorded', () => {

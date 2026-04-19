@@ -1,4 +1,4 @@
-import type { PendingPolicyQuestion } from '$lib/game/types';
+import type { PendingPolicyQuestion, PlayerRecord } from '$lib/game/types';
 
 /** Server string from `recordPolicyVote` in policyQueue.ts — keep in sync. */
 export const STALE_POLICY_VOTE_ERROR = 'Policy question not found or already resolved';
@@ -12,6 +12,7 @@ export interface PolicyVoteParseResult {
     message?: string;
     gameState?: import('$lib/game/types').GameStateData;
     lastUpdateAt?: number;
+    players?: PlayerRecord[];
 }
 
 function hasPlayerVote(question: PendingPolicyQuestion, playerId: string): boolean {
@@ -35,15 +36,18 @@ export function parsePolicyVoteResponse(
         error?: string;
         gameState?: import('$lib/game/types').GameStateData;
         lastUpdateAt?: number;
+        players?: PlayerRecord[];
     }
 ): PolicyVoteParseResult {
     const msg = jsonPayload.error ?? '';
     const lastUpdateAt = typeof jsonPayload.lastUpdateAt === 'number' ? jsonPayload.lastUpdateAt : undefined;
+    const players = Array.isArray(jsonPayload.players) ? jsonPayload.players : undefined;
     if (response.ok) {
         return {
             kind: 'success',
             gameState: jsonPayload.gameState,
-            lastUpdateAt
+            lastUpdateAt,
+            players
         };
     }
     const alreadyVoted = msg === 'You have already voted on this question';

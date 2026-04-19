@@ -1,4 +1,5 @@
 import type { GameRecord, GameState, GameStateData } from '$lib/game/types';
+import { getHumanPlayerIds } from '$lib/server/api-utils';
 import { serializeGameState } from '$lib/game/state/gameStateSerializer';
 
 export interface StoredGameRecord extends Omit<GameRecord, 'gameState' | 'playerSetups'> {
@@ -10,7 +11,7 @@ export function toStoredGameRecord(game: GameRecord): StoredGameRecord {
     return {
         ...game,
         lastUpdateAt: game.lastUpdateAt || Date.now(),
-        gameState: game.gameState ? serializeGameState(game.gameState) : null,
+        gameState: game.gameState ? serializeGameState(game.gameState, getHumanPlayerIds(game)) : null,
         playerSetups: game.playerSetups ? Object.fromEntries(game.playerSetups) : undefined
     };
 }
