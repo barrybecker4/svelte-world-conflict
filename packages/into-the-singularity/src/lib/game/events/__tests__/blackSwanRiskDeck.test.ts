@@ -72,6 +72,29 @@ describe('computeAdjustedDailyBlackSwanProbability', () => {
         expect(dailyYes / dailyNo).toBeCloseTo(0.45, 5);
     });
 
+    it('reduces nation_btc_reserve further when debank_crypto is yes on top of strict regulation', () => {
+        const event = BLACK_SWAN_EVENTS.find(e => e.id === 'nation_btc_reserve')!;
+        const strictOnly = minimalGameState({
+            macro: {
+                ...minimalGameState().macro,
+                policyDecisions: new Map([['strict_crypto_regulation', { outcome: 'yes' }]])
+            } as unknown as MacroState
+        });
+        const strictAndDebank = minimalGameState({
+            macro: {
+                ...minimalGameState().macro,
+                policyDecisions: new Map([
+                    ['strict_crypto_regulation', { outcome: 'yes' }],
+                    ['debank_crypto', { outcome: 'yes' }]
+                ])
+            } as unknown as MacroState
+        });
+        const dailyStrict = computeAdjustedDailyBlackSwanProbability(event, strictOnly);
+        const dailyBoth = computeAdjustedDailyBlackSwanProbability(event, strictAndDebank);
+        expect(dailyBoth).toBeLessThan(dailyStrict);
+        expect(dailyBoth / dailyStrict).toBeCloseTo(0.72, 5);
+    });
+
     it('reduces stablecoin_depeg daily probability under strict crypto regulation', () => {
         const event = BLACK_SWAN_EVENTS.find(e => e.id === 'stablecoin_depeg')!;
         const baseState = minimalGameState({

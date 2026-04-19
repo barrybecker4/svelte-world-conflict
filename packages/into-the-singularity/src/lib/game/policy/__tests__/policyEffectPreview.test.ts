@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ASSET_PRICE_BITCOIN_POLICY_FIELD } from '../policyEffects';
 import { buildPolicyBranchPreview, formatPolicyEffectLine, labelForPolicyMacroField } from '../policyEffectPreview';
 import type { PolicyQuestion } from '../../types/policy';
 
@@ -10,6 +11,10 @@ describe('labelForPolicyMacroField', () => {
 
     it('labels tech progress multiplier fields', () => {
         expect(labelForPolicyMacroField('techProgressMultiplier_quantum')).toBe('Quantum tech progress');
+    });
+
+    it('labels Bitcoin spot price field', () => {
+        expect(labelForPolicyMacroField(ASSET_PRICE_BITCOIN_POLICY_FIELD)).toBe('Bitcoin spot price');
     });
 });
 
@@ -35,6 +40,18 @@ describe('formatPolicyEffectLine', () => {
         });
         expect(line).toContain('Fear index');
         expect(line).toContain('-2');
+    });
+
+    it('formats assetPriceBitcoin as multiplicative spot change', () => {
+        const line = formatPolicyEffectLine({
+            macroField: ASSET_PRICE_BITCOIN_POLICY_FIELD,
+            type: 'macro_delta',
+            value: -0.11,
+            description: 'Liquidity shock'
+        });
+        expect(line).toContain('Bitcoin spot price');
+        expect(line).toContain('-11');
+        expect(line).toContain('multiplicative');
     });
 });
 

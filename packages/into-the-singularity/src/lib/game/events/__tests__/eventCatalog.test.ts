@@ -239,6 +239,10 @@ describe('getAvailableEvents', () => {
 });
 
 describe('getPolicyProbabilityMultiplier', () => {
+    function pm(decisions: Map<string, { outcome: 'yes' | 'no' }>) {
+        return { policyDecisions: decisions };
+    }
+
     it('returns 1 when event has no probabilityModifiersFromPolicy', () => {
         const event: BlackSwanEvent = {
             id: 'test',
@@ -252,7 +256,7 @@ describe('getPolicyProbabilityMultiplier', () => {
             cascadeTriggers: []
         };
         const decisions = new Map([['ai_global_limits', { outcome: 'yes' as const }]]);
-        expect(getPolicyProbabilityMultiplier(event, decisions)).toBe(1);
+        expect(getPolicyProbabilityMultiplier(event, pm(decisions))).toBe(1);
     });
 
     it('returns 1 when policyDecisions is empty or undefined', () => {
@@ -269,7 +273,7 @@ describe('getPolicyProbabilityMultiplier', () => {
             probabilityModifiersFromPolicy: [{ decisionId: 'broadcast_presence', outcome: 'no', multiplier: 0.25 }]
         };
         expect(getPolicyProbabilityMultiplier(event, undefined)).toBe(1);
-        expect(getPolicyProbabilityMultiplier(event, new Map())).toBe(1);
+        expect(getPolicyProbabilityMultiplier(event, pm(new Map()))).toBe(1);
     });
 
     it('returns matching multiplier when one policy matches', () => {
@@ -290,8 +294,8 @@ describe('getPolicyProbabilityMultiplier', () => {
         };
         const decisionsNo = new Map([['broadcast_presence', { outcome: 'no' as const }]]);
         const decisionsYes = new Map([['broadcast_presence', { outcome: 'yes' as const }]]);
-        expect(getPolicyProbabilityMultiplier(event, decisionsNo)).toBe(0.25);
-        expect(getPolicyProbabilityMultiplier(event, decisionsYes)).toBe(2);
+        expect(getPolicyProbabilityMultiplier(event, pm(decisionsNo))).toBe(0.25);
+        expect(getPolicyProbabilityMultiplier(event, pm(decisionsYes))).toBe(2);
     });
 
     it('returns product when multiple modifiers match different policies', () => {
@@ -314,34 +318,82 @@ describe('getPolicyProbabilityMultiplier', () => {
             ['broadcast_presence', { outcome: 'yes' as const }],
             ['ai_global_limits', { outcome: 'yes' as const }]
         ]);
-        expect(getPolicyProbabilityMultiplier(event, decisions)).toBe(1);
+        expect(getPolicyProbabilityMultiplier(event, pm(decisions))).toBe(1);
     });
 
     it('global_cbdc_launch scales up when strict_crypto_regulation is yes', () => {
         const event = findBlackSwanEvent('global_cbdc_launch');
         expect(event?.probabilityModifiersFromPolicy?.length).toBeGreaterThan(0);
         const decisions = new Map([['strict_crypto_regulation', { outcome: 'yes' as const }]]);
-        expect(getPolicyProbabilityMultiplier(event!, decisions)).toBeCloseTo(1.85, 5);
+        expect(getPolicyProbabilityMultiplier(event!, pm(decisions))).toBeCloseTo(1.85, 5);
+    });
+
+    it('global_cbdc_launch multiplies strict and debank_crypto when both yes', () => {
+        const event = findBlackSwanEvent('global_cbdc_launch');
+        const decisions = new Map<string, { outcome: 'yes' | 'no' }>([
+            ['strict_crypto_regulation', { outcome: 'yes' }],
+            ['debank_crypto', { outcome: 'yes' }]
+        ]);
+        expect(getPolicyProbabilityMultiplier(event!, pm(decisions))).toBeCloseTo(1.85 * 1.38, 5);
     });
 
     it('nation_btc_reserve scales down when strict_crypto_regulation is yes', () => {
         const event = findBlackSwanEvent('nation_btc_reserve');
         expect(event?.probabilityModifiersFromPolicy?.length).toBeGreaterThan(0);
         const decisions = new Map([['strict_crypto_regulation', { outcome: 'yes' as const }]]);
-        expect(getPolicyProbabilityMultiplier(event!, decisions)).toBeCloseTo(0.45, 5);
+        expect(getPolicyProbabilityMultiplier(event!, pm(decisions))).toBeCloseTo(0.45, 5);
+    });
+
+    it('nation_btc_reserve multiplies strict and debank_crypto when both yes', () => {
+        const event = findBlackSwanEvent('nation_btc_reserve');
+        const decisions = new Map<string, { outcome: 'yes' | 'no' }>([
+            ['strict_crypto_regulation', { outcome: 'yes' }],
+            ['debank_crypto', { outcome: 'yes' }]
+        ]);
+        expect(getPolicyProbabilityMultiplier(event!, pm(decisions))).toBeCloseTo(0.45 * 0.72, 5);
     });
 
     it('stablecoin_depeg scales down when strict_crypto_regulation is yes', () => {
         const event = findBlackSwanEvent('stablecoin_depeg');
         expect(event?.probabilityModifiersFromPolicy?.length).toBeGreaterThan(0);
         const decisions = new Map([['strict_crypto_regulation', { outcome: 'yes' as const }]]);
-        expect(getPolicyProbabilityMultiplier(event!, decisions)).toBeCloseTo(0.7, 5);
+        expect(getPolicyProbabilityMultiplier(event!, pm(decisions))).toBeCloseTo(0.7, 5);
+    });
+
+    it('stablecoin_depeg multiplies strict and debank_crypto when both yes', () => {
+        const event = findBlackSwanEvent('stablecoin_depeg');
+        const decisions = new Map<string, { outcome: 'yes' | 'no' }>([
+            ['strict_crypto_regulation', { outcome: 'yes' }],
+            ['debank_crypto', { outcome: 'yes' }]
+        ]);
+        expect(getPolicyProbabilityMultiplier(event!, pm(decisions))).toBeCloseTo(0.7 * 0.71, 5);
     });
 
     it('nation_btc_legal_tender scales down slightly when strict_crypto_regulation is yes', () => {
         const event = findBlackSwanEvent('nation_btc_legal_tender');
         expect(event?.probabilityModifiersFromPolicy?.length).toBeGreaterThan(0);
         const decisions = new Map([['strict_crypto_regulation', { outcome: 'yes' as const }]]);
-        expect(getPolicyProbabilityMultiplier(event!, decisions)).toBeCloseTo(0.8, 5);
+        expect(getPolicyProbabilityMultiplier(event!, pm(decisions))).toBeCloseTo(0.8, 5);
+    });
+
+    it('nation_btc_legal_tender multiplies strict and debank_crypto when both yes', () => {
+        const event = findBlackSwanEvent('nation_btc_legal_tender');
+        const decisions = new Map<string, { outcome: 'yes' | 'no' }>([
+            ['strict_crypto_regulation', { outcome: 'yes' }],
+            ['debank_crypto', { outcome: 'yes' }]
+        ]);
+        expect(getPolicyProbabilityMultiplier(event!, pm(decisions))).toBeCloseTo(0.8 * 0.71, 5);
+    });
+
+    it('uses policyOutcomeLedger when policyDecisions no longer has the id (pruned)', () => {
+        const event = findBlackSwanEvent('global_cbdc_launch');
+        const ledger = new Map<string, 'yes' | 'no'>([
+            ['strict_crypto_regulation', 'yes'],
+            ['debank_crypto', 'yes']
+        ]);
+        expect(getPolicyProbabilityMultiplier(event!, { policyDecisions: new Map(), policyOutcomeLedger: ledger })).toBeCloseTo(
+            1.85 * 1.38,
+            5
+        );
     });
 });

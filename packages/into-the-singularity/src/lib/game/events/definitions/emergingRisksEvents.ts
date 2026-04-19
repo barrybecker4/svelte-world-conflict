@@ -180,7 +180,8 @@ export const EMERGING_RISKS_EVENTS: BlackSwanEvent[] = [
             'A systemically important stablecoin breaks its dollar peg amid reserve questions and run dynamics. On-chain liquidity vanishes and CeFi contagion hits risk assets.',
         baseProbability: 0.021,
         probabilityModifiersFromPolicy: [
-            { decisionId: 'strict_crypto_regulation', outcome: 'yes', multiplier: 0.7 }
+            { decisionId: 'strict_crypto_regulation', outcome: 'yes', multiplier: 0.7 },
+            { decisionId: 'debank_crypto', outcome: 'yes', multiplier: 0.71 }
         ],
         severity: 3,
         duration: { type: 'months', count: 2 },

@@ -1,5 +1,6 @@
 import type { BlackSwanEvent, GameState } from '../types';
 import type { Industry } from '../types/core';
+import { getResolvedPolicyOutcome } from '../policy/policyOutcomeLedger';
 
 const STABILITY_REF = 0.85;
 
@@ -27,7 +28,7 @@ function normalizedFiatConfidence(macro: GameState['macro']): number {
 }
 
 function policyOutcome(state: GameState, decisionId: string): 'yes' | 'no' | undefined {
-    return state.macro.policyDecisions?.get(decisionId)?.outcome;
+    return getResolvedPolicyOutcome(state.macro, decisionId);
 }
 
 /**

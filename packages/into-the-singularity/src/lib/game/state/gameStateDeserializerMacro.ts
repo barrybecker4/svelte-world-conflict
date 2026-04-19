@@ -18,6 +18,7 @@ import {
     DEFAULT_BITCOIN_VOLATILITY_ADOPTION_REDUCTION
 } from '$lib/game/constants/config/defaultGameConfig';
 import { deserializeMacroPolicyState } from '$lib/game/state/macroPolicyDeserializer';
+import { mergePolicyOutcomeLedger } from '$lib/game/policy/policyOutcomeLedger';
 
 export interface SerializedMacro {
     initialStockIndex?: number;
@@ -102,6 +103,7 @@ function mergeResolvedPolicyQuestionIds(rawIds: unknown, policyDecisions: Map<st
 export function deserializeMacroState(macro: SerializedMacro | null | undefined): MacroState {
     const raw = macro || {};
     const { policyDecisions, pendingPolicyQuestions, bootVotes } = deserializeMacroPolicyState(raw);
+    const policyOutcomeLedger = mergePolicyOutcomeLedger(raw.policyOutcomeLedger, policyDecisions);
 
     const initialStockIndex = readOptionalNumber(raw, 'initialStockIndex', 5000);
     const initialGoldPrice = readOptionalNumberOrUndefined(raw, 'initialGoldPrice');
@@ -159,6 +161,7 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
         btcUtilizationSmoothedForMeanReversion,
         btcFlowPremiumAnnual,
         policyDecisions,
+        policyOutcomeLedger,
         resolvedPolicyQuestionIds,
         pendingPolicyQuestions,
         techProgressMultiplier: normalizeTechProgressMultiplier(raw.techProgressMultiplier),

@@ -134,6 +134,9 @@ export class GameLoop {
         if (!macro.policyDecisions) {
             macro.policyDecisions = new Map();
         }
+        if (!macro.policyOutcomeLedger) {
+            macro.policyOutcomeLedger = new Map();
+        }
         if (!macro.pendingPolicyQuestions) {
             macro.pendingPolicyQuestions = [];
         }

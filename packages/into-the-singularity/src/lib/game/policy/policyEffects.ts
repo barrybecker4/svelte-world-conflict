@@ -13,6 +13,9 @@ import {
 
 const INDUSTRY_KEYS = Object.keys(INDUSTRIES) as Industry[];
 
+/** Policy effect field: `macro_delta` is multiplicative on spot, `new = max(0.01, price * (1 + value))`. */
+export const ASSET_PRICE_BITCOIN_POLICY_FIELD = 'assetPriceBitcoin';
+
 const NUMERIC_MACRO_FIELDS = new Set([
     'gdpGrowthRate',
     'inflationRate',
@@ -155,6 +158,19 @@ function applyAntiTechPolicyDrag(macro: MacroState, effects: PolicyEffectDescrip
     // already multiplies category × global, so scaling both would double-count the same stance.
 }
 
+function applyAssetPriceBitcoinEffect(macro: MacroState, effect: PolicyEffectDescriptor): void {
+    const { type, value } = effect;
+    const current = macro.assetPrices?.bitcoin ?? 0;
+    if (!Number.isFinite(current) || current <= 0) return;
+    if (type === 'macro_absolute') {
+        macro.assetPrices.bitcoin = Math.max(0.01, value);
+        return;
+    }
+    if (type === 'macro_delta') {
+        macro.assetPrices.bitcoin = Math.max(0.01, current * (1 + value));
+    }
+}
+
 function applyNumericMacroEffect(macro: MacroState, effect: PolicyEffectDescriptor): void {
     const { macroField, type, value } = effect;
     const macroRecord = macro as unknown as Record<string, number>;
@@ -178,6 +194,11 @@ function applyEffect(macro: MacroState, effect: PolicyEffectDescriptor): void {
 
     if (macroField.startsWith(TECH_PROGRESS_MULTIPLIER_PREFIX)) {
         applyTechProgressEffect(macro, effect);
+        return;
+    }
+
+    if (macroField === ASSET_PRICE_BITCOIN_POLICY_FIELD) {
+        applyAssetPriceBitcoinEffect(macro, effect);
         return;
     }
 

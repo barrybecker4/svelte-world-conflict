@@ -1,4 +1,5 @@
 import type { MacroState } from '../types';
+import { getResolvedPolicyOutcome } from '../policy/policyOutcomeLedger';
 import { MIN_POLICY_TECH_MULTIPLIER } from '../policy/policyEffects';
 import { TECH_CATEGORIES, type TechCategory } from './techTreeMilestonesTypes';
 import type { TechMilestone } from './techTreeMilestonesTypes';
@@ -158,7 +159,7 @@ const EARTHBOUND_SPACE_ORDER_SLOW_PER_STEP = 0.085;
 const EARTHBOUND_SPACE_PROGRESS_FLOOR = 0.4;
 
 function macroPolicyOutcome(macro: MacroState, decisionId: string): 'yes' | 'no' | undefined {
-    return macro.policyDecisions?.get(decisionId)?.outcome;
+    return getResolvedPolicyOutcome(macro, decisionId);
 }
 
 export function earthboundSpacePolicyProgressMultiplier(macro: MacroState, milestone: TechMilestone): number {

@@ -2,6 +2,7 @@ import type { Industry } from '../types/core';
 import type { PolicyEffectDescriptor, PolicyQuestion } from '../types/policy';
 import { INDUSTRIES } from '../constants';
 import { TECH_PROGRESS_MULTIPLIER_PREFIX } from './policyAntiTechScoring';
+import { ASSET_PRICE_BITCOIN_POLICY_FIELD } from './policyEffects';
 
 const MACRO_FIELD_LABELS: Record<string, string> = {
     gdpGrowthRate: 'GDP growth rate',
@@ -13,6 +14,7 @@ const MACRO_FIELD_LABELS: Record<string, string> = {
     fearIndex: 'Fear index',
     fiatConfidence: 'Fiat confidence',
     bitcoinAdoption: 'Bitcoin adoption',
+    [ASSET_PRICE_BITCOIN_POLICY_FIELD]: 'Bitcoin spot price',
     aiProductivityGain: 'AI productivity gain',
     energyCostMultiplier: 'Energy cost',
     lifeExpectancy: 'Life expectancy',
@@ -52,6 +54,9 @@ export function labelForPolicyMacroField(macroField: string): string {
     if (macroField.startsWith(TECH_PROGRESS_MULTIPLIER_PREFIX)) {
         return techProgressLabel(macroField);
     }
+    if (macroField === ASSET_PRICE_BITCOIN_POLICY_FIELD) {
+        return MACRO_FIELD_LABELS[ASSET_PRICE_BITCOIN_POLICY_FIELD];
+    }
     return MACRO_FIELD_LABELS[macroField] ?? macroField;
 }
 
@@ -64,6 +69,14 @@ function effectiveNumericDelta(macroField: string, type: PolicyEffectDescriptor[
 }
 
 function formatPolicyEffectChange(macroField: string, type: PolicyEffectDescriptor['type'], value: number): string {
+    if (macroField === ASSET_PRICE_BITCOIN_POLICY_FIELD) {
+        if (type === 'macro_absolute') {
+            return `set to $${formatPlainNumber(value)}`;
+        }
+        const pct = value * 100;
+        const sign = pct >= 0 ? '+' : '';
+        return `≈ ${sign}${pct.toFixed(0)}% on spot USD (multiplicative)`;
+    }
     const eff = effectiveNumericDelta(macroField, type, value);
     if (type === 'macro_absolute') {
         return `set to ${formatPlainNumber(eff)}`;

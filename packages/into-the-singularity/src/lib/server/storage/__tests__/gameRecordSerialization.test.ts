@@ -47,7 +47,7 @@ describe('toStoredGameRecord', () => {
             gameState: state as never
         });
         const result = toStoredGameRecord(game);
-        expect(serializeGameState).toHaveBeenCalledWith(state);
+        expect(serializeGameState).toHaveBeenCalledWith(state, new Set());
         expect(result.gameState).toEqual({ serialized: true, source: state });
     });
 

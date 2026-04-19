@@ -1,13 +1,11 @@
 import type { MacroState } from '../../types';
+import { getResolvedPolicyOutcome } from '../../policy/policyOutcomeLedger';
 
 const LIFE_EXPECTANCY_WITH_IMMORTALITY = 500;
 const LIFE_EXPECTANCY_UNIVERSAL_EXTENSION = 3000;
 
 function hasUniversalExtension(macro: MacroState): boolean {
-    const decisions = macro.policyDecisions;
-    if (!decisions) return false;
-    const decision = decisions.get('life_extension_available_for_all');
-    return decision?.outcome === 'yes';
+    return getResolvedPolicyOutcome(macro, 'life_extension_available_for_all') === 'yes';
 }
 
 export function getEffectiveLifeExpectancy(macro: MacroState): number {

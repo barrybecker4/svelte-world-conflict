@@ -48,6 +48,32 @@ describe('getPolicyQuestionsForMilestone', () => {
         expect(result.some(q => q.id === 'strict_crypto_regulation')).toBe(true);
     });
 
+    it('excludes debank_crypto unless strict_crypto_regulation is yes', () => {
+        const empty = new Map<string, PolicyDecision>();
+        const strictNo = new Map<string, PolicyDecision>([
+            ['strict_crypto_regulation', decision('no', 'strict_crypto_regulation')]
+        ]);
+        expect(getPolicyQuestionsForMilestone('advanced_llms', empty).some(q => q.id === 'debank_crypto')).toBe(false);
+        expect(getPolicyQuestionsForMilestone('advanced_llms', strictNo).some(q => q.id === 'debank_crypto')).toBe(
+            false
+        );
+    });
+
+    it('includes debank_crypto at advanced_llms when strict_crypto_regulation is yes', () => {
+        const decisions = new Map<string, PolicyDecision>([
+            ['strict_crypto_regulation', decision('yes', 'strict_crypto_regulation')]
+        ]);
+        const result = getPolicyQuestionsForMilestone('advanced_llms', decisions);
+        expect(result.some(q => q.id === 'debank_crypto')).toBe(true);
+    });
+
+    it('includes debank_crypto when strict yes is only in policyOutcomeLedger (pruned policyDecisions)', () => {
+        const emptyDecisions = new Map<string, PolicyDecision>();
+        const ledger = new Map<string, 'yes' | 'no'>([['strict_crypto_regulation', 'yes']]);
+        const result = getPolicyQuestionsForMilestone('advanced_llms', emptyDecisions, ledger);
+        expect(result.some(q => q.id === 'debank_crypto')).toBe(true);
+    });
+
     it('works with PolicyDecision map (outcome field)', () => {
         const decisionsAsPolicy = new Map<string, PolicyDecision>([
             ['ai_own_property', decision('yes', 'ai_own_property')]

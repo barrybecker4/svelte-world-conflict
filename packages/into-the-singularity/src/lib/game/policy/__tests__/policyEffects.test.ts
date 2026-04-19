@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
     applyPolicyDecisionEffects,
+    ASSET_PRICE_BITCOIN_POLICY_FIELD,
     MAX_POLICY_TECH_MULTIPLIER,
     MIN_POLICY_TECH_MULTIPLIER
 } from '../policyEffects';
@@ -59,6 +60,30 @@ function minimalMacro(overrides: Partial<MacroState> = {}): MacroState {
 }
 
 describe('applyPolicyDecisionEffects', () => {
+    it('applies multiplicative assetPriceBitcoin macro_delta to macro.assetPrices.bitcoin', () => {
+        const macro = minimalMacro({
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50_000, realEstate: 100 }
+        });
+        const question: PolicyQuestion = {
+            id: 'test_btc_spot',
+            milestoneId: 'test',
+            questionText: 'Test?',
+            baseProbability: 0.5,
+            requirements: [],
+            effectsYes: [
+                {
+                    macroField: ASSET_PRICE_BITCOIN_POLICY_FIELD,
+                    type: 'macro_delta',
+                    value: -0.1,
+                    description: 'Down'
+                }
+            ],
+            effectsNo: []
+        };
+        applyPolicyDecisionEffects(macro, question, 'yes');
+        expect(macro.assetPrices.bitcoin).toBeCloseTo(45_000, 5);
+    });
+
     it('applies numeric macro_delta and clamps politicalStability to [0,1]', () => {
         const macro = minimalMacro({ politicalStability: 0.5 });
         const question: PolicyQuestion = {

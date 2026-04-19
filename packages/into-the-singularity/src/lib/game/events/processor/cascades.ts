@@ -1,4 +1,5 @@
 import type { GameState, PendingCascade } from '../../types';
+import { getResolvedPolicyOutcome } from '../../policy/policyOutcomeLedger';
 import { blockerIsActive, isBlockedByAchievedMilestones, prerequisiteMet } from '../eventCatalog';
 import { applyPrimaryEffectsForEvent, applySecondaryEffectsForEvent } from '../eventEffects';
 import { queueCascadeTriggers } from '../eventCascades';
@@ -57,12 +58,17 @@ function eventCanTriggerFromCascade(state: GameState, eventId: string): boolean 
         );
     if (isBlocked) return false;
 
-    const policyDecisions = state.macro.policyDecisions;
-    if (event.blockedByPolicy != null && policyDecisions?.size) {
-        const blockedByPolicy = event.blockedByPolicy.some(
-            b => policyDecisions.get(b.decisionId)?.outcome === b.outcome
-        );
-        if (blockedByPolicy) return false;
+    const macro = state.macro;
+    if (event.blockedByPolicy != null) {
+        const policyDecisions = macro.policyDecisions ?? new Map();
+        const hasPolicy =
+            policyDecisions.size > 0 || (macro.policyOutcomeLedger?.size ?? 0) > 0;
+        if (hasPolicy) {
+            const blockedByPolicy = event.blockedByPolicy.some(
+                b => getResolvedPolicyOutcome(macro, b.decisionId) === b.outcome
+            );
+            if (blockedByPolicy) return false;
+        }
     }
 
     if (isBlockedByAchievedMilestones(event, state.macro.achievedMilestones)) return false;

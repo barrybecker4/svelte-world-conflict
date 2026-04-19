@@ -16,13 +16,14 @@ export function getAvailableEventsForCurrentState(state: GameState): BlackSwanEv
         debtToGdp: state.macro.debtToGdp,
         monetaryStandard: state.macro.monetaryStandard,
         occurredEventIds: state.macro.occurredEventIds ?? [],
-        policyDecisions: state.macro.policyDecisions
+        policyDecisions: state.macro.policyDecisions,
+        policyOutcomeLedger: state.macro.policyOutcomeLedger
     };
     return getAvailableEvents(context);
 }
 
 export function computeAdjustedDailyBlackSwanProbability(event: BlackSwanEvent, state: GameState): number {
-    const policyMultiplier = getPolicyProbabilityMultiplier(event, state.macro.policyDecisions);
+    const policyMultiplier = getPolicyProbabilityMultiplier(event, state.macro);
     const inflationMultiplier = getInflationBasedProbabilityMultiplier(event, state);
     const contextMultiplier = getContextProbabilityMultiplier(event, state);
     const adjustedProbability =
@@ -56,7 +57,7 @@ export function getBlackSwanRiskDeck(state: GameState, opts: { limit: number }):
     const rows: BlackSwanRiskDeckEntry[] = [];
     for (const event of availableEvents) {
         if (isEventActive(state, event.id)) continue;
-        const policyMultiplier = getPolicyProbabilityMultiplier(event, state.macro.policyDecisions);
+        const policyMultiplier = getPolicyProbabilityMultiplier(event, state.macro);
         const inflationMultiplier = getInflationBasedProbabilityMultiplier(event, state);
         const contextMultiplier = getContextProbabilityMultiplier(event, state);
         const adjustedAnnualProbability =
