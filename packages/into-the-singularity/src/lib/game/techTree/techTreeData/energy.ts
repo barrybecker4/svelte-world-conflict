@@ -14,7 +14,7 @@ export const ENERGY_TECH_MILESTONES: TechMilestone[] = [
         licenseTier: 1,
         globalProgress: 15,
         effects: [
-            { type: 'tam_multiply', target: 'energy', factor: 1.1 },
+            { type: 'tam_multiply', target: 'energy', factor: 1.08 },
             { type: 'macro_change', macroField: 'marketSentiment', macroValue: 0.02 }
         ]
     },
