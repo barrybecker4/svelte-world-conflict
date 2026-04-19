@@ -299,7 +299,7 @@
     });
 
     /**
-     * Which policy row drives the banner / modal / top bar:
+     * Which policy row drives the banner / modal:
      * - If this player must vote, always that row.
      * - Else only while some active human still owes a vote: first unresolved row (multiplayer "view policy").
      * - If nobody owes a vote (solo after voting, or everyone voted), null — avoids a read-only modal
@@ -339,7 +339,6 @@
     });
 
     let showPolicyActionButton = $derived(!isSpectator && !!displayPolicyQuestion);
-    let topBarPolicyQuestion = $derived(displayPolicyQuestion);
 
     function markPolicyQuestionPrompted(questionId: string) {
         policyQuestionsPrompted = new Set(policyQuestionsPrompted).add(questionId);
@@ -391,11 +390,6 @@
         }
     });
 
-    let policyCountdownLabel = $derived.by(() => {
-        const at = displayPolicyQuestion?.voteDeadlineAt;
-        if (at == null) return null;
-        return formatPolicyCountdown(at, policyCountdownNow || Date.now());
-    });
     let bannerCountdownLabel = $derived.by(() => {
         const at = earliestPolicyDeadlineAt;
         if (at == null) return null;
@@ -1126,11 +1120,6 @@
             formatCurrency={(amount) => (macro ? formatCurrencyUtil(amount ?? 0, macro, mode) : String(amount ?? 0))}
             toggleCurrencyMode={toggleCurrencyMode}
             currencyMode={mode}
-            pendingPolicyQuestion={isSpectator ? null : topBarPolicyQuestion}
-            policyNeedsYourVote={!isSpectator && !!pendingPolicyQuestion}
-            policyCountdownLabel={policyCountdownLabel}
-            showPolicyModal={showPolicyModal}
-            onOpenPolicyModal={openPolicyModal}
             playClick={playClick}
         />
 
