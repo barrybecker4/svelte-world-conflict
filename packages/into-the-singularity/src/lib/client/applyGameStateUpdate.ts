@@ -48,7 +48,11 @@ function sendReconnectAndTimeVote(
     setHasSentReconnect(true);
     sendReconnectRequest(gameId, playerId);
     const rate = typeof serverVote === 'number' ? serverVote : requestedTimeRate;
-    sendTimeRateVote(rate);
+    // Defer so this turn’s applyGameStateUpdate stack finishes before the next POST /action (time_vote),
+    // avoiding a rare race where time_vote is processed before the prior action’s save is visible.
+    queueMicrotask(() => {
+        void sendTimeRateVote(rate);
+    });
 }
 
 function restoreLocalTimeVoteIfNeeded(

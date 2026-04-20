@@ -26,14 +26,21 @@ describe('updateGameState lastUpdateAt guard', () => {
         expect(get(gameState)?.tickCount).toBe(2);
     });
 
-    it('ignores strictly older lastUpdateAt for the same game', () => {
+    it('applies older lastUpdateAt when simulation cursor still advances (stale version field)', () => {
         initializeGameState(serializedSnapshot(0), 'p1', 'g1');
         updateGameState(serializedSnapshot(1), 'p1', 'g1', { lastUpdateAt: 200 });
         updateGameState(serializedSnapshot(999), 'p1', 'g1', { lastUpdateAt: 100 });
+        expect(get(gameState)?.tickCount).toBe(999);
+    });
+
+    it('ignores strictly older lastUpdateAt when tickCount does not advance', () => {
+        initializeGameState(serializedSnapshot(0), 'p1', 'g1');
+        updateGameState(serializedSnapshot(1), 'p1', 'g1', { lastUpdateAt: 200 });
+        updateGameState(serializedSnapshot(1), 'p1', 'g1', { lastUpdateAt: 100 });
         expect(get(gameState)?.tickCount).toBe(1);
     });
 
-    it('ignores duplicate same lastUpdateAt when tickCount does not advance', () => {
+    it('applies duplicate same lastUpdateAt when tickCount does not advance (idempotent re-broadcast)', () => {
         initializeGameState(serializedSnapshot(0), 'p1', 'g1');
         updateGameState(serializedSnapshot(1), 'p1', 'g1', { lastUpdateAt: 200 });
         updateGameState(serializedSnapshot(1), 'p1', 'g1', { lastUpdateAt: 200 });
@@ -58,5 +65,12 @@ describe('updateGameState lastUpdateAt guard', () => {
         initializeGameState(serializedSnapshot(0), 'p1', 'g1');
         updateGameState(serializedSnapshot(5), 'p1', 'g1');
         expect(get(gameState)?.tickCount).toBe(5);
+    });
+
+    it('ignores newer lastUpdateAt when simulation cursor regresses', () => {
+        initializeGameState(serializedSnapshot(0), 'p1', 'g1');
+        updateGameState(serializedSnapshot(2), 'p1', 'g1', { lastUpdateAt: 100 });
+        updateGameState(serializedSnapshot(1), 'p1', 'g1', { lastUpdateAt: 200 });
+        expect(get(gameState)?.tickCount).toBe(2);
     });
 });

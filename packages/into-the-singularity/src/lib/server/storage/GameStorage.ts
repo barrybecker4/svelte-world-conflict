@@ -150,7 +150,7 @@ export class GameStorage {
      *
      * Storage strategy:
      * - PENDING games: Stored in KV only (eventual consistency OK for lobby)
-     * - ACTIVE games: Stored in DO only (strongly consistent)
+     * - ACTIVE games: Durable Object (authoritative) + KV mirror of latest save (getGame tries DO first, then KV)
      * - COMPLETED games: Stored in KV only, DO cleared (reduces DO compute/storage; getGame finds via KV)
      *
      * @param expectedLastUpdateAt Optional timestamp for optimistic locking (prevents lost updates)

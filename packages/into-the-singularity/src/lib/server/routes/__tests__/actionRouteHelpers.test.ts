@@ -2,17 +2,20 @@ import { describe, it, expect } from 'vitest';
 import { httpStatusForHandlerError, buildActionPayload, parseActionType } from '../actionRouteHelpers';
 
 describe('httpStatusForHandlerError', () => {
-    it('returns 404 for "not found" messages', () => {
-        expect(httpStatusForHandlerError('Player not found')).toBe(404);
+    it('returns 404 only for missing game/company resources', () => {
         expect(httpStatusForHandlerError('Game not found')).toBe(404);
+        expect(httpStatusForHandlerError('Company not found')).toBe(404);
     });
 
-    it('returns 400 for "Invalid" messages', () => {
+    it('returns 400 for Invalid and policy vote client errors', () => {
         expect(httpStatusForHandlerError('Invalid budget')).toBe(400);
         expect(httpStatusForHandlerError('Invalid action')).toBe(400);
+        expect(httpStatusForHandlerError('Policy question not found or already resolved')).toBe(400);
+        expect(httpStatusForHandlerError('You have already voted on this question')).toBe(400);
     });
 
     it('returns 403 for other messages', () => {
+        expect(httpStatusForHandlerError('Player not found')).toBe(403);
         expect(httpStatusForHandlerError('Not your turn')).toBe(403);
         expect(httpStatusForHandlerError('Forbidden')).toBe(403);
     });

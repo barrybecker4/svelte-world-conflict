@@ -11,6 +11,7 @@ import {
 import { notifyGameUpdateSafe } from '$lib/server/websocket/notifyGameUpdateSafe';
 import type { GameRecord, GameStateData } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
+import { isLocalNodeDev } from '$lib/server/runtimeUtils';
 import type { ActionType, ExecuteActionResult } from './actionHandlers';
 
 type ActionRequestBody = {
@@ -42,7 +43,17 @@ export async function handleActionPost(params: {
     const game = await storage.getGame(params.gameId);
     if (!game) {
         logger.warn(`[action] Game not found: gameId=${params.gameId}`);
-        return json({ error: 'Game not found' }, { status: 404 });
+        return json(
+            {
+                error: 'Game not found',
+                ...(isLocalNodeDev()
+                    ? {
+                          hint: 'No record in DO or KV. Run the WebSocket worker (npm run dev:websocket), or check that ACTIVE saves mirror to KV in local dev.'
+                      }
+                    : {})
+            },
+            { status: 404 }
+        );
     }
     if (!game.gameState) {
         logger.warn(`[action] Game state not initialized: gameId=${params.gameId}`);

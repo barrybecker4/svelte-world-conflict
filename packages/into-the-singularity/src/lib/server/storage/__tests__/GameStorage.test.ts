@@ -91,6 +91,7 @@ describe('GameStorage', () => {
             expect(result?.gameId).toBe('g1');
             expect(result?.status).toBe('PENDING');
         });
+
     });
 
     describe('saveGame', () => {
@@ -112,7 +113,7 @@ describe('GameStorage', () => {
             expect(updateOpenGamesCache).toHaveBeenCalledWith(game, expect.anything());
         });
 
-        it('saves ACTIVE game to remote store and deletes stale KV key', async () => {
+        it('saves ACTIVE game to remote store and mirrors latest snapshot to KV', async () => {
             const remoteStore = (gameStorage as any).remoteContext.remoteStore;
             const game: GameRecord = {
                 gameId: 'active-1',
@@ -122,11 +123,13 @@ describe('GameStorage', () => {
                 lastUpdateAt: 200,
                 gameState: null
             };
-            await storage.put('its_game:active-1', { stale: true });
+            await storage.put('its_game:active-1', { stale: true } as never);
             await gameStorage.saveGame(game, 200);
             expect(remoteStore.saveGame).toHaveBeenCalled();
-            const stale = await storage.get('its_game:active-1');
-            expect(stale).toBeNull();
+            const mirrored = await storage.get('its_game:active-1');
+            expect(mirrored).not.toBeNull();
+            expect((mirrored as { stale?: boolean }).stale).toBeUndefined();
+            expect((mirrored as { gameId?: string }).gameId).toBe('active-1');
         });
 
         it('saves COMPLETED game to KV and deletes remote game', async () => {

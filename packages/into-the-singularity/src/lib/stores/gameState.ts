@@ -8,6 +8,37 @@ import { deserializeDate } from '$lib/game/utils/serializationUtils';
 import { mergePendingPolicyVotesFromCurrent, clearLocalPolicyVoteAcksForGame } from './mergePendingPolicyVotes';
 import { mergeEventLogsForUpdate } from './mergeEventLogsForUpdate';
 
+/** Relation of incoming snapshot to current store state for ordering (tickCount, then calendar date). */
+export type SimulationCursorRelation = 'ahead' | 'same' | 'behind';
+
+function getGameCurrentDateMs(state: GameState): number | null {
+    const d = state.currentDate;
+    if (d == null) return null;
+    try {
+        return deserializeDate(d as Date | string).getTime();
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Compare incoming snapshot to current store state. Used to accept payloads whose `lastUpdateAt`
+ * lags storage (e.g. throttled save) while simulation still advanced.
+ */
+export function compareSimulationCursor(current: GameState, incoming: GameState): SimulationCursorRelation {
+    const inTick = incoming.tickCount ?? 0;
+    const curTick = current.tickCount ?? 0;
+    if (inTick > curTick) return 'ahead';
+    if (inTick < curTick) return 'behind';
+    const inMs = getGameCurrentDateMs(incoming);
+    const curMs = getGameCurrentDateMs(current);
+    if (inMs != null && curMs != null) {
+        if (inMs > curMs) return 'ahead';
+        if (inMs < curMs) return 'behind';
+    }
+    return 'same';
+}
+
 // Main game state store
 export const gameState: Writable<GameState | null> = writable(null);
 
@@ -42,7 +73,10 @@ export function getCurrentGameId(): string | null {
 }
 
 export interface UpdateGameStateMeta {
-    /** When set with `gameId`, snapshots with a lower value are ignored (stale broadcast/tick). */
+    /**
+     * When set with `gameId`, used with `tickCount` / `currentDate` to ignore stale snapshots.
+     * Lower `lastUpdateAt` still applies if the simulation cursor is strictly ahead of the store.
+     */
     lastUpdateAt?: number;
     /** Skip ordering guard — use for authoritative `policy_vote` HTTP responses (can race with higher lastUpdateAt ticks). */
     forceApply?: boolean;
@@ -135,14 +169,17 @@ export function updateGameState(
         currentGameId = gameId;
     }
     if (!isDifferentGame && meta?.lastUpdateAt != null && gameId != null && current != null && !meta?.forceApply) {
-        const prev = lastAppliedLastUpdateAtByGameId.get(gameId) ?? 0;
-        if (meta.lastUpdateAt < prev) {
+        const cursor = compareSimulationCursor(current, deserialized);
+        if (cursor === 'behind') {
             return;
         }
-        if (meta.lastUpdateAt === prev) {
-            const incomingTick = deserialized.tickCount ?? 0;
-            const currentTick = current.tickCount ?? 0;
-            if (incomingTick <= currentTick) {
+        const prev = lastAppliedLastUpdateAtByGameId.get(gameId) ?? 0;
+        // Reject only strictly older snapshots (stale storage / race). Same `lastUpdateAt` as
+        // `prev` is allowed: duplicate tick/WS payloads with the same version are idempotent
+        // and must not block applying a later tick that still shares the same persisted version
+        // (e.g. save throttle) while the simulation cursor is unchanged.
+        if (meta.lastUpdateAt < prev) {
+            if (cursor !== 'ahead') {
                 return;
             }
         }

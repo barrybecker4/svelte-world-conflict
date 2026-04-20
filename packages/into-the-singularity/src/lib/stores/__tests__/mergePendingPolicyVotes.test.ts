@@ -71,6 +71,26 @@ describe('mergePendingPolicyVotesFromCurrent', () => {
         expect(incoming.macro.pendingPolicyQuestions[0].votes.size).toBe(0);
     });
 
+    it('does not rehydrate from current when incoming pending list is empty (server authoritative)', () => {
+        const current = minimalState([makePQ('q1', new Map())]);
+        const incoming = minimalState([]);
+        mergePendingPolicyVotesFromCurrent(current, incoming, 'p1');
+
+        expect(incoming.macro.pendingPolicyQuestions).toHaveLength(0);
+    });
+
+    it('keeps empty pending when incoming eventLog has policy_resolved and current still stale', () => {
+        const current = minimalState([makePQ('q1', new Map())]);
+        const incoming = minimalState(
+            [],
+            new Map(),
+            [{ type: 'policy_resolved', data: { questionId: 'q1' } }]
+        );
+        mergePendingPolicyVotesFromCurrent(current, incoming, 'p1');
+
+        expect(incoming.macro.pendingPolicyQuestions).toHaveLength(0);
+    });
+
     it('strips a question already decided in policyDecisions (stale WS)', () => {
         const current = minimalState([], new Map([['q1', { outcome: 'yes', questionId: 'q1' }]]));
         const incoming = minimalState([makePQ('q1', new Map())]);
