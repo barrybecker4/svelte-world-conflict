@@ -1,7 +1,7 @@
 import type { Company, GameState, WeeklyBudget } from '../types';
 import { createEmptyHiringPlan } from '../types';
 import type { AIDifficulty } from './aiHeuristicsApi';
-import { buildAIDecisionContext } from './shared/context';
+import { buildAIDecisionContext, isHardMaximalist } from './shared/context';
 import {
     decideAiPayrollPercent,
     decideEngineeringPercent,
@@ -12,6 +12,11 @@ import {
 import { decideInvestments } from './budget/investments';
 import { decideStockBuyback } from './budget/financing';
 import { decideRDFocus } from './research/focus';
+import {
+    enforceHardMaximalistMarketingFloor,
+    rebalanceHardMaximalistReserveToEngMfg,
+    scaleDiscretionaryIfOver100HoldMarketing
+} from './budget/hardMaximalistDiscretionary';
 
 export type { AIDifficulty } from './aiHeuristicsApi';
 
@@ -48,6 +53,13 @@ export function generateAIBudget(company: Company, state: GameState, difficulty:
     };
 
     scaleBudgetPercentages(budget);
+    if (isHardMaximalist(context)) {
+        rebalanceHardMaximalistReserveToEngMfg(budget, company.industry);
+    }
+    if (isHardMaximalist(context)) {
+        enforceHardMaximalistMarketingFloor(budget, company.industry);
+        scaleDiscretionaryIfOver100HoldMarketing(budget, company.industry);
+    }
     return budget;
 }
 

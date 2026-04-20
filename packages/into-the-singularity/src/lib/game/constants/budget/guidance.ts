@@ -92,6 +92,29 @@ export function getMaxAchievableBrand(budget: Pick<BudgetPercentages, 'marketing
     return getCapFromRatio(ratio);
 }
 
+/**
+ * Minimum marketing % so `getMaxAchievableBrand` is at least `targetCap` (inverse of `getCapFromRatio` for brand).
+ * Uses the same curve as `getMaxAchievableBrand` / quality-brand caps in this module.
+ */
+export function getMinimumMarketingPercentForMaxAchievableBrandFloor(industry: Industry, targetCap: number): number {
+    const preferences = INDUSTRY_BUDGET_PREFERENCES[industry];
+    const marketingAdequate = getMinAdvisable(preferences.marketingGuidance, 5);
+    if (marketingAdequate <= 0) {
+        return 0;
+    }
+    const cap = Math.min(100, Math.max(0, targetCap));
+    if (cap <= QUALITY_BRAND_CAP_BASE) {
+        return 0;
+    }
+    if (cap <= QUALITY_BRAND_CAP_BASE + QUALITY_BRAND_RANGE_TO_95) {
+        const ratio = (cap - QUALITY_BRAND_CAP_BASE) / QUALITY_BRAND_RANGE_TO_95;
+        return ratio * marketingAdequate;
+    }
+    const extra = Math.min(5, cap - 95);
+    const ratio = 1 + extra / (5 / (QUALITY_BRAND_95_TO_100_RATIO - 1));
+    return ratio * marketingAdequate;
+}
+
 export function getManufacturingEfficiencyMultiplier(industry: Industry, manufacturingPercent: number): number {
     const preferences = INDUSTRY_BUDGET_PREFERENCES[industry];
     const adequatePercent = getManufacturingAdequatePercent(preferences);

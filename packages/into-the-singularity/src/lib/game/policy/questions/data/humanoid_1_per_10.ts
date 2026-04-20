@@ -18,14 +18,19 @@ export const POLICY_QUESTIONS_HUMANOID_1_PER_10: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_robotics',
                 type: 'macro_delta',
-                value: 0.045,
+                value: 0.04,
                 description: 'Large deployments fund robotics advances'
             }
         ],
-        effectsNo: [{ macroField: 'politicalStability', type: 'macro_delta', value: 0, description: 'Status quo' }],
+        effectsNo: [
+            { macroField: 'politicalStability', type: 'macro_delta', value: 0, description: 'Status quo' }
+           ],
         consequenceYes: 'Crime goes down dramatically. Some potential for misuse',
         consequenceNo: 'Status quo',
-        industryTamEffectsYes: [{ target: 'ai_ml', factor: 0.96 }],
+        industryTamEffectsYes: [
+            { target: 'ai_ml', factor: 1.01 },
+            { target: 'robotics', factor: 1.03 }
+        ],
         helpText:
             'Armed robots could dramatically cut crime but also enable state or corporate misuse. The decision arises once AI is permitted to make lethal decisions without human approval.\n\nModel: Yes raises political stability and fear index (scaled in simulation); No is status quo on stability. Yes applies a small negative AI/ML TAM factor.\n\nDownstream: Only if AI lethal decisions were approved. Slightly reduces AI/ML TAM.'
     },

@@ -25,7 +25,7 @@ export const ROBOTICS_TECH_MILESTONES: TechMilestone[] = [
         displayOrder: 1,
         licenseTier: 2,
         globalProgress: 0,
-        effects: [{ type: 'tam_multiply', target: 'robotics', factor: 3 }]
+        effects: [{ type: 'tam_multiply', target: 'robotics', factor: 2.5 }]
     },
     {
         id: 'humanoid_1_per_100',
@@ -38,7 +38,7 @@ export const ROBOTICS_TECH_MILESTONES: TechMilestone[] = [
         displayOrder: 2,
         licenseTier: 2,
         globalProgress: 0,
-        effects: [{ type: 'tam_multiply', target: 'robotics', factor: 2 }]
+        effects: [{ type: 'tam_multiply', target: 'robotics', factor: 1.5 }]
     },
     {
         id: 'humanoid_1_per_10',
@@ -51,7 +51,10 @@ export const ROBOTICS_TECH_MILESTONES: TechMilestone[] = [
         displayOrder: 3,
         licenseTier: 3,
         globalProgress: 0,
-        effects: [{ type: 'macro_change', macroField: 'unemploymentRate', macroValue: 0.4 }]
+        effects: [
+            { type: 'tam_multiply', target: 'robotics', factor: 1.4 },
+            { type: 'macro_change', macroField: 'unemploymentRate', macroValue: 0.4 }
+        ]
     },
     {
         id: 'humanoid_1_per_1',
@@ -64,7 +67,10 @@ export const ROBOTICS_TECH_MILESTONES: TechMilestone[] = [
         displayOrder: 4,
         licenseTier: 3,
         globalProgress: 0,
-        effects: [{ type: 'macro_change', macroField: 'unemploymentRate', macroValue: 0.7 }]
+        effects: [
+            { type: 'tam_multiply', target: 'robotics', factor: 1.5 },
+            { type: 'macro_change', macroField: 'unemploymentRate', macroValue: 0.7 }
+        ]
     },
     {
         id: 'humanoid_10_per_1',
@@ -77,7 +83,10 @@ export const ROBOTICS_TECH_MILESTONES: TechMilestone[] = [
         displayOrder: 5,
         licenseTier: 3,
         globalProgress: 0,
-        effects: [{ type: 'macro_change', macroField: 'unemploymentRate', macroValue: 0.95 }]
+        effects: [
+            { type: 'tam_multiply', target: 'robotics', factor: 1.4 },
+            { type: 'macro_change', macroField: 'unemploymentRate', macroValue: 0.95 }
+        ]
     },
     {
         id: 'humanoid_100_per_1',
@@ -90,7 +99,10 @@ export const ROBOTICS_TECH_MILESTONES: TechMilestone[] = [
         displayOrder: 6,
         licenseTier: 3,
         globalProgress: 0,
-        effects: [{ type: 'macro_change', macroField: 'unemploymentRate', macroValue: 0.95 }]
+        effects: [
+            { type: 'tam_multiply', target: 'robotics', factor: 1.3 },
+            { type: 'macro_change', macroField: 'unemploymentRate', macroValue: 0.95 }
+        ]
     },
     {
         id: 'humanoid_1000_per_1',
@@ -103,6 +115,9 @@ export const ROBOTICS_TECH_MILESTONES: TechMilestone[] = [
         displayOrder: 7,
         licenseTier: 3,
         globalProgress: 0,
-        effects: [{ type: 'macro_change', macroField: 'unemploymentRate', macroValue: 0.95 }]
+        effects: [
+            { type: 'tam_multiply', target: 'robotics', factor: 1.3 },
+            { type: 'macro_change', macroField: 'unemploymentRate', macroValue: 0.95 }
+        ]
     }
 ];

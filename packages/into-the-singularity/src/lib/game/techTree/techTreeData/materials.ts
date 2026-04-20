@@ -13,7 +13,7 @@ export const MATERIALS_TECH_MILESTONES: TechMilestone[] = [
         displayOrder: 0,
         licenseTier: 1,
         globalProgress: 55,
-        effects: [{ type: 'tam_multiply', target: 'semiconductors', factor: 1.10 }]
+        effects: [{ type: 'tam_multiply', target: 'semiconductors', factor: 1.05 }]
     },
     {
         id: 'fusion_commercial_magnets',
@@ -27,7 +27,7 @@ export const MATERIALS_TECH_MILESTONES: TechMilestone[] = [
         licenseTier: 2,
         globalProgress: 0,
         effects: [
-            { type: 'tam_multiply', target: 'energy', factor: 1.2 },
+            { type: 'tam_multiply', target: 'energy', factor: 1.1 },
             { type: 'macro_change', macroField: 'marketSentiment', macroValue: 0.025 }
         ]
     },
@@ -43,7 +43,7 @@ export const MATERIALS_TECH_MILESTONES: TechMilestone[] = [
         licenseTier: 2,
         globalProgress: 0,
         effects: [
-            { type: 'tam_multiply', target: 'energy', factor: 1.12 },
+            { type: 'tam_multiply', target: 'energy', factor: 1.07 },
             { type: 'macro_change', macroField: 'energyCostMultiplier', macroValue: 0.97 }
         ]
     },
@@ -59,7 +59,7 @@ export const MATERIALS_TECH_MILESTONES: TechMilestone[] = [
         licenseTier: 2,
         globalProgress: 0,
         effects: [
-            { type: 'tam_multiply', target: 'energy', factor: 1.1 },
+            { type: 'tam_multiply', target: 'energy', factor: 1.05 },
             { type: 'macro_change', macroField: 'energyCostMultiplier', macroValue: 0.96 }
         ]
     },
@@ -87,7 +87,7 @@ export const MATERIALS_TECH_MILESTONES: TechMilestone[] = [
         displayOrder: 5,
         licenseTier: 2,
         globalProgress: 0,
-        effects: [{ type: 'tam_multiply', target: 'robotics', factor: 1.12 }]
+        effects: [{ type: 'tam_multiply', target: 'robotics', factor: 1.06 }]
     },
     {
         id: 'metamaterials_protection',
@@ -102,7 +102,7 @@ export const MATERIALS_TECH_MILESTONES: TechMilestone[] = [
         globalProgress: 0,
         effects: [
             { type: 'tam_multiply', target: 'defense', factor: 1.1 },
-            { type: 'tam_multiply', target: 'semiconductors', factor: 1.08 }
+            { type: 'tam_multiply', target: 'semiconductors', factor: 1.04 }
         ]
     },
     {
@@ -130,8 +130,8 @@ export const MATERIALS_TECH_MILESTONES: TechMilestone[] = [
         licenseTier: 2,
         globalProgress: 0,
         effects: [
-            { type: 'tam_multiply', target: 'biotech', factor: 1.15 },
-            { type: 'tam_multiply', target: 'consumer_tech', factor: 1.08 }
+            { type: 'tam_multiply', target: 'biotech', factor: 1.08 },
+            { type: 'tam_multiply', target: 'consumer_tech', factor: 1.06 }
         ]
     },
     {
@@ -146,8 +146,8 @@ export const MATERIALS_TECH_MILESTONES: TechMilestone[] = [
         licenseTier: 3,
         globalProgress: 0,
         effects: [
-            { type: 'tam_multiply', target: 'semiconductors', factor: 1.25 },
-            { type: 'tam_multiply', target: 'energy', factor: 1.15 }
+            { type: 'tam_multiply', target: 'semiconductors', factor: 1.15 },
+            { type: 'tam_multiply', target: 'energy', factor: 1.1 }
         ]
     },
     {
@@ -161,7 +161,7 @@ export const MATERIALS_TECH_MILESTONES: TechMilestone[] = [
         displayOrder: 10,
         licenseTier: 3,
         globalProgress: 0,
-        effects: [{ type: 'tam_multiply', target: 'biotech', factor: 1.2 }]
+        effects: [{ type: 'tam_multiply', target: 'biotech', factor: 1.11 }]
     },
     {
         id: 'molecular_manufacturing',
@@ -175,7 +175,7 @@ export const MATERIALS_TECH_MILESTONES: TechMilestone[] = [
         licenseTier: 3,
         globalProgress: 0,
         effects: [
-            { type: 'tam_multiply', target: 'semiconductors', factor: 1.3 },
+            { type: 'tam_multiply', target: 'semiconductors', factor: 1.2 },
             { type: 'macro_change', macroField: 'marketSentiment', macroValue: 0.04 }
         ]
     },
@@ -191,7 +191,7 @@ export const MATERIALS_TECH_MILESTONES: TechMilestone[] = [
         licenseTier: 3,
         globalProgress: 0,
         effects: [
-            { type: 'tam_multiply', target: 'robotics', factor: 1.25 },
+            { type: 'tam_multiply', target: 'robotics', factor: 1.15 },
             { type: 'macro_change', macroField: 'aiProductivityGain', macroValue: 0.05 }
         ]
     }

@@ -8,15 +8,13 @@ import {
 } from '$lib/game/constants/gameConstants';
 import {
     INDUSTRY_BUDGET_PREFERENCES,
-    getMarketingOutlierBelow,
     getEngMfgOutlierBelow,
-    getMinAdvisable
+    getMinAdvisable,
+    getMarketingPercentThresholdForZeroBrandDecay
 } from '$lib/game/constants/industryBudgetPreferences';
 
 export function getWeeklyBrandDecay(company: Company): number {
-    const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
-    const minAdvisable = getMinAdvisable(prefs.marketingGuidance, 5);
-    const threshold = Math.max(getMarketingOutlierBelow(prefs), minAdvisable);
+    const threshold = getMarketingPercentThresholdForZeroBrandDecay(company.industry);
     if (company.weeklyBudget.marketingPercent >= threshold) return 0;
     let base = BRAND_DECAY_PER_MONTH / WEEKS_PER_MONTH;
     if (company.weeklyBudget.marketingPercent === 0) {

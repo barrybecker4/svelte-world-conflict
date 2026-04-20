@@ -1,5 +1,4 @@
-import { getDifficultyMultiplier } from '../percentages';
-import type { AIDecisionContext } from '../../shared/context';
+import { isHardMaximalist, type AIDecisionContext } from '../../shared/context';
 import {
     BITCOIN_ADOPTION_SIGNIFICANT_PCT,
     MEDIUM_BITCOIN_ADOPTION_THRESHOLD,
@@ -83,22 +82,24 @@ export function appendHardInvestmentOrders(
         ? 0.42 + 0.28 * adoptionPercent * adoptionPercent
         : 0.36 + 0.22 * adoptionPercent * adoptionPercent;
     if (context.stance === 'maximalist') {
-        bitcoinFraction *= 1.08;
+        bitcoinFraction *= isHardMaximalist(context) ? 1.18 : 1.08;
     }
     addBuyOrder(context, state, 'bitcoin', bitcoinFraction, macro.assetPrices.bitcoin, true);
 
     if (canOnlyBuyBitcoin) return;
 
+    const stockFrac = isHardMaximalist(context) ? 0.025 : 0.04;
+    const altFrac = isHardMaximalist(context) ? 0.012 : 0.02;
     addBuyOrder(
         context,
         state,
         'stock_index',
-        0.04,
+        stockFrac,
         macro.assetPrices.stockIndex,
         macro.marketSentiment > STOCK_BUY_SENTIMENT_THRESHOLD
     );
-    addBuyOrder(context, state, 'gold', 0.02, macro.assetPrices.gold, macro.inflationRate > 0.05);
-    addBuyOrder(context, state, 'real_estate', 0.02, macro.assetPrices.realEstate, macro.inflationRate > 0.04);
+    addBuyOrder(context, state, 'gold', altFrac, macro.assetPrices.gold, macro.inflationRate > 0.05);
+    addBuyOrder(context, state, 'real_estate', altFrac, macro.assetPrices.realEstate, macro.inflationRate > 0.04);
 }
 
 export function appendDifficultyInvestmentOrders(

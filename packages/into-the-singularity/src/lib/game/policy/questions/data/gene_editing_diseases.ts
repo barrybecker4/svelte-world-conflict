@@ -48,7 +48,6 @@ export const POLICY_QUESTIONS_GENE_EDITING_DISEASES: PolicyQuestion[] = [
         helpText:
             'Gene editing can eliminate disease or enhance embryos. Allowing enhancement at all balances medical benefit against the risk of mistakes and a shift in what it means to be human.\n\nModel: Yes raises life expectancy and biotech tech multiplier but lowers political stability; No lowers GDP and biotech multiplier. Global.\n\nDownstream: Yes unlocks genetic-capabilities and related questions; benefits biotech.'
     },
-
     {
         id: 'genetic_capabilities',
         milestoneId: 'gene_editing_diseases',

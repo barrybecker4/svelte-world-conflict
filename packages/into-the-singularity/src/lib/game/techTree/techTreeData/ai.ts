@@ -7,7 +7,7 @@ export const AI_TECH_MILESTONES: TechMilestone[] = [
         category: 'ai',
         description: 'Advanced large language models enable AI assistants',
         prerequisites: [],
-        difficulty: 11,
+        difficulty: 14,
         displayOrder: 0,
         licenseTier: 2,
         globalProgress: 100,
@@ -27,7 +27,7 @@ export const AI_TECH_MILESTONES: TechMilestone[] = [
         globalProgress: 75,
         effects: [
             { type: 'unlock_capability', capability: 'ai_workers' },
-            { type: 'tam_multiply', target: 'ai_ml', factor: 2 }
+            { type: 'tam_multiply', target: 'ai_ml', factor: 1.5 }
         ]
     },
     {
@@ -41,7 +41,7 @@ export const AI_TECH_MILESTONES: TechMilestone[] = [
         displayOrder: 2,
         licenseTier: 2,
         globalProgress: 0,
-        effects: [{ type: 'tam_multiply', target: 'robotics', factor: 1.5 }]
+        effects: [{ type: 'tam_multiply', target: 'robotics', factor: 1.3 }]
     },
     {
         id: 'proto_agi',
@@ -55,7 +55,7 @@ export const AI_TECH_MILESTONES: TechMilestone[] = [
         licenseTier: 2,
         globalProgress: 0,
         effects: [
-            { type: 'tam_multiply', target: 'ai_ml', factor: 3 },
+            { type: 'tam_multiply', target: 'ai_ml', factor: 2 },
             { type: 'macro_change', macroField: 'marketSentiment', macroValue: 0.03 }
         ]
     },
@@ -72,7 +72,7 @@ export const AI_TECH_MILESTONES: TechMilestone[] = [
         globalProgress: 0,
         effects: [
             { type: 'unlock_capability', capability: 'ai_managers' },
-            { type: 'tam_multiply', target: 'ai_ml', factor: 5 },
+            { type: 'tam_multiply', target: 'ai_ml', factor: 3.5 },
             { type: 'macro_change', macroField: 'marketSentiment', macroValue: 0.05 },
             { type: 'macro_change', macroField: 'bitcoinAdoption', macroValue: 5 }
         ]
@@ -83,8 +83,8 @@ export const AI_TECH_MILESTONES: TechMilestone[] = [
         category: 'ai',
         description: 'Artificial Superintelligence achieved',
         prerequisites: ['agi', 'fusion_1_percent'],
-        minDaysAfterPrereq: 73,
-        difficulty: 24,
+        minDaysAfterPrereq: 90,
+        difficulty: 29,
         displayOrder: 5,
         licenseTier: 3,
         globalProgress: 0,

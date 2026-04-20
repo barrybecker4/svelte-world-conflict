@@ -12,7 +12,7 @@ export const POLICY_QUESTIONS_fusion_1_percent: PolicyQuestion[] = [
             {
                 macroField: 'energyCostMultiplier',
                 type: 'macro_delta',
-                value: -0.05,
+                value: -0.04,
                 description: 'Helps reach climate goals'
             },
             {

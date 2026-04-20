@@ -18,7 +18,7 @@ export const POLICY_QUESTIONS_COGNITIVE_ENHANCEMENT: PolicyQuestion[] = [
             {
                 macroField: 'globalTechProgressPolicyMultiplier',
                 type: 'macro_delta',
-                value: 0.08,
+                value: 0.07,
                 description: 'Clear rules for enhanced talent unlock broader innovation'
             },
             {

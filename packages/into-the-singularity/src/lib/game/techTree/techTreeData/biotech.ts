@@ -11,7 +11,7 @@ export const BIOTECH_TECH_MILESTONES: TechMilestone[] = [
         displayOrder: 0,
         licenseTier: 1,
         globalProgress: 10,
-        effects: [{ type: 'tam_multiply', target: 'biotech', factor: 1.3 }]
+        effects: [{ type: 'tam_multiply', target: 'biotech', factor: 1.25 }]
     },
     {
         id: 'gene_editing_many_diseases',
@@ -24,7 +24,7 @@ export const BIOTECH_TECH_MILESTONES: TechMilestone[] = [
         displayOrder: 1,
         licenseTier: 2,
         globalProgress: 0,
-        effects: [{ type: 'tam_multiply', target: 'biotech', factor: 1.3 }]
+        effects: [{ type: 'tam_multiply', target: 'biotech', factor: 1.25 }]
     },
     {
         id: 'cancer_cured',
@@ -64,7 +64,7 @@ export const BIOTECH_TECH_MILESTONES: TechMilestone[] = [
         licenseTier: 3,
         globalProgress: 0,
         effects: [
-            { type: 'tam_multiply', target: 'biotech', factor: 5 },
+            { type: 'tam_multiply', target: 'biotech', factor:2.5 },
             { type: 'macro_change', macroField: 'lifeExpectancy', macroValue: 150 }
         ]
     },
@@ -80,7 +80,7 @@ export const BIOTECH_TECH_MILESTONES: TechMilestone[] = [
         licenseTier: 3,
         globalProgress: 0,
         effects: [
-            { type: 'tam_multiply', target: 'biotech', factor: 5 },
+            { type: 'tam_multiply', target: 'biotech', factor: 3 },
             { type: 'macro_change', macroField: 'lifeExpectancy', macroValue: 160 }
         ]
     },
@@ -96,7 +96,7 @@ export const BIOTECH_TECH_MILESTONES: TechMilestone[] = [
         licenseTier: 3,
         globalProgress: 0,
         effects: [
-            { type: 'tam_multiply', target: 'biotech', factor: 5 },
+            { type: 'tam_multiply', target: 'biotech', factor: 3 },
             { type: 'macro_change', macroField: 'lifeExpectancy', macroValue: 180 }
         ]
     },
@@ -111,6 +111,6 @@ export const BIOTECH_TECH_MILESTONES: TechMilestone[] = [
         displayOrder: 7,
         licenseTier: 3,
         globalProgress: 0,
-        effects: [{ type: 'tam_multiply', target: 'biotech', factor: 10 }]
+        effects: [{ type: 'tam_multiply', target: 'biotech', factor: 4 }]
     }
 ];
