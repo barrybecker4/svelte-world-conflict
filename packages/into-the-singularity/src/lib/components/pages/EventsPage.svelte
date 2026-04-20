@@ -153,8 +153,8 @@
 </script>
 
 {#if gameStateData && macro}
-    <div class="space-y-4">
-        <div class="flex items-center justify-between">
+    <div class="flex h-full min-h-0 flex-col gap-4">
+        <div class="flex shrink-0 items-center justify-between">
             <h2 class="text-xl font-bold">Events Log</h2>
             <div class="text-xs text-gray-400">
                 Total Events: {events.length}
@@ -162,7 +162,7 @@
         </div>
 
         <!-- Filters -->
-        <div class="game-panel p-4">
+        <div class="game-panel shrink-0 p-4">
             <div class="flex gap-3 items-center">
                 <div class="flex-1">
                     <input
@@ -193,7 +193,7 @@
         </div>
 
         <!-- Events List -->
-        <div class="space-y-1.5 max-h-[calc(100vh-300px)] overflow-y-auto">
+        <div class="min-h-0 flex-1 space-y-1.5 overflow-y-auto">
             {#if filteredEvents.length > 0}
                 {#each filteredEvents as event (event.id)}
                     {@const hoverImageSrc = getEventLogHoverImagePath(event)}
