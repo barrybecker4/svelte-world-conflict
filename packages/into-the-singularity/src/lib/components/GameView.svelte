@@ -1238,7 +1238,7 @@
             <div
                 class="min-h-0 flex-1 px-4 pb-4 {currentPage === 'map'
                     ? 'flex flex-col overflow-visible pt-2'
-                    : currentPage === 'research'
+                    : currentPage === 'research' || currentPage === 'events'
                       ? 'flex flex-col overflow-hidden pt-2'
                     : currentPage === 'allocate'
                       ? 'overflow-y-auto pt-0'
@@ -1270,6 +1270,8 @@
                 <div
                     class="{currentPage === 'research'
                         ? 'flex min-h-0 w-full flex-1 flex-col'
+                        : currentPage === 'events'
+                          ? 'flex min-h-0 w-full max-w-4xl flex-1 flex-col'
                         : currentPage === 'map'
                           ? 'flex min-h-0 w-full min-w-0 flex-1 flex-col'
                           : currentPage === 'world'
