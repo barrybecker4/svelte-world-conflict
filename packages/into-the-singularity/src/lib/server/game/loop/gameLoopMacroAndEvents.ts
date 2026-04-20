@@ -13,6 +13,10 @@ import { advanceGlobalTech, getMilestone, getMilestoneRamifications, TECH_MILEST
 import { queuePolicyQuestionsForMilestone } from '$lib/game/policy/policyQueue';
 import type { GameState } from '$lib/game/types';
 import { updateMacroTechDriverRollups } from '$lib/game/macro/macroTechDriverRollups';
+import {
+    buildMultiplierEventLinesFromEventEffects,
+    buildMultiplierEventLinesFromTechEffects
+} from '$lib/game/macro/multiplierFeedback';
 
 type EnsurePolicyStateFn = () => void;
 
@@ -61,6 +65,7 @@ function appendBlackSwanEventsToState(
     newBlackSwanEvents: ReturnType<typeof processBlackSwanEvents>
 ): void {
     for (const event of newBlackSwanEvents) {
+        const multiplierEffects = buildMultiplierEventLinesFromEventEffects(event.appliedEffects);
         appendEvent(state, {
             id: uuidv4(),
             type: 'black_swan',
@@ -69,7 +74,7 @@ function appendBlackSwanEventsToState(
             description: event.description,
             severity: event.severity,
             isGood: event.isGood ?? false,
-            data: { eventId: event.id }
+            data: { eventId: event.id, multiplierEffects: multiplierEffects.length ? multiplierEffects : undefined }
         });
     }
     updateLastSnapshotAfterEvents(state);
@@ -91,13 +96,16 @@ function appendTechMilestoneEvents(
             e => e.type === 'tech_unlock' && (e.data as { milestone?: string })?.milestone === milestone
         );
         if (!isFirstTick && !alreadyLogged) {
+            const multiplierEffects = milestoneInfo
+                ? buildMultiplierEventLinesFromTechEffects(milestoneInfo.effects)
+                : [];
             appendEvent(state, {
                 id: uuidv4(),
                 type: 'tech_unlock',
                 timestamp: new Date(state.currentDate),
                 title,
                 description: description + ramifications,
-                data: { milestone }
+                data: { milestone, multiplierEffects: multiplierEffects.length ? multiplierEffects : undefined }
             });
         }
         ensurePolicyState();

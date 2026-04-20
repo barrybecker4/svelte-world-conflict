@@ -104,6 +104,13 @@
         onboardingProgressVersion as onboardingProgressVersionStore
     } from '$lib/client/feedback/onboardingProgress';
     import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
+    import {
+        captureMacroMultiplierSnapshot,
+        formatMultiplierFloatingText,
+        getMultiplierDeltas,
+        getMultiplierDeltaDedupeKey,
+        inferMultiplierReasonFromEventTypes
+    } from '$lib/game/macro/multiplierFeedback';
 
     type PageId =
         | 'dashboard'
@@ -199,6 +206,9 @@
     let milestoneHeadline = $state<{ headline: string; subline?: string } | null>(null);
     /** Short floating headline (e.g. "Patent acquired!") at center screen. */
     let floatingHeadline = $state<{ text: string; color?: string } | null>(null);
+    let floatingHeadlineQueue = $state<{ text: string; color?: string }[]>([]);
+    const recentMultiplierFeedbackAt = new Map<string, number>();
+    const MULTIPLIER_FEEDBACK_DEDUPE_MS = 4500;
 
     /** From GET /api/game / WebSocket: completion state for victory/game-over UI */
     let gameStatus = $state<string | null>(null);
@@ -421,6 +431,13 @@
     let recapEventLog = $derived(
         gameStateData?.eventLog && Array.isArray(gameStateData.eventLog) ? gameStateData.eventLog : []
     );
+
+    $effect(() => {
+        if (floatingHeadline || floatingHeadlineQueue.length === 0) return;
+        const [next, ...rest] = floatingHeadlineQueue;
+        floatingHeadline = next;
+        floatingHeadlineQueue = rest;
+    });
 
     const gameConnection = useGameConnection();
 
@@ -697,6 +714,27 @@
                     lastUnlockedMilestones = soundDelta.unlockedMilestones;
                     lastUnlockedPatents = soundDelta.unlockedPatents;
                 }
+                const multiplierDeltas = getMultiplierDeltas(
+                    captureMacroMultiplierSnapshot(prevState?.macro ?? null),
+                    captureMacroMultiplierSnapshot(newState?.macro ?? null)
+                );
+                if (multiplierDeltas.length > 0) {
+                    const reason = inferMultiplierReasonFromEventTypes(getNewEventTypes(prevState, newState));
+                    const now = Date.now();
+                    for (const delta of multiplierDeltas) {
+                        const shouldShowOnMarkets = currentPage === 'markets' && delta.kind === 'tam';
+                        const shouldShowOnResearch = currentPage === 'research' && delta.kind !== 'tam';
+                        if (!shouldShowOnMarkets && !shouldShowOnResearch) continue;
+                        const dedupeKey = getMultiplierDeltaDedupeKey(delta);
+                        const lastShownAt = recentMultiplierFeedbackAt.get(dedupeKey) ?? 0;
+                        if (now - lastShownAt < MULTIPLIER_FEEDBACK_DEDUPE_MS) continue;
+                        recentMultiplierFeedbackAt.set(dedupeKey, now);
+                        enqueueFloatingHeadline({
+                            text: formatMultiplierFloatingText(delta, reason),
+                            color: delta.signedPercent >= 0 ? '#22c55e' : '#ef4444'
+                        });
+                    }
+                }
                 const policyRes = runPeriodicGameChecks(newState, newCompany, {
                     lastEventCount,
                     lastPolicyDebugLog,
@@ -764,9 +802,22 @@
         for (const item of plan) {
             if (item.sound) playSoundSafe(audioSystem, item.sound);
             if (item.milestoneHeadline) milestoneHeadline = item.milestoneHeadline;
-            if (item.floatingHeadline) floatingHeadline = item.floatingHeadline;
+            if (item.floatingHeadline) enqueueFloatingHeadline(item.floatingHeadline);
             toast(item.toast);
         }
+    }
+
+    function enqueueFloatingHeadline(entry: { text: string; color?: string }) {
+        if (!entry.text) return;
+        floatingHeadlineQueue = [...floatingHeadlineQueue, entry];
+    }
+
+    function getNewEventTypes(previousState: GameState | null, nextState: GameState | null): string[] {
+        const prevLog = previousState?.eventLog ?? [];
+        const nextLog = nextState?.eventLog ?? [];
+        if (nextLog.length === 0) return [];
+        const previousIds = new Set(prevLog.map((event) => event.id));
+        return nextLog.filter((event) => !previousIds.has(event.id)).map((event) => event.type);
     }
 
     function clearStaleGameState() {

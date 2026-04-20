@@ -34,4 +34,11 @@
     {#if aftermath.industryLine}
         <p class="text-gray-400 leading-snug">{aftermath.industryLine}</p>
     {/if}
+    {#if aftermath.multiplierEffects.length}
+        <ul class="list-disc list-inside text-cyan-300/90 space-y-0.5 leading-snug">
+            {#each aftermath.multiplierEffects as line (line)}
+                <li>{line}</li>
+            {/each}
+        </ul>
+    {/if}
 </div>

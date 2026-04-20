@@ -4,8 +4,12 @@
     import { getGameEndReasonText, formatGameEndDate } from '$lib/composables/useGameEndState';
     import { getMilestone } from '$lib/game/techTree/techTree';
     import { dedupeRecapEvents } from '$lib/game/utils/recapEventDedupe';
-    import { getGameEventLogDescription, getGameEventLogTitle } from '$lib/client/gameEventLogDisplay';
-    import { getPolicyResolvedAftermathCardFields } from '$lib/game/policy/policyAftermath';
+    import {
+        getEventLogAftermathCardFields,
+        getGameEventLogBodyDescription,
+        getGameEventLogDescription,
+        getGameEventLogTitle
+    } from '$lib/client/gameEventLogDisplay';
     import PolicyAftermathCard from '$lib/components/policy/PolicyAftermathCard.svelte';
     import EndGameSummaryPanels from './EndGameSummaryPanels.svelte';
     import GameShareCard from './GameShareCard.svelte';
@@ -420,6 +424,7 @@
                     <p class="mb-3 text-xs text-gray-500">Notable events from this game (most recent first).</p>
                     <ul class="space-y-3">
                         {#each recapEvents as event, recapIdx (`${recapIdx}-${event.type}-${String(event.timestamp)}`)}
+                            {@const aftermath = getEventLogAftermathCardFields(event)}
                             {@const logDesc = getGameEventLogDescription(event)}
                             <li class="border-l-2 border-gray-600 pl-3 text-sm">
                                 <div class="flex flex-wrap items-baseline gap-2">
@@ -429,14 +434,12 @@
                                     {/if}
                                 </div>
                                 <div class="font-medium text-gray-200">{getGameEventLogTitle(event)}</div>
-                                {#if event.type === 'policy_resolved'}
-                                    {@const aftermath = getPolicyResolvedAftermathCardFields(
-                                        event.data as Record<string, unknown> | undefined
-                                    )}
-                                    {#if aftermath}
+                                {#if aftermath}
+                                    {#if event.type === 'policy_resolved'}
                                         <PolicyAftermathCard aftermath={aftermath} variant="recap" />
-                                    {:else if logDesc}
-                                        <div class="mt-0.5 text-xs text-gray-400">{logDesc}</div>
+                                    {:else}
+                                        <div class="mt-0.5 text-xs text-gray-400">{getGameEventLogBodyDescription(event)}</div>
+                                        <PolicyAftermathCard aftermath={aftermath} variant="recap" />
                                     {/if}
                                 {:else if logDesc}
                                     <div class="mt-0.5 text-xs text-gray-400">{logDesc}</div>

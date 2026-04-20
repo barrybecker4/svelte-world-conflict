@@ -120,7 +120,8 @@ describe('getPolicyResolvedAftermathCardFields', () => {
         expect(card).toEqual({
             consequence: 'C',
             hints: ['a', 'b'],
-            industryLine: 'Tailwinds for Z'
+            industryLine: 'Tailwinds for Z',
+            multiplierEffects: []
         });
     });
 });

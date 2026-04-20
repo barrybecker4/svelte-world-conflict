@@ -5,8 +5,12 @@
     import { getEventLogHoverImagePath } from '$lib/client/eventImages';
     import { getEventLogIconPath } from '$lib/client/eventIconPaths';
     import EventLogImageHover from '$lib/components/pages/EventLogImageHover.svelte';
-    import { getGameEventLogDescription, getGameEventLogTitle } from '$lib/client/gameEventLogDisplay';
-    import { getPolicyResolvedAftermathCardFields } from '$lib/game/policy/policyAftermath';
+    import {
+        getEventLogAftermathCardFields,
+        getGameEventLogBodyDescription,
+        getGameEventLogDescription,
+        getGameEventLogTitle
+    } from '$lib/client/gameEventLogDisplay';
     import PolicyAftermathCard from '$lib/components/policy/PolicyAftermathCard.svelte';
 
     const STORAGE_FILTER = 'its_events_log_filter_type';
@@ -193,6 +197,7 @@
             {#if filteredEvents.length > 0}
                 {#each filteredEvents as event (event.id)}
                     {@const hoverImageSrc = getEventLogHoverImagePath(event)}
+                    {@const aftermath = getEventLogAftermathCardFields(event)}
                     <EventLogImageHover imageUrl={hoverImageSrc}>
                         <div class="game-panel p-3 hover:bg-gray-800 transition-colors">
                             <div class="flex items-start gap-3">
@@ -210,14 +215,12 @@
                                             <span class="text-yellow-400 text-xs">{getSeverityStars(event.severity)}</span>
                                         {/if}
                                     </div>
-                                    {#if event.type === 'policy_resolved'}
-                                        {@const aftermath = getPolicyResolvedAftermathCardFields(
-                                            event.data as Record<string, unknown> | undefined
-                                        )}
-                                        {#if aftermath}
+                                    {#if aftermath}
+                                        {#if event.type === 'policy_resolved'}
                                             <PolicyAftermathCard aftermath={aftermath} variant="events" />
                                         {:else}
-                                            <p class="text-gray-300 text-xs mb-1">{getGameEventLogDescription(event)}</p>
+                                            <p class="text-gray-300 text-xs mb-1">{getGameEventLogBodyDescription(event)}</p>
+                                            <PolicyAftermathCard aftermath={aftermath} variant="events" />
                                         {/if}
                                     {:else}
                                         <p

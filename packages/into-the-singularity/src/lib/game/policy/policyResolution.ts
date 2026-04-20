@@ -7,6 +7,11 @@ import { calculateEffectiveProbability } from './lobbyProbability';
 import { applyPolicyDecisionEffects } from './policyEffects';
 import { buildPolicyAftermathParts, formatPolicyAftermathSummary } from './policyAftermath';
 import { appendEvent } from '../utils/eventLogUtils';
+import {
+    buildMultiplierEventLinesFromDeltas,
+    captureMacroMultiplierSnapshot,
+    getMultiplierDeltas
+} from '../macro/multiplierFeedback';
 
 export function assertPendingVotesMap(pq: PendingPolicyQuestion): void {
     if (!(pq.votes instanceof Map)) {
@@ -68,7 +73,8 @@ function appendPolicyResolvedEvent(
     state: GameState,
     pq: PendingPolicyQuestion,
     outcome: 'yes' | 'no',
-    effectiveProbability: number
+    effectiveProbability: number,
+    multiplierEffects: string[]
 ): void {
     const consequence = outcome === 'yes' ? pq.question.consequenceYes : pq.question.consequenceNo;
     const aftermathParts = buildPolicyAftermathParts(pq.question, outcome);
@@ -89,7 +95,8 @@ function appendPolicyResolvedEvent(
             consequence,
             aftermathSummary: aftermathSummary || undefined,
             aftermathMacroHints: aftermathParts.macroHints.length ? aftermathParts.macroHints : undefined,
-            aftermathIndustryLine: aftermathParts.aftermathIndustryLine || undefined
+            aftermathIndustryLine: aftermathParts.aftermathIndustryLine || undefined,
+            multiplierEffects: multiplierEffects.length ? multiplierEffects : undefined
         }
     };
     appendEvent(state, event);
@@ -107,7 +114,10 @@ export function resolveOneQuestion(
     const roll = Math.random();
     const outcome: 'yes' | 'no' = roll < effectiveProbability ? 'yes' : 'no';
 
+    const multiplierBefore = captureMacroMultiplierSnapshot(macro);
     applyPolicyDecisionEffects(macro, pq.question, outcome);
+    const multiplierAfter = captureMacroMultiplierSnapshot(macro);
+    const multiplierEffects = buildMultiplierEventLinesFromDeltas(getMultiplierDeltas(multiplierBefore, multiplierAfter));
 
     const decision = buildPolicyDecision(pq, outcome, effectiveProbability, new Date(state.currentDate));
     macro.policyDecisions.set(pq.question.id, decision);
@@ -121,5 +131,5 @@ export function resolveOneQuestion(
     }
     macro.resolvedPolicyQuestionIds.add(pq.question.id);
 
-    appendPolicyResolvedEvent(state, pq, outcome, effectiveProbability);
+    appendPolicyResolvedEvent(state, pq, outcome, effectiveProbability, multiplierEffects);
 }
