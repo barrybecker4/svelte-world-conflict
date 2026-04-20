@@ -13,8 +13,9 @@ export const POLICY_QUESTIONS_CONSUMER_BCI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_neurotech',
                 type: 'macro_delta',
-                value: -0.03,
-                description: 'Slower BCI (Brain Computer Interface) progress'
+                value: -0.025,
+                description: 'Slower BCI (Brain Computer Interface) progress',
+                antiTechWeight: 0.45
             },
             {
                 macroField: 'globalTechProgressPolicyMultiplier',

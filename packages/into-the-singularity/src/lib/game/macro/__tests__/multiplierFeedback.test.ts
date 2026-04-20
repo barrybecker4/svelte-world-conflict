@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildMultiplierEventLinesFromDeltas, type MultiplierDelta } from '../multiplierFeedback';
 
 describe('buildMultiplierEventLinesFromDeltas', () => {
-    it('joins tech category deltas on one line in tree order with labels and percents only', () => {
+    it('joins tech category deltas on one line in tree order with labels and percents', () => {
         const deltas: MultiplierDelta[] = [
             {
                 kind: 'tech_category',
@@ -22,7 +22,7 @@ describe('buildMultiplierEventLinesFromDeltas', () => {
             }
         ];
         expect(buildMultiplierEventLinesFromDeltas(deltas)).toEqual([
-            'AI progress (-1.3%), Space progress (-13.0%)'
+            'AI tech progress (-1.3%), Space tech progress (-13.0%)'
         ]);
     });
 
@@ -55,8 +55,32 @@ describe('buildMultiplierEventLinesFromDeltas', () => {
         ];
         expect(buildMultiplierEventLinesFromDeltas(deltas)).toEqual([
             'Consumer Technology TAM (+5.0%)',
-            'Global progress (-2.0%)',
-            'Robotics progress (-10.0%)'
+            'Global tech progress (-2.0%)',
+            'Robotics tech progress (-10.0%)'
+        ]);
+    });
+
+    it('joins multiple TAM industry deltas on one line', () => {
+        const deltas: MultiplierDelta[] = [
+            {
+                kind: 'tam',
+                key: 'energy',
+                before: 1,
+                after: 0.95,
+                ratio: 0.95,
+                signedPercent: -5
+            },
+            {
+                kind: 'tam',
+                key: 'finance',
+                before: 1,
+                after: 1.02,
+                ratio: 1.02,
+                signedPercent: 2
+            }
+        ];
+        expect(buildMultiplierEventLinesFromDeltas(deltas)).toEqual([
+            'Energy TAM (-5.0%), Financial Services TAM (+2.0%)'
         ]);
     });
 });

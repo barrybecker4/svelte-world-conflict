@@ -11,6 +11,7 @@ import type { Industry } from '$lib/game/types/core';
 import { INDUSTRIES } from '$lib/game/constants';
 import { getMaxGdpGrowthCap } from '$lib/game/macro/macroIndicators';
 import { TECH_CATEGORIES } from '$lib/game/techTree/techTree';
+import { POLICY_QUESTIONS } from '../policyQuestions';
 
 function minimalMacro(overrides: Partial<MacroState> = {}): MacroState {
     const regulatoryEnvironment = Object.keys(INDUSTRIES).reduce(
@@ -439,6 +440,53 @@ describe('applyPolicyDecisionEffects', () => {
         const macroNo = minimalMacro();
         applyPolicyDecisionEffects(macroNo, base, 'no');
         expect(macroNo.corporateTaxPolicy).toBe('flat');
+    });
+
+    it('applies corporate_highly_progressive_tax global tech multipliers from catalog data', () => {
+        const q = POLICY_QUESTIONS.find((p) => p.id === 'corporate_highly_progressive_tax');
+        expect(q).toBeDefined();
+        const macroYes = minimalMacro({ globalTechProgressPolicyMultiplier: 1 });
+        applyPolicyDecisionEffects(macroYes, q!, 'yes');
+        expect(macroYes.globalTechProgressPolicyMultiplier).toBeCloseTo(0.98, 5);
+        const macroNo = minimalMacro({ globalTechProgressPolicyMultiplier: 1 });
+        applyPolicyDecisionEffects(macroNo, q!, 'no');
+        expect(macroNo.globalTechProgressPolicyMultiplier).toBeCloseTo(1.01, 5);
+    });
+
+    it('tech_read_thoughts yes keeps per-category tech multipliers above a floor on fresh macro', () => {
+        const q = POLICY_QUESTIONS.find((p) => p.id === 'tech_read_thoughts');
+        expect(q).toBeDefined();
+        const techProgressMultiplier = Object.fromEntries(TECH_CATEGORIES.map((c) => [c, 1.0])) as Record<
+            (typeof TECH_CATEGORIES)[number],
+            number
+        >;
+        const macro = minimalMacro({
+            techProgressMultiplier,
+            globalTechProgressPolicyMultiplier: 1
+        });
+        applyPolicyDecisionEffects(macro, q!, 'yes');
+        for (const c of TECH_CATEGORIES) {
+            const m = macro.techProgressMultiplier?.[c] ?? 1;
+            expect(m).toBeGreaterThan(0.88);
+        }
+    });
+
+    it('tech_read_thoughts yes avoids extreme uniform drag when category multipliers are already low', () => {
+        const q = POLICY_QUESTIONS.find((p) => p.id === 'tech_read_thoughts');
+        expect(q).toBeDefined();
+        const techProgressMultiplier = Object.fromEntries(TECH_CATEGORIES.map((c) => [c, 0.7])) as Record<
+            (typeof TECH_CATEGORIES)[number],
+            number
+        >;
+        const macro = minimalMacro({
+            techProgressMultiplier,
+            globalTechProgressPolicyMultiplier: 1
+        });
+        applyPolicyDecisionEffects(macro, q!, 'yes');
+        for (const c of TECH_CATEGORIES) {
+            const m = macro.techProgressMultiplier?.[c] ?? 1;
+            expect(m).toBeGreaterThan(0.55);
+        }
     });
 
     it('does not scale fearIndex when type is macro_absolute', () => {

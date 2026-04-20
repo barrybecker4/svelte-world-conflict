@@ -30,18 +30,19 @@ export const POLICY_QUESTIONS_MARS_LANDING: PolicyQuestion[] = [
                 value: 0.01,
                 description: 'Higher risk of extinction'
             },
+            { macroField: 'fearIndex', type: 'macro_delta', value: 0.02, description: 'Human extinction risk' },
             {
                 macroField: 'techProgressMultiplier_space',
                 type: 'macro_delta',
-                value: -0.02,
-                description: 'Without terraforming, space exploration is less of a priority'
-            },
-            { macroField: 'fearIndex', type: 'macro_delta', value: 0.02, description: 'Human extinction risk' }
+                value: -0.03,
+                description: 'Slower off-world engineering investment without a terraforming mandate',
+                antiTechWeight: 0.55
+            }
         ],
         consequenceYes: 'Important for humans to diversify away from Earth',
         consequenceNo: 'Higher risk of human extinction in the future',
         helpText:
-            'Making Mars or other bodies habitable might destroy native life (e.g. microbes). The choice weighs human diversification and survival against the moral status of potential extraterrestrial life.\n\nModel: Yes nudges population growth multiplier up and political stability down; No raises political stability and fear index (scaled in simulation). Global.\n\nDownstream: Affects population growth and space colonization narrative.'
+            'Making Mars or other bodies habitable might destroy native life (e.g. microbes). The choice weighs human diversification and survival against the moral status of potential extraterrestrial life.\n\nModel: Yes nudges population growth multiplier up, political stability down, and speeds the space tech multiplier; No raises political stability and fear index (scaled in simulation) and trims the space tech multiplier. Global.\n\nDownstream: Affects population growth and space colonization narrative.'
     },
 
     {

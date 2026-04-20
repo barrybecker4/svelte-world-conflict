@@ -26,6 +26,13 @@ export const POLICY_QUESTIONS_ADVANCED_LLMS: PolicyQuestion[] = [
                 type: 'macro_delta',
                 value: 0.01,
                 description: 'Clear rules reduce some fraud and consumer-harm scandals'
+            },
+            {
+                macroField: 'techProgressMultiplier_ai',
+                type: 'macro_delta',
+                value: -0.01,
+                description: 'Heavier compliance and reporting burdens slow some AI-adjacent research paths',
+                antiTechWeight: 0.5
             }
         ],
         effectsNo: [
@@ -54,14 +61,14 @@ export const POLICY_QUESTIONS_ADVANCED_LLMS: PolicyQuestion[] = [
             'Crypto remains relatively light-touch versus traditional finance, preserving access and innovation but with less formal separation from the banking system.',
         industryBenefitYes: ['finance'],
         helpText:
-            'As digital assets grow, governments can treat them like a parallel financial system to tax and fence off from banks, or leave room for self-custody and experimentation. Strict regulation and taxation may include things like mining taxes, no de minimis exemption, limits on crypto lending yield, and stronger separation between banking and crypto.\n\nModel: Yes moves global Bitcoin adoption down, raises regulatory strictness for all industries equally, and nudges political stability up. No does the opposite on adoption and stability. The “finance” tailwind label is narrative flavor; mechanics are macro-wide plus adoption.\n\nDownstream: A yes vote makes a coordinated global CBDC push more likely and weighs on Bitcoin adoption; a no vote modestly supports adoption and a looser boundary with legacy finance. If you vote **yes** here, a follow-on question may appear on whether to escalate to full debanking and chokepoint-style measures against crypto.'
+            'As digital assets grow, governments can treat them like a parallel financial system to tax and fence off from banks, or leave room for self-custody and experimentation. Strict regulation and taxation may include things like mining taxes, no de minimis exemption, limits on crypto lending yield, and stronger separation between banking and crypto.\n\nModel: Yes moves global Bitcoin adoption down, raises regulatory strictness for all industries equally, nudges political stability up, and trims the AI tech multiplier slightly. No does the opposite on adoption and stability and speeds AI research modestly. The “finance” tailwind label is narrative flavor; mechanics are macro-wide plus adoption.\n\nDownstream: A yes vote makes a coordinated global CBDC push more likely and weighs on Bitcoin adoption; a no vote modestly supports adoption and a looser boundary with legacy finance. If you vote **yes** here, a follow-on question may appear on whether to escalate to full debanking and chokepoint-style measures against crypto.'
     },
 
     {
         id: 'debank_crypto',
         milestoneId: 'advanced_llms',
         questionText:
-            'Should governments go beyond strict crypto rules to actively debank the industry by cutting fiat rails, sanctioning mixers, and taxing or freezing flows?',
+            'Should governments go beyond strict crypto rules to actively debank the industry—cutting fiat rails, sanctioning mixers, and taxing or freezing flows—to stop capital flight from fiat into Bitcoin?',
         baseProbability: 0.35,
         requirements: [{ decisionId: 'strict_crypto_regulation', value: 'yes' }],
         effectsYes: [

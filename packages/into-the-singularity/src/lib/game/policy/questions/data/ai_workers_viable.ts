@@ -66,8 +66,8 @@ export const POLICY_QUESTIONS_AI_WORKERS_VIABLE: PolicyQuestion[] = [
             {
                 macroField: 'globalTechProgressPolicyMultiplier',
                 type: 'macro_delta',
-                value: -0.025,
-                description: 'Higher taxes reduce R&D spending'
+                value: -0.02,
+                description: 'Slower cross-sector R&D from higher effective rates on frontier firms'
             },
             {
                 macroField: 'politicalStability',
@@ -87,7 +87,7 @@ export const POLICY_QUESTIONS_AI_WORKERS_VIABLE: PolicyQuestion[] = [
             {
                 macroField: 'globalTechProgressPolicyMultiplier',
                 type: 'macro_delta',
-                value: 0.025,
+                value: 0.02,
                 description: 'Stronger retained earnings for frontier firms lift R&D'
             },
             {
@@ -108,6 +108,6 @@ export const POLICY_QUESTIONS_AI_WORKERS_VIABLE: PolicyQuestion[] = [
         consequenceNo:
             'Corporate tax remains a relatively flat system, keeping effective tax rates similar across firms regardless of size.',
         helpText:
-            'As AI and automation drive corporate profits, societies may choose between a relatively flat corporate tax regime or a highly progressive one that places a larger burden on the biggest, most profitable companies.\n\nModel: Yes lowers GDP growth slightly, raises political stability, and lowers fear index (scaled in simulation); No does the opposite. Also sets corporate tax to progressive on Yes and flat on No.\n\nDownstream: Shifts GDP growth, political stability, and public anxiety; also switches flat vs progressive corporate tax in simulation.'
+            'As AI and automation drive corporate profits, societies may choose between a relatively flat corporate tax regime or a highly progressive one that places a larger burden on the biggest, most profitable companies.\n\nModel: Yes lowers GDP growth slightly, trims global tech progress multiplier, raises political stability, and lowers fear index (scaled in simulation); No raises GDP slightly, boosts global tech progress multiplier, and moves stability/fear the other way. Also sets corporate tax to progressive on Yes and flat on No.\n\nDownstream: Shifts GDP growth, tech pace, political stability, and public anxiety; also switches flat vs progressive corporate tax in simulation.'
     }
 ];

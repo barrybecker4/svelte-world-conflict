@@ -248,7 +248,7 @@ export function buildMultiplierEventLinesFromDeltas(deltas: MultiplierDelta[]): 
         );
     }
     if (techGlobal) {
-        lines.push(`Global progress (${formatSignedPercent(techGlobal.signedPercent)})`);
+        lines.push(`Global tech progress (${formatSignedPercent(techGlobal.signedPercent)})`);
     }
     if (techCatSorted.length) {
         lines.push(
