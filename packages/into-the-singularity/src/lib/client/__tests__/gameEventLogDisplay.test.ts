@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import type { GameEvent } from '$lib/game/types';
-import { getGameEventLogDescription, getGameEventLogTitle } from '../gameEventLogDisplay';
+import {
+    getEventLogAftermathCardFields,
+    getGameEventLogBodyDescription,
+    getGameEventLogDescription,
+    getGameEventLogTitle
+} from '../gameEventLogDisplay';
 
 function ev(partial: Partial<GameEvent> & Pick<GameEvent, 'id' | 'type'>): GameEvent {
     return {
@@ -42,5 +47,55 @@ describe('getGameEventLogDescription', () => {
             data: { consequence: 'Only consequence' }
         });
         expect(getGameEventLogDescription(e)).toBe('Only consequence');
+    });
+});
+
+describe('getGameEventLogBodyDescription', () => {
+    it('excludes multiplier appendix for tech_unlock', () => {
+        const e = ev({
+            id: 'tu1',
+            type: 'tech_unlock',
+            title: 'M',
+            description: 'ignored',
+            data: {
+                milestone: 'quantum_100_qubits',
+                multiplierEffects: ['Semiconductors TAM (+20.0%)']
+            }
+        });
+        expect(getGameEventLogBodyDescription(e)).toContain('100 logical qubits');
+        expect(getGameEventLogBodyDescription(e)).not.toContain('Multiplier impacts');
+    });
+});
+
+describe('getEventLogAftermathCardFields', () => {
+    it('returns multiplier-only card for tech_unlock with stored lines', () => {
+        const e = ev({
+            id: 'tu2',
+            type: 'tech_unlock',
+            title: 'M',
+            description: 'd',
+            data: {
+                milestone: 'quantum_100_qubits',
+                multiplierEffects: ['Semiconductors TAM (+20.0%)']
+            }
+        });
+        const card = getEventLogAftermathCardFields(e);
+        expect(card?.multiplierEffects).toEqual(['Semiconductors TAM (+20.0%)']);
+        expect(card?.consequence).toBe('');
+    });
+
+    it('returns multiplier-only card for black_swan with Global progress line', () => {
+        const e = ev({
+            id: 'bs1',
+            type: 'black_swan',
+            title: 'Refugee Crisis',
+            description: 'Mass displacement.',
+            data: {
+                eventId: 'refugee_crisis',
+                multiplierEffects: ['Global progress (-3.0%)']
+            }
+        });
+        const card = getEventLogAftermathCardFields(e);
+        expect(card?.multiplierEffects).toEqual(['Global progress (-3.0%)']);
     });
 });

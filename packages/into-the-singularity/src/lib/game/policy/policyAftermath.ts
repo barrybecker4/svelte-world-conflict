@@ -136,6 +136,7 @@ export interface PolicyResolvedAftermathCardFields {
     consequence: string;
     hints: string[];
     industryLine: string;
+    multiplierEffects: string[];
 }
 
 /**
@@ -149,7 +150,10 @@ export function getPolicyResolvedAftermathCardFields(
         ? data.aftermathMacroHints.filter((x): x is string => typeof x === 'string')
         : [];
     const industryLine = typeof data.aftermathIndustryLine === 'string' ? data.aftermathIndustryLine.trim() : '';
-    if (hints.length === 0 && !industryLine) return null;
+    const multiplierEffects = Array.isArray(data.multiplierEffects)
+        ? data.multiplierEffects.filter((x): x is string => typeof x === 'string')
+        : [];
+    if (hints.length === 0 && !industryLine && multiplierEffects.length === 0) return null;
     const consequence = typeof data.consequence === 'string' ? data.consequence.trim() : '';
-    return { consequence, hints, industryLine };
+    return { consequence, hints, industryLine, multiplierEffects };
 }
