@@ -30,6 +30,12 @@ export const POLICY_QUESTIONS_MARS_LANDING: PolicyQuestion[] = [
                 value: 0.01,
                 description: 'Higher risk of extinction'
             },
+            {
+                macroField: 'techProgressMultiplier_space',
+                type: 'macro_delta',
+                value: -0.02,
+                description: 'Without terraforming, space exploration is less of a priority'
+            },
             { macroField: 'fearIndex', type: 'macro_delta', value: 0.02, description: 'Human extinction risk' }
         ],
         consequenceYes: 'Important for humans to diversify away from Earth',

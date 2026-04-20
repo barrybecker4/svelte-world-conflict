@@ -50,7 +50,6 @@ export const POLICY_QUESTIONS_AI_WORKERS_VIABLE: PolicyQuestion[] = [
         helpText:
             'AI systems are now capable enough to hold and manage assets. Societies must decide whether to treat them as economic actors with property rights, or restrict ownership to humans only.\n\nModel: Yes raises GDP, Bitcoin adoption, and the AI tech multiplier but cuts political stability. No does the opposite on GDP/AI tech and raises stability. Global; AI industry label is flavor.\n\nDownstream: This unlocks or blocks later questions (e.g. AI legal personhood).'
     },
-
     {
         id: 'corporate_highly_progressive_tax',
         milestoneId: 'ai_workers_viable',
@@ -63,6 +62,12 @@ export const POLICY_QUESTIONS_AI_WORKERS_VIABLE: PolicyQuestion[] = [
                 type: 'macro_delta',
                 value: -0.008,
                 description: 'Higher effective rates on largest firms dampen headline growth slightly'
+            },
+            {
+                macroField: 'globalTechProgressPolicyMultiplier',
+                type: 'macro_delta',
+                value: -0.025,
+                description: 'Higher taxes reduce R&D spending'
             },
             {
                 macroField: 'politicalStability',
