@@ -56,6 +56,11 @@ export function usesHardBitcoinInvestmentRules(context: AIDecisionContext): bool
     return context.difficulty === 'hard' || context.stance === 'maximalist';
 }
 
+/** Hard difficulty + maximalist stance: aggressive BTC and lean RD/marketing budgets. */
+export function isHardMaximalist(context: AIDecisionContext): boolean {
+    return context.difficulty === 'hard' && context.stance === 'maximalist';
+}
+
 export function buildAIDecisionContext(
     company: Company,
     state: GameState,

@@ -14,7 +14,7 @@ export const POLICY_QUESTIONS_FUSION_10_PERCENT: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_energy',
                 type: 'macro_delta',
-                value: -0.09,
+                value: -0.08,
                 description: 'Slower tech expansion'
             }
         ],

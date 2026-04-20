@@ -45,6 +45,15 @@ export function getEngineeringAdequatePercent(prefs: IndustryBudgetPreference): 
     return prefs.engineeringAdequatePercent ?? DEFAULT_ENGINEERING_ADEQUATE_PERCENT;
 }
 
+/**
+ * Minimum marketing % at which weekly brand decay is zero (matches `getWeeklyBrandDecay` threshold).
+ */
+export function getMarketingPercentThresholdForZeroBrandDecay(industry: Industry): number {
+    const prefs = INDUSTRY_BUDGET_PREFERENCES[industry];
+    const minAdvisable = prefs.marketingGuidance != null ? prefs.marketingGuidance[1] : 5;
+    return Math.max(getMarketingOutlierBelow(prefs), minAdvisable);
+}
+
 export const INDUSTRY_BUDGET_PREFERENCES: Record<Industry, IndustryBudgetPreference> = {
     ai_ml: {
         rdMin: 10,

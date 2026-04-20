@@ -52,7 +52,7 @@ export const POLICY_QUESTIONS_HUMANOID_1_PER_1000: PolicyQuestion[] = [
         consequenceNo: 'Wars increasingly waged by robots. Slightly higher risk of robots exterminating humans',
         industryBenefitNo: ['robotics', 'defense'],
         industryTamEffectsYes: [
-            { target: 'robotics', factor: 0.95 },
+            { target: 'robotics', factor: 0.96 },
             { target: 'defense', factor: 0.95 }
         ],
         helpText:

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { decideInvestments, AI_BITCOIN_STANDARD_CONVERSION_TAG } from '../budget/investments';
+import { getInvestmentCapPercent } from '../budget/investments/capacity';
 import { addDays } from '$lib/game/utils/dateUtils';
 import { minimalCompany, minimalMacro, minimalAiDecisionContext } from './aiTestHelpers';
 import { processInvestmentOrders } from '$lib/game/market/investments';
@@ -341,6 +342,48 @@ describe('decideInvestments', () => {
         const amountHigh = btcHigh.reduce((sum, o) => sum + (o.amount ?? 0), 0);
         expect(amountHigh).toBeGreaterThanOrEqual(amountLow);
         expect(amountLow).toBeGreaterThanOrEqual(100);
+    });
+
+    it('hard maximalist allocates more BTC than easy maximalist at the same adoption and cash', () => {
+        const company = minimalCompany({
+            id: 'c1',
+            cash: 500_000,
+            valuation: 1_000_000,
+            aiStance: 'maximalist',
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            }
+        });
+        const macro = minimalMacro({
+            bitcoinAdoption: 25,
+            marketSentiment: 0.5,
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 300000 }
+        });
+        const ctxHard = minimalAiDecisionContext({
+            company,
+            macro,
+            gameYear: 2035,
+            difficulty: 'hard',
+            stance: 'maximalist'
+        });
+        const ctxEasy = minimalAiDecisionContext({
+            company,
+            macro,
+            gameYear: 2035,
+            difficulty: 'easy',
+            stance: 'maximalist'
+        });
+        const ordersHard = decideInvestments(ctxHard);
+        const ordersEasy = decideInvestments(ctxEasy);
+        const btcHard = ordersHard.filter(o => o.asset === 'bitcoin' && o.side === 'buy').reduce((s, o) => s + o.amount, 0);
+        const btcEasy = ordersEasy.filter(o => o.asset === 'bitcoin' && o.side === 'buy').reduce((s, o) => s + o.amount, 0);
+        expect(btcHard).toBeGreaterThan(btcEasy);
+        expect(getInvestmentCapPercent(ctxHard, true, true)).toBeGreaterThan(getInvestmentCapPercent(ctxEasy, true, true));
     });
 
     it('hard AI allocates more BTC than medium at the same adoption and cash', () => {

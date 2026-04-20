@@ -19,7 +19,7 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: 0.025,
+                value: 0.02,
                 description: 'Faster advancement'
             }
         ],
@@ -39,7 +39,7 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: -0.07,
+                value: -0.03,
                 description: 'Slower advancement'
             }
         ],
@@ -81,7 +81,7 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: 0.03,
+                value: 0.02,
                 description: 'Faster robot integration'
             }
         ],
@@ -103,7 +103,7 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
             {
                 macroField: 'aiProductivityGain',
                 type: 'macro_delta',
-                value: 0.07,
+                value: 0.06,
                 description: 'Healthcare, military, legal more efficient'
             },
             {
@@ -115,7 +115,7 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: 0.04,
+                value: 0.03,
                 description: 'Faster AI deployment'
             }
         ],
@@ -135,7 +135,7 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: -0.06,
+                value: -0.05,
                 description: 'Slower AI rollout'
             }
         ],
@@ -242,7 +242,7 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: 0.05,
+                value: 0.04,
                 description: 'AI development accelerates'
             },
             {

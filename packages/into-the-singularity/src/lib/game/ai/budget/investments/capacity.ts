@@ -1,13 +1,17 @@
 import type { WeeklyBudget } from '$lib/game/types';
 import { getDifficultyMultiplier } from '../percentages';
-import { usesHardBitcoinInvestmentRules, type AIDecisionContext } from '../../shared/context';
+import { isHardMaximalist, usesHardBitcoinInvestmentRules, type AIDecisionContext } from '../../shared/context';
 import { createMarketBuyOrder, type SupportedPortfolioAsset } from './orderHelpers';
 import { BITCOIN_ADOPTION_SIGNIFICANT_PCT, MIN_ORDER_AMOUNT } from './investmentConstants';
 
 const MAXIMALIST_MIN_BITCOIN_SHARE_OF_CAP = 0.7;
+const HARD_MAXIMALIST_MIN_BITCOIN_SHARE_OF_CAP = 0.75;
 /** Weekly invest cap multiplier for maximalist stance; result capped by MAX_MAXIMALIST_WEEKLY_INVEST_CAP. */
 const MAXIMALIST_INVEST_CAP_MULTIPLIER = 1.125;
 const MAX_MAXIMALIST_WEEKLY_INVEST_CAP = 0.48;
+/** Stronger cap lift for hard + maximalist only (easy/medium maximalist keep values above). */
+const HARD_MAXIMALIST_INVEST_CAP_MULTIPLIER = 1.2;
+const MAX_HARD_MAXIMALIST_WEEKLY_INVEST_CAP = 0.52;
 
 /** Smoothed 0..1 from adoption percent (smoothstep) to reduce cliff-only behavior. */
 export function smoothBitcoinAdoptionScale(macro: AIDecisionContext['macro']): number {
@@ -22,6 +26,7 @@ export interface InvestmentState {
 }
 
 export function getMinBitcoinShareOfCap(context: AIDecisionContext): number {
+    if (isHardMaximalist(context)) return HARD_MAXIMALIST_MIN_BITCOIN_SHARE_OF_CAP;
     if (context.stance === 'maximalist') return MAXIMALIST_MIN_BITCOIN_SHARE_OF_CAP;
     return usesHardBitcoinInvestmentRules(context) ? 0.5 : 0.4;
 }
@@ -37,7 +42,9 @@ export function getInvestmentCapPercent(
     if (hasHighAdoption) {
         let pct = getDifficultyMultiplier(difficulty, { easy: 0.1, medium: 0.2, hard: 0.42 });
         if (context.stance === 'maximalist') {
-            pct = Math.min(pct * MAXIMALIST_INVEST_CAP_MULTIPLIER, MAX_MAXIMALIST_WEEKLY_INVEST_CAP);
+            const mult = isHardMaximalist(context) ? HARD_MAXIMALIST_INVEST_CAP_MULTIPLIER : MAXIMALIST_INVEST_CAP_MULTIPLIER;
+            const cap = isHardMaximalist(context) ? MAX_HARD_MAXIMALIST_WEEKLY_INVEST_CAP : MAX_MAXIMALIST_WEEKLY_INVEST_CAP;
+            pct = Math.min(pct * mult, cap);
         }
         return pct;
     }
@@ -45,7 +52,9 @@ export function getInvestmentCapPercent(
     if (strictBitcoinPath) {
         let pct = getDifficultyMultiplier(difficulty, { easy: 0.08, medium: 0.16, hard: 0.4 });
         if (context.stance === 'maximalist') {
-            pct = Math.min(pct * MAXIMALIST_INVEST_CAP_MULTIPLIER, MAX_MAXIMALIST_WEEKLY_INVEST_CAP);
+            const mult = isHardMaximalist(context) ? HARD_MAXIMALIST_INVEST_CAP_MULTIPLIER : MAXIMALIST_INVEST_CAP_MULTIPLIER;
+            const cap = isHardMaximalist(context) ? MAX_HARD_MAXIMALIST_WEEKLY_INVEST_CAP : MAX_MAXIMALIST_WEEKLY_INVEST_CAP;
+            pct = Math.min(pct * mult, cap);
         }
         return pct;
     }

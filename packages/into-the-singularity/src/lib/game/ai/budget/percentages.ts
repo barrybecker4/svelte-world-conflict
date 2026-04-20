@@ -7,7 +7,7 @@ import {
     type BudgetGuidance
 } from '$lib/game/constants/industryBudgetPreferences';
 import { getWeeklyFinancials, isInHiringDistress } from '../workforce/financials';
-import type { AIDecisionContext } from '../shared/context';
+import { isHardMaximalist, type AIDecisionContext } from '../shared/context';
 import { applyNetWorthTilt } from './percentages/netWorthTilt';
 import { getAiPayrollTargetPercent } from './percentages/aiPayrollSchedule';
 
@@ -52,7 +52,12 @@ export function decideRDPercent(context: AIDecisionContext): number {
     if (context.stance === 'rd_racer') {
         rd += 12;
     }
-    return clampPercent(applyNetWorthTilt(context, rd, 'rd', cashRatio));
+    rd = applyNetWorthTilt(context, rd, 'rd', cashRatio);
+    if (isHardMaximalist(context)) {
+        const rdMin = INDUSTRY_BUDGET_PREFERENCES[company.industry].rdMin ?? 10;
+        rd = Math.max(rdMin, rd * 0.76);
+    }
+    return clampPercent(rd);
 }
 
 export function decideMarketingPercent(context: AIDecisionContext): number {

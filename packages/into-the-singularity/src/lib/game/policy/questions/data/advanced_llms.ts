@@ -45,7 +45,7 @@ export const POLICY_QUESTIONS_ADVANCED_LLMS: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: 0.04,
+                value: 0.02,
                 description: 'More open compute and data regimes speed AI research'
             },
             {

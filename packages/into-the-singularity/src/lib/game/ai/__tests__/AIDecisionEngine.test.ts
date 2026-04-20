@@ -9,6 +9,7 @@ import {
     type RDFocusScoringContext
 } from '../research/focus';
 import { computeNetWorthStanding } from '../shared/context';
+import { getHardMaximalistMinMarketingPercent } from '../budget/hardMaximalistDiscretionary';
 
 function stateForRDFocus(
     company: ReturnType<typeof minimalCompany>,
@@ -154,6 +155,34 @@ describe('generateAIBudget', () => {
         const bDiv = generateAIBudget(diversifiedCo, state, 'medium');
         const bRace = generateAIBudget(racer, state, 'medium');
         expect(bRace.rdPercent).toBeGreaterThan(bDiv.rdPercent);
+    });
+
+    it('hard maximalist lowers RD versus hard diversified, enforces marketing floor, and keeps reserve at most 30%', () => {
+        const diversifiedCo = minimalCompany({
+            id: 'c-div',
+            industry: 'ai_ml',
+            cash: 2e6,
+            valuation: 5e6,
+            aiStance: 'diversified',
+            brandStrength: 95
+        });
+        const maximalistCo = minimalCompany({
+            id: 'c-mx',
+            industry: 'ai_ml',
+            cash: 2e6,
+            valuation: 5e6,
+            aiStance: 'maximalist',
+            brandStrength: 95
+        });
+        const stateDiv = minimalGameState();
+        stateDiv.companies.set(diversifiedCo.id, diversifiedCo);
+        const stateMx = minimalGameState();
+        stateMx.companies.set(maximalistCo.id, maximalistCo);
+        const bDiv = generateAIBudget(diversifiedCo, stateDiv, 'hard');
+        const bMx = generateAIBudget(maximalistCo, stateMx, 'hard');
+        expect(bMx.rdPercent).toBeLessThan(bDiv.rdPercent);
+        expect(bMx.marketingPercent).toBeGreaterThanOrEqual(getHardMaximalistMinMarketingPercent('ai_ml') - 1e-6);
+        expect(getReservePercent(bMx)).toBeLessThanOrEqual(30);
     });
 });
 
