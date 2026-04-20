@@ -508,6 +508,7 @@
             pendingPolicyQuestion == null &&
             !hasDealPending &&
             !gameEnded;
+        const gid = gameId;
         if (!running) {
             if (tickIntervalId) {
                 clearInterval(tickIntervalId);
@@ -517,8 +518,27 @@
         }
         const rate = actualTimeRate;
         const delayMs = (1 / rate) * 1000;
+        let lastSimMarker: { gameId: string; tick: number; dateMs: number } | null = null;
         const id = setInterval(() => {
-            playSoundSafe(audioSystem, SOUNDS.TIME_TICK);
+            const s = get(gameState);
+            if (!s?.currentDate || !gid) return;
+            let dateMs: number;
+            try {
+                const d = s.currentDate;
+                dateMs = d instanceof Date ? d.getTime() : new Date(d as string).getTime();
+                if (Number.isNaN(dateMs)) return;
+            } catch {
+                return;
+            }
+            const tick = s.tickCount ?? 0;
+            if (!lastSimMarker || lastSimMarker.gameId !== gid) {
+                lastSimMarker = { gameId: gid, tick, dateMs };
+                return;
+            }
+            if (tick > lastSimMarker.tick || dateMs > lastSimMarker.dateMs) {
+                playSoundSafe(audioSystem, SOUNDS.TIME_TICK);
+                lastSimMarker = { gameId: gid, tick, dateMs };
+            }
         }, delayMs);
         tickIntervalId = id;
         return () => {

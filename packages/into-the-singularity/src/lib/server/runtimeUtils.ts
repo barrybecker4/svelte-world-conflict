@@ -28,3 +28,4 @@ export function isKvFallbackAllowed(): boolean {
     const env = maybeProcess?.env;
     return env?.ALLOW_KV_FALLBACK === 'true';
 }
+

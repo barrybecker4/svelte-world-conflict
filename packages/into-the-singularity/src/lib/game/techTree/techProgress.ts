@@ -44,7 +44,7 @@ export function simulationDayIndexFromStart(startDate: Date, gameDate: Date): nu
  * **`EARLY_TECH_IMPULSE_RAMP_ACHIEVEMENTS` direction:** smaller N reaches full `earlyTechImpulseFraction`
  * sooner — i.e. it **speeds** the transition out of the early penalty if you lower N.
  */
-const DAILY_PROGRESS_BASE_SCALE = 36;
+const DAILY_PROGRESS_BASE_SCALE = 35;
 const TECH_POLICY_CLIMATE_IMPULSE_EXPONENT = 0.8;
 /**
  * Floor was 0.72 — too generous: even at the lowest per-category multiplier (`MIN_POLICY_TECH_MULTIPLIER = 0.25`)

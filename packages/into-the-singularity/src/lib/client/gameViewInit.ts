@@ -57,7 +57,7 @@ export function getExistingBankruptcyEventIds(state: GameState | null, currentCo
 
 export function getRequestedTimeRateFromState(gameStateData: GameState | null, playerId: string | null): number {
     if (!gameStateData || !playerId) return 1;
-    const timeControl = gameStateData.timeControl;
-    const vote = timeControl.playerVotes.get(playerId);
+    const votes = gameStateData.timeControl.playerVotes;
+    const vote = votes instanceof Map ? votes.get(playerId) : (votes as Record<string, number> | undefined)?.[playerId];
     return vote !== undefined ? vote : 1;
 }

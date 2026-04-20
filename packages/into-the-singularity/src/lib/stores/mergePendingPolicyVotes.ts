@@ -104,11 +104,12 @@ export function mergePendingPolicyVotesFromCurrent(
 ): void {
     pruneExpiredLocalPolicyVoteAcks();
     if (!incoming.macro || !effectivePlayerId) return;
-    const incomingList = incoming.macro.pendingPolicyQuestions;
+    let incomingList = incoming.macro.pendingPolicyQuestions;
     if (!incomingList?.length) {
-        if (gameId) {
-            clearLocalPolicyVoteAcksForGame(gameId);
-        }
+        // Server sent no pending rows: authoritative (all resolved or no policy phase). Do not
+        // rehydrate from current — that would resurrect stale rows after a completed policy series
+        // and block time UI. Do not clear local acks here: empty can appear briefly in a race
+        // before policy rows land on the next tick.
         return;
     }
 

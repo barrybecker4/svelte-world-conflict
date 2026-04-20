@@ -85,6 +85,26 @@ function restorePlayerVotes(
     }
 }
 
+/**
+ * Wire `timeControl.playerVotes` from `company.timeVote` when a founder has no vote entry.
+ * Simulation uses `timeControl` only; a missing entry can make the server run at base rate or
+ * leave a stale 0 from other flows while the company row still reflects the player's rate.
+ */
+function syncTimeControlVotesFromCompanies(state: GameState): void {
+    const tc = state.timeControl;
+    if (!tc?.setPlayerVote) return;
+    for (const company of state.companies.values()) {
+        if (company.status !== 'active') continue;
+        const founderId = company.founderId;
+        if (!founderId) continue;
+        const vote = company.timeVote;
+        if (typeof vote !== 'number' || !Number.isFinite(vote)) continue;
+        if (!tc.playerVotes.has(founderId)) {
+            tc.setPlayerVote(founderId, vote);
+        }
+    }
+}
+
 function validateCompaniesShares(companies: Map<string, Company>): void {
     for (const company of companies.values()) {
         if (company.sharesOutstanding == null || company.sharesOutstanding <= 0) {
@@ -137,6 +157,7 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
          * in-memory snapshot.
          */
         applySavedGlobalProgressToTechCatalog(gs.techMilestones);
+        syncTimeControlVotesFromCompanies(gs);
         return gs;
     }
 
@@ -174,7 +195,7 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
 
     const serverActualTimeRate = readServerActualTimeRateFromSerialized(serialized.timeControl);
 
-    return {
+    const state = {
         ...serialized,
         companies,
         proposals,
@@ -187,4 +208,6 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
         macroHistory: macroHistory || [],
         ...(serverActualTimeRate !== undefined && { serverActualTimeRate })
     } as GameState;
+    syncTimeControlVotesFromCompanies(state);
+    return state;
 }

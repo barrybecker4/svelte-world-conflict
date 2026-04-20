@@ -15,7 +15,9 @@ export async function persistTickState(
     stateChanged: boolean
 ): Promise<boolean> {
     const saveThrottled = now - active.lastSaveAt < SAVE_THROTTLE_MS;
-    if (!saveThrottled) {
+    // Always persist when simulation mutated: throttling only idle/no-op ticks avoids stale
+    // `lastUpdateAt` on storage while in-memory state advanced (client ordering + reloads).
+    if (stateChanged || !saveThrottled) {
         try {
             await storage.saveGame(game, game.lastUpdateAt || 0);
             active.lastSaveAt = now;

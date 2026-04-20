@@ -52,6 +52,17 @@ describe('deserializeGameState', () => {
         expect(restored.timeControl).toBeInstanceOf(TimeControlImpl);
     });
 
+    it('fills timeControl.playerVotes from company.timeVote when the vote map omits the founder', () => {
+        const state = minimalGameState();
+        state.timeControl = new TimeControlImpl(1);
+        state.companies.set('c1', minimalCompany({ id: 'c1', founderId: 'solo', timeVote: 5 }));
+        const serialized = serializeGameState(state) as Record<string, unknown>;
+        const tc = serialized.timeControl as { playerVotes?: Record<string, number> };
+        tc.playerVotes = {};
+        const restored = deserializeGameState(serialized as Parameters<typeof deserializeGameState>[0]);
+        expect(restored.timeControl.playerVotes.get('solo')).toBe(5);
+    });
+
     it('copies timeControl.actualRate from wire into serverActualTimeRate', () => {
         const state = minimalGameState();
         state.timeControl = new TimeControlImpl(1);
