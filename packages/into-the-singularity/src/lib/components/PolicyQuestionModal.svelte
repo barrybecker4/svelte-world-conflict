@@ -72,6 +72,11 @@
     });
 
     $effect(() => {
+        void effectQuestionId;
+        lobbyDollars = 0;
+    });
+
+    $effect(() => {
         if (!effectQuestionId) lastSpokenQuestionId = null;
     });
 
