@@ -143,6 +143,8 @@
     const connections = $derived.by(() => {
         const conns: Array<{
             edgeKey: string;
+            fromId: string;
+            toId: string;
             from: { x: number; y: number };
             to: { x: number; y: number };
             fromCategory: string;
@@ -161,6 +163,8 @@
                 if (prereqPos && prereqMilestone) {
                     conns.push({
                         edgeKey: `${prereqId}-${node.milestone.id}`,
+                        fromId: prereqId,
+                        toId: node.milestone.id,
                         from: prereqPos,
                         to: { x: node.x, y: node.y },
                         fromCategory: prereqMilestone.category,
@@ -172,13 +176,6 @@
         return conns;
     });
 
-    const connectionsDraw = $derived.by(() =>
-        connections.map((c) => ({
-            ...c,
-            seg: clipEdgeBetweenAnchoredCards(c.from, c.to),
-        }))
-    );
-    
     // Filter controls (use 'all' so <select> shows option labels; null leaves the control blank)
     let selectedCategory = $state('all');
     let selectedStatus = $state('all');
@@ -191,16 +188,34 @@
         if (selectedCategory && selectedCategory !== 'all') {
             filtered = filtered.filter((n) => n.milestone.category === selectedCategory);
         }
-        if (selectedStatus && selectedStatus !== 'all') {
-            filtered = filtered.filter((n) => {
-                const g = lookup?.get(n.milestone.id);
-                const m = g !== undefined ? { ...n.milestone, globalProgress: g } : n.milestone;
-                const status = getMilestoneUnlockStatus(m, company, macro);
+        filtered = filtered.filter((n) => {
+            const g = lookup?.get(n.milestone.id);
+            const m = g !== undefined ? { ...n.milestone, globalProgress: g } : n.milestone;
+            const status = getMilestoneUnlockStatus(m, company, macro);
+            if (selectedStatus && selectedStatus !== 'all') {
                 return status === selectedStatus;
-            });
-        }
+            }
+            // Keep unreached, right-side milestones mysterious in default view.
+            return status !== 'locked';
+        });
         return filtered;
     });
+
+    const visibleNodeIds = $derived.by(() => new Set(filteredLayout.map((n) => n.milestone.id)));
+
+    const filteredConnections = $derived.by(() => {
+        const visible = visibleNodeIds;
+        return connections.filter(
+            (conn) => visible.has(conn.fromId) && visible.has(conn.toId)
+        );
+    });
+
+    const connectionsDraw = $derived.by(() =>
+        filteredConnections.map((c) => ({
+            ...c,
+            seg: clipEdgeBetweenAnchoredCards(c.from, c.to),
+        }))
+    );
     
     // Zoom and pan
     let zoom = $state(1);
