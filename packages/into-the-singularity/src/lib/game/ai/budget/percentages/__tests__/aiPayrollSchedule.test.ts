@@ -18,6 +18,8 @@ describe('getAiPayrollTargetPercent', () => {
 
     it('hard: high ceiling late game', () => {
         expect(getAiPayrollTargetPercent('hard', 2023, true)).toBe(0);
+        expect(getAiPayrollTargetPercent('hard', 2026, true)).toBe(90);
+        expect(getAiPayrollTargetPercent('hard', 2037, true)).toBe(98);
         expect(getAiPayrollTargetPercent('hard', 2050, true)).toBe(99);
     });
 });

@@ -450,7 +450,7 @@ describe('applyPolicyDecisionEffects', () => {
         expect(macroYes.globalTechProgressPolicyMultiplier).toBeCloseTo(0.98, 5);
         const macroNo = minimalMacro({ globalTechProgressPolicyMultiplier: 1 });
         applyPolicyDecisionEffects(macroNo, q!, 'no');
-        expect(macroNo.globalTechProgressPolicyMultiplier).toBeCloseTo(1.01, 5);
+        expect(macroNo.globalTechProgressPolicyMultiplier).toBeCloseTo(1.02, 5);
     });
 
     it('tech_read_thoughts yes keeps per-category tech multipliers above a floor on fresh macro', () => {

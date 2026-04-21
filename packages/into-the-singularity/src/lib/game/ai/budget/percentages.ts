@@ -126,17 +126,45 @@ export function decideManufacturingPercent(context: AIDecisionContext): number {
 
 export { getAiPayrollTargetPercent };
 
+function getHardPayrollFloorPercent(gameYear: number): number {
+    if (gameYear < 2026) return 10;
+    if (gameYear < 2027) return 40;
+    if (gameYear < 2028) return 70;
+    if (gameYear < 2030) return 90;
+    if (gameYear < 2032) return 95;
+    if (gameYear < 2036) return 98;
+    return 99;
+}
+
 export function decideAiPayrollPercent(context: AIDecisionContext): number {
     const { company, macro, difficulty, gameYear } = context;
     const cashRatio = calculateCashRatio(company);
     const financials = getWeeklyFinancials(company);
-    if (cashRatio < 0.15) return 0;
-    if (isInHiringDistress(financials, company)) return 0;
+    const severeCashStress = cashRatio < 0.05;
+    const mildCashStress = cashRatio < 0.15;
+    const hiringDistress = isInHiringDistress(financials, company);
+
+    if (difficulty !== 'hard') {
+        if (mildCashStress) return 0;
+        if (hiringDistress) return 0;
+    } else if (severeCashStress && hiringDistress) {
+        return 0;
+    }
 
     const annualAiCostPerHumanEquivalent =
         CorporateCalculator.calculateEffectiveAICostPerHumanEquivalent(company, macro, gameYear) * 12;
     const annualHumanSalary = getEffectiveHumanSalary(company, macro);
     const isAiCostEffective = annualAiCostPerHumanEquivalent < annualHumanSalary * 1.2;
+    const baseTarget = getAiPayrollTargetPercent(difficulty, gameYear, isAiCostEffective);
 
-    return getAiPayrollTargetPercent(difficulty, gameYear, isAiCostEffective);
+    if (difficulty !== 'hard') {
+        return clampPercent(baseTarget);
+    }
+
+    const hardFloor = getHardPayrollFloorPercent(gameYear);
+    if (severeCashStress || hiringDistress) {
+        return clampPercent(Math.max(baseTarget * 0.5, hardFloor * 0.5));
+    }
+
+    return clampPercent(Math.max(baseTarget, hardFloor));
 }

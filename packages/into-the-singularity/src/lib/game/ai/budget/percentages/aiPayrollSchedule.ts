@@ -20,9 +20,10 @@ export function getAiPayrollTargetPercent(
     }
 
     if (gameYear < 2024) return 0;
-    if (gameYear < 2027) return 10 + ((gameYear - 2024) / 3) * 10;
-    if (gameYear < 2030) return 25 + ((gameYear - 2027) / 3) * 20;
-    if (gameYear < 2035) return 50 + ((gameYear - 2030) / 5) * 25;
-    if (gameYear < 2045) return 79 + ((gameYear - 2035) / 10) * 20;
+    if (gameYear < 2025) return 65;
+    if (gameYear < 2026) return 82;
+    if (gameYear < 2030) return 90;
+    if (gameYear < 2035) return 95;
+    if (gameYear < 2045) return 98;
     return 99;
 }

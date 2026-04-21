@@ -16,22 +16,6 @@ export const MATERIALS_TECH_MILESTONES: TechMilestone[] = [
         effects: [{ type: 'tam_multiply', target: 'semiconductors', factor: 1.05 }]
     },
     {
-        id: 'fusion_commercial_magnets',
-        name: 'Commercial Fusion Confinement Magnets',
-        category: 'materials',
-        description: 'High-field superconducting magnets manufactured for commercial fusion reactors',
-        prerequisites: ['graphene_industrial'],
-        minDaysAfterPrereq: 110,
-        difficulty: 26,
-        displayOrder: 1,
-        licenseTier: 2,
-        globalProgress: 0,
-        effects: [
-            { type: 'tam_multiply', target: 'energy', factor: 1.1 },
-            { type: 'macro_change', macroField: 'marketSentiment', macroValue: 0.025 }
-        ]
-    },
-    {
         id: 'perovskite_solar_commercial',
         name: 'Commercial Perovskite Solar Cells',
         category: 'materials',
@@ -39,12 +23,28 @@ export const MATERIALS_TECH_MILESTONES: TechMilestone[] = [
         prerequisites: ['graphene_industrial'],
         minDaysAfterPrereq: 95,
         difficulty: 19,
-        displayOrder: 2,
+        displayOrder: 1,
         licenseTier: 2,
         globalProgress: 0,
         effects: [
             { type: 'tam_multiply', target: 'energy', factor: 1.07 },
             { type: 'macro_change', macroField: 'energyCostMultiplier', macroValue: 0.97 }
+        ]
+    },
+    {
+        id: 'fusion_commercial_magnets',
+        name: 'Commercial Fusion Confinement Magnets',
+        category: 'materials',
+        description: 'High-field superconducting magnets manufactured for commercial fusion reactors',
+        prerequisites: ['graphene_industrial'],
+        minDaysAfterPrereq: 105,
+        difficulty: 26,
+        displayOrder: 2,
+        licenseTier: 2,
+        globalProgress: 0,
+        effects: [
+            { type: 'tam_multiply', target: 'energy', factor: 1.05 },
+            { type: 'macro_change', macroField: 'marketSentiment', macroValue: 0.02 }
         ]
     },
     {

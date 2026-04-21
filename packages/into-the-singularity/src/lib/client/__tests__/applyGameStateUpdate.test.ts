@@ -25,7 +25,7 @@ describe('applyGameStateUpdate', () => {
         );
     });
 
-    it('sends reconnect and rate vote for active company once', () => {
+    it('sends reconnect and rate vote for active company once', async () => {
         const sendTimeRateVote = vi.fn(() => Promise.resolve());
         const onApplied = vi.fn();
         const setHasSentReconnect = vi.fn();
@@ -43,6 +43,8 @@ describe('applyGameStateUpdate', () => {
             getCurrentCompany: () => null,
             onApplied
         });
+
+        await Promise.resolve();
 
         expect(updateGameStateMock).toHaveBeenCalledTimes(1);
         expect(updateGameStateMock).toHaveBeenCalledWith(
