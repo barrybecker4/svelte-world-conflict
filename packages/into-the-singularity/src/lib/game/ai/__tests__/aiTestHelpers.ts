@@ -76,15 +76,8 @@ const baseCompany: Company = {
     portfolio: { stock_index: 0, bond_index: 0, gold: 0, bitcoin: 0, real_estate: 0, player_companies: new Map() },
     techState: defaultTechState,
     humanityMetrics: {
-        techAcceleration: 0,
         jobsCreatedNet: 0,
-        ubiContributions: 0,
-        openResearch: 0,
-        crisisMitigation: 0,
-        survivalBonus: 0,
-        massLayoffs: 0,
-        workerExploitation: 0,
-        crisisProfiteering: 0
+        massLayoffs: 0
     },
     timeVote: 1
 };
@@ -125,8 +118,6 @@ export function minimalMacro(overrides: Partial<MacroState> = {}): MacroState {
         yearsOnBtcStandard: 0,
         achievedMilestones: [],
         achievedMilestoneDates: {},
-        aggregateHumanityTechAcceleration: 0,
-        aggregateHumanityOpenResearch: 0,
         globalAIPopulation: { total: 0, byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 } },
         aiProductivityGain: 0,
         energyCostMultiplier: 1,

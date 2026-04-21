@@ -12,7 +12,6 @@ import { recordSnapshot, updateAssetPrices, updateLastSnapshotAfterEvents } from
 import { advanceGlobalTech, getMilestone, getMilestoneRamifications, TECH_MILESTONES } from '$lib/game/techTree/techTree';
 import { queuePolicyQuestionsForMilestone } from '$lib/game/policy/policyQueue';
 import type { GameState } from '$lib/game/types';
-import { updateMacroTechDriverRollups } from '$lib/game/macro/macroTechDriverRollups';
 import {
     buildMultiplierEventLinesFromEventEffects,
     buildMultiplierEventLinesFromTechEffects
@@ -48,7 +47,6 @@ function processBlackSwanAndTechMilestones(state: GameState, ensurePolicyState: 
         state.macro.extinctionReached = true;
     }
     const previousMilestones = [...state.macro.achievedMilestones];
-    updateMacroTechDriverRollups(state);
     // Use tickCount (days processed), not calendar diff from config.startDate — saved/merged state can
     // have startDate === currentDate or bad dates, which kept simulationDayIndex at 0 and blocked milestones.
     const milestoneCatalog = state.techMilestones.length > 0 ? state.techMilestones : TECH_MILESTONES;

@@ -53,13 +53,11 @@ describe('deserializeMacroState', () => {
         expect((result as any).effectiveUnlockYears).toBeUndefined();
     });
 
-    it('defaults achievedMilestoneDates and humanity rollups when absent or invalid', () => {
+    it('defaults achievedMilestoneDates when absent or invalid', () => {
         expect(deserializeMacroState(minimalMacro() as any).achievedMilestoneDates).toEqual({});
         expect(
             deserializeMacroState(minimalMacro({ achievedMilestoneDates: [] }) as any).achievedMilestoneDates
         ).toEqual({});
-        expect(deserializeMacroState(minimalMacro() as any).aggregateHumanityTechAcceleration).toBe(0);
-        expect(deserializeMacroState(minimalMacro() as any).aggregateHumanityOpenResearch).toBe(0);
     });
 });
 
