@@ -5,7 +5,7 @@ const SOCIETAL_COLLAPSE_EVENT: BlackSwanEvent = {
     id: 'societal_collapse',
     name: 'Societal Collapse',
     description:
-        'Hyperinflation and institutional failure—or nuclear devastation—lead to a Mad Max–like collapse: supply chains break, rule of law erodes, population plummets.',
+        'Institutional failure—or nuclear devastation—lead to a Mad Max–like collapse: supply chains break, rule of law erodes, population plummets.',
     baseProbability: 0,
     severity: 5,
     duration: { type: 'years', count: 5 },
@@ -16,7 +16,7 @@ const SOCIETAL_COLLAPSE_EVENT: BlackSwanEvent = {
         { type: 'gdp_change', absolute: -0.15, description: 'GDP growth drops 15%' },
         { type: 'political_stability_change', absolute: -80, description: 'Political stability collapses' },
         { type: 'market_sentiment_change', absolute: -90, description: 'Market sentiment collapses' },
-        { type: 'fiat_confidence_change', absolute: -100, description: 'Fiat confidence destroyed' },
+        { type: 'fiat_confidence_change', absolute: -98, description: 'Fiat confidence destroyed' },
         {
             type: 'tech_progress_event_factor',
             factor: 0.42,
@@ -40,7 +40,7 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
         primaryEffects: [
             { type: 'stock_change', factor: 0.85, description: 'Stock markets drop 15%' },
             { type: 'gdp_change', absolute: -0.06, description: 'GDP growth drops 6%' },
-            { type: 'population_change', absolute: -0.02, description: '2% of humanity lost to climate disasters' },
+            { type: 'population_change', absolute: -0.04, description: '4% of humanity lost to climate disasters' },
             {
                 type: 'industry_tam_multiply',
                 target: 'energy',
@@ -101,7 +101,7 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
         id: 'quantum_cryptography_break',
         name: 'Quantum Cryptography Break',
         description: 'Quantum computers break all existing encryption, causing financial chaos and security collapse.',
-        baseProbability: 0.026,
+        baseProbability: 0.024,
         prerequisites: ['quantum_supremacy'],
         probabilityModifiersFromPolicy: [
             { decisionId: 'quantum_crack_weapons', outcome: 'yes', multiplier: 0.74 },
@@ -144,7 +144,7 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
         id: 'resource_depletion',
         name: 'Resource Depletion',
         description: 'Critical resource shortages cause economic disruption and geopolitical tensions.',
-        baseProbability: 0.022,
+        baseProbability: 0.021,
         blockedWhenMilestones: ['fusion_40_percent'],
         severity: 3,
         duration: { type: 'years', count: 2 },
@@ -158,7 +158,7 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
                 type: 'industry_tam_multiply',
                 target: 'energy',
                 factor: 1.25,
-                description: 'Energy industry TAM increases 25% (scarcity drives investment in alternatives)'
+                description: 'Energy industry TAM increases 25% (scarcity drives higher prices and investment in alternatives)'
             },
             { type: 'market_sentiment_change', absolute: -30, description: 'Market sentiment drops 30 points' },
             { type: 'fear_index_change', absolute: 40, description: 'Fear index increases 40 points' },

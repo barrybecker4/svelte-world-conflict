@@ -53,7 +53,7 @@ export const NUCLEAR_EVENTS: BlackSwanEvent[] = [
             },
             {
                 type: 'life_expectancy_change',
-                absolute: -28,
+                absolute: -38,
                 description: 'Radiation, fallout, and environmental toxins cut population health and longevity'
             },
             { type: 'unemployment_change', absolute: 0.5, description: 'Unemployment increases 50%' },
