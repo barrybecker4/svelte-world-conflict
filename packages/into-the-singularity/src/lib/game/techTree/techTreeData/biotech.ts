@@ -7,11 +7,11 @@ export const BIOTECH_TECH_MILESTONES: TechMilestone[] = [
         category: 'biotech',
         description: 'Gene editing successfully cures some genetic diseases',
         prerequisites: ['advanced_llms'],
-        difficulty: 15,
+        difficulty: 17,
         displayOrder: 0,
         licenseTier: 1,
-        globalProgress: 10,
-        effects: [{ type: 'tam_multiply', target: 'biotech', factor: 1.25 }]
+        globalProgress: 5,
+        effects: [{ type: 'tam_multiply', target: 'biotech', factor: 1.1 }]
     },
     {
         id: 'gene_editing_many_diseases',
@@ -24,7 +24,10 @@ export const BIOTECH_TECH_MILESTONES: TechMilestone[] = [
         displayOrder: 1,
         licenseTier: 2,
         globalProgress: 0,
-        effects: [{ type: 'tam_multiply', target: 'biotech', factor: 1.25 }]
+        effects: [
+            { type: 'tam_multiply', target: 'biotech', factor: 1.11 },
+            { type: 'macro_change', macroField: 'lifeExpectancy', macroValue: 45 }
+       ]
     },
     {
         id: 'cancer_cured',
@@ -32,12 +35,15 @@ export const BIOTECH_TECH_MILESTONES: TechMilestone[] = [
         category: 'biotech',
         description: 'Cancer becomes fully curable',
         prerequisites: ['gene_editing_many_diseases', 'multimodal_agents'],
-        minDaysAfterPrereq: 90,
-        difficulty: 22,
+        minDaysAfterPrereq: 110,
+        difficulty: 23,
         displayOrder: 2,
         licenseTier: 2,
         globalProgress: 0,
-        effects: [{ type: 'macro_change', macroField: 'lifeExpectancy', macroValue: 85 }]
+        effects: [
+            { type: 'tam_multiply', target: 'biotech', factor: 1.12 },
+            { type: 'macro_change', macroField: 'lifeExpectancy', macroValue: 65 }
+        ]
     },
     {
         id: 'all_disease_cured',
@@ -46,7 +52,7 @@ export const BIOTECH_TECH_MILESTONES: TechMilestone[] = [
         description: 'All disease cured',
         prerequisites: ['cancer_cured'],
         minDaysAfterPrereq: 110,
-        difficulty: 23,
+        difficulty: 24,
         displayOrder: 3,
         licenseTier: 2,
         globalProgress: 0,
@@ -64,7 +70,7 @@ export const BIOTECH_TECH_MILESTONES: TechMilestone[] = [
         licenseTier: 3,
         globalProgress: 0,
         effects: [
-            { type: 'tam_multiply', target: 'biotech', factor:2.5 },
+            { type: 'tam_multiply', target: 'biotech', factor: 1.3 },
             { type: 'macro_change', macroField: 'lifeExpectancy', macroValue: 150 }
         ]
     },
@@ -80,7 +86,7 @@ export const BIOTECH_TECH_MILESTONES: TechMilestone[] = [
         licenseTier: 3,
         globalProgress: 0,
         effects: [
-            { type: 'tam_multiply', target: 'biotech', factor: 3 },
+            { type: 'tam_multiply', target: 'biotech', factor: 1.5 },
             { type: 'macro_change', macroField: 'lifeExpectancy', macroValue: 160 }
         ]
     },
@@ -96,7 +102,7 @@ export const BIOTECH_TECH_MILESTONES: TechMilestone[] = [
         licenseTier: 3,
         globalProgress: 0,
         effects: [
-            { type: 'tam_multiply', target: 'biotech', factor: 3 },
+            { type: 'tam_multiply', target: 'biotech', factor: 1.6 },
             { type: 'macro_change', macroField: 'lifeExpectancy', macroValue: 180 }
         ]
     },
@@ -111,6 +117,6 @@ export const BIOTECH_TECH_MILESTONES: TechMilestone[] = [
         displayOrder: 7,
         licenseTier: 3,
         globalProgress: 0,
-        effects: [{ type: 'tam_multiply', target: 'biotech', factor: 4 }]
+        effects: [{ type: 'tam_multiply', target: 'biotech', factor: 1.7 }]
     }
 ];
