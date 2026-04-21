@@ -19,12 +19,11 @@ export const AI_TECH_MILESTONES: TechMilestone[] = [
         category: 'ai',
         description: 'AI workers become economically viable',
         prerequisites: ['advanced_llms'],
-        globalProgressEarliestSimulationDay: 95,
-        minDaysAfterPrereq: 80,
+        minDaysAfterPrereq: 70,
         difficulty: 15,
         displayOrder: 1,
         licenseTier: 2,
-        globalProgress: 75,
+        globalProgress: 80,
         effects: [
             { type: 'unlock_capability', capability: 'ai_workers' },
             { type: 'tam_multiply', target: 'ai_ml', factor: 1.5 }

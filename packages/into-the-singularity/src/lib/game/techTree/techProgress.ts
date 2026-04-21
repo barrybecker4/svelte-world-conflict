@@ -41,7 +41,7 @@ export function simulationDayIndexFromStart(startDate: Date, gameDate: Date): nu
  * Easy milestones also have **low `difficulty`**, so `impulse / difficulty` stays high. The lagging
  * frontier bonus (`techTree.ts`) nudges the lowest-progress eligible node.
  */
-const DAILY_PROGRESS_BASE_SCALE = 63;
+const DAILY_PROGRESS_BASE_SCALE = 103;
 /**
  * Final multiplier on **global milestone** tech impulse only (`computeMacroTechImpulseCore`).
  * Momentum + AI population + GDP terms stack multiplicatively on top of `DAILY_PROGRESS_BASE_SCALE`, so
@@ -105,14 +105,15 @@ function cumulativeTechMomentumBonus(achievedCount: number): number {
  * (`1 + bonus`) modeling acceleration from accumulated breakthroughs; this envelope scales the whole
  * impulse before that bonus.
  */
-/** Baseline matches the last balance-passing envelope; tune these (not scattered early/late hacks). */
-const TREE_DEPTH_ENVELOPE_EARLY_RAMP_FULL = 26;
-const TREE_DEPTH_ENVELOPE_EARLY_START = 0.17;
-const TREE_DEPTH_ENVELOPE_PARALLEL_BASE = 0.37;
-const TREE_DEPTH_ENVELOPE_PARALLEL_SLOPE = 0.0153;
-const TREE_DEPTH_ENVELOPE_OPENING_UNTIL = 18;
-const TREE_DEPTH_ENVELOPE_OPENING_BASE = 0.51;
-const TREE_DEPTH_ENVELOPE_OPENING_SLOPE = 0.025;
+/** Baseline matches the last balance-passing envelope; tune these (not scattered early/late hacks).
+*/
+const TREE_DEPTH_ENVELOPE_EARLY_RAMP_FULL = 30;
+const TREE_DEPTH_ENVELOPE_EARLY_START = 0.16;
+const TREE_DEPTH_ENVELOPE_PARALLEL_BASE = 0.34;
+const TREE_DEPTH_ENVELOPE_PARALLEL_SLOPE = 0.0147;
+const TREE_DEPTH_ENVELOPE_OPENING_UNTIL = 20;
+const TREE_DEPTH_ENVELOPE_OPENING_BASE = 0.48;
+const TREE_DEPTH_ENVELOPE_OPENING_SLOPE = 0.022;
 const TREE_DEPTH_ENVELOPE_LATE_START = 20;
 const TREE_DEPTH_ENVELOPE_LATE_END = 48;
 const TREE_DEPTH_ENVELOPE_LATE_FLOOR = 0.88;

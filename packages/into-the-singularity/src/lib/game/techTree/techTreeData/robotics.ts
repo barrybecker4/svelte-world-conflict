@@ -2,6 +2,20 @@ import type { TechMilestone } from '../techTreeMilestonesTypes';
 
 export const ROBOTICS_TECH_MILESTONES: TechMilestone[] = [
     {
+        id: 'autonomous_vehicles_1_percent',
+        name: '1% of Vehicles are Autonomous',
+        category: 'robotics',
+        description:
+            '1% of road travel (by distance) uses vehicles that drive themselves without continuous human control',
+        prerequisites: ['advanced_llms'],
+        minDaysAfterPrereq: 100,
+        difficulty: 19,
+        displayOrder: 0,
+        licenseTier: 1,
+        globalProgress: 25,
+        effects: []
+    },
+    {
         id: 'humanoid_prototype',
         name: 'Humanoid Prototypes',
         category: 'robotics',
@@ -9,9 +23,23 @@ export const ROBOTICS_TECH_MILESTONES: TechMilestone[] = [
         prerequisites: ['ai_workers_viable'],
         minDaysAfterPrereq: 50,
         difficulty: 16,
-        displayOrder: 0,
+        displayOrder: 1,
         licenseTier: 1,
         globalProgress: 5,
+        effects: []
+    },
+    {
+        id: 'autonomous_vehicles_10_percent',
+        name: '10% of Vehicles are Autonomous',
+        category: 'robotics',
+        description:
+            '10% of road travel (by distance) is autonomous — early majority scale in leading markets',
+        prerequisites: ['ai_workers_viable', 'autonomous_vehicles_1_percent'],
+        minDaysAfterPrereq: 125,
+        difficulty: 28,
+        displayOrder: 2,
+        licenseTier: 1,
+        globalProgress: 0,
         effects: []
     },
     {
@@ -22,10 +50,24 @@ export const ROBOTICS_TECH_MILESTONES: TechMilestone[] = [
         prerequisites: ['humanoid_prototype', 'graphene_industrial'],
         minDaysAfterPrereq: 98,
         difficulty: 26,
-        displayOrder: 1,
+        displayOrder: 3,
         licenseTier: 2,
         globalProgress: 0,
         effects: [{ type: 'tam_multiply', target: 'robotics', factor: 2.5 }]
+    },
+    {
+        id: 'autonomous_vehicles_90_percent',
+        name: '90% of Vehicles are Autonomous',
+        category: 'robotics',
+        description:
+            'About nine in ten road miles in developed regions are autonomous; legacy human driving persists mainly at the margins',
+        prerequisites: ['autonomous_vehicles_10_percent'],
+        minDaysAfterPrereq: 130,
+        difficulty: 38,
+        displayOrder: 4,
+        licenseTier: 1,
+        globalProgress: 0,
+        effects: []
     },
     {
         id: 'humanoid_1_per_100',
@@ -35,7 +77,7 @@ export const ROBOTICS_TECH_MILESTONES: TechMilestone[] = [
         prerequisites: ['humanoid_1_per_1000'],
         minDaysAfterPrereq: 91,
         difficulty: 29,
-        displayOrder: 2,
+        displayOrder: 5,
         licenseTier: 2,
         globalProgress: 0,
         effects: [{ type: 'tam_multiply', target: 'robotics', factor: 1.5 }]
@@ -48,7 +90,7 @@ export const ROBOTICS_TECH_MILESTONES: TechMilestone[] = [
         prerequisites: ['humanoid_1_per_100', 'multimodal_agents'],
         minDaysAfterPrereq: 97,
         difficulty: 33,
-        displayOrder: 3,
+        displayOrder: 6,
         licenseTier: 3,
         globalProgress: 0,
         effects: [
@@ -64,7 +106,7 @@ export const ROBOTICS_TECH_MILESTONES: TechMilestone[] = [
         prerequisites: ['humanoid_1_per_10', 'multimodal_agents'],
         minDaysAfterPrereq: 101,
         difficulty: 35,
-        displayOrder: 4,
+        displayOrder: 7,
         licenseTier: 3,
         globalProgress: 0,
         effects: [
@@ -80,7 +122,7 @@ export const ROBOTICS_TECH_MILESTONES: TechMilestone[] = [
         prerequisites: ['humanoid_1_per_1', 'proto_agi'],
         minDaysAfterPrereq: 110,
         difficulty: 35,
-        displayOrder: 5,
+        displayOrder: 8,
         licenseTier: 3,
         globalProgress: 0,
         effects: [
@@ -96,7 +138,7 @@ export const ROBOTICS_TECH_MILESTONES: TechMilestone[] = [
         prerequisites: ['humanoid_10_per_1', 'agi'],
         minDaysAfterPrereq: 140,
         difficulty: 44,
-        displayOrder: 6,
+        displayOrder: 9,
         licenseTier: 3,
         globalProgress: 0,
         effects: [
@@ -112,7 +154,7 @@ export const ROBOTICS_TECH_MILESTONES: TechMilestone[] = [
         prerequisites: ['humanoid_100_per_1'],
         minDaysAfterPrereq: 120,
         difficulty: 38,
-        displayOrder: 7,
+        displayOrder: 10,
         licenseTier: 3,
         globalProgress: 0,
         effects: [
