@@ -5,6 +5,7 @@ import { applyPrimaryEffectsForEvent, applySecondaryEffectsForEvent } from '../e
 import { queueCascadeTriggers } from '../eventCascades';
 import { triggerBitcoinStandardEvent } from './bitcoinStandard';
 import { appendTriggeredEventToLog, activateEvent, findBlackSwanEvent, isEventActive } from './core';
+import { applyGradualMultiYearActivationEffects, isMultiYearGradualEventId } from './multiYearGradualBlackSwan';
 
 const BITCOIN_STANDARD_PENALTY_CONVERSION_MULTIPLIER = 2;
 
@@ -89,7 +90,11 @@ function applyCascadeEvent(state: GameState, eventId: string): void {
     const activeEvent = activateEvent(state, event);
     const logType = event.id === 'singularity' ? 'world_event' : 'black_swan';
     appendTriggeredEventToLog(state, event, logType);
-    applyPrimaryEffectsForEvent(event, state);
+    if (isMultiYearGradualEventId(event.id)) {
+        applyGradualMultiYearActivationEffects(event, state, activeEvent);
+    } else {
+        applyPrimaryEffectsForEvent(event, state);
+    }
     applySecondaryEffectsForEvent(event, state, activeEvent);
     queueCascadeTriggers(event, state);
     if (event.id === 'singularity') {

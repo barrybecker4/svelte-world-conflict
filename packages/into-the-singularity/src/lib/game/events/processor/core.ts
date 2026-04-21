@@ -2,7 +2,8 @@ import { v4 as uuidv4 } from 'uuid';
 import type { ActiveEvent, BlackSwanEvent, EventEffect, GameEventType, GameState } from '../../types';
 import { BLACK_SWAN_EVENTS, getBlockerEventIds } from '../eventCatalog';
 import { MAX_OCCURRED_EVENT_IDS, BLACK_SWAN_GRACE_PERIOD_DAYS } from '../../constants/gameConstants';
-import { calculateEndDate, daysBetween } from '../../utils/dateUtils';
+import { calculateEndDate, daysBetween, resolveYearsRandomDuration } from '../../utils/dateUtils';
+import { MULTI_YEAR_GRADUAL_EVENT_IDS } from './multiYearGradualBlackSwan';
 import { appendEvent } from '../../utils/eventLogUtils';
 
 export function findBlackSwanEvent(eventId: string): BlackSwanEvent | undefined {
@@ -45,25 +46,42 @@ export function recordOccurredEvent(state: GameState, eventId: string): void {
     pruneOccurredEventIds(occurredEventIds);
 }
 
-function buildActiveEvent(event: BlackSwanEvent, currentDate: Date, appliedEffects: EventEffect[]): ActiveEvent {
-    return {
+function buildActiveEvent(
+    event: BlackSwanEvent,
+    currentDate: Date,
+    appliedEffects: EventEffect[],
+    random01: () => number
+): ActiveEvent {
+    const { concrete, yearsPicked } = resolveYearsRandomDuration(event.duration, random01);
+    const endDate = calculateEndDate(currentDate, concrete);
+    const base: ActiveEvent = {
         id: event.id,
         name: event.name,
         description: event.description,
         startDate: new Date(currentDate),
-        endDate: calculateEndDate(currentDate, event.duration),
+        endDate,
         severity: event.severity,
         appliedEffects,
         isGood: event.isGood ?? false
     };
+    if (MULTI_YEAR_GRADUAL_EVENT_IDS.has(event.id) && yearsPicked != null) {
+        base.rampLinearEaseIn = true;
+        base.resolvedDurationYears = yearsPicked;
+        base.gradualSliceQuartersTotal = yearsPicked * 4;
+        base.gradualSliceQuartersApplied = 0;
+    }
+    return base;
 }
 
 export function activateEvent(
     state: GameState,
     event: BlackSwanEvent,
-    appliedEffects: EventEffect[] = [...event.primaryEffects]
+    appliedEffects?: EventEffect[],
+    random01?: () => number
 ): ActiveEvent {
-    const activeEvent = buildActiveEvent(event, state.currentDate, appliedEffects);
+    const effects = appliedEffects ?? [...event.primaryEffects];
+    const rng = random01 ?? Math.random;
+    const activeEvent = buildActiveEvent(event, state.currentDate, effects, rng);
     state.macro.activeEvents.push(activeEvent);
     recordOccurredEvent(state, event.id);
     return activeEvent;

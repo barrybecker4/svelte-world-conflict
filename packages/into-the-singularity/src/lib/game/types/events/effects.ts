@@ -5,7 +5,9 @@ export type EventDuration =
     | { type: 'days'; count: number }
     | { type: 'weeks'; count: number }
     | { type: 'months'; count: number }
-    | { type: 'years'; count: number };
+    | { type: 'years'; count: number }
+    /** Resolved once at activation to a concrete year count in [min, max]. */
+    | { type: 'years_random'; min: number; max: number };
 
 export type TradableAsset = 'stock_index' | 'bond_index' | 'gold' | 'bitcoin' | 'real_estate';
 

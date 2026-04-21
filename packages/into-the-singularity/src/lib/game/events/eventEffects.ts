@@ -17,14 +17,14 @@ function applyAlienCollaborationTechUnlock(effect: EventEffect, state: GameState
     recordGlobalMilestoneAchievement(state.macro, 'warp_speed', d);
 }
 
-function applyStockFactorForEffect(effect: EventEffect, eventId: string, macro: GameState['macro']): void {
+export function applyStockFactorForEffect(effect: EventEffect, eventId: string, macro: GameState['macro']): void {
     if (effect.type !== 'stock_change' || effect.target === 'bond_index') return;
     const factors = macro.stockIndexEventFactors ?? {};
     macro.stockIndexEventFactors = factors;
     factors[eventId] = (factors[eventId] ?? 1.0) * (effect.factor ?? 1.0);
 }
 
-function applyTechProgressEventFactorForEffect(effect: EventEffect, eventId: string, macro: GameState['macro']): void {
+export function applyTechProgressEventFactorForEffect(effect: EventEffect, eventId: string, macro: GameState['macro']): void {
     if (effect.type !== 'tech_progress_event_factor') return;
     const factors = macro.techProgressEventFactors ?? {};
     macro.techProgressEventFactors = factors;

@@ -7,7 +7,7 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
         description: 'A significant international conflict breaks out, disrupting global trade and markets.',
         baseProbability: 0.011,
         severity: 5,
-        duration: { type: 'years', count: 2 },
+        duration: { type: 'years_random', min: 1, max: 9 },
         assetsAffected: ['stock_index'],
         primaryEffects: [
             { type: 'debt_to_gdp_change', absolute: 0.07, description: 'Debt-to-GDP increases 7%' },
@@ -27,6 +27,7 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
                 type: 'structural_regime_shift',
                 target: 'major_war',
                 structuralRegimeShift: {
+                    /** Overridden at activation to match the resolved random crisis length (3–10 years). */
                     durationYears: 5,
                     decayRate: 0.2,
                     assetMultipliers: { stock_index: -0.015, bond_index: -0.01 }

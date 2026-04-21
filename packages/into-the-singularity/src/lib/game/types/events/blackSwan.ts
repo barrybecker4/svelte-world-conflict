@@ -41,6 +41,13 @@ export interface ActiveEvent {
     severity: 1 | 2 | 3 | 4 | 5;
     appliedEffects: EventEffect[];
     isGood?: boolean;
+    /** When set, `gdp_change` / `fiat_confidence_change` from appliedEffects are scaled by linear ease-in progress (elapsed / crisis length). */
+    rampLinearEaseIn?: boolean;
+    /** Years chosen when duration was `years_random` (used for structural regime alignment and gradual slices). */
+    resolvedDurationYears?: number;
+    /** Equal quarters over which deferred primary shocks are spread (typically `resolvedDurationYears * 4`). */
+    gradualSliceQuartersTotal?: number;
+    gradualSliceQuartersApplied?: number;
 }
 
 export interface PendingCascade {
