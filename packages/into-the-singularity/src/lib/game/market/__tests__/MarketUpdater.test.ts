@@ -56,16 +56,15 @@ function makeMacro(overrides: Partial<MacroState> = {}): MacroState {
 }
 
 describe('MarketUpdater - Stock index recovery', () => {
-    it('returns positive daily return when stock index is depressed and no total-collapse event', () => {
+    it('returns positive daily return when stock index is materially below baseline', () => {
         const macro = makeMacro({
-            assetPrices: { stockIndex: 5, bondIndex: 100, gold: 2800, bitcoin: 90000, realEstate: 400 },
+            assetPrices: { stockIndex: 2500, bondIndex: 100, gold: 2800, bitcoin: 90000, realEstate: 400 },
             initialStockIndex: 5000,
             cumulativeInflation: 0,
             activeEvents: []
         });
-        const dailyReturn = getStockRecoveryDailyReturn(macro, 5);
+        const dailyReturn = getStockRecoveryDailyReturn(macro, 2500);
         expect(dailyReturn).toBeGreaterThan(0);
-        expect(dailyReturn).toBeCloseTo((0.12 * (1 - 5 / 1000)) / 365, 5);
     });
 
     it('returns 0 when total-collapse event is active', () => {
@@ -89,28 +88,58 @@ describe('MarketUpdater - Stock index recovery', () => {
         expect(dailyReturn).toBe(0);
     });
 
-    it('returns 0 when stock index is at or above moderate-recovery ceiling (80% of baseline)', () => {
+    it('returns 0 when stock index is at baseline', () => {
         const macro = makeMacro({
-            assetPrices: { stockIndex: 4500, bondIndex: 100, gold: 2800, bitcoin: 90000, realEstate: 400 },
+            assetPrices: { stockIndex: 5000, bondIndex: 100, gold: 2800, bitcoin: 90000, realEstate: 400 },
             initialStockIndex: 5000,
             cumulativeInflation: 0
         });
-        const dailyReturn = getStockRecoveryDailyReturn(macro, 4500);
+        const dailyReturn = getStockRecoveryDailyReturn(macro, 5000);
         expect(dailyReturn).toBe(0);
     });
 
-    it('returns positive moderate recovery when stock is 20–80% of baseline (e.g. after 40% shock)', () => {
+    it('returns 0 when stock index is above baseline', () => {
         const macro = makeMacro({
-            assetPrices: { stockIndex: 3000, bondIndex: 100, gold: 2800, bitcoin: 90000, realEstate: 400 },
+            assetPrices: { stockIndex: 5500, bondIndex: 100, gold: 2800, bitcoin: 90000, realEstate: 400 },
             initialStockIndex: 5000,
             cumulativeInflation: 0
         });
-        const dailyReturn = getStockRecoveryDailyReturn(macro, 3000);
+        const dailyReturn = getStockRecoveryDailyReturn(macro, 5500);
+        expect(dailyReturn).toBe(0);
+    });
+
+    it('returns stronger recovery at deeper drawdowns', () => {
+        const macro = makeMacro({
+            initialStockIndex: 5000,
+            cumulativeInflation: 0,
+            activeEvents: []
+        });
+        const moderateDrawdown = getStockRecoveryDailyReturn(macro, 4200);
+        const deepDrawdown = getStockRecoveryDailyReturn(macro, 2500);
+        expect(moderateDrawdown).toBeGreaterThan(0);
+        expect(deepDrawdown).toBeGreaterThan(moderateDrawdown);
+    });
+
+    it('still returns positive recovery under non-collapse active events', () => {
+        const now = new Date();
+        const macro = makeMacro({
+            assetPrices: { stockIndex: 2800, bondIndex: 100, gold: 2800, bitcoin: 90000, realEstate: 400 },
+            initialStockIndex: 5000,
+            cumulativeInflation: 0,
+            activeEvents: [
+                {
+                    id: 'flash_crash',
+                    name: '',
+                    description: '',
+                    startDate: now,
+                    endDate: new Date(now.getTime() + 5 * 86400000),
+                    severity: 4,
+                    appliedEffects: []
+                } as ActiveEvent
+            ]
+        });
+        const dailyReturn = getStockRecoveryDailyReturn(macro, 2800);
         expect(dailyReturn).toBeGreaterThan(0);
-        const priceRatio = 3000 / 5000;
-        const bandWidth = 0.8 - 0.2;
-        const expectedAnnual = (0.03 * (0.8 - priceRatio)) / bandWidth;
-        expect(dailyReturn).toBeCloseTo(expectedAnnual / 365, 5);
     });
 });
 

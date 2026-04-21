@@ -31,10 +31,9 @@ export interface AssetConfig {
     baseReturn: number | ((macro: MacroState) => number);
 }
 
-const STOCK_DEPRESSED_THRESHOLD = 0.2;
-const STOCK_RECOVERY_MAX_ANNUAL = 0.12;
-const STOCK_MODERATE_RECOVERY_CEILING = 0.8;
-const STOCK_MODERATE_RECOVERY_MAX_ANNUAL = 0.03;
+const STOCK_MEAN_REVERSION_SPEED = 0.28;
+const STOCK_MEAN_REVERSION_SHAPE = 0.75;
+const STOCK_MEAN_REVERSION_MAX_ANNUAL = 0.14;
 const MIN_STOCK_EXPECTED_ANNUAL_PREMIUM = 0.01;
 
 /**
@@ -46,26 +45,23 @@ export function applyStockExpectedReturnFloor(expectedReturn: number, macro: Mac
     return Math.max(expectedReturn, macro.inflationRate + MIN_STOCK_EXPECTED_ANNUAL_PREMIUM);
 }
 
+function computeStockMeanReversionAnnualFromRatio(priceRatio: number): number {
+    if (priceRatio >= 1) return 0;
+    const shortfall = 1 - priceRatio;
+    const annual = STOCK_MEAN_REVERSION_SPEED * Math.pow(shortfall, STOCK_MEAN_REVERSION_SHAPE);
+    return Math.min(STOCK_MEAN_REVERSION_MAX_ANNUAL, Math.max(0, annual));
+}
+
 /**
- * Daily return contribution from depressed-stock recovery (0 when not depressed or in total collapse).
+ * Daily return contribution from stock mean reversion (0 when at/above baseline or in total collapse).
  * Exported for unit tests.
  */
 export function getStockRecoveryDailyReturn(macro: MacroState, currentPrice: number): number {
     if (isTotalCollapse(macro)) return 0;
     const baseline = getStockBaselineInPriceUnits(macro);
-    const priceRatio = baseline > 0 ? currentPrice / baseline : 0;
-
-    if (priceRatio < STOCK_DEPRESSED_THRESHOLD) {
-        const recoveryAnnual = STOCK_RECOVERY_MAX_ANNUAL * (1 - priceRatio / STOCK_DEPRESSED_THRESHOLD);
-        return recoveryAnnual / 365;
-    }
-    if (priceRatio < STOCK_MODERATE_RECOVERY_CEILING) {
-        const bandWidth = STOCK_MODERATE_RECOVERY_CEILING - STOCK_DEPRESSED_THRESHOLD;
-        const recoveryAnnual =
-            (STOCK_MODERATE_RECOVERY_MAX_ANNUAL * (STOCK_MODERATE_RECOVERY_CEILING - priceRatio)) / bandWidth;
-        return recoveryAnnual / 365;
-    }
-    return 0;
+    if (baseline <= 0) return 0;
+    const priceRatio = currentPrice / baseline;
+    return computeStockMeanReversionAnnualFromRatio(priceRatio) / 365;
 }
 
 export { getEventReturnModifiers };

@@ -4,6 +4,7 @@ import {
     calculateExpectedReturn,
     getEventReturnModifiers,
     applyStockExpectedReturnFloor,
+    getStockRecoveryDailyReturn,
     applyDepressedStockNetDailyReturnFloor,
     applyBitcoinDepressedDailyReturnFloor
 } from '../assetReturns';
@@ -66,6 +67,11 @@ function applyStockBubbleToDailyReturn(
     return { dailyReturn: bubbleEffects.dailyReturn, burstMultiplier: bubbleEffects.burstMultiplier };
 }
 
+function applyStockMeanReversionToDailyReturn(asset: TradableAsset, dailyReturn: number, macro: MacroState, currentPrice: number): number {
+    if (asset !== 'stock_index') return dailyReturn;
+    return dailyReturn + getStockRecoveryDailyReturn(macro, currentPrice);
+}
+
 function applyCorrelationBreakdownToDailyReturn(
     asset: TradableAsset,
     dailyReturn: number,
@@ -87,6 +93,7 @@ export function computePreShockDailyReturn(
     if (asset === 'stock_index') updateStockBubbleState(macro, currentPrice);
 
     let dailyReturn = computeBaseExpectedDailyReturn(asset, macro, currentPrice, now);
+    dailyReturn = applyStockMeanReversionToDailyReturn(asset, dailyReturn, macro, currentPrice);
     let burstMultiplier = 1;
     if (asset === 'stock_index') {
         const bubble = applyStockBubbleToDailyReturn(dailyReturn, macro, currentPrice);
