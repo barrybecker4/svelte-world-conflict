@@ -128,6 +128,8 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
 
     const rawSansLegacy = { ...(raw as Record<string, unknown>) };
     delete rawSansLegacy.effectiveUnlockYears;
+    delete rawSansLegacy.aggregateHumanityTechAcceleration;
+    delete rawSansLegacy.aggregateHumanityOpenResearch;
 
     return {
         ...rawSansLegacy,
@@ -168,8 +170,6 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
         globalTechProgressPolicyMultiplier: readOptionalNumber(raw, 'globalTechProgressPolicyMultiplier', 1),
         techProgressEventFactors: normalizeTechProgressEventFactors(raw.techProgressEventFactors),
         bootVotes,
-        achievedMilestoneDates: readOptionalRecordString(raw, 'achievedMilestoneDates'),
-        aggregateHumanityTechAcceleration: readOptionalNumber(raw, 'aggregateHumanityTechAcceleration', 0),
-        aggregateHumanityOpenResearch: readOptionalNumber(raw, 'aggregateHumanityOpenResearch', 0)
+        achievedMilestoneDates: readOptionalRecordString(raw, 'achievedMilestoneDates')
     } as MacroState;
 }

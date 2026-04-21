@@ -223,8 +223,6 @@ function computeMacroTechImpulseCore(macro: MacroState): number {
     const fearFactor = 0.7 + 0.3 * (1 - clamp01(fearIdx / 100));
     const energyFactor =
         macro.energyCostMultiplier > 0 ? Math.min(1.1, 1.35 / Math.max(0.35, macro.energyCostMultiplier)) : 1;
-    const humanityTa = 1 + clamp(macro.aggregateHumanityTechAcceleration, 0, 500) * 0.0025;
-    const humanityOr = 1 + clamp(macro.aggregateHumanityOpenResearch, 0, 500) * 0.0018;
     const avgMult = averageTechProgressMultiplier(macro);
     const techPolicyClimateFactor = clamp(
         Math.pow(avgMult, TECH_POLICY_CLIMATE_IMPULSE_EXPONENT),
@@ -244,8 +242,6 @@ function computeMacroTechImpulseCore(macro: MacroState): number {
         stabilityFactor *
         fearFactor *
         energyFactor *
-        humanityTa *
-        humanityOr *
         techPolicyClimateFactor;
     const n = macro.achievedMilestones?.length ?? 0;
     const cumulativeMomentum = 1 + cumulativeTechMomentumBonus(n) * climateMomentumScale;

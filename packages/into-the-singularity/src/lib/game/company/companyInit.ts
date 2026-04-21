@@ -80,15 +80,8 @@ export function buildInitialTechState(industry: Industry): CompanyTechState {
 
 export function buildInitialHumanityMetrics(startingEmployees: number): HumanityMetrics {
     return {
-        techAcceleration: 0,
         jobsCreatedNet: startingEmployees,
-        ubiContributions: 0,
-        openResearch: 0,
-        crisisMitigation: 0,
-        survivalBonus: 0,
-        massLayoffs: 0,
-        workerExploitation: 0,
-        crisisProfiteering: 0
+        massLayoffs: 0
     };
 }
 

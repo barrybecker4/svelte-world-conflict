@@ -107,8 +107,6 @@ export function createInitialMacroState(config: GameConfiguration): MacroState {
         yearsOnBtcStandard: 0,
         achievedMilestones: [],
         achievedMilestoneDates: {},
-        aggregateHumanityTechAcceleration: 0,
-        aggregateHumanityOpenResearch: 0,
         globalAIPopulation: defaultGlobalAIPopulation(),
         aiProductivityGain: 0,
         energyCostMultiplier: 1.0,

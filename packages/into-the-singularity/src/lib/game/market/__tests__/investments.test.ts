@@ -78,7 +78,7 @@ function makeCompany(overrides: Partial<Company>): Company {
             unlockedPatents: [],
             patentProgress: new Map()
         },
-        humanityMetrics: { techAcceleration: 0, jobsCreatedNet: 0, ubiContributions: 0, carbonNeutrality: 0 },
+        humanityMetrics: { jobsCreatedNet: 0, massLayoffs: 0 },
         ...overrides
     } as Company;
 }

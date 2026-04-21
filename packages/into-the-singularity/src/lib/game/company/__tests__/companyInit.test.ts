@@ -73,7 +73,6 @@ describe('buildInitialHumanityMetrics', () => {
         const metrics = buildInitialHumanityMetrics(75);
         expect(metrics.jobsCreatedNet).toBe(75);
         expect(metrics.massLayoffs).toBe(0);
-        expect(metrics.techAcceleration).toBe(0);
     });
 });
 

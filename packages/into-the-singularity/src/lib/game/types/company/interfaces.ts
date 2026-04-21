@@ -96,15 +96,8 @@ export interface CompanyTechState {
 }
 
 export interface HumanityMetrics {
-    techAcceleration: number;
     jobsCreatedNet: number;
-    ubiContributions: number;
-    openResearch: number;
-    crisisMitigation: number;
-    survivalBonus: number;
     massLayoffs: number;
-    workerExploitation: number;
-    crisisProfiteering: number;
 }
 
 export interface BankruptcyCause {

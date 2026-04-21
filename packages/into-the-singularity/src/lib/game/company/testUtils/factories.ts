@@ -55,15 +55,8 @@ export function makeTechState(overrides: Partial<CompanyTechState> = {}): Compan
 
 export function makeHumanityMetrics(overrides: Partial<HumanityMetrics> = {}): HumanityMetrics {
     return {
-        techAcceleration: 0,
         jobsCreatedNet: 0,
-        ubiContributions: 0,
-        openResearch: 0,
-        crisisMitigation: 0,
-        survivalBonus: 0,
         massLayoffs: 0,
-        workerExploitation: 0,
-        crisisProfiteering: 0,
         ...overrides
     };
 }
