@@ -22,7 +22,7 @@ describe('buildMultiplierEventLinesFromDeltas', () => {
             }
         ];
         expect(buildMultiplierEventLinesFromDeltas(deltas)).toEqual([
-            'AI tech progress (-1.3%), Space tech progress (-13.0%)'
+            'AI progress (-1.3%), Space progress (-13.0%)'
         ]);
     });
 
@@ -56,7 +56,7 @@ describe('buildMultiplierEventLinesFromDeltas', () => {
         expect(buildMultiplierEventLinesFromDeltas(deltas)).toEqual([
             'Consumer Technology TAM (+5.0%)',
             'Global tech progress (-2.0%)',
-            'Robotics tech progress (-10.0%)'
+            'Robotics progress (-10.0%)'
         ]);
     });
 
