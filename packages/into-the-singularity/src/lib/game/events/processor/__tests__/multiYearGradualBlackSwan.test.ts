@@ -6,6 +6,7 @@ import {
     applyGradualMultiYearActivationEffects,
     runGradualMultiYearQuarterlySlices
 } from '$lib/game/events/processor/multiYearGradualBlackSwan';
+import { resolveYearsRandomDuration } from '$lib/game/utils/dateUtils';
 import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
 
 function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
@@ -84,11 +85,17 @@ describe('multiYearGradualBlackSwan', () => {
         const majorWar = BLACK_SWAN_EVENTS.find(e => e.id === 'major_war');
         if (!majorWar) throw new Error('major_war missing');
 
-        const active = activateEvent(state, majorWar, undefined, () => 0);
+        const rng = () => 0;
+        const { yearsPicked } = resolveYearsRandomDuration(majorWar.duration, rng);
+        expect(yearsPicked).not.toBeNull();
+
+        const active = activateEvent(state, majorWar, undefined, rng);
+        expect(active.resolvedDurationYears).toBe(yearsPicked);
+
         applyGradualMultiYearActivationEffects(majorWar, state, active);
         const shift = state.macro.structuralRegimeShifts?.major_war;
         expect(shift).toBeDefined();
-        expect(shift!.durationYears).toBe(3);
-        expect(shift!.remainingYears).toBe(3);
+        expect(shift!.durationYears).toBe(yearsPicked);
+        expect(shift!.remainingYears).toBe(yearsPicked);
     });
 });

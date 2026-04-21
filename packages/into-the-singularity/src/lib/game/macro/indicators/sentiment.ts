@@ -2,8 +2,8 @@ import type { MacroState } from '../../types';
 import { adjustmentStep } from '../dynamics/odeHelpers';
 import { calculateFundamentalSentiment } from '../macroIndicatorsCalculations';
 
-/** Speed of adjustment toward fundamental sentiment per day (dS/dt = lambda * (S* - S)) */
-const SENTIMENT_ADJUSTMENT_LAMBDA = 0.15;
+/** Speed of adjustment toward fundamental sentiment per day (dS/dt = lambda * (S* - S)). Lower = slower climb so early years are not a straight line to the cap. */
+const SENTIMENT_ADJUSTMENT_LAMBDA = 0.072;
 const SENTIMENT_NOISE_SCALE = 0.03;
 
 export function updateMarketSentiment(macro: MacroState): void {
