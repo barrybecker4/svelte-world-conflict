@@ -8,7 +8,7 @@ const SOCIETAL_COLLAPSE_EVENT: BlackSwanEvent = {
         'Institutional failure—or nuclear devastation—lead to a Mad Max–like collapse: supply chains break, rule of law erodes, population plummets.',
     baseProbability: 0,
     severity: 5,
-    duration: { type: 'years', count: 5 },
+    duration: { type: 'years_random', min: 3, max: 11 },
     blockedByEvents: ['bitcoin_standard'],
     assetsAffected: ['stock_index', 'bond_index', 'real_estate'],
     primaryEffects: [
@@ -34,7 +34,7 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
         description: 'Extreme weather events and sea level rise cause massive economic disruption and displacement.',
         baseProbability: 0.025,
         severity: 4,
-        duration: { type: 'years', count: 3 },
+        duration: { type: 'years_random', min: 3, max: 10 },
         blockedByPolicy: [{ decisionId: 'terraforming', outcome: 'yes' }],
         assetsAffected: ['stock_index', 'real_estate'],
         primaryEffects: [
@@ -147,7 +147,7 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
         baseProbability: 0.021,
         blockedWhenMilestones: ['fusion_40_percent'],
         severity: 3,
-        duration: { type: 'years', count: 2 },
+        duration: { type: 'years_random', min: 2, max: 8 },
         assetsAffected: ['stock_index'],
         primaryEffects: [
             { type: 'stock_change', factor: 0.85, description: 'Stock markets drop 15%' },

@@ -5,6 +5,7 @@ import {
     shouldUpdateMonthly,
     shouldUpdateQuarterly
 } from '$lib/game/utils/dateUtils';
+import { runGradualMultiYearQuarterlySlices } from '$lib/game/events/processor/multiYearGradualBlackSwan';
 import {
     decayBtcCirculatingSupply,
     updateDebtToGdp,
@@ -51,6 +52,7 @@ export function runQuarterlyMacroUpdates(macro: MacroState, gameState: GameState
     const lastUpdate = macro.lastGdpUpdate;
     const date = currentDate(gameState);
     if (!lastUpdate || !shouldUpdateQuarterly(lastUpdate, date)) return;
+    runGradualMultiYearQuarterlySlices(macro, gameState);
     updateDebtToGdp(macro);
     updateGDPGrowth(macro, gameState);
     updateEnergyThroughput(macro);

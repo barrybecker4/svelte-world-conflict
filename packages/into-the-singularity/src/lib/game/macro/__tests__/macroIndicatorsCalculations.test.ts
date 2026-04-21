@@ -210,4 +210,43 @@ describe('sumGdpChangeFromActiveEvents', () => {
         ];
         expect(sumGdpChangeFromActiveEvents(events, futureDate)).toBe(0);
     });
+
+    it('scales gdp_change by linear ease-in ramp for rampLinearEaseIn events', () => {
+        const start = new Date('2030-01-01');
+        const end = new Date('2032-01-01');
+        const mid = new Date('2031-01-01');
+        const baseEffects = [{ type: 'gdp_change' as const, absolute: -0.1, description: '' }];
+        const event: ActiveEvent = {
+            id: 'climate_catastrophe',
+            name: 'Climate',
+            description: '',
+            startDate: start,
+            endDate: end,
+            severity: 4,
+            appliedEffects: baseEffects,
+            rampLinearEaseIn: true
+        };
+        expect(sumGdpChangeFromActiveEvents([event], start)).toBeCloseTo(0, 5);
+        expect(sumGdpChangeFromActiveEvents([event], mid)).toBeCloseTo(-0.05, 2);
+    });
+});
+
+describe('sumFiatConfidenceFromEvents ramp', () => {
+    it('scales fiat_confidence_change by linear ease-in when rampLinearEaseIn is set', () => {
+        const start = new Date('2030-01-01');
+        const end = new Date('2032-01-01');
+        const mid = new Date('2031-01-01');
+        const event: ActiveEvent = {
+            id: 'societal_collapse',
+            name: 'S',
+            description: '',
+            startDate: start,
+            endDate: end,
+            severity: 5,
+            appliedEffects: [{ type: 'fiat_confidence_change', absolute: -50, description: '' }],
+            rampLinearEaseIn: true
+        };
+        expect(sumFiatConfidenceFromEvents([event], start)).toBeCloseTo(0, 5);
+        expect(sumFiatConfidenceFromEvents([event], mid)).toBeCloseTo(-25, 2);
+    });
 });

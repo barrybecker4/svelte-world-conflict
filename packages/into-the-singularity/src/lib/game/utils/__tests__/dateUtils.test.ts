@@ -7,7 +7,8 @@ import {
     shouldUpdateMonthly,
     shouldUpdateAnnually,
     shouldUpdateFedMeeting,
-    calculateEndDate
+    calculateEndDate,
+    resolveYearsRandomDuration
 } from '../dateUtils';
 
 describe('daysBetween', () => {
@@ -155,5 +156,29 @@ describe('calculateEndDate', () => {
         expect(end!.getFullYear()).toBe(2026);
         expect(end!.getMonth()).toBe(5);
         expect(end!.getDate()).toBe(15);
+    });
+
+    it('throws if years_random is not resolved first', () => {
+        expect(() => calculateEndDate(start, { type: 'years_random', min: 3, max: 10 })).toThrow();
+    });
+});
+
+describe('resolveYearsRandomDuration', () => {
+    it('maps years_random to concrete years using rng in [min, max]', () => {
+        const r = resolveYearsRandomDuration({ type: 'years_random', min: 3, max: 10 }, () => 0);
+        expect(r.concrete).toEqual({ type: 'years', count: 3 });
+        expect(r.yearsPicked).toBe(3);
+    });
+
+    it('can pick max years with rng near 1', () => {
+        const r = resolveYearsRandomDuration({ type: 'years_random', min: 3, max: 10 }, () => 0.9999);
+        expect(r.yearsPicked).toBe(10);
+    });
+
+    it('passes through fixed years with yearsPicked', () => {
+        expect(resolveYearsRandomDuration({ type: 'years', count: 2 })).toEqual({
+            concrete: { type: 'years', count: 2 },
+            yearsPicked: 2
+        });
     });
 });

@@ -3,6 +3,16 @@
 import type { MacroState } from '../types';
 import type { ActiveEvent } from '../types/events';
 
+/** Linear ease-in for multi-year gradual crises: scales recurring GDP/fiat hooks from 0 → 1 over the event span. */
+function multiYearGdpFiatRampMultiplier(active: ActiveEvent, currentDate: Date): number {
+    if (!active.rampLinearEaseIn || !active.endDate) return 1;
+    const start = active.startDate.getTime();
+    const end = active.endDate.getTime();
+    if (end <= start) return 1;
+    const t = (currentDate.getTime() - start) / (end - start);
+    return Math.max(0, Math.min(1, t));
+}
+
 export interface TechBiasResult {
     techBias: number;
     minGrowthFloor: number;
@@ -57,7 +67,11 @@ function sumFiatConfidenceFromEffects(effects: ActiveEvent['appliedEffects']): n
 
 function fiatConfidenceDeltaForEvent(event: ActiveEvent, currentDate: Date): number {
     if (event.endDate && event.endDate <= currentDate) return 0;
-    return sumFiatConfidenceFromEffects(event.appliedEffects);
+    let delta = sumFiatConfidenceFromEffects(event.appliedEffects);
+    if (event.rampLinearEaseIn) {
+        delta *= multiYearGdpFiatRampMultiplier(event, currentDate);
+    }
+    return delta;
 }
 
 export function sumFiatConfidenceFromEvents(activeEvents: ActiveEvent[], currentDate: Date): number {
@@ -71,7 +85,11 @@ function sumGdpChangeFromEffects(effects: ActiveEvent['appliedEffects']): number
 
 function gdpChangeDeltaForEvent(event: ActiveEvent, currentDate: Date): number {
     if (event.endDate && event.endDate <= currentDate) return 0;
-    return sumGdpChangeFromEffects(event.appliedEffects);
+    let delta = sumGdpChangeFromEffects(event.appliedEffects);
+    if (event.rampLinearEaseIn) {
+        delta *= multiYearGdpFiatRampMultiplier(event, currentDate);
+    }
+    return delta;
 }
 
 /** Sums `gdp_change` from non-expired active black-swan events (same expiry rules as fiat confidence). */

@@ -8,7 +8,7 @@ export const NUCLEAR_EVENTS: BlackSwanEvent[] = [
             'A limited nuclear exchange destroys major cities, killing 10% of humanity and devastating economies.',
         baseProbability: 0.0,
         severity: 5,
-        duration: { type: 'years', count: 3 },
+        duration: { type: 'years_random', min: 3, max: 10 },
         assetsAffected: ['stock_index', 'bond_index', 'real_estate'],
         primaryEffects: [
             { type: 'population_change', absolute: -0.1, description: '10% of humanity destroyed' },
@@ -39,7 +39,7 @@ export const NUCLEAR_EVENTS: BlackSwanEvent[] = [
         description: 'Nuclear war escalates, destroying 90% of humanity and causing complete economic collapse.',
         baseProbability: 0.0,
         severity: 5,
-        duration: { type: 'years', count: 8 },
+        duration: { type: 'years_random', min: 4, max: 20 },
         assetsAffected: ['stock_index', 'bond_index', 'real_estate'],
         primaryEffects: [
             { type: 'population_change', absolute: -0.9, description: '90% of humanity destroyed' },

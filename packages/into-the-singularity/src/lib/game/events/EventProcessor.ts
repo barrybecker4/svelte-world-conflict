@@ -6,6 +6,7 @@ import { triggerBitcoinStandardApproachingEvent, triggerBitcoinStandardEvent } f
 import { checkPendingCascades } from './processor/cascades';
 import { cleanupExpiredEvents } from './processor/cleanup';
 import { activateEvent, isEventActive, isPastGracePeriod } from './processor/core';
+import { applyGradualMultiYearActivationEffects, isMultiYearGradualEventId } from './processor/multiYearGradualBlackSwan';
 import { triggerSingularityNearEvent } from './processor/worldEvents';
 
 function rollAndTriggerEvents(
@@ -20,7 +21,11 @@ function rollAndTriggerEvents(
 
         const activeEvent = activateEvent(state, event);
         triggeredEvents.push(activeEvent);
-        applyPrimaryEffectsForEvent(event, state);
+        if (isMultiYearGradualEventId(event.id)) {
+            applyGradualMultiYearActivationEffects(event, state, activeEvent);
+        } else {
+            applyPrimaryEffectsForEvent(event, state);
+        }
         applySecondaryEffectsForEvent(event, state, activeEvent);
         queueCascadeTriggers(event, state);
     }

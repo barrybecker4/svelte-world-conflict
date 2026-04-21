@@ -34,6 +34,10 @@ export function formatCascadeDelay(duration: EventDuration): string {
             return duration.count === 1 ? 'in ~1 month' : `in ~${duration.count} months`;
         case 'years':
             return duration.count === 1 ? 'in ~1 year' : `in ~${duration.count} years`;
+        case 'years_random':
+            return duration.min === duration.max
+                ? `in ~${duration.min} years`
+                : `in ~${duration.min}–${duration.max} years`;
         default:
             return 'later';
     }

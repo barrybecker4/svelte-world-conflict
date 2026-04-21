@@ -52,11 +52,33 @@ export function shouldUpdateFedMeeting(lastUpdate: Date | string | undefined, cu
 }
 
 /**
+ * Resolve `years_random` to a concrete `years` duration (integer years in [min, max] inclusive).
+ */
+export function resolveYearsRandomDuration(
+    duration: EventDuration,
+    random01: () => number = Math.random
+): { concrete: EventDuration; yearsPicked: number | null } {
+    if (duration.type !== 'years_random') {
+        if (duration.type === 'years') {
+            return { concrete: duration, yearsPicked: duration.count };
+        }
+        return { concrete: duration, yearsPicked: null };
+    }
+    const { min, max } = duration;
+    const span = max - min + 1;
+    const years = Math.floor(random01() * span) + min;
+    return { concrete: { type: 'years', count: years }, yearsPicked: years };
+}
+
+/**
  * Calculate end date from duration
  */
 export function calculateEndDate(startDate: Date, duration: EventDuration): Date | null {
     if (duration.type === 'instant') {
         return null;
+    }
+    if (duration.type === 'years_random') {
+        throw new Error('calculateEndDate: resolve years_random via resolveYearsRandomDuration before calling');
     }
 
     const endDate = new Date(startDate);
