@@ -50,7 +50,8 @@ export function calculateEffectiveQuarterlyGrowthFactor(macro: MacroState): numb
 
 export function calculateFundamentalSentiment(macro: MacroState): number {
     const baseSentiment = 0.5;
-    const growthImpact = macro.gdpGrowthRate * 10;
+    /** Softer than ×10 so typical 4–5% growth does not park fundamental sentiment at the ceiling in year one. */
+    const growthImpact = macro.gdpGrowthRate * 6.5;
     const normalizedFear = macro.fearIndex / 100;
     const fearImpact = -normalizedFear * 0.5;
     const rateExpectationImpact = (macro.expectedInterestRate - macro.interestRate) * -5;

@@ -22,7 +22,7 @@ const MIN_COMBINED_TECH_EVENT_FACTOR = 0.28;
  */
 const GLOBAL_PROGRESS_DIFFICULTY_EXPONENT = 0.88;
 /** Caps per-milestone daily gain so macro multipliers cannot sprint 0→100 in a handful of days. */
-const MAX_DAILY_GLOBAL_MILESTONE_PROGRESS = 0.16;
+const MAX_DAILY_GLOBAL_MILESTONE_PROGRESS = 0.12;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const MIN_MAJOR_UNLOCK_COOLDOWN_DAYS = 24;
 
@@ -40,18 +40,26 @@ export function simulationDayIndexFromStart(startDate: Date, gameDate: Date): nu
  * aggregate breakthroughs per month scale with **how many branches are open** — not just this scalar.
  * Easy milestones also have **low `difficulty`**, so `impulse / difficulty` stays high. The lagging
  * frontier bonus (`techTree.ts`) nudges the lowest-progress eligible node.
- *
- * **`EARLY_TECH_IMPULSE_RAMP_ACHIEVEMENTS` direction:** smaller N reaches full `earlyTechImpulseFraction`
- * sooner — i.e. it **speeds** the transition out of the early penalty if you lower N.
  */
-const DAILY_PROGRESS_BASE_SCALE = 31;
+const DAILY_PROGRESS_BASE_SCALE = 63;
+/**
+ * Final multiplier on **global milestone** tech impulse only (`computeMacroTechImpulseCore`).
+ * Momentum + AI population + GDP terms stack multiplicatively on top of `DAILY_PROGRESS_BASE_SCALE`, so
+ * lowering the base scalar alone barely moves the singularity calendar; this knob slows the whole tree
+ * without touching company R&D or macro chart formulas elsewhere.
+ * Primary “whole tree” slowdown vs implicit 1.0 (pairs with `DAILY_PROGRESS_BASE_SCALE` and
+ * `treeDepthImpulseEnvelope`).
+ */
+export const GLOBAL_MILESTONE_PROGRESS_IMPULSE_SCALE = 0.925;
 const TECH_POLICY_CLIMATE_IMPULSE_EXPONENT = 0.8;
 /**
  * Floor was 0.72 — too generous: even at the lowest per-category multiplier (`MIN_POLICY_TECH_MULTIPLIER = 0.25`)
  * the climate factor couldn’t drop below 0.72, so a player voting anti-tech on every question barely slowed
  * the macro impulse. Drop the floor so persistent anti-tech policy actually bites (without bricking progress).
+ * Kept deliberately low so avg multipliers near `MIN_POLICY_TECH_MULTIPLIER` materially shrink shared impulse
+ * (otherwise singularity year barely moves between all-pro vs all-anti policy runs).
  */
-const MIN_TECH_POLICY_CLIMATE_IMPULSE_FACTOR = 0.55;
+const MIN_TECH_POLICY_CLIMATE_IMPULSE_FACTOR = 0.35;
 const MAX_TECH_POLICY_CLIMATE_IMPULSE_FACTOR = 1.34;
 
 /**
@@ -59,7 +67,7 @@ const MAX_TECH_POLICY_CLIMATE_IMPULSE_FACTOR = 1.34;
  * enjoyed the same feedback acceleration as a pro-tech one. Scale the bonus by the policy climate
  * so anti-tech worlds decelerate compounding and pro-tech worlds keep most of it.
  */
-const MIN_POLICY_CLIMATE_MOMENTUM_SCALE = 0.55;
+const MIN_POLICY_CLIMATE_MOMENTUM_SCALE = 0.38;
 const MAX_POLICY_CLIMATE_MOMENTUM_SCALE = 1.15;
 
 /**
@@ -70,46 +78,63 @@ const MAX_POLICY_CLIMATE_MOMENTUM_SCALE = 1.15;
 const MIN_GDP_FACTOR_FOR_TECH_IMPULSE = 0.12;
 
 /**
- * After `cumulativeMomentum`, multiplies impulse so the first many global achievements advance more
- * slowly than mid/late (parallel trees otherwise finish in a tight calendar band). Ramps to 1.0.
+ * Per achieved global milestone: adds to `1 + …` so macro impulse gets **feedback** from how many
+ * breakthroughs already happened (distinct from `treeDepthImpulseEnvelope`, which is a multiplicative
+ * envelope on the base). Caps the bonus at 1 + this value (e.g. 2.55 → multiplier up to 3.55×).
  */
-const EARLY_TECH_IMPULSE_RAMP_ACHIEVEMENTS = 24;
-const EARLY_TECH_IMPULSE_START_FRACTION = 0.22;
-
-function earlyTechImpulseFraction(achievedCount: number): number {
-    const t = Math.min(1, achievedCount / Math.max(1, EARLY_TECH_IMPULSE_RAMP_ACHIEVEMENTS));
-    return EARLY_TECH_IMPULSE_START_FRACTION + (1 - EARLY_TECH_IMPULSE_START_FRACTION) * t;
-}
-
-/**
- * Per achieved global milestone: multiplies macro tech impulse so later milestones (higher
- * `difficulty`) do not dominate calendar time — keeps milestone completion rate from collapsing
- * as the tree advances.
- */
-/** Caps the bonus at 1 + this value (e.g. 3.0 → multiplier up to 4.0×). */
-const MAX_CUMULATIVE_TECH_MOMENTUM_BONUS = 3;
+const MAX_CUMULATIVE_TECH_MOMENTUM_BONUS = 2.55;
 
 function cumulativeTechMomentumBonus(achievedCount: number): number {
-    // Deliberately slower early curve, stronger late acceleration to avoid pre-2028 spikes and post-2031 stalls.
-    const early = Math.min(achievedCount, 17) * 0.035;
-    const mid = Math.min(Math.max(achievedCount - 17, 0), 10) * 0.07;
-    const late = Math.max(achievedCount - 28, 0) * 0.08;
+    // Skip the first few milestones so "momentum" does not stack on an already-hot opening.
+    const shifted = Math.max(0, achievedCount - 2);
+    const early = Math.min(shifted, 17) * 0.027;
+    const mid = Math.min(Math.max(shifted - 17, 0), 10) * 0.06;
+    const late = Math.max(shifted - 28, 0) * 0.068;
     return Math.min(MAX_CUMULATIVE_TECH_MOMENTUM_BONUS, early + mid + late);
 }
 
 /**
- * After enough global milestones, taper shared impulse so endgame tech does not converge on the same
- * calendar year regardless of policy. Ramps from 1.0 (no extra dampening) to `LATE_GAME_TECH_IMPULSE_FLOOR`.
+ * **Single envelope** for how shared global-milestone impulse scales with **tree depth** (`n` =
+ * achieved global milestones). Historically this was several multiplied “early / first-wave / late”
+ * knobs that all depended on the same `n`; that made tuning feel like layered hacks. The model here is
+ * still one-dimensional: spillover and coordination improve as more of the tree is complete, but the
+ * curve is deliberately not linear so parallel early work does not dump dozens of unlocks into one
+ * season, and late policy paths keep some calendar spread.
+ *
+ * **Not** the same object as `cumulativeTechMomentumBonus`: that term is additive feedback
+ * (`1 + bonus`) modeling acceleration from accumulated breakthroughs; this envelope scales the whole
+ * impulse before that bonus.
  */
-const LATE_GAME_DAMP_START_MILESTONES = 20;
-const LATE_GAME_DAMP_END_MILESTONES = 48;
-const LATE_GAME_TECH_IMPULSE_FLOOR = 0.88;
+/** Baseline matches the last balance-passing envelope; tune these (not scattered early/late hacks). */
+const TREE_DEPTH_ENVELOPE_EARLY_RAMP_FULL = 26;
+const TREE_DEPTH_ENVELOPE_EARLY_START = 0.17;
+const TREE_DEPTH_ENVELOPE_PARALLEL_BASE = 0.37;
+const TREE_DEPTH_ENVELOPE_PARALLEL_SLOPE = 0.0153;
+const TREE_DEPTH_ENVELOPE_OPENING_UNTIL = 18;
+const TREE_DEPTH_ENVELOPE_OPENING_BASE = 0.51;
+const TREE_DEPTH_ENVELOPE_OPENING_SLOPE = 0.025;
+const TREE_DEPTH_ENVELOPE_LATE_START = 20;
+const TREE_DEPTH_ENVELOPE_LATE_END = 48;
+const TREE_DEPTH_ENVELOPE_LATE_FLOOR = 0.88;
 
-function lateGameTechImpulseDampening(achievedCount: number): number {
-    if (achievedCount <= LATE_GAME_DAMP_START_MILESTONES) return 1;
-    const span = Math.max(1, LATE_GAME_DAMP_END_MILESTONES - LATE_GAME_DAMP_START_MILESTONES);
-    const t = Math.min(1, (achievedCount - LATE_GAME_DAMP_START_MILESTONES) / span);
-    return 1 + (LATE_GAME_TECH_IMPULSE_FLOOR - 1) * t;
+function treeDepthImpulseEnvelope(achievedCount: number): number {
+    const n = achievedCount;
+    const earlyRamp =
+        TREE_DEPTH_ENVELOPE_EARLY_START +
+        (1 - TREE_DEPTH_ENVELOPE_EARLY_START) *
+            Math.min(1, n / Math.max(1, TREE_DEPTH_ENVELOPE_EARLY_RAMP_FULL));
+    const parallelThrottle = Math.min(1, TREE_DEPTH_ENVELOPE_PARALLEL_BASE + n * TREE_DEPTH_ENVELOPE_PARALLEL_SLOPE);
+    const opening =
+        n >= TREE_DEPTH_ENVELOPE_OPENING_UNTIL
+            ? 1
+            : Math.min(1, TREE_DEPTH_ENVELOPE_OPENING_BASE + n * TREE_DEPTH_ENVELOPE_OPENING_SLOPE);
+    let lateSpread = 1;
+    if (n > TREE_DEPTH_ENVELOPE_LATE_START) {
+        const span = Math.max(1, TREE_DEPTH_ENVELOPE_LATE_END - TREE_DEPTH_ENVELOPE_LATE_START);
+        const t = Math.min(1, (n - TREE_DEPTH_ENVELOPE_LATE_START) / span);
+        lateSpread = 1 + (TREE_DEPTH_ENVELOPE_LATE_FLOOR - 1) * t;
+    }
+    return earlyRamp * parallelThrottle * opening * lateSpread;
 }
 
 function clamp01(x: number): number {
@@ -217,7 +242,9 @@ function computeMacroTechImpulseCore(macro: MacroState): number {
     const gdpFactor = Math.max(MIN_GDP_FACTOR_FOR_TECH_IMPULSE, clamp01(0.55 + gdp * 12));
     const aiProductivity = Math.max(0, macro.aiProductivityGain ?? 0);
     const aiImpulseScale = aiPolicyImpulseScale(macro);
-    const aiFactor = 1 + aiProductivity * 2.3 * aiImpulseScale;
+    /** Slightly compress the AI productivity channel so the 10^/years population curve cannot dominate pacing alone. */
+    const aiFactorRaw = 1 + aiProductivity * 2.3 * aiImpulseScale;
+    const aiFactor = 1 + (aiFactorRaw - 1) * 0.88;
     const stabilityFactor = 0.52 + 0.38 * clamp01(macro.politicalStability ?? 0.8);
     const fearIdx = macro.fearIndex ?? 20;
     const fearFactor = 0.7 + 0.3 * (1 - clamp01(fearIdx / 100));
@@ -245,10 +272,9 @@ function computeMacroTechImpulseCore(macro: MacroState): number {
         techPolicyClimateFactor;
     const n = macro.achievedMilestones?.length ?? 0;
     const cumulativeMomentum = 1 + cumulativeTechMomentumBonus(n) * climateMomentumScale;
-    /** Extra slowdown while the world has few global breakthroughs (parallel trees still advance). Ramps to 1. */
-    const firstWaveThrottle = Math.min(1, 0.58 + n * 0.018);
-    const lateDamp = lateGameTechImpulseDampening(n);
-    return base * cumulativeMomentum * earlyTechImpulseFraction(n) * firstWaveThrottle * lateDamp;
+    return (
+        base * cumulativeMomentum * treeDepthImpulseEnvelope(n) * GLOBAL_MILESTONE_PROGRESS_IMPULSE_SCALE
+    );
 }
 
 /**
@@ -323,7 +349,7 @@ export function countMajorGlobalTechAchievementsInCalendarMonth(macro: MacroStat
     return n;
 }
 
-function averageTechProgressMultiplier(macro: MacroState): number {
+export function averageTechProgressMultiplier(macro: MacroState): number {
     const mods = macro.techProgressMultiplier ?? {};
     let sum = 0;
     for (const category of TECH_CATEGORIES) {
@@ -331,6 +357,19 @@ function averageTechProgressMultiplier(macro: MacroState): number {
         sum += typeof raw === 'number' && Number.isFinite(raw) ? raw : 1;
     }
     return sum / TECH_CATEGORIES.length;
+}
+
+/**
+ * Scales the lagging-frontier catch-up bonus (`techTree.ts`) so it is not a policy-neutral bypass when
+ * `DAILY_PROGRESS_BASE_SCALE` is tuned down — otherwise anti-tech runs still rush the slowest branch.
+ * Maps average category policy multipliers ~[MIN_POLICY_TECH_MULTIPLIER, 1] → [floor, 1]; allows slight >1
+ * when boosts push the average above 1.
+ */
+export function laggingFrontierBonusPolicyScale(macro: MacroState): number {
+    const avg = averageTechProgressMultiplier(macro);
+    const span = 1 - MIN_POLICY_TECH_MULTIPLIER;
+    const linear = span > 0 ? (avg - MIN_POLICY_TECH_MULTIPLIER) / span : 1;
+    return clamp(linear, 0.1, 1.12);
 }
 
 /**

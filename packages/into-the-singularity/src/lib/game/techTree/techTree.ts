@@ -9,6 +9,8 @@ import {
     computeMilestoneProgressDelta,
     daysSinceLatestPrereq,
     effectiveMinDaysAfterPrereq,
+    GLOBAL_MILESTONE_PROGRESS_IMPULSE_SCALE,
+    laggingFrontierBonusPolicyScale,
     monthlyMajorGlobalTechUnlockAllows
 } from './techProgress';
 import { prerequisitesMetForCompany, prerequisitesMetForMacro } from './techTreePrerequisites';
@@ -101,13 +103,13 @@ export function applyRDInvestment(company: Company, rdSpend: number, targetMiles
 }
 
 /** Extra %/day on the eligible milestone with the lowest global progress (ties: earlier in catalog). */
-const LAGGING_FRONTIER_BONUS_PERCENT = 0.012;
+const LAGGING_FRONTIER_BONUS_PERCENT = 0.0085;
 /** Soft cap: lagging bonus is slightly weaker at the very start, full strength once the tree has breadth. */
 const LAGGING_FRONTIER_BONUS_EARLY_RAMP_ACHIEVEMENTS = 15;
 
 function laggingFrontierBonusScale(achievedCount: number): number {
     const t = Math.min(1, achievedCount / Math.max(1, LAGGING_FRONTIER_BONUS_EARLY_RAMP_ACHIEVEMENTS));
-    return Math.min(1, 0.72 + t * 0.28);
+    return Math.min(1, 0.69 + t * 0.31);
 }
 
 /**
@@ -116,7 +118,7 @@ function laggingFrontierBonusScale(achievedCount: number): number {
  */
 const MAX_GLOBAL_MILESTONE_UNLOCKS_PER_DAY_CAP = 2;
 /** +1 unlock slot per this many achieved milestones (first slot always available). */
-const UNLOCK_BUDGET_EXTRA_EVERY_N_ACHIEVEMENTS = 20;
+const UNLOCK_BUDGET_EXTRA_EVERY_N_ACHIEVEMENTS = 24;
 
 const PARALLEL_FRONTIER_DAMP_MIN = 0.22;
 const PARALLEL_FRONTIER_DAMP_POWER = 0.33;
@@ -125,11 +127,11 @@ const DEEP_LATE_GAME_PARALLEL_FRONTIER_DAMP_MIN = 0.78;
 const LATE_GAME_PARALLEL_FRONTIER_DAMP_START_ACHIEVEMENTS = 18;
 const LATE_GAME_PARALLEL_FRONTIER_DAMP_MAX_GRINDING = 8;
 /** Extra multiplier on parallel damp while achievement count is low (many open frontiers, slow the rush). */
-const EARLY_PARALLEL_BREADTH_SLOWDOWN_START = 16;
+const EARLY_PARALLEL_BREADTH_SLOWDOWN_START = 17;
 
 function earlyParallelBreadthSlowdown(achievedCount: number): number {
     if (achievedCount >= EARLY_PARALLEL_BREADTH_SLOWDOWN_START) return 1;
-    return Math.min(1, 0.8 + achievedCount * 0.02);
+    return Math.min(1, 0.755 + achievedCount * 0.017);
 }
 
 /**
@@ -196,10 +198,16 @@ function applyLaggingFrontierBonus(
 
     const achievedCount = macro.achievedMilestones?.length ?? 0;
     const laggingScale = laggingFrontierBonusScale(achievedCount);
+    const policyScale = laggingFrontierBonusPolicyScale(macro);
     const m = pick.milestone;
     m.globalProgress = Math.min(
         100,
-        m.globalProgress + LAGGING_FRONTIER_BONUS_PERCENT * parallelFrontierDampFactor * laggingScale
+        m.globalProgress +
+            LAGGING_FRONTIER_BONUS_PERCENT *
+                GLOBAL_MILESTONE_PROGRESS_IMPULSE_SCALE *
+                parallelFrontierDampFactor *
+                laggingScale *
+                policyScale
     );
 
     if (m.globalProgress >= 100) {

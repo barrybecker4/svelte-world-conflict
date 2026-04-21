@@ -433,7 +433,7 @@ describe('advanceGlobalTech', () => {
             const a = catalog.find(m => m.id === 'frontier_a')!;
             const b = catalog.find(m => m.id === 'frontier_b')!;
             expect(b.globalProgress - 5).toBeGreaterThan(a.globalProgress - 40);
-            expect(b.globalProgress).toBeGreaterThanOrEqual(5.003);
+            expect(b.globalProgress).toBeGreaterThanOrEqual(5.0015);
         } finally {
             vi.restoreAllMocks();
         }
