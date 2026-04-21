@@ -723,8 +723,8 @@
                     const now = Date.now();
                     for (const delta of multiplierDeltas) {
                         const shouldShowOnMarkets = currentPage === 'markets' && delta.kind === 'tam';
-                        const shouldShowOnResearch = currentPage === 'research' && delta.kind !== 'tam';
-                        if (!shouldShowOnMarkets && !shouldShowOnResearch) continue;
+                        // Research page multiplier callouts are intentionally disabled to reduce noise.
+                        if (!shouldShowOnMarkets) continue;
                         const dedupeKey = getMultiplierDeltaDedupeKey(delta);
                         const lastShownAt = recentMultiplierFeedbackAt.get(dedupeKey) ?? 0;
                         if (now - lastShownAt < MULTIPLIER_FEEDBACK_DEDUPE_MS) continue;
