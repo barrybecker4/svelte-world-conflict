@@ -46,7 +46,7 @@ export function getInvestmentCapPercent(
             const cap = isHardMaximalist(context) ? MAX_HARD_MAXIMALIST_WEEKLY_INVEST_CAP : MAX_MAXIMALIST_WEEKLY_INVEST_CAP;
             pct = Math.min(pct * mult, cap);
         }
-        return pct;
+        return Math.min(0.8, pct * (context.profile?.investmentCapMultiplier ?? 1));
     }
 
     if (strictBitcoinPath) {
@@ -56,10 +56,14 @@ export function getInvestmentCapPercent(
             const cap = isHardMaximalist(context) ? MAX_HARD_MAXIMALIST_WEEKLY_INVEST_CAP : MAX_MAXIMALIST_WEEKLY_INVEST_CAP;
             pct = Math.min(pct * mult, cap);
         }
-        return pct;
+        return Math.min(0.8, pct * (context.profile?.investmentCapMultiplier ?? 1));
     }
 
-    return getDifficultyMultiplier(difficulty, { easy: 0.07, medium: 0.15, hard: 0.36 });
+    return Math.min(
+        0.8,
+        getDifficultyMultiplier(difficulty, { easy: 0.07, medium: 0.15, hard: 0.36 }) *
+            (context.profile?.investmentCapMultiplier ?? 1)
+    );
 }
 
 export function canKeepInvesting(state: InvestmentState): boolean {

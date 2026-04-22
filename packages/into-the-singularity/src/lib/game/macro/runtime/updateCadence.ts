@@ -5,6 +5,7 @@ import {
     shouldUpdateMonthly,
     shouldUpdateQuarterly
 } from '$lib/game/utils/dateUtils';
+import { getPortfolioBitcoinBtcForSupplyAccounting } from '$lib/game/company/btcSupplyAccounting';
 import { runGradualMultiYearQuarterlySlices } from '$lib/game/events/processor/multiYearGradualBlackSwan';
 import {
     decayBtcCirculatingSupply,
@@ -29,7 +30,7 @@ function updateDate(date: Date): Date {
 export function aggregateCompanyBtcHoldings(gameState: GameState): number {
     let total = 0;
     for (const company of gameState.companies.values()) {
-        total += company.portfolio?.bitcoin ?? 0;
+        total += getPortfolioBitcoinBtcForSupplyAccounting(company);
     }
     return total;
 }

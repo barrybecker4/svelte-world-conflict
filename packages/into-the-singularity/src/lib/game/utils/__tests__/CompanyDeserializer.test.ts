@@ -128,6 +128,22 @@ describe('CompanyDeserializer.deserializeCompanyMaps', () => {
         CompanyDeserializer.deserializeCompanyMaps(company);
         expect(company.aiStance).toBe('maximalist');
     });
+
+    it('normalizes aiCompanyPreset and drops invalid preset values', () => {
+        const validPresetCompany = minimalCompany({
+            isAI: true,
+            aiCompanyPreset: 'nvidia'
+        });
+        CompanyDeserializer.deserializeCompanyMaps(validPresetCompany);
+        expect(validPresetCompany.aiCompanyPreset).toBe('nvidia');
+
+        const invalidPresetCompany = minimalCompany({
+            isAI: true,
+            aiCompanyPreset: 'invalid_preset' as unknown as Company['aiCompanyPreset']
+        });
+        CompanyDeserializer.deserializeCompanyMaps(invalidPresetCompany);
+        expect(invalidPresetCompany.aiCompanyPreset).toBeUndefined();
+    });
 });
 
 describe('CompanyDeserializer.deserializeCompanies', () => {

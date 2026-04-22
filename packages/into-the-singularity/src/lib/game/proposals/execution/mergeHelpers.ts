@@ -1,4 +1,5 @@
 import type { Company } from '../../types';
+import { clampPortfolioBitcoinExcludedReserve } from '$lib/game/company/btcSupplyAccounting';
 
 export function addLicensedMilestones(licensee: Company, licensorId: string, milestoneIds: string[]): void {
     if (milestoneIds.length === 0) return;
@@ -22,6 +23,9 @@ export function mergePortfoliosInto(acquirer: Company, target: Company): void {
     acquirer.portfolio.gold += target.portfolio.gold;
     acquirer.portfolio.bitcoin += target.portfolio.bitcoin;
     acquirer.portfolio.real_estate += target.portfolio.real_estate;
+    acquirer.portfolioBtcExcludedFromInGameSupply =
+        (acquirer.portfolioBtcExcludedFromInGameSupply ?? 0) + (target.portfolioBtcExcludedFromInGameSupply ?? 0);
+    clampPortfolioBitcoinExcludedReserve(acquirer);
 }
 
 export function mergeTechStateInto(acquirer: Company, target: Company): void {

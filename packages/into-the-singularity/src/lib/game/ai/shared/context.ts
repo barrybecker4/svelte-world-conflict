@@ -1,5 +1,10 @@
-import type { AiDifficulty, AiStance, Company, GameState } from '$lib/game/types';
-import { normalizeAiStance } from '$lib/game/constants';
+import type { AiCompanyPreset, AiDifficulty, AiStance, Company, GameState } from '$lib/game/types';
+import { normalizeAiCompanyPreset, normalizeAiStance } from '$lib/game/constants';
+import {
+    AI_COMPANY_PRESET_PROFILES,
+    type AiCompanyBehaviorProfile,
+    type InvestmentProfile
+} from './companyPresetProfiles';
 
 export interface AIDecisionContext {
     company: Company;
@@ -7,6 +12,8 @@ export interface AIDecisionContext {
     gameYear: number;
     difficulty: AiDifficulty;
     stance: AiStance;
+    aiCompanyPreset?: AiCompanyPreset;
+    profile?: AiCompanyBehaviorProfile;
     currentDate?: Date;
     /** 1 = highest net worth among active companies */
     netWorthRank: number;
@@ -45,7 +52,11 @@ export function computeNetWorthStanding(
 }
 
 /** Asset-mix curve for weekly market orders (independent of difficulty). */
-export function investmentProfileForStance(stance: AiStance): 'easy' | 'medium' | 'hard' {
+export function investmentProfileForStance(
+    stance: AiStance,
+    profile?: AiCompanyBehaviorProfile
+): InvestmentProfile {
+    if (profile?.investmentProfileOverride) return profile.investmentProfileOverride;
     if (stance === 'rd_racer') return 'easy';
     if (stance === 'diversified') return 'medium';
     return 'hard';
@@ -53,6 +64,7 @@ export function investmentProfileForStance(stance: AiStance): 'easy' | 'medium' 
 
 /** Strong BTC caps, reservation, and starter paths (stance or hard difficulty). */
 export function usesHardBitcoinInvestmentRules(context: AIDecisionContext): boolean {
+    if (context.profile?.forceHardBitcoinRules) return true;
     return context.difficulty === 'hard' || context.stance === 'maximalist';
 }
 
@@ -67,12 +79,17 @@ export function buildAIDecisionContext(
     difficulty: AiDifficulty
 ): AIDecisionContext {
     const standing = computeNetWorthStanding(company, state);
+    const aiCompanyPreset = normalizeAiCompanyPreset(company.aiCompanyPreset);
+    const profile = aiCompanyPreset ? AI_COMPANY_PRESET_PROFILES[aiCompanyPreset] : undefined;
+    const stance = profile?.impliedStance ?? normalizeAiStance(company.aiStance);
     return {
         company,
         macro: state.macro,
         gameYear: state.currentDate.getFullYear(),
         difficulty,
-        stance: normalizeAiStance(company.aiStance),
+        stance,
+        aiCompanyPreset,
+        profile,
         currentDate: state.currentDate,
         ...standing
     };

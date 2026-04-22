@@ -1,5 +1,6 @@
 import type { Company } from '$lib/game/types';
 import { EXTERNAL_BTC_HOLDING_FRACTION, BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
+import { getPortfolioBitcoinBtcForSupplyAccounting } from '$lib/game/company/btcSupplyAccounting';
 
 export function allocableBtcSupply(macro: { btcCirculatingSupply?: number }): number | null {
     const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
@@ -13,7 +14,7 @@ export function sumPortfolioBitcoinBtc(companies: Map<string, Company>): number 
     let totalHeld = 0;
     for (const company of companies.values()) {
         if (!company.portfolio || typeof company.portfolio !== 'object') continue;
-        const raw = company.portfolio.bitcoin ?? 0;
+        const raw = getPortfolioBitcoinBtcForSupplyAccounting(company);
         if (Number.isFinite(raw) && raw > 0) totalHeld += raw;
     }
     return totalHeld;

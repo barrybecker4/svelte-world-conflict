@@ -58,7 +58,7 @@ export function decideInvestments(context: AIDecisionContext): WeeklyBudget['inv
     const canOnlyBuyBitcoin = useStrongBitcoinFractions && cashRatio >= cashGate && cashRatio < 0.25;
 
     appendDifficultyInvestmentOrders(
-        investmentProfileForStance(context.stance),
+        investmentProfileForStance(context.stance, context.profile),
         context,
         investmentState,
         canOnlyBuyBitcoin,

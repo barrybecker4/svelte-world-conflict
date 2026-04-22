@@ -65,6 +65,47 @@ describe('processWorkforceChanges', () => {
         expect(totalAIEmployees).toBeGreaterThan(0);
         expect(company.humanWorkforce.count).toBe(company.humanEmployees);
     });
+
+    it('caps early-game weekly layoffs for preset AI companies to 10% annualized pace', () => {
+        const initialHumanEmployees = 10_000;
+        const company = minimalCompany({
+            id: 'company-layoff-cap',
+            aiCompanyPreset: 'meta',
+            location: 'austin',
+            cash: 10_000_000,
+            humanEmployees: initialHumanEmployees,
+            humanWorkforce: { count: initialHumanEmployees, averageSalary: 0 },
+            weeklyBudget: {
+                rdPercent: 0,
+                marketingPercent: 0,
+                engineeringPercent: 60,
+                manufacturingPercent: 0,
+                aiPayrollPercent: 100,
+                hiringPlan: {
+                    humans: 0,
+                    aiAssistants: 0,
+                    aiWorkers: 0,
+                    aiManagers: 0,
+                    aiExecutives: 0
+                },
+                investmentOrders: []
+            },
+            weeklyBudgetRemaining: 10_000
+        });
+        const state = minimalGameState({
+            currentDate: new Date('2030-02-01'),
+            macro: minimalMacro({
+                unemploymentRate: 0.05,
+                humanLaborScarcityMultiplier: 1
+            }),
+            companies: new Map([[company.id, company]])
+        });
+
+        processWorkforceChanges(company, state);
+
+        const maxAllowedWeeklyLayoff = Math.floor((initialHumanEmployees * 0.1) / WEEKS_PER_YEAR);
+        expect(initialHumanEmployees - company.humanEmployees).toBeLessThanOrEqual(maxAllowedWeeklyLayoff);
+    });
 });
 
 describe('distributeAITiers', () => {

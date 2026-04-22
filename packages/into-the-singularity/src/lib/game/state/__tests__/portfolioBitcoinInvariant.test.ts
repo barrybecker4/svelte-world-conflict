@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { allocableBtcSupply, sumPortfolioBitcoinBtc, assertPortfolioBitcoinUnits } from '../portfolioBitcoinInvariant';
 import { minimalCompany } from '../../ai/__tests__/aiTestHelpers';
 import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '../../constants/gameConstants';
+import { createEmptyPortfolio } from '../../market/investments';
 
 describe('allocableBtcSupply', () => {
     it('returns scaled supply from btcCirculatingSupply', () => {
@@ -40,6 +41,12 @@ describe('sumPortfolioBitcoinBtc', () => {
     it('ignores non-finite and non-positive values', () => {
         const c = minimalCompany({ id: 'a' });
         c.portfolio = { ...c.portfolio, bitcoin: NaN as unknown as number };
+        expect(sumPortfolioBitcoinBtc(new Map([['a', c]]))).toBe(0);
+    });
+
+    it('excludes supply-reserved BTC from totals', () => {
+        const c = minimalCompany({ id: 'a', portfolio: { ...createEmptyPortfolio(), bitcoin: 100 } });
+        c.portfolioBtcExcludedFromInGameSupply = 100;
         expect(sumPortfolioBitcoinBtc(new Map([['a', c]]))).toBe(0);
     });
 });

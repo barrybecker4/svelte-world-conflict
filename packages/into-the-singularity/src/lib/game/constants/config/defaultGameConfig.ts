@@ -1,4 +1,4 @@
-import type { AiDifficulty, AiStance } from '$lib/game/types';
+import type { AiCompanyPreset, AiDifficulty, AiStance } from '$lib/game/types';
 import { DEFAULT_BITCOIN_PRICE } from '../bitcoinConstants';
 
 export const DEFAULT_MIN_PLAYERS = 2;
@@ -18,6 +18,39 @@ export const AI_DIFFICULTY_LABELS: Record<AiDifficulty, string> = {
     medium: 'Medium',
     hard: 'Hard'
 };
+
+export const AI_COMPANY_PRESET_LABELS: Record<AiCompanyPreset, string> = {
+    meta: 'Meta',
+    google: 'Google',
+    amazon: 'Amazon',
+    strategy: 'Strategy',
+    nvidia: 'Nvidia',
+    tesla: 'Tesla'
+};
+
+export const AI_COMPANY_PRESET_STANCES: Record<AiCompanyPreset, AiStance> = {
+    meta: 'rd_racer',
+    google: 'diversified',
+    amazon: 'diversified',
+    strategy: 'maximalist',
+    nvidia: 'rd_racer',
+    tesla: 'rd_racer'
+};
+
+export function isAiCompanyPreset(value: unknown): value is AiCompanyPreset {
+    return (
+        value === 'meta' ||
+        value === 'google' ||
+        value === 'amazon' ||
+        value === 'strategy' ||
+        value === 'nvidia' ||
+        value === 'tesla'
+    );
+}
+
+export function normalizeAiCompanyPreset(value: unknown): AiCompanyPreset | undefined {
+    return isAiCompanyPreset(value) ? value : undefined;
+}
 
 /** Persisted games may still have the removed `bitcoiner` stance; map to maximalist. */
 export function normalizeAiStance(value: unknown): AiStance {

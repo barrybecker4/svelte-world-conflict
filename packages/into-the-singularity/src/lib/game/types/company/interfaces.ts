@@ -1,4 +1,4 @@
-import type { AiDifficulty, AiStance, Industry, Location } from '../core';
+import type { AiDifficulty, AiStance, AiCompanyPreset, Industry, Location } from '../core';
 import type { TradableAsset } from '../events';
 
 export interface HumanWorkforce {
@@ -64,14 +64,18 @@ export interface WeeklyBudget {
 /** Amortizing corporate loan; weekly payment is fixed at origination. */
 export interface CompanyLoan {
     id: string;
+    /** Whole USD (principal). */
     principalRemaining: number;
     originalPrincipal: number;
+    /** Annual rate; fractional (e.g. 0.05). */
     annualRate: number;
+    /** Whole USD per week. */
     weeklyPayment: number;
     weeksRemaining: number;
     termYears: number;
 }
 
+/** Daily cost lines in whole USD; integer at rest after tick/normalize. */
 export interface DailyCosts {
     payroll: number;
     aiServices: number;
@@ -84,6 +88,7 @@ export interface DailyCosts {
 }
 
 export interface CompanyTechState {
+    /** Whole USD; integer at rest after normalize. */
     cumulativeRDSpend: number;
     rdEfficiency: number;
     milestoneProgress: Map<string, number>;
@@ -119,6 +124,7 @@ export interface Company {
     isAI?: boolean;
     aiDifficulty?: AiDifficulty;
     aiStance?: AiStance;
+    aiCompanyPreset?: AiCompanyPreset;
     aiState?: {
         bitcoinStandardConversionCompleted?: boolean;
     };
@@ -127,6 +133,7 @@ export interface Company {
     bankruptcyCause?: BankruptcyCause;
     acquiredByCompanyId?: string;
 
+    /** Whole USD; integer at rest after tick/normalize. */
     cash: number;
     creditLine: number;
     creditUsed: number;
@@ -135,15 +142,21 @@ export interface Company {
     dailyCosts: DailyCosts;
     weeklyRevenue: number;
     trailingAnnualRevenue: number;
+    /** Growth rate; fractional. */
     revenueGrowthRate: number;
     valuation: number;
     valuationAtStartOfYear: number;
     sharePriceAtBtcTransition?: number;
+    /** Share count; whole units at rest after normalize. */
     sharesOutstanding: number;
+    /** Per-share price; may be fractional (valuation / shares). */
     sharePrice: number;
+    /** Ratio; fractional. */
     profitMargin: number;
+    /** Whole USD; integer at rest after tick/normalize. */
     netWorth: number;
 
+    /** Whole USD per day when set. */
     taxesPaidDaily?: number;
     effectiveCorporateTaxRate?: number;
     /** When progressive: statutory bracket rate (0.1, 0.25, 0.4) for stable display. */
@@ -153,13 +166,20 @@ export interface Company {
     productQuality: number;
     brandStrength: number;
 
+    /** Headcount; whole units at rest after normalize. */
     humanEmployees: number;
     aiEmployees: AIEmployeeCounts;
     humanWorkforce: HumanWorkforce;
 
     weeklyBudget: WeeklyBudget;
+    /** Whole USD discretionary remaining; integer at rest after normalize. */
     weeklyBudgetRemaining: number;
     portfolio: Portfolio;
+    /**
+     * BTC held in `portfolio.bitcoin` that should not count against in-game allocable supply / utilization.
+     * Used for preset "real world treasury" seeding; decreases as BTC is sold/transferred.
+     */
+    portfolioBtcExcludedFromInGameSupply?: number;
 
     /** Human weekly auto-buy on Markets; one entry per asset. */
     recurringAssetBuys?: RecurringAssetBuyEntry[];
@@ -185,9 +205,12 @@ export interface PublicCompanyInfo {
     /** Present for AI-controlled companies (visible to other players). */
     aiDifficulty?: AiDifficulty;
     aiStance?: AiStance;
+    aiCompanyPreset?: AiCompanyPreset;
     status: 'active' | 'bankrupt' | 'acquired';
+    /** Whole USD at rest after normalize. */
     valuation: number;
     sharePrice: number;
+    /** Whole USD annual run-rate at rest after normalize. */
     trailingAnnualRevenue: number;
     humanEmployees: number;
     totalEmployees: number;

@@ -37,3 +37,5 @@ export type PlayerId = string;
 export type AiStance = 'maximalist' | 'diversified' | 'rd_racer';
 
 export type AiDifficulty = 'easy' | 'medium' | 'hard';
+
+export type AiCompanyPreset = 'meta' | 'google' | 'amazon' | 'strategy' | 'nvidia' | 'tesla';

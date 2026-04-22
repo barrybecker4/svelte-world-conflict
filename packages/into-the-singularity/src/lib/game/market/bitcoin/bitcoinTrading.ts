@@ -18,11 +18,13 @@ import {
     BTC_ORDER_SIZE_IMPACT_STRENGTH
 } from '$lib/game/constants/gameConstants';
 import { getMaxGameBtcHoldings } from './btcAllocableSupply';
+import { getPortfolioBitcoinBtcForSupplyAccounting } from '$lib/game/company/btcSupplyAccounting';
 
+/** Total BTC held by companies that counts against in-game allocable supply / utilization. */
 export function getTotalBitcoinHeld(companies: Map<string, Company>): number {
     let total = 0;
     for (const c of companies.values()) {
-        total += c.portfolio?.bitcoin ?? 0;
+        total += getPortfolioBitcoinBtcForSupplyAccounting(c);
     }
     return total;
 }

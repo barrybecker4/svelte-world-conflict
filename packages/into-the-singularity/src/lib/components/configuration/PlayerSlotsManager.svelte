@@ -1,11 +1,17 @@
 <script lang="ts">
-    import type { PlayerSlot, AiDifficulty, AiStance } from '$lib/game/types';
+    import type { PlayerSlot, AiCompanyPreset, AiDifficulty, AiStance } from '$lib/game/types';
     import {
+        AI_COMPANY_PRESET_LABELS,
         AI_STANCE_LABELS,
-        DEFAULT_AI_DIFFICULTY,
+        DEFAULT_AI_STANCE,
         MAX_CONFIGURATION_PLAYER_SLOTS,
         normalizeAiStance
     } from '$lib/game/constants';
+    import {
+        getAiTypeSelectionValue,
+        parseAiTypeSelectionValue,
+        shouldHideStanceForSlot
+    } from './aiTypeSelection';
     import { MetricTooltip } from 'shared-ui';
 
     interface Props {
@@ -13,6 +19,7 @@
         onAddOpenSlot: () => void;
         onAddAIPlayer: () => void;
         onUpdateDifficulty: (slotIndex: number, difficulty: AiDifficulty) => void;
+        onUpdatePreset: (slotIndex: number, preset?: AiCompanyPreset) => void;
         onUpdateStance: (slotIndex: number, stance: AiStance) => void;
         onRemoveSlot: (slotIndex: number) => void;
     }
@@ -22,11 +29,23 @@
         onAddOpenSlot,
         onAddAIPlayer,
         onUpdateDifficulty,
+        onUpdatePreset,
         onUpdateStance,
         onRemoveSlot
     }: Props = $props();
 
     const canAddMorePlayers = $derived(playerSlots.length < MAX_CONFIGURATION_PLAYER_SLOTS);
+
+    function handleAiTypeChange(slot: PlayerSlot, rawValue: string): void {
+        if (slot.type !== 'AI') return;
+        const parsed = parseAiTypeSelectionValue(rawValue);
+        if (parsed.aiCompanyPreset) {
+            onUpdatePreset(slot.slotIndex, parsed.aiCompanyPreset);
+            return;
+        }
+        onUpdateDifficulty(slot.slotIndex, parsed.difficulty);
+        onUpdatePreset(slot.slotIndex, undefined);
+    }
 </script>
 
 <section class="players-section">
@@ -94,26 +113,33 @@
                     {#if slot.type === 'AI'}
                         <select
                             class="ai-config-select"
-                            aria-label="AI difficulty"
-                            value={slot.difficulty || DEFAULT_AI_DIFFICULTY}
-                            onchange={(e) => onUpdateDifficulty(slot.slotIndex, e.currentTarget.value as AiDifficulty)}
+                            aria-label="AI type"
+                            value={getAiTypeSelectionValue(slot)}
+                            onchange={(e) => handleAiTypeChange(slot, e.currentTarget.value)}
                             onclick={(e) => e.stopPropagation()}
                         >
-                            <option value="easy">Easy</option>
-                            <option value="medium">Medium</option>
-                            <option value="hard">Hard</option>
-                        </select>
-                        <select
-                            class="ai-config-select"
-                            aria-label="AI stance"
-                            value={normalizeAiStance(slot.stance)}
-                            onchange={(e) => onUpdateStance(slot.slotIndex, e.currentTarget.value as AiStance)}
-                            onclick={(e) => e.stopPropagation()}
-                        >
-                            {#each Object.entries(AI_STANCE_LABELS) as [value, label] (value)}
-                                <option {value}>{label}</option>
+                            <option value="standard:easy">Standard (Easy)</option>
+                            <option value="standard:medium">Standard (Medium)</option>
+                            <option value="standard:hard">Standard (Hard)</option>
+                            {#each Object.entries(AI_COMPANY_PRESET_LABELS) as [preset, label] (preset)}
+                                <option value={`preset:${preset}`}>{label}</option>
                             {/each}
                         </select>
+                        {#if shouldHideStanceForSlot(slot)}
+                            <p class="preset-note">Using preset strategy; stance is predefined.</p>
+                        {:else}
+                            <select
+                                class="ai-config-select"
+                                aria-label="AI stance"
+                                value={normalizeAiStance(slot.stance ?? DEFAULT_AI_STANCE)}
+                                onchange={(e) => onUpdateStance(slot.slotIndex, e.currentTarget.value as AiStance)}
+                                onclick={(e) => e.stopPropagation()}
+                            >
+                                {#each Object.entries(AI_STANCE_LABELS) as [value, label] (value)}
+                                    <option {value}>{label}</option>
+                                {/each}
+                            </select>
+                        {/if}
                     {/if}
                 </div>
 
@@ -303,6 +329,13 @@
     .ai-config-select:focus {
         outline: none;
         border-color: #a855f7;
+    }
+
+    .preset-note {
+        margin: 0.35rem 0 0;
+        font-size: 0.7rem;
+        color: #9ca3af;
+        line-height: 1.25;
     }
 
     .you-badge {

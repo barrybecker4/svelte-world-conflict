@@ -1,8 +1,9 @@
 import type { GameState, GameConfiguration, PlayerSetup, PlayerSlot, PlayerRecord, Company } from '$lib/game/types';
-import { normalizeAiStance } from '$lib/game/constants';
+import { AI_COMPANY_PRESET_STANCES, normalizeAiCompanyPreset, normalizeAiStance } from '$lib/game/constants';
 import { TimeControlImpl } from '$lib/game/time/TimeControl';
 import { createCompany } from '$lib/game/company/companyInit';
 import { getRandomAISetup } from '$lib/game/ai/aiSetup';
+import { applyCompanyPresetInitialization } from '$lib/game/ai/shared/companyPresetInitialization';
 import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
 import { createInitialMacroState } from '$lib/game/state/initialMacroState';
 import { normalizeGameConfiguration } from '$lib/game/state/normalizeGameConfiguration';
@@ -25,7 +26,7 @@ function getOrCreatePlayerSetup(
     if (setup) return setup;
     if (!player.isAI) return undefined;
     const companyName = player.name ?? aiSlot?.name ?? `AI Company ${player.slotIndex! + 1}`;
-    return getRandomAISetup(companyName, aiSlot?.difficulty ?? config.aiDifficulty ?? 'medium');
+    return getRandomAISetup(companyName, aiSlot?.difficulty ?? config.aiDifficulty ?? 'medium', aiSlot?.aiCompanyPreset);
 }
 
 function createCompanyForPlayer(
@@ -38,7 +39,13 @@ function createCompanyForPlayer(
     if (player.isAI) {
         company.isAI = true;
         company.aiDifficulty = aiSlot?.difficulty ?? config.aiDifficulty ?? 'medium';
-        company.aiStance = normalizeAiStance(aiSlot?.stance);
+        company.aiCompanyPreset = normalizeAiCompanyPreset(aiSlot?.aiCompanyPreset);
+        company.aiStance = company.aiCompanyPreset
+            ? AI_COMPANY_PRESET_STANCES[company.aiCompanyPreset]
+            : normalizeAiStance(aiSlot?.stance);
+        if (company.aiCompanyPreset) {
+            applyCompanyPresetInitialization(company, company.aiCompanyPreset);
+        }
     }
     return company;
 }

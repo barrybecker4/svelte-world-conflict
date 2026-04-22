@@ -4,6 +4,7 @@ import { getInvestmentCapPercent } from '../budget/investments/capacity';
 import { addDays } from '$lib/game/utils/dateUtils';
 import { minimalCompany, minimalMacro, minimalAiDecisionContext } from './aiTestHelpers';
 import { processInvestmentOrders } from '$lib/game/market/investments';
+import { AI_COMPANY_PRESET_PROFILES } from '../shared/companyPresetProfiles';
 
 describe('decideInvestments', () => {
     it('returns BTC buy order when bitcoin_standard_approaching occurred and currentDate is past company conversion week', () => {
@@ -595,5 +596,70 @@ describe('decideInvestments', () => {
 
         expect(orders.map(order => order.asset)).toEqual(['stock_index', 'gold', 'bond_index']);
         expect(orders.some(order => order.asset === 'bitcoin')).toBe(false);
+    });
+
+    it('strategy preset concentrates treasury in bitcoin more than google preset', () => {
+        const macro = minimalMacro({
+            bitcoinAdoption: 25,
+            marketSentiment: 0.5,
+            inflationRate: 0.03,
+            monetaryStandard: 'fiat',
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50000, realEstate: 300000 }
+        });
+        const strategyCompany = minimalCompany({
+            id: 'strategy-co',
+            aiCompanyPreset: 'strategy',
+            aiStance: 'maximalist',
+            cash: 500_000,
+            valuation: 1_000_000,
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            }
+        });
+        const googleCompany = minimalCompany({
+            id: 'google-co',
+            aiCompanyPreset: 'google',
+            aiStance: 'diversified',
+            cash: 500_000,
+            valuation: 1_000_000,
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            }
+        });
+
+        const strategyOrders = decideInvestments(
+            minimalAiDecisionContext({
+                company: strategyCompany,
+                macro,
+                difficulty: 'medium',
+                stance: 'maximalist',
+                profile: AI_COMPANY_PRESET_PROFILES.strategy
+            })
+        );
+        const googleOrders = decideInvestments(
+            minimalAiDecisionContext({
+                company: googleCompany,
+                macro,
+                difficulty: 'medium',
+                stance: 'diversified',
+                profile: AI_COMPANY_PRESET_PROFILES.google
+            })
+        );
+
+        const strategyBtc = strategyOrders
+            .filter(o => o.asset === 'bitcoin' && o.side === 'buy')
+            .reduce((sum, o) => sum + o.amount, 0);
+        const googleBtc = googleOrders.filter(o => o.asset === 'bitcoin' && o.side === 'buy').reduce((sum, o) => sum + o.amount, 0);
+        expect(strategyBtc).toBeGreaterThan(googleBtc);
     });
 });

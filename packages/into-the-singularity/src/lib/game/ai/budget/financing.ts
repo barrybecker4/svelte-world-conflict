@@ -8,19 +8,27 @@ import { buildAIDecisionContext } from '../shared/context';
 
 const STOCK_BUYBACK_CASH_FRACTION = 0.15;
 
+function shouldUseConservativeLoanPolicy(context: AIDecisionContext): boolean {
+    return context.aiCompanyPreset === 'strategy';
+}
+
 function shouldAiRequestLoan(context: AIDecisionContext): boolean {
     const { company, macro } = context;
     const cashRatio = calculateCashRatio(company);
     const isProfitable = company.dailyRevenue > company.dailyCosts.total;
+    const conservativeLoanPolicy = shouldUseConservativeLoanPolicy(context);
+    const maxCashRatioForBorrow = conservativeLoanPolicy ? 0.12 : 0.2;
+    const minCashRatioForBorrow = conservativeLoanPolicy ? 0.01 : 0.02;
     if (cashRatio > 0.2) return false;
     if (!isProfitable) return false;
-    if (cashRatio < 0.02) return false;
+    if (cashRatio > maxCashRatioForBorrow) return false;
+    if (cashRatio < minCashRatioForBorrow) return false;
 
     const debtRatio = company.valuation > 0 ? company.totalDebt / company.valuation : 0;
-    if (debtRatio >= 0.2) return false;
+    if (debtRatio >= (conservativeLoanPolicy ? 0.08 : 0.2)) return false;
 
     const debtServiceRatio = company.dailyRevenue > 0 ? company.dailyCosts.debtService / company.dailyRevenue : 0;
-    if (debtServiceRatio >= 0.15) return false;
+    if (debtServiceRatio >= (conservativeLoanPolicy ? 0.08 : 0.15)) return false;
     if (macro.monetaryStandard === 'bitcoin') return false;
 
     const creditLine = company.creditLine ?? calculateCreditAvailability(company, macro);
@@ -37,7 +45,8 @@ export function decideLoanRequest(context: AIDecisionContext): number {
     const creditUsed = company.creditUsed ?? 0;
     const remainingCredit = Math.max(0, creditLine - creditUsed);
 
-    const requestAmount = remainingCredit * 0.15;
+    const conservativeLoanPolicy = shouldUseConservativeLoanPolicy(context);
+    const requestAmount = remainingCredit * (conservativeLoanPolicy ? 0.08 : 0.15);
     let difficultyMultiplier = getDifficultyMultiplier(difficulty, {
         easy: 0.2,
         medium: 0.35,
