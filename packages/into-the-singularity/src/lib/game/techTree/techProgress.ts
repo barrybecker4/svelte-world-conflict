@@ -105,15 +105,21 @@ function cumulativeTechMomentumBonus(achievedCount: number): number {
  * (`1 + bonus`) modeling acceleration from accumulated breakthroughs; this envelope scales the whole
  * impulse before that bonus.
  */
-/** Baseline matches the last balance-passing envelope; tune these (not scattered early/late hacks).
-*/
+/** Baseline matches the last balance-passing envelope; tune these (not scattered early/late hacks). */
+/** Milestone count where early ramp reaches full strength; higher usually speeds progress by sustaining ramp longer. */
 const TREE_DEPTH_ENVELOPE_EARLY_RAMP_FULL = 30;
-const TREE_DEPTH_ENVELOPE_EARLY_START = 0.16;
-const TREE_DEPTH_ENVELOPE_PARALLEL_BASE = 0.34;
-const TREE_DEPTH_ENVELOPE_PARALLEL_SLOPE = 0.0147;
+/** Starting value of early ramp at zero milestones; higher usually speeds very-early progress. */
+const TREE_DEPTH_ENVELOPE_EARLY_START = 0.17;
+/** Base throttle for parallel unlocking pressure; higher usually speeds progress by allowing more early parallelism. */
+const TREE_DEPTH_ENVELOPE_PARALLEL_BASE = 0.35;
+/** Per-milestone increase to parallel throttle; higher usually speeds progress as the tree fills. */
+const TREE_DEPTH_ENVELOPE_PARALLEL_SLOPE = 0.015;
+/** Milestone cutoff where opening throttle no longer applies; higher usually speeds progress by extending opening boost. */
 const TREE_DEPTH_ENVELOPE_OPENING_UNTIL = 20;
-const TREE_DEPTH_ENVELOPE_OPENING_BASE = 0.48;
-const TREE_DEPTH_ENVELOPE_OPENING_SLOPE = 0.022;
+/** Opening throttle baseline at zero milestones; higher usually speeds very-early progress. */
+const TREE_DEPTH_ENVELOPE_OPENING_BASE = 0.49;
+/** Per-milestone increase to opening throttle before cutoff; higher usually speeds early/mid opening progress. */
+const TREE_DEPTH_ENVELOPE_OPENING_SLOPE = 0.023;
 const TREE_DEPTH_ENVELOPE_LATE_START = 20;
 const TREE_DEPTH_ENVELOPE_LATE_END = 48;
 const TREE_DEPTH_ENVELOPE_LATE_FLOOR = 0.88;
@@ -258,7 +264,7 @@ function computeMacroTechImpulseCore(macro: MacroState): number {
         MAX_TECH_POLICY_CLIMATE_IMPULSE_FACTOR
     );
     const climateMomentumScale = clamp(
-        Math.pow(avgMult, 0.8),
+        Math.pow(avgMult, 0.82),
         MIN_POLICY_CLIMATE_MOMENTUM_SCALE,
         MAX_POLICY_CLIMATE_MOMENTUM_SCALE
     );
