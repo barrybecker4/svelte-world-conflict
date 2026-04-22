@@ -1,6 +1,6 @@
 // Game state and configuration type definitions
 
-import type { AiDifficulty, AiStance, Industry, Location, StartingTier, EndCondition, PlayerId } from './core';
+import type { AiDifficulty, AiStance, AiCompanyPreset, Industry, Location, StartingTier, EndCondition, PlayerId } from './core';
 import type { PolicyScenarioId } from './policy';
 import type { Company, PublicCompanyInfo } from './company';
 import type { MacroState, MacroHistoryEntry, MacroHistorySnapshot } from './macro';
@@ -11,6 +11,7 @@ export interface GameConfiguration {
     maxPlayers: number; // 2-100
     aiPlayerCount: number; // 0 to (maxPlayers - 1)
     aiDifficulty: AiDifficulty;
+    policyScenario?: PolicyScenarioId;
 
     // Time settings
     startDate: Date;
@@ -47,9 +48,6 @@ export interface GameConfiguration {
 
     // Policy decision vote timeout (real time)
     policyVoteTimeoutMs?: number; // 0 (no vote) or 30_000 - 300_000 (30s - 5m), default 60_000
-
-    /** Optional preset: auto-resolve tagged policy questions (see `PolicyQuestion.scenarioAxes`). */
-    policyScenario?: PolicyScenarioId;
 }
 
 export interface PlayerSetup {
@@ -61,7 +59,7 @@ export interface PlayerSetup {
 
 export type PlayerSlotType = 'Set' | 'AI' | 'Open';
 
-export type { AiDifficulty, AiStance } from './core';
+export type { AiDifficulty, AiStance, AiCompanyPreset } from './core';
 
 export interface PlayerSlot {
     slotIndex: number;
@@ -69,6 +67,7 @@ export interface PlayerSlot {
     name?: string;
     difficulty?: AiDifficulty;
     stance?: AiStance;
+    aiCompanyPreset?: AiCompanyPreset;
     customName?: string;
     defaultName?: string;
 }

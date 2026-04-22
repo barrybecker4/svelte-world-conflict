@@ -5,6 +5,11 @@
         POLICY_VOTE_TIMEOUT_MS_MIN,
         POLICY_VOTE_TIMEOUT_MS_STEP
     } from '$lib/game/constants';
+    import {
+        POLICY_SCENARIO_IDS,
+        POLICY_SCENARIO_LABELS,
+        type PolicyScenarioId
+    } from '$lib/game/policy/policyScenarios';
     import { MetricTooltip } from 'shared-ui';
 
     interface Props {
@@ -12,6 +17,8 @@
         onBaseTimeRateChange: (rate: number) => void;
         endYear: number | null;
         onEndYearChange: (year: number | null) => void;
+        policyScenario?: PolicyScenarioId;
+        onPolicyScenarioChange: (scenario?: PolicyScenarioId) => void;
         policyVoteTimeoutMs: number;
         onPolicyVoteTimeoutMsChange: (ms: number) => void;
         showHeading?: boolean;
@@ -22,6 +29,8 @@
         onBaseTimeRateChange,
         endYear,
         onEndYearChange,
+        policyScenario,
+        onPolicyScenarioChange,
         policyVoteTimeoutMs,
         onPolicyVoteTimeoutMsChange,
         showHeading = true
@@ -80,6 +89,27 @@
             />
             <span class="slider-value" aria-live="polite">{formatPolicyTimeout(policyVoteTimeoutMs)}</span>
         </div>
+    </div>
+    <div class="form-row">
+        <label for="policyScenario">
+            <MetricTooltip text="Preset policy world. None keeps normal player voting; preset scenarios auto-resolve questions where scenario axes are defined."
+                >Policy Scenario</MetricTooltip
+            >
+        </label>
+        <select
+            id="policyScenario"
+            class="input"
+            value={policyScenario ?? ''}
+            onchange={(e) => {
+                const v = e.currentTarget.value;
+                onPolicyScenarioChange(v === '' ? undefined : (v as PolicyScenarioId));
+            }}
+        >
+            <option value="">None (player votes)</option>
+            {#each POLICY_SCENARIO_IDS as scenarioId}
+                <option value={scenarioId}>{POLICY_SCENARIO_LABELS[scenarioId]}</option>
+            {/each}
+        </select>
     </div>
     <div class="form-row">
         <label for="endYear">

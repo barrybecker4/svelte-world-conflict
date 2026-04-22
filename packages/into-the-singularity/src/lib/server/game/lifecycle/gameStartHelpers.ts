@@ -131,7 +131,10 @@ export function ensurePlayerSetups(
         if (player.isAI && player.slotIndex !== undefined && !setups.has(player.slotIndex)) {
             const aiSlot = activeSlots.find(s => s.slotIndex === player.slotIndex && s.type === 'AI');
             const companyName = player.name || aiSlot?.name || `AI Company ${player.slotIndex + 1}`;
-            setups.set(player.slotIndex, getRandomAISetup(companyName, aiSlot?.difficulty ?? 'medium'));
+            setups.set(
+                player.slotIndex,
+                getRandomAISetup(companyName, aiSlot?.difficulty ?? 'medium', aiSlot?.aiCompanyPreset)
+            );
         }
     }
 
@@ -180,7 +183,8 @@ export function initializeGameForStart(
         if (!company.isAI) continue;
         const d = company.aiDifficulty ?? 'medium';
         const s = company.aiStance ?? DEFAULT_AI_STANCE;
-        logger.info(`[into-the-singularity] AI company: ${company.name} difficulty=${d} stance=${s}`);
+        const p = company.aiCompanyPreset ?? 'none';
+        logger.info(`[into-the-singularity] AI company: ${company.name} difficulty=${d} stance=${s} preset=${p}`);
     }
 
     // Update game record

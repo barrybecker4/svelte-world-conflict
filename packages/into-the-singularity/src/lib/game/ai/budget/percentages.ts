@@ -52,6 +52,7 @@ export function decideRDPercent(context: AIDecisionContext): number {
     if (context.stance === 'rd_racer') {
         rd += 12;
     }
+    rd += context.profile?.rdPercentDelta ?? 0;
     rd = applyNetWorthTilt(context, rd, 'rd', cashRatio);
     if (isHardMaximalist(context)) {
         const rdMin = INDUSTRY_BUDGET_PREFERENCES[company.industry].rdMin ?? 10;
@@ -83,7 +84,7 @@ export function decideMarketingPercent(context: AIDecisionContext): number {
         hard: 1.16
     });
 
-    const scaled = baseMarketing * difficultyMultiplier;
+    const scaled = baseMarketing * difficultyMultiplier + (context.profile?.marketingPercentDelta ?? 0);
     return clampPercent(applyNetWorthTilt(context, scaled, 'marketing', marketingCashRatio));
 }
 
@@ -108,31 +109,35 @@ function getGuidanceTargetPercent(
 
 export function decideEngineeringPercent(context: AIDecisionContext): number {
     const preferences = INDUSTRY_BUDGET_PREFERENCES[context.company.industry];
-    return getGuidanceTargetPercent(
+    return clampPercent(
+        getGuidanceTargetPercent(
         preferences.engineeringGuidance,
         calculateCashRatio(context.company),
         context.difficulty
+        ) + (context.profile?.engineeringPercentDelta ?? 0)
     );
 }
 
 export function decideManufacturingPercent(context: AIDecisionContext): number {
     const preferences = INDUSTRY_BUDGET_PREFERENCES[context.company.industry];
-    return getGuidanceTargetPercent(
+    return clampPercent(
+        getGuidanceTargetPercent(
         preferences.manufacturingGuidance,
         calculateCashRatio(context.company),
         context.difficulty
+        ) + (context.profile?.manufacturingPercentDelta ?? 0)
     );
 }
 
 export { getAiPayrollTargetPercent };
 
 function getHardPayrollFloorPercent(gameYear: number): number {
-    if (gameYear < 2026) return 10;
-    if (gameYear < 2027) return 40;
-    if (gameYear < 2028) return 70;
+    if (gameYear < 2024) return 0;
+    if (gameYear < 2025) return 42;
+    if (gameYear < 2026) return 82;
     if (gameYear < 2030) return 90;
-    if (gameYear < 2032) return 95;
-    if (gameYear < 2036) return 98;
+    if (gameYear < 2035) return 95;
+    if (gameYear < 2045) return 98;
     return 99;
 }
 
@@ -158,13 +163,13 @@ export function decideAiPayrollPercent(context: AIDecisionContext): number {
     const baseTarget = getAiPayrollTargetPercent(difficulty, gameYear, isAiCostEffective);
 
     if (difficulty !== 'hard') {
-        return clampPercent(baseTarget);
+        return clampPercent(baseTarget + (context.profile?.aiPayrollPercentDelta ?? 0));
     }
 
     const hardFloor = getHardPayrollFloorPercent(gameYear);
     if (severeCashStress || hiringDistress) {
-        return clampPercent(Math.max(baseTarget * 0.5, hardFloor * 0.5));
+        return clampPercent(Math.max(baseTarget * 0.5, hardFloor * 0.5) + (context.profile?.aiPayrollPercentDelta ?? 0));
     }
 
-    return clampPercent(Math.max(baseTarget, hardFloor));
+    return clampPercent(Math.max(baseTarget, hardFloor) + (context.profile?.aiPayrollPercentDelta ?? 0));
 }

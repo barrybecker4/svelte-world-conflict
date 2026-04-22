@@ -23,7 +23,8 @@ import {
     computeGameStatusAndType,
     validateNoDuplicatePlayerNames,
     buildPlayerSetups,
-    syncCompanyIdsOntoPlayers
+    syncCompanyIdsOntoPlayers,
+    normalizePlayerSlotsForCreate
 } from './newGameRouteLogic';
 
 export type { NewGameBody } from './newGameRouteLogic';
@@ -33,6 +34,8 @@ export async function handleCreateNewGame(body: NewGameBody, platform: App.Platf
     if (validationError) {
         return validationError;
     }
+
+    body.playerSlots = normalizePlayerSlotsForCreate(body.playerSlots);
 
     const gameId = generateGameId();
     const playerId = generatePlayerId();

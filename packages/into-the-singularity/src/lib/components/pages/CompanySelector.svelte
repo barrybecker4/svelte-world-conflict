@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { Company } from '$lib/game/types';
     import { AI_STANCE_LABELS, normalizeAiStance } from '$lib/game/constants';
+    import { getAiDifficultyDisplayValue } from '$lib/game/ai/shared/aiDifficultyDisplay';
 
     interface Props {
         allCompanies: Company[];
@@ -42,7 +43,7 @@
                         <span class="mt-0.5 block text-[10px] font-normal leading-tight text-gray-500">
                             {AI_STANCE_LABELS[normalizeAiStance(comp.aiStance)]}
                             {#if comp.aiDifficulty}
-                                <span class="text-gray-600"> · {comp.aiDifficulty}</span>
+                                <span class="text-gray-600"> · {getAiDifficultyDisplayValue(comp)}</span>
                             {/if}
                         </span>
                     {/if}
@@ -66,7 +67,7 @@
                 <span class="ml-2 text-xs text-gray-500">
                     {AI_STANCE_LABELS[normalizeAiStance(allCompanies[0].aiStance)]}
                     {#if allCompanies[0].aiDifficulty}
-                        <span class="text-gray-600"> · {allCompanies[0].aiDifficulty}</span>
+                        <span class="text-gray-600"> · {getAiDifficultyDisplayValue(allCompanies[0])}</span>
                     {/if}
                 </span>
             {/if}

@@ -12,6 +12,7 @@
         comparisonRowsAiStance,
         comparisonRowsAiDifficulty
     } from '$lib/client/companyComparisonRows';
+    import { getAiDifficultyDisplayValue } from '$lib/game/ai/shared/aiDifficultyDisplay';
 
     interface Props {
         selectedCompany: Company;
@@ -104,10 +105,10 @@
                         title="AI difficulty"
                         rows={comparisonRowsAiDifficulty(sorted, viewerFounderId)}
                     >
-                        <span class="text-base font-semibold">{selectedCompany.aiDifficulty ?? 'medium'}</span>
+                        <span class="text-base font-semibold">{getAiDifficultyDisplayValue(selectedCompany)}</span>
                     </ComparisonValueTooltip>
                 {:else}
-                    <div class="text-base font-semibold">{selectedCompany.aiDifficulty ?? 'medium'}</div>
+                    <div class="text-base font-semibold">{getAiDifficultyDisplayValue(selectedCompany)}</div>
                 {/if}
             </div>
         {/if}

@@ -318,4 +318,32 @@ describe('generateAIBudget net worth tilt', () => {
         expect(hard.rdPercent).toBeGreaterThan(medium.rdPercent);
         expect(hard.marketingPercent).toBeGreaterThan(medium.marketingPercent);
     });
+
+    it('nvidia profile pushes RD above amazon while amazon remains more manufacturing-heavy', () => {
+        const baseState = minimalGameState();
+        const nvidiaCo = minimalCompany({
+            id: 'nvidia',
+            industry: 'semiconductors',
+            cash: 2_000_000,
+            valuation: 8_000_000,
+            aiStance: 'rd_racer',
+            aiCompanyPreset: 'nvidia'
+        });
+        const amazonCo = minimalCompany({
+            id: 'amazon',
+            industry: 'semiconductors',
+            cash: 2_000_000,
+            valuation: 8_000_000,
+            aiStance: 'diversified',
+            aiCompanyPreset: 'amazon'
+        });
+        baseState.companies.set(nvidiaCo.id, nvidiaCo);
+        baseState.companies.set(amazonCo.id, amazonCo);
+
+        const nvidiaBudget = generateAIBudget(nvidiaCo, baseState, 'medium');
+        const amazonBudget = generateAIBudget(amazonCo, baseState, 'medium');
+
+        expect(nvidiaBudget.rdPercent).toBeGreaterThan(amazonBudget.rdPercent);
+        expect(amazonBudget.manufacturingPercent).toBeGreaterThan(nvidiaBudget.manufacturingPercent);
+    });
 });

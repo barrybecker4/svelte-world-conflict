@@ -10,6 +10,7 @@ import {
     toNumeraireForDisplay
 } from '$lib/game/utils/currencyDisplay';
 import { formatEmployeeCount, getCompanyByFounderId } from '$lib/game/utils/companyUtils';
+import { getAiDifficultyDisplayValue } from '$lib/game/ai/shared/aiDifficultyDisplay';
 
 export function sortCompaniesForComparison(companies: Company[], viewerFounderId: string | null): Company[] {
     const list = [...companies];
@@ -73,7 +74,7 @@ export function comparisonRowsAiStance(sorted: Company[], viewerFounderId: strin
 }
 
 export function comparisonRowsAiDifficulty(sorted: Company[], viewerFounderId: string | null): ComparisonTooltipRow[] {
-    return sorted.map(c => row(c, viewerFounderId, c.isAI ? (c.aiDifficulty ?? 'medium') : '—'));
+    return sorted.map(c => row(c, viewerFounderId, c.isAI ? getAiDifficultyDisplayValue(c) : '—'));
 }
 
 export function comparisonRowsSharePrice(

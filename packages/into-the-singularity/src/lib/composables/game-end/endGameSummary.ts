@@ -1,6 +1,7 @@
 import type { GameStateData, Company, GameState, PlayerRecord } from '$lib/game/types';
 import { INDUSTRIES, AI_STANCE_LABELS, AI_DIFFICULTY_LABELS, normalizeAiStance } from '$lib/game/constants';
 import { getGameEndCompanies } from './gameEndCompanies';
+import { getAiDifficultyDisplayValue } from '$lib/game/ai/shared/aiDifficultyDisplay';
 
 export interface StandingRow {
     rank: number;
@@ -33,7 +34,11 @@ export function getEndGameStandings(
         const player = players.find(p => p.companyId === c.id);
         const stanceKey = normalizeAiStance(c.aiStance);
         const stance = c.isAI ? AI_STANCE_LABELS[stanceKey] : '—';
-        const difficulty = c.isAI && c.aiDifficulty ? AI_DIFFICULTY_LABELS[c.aiDifficulty] : '—';
+        const difficulty = c.isAI
+            ? getAiDifficultyDisplayValue(c) === 'custom'
+                ? 'Custom'
+                : AI_DIFFICULTY_LABELS[getAiDifficultyDisplayValue(c)]
+            : '—';
         return {
             rank: i + 1,
             companyId: c.id,

@@ -20,6 +20,20 @@ describe('aggregateCompanyBtcHoldings', () => {
         expect(aggregateCompanyBtcHoldings(minimalGameState(companies))).toBeCloseTo(3.5);
     });
 
+    it('excludes preset treasury BTC reserved from in-game supply accounting', () => {
+        const companies = new Map<string, Company>([
+            [
+                'a',
+                {
+                    portfolio: { bitcoin: 800_000 },
+                    portfolioBtcExcludedFromInGameSupply: 800_000
+                } as Company
+            ],
+            ['b', { portfolio: { bitcoin: 10 } } as Company]
+        ]);
+        expect(aggregateCompanyBtcHoldings(minimalGameState(companies))).toBe(10);
+    });
+
     it('treats missing bitcoin field as 0', () => {
         const companies = new Map<string, Company>([['a', { portfolio: {} } as Company]]);
         expect(aggregateCompanyBtcHoldings(minimalGameState(companies))).toBe(0);

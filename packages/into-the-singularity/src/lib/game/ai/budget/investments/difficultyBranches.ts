@@ -14,11 +14,13 @@ export function appendEasyInvestmentOrders(
     adoptionPercent: number
 ): void {
     const { macro } = context;
+    const bitcoinMultiplier = context.profile?.bitcoinFractionMultiplier ?? 1;
+    const altMultiplier = context.profile?.altAssetFractionMultiplier ?? 1;
     if (macro.bitcoinAdoption > BITCOIN_ADOPTION_SIGNIFICANT_PCT) {
         const bitcoinFraction = useStrongBitcoinFractions
             ? 0.08 + 0.08 * adoptionPercent
             : 0.03 + 0.04 * adoptionPercent;
-        addBuyOrder(context, state, 'bitcoin', bitcoinFraction, macro.assetPrices.bitcoin, true);
+        addBuyOrder(context, state, 'bitcoin', bitcoinFraction * bitcoinMultiplier, macro.assetPrices.bitcoin, true);
     }
 
     if (canOnlyBuyBitcoin) return;
@@ -27,7 +29,7 @@ export function appendEasyInvestmentOrders(
         context,
         state,
         'stock_index',
-        0.08,
+        0.08 * altMultiplier,
         macro.assetPrices.stockIndex,
         macro.marketSentiment > STOCK_BUY_SENTIMENT_THRESHOLD
     );
@@ -41,11 +43,13 @@ export function appendMediumInvestmentOrders(
     adoptionPercent: number
 ): void {
     const { macro } = context;
+    const bitcoinMultiplier = context.profile?.bitcoinFractionMultiplier ?? 1;
+    const altMultiplier = context.profile?.altAssetFractionMultiplier ?? 1;
     if (macro.bitcoinAdoption > MEDIUM_BITCOIN_ADOPTION_THRESHOLD) {
         const bitcoinFraction = useStrongBitcoinFractions
             ? 0.12 + 0.12 * adoptionPercent
             : 0.06 + 0.06 * adoptionPercent;
-        addBuyOrder(context, state, 'bitcoin', bitcoinFraction, macro.assetPrices.bitcoin, true);
+        addBuyOrder(context, state, 'bitcoin', bitcoinFraction * bitcoinMultiplier, macro.assetPrices.bitcoin, true);
     }
 
     if (!canOnlyBuyBitcoin) {
@@ -53,20 +57,27 @@ export function appendMediumInvestmentOrders(
             context,
             state,
             'stock_index',
-            0.06,
+            0.06 * altMultiplier,
             macro.assetPrices.stockIndex,
             macro.marketSentiment > STOCK_BUY_SENTIMENT_THRESHOLD
         );
-        addBuyOrder(context, state, 'gold', 0.03, macro.assetPrices.gold, macro.inflationRate > 0.05);
+        addBuyOrder(context, state, 'gold', 0.03 * altMultiplier, macro.assetPrices.gold, macro.inflationRate > 0.05);
         addBuyOrder(
             context,
             state,
             'bond_index',
-            0.02,
+            0.02 * altMultiplier,
             macro.assetPrices.bondIndex,
             macro.monetaryStandard !== 'bitcoin'
         );
-        addBuyOrder(context, state, 'real_estate', 0.03, macro.assetPrices.realEstate, macro.inflationRate > 0.04);
+        addBuyOrder(
+            context,
+            state,
+            'real_estate',
+            0.03 * altMultiplier,
+            macro.assetPrices.realEstate,
+            macro.inflationRate > 0.04
+        );
     }
 }
 
@@ -78,18 +89,20 @@ export function appendHardInvestmentOrders(
     adoptionPercent: number
 ): void {
     const { macro } = context;
+    const bitcoinMultiplier = context.profile?.bitcoinFractionMultiplier ?? 1;
+    const altMultiplier = context.profile?.altAssetFractionMultiplier ?? 1;
     let bitcoinFraction = useStrongBitcoinFractions
         ? 0.42 + 0.28 * adoptionPercent * adoptionPercent
         : 0.36 + 0.22 * adoptionPercent * adoptionPercent;
     if (context.stance === 'maximalist') {
         bitcoinFraction *= isHardMaximalist(context) ? 1.18 : 1.08;
     }
-    addBuyOrder(context, state, 'bitcoin', bitcoinFraction, macro.assetPrices.bitcoin, true);
+    addBuyOrder(context, state, 'bitcoin', bitcoinFraction * bitcoinMultiplier, macro.assetPrices.bitcoin, true);
 
     if (canOnlyBuyBitcoin) return;
 
-    const stockFrac = isHardMaximalist(context) ? 0.025 : 0.04;
-    const altFrac = isHardMaximalist(context) ? 0.012 : 0.02;
+    const stockFrac = (isHardMaximalist(context) ? 0.025 : 0.04) * altMultiplier;
+    const altFrac = (isHardMaximalist(context) ? 0.012 : 0.02) * altMultiplier;
     addBuyOrder(
         context,
         state,

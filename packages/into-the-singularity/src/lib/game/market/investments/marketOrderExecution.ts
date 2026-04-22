@@ -13,6 +13,7 @@ import { executeBtcMarketBuy } from './btcMarketBuy';
 import { executeBuy, executeSell } from './orderExecution';
 import { ensurePortfolio } from './portfolioInit';
 import { resolveTradableQuote } from './quotes';
+import { applyPortfolioBitcoinSellSupplyAccounting } from '$lib/game/company/btcSupplyAccounting';
 import {
     tradeFailureMessage,
     type ImmediateTradeResult,
@@ -37,6 +38,7 @@ function executeBtcSell(
     const executedPrice = price * (1 - preImpact);
     const sellResult = executeSell(company, order, executedPrice, quantity, portfolio);
     if ('error' in sellResult && sellResult.error) return sellResult;
+    applyPortfolioBitcoinSellSupplyAccounting(company, quantity);
     company.cash -= quantity * executedPrice * BTC_TRADE_FEE_RATE;
     return { executedPrice };
 }

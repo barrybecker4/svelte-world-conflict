@@ -1,10 +1,17 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import type { PlayerSlot, AiDifficulty, AiStance, GameConfiguration, PlayerSetup } from '$lib/game/types';
+    import type {
+        PlayerSlot,
+        AiCompanyPreset,
+        AiDifficulty,
+        AiStance,
+        GameConfiguration,
+        PlayerSetup
+    } from '$lib/game/types';
     import type { PolicyScenarioId } from '$lib/game/types/policy';
-    import { POLICY_SCENARIO_IDS, POLICY_SCENARIO_LABELS } from '$lib/game/policy/policyScenarios';
     import {
         DEFAULT_AI_DIFFICULTY,
+        AI_COMPANY_PRESET_STANCES,
         DEFAULT_AI_STANCE,
         DEFAULT_BASE_TIME_RATE,
         DEFAULT_END_YEAR,
@@ -21,6 +28,7 @@
     } from '$lib/game/constants';
     import { getDefaultPlayerName } from '$lib/game/constants/playerDefaults';
     import type { Industry, Location, StartingTier } from '$lib/game/types';
+    import { getUniquePresetCompanyName } from './aiTypeSelection';
     import PlayerSetupForm from './PlayerSetupForm.svelte';
     import GameSettingsForm from './GameSettingsForm.svelte';
     import ScenarioMutatorsForm from './ScenarioMutatorsForm.svelte';
@@ -85,13 +93,12 @@
     // Game settings
     let baseTimeRate = $state(DEFAULT_BASE_TIME_RATE);
     let endYear = $state<number | null>(DEFAULT_END_YEAR);
+    let policyScenario = $state<PolicyScenarioId | undefined>(undefined);
     let policyVoteTimeoutMs = $state(POLICY_VOTE_TIMEOUT_MS);
 
     let blackSwanMultiplier = $state(DEFAULT_BLACK_SWAN_MULTIPLIER);
     let inflationVolatilityMultiplier = $state(DEFAULT_INFLATION_VOLATILITY_MULTIPLIER);
     let btcPassiveAdoptionDailyK = $state(DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K);
-    /** Empty string = players vote on policy; otherwise preset id. */
-    let policyScenarioSelection = $state<'' | PolicyScenarioId>('');
 
     // Player slots
     let playerSlots: PlayerSlot[] = $state([]);
@@ -145,13 +152,18 @@
         const lastAi = aiSlots.length > 0 ? aiSlots[aiSlots.length - 1] : null;
         const lastAiDifficulty = lastAi?.difficulty ?? DEFAULT_AI_DIFFICULTY;
         const lastAiStance = lastAi?.stance ?? DEFAULT_AI_STANCE;
+        const lastAiPreset = lastAi?.aiCompanyPreset;
         const slotIndex = getNextSlotIndex();
+        const defaultName = lastAiPreset
+            ? getUniquePresetCompanyName(lastAiPreset, playerSlots, slotIndex)
+            : getDefaultPlayerName(slotIndex);
         playerSlots = [...playerSlots, {
             slotIndex,
             type: 'AI',
-            name: getDefaultPlayerName(slotIndex),
+            name: defaultName,
             difficulty: lastAiDifficulty,
             stance: lastAiStance,
+            aiCompanyPreset: lastAiPreset,
         }];
     }
 
@@ -167,6 +179,19 @@
         playerSlots = playerSlots.map(slot =>
             slot.slotIndex === slotIndex ? { ...slot, stance } : slot
         );
+    }
+
+    function updatePreset(slotIndex: number, preset?: AiCompanyPreset) {
+        playerSlots = playerSlots.map((slot) => {
+            if (slot.slotIndex !== slotIndex) return slot;
+            if (!preset) return { ...slot, aiCompanyPreset: undefined };
+            return {
+                ...slot,
+                name: getUniquePresetCompanyName(preset, playerSlots, slotIndex),
+                aiCompanyPreset: preset,
+                stance: AI_COMPANY_PRESET_STANCES[preset]
+            };
+        });
     }
 
     function removeSlot(slotIndex: number) {
@@ -192,6 +217,7 @@
             maxPlayers: playerSlots.length,
             aiPlayerCount: playerSlots.filter(s => s.type === 'AI').length,
             aiDifficulty: DEFAULT_AI_DIFFICULTY,
+            policyScenario,
             startDate: new Date(),
             endCondition: endYear === null ? { type: 'any' } : { type: 'endYear', year: endYear },
             baseTimeRate,
@@ -211,7 +237,6 @@
             wealthWeight: DEFAULT_WEALTH_WEIGHT,
             humanityWeight: DEFAULT_HUMANITY_WEIGHT,
             policyVoteTimeoutMs,
-            ...(policyScenarioSelection ? { policyScenario: policyScenarioSelection } : {}),
         };
 
         const playerSetup: PlayerSetup = {
@@ -267,6 +292,8 @@
                         onBaseTimeRateChange={(rate) => baseTimeRate = rate}
                         {endYear}
                         onEndYearChange={(year) => endYear = year}
+                        {policyScenario}
+                        onPolicyScenarioChange={(scenario) => (policyScenario = scenario)}
                         {policyVoteTimeoutMs}
                         onPolicyVoteTimeoutMsChange={(ms) => policyVoteTimeoutMs = ms}
                     />
@@ -279,25 +306,6 @@
                         {btcPassiveAdoptionDailyK}
                         onBtcPassiveAdoptionDailyKChange={(v) => btcPassiveAdoptionDailyK = v}
                     />
-                    <div class="form-row form-row-policy-scenario">
-                        <label for="policyScenarioSelect">
-                            <MetricTooltip
-                                text="Optional preset: tagged global policy questions resolve automatically (no vote modal). Questions without axis hints still go to a vote. Combo presets that disagree on both crypto and tech for a single question use that question’s base probability once (no modal)."
-                            >
-                                Policy scenario preset
-                            </MetricTooltip>
-                        </label>
-                        <select
-                            id="policyScenarioSelect"
-                            class="policy-scenario-select"
-                            bind:value={policyScenarioSelection}
-                        >
-                            <option value="">Player votes (no preset)</option>
-                            {#each POLICY_SCENARIO_IDS as sid (sid)}
-                                <option value={sid}>{POLICY_SCENARIO_LABELS[sid]}</option>
-                            {/each}
-                        </select>
-                    </div>
                 </div>
             </details>
 
@@ -306,6 +314,7 @@
                 onAddOpenSlot={addOpenSlot}
                 onAddAIPlayer={addAIPlayer}
                 onUpdateDifficulty={updateDifficulty}
+                onUpdatePreset={updatePreset}
                 onUpdateStance={updateStance}
                 onRemoveSlot={removeSlot}
             />

@@ -19,6 +19,7 @@ import {
 } from '../workforce/laborAvailability';
 import { applyBitcoinStandardToNominalAmount } from '../workforce/bitcoinNumeraireMultiplier';
 import { distributeAITiers, type AITierCounts } from '../workforce/distributeAITiers';
+import { normalizeCompanyMoneyFields } from '$lib/game/utils/moneyRounding';
 
 export type { AITierCounts };
 export { distributeAITiers };
@@ -34,6 +35,9 @@ const AI_TARGET_DAMP = 0.35;
 
 /** Slower convergence for manager/executive tiers to reduce 0↔large flips. */
 const AI_TARGET_DAMP_LEADERSHIP = 0.25;
+const EARLY_GAME_LAYOFF_ANNUAL_CAP = 0.1;
+const EARLY_GAME_LAYOFF_WEEKLY_CAP = EARLY_GAME_LAYOFF_ANNUAL_CAP / WEEKS_PER_YEAR;
+const EARLY_GAME_LAYOFF_YEARS = 3;
 
 /**
  * Compute total human headcount demanded by all active companies (at current salary with scarcity=1)
@@ -120,8 +124,9 @@ export function processWorkforceChanges(company: Company, state: GameState): voi
         maxWeeklyChange = Math.max(maxWeeklyChange, growthAllowance);
     }
     const actualHumanChange = Math.max(-maxWeeklyChange, Math.min(maxWeeklyChange, humanChange));
+    const limitedHumanChange = applyEarlyGameLayoffCap(company, state, actualHumanChange);
 
-    applyHumanEmployeeChanges(company, actualHumanChange, weeklySalary, state.macro);
+    applyHumanEmployeeChanges(company, limitedHumanChange, weeklySalary, state.macro);
 
     company.humanEmployees = Math.min(company.humanEmployees, maxHumanPerCompany);
     company.humanWorkforce.count = company.humanEmployees;
@@ -148,6 +153,19 @@ export function processWorkforceChanges(company: Company, state: GameState): voi
     applyAIEmployeeChanges(company, aiChanges, gameYear, state.macro);
 
     company.humanWorkforce.averageSalary = getEffectiveHumanSalary(company, state.macro);
+
+    normalizeCompanyMoneyFields(company);
+}
+
+function applyEarlyGameLayoffCap(company: Company, state: GameState, requestedHumanChange: number): number {
+    if (requestedHumanChange >= 0) return requestedHumanChange;
+    if (!company.aiCompanyPreset) return requestedHumanChange;
+
+    const yearsSinceStart = (state.currentDate.getTime() - state.config.startDate.getTime()) / (365.25 * 24 * 60 * 60 * 1000);
+    if (yearsSinceStart >= EARLY_GAME_LAYOFF_YEARS) return requestedHumanChange;
+
+    const maxEarlyLayoff = Math.max(1, Math.floor(company.humanEmployees * EARLY_GAME_LAYOFF_WEEKLY_CAP));
+    return Math.max(-maxEarlyLayoff, requestedHumanChange);
 }
 
 function clampChange(change: number, max: number): number {

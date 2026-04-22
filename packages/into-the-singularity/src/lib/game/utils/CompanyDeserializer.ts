@@ -2,8 +2,9 @@ import type { Company } from '../types';
 import { ensureActiveLoansArray } from '../market/companyLoanLifecycle';
 import { normalizeCompanyRecurringFields } from '../market/recurringAssetBuyWeekly';
 import { objectToMap } from './serializationUtils';
-import { INDUSTRIES, normalizeAiStance } from '../constants';
+import { INDUSTRIES, normalizeAiCompanyPreset, normalizeAiStance } from '../constants';
 import { buildInitialTechState } from '../company/companyInit';
+import { normalizeCompanyMoneyFields } from './moneyRounding';
 
 function ensureMap<K extends string | number, V>(
     value: Record<string, V> | Map<K, V> | undefined | null,
@@ -76,8 +77,10 @@ export class CompanyDeserializer {
         normalizeWeeklyBudgetLegacy(company);
         if (company.isAI) {
             company.aiStance = normalizeAiStance(company.aiStance);
+            company.aiCompanyPreset = normalizeAiCompanyPreset(company.aiCompanyPreset);
         }
         normalizeCompanyRecurringFields(company);
+        normalizeCompanyMoneyFields(company);
     }
 
     /**

@@ -80,6 +80,22 @@ describe('decideLoanRequest', () => {
         const result = decideLoanRequest(ctx);
         expect(result).toBeGreaterThan(0);
     });
+
+    it('uses stricter borrowing policy for strategy preset', () => {
+        const company = minimalCompany({
+            id: 'strategy-c1',
+            aiCompanyPreset: 'strategy',
+            cash: 90_000,
+            valuation: 1_000_000,
+            totalDebt: 100_000,
+            creditLine: 500_000,
+            creditUsed: 100_000,
+            dailyRevenue: 20_000,
+            dailyCosts: { ...baseContext.company.dailyCosts, total: 10_000, debtService: 1_800 }
+        });
+        const ctx = { ...baseContext, company, aiCompanyPreset: 'strategy' as const };
+        expect(decideLoanRequest(ctx)).toBe(0);
+    });
 });
 
 describe('decideLoanRepayment', () => {

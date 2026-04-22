@@ -112,4 +112,60 @@ describe('createInitialGameStateFromSlots', () => {
         const aiCompany = [...state.companies.values()].find(c => c.isAI);
         expect(aiCompany?.aiStance).toBe('rd_racer');
     });
+
+    it('uses preset stance and persists selected aiCompanyPreset', () => {
+        const config = minimalConfig();
+        const playerSlots: PlayerSlot[] = [
+            { slotIndex: 0, type: 'Set' },
+            { slotIndex: 1, type: 'AI', name: 'Strategy', difficulty: 'medium', stance: 'diversified', aiCompanyPreset: 'strategy' }
+        ];
+        const players: PlayerRecord[] = [
+            { playerId: 'human-1', name: 'Human', slotIndex: 0, isAI: false, joinedAt: 0 },
+            { playerId: 'ai-1', name: 'AI', slotIndex: 1, isAI: true, joinedAt: 0 }
+        ];
+        const playerSetups = new Map<number, PlayerSetup>([[0, minimalPlayerSetup({ companyName: 'Human Corp' })]]);
+        const state = createInitialGameStateFromSlots(config, playerSlots, players, playerSetups);
+        const aiCompany = [...state.companies.values()].find(c => c.isAI);
+        expect(aiCompany?.aiCompanyPreset).toBe('strategy');
+        expect(aiCompany?.aiStance).toBe('maximalist');
+        expect(aiCompany?.portfolio.bitcoin).toBe(800_000);
+    });
+
+    it('initializes Tesla preset with treasury bitcoin baseline', () => {
+        const config = minimalConfig();
+        const playerSlots: PlayerSlot[] = [
+            { slotIndex: 0, type: 'Set' },
+            { slotIndex: 1, type: 'AI', name: 'Tesla', difficulty: 'medium', aiCompanyPreset: 'tesla' }
+        ];
+        const players: PlayerRecord[] = [
+            { playerId: 'human-1', name: 'Human', slotIndex: 0, isAI: false, joinedAt: 0 },
+            { playerId: 'ai-1', name: 'Tesla', slotIndex: 1, isAI: true, joinedAt: 0 }
+        ];
+        const playerSetups = new Map<number, PlayerSetup>([[0, minimalPlayerSetup({ companyName: 'Human Corp' })]]);
+        const state = createInitialGameStateFromSlots(config, playerSlots, players, playerSetups);
+        const aiCompany = [...state.companies.values()].find(c => c.isAI);
+        expect(aiCompany?.aiCompanyPreset).toBe('tesla');
+        expect(aiCompany?.portfolio.bitcoin).toBe(11_509);
+    });
+
+    it('initializes preset company metrics with real-world-inspired baseline', () => {
+        const config = minimalConfig();
+        const playerSlots: PlayerSlot[] = [
+            { slotIndex: 0, type: 'Set' },
+            { slotIndex: 1, type: 'AI', name: 'Meta', difficulty: 'medium', aiCompanyPreset: 'meta' }
+        ];
+        const players: PlayerRecord[] = [
+            { playerId: 'human-1', name: 'Human', slotIndex: 0, isAI: false, joinedAt: 0 },
+            { playerId: 'ai-1', name: 'Meta', slotIndex: 1, isAI: true, joinedAt: 0 }
+        ];
+        const playerSetups = new Map<number, PlayerSetup>([[0, minimalPlayerSetup({ companyName: 'Human Corp' })]]);
+        const state = createInitialGameStateFromSlots(config, playerSlots, players, playerSetups);
+        const aiCompany = [...state.companies.values()].find(c => c.isAI);
+        expect(aiCompany?.aiCompanyPreset).toBe('meta');
+        expect(aiCompany?.location).toBe('san_francisco');
+        expect(aiCompany?.valuation).toBeGreaterThan(1_000_000_000_000);
+        expect(aiCompany?.dailyRevenue).toBeGreaterThan(300_000_000);
+        expect(aiCompany?.sharePrice).toBe(500);
+        expect(aiCompany?.humanEmployees).toBe(79_000);
+    });
 });

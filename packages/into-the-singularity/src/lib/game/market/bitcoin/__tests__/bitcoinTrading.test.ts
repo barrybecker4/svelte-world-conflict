@@ -33,7 +33,7 @@ describe('getTotalBitcoinHeld', () => {
         expect(getTotalBitcoinHeld(companies)).toBe(0);
     });
 
-    it('sums bitcoin across companies', () => {
+    it('sums in-game bitcoin across companies', () => {
         const c1 = makeCompany({ portfolio: { ...createEmptyPortfolio(), bitcoin: 100 } });
         const c2 = makeCompany({ id: 'c2', founderId: 'p2', portfolio: { ...createEmptyPortfolio(), bitcoin: 50 } });
         const companies = new Map([
@@ -41,6 +41,22 @@ describe('getTotalBitcoinHeld', () => {
             ['c2', c2]
         ]);
         expect(getTotalBitcoinHeld(companies)).toBe(150);
+    });
+
+    it('ignores supply-reserved preset treasury bitcoin', () => {
+        const c1 = makeCompany({
+            portfolio: { ...createEmptyPortfolio(), bitcoin: 800_000 },
+            portfolioBtcExcludedFromInGameSupply: 800_000
+        });
+        const c2 = makeCompany({
+            id: 'c2',
+            founderId: 'p2',
+            portfolio: { ...createEmptyPortfolio(), bitcoin: 25 }
+        });
+        expect(getTotalBitcoinHeld(new Map([
+            ['c1', c1],
+            ['c2', c2]
+        ]))).toBe(25);
     });
 });
 
@@ -66,6 +82,20 @@ describe('getBtcSupplyInfo', () => {
         const info = getBtcSupplyInfo(macro, companies);
         expect(info.totalHeld).toBe(held);
         expect(info.available).toBe(maxGameHoldings - held);
+    });
+
+    it('does not treat supply-reserved BTC as held for availability math', () => {
+        const supply = BTC_AVAILABLE_SUPPLY;
+        const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+        const company = makeCompany({
+            portfolio: { ...createEmptyPortfolio(), bitcoin: 1_000_000 },
+            portfolioBtcExcludedFromInGameSupply: 1_000_000
+        });
+        const companies = new Map([['c1', company]]);
+        const macro = makeMacro({ btcCirculatingSupply: supply });
+        const info = getBtcSupplyInfo(macro, companies);
+        expect(info.totalHeld).toBe(0);
+        expect(info.available).toBe(maxGameHoldings);
     });
 
     it('floors available at BTC_LIQUIDITY_FLOOR when supply exhausted', () => {

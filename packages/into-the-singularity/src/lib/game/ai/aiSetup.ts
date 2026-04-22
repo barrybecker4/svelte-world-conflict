@@ -1,5 +1,6 @@
-import type { AiDifficulty, Industry, PlayerSetup, StartingTier } from '$lib/game/types';
+import type { AiCompanyPreset, AiDifficulty, Industry, PlayerSetup, StartingTier } from '$lib/game/types';
 import { INDUSTRY_IDS, LOCATION_IDS, STARTING_TIER_IDS } from '$lib/game/constants';
+import { AI_COMPANY_PRESET_INITIALIZATION } from './shared/companyPresetInitialization';
 
 const HARD_PREFERRED_INDUSTRIES: Industry[] = ['ai_ml', 'semiconductors', 'biotech'];
 const MEDIUM_OR_LARGER_TIERS: StartingTier[] = ['medium', 'large'];
@@ -8,7 +9,21 @@ function pick<T>(arr: T[]): T {
     return arr[Math.floor(Math.random() * arr.length)];
 }
 
-export function getRandomAISetup(companyName: string, difficulty: AiDifficulty = 'medium'): PlayerSetup {
+export function getRandomAISetup(
+    companyName: string,
+    difficulty: AiDifficulty = 'medium',
+    preset?: AiCompanyPreset
+): PlayerSetup {
+    if (preset) {
+        const profile = AI_COMPANY_PRESET_INITIALIZATION[preset];
+        return {
+            companyName,
+            industry: profile.industry,
+            location: profile.location,
+            startingTier: profile.startingTier
+        };
+    }
+
     if (difficulty === 'hard') {
         return {
             companyName,

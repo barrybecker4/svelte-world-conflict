@@ -1,4 +1,5 @@
 import type { Company, GameState, MacroState, ProposalTerms, TradeItem } from '../../types';
+import { transferPortfolioBitcoinBetweenCompaniesForSupplyAccounting } from '$lib/game/company/btcSupplyAccounting';
 
 function transferCash(from: Company, to: Company, amount: number): void {
     if (from.cash < amount) throw new Error('Insufficient cash for trade transfer');
@@ -15,6 +16,7 @@ function transferBitcoin(from: Company, to: Company, amount: number, macro?: Mac
         if (from.portfolio.bitcoin < amount) throw new Error('Insufficient bitcoin for trade transfer');
         from.portfolio.bitcoin -= amount;
         to.portfolio.bitcoin += amount;
+        transferPortfolioBitcoinBetweenCompaniesForSupplyAccounting(from, to, amount);
     }
 }
 
