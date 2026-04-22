@@ -12,7 +12,11 @@ import {
     applyDepressedStockNetDailyReturnFloor
 } from './returns/returnFloors';
 import { getEventReturnModifiers } from './returns/eventReturnModifiers';
-import { decayStructuralRegimeShifts, getStructuralRegimeMultiplier } from './returns/structuralRegimeReturns';
+import {
+    decayStructuralRegimeShifts,
+    getPostBtcDriftContribution,
+    getStructuralRegimeMultiplier
+} from './returns/structuralRegimeReturns';
 import { calculateTradableReturnAdjustment } from './returns/assetAdjustments';
 
 export { getBtcScarcityUtilizationPremium };
@@ -67,6 +71,7 @@ export function getStockRecoveryDailyReturn(macro: MacroState, currentPrice: num
 export { getEventReturnModifiers };
 export { getStructuralRegimeMultiplier };
 export { decayStructuralRegimeShifts };
+export { getPostBtcDriftContribution };
 
 /**
  * Calculate expected annual return for an asset
@@ -82,5 +87,6 @@ export function calculateExpectedReturn(
     const baseReturn = typeof config.baseReturn === 'function' ? config.baseReturn(macro) : config.baseReturn;
     const adjustment = calculateTradableReturnAdjustment(asset, macro, currentPrice, gameDate);
     const regimeMultiplier = getStructuralRegimeMultiplier(asset, macro);
-    return baseReturn + adjustment + regimeMultiplier;
+    const postBtcDriftContribution = getPostBtcDriftContribution(asset, macro);
+    return baseReturn + adjustment + regimeMultiplier + postBtcDriftContribution;
 }

@@ -105,6 +105,13 @@ export function createInitialMacroState(config: GameConfiguration): MacroState {
         btcDeflationRate: 0,
         cumulativeInflation: 0,
         yearsOnBtcStandard: 0,
+        postBtcDriftRegime: {
+            enabled: false,
+            startAfterYears: 0,
+            rampYears: 2,
+            transitionYear: 0,
+            assetTargetAnnualDrift: {}
+        },
         achievedMilestones: [],
         achievedMilestoneDates: {},
         globalAIPopulation: defaultGlobalAIPopulation(),

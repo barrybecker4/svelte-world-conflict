@@ -19,6 +19,45 @@ import {
 } from '$lib/game/constants/config/defaultGameConfig';
 import { deserializeMacroPolicyState } from '$lib/game/state/macroPolicyDeserializer';
 import { mergePolicyOutcomeLedger } from '$lib/game/policy/policyOutcomeLedger';
+import { normalizeMacroWholeUnitFields } from '$lib/game/utils/moneyRounding';
+
+function normalizePostBtcDriftRegime(raw: unknown): MacroState['postBtcDriftRegime'] {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        return {
+            enabled: false,
+            startAfterYears: 0,
+            rampYears: 2,
+            transitionYear: 0,
+            assetTargetAnnualDrift: {}
+        };
+    }
+
+    const entry = raw as Record<string, unknown>;
+    const driftInput =
+        entry.assetTargetAnnualDrift && typeof entry.assetTargetAnnualDrift === 'object'
+            ? (entry.assetTargetAnnualDrift as Record<string, unknown>)
+            : {};
+    const assetTargetAnnualDrift: Record<string, number> = {};
+    for (const [asset, value] of Object.entries(driftInput)) {
+        if (typeof value === 'number' && Number.isFinite(value)) {
+            assetTargetAnnualDrift[asset] = value;
+        }
+    }
+
+    const startAfterYears =
+        typeof entry.startAfterYears === 'number' && Number.isFinite(entry.startAfterYears) ? entry.startAfterYears : 0;
+    const rampYears = typeof entry.rampYears === 'number' && Number.isFinite(entry.rampYears) ? entry.rampYears : 2;
+    const transitionYear =
+        typeof entry.transitionYear === 'number' && Number.isFinite(entry.transitionYear) ? entry.transitionYear : 0;
+
+    return {
+        enabled: entry.enabled === true,
+        startAfterYears: Math.max(0, startAfterYears),
+        rampYears: Math.max(0, rampYears),
+        transitionYear,
+        assetTargetAnnualDrift
+    };
+}
 
 export interface SerializedMacro {
     initialStockIndex?: number;
@@ -131,7 +170,7 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
     delete rawSansLegacy.aggregateHumanityTechAcceleration;
     delete rawSansLegacy.aggregateHumanityOpenResearch;
 
-    return {
+    const macroState = {
         ...rawSansLegacy,
         btcPerDollarAtTransition,
         initialStockIndex,
@@ -169,7 +208,10 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
         techProgressMultiplier: normalizeTechProgressMultiplier(raw.techProgressMultiplier),
         globalTechProgressPolicyMultiplier: readOptionalNumber(raw, 'globalTechProgressPolicyMultiplier', 1),
         techProgressEventFactors: normalizeTechProgressEventFactors(raw.techProgressEventFactors),
+        postBtcDriftRegime: normalizePostBtcDriftRegime(raw.postBtcDriftRegime),
         bootVotes,
         achievedMilestoneDates: readOptionalRecordString(raw, 'achievedMilestoneDates')
     } as MacroState;
+    normalizeMacroWholeUnitFields(macroState);
+    return macroState;
 }

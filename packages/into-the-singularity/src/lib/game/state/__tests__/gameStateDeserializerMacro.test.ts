@@ -193,3 +193,46 @@ describe('deserializeMacroState btcFlowPremiumAnnual', () => {
         expect(result.btcFlowPremiumAnnual).toBeUndefined();
     });
 });
+
+describe('deserializeMacroState postBtcDriftRegime', () => {
+    it('defaults postBtcDriftRegime when absent for older saves', () => {
+        const result = deserializeMacroState(minimalMacro() as any);
+        expect(result.postBtcDriftRegime).toEqual({
+            enabled: false,
+            startAfterYears: 0,
+            rampYears: 2,
+            transitionYear: 0,
+            assetTargetAnnualDrift: {}
+        });
+    });
+
+    it('keeps finite drift values and normalizes invalid fields', () => {
+        const raw = minimalMacro({
+            postBtcDriftRegime: {
+                enabled: true,
+                startAfterYears: 4,
+                rampYears: 2,
+                transitionYear: 11,
+                assetTargetAnnualDrift: {
+                    stock_index: 0.01,
+                    real_estate: 0.004,
+                    gold: -0.002,
+                    bitcoin: 'nope',
+                    bond_index: NaN
+                }
+            }
+        });
+        const result = deserializeMacroState(raw as any);
+        expect(result.postBtcDriftRegime).toEqual({
+            enabled: true,
+            startAfterYears: 4,
+            rampYears: 2,
+            transitionYear: 11,
+            assetTargetAnnualDrift: {
+                stock_index: 0.01,
+                real_estate: 0.004,
+                gold: -0.002
+            }
+        });
+    });
+});
