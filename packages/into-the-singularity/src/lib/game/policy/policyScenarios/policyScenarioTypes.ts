@@ -7,7 +7,9 @@ export type PolicyScenarioId =
     | 'fast-tech'
     | 'slow-tech'
     | 'fast-tech-anti-crypto'
-    | 'slow-tech-pro-crypto';
+    | 'fast-tech-pro-crypto'
+    | 'slow-tech-pro-crypto'
+    | 'slow-tech-anti-crypto';
 
 export const POLICY_SCENARIO_IDS: readonly PolicyScenarioId[] = [
     'pro-crypto',
@@ -15,7 +17,9 @@ export const POLICY_SCENARIO_IDS: readonly PolicyScenarioId[] = [
     'fast-tech',
     'slow-tech',
     'fast-tech-anti-crypto',
-    'slow-tech-pro-crypto'
+    'fast-tech-pro-crypto',
+    'slow-tech-pro-crypto',
+    'slow-tech-anti-crypto'
 ] as const;
 
 export type PolicyScenarioResolution =
@@ -67,10 +71,38 @@ export function getPolicyScenarioResolution(
             if (hasTech) return { kind: 'deterministic', outcome: techOut! };
             return { kind: 'player_vote' };
         }
+        case 'fast-tech-pro-crypto': {
+            let cryptoOut: 'yes' | 'no' | undefined;
+            let techOut: 'yes' | 'no' | undefined;
+            if (hasCrypto) cryptoOut = axes.cryptoPro!;
+            if (hasTech) techOut = axes.techPro!;
+
+            if (hasCrypto && hasTech) {
+                if (cryptoOut === techOut) return { kind: 'deterministic', outcome: cryptoOut };
+                return { kind: 'base_probability' };
+            }
+            if (hasCrypto) return { kind: 'deterministic', outcome: cryptoOut! };
+            if (hasTech) return { kind: 'deterministic', outcome: techOut! };
+            return { kind: 'player_vote' };
+        }
         case 'slow-tech-pro-crypto': {
             let cryptoOut: 'yes' | 'no' | undefined;
             let techOut: 'yes' | 'no' | undefined;
             if (hasCrypto) cryptoOut = axes.cryptoPro!;
+            if (hasTech) techOut = invert(axes.techPro!);
+
+            if (hasCrypto && hasTech) {
+                if (cryptoOut === techOut) return { kind: 'deterministic', outcome: cryptoOut };
+                return { kind: 'base_probability' };
+            }
+            if (hasCrypto) return { kind: 'deterministic', outcome: cryptoOut! };
+            if (hasTech) return { kind: 'deterministic', outcome: techOut! };
+            return { kind: 'player_vote' };
+        }
+        case 'slow-tech-anti-crypto': {
+            let cryptoOut: 'yes' | 'no' | undefined;
+            let techOut: 'yes' | 'no' | undefined;
+            if (hasCrypto) cryptoOut = invert(axes.cryptoPro!);
             if (hasTech) techOut = invert(axes.techPro!);
 
             if (hasCrypto && hasTech) {
