@@ -38,10 +38,10 @@ const NUMERIC_MACRO_FIELDS = new Set([
 ]);
 
 /** Floor for per-category `techProgressMultiplier` from policy; aligned with daily progress clamp in `techProgress.ts`. */
-export const MIN_POLICY_TECH_MULTIPLIER = 0.21;
-export const MAX_POLICY_TECH_MULTIPLIER = 1.9;
-const MAX_POLICY_ANTI_TECH_DRAG_PER_DECISION = 0.53;
-const POLICY_ANTI_TECH_DRAG_SCALE = 0.96;
+export const MIN_POLICY_TECH_MULTIPLIER = 0.25;
+export const MAX_POLICY_TECH_MULTIPLIER = 2.15;
+const MAX_POLICY_ANTI_TECH_DRAG_PER_DECISION = 0.5;
+const POLICY_ANTI_TECH_DRAG_SCALE = 0.95;
 
 type FieldBounds = { min: number; max: number } | ((macro: MacroState) => { min: number; max: number });
 
@@ -114,8 +114,9 @@ function applyTechProgressEffect(macro: MacroState, effect: PolicyEffectDescript
     mods[category] = clamped;
 
     // Positive category policy tends to spill into adjacent research ecosystems (talent, tooling, capital).
+    // Slightly stronger spillover makes pro-tech votes more globally compounding instead of narrowly local.
     if (type === 'macro_delta' && value > 0) {
-        const spill = value * 0.12;
+        const spill = value * 0.2;
         if (spill > 0) {
             for (const other of TECH_CATEGORIES) {
                 if (other === category) continue;

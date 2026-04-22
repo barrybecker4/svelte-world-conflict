@@ -12,7 +12,7 @@ export const ENERGY_TECH_MILESTONES: TechMilestone[] = [
         difficulty: 17,
         displayOrder: 0,
         licenseTier: 1,
-        globalProgress: 15,
+        globalProgress: 17,
         effects: [
             { type: 'tam_multiply', target: 'energy', factor: 1.08 },
             { type: 'macro_change', macroField: 'marketSentiment', macroValue: 0.02 }
@@ -24,11 +24,11 @@ export const ENERGY_TECH_MILESTONES: TechMilestone[] = [
         category: 'energy',
         description: 'Nuclear fusion achieves net energy gain',
         prerequisites: ['ai_workers_viable'],
-        minDaysAfterPrereq: 120,
-        difficulty: 28,
+        minDaysAfterPrereq: 100,
+        difficulty: 27,
         displayOrder: 1,
         licenseTier: 1,
-        globalProgress: 0,
+        globalProgress: 10,
         effects: [
             { type: 'tam_multiply', target: 'energy', factor: 1.5 },
             { type: 'macro_change', macroField: 'marketSentiment', macroValue: 0.02 }
@@ -40,8 +40,8 @@ export const ENERGY_TECH_MILESTONES: TechMilestone[] = [
         category: 'energy',
         description: 'Fusion provides 1% of global energy',
         prerequisites: ['fusion_net_gain', 'fusion_commercial_magnets'],
-        minDaysAfterPrereq: 220,
-        difficulty: 48,
+        minDaysAfterPrereq: 210,
+        difficulty: 47,
         displayOrder: 2,
         licenseTier: 2,
         globalProgress: 0,

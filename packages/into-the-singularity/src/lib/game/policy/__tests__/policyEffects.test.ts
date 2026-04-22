@@ -289,8 +289,9 @@ describe('applyPolicyDecisionEffects', () => {
         applyPolicyDecisionEffects(macro, question, 'yes');
 
         expect(macro.techProgressMultiplier?.ai).toBeGreaterThan(1);
-        expect(macro.techProgressMultiplier?.robotics).toBeGreaterThan(1);
-        expect(macro.techProgressMultiplier?.energy).toBeGreaterThan(1);
+        // Positive category boosts now spill over more strongly into adjacent categories.
+        expect(macro.techProgressMultiplier?.robotics).toBeGreaterThan(1.005);
+        expect(macro.techProgressMultiplier?.energy).toBeGreaterThan(1.005);
     });
 
     it('clamps pro-tech stacking at MAX_POLICY_TECH_MULTIPLIER', () => {

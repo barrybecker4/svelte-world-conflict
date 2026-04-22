@@ -41,7 +41,7 @@ export function simulationDayIndexFromStart(startDate: Date, gameDate: Date): nu
  * Easy milestones also have **low `difficulty`**, so `impulse / difficulty` stays high. The lagging
  * frontier bonus (`techTree.ts`) nudges the lowest-progress eligible node.
  */
-const DAILY_PROGRESS_BASE_SCALE = 103;
+const DAILY_PROGRESS_BASE_SCALE = 122;
 /**
  * Final multiplier on **global milestone** tech impulse only (`computeMacroTechImpulseCore`).
  * Momentum + AI population + GDP terms stack multiplicatively on top of `DAILY_PROGRESS_BASE_SCALE`, so
@@ -51,7 +51,7 @@ const DAILY_PROGRESS_BASE_SCALE = 103;
  * `treeDepthImpulseEnvelope`).
  */
 export const GLOBAL_MILESTONE_PROGRESS_IMPULSE_SCALE = 0.925;
-const TECH_POLICY_CLIMATE_IMPULSE_EXPONENT = 0.8;
+const TECH_POLICY_CLIMATE_IMPULSE_EXPONENT = 0.9;
 /**
  * Floor was 0.72 — too generous: even at the lowest per-category multiplier (`MIN_POLICY_TECH_MULTIPLIER = 0.25`)
  * the climate factor couldn’t drop below 0.72, so a player voting anti-tech on every question barely slowed
@@ -59,8 +59,8 @@ const TECH_POLICY_CLIMATE_IMPULSE_EXPONENT = 0.8;
  * Kept deliberately low so avg multipliers near `MIN_POLICY_TECH_MULTIPLIER` materially shrink shared impulse
  * (otherwise singularity year barely moves between all-pro vs all-anti policy runs).
  */
-const MIN_TECH_POLICY_CLIMATE_IMPULSE_FACTOR = 0.35;
-const MAX_TECH_POLICY_CLIMATE_IMPULSE_FACTOR = 1.34;
+const MIN_TECH_POLICY_CLIMATE_IMPULSE_FACTOR = 0.32;
+const MAX_TECH_POLICY_CLIMATE_IMPULSE_FACTOR = 1.5;
 
 /**
  * Late-game `cumulativeTechMomentumBonus` otherwise ignored policy, so an anti-tech world still
@@ -68,7 +68,7 @@ const MAX_TECH_POLICY_CLIMATE_IMPULSE_FACTOR = 1.34;
  * so anti-tech worlds decelerate compounding and pro-tech worlds keep most of it.
  */
 const MIN_POLICY_CLIMATE_MOMENTUM_SCALE = 0.38;
-const MAX_POLICY_CLIMATE_MOMENTUM_SCALE = 1.15;
+const MAX_POLICY_CLIMATE_MOMENTUM_SCALE = 1.32;
 
 /**
  * `clamp01(0.55 + gdpGrowthRate * 14)` hits **0** when growth is about −3.9% or worse. That zeros the
@@ -258,7 +258,7 @@ function computeMacroTechImpulseCore(macro: MacroState): number {
         MAX_TECH_POLICY_CLIMATE_IMPULSE_FACTOR
     );
     const climateMomentumScale = clamp(
-        Math.pow(avgMult, 0.7),
+        Math.pow(avgMult, 0.8),
         MIN_POLICY_CLIMATE_MOMENTUM_SCALE,
         MAX_POLICY_CLIMATE_MOMENTUM_SCALE
     );
