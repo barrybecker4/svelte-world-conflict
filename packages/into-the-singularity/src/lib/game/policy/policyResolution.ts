@@ -69,12 +69,15 @@ export function buildPolicyDecision(
     };
 }
 
+export type PolicyResolvedBy = 'vote' | 'scenario_axis' | 'scenario_base_probability';
+
 function appendPolicyResolvedEvent(
     state: GameState,
     pq: PendingPolicyQuestion,
     outcome: 'yes' | 'no',
     effectiveProbability: number,
-    multiplierEffects: string[]
+    multiplierEffects: string[],
+    resolvedBy: PolicyResolvedBy = 'vote'
 ): void {
     const consequence = outcome === 'yes' ? pq.question.consequenceYes : pq.question.consequenceNo;
     const aftermathParts = buildPolicyAftermathParts(pq.question, outcome);
@@ -96,23 +99,36 @@ function appendPolicyResolvedEvent(
             aftermathSummary: aftermathSummary || undefined,
             aftermathMacroHints: aftermathParts.macroHints.length ? aftermathParts.macroHints : undefined,
             aftermathIndustryLine: aftermathParts.aftermathIndustryLine || undefined,
-            multiplierEffects: multiplierEffects.length ? multiplierEffects : undefined
+            multiplierEffects: multiplierEffects.length ? multiplierEffects : undefined,
+            ...(resolvedBy !== 'vote' ? { resolvedBy } : {})
         }
     };
     appendEvent(state, event);
 }
 
-export function resolveOneQuestion(
+/** Synthetic pending row for scenario auto-resolve (never shown in UI). */
+export function createSyntheticPendingPolicyQuestion(question: PolicyQuestion, nowMs: number): PendingPolicyQuestion {
+    return {
+        question,
+        votes: new Map(),
+        deadline: new Date(nowMs),
+        voteDeadlineAt: nowMs,
+        resolved: false
+    };
+}
+
+/**
+ * Commit a policy outcome (effects, ledger, event log). Shared by vote resolution and scenario auto-resolve.
+ */
+export function commitPolicyResolutionOutcome(
     state: GameState,
     macro: MacroState,
     pq: PendingPolicyQuestion,
-    humanPlayerIds: Set<string>
+    outcome: 'yes' | 'no',
+    effectiveProbability: number,
+    resolvedBy: PolicyResolvedBy = 'vote'
 ): void {
     assertPendingVotesMap(pq);
-    const numPlayers = Math.max(1, humanPlayerIds.size);
-    const effectiveProbability = calculateEffectiveProbability(pq.question.baseProbability, pq.votes, numPlayers);
-    const roll = Math.random();
-    const outcome: 'yes' | 'no' = roll < effectiveProbability ? 'yes' : 'no';
 
     const multiplierBefore = captureMacroMultiplierSnapshot(macro);
     applyPolicyDecisionEffects(macro, pq.question, outcome);
@@ -131,5 +147,50 @@ export function resolveOneQuestion(
     }
     macro.resolvedPolicyQuestionIds.add(pq.question.id);
 
-    appendPolicyResolvedEvent(state, pq, outcome, effectiveProbability, multiplierEffects);
+    appendPolicyResolvedEvent(state, pq, outcome, effectiveProbability, multiplierEffects, resolvedBy);
+}
+
+export function resolveOneQuestion(
+    state: GameState,
+    macro: MacroState,
+    pq: PendingPolicyQuestion,
+    humanPlayerIds: Set<string>
+): void {
+    assertPendingVotesMap(pq);
+    const numPlayers = Math.max(1, humanPlayerIds.size);
+    const effectiveProbability = calculateEffectiveProbability(pq.question.baseProbability, pq.votes, numPlayers);
+    const roll = Math.random();
+    const outcome: 'yes' | 'no' = roll < effectiveProbability ? 'yes' : 'no';
+
+    commitPolicyResolutionOutcome(state, macro, pq, outcome, effectiveProbability, 'vote');
+}
+
+/**
+ * Scenario preset: fixed outcome (no roll). effectiveProbability recorded as 1.
+ */
+export function applyScenarioDeterministicPolicy(
+    state: GameState,
+    macro: MacroState,
+    question: PendingPolicyQuestion['question'],
+    outcome: 'yes' | 'no',
+    nowMs: number
+): void {
+    const pq = createSyntheticPendingPolicyQuestion(question, nowMs);
+    commitPolicyResolutionOutcome(state, macro, pq, outcome, 1, 'scenario_axis');
+}
+
+/**
+ * Scenario combo axis conflict: roll once against base probability (empty votes).
+ */
+export function applyScenarioBaseProbabilityPolicy(
+    state: GameState,
+    macro: MacroState,
+    question: PendingPolicyQuestion['question'],
+    nowMs: number
+): void {
+    const pq = createSyntheticPendingPolicyQuestion(question, nowMs);
+    const effectiveProbability = calculateEffectiveProbability(question.baseProbability, pq.votes, 1);
+    const roll = Math.random();
+    const outcome: 'yes' | 'no' = roll < effectiveProbability ? 'yes' : 'no';
+    commitPolicyResolutionOutcome(state, macro, pq, outcome, effectiveProbability, 'scenario_base_probability');
 }

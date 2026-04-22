@@ -51,6 +51,7 @@ export const POLICY_QUESTIONS_HUMANOID_1_PER_100: PolicyQuestion[] = [
         consequenceNo: 'Slows integration of robots into society. More distrust of robots',
         industryBenefitYes: ['robotics'],
         industryTamEffectsYes: [{ target: 'robotics', factor: 1.08 }],
+        scenarioAxes: { techPro: 'yes' },
         helpText:
             'Companion and care robots that elicit attachment could improve adoption and wellbeing—but also raise questions about dependency and what we owe to entities that seem to care.\n\nModel: Yes raises GDP, life expectancy, and robotics tech multiplier; No lowers GDP, stability, and robotics multiplier. Yes applies a positive robotics TAM factor. Global.\n\nDownstream: Yes unlocks the robot-sex question; affects robotics TAM.'
     },

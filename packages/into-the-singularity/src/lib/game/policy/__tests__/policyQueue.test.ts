@@ -234,6 +234,35 @@ describe('queuePolicyQuestionsForMilestone', () => {
         expect(macro.pendingPolicyQuestions).toHaveLength(0);
         spy.mockRestore();
     });
+
+    it('auto-resolves scenario-tagged questions without enqueueing when policyScenario is set', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0.99);
+        const tagged = minimalPolicyQuestion({
+            id: 'scenario_q',
+            milestoneId: 'mile_x',
+            scenarioAxes: { cryptoPro: 'no' }
+        });
+        const spy = vi.spyOn(policyQuestions, 'getPolicyQuestionsForMilestone').mockReturnValue([tagged]);
+        const macro = minimalMacro({
+            policyDecisions: new Map(),
+            pendingPolicyQuestions: [],
+            resolvedPolicyQuestionIds: new Set()
+        });
+        const state = minimalGameState({
+            macro,
+            config: {
+                ...minimalGameState().config,
+                policyScenario: 'pro-crypto'
+            }
+        });
+        queuePolicyQuestionsForMilestone(macro, 'mile_x', Date.now(), 60_000, state);
+        expect(macro.pendingPolicyQuestions).toHaveLength(0);
+        expect(macro.policyOutcomeLedger?.get('scenario_q')).toBe('no');
+        expect(macro.resolvedPolicyQuestionIds?.has('scenario_q')).toBe(true);
+        expect(state.eventLog.some(e => e.type === 'policy_resolved')).toBe(true);
+        spy.mockRestore();
+        vi.restoreAllMocks();
+    });
 });
 
 describe('hasUnvotedPendingPolicy', () => {

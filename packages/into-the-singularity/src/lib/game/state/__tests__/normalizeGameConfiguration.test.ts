@@ -92,4 +92,11 @@ describe('normalizeGameConfiguration', () => {
         expect(out.inflationVolatilityMultiplier).toBe(1.25);
         expect(out.btcPassiveAdoptionDailyK).toBe(0.001);
     });
+
+    it('preserves valid policyScenario and strips invalid values', () => {
+        expect(normalizeGameConfiguration(baseConfig({ policyScenario: 'pro-crypto' })).policyScenario).toBe(
+            'pro-crypto'
+        );
+        expect(normalizeGameConfiguration(baseConfig({ policyScenario: 'not-a-real-scenario' as never })).policyScenario).toBeUndefined();
+    });
 });

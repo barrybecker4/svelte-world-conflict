@@ -41,6 +41,7 @@ export const POLICY_QUESTIONS_MARS_LANDING: PolicyQuestion[] = [
         ],
         consequenceYes: 'Important for humans to diversify away from Earth',
         consequenceNo: 'Higher risk of human extinction in the future',
+        scenarioAxes: { techPro: 'no' },
         helpText:
             'Making Mars or other bodies habitable might destroy native life (e.g. microbes). The choice weighs human diversification and survival against the moral status of potential extraterrestrial life.\n\nModel: Yes nudges population growth multiplier up, political stability down, and speeds the space tech multiplier; No raises political stability and fear index (scaled in simulation) and trims the space tech multiplier. Global.\n\nDownstream: Affects population growth and space colonization narrative.'
     },
@@ -113,6 +114,7 @@ export const POLICY_QUESTIONS_MARS_LANDING: PolicyQuestion[] = [
         ],
         consequenceYes: 'Accelerates space exploration. May lead to conflict and wars',
         consequenceNo: 'Slows exploration. Still likely leads to conflict inevitably',
+        scenarioAxes: { techPro: 'yes' },
         helpText:
             'Mining and settlement create pressure to assign ownership of moons, asteroids, and planets. Allowing it could accelerate exploration and investment but spark conflict; common heritage could slow development but reduce territorial disputes.\n\nModel: Yes raises GDP and lowers political stability; No lowers GDP and political stability. Global.\n\nDownstream: Affects space economy and colonization incentives.'
     },

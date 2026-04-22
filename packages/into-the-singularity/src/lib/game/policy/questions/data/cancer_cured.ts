@@ -34,6 +34,7 @@ export const POLICY_QUESTIONS_CANCER_CURED: PolicyQuestion[] = [
         consequenceYes: 'Humans with attributes of animals. Faster evolution. Mistakes may cause freaks',
         consequenceNo: 'Slower, safer human evolution',
         industryBenefitYes: ['biotech'],
+        scenarioAxes: { techPro: 'yes' },
         helpText:
             'Mixing human and animal cells in embryos could advance research and eventually produce novel beings. The line between human and animal becomes blurry; mistakes could cause serious harm.\n\nModel: Yes raises life expectancy and lowers political stability; No raises life expectancy less but raises stability more. Biotech flavor tailwind on Yes is narrative; mechanics are global.\n\nDownstream: Only if genetic capabilities was approved. Benefits biotech.'
     }

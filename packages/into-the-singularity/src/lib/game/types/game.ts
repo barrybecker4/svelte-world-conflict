@@ -1,6 +1,7 @@
 // Game state and configuration type definitions
 
 import type { AiDifficulty, AiStance, Industry, Location, StartingTier, EndCondition, PlayerId } from './core';
+import type { PolicyScenarioId } from './policy';
 import type { Company, PublicCompanyInfo } from './company';
 import type { MacroState, MacroHistoryEntry, MacroHistorySnapshot } from './macro';
 import type { BlackSwanEvent, GameEvent, SerializedGameEvent } from './events';
@@ -46,6 +47,9 @@ export interface GameConfiguration {
 
     // Policy decision vote timeout (real time)
     policyVoteTimeoutMs?: number; // 0 (no vote) or 30_000 - 300_000 (30s - 5m), default 60_000
+
+    /** Optional preset: auto-resolve tagged policy questions (see `PolicyQuestion.scenarioAxes`). */
+    policyScenario?: PolicyScenarioId;
 }
 
 export interface PlayerSetup {

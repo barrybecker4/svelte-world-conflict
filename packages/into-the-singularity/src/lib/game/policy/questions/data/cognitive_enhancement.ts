@@ -18,7 +18,7 @@ export const POLICY_QUESTIONS_COGNITIVE_ENHANCEMENT: PolicyQuestion[] = [
             {
                 macroField: 'globalTechProgressPolicyMultiplier',
                 type: 'macro_delta',
-                value: 0.07,
+                value: 0.04,
                 description: 'Clear rules for enhanced talent unlock broader innovation'
             },
             {
@@ -31,6 +31,7 @@ export const POLICY_QUESTIONS_COGNITIVE_ENHANCEMENT: PolicyQuestion[] = [
         effectsNo: [{ macroField: 'politicalStability', type: 'macro_delta', value: 0.01, description: 'Status quo' }],
         consequenceYes: 'Certain jobs may only be open to those with enhancements (astronaut, researcher, soldier)',
         consequenceNo: 'Status quo',
+        scenarioAxes: { techPro: 'yes' },
         helpText:
             'Cognitively enhanced individuals may outperform others in key roles. Society must decide whether to treat them the same before the law or assign different rights or responsibilities (e.g. job requirements, legal duties).\n\nModel: Yes raises AI productivity gain and lowers political stability; No raises political stability. Global.\n\nDownstream: Only if cognitive enhancement was approved.'
     },
@@ -78,6 +79,7 @@ export const POLICY_QUESTIONS_COGNITIVE_ENHANCEMENT: PolicyQuestion[] = [
         ],
         consequenceYes: 'Faster progress and adoption of such technology',
         consequenceNo: 'The uploaded entity is distinct and may not have the same rights',
+        scenarioAxes: { cryptoPro: 'yes', techPro: 'yes' },
         helpText:
             'Mind-upload technology forces a choice about identity: same person or copy? The answer drives law, inheritance, rights, and how we treat digital beings—and how quickly the technology is adopted.\n\nModel: Yes raises GDP and neurotech multiplier; No lowers political stability, GDP, and neurotech multiplier. Global.\n\nDownstream: Affects neurotech progress and future identity law.'
     }

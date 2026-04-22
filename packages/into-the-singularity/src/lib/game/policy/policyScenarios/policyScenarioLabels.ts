@@ -1,0 +1,10 @@
+import type { PolicyScenarioId } from './policyScenarioTypes';
+
+export const POLICY_SCENARIO_LABELS: Record<PolicyScenarioId, string> = {
+    'pro-crypto': 'Pro-crypto (policy auto)',
+    'anti-crypto': 'Anti-crypto (policy auto)',
+    'fast-tech': 'Fast tech (policy auto)',
+    'slow-tech': 'Slow tech (policy auto)',
+    'fast-tech-anti-crypto': 'Fast tech + anti-crypto (policy auto)',
+    'slow-tech-pro-crypto': 'Slow tech + pro-crypto (policy auto)'
+};

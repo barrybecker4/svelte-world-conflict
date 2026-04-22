@@ -29,6 +29,7 @@ export const POLICY_QUESTIONS_GENE_EDITING_MANY_DISEASES: PolicyQuestion[] = [
         consequenceYes: 'Humans evolve faster. Parents might choose strange things. Child has no say',
         consequenceNo: 'Humans evolve slower',
         industryBenefitYes: ['biotech'],
+        scenarioAxes: { techPro: 'yes' },
         helpText:
             "Once enhancement beyond the natural range is possible, parental choice over children's traits pits autonomy and potential benefit against the child's inability to consent and the risk of harmful or frivolous choices.\n\nModel: Yes raises life expectancy and lowers political stability; No raises life expectancy less. Global.\n\nDownstream: Only if genetic capabilities was approved. Unlocks enhancement-for-all question."
     },
@@ -65,6 +66,7 @@ export const POLICY_QUESTIONS_GENE_EDITING_MANY_DISEASES: PolicyQuestion[] = [
         ],
         consequenceYes: 'Highly diverse outcomes. Choices based on fad or fashion possible',
         consequenceNo: 'Humans evolve slower',
+        scenarioAxes: { techPro: 'yes' },
         helpText:
             'Where parental enhancement is allowed, access becomes the next divide. Universal access could reduce inequality but increase cost; restricted access could create an enhancement elite and fuel unrest.\n\nModel: Yes lowers political stability and raises life expectancy; No lowers life expectancy less but cuts stability more and nudges GDP. Global.\n\nDownstream: Only if parent choice was approved.'
     },
@@ -108,6 +110,7 @@ export const POLICY_QUESTIONS_GENE_EDITING_MANY_DISEASES: PolicyQuestion[] = [
         consequenceNo: 'Rate at which life expectancy increases slows',
         industryBenefitYes: ['biotech'],
         industryTamEffectsYes: [{ target: 'biotech', factor: 1.1 }],
+        scenarioAxes: { techPro: 'yes' },
         helpText:
             'Living 200+ years may soon be within reach. Pursuing it could transform society, work, and demographics; forgoing it preserves the status quo but leaves a possible escape from aging on the table.\n\nModel: Yes raises life expectancy, Bitcoin adoption, and biotech multiplier but lowers stability; No raises life expectancy less. Yes also applies a positive biotech TAM factor. Global.\n\nDownstream: Yes unlocks life-extension-for-all; boosts biotech TAM.'
     },

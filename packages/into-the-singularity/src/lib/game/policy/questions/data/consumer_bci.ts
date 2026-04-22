@@ -43,6 +43,7 @@ export const POLICY_QUESTIONS_CONSUMER_BCI: PolicyQuestion[] = [
             'Mental privacy is protected; BCI development and GDP growth slow relative to an unregulated path',
         consequenceNo: 'Faster progress and BCI adoption; major privacy concerns',
         industryBenefitNo: ['consumer_tech'],
+        scenarioAxes: { techPro: 'yes' },
         helpText:
             'Technology that can decode or influence mental states is advancing. Regulation to block reading thoughts trades off privacy and autonomy against communication, medicine, and control use cases.\n\nModel: Yes adds such regulation: lower GDP growth and a slower global neurotech tech-tree multiplier (neurotech here is a research category on the world tech tree, not a player industry). No avoids that regulation: higher GDP growth, lower political stability, faster neurotech multiplier.\n\nDownstream: Affects neurotech milestone pace; relative tailwinds for Consumer Tech if regulation is rejected (No).'
     },
@@ -86,6 +87,7 @@ export const POLICY_QUESTIONS_CONSUMER_BCI: PolicyQuestion[] = [
         consequenceYes: 'Faster human evolution, faster tech progress, more inequality',
         consequenceNo: 'Slower, more cautious progress',
         industryBenefitYes: ['consumer_tech', 'semiconductors'],
+        scenarioAxes: { techPro: 'yes' },
         helpText:
             'Neural implants could enhance cognition, blurring the line between human and augmented. The decision affects equality, employability, and how we define human capability and rights.\n\nModel: Yes raises AI productivity gain, cuts political stability, and speeds neurotech; No trims GDP and slows neurotech. Industry labels are flavor.\n\nDownstream: Yes unlocks enhanced-individuals responsibilities and mind-upload questions.'
     }

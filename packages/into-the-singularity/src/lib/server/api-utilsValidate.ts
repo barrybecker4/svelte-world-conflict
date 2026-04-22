@@ -17,6 +17,7 @@ import {
     POLICY_VOTE_TIMEOUT_MS_STEP,
     STARTING_TIER_IDS
 } from '$lib/game/constants';
+import { POLICY_SCENARIO_IDS } from '$lib/game/policy/policyScenarios';
 
 function isFiniteNumber(value: unknown): value is number {
     return typeof value === 'number' && Number.isFinite(value);
@@ -153,6 +154,16 @@ export function validateGameConfig(config: unknown): { valid: boolean; error?: s
             valid: false,
             error: 'Policy vote timeout must be 0 (no vote) or between 30s and 5m in 30s steps'
         };
+    }
+
+    const policyScenario = gameConfig.policyScenario;
+    if (
+        policyScenario !== undefined &&
+        policyScenario !== null &&
+        policyScenario !== '' &&
+        !POLICY_SCENARIO_IDS.includes(policyScenario as (typeof POLICY_SCENARIO_IDS)[number])
+    ) {
+        return { valid: false, error: 'Invalid policy scenario' };
     }
 
     const scenarioValidation = validateScenarioMutators(gameConfig);
