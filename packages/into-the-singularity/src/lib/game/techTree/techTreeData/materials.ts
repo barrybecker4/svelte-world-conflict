@@ -7,7 +7,7 @@ export const MATERIALS_TECH_MILESTONES: TechMilestone[] = [
         category: 'materials',
         description: 'Industrial production of high-quality graphene for composites and electronics',
         prerequisites: ['advanced_llms'],
-        minDaysAfterPrereq: 70,
+        minDaysAfterPrereq: 60,
         difficulty: 15,
         displayOrder: 0,
         licenseTier: 1,

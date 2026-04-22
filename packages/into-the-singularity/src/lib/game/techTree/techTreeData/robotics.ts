@@ -8,11 +8,11 @@ export const ROBOTICS_TECH_MILESTONES: TechMilestone[] = [
         description:
             '1% of road travel (by distance) uses vehicles that drive themselves without continuous human control',
         prerequisites: ['advanced_llms'],
-        minDaysAfterPrereq: 80,
+        minDaysAfterPrereq: 70,
         difficulty: 19,
         displayOrder: 0,
         licenseTier: 1,
-        globalProgress: 25,
+        globalProgress: 35,
         effects: []
     },
     {
