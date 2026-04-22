@@ -20,6 +20,38 @@ import { appendTriggeredEventToLog, activateEvent, findBlackSwanEvent, hasOccurr
 
 export interface BitcoinStandardTransitionOptions {
     conversionPriceMultiplier?: number;
+    rng?: () => number;
+}
+
+const POST_BTC_START_DELAY_MIN_YEARS = 1;
+const POST_BTC_START_DELAY_MAX_YEARS = 7;
+const POST_BTC_RAMP_YEARS = 2;
+const STOCK_POST_BTC_DRIFT_BAND: readonly [number, number] = [-0.002, 0.019];
+const REAL_ESTATE_POST_BTC_DRIFT_BAND: readonly [number, number] = [-0.01, 0.008];
+const GOLD_POST_BTC_DRIFT_BAND: readonly [number, number] = [-0.006, 0.001];
+
+function sampleUniform(min: number, max: number, rng: () => number): number {
+    const roll = Math.min(1, Math.max(0, rng()));
+    return min + (max - min) * roll;
+}
+
+function sampleIntInclusive(min: number, max: number, rng: () => number): number {
+    const roll = Math.min(0.999999999, Math.max(0, rng()));
+    return Math.floor(roll * (max - min + 1)) + min;
+}
+
+function seedPostBtcDriftRegime(macro: MacroState, rng: () => number): void {
+    macro.postBtcDriftRegime = {
+        enabled: true,
+        startAfterYears: sampleIntInclusive(POST_BTC_START_DELAY_MIN_YEARS, POST_BTC_START_DELAY_MAX_YEARS, rng),
+        rampYears: POST_BTC_RAMP_YEARS,
+        transitionYear: macro.yearsElapsed ?? 0,
+        assetTargetAnnualDrift: {
+            stock_index: sampleUniform(STOCK_POST_BTC_DRIFT_BAND[0], STOCK_POST_BTC_DRIFT_BAND[1], rng),
+            real_estate: sampleUniform(REAL_ESTATE_POST_BTC_DRIFT_BAND[0], REAL_ESTATE_POST_BTC_DRIFT_BAND[1], rng),
+            gold: sampleUniform(GOLD_POST_BTC_DRIFT_BAND[0], GOLD_POST_BTC_DRIFT_BAND[1], rng)
+        }
+    };
 }
 
 /**
@@ -116,6 +148,7 @@ export function triggerBitcoinStandardEvent(state: GameState, options?: BitcoinS
 
     macro.btcPerDollarAtTransition = effectiveBitcoinPrice > 0 ? 1 / effectiveBitcoinPrice : undefined;
     macro.bitcoinStandardTransitionDate = new Date(state.currentDate);
+    seedPostBtcDriftRegime(macro, options?.rng ?? Math.random);
 
     convertAssetPricesToBitcoinAtTransition(macro, effectiveBitcoinPrice);
     setInitialAssetPricesFromBtcTransition(macro);

@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { convertAssetPricesToBitcoinAtTransition } from '$lib/game/events/processor/bitcoinStandard';
-import type { MacroState } from '$lib/game/types';
+import {
+    convertAssetPricesToBitcoinAtTransition,
+    triggerBitcoinStandardEvent
+} from '$lib/game/events/processor/bitcoinStandard';
+import type { GameState, MacroState } from '$lib/game/types';
 
 describe('convertAssetPricesToBitcoinAtTransition', () => {
     it('throws when macro.assetPrices is missing', () => {
@@ -30,5 +33,84 @@ describe('convertAssetPricesToBitcoinAtTransition', () => {
         expect(macro.assetPrices!.stockIndex).toBeCloseTo(100 * bitcoinPerDollar);
         expect(macro.assetPrices!.bondIndex).toBeCloseTo(100 * bitcoinPerDollar);
         expect(macro.assetPrices!.bitcoin).toBe(50_000);
+    });
+});
+
+function minimalStateForTransition(overrides: Partial<GameState> = {}): GameState {
+    const now = new Date('2035-01-01');
+    const macro = {
+        activeEvents: [],
+        pendingCascades: [],
+        occurredEventIds: ['btc_quantum_proof'],
+        achievedMilestones: [],
+        yearsElapsed: 12,
+        monetaryStandard: 'fiat',
+        globalGdp: 100_000_000_000_000,
+        btcCirculatingSupply: 20_000_000,
+        assetPrices: { stockIndex: 1000, bondIndex: 100, gold: 2000, bitcoin: 50_000, realEstate: 400 },
+        postBtcDriftRegime: undefined
+    } as unknown as MacroState;
+
+    return {
+        config: { blackSwanMultiplier: 1, startDate: new Date('2030-01-01') } as GameState['config'],
+        macro,
+        companies: new Map(),
+        events: [],
+        eventLog: [],
+        proposals: new Map(),
+        alliances: [],
+        techMilestones: [],
+        currentDate: now,
+        tickCount: 0,
+        timeControl: {} as GameState['timeControl'],
+        macroHistory: [],
+        ...overrides
+    } as unknown as GameState;
+}
+
+describe('triggerBitcoinStandardEvent post-BTC drift seeding', () => {
+    it('seeds deterministic delay and drift targets when rng is provided', () => {
+        const state = minimalStateForTransition();
+        const rngValues = [0.5, 0.2, 0.9, 0.4];
+        let idx = 0;
+
+        triggerBitcoinStandardEvent(state, { rng: () => rngValues[idx++] ?? 0.5 });
+
+        const regime = state.macro.postBtcDriftRegime;
+        expect(regime?.enabled).toBe(true);
+        expect(regime?.startAfterYears).toBe(4);
+        expect(regime?.rampYears).toBe(2);
+        expect(regime?.transitionYear).toBe(12);
+        expect(regime?.assetTargetAnnualDrift.stock_index).toBeCloseTo(0.007);
+        expect(regime?.assetTargetAnnualDrift.real_estate).toBeCloseTo(0.0072);
+        expect(regime?.assetTargetAnnualDrift.gold).toBeCloseTo(-0.003);
+    });
+
+    it('samples values within configured long-term band bounds', () => {
+        const lowState = minimalStateForTransition();
+        triggerBitcoinStandardEvent(lowState, { rng: () => 0 });
+        const low = lowState.macro.postBtcDriftRegime;
+
+        expect(low?.startAfterYears).toBeGreaterThanOrEqual(1);
+        expect(low?.startAfterYears).toBeLessThanOrEqual(7);
+        expect(low?.assetTargetAnnualDrift.stock_index).toBeGreaterThanOrEqual(0.005);
+        expect(low?.assetTargetAnnualDrift.stock_index).toBeLessThanOrEqual(0.015);
+        expect(low?.assetTargetAnnualDrift.real_estate).toBeGreaterThanOrEqual(0);
+        expect(low?.assetTargetAnnualDrift.real_estate).toBeLessThanOrEqual(0.008);
+        expect(low?.assetTargetAnnualDrift.gold).toBeGreaterThanOrEqual(-0.005);
+        expect(low?.assetTargetAnnualDrift.gold).toBeLessThanOrEqual(0);
+
+        const highState = minimalStateForTransition();
+        triggerBitcoinStandardEvent(highState, { rng: () => 1 });
+        const high = highState.macro.postBtcDriftRegime;
+
+        expect(high?.startAfterYears).toBeGreaterThanOrEqual(1);
+        expect(high?.startAfterYears).toBeLessThanOrEqual(7);
+        expect(high?.assetTargetAnnualDrift.stock_index).toBeGreaterThanOrEqual(0.005);
+        expect(high?.assetTargetAnnualDrift.stock_index).toBeLessThanOrEqual(0.015);
+        expect(high?.assetTargetAnnualDrift.real_estate).toBeGreaterThanOrEqual(0);
+        expect(high?.assetTargetAnnualDrift.real_estate).toBeLessThanOrEqual(0.008);
+        expect(high?.assetTargetAnnualDrift.gold).toBeGreaterThanOrEqual(-0.005);
+        expect(high?.assetTargetAnnualDrift.gold).toBeLessThanOrEqual(0);
     });
 });

@@ -1,6 +1,23 @@
 import type { MacroState } from '$lib/game/types';
 import type { TradableAsset } from '$lib/game/types/events';
 
+export function getPostBtcDriftContribution(asset: TradableAsset, macro: MacroState): number {
+    const regime = macro.postBtcDriftRegime;
+    if (!regime?.enabled) return 0;
+    const drift = regime.assetTargetAnnualDrift?.[asset];
+    if (typeof drift !== 'number' || !Number.isFinite(drift)) return 0;
+
+    const yearsSinceTransition = (macro.yearsElapsed ?? 0) - regime.transitionYear;
+    const rampStartYears = regime.startAfterYears;
+    if (yearsSinceTransition <= rampStartYears) return 0;
+
+    const rampYears = Math.max(0, regime.rampYears);
+    if (rampYears === 0) return drift;
+
+    const rampProgress = Math.min(1, Math.max(0, (yearsSinceTransition - rampStartYears) / rampYears));
+    return drift * rampProgress;
+}
+
 export function getStructuralRegimeMultiplier(asset: TradableAsset, macro: MacroState): number {
     const shifts = macro.structuralRegimeShifts;
     if (!shifts || Object.keys(shifts).length === 0) return 0;

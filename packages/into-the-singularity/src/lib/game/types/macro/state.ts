@@ -37,6 +37,15 @@ export interface MacroHistoryEntry {
     indicators: MacroHistorySnapshot;
 }
 
+export interface PostBtcDriftRegime {
+    enabled: boolean;
+    startAfterYears: number;
+    rampYears: number;
+    transitionYear: number;
+    assetTargetAnnualDrift: Partial<Record<TradableAsset, number>>;
+}
+
+/** AI population counts; whole units at rest after normalize. */
 export interface GlobalAIPopulation {
     total: number;
     byTier: {
@@ -49,7 +58,9 @@ export interface GlobalAIPopulation {
 
 export interface MacroState {
     gdpGrowthRate: number;
+    /** Nominal GDP in USD; whole units at rest after normalize (see `normalizeMacroWholeUnitFields`). */
     globalGdp: number;
+    /** BTC-denominated nominal GDP scale; fractional; not rounded to integer. */
     globalGdpBtc?: number;
     velocityOfMoney?: number;
     energyThroughputTwPerDay?: number;
@@ -58,6 +69,7 @@ export interface MacroState {
     interestRate: number;
     unemploymentRate: number;
     debtToGdp: number;
+    /** Persons; whole units at rest after normalize. */
     laborForce: number;
 
     assetPrices: AssetPrices;
@@ -88,6 +100,7 @@ export interface MacroState {
     btcPerDollarAtTransition?: number;
     bitcoinStandardTransitionDate?: Date;
     assetPricesAtBtcTransition?: Pick<AssetPrices, 'stockIndex' | 'bondIndex' | 'gold' | 'realEstate'>;
+    postBtcDriftRegime?: PostBtcDriftRegime;
 
     achievedMilestones: string[];
     achievedMilestoneDates?: Record<string, string>;
@@ -101,10 +114,12 @@ export interface MacroState {
      */
     globalTechProgressPolicyMultiplier: number;
 
+    /** Persons; whole units at rest after normalize. */
     globalPopulation: number;
     populationGrowthRateMultiplier?: number;
     humanLaborScarcityMultiplier?: number;
     lifeExpectancy: number;
+    /** Whole USD; integer at rest after normalize. */
     ubiAmount: number;
     politicalStability: number;
 
@@ -168,6 +183,7 @@ export interface MacroState {
     unemploymentHistory: number[];
     previousUnemploymentRate: number;
 
+    /** Whole USD; integer at rest after normalize. */
     aggregateWealth: number;
     previousAggregateWealth: number;
     wealthChangeRate: number;

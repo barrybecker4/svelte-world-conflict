@@ -187,3 +187,91 @@ describe('calculateExpectedReturn - inflation baseline upward pull', () => {
         });
     });
 });
+
+describe('calculateExpectedReturn - post BTC drift regime', () => {
+    const baseDate = new Date('2035-01-01');
+
+    function makePostBtcMacro(overrides: Partial<MacroState> = {}): MacroState {
+        return makeMacro({
+            monetaryStandard: 'bitcoin',
+            yearsElapsed: 12,
+            initialStockIndex: 1000,
+            initialRealEstateIndex: 400,
+            initialGoldPrice: 2000,
+            previousUnemploymentRate: 0.05,
+            aiProductivityGain: 0,
+            expectedInterestRate: 0.05,
+            postBtcDriftRegime: {
+                enabled: true,
+                startAfterYears: 3,
+                rampYears: 2,
+                transitionYear: 10,
+                assetTargetAnnualDrift: {
+                    stock_index: 0.01,
+                    real_estate: 0.004,
+                    gold: -0.002
+                }
+            },
+            ...overrides
+        });
+    }
+
+    it('adds no drift before the configured start delay', () => {
+        const baseMacro = makePostBtcMacro({ yearsElapsed: 13 });
+        const noRegimeMacro = makePostBtcMacro({
+            yearsElapsed: 13,
+            postBtcDriftRegime: { ...makePostBtcMacro().postBtcDriftRegime!, enabled: false }
+        });
+
+        const withDrift = calculateExpectedReturn('stock_index', baseMacro, 1000, baseDate, MINIMAL_ASSET_CONFIGS);
+        const withoutDrift = calculateExpectedReturn('stock_index', noRegimeMacro, 1000, baseDate, MINIMAL_ASSET_CONFIGS);
+        expect(withDrift).toBeCloseTo(withoutDrift);
+    });
+
+    it('ramps in linearly over two years and reaches full effect after ramp', () => {
+        const noRegimeMacro = makePostBtcMacro({
+            postBtcDriftRegime: { ...makePostBtcMacro().postBtcDriftRegime!, enabled: false }
+        });
+        const baseline = calculateExpectedReturn('stock_index', noRegimeMacro, 1000, baseDate, MINIMAL_ASSET_CONFIGS);
+
+        const halfRampMacro = makePostBtcMacro({ yearsElapsed: 14 });
+        const fullRampMacro = makePostBtcMacro({ yearsElapsed: 15 });
+
+        const halfRamp = calculateExpectedReturn('stock_index', halfRampMacro, 1000, baseDate, MINIMAL_ASSET_CONFIGS);
+        const fullRamp = calculateExpectedReturn('stock_index', fullRampMacro, 1000, baseDate, MINIMAL_ASSET_CONFIGS);
+
+        expect(halfRamp - baseline).toBeCloseTo(0.005);
+        expect(fullRamp - baseline).toBeCloseTo(0.01);
+    });
+
+    it('applies full configured per-asset contribution after ramp completion', () => {
+        const baselineMacro = makePostBtcMacro({
+            yearsElapsed: 16,
+            postBtcDriftRegime: { ...makePostBtcMacro().postBtcDriftRegime!, enabled: false }
+        });
+        const driftMacro = makePostBtcMacro({ yearsElapsed: 16 });
+
+        const stockBaseline = calculateExpectedReturn('stock_index', baselineMacro, 1000, baseDate, MINIMAL_ASSET_CONFIGS);
+        const stockWithDrift = calculateExpectedReturn('stock_index', driftMacro, 1000, baseDate, MINIMAL_ASSET_CONFIGS);
+        const realEstateBaseline = calculateExpectedReturn(
+            'real_estate',
+            baselineMacro,
+            400,
+            baseDate,
+            MINIMAL_ASSET_CONFIGS
+        );
+        const realEstateWithDrift = calculateExpectedReturn(
+            'real_estate',
+            driftMacro,
+            400,
+            baseDate,
+            MINIMAL_ASSET_CONFIGS
+        );
+        const goldBaseline = calculateExpectedReturn('gold', baselineMacro, 2000, baseDate, MINIMAL_ASSET_CONFIGS);
+        const goldWithDrift = calculateExpectedReturn('gold', driftMacro, 2000, baseDate, MINIMAL_ASSET_CONFIGS);
+
+        expect(stockWithDrift - stockBaseline).toBeCloseTo(0.01);
+        expect(realEstateWithDrift - realEstateBaseline).toBeCloseTo(0.004);
+        expect(goldWithDrift - goldBaseline).toBeCloseTo(-0.002);
+    });
+});
