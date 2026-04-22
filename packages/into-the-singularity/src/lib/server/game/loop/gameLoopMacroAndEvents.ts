@@ -107,7 +107,7 @@ function appendTechMilestoneEvents(
             });
         }
         ensurePolicyState();
-        queuePolicyQuestionsForMilestone(state.macro, milestone, Date.now(), state.config.policyVoteTimeoutMs);
+        queuePolicyQuestionsForMilestone(state.macro, milestone, Date.now(), state.config.policyVoteTimeoutMs, state);
     }
 }
 

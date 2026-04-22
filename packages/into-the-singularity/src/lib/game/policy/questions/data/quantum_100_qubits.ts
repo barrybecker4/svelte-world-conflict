@@ -44,6 +44,7 @@ export const POLICY_QUESTIONS_QUANTUM_100_QUBITS: PolicyQuestion[] = [
         ],
         consequenceYes: 'Slower, safer, more egalitarian development',
         consequenceNo: 'First nation to break encryption or reach quantum supremacy has distinct advantage',
+        scenarioAxes: { cryptoPro: 'no', techPro: 'no' },
         helpText:
             'International treaties could govern who develops quantum computing and how. Coordination could make development slower and more equitable; a go-it-alone approach could create a first-mover advantage and an arms race.\n\nModel: Yes raises political stability, lowers GDP growth slightly, and slows the quantum tech multiplier. No raises GDP growth, lowers political stability slightly, and speeds the quantum tech multiplier. Effects are global, not tied to a single player industry.\n\nDownstream: Affects quantum tech progress and geopolitical balance.'
     }

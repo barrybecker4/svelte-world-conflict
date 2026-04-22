@@ -10,6 +10,7 @@ import {
     INFLATION_VOLATILITY_MULTIPLIER_MAX,
     INFLATION_VOLATILITY_MULTIPLIER_MIN
 } from '$lib/game/constants';
+import { normalizePolicyScenarioId } from '$lib/game/policy/policyScenarios';
 
 function clamp(n: number, min: number, max: number): number {
     return Math.min(max, Math.max(min, n));
@@ -19,8 +20,10 @@ function clamp(n: number, min: number, max: number): number {
  * Fills scenario mutator fields and clamps to allowed ranges. Safe for older saves missing keys.
  */
 export function normalizeGameConfiguration(config: GameConfiguration): GameConfiguration {
+    const policyScenario = normalizePolicyScenarioId(config.policyScenario);
     return {
         ...config,
+        policyScenario,
         blackSwanMultiplier: clamp(
             config.blackSwanMultiplier ?? DEFAULT_BLACK_SWAN_MULTIPLIER,
             BLACK_SWAN_MULTIPLIER_MIN,

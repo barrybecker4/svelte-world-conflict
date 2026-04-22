@@ -32,6 +32,7 @@ export const POLICY_QUESTIONS_MARS_TERRAFORMING: PolicyQuestion[] = [
         ],
         consequenceYes: 'If benign, learn and research advances. If malignant, possible catastrophic result',
         consequenceNo: 'Space exploration slower and more cautious',
+        scenarioAxes: { techPro: 'yes' },
         helpText:
             'Discovery of microbial life elsewhere forces a stance on its moral status and our obligations. Benign life could advance research; malignant or invasive life could pose existential risk. The answer shapes how we explore and exploit space.\n\nModel: Yes lowers GDP slightly and raises fear index; No lowers GDP more. Fear deltas are scaled in simulation.\n\nDownstream: Affects space exploration pace and risk events.'
     },

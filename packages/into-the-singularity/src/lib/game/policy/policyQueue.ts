@@ -5,10 +5,13 @@ import type { PendingPolicyQuestion, PolicyDecision } from '../types/policy';
 import { getPolicyQuestionsForMilestone } from './policyQuestions';
 import {
     assertPendingVotesMap,
+    applyScenarioBaseProbabilityPolicy,
+    applyScenarioDeterministicPolicy,
     collectQuestionsToResolve,
     hasPlayerVotedOnPending,
     resolveOneQuestion
 } from './policyResolution';
+import { getPolicyScenarioResolution } from './policyScenarios';
 import { POLICY_VOTE_TIMEOUT_MS, MAX_POLICY_DECISIONS } from '../constants/gameConstants';
 
 /**
@@ -30,25 +33,18 @@ export function getActiveHumanPlayerIds(state: GameState, humanPlayerIds: Set<st
     return active;
 }
 
-/**
- * Queue policy questions for a newly achieved milestone
- * @param nowMs Real time (Unix ms) for vote deadline
- * @param policyVoteTimeoutMs Optional override; defaults to POLICY_VOTE_TIMEOUT_MS
- */
-export function queuePolicyQuestionsForMilestone(
+function enqueuePlayerVoteQuestions(
     macro: {
         policyDecisions: Map<string, PolicyDecision>;
         pendingPolicyQuestions: PendingPolicyQuestion[];
         resolvedPolicyQuestionIds?: Set<string>;
+        policyOutcomeLedger?: Map<string, 'yes' | 'no'>;
     },
     milestoneId: string,
-    nowMs: number = Date.now(),
-    policyVoteTimeoutMs?: number
+    voteDeadlineAt: number,
+    deadline: Date
 ): void {
-    const timeoutMs = policyVoteTimeoutMs ?? POLICY_VOTE_TIMEOUT_MS;
     const questions = getPolicyQuestionsForMilestone(milestoneId, macro.policyDecisions, macro.policyOutcomeLedger);
-    const voteDeadlineAt = nowMs + timeoutMs;
-    const deadline = new Date(voteDeadlineAt);
     const resolvedIds = macro.resolvedPolicyQuestionIds;
 
     for (const question of questions) {
@@ -67,6 +63,83 @@ export function queuePolicyQuestionsForMilestone(
 }
 
 /**
+ * Queue policy questions for a newly achieved milestone
+ * @param nowMs Real time (Unix ms) for vote deadline
+ * @param policyVoteTimeoutMs Optional override; defaults to POLICY_VOTE_TIMEOUT_MS
+ * @param state When set and `config.policyScenario` is set, auto-resolve tagged questions without enqueueing votes.
+ */
+export function queuePolicyQuestionsForMilestone(
+    macro: {
+        policyDecisions: Map<string, PolicyDecision>;
+        pendingPolicyQuestions: PendingPolicyQuestion[];
+        resolvedPolicyQuestionIds?: Set<string>;
+        policyOutcomeLedger?: Map<string, 'yes' | 'no'>;
+    },
+    milestoneId: string,
+    nowMs: number = Date.now(),
+    policyVoteTimeoutMs?: number,
+    state?: GameState
+): void {
+    const timeoutMs = policyVoteTimeoutMs ?? POLICY_VOTE_TIMEOUT_MS;
+    const voteDeadlineAt = nowMs + timeoutMs;
+    const deadline = new Date(voteDeadlineAt);
+    const scenarioId = state?.config?.policyScenario;
+
+    if (!state || !scenarioId) {
+        enqueuePlayerVoteQuestions(macro, milestoneId, voteDeadlineAt, deadline);
+        return;
+    }
+
+    const resolvedIds = macro.resolvedPolicyQuestionIds;
+
+    // Resolve scenario-driven questions one at a time so prerequisite chains update the ledger between steps.
+    for (;;) {
+        const questions = getPolicyQuestionsForMilestone(milestoneId, macro.policyDecisions, macro.policyOutcomeLedger);
+        let didAuto = false;
+        for (const question of questions) {
+            if (resolvedIds?.has(question.id)) continue;
+            const alreadyPending = macro.pendingPolicyQuestions.some(
+                pq => pq.question.id === question.id && !pq.resolved
+            );
+            if (alreadyPending) continue;
+
+            const resolution = getPolicyScenarioResolution(scenarioId, question);
+            if (resolution.kind === 'deterministic') {
+                applyScenarioDeterministicPolicy(state, state.macro, question, resolution.outcome, nowMs);
+                didAuto = true;
+                break;
+            }
+            if (resolution.kind === 'base_probability') {
+                applyScenarioBaseProbabilityPolicy(state, state.macro, question, nowMs);
+                didAuto = true;
+                break;
+            }
+        }
+        if (didAuto) continue;
+
+        for (const question of questions) {
+            if (resolvedIds?.has(question.id)) continue;
+            const alreadyPending = macro.pendingPolicyQuestions.some(
+                pq => pq.question.id === question.id && !pq.resolved
+            );
+            if (alreadyPending) continue;
+
+            const resolution = getPolicyScenarioResolution(scenarioId, question);
+            if (resolution.kind !== 'player_vote') continue;
+
+            macro.pendingPolicyQuestions.push({
+                question,
+                votes: new Map(),
+                deadline,
+                voteDeadlineAt,
+                resolved: false
+            });
+        }
+        break;
+    }
+}
+
+/**
  * After a policy decision resolves, prerequisites for other questions on the same tech milestone may
  * now be satisfied. Re-run enqueue for every achieved milestone so dependent questions (e.g.
  * `fusion_commons` after `energy_developing_transition`) are not lost.
@@ -77,13 +150,15 @@ export function requeuePolicyQuestionsFromAchievedMilestones(
         pendingPolicyQuestions: PendingPolicyQuestion[];
         resolvedPolicyQuestionIds?: Set<string>;
         achievedMilestones?: string[];
+        policyOutcomeLedger?: Map<string, 'yes' | 'no'>;
     },
     nowMs: number,
-    policyVoteTimeoutMs?: number
+    policyVoteTimeoutMs?: number,
+    state?: GameState
 ): void {
     const milestones = macro.achievedMilestones ?? [];
     for (const milestoneId of milestones) {
-        queuePolicyQuestionsForMilestone(macro, milestoneId, nowMs, policyVoteTimeoutMs);
+        queuePolicyQuestionsForMilestone(macro, milestoneId, nowMs, policyVoteTimeoutMs, state);
     }
 }
 
@@ -132,7 +207,7 @@ export function resolvePendingPolicyQuestionsByRealtimeDeadline(
 
     for (const pq of toResolve) {
         resolveOneQuestion(state, macro, pq, humanPlayerIds);
-        requeuePolicyQuestionsFromAchievedMilestones(macro, nowMs, policyVoteTimeoutMs);
+        requeuePolicyQuestionsFromAchievedMilestones(macro, nowMs, policyVoteTimeoutMs, state);
     }
 
     macro.pendingPolicyQuestions = macro.pendingPolicyQuestions.filter(pq => !pq.resolved);

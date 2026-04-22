@@ -28,6 +28,17 @@ describe('validateGameConfig', () => {
         expect(validateGameConfig(validConfig)).toEqual({ valid: true });
     });
 
+    it('rejects invalid policyScenario', () => {
+        expect(validateGameConfig({ ...validConfig, policyScenario: 'not-a-scenario' })).toEqual({
+            valid: false,
+            error: 'Invalid policy scenario'
+        });
+    });
+
+    it('accepts known policyScenario', () => {
+        expect(validateGameConfig({ ...validConfig, policyScenario: 'pro-crypto' })).toEqual({ valid: true });
+    });
+
     it('rejects non-object config', () => {
         expect(validateGameConfig(null)).toEqual({ valid: false, error: 'Game configuration is required' });
         expect(validateGameConfig(undefined)).toEqual({ valid: false, error: 'Game configuration is required' });

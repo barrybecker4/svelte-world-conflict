@@ -1,6 +1,8 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import type { PlayerSlot, AiDifficulty, AiStance, GameConfiguration, PlayerSetup } from '$lib/game/types';
+    import type { PolicyScenarioId } from '$lib/game/types/policy';
+    import { POLICY_SCENARIO_IDS, POLICY_SCENARIO_LABELS } from '$lib/game/policy/policyScenarios';
     import {
         DEFAULT_AI_DIFFICULTY,
         DEFAULT_AI_STANCE,
@@ -88,6 +90,8 @@
     let blackSwanMultiplier = $state(DEFAULT_BLACK_SWAN_MULTIPLIER);
     let inflationVolatilityMultiplier = $state(DEFAULT_INFLATION_VOLATILITY_MULTIPLIER);
     let btcPassiveAdoptionDailyK = $state(DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K);
+    /** Empty string = players vote on policy; otherwise preset id. */
+    let policyScenarioSelection = $state<'' | PolicyScenarioId>('');
 
     // Player slots
     let playerSlots: PlayerSlot[] = $state([]);
@@ -207,6 +211,7 @@
             wealthWeight: DEFAULT_WEALTH_WEIGHT,
             humanityWeight: DEFAULT_HUMANITY_WEIGHT,
             policyVoteTimeoutMs,
+            ...(policyScenarioSelection ? { policyScenario: policyScenarioSelection } : {}),
         };
 
         const playerSetup: PlayerSetup = {
@@ -274,6 +279,25 @@
                         {btcPassiveAdoptionDailyK}
                         onBtcPassiveAdoptionDailyKChange={(v) => btcPassiveAdoptionDailyK = v}
                     />
+                    <div class="form-row form-row-policy-scenario">
+                        <label for="policyScenarioSelect">
+                            <MetricTooltip
+                                text="Optional preset: tagged global policy questions resolve automatically (no vote modal). Questions without axis hints still go to a vote. Combo presets that disagree on both crypto and tech for a single question use that question’s base probability once (no modal)."
+                            >
+                                Policy scenario preset
+                            </MetricTooltip>
+                        </label>
+                        <select
+                            id="policyScenarioSelect"
+                            class="policy-scenario-select"
+                            bind:value={policyScenarioSelection}
+                        >
+                            <option value="">Player votes (no preset)</option>
+                            {#each POLICY_SCENARIO_IDS as sid (sid)}
+                                <option value={sid}>{POLICY_SCENARIO_LABELS[sid]}</option>
+                            {/each}
+                        </select>
+                    </div>
                 </div>
             </details>
 

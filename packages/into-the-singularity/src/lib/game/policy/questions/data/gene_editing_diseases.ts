@@ -45,6 +45,7 @@ export const POLICY_QUESTIONS_GENE_EDITING_DISEASES: PolicyQuestion[] = [
         consequenceYes: 'Faster progress toward disease eradication. Mistakes result in babies with deformities',
         consequenceNo: 'Humans stay as they are. Somewhat slower technological advancement',
         industryBenefitYes: ['biotech'],
+        scenarioAxes: { techPro: 'yes' },
         helpText:
             'Gene editing can eliminate disease or enhance embryos. Allowing enhancement at all balances medical benefit against the risk of mistakes and a shift in what it means to be human.\n\nModel: Yes raises life expectancy and biotech tech multiplier but lowers political stability; No lowers GDP and biotech multiplier. Global.\n\nDownstream: Yes unlocks genetic-capabilities and related questions; benefits biotech.'
     },
@@ -68,10 +69,10 @@ export const POLICY_QUESTIONS_GENE_EDITING_DISEASES: PolicyQuestion[] = [
         ],
         consequenceYes: 'Humans start to evolve faster. Direction controlled by AI and humans rather than nature',
         consequenceNo: 'Humans evolve slower',
+        scenarioAxes: { techPro: 'yes' },
         helpText:
             'Once enhancement for disease is allowed, the frontier shifts to pushing past the current human range. The stakes rise: are we only healing, or deliberately redesigning the species?\n\nModel: Yes raises life expectancy and lowers political stability; No raises life expectancy less. Global.\n\nDownstream: Only if genetic enhancement was approved. Unlocks parent choice and chimeras questions.'
     },
-
     {
         id: 'should_eliminate_all_disease',
         milestoneId: 'gene_editing_diseases',
@@ -94,7 +95,7 @@ export const POLICY_QUESTIONS_GENE_EDITING_DISEASES: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_biotech',
                 type: 'macro_delta',
-                value: 0.04,
+                value: 0.03,
                 description: 'Faster biotech progress'
             }
         ],
@@ -106,6 +107,7 @@ export const POLICY_QUESTIONS_GENE_EDITING_DISEASES: PolicyQuestion[] = [
             'Faster progress toward curing all disease. Possible unintended consequences. More elderly people',
         consequenceNo: 'Slower, more cautious progress',
         industryBenefitYes: ['biotech'],
+        scenarioAxes: { techPro: 'yes' },
         helpText:
             'Heritable genetic diseases may soon be editable out of the gene pool. The stakes include eradication of suffering, unintended consequences, equity of access, and lasting demographic change.\n\nModel: Yes raises life expectancy and biotech multiplier but lowers stability; No raises life expectancy less and lowers GDP. Global.\n\nDownstream: Affects biotech industry and demographic trends.'
     }

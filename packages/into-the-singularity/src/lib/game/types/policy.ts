@@ -31,6 +31,12 @@ export interface PolicyIndustryTamEffect {
     factor: number;
 }
 
+/** Optional hints for policy scenario presets: which branch is “pro-crypto” / “fast-tech”. */
+export interface PolicyQuestionScenarioAxes {
+    cryptoPro?: 'yes' | 'no';
+    techPro?: 'yes' | 'no';
+}
+
 export interface PolicyQuestion {
     id: string;
     milestoneId: string;
@@ -39,6 +45,8 @@ export interface PolicyQuestion {
     requirements: PolicyRequirement[];
     effectsYes: PolicyEffectDescriptor[];
     effectsNo: PolicyEffectDescriptor[];
+    /** When set, preset scenarios can auto-resolve this question without a vote modal. */
+    scenarioAxes?: PolicyQuestionScenarioAxes;
     /** Industry TAM multipliers applied when outcome is yes (multiplicative on macro.industryTAMModifiers). */
     industryTamEffectsYes?: PolicyIndustryTamEffect[];
     /** Industry TAM multipliers applied when outcome is no. */
@@ -75,3 +83,5 @@ export interface PendingPolicyQuestion {
     voteDeadlineAt?: number;
     resolved: boolean;
 }
+
+export type { PolicyScenarioId } from '../policy/policyScenarios/policyScenarioTypes';

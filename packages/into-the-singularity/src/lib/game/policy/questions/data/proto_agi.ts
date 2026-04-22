@@ -27,7 +27,13 @@ export const POLICY_QUESTIONS_PROTO_AGI: PolicyQuestion[] = [
                 type: 'macro_delta',
                 value: 0.04,
                 description: 'Personhood clarifies incentives for broad automation R&D'
-            }
+            },
+            {
+                macroField: 'bitcoinAdoption',
+                type: 'macro_delta',
+                value: 1,
+                description: 'AI\'s use bitcoin for transactions'
+            },
         ],
         effectsNo: [
             {
@@ -57,6 +63,7 @@ export const POLICY_QUESTIONS_PROTO_AGI: PolicyQuestion[] = [
         consequenceYes: 'More social unrest, but also higher economic activity and consumption',
         consequenceNo: 'Risk of AI discontent. Slower growth in the economy',
         industryBenefitYes: ['ai_ml'],
+        scenarioAxes: { techPro: 'yes', cryptoPro: 'yes' },
         helpText:
             'With AI able to own property, the next step is rights and responsibilities before the law. Granting legal personhood shapes how AI integrates into contracts, liability, and society.\n\nModel: Yes lowers political stability but raises GDP and the AI tech multiplier. No lowers stability less, lowers GDP, and slows the AI tech multiplier. Effects are global.\n\nDownstream: Required "yes" for AI political office and other personhood-dependent questions.'
     }
