@@ -8,7 +8,7 @@ export const ROBOTICS_TECH_MILESTONES: TechMilestone[] = [
         description:
             '1% of road travel (by distance) uses vehicles that drive themselves without continuous human control',
         prerequisites: ['advanced_llms'],
-        minDaysAfterPrereq: 100,
+        minDaysAfterPrereq: 80,
         difficulty: 19,
         displayOrder: 0,
         licenseTier: 1,
@@ -35,7 +35,7 @@ export const ROBOTICS_TECH_MILESTONES: TechMilestone[] = [
         description:
             '10% of road travel (by distance) is autonomous — early majority scale in leading markets',
         prerequisites: ['ai_workers_viable', 'autonomous_vehicles_1_percent'],
-        minDaysAfterPrereq: 125,
+        minDaysAfterPrereq: 115,
         difficulty: 28,
         displayOrder: 2,
         licenseTier: 1,

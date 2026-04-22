@@ -35,7 +35,7 @@ export const AI_TECH_MILESTONES: TechMilestone[] = [
         category: 'ai',
         description: 'AI agents that can process multiple types of input (text, images, audio)',
         prerequisites: ['ai_workers_viable'],
-        minDaysAfterPrereq: 100,
+        minDaysAfterPrereq: 90,
         difficulty: 19,
         displayOrder: 2,
         licenseTier: 2,

@@ -20,7 +20,7 @@ export const NEUROTECH_TECH_MILESTONES: TechMilestone[] = [
         category: 'neurotech',
         description: 'BCIs enable cognitive enhancement',
         prerequisites: ['consumer_bci'],
-        minDaysAfterPrereq: 170,
+        minDaysAfterPrereq: 150,
         difficulty: 17,
         displayOrder: 1,
         licenseTier: 2,
