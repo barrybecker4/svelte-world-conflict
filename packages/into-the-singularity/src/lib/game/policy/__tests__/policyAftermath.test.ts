@@ -17,9 +17,9 @@ describe('buildMacroHintsForOutcome', () => {
         expect(q).toBeDefined();
         const hints = buildMacroHintsForOutcome(q!, 'yes');
         expect(hints).toEqual([
+            "AI's use bitcoin for transactions",
             'More social unrest',
-            'Faster AI integration',
-            'Personhood clarifies incentives for broad automation R&D'
+            'Faster AI integration'
         ]);
     });
 });
