@@ -2,7 +2,7 @@
  * Deserialize game state from JSON format back to proper Map structures.
  * Shared utility for both client and server.
  *
- * Required (throws if missing or invalid): currentDate, timeControl with baseRate, each company's
+ * Required (throws if missing or invalid): currentDate, timeControl with non-negative baseRate, each company's
  * industry (via CompanyDeserializer), sharesOutstanding > 0.
  * Optional / backward-compat (defaulted if absent): companies, proposals (empty Map), macro,
  * eventLog, macroHistory, events.
@@ -29,6 +29,7 @@ import {
     backfillAchievedMilestoneDates
 } from '$lib/game/techTree/techMilestoneCatalogSync';
 import type { TechMilestone } from '$lib/game/techTree/techTreeMilestonesTypes';
+import { normalizeCompanyMoneyFields, normalizeMacroWholeUnitFields } from '$lib/game/utils/moneyRounding';
 
 interface SerializedGameState {
     companies?: Record<string, Company> | Map<string, Company>;
@@ -66,8 +67,8 @@ function deserializeTimeControl(serialized: SerializedGameState): TimeControlImp
         throw new Error('timeControl is required');
     }
     const baseRate = serialized.timeControl.baseRate;
-    if (typeof baseRate !== 'number' || baseRate <= 0) {
-        throw new Error(`timeControl.baseRate must be a positive number, got: ${baseRate}`);
+    if (typeof baseRate !== 'number' || !Number.isFinite(baseRate) || baseRate < 0) {
+        throw new Error(`timeControl.baseRate must be a non-negative number, got: ${baseRate}`);
     }
     const timeControl = new TimeControlImpl(baseRate);
     restorePlayerVotes(serialized.timeControl.playerVotes, timeControl);
@@ -146,7 +147,11 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
     if (data.companies instanceof Map) {
         const gs = data as GameState;
         if (gs.macro) {
+            normalizeMacroWholeUnitFields(gs.macro);
             backfillAchievedMilestoneDates(gs.macro, gs.config?.startDate ?? gs.currentDate);
+        }
+        for (const c of gs.companies.values()) {
+            normalizeCompanyMoneyFields(c);
         }
         /**
          * Live `GameState` carries authoritative `techMilestones` (cloned catalog advanced on the server).
@@ -174,6 +179,7 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
         ? deserializeMacroState(serialized.macro as Parameters<typeof deserializeMacroState>[0])
         : serialized.macro;
     if (macro) {
+        normalizeMacroWholeUnitFields(macro);
         assertPortfolioBitcoinUnits(companies, macro);
     }
     const macroHistory = deserializeMacroHistory(serialized.macroHistory);
