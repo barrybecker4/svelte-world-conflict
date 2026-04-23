@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { decideLoanRequest, decideLoanRepayment, decideStockBuyback } from '../budget/financing';
 import { minimalCompany, minimalMacro, minimalAiDecisionContext } from './aiTestHelpers';
+import { AI_COMPANY_PRESET_PROFILES } from '../shared/companyPresetProfiles';
 
 describe('decideLoanRequest', () => {
     const baseContext = minimalAiDecisionContext({
@@ -81,7 +82,7 @@ describe('decideLoanRequest', () => {
         expect(result).toBeGreaterThan(0);
     });
 
-    it('uses stricter borrowing policy for strategy preset', () => {
+    it('uses stricter borrowing policy for bitcoin treasury archetype (Strategy profile)', () => {
         const company = minimalCompany({
             id: 'strategy-c1',
             aiCompanyPreset: 'strategy',
@@ -93,7 +94,12 @@ describe('decideLoanRequest', () => {
             dailyRevenue: 20_000,
             dailyCosts: { ...baseContext.company.dailyCosts, total: 10_000, debtService: 1_800 }
         });
-        const ctx = { ...baseContext, company, aiCompanyPreset: 'strategy' as const };
+        const ctx = {
+            ...baseContext,
+            company,
+            aiCompanyPreset: 'strategy' as const,
+            profile: AI_COMPANY_PRESET_PROFILES.strategy
+        };
         expect(decideLoanRequest(ctx)).toBe(0);
     });
 });

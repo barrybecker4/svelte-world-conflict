@@ -1,4 +1,9 @@
 import type { AiCompanyPreset, AiStance } from '$lib/game/types';
+import {
+    TREASURY_DEFAULT_ALT_ASSET_FRACTION_MULTIPLIER,
+    TREASURY_DEFAULT_BITCOIN_FRACTION_MULTIPLIER,
+    TREASURY_DEFAULT_INVESTMENT_CAP_MULTIPLIER
+} from '$lib/game/constants/bitcoinTreasuryConstants';
 
 export type InvestmentProfile = 'easy' | 'medium' | 'hard';
 
@@ -14,6 +19,8 @@ export interface AiCompanyBehaviorProfile {
     investmentCapMultiplier: number;
     forceHardBitcoinRules?: boolean;
     investmentProfileOverride?: InvestmentProfile;
+    /** Corporate Bitcoin treasury archetype (Strategy-style); drives budgets, financing bias, and BTC sell policy. */
+    bitcoinTreasuryCompany?: boolean;
 }
 
 export const AI_COMPANY_PRESET_PROFILES: Record<AiCompanyPreset, AiCompanyBehaviorProfile> = {
@@ -57,9 +64,10 @@ export const AI_COMPANY_PRESET_PROFILES: Record<AiCompanyPreset, AiCompanyBehavi
         engineeringPercentDelta: -4,
         manufacturingPercentDelta: -8,
         aiPayrollPercentDelta: -2,
-        bitcoinFractionMultiplier: 1.7,
-        altAssetFractionMultiplier: 0.12,
-        investmentCapMultiplier: 1.35,
+        bitcoinTreasuryCompany: true,
+        bitcoinFractionMultiplier: TREASURY_DEFAULT_BITCOIN_FRACTION_MULTIPLIER,
+        altAssetFractionMultiplier: TREASURY_DEFAULT_ALT_ASSET_FRACTION_MULTIPLIER,
+        investmentCapMultiplier: TREASURY_DEFAULT_INVESTMENT_CAP_MULTIPLIER,
         forceHardBitcoinRules: true,
         investmentProfileOverride: 'hard'
     },

@@ -1,6 +1,6 @@
 import type { WeeklyBudget } from '$lib/game/types';
 import { calculateCashRatio } from '../percentages';
-import type { AIDecisionContext } from '../../shared/context';
+import { isBitcoinTreasuryCompany, type AIDecisionContext } from '../../shared/context';
 import { pushFractionalSellOrder } from './orderHelpers';
 
 const SELL_FRACTION_WHEN_CASH_POOR = 0.25;
@@ -39,6 +39,9 @@ export function buildEmergencyLiquidationOrders(context: AIDecisionContext): Wee
     const hasLiquidNonBitcoinAssets =
         portfolio.stock_index > 0 || portfolio.gold > 0 || portfolio.bond_index > 0 || portfolio.real_estate > 0;
     if (hasLiquidNonBitcoinAssets) return orders;
+
+    /** Bitcoin treasury companies prioritize reserve BTC; raise/draw elsewhere first (bankruptcy paths unchanged). */
+    if (isBitcoinTreasuryCompany(context)) return orders;
 
     pushFractionalSellOrder(
         orders,

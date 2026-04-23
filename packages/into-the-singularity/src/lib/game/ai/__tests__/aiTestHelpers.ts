@@ -213,6 +213,8 @@ export function minimalAiDecisionContext(
         gameYear: partial.gameYear ?? 2035,
         difficulty: partial.difficulty ?? 'medium',
         stance: partial.stance ?? partial.company.aiStance ?? DEFAULT_AI_STANCE,
+        aiCompanyPreset: partial.aiCompanyPreset ?? partial.company.aiCompanyPreset,
+        profile: partial.profile,
         currentDate: partial.currentDate,
         netWorthRank: partial.netWorthRank ?? 1,
         activeCompanyCount: partial.activeCompanyCount ?? 1,
