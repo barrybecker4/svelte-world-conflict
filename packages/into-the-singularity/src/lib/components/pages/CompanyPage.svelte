@@ -233,15 +233,31 @@
         const preTaxFixed = costs.payroll + costs.aiServices + costs.infrastructure + costs.debtService;
         const taxes = costs.taxes ?? 0;
         const discretionaryDaily = costs.total - preTaxFixed - taxes;
-        const rawData = [
-            costs.rdSpend,
-            costs.marketingSpend,
-            discretionaryDaily * (wb.engineeringPercent / 100),
-            discretionaryDaily * (wb.manufacturingPercent / 100),
-            costs.debtService,
-            taxes
-        ].map((v) => (Math.abs(v) < COST_BREAKDOWN_DUST ? 0 : v));
-        return { data: rawData, total: rawData.reduce((s, v) => s + v, 0), companyId: selectedCompany.id };
+        const fixedPeopleAndPlatform = costs.payroll + costs.aiServices + costs.infrastructure;
+        /** Discretionary + fixed people/platform, split like the weekly sliders (relative weights if they sum under 100). */
+        const allocBase = discretionaryDaily + fixedPeopleAndPlatform;
+        const wp =
+            wb.rdPercent + wb.marketingPercent + wb.engineeringPercent + wb.manufacturingPercent;
+        const rawData =
+            wp > COST_BREAKDOWN_DUST
+                ? [
+                      (allocBase * wb.rdPercent) / wp,
+                      (allocBase * wb.marketingPercent) / wp,
+                      (allocBase * wb.engineeringPercent) / wp,
+                      (allocBase * wb.manufacturingPercent) / wp,
+                      costs.debtService,
+                      taxes
+                  ]
+                : [
+                      allocBase / 4,
+                      allocBase / 4,
+                      allocBase / 4,
+                      allocBase / 4,
+                      costs.debtService,
+                      taxes
+                  ];
+        const data = rawData.map((v) => (Math.abs(v) < COST_BREAKDOWN_DUST ? 0 : v));
+        return { data, total: data.reduce((s, v) => s + v, 0), companyId: selectedCompany.id };
     });
 
     $effect(() => {
@@ -259,11 +275,20 @@
         smoothedCostTotal = blendedTotal;
     });
 
-    const costBreakdownPieData = $derived({
-        labels: COST_PIE_LABELS,
-        data: smoothedCostData,
-        colors: COST_PIE_COLORS,
-        total: smoothedCostTotal
+    const costBreakdownPieData = $derived.by(() => {
+        const rows = COST_PIE_LABELS.map((label, i) => ({
+            label,
+            value: smoothedCostData[i] ?? 0,
+            color: COST_PIE_COLORS[i],
+            i
+        }));
+        rows.sort((a, b) => b.value - a.value || a.i - b.i);
+        return {
+            labels: rows.map((r) => r.label),
+            data: rows.map((r) => r.value),
+            colors: rows.map((r) => r.color),
+            total: smoothedCostTotal
+        };
     });
 
     // Window end = live game date so chart slides as time advances (not stale API currentDate)
