@@ -18,6 +18,26 @@ describe('deserializeGameState', () => {
         expect(result.companies).toBe(state.companies);
     });
 
+    it('normalizes float monetary tails on live Map-based GameState', () => {
+        const state = minimalGameState({ macro: minimalMacro() });
+        state.timeControl = new TimeControlImpl(1);
+        state.companies.set(
+            'c1',
+            minimalCompany({
+                id: 'c1',
+                cash: 6576814933.842142,
+                creditLine: 7407670153.163915,
+                dailyRevenue: 43587360.47038043
+            })
+        );
+        deserializeGameState(state);
+        const c = state.companies.get('c1')!;
+        expect(Number.isInteger(c.cash)).toBe(true);
+        expect(Number.isInteger(c.creditLine)).toBe(true);
+        expect(Number.isInteger(c.dailyRevenue)).toBe(true);
+        expect(c.cash).toBe(6576814934);
+    });
+
     it('merges tech milestone globalProgress into module catalog when deserializing live GameState', () => {
         const quantum = TECH_MILESTONES.find((m) => m.id === 'quantum_10_qubits');
         if (!quantum) throw new Error('quantum_10_qubits');
@@ -177,7 +197,7 @@ describe('deserializeGameState', () => {
         expect(() => deserializeGameState(serialized as any)).toThrow(/timeControl is required/);
     });
 
-    it('throws when timeControl.baseRate is not a positive number', () => {
+    it('allows timeControl.baseRate to be zero', () => {
         const companyState = minimalCompany({ id: 'c1' });
         const serialized = {
             companies: { c1: companyState },
@@ -188,8 +208,22 @@ describe('deserializeGameState', () => {
             macro: { globalGdp: 1e15, assetPrices: { bitcoin: 1 } },
             macroHistory: []
         };
+        expect(() => deserializeGameState(serialized as any)).not.toThrow();
+    });
+
+    it('throws when timeControl.baseRate is negative', () => {
+        const companyState = minimalCompany({ id: 'c1' });
+        const serialized = {
+            companies: { c1: companyState },
+            proposals: {},
+            currentDate: '2035-06-01',
+            timeControl: { baseRate: -1, playerVotes: {} },
+            eventLog: [],
+            macro: { globalGdp: 1e15, assetPrices: { bitcoin: 1 } },
+            macroHistory: []
+        };
         expect(() => deserializeGameState(serialized as any)).toThrow(
-            /timeControl\.baseRate must be a positive number/
+            /timeControl\.baseRate must be a non-negative number/
         );
     });
 
