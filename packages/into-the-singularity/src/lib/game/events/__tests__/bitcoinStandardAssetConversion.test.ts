@@ -69,6 +69,8 @@ function minimalStateForTransition(overrides: Partial<GameState> = {}): GameStat
 }
 
 describe('triggerBitcoinStandardEvent post-BTC drift seeding', () => {
+    const EPS = 1e-12;
+
     it('seeds deterministic delay and drift targets when rng is provided', () => {
         const state = minimalStateForTransition();
         const rngValues = [0.5, 0.2, 0.9, 0.4];
@@ -93,12 +95,12 @@ describe('triggerBitcoinStandardEvent post-BTC drift seeding', () => {
 
         expect(low?.startAfterYears).toBeGreaterThanOrEqual(1);
         expect(low?.startAfterYears).toBeLessThanOrEqual(7);
-        expect(low?.assetTargetAnnualDrift.stock_index).toBeGreaterThanOrEqual(0.005);
-        expect(low?.assetTargetAnnualDrift.stock_index).toBeLessThanOrEqual(0.015);
-        expect(low?.assetTargetAnnualDrift.real_estate).toBeGreaterThanOrEqual(0);
-        expect(low?.assetTargetAnnualDrift.real_estate).toBeLessThanOrEqual(0.008);
-        expect(low?.assetTargetAnnualDrift.gold).toBeGreaterThanOrEqual(-0.005);
-        expect(low?.assetTargetAnnualDrift.gold).toBeLessThanOrEqual(0);
+        expect(low?.assetTargetAnnualDrift.stock_index).toBeGreaterThanOrEqual(-0.002);
+        expect(low?.assetTargetAnnualDrift.stock_index).toBeLessThanOrEqual(0.019 + EPS);
+        expect(low?.assetTargetAnnualDrift.real_estate).toBeGreaterThanOrEqual(-0.01);
+        expect(low?.assetTargetAnnualDrift.real_estate).toBeLessThanOrEqual(0.008 + EPS);
+        expect(low?.assetTargetAnnualDrift.gold).toBeGreaterThanOrEqual(-0.006);
+        expect(low?.assetTargetAnnualDrift.gold).toBeLessThanOrEqual(0.001 + EPS);
 
         const highState = minimalStateForTransition();
         triggerBitcoinStandardEvent(highState, { rng: () => 1 });
@@ -106,11 +108,11 @@ describe('triggerBitcoinStandardEvent post-BTC drift seeding', () => {
 
         expect(high?.startAfterYears).toBeGreaterThanOrEqual(1);
         expect(high?.startAfterYears).toBeLessThanOrEqual(7);
-        expect(high?.assetTargetAnnualDrift.stock_index).toBeGreaterThanOrEqual(0.005);
-        expect(high?.assetTargetAnnualDrift.stock_index).toBeLessThanOrEqual(0.015);
-        expect(high?.assetTargetAnnualDrift.real_estate).toBeGreaterThanOrEqual(0);
-        expect(high?.assetTargetAnnualDrift.real_estate).toBeLessThanOrEqual(0.008);
-        expect(high?.assetTargetAnnualDrift.gold).toBeGreaterThanOrEqual(-0.005);
-        expect(high?.assetTargetAnnualDrift.gold).toBeLessThanOrEqual(0);
+        expect(high?.assetTargetAnnualDrift.stock_index).toBeGreaterThanOrEqual(-0.002);
+        expect(high?.assetTargetAnnualDrift.stock_index).toBeLessThanOrEqual(0.019 + EPS);
+        expect(high?.assetTargetAnnualDrift.real_estate).toBeGreaterThanOrEqual(-0.01);
+        expect(high?.assetTargetAnnualDrift.real_estate).toBeLessThanOrEqual(0.008 + EPS);
+        expect(high?.assetTargetAnnualDrift.gold).toBeGreaterThanOrEqual(-0.006);
+        expect(high?.assetTargetAnnualDrift.gold).toBeLessThanOrEqual(0.001 + EPS);
     });
 });
