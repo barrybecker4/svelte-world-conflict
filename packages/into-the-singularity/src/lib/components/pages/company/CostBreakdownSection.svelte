@@ -31,12 +31,13 @@
 
     const headingTooltip = $derived.by(() => {
         const base =
-            'Daily cost by budget allocation: R&D, Marketing, Engineering, Manufacturing, Debt Service, and Taxes.';
+            'Budget-oriented slice of daily costs: R&D, marketing, engineering, manufacturing (from the discretionary pool), plus debt service and taxes. Payroll, AI services, and infrastructure are part of headline daily costs but are not split in this chart.';
         return macro ? `${base} ${getPurchasingPowerTooltipSentence(macro)}` : base;
     });
 
     const sublineTooltip = $derived.by(() => {
-        const base = 'Budget allocations (R&D/Marketing/Engineering/Manufacturing), Debt Service, and Taxes.';
+        const base =
+            'Pie subtotal is discretionary (by budget %) plus debt service and taxes; it can be less than headline daily costs because fixed payroll, AI, and infrastructure are excluded from the slices.';
         return macro ? `${base} ${getPurchasingPowerTooltipSentence(macro)}` : base;
     });
 
@@ -73,7 +74,7 @@
                 <span class="ml-0.5">/day</span>
             </span>
             <span class="text-xs text-gray-400 flex items-center gap-1">
-                Daily cost (all components)
+                Pie subtotal (excludes fixed payroll / AI / infra)
                 <MetricTooltip text={sublineTooltip} />
             </span>
         </div>

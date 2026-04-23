@@ -1,7 +1,11 @@
 import type { Company, GameState, WeeklyBudget } from '../types';
 import { createEmptyHiringPlan } from '../types';
 import type { AIDifficulty } from './aiHeuristicsApi';
-import { buildAIDecisionContext, isHardMaximalist } from './shared/context';
+import {
+    buildAIDecisionContext,
+    isBitcoinTreasuryCompany,
+    isHardMaximalist
+} from './shared/context';
 import {
     decideAiPayrollPercent,
     decideEngineeringPercent,
@@ -17,6 +21,7 @@ import {
     rebalanceHardMaximalistReserveToEngMfg,
     scaleDiscretionaryIfOver100HoldMarketing
 } from './budget/hardMaximalistDiscretionary';
+import { TREASURY_MIN_MARKETING_PERCENT, TREASURY_MIN_RD_PERCENT } from '$lib/game/constants/bitcoinTreasuryConstants';
 
 export type { AIDifficulty } from './aiHeuristicsApi';
 
@@ -53,12 +58,22 @@ export function generateAIBudget(company: Company, state: GameState, difficulty:
     };
 
     scaleBudgetPercentages(budget);
-    if (isHardMaximalist(context)) {
+    const treasuryOperatingDiscipline = isHardMaximalist(context) || isBitcoinTreasuryCompany(context);
+    if (treasuryOperatingDiscipline) {
         rebalanceHardMaximalistReserveToEngMfg(budget, company.industry);
     }
-    if (isHardMaximalist(context)) {
+    if (treasuryOperatingDiscipline) {
         enforceHardMaximalistMarketingFloor(budget, company.industry);
         scaleDiscretionaryIfOver100HoldMarketing(budget, company.industry);
+    }
+    if (isBitcoinTreasuryCompany(context)) {
+        budget.rdPercent = Math.max(budget.rdPercent, TREASURY_MIN_RD_PERCENT);
+        budget.marketingPercent = Math.max(budget.marketingPercent, TREASURY_MIN_MARKETING_PERCENT);
+        scaleBudgetPercentages(budget);
+        if (treasuryOperatingDiscipline) {
+            enforceHardMaximalistMarketingFloor(budget, company.industry);
+            scaleDiscretionaryIfOver100HoldMarketing(budget, company.industry);
+        }
     }
     return budget;
 }

@@ -4,12 +4,12 @@ import { originateLoan, payoffLoanById } from '$lib/game/market/companyLoanLifec
 import { getDeflationAdjustedBaselineSharePriceForWarning } from '$lib/game/company/purchasingPower';
 import { calculateCashRatio, getDifficultyMultiplier } from './percentages';
 import type { AIDecisionContext } from '../shared/context';
-import { buildAIDecisionContext } from '../shared/context';
+import { buildAIDecisionContext, isBitcoinTreasuryCompany } from '../shared/context';
 
 const STOCK_BUYBACK_CASH_FRACTION = 0.15;
 
 function shouldUseConservativeLoanPolicy(context: AIDecisionContext): boolean {
-    return context.aiCompanyPreset === 'strategy';
+    return isBitcoinTreasuryCompany(context);
 }
 
 function shouldAiRequestLoan(context: AIDecisionContext): boolean {

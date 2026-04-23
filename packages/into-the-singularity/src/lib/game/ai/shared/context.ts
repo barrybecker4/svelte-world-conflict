@@ -5,6 +5,10 @@ import {
     type AiCompanyBehaviorProfile,
     type InvestmentProfile
 } from './companyPresetProfiles';
+import {
+    TREASURY_FULL_BTC_INVEST_RULES_MIN_ADOPTION_PCT,
+    TREASURY_FULL_BTC_INVEST_RULES_MIN_YEARS
+} from '$lib/game/constants/bitcoinTreasuryConstants';
 
 export interface AIDecisionContext {
     company: Company;
@@ -62,9 +66,34 @@ export function investmentProfileForStance(
     return 'hard';
 }
 
+/** Corporate BTC treasury preset (Strategy today; extensible to other presets). */
+export function isBitcoinTreasuryCompany(context: AIDecisionContext): boolean {
+    return context.profile?.bitcoinTreasuryCompany === true;
+}
+
+/**
+ * Full force-hard-BTC investment path (starter, reserve, strict caps). For treasury companies,
+ * deferred until adoption/years thresholds so one AI does not instantly corner spot BTC.
+ */
+export function treasuryFullBitcoinInvestRulesActive(context: AIDecisionContext): boolean {
+    if (!isBitcoinTreasuryCompany(context)) return true;
+    const years = context.macro.yearsElapsed ?? 0;
+    const adoption = context.macro.bitcoinAdoption ?? 0;
+    return (
+        years >= TREASURY_FULL_BTC_INVEST_RULES_MIN_YEARS &&
+        adoption >= TREASURY_FULL_BTC_INVEST_RULES_MIN_ADOPTION_PCT
+    );
+}
+
 /** Strong BTC caps, reservation, and starter paths (stance or hard difficulty). */
 export function usesHardBitcoinInvestmentRules(context: AIDecisionContext): boolean {
-    if (context.profile?.forceHardBitcoinRules) return true;
+    if (context.profile?.forceHardBitcoinRules) {
+        /** Treasury: defer `forceHardBitcoinRules` until adoption/years catch up (maximalist stance alone would always be true). */
+        if (isBitcoinTreasuryCompany(context) && !treasuryFullBitcoinInvestRulesActive(context)) {
+            return false;
+        }
+        return true;
+    }
     return context.difficulty === 'hard' || context.stance === 'maximalist';
 }
 

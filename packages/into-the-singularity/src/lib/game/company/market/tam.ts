@@ -1,5 +1,6 @@
 import type { Industry, MacroState } from '$lib/game/types';
 import { INDUSTRIES, INDUSTRY_IDS, BTC_AVAILABLE_SUPPLY } from '$lib/game/constants';
+import { applyBitcoinStandardAmount } from '$lib/game/company/monetary/monetaryStandard';
 
 const FINANCE_TAM_AT_FULL_BTC_STANDARD = 0.1;
 
@@ -15,14 +16,41 @@ function applyFinanceTamAdjustment(industry: Industry, tam: number, bitcoinAdopt
     return tam * getFinanceTamMultiplier(bitcoinAdoption);
 }
 
+/**
+ * BTC-denominated global GDP for TAM. When `globalGdpBtc` is missing but the economy already
+ * transitioned (persisted `btcPerDollarAtTransition`), derive BTC GDP from USD `globalGdp` so
+ * native TAM stays consistent. Otherwise return 0 so callers keep the fiat-scale nominal TAM path
+ * (matches pre-fix behavior when `globalGdpBtc` was never written).
+ */
+export function getEffectiveGlobalGdpBtc(macro: MacroState): number {
+    const existing = macro.globalGdpBtc;
+    if (existing != null && existing > 0 && Number.isFinite(existing)) {
+        return existing;
+    }
+    if (macro.monetaryStandard !== 'bitcoin') return 0;
+    const usdGdp = macro.globalGdp;
+    const transition = macro.btcPerDollarAtTransition;
+    if (
+        usdGdp != null &&
+        Number.isFinite(usdGdp) &&
+        usdGdp > 0 &&
+        transition != null &&
+        transition > 0 &&
+        Number.isFinite(transition)
+    ) {
+        return applyBitcoinStandardAmount(usdGdp, macro);
+    }
+    return 0;
+}
+
 function calculateBitcoinNativeRawTAM(
     industry: Industry,
     macro: MacroState,
     baseTAM: number,
     eventModifier: number
 ): number {
-    const gdpBtc = macro.globalGdpBtc;
-    if (gdpBtc == null || gdpBtc <= 0) {
+    const gdpBtc = getEffectiveGlobalGdpBtc(macro);
+    if (gdpBtc <= 0) {
         return 0;
     }
 
@@ -33,8 +61,8 @@ function calculateBitcoinNativeRawTAM(
 }
 
 function getBitcoinIndustryTamScale(macro: MacroState): number {
-    const gdpBtc = macro.globalGdpBtc;
-    if (macro.monetaryStandard !== 'bitcoin' || gdpBtc == null || gdpBtc <= 0) {
+    const gdpBtc = getEffectiveGlobalGdpBtc(macro);
+    if (macro.monetaryStandard !== 'bitcoin' || gdpBtc <= 0) {
         return 1;
     }
 
@@ -69,7 +97,7 @@ export function calculateCurrentTAM(industry: Industry, macro: MacroState): numb
     const baseTAM = INDUSTRIES[industry].baseTAM;
     const eventModifier = macro.industryTAMModifiers?.[industry] || 1;
 
-    if (macro.monetaryStandard === 'bitcoin' && (macro.globalGdpBtc ?? 0) > 0) {
+    if (macro.monetaryStandard === 'bitcoin' && getEffectiveGlobalGdpBtc(macro) > 0) {
         const raw = calculateBitcoinNativeRawTAM(industry, macro, baseTAM, eventModifier);
         return raw * getBitcoinIndustryTamScale(macro);
     }

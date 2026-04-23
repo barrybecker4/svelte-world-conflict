@@ -1,5 +1,11 @@
 import { calculateCashRatio } from './percentages';
-import { investmentProfileForStance, usesHardBitcoinInvestmentRules, type AIDecisionContext } from '../shared/context';
+import {
+    investmentProfileForStance,
+    isBitcoinTreasuryCompany,
+    treasuryFullBitcoinInvestRulesActive,
+    usesHardBitcoinInvestmentRules,
+    type AIDecisionContext
+} from '../shared/context';
 import { buildEmergencyLiquidationOrders, buildPartialDeRiskOrders } from './investments/emergencyLiquidation';
 import {
     AI_BITCOIN_STANDARD_CONVERSION_TAG,
@@ -57,8 +63,18 @@ export function decideInvestments(context: AIDecisionContext): WeeklyBudget['inv
         hasHighAdoption || hasBitcoinPriorityAdoption || usesHardBitcoinInvestmentRules(context);
     const canOnlyBuyBitcoin = useStrongBitcoinFractions && cashRatio >= cashGate && cashRatio < 0.25;
 
+    let investmentProfile = investmentProfileForStance(context.stance, context.profile);
+    /** Early-game treasury: use medium asset-mix curve until adoption/years gate (hard profile alone is very BTC-heavy). */
+    if (
+        isBitcoinTreasuryCompany(context) &&
+        !treasuryFullBitcoinInvestRulesActive(context) &&
+        investmentProfile === 'hard'
+    ) {
+        investmentProfile = 'medium';
+    }
+
     appendDifficultyInvestmentOrders(
-        investmentProfileForStance(context.stance, context.profile),
+        investmentProfile,
         context,
         investmentState,
         canOnlyBuyBitcoin,
