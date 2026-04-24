@@ -67,6 +67,30 @@ const AI_ML_PATENTS: Patent[] = [
         description: 'Value alignment and robust oversight',
         strength: 5,
         licenseeIndustries: ['defense', 'finance', 'biotech']
+    },
+    {
+        id: 'ai_ml_neuromorphic',
+        name: 'Neuromorphic Acceleration',
+        industry: 'ai_ml',
+        description: 'Sparse, event-driven inference hardware and training',
+        strength: 4,
+        licenseeIndustries: ['semiconductors', 'robotics', 'defense']
+    },
+    {
+        id: 'ai_ml_synthetic_data',
+        name: 'Synthetic Data Pipelines',
+        industry: 'ai_ml',
+        description: 'High-fidelity labeled data generation and domain randomization',
+        strength: 3,
+        licenseeIndustries: ['robotics', 'defense', 'biotech']
+    },
+    {
+        id: 'ai_ml_federated_orchestration',
+        name: 'Federated Learning Orchestration',
+        industry: 'ai_ml',
+        description: 'Secure aggregation and policy across distributed clients',
+        strength: 4,
+        licenseeIndustries: ['finance', 'consumer_tech', 'biotech']
     }
 ];
 
@@ -126,6 +150,30 @@ const ROBOTICS_PATENTS: Patent[] = [
         description: 'Compliant and adaptive grasping',
         strength: 4,
         licenseeIndustries: ['biotech', 'consumer_tech', 'defense']
+    },
+    {
+        id: 'robotics_microassembly',
+        name: 'Microscale Assembly',
+        industry: 'robotics',
+        description: 'Sub-millimeter parts handling and micro-grippers',
+        strength: 4,
+        licenseeIndustries: ['semiconductors', 'biotech', 'consumer_tech']
+    },
+    {
+        id: 'robotics_cobots',
+        name: 'Collaborative Robotics',
+        industry: 'robotics',
+        description: 'Force-limited arms and shared workspaces with humans',
+        strength: 3,
+        licenseeIndustries: ['ai_ml', 'consumer_tech', 'defense']
+    },
+    {
+        id: 'robotics_swarm_coord',
+        name: 'Swarm Coordination',
+        industry: 'robotics',
+        description: 'Distributed task allocation for many small agents',
+        strength: 5,
+        licenseeIndustries: ['defense', 'energy', 'ai_ml']
     }
 ];
 
@@ -185,6 +233,30 @@ const BIOTECH_PATENTS: Patent[] = [
         description: 'Aging and healthspan metrics',
         strength: 4,
         licenseeIndustries: ['ai_ml', 'finance', 'consumer_tech']
+    },
+    {
+        id: 'biotech_protein_design',
+        name: 'Computational Protein Design',
+        industry: 'biotech',
+        description: 'De novo folding and binder design for therapeutics',
+        strength: 5,
+        licenseeIndustries: ['ai_ml', 'consumer_tech', 'semiconductors']
+    },
+    {
+        id: 'biotech_biosensors',
+        name: 'Continuous Biosensors',
+        industry: 'biotech',
+        description: 'Wearable and implantable analyte monitoring',
+        strength: 3,
+        licenseeIndustries: ['consumer_tech', 'ai_ml', 'energy']
+    },
+    {
+        id: 'biotech_stem_cell',
+        name: 'Stem Cell Manufacturing',
+        industry: 'biotech',
+        description: 'Reproducible differentiation and GMP scale-up',
+        strength: 4,
+        licenseeIndustries: ['robotics', 'consumer_tech', 'defense']
     }
 ];
 
@@ -244,6 +316,30 @@ const ENERGY_PATENTS: Patent[] = [
         description: 'Real-time demand response and DER orchestration',
         strength: 3,
         licenseeIndustries: ['finance', 'consumer_tech', 'ai_ml']
+    },
+    {
+        id: 'energy_geothermal',
+        name: 'Deep Geothermal',
+        industry: 'energy',
+        description: 'Closed-loop drilling and heat extraction at depth',
+        strength: 4,
+        licenseeIndustries: ['defense', 'robotics', 'semiconductors']
+    },
+    {
+        id: 'energy_smr',
+        name: 'Small Modular Reactors',
+        industry: 'energy',
+        description: 'Factory-built nuclear power units and siting',
+        strength: 5,
+        licenseeIndustries: ['defense', 'finance', 'semiconductors']
+    },
+    {
+        id: 'energy_islanded_microgrids',
+        name: 'Islanded Microgrids',
+        industry: 'energy',
+        description: 'Black-start capable local grids and storage arbitration',
+        strength: 3,
+        licenseeIndustries: ['defense', 'robotics', 'consumer_tech']
     }
 ];
 
@@ -303,6 +399,30 @@ const FINANCE_PATENTS: Patent[] = [
         description: 'Automated reporting and risk controls',
         strength: 3,
         licenseeIndustries: ['ai_ml', 'consumer_tech']
+    },
+    {
+        id: 'finance_tokenized_securities',
+        name: 'Tokenized Securities',
+        industry: 'finance',
+        description: 'Programmable ownership and T+0 settlement',
+        strength: 4,
+        licenseeIndustries: ['energy', 'consumer_tech', 'defense']
+    },
+    {
+        id: 'finance_open_banking',
+        name: 'Open Banking Fabric',
+        industry: 'finance',
+        description: 'Consent, APIs, and secure account aggregation',
+        strength: 3,
+        licenseeIndustries: ['ai_ml', 'consumer_tech', 'semiconductors']
+    },
+    {
+        id: 'finance_climate_risk',
+        name: 'Climate Risk Pricing',
+        industry: 'finance',
+        description: 'Physical and transition risk models for credit and insurance',
+        strength: 4,
+        licenseeIndustries: ['energy', 'ai_ml', 'defense']
     }
 ];
 
@@ -362,6 +482,30 @@ const SEMICONDUCTORS_PATENTS: Patent[] = [
         description: 'Qubit coherence and error correction',
         strength: 5,
         licenseeIndustries: ['ai_ml', 'finance', 'defense']
+    },
+    {
+        id: 'semiconductors_silicon_photonics',
+        name: 'Silicon Photonics',
+        industry: 'semiconductors',
+        description: 'On-chip optical interconnects and transceivers',
+        strength: 4,
+        licenseeIndustries: ['ai_ml', 'energy', 'consumer_tech']
+    },
+    {
+        id: 'semiconductors_monolithic_3d',
+        name: 'Monolithic 3D Logic',
+        industry: 'semiconductors',
+        description: 'Device layers and vertical routing on one wafer',
+        strength: 5,
+        licenseeIndustries: ['robotics', 'defense', 'biotech']
+    },
+    {
+        id: 'semiconductors_emi_mitigation',
+        name: 'EMI Mitigation',
+        industry: 'semiconductors',
+        description: 'Package and substrate shielding for dense RF and AI accelerators',
+        strength: 3,
+        licenseeIndustries: ['defense', 'consumer_tech', 'energy']
     }
 ];
 
@@ -421,6 +565,30 @@ const CONSUMER_TECH_PATENTS: Patent[] = [
         description: 'Personalization and discovery at scale',
         strength: 4,
         licenseeIndustries: ['ai_ml', 'finance']
+    },
+    {
+        id: 'consumer_wearable_health',
+        name: 'Wearable Health Sensing',
+        industry: 'consumer_tech',
+        description: 'Multi-modal vitals, recovery metrics, and edge analytics',
+        strength: 3,
+        licenseeIndustries: ['biotech', 'ai_ml', 'semiconductors']
+    },
+    {
+        id: 'consumer_display_microled',
+        name: 'MicroLED Displays',
+        industry: 'consumer_tech',
+        description: 'Transfer, yield, and color calibration for mass production',
+        strength: 4,
+        licenseeIndustries: ['semiconductors', 'defense', 'robotics']
+    },
+    {
+        id: 'consumer_haptics',
+        name: 'Advanced Haptics',
+        industry: 'consumer_tech',
+        description: 'Wideband tactile feedback and surface actuation',
+        strength: 3,
+        licenseeIndustries: ['robotics', 'defense', 'ai_ml']
     }
 ];
 
@@ -480,6 +648,30 @@ const DEFENSE_PATENTS: Patent[] = [
         description: 'Critical component redundancy and sourcing',
         strength: 3,
         licenseeIndustries: ['semiconductors', 'energy', 'consumer_tech']
+    },
+    {
+        id: 'defense_directed_energy',
+        name: 'Directed Energy Systems',
+        industry: 'defense',
+        description: 'High-power laser thermal management and target tracking',
+        strength: 5,
+        licenseeIndustries: ['energy', 'semiconductors', 'robotics']
+    },
+    {
+        id: 'defense_space_domain',
+        name: 'Space Domain Awareness',
+        industry: 'defense',
+        description: 'Orbit tracking, debris, and cislunar object cataloging',
+        strength: 4,
+        licenseeIndustries: ['ai_ml', 'finance', 'semiconductors']
+    },
+    {
+        id: 'defense_logistics_autonomy',
+        name: 'Autonomous Military Logistics',
+        industry: 'defense',
+        description: 'Convoy planning, resupply UGVs, and contested route optimization',
+        strength: 4,
+        licenseeIndustries: ['robotics', 'energy', 'ai_ml']
     }
 ];
 

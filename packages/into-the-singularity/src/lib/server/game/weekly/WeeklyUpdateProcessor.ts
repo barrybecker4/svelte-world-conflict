@@ -74,7 +74,12 @@ export function processOneCompanyWeekly(company: Company, state: GameState): voi
             RD_BASE_COST_PER_PATENT *
             getPurchasingPowerMultiplier(state.macro) *
             (1 + PATENT_COST_GROWTH_PER_UNLOCK * unlockedCount);
-        const discoveredPatent = applyRDToPatents(company, weeklyRD, costPerPatent);
+        const gameStart = new Date(state.config.startDate);
+        const atDate = new Date(state.currentDate);
+        const discoveredPatent = applyRDToPatents(company, weeklyRD, costPerPatent, {
+            currentDate: atDate,
+            gameStartDate: gameStart
+        });
         if (discoveredPatent) {
             appendEvent(state, {
                 id: uuidv4(),

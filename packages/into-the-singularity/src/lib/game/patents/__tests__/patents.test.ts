@@ -1,6 +1,24 @@
 import { describe, it, expect } from 'vitest';
-import { applyRDToPatents, getPatentsForIndustry, getNextPatentForCompany } from '../patents';
-import { PATENT_PROGRESS_FACTOR } from '../../constants/gameConstants';
+import {
+    applyRDToPatents,
+    getPatentsForIndustry,
+    getNextPatentForCompany,
+    getPatentProgressGameAgeMultiplier
+} from '../patents';
+import {
+    PATENT_PROGRESS_FACTOR,
+    PATENT_PROGRESS_MULTIPLIER_BY_CATALOG_INDEX,
+    PATENT_MAX_WEEKLY_PROGRESS_PERCENT,
+    PATENT_EARLY_ERA_START_MULTIPLIER,
+    PATENT_EARLY_ERA_RAMP_YEARS
+} from '../../constants/gameConstants';
+
+/** In-game dates far enough after start that the early-era ramp is fully at 1.0. */
+function patentRdContextFullPace() {
+    const gameStartDate = new Date(2000, 0, 1);
+    const currentDate = new Date(gameStartDate.getTime() + (PATENT_EARLY_ERA_RAMP_YEARS + 1) * 365.25 * 24 * 60 * 60 * 1000);
+    return { currentDate, gameStartDate };
+}
 
 function companyWithTechState(overrides: {
     industry?: 'ai_ml' | 'robotics';
@@ -84,10 +102,16 @@ describe('applyRDToPatents', () => {
     it('unlocks patent at 100% and returns it', () => {
         const company = companyWithTechState({ industry: 'ai_ml' });
         const costPerPatent = 10_000_000;
-        const progressPerSpend = (1 / costPerPatent) * 1 * 100 * PATENT_PROGRESS_FACTOR;
+        const pace0 = PATENT_PROGRESS_MULTIPLIER_BY_CATALOG_INDEX[0]!;
+        const progressPerSpend = (1 / costPerPatent) * 1 * 100 * PATENT_PROGRESS_FACTOR * pace0;
         const rdSpendForFull = 100 / progressPerSpend;
+        const ctx = patentRdContextFullPace();
 
-        const result = applyRDToPatents(company, rdSpendForFull, costPerPatent);
+        let result: ReturnType<typeof applyRDToPatents> = undefined;
+        for (let w = 0; w < 200; w++) {
+            result = applyRDToPatents(company, rdSpendForFull, costPerPatent, ctx);
+            if (result) break;
+        }
 
         expect(result).toBeDefined();
         expect(result?.id).toBe(getPatentsForIndustry('ai_ml')[0]?.id);
@@ -99,12 +123,39 @@ describe('applyRDToPatents', () => {
         const company = companyWithTechState({ industry: 'ai_ml' });
         const firstId = getPatentsForIndustry('ai_ml')[0]?.id;
         const costPerPatent = 10_000_000;
-        const progressPerSpend = (1 / costPerPatent) * 1 * 100 * PATENT_PROGRESS_FACTOR;
+        const pace0 = PATENT_PROGRESS_MULTIPLIER_BY_CATALOG_INDEX[0]!;
+        const progressPerSpend = (1 / costPerPatent) * 1 * 100 * PATENT_PROGRESS_FACTOR * pace0;
         const rdSpendForFull = 100 / progressPerSpend;
+        const ctx = patentRdContextFullPace();
 
-        applyRDToPatents(company, rdSpendForFull, costPerPatent);
+        for (let w = 0; w < 200; w++) {
+            if (applyRDToPatents(company, rdSpendForFull, costPerPatent, ctx)) break;
+        }
 
         expect(company.techState.unlockedPatents).toEqual([firstId]);
         expect(company.techState.patentProgress.size).toBe(0);
+    });
+
+    it('caps weekly progress so one week cannot fill the whole bar', () => {
+        const company = companyWithTechState({ industry: 'ai_ml' });
+        const costPerPatent = 10_000_000;
+        const ctx = patentRdContextFullPace();
+        applyRDToPatents(company, costPerPatent * 1_000_000, costPerPatent, ctx);
+        const next = getNextPatentForCompany(company);
+        const progress = company.techState.patentProgress.get(next!.id) ?? 0;
+        expect(progress).toBe(PATENT_MAX_WEEKLY_PROGRESS_PERCENT);
+    });
+});
+
+describe('getPatentProgressGameAgeMultiplier', () => {
+    it('is at start multiplier on scenario start', () => {
+        const d = new Date(2026, 0, 15);
+        expect(getPatentProgressGameAgeMultiplier(d, d)).toBe(PATENT_EARLY_ERA_START_MULTIPLIER);
+    });
+
+    it('ramps to 1 after ramp years', () => {
+        const start = new Date(2026, 0, 1);
+        const end = new Date(start.getTime() + PATENT_EARLY_ERA_RAMP_YEARS * 365.25 * 24 * 60 * 60 * 1000);
+        expect(getPatentProgressGameAgeMultiplier(end, start)).toBeCloseTo(1, 5);
     });
 });
