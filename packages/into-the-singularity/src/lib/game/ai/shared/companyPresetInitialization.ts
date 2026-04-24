@@ -30,7 +30,7 @@ export const AI_COMPANY_PRESET_INITIALIZATION: Record<AiCompanyPreset, PresetIni
         valuation: 1.7 * TRILLION,
         annualRevenue: 165 * BILLION,
         sharePrice: 500,
-        cash: 70 * BILLION,
+        cash: 170 * BILLION,
         creditLine: 40 * BILLION,
         humanEmployees: 79_000,
         marketShare: 6.5,
@@ -44,7 +44,7 @@ export const AI_COMPANY_PRESET_INITIALIZATION: Record<AiCompanyPreset, PresetIni
         valuation: 2.1 * TRILLION,
         annualRevenue: 350 * BILLION,
         sharePrice: 170,
-        cash: 95 * BILLION,
+        cash: 210 * BILLION,
         creditLine: 50 * BILLION,
         humanEmployees: 185_000,
         marketShare: 8.4,
@@ -55,11 +55,12 @@ export const AI_COMPANY_PRESET_INITIALIZATION: Record<AiCompanyPreset, PresetIni
         industry: 'consumer_tech',
         location: 'new_york',
         startingTier: 'large',
-        valuation: 2.0 * TRILLION,
-        annualRevenue: 640 * BILLION,
+        // Revenue/valuation scaled for 1.5M headcount vs eng+mfg discretionary hiring budget.
+        valuation: 3.1 * TRILLION,
+        annualRevenue: 1_000 * BILLION,
         sharePrice: 190,
-        cash: 85 * BILLION,
-        creditLine: 60 * BILLION,
+        cash: 310 * BILLION,
+        creditLine: 95 * BILLION,
         humanEmployees: 1_500_000,
         marketShare: 11.5,
         productQuality: 84,
@@ -72,7 +73,7 @@ export const AI_COMPANY_PRESET_INITIALIZATION: Record<AiCompanyPreset, PresetIni
         valuation: 90 * BILLION,
         annualRevenue: 500_000_000,
         sharePrice: 1_800,
-        cash: 2 * BILLION,
+        cash: 9 * BILLION,
         startingBitcoin: 800_000,
         creditLine: 5 * BILLION,
         humanEmployees: 3_500,
@@ -87,7 +88,7 @@ export const AI_COMPANY_PRESET_INITIALIZATION: Record<AiCompanyPreset, PresetIni
         valuation: 2.3 * TRILLION,
         annualRevenue: 130 * BILLION,
         sharePrice: 120,
-        cash: 45 * BILLION,
+        cash: 230 * BILLION,
         creditLine: 40 * BILLION,
         humanEmployees: 30_000,
         marketShare: 7.2,
@@ -98,12 +99,12 @@ export const AI_COMPANY_PRESET_INITIALIZATION: Record<AiCompanyPreset, PresetIni
         industry: 'energy',
         location: 'austin',
         startingTier: 'large',
-        valuation: 600 * BILLION,
-        annualRevenue: 100 * BILLION,
+        valuation: 720 * BILLION,
+        annualRevenue: 120 * BILLION,
         sharePrice: 180,
-        cash: 30 * BILLION,
+        cash: 72 * BILLION,
         startingBitcoin: 11_509,
-        creditLine: 20 * BILLION,
+        creditLine: 24 * BILLION,
         humanEmployees: 140_000,
         marketShare: 4.4,
         productQuality: 82,
@@ -146,6 +147,7 @@ export function applyCompanyPresetInitialization(company: Company, preset: AiCom
     company.humanEmployees = profile.humanEmployees;
     company.humanWorkforce.count = profile.humanEmployees;
     company.humanWorkforce.averageSalary = averageSalary;
+    company.aiPresetAnnualRevenueFloor = annualRevenue;
     company.dailyCosts.payroll = payroll;
     company.dailyCosts.infrastructure = infrastructure;
     company.dailyCosts.total =

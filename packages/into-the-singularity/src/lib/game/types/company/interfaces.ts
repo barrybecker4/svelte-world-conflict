@@ -125,6 +125,11 @@ export interface Company {
     aiDifficulty?: AiDifficulty;
     aiStance?: AiStance;
     aiCompanyPreset?: AiCompanyPreset;
+    /**
+     * Real-world AI presets only. Operating revenue uses `max(TAM formula, this floor)` so megacap
+     * headcount/trailing revenue stay consistent (the raw TAM×share formula caps far below trillion-scale revenue).
+     */
+    aiPresetAnnualRevenueFloor?: number;
     aiState?: {
         bitcoinStandardConversionCompleted?: boolean;
     };

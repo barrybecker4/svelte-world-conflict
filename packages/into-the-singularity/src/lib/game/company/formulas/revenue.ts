@@ -98,7 +98,7 @@ function calculateAnnualRevenue(company: Company, macro: MacroState): number {
         company.weeklyBudget.engineeringPercent
     );
 
-    return (
+    const fromTam =
         baseRevenue *
         getQualityMultiplier(company) *
         getBrandMultiplier(company) *
@@ -109,8 +109,10 @@ function calculateAnnualRevenue(company: Company, macro: MacroState): number {
         getLocationRevenueMultiplier(company, location) *
         getMonetaryStandardRevenueMultiplier(macro) *
         getAllocationRevenueMultiplier(company) *
-        getWorkforceRevenueMultiplier(company, macro)
-    );
+        getWorkforceRevenueMultiplier(company, macro);
+
+    const floor = company.aiPresetAnnualRevenueFloor ?? 0;
+    return Math.max(fromTam, floor);
 }
 
 export function calculateDailyRevenue(company: Company, macro: MacroState): number {
