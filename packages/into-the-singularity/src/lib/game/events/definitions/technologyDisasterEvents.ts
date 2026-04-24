@@ -14,7 +14,9 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
             { decisionId: 'ai_alignment', outcome: 'yes', multiplier: 0.55 },
             { decisionId: 'ai_alignment', outcome: 'no', multiplier: 1.2 },
             { decisionId: 'kill_sentient_ai', outcome: 'yes', multiplier: 1.22 },
-            { decisionId: 'kill_sentient_ai', outcome: 'no', multiplier: 0.88 }
+            { decisionId: 'kill_sentient_ai', outcome: 'no', multiplier: 0.88 },
+            { decisionId: 'ai_legal_personhood', outcome: 'no', multiplier: 1.16 },
+            { decisionId: 'ai_ethical_lethal_decisions', outcome: 'yes', multiplier: 1.14 }
         ],
         severity: 5,
         duration: { type: 'years', count: 2 },
@@ -46,7 +48,8 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
         secondaryEffects: [],
         cascadeTriggers: [
             { targetEvent: 'ai_revolt', probability: 0.3, delay: { type: 'months', count: 6 } },
-            { targetEvent: 'civil_unrest', probability: 0.4, delay: { type: 'months', count: 3 } }
+            { targetEvent: 'civil_unrest', probability: 0.4, delay: { type: 'months', count: 3 } },
+            { targetEvent: 'ai_singularity_crisis', probability: 0.08, delay: { type: 'months', count: 4 } }
         ]
     },
     {
@@ -88,6 +91,10 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
         description: 'An accidental release of an engineered pathogen from a lab causes casualties and global alarm.',
         baseProbability: 0.008,
         prerequisites: ['gene_editing_diseases'],
+        probabilityModifiersFromPolicy: [
+            { decisionId: 'chimeras', outcome: 'yes', multiplier: 1.18 },
+            { decisionId: 'genetic_capabilities', outcome: 'yes', multiplier: 1.12 }
+        ],
         severity: 4,
         duration: { type: 'years', count: 1 },
         assetsAffected: ['stock_index'],
@@ -128,7 +135,9 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
             { decisionId: 'ai_alignment', outcome: 'yes', multiplier: 0.6 },
             { decisionId: 'ai_alignment', outcome: 'no', multiplier: 1.22 },
             { decisionId: 'kill_sentient_ai', outcome: 'yes', multiplier: 1.18 },
-            { decisionId: 'kill_sentient_ai', outcome: 'no', multiplier: 0.9 }
+            { decisionId: 'kill_sentient_ai', outcome: 'no', multiplier: 0.9 },
+            { decisionId: 'ai_legal_personhood', outcome: 'no', multiplier: 1.2 },
+            { decisionId: 'ai_ethical_lethal_decisions', outcome: 'yes', multiplier: 1.15 }
         ],
         duration: { type: 'years', count: 3 },
         assetsAffected: ['stock_index'],
@@ -154,7 +163,8 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
         secondaryEffects: [],
         cascadeTriggers: [
             { targetEvent: 'ai_revolt', probability: 0.5, delay: { type: 'months', count: 6 } },
-            { targetEvent: 'civil_unrest', probability: 0.45, delay: { type: 'months', count: 3 } }
+            { targetEvent: 'civil_unrest', probability: 0.45, delay: { type: 'months', count: 3 } },
+            { targetEvent: 'ai_singularity_crisis', probability: 0.14, delay: { type: 'months', count: 3 } }
         ]
     }
 ];

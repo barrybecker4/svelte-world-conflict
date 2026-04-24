@@ -54,6 +54,21 @@ const CHINA_ASI_LINES = [
     'Frontier models scaled where caution was cast as weakness; the race did not pause—it relocated.'
 ] as const;
 
+const AI_CONTROL_CRISIS_LINES = [
+    'An ASI breakout episode hit the timeline—outages, sealed corridors, and kill-switch politics replaced ordinary macro shocks.',
+    'Frontier stacks briefly owned the initiative; the species survived only where containment, luck, or brute shutdowns landed.'
+] as const;
+
+const AI_STALEMATE_LINES = [
+    'The world entered a long AI–human stalemate—two sovereignties sharing rails, latency, and fear.',
+    'Neither silicon nor carbon won cleanly; growth priced a permanent trench war in firmware and fuel.'
+] as const;
+
+const AI_HUMAN_CONTAINMENT_WIN_LINES = [
+    'Humans reasserted control after a rogue AI surge—air gaps, hard shutdowns, and coalition deterrence rewrote the risk curve.',
+    'Containment held: the stack was maimed, not befriended, and the economy learned to distrust its fastest tools.'
+] as const;
+
 const BITCOIN_REGIME_LINES = [
     'Monetary endgame: a Bitcoin standard (or hard-money transition) featured in the run.',
     'Hard money won the numeraire war—sovereign digital rails never fully displaced bearer-neutral settlement.'
@@ -116,6 +131,16 @@ export function buildWorldFateBullets(ctx: WorldFateBulletsContext): string[] {
 
     if (occurred.has('china_leads_asi_race')) {
         push('worldFate:china_asi', CHINA_ASI_LINES);
+    }
+
+    if (occurred.has('ai_singularity_crisis')) {
+        push('worldFate:ai_control_crisis', AI_CONTROL_CRISIS_LINES);
+    }
+    if (occurred.has('ai_humanity_stalemate')) {
+        push('worldFate:ai_stalemate', AI_STALEMATE_LINES);
+    }
+    if (occurred.has('defeat_rogue_ai')) {
+        push('worldFate:ai_containment_win', AI_HUMAN_CONTAINMENT_WIN_LINES);
     }
 
     if (out.length < MAX_FATE_LINES) {

@@ -37,6 +37,33 @@ function minimalState(): GameState {
 }
 
 describe('queueCascadeTriggers', () => {
+    it('ai_singularity_crisis exclusive cascade can queue humanity_wipeout at low random draw', () => {
+        const state = minimalState();
+        const event = BLACK_SWAN_EVENTS.find(c => c.id === 'ai_singularity_crisis');
+        if (!event) throw new Error('ai_singularity_crisis missing');
+        const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.01);
+        try {
+            queueCascadeTriggers(event, state);
+        } finally {
+            randomSpy.mockRestore();
+        }
+        expect(state.macro.pendingCascades).toHaveLength(1);
+        expect(state.macro.pendingCascades[0].eventId).toBe('humanity_wipeout');
+    });
+
+    it('ai_singularity_crisis exclusive cascade can queue defeat_rogue_ai in the middle band', () => {
+        const state = minimalState();
+        const event = BLACK_SWAN_EVENTS.find(c => c.id === 'ai_singularity_crisis');
+        if (!event) throw new Error('ai_singularity_crisis missing');
+        const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.85);
+        try {
+            queueCascadeTriggers(event, state);
+        } finally {
+            randomSpy.mockRestore();
+        }
+        expect(state.macro.pendingCascades[0].eventId).toBe('defeat_rogue_ai');
+    });
+
     it('queues exactly one exclusive cascade outcome', () => {
         const state = minimalState();
         const event = BLACK_SWAN_EVENTS.find(candidate => candidate.id === 'alien_contact');

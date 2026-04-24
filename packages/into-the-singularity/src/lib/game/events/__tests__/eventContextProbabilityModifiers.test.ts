@@ -92,3 +92,103 @@ describe('getContextProbabilityMultiplier — china_leads_asi_race', () => {
         );
     });
 });
+
+describe('getContextProbabilityMultiplier — climate and energy policy', () => {
+    const climate = BLACK_SWAN_EVENTS.find(e => e.id === 'climate_catastrophe');
+    const blackout = BLACK_SWAN_EVENTS.find(e => e.id === 'energy_blackout');
+    if (!climate || !blackout) throw new Error('climate or energy_blackout missing');
+
+    it('reduces climate_catastrophe odds when fusion_commons and energy_limits are yes', () => {
+        const base = getContextProbabilityMultiplier(climate, stateWithPolicyOutcomes({}));
+        const mitigated = getContextProbabilityMultiplier(
+            climate,
+            stateWithPolicyOutcomes({ fusion_commons: 'yes', energy_limits: 'yes' })
+        );
+        expect(mitigated).toBeLessThan(base);
+    });
+
+    it('reduces energy_blackout odds further when fusion_commons and energy_limits are yes', () => {
+        const base = getContextProbabilityMultiplier(blackout, stateWithPolicyOutcomes({}));
+        const mitigated = getContextProbabilityMultiplier(
+            blackout,
+            stateWithPolicyOutcomes({ fusion_commons: 'yes', energy_limits: 'yes' })
+        );
+        expect(mitigated).toBeLessThan(base);
+    });
+});
+
+describe('getContextProbabilityMultiplier — AI frontier velocity', () => {
+    const greyGoo = BLACK_SWAN_EVENTS.find(e => e.id === 'grey_goo');
+    if (!greyGoo) throw new Error('grey_goo missing');
+
+    it('increases grey_goo context multiplier when AI tech multiplier and productivity are high', () => {
+        const calm = {
+            macro: {
+                politicalStability: 0.8,
+                achievedMilestones: ['agi', 'humanoid_1_per_10'],
+                occurredEventIds: [],
+                regulatoryEnvironment: { ai_ml: 0.5, robotics: 0.5, biotech: 0.5, energy: 0.5, finance: 0.5, semiconductors: 0.5, consumer_tech: 0.5, defense: 0.5 },
+                fiatConfidence: 0.95,
+                bitcoinAdoption: 5,
+                techProgressMultiplier: { ai: 1.05 },
+                aiProductivityGain: 0.2,
+                policyDecisions: new Map()
+            }
+        } as unknown as GameState;
+        const hot = {
+            macro: {
+                ...calm.macro,
+                techProgressMultiplier: { ai: 1.45 },
+                aiProductivityGain: 0.9
+            }
+        } as unknown as GameState;
+
+        expect(getContextProbabilityMultiplier(greyGoo, hot)).toBeGreaterThan(getContextProbabilityMultiplier(greyGoo, calm));
+    });
+});
+
+describe('getContextProbabilityMultiplier — dystopia policy combos', () => {
+    const authoritarian = BLACK_SWAN_EVENTS.find(e => e.id === 'authoritarian_rise');
+    const cbdc = BLACK_SWAN_EVENTS.find(e => e.id === 'global_cbdc_launch');
+    if (!authoritarian || !cbdc) throw new Error('events missing');
+
+    it('raises authoritarian_rise when debank_crypto is yes', () => {
+        const base = getContextProbabilityMultiplier(authoritarian, stateWithPolicyOutcomes({}));
+        const debank = getContextProbabilityMultiplier(
+            authoritarian,
+            stateWithPolicyOutcomes({ debank_crypto: 'yes' })
+        );
+        expect(debank).toBeGreaterThan(base);
+    });
+
+    it('raises authoritarian_rise and global_cbdc_launch when chimeras yes and thought-reading regulation is rejected', () => {
+        const combo = stateWithPolicyOutcomes({ chimeras: 'yes', tech_read_thoughts: 'no' });
+        const baseA = getContextProbabilityMultiplier(authoritarian, stateWithPolicyOutcomes({}));
+        const baseC = getContextProbabilityMultiplier(cbdc, stateWithPolicyOutcomes({}));
+        expect(getContextProbabilityMultiplier(authoritarian, combo)).toBeGreaterThan(baseA);
+        expect(getContextProbabilityMultiplier(cbdc, combo)).toBeGreaterThan(baseC);
+    });
+
+    it('raises alien_contact probability context when mars_landing milestone is achieved', () => {
+        const alien = BLACK_SWAN_EVENTS.find(e => e.id === 'alien_contact');
+        if (!alien) throw new Error('alien_contact missing');
+        const before = {
+            macro: {
+                politicalStability: 0.8,
+                achievedMilestones: ['orbital_datacenters'],
+                occurredEventIds: [],
+                regulatoryEnvironment: { ai_ml: 0.5, robotics: 0.5, biotech: 0.5, energy: 0.5, finance: 0.5, semiconductors: 0.5, consumer_tech: 0.5, defense: 0.5 },
+                fiatConfidence: 0.95,
+                bitcoinAdoption: 5,
+                policyDecisions: new Map()
+            }
+        } as unknown as GameState;
+        const after = {
+            macro: {
+                ...before.macro,
+                achievedMilestones: ['orbital_datacenters', 'mars_landing']
+            }
+        } as unknown as GameState;
+        expect(getContextProbabilityMultiplier(alien, after)).toBeGreaterThan(getContextProbabilityMultiplier(alien, before));
+    });
+});
