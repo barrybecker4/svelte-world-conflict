@@ -8,7 +8,10 @@
         BTC_PASSIVE_ADOPTION_DAILY_K_STEP,
         INFLATION_VOLATILITY_MULTIPLIER_MAX,
         INFLATION_VOLATILITY_MULTIPLIER_MIN,
-        INFLATION_VOLATILITY_MULTIPLIER_STEP
+        INFLATION_VOLATILITY_MULTIPLIER_STEP,
+        NEGATIVE_OUTCOME_BIAS_MAX,
+        NEGATIVE_OUTCOME_BIAS_MIN,
+        NEGATIVE_OUTCOME_BIAS_STEP
     } from '$lib/game/constants';
     import { MetricTooltip } from 'shared-ui';
 
@@ -19,6 +22,8 @@
         onInflationVolatilityMultiplierChange: (v: number) => void;
         btcPassiveAdoptionDailyK: number;
         onBtcPassiveAdoptionDailyKChange: (v: number) => void;
+        negativeOutcomeBias: number;
+        onNegativeOutcomeBiasChange: (v: number) => void;
         showHeading?: boolean;
     }
 
@@ -29,6 +34,8 @@
         onInflationVolatilityMultiplierChange,
         btcPassiveAdoptionDailyK,
         onBtcPassiveAdoptionDailyKChange,
+        negativeOutcomeBias,
+        onNegativeOutcomeBiasChange,
         showHeading = true
     }: Props = $props();
 
@@ -60,6 +67,28 @@
                 class="slider"
             />
             <span class="slider-value" aria-live="polite">{blackSwanMultiplier.toFixed(2)}×</span>
+        </div>
+    </div>
+    <div class="form-row form-row-slider">
+        <label for="negativeOutcomeBias">
+            <MetricTooltip
+                text="Multiplies probability for dystopian / severe negative world events in the cascade catalog (and related cascade links). 1 is default; below 1 makes them rarer, above 1 more common."
+                >Negative outcome bias</MetricTooltip
+            >
+        </label>
+        <div class="slider-wrap">
+            <input
+                id="negativeOutcomeBias"
+                type="range"
+                min={NEGATIVE_OUTCOME_BIAS_MIN}
+                max={NEGATIVE_OUTCOME_BIAS_MAX}
+                step={NEGATIVE_OUTCOME_BIAS_STEP}
+                value={negativeOutcomeBias}
+                oninput={(e) =>
+                    onNegativeOutcomeBiasChange(Math.round(parseFloat(e.currentTarget.value) * 10) / 10)}
+                class="slider"
+            />
+            <span class="slider-value" aria-live="polite">{negativeOutcomeBias.toFixed(1)}×</span>
         </div>
     </div>
     <div class="form-row form-row-slider">

@@ -23,7 +23,11 @@ function minimalGameState(overrides: Partial<GameState> = {}): GameState {
         ...overrides.macro
     } as unknown as MacroState;
     return {
-        config: { blackSwanMultiplier: 1, startDate: new Date('2030-01-01') } as GameState['config'],
+        config: {
+            blackSwanMultiplier: 1,
+            negativeOutcomeBias: 1,
+            startDate: new Date('2030-01-01')
+        } as GameState['config'],
         macro,
         companies: new Map(),
         events: [],
@@ -176,13 +180,60 @@ describe('computeAdjustedDailyBlackSwanProbability', () => {
         const dailyFragile = computeAdjustedDailyBlackSwanProbability(event, fragile);
         expect(dailyFragile).toBeGreaterThan(dailyStable);
     });
+
+    it('scales dystopia-catalog event daily probability by negativeOutcomeBias', () => {
+        const event = BLACK_SWAN_EVENTS.find(e => e.id === 'china_leads_asi_race')!;
+        const one = minimalGameState({
+            config: {
+                blackSwanMultiplier: 1,
+                negativeOutcomeBias: 1,
+                startDate: new Date('2030-01-01')
+            } as GameState['config']
+        });
+        const two = minimalGameState({
+            config: {
+                blackSwanMultiplier: 1,
+                negativeOutcomeBias: 2,
+                startDate: new Date('2030-01-01')
+            } as GameState['config']
+        });
+        const d1 = computeAdjustedDailyBlackSwanProbability(event, one);
+        const d2 = computeAdjustedDailyBlackSwanProbability(event, two);
+        expect(d2 / d1).toBeCloseTo(2, 5);
+    });
+
+    it('does not scale non-dystopia-catalog events by negativeOutcomeBias', () => {
+        const event = BLACK_SWAN_EVENTS.find(e => e.id === 'major_war')!;
+        const one = minimalGameState({
+            config: {
+                blackSwanMultiplier: 1,
+                negativeOutcomeBias: 1,
+                startDate: new Date('2030-01-01')
+            } as GameState['config']
+        });
+        const strong = minimalGameState({
+            config: {
+                blackSwanMultiplier: 1,
+                negativeOutcomeBias: 10,
+                startDate: new Date('2030-01-01')
+            } as GameState['config']
+        });
+        expect(computeAdjustedDailyBlackSwanProbability(event, one)).toBeCloseTo(
+            computeAdjustedDailyBlackSwanProbability(event, strong),
+            10
+        );
+    });
 });
 
 describe('getBlackSwanRiskDeck', () => {
     it('returns grace phase before grace period ends', () => {
         const state = minimalGameState({
             currentDate: new Date('2030-01-15'),
-            config: { blackSwanMultiplier: 1, startDate: new Date('2030-01-01') } as GameState['config']
+            config: {
+                blackSwanMultiplier: 1,
+                negativeOutcomeBias: 1,
+                startDate: new Date('2030-01-01')
+            } as GameState['config']
         });
         const deck = getBlackSwanRiskDeck(state, { limit: 8 });
         expect(deck.phase).toBe('grace');
@@ -195,7 +246,11 @@ describe('getBlackSwanRiskDeck', () => {
     it('returns active phase with ranked entries after grace period', () => {
         const state = minimalGameState({
             currentDate: new Date('2030-02-15'),
-            config: { blackSwanMultiplier: 1, startDate: new Date('2030-01-01') } as GameState['config']
+            config: {
+                blackSwanMultiplier: 1,
+                negativeOutcomeBias: 1,
+                startDate: new Date('2030-01-01')
+            } as GameState['config']
         });
         const deck = getBlackSwanRiskDeck(state, { limit: 8 });
         expect(deck.phase).toBe('active');

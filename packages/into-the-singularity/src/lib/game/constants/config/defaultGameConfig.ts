@@ -84,6 +84,11 @@ export const BTC_PASSIVE_ADOPTION_DAILY_K_MIN = 0.0001;
 export const BTC_PASSIVE_ADOPTION_DAILY_K_MAX = 0.005;
 export const BTC_PASSIVE_ADOPTION_DAILY_K_STEP = 0.00001;
 
+export const DEFAULT_NEGATIVE_OUTCOME_BIAS = 1;
+export const NEGATIVE_OUTCOME_BIAS_MIN = 0.1;
+export const NEGATIVE_OUTCOME_BIAS_MAX = 10;
+export const NEGATIVE_OUTCOME_BIAS_STEP = 0.1;
+
 /** Annualized BTC price volatility (fraction of price), scenario default ~73%. */
 export const BITCOIN_INITIAL_ANNUAL_VOLATILITY_MIN = 0.1;
 export const BITCOIN_INITIAL_ANNUAL_VOLATILITY_MAX = 0.8;

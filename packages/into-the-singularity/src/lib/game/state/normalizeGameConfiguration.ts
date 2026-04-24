@@ -5,10 +5,13 @@ import {
     DEFAULT_BLACK_SWAN_MULTIPLIER,
     DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K,
     DEFAULT_INFLATION_VOLATILITY_MULTIPLIER,
+    DEFAULT_NEGATIVE_OUTCOME_BIAS,
     BTC_PASSIVE_ADOPTION_DAILY_K_MAX,
     BTC_PASSIVE_ADOPTION_DAILY_K_MIN,
     INFLATION_VOLATILITY_MULTIPLIER_MAX,
-    INFLATION_VOLATILITY_MULTIPLIER_MIN
+    INFLATION_VOLATILITY_MULTIPLIER_MIN,
+    NEGATIVE_OUTCOME_BIAS_MAX,
+    NEGATIVE_OUTCOME_BIAS_MIN
 } from '$lib/game/constants';
 import { normalizePolicyScenarioId } from '$lib/game/policy/policyScenarios';
 
@@ -38,6 +41,11 @@ export function normalizeGameConfiguration(config: GameConfiguration): GameConfi
             config.btcPassiveAdoptionDailyK ?? DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K,
             BTC_PASSIVE_ADOPTION_DAILY_K_MIN,
             BTC_PASSIVE_ADOPTION_DAILY_K_MAX
+        ),
+        negativeOutcomeBias: clamp(
+            config.negativeOutcomeBias ?? DEFAULT_NEGATIVE_OUTCOME_BIAS,
+            NEGATIVE_OUTCOME_BIAS_MIN,
+            NEGATIVE_OUTCOME_BIAS_MAX
         )
     };
 }

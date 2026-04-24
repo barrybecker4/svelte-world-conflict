@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { queueCascadeTriggers } from '$lib/game/events/eventCascades';
+import {
+    queueCascadeTriggers,
+    scaledExclusiveCascadeWeight,
+    scaledIndependentCascadeProbability,
+    cascadeUsesNegativeOutcomeBias
+} from '$lib/game/events/eventCascades';
 import { BLACK_SWAN_EVENTS } from '$lib/game/events/definitions';
 import type { BlackSwanEvent, GameState, MacroState } from '$lib/game/types';
 
@@ -7,7 +12,11 @@ function minimalState(): GameState {
     return {
         currentDate: new Date('2030-06-15'),
         companies: new Map(),
-        config: { startDate: new Date('2030-01-01'), blackSwanMultiplier: 1 } as GameState['config'],
+        config: {
+            startDate: new Date('2030-01-01'),
+            blackSwanMultiplier: 1,
+            negativeOutcomeBias: 1
+        } as GameState['config'],
         macro: {
             pendingCascades: [],
             activeEvents: [],
@@ -116,5 +125,42 @@ describe('queueCascadeTriggers', () => {
 
         expect(state.macro.pendingCascades).toHaveLength(1);
         expect(state.macro.pendingCascades[0].eventId).toBe('financial_crisis');
+    });
+});
+
+describe('negative outcome bias on cascade scaling', () => {
+    const delay = { type: 'days' as const, count: 1 };
+    const dystopiaParent = { id: 'china_leads_asi_race' } as BlackSwanEvent;
+    const nonDystopiaParent = { id: 'flash_crash' } as BlackSwanEvent;
+
+    it('detects parent in dystopia catalog', () => {
+        expect(
+            cascadeUsesNegativeOutcomeBias(dystopiaParent, {
+                targetEvent: 'major_war',
+                probability: 0.1,
+                delay
+            })
+        ).toBe(true);
+    });
+
+    it('detects target in dystopia catalog', () => {
+        expect(
+            cascadeUsesNegativeOutcomeBias(nonDystopiaParent, {
+                targetEvent: 'cbdc_social_credit_mesh',
+                probability: 0.1,
+                delay
+            })
+        ).toBe(true);
+    });
+
+    it('scales independent cascade probability and caps at 1', () => {
+        const c = { targetEvent: 'major_war', probability: 0.6, delay };
+        expect(scaledIndependentCascadeProbability(dystopiaParent, c, 2)).toBeCloseTo(1, 5);
+        expect(scaledIndependentCascadeProbability(dystopiaParent, { ...c, probability: 0.2 }, 2)).toBeCloseTo(0.4, 5);
+    });
+
+    it('scales exclusive cascade weight without a 1 cap', () => {
+        const c = { targetEvent: 'major_war', probability: 0.22, delay };
+        expect(scaledExclusiveCascadeWeight(dystopiaParent, c, 10)).toBeCloseTo(2.2, 5);
     });
 });

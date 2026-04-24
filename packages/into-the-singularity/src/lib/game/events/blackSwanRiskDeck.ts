@@ -4,6 +4,11 @@ import { getAvailableEvents, getPolicyProbabilityMultiplier } from './eventCatal
 import { getInflationBasedProbabilityMultiplier } from './inflationProbabilityModifiers';
 import { getContextProbabilityMultiplier } from './eventContextProbabilityModifiers';
 import { isEventActive, isPastGracePeriod } from './processor/core';
+import { DYSTOPIA_CASCADE_EVENT_IDS } from './definitions/dystopiaCascadeEvents';
+
+function negativeOutcomeRollMultiplier(event: BlackSwanEvent, state: GameState): number {
+    return DYSTOPIA_CASCADE_EVENT_IDS.has(event.id) ? state.config.negativeOutcomeBias : 1;
+}
 
 /** Default number of events shown in the World page risk outlook panel. */
 export const DEFAULT_BLACK_SWAN_RISK_DECK_LIMIT = 7;
@@ -31,7 +36,8 @@ export function computeAdjustedDailyBlackSwanProbability(event: BlackSwanEvent, 
         state.config.blackSwanMultiplier *
         policyMultiplier *
         inflationMultiplier *
-        contextMultiplier;
+        contextMultiplier *
+        negativeOutcomeRollMultiplier(event, state);
     return adjustedProbability / DAYS_PER_YEAR;
 }
 
@@ -65,7 +71,8 @@ export function getBlackSwanRiskDeck(state: GameState, opts: { limit: number }):
             state.config.blackSwanMultiplier *
             policyMultiplier *
             inflationMultiplier *
-            contextMultiplier;
+            contextMultiplier *
+            negativeOutcomeRollMultiplier(event, state);
         const dailyProbability = adjustedAnnualProbability / DAYS_PER_YEAR;
         if (dailyProbability <= 0) continue;
         rows.push({
