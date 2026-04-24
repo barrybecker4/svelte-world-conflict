@@ -22,6 +22,7 @@ import {
     BRAND_RECOVERY_THRESHOLD
 } from '$lib/game/constants/gameConstants';
 import { cleanupExpiredProposals, pruneOldProposals } from '$lib/game/proposals/proposals';
+import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import {
     INDUSTRY_BUDGET_PREFERENCES,
     getSpendingEffectivenessMultiplier,
@@ -76,9 +77,11 @@ export function processOneCompanyWeekly(company: Company, state: GameState): voi
             (1 + PATENT_COST_GROWTH_PER_UNLOCK * unlockedCount);
         const gameStart = new Date(state.config.startDate);
         const atDate = new Date(state.currentDate);
+        const patentRng = new RandomNumberGenerator(`patent-rd-${company.id}-${atDate.toISOString().slice(0, 10)}`);
         const discoveredPatent = applyRDToPatents(company, weeklyRD, costPerPatent, {
             currentDate: atDate,
-            gameStartDate: gameStart
+            gameStartDate: gameStart,
+            patentWeeklyRandom01: patentRng.next()
         });
         if (discoveredPatent) {
             appendEvent(state, {

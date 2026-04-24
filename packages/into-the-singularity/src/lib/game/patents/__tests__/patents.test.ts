@@ -10,7 +10,9 @@ import {
     PATENT_PROGRESS_MULTIPLIER_BY_CATALOG_INDEX,
     PATENT_MAX_WEEKLY_PROGRESS_PERCENT,
     PATENT_EARLY_ERA_START_MULTIPLIER,
-    PATENT_EARLY_ERA_RAMP_YEARS
+    PATENT_EARLY_ERA_RAMP_YEARS,
+    PATENT_WEEKLY_RNG_EFFICIENCY_MIN,
+    PATENT_WEEKLY_RNG_EFFICIENCY_MAX
 } from '../../constants/gameConstants';
 
 /** In-game dates far enough after start that the early-era ramp is fully at 1.0. */
@@ -139,11 +141,26 @@ describe('applyRDToPatents', () => {
     it('caps weekly progress so one week cannot fill the whole bar', () => {
         const company = companyWithTechState({ industry: 'ai_ml' });
         const costPerPatent = 10_000_000;
-        const ctx = patentRdContextFullPace();
+        const ctx = { ...patentRdContextFullPace(), patentWeeklyRandom01: 1 };
         applyRDToPatents(company, costPerPatent * 1_000_000, costPerPatent, ctx);
         const next = getNextPatentForCompany(company);
         const progress = company.techState.patentProgress.get(next!.id) ?? 0;
         expect(progress).toBe(PATENT_MAX_WEEKLY_PROGRESS_PERCENT);
+    });
+
+    it('scales weekly progress by stochastic efficiency when patentWeeklyRandom01 is set', () => {
+        const costPerPatent = 10_000_000;
+        const rdSpend = 5_000_000;
+        const ctxBase = patentRdContextFullPace();
+        const cLow = companyWithTechState({ industry: 'ai_ml' });
+        const cHigh = companyWithTechState({ industry: 'ai_ml' });
+        applyRDToPatents(cLow, rdSpend, costPerPatent, { ...ctxBase, patentWeeklyRandom01: 0 });
+        applyRDToPatents(cHigh, rdSpend, costPerPatent, { ...ctxBase, patentWeeklyRandom01: 0.999999 });
+        const nextId = getPatentsForIndustry('ai_ml')[0]!.id;
+        const low = cLow.techState.patentProgress.get(nextId)!;
+        const high = cHigh.techState.patentProgress.get(nextId)!;
+        expect(high).toBeGreaterThan(low);
+        expect(low / high).toBeCloseTo(PATENT_WEEKLY_RNG_EFFICIENCY_MIN / PATENT_WEEKLY_RNG_EFFICIENCY_MAX, 5);
     });
 });
 
