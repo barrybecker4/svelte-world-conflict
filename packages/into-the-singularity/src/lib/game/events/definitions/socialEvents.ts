@@ -6,6 +6,10 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
         name: 'Pandemic',
         description: 'A new pandemic sweeps across the globe, disrupting economies and accelerating AI adoption.',
         baseProbability: 0.022,
+        probabilityModifiersFromPolicy: [
+            { decisionId: 'chimeras', outcome: 'yes', multiplier: 1.08 },
+            { decisionId: 'genetic_capabilities', outcome: 'yes', multiplier: 1.06 }
+        ],
         severity: 4,
         duration: { type: 'years', count: 1 },
         assetsAffected: ['stock_index'],
@@ -37,6 +41,10 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
         description:
             'The pathogen mutates or containment fails utterly; overwhelming mortality and paralysis of essential services follow.',
         baseProbability: 0,
+        probabilityModifiersFromPolicy: [
+            { decisionId: 'chimeras', outcome: 'yes', multiplier: 1.1 },
+            { decisionId: 'genetic_capabilities', outcome: 'yes', multiplier: 1.08 }
+        ],
         severity: 5,
         duration: { type: 'years', count: 2 },
         assetsAffected: ['stock_index'],
@@ -225,7 +233,9 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
             { decisionId: 'ai_alignment', outcome: 'yes', multiplier: 0.62 },
             { decisionId: 'ai_alignment', outcome: 'no', multiplier: 1.22 },
             { decisionId: 'kill_sentient_ai', outcome: 'yes', multiplier: 1.2 },
-            { decisionId: 'kill_sentient_ai', outcome: 'no', multiplier: 0.9 }
+            { decisionId: 'kill_sentient_ai', outcome: 'no', multiplier: 0.9 },
+            { decisionId: 'ai_legal_personhood', outcome: 'no', multiplier: 1.18 },
+            { decisionId: 'ai_ethical_lethal_decisions', outcome: 'yes', multiplier: 1.12 }
         ],
         primaryEffects: [
             { type: 'stock_change', factor: 0.7, description: 'Stock markets drop 30%' },
@@ -244,6 +254,6 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
             }
         ],
         secondaryEffects: [],
-        cascadeTriggers: []
+        cascadeTriggers: [{ targetEvent: 'ai_singularity_crisis', probability: 0.12, delay: { type: 'months', count: 2 } }]
     }
 ];

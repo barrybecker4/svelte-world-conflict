@@ -42,7 +42,9 @@ export const EXTRAORDINARY_EVENTS: BlackSwanEvent[] = [
         assetsAffected: ['stock_index'],
         probabilityModifiersFromPolicy: [
             { decisionId: 'broadcast_presence', outcome: 'no', multiplier: 0.25 },
-            { decisionId: 'broadcast_presence', outcome: 'yes', multiplier: 2 }
+            { decisionId: 'broadcast_presence', outcome: 'yes', multiplier: 2 },
+            { decisionId: 'terraforming', outcome: 'yes', multiplier: 1.12 },
+            { decisionId: 'celestial_ownership', outcome: 'yes', multiplier: 1.1 }
         ],
         primaryEffects: [
             { type: 'stock_change', factor: 0.8, description: 'Stock markets drop 20%' },

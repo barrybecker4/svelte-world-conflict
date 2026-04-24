@@ -17,7 +17,7 @@ export const POLICY_QUESTIONS_CANCER_CURED: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_biotech',
                 type: 'macro_delta',
-                value: 0.06,
+                value: 0.04,
                 description: 'Chimera research accelerates biotech'
             },
             {

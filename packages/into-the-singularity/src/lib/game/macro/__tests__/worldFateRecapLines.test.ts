@@ -31,4 +31,12 @@ describe('buildWorldFateBullets', () => {
         expect(lines[0]).toMatch(/extinction|Extinction/i);
         expect(lines.some(l => /CBDC|social credit|behavior/i.test(l))).toBe(true);
     });
+
+    it('includes ASI crisis recap when ai_singularity_crisis occurred', () => {
+        const lines = buildWorldFateBullets({
+            occurredEventIds: ['ai_singularity_crisis'],
+            variantSalt: 'asi-salt'
+        });
+        expect(lines.some(l => /ASI|breakout|frontier stack/i.test(l))).toBe(true);
+    });
 });
