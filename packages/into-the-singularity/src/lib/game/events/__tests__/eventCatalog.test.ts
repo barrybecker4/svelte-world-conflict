@@ -396,4 +396,58 @@ describe('getPolicyProbabilityMultiplier', () => {
             5
         );
     });
+
+    it('china_leads_asi_race multiplies when ai_global_limits and ai_alignment are yes', () => {
+        const event = findBlackSwanEvent('china_leads_asi_race');
+        expect(event).toBeDefined();
+        const decisions = new Map<string, { outcome: 'yes' | 'no' }>([
+            ['ai_global_limits', { outcome: 'yes' }],
+            ['ai_alignment', { outcome: 'yes' }]
+        ]);
+        expect(getPolicyProbabilityMultiplier(event!, pm(decisions))).toBeCloseTo(2.35 * 1.95, 5);
+    });
+});
+
+describe('dystopia cascade events (availability)', () => {
+    it('excludes CBDC dystopia follow-ons until global_cbdc_launch has occurred', () => {
+        expect(getAvailableEvents(macro({ achievedMilestones: ['asi'] })).find(e => e.id === 'cbdc_social_credit_mesh')).toBeUndefined();
+    });
+
+    it('includes CBDC dystopia follow-ons after global_cbdc_launch on fiat', () => {
+        const m = macro({
+            occurredEventIds: ['global_cbdc_launch'],
+            achievedMilestones: ['asi'],
+            monetaryStandard: 'fiat'
+        });
+        expect(getAvailableEvents(m).find(e => e.id === 'cbdc_social_credit_mesh')).toBeDefined();
+        expect(getAvailableEvents(m).find(e => e.id === 'cbdc_merchant_category_locks')).toBeDefined();
+    });
+
+    it('excludes CBDC dystopia follow-ons when bitcoin_standard is in occurredEventIds', () => {
+        const m = macro({ occurredEventIds: ['global_cbdc_launch', 'bitcoin_standard'] });
+        expect(getAvailableEvents(m).find(e => e.id === 'cbdc_expiring_wallets')).toBeUndefined();
+    });
+
+    it('excludes CBDC dystopia follow-ons when monetary standard is already bitcoin', () => {
+        const m = macro({ occurredEventIds: ['global_cbdc_launch'], monetaryStandard: 'bitcoin' });
+        expect(getAvailableEvents(m).find(e => e.id === 'cbdc_social_credit_mesh')).toBeUndefined();
+    });
+
+    it('includes china_leads_asi_race when asi is achieved and not yet occurred', () => {
+        expect(getAvailableEvents(macro({ achievedMilestones: ['asi'] })).find(e => e.id === 'china_leads_asi_race')).toBeDefined();
+    });
+
+    it('excludes china_leads_asi_race without asi prerequisite', () => {
+        expect(getAvailableEvents(macro({ achievedMilestones: ['agi'] })).find(e => e.id === 'china_leads_asi_race')).toBeUndefined();
+    });
+
+    it('excludes genocide_unwanted_demographics until political_opposition_purge has occurred', () => {
+        expect(getAvailableEvents(macro({ occurredEventIds: ['authoritarian_rise'] })).find(e => e.id === 'genocide_unwanted_demographics')).toBeUndefined();
+    });
+
+    it('includes lost_generation_dark_age after societal_collapse when not yet fired', () => {
+        expect(
+            getAvailableEvents(macro({ occurredEventIds: ['societal_collapse'] })).find(e => e.id === 'lost_generation_dark_age')
+        ).toBeDefined();
+    });
 });

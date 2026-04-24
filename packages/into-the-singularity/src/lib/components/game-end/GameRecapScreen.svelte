@@ -173,7 +173,10 @@
                 singularityReached: recapMacroFromState?.singularityReached,
                 extinctionReached: recapMacroFromState?.extinctionReached,
                 endReason: gameEndReason as GameRecord['endReason'],
-                winnerName
+                winnerName,
+                occurredEventIds: recapMacroFromState?.occurredEventIds,
+                monetaryStandard: recapMacroFromState?.monetaryStandard,
+                variantSalt: gameId ?? ''
             });
         }).catch(() => {
             if (cancelled) return;
@@ -189,7 +192,10 @@
                 singularityReached: recapMacroFromState?.singularityReached,
                 extinctionReached: recapMacroFromState?.extinctionReached,
                 endReason: gameEndReason as GameRecord['endReason'],
-                winnerName
+                winnerName,
+                occurredEventIds: recapMacroFromState?.occurredEventIds,
+                monetaryStandard: recapMacroFromState?.monetaryStandard,
+                variantSalt: gameId ?? ''
             });
         });
 
@@ -241,7 +247,10 @@
             currentDate: macro.currentDate,
             achievedMilestones: recapMacroFromState?.achievedMilestones,
             singularityReached: recapMacroFromState?.singularityReached,
-            extinctionReached: recapMacroFromState?.extinctionReached
+            extinctionReached: recapMacroFromState?.extinctionReached,
+            occurredEventIds: recapMacroFromState?.occurredEventIds,
+            monetaryStandard: recapMacroFromState?.monetaryStandard,
+            variantSalt: gameId ?? ''
         });
     }
 

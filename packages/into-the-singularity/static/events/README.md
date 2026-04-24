@@ -32,4 +32,15 @@ Emerging-risk and related transition events (dedicated art keyed to event descri
 - `bitcoin_standard_approaching.jpg` – horizon of global hard-money transition
 - `currency_reset_bitcoin.jpg` – fiat collapse forcing monetary reset toward Bitcoin
 
+Dystopia cascade events (`dystopiaCascadeEvents.ts`; bespoke wide banners generated from each event’s theme — no on-image text; dialog shows title and description):
+
+- `cbdc_social_credit_mesh.jpg` – programmable money fused with behavioral scoring
+- `cbdc_expiring_wallets.jpg` – balances that decay on a timer
+- `cbdc_merchant_category_locks.jpg` – purpose-tagged spending rails
+- `china_leads_asi_race.jpg` – geopolitical ASI leadership shift
+- `surveillance_total_state.jpg` – panopticon infrastructure
+- `political_opposition_purge.jpg` – mass detention of opposition
+- `genocide_unwanted_demographics.jpg` – extermination campaigns (respectful / non-exploitative art; avoid glorification)
+- `lost_generation_dark_age.jpg` – post-collapse knowledge decay
+
 Use images without text overlays; the dialog already shows title and description.

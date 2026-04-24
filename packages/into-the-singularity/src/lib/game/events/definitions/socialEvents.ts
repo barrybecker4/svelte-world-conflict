@@ -151,7 +151,11 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
             }
         ],
         secondaryEffects: [],
-        cascadeTriggers: [{ targetEvent: 'major_war', probability: 0.3, delay: { type: 'months', count: 6 } }]
+        cascadeTriggers: [
+            { targetEvent: 'major_war', probability: 0.3, delay: { type: 'months', count: 6 } },
+            { targetEvent: 'surveillance_total_state', probability: 0.32, delay: { type: 'months', count: 5 } },
+            { targetEvent: 'political_opposition_purge', probability: 0.12, delay: { type: 'months', count: 11 } }
+        ]
     },
     {
         id: 'ai_safety_treaty',

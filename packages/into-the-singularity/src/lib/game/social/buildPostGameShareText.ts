@@ -1,4 +1,5 @@
 import type { GameRecord } from '$lib/game/types';
+import type { MonetaryStandard } from '$lib/game/types/core';
 import { buildMacroRecapHighlights, type MacroRecapHistoryEntry } from '$lib/game/macro/buildMacroRecapHighlights';
 import { getGameEndReasonText } from '$lib/composables/useGameEndState';
 
@@ -14,6 +15,9 @@ export interface PostGameSharePayload {
     achievedMilestones?: string[];
     singularityReached?: boolean;
     extinctionReached?: boolean;
+    occurredEventIds?: readonly string[];
+    monetaryStandard?: MonetaryStandard;
+    variantSalt?: string;
 }
 
 function formatCompletedAt(ms: number | undefined): string {
@@ -50,7 +54,10 @@ export function buildPostGameShareText(payload: PostGameSharePayload): string {
         singularityReached: payload.singularityReached,
         extinctionReached: payload.extinctionReached,
         endReason: payload.endReason,
-        winnerName: payload.winnerCompanyName ?? null
+        winnerName: payload.winnerCompanyName ?? null,
+        occurredEventIds: payload.occurredEventIds,
+        monetaryStandard: payload.monetaryStandard,
+        variantSalt: payload.variantSalt ?? payload.gameId
     }).slice(0, 4);
 
     if (macroBullets.length > 0) {

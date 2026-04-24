@@ -102,4 +102,18 @@ describe('buildMacroRecapHighlights', () => {
         });
         expect(lines.some(l => l.includes('extinction') || l.includes('collapse'))).toBe(true);
     });
+
+    it('appends world fate lines from occurred dystopian events and CBDC regime', () => {
+        const lines = buildMacroRecapHighlights({
+            macroHistory: [],
+            currentDate: '2042-01-01',
+            endReason: 'singularity',
+            occurredEventIds: ['global_cbdc_launch', 'genocide_unwanted_demographics', 'china_leads_asi_race'],
+            monetaryStandard: 'fiat',
+            variantSalt: 'test-salt'
+        });
+        expect(lines.some(l => /genocide|extermination/i.test(l))).toBe(true);
+        expect(lines.some(l => /ASI|rival bloc|relocated/i.test(l))).toBe(true);
+        expect(lines.some(l => /No Bitcoin standard|sovereign ledgers|never cleared/i.test(l))).toBe(true);
+    });
 });
