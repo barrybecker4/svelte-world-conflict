@@ -12,6 +12,8 @@ import {
     isEndYearOption,
     LOCATION_IDS,
     MAX_PLAYERS_LIMIT,
+    NEGATIVE_OUTCOME_BIAS_MAX,
+    NEGATIVE_OUTCOME_BIAS_MIN,
     POLICY_VOTE_TIMEOUT_MS_MAX,
     POLICY_VOTE_TIMEOUT_MS_MIN,
     POLICY_VOTE_TIMEOUT_MS_STEP,
@@ -77,7 +79,8 @@ function validateEndCondition(endCondition: unknown): { valid: boolean; error?: 
 }
 
 function validateScenarioMutators(gameConfig: Partial<GameConfiguration>): { valid: boolean; error?: string } {
-    const { blackSwanMultiplier, inflationVolatilityMultiplier, btcPassiveAdoptionDailyK } = gameConfig;
+    const { blackSwanMultiplier, inflationVolatilityMultiplier, btcPassiveAdoptionDailyK, negativeOutcomeBias } =
+        gameConfig;
 
     if (blackSwanMultiplier !== undefined) {
         if (
@@ -114,6 +117,19 @@ function validateScenarioMutators(gameConfig: Partial<GameConfiguration>): { val
             return {
                 valid: false,
                 error: `btcPassiveAdoptionDailyK must be between ${BTC_PASSIVE_ADOPTION_DAILY_K_MIN} and ${BTC_PASSIVE_ADOPTION_DAILY_K_MAX}`
+            };
+        }
+    }
+
+    if (negativeOutcomeBias !== undefined) {
+        if (
+            !isFiniteNumber(negativeOutcomeBias) ||
+            negativeOutcomeBias < NEGATIVE_OUTCOME_BIAS_MIN ||
+            negativeOutcomeBias > NEGATIVE_OUTCOME_BIAS_MAX
+        ) {
+            return {
+                valid: false,
+                error: `negativeOutcomeBias must be between ${NEGATIVE_OUTCOME_BIAS_MIN} and ${NEGATIVE_OUTCOME_BIAS_MAX}`
             };
         }
     }

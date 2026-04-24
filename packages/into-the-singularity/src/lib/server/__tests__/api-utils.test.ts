@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
     BTC_PASSIVE_ADOPTION_DAILY_K_MAX,
     BTC_PASSIVE_ADOPTION_DAILY_K_MIN,
+    NEGATIVE_OUTCOME_BIAS_MAX,
+    NEGATIVE_OUTCOME_BIAS_MIN,
     POLICY_VOTE_TIMEOUT_MS_MAX,
     POLICY_VOTE_TIMEOUT_MS_STEP,
     STARTING_TIER_IDS
@@ -142,6 +144,14 @@ describe('validateGameConfig', () => {
         ).toEqual({
             valid: false,
             error: `btcPassiveAdoptionDailyK must be between ${BTC_PASSIVE_ADOPTION_DAILY_K_MIN} and ${BTC_PASSIVE_ADOPTION_DAILY_K_MAX}`
+        });
+        expect(validateGameConfig({ ...validConfig, negativeOutcomeBias: NEGATIVE_OUTCOME_BIAS_MIN - 0.01 })).toEqual({
+            valid: false,
+            error: `negativeOutcomeBias must be between ${NEGATIVE_OUTCOME_BIAS_MIN} and ${NEGATIVE_OUTCOME_BIAS_MAX}`
+        });
+        expect(validateGameConfig({ ...validConfig, negativeOutcomeBias: NEGATIVE_OUTCOME_BIAS_MAX + 0.01 })).toEqual({
+            valid: false,
+            error: `negativeOutcomeBias must be between ${NEGATIVE_OUTCOME_BIAS_MIN} and ${NEGATIVE_OUTCOME_BIAS_MAX}`
         });
     });
 });

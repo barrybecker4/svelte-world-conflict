@@ -215,3 +215,8 @@ export const DYSTOPIA_CASCADE_EVENTS: BlackSwanEvent[] = [
         cascadeTriggers: []
     }
 ];
+
+/** Ids of events in {@link DYSTOPIA_CASCADE_EVENTS}; used for negative-outcome bias scaling. */
+export const DYSTOPIA_CASCADE_EVENT_IDS: ReadonlySet<string> = new Set(
+    DYSTOPIA_CASCADE_EVENTS.map((e) => e.id)
+);

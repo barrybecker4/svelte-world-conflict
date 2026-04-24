@@ -19,6 +19,7 @@
         DEFAULT_BLACK_SWAN_MULTIPLIER,
         DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K,
         DEFAULT_INFLATION_VOLATILITY_MULTIPLIER,
+        DEFAULT_NEGATIVE_OUTCOME_BIAS,
         DEFAULT_WEALTH_WEIGHT,
         DEFAULT_HUMANITY_WEIGHT,
         DEFAULT_MIN_PLAYERS,
@@ -99,6 +100,7 @@
     let blackSwanMultiplier = $state(DEFAULT_BLACK_SWAN_MULTIPLIER);
     let inflationVolatilityMultiplier = $state(DEFAULT_INFLATION_VOLATILITY_MULTIPLIER);
     let btcPassiveAdoptionDailyK = $state(DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K);
+    let negativeOutcomeBias = $state(DEFAULT_NEGATIVE_OUTCOME_BIAS);
 
     // Player slots
     let playerSlots: PlayerSlot[] = $state([]);
@@ -234,6 +236,7 @@
             blackSwanMultiplier,
             inflationVolatilityMultiplier,
             btcPassiveAdoptionDailyK,
+            negativeOutcomeBias,
             wealthWeight: DEFAULT_WEALTH_WEIGHT,
             humanityWeight: DEFAULT_HUMANITY_WEIGHT,
             policyVoteTimeoutMs,
@@ -305,6 +308,8 @@
                         onInflationVolatilityMultiplierChange={(v) => inflationVolatilityMultiplier = v}
                         {btcPassiveAdoptionDailyK}
                         onBtcPassiveAdoptionDailyKChange={(v) => btcPassiveAdoptionDailyK = v}
+                        {negativeOutcomeBias}
+                        onNegativeOutcomeBiasChange={(v) => negativeOutcomeBias = v}
                     />
                 </div>
             </details>

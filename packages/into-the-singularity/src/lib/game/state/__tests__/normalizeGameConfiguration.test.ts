@@ -7,10 +7,13 @@ import {
     DEFAULT_BLACK_SWAN_MULTIPLIER,
     DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K,
     DEFAULT_INFLATION_VOLATILITY_MULTIPLIER,
+    DEFAULT_NEGATIVE_OUTCOME_BIAS,
     BTC_PASSIVE_ADOPTION_DAILY_K_MAX,
     BTC_PASSIVE_ADOPTION_DAILY_K_MIN,
     INFLATION_VOLATILITY_MULTIPLIER_MAX,
-    INFLATION_VOLATILITY_MULTIPLIER_MIN
+    INFLATION_VOLATILITY_MULTIPLIER_MIN,
+    NEGATIVE_OUTCOME_BIAS_MAX,
+    NEGATIVE_OUTCOME_BIAS_MIN
 } from '$lib/game/constants';
 
 function baseConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
@@ -34,6 +37,7 @@ function baseConfig(overrides: Partial<GameConfiguration> = {}): GameConfigurati
         blackSwanMultiplier: 1,
         inflationVolatilityMultiplier: 1,
         btcPassiveAdoptionDailyK: 0.00042,
+        negativeOutcomeBias: 1,
         wealthWeight: 0.7,
         humanityWeight: 0.3,
         ...overrides
@@ -45,12 +49,14 @@ describe('normalizeGameConfiguration', () => {
         const raw = baseConfig({
             blackSwanMultiplier: undefined as unknown as number,
             inflationVolatilityMultiplier: undefined as unknown as number,
-            btcPassiveAdoptionDailyK: undefined as unknown as number
+            btcPassiveAdoptionDailyK: undefined as unknown as number,
+            negativeOutcomeBias: undefined as unknown as number
         });
         const out = normalizeGameConfiguration(raw);
         expect(out.blackSwanMultiplier).toBe(DEFAULT_BLACK_SWAN_MULTIPLIER);
         expect(out.inflationVolatilityMultiplier).toBe(DEFAULT_INFLATION_VOLATILITY_MULTIPLIER);
         expect(out.btcPassiveAdoptionDailyK).toBe(DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K);
+        expect(out.negativeOutcomeBias).toBe(DEFAULT_NEGATIVE_OUTCOME_BIAS);
     });
 
     it('clamps blackSwanMultiplier to min and max', () => {
@@ -80,17 +86,28 @@ describe('normalizeGameConfiguration', () => {
         );
     });
 
+    it('clamps negativeOutcomeBias to min and max', () => {
+        expect(normalizeGameConfiguration(baseConfig({ negativeOutcomeBias: 0 })).negativeOutcomeBias).toBe(
+            NEGATIVE_OUTCOME_BIAS_MIN
+        );
+        expect(normalizeGameConfiguration(baseConfig({ negativeOutcomeBias: 99 })).negativeOutcomeBias).toBe(
+            NEGATIVE_OUTCOME_BIAS_MAX
+        );
+    });
+
     it('preserves in-range values', () => {
         const out = normalizeGameConfiguration(
             baseConfig({
                 blackSwanMultiplier: 2.5,
                 inflationVolatilityMultiplier: 1.25,
-                btcPassiveAdoptionDailyK: 0.001
+                btcPassiveAdoptionDailyK: 0.001,
+                negativeOutcomeBias: 3.3
             })
         );
         expect(out.blackSwanMultiplier).toBe(2.5);
         expect(out.inflationVolatilityMultiplier).toBe(1.25);
         expect(out.btcPassiveAdoptionDailyK).toBe(0.001);
+        expect(out.negativeOutcomeBias).toBe(3.3);
     });
 
     it('preserves valid policyScenario and strips invalid values', () => {
