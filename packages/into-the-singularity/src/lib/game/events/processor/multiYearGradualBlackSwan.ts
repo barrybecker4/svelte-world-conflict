@@ -11,7 +11,9 @@ export const MULTI_YEAR_GRADUAL_EVENT_IDS = new Set<string>([
     'major_war',
     'nuclear_war_limited',
     'nuclear_war_collapse',
-    'societal_collapse'
+    'societal_collapse',
+    'lost_generation_dark_age',
+    'genocide_unwanted_demographics'
 ]);
 
 export function isMultiYearGradualEventId(id: string): boolean {

@@ -8,6 +8,7 @@ import { TECHNOLOGY_DISASTER_EVENTS } from './technologyDisasterEvents';
 import { CATASTROPHIC_EVENTS } from './catastrophicEvents';
 import { EXTRAORDINARY_EVENTS } from './extraordinaryEvents';
 import { EMERGING_RISKS_EVENTS } from './emergingRisksEvents';
+import { DYSTOPIA_CASCADE_EVENTS } from './dystopiaCascadeEvents';
 
 export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
     ...FINANCIAL_EVENTS,
@@ -18,5 +19,6 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
     ...TECHNOLOGY_DISASTER_EVENTS,
     ...CATASTROPHIC_EVENTS,
     ...EXTRAORDINARY_EVENTS,
-    ...EMERGING_RISKS_EVENTS
+    ...EMERGING_RISKS_EVENTS,
+    ...DYSTOPIA_CASCADE_EVENTS
 ];

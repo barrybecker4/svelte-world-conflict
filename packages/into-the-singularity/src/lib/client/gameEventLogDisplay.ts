@@ -80,7 +80,7 @@ export function getMultiplierDetailsLines(event: GameEvent): string[] {
         : [];
     if (fromData.length > 0) return fromData;
 
-    if (event.type === 'black_swan') {
+    if (event.type === 'black_swan' || event.type === 'world_event') {
         const eventId = typeof d?.eventId === 'string' ? d.eventId : null;
         if (!eventId) return [];
         const def = BLACK_SWAN_EVENTS.find((entry) => entry.id === eventId);
@@ -116,7 +116,7 @@ export function getEventLogAftermathCardFields(
     }
     const lines = getMultiplierDetailsLines(event);
     if (!lines.length) return null;
-    if (event.type === 'black_swan' || event.type === 'tech_unlock') {
+    if (event.type === 'black_swan' || event.type === 'world_event' || event.type === 'tech_unlock') {
         return {
             consequence: '',
             hints: [],

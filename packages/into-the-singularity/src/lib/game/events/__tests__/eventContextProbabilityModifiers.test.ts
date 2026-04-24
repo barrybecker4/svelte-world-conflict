@@ -54,3 +54,41 @@ describe('getContextProbabilityMultiplier - ai_takeover policy guardrails', () =
     });
 });
 
+describe('getContextProbabilityMultiplier — china_leads_asi_race', () => {
+    const china = BLACK_SWAN_EVENTS.find(e => e.id === 'china_leads_asi_race');
+    if (!china) throw new Error('china_leads_asi_race event missing');
+
+    it('is higher when bitcoin adoption is low and political stability is stressed (agi milestone)', () => {
+        const lowBtc = {
+            macro: {
+                politicalStability: 0.45,
+                achievedMilestones: ['agi', 'asi'],
+                occurredEventIds: [],
+                regulatoryEnvironment: {
+                    ai_ml: 0.5,
+                    robotics: 0.5,
+                    biotech: 0.5,
+                    energy: 0.5,
+                    finance: 0.5,
+                    semiconductors: 0.5,
+                    consumer_tech: 0.5,
+                    defense: 0.5
+                },
+                fiatConfidence: 0.95,
+                bitcoinAdoption: 5,
+                policyDecisions: new Map()
+            }
+        } as unknown as GameState;
+        const highBtc = {
+            macro: {
+                ...lowBtc.macro,
+                bitcoinAdoption: 40,
+                politicalStability: 0.85
+            }
+        } as unknown as GameState;
+
+        expect(getContextProbabilityMultiplier(china, lowBtc)).toBeGreaterThan(
+            getContextProbabilityMultiplier(china, highBtc)
+        );
+    });
+});

@@ -425,7 +425,9 @@
         return {
             achievedMilestones: m.achievedMilestones ?? [],
             singularityReached: !!m.singularityReached,
-            extinctionReached: !!m.extinctionReached
+            extinctionReached: !!m.extinctionReached,
+            occurredEventIds: m.occurredEventIds ?? [],
+            monetaryStandard: m.monetaryStandard
         };
     });
     let recapEventLog = $derived(

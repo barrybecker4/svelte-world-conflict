@@ -5,8 +5,6 @@ import { deterministicPickVariant, tryWhatIfFromEventLog } from './whatIfFromEve
 
 export interface MacroWhatIfOneLinerContext extends MacroRecapContext {
     eventLog?: readonly GameEvent[];
-    /** Picks among multiple macro/milestone templates; use gameId when available. */
-    variantSalt?: string;
 }
 
 function asNumber(v: unknown): number | undefined {

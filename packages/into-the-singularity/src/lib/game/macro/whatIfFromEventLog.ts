@@ -66,6 +66,54 @@ export function tryWhatIfFromEventLog(ctx: WhatIfEventContext): string | null {
         );
     }
 
+    if (idSet.has('genocide_unwanted_demographics')) {
+        return deterministicPickVariant(
+            [
+                'If the purge had stopped at prison instead of industrial slaughter, millions might still be in the denominator—and markets would price a different moral hazard.',
+                'One less cascade link before extermination became policy, and capital might have fled soon enough to starve the machine instead of feeding it.'
+            ],
+            salt,
+            'genocide'
+        );
+    }
+
+    if (idSet.has('china_leads_asi_race')) {
+        return deterministicPickVariant(
+            [
+                'If the West had traded fewer capability caps for speed, the ASI center of gravity might still sit under your jurisdiction instead of a rival’s.',
+                'A thinner stack of safety pauses could have kept frontier training domestic—same risks, different zip code for who owns the weights.'
+            ],
+            salt,
+            'china_asi'
+        );
+    }
+
+    if (
+        idSet.has('cbdc_social_credit_mesh') ||
+        idSet.has('cbdc_expiring_wallets') ||
+        idSet.has('cbdc_merchant_category_locks')
+    ) {
+        return deterministicPickVariant(
+            [
+                'If programmable money had never merged with identity, dissent might still be expensive in speech instead of in settlement failure.',
+                'A parallel neutral rail gaining ground earlier could have kept savings from becoming a permissioned API.'
+            ],
+            salt,
+            'cbdc_dystopia'
+        );
+    }
+
+    if (idSet.has('lost_generation_dark_age')) {
+        return deterministicPickVariant(
+            [
+                'If collapse had been shorter—or fabs had been distributed—rediscovering fire might not have been the growth strategy.',
+                'One more intact generation of engineers could have skipped the scavenger century entirely.'
+            ],
+            salt,
+            'dark_age'
+        );
+    }
+
     if (anyIdMatches(ids, id => id.includes('nuclear'))) {
         return deterministicPickVariant(
             [

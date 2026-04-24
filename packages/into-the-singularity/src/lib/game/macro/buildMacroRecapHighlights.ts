@@ -1,7 +1,9 @@
 import type { GameRecord, MacroHistorySnapshot } from '$lib/game/types';
+import type { MonetaryStandard } from '$lib/game/types/core';
 import { getMilestone } from '$lib/game/techTree/techTree';
+import { appendWorldFateRecapLines } from './worldFateRecapLines';
 
-export const MACRO_RECAP_MAX_LINES = 8;
+export const MACRO_RECAP_MAX_LINES = 12;
 
 export interface MacroRecapHistoryEntry {
     date: Date | string;
@@ -16,6 +18,11 @@ export interface MacroRecapContext {
     extinctionReached?: boolean;
     endReason?: GameRecord['endReason'];
     winnerName?: string | null;
+    /** From macro state or event log; used for dystopian / monetary “world fate” bullets. */
+    occurredEventIds?: readonly string[];
+    monetaryStandard?: MonetaryStandard;
+    /** Salt for deterministic world-fate template picks (e.g. `gameId`). */
+    variantSalt?: string;
 }
 
 function asNumber(v: unknown): number | undefined {
@@ -115,6 +122,14 @@ export function buildMacroRecapHighlights(ctx: MacroRecapContext): string[] {
     } else if (endReason === 'all_humans_out') {
         lines.push('All human players left or went bankrupt.');
     }
+
+    appendWorldFateRecapLines(lines, {
+        occurredEventIds: ctx.occurredEventIds,
+        monetaryStandard: ctx.monetaryStandard,
+        extinctionReached: ctx.extinctionReached,
+        endReason: ctx.endReason,
+        variantSalt: ctx.variantSalt
+    });
 
     return lines.slice(0, MACRO_RECAP_MAX_LINES);
 }

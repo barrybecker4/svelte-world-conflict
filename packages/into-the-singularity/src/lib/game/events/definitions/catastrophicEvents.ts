@@ -23,8 +23,10 @@ const SOCIETAL_COLLAPSE_EVENT: BlackSwanEvent = {
             description: 'Institutional collapse and broken supply chains halt most coordinated R&D'
         }
     ],
-    secondaryEffects: [],
-    cascadeTriggers: []
+        secondaryEffects: [],
+        cascadeTriggers: [
+            { targetEvent: 'lost_generation_dark_age', probability: 0.4, delay: { type: 'years', count: 2 } }
+        ]
 };
 
 export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [

@@ -112,7 +112,9 @@ export function buildPostGameRecapPayload(game: GameRecord): PostGameRecapPayloa
         endReason: game.endReason,
         winnerName,
         eventLog: state.eventLog ?? [],
-        variantSalt: game.gameId
+        variantSalt: game.gameId,
+        occurredEventIds: state.macro?.occurredEventIds ?? [],
+        monetaryStandard: state.macro?.monetaryStandard
     };
 
     return {

@@ -123,6 +123,13 @@ export function getContextProbabilityMultiplier(event: BlackSwanEvent, state: Ga
         if (policyOutcome(state, 'robot_police') === 'no') m *= 1.08;
     }
 
+    if (event.id === 'china_leads_asi_race') {
+        const adopt = macro.bitcoinAdoption ?? 0;
+        if (adopt < 18) m *= 1.14;
+        if (normS < 0.55) m *= 1.1;
+        if (milestones.includes('agi') && normS < 0.72) m *= 1.08;
+    }
+
     if (event.id === 'ai_takeover') {
         const guardrails = [
             policyOutcome(state, 'ai_political_office') === 'no',
