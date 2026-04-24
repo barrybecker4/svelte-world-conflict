@@ -6,7 +6,10 @@ import {
     PATENT_PROGRESS_MULTIPLIER_BY_CATALOG_INDEX,
     PATENT_MAX_WEEKLY_PROGRESS_PERCENT,
     PATENT_EARLY_ERA_RAMP_YEARS,
-    PATENT_EARLY_ERA_START_MULTIPLIER
+    PATENT_EARLY_ERA_START_MULTIPLIER,
+    PATENT_UNLOCKED_COUNT_PROGRESS_COEF,
+    PATENT_WEEKLY_RNG_EFFICIENCY_MIN,
+    PATENT_WEEKLY_RNG_EFFICIENCY_MAX
 } from '../constants/gameConstants';
 import { PATENTS_BY_INDUSTRY } from './patentsData';
 import type { Patent } from './patentsData';
@@ -58,18 +61,36 @@ function getCatalogProgressPaceForPatent(company: { industry: Industry }, patent
     return m[Math.min(idx, m.length - 1)] ?? 1;
 }
 
+function getPatentUnlockedCountProgressMultiplier(unlockedCount: number): number {
+    if (PATENT_UNLOCKED_COUNT_PROGRESS_COEF <= 0) return 1;
+    return 1 / (1 + PATENT_UNLOCKED_COUNT_PROGRESS_COEF * Math.max(0, unlockedCount));
+}
+
+function applyWeeklyPatentRngEfficiency(progressIncrement: number, random01: number | undefined): number {
+    if (random01 === undefined) return progressIncrement;
+    const span = PATENT_WEEKLY_RNG_EFFICIENCY_MAX - PATENT_WEEKLY_RNG_EFFICIENCY_MIN;
+    const eff = PATENT_WEEKLY_RNG_EFFICIENCY_MIN + random01 * span;
+    return progressIncrement * eff;
+}
+
 function computePatentProgressIncrement(
     rdSpend: number,
     costPerPatent: number,
     rdEfficiency: number,
-    catalogPace: number
+    catalogPace: number,
+    unlockedPatentCount: number
 ): number {
-    return (rdSpend / costPerPatent) * rdEfficiency * 100 * PATENT_PROGRESS_FACTOR * catalogPace;
+    const unlockedMult = getPatentUnlockedCountProgressMultiplier(unlockedPatentCount);
+    return (
+        (rdSpend / costPerPatent) * rdEfficiency * 100 * PATENT_PROGRESS_FACTOR * catalogPace * unlockedMult
+    );
 }
 
 export type ApplyPatentRDContext = {
     currentDate: Date;
     gameStartDate: Date;
+    /** [0, 1) from a deterministic weekly RNG; scales progress by PATENT_WEEKLY_RNG_EFFICIENCY_* range. Omitted => no RNG scaling. */
+    patentWeeklyRandom01?: number;
 };
 
 function applyProgressAndMaybeUnlock(
@@ -103,14 +124,17 @@ export function applyRDToPatents(
     if (!next) return undefined;
 
     const catalogPace = getCatalogProgressPaceForPatent(company, next);
+    const unlockedCount = company.techState.unlockedPatents?.length ?? 0;
     let progressIncrement = computePatentProgressIncrement(
         rdSpend,
         costPerPatent,
         company.techState.rdEfficiency,
-        catalogPace
+        catalogPace,
+        unlockedCount
     );
     if (context) {
         progressIncrement *= getPatentProgressGameAgeMultiplier(context.currentDate, context.gameStartDate);
+        progressIncrement = applyWeeklyPatentRngEfficiency(progressIncrement, context.patentWeeklyRandom01);
     }
     progressIncrement = Math.min(PATENT_MAX_WEEKLY_PROGRESS_PERCENT, progressIncrement);
     return applyProgressAndMaybeUnlock(company, next, progressIncrement);
