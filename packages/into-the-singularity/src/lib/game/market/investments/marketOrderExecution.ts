@@ -142,13 +142,18 @@ export function executeMarketOrder(
     macro: MacroState,
     companies: Map<string, Company>
 ): ImmediateTradeResult {
+    const isBtcOrder = typeof order.asset === 'string' && order.asset === 'bitcoin';
+    if (isBtcOrder && macro.monetaryStandard === 'bitcoin') {
+        return failTrade(order.side === 'buy' ? 'bitcoin_standard_buy_blocked' : 'bitcoin_standard_sell_blocked');
+    }
+
     const portfolio = ensurePortfolio(company);
     const quote = resolveTradableQuote(order.asset, macro, companies);
     if ('error' in quote) {
         return { success: false, error: quote.error, reason: quote.reason };
     }
     const postImpactFraction = 1 - BTC_PRE_TRADE_IMPACT_FRACTION;
-    const isBtc = typeof order.asset === 'string' && order.asset === 'bitcoin';
+    const isBtc = isBtcOrder;
 
     const leg =
         order.side === 'buy'

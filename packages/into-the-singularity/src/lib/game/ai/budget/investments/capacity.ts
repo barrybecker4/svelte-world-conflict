@@ -1,6 +1,11 @@
 import type { WeeklyBudget } from '$lib/game/types';
 import { getDifficultyMultiplier } from '../percentages';
-import { isHardMaximalist, usesHardBitcoinInvestmentRules, type AIDecisionContext } from '../../shared/context';
+import {
+    isBitcoinTreasuryCompany,
+    isHardMaximalist,
+    usesHardBitcoinInvestmentRules,
+    type AIDecisionContext
+} from '../../shared/context';
 import { createMarketBuyOrder, type SupportedPortfolioAsset } from './orderHelpers';
 import { BITCOIN_ADOPTION_SIGNIFICANT_PCT, MIN_ORDER_AMOUNT } from './investmentConstants';
 
@@ -78,6 +83,10 @@ export function addBuyOrder(
     price: number,
     condition: boolean
 ): void {
+    if (context.macro.monetaryStandard === 'bitcoin' && isBitcoinTreasuryCompany(context) && asset !== 'bitcoin') {
+        return;
+    }
+    if (asset === 'bitcoin' && context.macro.monetaryStandard === 'bitcoin') return;
     if (!condition) return;
     if (!canKeepInvesting(state)) return;
     if (price <= 0) return;
@@ -94,6 +103,7 @@ export function reserveBitcoinAllocation(
     state: InvestmentState,
     hasBitcoinPriorityAdoption: boolean
 ): void {
+    if (context.macro.monetaryStandard === 'bitcoin') return;
     if (!hasBitcoinPriorityAdoption && !usesHardBitcoinInvestmentRules(context)) return;
     if ((context.macro.assetPrices.bitcoin ?? 0) <= 0) return;
     if (!canKeepInvesting(state)) return;
@@ -123,6 +133,7 @@ export function maybeAddStarterBitcoinOrder(
     hasBitcoinPriorityAdoption: boolean
 ): void {
     const { company, macro, difficulty } = context;
+    if (macro.monetaryStandard === 'bitcoin') return;
     const strictBitcoin = hasBitcoinPriorityAdoption || usesHardBitcoinInvestmentRules(context);
     if (company.portfolio.bitcoin !== 0) return;
     if ((macro.assetPrices.bitcoin ?? 0) <= 0) return;

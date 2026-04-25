@@ -30,6 +30,7 @@
     import { getDefaultPlayerName } from '$lib/game/constants/playerDefaults';
     import type { Industry, Location, StartingTier } from '$lib/game/types';
     import { getUniquePresetCompanyName } from './aiTypeSelection';
+    import { PRESET_AI_COMPETITION } from './presetAiCompetition';
     import PlayerSetupForm from './PlayerSetupForm.svelte';
     import GameSettingsForm from './GameSettingsForm.svelte';
     import ScenarioMutatorsForm from './ScenarioMutatorsForm.svelte';
@@ -167,6 +168,48 @@
             stance: lastAiStance,
             aiCompanyPreset: lastAiPreset,
         }];
+    }
+
+    function addPresetAiCompetition() {
+        let slots = [...playerSlots];
+        let added = 0;
+        for (const entry of PRESET_AI_COMPETITION) {
+            if (slots.length >= MAX_CONFIGURATION_PLAYER_SLOTS) {
+                break;
+            }
+            const slotIndex = getNextSlotIndex();
+            if (entry.kind === 'standard') {
+                slots = [
+                    ...slots,
+                    {
+                        slotIndex,
+                        type: 'AI',
+                        name: getDefaultPlayerName(slotIndex),
+                        difficulty: entry.difficulty,
+                        stance: 'diversified' satisfies AiStance,
+                    },
+                ];
+            } else {
+                slots = [
+                    ...slots,
+                    {
+                        slotIndex,
+                        type: 'AI',
+                        name: getUniquePresetCompanyName(entry.preset, slots, slotIndex),
+                        difficulty: DEFAULT_AI_DIFFICULTY,
+                        stance: AI_COMPANY_PRESET_STANCES[entry.preset],
+                        aiCompanyPreset: entry.preset,
+                    },
+                ];
+            }
+            added += 1;
+        }
+        playerSlots = slots;
+        if (added < PRESET_AI_COMPETITION.length) {
+            alert(
+                `Only ${added} of ${PRESET_AI_COMPETITION.length} preset competitors fit (player limit reached).`
+            );
+        }
     }
 
     function updateDifficulty(slotIndex: number, difficulty: AiDifficulty) {
@@ -318,6 +361,7 @@
                 {playerSlots}
                 onAddOpenSlot={addOpenSlot}
                 onAddAIPlayer={addAIPlayer}
+                onAddPresetAiCompetition={addPresetAiCompetition}
                 onUpdateDifficulty={updateDifficulty}
                 onUpdatePreset={updatePreset}
                 onUpdateStance={updateStance}

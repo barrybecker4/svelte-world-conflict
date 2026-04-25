@@ -38,6 +38,42 @@ describe('deserializeGameState', () => {
         expect(c.cash).toBe(6576814934);
     });
 
+    it('preserves fractional BTC-denominated daily values under Bitcoin standard', () => {
+        const state = minimalGameState({
+            macro: minimalMacro({
+                monetaryStandard: 'bitcoin',
+                assetPrices: { stockIndex: 1, bondIndex: 1, gold: 1, bitcoin: 50_000, realEstate: 1 }
+            })
+        });
+        state.timeControl = new TimeControlImpl(1);
+        state.companies.set(
+            'c1',
+            minimalCompany({
+                id: 'c1',
+                cash: 3.49,
+                dailyRevenue: 0.42,
+                dailyCosts: {
+                    payroll: 0.12,
+                    aiServices: 0.04,
+                    infrastructure: 0.03,
+                    debtService: 0.01,
+                    rdSpend: 0.09,
+                    marketingSpend: 0.08,
+                    taxes: 0.02,
+                    total: 0.39
+                },
+                netWorth: 13.77
+            })
+        );
+
+        deserializeGameState(state);
+        const c = state.companies.get('c1')!;
+        expect(c.cash).toBeCloseTo(3.49, 10);
+        expect(c.dailyRevenue).toBeCloseTo(0.42, 10);
+        expect(c.dailyCosts.total).toBeCloseTo(0.39, 10);
+        expect(c.netWorth).toBeCloseTo(13.77, 10);
+    });
+
     it('merges tech milestone globalProgress into module catalog when deserializing live GameState', () => {
         const quantum = TECH_MILESTONES.find((m) => m.id === 'quantum_10_qubits');
         if (!quantum) throw new Error('quantum_10_qubits');

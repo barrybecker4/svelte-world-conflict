@@ -10,8 +10,17 @@ export function ensureBitcoinStandardPortfolioSanity(state: GameState): void {
     if (state.macro.monetaryStandard !== 'bitcoin') return;
     for (const company of state.companies.values()) {
         if (company.status !== 'active') continue;
-        if (company.portfolio && typeof company.portfolio === 'object' && (company.portfolio.bitcoin ?? 0) !== 0) {
-            company.portfolio.bitcoin = 0;
+        if (company.portfolio && typeof company.portfolio === 'object') {
+            const residualBitcoin = company.portfolio.bitcoin ?? 0;
+            if (residualBitcoin > 0) {
+                company.cash += residualBitcoin;
+            }
+            if (residualBitcoin !== 0) {
+                company.portfolio.bitcoin = 0;
+            }
+        }
+        if ((company.portfolioBtcExcludedFromInGameSupply ?? 0) > 0) {
+            company.portfolioBtcExcludedFromInGameSupply = 0;
         }
     }
 }

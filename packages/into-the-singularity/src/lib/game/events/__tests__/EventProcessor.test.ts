@@ -427,6 +427,40 @@ describe('processBlackSwanEvents', () => {
         expect(state.macro.assetPrices.realEstate).toBeCloseTo(300_000 * btcPerDollarSpot, 5);
     });
 
+    it('keeps Strategy-like BTC treasury by merging it into cash at transition', () => {
+        const btcPrice = 50_000;
+        const strategyPortfolio = createEmptyPortfolio();
+        strategyPortfolio.bitcoin = 843_330;
+        const strategy = minimalCompany({
+            id: 'strategy',
+            name: 'Strategy',
+            cash: 9_000_000_000,
+            portfolio: strategyPortfolio
+        });
+        const state = minimalGameState({
+            macro: {
+                ...minimalGameState().macro,
+                monetaryStandard: 'fiat',
+                occurredEventIds: [],
+                assetPrices: {
+                    stockIndex: 100,
+                    bondIndex: 100,
+                    gold: 2000,
+                    bitcoin: btcPrice,
+                    realEstate: 300_000
+                }
+            } as unknown as MacroState,
+            companies: new Map([['strategy', strategy]])
+        });
+
+        triggerBitcoinStandardEvent(state);
+
+        const c = state.companies.get('strategy')!;
+        expect(c.portfolio.bitcoin).toBe(0);
+        expect(c.cash).toBeCloseTo(843_330 + 9_000_000_000 / btcPrice, 8);
+        expect(c.cash).toBeGreaterThan(800_000);
+    });
+
     it('triggerBitcoinStandardApproachingEvent pushes event and queues bitcoin_standard cascade six months later', () => {
         const startDate = new Date('2030-01-01');
         const currentDate = new Date('2030-06-15');

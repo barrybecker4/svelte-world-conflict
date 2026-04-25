@@ -154,7 +154,7 @@ export function processWorkforceChanges(company: Company, state: GameState): voi
 
     company.humanWorkforce.averageSalary = getEffectiveHumanSalary(company, state.macro);
 
-    normalizeCompanyMoneyFields(company);
+    normalizeCompanyMoneyFields(company, state.macro);
 }
 
 function applyEarlyGameLayoffCap(company: Company, state: GameState, requestedHumanChange: number): number {

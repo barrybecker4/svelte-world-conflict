@@ -130,7 +130,7 @@ function applyBitcoinEarningsCap(
 }
 
 export function calculateValuation(company: Company, macro: MacroState): number {
-    const annualRevenue = getAnnualRevenue(company);
+    const annualRevenue = getAnnualRevenue(company, macro);
     if (annualRevenue <= 0) {
         return 0;
     }

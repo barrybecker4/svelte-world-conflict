@@ -10,36 +10,45 @@ import {
     suggestedPatentLicenseValue,
     suggestedBusinessUnitValue
 } from '$lib/game/company/formulas';
-import { getMonetaryStandardRevenueMultiplier } from '$lib/game/company/formulas/revenue';
+import {
+    calculateAnnualRevenue,
+    getMonetaryStandardRevenueMultiplier
+} from '$lib/game/company/formulas/revenue';
 import { makeCompany, makeMacro } from '$lib/game/company/testUtils/factories';
 import { getPatentsForIndustry } from '$lib/game/patents/patents';
 
 describe('getAnnualRevenue', () => {
-    it('returns 0 when trailing and daily revenue are zero', () => {
+    it('returns 0 when the TAM model and trailing are both zero', () => {
+        const macro = makeMacro();
         const company = makeCompany({
             industry: 'ai_ml',
+            marketShare: 0,
             trailingAnnualRevenue: 0,
             dailyRevenue: 0
         });
-        expect(getAnnualRevenue(company)).toBe(0);
+        expect(calculateAnnualRevenue(company, macro)).toBe(0);
+        expect(getAnnualRevenue(company, macro)).toBe(0);
     });
 
-    it('uses trailing annual revenue when > 0', () => {
+    it('is the max of trailing and the TAM + floor model', () => {
+        const macro = makeMacro();
         const company = makeCompany({
             industry: 'ai_ml',
             trailingAnnualRevenue: 10_000_000,
             dailyRevenue: 1
         });
-        expect(getAnnualRevenue(company)).toBe(10_000_000);
+        const fromModel = calculateAnnualRevenue(company, macro);
+        expect(getAnnualRevenue(company, macro)).toBe(Math.max(10_000_000, fromModel));
     });
 
-    it('annualizes daily revenue when trailing is 0 and daily > 0', () => {
+    it('uses the model when trailing is 0 (matches calculateAnnualRevenue, not daily*365 alone)', () => {
+        const macro = makeMacro();
         const company = makeCompany({
             industry: 'ai_ml',
             trailingAnnualRevenue: 0,
             dailyRevenue: 1000
         });
-        expect(getAnnualRevenue(company)).toBe(365_000);
+        expect(getAnnualRevenue(company, macro)).toBe(calculateAnnualRevenue(company, macro));
     });
 });
 
@@ -189,10 +198,12 @@ describe('calculateValuation', () => {
     it('returns 0 when annual revenue is 0', () => {
         const company = makeCompany({
             industry: 'ai_ml',
+            marketShare: 0,
             trailingAnnualRevenue: 0,
             dailyRevenue: 0
         });
         const macro = makeMacro();
+        expect(calculateAnnualRevenue(company, macro)).toBe(0);
         expect(calculateValuation(company, macro)).toBe(0);
     });
 
@@ -346,8 +357,9 @@ describe('suggestedBusinessUnitValue', () => {
     });
 
     it('returns 0 when annual revenue is zero', () => {
-        const company = makeCompany({ trailingAnnualRevenue: 0, dailyRevenue: 0 });
+        const company = makeCompany({ marketShare: 0, trailingAnnualRevenue: 0, dailyRevenue: 0 });
         const macro = makeMacro();
+        expect(getAnnualRevenue(company, macro)).toBe(0);
         expect(suggestedBusinessUnitValue(25, company, macro)).toBe(0);
     });
 

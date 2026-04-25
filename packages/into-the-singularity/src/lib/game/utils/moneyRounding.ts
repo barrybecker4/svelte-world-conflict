@@ -12,41 +12,49 @@ export function roundMoney(n: number): number {
     return Math.round(n);
 }
 
+function normalizeAmount(n: number, preserveFractional: boolean): number {
+    if (!Number.isFinite(n)) return 0;
+    return preserveFractional ? n : roundMoney(n);
+}
+
 /**
  * Round fiat / dollar-denominated company scalars and nested `dailyCosts`; does not process `activeLoans`.
  * When `activeLoans` is non-empty, skips `creditUsed` / `totalDebt` (handled by {@link normalizeCompanyLoansDollarFields}).
  */
-export function normalizeCompanyDollarFields(company: Company): void {
-    company.cash = roundMoney(company.cash ?? 0);
-    company.creditLine = roundMoney(company.creditLine ?? 0);
+export function normalizeCompanyDollarFields(company: Company, macro?: MacroState): void {
+    const preserveFractionalBtc = macro?.monetaryStandard === 'bitcoin';
+    company.cash = normalizeAmount(company.cash ?? 0, preserveFractionalBtc);
+    company.creditLine = normalizeAmount(company.creditLine ?? 0, preserveFractionalBtc);
     const hasLoans = (company.activeLoans?.length ?? 0) > 0;
     if (!hasLoans) {
-        company.creditUsed = roundMoney(company.creditUsed ?? 0);
-        company.totalDebt = roundMoney(company.totalDebt ?? 0);
+        company.creditUsed = normalizeAmount(company.creditUsed ?? 0, preserveFractionalBtc);
+        company.totalDebt = normalizeAmount(company.totalDebt ?? 0, preserveFractionalBtc);
     }
 
-    company.dailyRevenue = roundMoney(company.dailyRevenue ?? 0);
-    company.weeklyRevenue = roundMoney(company.weeklyRevenue ?? 0);
-    company.trailingAnnualRevenue = roundMoney(company.trailingAnnualRevenue ?? 0);
-    company.valuation = roundMoney(company.valuation ?? 0);
+    company.dailyRevenue = normalizeAmount(company.dailyRevenue ?? 0, preserveFractionalBtc);
+    company.weeklyRevenue = normalizeAmount(company.weeklyRevenue ?? 0, preserveFractionalBtc);
+    company.trailingAnnualRevenue = normalizeAmount(company.trailingAnnualRevenue ?? 0, preserveFractionalBtc);
+    company.valuation = normalizeAmount(company.valuation ?? 0, preserveFractionalBtc);
     if (company.valuationAtStartOfYear != null) {
-        company.valuationAtStartOfYear = roundMoney(company.valuationAtStartOfYear);
+        company.valuationAtStartOfYear = normalizeAmount(company.valuationAtStartOfYear, preserveFractionalBtc);
     }
-    if (company.taxesPaidDaily != null) company.taxesPaidDaily = roundMoney(company.taxesPaidDaily);
+    if (company.taxesPaidDaily != null) {
+        company.taxesPaidDaily = normalizeAmount(company.taxesPaidDaily, preserveFractionalBtc);
+    }
     if (company.weeklyBudgetRemaining != null) {
-        company.weeklyBudgetRemaining = roundMoney(company.weeklyBudgetRemaining);
+        company.weeklyBudgetRemaining = normalizeAmount(company.weeklyBudgetRemaining, preserveFractionalBtc);
     }
 
     const dc = company.dailyCosts;
     if (dc) {
-        dc.payroll = roundMoney(dc.payroll);
-        dc.aiServices = roundMoney(dc.aiServices);
-        dc.infrastructure = roundMoney(dc.infrastructure);
-        dc.debtService = roundMoney(dc.debtService);
-        dc.rdSpend = roundMoney(dc.rdSpend);
-        dc.marketingSpend = roundMoney(dc.marketingSpend);
-        if (dc.taxes != null) dc.taxes = roundMoney(dc.taxes);
-        dc.total = roundMoney(dc.total);
+        dc.payroll = normalizeAmount(dc.payroll, preserveFractionalBtc);
+        dc.aiServices = normalizeAmount(dc.aiServices, preserveFractionalBtc);
+        dc.infrastructure = normalizeAmount(dc.infrastructure, preserveFractionalBtc);
+        dc.debtService = normalizeAmount(dc.debtService, preserveFractionalBtc);
+        dc.rdSpend = normalizeAmount(dc.rdSpend, preserveFractionalBtc);
+        dc.marketingSpend = normalizeAmount(dc.marketingSpend, preserveFractionalBtc);
+        if (dc.taxes != null) dc.taxes = normalizeAmount(dc.taxes, preserveFractionalBtc);
+        dc.total = normalizeAmount(dc.total, preserveFractionalBtc);
     }
 
     if (company.humanWorkforce) {
@@ -109,8 +117,8 @@ export function normalizeCompanyLoansDollarFields(company: Company): void {
 /**
  * Full company normalization: dollar fields, loans, then `sharesOutstanding` and `sharePrice` from rounded valuation.
  */
-export function normalizeCompanyMoneyFields(company: Company): void {
-    normalizeCompanyDollarFields(company);
+export function normalizeCompanyMoneyFields(company: Company, macro?: MacroState): void {
+    normalizeCompanyDollarFields(company, macro);
     normalizeCompanyLoansDollarFields(company);
 
     company.sharesOutstanding = Math.max(0, roundMoney(company.sharesOutstanding ?? 0));
@@ -120,7 +128,8 @@ export function normalizeCompanyMoneyFields(company: Company): void {
         company.sharePrice = company.valuation / so;
     }
 
-    company.netWorth = roundMoney(company.netWorth ?? 0);
+    const preserveFractionalBtc = macro?.monetaryStandard === 'bitcoin';
+    company.netWorth = normalizeAmount(company.netWorth ?? 0, preserveFractionalBtc);
 }
 
 /** Large USD-scale aggregates and whole-person counts on macro. Skips BTC-denominated scalars and rates. */

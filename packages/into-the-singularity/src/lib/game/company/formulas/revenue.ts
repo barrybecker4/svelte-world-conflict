@@ -19,12 +19,15 @@ import {
 } from '$lib/game/constants/industryBudgetPreferences';
 import { getBitcoinDeflationMultiplier } from '$lib/game/company/monetary/monetaryStandard';
 
-export function getAnnualRevenue(company: Company): number {
-    if (company.trailingAnnualRevenue > 0) {
-        return company.trailingAnnualRevenue;
-    }
-
-    return company.dailyRevenue * DAYS_PER_YEAR;
+/**
+ * Annual revenue for valuation and licensing. Uses the greater of smoothed trailing revenue and
+ * the TAM + floor model so preset floors (e.g. custom AI) and structural revenue are not ignored
+ * when `trailingAnnualRevenue` has spuriously decayed (e.g. after a monetary transition).
+ */
+export function getAnnualRevenue(company: Company, macro: MacroState): number {
+    const fromModel = calculateAnnualRevenue(company, macro);
+    const trailing = company.trailingAnnualRevenue ?? 0;
+    return Math.max(trailing, fromModel);
 }
 
 function getQualityMultiplier(company: Company): number {
@@ -84,7 +87,7 @@ export function getMonetaryStandardRevenueMultiplier(macro: MacroState): number 
     return getBitcoinDeflationMultiplier(macro);
 }
 
-function calculateAnnualRevenue(company: Company, macro: MacroState): number {
+export function calculateAnnualRevenue(company: Company, macro: MacroState): number {
     const location = LOCATIONS[company.location];
     const currentTAM = CorporateCalculator.calculateCurrentTAM(company.industry, macro);
     const baseRevenue = (company.marketShare / 100) * currentTAM * getEffectiveTamRevenueScale(company, macro);

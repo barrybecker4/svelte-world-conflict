@@ -26,18 +26,6 @@ function updateCompanySharePrice(company: Company): void {
     company.sharePrice = company.valuation / sharesOutstanding;
 }
 
-function updateCompanyNetWorth(
-    company: Company,
-    macro: MacroState,
-    companies: Map<string, Company>,
-    effectiveBitcoinPrice: number
-): void {
-    const portfolio = company.portfolio;
-    const portfolioValue = portfolio ? calculatePortfolioValue(portfolio, macro, companies) : 0;
-    company.netWorth =
-        company.cash + company.valuation + portfolioValue / effectiveBitcoinPrice - (company.totalDebt ?? 0);
-}
-
 function convertCompanyToBitcoin(
     company: Company,
     macro: MacroState,
@@ -54,6 +42,12 @@ function convertCompanyToBitcoin(
         company.trailingAnnualRevenue,
         effectiveBitcoinPrice
     );
+    if (company.aiPresetAnnualRevenueFloor != null) {
+        company.aiPresetAnnualRevenueFloor = dividePositiveFieldByBitcoinPrice(
+            company.aiPresetAnnualRevenueFloor,
+            effectiveBitcoinPrice
+        );
+    }
     company.weeklyRevenue = dividePositiveFieldByBitcoinPrice(company.weeklyRevenue, effectiveBitcoinPrice);
     company.weeklyBudgetRemaining = dividePositiveFieldByBitcoinPrice(
         company.weeklyBudgetRemaining,
@@ -68,7 +62,10 @@ function convertCompanyToBitcoin(
     if (technologyState?.cumulativeRDSpend != null && technologyState.cumulativeRDSpend > 0) {
         technologyState.cumulativeRDSpend = technologyState.cumulativeRDSpend / effectiveBitcoinPrice;
     }
-    updateCompanyNetWorth(company, macro, companies, effectiveBitcoinPrice);
+    // Intentionally do not set netWorth here: while `monetaryStandard` is already `bitcoin`,
+    // `calculatePortfolioValue` omits `portfolio.bitcoin` and player_company values mix USD vs BTC
+    // `sharePrice` depending on per-company Map iteration order. `setSharePriceAtBitcoinTransitionForAllCompanies`
+    // runs after asset prices are in BTC and recomputes `netWorth` consistently.
 }
 
 export function convertCashToBitcoinForAllCompanies(state: GameState, effectiveBitcoinPrice: number): void {

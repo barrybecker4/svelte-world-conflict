@@ -1,4 +1,4 @@
-export { getAnnualRevenue, calculateDailyRevenue } from '$lib/game/company/formulas/revenue';
+export { getAnnualRevenue, calculateAnnualRevenue, calculateDailyRevenue } from '$lib/game/company/formulas/revenue';
 export { getEffectiveHumanSalary } from '$lib/game/company/formulas/salary';
 export { calculateDailyCosts } from '$lib/game/company/formulas/costs';
 export { calculateValuation } from '$lib/game/company/formulas/valuation';

@@ -65,7 +65,7 @@ export function suggestedBusinessUnitValue(revenueSharePercent: number, company:
         return 0;
     }
 
-    const annualRevenue = getAnnualRevenue(company);
+    const annualRevenue = getAnnualRevenue(company, macro);
     if (annualRevenue <= 0) {
         return 0;
     }

@@ -18,6 +18,7 @@
         playerSlots: PlayerSlot[];
         onAddOpenSlot: () => void;
         onAddAIPlayer: () => void;
+        onAddPresetAiCompetition: () => void;
         onUpdateDifficulty: (slotIndex: number, difficulty: AiDifficulty) => void;
         onUpdatePreset: (slotIndex: number, preset?: AiCompanyPreset) => void;
         onUpdateStance: (slotIndex: number, stance: AiStance) => void;
@@ -28,6 +29,7 @@
         playerSlots,
         onAddOpenSlot,
         onAddAIPlayer,
+        onAddPresetAiCompetition,
         onUpdateDifficulty,
         onUpdatePreset,
         onUpdateStance,
@@ -60,7 +62,7 @@
                     disabled={!canAddMorePlayers}
                 >
                     <span class="add-icon">+</span>
-                    Add Open Slot
+                    <span class="add-label">Add Open Slot</span>
                 </button>
             </MetricTooltip>
         </span>
@@ -72,7 +74,21 @@
                     disabled={!canAddMorePlayers}
                 >
                     <span class="add-icon">+</span>
-                    Add AI Player
+                    <span class="add-label">Add AI Player</span>
+                </button>
+            </MetricTooltip>
+        </span>
+        <span class="add-btn-wrap">
+            <MetricTooltip
+                text="Add Standard (Medium/Hard) diversified AIs plus Meta, Google, Amazon, Strategy, Nvidia, and Tesla"
+            >
+                <button
+                    class="add-btn add-preset-pack"
+                    onclick={onAddPresetAiCompetition}
+                    disabled={!canAddMorePlayers}
+                >
+                    <span class="add-icon">+</span>
+                    <span class="add-label">Preset AI competition</span>
                 </button>
             </MetricTooltip>
         </span>
@@ -184,12 +200,13 @@
 
     .add-player-buttons {
         display: flex;
-        gap: 0.5rem;
+        flex-wrap: nowrap;
+        gap: 0.35rem;
         margin-bottom: 0.5rem;
     }
 
     .add-btn-wrap {
-        flex: 1;
+        flex: 1 1 0;
         min-width: 0;
         display: flex;
     }
@@ -210,18 +227,27 @@
 
     .add-btn {
         flex: 1;
+        min-width: 0;
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 0.5rem;
-        padding: 0.4rem 0.75rem;
+        gap: 0.3rem;
+        padding: 0.4rem 0.4rem;
         background: rgba(255, 255, 255, 0.03);
         border: 2px dashed #4b5563;
         border-radius: 6px;
         color: #9ca3af;
-        font-size: 0.85rem;
+        font-size: 0.78rem;
+        line-height: 1.15;
+        white-space: normal;
+        text-align: center;
         cursor: pointer;
         transition: all 0.2s;
+    }
+
+    .add-label {
+        min-width: 0;
+        text-align: center;
     }
 
     .add-btn:hover:not(:disabled) {
@@ -244,8 +270,14 @@
         color: #c084fc;
     }
 
+    .add-btn.add-preset-pack:hover:not(:disabled) {
+        border-color: #f59e0b;
+        color: #fbbf24;
+    }
+
     .add-icon {
-        font-size: 1.25rem;
+        flex-shrink: 0;
+        font-size: 1.1rem;
         font-weight: bold;
         line-height: 1;
     }
