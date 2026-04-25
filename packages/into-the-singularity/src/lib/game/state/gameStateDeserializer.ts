@@ -151,7 +151,7 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
             backfillAchievedMilestoneDates(gs.macro, gs.config?.startDate ?? gs.currentDate);
         }
         for (const c of gs.companies.values()) {
-            normalizeCompanyMoneyFields(c);
+            normalizeCompanyMoneyFields(c, gs.macro);
         }
         /**
          * Live `GameState` carries authoritative `techMilestones` (cloned catalog advanced on the server).
@@ -180,6 +180,9 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
         : serialized.macro;
     if (macro) {
         normalizeMacroWholeUnitFields(macro);
+        for (const company of companies.values()) {
+            normalizeCompanyMoneyFields(company, macro);
+        }
         assertPortfolioBitcoinUnits(companies, macro);
     }
     const macroHistory = deserializeMacroHistory(serialized.macroHistory);

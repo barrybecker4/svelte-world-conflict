@@ -604,6 +604,29 @@ describe('investments - processInvestmentOrders', () => {
         expect(company.weeklyBudget.investmentOrders[0]).toBe(order);
     });
 
+    it('blocks bitcoin market buy under bitcoin standard (no BTC cash drain)', () => {
+        const order = { asset: 'bitcoin' as const, type: 'market' as const, side: 'buy' as const, amount: 10_000 };
+        const company = makeCompany({
+            cash: 100_000,
+            portfolio: createEmptyPortfolio(),
+            weeklyBudget: {
+                rdPercent: 0,
+                marketingPercent: 0,
+                engineeringPercent: 0,
+                manufacturingPercent: 0,
+                aiPayrollPercent: 0,
+                hiringPlan: { humans: 0, aiAssistants: 0, aiWorkers: 0, aiManagers: 0, aiExecutives: 0 },
+                investmentOrders: [order]
+            }
+        });
+        const companies = new Map<string, Company>([[company.id, company]]);
+        const macro = makeMacro({ monetaryStandard: 'bitcoin' });
+        processInvestmentOrders(company, macro, companies);
+        expect(company.cash).toBe(100_000);
+        expect(company.portfolio.bitcoin).toBe(0);
+        expect(company.weeklyBudget.investmentOrders).toHaveLength(1);
+    });
+
     it('keeps second queue slot when same order object fails on second execution', () => {
         const order = { asset: 'gold' as const, type: 'market' as const, side: 'buy' as const, amount: 500_000 };
         const company = makeCompany({

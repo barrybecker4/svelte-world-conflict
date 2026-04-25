@@ -159,6 +159,25 @@ describe('updateCompany', () => {
         expect(company.netWorth).toBe(company.cash + 0 + portfolioValue - (company.totalDebt ?? 0));
     });
 
+    it('updates profitMargin before early return on valuation bankruptcy', () => {
+        const config = minimalConfig({ startDate: new Date('2030-01-01') });
+        const state = createInitialGameState(config, minimalSetup(), 'player-1');
+        const company = Array.from(state.companies.values())[0];
+        state.currentDate = new Date('2030-01-10');
+        company.profitMargin = 0.42;
+        company.valuation = 0;
+        company.trailingAnnualRevenue = 0;
+        company.humanEmployees = 0;
+        company.aiEmployees = { assistants: 0, workers: 0, managers: 0, executives: 0 };
+
+        updateCompany(company, state);
+
+        expect(company.status).toBe('bankrupt');
+        expect(company.profitMargin).toBeCloseTo(
+            company.dailyRevenue > 0 ? (company.dailyRevenue - company.dailyCosts.total) / company.dailyRevenue : 0
+        );
+    });
+
     it('sets netWorth to cash + portfolio - debt when declaring share-price bankruptcy', () => {
         vi.spyOn(Math, 'random').mockReturnValue(0.5);
         try {

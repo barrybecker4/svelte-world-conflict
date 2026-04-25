@@ -4,7 +4,6 @@ import { normalizeCompanyRecurringFields } from '../market/recurringAssetBuyWeek
 import { objectToMap } from './serializationUtils';
 import { INDUSTRIES, normalizeAiCompanyPreset, normalizeAiStance } from '../constants';
 import { buildInitialTechState } from '../company/companyInit';
-import { normalizeCompanyMoneyFields } from './moneyRounding';
 
 function ensureMap<K extends string | number, V>(
     value: Record<string, V> | Map<K, V> | undefined | null,
@@ -80,7 +79,6 @@ export class CompanyDeserializer {
             company.aiCompanyPreset = normalizeAiCompanyPreset(company.aiCompanyPreset);
         }
         normalizeCompanyRecurringFields(company);
-        normalizeCompanyMoneyFields(company);
     }
 
     /**

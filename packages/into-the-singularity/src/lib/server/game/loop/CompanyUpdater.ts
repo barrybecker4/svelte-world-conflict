@@ -60,6 +60,7 @@ export function updateCompany(company: Company, state: GameState, options?: Upda
     company.effectiveCorporateTaxRate = taxBreakdown.effectiveRate;
     company.statutoryCorporateTaxRate = taxBreakdown.statutoryBracketRate;
     const netDaily = dailyRevenue - dailyCosts.total;
+    company.profitMargin = dailyRevenue > 0 ? netDaily / dailyRevenue : 0;
     company.cash += netDaily;
 
     if (company.status === 'bankrupt') return;
@@ -180,8 +181,6 @@ export function updateCompany(company: Company, state: GameState, options?: Upda
     const portfolioValue = calculatePortfolioValue(company.portfolio, macro, companies);
     company.netWorth = company.cash + company.valuation + portfolioValue - (company.totalDebt ?? 0);
 
-    const totalCosts = dailyCosts.total;
-    company.profitMargin = dailyRevenue > 0 ? (dailyRevenue - totalCosts) / dailyRevenue : 0;
     company.revenueGrowthRate = CorporateCalculator.calculateRevenueGrowthRate(company);
 }
 

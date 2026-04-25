@@ -1,7 +1,7 @@
 import { CurrencyDisplay } from '$lib/game/utils/currencyDisplay';
 import type { MacroState } from '$lib/game/types';
 import type { CurrencyMode } from '$lib/game/utils/currencyDisplay';
-import { BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
+import { getDisplayCapSupply } from '$lib/game/utils/currencyDisplay';
 import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
 import { formatCompactCurrency, formatCompactNumber } from '$lib/utils/compactNumberFormatting';
 
@@ -44,8 +44,8 @@ export function formatLargeCurrency(
         return macro?.monetaryStandard === 'bitcoin' || mode === 'bitcoin' ? '₿0' : '$0';
     }
     if (macro?.monetaryStandard === 'bitcoin') {
-        const globalSupply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
-        if (amount > globalSupply) return `exceeds supply (max ${formatBitcoinAmount(globalSupply)})`;
+        const displayCap = getDisplayCapSupply(macro);
+        if (amount > displayCap) return `exceeds supply (max ${formatBitcoinAmount(displayCap)})`;
         return `₿${formatCompactNumber(amount)}`;
     }
     if (macro != null && mode === 'bitcoin') {

@@ -4,6 +4,7 @@ import {
     triggerBitcoinStandardEvent
 } from '$lib/game/events/processor/bitcoinStandard';
 import type { GameState, MacroState } from '$lib/game/types';
+import { makeCompany } from '$lib/game/company/testUtils/factories';
 
 describe('convertAssetPricesToBitcoinAtTransition', () => {
     it('throws when macro.assetPrices is missing', () => {
@@ -114,5 +115,37 @@ describe('triggerBitcoinStandardEvent post-BTC drift seeding', () => {
         expect(high?.assetTargetAnnualDrift.real_estate).toBeLessThanOrEqual(0.008 + EPS);
         expect(high?.assetTargetAnnualDrift.gold).toBeGreaterThanOrEqual(-0.006);
         expect(high?.assetTargetAnnualDrift.gold).toBeLessThanOrEqual(0.001 + EPS);
+    });
+});
+
+describe('triggerBitcoinStandardEvent company revenue floor conversion', () => {
+    it('converts aiPresetAnnualRevenueFloor using the same divisor as trailingAnnualRevenue', () => {
+        const state = minimalStateForTransition();
+        const floorAnnualUsd = 1_000_000_000_000;
+        const trailingAnnualUsd = 350_000_000_000;
+        const company = makeCompany({
+            id: 'megacap-ai',
+            name: 'Megacap AI',
+            dailyRevenue: trailingAnnualUsd / 365,
+            trailingAnnualRevenue: trailingAnnualUsd,
+            aiPresetAnnualRevenueFloor: floorAnnualUsd
+        });
+        state.companies = new Map([[company.id, company]]);
+
+        triggerBitcoinStandardEvent(state, { rng: () => 0.5 });
+
+        const converted = state.companies.get(company.id);
+        expect(converted).toBeDefined();
+        const after = converted!;
+
+        expect(after.aiPresetAnnualRevenueFloor).toBeDefined();
+        if (after.aiPresetAnnualRevenueFloor == null) {
+            throw new Error('aiPresetAnnualRevenueFloor must remain defined after conversion');
+        }
+
+        const trailingRatio = trailingAnnualUsd / after.trailingAnnualRevenue;
+        const floorRatio = floorAnnualUsd / after.aiPresetAnnualRevenueFloor;
+        expect(floorRatio).toBeCloseTo(trailingRatio, 10);
+        expect(after.aiPresetAnnualRevenueFloor).toBeLessThan(floorAnnualUsd);
     });
 });

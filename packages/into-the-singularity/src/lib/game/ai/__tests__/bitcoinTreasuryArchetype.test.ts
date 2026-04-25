@@ -200,4 +200,68 @@ describe('Treasury vs non-treasury BTC buys', () => {
             .reduce((sum, o) => sum + o.amount, 0);
         expect(strategyBtc).toBeGreaterThan(googleBtc);
     });
+
+    it('does not emit bitcoin buy orders under bitcoin standard', () => {
+        const macro = minimalMacro({
+            bitcoinAdoption: 80,
+            yearsElapsed: 10,
+            monetaryStandard: 'bitcoin',
+            assetPrices: { stockIndex: 1, bondIndex: 1, gold: 1, bitcoin: 50_000, realEstate: 1 }
+        });
+        const strategyCompany = minimalCompany({
+            id: 'strategy-btc',
+            aiCompanyPreset: 'strategy',
+            aiStance: 'maximalist',
+            cash: 500_000,
+            valuation: 1_000_000
+        });
+
+        const orders = decideInvestments(
+            minimalAiDecisionContext({
+                company: strategyCompany,
+                macro,
+                difficulty: 'hard',
+                stance: 'maximalist',
+                profile: AI_COMPANY_PRESET_PROFILES.strategy
+            })
+        );
+
+        expect(orders.some(o => o.asset === 'bitcoin' && o.side === 'buy')).toBe(false);
+    });
+
+    it('does not emit any non-bitcoin buy orders for Strategy under bitcoin standard (HODL)', () => {
+        const macro = minimalMacro({
+            bitcoinAdoption: 80,
+            yearsElapsed: 10,
+            monetaryStandard: 'bitcoin',
+            marketSentiment: 0.9,
+            inflationRate: 0.2,
+            assetPrices: { stockIndex: 1, bondIndex: 1, gold: 1, bitcoin: 50_000, realEstate: 1 }
+        });
+        const strategyCompany = minimalCompany({
+            id: 'strategy-hodl',
+            aiCompanyPreset: 'strategy',
+            aiStance: 'maximalist',
+            cash: 500_000,
+            valuation: 1_000_000
+        });
+
+        const orders = decideInvestments(
+            minimalAiDecisionContext({
+                company: strategyCompany,
+                macro,
+                difficulty: 'hard',
+                stance: 'maximalist',
+                profile: AI_COMPANY_PRESET_PROFILES.strategy
+            })
+        );
+
+        expect(
+            orders.some(
+                o =>
+                    o.side === 'buy' &&
+                    (o.asset === 'stock_index' || o.asset === 'gold' || o.asset === 'real_estate' || o.asset === 'bond_index')
+            )
+        ).toBe(false);
+    });
 });
