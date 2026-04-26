@@ -65,8 +65,43 @@ const CURRENCY_RESET_BITCOIN_EVENT: BlackSwanEvent = {
     isGood: true
 };
 
+const BANK_RUN_CASCADE_EVENT: BlackSwanEvent = {
+    id: 'bank_run_cascade',
+    name: 'Bank Run Cascade',
+    description:
+        'Depositors sprint for the exit: branches jam, apps throttle withdrawals, and interbank trust evaporates. Authorities freeze accounts “temporarily” while they recapitalize insiders.',
+    baseProbability: 0,
+    severity: 4,
+    duration: { type: 'months', count: 5 },
+    assetsAffected: ['stock_index', 'bond_index'],
+    blockedByEvents: ['bitcoin_standard'],
+    primaryEffects: [
+        { type: 'fiat_confidence_change', absolute: -28, description: 'Fiat confidence drops 28 points' },
+        { type: 'stock_change', factor: 0.88, description: 'Stock markets drop 12%' },
+        { type: 'market_sentiment_change', absolute: -40, description: 'Market sentiment drops 40 points' },
+        { type: 'fear_index_change', absolute: 35, description: 'Fear index increases 35 points' }
+    ],
+    secondaryEffects: [
+        {
+            probability: 0.55,
+            effect: {
+                type: 'bitcoin_adoption_change',
+                absolute: 6,
+                description: 'Bitcoin adoption increases 6% as self-custody narrative spikes'
+            },
+            description: 'Flight to bearer assets'
+        }
+    ],
+    cascadeTriggers: [
+        { targetEvent: 'financial_crisis', probability: 0.25, delay: { type: 'months', count: 2 } },
+        { targetEvent: 'sovereign_debt_crisis', probability: 0.18, delay: { type: 'months', count: 6 } }
+    ],
+    repeatable: true
+};
+
 export const FINANCIAL_CASCADE_EVENTS: BlackSwanEvent[] = [
     INFLATION_SPIKE_EVENT,
     HYPERINFLATION_EVENT,
-    CURRENCY_RESET_BITCOIN_EVENT
+    CURRENCY_RESET_BITCOIN_EVENT,
+    BANK_RUN_CASCADE_EVENT
 ];

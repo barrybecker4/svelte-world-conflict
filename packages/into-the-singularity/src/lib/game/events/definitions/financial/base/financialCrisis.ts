@@ -63,6 +63,7 @@ export const FINANCIAL_CRISIS_EVENT: BlackSwanEvent = {
     cascadeTriggers: [
         { targetEvent: 'sovereign_debt_crisis', probability: 0.4, delay: { type: 'months', count: 6 } },
         { targetEvent: 'inflation_spike', probability: 0.3, delay: { type: 'months', count: 3 } },
-        { targetEvent: 'btc_quantum_proof', probability: 0.2, delay: { type: 'months', count: 5 } }
+        { targetEvent: 'btc_quantum_proof', probability: 0.2, delay: { type: 'months', count: 5 } },
+        { targetEvent: 'depression', probability: 0.05, delay: { type: 'months', count: 10 } }
     ]
 };

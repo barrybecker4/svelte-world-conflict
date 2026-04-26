@@ -16,5 +16,5 @@ export const AUSTERITY_EVENT: BlackSwanEvent = {
         { type: 'debt_to_gdp_change', absolute: -0.05, description: 'Debt-to-GDP decreases 5%' }
     ],
     secondaryEffects: [],
-    cascadeTriggers: []
+    cascadeTriggers: [{ targetEvent: 'depression', probability: 0.2, delay: { type: 'months', count: 8 } }]
 };

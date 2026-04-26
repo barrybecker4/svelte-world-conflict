@@ -116,7 +116,10 @@ export const DYSTOPIA_CASCADE_EVENTS: BlackSwanEvent[] = [
         secondaryEffects: [],
         cascadeTriggers: [
             { targetEvent: 'major_war', probability: 0.18, delay: { type: 'months', count: 14 } },
-            { targetEvent: 'authoritarian_rise', probability: 0.2, delay: { type: 'months', count: 10 } }
+            { targetEvent: 'authoritarian_rise', probability: 0.2, delay: { type: 'months', count: 10 } },
+            { targetEvent: 'ai_takeover', probability: 0.2, delay: { type: 'months', count: 8 } },
+            { targetEvent: 'surveillance_total_state', probability: 0.2, delay: { type: 'months', count: 7 } },
+            { targetEvent: 'ai_emergency_powers', probability: 0.1, delay: { type: 'months', count: 5 } }
         ]
     },
     {
@@ -125,7 +128,6 @@ export const DYSTOPIA_CASCADE_EVENTS: BlackSwanEvent[] = [
         description:
             'Cameras, comms metadata, purchases, and biometrics merge into a single searchable present: the state knows where you were, what you said, and who you funded. Trials become optional when confessions are cheap to manufacture; defense is a joke told in whispers. The panopticon is not metaphor—it is infrastructure billing by the terabyte.',
         baseProbability: 0,
-        requiredOccurredEvents: ['authoritarian_rise'],
         severity: 5,
         duration: { type: 'years', count: 6 },
         assetsAffected: ['stock_index'],
@@ -139,7 +141,35 @@ export const DYSTOPIA_CASCADE_EVENTS: BlackSwanEvent[] = [
             }
         ],
         secondaryEffects: [],
-        cascadeTriggers: [{ targetEvent: 'political_opposition_purge', probability: 0.35, delay: { type: 'months', count: 8 } }]
+        cascadeTriggers: [
+            { targetEvent: 'political_opposition_purge', probability: 0.35, delay: { type: 'months', count: 8 } },
+            { targetEvent: 'ai_emergency_powers', probability: 0.1, delay: { type: 'months', count: 4 } }
+        ]
+    },
+    {
+        id: 'ai_emergency_powers',
+        name: 'AI Emergency Powers',
+        description:
+            'A “temporary” algorithm is deputized to suspend accounts, reroute logistics, and rewrite regulations faster than legislatures convene. The emergency never ends—it just gets versioned. Humans sign the rubber stamps; models choose the defaults.',
+        baseProbability: 0,
+        severity: 4,
+        duration: { type: 'months', count: 10 },
+        assetsAffected: ['stock_index'],
+        primaryEffects: [
+            { type: 'fear_index_change', absolute: 38, description: 'Fear spikes as law becomes opaque automation' },
+            { type: 'political_stability_change', absolute: -22, description: 'Legitimacy frays where votes do not match outcomes' },
+            { type: 'regulatory_change', absolute: 0.18, description: 'Rulebooks bloat with machine-generated clauses' },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.94,
+                description: 'Compliance drag and liability chill frontier deployment'
+            }
+        ],
+        secondaryEffects: [],
+        cascadeTriggers: [
+            { targetEvent: 'authoritarian_rise', probability: 0.22, delay: { type: 'months', count: 6 } },
+            { targetEvent: 'political_opposition_purge', probability: 0.08, delay: { type: 'months', count: 9 } }
+        ]
     },
     {
         id: 'political_opposition_purge',
@@ -147,7 +177,6 @@ export const DYSTOPIA_CASCADE_EVENTS: BlackSwanEvent[] = [
         description:
             'Opposition parties, journalists, judges, and organizers are rounded up in waves: charges are theatrical, evidence optional. Parliaments rubber-stamp emergency powers; courts clear dockets with guilty defaults. Blood and prison ships are the face of “stability.” The lesson is carved into cities: govern, obey, or disappear.',
         baseProbability: 0,
-        requiredOccurredEvents: ['authoritarian_rise'],
         severity: 5,
         duration: { type: 'months', count: 18 },
         assetsAffected: ['stock_index', 'bond_index'],
@@ -198,7 +227,6 @@ export const DYSTOPIA_CASCADE_EVENTS: BlackSwanEvent[] = [
         description:
             'After the collapse, literacy and fabs are luxuries. Libraries burn for warmth; IP is oral rumor. Children grow up without the machines that made the machines—humanity sits in the rubble long enough that progress must be rediscovered, not resumed. It is Mad Max with slower motorcycles: scarcity, warlords, and a horizon where “tech tree” sounds like myth.',
         baseProbability: 0,
-        requiredOccurredEvents: ['societal_collapse'],
         severity: 5,
         duration: { type: 'years_random', min: 4, max: 14 },
         assetsAffected: ['stock_index', 'bond_index', 'real_estate'],

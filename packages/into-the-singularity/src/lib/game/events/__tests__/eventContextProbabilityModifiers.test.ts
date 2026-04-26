@@ -206,3 +206,78 @@ describe('getContextProbabilityMultiplier — dystopia policy combos', () => {
         expect(getContextProbabilityMultiplier(alien, after)).toBeGreaterThan(getContextProbabilityMultiplier(alien, before));
     });
 });
+
+describe('getContextProbabilityMultiplier — bitcoin standard', () => {
+    const civil = BLACK_SWAN_EVENTS.find(e => e.id === 'civil_unrest');
+    const major = BLACK_SWAN_EVENTS.find(e => e.id === 'major_war');
+    if (!civil || !major) throw new Error('events missing');
+
+    function stressedMacro(overrides: Record<string, unknown>) {
+        return {
+            macro: {
+                politicalStability: 0.4,
+                achievedMilestones: [] as string[],
+                occurredEventIds: [] as string[],
+                regulatoryEnvironment: {
+                    ai_ml: 0.5,
+                    robotics: 0.5,
+                    biotech: 0.5,
+                    energy: 0.5,
+                    finance: 0.5,
+                    semiconductors: 0.5,
+                    consumer_tech: 0.5,
+                    defense: 0.5
+                },
+                fiatConfidence: 0.95,
+                bitcoinAdoption: 5,
+                policyDecisions: new Map(),
+                ...overrides
+            }
+        } as unknown as GameState;
+    }
+
+    it('halves civil_unrest context multiplier when bitcoin_standard occurred', () => {
+        const without = stressedMacro({});
+        const withBtc = stressedMacro({ occurredEventIds: ['bitcoin_standard'] });
+        const baseM = getContextProbabilityMultiplier(civil, without);
+        expect(getContextProbabilityMultiplier(civil, withBtc)).toBeCloseTo(baseM * 0.5, 5);
+    });
+
+    it('reduces major_war context multiplier under bitcoin monetary standard', () => {
+        const without = stressedMacro({ politicalStability: 0.8 });
+        const withBtc = stressedMacro({ politicalStability: 0.8, monetaryStandard: 'bitcoin' });
+        expect(getContextProbabilityMultiplier(major, withBtc)).toBeCloseTo(
+            getContextProbabilityMultiplier(major, without) * 0.48,
+            5
+        );
+    });
+});
+
+describe('getContextProbabilityMultiplier — nuclear_meltdown fusion', () => {
+    const meltdown = BLACK_SWAN_EVENTS.find(e => e.id === 'nuclear_meltdown');
+    if (!meltdown) throw new Error('nuclear_meltdown missing');
+
+    it('applies 0.9 multiplier at fusion_10_percent milestone', () => {
+        const none = {
+            macro: {
+                politicalStability: 0.8,
+                achievedMilestones: [] as string[],
+                occurredEventIds: [] as string[],
+                regulatoryEnvironment: {},
+                fiatConfidence: 0.95,
+                bitcoinAdoption: 5,
+                policyDecisions: new Map()
+            }
+        } as unknown as GameState;
+        const fusion = {
+            macro: {
+                ...none.macro,
+                achievedMilestones: ['fusion_10_percent']
+            }
+        } as unknown as GameState;
+        expect(getContextProbabilityMultiplier(meltdown, fusion)).toBeCloseTo(
+            getContextProbabilityMultiplier(meltdown, none) * 0.9,
+            5
+        );
+    });
+});

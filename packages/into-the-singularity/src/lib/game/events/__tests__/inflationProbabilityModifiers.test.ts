@@ -14,8 +14,8 @@ function makeState(macroOverrides: Partial<MacroState>): GameState {
 
 describe('getInflationBasedProbabilityMultiplier', () => {
     it('returns 1 for events other than austerity and hyperinflation', () => {
-        const event = findBlackSwanEvent('flash_crash');
-        if (!event) throw new Error('flash_crash not found');
+        const event = findBlackSwanEvent('flash_crash_stocks');
+        if (!event) throw new Error('flash_crash_stocks not found');
         const state = makeState({ inflationRate: 0.5 });
         expect(getInflationBasedProbabilityMultiplier(event, state)).toBe(1);
     });

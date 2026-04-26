@@ -31,6 +31,10 @@ function policyOutcome(state: GameState, decisionId: string): 'yes' | 'no' | und
     return getResolvedPolicyOutcome(state.macro, decisionId);
 }
 
+function bitcoinStandardActive(macro: GameState['macro']): boolean {
+    return (macro.occurredEventIds ?? []).includes('bitcoin_standard') || macro.monetaryStandard === 'bitcoin';
+}
+
 /** Higher when AI category tech multiplier and productivity run hot — raises tail risk for AI disaster events. */
 function aiFrontierRunawayRiskMultiplier(macro: GameState['macro']): number {
     const aiMult = macro.techProgressMultiplier?.['ai'] ?? 1;
@@ -96,7 +100,7 @@ export function getContextProbabilityMultiplier(event: BlackSwanEvent, state: Ga
     if (event.id === 'nuclear_meltdown') {
         if (milestones.includes('energy_free')) m *= 0.35;
         else if (milestones.includes('fusion_40_percent')) m *= 0.55;
-        else if (milestones.includes('fusion_10_percent')) m *= 0.75;
+        else if (milestones.includes('fusion_10_percent')) m *= 0.9;
     }
 
     if (event.id === 'pandemic' || event.id === 'major_pandemic') {
@@ -151,7 +155,10 @@ export function getContextProbabilityMultiplier(event: BlackSwanEvent, state: Ga
         m *= 1.12;
     }
 
-    if (event.id === 'flash_crash' && milestones.includes('ai_workers_viable')) {
+    if (
+        (event.id === 'flash_crash_stocks' || event.id === 'flash_crash_crypto') &&
+        milestones.includes('ai_workers_viable')
+    ) {
         m *= 1.12;
     }
 
@@ -218,6 +225,15 @@ export function getContextProbabilityMultiplier(event: BlackSwanEvent, state: Ga
 
     if (event.id === 'ai_takeover' || event.id === 'ai_revolt' || event.id === 'grey_goo') {
         m *= aiFrontierRunawayRiskMultiplier(macro);
+    }
+
+    if (bitcoinStandardActive(macro)) {
+        if (event.id === 'civil_unrest') m *= 0.5;
+        if (event.id === 'political_instability') m *= 0.58;
+        if (event.id === 'authoritarian_rise') m *= 0.72;
+        if (event.id === 'major_war') m *= 0.48;
+        if (event.id === 'terrorist_attack') m *= 0.82;
+        if (event.id === 'cyberattack') m *= 0.85;
     }
 
     return m;

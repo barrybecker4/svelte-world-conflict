@@ -25,6 +25,8 @@ const EXPLOSION_EVENT_IDS = new Set([
 const ALARM_BELL_EVENT_IDS = new Set([
     'climate_catastrophe',
     'flash_crash',
+    'flash_crash_stocks',
+    'flash_crash_crypto',
     'financial_crisis',
     'sovereign_debt_crisis',
     'nuclear_meltdown',
