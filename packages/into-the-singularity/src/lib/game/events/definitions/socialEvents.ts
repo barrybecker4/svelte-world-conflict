@@ -254,6 +254,16 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
             }
         ],
         secondaryEffects: [],
-        cascadeTriggers: [{ targetEvent: 'ai_singularity_crisis', probability: 0.12, delay: { type: 'months', count: 2 } }]
+        cascadeTriggers: [
+            {
+                targetEvent: 'ai_singularity_crisis',
+                probability: 0.14,
+                delay: { type: 'months', count: 2 },
+                weightMultipliersWhenPolicy: [
+                    { decisionId: 'kill_sentient_ai', outcome: 'yes', multiplier: 1.25 },
+                    { decisionId: 'ai_alignment', outcome: 'yes', multiplier: 0.78 }
+                ]
+            }
+        ]
     }
 ];

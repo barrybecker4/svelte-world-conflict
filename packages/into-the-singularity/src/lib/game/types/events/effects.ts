@@ -163,8 +163,22 @@ export interface ConditionalEffect {
     description: string;
 }
 
+/** When set, every entry must match resolved policy outcomes for the trigger to participate in rolls. */
+export interface CascadePolicyRequirement {
+    decisionId: string;
+    outcome: 'yes' | 'no';
+}
+
 export interface CascadeTrigger {
     targetEvent: string;
     probability: number;
     delay: EventDuration;
+    /** If non-empty, trigger is skipped unless all policies match `getResolvedPolicyOutcome`. */
+    requiresAllPolicies?: CascadePolicyRequirement[];
+    /** If any milestone is listed here, trigger is skipped unless all are achieved. */
+    requiresAchievedMilestones?: string[];
+    /** If any milestone is achieved, trigger is skipped (e.g. skip struggle after energy is abundant). */
+    excludedWhenMilestones?: string[];
+    /** Multiply `probability` by each multiplier whose policy outcome matches (default 1). */
+    weightMultipliersWhenPolicy?: { decisionId: string; outcome: 'yes' | 'no'; multiplier: number }[];
 }

@@ -52,6 +52,20 @@ describe('getContextProbabilityMultiplier - ai_takeover policy guardrails', () =
         expect(two).toBeLessThan(one);
         expect(four).toBeLessThan(two);
     });
+
+    it('raises takeover odds when thought-reading is not regulated and when kill_sentient_ai is yes', () => {
+        const base = getContextProbabilityMultiplier(aiTakeover, stateWithPolicyOutcomes({}));
+        const unregulatedMind = getContextProbabilityMultiplier(
+            aiTakeover,
+            stateWithPolicyOutcomes({ tech_read_thoughts: 'no' })
+        );
+        const killYes = getContextProbabilityMultiplier(
+            aiTakeover,
+            stateWithPolicyOutcomes({ kill_sentient_ai: 'yes' })
+        );
+        expect(unregulatedMind).toBeGreaterThan(base);
+        expect(killYes).toBeGreaterThan(base);
+    });
 });
 
 describe('getContextProbabilityMultiplier — china_leads_asi_race', () => {

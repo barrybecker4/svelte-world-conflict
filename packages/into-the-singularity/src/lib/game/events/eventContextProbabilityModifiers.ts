@@ -88,6 +88,9 @@ export function getContextProbabilityMultiplier(event: BlackSwanEvent, state: Ga
         if (policyOutcome(state, 'cognitive_enhancement') === 'yes') {
             m *= 1.08;
         }
+        if (policyOutcome(state, 'tech_read_thoughts') === 'no') {
+            m *= 1.1;
+        }
     }
 
     if (event.id === 'nuclear_meltdown') {
@@ -195,6 +198,21 @@ export function getContextProbabilityMultiplier(event: BlackSwanEvent, state: Ga
         }
         if (policyOutcome(state, 'ai_ethical_lethal_decisions') === 'yes') {
             m *= 1.12;
+        }
+        if (policyOutcome(state, 'tech_read_thoughts') === 'no') {
+            m *= 1.14;
+        }
+        if (policyOutcome(state, 'kill_sentient_ai') === 'yes') {
+            m *= 1.08;
+        }
+    }
+
+    if (event.id === 'ai_revolt' || event.id === 'grey_goo') {
+        if (policyOutcome(state, 'kill_sentient_ai') === 'yes') {
+            m *= 1.06;
+        }
+        if (policyOutcome(state, 'ai_alignment') === 'yes') {
+            m *= 0.92;
         }
     }
 

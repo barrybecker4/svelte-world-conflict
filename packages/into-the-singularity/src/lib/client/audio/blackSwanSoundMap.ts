@@ -12,7 +12,14 @@ const EXPLOSION_EVENT_IDS = new Set([
     'nuclear_war_extinction',
     'asteroid_impact',
     'terrorist_attack',
-    'kessler_syndrome'
+    'kessler_syndrome',
+    'planetary_independence_war',
+    'mars_regional_ownership_war',
+    'mars_red_green_civil_war',
+    'uploaded_biohuman_war',
+    'preemptive_alien_strike',
+    'mistaken_alien_war',
+    'dangerous_aliens_destroy_humanity'
 ]);
 
 const ALARM_BELL_EVENT_IDS = new Set([
@@ -32,7 +39,11 @@ const ALARM_BELL_EVENT_IDS = new Set([
     'supply_chain_collapse',
     'fiscal_cliff_standoff',
     'solar_superstorm',
-    'stablecoin_depeg'
+    'stablecoin_depeg',
+    'ai_world_government',
+    'uploaded_legacy_energy_struggle',
+    'asteroid_company_fiefdoms',
+    'alien_cultural_contagion'
 ]);
 
 export function getBlackSwanSoundForEvent(eventId: string): SoundType {

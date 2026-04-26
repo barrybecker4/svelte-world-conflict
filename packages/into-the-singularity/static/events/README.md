@@ -44,3 +44,10 @@ Dystopia cascade events (`dystopiaCascadeEvents.ts`; bespoke wide banners genera
 - `lost_generation_dark_age.jpg` – post-collapse knowledge decay
 
 Use images without text overlays; the dialog already shows title and description.
+
+Policy narrative events (`policyNarrativeEvents.ts` and `extraordinaryEvents.ts` alien branches):
+
+- `ai_world_government.jpg`, `benevolent_ai_utopia.jpg`, `hedonic_ai_dystopia.jpg`, `ai_managed_continuity.jpg`, `ai_constitutional_monarchy.jpg`
+- `uploaded_legacy_energy_struggle.jpg`, `uploaded_worker_general_strike.jpg`, `uploaded_biohuman_war.jpg`, `uploaded_humans_extinguish_biologicals.jpg`, `biologicals_extinguish_uploads.jpg`, `substrate_peace_accord.jpg`
+- `planetary_independence_war.jpg`, `mars_regional_ownership_war.jpg`, `mars_red_green_civil_war.jpg`, `asteroid_company_fiefdoms.jpg`
+- `benign_aliens_share_knowledge.jpg`, `dangerous_aliens_destroy_humanity.jpg`, `preemptive_alien_strike.jpg`, `mistaken_alien_war.jpg`, `alien_cultural_contagion.jpg`

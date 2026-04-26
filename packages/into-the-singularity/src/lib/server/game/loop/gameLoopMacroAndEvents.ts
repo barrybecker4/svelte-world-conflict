@@ -11,6 +11,7 @@ import {
 import { recordSnapshot, updateAssetPrices, updateLastSnapshotAfterEvents } from '../macro/MacroHistoryManager';
 import { advanceGlobalTech, getMilestone, getMilestoneRamifications, TECH_MILESTONES } from '$lib/game/techTree/techTree';
 import { queuePolicyQuestionsForMilestone } from '$lib/game/policy/policyQueue';
+import { rollPolicyNarrativesForNewMilestone } from '$lib/game/policy/policyNarrativeRolls';
 import type { GameState } from '$lib/game/types';
 import {
     buildMultiplierEventLinesFromEventEffects,
@@ -108,6 +109,7 @@ function appendTechMilestoneEvents(
         }
         ensurePolicyState();
         queuePolicyQuestionsForMilestone(state.macro, milestone, Date.now(), state.config.policyVoteTimeoutMs, state);
+        rollPolicyNarrativesForNewMilestone(state, milestone);
     }
 }
 

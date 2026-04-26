@@ -42,9 +42,9 @@ export const EXTRAORDINARY_EVENTS: BlackSwanEvent[] = [
         assetsAffected: ['stock_index'],
         probabilityModifiersFromPolicy: [
             { decisionId: 'broadcast_presence', outcome: 'no', multiplier: 0.25 },
-            { decisionId: 'broadcast_presence', outcome: 'yes', multiplier: 2 },
-            { decisionId: 'terraforming', outcome: 'yes', multiplier: 1.12 },
-            { decisionId: 'celestial_ownership', outcome: 'yes', multiplier: 1.1 }
+            { decisionId: 'broadcast_presence', outcome: 'yes', multiplier: 4 },
+            { decisionId: 'terraforming', outcome: 'yes', multiplier: 1.4 },
+            { decisionId: 'celestial_ownership', outcome: 'yes', multiplier: 1.3 }
         ],
         primaryEffects: [
             { type: 'stock_change', factor: 0.8, description: 'Stock markets drop 20%' },
@@ -64,9 +64,61 @@ export const EXTRAORDINARY_EVENTS: BlackSwanEvent[] = [
         secondaryEffects: [],
         cascadeMode: 'exclusive',
         cascadeTriggers: [
-            { targetEvent: 'alien_collaboration', probability: 0.4, delay: { type: 'months', count: 3 } },
-            { targetEvent: 'refugee_crisis', probability: 0.2, delay: { type: 'months', count: 9 } },
-            { targetEvent: 'alien_war', probability: 0.4, delay: { type: 'months', count: 6 } }
+            {
+                targetEvent: 'alien_collaboration',
+                probability: 0.3,
+                delay: { type: 'months', count: 3 },
+                weightMultipliersWhenPolicy: [
+                    { decisionId: 'human_sanctity', outcome: 'yes', multiplier: 0.88 },
+                    { decisionId: 'protect_microbial_life', outcome: 'no', multiplier: 0.9 }
+                ]
+            },
+            {
+                targetEvent: 'benign_aliens_share_knowledge',
+                probability: 0.14,
+                delay: { type: 'months', count: 3 },
+                weightMultipliersWhenPolicy: [
+                    { decisionId: 'human_sanctity', outcome: 'no', multiplier: 1.2 },
+                    { decisionId: 'protect_microbial_life', outcome: 'yes', multiplier: 1.25 }
+                ]
+            },
+            { targetEvent: 'refugee_crisis', probability: 0.16, delay: { type: 'months', count: 9 } },
+            {
+                targetEvent: 'alien_war',
+                probability: 0.26,
+                delay: { type: 'months', count: 6 },
+                weightMultipliersWhenPolicy: [
+                    { decisionId: 'human_sanctity', outcome: 'yes', multiplier: 1.22 },
+                    { decisionId: 'protect_microbial_life', outcome: 'no', multiplier: 1.18 }
+                ]
+            },
+            {
+                targetEvent: 'dangerous_aliens_destroy_humanity',
+                probability: 0.08,
+                delay: { type: 'months', count: 5 },
+                weightMultipliersWhenPolicy: [
+                    { decisionId: 'human_sanctity', outcome: 'no', multiplier: 1.95 },
+                    { decisionId: 'protect_microbial_life', outcome: 'yes', multiplier: 1.75 }
+                ]
+            },
+            {
+                targetEvent: 'preemptive_alien_strike',
+                probability: 0.08,
+                delay: { type: 'months', count: 4 },
+                weightMultipliersWhenPolicy: [
+                    { decisionId: 'human_sanctity', outcome: 'yes', multiplier: 2.1 },
+                    { decisionId: 'protect_microbial_life', outcome: 'no', multiplier: 1.95 }
+                ]
+            },
+            {
+                targetEvent: 'mistaken_alien_war',
+                probability: 0.06,
+                delay: { type: 'months', count: 7 },
+                weightMultipliersWhenPolicy: [
+                    { decisionId: 'human_sanctity', outcome: 'no', multiplier: 1.65 },
+                    { decisionId: 'protect_microbial_life', outcome: 'no', multiplier: 1.65 }
+                ]
+            }
         ]
     },
     {
