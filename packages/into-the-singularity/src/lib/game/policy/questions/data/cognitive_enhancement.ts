@@ -28,7 +28,14 @@ export const POLICY_QUESTIONS_COGNITIVE_ENHANCEMENT: PolicyQuestion[] = [
                 description: 'Job restrictions by enhancement'
             }
         ],
-        effectsNo: [{ macroField: 'politicalStability', type: 'macro_delta', value: 0.01, description: 'Status quo' }],
+        effectsNo: [
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: 0.01,
+                description: 'Status quo'
+            }
+        ],
         consequenceYes: 'Certain jobs may only be open to those with enhancements (astronaut, researcher, soldier)',
         consequenceNo: 'Status quo',
         scenarioAxes: { techPro: 'yes' },
