@@ -15,6 +15,8 @@ describe('getBlackSwanSoundForEvent', () => {
 
     it('maps alarm-bell event ids', () => {
         expect(getBlackSwanSoundForEvent('flash_crash')).toBe(SOUNDS.BLACK_SWAN_ALARM_BELL);
+        expect(getBlackSwanSoundForEvent('flash_crash_stocks')).toBe(SOUNDS.BLACK_SWAN_ALARM_BELL);
+        expect(getBlackSwanSoundForEvent('flash_crash_crypto')).toBe(SOUNDS.BLACK_SWAN_ALARM_BELL);
         expect(getBlackSwanSoundForEvent('ai_takeover')).toBe(SOUNDS.BLACK_SWAN_ALARM_BELL);
         expect(getBlackSwanSoundForEvent('ai_singularity_crisis')).toBe(SOUNDS.BLACK_SWAN_ALARM_BELL);
         expect(getBlackSwanSoundForEvent('supply_chain_collapse')).toBe(SOUNDS.BLACK_SWAN_ALARM_BELL);

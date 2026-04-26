@@ -20,12 +20,29 @@ function minimalGameState(overrides: Partial<GameState> = {}): GameState {
         occurredEventIds: [] as string[],
         achievedMilestones: [],
         unemploymentRate: 0.05,
+        inflationRate: 0.02,
+        debtToGdp: 0.5,
         assetPrices: { stockIndex: 100, bondIndex: 100, gold: 100, bitcoin: 100, realEstate: 100 },
         stockIndexEventFactors: {},
+        regulatoryEnvironment: {
+            ai_ml: 0.5,
+            robotics: 0.5,
+            biotech: 0.5,
+            energy: 0.5,
+            finance: 0.5,
+            semiconductors: 0.5,
+            consumer_tech: 0.5,
+            defense: 0.5
+        },
+        policyDecisions: new Map(),
         ...overrides
     } as unknown as MacroState;
     return {
-        config: { blackSwanMultiplier: 1, startDate: new Date('2030-01-01') } as GameState['config'],
+        config: {
+            blackSwanMultiplier: 1,
+            startDate: new Date('2030-01-01'),
+            negativeOutcomeBias: 1
+        } as GameState['config'],
         macro,
         companies: new Map(),
         events: [],
@@ -219,7 +236,7 @@ describe('processBlackSwanEvents', () => {
             currentDate: afterGrace,
             macro: {
                 ...minimalGameState().macro,
-                occurredEventIds: ['flash_crash'],
+                occurredEventIds: ['flash_crash_stocks'],
                 activeEvents: []
             } as unknown as MacroState
         });
@@ -231,12 +248,12 @@ describe('processBlackSwanEvents', () => {
             occurredEventIds: state.macro.occurredEventIds ?? [],
             policyDecisions: state.macro.policyDecisions
         });
-        expect(pool.find(e => e.id === 'flash_crash')).toBeUndefined();
+        expect(pool.find(e => e.id === 'flash_crash_stocks')).toBeUndefined();
         const randomFn = vi.spyOn(Math, 'random').mockReturnValue(1);
         try {
             const triggered = processBlackSwanEvents(state);
-            expect(triggered.every(e => e.id !== 'flash_crash')).toBe(true);
-            expect((state.macro.occurredEventIds ?? []).filter(id => id === 'flash_crash')).toHaveLength(1);
+            expect(triggered.every(e => e.id !== 'flash_crash_stocks')).toBe(true);
+            expect((state.macro.occurredEventIds ?? []).filter(id => id === 'flash_crash_stocks')).toHaveLength(1);
         } finally {
             randomFn.mockRestore();
         }
@@ -263,7 +280,11 @@ describe('processBlackSwanEvents', () => {
         const startDate = new Date('2030-01-01');
         const afterGrace = new Date('2030-02-15');
         const state = minimalGameState({
-            config: { blackSwanMultiplier: 1, startDate } as GameState['config'],
+            config: {
+                blackSwanMultiplier: 1,
+                startDate,
+                negativeOutcomeBias: 1
+            } as GameState['config'],
             currentDate: afterGrace,
             macro: {
                 ...minimalGameState().macro,
@@ -271,9 +292,14 @@ describe('processBlackSwanEvents', () => {
                 pendingCascades: [{ eventId: 'inflation_spike', triggerDate: afterGrace }]
             } as unknown as MacroState
         });
-        processBlackSwanEvents(state);
-        expect(state.macro.activeEvents).toHaveLength(0);
-        expect(state.macro.pendingCascades).toHaveLength(0);
+        const randomFn = vi.spyOn(Math, 'random').mockReturnValue(1);
+        try {
+            processBlackSwanEvents(state);
+            expect(state.macro.activeEvents).toHaveLength(0);
+            expect(state.macro.pendingCascades).toHaveLength(0);
+        } finally {
+            randomFn.mockRestore();
+        }
     });
 
     it('clears recurring asset buys and logs cancellation when Bitcoin standard triggers', () => {

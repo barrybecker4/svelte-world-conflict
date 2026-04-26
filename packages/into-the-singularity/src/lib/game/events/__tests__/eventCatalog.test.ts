@@ -128,15 +128,15 @@ describe('getAvailableEvents', () => {
         expect(result.find(e => e.id === 'quantum_cryptography_break')).toBeUndefined();
     });
 
-    it('includes flash_crash and major_war when they have not yet occurred', () => {
+    it('includes flash_crash_stocks and major_war when they have not yet occurred', () => {
         const result = getAvailableEvents(macro());
-        expect(result.find(e => e.id === 'flash_crash')).toBeDefined();
+        expect(result.find(e => e.id === 'flash_crash_stocks')).toBeDefined();
         expect(result.find(e => e.id === 'major_war')).toBeDefined();
     });
 
     it('excludes non-repeatable events already in occurredEventIds', () => {
-        const result = getAvailableEvents(macro({ occurredEventIds: ['flash_crash'] }));
-        expect(result.find(e => e.id === 'flash_crash')).toBeUndefined();
+        const result = getAvailableEvents(macro({ occurredEventIds: ['depression'] }));
+        expect(result.find(e => e.id === 'depression')).toBeUndefined();
     });
 
     it('still includes repeatable events when that id is in occurredEventIds', () => {
@@ -350,7 +350,7 @@ describe('getPolicyProbabilityMultiplier', () => {
             ['strict_crypto_regulation', { outcome: 'yes' }],
             ['debank_crypto', { outcome: 'yes' }]
         ]);
-        expect(getPolicyProbabilityMultiplier(event!, pm(decisions))).toBeCloseTo(0.45 * 0.72, 5);
+        expect(getPolicyProbabilityMultiplier(event!, pm(decisions))).toBeCloseTo(0.45 * 0.52, 5);
     });
 
     it('stablecoin_depeg scales down when strict_crypto_regulation is yes', () => {
@@ -382,7 +382,7 @@ describe('getPolicyProbabilityMultiplier', () => {
             ['strict_crypto_regulation', { outcome: 'yes' }],
             ['debank_crypto', { outcome: 'yes' }]
         ]);
-        expect(getPolicyProbabilityMultiplier(event!, pm(decisions))).toBeCloseTo(0.8 * 0.71, 5);
+        expect(getPolicyProbabilityMultiplier(event!, pm(decisions))).toBeCloseTo(0.8 * 0.61, 5);
     });
 
     it('uses policyOutcomeLedger when policyDecisions no longer has the id (pruned)', () => {
@@ -445,9 +445,11 @@ describe('dystopia cascade events (availability)', () => {
         expect(getAvailableEvents(macro({ occurredEventIds: ['authoritarian_rise'] })).find(e => e.id === 'genocide_unwanted_demographics')).toBeUndefined();
     });
 
-    it('includes lost_generation_dark_age after societal_collapse when not yet fired', () => {
+    it('excludes lost_generation_dark_age once it has occurred', () => {
         expect(
-            getAvailableEvents(macro({ occurredEventIds: ['societal_collapse'] })).find(e => e.id === 'lost_generation_dark_age')
-        ).toBeDefined();
+            getAvailableEvents(macro({ occurredEventIds: ['lost_generation_dark_age'] })).find(
+                e => e.id === 'lost_generation_dark_age'
+            )
+        ).toBeUndefined();
     });
 });

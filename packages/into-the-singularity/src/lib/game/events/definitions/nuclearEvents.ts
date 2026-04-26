@@ -30,7 +30,8 @@ export const NUCLEAR_EVENTS: BlackSwanEvent[] = [
         secondaryEffects: [],
         cascadeTriggers: [
             { targetEvent: 'nuclear_war_collapse', probability: 0.4, delay: { type: 'months', count: 12 } },
-            { targetEvent: 'societal_collapse', probability: 0.35, delay: { type: 'months', count: 9 } }
+            { targetEvent: 'societal_collapse', probability: 0.35, delay: { type: 'months', count: 9 } },
+            { targetEvent: 'energy_blackout', probability: 0.3, delay: { type: 'months', count: 2 } }
         ]
     },
     {
@@ -64,7 +65,9 @@ export const NUCLEAR_EVENTS: BlackSwanEvent[] = [
             { type: 'political_stability_change', absolute: -90, description: 'Political stability drops 90 points' }
         ],
         secondaryEffects: [],
+        cascadeMode: 'exclusive',
         cascadeTriggers: [
+            { targetEvent: 'lost_generation_dark_age', probability: 0.7, delay: { type: 'months', count: 6 } },
             { targetEvent: 'nuclear_war_extinction', probability: 0.3, delay: { type: 'months', count: 6 } }
         ]
     },

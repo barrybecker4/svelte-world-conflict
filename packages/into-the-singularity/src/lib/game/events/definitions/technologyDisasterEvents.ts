@@ -65,6 +65,7 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
         name: 'Major Nuclear Meltdown',
         description: 'A Chernobyl-like nuclear disaster causes widespread contamination and economic disruption.',
         baseProbability: 0.025,
+        blockedWhenMilestones: ['energy_free'],
         severity: 4,
         duration: { type: 'years', count: 1 },
         assetsAffected: ['stock_index', 'real_estate'],
@@ -180,7 +181,8 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
                     { decisionId: 'kill_sentient_ai', outcome: 'yes', multiplier: 1.28 },
                     { decisionId: 'ai_alignment', outcome: 'yes', multiplier: 0.75 }
                 ]
-            }
+            },
+            { targetEvent: 'ai_emergency_powers', probability: 0.1, delay: { type: 'months', count: 4 } }
         ]
     }
 ];

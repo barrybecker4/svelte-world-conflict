@@ -42,6 +42,7 @@ export const SOVEREIGN_DEBT_CRISIS_EVENT: BlackSwanEvent = {
         }
     ],
     cascadeTriggers: [
+        { targetEvent: 'austerity', probability: 0.2, delay: { type: 'months', count: 4 } },
         { targetEvent: 'global_cbdc_launch', probability: 0.3, delay: { type: 'months', count: 12 } },
         { targetEvent: 'inflation_spike', probability: 0.35, delay: { type: 'months', count: 2 } },
         { targetEvent: 'civil_unrest', probability: 0.3, delay: { type: 'months', count: 3 } },

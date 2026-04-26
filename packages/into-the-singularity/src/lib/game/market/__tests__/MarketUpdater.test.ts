@@ -128,7 +128,7 @@ describe('MarketUpdater - Stock index recovery', () => {
             cumulativeInflation: 0,
             activeEvents: [
                 {
-                    id: 'flash_crash',
+                    id: 'flash_crash_stocks',
                     name: '',
                     description: '',
                     startDate: now,

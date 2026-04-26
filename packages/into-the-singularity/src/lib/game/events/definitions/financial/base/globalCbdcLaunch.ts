@@ -43,10 +43,12 @@ export const GLOBAL_CBDC_LAUNCH_EVENT: BlackSwanEvent = {
         }
     ],
     cascadeTriggers: [
+        { targetEvent: 'authoritarian_rise', probability: 0.3, delay: { type: 'months', count: 9 } },
         { targetEvent: 'currency_reset_bitcoin', probability: 0.1, delay: { type: 'months', count: 12 } },
         { targetEvent: 'sovereign_debt_crisis', probability: 0.1, delay: { type: 'months', count: 12 } },
         { targetEvent: 'cbdc_social_credit_mesh', probability: 0.28, delay: { type: 'months', count: 8 } },
         { targetEvent: 'cbdc_expiring_wallets', probability: 0.24, delay: { type: 'months', count: 10 } },
-        { targetEvent: 'cbdc_merchant_category_locks', probability: 0.22, delay: { type: 'months', count: 7 } }
+        { targetEvent: 'cbdc_merchant_category_locks', probability: 0.22, delay: { type: 'months', count: 7 } },
+        { targetEvent: 'bank_run_cascade', probability: 0.14, delay: { type: 'months', count: 5 } }
     ]
 };

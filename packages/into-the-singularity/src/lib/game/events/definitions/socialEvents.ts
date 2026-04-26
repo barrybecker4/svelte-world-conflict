@@ -103,7 +103,42 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
                 description: 'Flight to censorship-resistant money'
             }
         ],
-        cascadeTriggers: [],
+        cascadeTriggers: [{ targetEvent: 'civil_war', probability: 0.05, delay: { type: 'months', count: 4 } }],
+        repeatable: true
+    },
+    {
+        id: 'civil_war',
+        name: 'Civil War',
+        description:
+            'Street battles metastasize into organized factions controlling territory. Supply lines are taxed, elections stop, and neighbors pick sides before the world agrees on a name for the conflict.',
+        baseProbability: 0,
+        severity: 5,
+        duration: { type: 'years_random', min: 1, max: 5 },
+        assetsAffected: ['stock_index', 'real_estate'],
+        primaryEffects: [
+            { type: 'gdp_change', absolute: -0.08, description: 'GDP growth drops 8%' },
+            { type: 'population_change', absolute: -0.03, description: '3% of humanity lost to civil war' },
+            { type: 'political_stability_change', absolute: -55, description: 'Political stability drops 55 points' },
+            { type: 'market_sentiment_change', absolute: -45, description: 'Market sentiment drops 45 points' },
+            { type: 'fear_index_change', absolute: 55, description: 'Fear index increases 55 points' },
+            {
+                type: 'industry_tam_multiply',
+                target: 'defense',
+                factor: 1.35,
+                description: 'Defense industry TAM increases 35%'
+            },
+            {
+                type: 'tech_progress_event_factor',
+                factor: 0.9,
+                description: 'Capital flight and checkpoints stall labs and logistics'
+            }
+        ],
+        secondaryEffects: [],
+        cascadeTriggers: [
+            { targetEvent: 'refugee_crisis', probability: 0.35, delay: { type: 'months', count: 6 } },
+            { targetEvent: 'major_war', probability: 0.12, delay: { type: 'months', count: 14 } },
+            { targetEvent: 'regional_secession_crisis', probability: 0.18, delay: { type: 'months', count: 8 } }
+        ],
         repeatable: true
     },
     {

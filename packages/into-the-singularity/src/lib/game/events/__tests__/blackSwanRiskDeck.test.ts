@@ -96,7 +96,7 @@ describe('computeAdjustedDailyBlackSwanProbability', () => {
         const dailyStrict = computeAdjustedDailyBlackSwanProbability(event, strictOnly);
         const dailyBoth = computeAdjustedDailyBlackSwanProbability(event, strictAndDebank);
         expect(dailyBoth).toBeLessThan(dailyStrict);
-        expect(dailyBoth / dailyStrict).toBeCloseTo(0.72, 5);
+        expect(dailyBoth / dailyStrict).toBeCloseTo(0.52, 5);
     });
 
     it('reduces stablecoin_depeg daily probability under strict crypto regulation', () => {
@@ -138,7 +138,7 @@ describe('computeAdjustedDailyBlackSwanProbability', () => {
         const dailyNo = computeAdjustedDailyBlackSwanProbability(event, baseState);
         const dailyYes = computeAdjustedDailyBlackSwanProbability(event, yesState);
         expect(dailyYes).toBeGreaterThan(dailyNo);
-        expect(dailyYes / dailyNo).toBeCloseTo(8, 5);
+        expect(dailyYes / dailyNo).toBeCloseTo(16, 5);
     });
 
     it('increases austerity daily probability when inflation rises (inflation multiplier)', () => {
@@ -270,12 +270,12 @@ describe('getBlackSwanRiskDeck', () => {
             currentDate: new Date('2030-06-15'),
             macro: {
                 ...minimalGameState().macro,
-                activeEvents: [activeEvent('flash_crash', future)]
+                activeEvents: [activeEvent('flash_crash_stocks', future)]
             } as unknown as MacroState
         });
         const deck = getBlackSwanRiskDeck(state, { limit: 50 });
         expect(deck.phase).toBe('active');
-        expect(deck.entries.some(e => e.id === 'flash_crash')).toBe(false);
+        expect(deck.entries.some(e => e.id === 'flash_crash_stocks')).toBe(false);
     });
 
     it('omits events with zero daily probability', () => {

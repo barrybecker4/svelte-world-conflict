@@ -101,7 +101,7 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
                 description: 'Flight to alternative stores of value'
             }
         ],
-        cascadeTriggers: [],
+        cascadeTriggers: [{ targetEvent: 'major_war', probability: 0.23, delay: { type: 'months', count: 8 } }],
         repeatable: true
     },
     {
@@ -139,7 +139,33 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
                 description: 'Crypto infrastructure seen as vulnerable'
             }
         ],
-        cascadeTriggers: [{ targetEvent: 'energy_blackout', probability: 0.2, delay: { type: 'months', count: 3 } }],
+        cascadeTriggers: [
+            { targetEvent: 'energy_blackout', probability: 0.2, delay: { type: 'months', count: 3 } },
+            { targetEvent: 'major_war', probability: 0.1, delay: { type: 'months', count: 10 } },
+            { targetEvent: 'flash_crash_stocks', probability: 0.2, delay: { type: 'days', count: 3 } }
+        ],
+        repeatable: true
+    },
+    {
+        id: 'regional_secession_crisis',
+        name: 'Regional Secession Crisis',
+        description:
+            'A wealthy region votes to leave, freezes tax remittances, and guards its ports. Capitals threaten force; markets price sovereign breakup before diplomats find adjectives softer than “treason.”',
+        baseProbability: 0,
+        severity: 4,
+        duration: { type: 'months', count: 14 },
+        assetsAffected: ['stock_index', 'bond_index'],
+        primaryEffects: [
+            { type: 'political_stability_change', absolute: -38, description: 'Political stability drops 38 points' },
+            { type: 'gdp_change', absolute: -0.03, description: 'GDP growth drops 3%' },
+            { type: 'market_sentiment_change', absolute: -28, description: 'Market sentiment drops 28 points' },
+            { type: 'fear_index_change', absolute: 32, description: 'Fear index increases 32 points' }
+        ],
+        secondaryEffects: [],
+        cascadeTriggers: [
+            { targetEvent: 'refugee_crisis', probability: 0.28, delay: { type: 'months', count: 5 } },
+            { targetEvent: 'major_war', probability: 0.14, delay: { type: 'months', count: 11 } }
+        ],
         repeatable: true
     },
     {

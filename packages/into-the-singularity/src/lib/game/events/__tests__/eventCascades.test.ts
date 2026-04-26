@@ -122,7 +122,7 @@ describe('queueCascadeTriggers', () => {
             secondaryEffects: [],
             cascadeMode: 'exclusive',
             cascadeTriggers: [
-                { targetEvent: 'flash_crash', probability: 0, delay: { type: 'days', count: 1 } },
+                { targetEvent: 'flash_crash_stocks', probability: 0, delay: { type: 'days', count: 1 } },
                 { targetEvent: 'major_war', probability: 0, delay: { type: 'days', count: 1 } }
             ]
         };
@@ -139,8 +139,8 @@ describe('queueCascadeTriggers', () => {
 
     it('independent mode queues each trigger whose roll is below its probability', () => {
         const state = minimalState();
-        const event = BLACK_SWAN_EVENTS.find(candidate => candidate.id === 'flash_crash');
-        if (!event) throw new Error('flash_crash event not found');
+        const event = BLACK_SWAN_EVENTS.find(candidate => candidate.id === 'flash_crash_stocks');
+        if (!event) throw new Error('flash_crash_stocks event not found');
 
         const randomSpy = vi.spyOn(Math, 'random').mockReturnValueOnce(0.1).mockReturnValueOnce(1);
 
@@ -153,12 +153,40 @@ describe('queueCascadeTriggers', () => {
         expect(state.macro.pendingCascades).toHaveLength(1);
         expect(state.macro.pendingCascades[0].eventId).toBe('financial_crisis');
     });
+
+    it('nuclear_war_collapse exclusive cascade queues lost_generation_dark_age in the lower weight band', () => {
+        const state = minimalState();
+        const event = BLACK_SWAN_EVENTS.find(c => c.id === 'nuclear_war_collapse');
+        if (!event) throw new Error('nuclear_war_collapse missing');
+        const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.35);
+        try {
+            queueCascadeTriggers(event, state);
+        } finally {
+            randomSpy.mockRestore();
+        }
+        expect(state.macro.pendingCascades).toHaveLength(1);
+        expect(state.macro.pendingCascades[0].eventId).toBe('lost_generation_dark_age');
+    });
+
+    it('nuclear_war_collapse exclusive cascade queues nuclear_war_extinction in the upper weight band', () => {
+        const state = minimalState();
+        const event = BLACK_SWAN_EVENTS.find(c => c.id === 'nuclear_war_collapse');
+        if (!event) throw new Error('nuclear_war_collapse missing');
+        const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.95);
+        try {
+            queueCascadeTriggers(event, state);
+        } finally {
+            randomSpy.mockRestore();
+        }
+        expect(state.macro.pendingCascades).toHaveLength(1);
+        expect(state.macro.pendingCascades[0].eventId).toBe('nuclear_war_extinction');
+    });
 });
 
 describe('negative outcome bias on cascade scaling', () => {
     const delay = { type: 'days' as const, count: 1 };
     const dystopiaParent = { id: 'china_leads_asi_race' } as BlackSwanEvent;
-    const nonDystopiaParent = { id: 'flash_crash' } as BlackSwanEvent;
+    const nonDystopiaParent = { id: 'flash_crash_stocks' } as BlackSwanEvent;
 
     it('detects parent in dystopia catalog', () => {
         expect(

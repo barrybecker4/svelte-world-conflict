@@ -23,10 +23,11 @@ const SOCIETAL_COLLAPSE_EVENT: BlackSwanEvent = {
             description: 'Institutional collapse and broken supply chains halt most coordinated R&D'
         }
     ],
-        secondaryEffects: [],
-        cascadeTriggers: [
-            { targetEvent: 'lost_generation_dark_age', probability: 0.4, delay: { type: 'years', count: 3 } }
-        ]
+    secondaryEffects: [],
+    cascadeTriggers: [
+        { targetEvent: 'lost_generation_dark_age', probability: 0.4, delay: { type: 'years', count: 3 } },
+        { targetEvent: 'humanity_wipeout', probability: 0.1, delay: { type: 'months', count: 6 } }
+    ]
 };
 
 export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
@@ -60,7 +61,9 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
         secondaryEffects: [],
         cascadeTriggers: [
             { targetEvent: 'refugee_crisis', probability: 0.25, delay: { type: 'months', count: 9 } },
-            { targetEvent: 'civil_unrest', probability: 0.3, delay: { type: 'months', count: 6 } }
+            { targetEvent: 'civil_unrest', probability: 0.3, delay: { type: 'months', count: 6 } },
+            { targetEvent: 'societal_collapse', probability: 0.1, delay: { type: 'months', count: 18 } },
+            { targetEvent: 'resource_depletion', probability: 0.2, delay: { type: 'months', count: 12 } }
         ]
     },
     {
@@ -174,7 +177,8 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
         cascadeTriggers: [
             { targetEvent: 'energy_blackout', probability: 0.2, delay: { type: 'months', count: 9 } },
             { targetEvent: 'major_war', probability: 0.2, delay: { type: 'months', count: 18 } },
-            { targetEvent: 'civil_unrest', probability: 0.35, delay: { type: 'months', count: 6 } }
+            { targetEvent: 'civil_unrest', probability: 0.35, delay: { type: 'months', count: 6 } },
+            { targetEvent: 'regional_secession_crisis', probability: 0.12, delay: { type: 'months', count: 10 } }
         ]
     },
     {

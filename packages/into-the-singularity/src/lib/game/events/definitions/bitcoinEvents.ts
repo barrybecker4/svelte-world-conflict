@@ -30,7 +30,10 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         baseProbability: 0,
         severity: 3,
         duration: { type: 'instant' },
-        primaryEffects: [],
+        primaryEffects: [
+            { type: 'fear_index_change', absolute: -18, description: 'Hard money reduces inflation fear and bailout anxiety' },
+            { type: 'market_sentiment_change', absolute: 22, description: 'Market sentiment improves on credible scarcity' }
+        ],
         secondaryEffects: [],
         cascadeTriggers: [],
         isGood: true
@@ -53,7 +56,9 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
             { type: 'fiat_confidence_change', absolute: -4, description: 'Fiat confidence drops 4 points' }
         ],
         secondaryEffects: [],
-        cascadeTriggers: []
+        cascadeTriggers: [
+            { targetEvent: 'btc_quantum_proof', probability: 0.2, delay: { type: 'months', count: 5 } }
+        ]
     },
     {
         id: 'nation_btc_legal_tender',
@@ -73,7 +78,9 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
             { type: 'fiat_confidence_change', absolute: -8, description: 'Fiat confidence drops 8 points' }
         ],
         secondaryEffects: [],
-        cascadeTriggers: []
+        cascadeTriggers: [
+            { targetEvent: 'btc_quantum_proof', probability: 0.2, delay: { type: 'months', count: 4 } }
+        ]
     },
     {
         id: 'btc_quantum_proof',
@@ -153,6 +160,8 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
                 description: 'Immediate confidence bounce from upgrade path'
             }
         ],
-        cascadeTriggers: []
+        cascadeTriggers: [
+            { targetEvent: 'btc_quantum_proof', probability: 0.8, delay: { type: 'years', count: 1 } }
+        ]
     }
 ];
