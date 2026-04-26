@@ -135,7 +135,7 @@ export const EMERGING_RISKS_EVENTS: BlackSwanEvent[] = [
         ],
         secondaryEffects: [],
         cascadeTriggers: [
-            { targetEvent: 'sovereign_debt_crisis', probability: 0.22, delay: { type: 'months', count: 2 } },
+            { targetEvent: 'sovereign_debt_crisis', probability: 0.23, delay: { type: 'months', count: 2 } },
             { targetEvent: 'inflation_spike', probability: 0.18, delay: { type: 'months', count: 1 } }
         ],
         repeatable: true
@@ -145,7 +145,7 @@ export const EMERGING_RISKS_EVENTS: BlackSwanEvent[] = [
         name: 'Solar Superstorm',
         description:
             'A severe geomagnetic storm induces long-duration grid instability and transformer damage. Industry faces rolling outages and costly hardening mandates.',
-        baseProbability: 0.011,
+        baseProbability: 0.01,
         severity: 4,
         duration: { type: 'months', count: 4 },
         assetsAffected: ['stock_index'],

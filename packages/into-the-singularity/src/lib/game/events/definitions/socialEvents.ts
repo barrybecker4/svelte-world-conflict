@@ -5,7 +5,7 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
         id: 'pandemic',
         name: 'Pandemic',
         description: 'A new pandemic sweeps across the globe, disrupting economies and accelerating AI adoption.',
-        baseProbability: 0.022,
+        baseProbability: 0.02,
         probabilityModifiersFromPolicy: [
             { decisionId: 'chimeras', outcome: 'yes', multiplier: 1.08 },
             { decisionId: 'genetic_capabilities', outcome: 'yes', multiplier: 1.06 }
@@ -40,7 +40,7 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
         name: 'Major Pandemic',
         description:
             'The pathogen mutates or containment fails utterly; overwhelming mortality and paralysis of essential services follow.',
-        baseProbability: 0,
+        baseProbability: 0.002,
         probabilityModifiersFromPolicy: [
             { decisionId: 'chimeras', outcome: 'yes', multiplier: 1.1 },
             { decisionId: 'genetic_capabilities', outcome: 'yes', multiplier: 1.08 }
@@ -144,14 +144,14 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
     {
         id: 'authoritarian_rise',
         name: 'Authoritarian Rise',
-        description: 'Authoritarian governments gain power, reducing regulation but decreasing fiat confidence.',
+        description: 'Authoritarian governments gain power, reducing regulation but increasing fear.',
         baseProbability: 0.02,
         severity: 4,
         duration: { type: 'years', count: 4 },
         assetsAffected: ['stock_index', 'bond_index'],
         primaryEffects: [
             { type: 'regulatory_change', absolute: -0.3, description: 'Regulatory environment decreases 30%' },
-            { type: 'fiat_confidence_change', absolute: -10, description: 'Fiat confidence drops 10 points' },
+            { type: 'fiat_confidence_change', absolute: -5, description: 'Fiat confidence drops 5 points' },
             {
                 type: 'tech_progress_event_factor',
                 factor: 0.98,

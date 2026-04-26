@@ -6,11 +6,11 @@ export const AUSTERITY_EVENT: BlackSwanEvent = {
     description: 'Governments implement severe spending cuts to rein in inflation and debt.',
     baseProbability: 0.005,
     severity: 3,
-    duration: { type: 'years', count: 1 },
+    duration: { type: 'years', count: 2 },
     prerequisites: ['inflation_15', 'debt_to_gdp_1'],
     blockedByEvents: ['bitcoin_standard'],
     primaryEffects: [
-        { type: 'inflation_change', absolute: -0.03, description: 'Inflation decreases 3%' },
+        { type: 'inflation_change', absolute: -0.04, description: 'Inflation decreases 4%' },
         { type: 'gdp_change', absolute: -0.02, description: 'GDP growth drops 2%' },
         { type: 'unemployment_change', absolute: 0.02, description: 'Unemployment increases 2%' },
         { type: 'debt_to_gdp_change', absolute: -0.05, description: 'Debt-to-GDP decreases 5%' }

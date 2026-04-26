@@ -19,7 +19,7 @@ export const DYSTOPIA_CASCADE_EVENTS: BlackSwanEvent[] = [
         primaryEffects: [
             { type: 'political_stability_change', absolute: 15, description: 'Surface “order” masks fear-driven compliance' },
             { type: 'fiat_confidence_change', absolute: 6, description: 'State money reads as “modern” to many' },
-            { type: 'bitcoin_adoption_change', absolute: -4, description: 'Parallel rails treated as hostile to the score' },
+            { type: 'bitcoin_adoption_change', absolute: -3, description: 'Parallel rails treated as hostile to the score' },
             { type: 'fear_index_change', absolute: 35, description: 'Citizens self-censor to keep wallets alive' },
             {
                 type: 'tech_progress_event_factor',
@@ -43,8 +43,8 @@ export const DYSTOPIA_CASCADE_EVENTS: BlackSwanEvent[] = [
         assetsAffected: ['stock_index', 'bond_index'],
         primaryEffects: [
             { type: 'inflation_change', absolute: 0.04, description: 'Forced velocity reads as hotter price level' },
-            { type: 'market_sentiment_change', absolute: -22, description: 'Households hate the treadmill' },
-            { type: 'fiat_confidence_change', absolute: -8, description: 'Trust in money-as-store-of-value collapses' },
+            { type: 'market_sentiment_change', absolute: -2, description: 'Households hate the treadmill' },
+            { type: 'fiat_confidence_change', absolute: -7, description: 'Trust in money-as-store-of-value collapses' },
             {
                 type: 'tech_progress_event_factor',
                 factor: 0.96,
@@ -200,7 +200,7 @@ export const DYSTOPIA_CASCADE_EVENTS: BlackSwanEvent[] = [
         baseProbability: 0,
         requiredOccurredEvents: ['societal_collapse'],
         severity: 5,
-        duration: { type: 'years_random', min: 5, max: 14 },
+        duration: { type: 'years_random', min: 4, max: 14 },
         assetsAffected: ['stock_index', 'bond_index', 'real_estate'],
         primaryEffects: [
             {

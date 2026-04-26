@@ -29,13 +29,13 @@ export const POLICY_NARRATIVE_EVENTS: BlackSwanEvent[] = [
         cascadeTriggers: [
             {
                 targetEvent: 'benevolent_ai_utopia',
-                probability: 0.32,
+                probability: 0.3,
                 delay: { type: 'months', count: 3 },
                 weightMultipliersWhenPolicy: [{ decisionId: 'ai_alignment', outcome: 'yes', multiplier: 1.42 }]
             },
             {
                 targetEvent: 'hedonic_ai_dystopia',
-                probability: 0.32,
+                probability: 0.3,
                 delay: { type: 'months', count: 3 },
                 weightMultipliersWhenPolicy: [
                     { decisionId: 'tech_read_thoughts', outcome: 'no', multiplier: 1.38 },
@@ -44,9 +44,18 @@ export const POLICY_NARRATIVE_EVENTS: BlackSwanEvent[] = [
             },
             {
                 targetEvent: 'ai_managed_continuity',
-                probability: 0.36,
+                probability: 0.3,
                 delay: { type: 'months', count: 3 },
                 weightMultipliersWhenPolicy: [{ decisionId: 'ai_ethical_lethal_decisions', outcome: 'yes', multiplier: 1.12 }]
+            },
+            {
+                targetEvent: 'humanity_wipeout',
+                probability: 0.1,
+                delay: { type: 'months', count: 3 },
+                weightMultipliersWhenPolicy: [
+                    { decisionId: 'ai_ethical_lethal_decisions', outcome: 'yes', multiplier: 1.22 },
+                    { decisionId: 'ai_alignment', outcome: 'yes', multiplier: 0.42 }
+                ]
             }
         ]
     },
@@ -72,7 +81,7 @@ export const POLICY_NARRATIVE_EVENTS: BlackSwanEvent[] = [
         ],
         secondaryEffects: [],
         cascadeTriggers: [
-            { targetEvent: 'ai_constitutional_monarchy', probability: 0.2, delay: { type: 'months', count: 10 } }
+            { targetEvent: 'ai_constitutional_monarchy', probability: 0.25, delay: { type: 'months', count: 8 } }
         ],
         isGood: true
     },
@@ -308,7 +317,7 @@ export const POLICY_NARRATIVE_EVENTS: BlackSwanEvent[] = [
             { type: 'energy_cost_change', factor: 1.06, description: 'Peace has a maintenance premium' },
             {
                 type: 'tech_progress_event_factor',
-                factor: 1.03,
+                factor: 1.02,
                 description: 'Shared standards unlock safer co-development'
             }
         ],
