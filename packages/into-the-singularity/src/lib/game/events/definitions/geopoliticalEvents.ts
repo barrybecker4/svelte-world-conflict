@@ -5,7 +5,7 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
         id: 'major_war',
         name: 'Major War',
         description: 'A significant international conflict breaks out, disrupting global trade and markets.',
-        baseProbability: 0.011,
+        baseProbability: 0.009,
         severity: 5,
         duration: { type: 'years_random', min: 1, max: 9 },
         assetsAffected: ['stock_index'],
@@ -133,8 +133,8 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
                 probability: 0.3,
                 effect: {
                     type: 'bitcoin_adoption_change',
-                    absolute: -4,
-                    description: 'Bitcoin adoption decreases 4% due to security concerns'
+                    absolute: -3,
+                    description: 'Bitcoin adoption decreases 3% due to security concerns'
                 },
                 description: 'Crypto infrastructure seen as vulnerable'
             }

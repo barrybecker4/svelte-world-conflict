@@ -64,7 +64,7 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
         id: 'nuclear_meltdown',
         name: 'Major Nuclear Meltdown',
         description: 'A Chernobyl-like nuclear disaster causes widespread contamination and economic disruption.',
-        baseProbability: 0.03,
+        baseProbability: 0.025,
         severity: 4,
         duration: { type: 'years', count: 1 },
         assetsAffected: ['stock_index', 'real_estate'],

@@ -35,7 +35,7 @@ export const EXTRAORDINARY_EVENTS: BlackSwanEvent[] = [
         id: 'alien_contact',
         name: 'Alien Contact',
         description: 'First contact with extraterrestrial intelligence is confirmed, causing global upheaval.',
-        baseProbability: 0.004,
+        baseProbability: 0.005,
         prerequisites: ['orbital_datacenters'],
         severity: 5,
         duration: { type: 'years', count: 5 },
@@ -82,7 +82,7 @@ export const EXTRAORDINARY_EVENTS: BlackSwanEvent[] = [
                     { decisionId: 'protect_microbial_life', outcome: 'yes', multiplier: 1.25 }
                 ]
             },
-            { targetEvent: 'refugee_crisis', probability: 0.16, delay: { type: 'months', count: 9 } },
+            { targetEvent: 'refugee_crisis', probability: 0.14, delay: { type: 'months', count: 9 } },
             {
                 targetEvent: 'alien_war',
                 probability: 0.26,

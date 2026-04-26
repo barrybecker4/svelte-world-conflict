@@ -39,18 +39,18 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         id: 'nation_btc_reserve',
         name: 'Nation Adopts Bitcoin Reserve',
         description: 'A major nation adds Bitcoin to its reserves, driving adoption and price.',
-        baseProbability: 0.029,
+        baseProbability: 0.027,
         probabilityModifiersFromPolicy: [
             { decisionId: 'strict_crypto_regulation', outcome: 'yes', multiplier: 0.45 },
-            { decisionId: 'debank_crypto', outcome: 'yes', multiplier: 0.72 }
+            { decisionId: 'debank_crypto', outcome: 'yes', multiplier: 0.52 }
         ],
         severity: 2,
         duration: { type: 'instant' },
         blockedByEvents: ['bitcoin_standard'],
         primaryEffects: [
             { type: 'bitcoin_price_change', factor: 1.2, description: 'Bitcoin price increases 20%' },
-            { type: 'bitcoin_adoption_change', absolute: 6, description: 'Bitcoin adoption increases 6%' },
-            { type: 'fiat_confidence_change', absolute: -6, description: 'Fiat confidence drops 6 points' }
+            { type: 'bitcoin_adoption_change', absolute: 5, description: 'Bitcoin adoption increases 5%' },
+            { type: 'fiat_confidence_change', absolute: -4, description: 'Fiat confidence drops 4 points' }
         ],
         secondaryEffects: [],
         cascadeTriggers: []
@@ -62,15 +62,15 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         baseProbability: 0.019,
         probabilityModifiersFromPolicy: [
             { decisionId: 'strict_crypto_regulation', outcome: 'yes', multiplier: 0.8 },
-            { decisionId: 'debank_crypto', outcome: 'yes', multiplier: 0.71 }
+            { decisionId: 'debank_crypto', outcome: 'yes', multiplier: 0.61 }
         ],
         severity: 2,
         duration: { type: 'instant' },
         blockedByEvents: ['bitcoin_standard'],
         primaryEffects: [
-            { type: 'bitcoin_price_change', factor: 1.4, description: 'Bitcoin price increases 40%' },
-            { type: 'bitcoin_adoption_change', absolute: 11, description: 'Bitcoin adoption increases 11%' },
-            { type: 'fiat_confidence_change', absolute: -10, description: 'Fiat confidence drops 10 points' }
+            { type: 'bitcoin_price_change', factor: 1.3, description: 'Bitcoin price increases 30%' },
+            { type: 'bitcoin_adoption_change', absolute: 9, description: 'Bitcoin adoption increases 9%' },
+            { type: 'fiat_confidence_change', absolute: -8, description: 'Fiat confidence drops 8 points' }
         ],
         secondaryEffects: [],
         cascadeTriggers: []
@@ -84,12 +84,13 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         severity: 3,
         duration: { type: 'instant' },
         primaryEffects: [
-            { type: 'bitcoin_price_change', factor: 1.45, description: 'Bitcoin price increases 45%' },
-            { type: 'bitcoin_adoption_change', absolute: 7, description: 'Bitcoin adoption increases 7%' },
+            { type: 'bitcoin_price_change', factor: 1.35, description: 'Bitcoin price increases 35%' },
+            { type: 'bitcoin_adoption_change', absolute: 6, description: 'Bitcoin adoption increases 6%' },
             { type: 'fiat_confidence_change', absolute: -2, description: 'Fiat confidence drops 2 points' }
         ],
         secondaryEffects: [],
-        cascadeTriggers: [{ targetEvent: 'nation_btc_reserve', probability: 0.4, delay: { type: 'months', count: 4 } }]
+        cascadeTriggers: [{ targetEvent: 'nation_btc_reserve', probability: 0.4, delay: { type: 'months', count: 4 } }],
+        isGood: true
     },
     {
         id: 'exchange_hack',

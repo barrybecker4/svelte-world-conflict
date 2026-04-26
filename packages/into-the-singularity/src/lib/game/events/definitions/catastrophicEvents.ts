@@ -25,7 +25,7 @@ const SOCIETAL_COLLAPSE_EVENT: BlackSwanEvent = {
     ],
         secondaryEffects: [],
         cascadeTriggers: [
-            { targetEvent: 'lost_generation_dark_age', probability: 0.4, delay: { type: 'years', count: 2 } }
+            { targetEvent: 'lost_generation_dark_age', probability: 0.4, delay: { type: 'years', count: 3 } }
         ]
 };
 
@@ -103,7 +103,7 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
         id: 'quantum_cryptography_break',
         name: 'Quantum Cryptography Break',
         description: 'Quantum computers break all existing encryption, causing financial chaos and security collapse.',
-        baseProbability: 0.024,
+        baseProbability: 0.023,
         prerequisites: ['quantum_supremacy'],
         probabilityModifiersFromPolicy: [
             { decisionId: 'quantum_crack_weapons', outcome: 'yes', multiplier: 0.74 },
@@ -146,7 +146,7 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
         id: 'resource_depletion',
         name: 'Resource Depletion',
         description: 'Critical resource shortages cause economic disruption and geopolitical tensions.',
-        baseProbability: 0.021,
+        baseProbability: 0.019,
         blockedWhenMilestones: ['fusion_40_percent'],
         severity: 3,
         duration: { type: 'years_random', min: 2, max: 8 },

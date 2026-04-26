@@ -4,12 +4,12 @@ export const FLASH_CRASH_EVENT: BlackSwanEvent = {
     id: 'flash_crash',
     name: 'Flash Crash',
     description: 'A sudden, severe market crash triggered by algorithmic trading and panic selling.',
-    baseProbability: 0.06,
+    baseProbability: 0.04,
     severity: 3,
     duration: { type: 'weeks', count: 2 },
     assetsAffected: ['stock_index'],
     primaryEffects: [
-        { type: 'stock_change', factor: 0.85, description: 'Stock markets drop 15%' },
+        { type: 'stock_change', factor: 0.8, description: 'Stock markets drop 20%' },
         {
             type: 'industry_tam_multiply',
             target: 'finance',
