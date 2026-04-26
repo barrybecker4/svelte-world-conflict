@@ -10,6 +10,7 @@ import { CATASTROPHIC_EVENTS } from './catastrophicEvents';
 import { EXTRAORDINARY_EVENTS } from './extraordinaryEvents';
 import { EMERGING_RISKS_EVENTS } from './emergingRisksEvents';
 import { DYSTOPIA_CASCADE_EVENTS } from './dystopiaCascadeEvents';
+import { POLICY_NARRATIVE_EVENTS } from './policyNarrativeEvents';
 
 export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
     ...FINANCIAL_EVENTS,
@@ -21,6 +22,7 @@ export const BLACK_SWAN_EVENTS: BlackSwanEvent[] = [
     ...AI_SINGULARITY_CRISIS_EVENTS,
     ...CATASTROPHIC_EVENTS,
     ...EXTRAORDINARY_EVENTS,
+    ...POLICY_NARRATIVE_EVENTS,
     ...EMERGING_RISKS_EVENTS,
     ...DYSTOPIA_CASCADE_EVENTS
 ];

@@ -2,7 +2,7 @@
 
 import { v4 as uuidv4 } from 'uuid';
 import type { GameState, MacroState } from '../types';
-import type { PendingPolicyQuestion, PolicyDecision } from '../types/policy';
+import type { PendingPolicyQuestion, PolicyDecision, PolicyQuestion } from '../types/policy';
 import { calculateEffectiveProbability } from './lobbyProbability';
 import { applyPolicyDecisionEffects } from './policyEffects';
 import { buildPolicyAftermathParts, formatPolicyAftermathSummary } from './policyAftermath';
@@ -12,6 +12,7 @@ import {
     captureMacroMultiplierSnapshot,
     getMultiplierDeltas
 } from '../macro/multiplierFeedback';
+import { rollPolicyNarrativeCascades } from './policyNarrativeRolls';
 
 export function assertPendingVotesMap(pq: PendingPolicyQuestion): void {
     if (!(pq.votes instanceof Map)) {
@@ -148,6 +149,8 @@ export function commitPolicyResolutionOutcome(
     macro.resolvedPolicyQuestionIds.add(pq.question.id);
 
     appendPolicyResolvedEvent(state, pq, outcome, effectiveProbability, multiplierEffects, resolvedBy);
+
+    rollPolicyNarrativeCascades(state, pq.question.id, outcome);
 }
 
 export function resolveOneQuestion(

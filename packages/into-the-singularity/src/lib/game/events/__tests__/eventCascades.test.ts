@@ -95,7 +95,7 @@ describe('queueCascadeTriggers', () => {
         }
 
         expect(state.macro.pendingCascades).toHaveLength(1);
-        expect(state.macro.pendingCascades[0].eventId).toBe('alien_war');
+        expect(state.macro.pendingCascades[0].eventId).toBe('mistaken_alien_war');
     });
 
     it('does not queue when cascadeTriggers is empty', () => {

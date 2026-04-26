@@ -1,6 +1,7 @@
 // Cascade trigger queueing (exclusive vs independent)
 
 import type { GameState, BlackSwanEvent, CascadeTrigger } from '../types';
+import { getResolvedPolicyOutcome } from '../policy/policyOutcomeLedger';
 import { calculateEndDate } from '../utils/dateUtils';
 import { DYSTOPIA_CASCADE_EVENT_IDS } from './definitions/dystopiaCascadeEvents';
 
@@ -9,20 +10,67 @@ export function cascadeUsesNegativeOutcomeBias(parent: BlackSwanEvent, c: Cascad
     return DYSTOPIA_CASCADE_EVENT_IDS.has(parent.id) || DYSTOPIA_CASCADE_EVENT_IDS.has(c.targetEvent);
 }
 
-/** Exclusive-mode weight (may exceed 1 when bias is above 1). */
+function policyProductForTrigger(c: CascadeTrigger, state: GameState): number {
+    const mods = c.weightMultipliersWhenPolicy;
+    if (!mods?.length) return 1;
+    const macro = state.macro;
+    let product = 1;
+    for (const m of mods) {
+        if (getResolvedPolicyOutcome(macro, m.decisionId) === m.outcome) {
+            product *= m.multiplier;
+        }
+    }
+    return product;
+}
+
+function cascadeTriggerEligible(c: CascadeTrigger, state: GameState): boolean {
+    const macro = state.macro;
+    const milestones = macro.achievedMilestones ?? [];
+    if (c.requiresAchievedMilestones?.length) {
+        for (const id of c.requiresAchievedMilestones) {
+            if (!milestones.includes(id)) return false;
+        }
+    }
+    if (c.excludedWhenMilestones?.length) {
+        for (const id of c.excludedWhenMilestones) {
+            if (milestones.includes(id)) return false;
+        }
+    }
+    if (c.requiresAllPolicies?.length) {
+        for (const req of c.requiresAllPolicies) {
+            if (getResolvedPolicyOutcome(macro, req.decisionId) !== req.outcome) return false;
+        }
+    }
+    return true;
+}
+
+export function filterEligibleCascadeTriggers(triggers: CascadeTrigger[], state: GameState): CascadeTrigger[] {
+    return triggers.filter(c => cascadeTriggerEligible(c, state));
+}
+
+/** Exclusive-mode weight from dystopia bias only (no policy multipliers). */
 export function scaledExclusiveCascadeWeight(parent: BlackSwanEvent, c: CascadeTrigger, bias: number): number {
     if (!cascadeUsesNegativeOutcomeBias(parent, c)) return c.probability;
     return c.probability * bias;
+}
+
+/** Exclusive pick weight including policy multipliers and dystopia bias. */
+export function effectiveExclusiveCascadeWeight(parent: BlackSwanEvent, c: CascadeTrigger, state: GameState): number {
+    const bias = state.config.negativeOutcomeBias;
+    return scaledExclusiveCascadeWeight(parent, c, bias) * policyProductForTrigger(c, state);
 }
 
 /** Independent-mode Bernoulli probability, capped at 1. */
 export function scaledIndependentCascadeProbability(
     parent: BlackSwanEvent,
     c: CascadeTrigger,
-    bias: number
+    bias: number,
+    state?: GameState
 ): number {
-    if (!cascadeUsesNegativeOutcomeBias(parent, c)) return c.probability;
-    return Math.min(1, c.probability * bias);
+    const policyFactor = state ? policyProductForTrigger(c, state) : 1;
+    const base = c.probability * policyFactor;
+    if (!cascadeUsesNegativeOutcomeBias(parent, c)) return Math.min(1, base);
+    return Math.min(1, base * bias);
 }
 
 function pickExclusiveCascade(
@@ -31,13 +79,13 @@ function pickExclusiveCascade(
     state: GameState,
     queueCascade: (cascade: CascadeTrigger, s: GameState) => void
 ): void {
-    const bias = state.config.negativeOutcomeBias;
-    const totalWeight = triggers.reduce((sum, c) => sum + scaledExclusiveCascadeWeight(parent, c, bias), 0);
+    const eligible = filterEligibleCascadeTriggers(triggers, state);
+    const totalWeight = eligible.reduce((sum, c) => sum + effectiveExclusiveCascadeWeight(parent, c, state), 0);
     if (totalWeight <= 0) return;
     const roll = Math.random() * totalWeight;
     let cumulative = 0;
-    for (const cascadeTrigger of triggers) {
-        cumulative += scaledExclusiveCascadeWeight(parent, cascadeTrigger, bias);
+    for (const cascadeTrigger of eligible) {
+        cumulative += effectiveExclusiveCascadeWeight(parent, cascadeTrigger, state);
         if (roll <= cumulative) {
             queueCascade(cascadeTrigger, state);
             return;
@@ -52,8 +100,9 @@ function rollIndependentCascades(
     queueCascade: (cascade: CascadeTrigger, s: GameState) => void
 ): void {
     const bias = state.config.negativeOutcomeBias;
-    for (const cascadeTrigger of triggers) {
-        if (Math.random() < scaledIndependentCascadeProbability(parent, cascadeTrigger, bias)) {
+    const eligible = filterEligibleCascadeTriggers(triggers, state);
+    for (const cascadeTrigger of eligible) {
+        if (Math.random() < scaledIndependentCascadeProbability(parent, cascadeTrigger, bias, state)) {
             queueCascade(cascadeTrigger, state);
         }
     }

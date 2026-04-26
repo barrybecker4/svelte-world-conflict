@@ -10,6 +10,7 @@ describe('getBlackSwanSoundForEvent', () => {
         expect(getBlackSwanSoundForEvent('nuclear_war_extinction')).toBe(SOUNDS.BLACK_SWAN_EXPLOSION);
         expect(getBlackSwanSoundForEvent('alien_war')).toBe(SOUNDS.BLACK_SWAN_EXPLOSION);
         expect(getBlackSwanSoundForEvent('kessler_syndrome')).toBe(SOUNDS.BLACK_SWAN_EXPLOSION);
+        expect(getBlackSwanSoundForEvent('planetary_independence_war')).toBe(SOUNDS.BLACK_SWAN_EXPLOSION);
     });
 
     it('maps alarm-bell event ids', () => {

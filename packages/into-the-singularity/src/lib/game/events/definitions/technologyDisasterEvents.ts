@@ -49,7 +49,15 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
         cascadeTriggers: [
             { targetEvent: 'ai_revolt', probability: 0.3, delay: { type: 'months', count: 6 } },
             { targetEvent: 'civil_unrest', probability: 0.4, delay: { type: 'months', count: 3 } },
-            { targetEvent: 'ai_singularity_crisis', probability: 0.08, delay: { type: 'months', count: 4 } }
+            {
+                targetEvent: 'ai_singularity_crisis',
+                probability: 0.09,
+                delay: { type: 'months', count: 4 },
+                weightMultipliersWhenPolicy: [
+                    { decisionId: 'kill_sentient_ai', outcome: 'yes', multiplier: 1.32 },
+                    { decisionId: 'ai_alignment', outcome: 'yes', multiplier: 0.78 }
+                ]
+            }
         ]
     },
     {
@@ -164,7 +172,15 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
         cascadeTriggers: [
             { targetEvent: 'ai_revolt', probability: 0.5, delay: { type: 'months', count: 6 } },
             { targetEvent: 'civil_unrest', probability: 0.45, delay: { type: 'months', count: 3 } },
-            { targetEvent: 'ai_singularity_crisis', probability: 0.14, delay: { type: 'months', count: 3 } }
+            {
+                targetEvent: 'ai_singularity_crisis',
+                probability: 0.14,
+                delay: { type: 'months', count: 3 },
+                weightMultipliersWhenPolicy: [
+                    { decisionId: 'kill_sentient_ai', outcome: 'yes', multiplier: 1.28 },
+                    { decisionId: 'ai_alignment', outcome: 'yes', multiplier: 0.75 }
+                ]
+            }
         ]
     }
 ];
