@@ -129,7 +129,7 @@ export const POLICY_QUESTIONS_MARS_LANDING: PolicyQuestion[] = [
             {
                 macroField: 'fearIndex',
                 type: 'macro_delta',
-                value: 0.05,
+                value: 0.04,
                 description: 'Increased likelihood of alien contact'
             },
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.01, description: 'Good if aliens friendly' }
