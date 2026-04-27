@@ -75,6 +75,7 @@ export interface AppliedScenarioSetup {
 }
 
 const PRESET_COMPANIES: readonly AiCompanyPreset[] = ['meta', 'google', 'amazon', 'strategy', 'nvidia', 'tesla'];
+const PRESET_COMPANIES_WITHOUT_STRATEGY: readonly AiCompanyPreset[] = ['meta', 'google', 'amazon', 'nvidia', 'tesla'];
 
 const HARD_STANDARD_ROSTER: readonly AiBlueprint[] = [
     { kind: 'standard', difficulty: 'hard', stance: 'diversified' },
@@ -92,6 +93,11 @@ const EASY_MEDIUM_STANDARD_ROSTER: readonly AiBlueprint[] = [
 ];
 
 const PRESET_COMPANY_ROSTER: readonly AiBlueprint[] = PRESET_COMPANIES.map((preset) => ({
+    kind: 'preset',
+    preset,
+    difficulty: 'medium'
+}));
+const PRESET_COMPANY_ROSTER_WITHOUT_STRATEGY: readonly AiBlueprint[] = PRESET_COMPANIES_WITHOUT_STRATEGY.map((preset) => ({
     kind: 'preset',
     preset,
     difficulty: 'medium'
@@ -141,7 +147,7 @@ const SCENARIO_DEFINITIONS: readonly ScenarioDefinition[] = [
         locationMode: 'shenzhen',
         policyScenario: 'anti-crypto',
         btcPassiveAdoptionDailyK: 0.0001,
-        aiRoster: [...PRESET_COMPANY_ROSTER, ...HARD_STANDARD_ROSTER]
+        aiRoster: [...PRESET_COMPANY_ROSTER_WITHOUT_STRATEGY, ...HARD_STANDARD_ROSTER]
     },
     {
         id: 'pro_crypto',
