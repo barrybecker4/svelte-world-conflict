@@ -2,7 +2,7 @@ import type { BlackSwanEvent } from '../../../../types';
 
 export const FLASH_CRASH_STOCKS_EVENT: BlackSwanEvent = {
     id: 'flash_crash_stocks',
-    name: 'Flash Crash — Equities',
+    name: 'Stock Market Flash Crash',
     description:
         'Liquidity vanishes in minutes: indices plunge about 20% on a chain of stops and algos, then mean-revert as circuit breakers and humans step in.',
     baseProbability: 0.04,
@@ -29,7 +29,7 @@ export const FLASH_CRASH_STOCKS_EVENT: BlackSwanEvent = {
 
 export const FLASH_CRASH_CRYPTO_EVENT: BlackSwanEvent = {
     id: 'flash_crash_crypto',
-    name: 'Flash Crash — Bitcoin',
+    name: 'Crypto Exchange Flash Crash',
     description:
         'Leverage unwinds in seconds: spot BTC dumps about 30% before bouncing. Retail treats it as a stress test; some leave the asset class for good.',
     baseProbability: 0.03,

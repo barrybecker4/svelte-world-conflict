@@ -31,10 +31,17 @@
     import type { Industry, Location, StartingTier } from '$lib/game/types';
     import { getUniquePresetCompanyName } from './aiTypeSelection';
     import { PRESET_AI_COMPETITION } from './presetAiCompetition';
+    import {
+        applyScenarioPreset,
+        SCENARIO_OPTIONS,
+        type HumanPlayerCount,
+        type ScenarioId
+    } from './scenarioPresets';
     import PlayerSetupForm from './PlayerSetupForm.svelte';
     import GameSettingsForm from './GameSettingsForm.svelte';
     import ScenarioMutatorsForm from './ScenarioMutatorsForm.svelte';
     import PlayerSlotsManager from './PlayerSlotsManager.svelte';
+    import ScenarioSetupForm from './ScenarioSetupForm.svelte';
     import PolicyImagesModal from './PolicyImagesModal.svelte';
     import EventImagesModal from './EventImagesModal.svelte';
     import TechImagesModal from './TechImagesModal.svelte';
@@ -106,21 +113,16 @@
     // Player slots
     let playerSlots: PlayerSlot[] = $state([]);
     let nextSlotIndex = 0;
+    let activeTab = $state<'scenarios' | 'advanced'>('scenarios');
+    let selectedScenarioId = $state<ScenarioId>('standard_easy');
+    let humanPlayerCount = $state<HumanPlayerCount>(1);
 
     // Initialize slots on mount
     onMount(() => {
         const storedName = typeof window !== 'undefined' ? localStorage.getItem('its_player_name') : null;
         companyName = storedName || 'My Company';
 
-        // Creator slot (index 0)
-        playerSlots = [
-            {
-                slotIndex: 0,
-                type: 'Set',
-                name: companyName,
-            }
-        ];
-        nextSlotIndex = 1;
+        applySelectedScenarioPreset();
     });
 
     function setCompanyName(name: string) {
@@ -134,6 +136,41 @@
         const index = nextSlotIndex;
         nextSlotIndex++;
         return index;
+    }
+
+    function syncNextSlotIndex(): void {
+        const highestSlotIndex = playerSlots.reduce((max, slot) => Math.max(max, slot.slotIndex), -1);
+        nextSlotIndex = highestSlotIndex + 1;
+    }
+
+    function applySelectedScenarioPreset(): void {
+        const applied = applyScenarioPreset({
+            scenarioId: selectedScenarioId,
+            humanPlayerCount,
+            companyName: companyName.trim() || 'My Company',
+            defaultLocation: 'san_francisco'
+        });
+        selectedIndustry = applied.selectedIndustry;
+        selectedLocation = applied.selectedLocation;
+        selectedTier = applied.selectedTier;
+        policyScenario = applied.policyScenario;
+        policyVoteTimeoutMs = applied.policyVoteTimeoutMs;
+        blackSwanMultiplier = applied.blackSwanMultiplier;
+        inflationVolatilityMultiplier = applied.inflationVolatilityMultiplier;
+        btcPassiveAdoptionDailyK = applied.btcPassiveAdoptionDailyK;
+        negativeOutcomeBias = applied.negativeOutcomeBias;
+        playerSlots = applied.playerSlots;
+        syncNextSlotIndex();
+    }
+
+    function handleHumanPlayerCountChange(count: HumanPlayerCount): void {
+        humanPlayerCount = count;
+        applySelectedScenarioPreset();
+    }
+
+    function handleScenarioChange(scenarioId: ScenarioId): void {
+        selectedScenarioId = scenarioId;
+        applySelectedScenarioPreset();
     }
 
     function addOpenSlot() {
@@ -318,109 +355,156 @@
         </header>
 
         <div class="content">
-            <PlayerSetupForm
-                {companyName}
-                {selectedIndustry}
-                {selectedLocation}
-                {selectedTier}
-                onCompanyNameChange={setCompanyName}
-                onIndustryChange={(industry) => selectedIndustry = industry}
-                onLocationChange={(location) => selectedLocation = location}
-                onTierChange={(tier) => selectedTier = tier}
-            />
+            <div class="tab-header" role="tablist" aria-label="Configuration mode">
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'scenarios'}
+                    class="tab-btn"
+                    class:active={activeTab === 'scenarios'}
+                    onclick={() => (activeTab = 'scenarios')}
+                >
+                    Scenarios
+                </button>
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'advanced'}
+                    class="tab-btn"
+                    class:active={activeTab === 'advanced'}
+                    onclick={() => (activeTab = 'advanced')}
+                >
+                    Advanced Configuration
+                </button>
+            </div>
 
-            <details class="game-settings-details">
-                <summary class="game-settings-summary">Game settings</summary>
-                <div class="game-settings-panel">
-                    <GameSettingsForm
-                        showHeading={false}
-                        {baseTimeRate}
-                        onBaseTimeRateChange={(rate) => baseTimeRate = rate}
-                        {endYear}
-                        onEndYearChange={(year) => endYear = year}
-                        {policyScenario}
-                        onPolicyScenarioChange={(scenario) => (policyScenario = scenario)}
-                        {policyVoteTimeoutMs}
-                        onPolicyVoteTimeoutMsChange={(ms) => policyVoteTimeoutMs = ms}
-                    />
-                    <ScenarioMutatorsForm
-                        showHeading={false}
-                        {blackSwanMultiplier}
-                        onBlackSwanMultiplierChange={(v) => blackSwanMultiplier = v}
-                        {inflationVolatilityMultiplier}
-                        onInflationVolatilityMultiplierChange={(v) => inflationVolatilityMultiplier = v}
-                        {btcPassiveAdoptionDailyK}
-                        onBtcPassiveAdoptionDailyKChange={(v) => btcPassiveAdoptionDailyK = v}
-                        {negativeOutcomeBias}
-                        onNegativeOutcomeBiasChange={(v) => negativeOutcomeBias = v}
-                    />
-                </div>
-            </details>
+            {#if activeTab === 'scenarios'}
+                <ScenarioSetupForm
+                    {humanPlayerCount}
+                    {selectedScenarioId}
+                    scenarios={SCENARIO_OPTIONS}
+                    onHumanPlayerCountChange={handleHumanPlayerCountChange}
+                    onScenarioChange={handleScenarioChange}
+                />
+                <section class="company-name-section">
+                    <h2>Your Company</h2>
+                    <div class="company-row">
+                        <label for="scenarioCompanyName">Company Name</label>
+                        <input
+                            id="scenarioCompanyName"
+                            type="text"
+                            value={companyName}
+                            oninput={(e) => setCompanyName(e.currentTarget.value)}
+                            placeholder="Enter company name"
+                            class="company-input"
+                            required
+                        />
+                    </div>
+                </section>
+            {:else}
+                <PlayerSetupForm
+                    {companyName}
+                    {selectedIndustry}
+                    {selectedLocation}
+                    {selectedTier}
+                    onCompanyNameChange={setCompanyName}
+                    onIndustryChange={(industry) => selectedIndustry = industry}
+                    onLocationChange={(location) => selectedLocation = location}
+                    onTierChange={(tier) => selectedTier = tier}
+                />
 
-            <PlayerSlotsManager
-                {playerSlots}
-                onAddOpenSlot={addOpenSlot}
-                onAddAIPlayer={addAIPlayer}
-                onAddPresetAiCompetition={addPresetAiCompetition}
-                onUpdateDifficulty={updateDifficulty}
-                onUpdatePreset={updatePreset}
-                onUpdateStance={updateStance}
-                onRemoveSlot={removeSlot}
-            />
+                <details class="game-settings-details">
+                    <summary class="game-settings-summary">Game settings</summary>
+                    <div class="game-settings-panel">
+                        <GameSettingsForm
+                            showHeading={false}
+                            {baseTimeRate}
+                            onBaseTimeRateChange={(rate) => baseTimeRate = rate}
+                            {endYear}
+                            onEndYearChange={(year) => endYear = year}
+                            {policyScenario}
+                            onPolicyScenarioChange={(scenario) => (policyScenario = scenario)}
+                            {policyVoteTimeoutMs}
+                            onPolicyVoteTimeoutMsChange={(ms) => policyVoteTimeoutMs = ms}
+                        />
+                        <ScenarioMutatorsForm
+                            showHeading={false}
+                            {blackSwanMultiplier}
+                            onBlackSwanMultiplierChange={(v) => blackSwanMultiplier = v}
+                            {inflationVolatilityMultiplier}
+                            onInflationVolatilityMultiplierChange={(v) => inflationVolatilityMultiplier = v}
+                            {btcPassiveAdoptionDailyK}
+                            onBtcPassiveAdoptionDailyKChange={(v) => btcPassiveAdoptionDailyK = v}
+                            {negativeOutcomeBias}
+                            onNegativeOutcomeBiasChange={(v) => negativeOutcomeBias = v}
+                        />
+                    </div>
+                </details>
 
-            <section class="media-section">
-                <h2>Media</h2>
-                <div class="media-buttons">
-                    <AudioButton audioSystem={audioSystem} />
-                    {#if import.meta.env.DEV}
-                        <MetricTooltip text="Test all game sounds">
+                <PlayerSlotsManager
+                    {playerSlots}
+                    onAddOpenSlot={addOpenSlot}
+                    onAddAIPlayer={addAIPlayer}
+                    onAddPresetAiCompetition={addPresetAiCompetition}
+                    onUpdateDifficulty={updateDifficulty}
+                    onUpdatePreset={updatePreset}
+                    onUpdateStance={updateStance}
+                    onRemoveSlot={removeSlot}
+                />
+                <section class="media-section">
+                    <h2>Media</h2>
+                    <div class="media-buttons">
+                        <AudioButton audioSystem={audioSystem} />
+                        {#if import.meta.env.DEV}
+                            <MetricTooltip text="Test all game sounds">
+                                <button
+                                    type="button"
+                                    class="media-btn"
+                                    onclick={() => (showSoundTestModal = true)}
+                                >
+                                    Test Sounds
+                                </button>
+                            </MetricTooltip>
+                        {/if}
+                        <MetricTooltip text="Try different voices and speak custom text">
                             <button
                                 type="button"
                                 class="media-btn"
-                                onclick={() => (showSoundTestModal = true)}
+                                onclick={() => (showVoiceTestModal = true)}
                             >
-                                Test Sounds
+                                Test Voice
                             </button>
                         </MetricTooltip>
-                    {/if}
-                    <MetricTooltip text="Try different voices and speak custom text">
-                        <button
-                            type="button"
-                            class="media-btn"
-                            onclick={() => (showVoiceTestModal = true)}
-                        >
-                            Test Voice
-                        </button>
-                    </MetricTooltip>
-                    <MetricTooltip text="Preview all policy decision images at full resolution">
-                        <button
-                            type="button"
-                            class="media-btn"
-                            onclick={() => (showPolicyImagesModal = true)}
-                        >
-                            Policy images
-                        </button>
-                    </MetricTooltip>
-                    <MetricTooltip text="Preview all Black Swan event images at full resolution">
-                        <button
-                            type="button"
-                            class="media-btn"
-                            onclick={() => (showEventImagesModal = true)}
-                        >
-                            Event images
-                        </button>
-                    </MetricTooltip>
-                    <MetricTooltip text="Preview all tech milestone images at full resolution">
-                        <button
-                            type="button"
-                            class="media-btn"
-                            onclick={() => (showTechImagesModal = true)}
-                        >
-                            Tech images
-                        </button>
-                    </MetricTooltip>
-                </div>
-            </section>
+                        <MetricTooltip text="Preview all policy decision images at full resolution">
+                            <button
+                                type="button"
+                                class="media-btn"
+                                onclick={() => (showPolicyImagesModal = true)}
+                            >
+                                Policy images
+                            </button>
+                        </MetricTooltip>
+                        <MetricTooltip text="Preview all Black Swan event images at full resolution">
+                            <button
+                                type="button"
+                                class="media-btn"
+                                onclick={() => (showEventImagesModal = true)}
+                            >
+                                Event images
+                            </button>
+                        </MetricTooltip>
+                        <MetricTooltip text="Preview all tech milestone images at full resolution">
+                            <button
+                                type="button"
+                                class="media-btn"
+                                onclick={() => (showTechImagesModal = true)}
+                            >
+                                Tech images
+                            </button>
+                        </MetricTooltip>
+                    </div>
+                </section>
+            {/if}
 
             {#if discordInviteUrl}
                 <p class="community-hint">
@@ -530,6 +614,69 @@
 
     .content {
         padding: 0.75rem 1rem;
+    }
+
+    .tab-header {
+        display: flex;
+        gap: 0.45rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .tab-btn {
+        flex: 1;
+        padding: 0.45rem 0.6rem;
+        font-size: 0.85rem;
+        color: #9ca3af;
+        border: 1px solid #4b5563;
+        border-radius: 6px;
+        background: rgba(0, 0, 0, 0.22);
+        cursor: pointer;
+    }
+
+    .tab-btn.active {
+        color: #e5e7eb;
+        border-color: #a855f7;
+        background: rgba(168, 85, 247, 0.2);
+    }
+
+    .company-name-section {
+        margin-bottom: 0.75rem;
+    }
+
+    .company-name-section h2 {
+        margin: 0 0 0.5rem;
+        font-size: 0.85rem;
+        color: #9ca3af;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .company-row {
+        display: grid;
+        grid-template-columns: 180px 1fr;
+        gap: 0.5rem 0.75rem;
+        align-items: center;
+    }
+
+    .company-row label {
+        font-size: 0.85rem;
+        color: #9ca3af;
+    }
+
+    .company-input {
+        width: 100%;
+        min-width: 0;
+        padding: 0.4rem 0.5rem;
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid #4b5563;
+        border-radius: 6px;
+        color: #e5e7eb;
+        font-size: 0.9rem;
+    }
+
+    .company-input:focus {
+        outline: none;
+        border-color: #a855f7;
     }
 
     footer {
