@@ -61,6 +61,9 @@ describe('scenarioPresets', () => {
         expect(setup.selectedLocation).toBe('shenzhen');
         expect(setup.policyScenario).toBe('anti-crypto');
         expect(setup.btcPassiveAdoptionDailyK).toBe(0.0001);
+        expect(
+            setup.playerSlots.some((slot) => slot.type === 'AI' && slot.aiCompanyPreset === 'strategy')
+        ).toBe(false);
     });
 
     it('applies pro-crypto with random non-shenzhen location', () => {
