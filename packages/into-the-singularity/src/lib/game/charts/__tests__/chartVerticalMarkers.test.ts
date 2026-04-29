@@ -53,7 +53,7 @@ describe('eventMarkerDirective', () => {
         expect(eventMarkerDirective(ev)).toEqual({ add: true, color: '#f87171' });
     });
 
-    it('uses tech color for patent_discovered', () => {
+    it('skips patent_discovered markers', () => {
         const ev = {
             id: 'p',
             type: 'patent_discovered' as const,
@@ -61,7 +61,7 @@ describe('eventMarkerDirective', () => {
             title: 'Patent',
             description: ''
         };
-        expect(eventMarkerDirective(ev)).toEqual({ add: true, color: '#a855f7' });
+        expect(eventMarkerDirective(ev)).toEqual({ add: false });
     });
 });
 
@@ -258,7 +258,7 @@ describe('buildChartVerticalMarkers', () => {
         expect(m[0].color).toBe('#f87171');
     });
 
-    it('shows patent_discovered with tech marker color', () => {
+    it('does not render markers for patent_discovered', () => {
         const log: GameEvent[] = [
             {
                 id: 'pat',
@@ -275,7 +275,6 @@ describe('buildChartVerticalMarkers', () => {
             eventLog: log,
             macro: null
         });
-        expect(m).toHaveLength(1);
-        expect(m[0].color).toBe('#a855f7');
+        expect(m).toHaveLength(0);
     });
 });
