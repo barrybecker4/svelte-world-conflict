@@ -74,8 +74,8 @@ export interface AppliedScenarioSetup {
     playerSlots: PlayerSlot[];
 }
 
-const PRESET_COMPANIES: readonly AiCompanyPreset[] = ['meta', 'google', 'amazon', 'strategy', 'nvidia', 'tesla'];
-const PRESET_COMPANIES_WITHOUT_STRATEGY: readonly AiCompanyPreset[] = ['meta', 'google', 'amazon', 'nvidia', 'tesla'];
+const PRESET_COMPANIES_WITHOUT_GOOGLE: readonly AiCompanyPreset[] = ['meta', 'amazon', 'strategy', 'nvidia', 'tesla'];
+const PRESET_COMPANIES_WITHOUT_STRATEGY_OR_GOOGLE: readonly AiCompanyPreset[] = ['meta', 'amazon', 'nvidia', 'tesla'];
 
 const HARD_STANDARD_ROSTER: readonly AiBlueprint[] = [
     { kind: 'standard', difficulty: 'hard', stance: 'diversified' },
@@ -92,16 +92,18 @@ const EASY_MEDIUM_STANDARD_ROSTER: readonly AiBlueprint[] = [
     { kind: 'standard', difficulty: 'medium', stance: 'maximalist' }
 ];
 
-const PRESET_COMPANY_ROSTER: readonly AiBlueprint[] = PRESET_COMPANIES.map((preset) => ({
+const PRESET_COMPANY_ROSTER_WITHOUT_GOOGLE: readonly AiBlueprint[] = PRESET_COMPANIES_WITHOUT_GOOGLE.map((preset) => ({
     kind: 'preset',
     preset,
     difficulty: 'medium'
 }));
-const PRESET_COMPANY_ROSTER_WITHOUT_STRATEGY: readonly AiBlueprint[] = PRESET_COMPANIES_WITHOUT_STRATEGY.map((preset) => ({
+const PRESET_COMPANY_ROSTER_WITHOUT_STRATEGY_OR_GOOGLE: readonly AiBlueprint[] = PRESET_COMPANIES_WITHOUT_STRATEGY_OR_GOOGLE.map((preset) => ({
     kind: 'preset',
     preset,
     difficulty: 'medium'
 }));
+const AI_INDUSTRY_ANCHOR_HARD: AiBlueprint = { kind: 'preset', preset: 'google', difficulty: 'hard' };
+const AI_INDUSTRY_ANCHOR_MEDIUM: AiBlueprint = { kind: 'preset', preset: 'google', difficulty: 'medium' };
 
 const SCENARIO_DEFINITIONS: readonly ScenarioDefinition[] = [
     {
@@ -113,7 +115,7 @@ const SCENARIO_DEFINITIONS: readonly ScenarioDefinition[] = [
         policyVoteTimeoutMs: 5 * 60 * 1000,
         blackSwanMultiplier: 0.8,
         btcPassiveAdoptionDailyK: 0.0003,
-        aiRoster: EASY_MEDIUM_STANDARD_ROSTER
+        aiRoster: [...EASY_MEDIUM_STANDARD_ROSTER, AI_INDUSTRY_ANCHOR_MEDIUM]
     },
     {
         id: 'standard_hard',
@@ -121,7 +123,7 @@ const SCENARIO_DEFINITIONS: readonly ScenarioDefinition[] = [
         description: 'Defaults plus harder opponents, mixed geographies, and custom AI companies.',
         imagePath: '/events/flash_crash_stocks.jpg',
         locationMode: 'random',
-        aiRoster: [...PRESET_COMPANY_ROSTER, ...HARD_STANDARD_ROSTER]
+        aiRoster: [...PRESET_COMPANY_ROSTER_WITHOUT_GOOGLE, ...HARD_STANDARD_ROSTER, AI_INDUSTRY_ANCHOR_HARD]
     },
     {
         id: 'slow_technology',
@@ -129,7 +131,7 @@ const SCENARIO_DEFINITIONS: readonly ScenarioDefinition[] = [
         description: 'Policy world slows technology with a hard AI field.',
         imagePath: '/events/lost_generation_dark_age.jpg',
         policyScenario: 'slow-tech',
-        aiRoster: [...PRESET_COMPANY_ROSTER, ...HARD_STANDARD_ROSTER]
+        aiRoster: [...PRESET_COMPANY_ROSTER_WITHOUT_GOOGLE, ...HARD_STANDARD_ROSTER, AI_INDUSTRY_ANCHOR_HARD]
     },
     {
         id: 'fast_technology',
@@ -137,7 +139,7 @@ const SCENARIO_DEFINITIONS: readonly ScenarioDefinition[] = [
         description: 'Policy world accelerates technology with a hard AI field.',
         imagePath: '/events/tech/asi.jpg',
         policyScenario: 'fast-tech',
-        aiRoster: [...PRESET_COMPANY_ROSTER, ...HARD_STANDARD_ROSTER]
+        aiRoster: [...PRESET_COMPANY_ROSTER_WITHOUT_GOOGLE, ...HARD_STANDARD_ROSTER, AI_INDUSTRY_ANCHOR_HARD]
     },
     {
         id: 'anti_crypto',
@@ -147,7 +149,7 @@ const SCENARIO_DEFINITIONS: readonly ScenarioDefinition[] = [
         locationMode: 'shenzhen',
         policyScenario: 'anti-crypto',
         btcPassiveAdoptionDailyK: 0.0001,
-        aiRoster: [...PRESET_COMPANY_ROSTER_WITHOUT_STRATEGY, ...HARD_STANDARD_ROSTER]
+        aiRoster: [...PRESET_COMPANY_ROSTER_WITHOUT_STRATEGY_OR_GOOGLE, ...HARD_STANDARD_ROSTER, AI_INDUSTRY_ANCHOR_HARD]
     },
     {
         id: 'pro_crypto',
@@ -157,7 +159,7 @@ const SCENARIO_DEFINITIONS: readonly ScenarioDefinition[] = [
         locationMode: 'random_excluding_shenzhen',
         policyScenario: 'pro-crypto',
         btcPassiveAdoptionDailyK: 0.005,
-        aiRoster: [...PRESET_COMPANY_ROSTER, ...HARD_STANDARD_ROSTER]
+        aiRoster: [...PRESET_COMPANY_ROSTER_WITHOUT_GOOGLE, ...HARD_STANDARD_ROSTER, AI_INDUSTRY_ANCHOR_HARD]
     },
     {
         id: 'volatile_dangerous_world',
@@ -168,7 +170,7 @@ const SCENARIO_DEFINITIONS: readonly ScenarioDefinition[] = [
         blackSwanMultiplier: 1.7,
         negativeOutcomeBias: 2.0,
         inflationVolatilityMultiplier: 1.6,
-        aiRoster: [...PRESET_COMPANY_ROSTER, ...HARD_STANDARD_ROSTER]
+        aiRoster: [...PRESET_COMPANY_ROSTER_WITHOUT_GOOGLE, ...HARD_STANDARD_ROSTER, AI_INDUSTRY_ANCHOR_HARD]
     },
     {
         id: 'dystopian_nightmare',
@@ -181,7 +183,7 @@ const SCENARIO_DEFINITIONS: readonly ScenarioDefinition[] = [
         negativeOutcomeBias: 10.0,
         inflationVolatilityMultiplier: 2.0,
         btcPassiveAdoptionDailyK: 0.0001,
-        aiRoster: [...PRESET_COMPANY_ROSTER, ...HARD_STANDARD_ROSTER, ...HARD_STANDARD_ROSTER]
+        aiRoster: [...PRESET_COMPANY_ROSTER_WITHOUT_GOOGLE, ...HARD_STANDARD_ROSTER, ...HARD_STANDARD_ROSTER, AI_INDUSTRY_ANCHOR_HARD]
     }
 ];
 

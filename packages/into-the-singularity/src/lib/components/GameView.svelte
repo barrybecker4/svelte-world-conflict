@@ -83,6 +83,7 @@
     import { findNextUnseenAcquisitionImpactForAcquirer } from '$lib/client/acquisitionImpactFromEventLog';
     import { computeMilestonePatentSoundDelta } from '$lib/client/gameView/milestonePatentSoundDelta';
     import { buildGameEventToastPlan } from '$lib/client/gameView/buildGameEventToastPlan';
+    import { bumpEngagementMetric } from '$lib/client/engagementMetrics';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
     import { VERSION } from '$lib/version';
     import GameTopBar from './layout/GameTopBar.svelte';
@@ -797,7 +798,14 @@
             seenToastEventIds,
             currentCompanyVal?.id ?? null
         );
-        const plan = buildGameEventToastPlan(toShow);
+        const companiesById =
+            state.companies instanceof Map
+                ? state.companies
+                : new Map(Object.entries(state.companies as Record<string, Company>));
+        const plan = buildGameEventToastPlan(toShow, {
+            currentCompany: currentCompanyVal ?? null,
+            companiesById
+        });
         for (const item of plan) {
             seenToastEventIds.add(item.eventId);
         }
@@ -805,6 +813,9 @@
             if (item.sound) playSoundSafe(audioSystem, item.sound);
             if (item.milestoneHeadline) milestoneHeadline = item.milestoneHeadline;
             if (item.floatingHeadline) enqueueFloatingHeadline(item.floatingHeadline);
+            if (item.toast.message.includes('Industry rival')) {
+                bumpEngagementMetric('industry_rival_toast_seen');
+            }
             toast(item.toast);
         }
     }

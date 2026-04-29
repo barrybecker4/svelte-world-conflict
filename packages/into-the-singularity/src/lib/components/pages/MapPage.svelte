@@ -47,6 +47,20 @@
             playerId
         })
     );
+    const industryPresence = $derived.by(() => {
+        const counts = new Map<string, number>();
+        for (const company of companiesList) {
+            const key = company.industry;
+            counts.set(key, (counts.get(key) ?? 0) + 1);
+        }
+        return Array.from(counts.entries())
+            .map(([industry, count]) => ({
+                industry,
+                label: INDUSTRIES[industry as keyof typeof INDUSTRIES]?.name ?? industry,
+                count
+            }))
+            .sort((a, b) => b.count - a.count);
+    });
 
     let formatCurrency = $derived((amount: number | null | undefined) =>
         formatCurrencyUtil(amount, macro, mode)
@@ -388,6 +402,16 @@
         Companies are shown at their headquarters. Circle size reflects net worth (square-root scale). Your company
         uses the highlight color; acquired companies match their owner. Bankrupt companies use a dashed, muted style.
     </p>
+    <div class="relative z-10 flex flex-wrap items-center gap-2 text-xs">
+        <span class="rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-1 text-emerald-200">Active</span>
+        <span class="rounded border border-sky-500/40 bg-sky-500/15 px-2 py-1 text-sky-200">Acquired</span>
+        <span class="rounded border border-zinc-500/40 bg-zinc-500/15 px-2 py-1 text-zinc-200">Bankrupt</span>
+        {#each industryPresence.slice(0, 5) as presence (presence.industry)}
+            <span class="rounded border border-slate-600 bg-slate-800/70 px-2 py-1 text-slate-200">
+                {presence.label}: {presence.count}
+            </span>
+        {/each}
+    </div>
     <div
         bind:this={mapContainer}
         class="map-leaflet-container relative z-0 min-h-0 w-full min-w-0 flex-1 overflow-hidden rounded-lg border border-zinc-800 bg-black"

@@ -177,4 +177,11 @@
     .event-log-hover-trigger {
         outline: none;
     }
+
+    @media (prefers-reduced-motion: reduce) {
+        :global(.event-log-hover-portal) {
+            animation: none;
+            opacity: 1;
+        }
+    }
 </style>
