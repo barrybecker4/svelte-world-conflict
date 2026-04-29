@@ -33,7 +33,12 @@ describe('scenarioPresets', () => {
         expect(setup.policyScenario).toBeUndefined();
 
         expect(setup.playerSlots[0]).toMatchObject({ slotIndex: 0, type: 'Set', name: 'My Company' });
-        expect(setup.playerSlots.filter((slot) => slot.type === 'AI')).toHaveLength(6);
+        expect(setup.playerSlots.filter((slot) => slot.type === 'AI')).toHaveLength(7);
+        expect(
+            setup.playerSlots.some(
+                (slot) => slot.type === 'AI' && slot.aiCompanyPreset === 'google' && slot.difficulty === 'medium'
+            )
+        ).toBe(true);
     });
 
     it('maps human player count to open slots before adding scenario AIs', () => {
@@ -129,5 +134,20 @@ describe('scenarioPresets', () => {
         expect(setup.blackSwanMultiplier).toBe(5);
         expect(setup.negativeOutcomeBias).toBe(10);
         expect(setup.inflationVolatilityMultiplier).toBe(2);
+    });
+
+    it('ensures non-easy scenarios include hard google anchor AI', () => {
+        const setup = applyScenarioPreset({
+            scenarioId: 'standard_hard',
+            humanPlayerCount: 1,
+            companyName: 'Alpha',
+            defaultLocation: 'san_francisco',
+            random: () => 0
+        });
+        expect(
+            setup.playerSlots.some(
+                (slot) => slot.type === 'AI' && slot.aiCompanyPreset === 'google' && slot.difficulty === 'hard'
+            )
+        ).toBe(true);
     });
 });

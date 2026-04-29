@@ -3,6 +3,8 @@
     import type { GameState, Company, MacroState } from '$lib/game/types';
     import { INDUSTRIES, AI_STANCE_LABELS, normalizeAiStance } from '$lib/game/constants';
     import { formatBitcoinAmountOrThrow } from '$lib/game/utils/currencyDisplay';
+    import { getIndustryRaceRows, getNearestRivalSummary } from '$lib/client/industryCompetition';
+    import { bumpEngagementMetric } from '$lib/client/engagementMetrics';
 
     function formatOrdinal(n: number): string {
         const v = n % 100;
@@ -53,6 +55,7 @@
     }: Props = $props();
 
     let standingBoardOpen = $state(false);
+    let standingsMode = $state<'industry' | 'global'>('industry');
 
     const rankLabel = $derived.by(() => {
         if (!company || company.status === 'bankrupt') return null;
@@ -71,6 +74,30 @@
     });
 
     const standingBoardRows = $derived.by(() => {
+        const industryRows = company ? getIndustryRaceRows(gameStateData, company) : [];
+        if (standingsMode === 'industry' && industryRows.length > 1) {
+            return industryRows.map((row, i) => {
+                const source = gameStateData.companies instanceof Map
+                    ? gameStateData.companies.get(row.companyId)
+                    : (gameStateData.companies as Record<string, Company>)[row.companyId];
+                const stanceKey = normalizeAiStance(source?.aiStance);
+                return {
+                    rankOrdinal: formatOrdinal(i + 1),
+                    companyId: row.companyId,
+                    name: row.name,
+                    industry: source ? INDUSTRIES[source.industry]?.name ?? source.industry : '—',
+                    stance: source?.isAI ? AI_STANCE_LABELS[stanceKey] : '—',
+                    netWorth:
+                        macro?.monetaryStandard === 'bitcoin'
+                            ? formatBitcoinAmountOrThrow(row.netWorth, macro, 'Net worth')
+                            : formatCurrency(row.netWorth),
+                    isYou: row.isYou,
+                    isBankrupt: row.isBankrupt,
+                    progressPct: row.progressPct,
+                    momentumPct: row.momentumPct
+                };
+            });
+        }
         const companies = gameStateData.companies;
         const list =
             companies instanceof Map
@@ -94,9 +121,34 @@
                 stance: stanceLabel,
                 netWorth: nw,
                 isYou: company != null && c.id === company.id,
-                isBankrupt: c.status === 'bankrupt'
+                isBankrupt: c.status === 'bankrupt',
+                progressPct: sorted.length > 0 ? Math.max(8, (((c.netWorth ?? 0) / Math.max(1, sorted[0].netWorth ?? 1)) * 100)) : 0,
+                momentumPct: c.valuationAtStartOfYear > 0 ? (((c.netWorth ?? 0) - c.valuationAtStartOfYear) / c.valuationAtStartOfYear) * 100 : 0
             };
         });
+    });
+
+    const industryRival = $derived.by(() => {
+        if (!company) return null;
+        return getNearestRivalSummary(gameStateData, company);
+    });
+
+    const momentumLabel = $derived.by(() => {
+        if (!company) return 'Flat';
+        const baseline = company.valuationAtStartOfYear || company.valuation || 0;
+        if (baseline <= 0) return 'Flat';
+        const pct = (((company.netWorth ?? 0) - baseline) / baseline) * 100;
+        if (pct > 2) return `Up ${pct.toFixed(1)}%`;
+        if (pct < -2) return `Down ${Math.abs(pct).toFixed(1)}%`;
+        return 'Flat';
+    });
+
+    const riskLabel = $derived.by(() => {
+        if (!company) return 'Unknown';
+        const debtRatio = company.netWorth > 0 ? (company.totalDebt ?? 0) / company.netWorth : 1;
+        if (debtRatio > 0.9) return 'High risk';
+        if (debtRatio > 0.5) return 'Moderate risk';
+        return 'Low risk';
     });
 </script>
 
@@ -166,9 +218,26 @@
                     >
                         {rankLabel}
                     </div>
+                    <div class="text-[11px] text-gray-500">
+                        Momentum: {momentumLabel} | {riskLabel}
+                    </div>
                     {#if standingBoardOpen && standingBoardRows.length > 0}
                         <div class="standing-board-panel" role="tooltip">
-                            <div class="standing-board-title">Net worth standings</div>
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="standing-board-title">
+                                    {standingsMode === 'industry' ? 'Industry lane standings' : 'Global net worth standings'}
+                                </div>
+                                <button
+                                    type="button"
+                                    class="rounded border border-slate-500/40 px-2 py-0.5 text-[11px] text-slate-200 hover:bg-slate-700/60"
+                                    onclick={() => {
+                                        standingsMode = standingsMode === 'industry' ? 'global' : 'industry';
+                                        bumpEngagementMetric('standings_mode_toggle');
+                                    }}
+                                >
+                                    {standingsMode === 'industry' ? 'Show global' : 'Show industry'}
+                                </button>
+                            </div>
                             <div class="standing-board-scroll">
                                 <table class="standing-board-table">
                                     <thead>
@@ -178,6 +247,7 @@
                                             <th>Industry</th>
                                             <th>Stance</th>
                                             <th>Net worth</th>
+                                            <th>Race</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -192,6 +262,17 @@
                                                 <td>{row.industry}</td>
                                                 <td>{row.stance}</td>
                                                 <td class="whitespace-nowrap">{row.netWorth}</td>
+                                                <td class="min-w-28">
+                                                    <div class="h-1.5 rounded bg-slate-700/70">
+                                                        <div
+                                                            class="h-1.5 rounded {row.isYou ? 'bg-emerald-400' : 'bg-blue-400'}"
+                                                            style={`width:${row.progressPct.toFixed(1)}%`}
+                                                        ></div>
+                                                    </div>
+                                                    <div class="text-[10px] text-slate-400 mt-0.5">
+                                                        {row.momentumPct >= 0 ? '+' : ''}{row.momentumPct.toFixed(1)}%
+                                                    </div>
+                                                </td>
                                             </tr>
                                         {/each}
                                     </tbody>
@@ -199,6 +280,17 @@
                             </div>
                         </div>
                     {/if}
+                </div>
+            {/if}
+            {#if industryRival}
+                <div class="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 min-w-56">
+                    <div class="text-[11px] uppercase tracking-wide text-amber-200/90">Industry Rival</div>
+                    <div class="text-sm text-amber-100 font-medium">{industryRival.rival.name}</div>
+                    <div class="text-xs text-amber-200/80">
+                        Gap: {industryRival.netWorthGap >= 0 ? '-' : '+'}{formatCurrency(Math.abs(industryRival.netWorthGap))}
+                        | Momentum delta: {industryRival.momentumDeltaPct >= 0 ? '-' : '+'}{Math.abs(industryRival.momentumDeltaPct).toFixed(1)}%
+                    </div>
+                    <div class="text-[11px] text-amber-100/80 mt-0.5">{industryRival.suggestion}</div>
                 </div>
             {/if}
             {#if macro?.monetaryStandard !== 'bitcoin'}

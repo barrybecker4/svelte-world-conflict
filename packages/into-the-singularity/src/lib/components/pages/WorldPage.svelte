@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { page } from '$app/stores';
-    import { macroState, formatGameDate, gameState, updateGameState } from '$lib/stores/gameState';
+    import { macroState, formatGameDate, gameState, currentCompany, updateGameState } from '$lib/stores/gameState';
     import { currencyMode } from '$lib/stores/currencyDisplay';
     import { LineChart } from 'shared-ui';
     import type { Dataset } from 'shared-ui';
@@ -33,9 +33,21 @@
         DEFAULT_BLACK_SWAN_RISK_DECK_LIMIT,
         getBlackSwanRiskDeck
     } from '$lib/game/events/blackSwanRiskDeck';
+    import { getNearestRivalSummary } from '$lib/client/industryCompetition';
+
+    function formatInnovationPaceLabel(rdFocus: string | null | undefined): string {
+        if (!rdFocus) return 'Balanced';
+        return rdFocus
+            .replaceAll('_', ' ')
+            .split(' ')
+            .filter(Boolean)
+            .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+            .join(' ');
+    }
 
     let macro = $derived($macroState);
     let gameStateData = $derived($gameState);
+    let company = $derived($currentCompany);
     let mode = $derived($currencyMode);
 
     const gameId = $derived($page.params?.gameId ?? null);
@@ -109,6 +121,7 @@
     );
 
     let currentAIWorkforcePct = $derived(macro ? calculateAIWorkforcePercentage(macro) : 0);
+    const industryRival = $derived.by(() => (gameStateData && company ? getNearestRivalSummary(gameStateData, company) : null));
 
     const riskDeck = $derived(
         gameStateData
@@ -153,6 +166,53 @@
     <div class="flex flex-col">
         <div class="flex-shrink-0 mb-4 max-w-4xl">
             <h2 class="text-xl font-bold mb-4">World Economy</h2>
+            <div class="game-panel p-4 mb-4">
+                <h3 class="text-lg font-semibold mb-2">Company Momentum</h3>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                    <div class="rounded border border-blue-500/30 bg-blue-500/10 p-2">
+                        <div class="text-xs text-blue-200 flex items-center gap-1">
+                            Net worth trend
+                            <MetricTooltip text="Percent change in your net worth versus valuation at start of year. Positive values indicate momentum." />
+                        </div>
+                        <div class="text-base font-semibold">
+                            {company && company.valuationAtStartOfYear > 0
+                                ? `${((((company.netWorth ?? 0) - company.valuationAtStartOfYear) / company.valuationAtStartOfYear) * 100).toFixed(1)}%`
+                                : 'n/a'}
+                        </div>
+                    </div>
+                    <div class="rounded border border-indigo-500/30 bg-indigo-500/10 p-2">
+                        <div class="text-xs text-indigo-200 flex items-center gap-1">
+                            Innovation pace
+                            <MetricTooltip text="Your current R&D focus area. This signals where your technology investments are concentrated." />
+                        </div>
+                        <div class="text-base font-semibold">
+                            {formatInnovationPaceLabel(company?.techState?.rdFocus)}
+                        </div>
+                    </div>
+                    <div class="rounded border border-rose-500/30 bg-rose-500/10 p-2">
+                        <div class="text-xs text-rose-200 flex items-center gap-1">
+                            Risk exposure
+                            <MetricTooltip text="Debt as a percentage of net worth. Higher values imply less resilience to market shocks." />
+                        </div>
+                        <div class="text-base font-semibold">
+                            {company && company.netWorth > 0 ? `${(((company.totalDebt ?? 0) / company.netWorth) * 100).toFixed(0)}% debt/net worth` : 'n/a'}
+                        </div>
+                    </div>
+                    <div class="rounded border border-amber-500/30 bg-amber-500/10 p-2">
+                        <div class="text-xs text-amber-200 flex items-center gap-1">
+                            Industry race
+                            <MetricTooltip text="Net-worth gap to your nearest same-industry rival. Positive sign means you are ahead; negative means you are behind." />
+                        </div>
+                        <div class="text-sm font-semibold">
+                            {#if industryRival}
+                                {industryRival.rival.name}: {industryRival.netWorthGap >= 0 ? '-' : '+'}{formatCompactCurrency(Math.abs(industryRival.netWorthGap))}
+                            {:else}
+                                No close rival yet
+                            {/if}
+                        </div>
+                    </div>
+                </div>
+            </div>
 
             <!-- Global Statistics -->
             <div class="game-panel p-4 mb-4">

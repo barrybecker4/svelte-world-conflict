@@ -1,7 +1,7 @@
 <script lang="ts">
     import { browser } from '$app/environment';
-    import { gameState, macroState, formatGameDate } from '$lib/stores/gameState';
-    import type { GameEvent } from '$lib/game/types';
+    import { gameState, macroState, currentCompany, formatGameDate } from '$lib/stores/gameState';
+    import type { Company, GameEvent } from '$lib/game/types';
     import { getEventLogHoverImagePath } from '$lib/client/eventImages';
     import { getEventLogIconPath } from '$lib/client/eventIconPaths';
     import EventLogImageHover from '$lib/components/pages/EventLogImageHover.svelte';
@@ -12,6 +12,7 @@
         getGameEventLogTitle
     } from '$lib/client/gameEventLogDisplay';
     import PolicyAftermathCard from '$lib/components/policy/PolicyAftermathCard.svelte';
+    import { getSystemThemeForEvent } from '$lib/client/visualSystemTheme';
 
     const STORAGE_FILTER = 'its_events_log_filter_type';
     const STORAGE_SEARCH = 'its_events_log_search';
@@ -52,6 +53,7 @@
 
     let gameStateData = $derived($gameState);
     let macro = $derived($macroState);
+    let company = $derived($currentCompany);
     let events = $derived(gameStateData?.eventLog || []);
 
     let filterType = $state(loadStoredFilter());
@@ -198,8 +200,14 @@
                 {#each filteredEvents as event (event.id)}
                     {@const hoverImageSrc = getEventLogHoverImagePath(event)}
                     {@const aftermath = getEventLogAftermathCardFields(event)}
+                    {@const systemTheme = getSystemThemeForEvent(event)}
+                    {@const isIndustryRivalEvent = !!(company && event.companyId && event.companyId !== company.id && gameStateData?.companies && (
+                        (gameStateData.companies instanceof Map
+                            ? gameStateData.companies.get(event.companyId)?.industry
+                            : (gameStateData.companies as Record<string, Company>)[event.companyId]?.industry) === company.industry
+                    ))}
                     <EventLogImageHover imageUrl={hoverImageSrc}>
-                        <div class="game-panel p-3 hover:bg-gray-800 transition-colors">
+                        <div class="game-panel border-l-2 {systemTheme.accentClass} p-3 hover:bg-gray-800 transition-colors">
                             <div class="flex items-start gap-3">
                                 <img
                                     src={getEventLogIconPath(event)}
@@ -209,8 +217,16 @@
                                     height="48"
                                 />
                                 <div class="flex-1 min-w-0">
-                                    <div class="flex items-center gap-2 mb-0.5">
+                                    <div class="flex items-center gap-2 mb-0.5 flex-wrap">
                                         <h3 class="font-semibold text-base">{getGameEventLogTitle(event)}</h3>
+                                        <span class="inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] {systemTheme.badgeClass}">
+                                            {systemTheme.label}
+                                        </span>
+                                        {#if isIndustryRivalEvent}
+                                            <span class="inline-flex items-center rounded border border-amber-400/40 bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-100">
+                                                Industry rival
+                                            </span>
+                                        {/if}
                                         {#if event.severity}
                                             <span class="text-yellow-400 text-xs">{getSeverityStars(event.severity)}</span>
                                         {/if}
