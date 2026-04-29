@@ -102,7 +102,7 @@ export function eventMarkerDirective(event: GameEvent): EventMarkerDirective {
             return { add: true, color: COLORS.tech, techUnlockMilestoneId };
         }
         case 'patent_discovered':
-            return { add: true, color: COLORS.tech };
+            return { add: false };
         case 'world_event':
             return { add: true, color: COLORS.world };
         case 'macro_change':
