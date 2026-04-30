@@ -4,6 +4,7 @@ import { calculateAIWorkforcePercentage } from '../macroIndicators';
 import { parseMacroTransitionDate } from '../bitcoinStandardTransitionDate';
 import { buildGlobalGdpChartWithDualAxis, currentGlobalGdpValue, historyGlobalGdpValue } from './globalGdpChartSeries';
 import type { ChartData } from './chartTypes';
+import type { ChartThresholds } from './chartTypes';
 
 export type { ChartDataset, ChartData } from './chartTypes';
 
@@ -57,7 +58,25 @@ function appendIfPresent<T>(values: T[], currentValue: T | null): T[] {
     return [...values, currentValue];
 }
 
+function thresholdsForChartKey(key: WorldChartKey): ChartThresholds | undefined {
+    switch (key) {
+        case 'gdpChartData':
+            return { goodAbove: 10, badBelow: 3 };
+        case 'inflationChartData':
+            return { badAbove: 7, goodBelow: 1 };
+        case 'unemploymentChartData':
+            return { badAbove: 12, goodBelow: 3 };
+        case 'sentimentChartData':
+            return { goodAbove: 90, badBelow: 30 };
+        case 'fiatChartData':
+            return { goodAbove: 90, badBelow: 20 };
+        default:
+            return undefined;
+    }
+}
+
 function buildSingleSeriesChart(
+    key: WorldChartKey,
     historyData: AggregatedDataPoint[],
     label: string,
     getHistoryValue: (point: AggregatedDataPoint) => number,
@@ -71,7 +90,8 @@ function buildSingleSeriesChart(
             {
                 label,
                 data: appendIfPresent(values, currentValue),
-                color: DEFAULT_CHART_COLOR
+                color: DEFAULT_CHART_COLOR,
+                thresholds: thresholdsForChartKey(key)
             }
         ]
     };
@@ -162,6 +182,7 @@ export function buildWorldChartRecord(
             return chartDefinition.getHistoryValue(point, isBitcoinStandard ?? false);
         };
         result[chartDefinition.key] = buildSingleSeriesChart(
+            chartDefinition.key,
             historyData,
             chartDefinition.label(isBitcoinStandard ?? false),
             getHistoryValue,

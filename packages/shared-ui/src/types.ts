@@ -28,12 +28,21 @@ export interface SoundItem {
 }
 
 // Chart types (LineChart: null in data = gap; yAxisID for dual axis)
+export interface ChartThresholds {
+    goodAbove?: number;
+    goodBelow?: number;
+    badAbove?: number;
+    badBelow?: number;
+}
+
 export interface Dataset {
     label: string;
     data: (number | null)[];
     color: string;
     /** When LineChart has rightAxisFormat, use 'y1' for right axis. Default 'y'. */
     yAxisID?: 'y' | 'y1';
+    /** Optional threshold rules for point/segment coloring in LineChart. */
+    thresholds?: ChartThresholds;
 }
 
 /** Optional vertical markers for LineChart (category x-axis by data index). */

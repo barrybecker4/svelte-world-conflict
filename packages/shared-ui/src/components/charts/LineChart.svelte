@@ -14,6 +14,7 @@
   } from 'chart.js';
   import annotationPlugin from 'chartjs-plugin-annotation';
   import type { Dataset, VerticalChartMarker } from '../../types';
+  import type { ChartThresholds } from '../../types';
 
   type AnnotationChartContext = { chart: Chart };
   import {
@@ -26,6 +27,7 @@
     createLineChartExternalTooltip,
     removeLineChartHtmlTooltip
   } from './lineChartHtmlTooltip';
+  import MetricTooltip from '../ui/MetricTooltip.svelte';
 
   // Register Chart.js components
   Chart.register(
@@ -46,6 +48,7 @@
 
   interface Props {
     title: string;
+    titleTooltipText?: string;
     labels: string[];
     datasets: Dataset[];
     height?: string;
@@ -65,6 +68,7 @@
 
   let {
     title,
+    titleTooltipText,
     labels,
     datasets,
     height = '250px',
@@ -108,7 +112,8 @@
         return Number.isFinite(num) ? num : 0;
       }),
       color: String(ds.color),
-      yAxisID: ds.yAxisID ?? 'y'
+      yAxisID: ds.yAxisID ?? 'y',
+      thresholds: ds.thresholds
     }));
 
     const maxX = labelCount > 0 ? labelCount - 1 : -1;
@@ -131,6 +136,15 @@
       hoveredIndex: hoveredDatasetIndex,
       markers: plainMarkers
     };
+  }
+
+  function colorForValue(value: number | null | undefined, thresholds?: ChartThresholds, fallback = '#3b82f6'): string {
+    if (value == null || !thresholds) return fallback;
+    if (thresholds.badAbove !== undefined && value > thresholds.badAbove) return '#ef4444';
+    if (thresholds.badBelow !== undefined && value < thresholds.badBelow) return '#ef4444';
+    if (thresholds.goodAbove !== undefined && value > thresholds.goodAbove) return '#22c55e';
+    if (thresholds.goodBelow !== undefined && value < thresholds.goodBelow) return '#22c55e';
+    return fallback;
   }
 
   function buildAnnotationOptions(plain: ReturnType<typeof toPlainValues>) {
@@ -191,6 +205,16 @@
         borderWidth: isHighlighted ? 3 : 2,
         pointRadius: 3,
         pointHoverRadius: 5,
+        pointBackgroundColor: ((context: { parsed?: { y?: number | null } }) =>
+          colorForValue(context?.parsed?.y, ds.thresholds, ds.color)) as any,
+        pointBorderColor: ((context: { parsed?: { y?: number | null } }) =>
+          colorForValue(context?.parsed?.y, ds.thresholds, ds.color)) as any,
+        segment: {
+          borderColor: ((context: { p0?: { parsed?: { y?: number | null } }; p1?: { parsed?: { y?: number | null } } }) => {
+            const p1y = context?.p1?.parsed?.y;
+            return colorForValue(p1y, ds.thresholds, ds.color);
+          }) as any
+        },
         tension: plain.tension,
         fill: false,
         yAxisID: ds.yAxisID ?? 'y'
@@ -472,7 +496,12 @@
 </script>
 
 <div class="chart-container" style="height: {displayHeight}">
-  <div class="chart-title">{title}</div>
+  <div class="chart-title-row">
+    <div class="chart-title">{title}</div>
+    {#if titleTooltipText}
+      <MetricTooltip text={titleTooltipText} />
+    {/if}
+  </div>
   <div class="chart-wrapper" bind:this={chartWrapper}>
     <canvas bind:this={canvas}></canvas>
   </div>
@@ -518,6 +547,13 @@
     font-size: 12px;
     font-weight: bold;
     color: #f8fafc;
+    margin-bottom: 2px;
+  }
+
+  .chart-title-row {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
     margin-bottom: 2px;
   }
 
