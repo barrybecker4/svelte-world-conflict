@@ -427,6 +427,7 @@
                     <div class="flex flex-col">
                         <LineChart
                             title={macro.monetaryStandard === 'bitcoin' ? 'Real output growth (%)' : 'GDP Growth Rate (%)'}
+                            titleTooltipText={getMacroTooltip('gdpGrowthRate', macro.monetaryStandard)}
                             labels={worldCharts.gdpChartData.labels}
                             datasets={worldCharts.gdpChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
@@ -443,6 +444,7 @@
                             title={worldCharts.globalGdpChartData.datasets.length === 2
                                 ? 'Global GDP'
                                 : (macro.monetaryStandard === 'bitcoin' ? 'Global GDP (₿)' : 'Global GDP ($T)')}
+                            titleTooltipText={getMacroTooltip('globalGdp', macro.monetaryStandard)}
                             labels={worldCharts.globalGdpChartData.labels}
                             datasets={worldCharts.globalGdpChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
@@ -464,6 +466,7 @@
                     <div class="flex flex-col">
                         <LineChart
                             title="Inflation Rate (%)"
+                            titleTooltipText={getMacroTooltip('inflation', macro.monetaryStandard)}
                             labels={worldCharts.inflationChartData.labels}
                             datasets={worldCharts.inflationChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
@@ -478,6 +481,7 @@
                     <div class="flex flex-col">
                         <LineChart
                             title="Unemployment Rate (%)"
+                            titleTooltipText={getMacroTooltip('unemployment', macro.monetaryStandard)}
                             labels={worldCharts.unemploymentChartData.labels}
                             datasets={worldCharts.unemploymentChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
@@ -492,6 +496,7 @@
                     <div class="flex flex-col">
                         <LineChart
                             title="Interest Rate (%)"
+                            titleTooltipText="The base interest rate in the economy. Higher rates make borrowing more expensive and can slow economic growth, but also increase returns on savings and bonds."
                             labels={worldCharts.interestChartData.labels}
                             datasets={worldCharts.interestChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
@@ -506,6 +511,7 @@
                     <div class="flex flex-col">
                         <LineChart
                             title="Market Sentiment (0-100)"
+                            titleTooltipText="Overall investor confidence and market mood on a scale of 0-100. Higher sentiment boosts asset prices and company valuations."
                             labels={worldCharts.sentimentChartData.labels}
                             datasets={worldCharts.sentimentChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
@@ -520,6 +526,7 @@
                     <div class="flex flex-col">
                         <LineChart
                             title="Bitcoin Adoption (%)"
+                            titleTooltipText="The percentage of the global economy using Bitcoin as a monetary standard. Higher adoption accelerates the transition to Bitcoin standard."
                             labels={worldCharts.bitcoinChartData.labels}
                             datasets={worldCharts.bitcoinChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
@@ -534,6 +541,7 @@
                     <div class="flex flex-col">
                         <LineChart
                             title="Fiat Confidence (0-100)"
+                            titleTooltipText="Public confidence in traditional fiat currency on a scale of 0-100. Lower confidence accelerates Bitcoin adoption and transition to Bitcoin standard."
                             labels={worldCharts.fiatChartData.labels}
                             datasets={worldCharts.fiatChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
@@ -548,6 +556,7 @@
                     <div class="flex flex-col">
                         <LineChart
                             title="AI Workforce Percentage (%)"
+                            titleTooltipText="The percentage of the global workforce that consists of AI employees. Higher percentages indicate greater automation and technological advancement."
                             labels={worldCharts.aiWorkforceChartData.labels}
                             datasets={worldCharts.aiWorkforceChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
@@ -562,6 +571,7 @@
                     <div class="flex flex-col">
                         <LineChart
                             title="AI productivity gain (×100)"
+                            titleTooltipText="Multiplier showing how much AI improves productivity in the macro model. Higher values indicate stronger AI-driven economic efficiency."
                             labels={worldCharts.aiProductivityChartData.labels}
                             datasets={worldCharts.aiProductivityChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
