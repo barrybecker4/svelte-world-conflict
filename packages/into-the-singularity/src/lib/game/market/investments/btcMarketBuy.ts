@@ -48,9 +48,6 @@ export function executeBtcMarketBuy(
         totalQuantity += slice.quantity;
         totalCost += slice.cost;
         remainingBudget -= slice.cost;
-
-        const spot = macro.assetPrices.bitcoin ?? 0;
-        macro.assetPrices.bitcoin = Math.max(spot, slice.price);
     }
 
     company.cash -= spendAmount - totalCost;
