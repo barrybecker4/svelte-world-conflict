@@ -64,6 +64,12 @@ function addCommasToFixed(value: number): string {
 
 function formatSats(sats: number): string {
     if (sats < SATS_SIGNIFICANT_DIGITS_THRESHOLD) {
+        const abs = Math.abs(sats);
+        if (abs > 0 && abs < 0.01) {
+            const decimals = Math.min(14, Math.max(SATS_MIN_SIG_DIGITS, Math.ceil(-Math.log10(abs)) + 2));
+            const s = sats.toFixed(decimals).replace(/\.?0+$/, '');
+            return `${s} sat`;
+        }
         const s = sats.toPrecision(SATS_MIN_SIG_DIGITS).replace(/0+$/, '').replace(/\.$/, '');
         return `${s} sat`;
     }
