@@ -2,6 +2,8 @@
     import { Modal } from 'shared-ui';
     import { getGameEndReasonText, formatGameEndDate } from '$lib/composables/useGameEndState';
     import type { StandingRow, MyEndStats } from '$lib/composables/game-end/endGameSummary';
+    import type { GameEvent } from '$lib/game/types';
+    import { buildHumanityWipeoutExplanation } from '$lib/game/macro/humanityWipeoutExplanation';
     import EndGameSummaryPanels from './game-end/EndGameSummaryPanels.svelte';
 
     interface Props {
@@ -25,6 +27,11 @@
         onPlayAgain?: () => void;
         /** Opens full-screen recap (closes this modal). */
         onViewRecap?: () => void;
+        /** For humanity_wipeout narrative (from final game state). */
+        eventLog?: readonly GameEvent[];
+        occurredEventIds?: readonly string[];
+        /** Stable salt for generic wipeout copy (e.g. gameId). */
+        explanationVariantSalt?: string;
     }
 
     let {
@@ -39,10 +46,21 @@
         myStats = null,
         formatCurrency = (n: number) => String(n),
         onPlayAgain,
-        onViewRecap
+        onViewRecap,
+        eventLog = [],
+        occurredEventIds = undefined,
+        explanationVariantSalt = undefined
     }: Props = $props();
 
     const reasonText = $derived(getGameEndReasonText(endReason));
+    const humanityWipeoutNarrative = $derived(
+        endReason === 'humanity_wipeout'
+            ? buildHumanityWipeoutExplanation(eventLog, {
+                  occurredEventIds,
+                  variantSalt: explanationVariantSalt
+              })
+            : null
+    );
     const dateText = $derived(formatGameEndDate(endDate ?? undefined));
 
     const message = $derived(
@@ -68,6 +86,9 @@
 >
     <div class="game-over-content" data-testid="game-over-result">
         <p class="result-text">{message}</p>
+        {#if humanityWipeoutNarrative}
+            <p class="wipeout-narrative" data-testid="game-over-wipeout-narrative">{humanityWipeoutNarrative}</p>
+        {/if}
         {#if dateText}
             <p class="end-date">Game ended on {dateText}.</p>
         {/if}
@@ -106,6 +127,14 @@
         margin: 0;
         line-height: 1.5;
         color: #e2e8f0;
+    }
+
+    .wipeout-narrative {
+        font-size: 0.9rem;
+        margin: 0.75rem 0 0;
+        line-height: 1.55;
+        color: #cbd5e1;
+        text-align: left;
     }
 
     .end-date {
