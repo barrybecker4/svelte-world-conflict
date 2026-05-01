@@ -1453,6 +1453,9 @@
             formatCurrency={(amount) => (macro ? formatCurrencyUtil(amount ?? 0, macro, mode) : String(amount ?? 0))}
             onViewRecap={openGameRecap}
             onPlayAgain={() => { playClick(); gameOverDismissed = true; goto('/'); }}
+            eventLog={recapEventLog}
+            occurredEventIds={gameStateData?.macro?.occurredEventIds}
+            explanationVariantSalt={gameId ?? undefined}
         />
 
         <GameRecapScreen
