@@ -10,6 +10,7 @@ A multiplayer grand strategy economic simulation where players navigate their co
 
 | Document                                            | Contents                                                 |
 | --------------------------------------------------- | -------------------------------------------------------- |
+| [00-ARCHITECTURE.md](docs/00-ARCHITECTURE.md)       | Runtime, storage, directory map for developers           |
 | [01-OVERVIEW.md](docs/01-OVERVIEW.md)               | Game concept, configuration, time system, company setup  |
 | [02-ECONOMIC-MODEL.md](docs/02-ECONOMIC-MODEL.md)   | Revenue, costs, valuation, Bitcoin standard economics    |
 | [03-WORKFORCE-TECH.md](docs/03-WORKFORCE-TECH.md)   | Human employees, AI tiers, tech tree milestones          |

@@ -11,7 +11,7 @@ I'm building "Into the Singularity" - a multiplayer grand strategy game where pl
 
 Tech stack: Svelte 5 + Cloudflare Workers/Durable Objects + D1/KV/R2
 
-Please read the .cursorrules file and the docs/ folder for full specifications.
+Please read docs/00-ARCHITECTURE.md first for code layout and data flow, then the .cursorrules file and the rest of the docs/ folder for full specifications.
 
 For this session, I want to focus on: [PHASE]
 

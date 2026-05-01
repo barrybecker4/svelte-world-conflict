@@ -45,11 +45,7 @@ The main simulation loop runs on the server: **`src/lib/server/game/GameLoop.ts`
 
 ## 17. Technical Architecture
 
-**Client:** SvelteKit app under **`src/`** – **`lib/stores/`** (game state, currency display), **`lib/components/`** (layout, pages, charts, modals), **`lib/game/`** (types, constants, formulas), **`lib/client/`** (WebSocket, audio, game view init). **`routes/`** for lobby and game page.
-
-**Server/API:** **`src/routes/api/`** – game create, join, state, tick, proposal, action, etc. **`src/lib/server/`** – **`game/`** (GameLoop, CompanyUpdater, WeeklyUpdateProcessor, gameEndChecks, GameRoom, etc.), **`storage/`** (KV, game records), WebSocket and notifications.
-
-**Multiplayer framework:** Shared WebSocket and Durable Objects live in the **multiplayer-framework** package; Into the Singularity uses it via **`src/lib/websocket-config.ts`** and **`src/lib/server/`** integration.
+Full runtime diagram, HTTP API list, storage model, directory map, and “how to change X” pointers: **[00-ARCHITECTURE.md](00-ARCHITECTURE.md)**.
 
 ---
 
