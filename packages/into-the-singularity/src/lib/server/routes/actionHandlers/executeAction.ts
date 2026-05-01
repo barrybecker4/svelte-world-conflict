@@ -2,6 +2,7 @@ import { applyGameEndChecks } from '$lib/server/game/lifecycle/gameEndChecks';
 import { appendGameEndEvent } from '$lib/server/game/lifecycle/appendGameEndEvent';
 import {
     handleBudgetUpdate,
+    handleDividendRateUpdate,
     handleInvestmentOrder,
     handlePolicyVote,
     handleRdFocus,
@@ -75,6 +76,9 @@ export function executeAction(ctx: ActionContext): ExecuteActionResult {
             break;
         case 'boot_vote':
             error = handleBootVote(game, company, playerId);
+            break;
+        case 'dividend_rate_update':
+            error = handleDividendRateUpdate(company, data);
             break;
         default:
             return { ok: false, status: 400, message: 'Invalid action' };

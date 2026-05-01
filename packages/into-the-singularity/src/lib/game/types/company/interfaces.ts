@@ -59,6 +59,12 @@ export interface WeeklyBudget {
     hiringPlan: HiringPlan;
     investmentOrders: InvestmentOrder[];
     stockBuybackAmount?: number;
+    /**
+     * 0..100, % of R&D spend routed to safety research (vs capability research).
+     * Safety bucket increments `Company.safetyScore` and skips milestone progress.
+     * Default 0 (all R&D dollars go to capability) when absent.
+     */
+    rdSafetyShare?: number;
 }
 
 /** Amortizing corporate loan; weekly payment is fixed at origination. */
@@ -200,6 +206,23 @@ export interface Company {
 
     /** Amortizing loans; totalDebt and creditUsed are derived from principal remaining. */
     activeLoans?: CompanyLoan[];
+
+    /**
+     * 0..7, percent of weekly net income paid out to shareholders each weekly tick.
+     * Default 0 (no dividend). Server-side validation clamps to [0, 7] and
+     * forces 0 when the company is in distress (see action handler).
+     */
+    dividendRate?: number;
+
+    /**
+     * 0..100, exponentially decaying stock of past safety-research investment.
+     * Increases when R&D spend is routed via `WeeklyBudget.rdSafetyShare`,
+     * decays toward 0 each weekly tick. Drives `ai_safety_incident` probability
+     * and severity, plus industry-aggregate macro feedback.
+     */
+    safetyScore?: number;
+    /** Whole USD; lifetime sum of safety-bucket R&D spend, for ledger/audits. */
+    cumulativeSafetyResearch?: number;
 }
 
 export interface PublicCompanyInfo {

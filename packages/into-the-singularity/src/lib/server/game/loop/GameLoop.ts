@@ -18,6 +18,7 @@ import {
 import { ensureBitcoinStandardPortfolioSanity, ensureBitcoinStandardFinancialSanity } from './bitcoinStandardSanity';
 import { updateCompaniesDaily } from './gameLoopDailyCompanies';
 import { advanceMacroAndRecordSnapshot } from './gameLoopMacroAndEvents';
+import { applyIndustrySafetyRegulatoryDrift } from '../lifecycle/industrySafetyRegulatoryDrift';
 
 export interface GameLoopBroadcastState {
     lastBroadcastTime: number;
@@ -124,6 +125,7 @@ export class GameLoop {
     private processYearlyUpdates(): void {
         this.updateMacroYearsAndDecay();
         this.storeValuationAtStartOfYear();
+        applyIndustrySafetyRegulatoryDrift(this.state);
     }
 
     /**

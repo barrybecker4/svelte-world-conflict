@@ -59,7 +59,8 @@ export function buildInitialWeeklyBudget(industry: Industry): WeeklyBudget {
         aiPayrollPercent: 0,
         hiringPlan: createEmptyHiringPlan(),
         investmentOrders: [],
-        stockBuybackAmount: 0
+        stockBuybackAmount: 0,
+        rdSafetyShare: 0
     };
 }
 
@@ -141,7 +142,10 @@ function buildCompanyRecord(
         activeLoans: [],
         techState: buildInitialTechState(setup.industry),
         humanityMetrics: buildInitialHumanityMetrics(startingEmployees),
-        timeVote: config.baseTimeRate
+        timeVote: config.baseTimeRate,
+        dividendRate: 0,
+        safetyScore: 0,
+        cumulativeSafetyResearch: 0
     };
 }
 

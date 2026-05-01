@@ -9,6 +9,12 @@
 
 Low R&D causes product quality to decay over time (especially when engineering and manufacturing are also low) and caps your maximum achievable quality. High R&D is essential in tech-heavy industries but uses discretionary budget that could go to marketing or operations.`;
 
+    const TOOLTIP_SAFETY_SHARE = `Safety research share: percentage of R&D dollars routed to safety/alignment work instead of capability work.
+
+Safety research builds your company's safety score, which reduces the probability and severity of AI safety incidents (brand damage + industry-wide fear and regulatory tightening) — and at industry scale loosens regulatory pressure on the whole sector.
+
+Trade-off: safety dollars do NOT advance milestone progress, product quality, or patent unlocks. Cranking this to 100% halts capability progress for the week.`;
+
     const TOOLTIP_MARKETING = `Marketing builds brand strength, which increases revenue and your competitiveness for market share. Allocating within your industry's recommended range improves budget efficiency.
 
 Low marketing causes brand strength to decay and caps your maximum achievable brand. High marketing helps you win and retain customers but uses discretionary budget that could go to R&D or engineering. Consumer-facing industries typically benefit from higher marketing.`;
@@ -56,6 +62,15 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
     const engineeringAmount = $derived(discretionaryBudget * (budget.engineeringPercent / 100));
     const manufacturingAmount = $derived(discretionaryBudget * (budget.manufacturingPercent / 100));
     const reserveAmount = $derived(discretionaryBudget * (reservePercent / 100));
+
+    const rdSafetyShare = $derived(budget.rdSafetyShare ?? 0);
+    const rdSafetyAmount = $derived(rdAmount * (rdSafetyShare / 100));
+    const rdCapabilityAmount = $derived(rdAmount - rdSafetyAmount);
+
+    function handleSafetyShareChange(newValue: number) {
+        budget.rdSafetyShare = Math.max(0, Math.min(100, newValue));
+        onBudgetChange?.();
+    }
 
     function sumOfFour(): number {
         return budget.rdPercent + budget.marketingPercent +
@@ -122,6 +137,22 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
             recommendedRange={getRecommendedRange(prefs?.rdGuidance)}
             tooltip={TOOLTIP_RD}
         />
+        <div class="ml-4 pl-3 border-l border-gray-700/60">
+            <BudgetSlider
+                id="rd-safety-share"
+                label="↳ Safety share of R&D"
+                value={rdSafetyShare}
+                amount={formatCurrency(rdSafetyAmount)}
+                scaleAmount={rdSafetyAmount}
+                scaleTooltipMode={currencyScaleTooltipMode}
+                onChange={handleSafetyShareChange}
+                tooltip={TOOLTIP_SAFETY_SHARE}
+                inlineSlider
+            />
+            <p class="text-xs text-gray-500 mt-1">
+                Capability: {formatCurrency(rdCapabilityAmount)} · Safety: {formatCurrency(rdSafetyAmount)}
+            </p>
+        </div>
         <BudgetSlider
             id="marketing-percent"
             label="Marketing"

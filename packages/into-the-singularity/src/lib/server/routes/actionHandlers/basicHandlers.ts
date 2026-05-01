@@ -46,6 +46,24 @@ export function handleInvestmentOrder(company: Company, data: unknown): string |
     return null;
 }
 
+export { MAX_DIVIDEND_RATE_PERCENT, isCompanyInDistressForDividends } from '$lib/game/company/dividendRules';
+
+import { MAX_DIVIDEND_RATE_PERCENT, isCompanyInDistressForDividends } from '$lib/game/company/dividendRules';
+
+export function handleDividendRateUpdate(company: Company, data: unknown): string | null {
+    if (company.status !== 'active') return 'Company is not active';
+    const raw = (data as { rate?: unknown })?.rate;
+    if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+        return 'Invalid dividend rate: must be a finite number';
+    }
+    if (raw < 0) return 'Invalid dividend rate: must be >= 0';
+    if (raw > MAX_DIVIDEND_RATE_PERCENT) {
+        return `Invalid dividend rate: must be <= ${MAX_DIVIDEND_RATE_PERCENT}`;
+    }
+    company.dividendRate = isCompanyInDistressForDividends(company) ? 0 : raw;
+    return null;
+}
+
 export function handlePolicyVote(game: GameRecord, company: Company, playerId: string, data: unknown): string | null {
     const playerRecord = game.players.find(p => p.playerId === playerId);
     if (playerRecord?.isAI) return 'Only human players may vote on policy decisions';
