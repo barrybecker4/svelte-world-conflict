@@ -51,21 +51,19 @@ Weekly: Set budget allocations → Daily: Simulation ticks → Observe: Updates 
 
 ### AI Employee Tiers
 
-| Tier      | Available | Cost (starting) | Replaces            |
-| --------- | --------- | --------------- | ------------------- |
-| Assistant | 2024      | $500/mo         | Augments human 0.5x |
-| Worker    | 2027      | $2000/mo        | 1 human             |
-| Manager   | 2035      | $8000/mo        | 3 humans            |
-| Executive | 2037      | $30000/mo       | 10 humans           |
+Availability, human-equivalent weights, base annual cost, and how monthly cost is 
+derived (`getAIMonthlyCost` / year-over-year decay) all live in one place: [src/lib/game/constants/config/aiTiers.ts](src/lib/game/constants/config/aiTiers.ts).
 
-### Key Tech Milestones (Approximate Years)
+### Key Tech Milestones
 
-- **2027**: AI Workers, Fusion Net Gain
-- **2030**: Humanoid Robots 1:1000, Multimodal AI
-- **2033**: Proto-AGI
-- **2037**: AGI
-- **2042**: ASI
-- **2045-2055**: Singularity (game end)
+Milestones unlock over the campaign as global and company R&D progress; order and calendar timing vary with investment, policy, events, and pacing.
+
+- **Energy and industry** — e.g. fusion and related breakthroughs that shift the macro economy.
+- **AI and robotics** — capable AI labor, human-scale automation, richer multimodal systems.
+- **Intelligence trajectory** — staged advances toward proto-AGI, AGI, and ASI as modeled in the tech tree.
+- **Endgame** — singularity conditions that can end the match when reached.
+
+Exact milestone definitions live in the codebase under `src/lib/game/techTree/` (catalog and data files).
 
 ### Monetary Standards
 

@@ -57,7 +57,7 @@ export const AI_TIERS: Record<AITier, AITierConfig> = {
         name: 'AI Worker',
         availableFrom: 2027,
         matureFrom: 2032,
-        baseAnnualCost: 4_000,
+        baseAnnualCost: 3_000,
         humanEquivalent: 1,
         reliability: year => Math.min(0.98, 0.85 + (year - 2027) * 0.03),
         capabilities: ['customer_service', 'data_entry', 'coding', 'design', 'accounting']
@@ -66,8 +66,8 @@ export const AI_TIERS: Record<AITier, AITierConfig> = {
         name: 'AI Manager',
         availableFrom: 2035,
         matureFrom: 2040,
-        baseAnnualCost: 12_000,
-        humanEquivalent: 3,
+        baseAnnualCost: 9_000,
+        humanEquivalent: 4,
         reliability: year => Math.min(0.99, 0.9 + (year - 2035) * 0.02),
         capabilities: ['project_management', 'resource_allocation', 'performance_tracking']
     },
@@ -75,8 +75,8 @@ export const AI_TIERS: Record<AITier, AITierConfig> = {
         name: 'AI Executive',
         availableFrom: 2037,
         matureFrom: 2045,
-        baseAnnualCost: 40_000,
-        humanEquivalent: 10,
+        baseAnnualCost: 20_000,
+        humanEquivalent: 20,
         reliability: year => Math.min(0.995, 0.85 + (year - 2037) * 0.02),
         capabilities: ['strategy', 'ma_analysis', 'market_positioning', 'crisis_management']
     }
