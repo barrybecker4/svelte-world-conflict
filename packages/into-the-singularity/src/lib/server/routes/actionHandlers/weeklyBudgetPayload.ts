@@ -76,6 +76,14 @@ export function validateAndMergeWeeklyBudget(data: unknown, previous: WeeklyBudg
         stockBuybackAmount = d.stockBuybackAmount;
     }
 
+    let rdSafetyShare = previous.rdSafetyShare;
+    if (d.rdSafetyShare !== undefined) {
+        if (!isPercent0to100(d.rdSafetyShare)) {
+            return 'Invalid budget: rdSafetyShare must be a number between 0 and 100';
+        }
+        rdSafetyShare = d.rdSafetyShare;
+    }
+
     return {
         rdPercent,
         marketingPercent,
@@ -84,6 +92,7 @@ export function validateAndMergeWeeklyBudget(data: unknown, previous: WeeklyBudg
         aiPayrollPercent,
         hiringPlan: hiring,
         investmentOrders: orders,
-        stockBuybackAmount
+        stockBuybackAmount,
+        rdSafetyShare
     };
 }

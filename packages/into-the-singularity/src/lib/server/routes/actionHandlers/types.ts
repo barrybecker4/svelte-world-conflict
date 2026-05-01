@@ -12,7 +12,8 @@ export type ActionType =
     | 'boot_vote'
     | 'stock_buyback'
     | 'loan_originate'
-    | 'loan_payoff';
+    | 'loan_payoff'
+    | 'dividend_rate_update';
 
 export interface ActionContext {
     game: GameRecord;

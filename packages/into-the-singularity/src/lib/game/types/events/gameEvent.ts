@@ -12,7 +12,9 @@ export type GameEventType =
     | 'game_end'
     | 'recurring_buy_year_summary'
     | 'recurring_buy_month_summary'
-    | 'recurring_buys_cancelled_bitcoin_standard';
+    | 'recurring_buys_cancelled_bitcoin_standard'
+    | 'dividend_paid'
+    | 'ai_safety_incident';
 
 export interface GameEvent {
     id: string;

@@ -36,6 +36,9 @@ import { getPurchasingPowerMultiplier } from '$lib/game/company/purchasingPower'
 import { applyAiWeeklyBudgets } from './weeklyAiBudgetPass';
 import { getWeeklyBrandDecay, getWeeklyQualityDecay } from './weeklyBrandQualityDecay';
 import { processWeeklyLoans } from './weeklyLoans';
+import { processDividendPayout } from './weeklyDividends';
+import { applySafetyScoreWeeklyUpdate } from '$lib/game/company/safetyResearch';
+import { rollAiSafetyIncident } from './aiSafetyIncidents';
 
 export { getWeeklyBrandDecay, getWeeklyQualityDecay };
 
@@ -62,13 +65,20 @@ export function processOneCompanyWeekly(company: Company, state: GameState): voi
     processWorkforceChanges(company, state);
 
     const weeklyRD = calculateWeeklySpending(company, 'rd', state.macro);
-    if (weeklyRD > 0) {
+    const rdSafetyShareRaw = company.weeklyBudget.rdSafetyShare ?? 0;
+    const rdSafetyShare = Math.max(0, Math.min(100, rdSafetyShareRaw)) / 100;
+    const weeklyRDSafety = weeklyRD * rdSafetyShare;
+    const weeklyRDCapability = weeklyRD - weeklyRDSafety;
+
+    applySafetyScoreWeeklyUpdate(company, weeklyRDSafety);
+
+    if (weeklyRDCapability > 0) {
         const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
         const rdMin = getMinAdvisable(prefs.rdGuidance, prefs.rdMin ?? 10);
         const rdEffectiveness = getSpendingEffectivenessMultiplier(company.weeklyBudget.rdPercent, rdMin);
-        CorporateCalculator.updateProductQuality(company, weeklyRD * rdEffectiveness, state.macro);
+        CorporateCalculator.updateProductQuality(company, weeklyRDCapability * rdEffectiveness, state.macro);
         if (company.techState.rdFocus) {
-            applyRDInvestment(company, weeklyRD, company.techState.rdFocus, state.macro);
+            applyRDInvestment(company, weeklyRDCapability, company.techState.rdFocus, state.macro);
         }
         const unlockedCount = company.techState.unlockedPatents?.length ?? 0;
         const costPerPatent =
@@ -78,7 +88,7 @@ export function processOneCompanyWeekly(company: Company, state: GameState): voi
         const gameStart = new Date(state.config.startDate);
         const atDate = new Date(state.currentDate);
         const patentRng = new RandomNumberGenerator(`patent-rd-${company.id}-${atDate.toISOString().slice(0, 10)}`);
-        const discoveredPatent = applyRDToPatents(company, weeklyRD, costPerPatent, {
+        const discoveredPatent = applyRDToPatents(company, weeklyRDCapability, costPerPatent, {
             currentDate: atDate,
             gameStartDate: gameStart,
             patentWeeklyRandom01: patentRng.next()
@@ -153,6 +163,10 @@ export function processOneCompanyWeekly(company: Company, state: GameState): voi
     if (company.weeklyBudget.stockBuybackAmount != null) {
         company.weeklyBudget.stockBuybackAmount = 0;
     }
+
+    processDividendPayout(company, state);
+
+    rollAiSafetyIncident(company, state);
 
     updateCreditLine(company, state.macro);
     company.weeklyRevenue = 0;

@@ -16,6 +16,8 @@
         recommendedRange?: [number, number];
         /** Optional tooltip text (supports multiple paragraphs with \n\n) */
         tooltip?: string;
+        /** Label and range on one row (slider grows to the right of the title). */
+        inlineSlider?: boolean;
     }
 
     let {
@@ -28,7 +30,8 @@
         onChange,
         onInput,
         recommendedRange,
-        tooltip
+        tooltip,
+        inlineSlider = false
     }: Props = $props();
 
     const effectiveRange = $derived(recommendedRange);
@@ -64,49 +67,99 @@
 </script>
 
 <div>
-    <div class="flex justify-between items-baseline gap-2 mb-1 flex-wrap">
-        <span class="text-xs text-gray-400 shrink-0 order-2">
-            <CurrencyAmount
-                value={displayAmount}
-                scaleAmount={scaleAmount}
-                scaleTooltipMode={scaleTooltipMode}
-            />
-        </span>
-        <span class="flex items-baseline gap-2 flex-wrap order-1 min-w-0">
-            <label for={id} class="text-xs font-medium">{label}: {sliderValue.toFixed(1)}%</label>
-            {#if tooltip}
-                <MetricTooltip text={tooltip} />
-            {/if}
-            {#if effectiveRange}
-                {@const [rangeMin, rangeMax] = effectiveRange}
-                <span class="text-xs text-gray-500 whitespace-nowrap">
-                    Recommended for your industry: {rangeMin}-{rangeMax}%
-                </span>
-            {/if}
-        </span>
-    </div>
-    <input
-        {id}
-        type="range"
-        min="0"
-        max="100"
-        step="0.1"
-        value={sliderValue}
-        oninput={handleInput}
-        class="w-full"
-    />
-    {#if effectiveRange}
-        {@const [rangeMin, rangeMax] = effectiveRange}
-        <div
-            class="h-1 w-full rounded mt-1"
-            role="presentation"
-            style="background: linear-gradient(to right,
-                transparent 0%,
-                transparent {rangeMin}%,
-                rgba(34, 197, 94, 0.35) {rangeMin}%,
-                rgba(34, 197, 94, 0.35) {rangeMax}%,
-                transparent {rangeMax}%,
-                transparent 100%);"
-        ></div>
+    {#if inlineSlider}
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span class="flex items-baseline gap-2 flex-wrap min-w-0 shrink-0">
+                <label for={id} class="text-xs font-medium">{label}: {sliderValue.toFixed(1)}%</label>
+                {#if tooltip}
+                    <MetricTooltip text={tooltip} />
+                {/if}
+                {#if effectiveRange}
+                    {@const [rangeMin, rangeMax] = effectiveRange}
+                    <span class="text-xs text-gray-500 whitespace-nowrap">
+                        Recommended for your industry: {rangeMin}-{rangeMax}%
+                    </span>
+                {/if}
+            </span>
+            <div class="flex-1 min-w-[10rem] basis-[12rem] grow">
+                <input
+                    {id}
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="0.1"
+                    value={sliderValue}
+                    oninput={handleInput}
+                    class="w-full"
+                />
+                {#if effectiveRange}
+                    {@const [rangeMin, rangeMax] = effectiveRange}
+                    <div
+                        class="h-1 w-full rounded mt-1"
+                        role="presentation"
+                        style="background: linear-gradient(to right,
+                            transparent 0%,
+                            transparent {rangeMin}%,
+                            rgba(34, 197, 94, 0.35) {rangeMin}%,
+                            rgba(34, 197, 94, 0.35) {rangeMax}%,
+                            transparent {rangeMax}%,
+                            transparent 100%);"
+                    ></div>
+                {/if}
+            </div>
+            <span class="text-xs text-gray-400 shrink-0">
+                <CurrencyAmount
+                    value={displayAmount}
+                    scaleAmount={scaleAmount}
+                    scaleTooltipMode={scaleTooltipMode}
+                />
+            </span>
+        </div>
+    {:else}
+        <div class="flex justify-between items-baseline gap-2 mb-1 flex-wrap">
+            <span class="text-xs text-gray-400 shrink-0 order-2">
+                <CurrencyAmount
+                    value={displayAmount}
+                    scaleAmount={scaleAmount}
+                    scaleTooltipMode={scaleTooltipMode}
+                />
+            </span>
+            <span class="flex items-baseline gap-2 flex-wrap order-1 min-w-0">
+                <label for={id} class="text-xs font-medium">{label}: {sliderValue.toFixed(1)}%</label>
+                {#if tooltip}
+                    <MetricTooltip text={tooltip} />
+                {/if}
+                {#if effectiveRange}
+                    {@const [rangeMin, rangeMax] = effectiveRange}
+                    <span class="text-xs text-gray-500 whitespace-nowrap">
+                        Recommended for your industry: {rangeMin}-{rangeMax}%
+                    </span>
+                {/if}
+            </span>
+        </div>
+        <input
+            {id}
+            type="range"
+            min="0"
+            max="100"
+            step="0.1"
+            value={sliderValue}
+            oninput={handleInput}
+            class="w-full"
+        />
+        {#if effectiveRange}
+            {@const [rangeMin, rangeMax] = effectiveRange}
+            <div
+                class="h-1 w-full rounded mt-1"
+                role="presentation"
+                style="background: linear-gradient(to right,
+                    transparent 0%,
+                    transparent {rangeMin}%,
+                    rgba(34, 197, 94, 0.35) {rangeMin}%,
+                    rgba(34, 197, 94, 0.35) {rangeMax}%,
+                    transparent {rangeMax}%,
+                    transparent 100%);"
+            ></div>
+        {/if}
     {/if}
 </div>

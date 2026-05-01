@@ -74,6 +74,10 @@ export function normalizeCompanyDollarFields(company: Company, macro?: MacroStat
         ts.cumulativeRDSpend = roundMoney(ts.cumulativeRDSpend ?? 0);
     }
 
+    if (company.cumulativeSafetyResearch != null) {
+        company.cumulativeSafetyResearch = roundMoney(company.cumulativeSafetyResearch);
+    }
+
     if (company.humanityMetrics) {
         company.humanityMetrics.jobsCreatedNet = roundMoney(company.humanityMetrics.jobsCreatedNet ?? 0);
         company.humanityMetrics.massLayoffs = roundMoney(company.humanityMetrics.massLayoffs ?? 0);

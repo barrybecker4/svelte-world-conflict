@@ -13,6 +13,7 @@
     import AllocateWorkforceSection from './allocate/AllocateWorkforceSection.svelte';
     import AllocateLoanSection from './allocate/AllocateLoanSection.svelte';
     import AllocateBuybackSection from './allocate/AllocateBuybackSection.svelte';
+    import AllocateDividendSection from './allocate/AllocateDividendSection.svelte';
     import { getEffectiveHumanSalary } from '$lib/game/company/formulas';
     import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/constants/gameConstants';
     import {
@@ -479,6 +480,13 @@
             buybackError={buybackError}
             isBuybackSubmitting={isBuybackSubmitting}
             onExecuteBuyback={executeBuyback}
+        />
+        <AllocateDividendSection
+            {company}
+            {macro}
+            {gameId}
+            {playerId}
+            {formatCurrency}
         />
         </div>
     </div>

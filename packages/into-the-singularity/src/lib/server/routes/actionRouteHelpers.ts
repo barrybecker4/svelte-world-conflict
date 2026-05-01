@@ -13,7 +13,8 @@ const ACTION_TYPES: readonly ActionType[] = [
     'boot_vote',
     'stock_buyback',
     'loan_originate',
-    'loan_payoff'
+    'loan_payoff',
+    'dividend_rate_update'
 ];
 
 export function parseActionType(action: string): ActionType | null {

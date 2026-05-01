@@ -33,7 +33,7 @@ export const AI_TECH_MILESTONES: TechMilestone[] = [
         id: 'multimodal_agents',
         name: 'Multimodal AI Agents',
         category: 'ai',
-        description: 'AI agents that can process multiple types of input (text, images, audio)',
+        description: 'AI agents that can process multiple types of input (text, images, audio, video)',
         prerequisites: ['ai_workers_viable'],
         minDaysAfterPrereq: 90,
         difficulty: 19,

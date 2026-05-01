@@ -28,6 +28,7 @@ describe('parseActionType', () => {
         expect(parseActionType('recurring_asset_buy_cancel')).toBe('recurring_asset_buy_cancel');
         expect(parseActionType('loan_originate')).toBe('loan_originate');
         expect(parseActionType('loan_payoff')).toBe('loan_payoff');
+        expect(parseActionType('dividend_rate_update')).toBe('dividend_rate_update');
     });
 
     it('returns null for invalid action', () => {
