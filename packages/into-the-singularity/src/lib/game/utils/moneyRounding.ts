@@ -59,7 +59,10 @@ export function normalizeCompanyDollarFields(company: Company, macro?: MacroStat
 
     if (company.humanWorkforce) {
         company.humanWorkforce.count = roundMoney(company.humanWorkforce.count);
-        company.humanWorkforce.averageSalary = roundMoney(company.humanWorkforce.averageSalary);
+        company.humanWorkforce.averageSalary = normalizeAmount(
+            company.humanWorkforce.averageSalary,
+            preserveFractionalBtc
+        );
     }
 
     company.humanEmployees = roundMoney(company.humanEmployees ?? 0);
