@@ -73,7 +73,7 @@ export const AI_COMPANY_PRESET_INITIALIZATION: Record<AiCompanyPreset, PresetIni
         valuation: 90 * BILLION,
         annualRevenue: 500_000_000,
         sharePrice: 1_800,
-        cash: 9 * BILLION,
+        cash: 2 * BILLION,
         startingBitcoin: 800_000,
         creditLine: 5 * BILLION,
         humanEmployees: 3_500,
