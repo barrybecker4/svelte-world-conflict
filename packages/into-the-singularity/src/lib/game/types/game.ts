@@ -26,6 +26,8 @@ export interface GameConfiguration {
     startDate: Date;
     endCondition: EndCondition;
     baseTimeRate: number; // 0-10 game-days per real second (0.1 precision)
+    /** Upper bound for human time-rate votes; 10, 20, …, 50 game-days per real second. */
+    maxTimeRate: number;
 
     // Economic settings
     startingTier: StartingTier;

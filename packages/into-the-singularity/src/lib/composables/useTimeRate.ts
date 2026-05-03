@@ -1,6 +1,7 @@
 import { fetchWithConflictRetry } from '$lib/utils/fetchWithConflictRetry';
 import { logger } from 'multiplayer-framework/shared';
 import type { GameState, PlayerRecord } from '$lib/game/types';
+import { DEFAULT_MAX_TIME_RATE } from '$lib/game/constants';
 import { clampTimeRate, getHumanPlayerIds, syncLocalVoteBeforeRetry } from '$lib/composables/timeRateHelpers';
 import { parseTimeRateValue } from '$lib/composables/time-rate/timeRateParsing';
 import { buildTimeRateVoteRequestBody } from '$lib/composables/time-rate/timeRateVoteRequest';
@@ -109,7 +110,8 @@ export function useTimeRate(context: UseTimeRateContext) {
     }
 
     function applyLocalVote(gameStateData: GameState, playerId: string, rate: number): void {
-        gameStateData.timeControl.playerVotes.set(playerId, clampTimeRate(rate));
+        const maxRate = gameStateData.config?.maxTimeRate ?? DEFAULT_MAX_TIME_RATE;
+        gameStateData.timeControl.playerVotes.set(playerId, clampTimeRate(rate, maxRate));
         delete gameStateData.serverActualTimeRate;
         context.incrementVoteUpdateCounter();
     }
@@ -137,7 +139,9 @@ export function useTimeRate(context: UseTimeRateContext) {
     function getValidatedTimeRate(event: Event): number | null {
         const rawValue = getEventInputValue(event);
         if (rawValue == null) return null;
-        return parseTimeRateValue(rawValue);
+        const gameStateData = context.getGameState();
+        const maxRate = gameStateData?.config?.maxTimeRate ?? DEFAULT_MAX_TIME_RATE;
+        return parseTimeRateValue(rawValue, maxRate);
     }
 
     function applyRequestedTimeRate(newRate: number): void {

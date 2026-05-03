@@ -1,7 +1,7 @@
 <script lang="ts">
     import { CurrencyAmount, MetricTooltip } from 'shared-ui';
     import type { GameState, Company, MacroState } from '$lib/game/types';
-    import { INDUSTRIES, AI_STANCE_LABELS, normalizeAiStance } from '$lib/game/constants';
+    import { DEFAULT_MAX_TIME_RATE, INDUSTRIES, AI_STANCE_LABELS, normalizeAiStance } from '$lib/game/constants';
     import { formatBitcoinAmountOrThrow } from '$lib/game/utils/currencyDisplay';
     import { getIndustryRaceRows, getNearestRivalSummary } from '$lib/client/industryCompetition';
     import { bumpEngagementMetric } from '$lib/client/engagementMetrics';
@@ -53,6 +53,8 @@
         playClick,
         timeRateReadOnly = false
     }: Props = $props();
+
+    const timeRateSliderMax = $derived(gameStateData.config?.maxTimeRate ?? DEFAULT_MAX_TIME_RATE);
 
     let standingBoardOpen = $state(false);
     let standingsMode = $state<'industry' | 'global'>('industry');
@@ -165,7 +167,7 @@
                     <input
                         type="range"
                         min="0"
-                        max="10"
+                        max={timeRateSliderMax}
                         step="0.1"
                         value={requestedTimeRate}
                         oninput={onTimeRateChange}

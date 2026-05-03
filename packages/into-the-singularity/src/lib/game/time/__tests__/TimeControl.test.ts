@@ -38,12 +38,20 @@ describe('TimeControlImpl', () => {
     });
 
     describe('setPlayerVote', () => {
-        it('clamps rate to 0-10', () => {
+        it('clamps rate to 0-10 by default', () => {
             const tc = new TimeControlImpl(1);
             tc.setPlayerVote('p1', -1);
             expect(tc.calculateActualRate(new Set(['p1']))).toBe(0);
             tc.setPlayerVote('p1', 15);
             expect(tc.calculateActualRate(new Set(['p1']))).toBe(10);
+        });
+
+        it('clamps rate to configured maxVoteRate', () => {
+            const tc = new TimeControlImpl(1, 50);
+            tc.setPlayerVote('p1', 45);
+            expect(tc.calculateActualRate(new Set(['p1']))).toBe(45);
+            tc.setPlayerVote('p1', 80);
+            expect(tc.calculateActualRate(new Set(['p1']))).toBe(50);
         });
     });
 

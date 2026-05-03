@@ -6,6 +6,7 @@ const minimalConfig: GameConfiguration = {
     maxPlayers: 4,
     aiPlayerCount: 1,
     baseTimeRate: 1,
+    maxTimeRate: 10,
     endCondition: { type: 'endYear', year: 2035 },
     startDate: new Date('2030-01-01'),
     aiDifficulty: 'medium',

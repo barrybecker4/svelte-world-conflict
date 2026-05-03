@@ -85,7 +85,7 @@ export function createInitialGameState(
     config = normalizeGameConfiguration(config);
     resetLiveTechMilestoneCatalogToBaseline();
     const macro = createInitialMacroState(config);
-    const timeControl = new TimeControlImpl(config.baseTimeRate);
+    const timeControl = new TimeControlImpl(config.baseTimeRate, config.maxTimeRate);
     const company = createCompany(playerSetup, config, playerId);
     const gameState: GameState = {
         config,
@@ -114,7 +114,7 @@ export function createInitialGameStateFromSlots(
     config = normalizeGameConfiguration(config);
     resetLiveTechMilestoneCatalogToBaseline();
     const macro = createInitialMacroState(config);
-    const timeControl = new TimeControlImpl(config.baseTimeRate);
+    const timeControl = new TimeControlImpl(config.baseTimeRate, config.maxTimeRate);
     const companies = new Map<string, Company>();
 
     for (const player of players) {

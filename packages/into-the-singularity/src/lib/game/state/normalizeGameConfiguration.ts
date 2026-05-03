@@ -11,7 +11,8 @@ import {
     INFLATION_VOLATILITY_MULTIPLIER_MAX,
     INFLATION_VOLATILITY_MULTIPLIER_MIN,
     NEGATIVE_OUTCOME_BIAS_MAX,
-    NEGATIVE_OUTCOME_BIAS_MIN
+    NEGATIVE_OUTCOME_BIAS_MIN,
+    clampMaxTimeRateToAllowed
 } from '$lib/game/constants';
 import { normalizePolicyScenarioId } from '$lib/game/policy/policyScenarios';
 
@@ -46,6 +47,7 @@ export function normalizeGameConfiguration(config: GameConfiguration): GameConfi
             config.negativeOutcomeBias ?? DEFAULT_NEGATIVE_OUTCOME_BIAS,
             NEGATIVE_OUTCOME_BIAS_MIN,
             NEGATIVE_OUTCOME_BIAS_MAX
-        )
+        ),
+        maxTimeRate: clampMaxTimeRateToAllowed(config.maxTimeRate)
     };
 }

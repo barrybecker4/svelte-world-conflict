@@ -14,6 +14,7 @@
         AI_COMPANY_PRESET_STANCES,
         DEFAULT_AI_STANCE,
         DEFAULT_BASE_TIME_RATE,
+        DEFAULT_MAX_TIME_RATE,
         DEFAULT_END_YEAR,
         DEFAULT_INITIAL_ASSET_PRICES,
         DEFAULT_BLACK_SWAN_MULTIPLIER,
@@ -100,6 +101,7 @@
     let selectedTier: StartingTier = $state('small');
 
     // Game settings
+    let maxTimeRate = $state(DEFAULT_MAX_TIME_RATE);
     let baseTimeRate = $state(DEFAULT_BASE_TIME_RATE);
     let endYear = $state<number | null>(DEFAULT_END_YEAR);
     let policyScenario = $state<PolicyScenarioId | undefined>(undefined);
@@ -303,6 +305,7 @@
             startDate: new Date(),
             endCondition: endYear === null ? { type: 'any' } : { type: 'endYear', year: endYear },
             baseTimeRate,
+            maxTimeRate,
             startingTier: selectedTier,
             startingCapitalRange: tierConfig.capitalRange,
             startingEmployeeRange: tierConfig.employeeRange,
@@ -418,6 +421,11 @@
                     <div class="game-settings-panel">
                         <GameSettingsForm
                             showHeading={false}
+                            {maxTimeRate}
+                            onMaxTimeRateChange={(rate) => {
+                                maxTimeRate = rate;
+                                baseTimeRate = Math.min(baseTimeRate, rate);
+                            }}
                             {baseTimeRate}
                             onBaseTimeRateChange={(rate) => baseTimeRate = rate}
                             {endYear}

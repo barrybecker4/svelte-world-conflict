@@ -27,14 +27,19 @@ export function handleRdFocus(company: Company, data: unknown): string | null {
 export function handleTimeVote(game: GameRecord, company: Company, playerId: string, data: unknown): string | null {
     if (company.status !== 'active') return 'Company is not active';
     const rate = (data as { rate: number }).rate;
-    if (rate < 0 || rate > 10) return 'Time vote must be between 0 and 10';
     let gameState = game.gameState!;
     if (!gameState.timeControl?.setPlayerVote) {
         gameState = deserializeGameState(gameState);
         game.gameState = gameState;
     }
-    game.gameState!.timeControl.setPlayerVote(playerId, rate);
-    company.timeVote = rate;
+    const maxRate = gameState.config?.maxTimeRate ?? 10;
+    if (rate < 0 || rate > maxRate) {
+        return `Time vote must be between 0 and ${maxRate}`;
+    }
+    const tc = gameState.timeControl;
+    tc.setPlayerVote(playerId, rate);
+    const stored = tc.playerVotes.get(playerId);
+    company.timeVote = typeof stored === 'number' && Number.isFinite(stored) ? stored : rate;
     return null;
 }
 
