@@ -20,6 +20,7 @@ import {
 import { applyBitcoinStandardToNominalAmount } from '../workforce/bitcoinNumeraireMultiplier';
 import { distributeAITiers, type AITierCounts } from '../workforce/distributeAITiers';
 import { normalizeCompanyMoneyFields } from '$lib/game/utils/moneyRounding';
+import { getCashStressLevel, type CashStressLevel } from '$lib/game/ai/shared/cashStress';
 
 export type { AITierCounts };
 export { distributeAITiers };
@@ -30,6 +31,9 @@ const HUMAN_LABOR_SCARCITY_CAP = 5;
 /** Fraction of gap closed per week toward target human headcount. */
 const HUMAN_TARGET_DAMP = 0.35;
 
+/** Faster convergence when the company is burning cash so layoffs catch up to targets. */
+const HUMAN_TARGET_DAMP_STRESSED = 0.7;
+
 /** Fraction of gap closed per week toward target AI tier counts (assistants/workers). */
 const AI_TARGET_DAMP = 0.35;
 
@@ -38,6 +42,15 @@ const AI_TARGET_DAMP_LEADERSHIP = 0.25;
 const EARLY_GAME_LAYOFF_ANNUAL_CAP = 0.1;
 const EARLY_GAME_LAYOFF_WEEKLY_CAP = EARLY_GAME_LAYOFF_ANNUAL_CAP / WEEKS_PER_YEAR;
 const EARLY_GAME_LAYOFF_YEARS = 3;
+
+/** Baseline weekly shrink cap as a fraction of current headcount. */
+const WEEKLY_SHRINK_FRACTION = 0.15;
+/** Stressed weekly shrink cap: allows faster right-sizing when cash is tight. */
+const WEEKLY_SHRINK_FRACTION_STRESSED = 0.4;
+
+function isStressRelaxed(level: CashStressLevel): boolean {
+    return level === 'severe' || level === 'critical';
+}
 
 /**
  * Compute total human headcount demanded by all active companies (at current salary with scarcity=1)
@@ -66,6 +79,8 @@ export function processWorkforceChanges(company: Company, state: GameState): voi
     const weeklySalary = effectiveAnnualSalary / WEEKS_PER_YEAR;
 
     const availableForCompany = getHumanHiringSlotsForCompany(state, company);
+    const stressLevel = getCashStressLevel(company, state.macro);
+    const stressRelaxed = isStressRelaxed(stressLevel);
 
     const aiPayrollPercent = company.weeklyBudget.aiPayrollPercent ?? 0;
     const payrollCategories = company.weeklyBudget.engineeringPercent + company.weeklyBudget.manufacturingPercent;
@@ -82,8 +97,9 @@ export function processWorkforceChanges(company: Company, state: GameState): voi
     let targetHumanCount = humanPayrollBudget > 0 ? Math.floor(humanPayrollBudget / weeklySalary) : 0;
     targetHumanCount = Math.min(targetHumanCount, availableForCompany, maxHumanPerCompany);
 
+    const humanDamp = stressRelaxed ? HUMAN_TARGET_DAMP_STRESSED : HUMAN_TARGET_DAMP;
     const dampedHumanTarget = Math.round(
-        company.humanEmployees + (targetHumanCount - company.humanEmployees) * HUMAN_TARGET_DAMP
+        company.humanEmployees + (targetHumanCount - company.humanEmployees) * humanDamp
     );
     const humanTargetThisWeek = Math.max(0, Math.min(dampedHumanTarget, availableForCompany, maxHumanPerCompany));
 
@@ -117,14 +133,15 @@ export function processWorkforceChanges(company: Company, state: GameState): voi
     };
 
     const humanChange = humanTargetThisWeek - company.humanEmployees;
-    let maxWeeklyChange = Math.max(1, Math.floor(company.humanEmployees * 0.15));
+    const shrinkFraction = humanChange < 0 && stressRelaxed ? WEEKLY_SHRINK_FRACTION_STRESSED : WEEKLY_SHRINK_FRACTION;
+    let maxWeeklyChange = Math.max(1, Math.floor(company.humanEmployees * shrinkFraction));
     if (humanChange > 0) {
         const gap = targetHumanCount - company.humanEmployees;
         const growthAllowance = Math.min(MAX_WEEKLY_HUMAN_HIRE, Math.max(1, Math.floor(gap * 0.15)));
         maxWeeklyChange = Math.max(maxWeeklyChange, growthAllowance);
     }
     const actualHumanChange = Math.max(-maxWeeklyChange, Math.min(maxWeeklyChange, humanChange));
-    const limitedHumanChange = applyEarlyGameLayoffCap(company, state, actualHumanChange);
+    const limitedHumanChange = applyEarlyGameLayoffCap(company, state, actualHumanChange, stressLevel);
 
     applyHumanEmployeeChanges(company, limitedHumanChange, weeklySalary, state.macro);
 
@@ -157,9 +174,16 @@ export function processWorkforceChanges(company: Company, state: GameState): voi
     normalizeCompanyMoneyFields(company, state.macro);
 }
 
-function applyEarlyGameLayoffCap(company: Company, state: GameState, requestedHumanChange: number): number {
+function applyEarlyGameLayoffCap(
+    company: Company,
+    state: GameState,
+    requestedHumanChange: number,
+    stressLevel: CashStressLevel = 'none'
+): number {
     if (requestedHumanChange >= 0) return requestedHumanChange;
     if (!company.aiCompanyPreset) return requestedHumanChange;
+    // Cash-stressed preset companies must be able to shrink into their actual revenue base.
+    if (isStressRelaxed(stressLevel)) return requestedHumanChange;
 
     const yearsSinceStart =
         (state.currentDate.getTime() - state.config.startDate.getTime()) / (365.25 * 24 * 60 * 60 * 1000);

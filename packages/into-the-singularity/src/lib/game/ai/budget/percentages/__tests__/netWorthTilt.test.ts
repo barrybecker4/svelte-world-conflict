@@ -38,4 +38,41 @@ describe('applyNetWorthTilt', () => {
         const tilted = applyNetWorthTilt(ctx, 30, 'rd', 0.3);
         expect(tilted).toBeLessThan(30);
     });
+
+    it('does not push RD higher when the company is losing money (profitMargin < 0)', () => {
+        const ctx = minimalAiDecisionContext({
+            company: minimalCompany({ id: 'c1', profitMargin: -0.05 }),
+            macro: minimalMacro(),
+            activeCompanyCount: 3,
+            netWorthRank: 3,
+            leaderNetWorth: 1_000_000,
+            netWorthGapToLeader: 600_000
+        });
+        expect(applyNetWorthTilt(ctx, 30, 'rd', 0.2)).toBe(30);
+    });
+
+    it('does not push spend higher when the company is in cash stress', () => {
+        const ctx = minimalAiDecisionContext({
+            company: minimalCompany({
+                id: 'c1',
+                cash: -1000,
+                profitMargin: 0.05,
+                dailyCosts: {
+                    payroll: 10_000,
+                    aiServices: 0,
+                    infrastructure: 0,
+                    debtService: 0,
+                    rdSpend: 0,
+                    marketingSpend: 0,
+                    total: 10_000
+                }
+            }),
+            macro: minimalMacro(),
+            activeCompanyCount: 3,
+            netWorthRank: 2,
+            leaderNetWorth: 1_000_000,
+            netWorthGapToLeader: 400_000
+        });
+        expect(applyNetWorthTilt(ctx, 30, 'marketing', 0.2)).toBe(30);
+    });
 });
