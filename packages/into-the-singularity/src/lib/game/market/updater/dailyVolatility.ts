@@ -9,6 +9,7 @@ import { isFiatOrTransitional } from '../monetaryStandard';
 const BTC_BELOW_BASELINE_VOL_MULTIPLIER = 0.6;
 const BTC_BELOW_BASELINE_VOL_RATIO_THRESHOLD = 0.8;
 const CLUSTER_VOL_MULTIPLIER = 1.5;
+const BTC_CLUSTER_VOL_MULTIPLIER = 1.32;
 
 /** One cluster day consumed; undefined if cluster was inactive (caller must not write macro). */
 function tickVolatilityClusterDay(
@@ -56,7 +57,7 @@ export function getEffectiveDailyVolatility(
         const out = tickVolatilityClusterDay(
             dailyVolatility,
             macro.bitcoinVolatilityClusterRemaining,
-            CLUSTER_VOL_MULTIPLIER
+            BTC_CLUSTER_VOL_MULTIPLIER
         );
         dailyVolatility = out.dailyVolatility;
         if (out.nextRemaining !== undefined) macro.bitcoinVolatilityClusterRemaining = out.nextRemaining;
