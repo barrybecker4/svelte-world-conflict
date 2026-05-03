@@ -13,12 +13,13 @@ export const BTC_TRANSITION_CLOCK_STARTER_IDS = [
     BTC_TRANSITION_STRATEGIC_COMMITMENT_ID
 ] as const;
 
-const CRISIS_FIAT_CONFIDENCE = 35;
-const CRISIS_CUMULATIVE_INFLATION = 1.5;
-const CRISIS_DEBT_TO_GDP = 1.8;
-const CRISIS_DEBT_FIAT_CAP = 55;
-const CRISIS_INFLATION_RATE = 0.25;
-const CRISIS_INFLATION_RATE_FIAT_CAP = 50;
+const CRISIS_FIAT_CONFIDENCE = 26;
+const CRISIS_CUMULATIVE_INFLATION = 2.1;
+const CRISIS_DEBT_TO_GDP = 1.9;
+const CRISIS_DEBT_FIAT_CAP = 49;
+const CRISIS_INFLATION_RATE = 0.29;
+const CRISIS_INFLATION_RATE_FIAT_CAP = 47;
+const SOVEREIGN_DEBT_CRISIS_FIAT_CAP = 45;
 
 /**
  * Crisis path: sharp loss of confidence, debt stress, or inflation shock.
@@ -26,7 +27,9 @@ const CRISIS_INFLATION_RATE_FIAT_CAP = 50;
  */
 export function getBitcoinTransitionPath(macro: MacroState): BtcTransitionPath {
     const occurred = new Set(macro.occurredEventIds ?? []);
-    if (occurred.has('sovereign_debt_crisis')) return 'crisis';
+    if (occurred.has('sovereign_debt_crisis') && macro.fiatConfidence < SOVEREIGN_DEBT_CRISIS_FIAT_CAP) {
+        return 'crisis';
+    }
     if (macro.fiatConfidence < CRISIS_FIAT_CONFIDENCE) return 'crisis';
     if (macro.cumulativeInflation >= CRISIS_CUMULATIVE_INFLATION) return 'crisis';
     if ((macro.debtToGdp ?? 0) > CRISIS_DEBT_TO_GDP && macro.fiatConfidence < CRISIS_DEBT_FIAT_CAP) {

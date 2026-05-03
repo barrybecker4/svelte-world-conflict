@@ -18,16 +18,24 @@ function macro(overrides: Partial<MacroState> = {}): MacroState {
 }
 
 describe('getBitcoinTransitionPath', () => {
-    it('returns crisis when sovereign debt crisis occurred', () => {
-        expect(getBitcoinTransitionPath(macro({ occurredEventIds: ['sovereign_debt_crisis'] }))).toBe('crisis');
+    it('returns crisis when sovereign debt crisis occurred and fiat confidence is weak', () => {
+        expect(
+            getBitcoinTransitionPath(macro({ occurredEventIds: ['sovereign_debt_crisis'], fiatConfidence: 40 }))
+        ).toBe('crisis');
+    });
+
+    it('returns gradual when sovereign debt crisis occurred but fiat confidence held up', () => {
+        expect(
+            getBitcoinTransitionPath(macro({ occurredEventIds: ['sovereign_debt_crisis'], fiatConfidence: 55 }))
+        ).toBe('gradual');
     });
 
     it('returns crisis when fiat confidence is very low', () => {
-        expect(getBitcoinTransitionPath(macro({ fiatConfidence: 30 }))).toBe('crisis');
+        expect(getBitcoinTransitionPath(macro({ fiatConfidence: 18 }))).toBe('crisis');
     });
 
     it('returns crisis when cumulative inflation is extreme', () => {
-        expect(getBitcoinTransitionPath(macro({ cumulativeInflation: 2 }))).toBe('crisis');
+        expect(getBitcoinTransitionPath(macro({ cumulativeInflation: 2.3 }))).toBe('crisis');
     });
 
     it('returns gradual when macro is calm', () => {
