@@ -2,7 +2,11 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import type { MacroState } from '$lib/game/types';
 import { computeNewPrice, type SingleAssetContext } from '../priceComputation';
 import { bondDurationMultiplier, blendBitcoinSpotAgainstNew } from '../singleAssetDailyReturn';
-import { applyBitcoinNegativeShockCap, getNegativeShockCapForPriceRatio } from '../bitcoinShockCaps';
+import {
+    applyBitcoinNegativeShockCap,
+    getNegativeShockCapForPriceRatio,
+    getNegativeShockCapAboveBaseline
+} from '../bitcoinShockCaps';
 import { getEffectiveDailyVolatility } from '../dailyVolatility';
 import { triggerVolatilityCluster, applyTailEvent } from '../tailAndCluster';
 import { ASSET_CONFIGS } from '../../config';
@@ -110,6 +114,49 @@ describe('applyBitcoinNegativeShockCap', () => {
         const capped = applyBitcoinNegativeShockCap(shock, macro, 30_000);
         expect(capped).toBeGreaterThan(shock);
         expect(capped).toBe(getNegativeShockCapForPriceRatio(0.3));
+    });
+
+    it('floors negative shock when far above baseline (bubble path)', () => {
+        const macro = minimalMacro({
+            monetaryStandard: 'fiat',
+            cumulativeInflation: 0,
+            initialBitcoinPrice: 100_000
+        });
+        const shock = -0.09;
+        const capped = applyBitcoinNegativeShockCap(shock, macro, 800_000);
+        expect(capped).toBeGreaterThan(shock);
+        expect(capped).toBe(getNegativeShockCapAboveBaseline(8)!);
+    });
+
+    it('does not cap negative shock when above baseline but below 3x', () => {
+        const macro = minimalMacro({
+            monetaryStandard: 'fiat',
+            cumulativeInflation: 0,
+            initialBitcoinPrice: 100_000
+        });
+        expect(applyBitcoinNegativeShockCap(-0.06, macro, 250_000)).toBe(-0.06);
+    });
+});
+
+describe('getNegativeShockCapAboveBaseline', () => {
+    it('returns null below 3x baseline', () => {
+        expect(getNegativeShockCapAboveBaseline(1)).toBeNull();
+        expect(getNegativeShockCapAboveBaseline(2.9)).toBeNull();
+    });
+
+    it('returns moderate cap between 3x and 6x', () => {
+        expect(getNegativeShockCapAboveBaseline(3)).toBe(-0.038);
+        expect(getNegativeShockCapAboveBaseline(5.9)).toBe(-0.038);
+    });
+
+    it('returns stretched cap between 6x and 12x', () => {
+        expect(getNegativeShockCapAboveBaseline(6)).toBe(-0.024);
+        expect(getNegativeShockCapAboveBaseline(11)).toBe(-0.024);
+    });
+
+    it('returns extreme cap at 12x and beyond', () => {
+        expect(getNegativeShockCapAboveBaseline(12)).toBe(-0.017);
+        expect(getNegativeShockCapAboveBaseline(100)).toBe(-0.017);
     });
 });
 

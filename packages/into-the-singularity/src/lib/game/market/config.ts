@@ -20,7 +20,7 @@ export const ASSET_CONFIGS: Record<TradableAsset, AssetConfig> = {
     },
     bitcoin: {
         name: 'Bitcoin',
-        volatility: 0.48,
+        volatility: 0.36,
         baseReturn: (macro: MacroState) => macro.inflationRate + 0.01
     },
     real_estate: {

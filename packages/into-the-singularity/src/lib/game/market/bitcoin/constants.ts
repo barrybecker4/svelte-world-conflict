@@ -94,10 +94,17 @@ export const RETURN_BTC_BASELINE_PRICE = 100_000;
 export const RETURN_BTC_BELOW_BASELINE_PULL_CAP_ANNUAL = 0.27;
 /** Price ratio (current / inflation-adjusted baseline) above which mean reversion applies. */
 export const RETURN_BTC_MEAN_REVERSION_RATIO_THRESHOLD = 6;
-/** Max annual mean-reversion drag when price is very high. */
-export const RETURN_BTC_MEAN_REVERSION_CAP = -0.1;
-/** Mean reversion slope: for each unit of ratio above threshold, add this to annual return. */
-export const RETURN_BTC_MEAN_REVERSION_SLOPE = -0.03;
+/** Floor (most negative) annual mean-reversion drag when price is far above baseline. */
+export const RETURN_BTC_MEAN_REVERSION_CAP = -0.36;
+/**
+ * For ratio excess (ratio − threshold) in [0, RETURN_BTC_MEAN_REVERSION_LINEAR_EXCESS_RANGE],
+ * drag uses this slope only. Beyond that range, RETURN_BTC_MEAN_REVERSION_STEEP_SLOPE applies.
+ */
+export const RETURN_BTC_MEAN_REVERSION_SLOPE = -0.035;
+/** Units of ratio above threshold before steep mean-reversion slope applies. */
+export const RETURN_BTC_MEAN_REVERSION_LINEAR_EXCESS_RANGE = 8;
+/** Extra annual drag per unit of ratio above linear range (more negative than SLOPE). */
+export const RETURN_BTC_MEAN_REVERSION_STEEP_SLOPE = -0.065;
 
 /** Utilization above which mean reversion is dampened (supply scarce -> price stays elevated until selling). */
 export const RETURN_MEAN_REVERSION_UTILIZATION_THRESHOLD = 0.35;
