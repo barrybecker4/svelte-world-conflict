@@ -53,6 +53,7 @@ describe('useTimeRate', () => {
     it('debounces rapid input changes into one vote request', async () => {
         const playerVotes = new Map<string, number>();
         const gameState = {
+            config: { maxTimeRate: 10 },
             timeControl: {
                 playerVotes,
                 calculateActualRate: () => 1
@@ -99,6 +100,7 @@ describe('useTimeRate', () => {
             getPlayerId: () => 'player-1',
             getGameState: () =>
                 ({
+                    config: { maxTimeRate: 10 },
                     timeControl: {
                         playerVotes: new Map<string, number>(),
                         calculateActualRate: () => 1
@@ -122,6 +124,7 @@ describe('useTimeRate', () => {
 
     it('uses serverActualTimeRate for display when present on game state', () => {
         const gameStateStub = {
+            config: { maxTimeRate: 10 },
             serverActualTimeRate: 5.5,
             timeControl: {
                 playerVotes: new Map<string, number>([

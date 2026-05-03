@@ -18,9 +18,14 @@ function averageRate(rates: number[]): number | null {
 export class TimeControlImpl implements TimeControl {
     baseRate: number;
     playerVotes: Map<PlayerId, number>;
+    /** Upper bound for human votes and clamping (from `GameConfiguration.maxTimeRate`). */
+    maxVoteRate: number;
 
-    constructor(baseRate: number = 1) {
-        this.baseRate = baseRate;
+    constructor(baseRate: number = 1, maxVoteRate: number = 10) {
+        const safeMax = Number.isFinite(maxVoteRate) && maxVoteRate > 0 ? maxVoteRate : 10;
+        const safeBase = Math.max(0, Math.min(safeMax, Number.isFinite(baseRate) ? baseRate : 1));
+        this.baseRate = safeBase;
+        this.maxVoteRate = safeMax;
         this.playerVotes = new Map();
     }
 
@@ -33,7 +38,7 @@ export class TimeControlImpl implements TimeControl {
     }
 
     setPlayerVote(playerId: PlayerId, rate: number): void {
-        const clampedRate = Math.max(0, Math.min(10, rate));
+        const clampedRate = Math.max(0, Math.min(this.maxVoteRate, rate));
         this.playerVotes.set(playerId, clampedRate);
     }
 

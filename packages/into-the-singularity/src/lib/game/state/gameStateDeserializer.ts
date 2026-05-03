@@ -23,6 +23,7 @@ import { CompanyDeserializer } from '$lib/game/utils/CompanyDeserializer';
 import { deserializeMacroState } from '$lib/game/state/gameStateDeserializerMacro';
 import { normalizeGameConfiguration } from '$lib/game/state/normalizeGameConfiguration';
 import type { GameConfiguration } from '$lib/game/types';
+import { DEFAULT_MAX_TIME_RATE } from '$lib/game/constants';
 import { assertPortfolioBitcoinUnits } from '$lib/game/state/portfolioBitcoinInvariant';
 import {
     applySavedGlobalProgressToTechCatalog,
@@ -59,7 +60,7 @@ function toCompanyAndProposalMaps(serialized: SerializedGameState): {
     };
 }
 
-function deserializeTimeControl(serialized: SerializedGameState): TimeControlImpl {
+function deserializeTimeControl(serialized: SerializedGameState, maxVoteRate: number): TimeControlImpl {
     if (serialized.timeControl instanceof TimeControlImpl) {
         return serialized.timeControl;
     }
@@ -70,7 +71,7 @@ function deserializeTimeControl(serialized: SerializedGameState): TimeControlImp
     if (typeof baseRate !== 'number' || !Number.isFinite(baseRate) || baseRate < 0) {
         throw new Error(`timeControl.baseRate must be a non-negative number, got: ${baseRate}`);
     }
-    const timeControl = new TimeControlImpl(baseRate);
+    const timeControl = new TimeControlImpl(baseRate, maxVoteRate);
     restorePlayerVotes(serialized.timeControl.playerVotes, timeControl);
     return timeControl;
 }
@@ -102,6 +103,10 @@ function syncTimeControlVotesFromCompanies(state: GameState): void {
         if (typeof vote !== 'number' || !Number.isFinite(vote)) continue;
         if (!tc.playerVotes.has(founderId)) {
             tc.setPlayerVote(founderId, vote);
+            const stored = tc.playerVotes.get(founderId);
+            if (typeof stored === 'number' && Number.isFinite(stored)) {
+                company.timeVote = stored;
+            }
         }
     }
 }
@@ -167,7 +172,16 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
     const serialized = data as SerializedGameState;
     const { companies, proposals } = toCompanyAndProposalMaps(serialized);
     const currentDate = deserializeDate(serialized.currentDate);
-    const timeControl = deserializeTimeControl(serialized);
+
+    const rawConfigEarly = serialized.config
+        ? {
+              ...serialized.config,
+              startDate: deserializeDate(serialized.config.startDate as string | Date)
+          }
+        : undefined;
+    const configEarly =
+        rawConfigEarly != null ? normalizeGameConfiguration(rawConfigEarly as GameConfiguration) : undefined;
+    const timeControl = deserializeTimeControl(serialized, configEarly?.maxTimeRate ?? DEFAULT_MAX_TIME_RATE);
 
     CompanyDeserializer.deserializeCompanies(companies);
     validateCompaniesShares(companies);
@@ -186,14 +200,7 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
     const macroHistory = deserializeMacroHistory(serialized.macroHistory);
     const events: BlackSwanEvent[] = serialized.events ?? [];
 
-    const rawConfig = serialized.config
-        ? {
-              ...serialized.config,
-              startDate: deserializeDate(serialized.config.startDate as string | Date)
-          }
-        : serialized.config;
-
-    const config = rawConfig != null ? normalizeGameConfiguration(rawConfig as GameConfiguration) : rawConfig;
+    const config = configEarly;
 
     if (macro) {
         backfillAchievedMilestoneDates(macro, config?.startDate ?? currentDate);
@@ -214,7 +221,7 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
         macro: macro || serialized.macro,
         macroHistory: macroHistory || [],
         ...(serverActualTimeRate !== undefined && { serverActualTimeRate })
-    } as GameState;
+    } as unknown as GameState;
     syncTimeControlVotesFromCompanies(state);
     return state;
 }

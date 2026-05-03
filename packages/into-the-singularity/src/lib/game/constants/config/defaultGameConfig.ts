@@ -60,6 +60,30 @@ export function normalizeAiStance(value: unknown): AiStance {
 }
 export const DEFAULT_BASE_TIME_RATE = 1;
 
+/** Host-configurable ceiling for in-game time-rate votes (game-days per real second). */
+export const MIN_MAX_TIME_RATE = 10;
+export const MAX_MAX_TIME_RATE = 50;
+export const MAX_TIME_RATE_STEP = 10;
+export const DEFAULT_MAX_TIME_RATE = 10;
+
+export function isAllowedMaxTimeRate(value: number): boolean {
+    return (
+        Number.isFinite(value) &&
+        value >= MIN_MAX_TIME_RATE &&
+        value <= MAX_MAX_TIME_RATE &&
+        (value - MIN_MAX_TIME_RATE) % MAX_TIME_RATE_STEP === 0
+    );
+}
+
+export function clampMaxTimeRateToAllowed(value: unknown): number {
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+        return DEFAULT_MAX_TIME_RATE;
+    }
+    const rounded =
+        Math.round((value - MIN_MAX_TIME_RATE) / MAX_TIME_RATE_STEP) * MAX_TIME_RATE_STEP + MIN_MAX_TIME_RATE;
+    return Math.min(MAX_MAX_TIME_RATE, Math.max(MIN_MAX_TIME_RATE, rounded));
+}
+
 export const DEFAULT_INITIAL_ASSET_PRICES = {
     stockIndex: 5000,
     bondIndex: 100,

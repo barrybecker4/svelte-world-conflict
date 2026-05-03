@@ -10,6 +10,7 @@ import {
     INFLATION_VOLATILITY_MULTIPLIER_MAX,
     INFLATION_VOLATILITY_MULTIPLIER_MIN,
     isEndYearOption,
+    isAllowedMaxTimeRate,
     LOCATION_IDS,
     MAX_PLAYERS_LIMIT,
     NEGATIVE_OUTCOME_BIAS_MAX,
@@ -35,6 +36,10 @@ function isValidAiPlayerCount(value: unknown, maxPlayers: number): value is numb
 
 function isValidBaseTimeRate(value: unknown): value is number {
     return isFiniteNumber(value) && value >= 0 && value <= 10;
+}
+
+function isValidMaxTimeRate(value: unknown): boolean {
+    return value === undefined || (isFiniteNumber(value) && isAllowedMaxTimeRate(value));
 }
 
 function isValidPolicyVoteTimeout(value: unknown): value is number {
@@ -162,6 +167,13 @@ export function validateGameConfig(config: unknown): { valid: boolean; error?: s
 
     if (!isValidBaseTimeRate(gameConfig.baseTimeRate)) {
         return { valid: false, error: 'Base time rate must be between 0 and 10' };
+    }
+
+    if (!isValidMaxTimeRate(gameConfig.maxTimeRate)) {
+        return {
+            valid: false,
+            error: 'maxTimeRate must be 10, 20, 30, 40, or 50 (game-days per real second)'
+        };
     }
 
     const endConditionValidation = validateEndCondition(gameConfig.endCondition);

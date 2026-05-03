@@ -1,6 +1,9 @@
 <script lang="ts">
     import {
         END_YEAR_OPTIONS,
+        MAX_MAX_TIME_RATE,
+        MIN_MAX_TIME_RATE,
+        MAX_TIME_RATE_STEP,
         POLICY_VOTE_TIMEOUT_MS_MAX,
         POLICY_VOTE_TIMEOUT_MS_MIN,
         POLICY_VOTE_TIMEOUT_MS_STEP
@@ -13,6 +16,8 @@
     import { MetricTooltip } from 'shared-ui';
 
     interface Props {
+        maxTimeRate: number;
+        onMaxTimeRateChange: (rate: number) => void;
         baseTimeRate: number;
         onBaseTimeRateChange: (rate: number) => void;
         endYear: number | null;
@@ -25,6 +30,8 @@
     }
 
     let {
+        maxTimeRate,
+        onMaxTimeRateChange,
         baseTimeRate,
         onBaseTimeRateChange,
         endYear,
@@ -50,6 +57,26 @@
     {#if showHeading}
         <h2>Game Settings</h2>
     {/if}
+    <div class="form-row form-row-slider">
+        <label for="maxTimeRate">
+            <MetricTooltip text="Maximum game-days per real second that human players can request in the time rate slider. Initial time rate is set separately below."
+                >Max Time Rate (game-days/sec)</MetricTooltip
+            >
+        </label>
+        <div class="slider-wrap">
+            <input
+                id="maxTimeRate"
+                type="range"
+                min={MIN_MAX_TIME_RATE}
+                max={MAX_MAX_TIME_RATE}
+                step={MAX_TIME_RATE_STEP}
+                value={maxTimeRate}
+                oninput={(e) => onMaxTimeRateChange(parseInt(e.currentTarget.value, 10))}
+                class="slider"
+            />
+            <span class="slider-value" aria-live="polite">{maxTimeRate}</span>
+        </div>
+    </div>
     <div class="form-row form-row-slider">
         <label for="baseTimeRate">
             <MetricTooltip text="The initial rate that time passes in the game. Players can adjust this by moving a time rate slider in the game. The actual rate will be an average of players' preferences."

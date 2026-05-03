@@ -94,6 +94,15 @@ describe('validateGameConfig', () => {
         });
     });
 
+    it('accepts omitted maxTimeRate and rejects invalid discrete values', () => {
+        expect(validateGameConfig(validConfig)).toEqual({ valid: true });
+        expect(validateGameConfig({ ...validConfig, maxTimeRate: 30 })).toEqual({ valid: true });
+        expect(validateGameConfig({ ...validConfig, maxTimeRate: 15 })).toEqual({
+            valid: false,
+            error: 'maxTimeRate must be 10, 20, 30, 40, or 50 (game-days per real second)'
+        });
+    });
+
     it('rejects missing end condition', () => {
         expect(validateGameConfig({ ...validConfig, endCondition: undefined })).toEqual({
             valid: false,

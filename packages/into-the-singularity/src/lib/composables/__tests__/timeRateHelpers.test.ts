@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { PlayerRecord } from '$lib/game/types';
+import { DEFAULT_MAX_TIME_RATE, MAX_MAX_TIME_RATE } from '$lib/game/constants';
 import {
     clampTimeRate,
     formatOtherPlayersTimeRateTooltip,
     getHumanPlayerIds,
-    MAX_TIME_RATE,
     MIN_TIME_RATE
 } from '../timeRateHelpers';
 import { parseTimeRateValue } from '../time-rate/timeRateParsing';
@@ -13,12 +13,15 @@ describe('timeRate helpers', () => {
     it('clamps invalid or out-of-range rates', () => {
         expect(clampTimeRate(Number.NaN)).toBe(MIN_TIME_RATE);
         expect(clampTimeRate(-1)).toBe(MIN_TIME_RATE);
-        expect(clampTimeRate(25)).toBe(MAX_TIME_RATE);
+        expect(clampTimeRate(25)).toBe(DEFAULT_MAX_TIME_RATE);
+        expect(clampTimeRate(25, 50)).toBe(25);
+        expect(clampTimeRate(60, 50)).toBe(MAX_MAX_TIME_RATE);
     });
 
     it('parses only finite numeric input values', () => {
         expect(parseTimeRateValue('4.25')).toBe(4.25);
-        expect(parseTimeRateValue('100')).toBe(MAX_TIME_RATE);
+        expect(parseTimeRateValue('100')).toBe(DEFAULT_MAX_TIME_RATE);
+        expect(parseTimeRateValue('45', 50)).toBe(45);
         expect(parseTimeRateValue('not-a-number')).toBeNull();
     });
 

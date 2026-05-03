@@ -108,6 +108,56 @@ describe('deserializeGameState', () => {
         expect(restored.timeControl).toBeInstanceOf(TimeControlImpl);
     });
 
+    it('clamps time votes to config maxTimeRate when deserializing', () => {
+        const state = minimalGameState();
+        state.config = { ...state.config, maxTimeRate: 30 };
+        state.timeControl = new TimeControlImpl(1, 30);
+        state.timeControl.setPlayerVote('p1', 25);
+        state.companies.set('c1', minimalCompany({ id: 'c1', founderId: 'p1' }));
+        const restored = deserializeGameState(serializeGameState(state));
+        expect(restored.config?.maxTimeRate).toBe(30);
+        expect(restored.timeControl.playerVotes.get('p1')).toBe(25);
+    });
+
+    it('clamps wire votes above maxTimeRate to the configured ceiling', () => {
+        const serialized = {
+            companies: {},
+            proposals: {},
+            currentDate: '2035-06-01',
+            config: {
+                startDate: '2030-01-01',
+                maxTimeRate: 10,
+                maxPlayers: 4,
+                aiPlayerCount: 0,
+                aiDifficulty: 'medium',
+                endCondition: { type: 'any' },
+                baseTimeRate: 1,
+                startingTier: 'small',
+                startingCapitalRange: [0, 0],
+                startingEmployeeRange: [0, 0],
+                initialAssetPrices: {
+                    stockIndex: 100,
+                    bondIndex: 100,
+                    goldPerOz: 2000,
+                    bitcoinPrice: 50000,
+                    realEstateIndex: 100
+                },
+                blackSwanMultiplier: 1,
+                inflationVolatilityMultiplier: 1,
+                btcPassiveAdoptionDailyK: 0.00042,
+                negativeOutcomeBias: 1,
+                wealthWeight: 0.7,
+                humanityWeight: 0.3
+            },
+            timeControl: { baseRate: 1, playerVotes: { p1: 25 } },
+            eventLog: [],
+            macro: {},
+            macroHistory: []
+        };
+        const restored = deserializeGameState(serialized as Parameters<typeof deserializeGameState>[0]);
+        expect(restored.timeControl.playerVotes.get('p1')).toBe(10);
+    });
+
     it('fills timeControl.playerVotes from company.timeVote when the vote map omits the founder', () => {
         const state = minimalGameState();
         state.timeControl = new TimeControlImpl(1);

@@ -2,14 +2,15 @@ import { get } from 'svelte/store';
 import { gameState } from '$lib/stores/gameState';
 import { updateGameState } from '$lib/stores/gameState';
 import type { GameState, PlayerRecord } from '$lib/game/types';
+import { DEFAULT_MAX_TIME_RATE, MAX_MAX_TIME_RATE } from '$lib/game/constants';
 import { logger } from 'multiplayer-framework/shared';
 
 export const MIN_TIME_RATE = 0;
-export const MAX_TIME_RATE = 10;
 
-export function clampTimeRate(rate: number): number {
+export function clampTimeRate(rate: number, maxRate: number = DEFAULT_MAX_TIME_RATE): number {
     if (!Number.isFinite(rate)) return MIN_TIME_RATE;
-    return Math.max(MIN_TIME_RATE, Math.min(MAX_TIME_RATE, rate));
+    const cap = Number.isFinite(maxRate) && maxRate > 0 ? Math.min(maxRate, MAX_MAX_TIME_RATE) : DEFAULT_MAX_TIME_RATE;
+    return Math.max(MIN_TIME_RATE, Math.min(cap, rate));
 }
 
 function getAiPlayerIds(players: PlayerRecord[]): Set<string> {
@@ -111,7 +112,8 @@ export async function syncLocalVoteBeforeRetry(
         updateGameState(gameData.gameState as Parameters<typeof updateGameState>[0], playerId);
         const state = get(gameState);
         if (!state || !playerId) return;
-        const clampedRate = clampTimeRate(rate);
+        const maxRate = state.config?.maxTimeRate ?? DEFAULT_MAX_TIME_RATE;
+        const clampedRate = clampTimeRate(rate, maxRate);
         state.timeControl.playerVotes.set(playerId, clampedRate);
         delete state.serverActualTimeRate;
         context.incrementVoteUpdateCounter();

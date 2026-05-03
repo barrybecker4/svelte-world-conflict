@@ -13,7 +13,8 @@ import {
     INFLATION_VOLATILITY_MULTIPLIER_MAX,
     INFLATION_VOLATILITY_MULTIPLIER_MIN,
     NEGATIVE_OUTCOME_BIAS_MAX,
-    NEGATIVE_OUTCOME_BIAS_MIN
+    NEGATIVE_OUTCOME_BIAS_MIN,
+    DEFAULT_MAX_TIME_RATE
 } from '$lib/game/constants';
 
 function baseConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
@@ -24,6 +25,7 @@ function baseConfig(overrides: Partial<GameConfiguration> = {}): GameConfigurati
         startDate: new Date('2030-01-01'),
         endCondition: { type: 'lastPlayerStanding' },
         baseTimeRate: 1,
+        maxTimeRate: 10,
         startingTier: 'small',
         startingCapitalRange: [0, 0],
         startingEmployeeRange: [0, 0],
@@ -117,5 +119,16 @@ describe('normalizeGameConfiguration', () => {
         expect(
             normalizeGameConfiguration(baseConfig({ policyScenario: 'not-a-real-scenario' as never })).policyScenario
         ).toBeUndefined();
+    });
+
+    it('defaults missing maxTimeRate to 10 and snaps to allowed steps', () => {
+        expect(
+            normalizeGameConfiguration(
+                baseConfig({ maxTimeRate: undefined as unknown as number })
+            ).maxTimeRate
+        ).toBe(DEFAULT_MAX_TIME_RATE);
+        expect(normalizeGameConfiguration(baseConfig({ maxTimeRate: 13 })).maxTimeRate).toBe(10);
+        expect(normalizeGameConfiguration(baseConfig({ maxTimeRate: 18 })).maxTimeRate).toBe(20);
+        expect(normalizeGameConfiguration(baseConfig({ maxTimeRate: 50 })).maxTimeRate).toBe(50);
     });
 });
