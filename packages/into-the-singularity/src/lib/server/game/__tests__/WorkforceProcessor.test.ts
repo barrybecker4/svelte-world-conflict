@@ -106,6 +106,58 @@ describe('processWorkforceChanges', () => {
         const maxAllowedWeeklyLayoff = Math.floor((initialHumanEmployees * 0.1) / WEEKS_PER_YEAR);
         expect(initialHumanEmployees - company.humanEmployees).toBeLessThanOrEqual(maxAllowedWeeklyLayoff);
     });
+
+    it('bypasses early-game layoff cap for cash-stressed preset companies', () => {
+        const initialHumanEmployees = 10_000;
+        const company = minimalCompany({
+            id: 'company-stress-bypass',
+            aiCompanyPreset: 'meta',
+            location: 'austin',
+            cash: -1_000_000,
+            profitMargin: -0.1,
+            humanEmployees: initialHumanEmployees,
+            humanWorkforce: { count: initialHumanEmployees, averageSalary: 100_000 },
+            dailyRevenue: 100_000,
+            dailyCosts: {
+                payroll: 80_000,
+                aiServices: 0,
+                infrastructure: 20_000,
+                debtService: 0,
+                rdSpend: 0,
+                marketingSpend: 0,
+                total: 100_000
+            },
+            weeklyBudget: {
+                rdPercent: 0,
+                marketingPercent: 0,
+                engineeringPercent: 60,
+                manufacturingPercent: 0,
+                aiPayrollPercent: 0,
+                hiringPlan: {
+                    humans: 0,
+                    aiAssistants: 0,
+                    aiWorkers: 0,
+                    aiManagers: 0,
+                    aiExecutives: 0
+                },
+                investmentOrders: []
+            },
+            weeklyBudgetRemaining: 0
+        });
+        const state = minimalGameState({
+            currentDate: new Date('2030-02-01'),
+            macro: minimalMacro({
+                unemploymentRate: 0.05,
+                humanLaborScarcityMultiplier: 1
+            }),
+            companies: new Map([[company.id, company]])
+        });
+
+        processWorkforceChanges(company, state);
+
+        const earlyGameCap = Math.floor((initialHumanEmployees * 0.1) / WEEKS_PER_YEAR);
+        expect(initialHumanEmployees - company.humanEmployees).toBeGreaterThan(earlyGameCap);
+    });
 });
 
 describe('distributeAITiers', () => {

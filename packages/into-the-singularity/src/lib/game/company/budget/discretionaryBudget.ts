@@ -9,6 +9,7 @@ import {
     MIN_RESTART_WEEKLY_BUDGET
 } from '$lib/game/constants/gameConstants';
 import { calculateTotalHeadcount } from '$lib/game/company/workforce/headcount';
+import { computeRealizedWeeklyNetIncome, getCashStressLevel } from '$lib/game/ai/shared/cashStress';
 
 export function calculateWeeklyFixedCosts(company: Company): number {
     const dailyFixedCosts =
@@ -50,10 +51,24 @@ function applyRestartMinimum(discretionary: number, company: Company): number {
     return Math.max(discretionary, MIN_RESTART_WEEKLY_BUDGET);
 }
 
+/**
+ * When cash-stressed, discretionary spending cannot exceed what the company is actually
+ * earning after fixed costs. Mild keeps 75% of realized net income; severe keeps 100%;
+ * critical stops all discretionary spend. The standard caps still apply on top.
+ */
+function applyCashStressCap(discretionary: number, company: Company, macro?: MacroState): number {
+    const level = getCashStressLevel(company, macro);
+    if (level === 'none') return discretionary;
+    const realized = computeRealizedWeeklyNetIncome(company);
+    const factor = level === 'mild' ? 0.75 : level === 'severe' ? 1.0 : 0.0;
+    return Math.max(0, Math.min(discretionary, realized * factor));
+}
+
 function calculateDiscretionaryFromWeeklyRevenue(weeklyRevenue: number, company: Company, macro?: MacroState): number {
     const baseDiscretionary = Math.max(0, weeklyRevenue - calculateWeeklyFixedCosts(company));
     const cappedDiscretionary = applyEarlyGameDiscretionaryCap(baseDiscretionary, company, macro);
-    return applyRestartMinimum(cappedDiscretionary, company);
+    const stressCapped = applyCashStressCap(cappedDiscretionary, company, macro);
+    return applyRestartMinimum(stressCapped, company);
 }
 
 export function calculateDiscretionaryBudget(company: Company, macro?: MacroState): number {

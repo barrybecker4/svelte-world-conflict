@@ -1,4 +1,5 @@
 import type { AIDecisionContext } from '../../shared/context';
+import { getCashStressLevel } from '../../shared/cashStress';
 
 /** Tilt RD/marketing when behind on net worth (multiplayer) or slightly ease when leading with cash. */
 export function applyNetWorthTilt(
@@ -9,6 +10,10 @@ export function applyNetWorthTilt(
 ): number {
     const { netWorthRank, activeCompanyCount, leaderNetWorth, netWorthGapToLeader, difficulty } = context;
     if (activeCompanyCount <= 1) return base;
+
+    // Chasing the leader at the cost of already-losing operations deepens the bleed. Hold base.
+    if ((context.company.profitMargin ?? 0) < 0) return base;
+    if (getCashStressLevel(context.company, context.macro) !== 'none') return base;
 
     const gapRatio = leaderNetWorth > 0 ? netWorthGapToLeader / leaderNetWorth : 0;
 

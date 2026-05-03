@@ -70,4 +70,46 @@ describe('discretionaryBudget helpers', () => {
             calculateSmoothedWeeklyDiscretionary(company, macroEarly)
         );
     });
+
+    it('caps discretionary at zero under critical cash stress (cash < 0)', () => {
+        const company = makeCompany({
+            humanEmployees: 100,
+            trailingAnnualRevenue: 52_000_000,
+            weeklyRevenue: 1_000_000,
+            dailyRevenue: 100_000,
+            cash: -1,
+            profitMargin: -0.1,
+            dailyCosts: makeDailyCosts({
+                payroll: 50_000,
+                infrastructure: 5_000,
+                debtService: 0,
+                aiServices: 0,
+                total: 55_000
+            })
+        });
+        const macro = makeMacro({ yearsElapsed: 5 });
+        expect(calculateSmoothedWeeklyDiscretionary(company, macro)).toBe(0);
+    });
+
+    it('caps discretionary at realized weekly net income under severe stress', () => {
+        const company = makeCompany({
+            humanEmployees: 100,
+            trailingAnnualRevenue: 520_000_000,
+            weeklyRevenue: 10_000_000,
+            dailyRevenue: 100_000,
+            profitMargin: -0.05,
+            // weeklyFixed = 95_000 * 7 = 665_000. Runway = 5_000_000/665_000 ≈ 7.5 weeks → severe.
+            cash: 5_000_000,
+            dailyCosts: makeDailyCosts({
+                payroll: 90_000,
+                infrastructure: 5_000,
+                debtService: 0,
+                aiServices: 0,
+                total: 95_000
+            })
+        });
+        const macro = makeMacro({ yearsElapsed: 5 });
+        const expected = Math.max(0, (100_000 - 95_000) * 7);
+        expect(calculateSmoothedWeeklyDiscretionary(company, macro)).toBe(expected);
+    });
 });
