@@ -6,7 +6,7 @@ import {
     usesHardBitcoinInvestmentRules,
     type AIDecisionContext
 } from '../shared/context';
-import { buildEmergencyLiquidationOrders, buildPartialDeRiskOrders } from './investments/emergencyLiquidation';
+import { buildEmergencyLiquidationOrders, buildPartialDeRiskOrders, buildTreasuryBitcoinSolvencyOrders } from './investments/emergencyLiquidation';
 import {
     AI_BITCOIN_STANDARD_CONVERSION_TAG,
     buildBitcoinStandardConversionOrder
@@ -31,6 +31,9 @@ import type { WeeklyBudget } from '$lib/game/types';
 export function decideInvestments(context: AIDecisionContext): WeeklyBudget['investmentOrders'] {
     const conversionOrder = buildBitcoinStandardConversionOrder(context);
     if (conversionOrder != null) return [conversionOrder];
+
+    const treasurySolvency = buildTreasuryBitcoinSolvencyOrders(context);
+    if (treasurySolvency.length > 0) return treasurySolvency;
 
     const cashRatio = calculateCashRatio(context.company);
     if (cashRatio < CASH_RATIO_SELL_THRESHOLD) {

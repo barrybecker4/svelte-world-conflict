@@ -41,7 +41,6 @@ export function transferPortfolioBitcoinBetweenCompaniesForSupplyAccounting(
     const moveExcluded = Math.min(amount, fromExcluded);
     if (moveExcluded > 0) {
         from.portfolioBtcExcludedFromInGameSupply = fromExcluded - moveExcluded;
-        to.portfolioBtcExcludedFromInGameSupply =
-            getPortfolioBitcoinExcludedFromInGameSupply(to) + moveExcluded;
+        to.portfolioBtcExcludedFromInGameSupply = getPortfolioBitcoinExcludedFromInGameSupply(to) + moveExcluded;
     }
 }

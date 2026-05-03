@@ -92,16 +92,17 @@ const EASY_MEDIUM_STANDARD_ROSTER: readonly AiBlueprint[] = [
     { kind: 'standard', difficulty: 'medium', stance: 'maximalist' }
 ];
 
-const PRESET_COMPANY_ROSTER_WITHOUT_GOOGLE: readonly AiBlueprint[] = PRESET_COMPANIES_WITHOUT_GOOGLE.map((preset) => ({
+const PRESET_COMPANY_ROSTER_WITHOUT_GOOGLE: readonly AiBlueprint[] = PRESET_COMPANIES_WITHOUT_GOOGLE.map(preset => ({
     kind: 'preset',
     preset,
     difficulty: 'medium'
 }));
-const PRESET_COMPANY_ROSTER_WITHOUT_STRATEGY_OR_GOOGLE: readonly AiBlueprint[] = PRESET_COMPANIES_WITHOUT_STRATEGY_OR_GOOGLE.map((preset) => ({
-    kind: 'preset',
-    preset,
-    difficulty: 'medium'
-}));
+const PRESET_COMPANY_ROSTER_WITHOUT_STRATEGY_OR_GOOGLE: readonly AiBlueprint[] =
+    PRESET_COMPANIES_WITHOUT_STRATEGY_OR_GOOGLE.map(preset => ({
+        kind: 'preset',
+        preset,
+        difficulty: 'medium'
+    }));
 const AI_INDUSTRY_ANCHOR_HARD: AiBlueprint = { kind: 'preset', preset: 'google', difficulty: 'hard' };
 const AI_INDUSTRY_ANCHOR_MEDIUM: AiBlueprint = { kind: 'preset', preset: 'google', difficulty: 'medium' };
 
@@ -149,7 +150,11 @@ const SCENARIO_DEFINITIONS: readonly ScenarioDefinition[] = [
         locationMode: 'shenzhen',
         policyScenario: 'anti-crypto',
         btcPassiveAdoptionDailyK: 0.0001,
-        aiRoster: [...PRESET_COMPANY_ROSTER_WITHOUT_STRATEGY_OR_GOOGLE, ...HARD_STANDARD_ROSTER, AI_INDUSTRY_ANCHOR_HARD]
+        aiRoster: [
+            ...PRESET_COMPANY_ROSTER_WITHOUT_STRATEGY_OR_GOOGLE,
+            ...HARD_STANDARD_ROSTER,
+            AI_INDUSTRY_ANCHOR_HARD
+        ]
     },
     {
         id: 'pro_crypto',
@@ -183,12 +188,17 @@ const SCENARIO_DEFINITIONS: readonly ScenarioDefinition[] = [
         negativeOutcomeBias: 10.0,
         inflationVolatilityMultiplier: 2.0,
         btcPassiveAdoptionDailyK: 0.0001,
-        aiRoster: [...PRESET_COMPANY_ROSTER_WITHOUT_GOOGLE, ...HARD_STANDARD_ROSTER, ...HARD_STANDARD_ROSTER, AI_INDUSTRY_ANCHOR_HARD]
+        aiRoster: [
+            ...PRESET_COMPANY_ROSTER_WITHOUT_GOOGLE,
+            ...HARD_STANDARD_ROSTER,
+            ...HARD_STANDARD_ROSTER,
+            AI_INDUSTRY_ANCHOR_HARD
+        ]
     }
 ];
 
 const SCENARIO_MAP = new Map<ScenarioId, ScenarioDefinition>(
-    SCENARIO_DEFINITIONS.map((scenario) => [scenario.id, scenario])
+    SCENARIO_DEFINITIONS.map(scenario => [scenario.id, scenario])
 );
 
 function randomChoice<T>(items: readonly T[], random: () => number): T {
@@ -196,11 +206,15 @@ function randomChoice<T>(items: readonly T[], random: () => number): T {
     return items[Math.max(0, Math.min(items.length - 1, index))];
 }
 
-function resolveLocation(defaultLocation: Location, locationMode: ScenarioDefinition['locationMode'], random: () => number): Location {
+function resolveLocation(
+    defaultLocation: Location,
+    locationMode: ScenarioDefinition['locationMode'],
+    random: () => number
+): Location {
     if (locationMode === 'random') return randomChoice(LOCATION_IDS, random);
     if (locationMode === 'shenzhen') return 'shenzhen';
     if (locationMode === 'random_excluding_shenzhen') {
-        const nonShenzhenLocations = LOCATION_IDS.filter((location) => location !== 'shenzhen');
+        const nonShenzhenLocations = LOCATION_IDS.filter(location => location !== 'shenzhen');
         return randomChoice(nonShenzhenLocations, random);
     }
     return defaultLocation;
@@ -240,7 +254,7 @@ function appendAiSlots(initialSlots: PlayerSlot[], aiRoster: readonly AiBlueprin
     return slots;
 }
 
-export const SCENARIO_OPTIONS: readonly ScenarioOption[] = SCENARIO_DEFINITIONS.map((scenario) => ({
+export const SCENARIO_OPTIONS: readonly ScenarioOption[] = SCENARIO_DEFINITIONS.map(scenario => ({
     id: scenario.id,
     label: scenario.label,
     description: scenario.description,
@@ -272,7 +286,11 @@ export function applyScenarioPreset({
             name: companyName
         }
     ];
-    for (let slotIndex = 1; slotIndex < humanPlayerCount && playerSlots.length < MAX_CONFIGURATION_PLAYER_SLOTS; slotIndex += 1) {
+    for (
+        let slotIndex = 1;
+        slotIndex < humanPlayerCount && playerSlots.length < MAX_CONFIGURATION_PLAYER_SLOTS;
+        slotIndex += 1
+    ) {
         playerSlots = [
             ...playerSlots,
             {
@@ -292,7 +310,8 @@ export function applyScenarioPreset({
         policyVoteTimeoutMs: scenario.policyVoteTimeoutMs ?? POLICY_VOTE_TIMEOUT_MS,
         blackSwanMultiplier: scenario.blackSwanMultiplier ?? DEFAULT_BLACK_SWAN_MULTIPLIER,
         btcPassiveAdoptionDailyK: scenario.btcPassiveAdoptionDailyK ?? DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K,
-        inflationVolatilityMultiplier: scenario.inflationVolatilityMultiplier ?? DEFAULT_INFLATION_VOLATILITY_MULTIPLIER,
+        inflationVolatilityMultiplier:
+            scenario.inflationVolatilityMultiplier ?? DEFAULT_INFLATION_VOLATILITY_MULTIPLIER,
         negativeOutcomeBias: scenario.negativeOutcomeBias ?? DEFAULT_NEGATIVE_OUTCOME_BIAS,
         playerSlots
     };

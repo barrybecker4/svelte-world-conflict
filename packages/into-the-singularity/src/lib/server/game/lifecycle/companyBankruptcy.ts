@@ -4,6 +4,8 @@ import { clearCompanyEmployees } from '$lib/game/company/clearCompanyEmployees';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { v4 as uuidv4 } from 'uuid';
 import { determineBankruptcyCause } from './companyBankruptcyCause';
+import { enrichValuationBankruptcyCause } from './enrichValuationBankruptcyCause';
+import { buildSharePriceBankruptcyCause } from './sharePriceBankruptcyCause';
 
 export function declareValuationBankruptcy(
     company: Company,
@@ -18,7 +20,7 @@ export function declareValuationBankruptcy(
     company.sharePrice = 0;
     const portfolioValue = calculatePortfolioValue(company.portfolio, state.macro, state.companies);
     company.netWorth = company.cash + 0 + portfolioValue - (company.totalDebt ?? 0);
-    company.bankruptcyCause = determineBankruptcyCause(
+    const baseCause = determineBankruptcyCause(
         company,
         state,
         previousValuation,
@@ -26,24 +28,29 @@ export function declareValuationBankruptcy(
         dailyRevenue,
         dailyCosts
     );
+    company.bankruptcyCause = enrichValuationBankruptcyCause(baseCause, company, state, {
+        rawValuation,
+        previousValuation,
+        dailyRevenue,
+        dailyCosts
+    });
     clearCompanyEmployees(company);
     appendBankruptEvent(state, company);
 }
 
-export function declareSharePriceBankruptcy(company: Company, state: GameState, isBitcoinStandard: boolean): void {
+export function declareSharePriceBankruptcy(
+    company: Company,
+    state: GameState,
+    isBitcoinStandard: boolean,
+    dailyCosts: DailyCosts,
+    snapshot: { sharePrice: number; valuation: number }
+): void {
     company.status = 'bankrupt';
     company.valuation = 0;
     company.sharePrice = 0;
     const portfolioValue = calculatePortfolioValue(company.portfolio, state.macro, state.companies);
     company.netWorth = company.cash + 0 + portfolioValue - (company.totalDebt ?? 0);
-    const description = isBitcoinStandard
-        ? "Your company's stock price fell below 1% of its start-of-year level, triggering automatic delisting and bankruptcy."
-        : "Your company's stock price fell below $0.001, triggering automatic delisting and bankruptcy.";
-    company.bankruptcyCause = {
-        type: 'market_forces',
-        description,
-        details: {}
-    };
+    company.bankruptcyCause = buildSharePriceBankruptcyCause(company, state, dailyCosts, isBitcoinStandard, snapshot);
     clearCompanyEmployees(company);
     appendBankruptEvent(state, company);
     const timeControl = state.timeControl;
@@ -56,13 +63,18 @@ export function declareSharePriceBankruptcy(company: Company, state: GameState, 
 export function appendBankruptEvent(state: GameState, company: Company): void {
     if (state.eventLog.some(e => e.type === 'company_bankrupt' && e.companyId === company.id)) return;
 
+    const narrative = company.bankruptcyCause?.description ?? `${company.name} has gone bankrupt.`;
     appendEvent(state, {
         id: uuidv4(),
         type: 'company_bankrupt',
         timestamp: new Date(state.currentDate),
         title: 'Company Bankrupt',
-        description: `${company.name} has gone bankrupt.`,
+        description: `${company.name} has gone bankrupt. ${narrative}`,
         companyId: company.id,
-        companyName: company.name
+        companyName: company.name,
+        data: {
+            bankruptcyCauseType: company.bankruptcyCause?.type,
+            mechanism: company.bankruptcyCause?.details?.mechanism
+        }
     });
 }

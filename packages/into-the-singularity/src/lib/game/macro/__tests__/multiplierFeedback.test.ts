@@ -21,9 +21,7 @@ describe('buildMultiplierEventLinesFromDeltas', () => {
                 signedPercent: -1.3
             }
         ];
-        expect(buildMultiplierEventLinesFromDeltas(deltas)).toEqual([
-            'AI progress (-1.3%), Space progress (-13.0%)'
-        ]);
+        expect(buildMultiplierEventLinesFromDeltas(deltas)).toEqual(['AI progress (-1.3%), Space progress (-13.0%)']);
     });
 
     it('emits TAM, Global, and tech lines as separate compact rows when all present', () => {

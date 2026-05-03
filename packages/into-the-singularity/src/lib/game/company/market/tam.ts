@@ -4,16 +4,23 @@ import { applyBitcoinStandardAmount } from '$lib/game/company/monetary/monetaryS
 
 const FINANCE_TAM_AT_FULL_BTC_STANDARD = 0.1;
 
+/** Extra haircut on finance TAM once the economy is on a Bitcoin numeraire (intermediation shrinks). */
+const POST_BITCOIN_STANDARD_FINANCE_TAM_MULT = 0.04;
+
 function getFinanceTamMultiplier(bitcoinAdoption: number): number {
     return 1 - (bitcoinAdoption / 100) * (1 - FINANCE_TAM_AT_FULL_BTC_STANDARD);
 }
 
-function applyFinanceTamAdjustment(industry: Industry, tam: number, bitcoinAdoption: number): number {
+function applyFinanceTamAdjustment(industry: Industry, tam: number, macro: MacroState): number {
     if (industry !== 'finance') {
         return tam;
     }
 
-    return tam * getFinanceTamMultiplier(bitcoinAdoption);
+    let out = tam * getFinanceTamMultiplier(macro.bitcoinAdoption);
+    if (macro.monetaryStandard === 'bitcoin') {
+        out *= POST_BITCOIN_STANDARD_FINANCE_TAM_MULT;
+    }
+    return out;
 }
 
 /**
@@ -57,7 +64,7 @@ function calculateBitcoinNativeRawTAM(
     const totalBaseTAM = INDUSTRY_IDS.reduce((sum, id) => sum + INDUSTRIES[id].baseTAM, 0);
     const industryShare = totalBaseTAM > 0 ? baseTAM / totalBaseTAM : 0;
     const tamInBitcoin = industryShare * gdpBtc * eventModifier;
-    return applyFinanceTamAdjustment(industry, tamInBitcoin, macro.bitcoinAdoption);
+    return applyFinanceTamAdjustment(industry, tamInBitcoin, macro);
 }
 
 function getBitcoinIndustryTamScale(macro: MacroState): number {
@@ -90,7 +97,7 @@ function calculateNominalTAM(industry: Industry, macro: MacroState, baseTAM: num
         tam *= 1 + macro.cumulativeInflation;
     }
 
-    return applyFinanceTamAdjustment(industry, tam, macro.bitcoinAdoption);
+    return applyFinanceTamAdjustment(industry, tam, macro);
 }
 
 export function calculateCurrentTAM(industry: Industry, macro: MacroState): number {

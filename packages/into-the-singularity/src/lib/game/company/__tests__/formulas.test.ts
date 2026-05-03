@@ -10,10 +10,7 @@ import {
     suggestedPatentLicenseValue,
     suggestedBusinessUnitValue
 } from '$lib/game/company/formulas';
-import {
-    calculateAnnualRevenue,
-    getMonetaryStandardRevenueMultiplier
-} from '$lib/game/company/formulas/revenue';
+import { calculateAnnualRevenue, getMonetaryStandardRevenueMultiplier } from '$lib/game/company/formulas/revenue';
 import { makeCompany, makeMacro } from '$lib/game/company/testUtils/factories';
 import { getPatentsForIndustry } from '$lib/game/patents/patents';
 

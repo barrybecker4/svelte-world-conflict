@@ -1,4 +1,11 @@
-const WORLD_EVENT_DIALOG_IDS_LIST = ['bitcoin_standard_approaching', 'bitcoin_standard'] as const;
+const WORLD_EVENT_DIALOG_IDS_LIST = [
+    'bitcoin_standard_approaching',
+    'btc_transition_strategic_commitment',
+    'btc_transition_dual_legal_tender',
+    'btc_transition_dollar_sunset',
+    'btc_transition_final_approach',
+    'bitcoin_standard'
+] as const;
 
 export const WORLD_EVENT_DIALOG_IDS = WORLD_EVENT_DIALOG_IDS_LIST;
 

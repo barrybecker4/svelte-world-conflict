@@ -37,8 +37,8 @@ export function getUniquePresetCompanyName(
     const baseName = AI_COMPANY_PRESET_LABELS[preset];
     const usedNames = new Set(
         playerSlots
-            .filter((slot) => slot.slotIndex !== currentSlotIndex)
-            .map((slot) => slot.name?.trim())
+            .filter(slot => slot.slotIndex !== currentSlotIndex)
+            .map(slot => slot.name?.trim())
             .filter((name): name is string => Boolean(name))
     );
     if (!usedNames.has(baseName)) {

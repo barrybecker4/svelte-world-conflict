@@ -219,11 +219,16 @@ export const SOCIAL_EVENTS: BlackSwanEvent[] = [
                 description: 'AI industry TAM decreases slightly (safety compliance)'
             },
             { type: 'fear_index_change', absolute: -25, description: 'Fear index decreases 25 points' },
-            { type: 'political_stability_change', absolute: 20, description: 'Political stability increases 20 points' },
+            {
+                type: 'political_stability_change',
+                absolute: 20,
+                description: 'Political stability increases 20 points'
+            },
             {
                 type: 'tech_progress_event_factor',
                 factor: 1.04,
-                description: 'Coordinated standards and shared safety funding modestly accelerate trustworthy deployment'
+                description:
+                    'Coordinated standards and shared safety funding modestly accelerate trustworthy deployment'
             }
         ],
         secondaryEffects: [],

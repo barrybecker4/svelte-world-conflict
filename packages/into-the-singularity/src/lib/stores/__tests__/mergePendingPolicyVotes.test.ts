@@ -81,11 +81,7 @@ describe('mergePendingPolicyVotesFromCurrent', () => {
 
     it('keeps empty pending when incoming eventLog has policy_resolved and current still stale', () => {
         const current = minimalState([makePQ('q1', new Map())]);
-        const incoming = minimalState(
-            [],
-            new Map(),
-            [{ type: 'policy_resolved', data: { questionId: 'q1' } }]
-        );
+        const incoming = minimalState([], new Map(), [{ type: 'policy_resolved', data: { questionId: 'q1' } }]);
         mergePendingPolicyVotesFromCurrent(current, incoming, 'p1');
 
         expect(incoming.macro.pendingPolicyQuestions).toHaveLength(0);
@@ -134,11 +130,7 @@ describe('mergePendingPolicyVotesFromCurrent', () => {
     });
 
     it('strips pending when current eventLog has policy_resolved (decisions map may be pruned)', () => {
-        const current = minimalState(
-            [],
-            new Map(),
-            [{ type: 'policy_resolved', data: { questionId: 'q1' } }]
-        );
+        const current = minimalState([], new Map(), [{ type: 'policy_resolved', data: { questionId: 'q1' } }]);
         const incoming = minimalState([makePQ('q1', new Map())]);
 
         mergePendingPolicyVotesFromCurrent(current, incoming, 'p1');
@@ -148,11 +140,9 @@ describe('mergePendingPolicyVotesFromCurrent', () => {
 
     it('strips pending when only incoming eventLog has policy_resolved (vote HTTP ahead of client log)', () => {
         const current = minimalState([makePQ('q1', new Map())]);
-        const incoming = minimalState(
-            [makePQ('q1', new Map())],
-            new Map(),
-            [{ type: 'policy_resolved', data: { questionId: 'q1' } }]
-        );
+        const incoming = minimalState([makePQ('q1', new Map())], new Map(), [
+            { type: 'policy_resolved', data: { questionId: 'q1' } }
+        ]);
 
         mergePendingPolicyVotesFromCurrent(current, incoming, 'p1');
 

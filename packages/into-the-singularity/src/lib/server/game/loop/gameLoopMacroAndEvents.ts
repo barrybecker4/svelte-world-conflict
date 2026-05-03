@@ -3,13 +3,19 @@ import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { updateMarketPrices } from '$lib/game/market/MarketUpdater';
 import { updateMacroEconomy, updateGlobalAIPopulation } from '$lib/game/macro/macroEconomy';
 import { wouldTransitionToBitcoin } from '$lib/game/macro/indicators/monetaryTransition';
+import { hasBitcoinTransitionClockStarted } from '$lib/game/macro/bitcoinTransitionPath';
 import {
-    triggerBitcoinStandardApproachingEvent,
+    triggerBitcoinTransitionClock,
     processBlackSwanEvents,
     triggerSingularityNearEvent
 } from '$lib/game/events/EventProcessor';
 import { recordSnapshot, updateAssetPrices, updateLastSnapshotAfterEvents } from '../macro/MacroHistoryManager';
-import { advanceGlobalTech, getMilestone, getMilestoneRamifications, TECH_MILESTONES } from '$lib/game/techTree/techTree';
+import {
+    advanceGlobalTech,
+    getMilestone,
+    getMilestoneRamifications,
+    TECH_MILESTONES
+} from '$lib/game/techTree/techTree';
 import { queuePolicyQuestionsForMilestone } from '$lib/game/policy/policyQueue';
 import { rollPolicyNarrativesForNewMilestone } from '$lib/game/policy/policyNarrativeRolls';
 import type { GameState } from '$lib/game/types';
@@ -28,8 +34,8 @@ export function advanceMacroAndRecordSnapshot(state: GameState, ensurePolicyStat
     }
     updateMarketPrices(macro, state.currentDate);
     updateMacroEconomy(macro, state);
-    if (wouldTransitionToBitcoin(macro) && !(macro.occurredEventIds ?? []).includes('bitcoin_standard_approaching')) {
-        triggerBitcoinStandardApproachingEvent(state);
+    if (wouldTransitionToBitcoin(macro) && !hasBitcoinTransitionClockStarted(macro)) {
+        triggerBitcoinTransitionClock(state);
     }
     recordSnapshot(state);
     processBlackSwanAndTechMilestones(state, ensurePolicyState);

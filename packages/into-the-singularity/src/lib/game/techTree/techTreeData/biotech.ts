@@ -27,7 +27,7 @@ export const BIOTECH_TECH_MILESTONES: TechMilestone[] = [
         effects: [
             { type: 'tam_multiply', target: 'biotech', factor: 1.11 },
             { type: 'macro_change', macroField: 'lifeExpectancy', macroValue: 45 }
-       ]
+        ]
     },
     {
         id: 'cancer_cured',

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { buildEmergencyLiquidationOrders, buildPartialDeRiskOrders } from '../emergencyLiquidation';
+import { buildEmergencyLiquidationOrders, buildPartialDeRiskOrders, buildTreasuryBitcoinSolvencyOrders } from '../emergencyLiquidation';
 import { minimalCompany, minimalMacro, minimalAiDecisionContext } from '../../../__tests__/aiTestHelpers';
+import { AI_COMPANY_PRESET_PROFILES } from '../../../shared/companyPresetProfiles';
 
 describe('buildEmergencyLiquidationOrders', () => {
     it('sells non-bitcoin assets first and omits bitcoin when others exist', () => {
@@ -45,6 +46,78 @@ describe('buildEmergencyLiquidationOrders', () => {
         });
         const orders = buildEmergencyLiquidationOrders(minimalAiDecisionContext({ company, macro }));
         expect(orders.some(o => o.asset === 'bitcoin' && o.side === 'sell')).toBe(true);
+    });
+});
+
+describe('buildTreasuryBitcoinSolvencyOrders', () => {
+    it('sells a slice of BTC when treasury AI cash is short of annualized costs on Bitcoin standard', () => {
+        const company = minimalCompany({
+            id: 'c1',
+            cash: 1000,
+            valuation: 5_000_000,
+            dailyCosts: {
+                payroll: 0,
+                aiServices: 0,
+                infrastructure: 0,
+                debtService: 0,
+                rdSpend: 0,
+                marketingSpend: 0,
+                total: 10_000
+            },
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 100,
+                real_estate: 0,
+                player_companies: new Map()
+            },
+            aiCompanyPreset: 'strategy'
+        });
+        const macro = minimalMacro({
+            monetaryStandard: 'bitcoin',
+            assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: 50_000, realEstate: 300_000 }
+        });
+        const ctx = minimalAiDecisionContext({
+            company,
+            macro,
+            profile: AI_COMPANY_PRESET_PROFILES.strategy
+        });
+        const orders = buildTreasuryBitcoinSolvencyOrders(ctx);
+        expect(orders.some(o => o.asset === 'bitcoin' && o.side === 'sell')).toBe(true);
+    });
+
+    it('returns no orders when cash covers annualized costs buffer', () => {
+        const company = minimalCompany({
+            id: 'c1',
+            cash: 5_000_000,
+            valuation: 8_000_000,
+            dailyCosts: {
+                payroll: 0,
+                aiServices: 0,
+                infrastructure: 0,
+                debtService: 0,
+                rdSpend: 0,
+                marketingSpend: 0,
+                total: 1000
+            },
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 50,
+                real_estate: 0,
+                player_companies: new Map()
+            },
+            aiCompanyPreset: 'strategy'
+        });
+        const macro = minimalMacro({ monetaryStandard: 'bitcoin' });
+        const ctx = minimalAiDecisionContext({
+            company,
+            macro,
+            profile: AI_COMPANY_PRESET_PROFILES.strategy
+        });
+        expect(buildTreasuryBitcoinSolvencyOrders(ctx)).toEqual([]);
     });
 });
 

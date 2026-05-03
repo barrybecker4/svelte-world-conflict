@@ -3,15 +3,22 @@ import { getContextProbabilityMultiplier } from '../eventContextProbabilityModif
 import { BLACK_SWAN_EVENTS } from '../eventCatalog';
 import type { GameState } from '../../types';
 
-function stateWithPolicyOutcomes(
-    policyOutcomes: Record<string, 'yes' | 'no'>
-): GameState {
+function stateWithPolicyOutcomes(policyOutcomes: Record<string, 'yes' | 'no'>): GameState {
     return {
         macro: {
             politicalStability: 0.8,
             achievedMilestones: [],
             occurredEventIds: [],
-            regulatoryEnvironment: { ai_ml: 0.5, robotics: 0.5, biotech: 0.5, energy: 0.5, finance: 0.5, semiconductors: 0.5, consumer_tech: 0.5, defense: 0.5 },
+            regulatoryEnvironment: {
+                ai_ml: 0.5,
+                robotics: 0.5,
+                biotech: 0.5,
+                energy: 0.5,
+                finance: 0.5,
+                semiconductors: 0.5,
+                consumer_tech: 0.5,
+                defense: 0.5
+            },
             fiatConfidence: 0.95,
             bitcoinAdoption: 5,
             policyDecisions: new Map(
@@ -27,10 +34,7 @@ describe('getContextProbabilityMultiplier - ai_takeover policy guardrails', () =
 
     it('reduces takeover probability progressively as aligned policy answers accumulate', () => {
         const baseline = getContextProbabilityMultiplier(aiTakeover, stateWithPolicyOutcomes({}));
-        const one = getContextProbabilityMultiplier(
-            aiTakeover,
-            stateWithPolicyOutcomes({ ai_political_office: 'no' })
-        );
+        const one = getContextProbabilityMultiplier(aiTakeover, stateWithPolicyOutcomes({ ai_political_office: 'no' }));
         const two = getContextProbabilityMultiplier(
             aiTakeover,
             stateWithPolicyOutcomes({
@@ -141,7 +145,16 @@ describe('getContextProbabilityMultiplier — AI frontier velocity', () => {
                 politicalStability: 0.8,
                 achievedMilestones: ['agi', 'humanoid_1_per_10'],
                 occurredEventIds: [],
-                regulatoryEnvironment: { ai_ml: 0.5, robotics: 0.5, biotech: 0.5, energy: 0.5, finance: 0.5, semiconductors: 0.5, consumer_tech: 0.5, defense: 0.5 },
+                regulatoryEnvironment: {
+                    ai_ml: 0.5,
+                    robotics: 0.5,
+                    biotech: 0.5,
+                    energy: 0.5,
+                    finance: 0.5,
+                    semiconductors: 0.5,
+                    consumer_tech: 0.5,
+                    defense: 0.5
+                },
                 fiatConfidence: 0.95,
                 bitcoinAdoption: 5,
                 techProgressMultiplier: { ai: 1.05 },
@@ -157,7 +170,9 @@ describe('getContextProbabilityMultiplier — AI frontier velocity', () => {
             }
         } as unknown as GameState;
 
-        expect(getContextProbabilityMultiplier(greyGoo, hot)).toBeGreaterThan(getContextProbabilityMultiplier(greyGoo, calm));
+        expect(getContextProbabilityMultiplier(greyGoo, hot)).toBeGreaterThan(
+            getContextProbabilityMultiplier(greyGoo, calm)
+        );
     });
 });
 
@@ -191,7 +206,16 @@ describe('getContextProbabilityMultiplier — dystopia policy combos', () => {
                 politicalStability: 0.8,
                 achievedMilestones: ['orbital_datacenters'],
                 occurredEventIds: [],
-                regulatoryEnvironment: { ai_ml: 0.5, robotics: 0.5, biotech: 0.5, energy: 0.5, finance: 0.5, semiconductors: 0.5, consumer_tech: 0.5, defense: 0.5 },
+                regulatoryEnvironment: {
+                    ai_ml: 0.5,
+                    robotics: 0.5,
+                    biotech: 0.5,
+                    energy: 0.5,
+                    finance: 0.5,
+                    semiconductors: 0.5,
+                    consumer_tech: 0.5,
+                    defense: 0.5
+                },
                 fiatConfidence: 0.95,
                 bitcoinAdoption: 5,
                 policyDecisions: new Map()
@@ -203,7 +227,9 @@ describe('getContextProbabilityMultiplier — dystopia policy combos', () => {
                 achievedMilestones: ['orbital_datacenters', 'mars_landing']
             }
         } as unknown as GameState;
-        expect(getContextProbabilityMultiplier(alien, after)).toBeGreaterThan(getContextProbabilityMultiplier(alien, before));
+        expect(getContextProbabilityMultiplier(alien, after)).toBeGreaterThan(
+            getContextProbabilityMultiplier(alien, before)
+        );
     });
 });
 

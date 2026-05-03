@@ -49,7 +49,7 @@ export function computeGameStatusAndType(playerSlots: PlayerSlot[]): {
 }
 
 export function normalizePlayerSlotsForCreate(playerSlots: PlayerSlot[]): PlayerSlot[] {
-    return playerSlots.map((slot) => {
+    return playerSlots.map(slot => {
         if (slot.type !== 'AI') return slot;
         const aiCompanyPreset = normalizeAiCompanyPreset(slot.aiCompanyPreset);
         const difficulty =

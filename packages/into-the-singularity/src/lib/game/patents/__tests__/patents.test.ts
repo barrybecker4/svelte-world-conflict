@@ -18,7 +18,9 @@ import {
 /** In-game dates far enough after start that the early-era ramp is fully at 1.0. */
 function patentRdContextFullPace() {
     const gameStartDate = new Date(2000, 0, 1);
-    const currentDate = new Date(gameStartDate.getTime() + (PATENT_EARLY_ERA_RAMP_YEARS + 1) * 365.25 * 24 * 60 * 60 * 1000);
+    const currentDate = new Date(
+        gameStartDate.getTime() + (PATENT_EARLY_ERA_RAMP_YEARS + 1) * 365.25 * 24 * 60 * 60 * 1000
+    );
     return { currentDate, gameStartDate };
 }
 

@@ -3,7 +3,7 @@ import { applyScenarioPreset, SCENARIO_OPTIONS } from '../scenarioPresets';
 
 describe('scenarioPresets', () => {
     it('exposes expected scenario options', () => {
-        expect(SCENARIO_OPTIONS.map((scenario) => scenario.label)).toEqual([
+        expect(SCENARIO_OPTIONS.map(scenario => scenario.label)).toEqual([
             'Standard game - easy',
             'Standard game - hard',
             'Slow technology',
@@ -33,10 +33,10 @@ describe('scenarioPresets', () => {
         expect(setup.policyScenario).toBeUndefined();
 
         expect(setup.playerSlots[0]).toMatchObject({ slotIndex: 0, type: 'Set', name: 'My Company' });
-        expect(setup.playerSlots.filter((slot) => slot.type === 'AI')).toHaveLength(7);
+        expect(setup.playerSlots.filter(slot => slot.type === 'AI')).toHaveLength(7);
         expect(
             setup.playerSlots.some(
-                (slot) => slot.type === 'AI' && slot.aiCompanyPreset === 'google' && slot.difficulty === 'medium'
+                slot => slot.type === 'AI' && slot.aiCompanyPreset === 'google' && slot.difficulty === 'medium'
             )
         ).toBe(true);
     });
@@ -50,8 +50,8 @@ describe('scenarioPresets', () => {
             random: () => 0
         });
 
-        expect(setup.playerSlots.slice(0, 5).map((slot) => slot.type)).toEqual(['Set', 'Open', 'Open', 'Open', 'Open']);
-        expect(setup.playerSlots.filter((slot) => slot.type === 'AI')).toHaveLength(9);
+        expect(setup.playerSlots.slice(0, 5).map(slot => slot.type)).toEqual(['Set', 'Open', 'Open', 'Open', 'Open']);
+        expect(setup.playerSlots.filter(slot => slot.type === 'AI')).toHaveLength(9);
     });
 
     it('applies anti-crypto fixed values', () => {
@@ -66,9 +66,7 @@ describe('scenarioPresets', () => {
         expect(setup.selectedLocation).toBe('shenzhen');
         expect(setup.policyScenario).toBe('anti-crypto');
         expect(setup.btcPassiveAdoptionDailyK).toBe(0.0001);
-        expect(
-            setup.playerSlots.some((slot) => slot.type === 'AI' && slot.aiCompanyPreset === 'strategy')
-        ).toBe(false);
+        expect(setup.playerSlots.some(slot => slot.type === 'AI' && slot.aiCompanyPreset === 'strategy')).toBe(false);
     });
 
     it('applies pro-crypto with random non-shenzhen location', () => {
@@ -127,7 +125,7 @@ describe('scenarioPresets', () => {
         });
 
         const hardStandardCount = setup.playerSlots.filter(
-            (slot) => slot.type === 'AI' && slot.difficulty === 'hard' && !slot.aiCompanyPreset
+            slot => slot.type === 'AI' && slot.difficulty === 'hard' && !slot.aiCompanyPreset
         ).length;
         expect(hardStandardCount).toBe(6);
         expect(setup.policyVoteTimeoutMs).toBe(30_000);
@@ -146,7 +144,7 @@ describe('scenarioPresets', () => {
         });
         expect(
             setup.playerSlots.some(
-                (slot) => slot.type === 'AI' && slot.aiCompanyPreset === 'google' && slot.difficulty === 'hard'
+                slot => slot.type === 'AI' && slot.aiCompanyPreset === 'google' && slot.difficulty === 'hard'
             )
         ).toBe(true);
     });

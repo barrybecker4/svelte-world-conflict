@@ -94,9 +94,7 @@ export function buildGameEventToastPlan(
         }
         const deltaText = formatDeltaFromEventData(event);
         if (deltaText) {
-            item.toast.message = item.toast.message
-                ? `${item.toast.message} | ${deltaText}`
-                : deltaText;
+            item.toast.message = item.toast.message ? `${item.toast.message} | ${deltaText}` : deltaText;
         }
         if (type === 'patent_discovered') {
             item.sound = SOUNDS.PATENT_ISSUED;

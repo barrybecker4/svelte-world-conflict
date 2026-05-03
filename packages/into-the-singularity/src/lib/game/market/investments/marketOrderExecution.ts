@@ -165,6 +165,15 @@ export function executeMarketOrder(
     const { price, quantity } = leg;
     if (isBtc) {
         applyBtcPostTradeEffects(order.side, quantity, macro, companies, postImpactFraction);
+        if (order.side === 'buy' && quantity > 0 && quantity < LARGE_BTC_TRADE_THRESHOLD) {
+            const cur = macro.assetPrices.bitcoin ?? 0;
+            if (
+                cur > 0 &&
+                (price >= cur * 1.001 || price <= cur * 0.99)
+            ) {
+                macro.assetPrices.bitcoin = price;
+            }
+        }
     }
     return { success: true, executedPrice: price, quantity };
 }

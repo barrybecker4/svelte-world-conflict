@@ -99,7 +99,11 @@ export const EMERGING_RISKS_EVENTS: BlackSwanEvent[] = [
                 description: 'Finance industry TAM increases 6% (clarity on PQ migration)'
             },
             { type: 'market_sentiment_change', absolute: 15, description: 'Market sentiment increases 15 points' },
-            { type: 'political_stability_change', absolute: 12, description: 'Political stability increases 12 points' },
+            {
+                type: 'political_stability_change',
+                absolute: 12,
+                description: 'Political stability increases 12 points'
+            },
             {
                 type: 'tech_progress_event_factor',
                 factor: 1.04,

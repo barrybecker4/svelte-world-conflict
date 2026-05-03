@@ -37,6 +37,7 @@ import { applyAiWeeklyBudgets } from './weeklyAiBudgetPass';
 import { getWeeklyBrandDecay, getWeeklyQualityDecay } from './weeklyBrandQualityDecay';
 import { processWeeklyLoans } from './weeklyLoans';
 import { processDividendPayout } from './weeklyDividends';
+import { applyAiBankruptcyMitigation } from './aiBankruptcyMitigation';
 import { applySafetyScoreWeeklyUpdate } from '$lib/game/company/safetyResearch';
 import { rollAiSafetyIncident } from './aiSafetyIncidents';
 
@@ -62,6 +63,7 @@ export function processWeeklyUpdates(state: GameState): void {
 }
 
 export function processOneCompanyWeekly(company: Company, state: GameState): void {
+    applyAiBankruptcyMitigation(company, state);
     processWorkforceChanges(company, state);
 
     const weeklyRD = calculateWeeklySpending(company, 'rd', state.macro);

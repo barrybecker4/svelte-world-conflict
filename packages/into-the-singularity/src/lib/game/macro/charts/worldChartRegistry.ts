@@ -61,7 +61,7 @@ function appendIfPresent<T>(values: T[], currentValue: T | null): T[] {
 function thresholdsForChartKey(key: WorldChartKey): ChartThresholds | undefined {
     switch (key) {
         case 'gdpChartData':
-            return { goodAbove: 10, badBelow: 3 };
+            return { goodAbove: 10, badBelow: 2 };
         case 'inflationChartData':
             return { badAbove: 7, goodBelow: 1 };
         case 'unemploymentChartData':

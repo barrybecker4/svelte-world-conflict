@@ -1,6 +1,15 @@
 // Game state and configuration type definitions
 
-import type { AiDifficulty, AiStance, AiCompanyPreset, Industry, Location, StartingTier, EndCondition, PlayerId } from './core';
+import type {
+    AiDifficulty,
+    AiStance,
+    AiCompanyPreset,
+    Industry,
+    Location,
+    StartingTier,
+    EndCondition,
+    PlayerId
+} from './core';
 import type { PolicyScenarioId } from './policy';
 import type { Company, PublicCompanyInfo } from './company';
 import type { MacroState, MacroHistoryEntry, MacroHistorySnapshot } from './macro';

@@ -83,7 +83,7 @@ export function getMultiplierDetailsLines(event: GameEvent): string[] {
     if (event.type === 'black_swan' || event.type === 'world_event') {
         const eventId = typeof d?.eventId === 'string' ? d.eventId : null;
         if (!eventId) return [];
-        const def = BLACK_SWAN_EVENTS.find((entry) => entry.id === eventId);
+        const def = BLACK_SWAN_EVENTS.find(entry => entry.id === eventId);
         return def ? buildMultiplierEventLinesFromEventEffects(def.primaryEffects) : [];
     }
 
@@ -98,7 +98,7 @@ export function getMultiplierDetailsLines(event: GameEvent): string[] {
         const questionId = typeof d?.questionId === 'string' ? d.questionId : null;
         const outcome = d?.outcome === 'yes' || d?.outcome === 'no' ? d.outcome : null;
         if (!questionId || !outcome) return [];
-        const question = POLICY_QUESTIONS.find((entry) => entry.id === questionId);
+        const question = POLICY_QUESTIONS.find(entry => entry.id === questionId);
         return question ? buildPolicyDeclaredMultiplierLines(question, outcome) : [];
     }
 
@@ -108,9 +108,7 @@ export function getMultiplierDetailsLines(event: GameEvent): string[] {
 /**
  * When non-null, render with {@link PolicyAftermathCard} (policy rows, or Black Swan / Tech Unlock multiplier blocks).
  */
-export function getEventLogAftermathCardFields(
-    event: GameEvent
-): PolicyResolvedAftermathCardFields | null {
+export function getEventLogAftermathCardFields(event: GameEvent): PolicyResolvedAftermathCardFields | null {
     if (event.type === 'policy_resolved') {
         return getPolicyResolvedAftermathCardFields(event.data as Record<string, unknown> | undefined);
     }

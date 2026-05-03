@@ -58,7 +58,10 @@ describe('getPolicyScenarioResolution', () => {
 
     it('combo fast-tech-anti-crypto is deterministic when implied outcomes agree', () => {
         expect(
-            getPolicyScenarioResolution('fast-tech-anti-crypto', q({ scenarioAxes: { cryptoPro: 'no', techPro: 'yes' } }))
+            getPolicyScenarioResolution(
+                'fast-tech-anti-crypto',
+                q({ scenarioAxes: { cryptoPro: 'no', techPro: 'yes' } })
+            )
         ).toEqual({ kind: 'deterministic', outcome: 'yes' });
     });
 
@@ -79,7 +82,10 @@ describe('getPolicyScenarioResolution', () => {
 
     it('combo fast-tech-pro-crypto is deterministic when implied outcomes agree', () => {
         expect(
-            getPolicyScenarioResolution('fast-tech-pro-crypto', q({ scenarioAxes: { cryptoPro: 'yes', techPro: 'yes' } }))
+            getPolicyScenarioResolution(
+                'fast-tech-pro-crypto',
+                q({ scenarioAxes: { cryptoPro: 'yes', techPro: 'yes' } })
+            )
         ).toEqual({ kind: 'deterministic', outcome: 'yes' });
     });
 
@@ -103,17 +109,21 @@ describe('getPolicyScenarioResolution', () => {
     });
 
     it('combo uses single axis when only one hint is present', () => {
-        expect(
-            getPolicyScenarioResolution('fast-tech-anti-crypto', q({ scenarioAxes: { cryptoPro: 'no' } }))
-        ).toEqual({ kind: 'deterministic', outcome: 'yes' });
-        expect(
-            getPolicyScenarioResolution('fast-tech-anti-crypto', q({ scenarioAxes: { techPro: 'no' } }))
-        ).toEqual({ kind: 'deterministic', outcome: 'no' });
-        expect(
-            getPolicyScenarioResolution('fast-tech-pro-crypto', q({ scenarioAxes: { cryptoPro: 'no' } }))
-        ).toEqual({ kind: 'deterministic', outcome: 'no' });
-        expect(
-            getPolicyScenarioResolution('slow-tech-anti-crypto', q({ scenarioAxes: { cryptoPro: 'no' } }))
-        ).toEqual({ kind: 'deterministic', outcome: 'yes' });
+        expect(getPolicyScenarioResolution('fast-tech-anti-crypto', q({ scenarioAxes: { cryptoPro: 'no' } }))).toEqual({
+            kind: 'deterministic',
+            outcome: 'yes'
+        });
+        expect(getPolicyScenarioResolution('fast-tech-anti-crypto', q({ scenarioAxes: { techPro: 'no' } }))).toEqual({
+            kind: 'deterministic',
+            outcome: 'no'
+        });
+        expect(getPolicyScenarioResolution('fast-tech-pro-crypto', q({ scenarioAxes: { cryptoPro: 'no' } }))).toEqual({
+            kind: 'deterministic',
+            outcome: 'no'
+        });
+        expect(getPolicyScenarioResolution('slow-tech-anti-crypto', q({ scenarioAxes: { cryptoPro: 'no' } }))).toEqual({
+            kind: 'deterministic',
+            outcome: 'yes'
+        });
     });
 });

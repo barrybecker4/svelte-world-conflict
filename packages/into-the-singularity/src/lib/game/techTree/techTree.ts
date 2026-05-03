@@ -153,7 +153,10 @@ export function computeParallelFrontierDamp(
     const raw = 1 / Math.pow(Math.max(1, grinding), PARALLEL_FRONTIER_DAMP_POWER);
     const achievedCount = macro.achievedMilestones?.length ?? 0;
     let lateGameFloor = PARALLEL_FRONTIER_DAMP_MIN;
-    if (achievedCount >= LATE_GAME_PARALLEL_FRONTIER_DAMP_START_ACHIEVEMENTS && grinding <= LATE_GAME_PARALLEL_FRONTIER_DAMP_MAX_GRINDING) {
+    if (
+        achievedCount >= LATE_GAME_PARALLEL_FRONTIER_DAMP_START_ACHIEVEMENTS &&
+        grinding <= LATE_GAME_PARALLEL_FRONTIER_DAMP_MAX_GRINDING
+    ) {
         lateGameFloor =
             achievedCount >= 24 ? DEEP_LATE_GAME_PARALLEL_FRONTIER_DAMP_MIN : LATE_GAME_PARALLEL_FRONTIER_DAMP_MIN;
     }

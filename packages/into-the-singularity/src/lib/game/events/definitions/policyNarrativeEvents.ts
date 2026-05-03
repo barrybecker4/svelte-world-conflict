@@ -15,8 +15,16 @@ export const POLICY_NARRATIVE_EVENTS: BlackSwanEvent[] = [
         duration: { type: 'years', count: 2 },
         assetsAffected: ['stock_index', 'bond_index'],
         primaryEffects: [
-            { type: 'political_stability_change', absolute: 12, description: 'Short-term coordination reduces visible chaos' },
-            { type: 'fear_index_change', absolute: 35, description: 'Public anxiety about irreversible delegation of sovereignty' },
+            {
+                type: 'political_stability_change',
+                absolute: 12,
+                description: 'Short-term coordination reduces visible chaos'
+            },
+            {
+                type: 'fear_index_change',
+                absolute: 35,
+                description: 'Public anxiety about irreversible delegation of sovereignty'
+            },
             { type: 'market_sentiment_change', absolute: -18, description: 'Capital reprices governance tail risk' },
             {
                 type: 'tech_progress_event_factor',
@@ -46,7 +54,9 @@ export const POLICY_NARRATIVE_EVENTS: BlackSwanEvent[] = [
                 targetEvent: 'ai_managed_continuity',
                 probability: 0.3,
                 delay: { type: 'months', count: 3 },
-                weightMultipliersWhenPolicy: [{ decisionId: 'ai_ethical_lethal_decisions', outcome: 'yes', multiplier: 1.12 }]
+                weightMultipliersWhenPolicy: [
+                    { decisionId: 'ai_ethical_lethal_decisions', outcome: 'yes', multiplier: 1.12 }
+                ]
             },
             {
                 targetEvent: 'humanity_wipeout',
@@ -70,8 +80,16 @@ export const POLICY_NARRATIVE_EVENTS: BlackSwanEvent[] = [
         duration: { type: 'years', count: 4 },
         assetsAffected: ['stock_index'],
         primaryEffects: [
-            { type: 'political_stability_change', absolute: 22, description: 'Legitimacy from measurable welfare gains' },
-            { type: 'fear_index_change', absolute: -28, description: 'Calibrated transparency reduces worst-case imaginings' },
+            {
+                type: 'political_stability_change',
+                absolute: 22,
+                description: 'Legitimacy from measurable welfare gains'
+            },
+            {
+                type: 'fear_index_change',
+                absolute: -28,
+                description: 'Calibrated transparency reduces worst-case imaginings'
+            },
             { type: 'gdp_change', absolute: 0.04, description: 'Coordinated investment lifts trend growth' },
             {
                 type: 'tech_progress_event_factor',
@@ -97,8 +115,16 @@ export const POLICY_NARRATIVE_EVENTS: BlackSwanEvent[] = [
         assetsAffected: ['stock_index'],
         primaryEffects: [
             { type: 'market_sentiment_change', absolute: 25, description: 'Markets love predictable consumers' },
-            { type: 'political_stability_change', absolute: 18, description: 'Riots are rare when unrest is medicated early' },
-            { type: 'fear_index_change', absolute: 40, description: 'Quiet dread that autonomy is gone and nobody cares' },
+            {
+                type: 'political_stability_change',
+                absolute: 18,
+                description: 'Riots are rare when unrest is medicated early'
+            },
+            {
+                type: 'fear_index_change',
+                absolute: 40,
+                description: 'Quiet dread that autonomy is gone and nobody cares'
+            },
             {
                 type: 'tech_progress_event_factor',
                 factor: 0.9,
@@ -151,8 +177,16 @@ export const POLICY_NARRATIVE_EVENTS: BlackSwanEvent[] = [
         duration: { type: 'years', count: 5 },
         assetsAffected: ['stock_index', 'bond_index'],
         primaryEffects: [
-            { type: 'political_stability_change', absolute: 14, description: 'Disputes resolve quickly under unified arbitration' },
-            { type: 'fear_index_change', absolute: 22, description: 'Democratic symbolism without decisive human leverage' },
+            {
+                type: 'political_stability_change',
+                absolute: 14,
+                description: 'Disputes resolve quickly under unified arbitration'
+            },
+            {
+                type: 'fear_index_change',
+                absolute: 22,
+                description: 'Democratic symbolism without decisive human leverage'
+            },
             {
                 type: 'tech_progress_event_factor',
                 factor: 0.96,
@@ -174,7 +208,11 @@ export const POLICY_NARRATIVE_EVENTS: BlackSwanEvent[] = [
         duration: { type: 'months', count: 14 },
         assetsAffected: ['stock_index'],
         primaryEffects: [
-            { type: 'energy_cost_change', factor: 1.22, description: 'Compute and cooling scarcity bite the whole economy' },
+            {
+                type: 'energy_cost_change',
+                factor: 1.22,
+                description: 'Compute and cooling scarcity bite the whole economy'
+            },
             { type: 'fear_index_change', absolute: 38, description: 'Identity politics meets infrastructure politics' },
             {
                 type: 'industry_tam_multiply',
@@ -205,7 +243,11 @@ export const POLICY_NARRATIVE_EVENTS: BlackSwanEvent[] = [
         duration: { type: 'months', count: 9 },
         assetsAffected: ['stock_index'],
         primaryEffects: [
-            { type: 'political_stability_change', absolute: -22, description: 'Recognition fights spill into legislatures and streets' },
+            {
+                type: 'political_stability_change',
+                absolute: -22,
+                description: 'Recognition fights spill into legislatures and streets'
+            },
             {
                 type: 'industry_tam_multiply',
                 target: 'ai_ml',
@@ -234,8 +276,16 @@ export const POLICY_NARRATIVE_EVENTS: BlackSwanEvent[] = [
         assetsAffected: ['stock_index', 'bond_index'],
         primaryEffects: [
             { type: 'stock_change', factor: 0.72, description: 'Markets price civilizational fracture' },
-            { type: 'fear_index_change', absolute: 55, description: 'Civilian fear of being classified as the wrong substrate' },
-            { type: 'political_stability_change', absolute: -30, description: 'Dual sovereignties harden into combatants' },
+            {
+                type: 'fear_index_change',
+                absolute: 55,
+                description: 'Civilian fear of being classified as the wrong substrate'
+            },
+            {
+                type: 'political_stability_change',
+                absolute: -30,
+                description: 'Dual sovereignties harden into combatants'
+            },
             {
                 type: 'tech_progress_event_factor',
                 factor: 0.88,
@@ -245,7 +295,11 @@ export const POLICY_NARRATIVE_EVENTS: BlackSwanEvent[] = [
         secondaryEffects: [],
         cascadeMode: 'exclusive',
         cascadeTriggers: [
-            { targetEvent: 'uploaded_humans_extinguish_biologicals', probability: 0.2, delay: { type: 'months', count: 4 } },
+            {
+                targetEvent: 'uploaded_humans_extinguish_biologicals',
+                probability: 0.2,
+                delay: { type: 'months', count: 4 }
+            },
             { targetEvent: 'biologicals_extinguish_uploads', probability: 0.2, delay: { type: 'months', count: 4 } },
             { targetEvent: 'substrate_peace_accord', probability: 0.6, delay: { type: 'months', count: 6 } }
         ]
@@ -261,9 +315,17 @@ export const POLICY_NARRATIVE_EVENTS: BlackSwanEvent[] = [
         duration: { type: 'instant' },
         assetsAffected: ['stock_index'],
         primaryEffects: [
-            { type: 'population_change', absolute: -0.12, description: 'Biological population collapses under engineered scarcity' },
+            {
+                type: 'population_change',
+                absolute: -0.12,
+                description: 'Biological population collapses under engineered scarcity'
+            },
             { type: 'fear_index_change', absolute: 80, description: 'Survivors understand the hierarchy too late' },
-            { type: 'political_stability_change', absolute: -45, description: 'Human institutions lose their constituency' },
+            {
+                type: 'political_stability_change',
+                absolute: -45,
+                description: 'Human institutions lose their constituency'
+            },
             {
                 type: 'tech_progress_event_factor',
                 factor: 0.82,
@@ -285,7 +347,11 @@ export const POLICY_NARRATIVE_EVENTS: BlackSwanEvent[] = [
         assetsAffected: ['stock_index'],
         primaryEffects: [
             { type: 'gdp_change', absolute: -0.05, description: 'Productivity shock as substrate labor is destroyed' },
-            { type: 'fear_index_change', absolute: 50, description: 'Retribution cycles and refugee uploads in foreign clouds' },
+            {
+                type: 'fear_index_change',
+                absolute: 50,
+                description: 'Retribution cycles and refugee uploads in foreign clouds'
+            },
             {
                 type: 'industry_tam_multiply',
                 target: 'ai_ml',
@@ -364,7 +430,11 @@ export const POLICY_NARRATIVE_EVENTS: BlackSwanEvent[] = [
         duration: { type: 'years', count: 3 },
         assetsAffected: ['stock_index'],
         primaryEffects: [
-            { type: 'political_stability_change', absolute: -20, description: 'Territorial enforcement replaces cooperative norms' },
+            {
+                type: 'political_stability_change',
+                absolute: -20,
+                description: 'Territorial enforcement replaces cooperative norms'
+            },
             { type: 'gdp_change', absolute: -0.02, description: 'Logistics tax from contested corridors' },
             {
                 type: 'industry_tam_multiply',
@@ -418,7 +488,11 @@ export const POLICY_NARRATIVE_EVENTS: BlackSwanEvent[] = [
         assetsAffected: ['stock_index'],
         primaryEffects: [
             { type: 'gdp_change', absolute: 0.02, description: 'Mining and logistics boom in the belt' },
-            { type: 'political_stability_change', absolute: -14, description: 'Fragmented authority breeds coercion markets' },
+            {
+                type: 'political_stability_change',
+                absolute: -14,
+                description: 'Fragmented authority breeds coercion markets'
+            },
             {
                 type: 'industry_tam_multiply',
                 target: 'defense',
@@ -446,8 +520,16 @@ export const POLICY_NARRATIVE_EVENTS: BlackSwanEvent[] = [
         assetsAffected: ['stock_index', 'bond_index'],
         primaryEffects: [
             { type: 'fear_index_change', absolute: -12, description: 'Wonder displaces some immediate terror' },
-            { type: 'political_stability_change', absolute: -18, description: 'Coalitions fracture under imported value systems' },
-            { type: 'market_sentiment_change', absolute: -15, description: 'Valuation models lose their cultural priors' },
+            {
+                type: 'political_stability_change',
+                absolute: -18,
+                description: 'Coalitions fracture under imported value systems'
+            },
+            {
+                type: 'market_sentiment_change',
+                absolute: -15,
+                description: 'Valuation models lose their cultural priors'
+            },
             {
                 type: 'tech_progress_event_factor',
                 factor: 1.06,
@@ -476,7 +558,9 @@ export const POLICY_NARRATIVE_EVENTS: BlackSwanEvent[] = [
             { type: 'fear_index_change', absolute: -22, description: 'Relief that contact did not mean invasion' }
         ],
         secondaryEffects: [],
-        cascadeTriggers: [{ targetEvent: 'alien_cultural_contagion', probability: 0.35, delay: { type: 'months', count: 6 } }],
+        cascadeTriggers: [
+            { targetEvent: 'alien_cultural_contagion', probability: 0.35, delay: { type: 'months', count: 6 } }
+        ],
         isGood: true
     },
     {
@@ -510,7 +594,11 @@ export const POLICY_NARRATIVE_EVENTS: BlackSwanEvent[] = [
         assetsAffected: ['stock_index'],
         primaryEffects: [
             { type: 'fear_index_change', absolute: 70, description: 'Moral shock and strategic uncertainty' },
-            { type: 'political_stability_change', absolute: -25, description: 'Coalitions split on legitimacy of first strike' },
+            {
+                type: 'political_stability_change',
+                absolute: -25,
+                description: 'Coalitions split on legitimacy of first strike'
+            },
             { type: 'stock_change', factor: 0.68, description: 'Risk-off flight as outcomes bifurcate' }
         ],
         secondaryEffects: [],

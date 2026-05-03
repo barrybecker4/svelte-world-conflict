@@ -40,12 +40,12 @@ describe('CorporateCalculator.calculateCurrentTAM', () => {
         expect(tamBtc).toBeCloseTo(tamBtcZero, 10);
     });
 
-    it('reduces finance TAM to 10% at full bitcoin adoption', () => {
+    it('on bitcoin standard reduces finance TAM by adoption curve and post-standard haircut (4% of fiat baseline at full adoption)', () => {
         const noAdoption = makeMacro({ bitcoinAdoption: 0, monetaryStandard: 'fiat' });
         const fullAdoption = makeMacro({ bitcoinAdoption: 100, monetaryStandard: 'bitcoin' });
         const tamAtZero = CorporateCalculator.calculateCurrentTAM('finance', noAdoption);
         const tamAtFull = CorporateCalculator.calculateCurrentTAM('finance', fullAdoption);
-        expect(tamAtFull / tamAtZero).toBeCloseTo(0.1, 5);
+        expect(tamAtFull / tamAtZero).toBeCloseTo(0.1 * 0.04, 5);
     });
 
     it('finance TAM scales smoothly with bitcoin adoption', () => {

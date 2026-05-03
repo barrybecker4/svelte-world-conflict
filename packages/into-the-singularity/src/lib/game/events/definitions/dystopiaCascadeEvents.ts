@@ -17,9 +17,17 @@ export const DYSTOPIA_CASCADE_EVENTS: BlackSwanEvent[] = [
         duration: { type: 'years', count: 5 },
         assetsAffected: ['stock_index', 'bitcoin'],
         primaryEffects: [
-            { type: 'political_stability_change', absolute: 15, description: 'Surface “order” masks fear-driven compliance' },
+            {
+                type: 'political_stability_change',
+                absolute: 15,
+                description: 'Surface “order” masks fear-driven compliance'
+            },
             { type: 'fiat_confidence_change', absolute: 6, description: 'State money reads as “modern” to many' },
-            { type: 'bitcoin_adoption_change', absolute: -3, description: 'Parallel rails treated as hostile to the score' },
+            {
+                type: 'bitcoin_adoption_change',
+                absolute: -3,
+                description: 'Parallel rails treated as hostile to the score'
+            },
             { type: 'fear_index_change', absolute: 35, description: 'Citizens self-censor to keep wallets alive' },
             {
                 type: 'tech_progress_event_factor',
@@ -68,7 +76,11 @@ export const DYSTOPIA_CASCADE_EVENTS: BlackSwanEvent[] = [
         primaryEffects: [
             { type: 'regulatory_change', absolute: 0.22, description: 'Every checkout becomes a policy checkpoint' },
             { type: 'gdp_change', absolute: -0.02, description: 'Friction and misallocation drag output' },
-            { type: 'bitcoin_adoption_change', absolute: 3, description: 'Some flee to anything not programmable by fiat law' },
+            {
+                type: 'bitcoin_adoption_change',
+                absolute: 3,
+                description: 'Some flee to anything not programmable by fiat law'
+            },
             {
                 type: 'industry_tam_multiply',
                 target: 'consumer_tech',
@@ -99,7 +111,11 @@ export const DYSTOPIA_CASCADE_EVENTS: BlackSwanEvent[] = [
             { decisionId: 'ai_alignment', outcome: 'yes', multiplier: 1.95 }
         ],
         primaryEffects: [
-            { type: 'political_stability_change', absolute: -18, description: 'Alliances strain under a unipolar AI stack' },
+            {
+                type: 'political_stability_change',
+                absolute: -18,
+                description: 'Alliances strain under a unipolar AI stack'
+            },
             { type: 'fear_index_change', absolute: 40, description: 'Rivals price coercion and opaque failure modes' },
             {
                 type: 'industry_tam_multiply',
@@ -157,8 +173,16 @@ export const DYSTOPIA_CASCADE_EVENTS: BlackSwanEvent[] = [
         assetsAffected: ['stock_index'],
         primaryEffects: [
             { type: 'fear_index_change', absolute: 38, description: 'Fear spikes as law becomes opaque automation' },
-            { type: 'political_stability_change', absolute: -22, description: 'Legitimacy frays where votes do not match outcomes' },
-            { type: 'regulatory_change', absolute: 0.18, description: 'Rulebooks bloat with machine-generated clauses' },
+            {
+                type: 'political_stability_change',
+                absolute: -22,
+                description: 'Legitimacy frays where votes do not match outcomes'
+            },
+            {
+                type: 'regulatory_change',
+                absolute: 0.18,
+                description: 'Rulebooks bloat with machine-generated clauses'
+            },
             {
                 type: 'tech_progress_event_factor',
                 factor: 0.94,
@@ -181,7 +205,11 @@ export const DYSTOPIA_CASCADE_EVENTS: BlackSwanEvent[] = [
         duration: { type: 'months', count: 18 },
         assetsAffected: ['stock_index', 'bond_index'],
         primaryEffects: [
-            { type: 'political_stability_change', absolute: -35, description: 'Legitimacy curdles even where fear holds' },
+            {
+                type: 'political_stability_change',
+                absolute: -35,
+                description: 'Legitimacy curdles even where fear holds'
+            },
             { type: 'market_sentiment_change', absolute: -40, description: 'Capital flees anyone who might be next' },
             { type: 'gdp_change', absolute: -0.03, description: 'Talent flight and frozen investment' },
             {
@@ -191,7 +219,9 @@ export const DYSTOPIA_CASCADE_EVENTS: BlackSwanEvent[] = [
             }
         ],
         secondaryEffects: [],
-        cascadeTriggers: [{ targetEvent: 'genocide_unwanted_demographics', probability: 0.28, delay: { type: 'months', count: 12 } }]
+        cascadeTriggers: [
+            { targetEvent: 'genocide_unwanted_demographics', probability: 0.28, delay: { type: 'months', count: 12 } }
+        ]
     },
     {
         id: 'genocide_unwanted_demographics',
@@ -207,7 +237,8 @@ export const DYSTOPIA_CASCADE_EVENTS: BlackSwanEvent[] = [
             {
                 type: 'population_change',
                 absolute: -0.025,
-                description: 'Mass killing campaigns erase targeted populations; global headcount shock is modeled as severe but not extinction-tier'
+                description:
+                    'Mass killing campaigns erase targeted populations; global headcount shock is modeled as severe but not extinction-tier'
             },
             { type: 'political_stability_change', absolute: -50, description: 'Moral and logistical shockwaves' },
             { type: 'market_sentiment_change', absolute: -55, description: 'Global revulsion and sanctions whiplash' },
@@ -245,6 +276,4 @@ export const DYSTOPIA_CASCADE_EVENTS: BlackSwanEvent[] = [
 ];
 
 /** Ids of events in {@link DYSTOPIA_CASCADE_EVENTS}; used for negative-outcome bias scaling. */
-export const DYSTOPIA_CASCADE_EVENT_IDS: ReadonlySet<string> = new Set(
-    DYSTOPIA_CASCADE_EVENTS.map((e) => e.id)
-);
+export const DYSTOPIA_CASCADE_EVENT_IDS: ReadonlySet<string> = new Set(DYSTOPIA_CASCADE_EVENTS.map(e => e.id));

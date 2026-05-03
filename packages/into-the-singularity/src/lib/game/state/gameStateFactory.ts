@@ -26,7 +26,11 @@ function getOrCreatePlayerSetup(
     if (setup) return setup;
     if (!player.isAI) return undefined;
     const companyName = player.name ?? aiSlot?.name ?? `AI Company ${player.slotIndex! + 1}`;
-    return getRandomAISetup(companyName, aiSlot?.difficulty ?? config.aiDifficulty ?? 'medium', aiSlot?.aiCompanyPreset);
+    return getRandomAISetup(
+        companyName,
+        aiSlot?.difficulty ?? config.aiDifficulty ?? 'medium',
+        aiSlot?.aiCompanyPreset
+    );
 }
 
 function createCompanyForPlayer(

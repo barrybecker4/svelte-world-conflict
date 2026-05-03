@@ -224,7 +224,13 @@ describe('calculateExpectedReturn - post BTC drift regime', () => {
         });
 
         const withDrift = calculateExpectedReturn('stock_index', baseMacro, 1000, baseDate, MINIMAL_ASSET_CONFIGS);
-        const withoutDrift = calculateExpectedReturn('stock_index', noRegimeMacro, 1000, baseDate, MINIMAL_ASSET_CONFIGS);
+        const withoutDrift = calculateExpectedReturn(
+            'stock_index',
+            noRegimeMacro,
+            1000,
+            baseDate,
+            MINIMAL_ASSET_CONFIGS
+        );
         expect(withDrift).toBeCloseTo(withoutDrift);
     });
 
@@ -251,8 +257,20 @@ describe('calculateExpectedReturn - post BTC drift regime', () => {
         });
         const driftMacro = makePostBtcMacro({ yearsElapsed: 16 });
 
-        const stockBaseline = calculateExpectedReturn('stock_index', baselineMacro, 1000, baseDate, MINIMAL_ASSET_CONFIGS);
-        const stockWithDrift = calculateExpectedReturn('stock_index', driftMacro, 1000, baseDate, MINIMAL_ASSET_CONFIGS);
+        const stockBaseline = calculateExpectedReturn(
+            'stock_index',
+            baselineMacro,
+            1000,
+            baseDate,
+            MINIMAL_ASSET_CONFIGS
+        );
+        const stockWithDrift = calculateExpectedReturn(
+            'stock_index',
+            driftMacro,
+            1000,
+            baseDate,
+            MINIMAL_ASSET_CONFIGS
+        );
         const realEstateBaseline = calculateExpectedReturn(
             'real_estate',
             baselineMacro,

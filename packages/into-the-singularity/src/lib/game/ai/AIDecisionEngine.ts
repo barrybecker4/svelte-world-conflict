@@ -1,11 +1,7 @@
 import type { Company, GameState, WeeklyBudget } from '../types';
 import { createEmptyHiringPlan } from '../types';
 import type { AIDifficulty } from './aiHeuristicsApi';
-import {
-    buildAIDecisionContext,
-    isBitcoinTreasuryCompany,
-    isHardMaximalist
-} from './shared/context';
+import { buildAIDecisionContext, isBitcoinTreasuryCompany, isHardMaximalist } from './shared/context';
 import {
     decideAiPayrollPercent,
     decideEngineeringPercent,

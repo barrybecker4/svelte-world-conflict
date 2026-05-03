@@ -2,8 +2,8 @@
 
 **Audience:** developers and coding agents refactoring or extending the game.
 
-**Relationship to other docs:** [01-OVERVIEW.md](01-OVERVIEW.md) through [05-VICTORY-UI-ARCH.md](05-VICTORY-UI-ARCH.md) describe *design* (rules, economy, UI intent). 
-This document describes *where behavior lives in the repo* and how requests flow at runtime.
+**Relationship to other docs:** [01-OVERVIEW.md](01-OVERVIEW.md) through [05-VICTORY-UI-ARCH.md](05-VICTORY-UI-ARCH.md) describe _design_ (rules, economy, UI intent).
+This document describes _where behavior lives in the repo_ and how requests flow at runtime.
 
 ---
 

@@ -12,4 +12,5 @@ export interface BlackSwanResultMutable {
 export interface MacroForWorldEvent {
     monetaryStandard?: string;
     pendingCascades?: { eventId: string; triggerDate: Date | string }[];
+    plannedBitcoinStandardDate?: Date | string;
 }

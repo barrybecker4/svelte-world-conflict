@@ -114,6 +114,8 @@ describe('normalizeGameConfiguration', () => {
         expect(normalizeGameConfiguration(baseConfig({ policyScenario: 'pro-crypto' })).policyScenario).toBe(
             'pro-crypto'
         );
-        expect(normalizeGameConfiguration(baseConfig({ policyScenario: 'not-a-real-scenario' as never })).policyScenario).toBeUndefined();
+        expect(
+            normalizeGameConfiguration(baseConfig({ policyScenario: 'not-a-real-scenario' as never })).policyScenario
+        ).toBeUndefined();
     });
 });

@@ -4,12 +4,7 @@ import { buildHumanityWipeoutExplanation } from '../humanityWipeoutExplanation';
 
 const t = new Date('2040-01-01');
 
-function logEvent(
-    type: GameEvent['type'],
-    eventId: string,
-    title: string,
-    description: string
-): GameEvent {
+function logEvent(type: GameEvent['type'], eventId: string, title: string, description: string): GameEvent {
     return {
         id: 'evt-1',
         type,
@@ -83,12 +78,7 @@ describe('buildHumanityWipeoutExplanation', () => {
 
     it('ignores game_end entries when scanning for terminal extinction', () => {
         const log: GameEvent[] = [
-            logEvent(
-                'black_swan',
-                'alien_war',
-                'Alien War',
-                'Full-scale conflict with the alien visitors.'
-            ),
+            logEvent('black_swan', 'alien_war', 'Alien War', 'Full-scale conflict with the alien visitors.'),
             logEvent('black_swan', 'humanity_wipeout', 'Humanity Wiped Out', 'Generic.'),
             {
                 id: 'end',

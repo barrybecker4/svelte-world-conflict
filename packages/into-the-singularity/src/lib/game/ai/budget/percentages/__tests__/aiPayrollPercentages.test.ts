@@ -78,10 +78,7 @@ describe('decideAiPayrollPercent', () => {
     });
 
     it('medium remains conservative under cash stress', () => {
-        const context = buildContext(
-            { difficulty: 'medium', gameYear: 2028 },
-            { cash: 140_000, valuation: 1_000_000 }
-        );
+        const context = buildContext({ difficulty: 'medium', gameYear: 2028 }, { cash: 140_000, valuation: 1_000_000 });
         expect(decideAiPayrollPercent(context)).toBe(0);
     });
 });

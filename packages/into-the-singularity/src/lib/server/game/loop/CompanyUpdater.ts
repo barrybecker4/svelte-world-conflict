@@ -160,7 +160,8 @@ export function updateCompany(company: Company, state: GameState, options?: Upda
                         data: { sharePrice: company.sharePrice }
                     });
                 }
-                declareSharePriceBankruptcy(company, state, isBitcoinStandard);
+                const bankruptcySnapshot = { sharePrice: company.sharePrice, valuation: company.valuation };
+                declareSharePriceBankruptcy(company, state, isBitcoinStandard, dailyCosts, bankruptcySnapshot);
                 return;
             }
         } else {
@@ -171,7 +172,8 @@ export function updateCompany(company: Company, state: GameState, options?: Upda
                 if (netCash >= 0 && company.cash >= annualCosts) sharePriceBankrupt = false;
             }
             if (sharePriceBankrupt) {
-                declareSharePriceBankruptcy(company, state, isBitcoinStandard);
+                const bankruptcySnapshot = { sharePrice: company.sharePrice, valuation: company.valuation };
+                declareSharePriceBankruptcy(company, state, isBitcoinStandard, dailyCosts, bankruptcySnapshot);
                 return;
             }
         }

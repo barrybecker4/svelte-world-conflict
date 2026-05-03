@@ -59,11 +59,17 @@ Bitcoin price target, supply decay, and adoption-driven behavior are implemented
 
 Events that change fiat confidence or Bitcoin adoption are defined by their effects in the event definitions. See **`src/lib/game/events/definitions/`** (e.g. **`bitcoinEvents.ts`**, **`financialEvents.ts`**) and **`src/lib/game/events/eventEffectHandlers.ts`** for effect application.
 
+When **`wouldTransitionToBitcoin`** fires (**`src/lib/game/macro/indicators/monetaryTransition.ts`**), the simulation starts a **transition clock** (**`triggerBitcoinTransitionClock`** in **`src/lib/game/events/processor/bitcoinStandard.ts`**) instead of a single fixed horizon:
+
+- **Crisis path** — **`bitcoin_standard_approaching`**: at least **twelve months** to **`bitcoin_standard`**, coercive conversion narrative, penalty multiplier on the final cascade (**`src/lib/game/events/processor/cascades.ts`**). Classifier: **`getBitcoinTransitionPath`** in **`src/lib/game/macro/bitcoinTransitionPath.ts`**.
+- **Gradual path** — staged **`btc_transition_*`** world events in **`bitcoinEvents.ts`**: strategic commitment, dual legal tender, dollar sunset, final approach, then **`bitcoin_standard`** over a sampled **5–10 calendar years** total, **fair (1×) conversion** at handoff. Pending cascades are queued programmatically; **`macro.plannedBitcoinStandardDate`** supports `{TRANSITION_DATE}` copy and AI conversion timing when the final cascade is far out (**`src/lib/game/utils/bitcoinStandardSchedule.ts`**).
+
 ### 6.5 Economic Behavior Under Bitcoin Standard
 
 Under Bitcoin standard, deflation is tied to real output growth: **deflation = g/(1+g)** where g = real GDP growth rate (fixed money supply implies prices fall; e.g. 100% growth → 50% deflation). Nominal GDP measured in BTC may fall over time while real prosperity rises.  
 During **transitional** (mixed system, still displayed in fiat), inflation is not capped: the same fiat-style drivers apply but with a stronger loss-of-confidence term so inflation can run away as the fiat system breaks down; cumulative inflation is accumulated so displayed fiat values reflect that.  
-Behavioral differences (inflation vs deflation, wages, borrowing, valuations) are implemented where formulas branch on `macro.monetaryStandard`: **`src/lib/game/company/formulas.ts`**, **`src/lib/game/market/loans.ts`**, **`src/lib/game/macro/macroIndicators.ts`**, **`src/lib/game/company/CorporateCalculator.ts`**. Under Bitcoin standard, **company valuation is capped at 1× annual earnings** (P/E ≤ 1) for profitable companies, reflecting the deflationary money supply: equity value does not exceed one year of earnings.
+Behavioral differences (inflation vs deflation, wages, borrowing, valuations) are implemented where formulas branch on `macro.monetaryStandard`: **`src/lib/game/company/formulas.ts`**, **`src/lib/game/market/loans.ts`**, **`src/lib/game/macro/macroIndicators.ts`**, **`src/lib/game/company/CorporateCalculator.ts`**. Under Bitcoin standard, **company valuation is capped at 1× annual earnings** (P/E ≤ 1) for profitable companies, reflecting the deflationary money supply: equity value does not exceed one year of earnings.  
+Industry TAM under a Bitcoin numeraire uses **`src/lib/game/company/market/tam.ts`**; **finance** receives an additional haircut once `monetaryStandard === 'bitcoin'` (intermediation shrinks under hard money).
 
 ### 6.6 Debt Under Bitcoin Standard
 

@@ -2,11 +2,18 @@ import type { ActiveEvent, BlackSwanEvent, GameState } from '../types';
 import { computeAdjustedDailyBlackSwanProbability, getAvailableEventsForCurrentState } from './blackSwanRiskDeck';
 import { applyPrimaryEffectsForEvent, applySecondaryEffectsForEvent } from './eventEffects';
 import { queueCascadeTriggers } from './eventCascades';
-import { triggerBitcoinStandardApproachingEvent, triggerBitcoinStandardEvent } from './processor/bitcoinStandard';
+import {
+    triggerBitcoinStandardApproachingEvent,
+    triggerBitcoinStandardEvent,
+    triggerBitcoinTransitionClock
+} from './processor/bitcoinStandard';
 import { checkPendingCascades } from './processor/cascades';
 import { cleanupExpiredEvents } from './processor/cleanup';
 import { activateEvent, isEventActive, isPastGracePeriod } from './processor/core';
-import { applyGradualMultiYearActivationEffects, isMultiYearGradualEventId } from './processor/multiYearGradualBlackSwan';
+import {
+    applyGradualMultiYearActivationEffects,
+    isMultiYearGradualEventId
+} from './processor/multiYearGradualBlackSwan';
 import { triggerSingularityNearEvent } from './processor/worldEvents';
 
 function rollAndTriggerEvents(
@@ -53,5 +60,6 @@ export {
     cleanupExpiredEvents,
     triggerBitcoinStandardApproachingEvent,
     triggerBitcoinStandardEvent,
+    triggerBitcoinTransitionClock,
     triggerSingularityNearEvent
 };

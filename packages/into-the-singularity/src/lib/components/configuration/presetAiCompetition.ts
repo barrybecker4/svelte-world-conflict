@@ -13,5 +13,5 @@ export const PRESET_AI_COMPETITION: readonly PresetAiCompetitionEntry[] = [
     { kind: 'preset', preset: 'amazon' },
     { kind: 'preset', preset: 'strategy' },
     { kind: 'preset', preset: 'nvidia' },
-    { kind: 'preset', preset: 'tesla' },
+    { kind: 'preset', preset: 'tesla' }
 ];

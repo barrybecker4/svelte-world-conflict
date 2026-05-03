@@ -37,7 +37,8 @@ export const GEOPOLITICAL_EVENTS: BlackSwanEvent[] = [
             {
                 type: 'tech_progress_event_factor',
                 factor: 0.87,
-                description: 'Trade embargoes and defense mobilization divert fabs, talent, and funding from civilian science'
+                description:
+                    'Trade embargoes and defense mobilization divert fabs, talent, and funding from civilian science'
             }
         ],
         secondaryEffects: [

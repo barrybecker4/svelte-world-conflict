@@ -171,8 +171,8 @@ describe('applyPolicyDecisionEffects', () => {
         applyPolicyDecisionEffects(macro, question, 'no');
 
         for (const category of TECH_CATEGORIES) {
-            expect((macro.techProgressMultiplier?.[category] ?? 1)).toBeLessThan(1);
-            expect((macro.techProgressMultiplier?.[category] ?? 1)).toBeGreaterThanOrEqual(MIN_POLICY_TECH_MULTIPLIER);
+            expect(macro.techProgressMultiplier?.[category] ?? 1).toBeLessThan(1);
+            expect(macro.techProgressMultiplier?.[category] ?? 1).toBeGreaterThanOrEqual(MIN_POLICY_TECH_MULTIPLIER);
         }
     });
 
@@ -201,7 +201,7 @@ describe('applyPolicyDecisionEffects', () => {
         applyPolicyDecisionEffects(macro, question, 'yes');
 
         for (const category of TECH_CATEGORIES) {
-            expect((macro.techProgressMultiplier?.[category] ?? 1)).toBeLessThan(1);
+            expect(macro.techProgressMultiplier?.[category] ?? 1).toBeLessThan(1);
         }
     });
 
@@ -444,7 +444,7 @@ describe('applyPolicyDecisionEffects', () => {
     });
 
     it('applies corporate_highly_progressive_tax global tech multipliers from catalog data', () => {
-        const q = POLICY_QUESTIONS.find((p) => p.id === 'corporate_highly_progressive_tax');
+        const q = POLICY_QUESTIONS.find(p => p.id === 'corporate_highly_progressive_tax');
         expect(q).toBeDefined();
         const macroYes = minimalMacro({ globalTechProgressPolicyMultiplier: 1 });
         applyPolicyDecisionEffects(macroYes, q!, 'yes');
@@ -455,9 +455,9 @@ describe('applyPolicyDecisionEffects', () => {
     });
 
     it('tech_read_thoughts yes keeps per-category tech multipliers above a floor on fresh macro', () => {
-        const q = POLICY_QUESTIONS.find((p) => p.id === 'tech_read_thoughts');
+        const q = POLICY_QUESTIONS.find(p => p.id === 'tech_read_thoughts');
         expect(q).toBeDefined();
-        const techProgressMultiplier = Object.fromEntries(TECH_CATEGORIES.map((c) => [c, 1.0])) as Record<
+        const techProgressMultiplier = Object.fromEntries(TECH_CATEGORIES.map(c => [c, 1.0])) as Record<
             (typeof TECH_CATEGORIES)[number],
             number
         >;
@@ -473,9 +473,9 @@ describe('applyPolicyDecisionEffects', () => {
     });
 
     it('tech_read_thoughts yes avoids extreme uniform drag when category multipliers are already low', () => {
-        const q = POLICY_QUESTIONS.find((p) => p.id === 'tech_read_thoughts');
+        const q = POLICY_QUESTIONS.find(p => p.id === 'tech_read_thoughts');
         expect(q).toBeDefined();
-        const techProgressMultiplier = Object.fromEntries(TECH_CATEGORIES.map((c) => [c, 0.7])) as Record<
+        const techProgressMultiplier = Object.fromEntries(TECH_CATEGORIES.map(c => [c, 0.7])) as Record<
             (typeof TECH_CATEGORIES)[number],
             number
         >;

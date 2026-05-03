@@ -53,10 +53,14 @@ describe('getTotalBitcoinHeld', () => {
             founderId: 'p2',
             portfolio: { ...createEmptyPortfolio(), bitcoin: 25 }
         });
-        expect(getTotalBitcoinHeld(new Map([
-            ['c1', c1],
-            ['c2', c2]
-        ]))).toBe(25);
+        expect(
+            getTotalBitcoinHeld(
+                new Map([
+                    ['c1', c1],
+                    ['c2', c2]
+                ])
+            )
+        ).toBe(25);
     });
 });
 

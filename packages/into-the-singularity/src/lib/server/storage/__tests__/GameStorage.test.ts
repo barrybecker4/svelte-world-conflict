@@ -91,7 +91,6 @@ describe('GameStorage', () => {
             expect(result?.gameId).toBe('g1');
             expect(result?.status).toBe('PENDING');
         });
-
     });
 
     describe('saveGame', () => {

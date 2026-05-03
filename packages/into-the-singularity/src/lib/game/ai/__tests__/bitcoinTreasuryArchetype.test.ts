@@ -260,7 +260,10 @@ describe('Treasury vs non-treasury BTC buys', () => {
             orders.some(
                 o =>
                     o.side === 'buy' &&
-                    (o.asset === 'stock_index' || o.asset === 'gold' || o.asset === 'real_estate' || o.asset === 'bond_index')
+                    (o.asset === 'stock_index' ||
+                        o.asset === 'gold' ||
+                        o.asset === 'real_estate' ||
+                        o.asset === 'bond_index')
             )
         ).toBe(false);
     });

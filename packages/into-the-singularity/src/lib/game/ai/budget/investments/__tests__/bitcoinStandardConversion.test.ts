@@ -6,7 +6,7 @@ import { minimalCompany, minimalMacro, minimalAiDecisionContext } from '../../..
 describe('buildBitcoinStandardConversionOrder', () => {
     const triggerDate = new Date('2035-07-01');
 
-    it('returns null without bitcoin_standard_approaching on macro', () => {
+    it('returns null without transition clock starter on macro', () => {
         const macro = minimalMacro({
             occurredEventIds: [],
             pendingCascades: [{ eventId: 'bitcoin_standard', triggerDate }]
@@ -19,6 +19,39 @@ describe('buildBitcoinStandardConversionOrder', () => {
             gameYear: 2035
         });
         expect(buildBitcoinStandardConversionOrder(ctx)).toBeNull();
+    });
+
+    it('returns a buy order after gradual strategic commitment when planned date and staggered week align', () => {
+        const planned = new Date('2035-07-01');
+        const approachDate = addDays(planned, -26 * 7);
+        const macro = minimalMacro({
+            occurredEventIds: ['btc_transition_strategic_commitment'],
+            plannedBitcoinStandardDate: planned,
+            pendingCascades: [],
+            monetaryStandard: 'transitional'
+        });
+        const company = minimalCompany({
+            id: 'c1',
+            cash: 100_000,
+            portfolio: {
+                stock_index: 0,
+                bond_index: 0,
+                gold: 0,
+                bitcoin: 0,
+                real_estate: 0,
+                player_companies: new Map()
+            }
+        });
+        const ctx = minimalAiDecisionContext({
+            company,
+            macro,
+            currentDate: addDays(approachDate, 25 * 7 + 1),
+            gameYear: 2035
+        });
+        const order = buildBitcoinStandardConversionOrder(ctx);
+        expect(order).not.toBeNull();
+        expect(order?.asset).toBe('bitcoin');
+        expect(order?.side).toBe('buy');
     });
 
     it('returns null when conversion already completed', () => {

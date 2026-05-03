@@ -1,8 +1,14 @@
 import type { GameEvent } from '$lib/game/types';
 import { BITCOIN_EVENTS } from '$lib/game/events/definitions/bitcoinEvents';
+import { getBitcoinStandardTriggerDate } from '$lib/game/utils/bitcoinStandardSchedule';
 import type { MacroForWorldEvent } from './types';
 
 const TRANSITION_DATE_PLACEHOLDER = '{TRANSITION_DATE}';
+
+const WORLD_EVENT_IDS_WITH_TRANSITION_DATE = new Set([
+    'bitcoin_standard_approaching',
+    'btc_transition_strategic_commitment'
+]);
 
 function formatTransitionDate(triggerDate: Date): string {
     return triggerDate.toLocaleDateString('en-US', {
@@ -13,13 +19,7 @@ function formatTransitionDate(triggerDate: Date): string {
 }
 
 function getTriggerDate(macro: MacroForWorldEvent): Date | null {
-    const bitcoinCascade = macro.pendingCascades?.find(cascade => cascade.eventId === 'bitcoin_standard');
-    const cascadeDate = bitcoinCascade?.triggerDate;
-    if (!cascadeDate) return null;
-    if (cascadeDate instanceof Date) return cascadeDate;
-    const parsedDate = new Date(cascadeDate);
-    if (isNaN(parsedDate.getTime())) return null;
-    return parsedDate;
+    return getBitcoinStandardTriggerDate(macro);
 }
 
 function getCatalogDescription(eventId: string): string {
@@ -57,7 +57,7 @@ export function resolveWorldEventDescription(
     catalogDescription?: string
 ): string {
     const catalog = catalogDescription ?? getCatalogDescription(eventId);
-    if (eventId !== 'bitcoin_standard_approaching') {
+    if (!WORLD_EVENT_IDS_WITH_TRANSITION_DATE.has(eventId)) {
         return catalog;
     }
     return resolveBitcoinApproachingDescription(logEntry, macro, catalog);

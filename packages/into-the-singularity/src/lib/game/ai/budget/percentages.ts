@@ -111,9 +111,9 @@ export function decideEngineeringPercent(context: AIDecisionContext): number {
     const preferences = INDUSTRY_BUDGET_PREFERENCES[context.company.industry];
     return clampPercent(
         getGuidanceTargetPercent(
-        preferences.engineeringGuidance,
-        calculateCashRatio(context.company),
-        context.difficulty
+            preferences.engineeringGuidance,
+            calculateCashRatio(context.company),
+            context.difficulty
         ) + (context.profile?.engineeringPercentDelta ?? 0)
     );
 }
@@ -122,9 +122,9 @@ export function decideManufacturingPercent(context: AIDecisionContext): number {
     const preferences = INDUSTRY_BUDGET_PREFERENCES[context.company.industry];
     return clampPercent(
         getGuidanceTargetPercent(
-        preferences.manufacturingGuidance,
-        calculateCashRatio(context.company),
-        context.difficulty
+            preferences.manufacturingGuidance,
+            calculateCashRatio(context.company),
+            context.difficulty
         ) + (context.profile?.manufacturingPercentDelta ?? 0)
     );
 }
@@ -168,7 +168,9 @@ export function decideAiPayrollPercent(context: AIDecisionContext): number {
 
     const hardFloor = getHardPayrollFloorPercent(gameYear);
     if (severeCashStress || hiringDistress) {
-        return clampPercent(Math.max(baseTarget * 0.5, hardFloor * 0.5) + (context.profile?.aiPayrollPercentDelta ?? 0));
+        return clampPercent(
+            Math.max(baseTarget * 0.5, hardFloor * 0.5) + (context.profile?.aiPayrollPercentDelta ?? 0)
+        );
     }
 
     return clampPercent(Math.max(baseTarget, hardFloor) + (context.profile?.aiPayrollPercentDelta ?? 0));

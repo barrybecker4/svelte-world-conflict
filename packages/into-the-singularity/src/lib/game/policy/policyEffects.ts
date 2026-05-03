@@ -6,10 +6,7 @@ import type { PolicyQuestion, PolicyEffectDescriptor } from '../types/policy';
 import { INDUSTRIES } from '../constants';
 import { getMaxGdpGrowthCap } from '../macro/macroIndicators';
 import { TECH_CATEGORIES } from '../techTree/techTreeMilestonesTypes';
-import {
-    defaultAntiTechDeltaForEffect,
-    TECH_PROGRESS_MULTIPLIER_PREFIX
-} from './policyAntiTechScoring';
+import { defaultAntiTechDeltaForEffect, TECH_PROGRESS_MULTIPLIER_PREFIX } from './policyAntiTechScoring';
 
 const INDUSTRY_KEYS = Object.keys(INDUSTRIES) as Industry[];
 
@@ -121,10 +118,7 @@ function applyTechProgressEffect(macro: MacroState, effect: PolicyEffectDescript
             for (const other of TECH_CATEGORIES) {
                 if (other === category) continue;
                 const prior = mods[other] ?? 1.0;
-                mods[other] = Math.max(
-                    MIN_POLICY_TECH_MULTIPLIER,
-                    Math.min(MAX_POLICY_TECH_MULTIPLIER, prior + spill)
-                );
+                mods[other] = Math.max(MIN_POLICY_TECH_MULTIPLIER, Math.min(MAX_POLICY_TECH_MULTIPLIER, prior + spill));
             }
         }
     }
@@ -149,7 +143,10 @@ function applyAntiTechPolicyDrag(macro: MacroState, effects: PolicyEffectDescrip
     const averageCurrent =
         TECH_CATEGORIES.reduce((sum, category) => sum + (mods[category] ?? 1.0), 0) / TECH_CATEGORIES.length;
     const persistenceBias = Math.max(0, Math.min(0.12, (1 - averageCurrent) * 0.35));
-    const drag = Math.min(MAX_POLICY_ANTI_TECH_DRAG_PER_DECISION, score * POLICY_ANTI_TECH_DRAG_SCALE + persistenceBias);
+    const drag = Math.min(
+        MAX_POLICY_ANTI_TECH_DRAG_PER_DECISION,
+        score * POLICY_ANTI_TECH_DRAG_SCALE + persistenceBias
+    );
     const factor = Math.max(0.01, 1 - drag);
     for (const category of TECH_CATEGORIES) {
         const current = mods[category] ?? 1.0;

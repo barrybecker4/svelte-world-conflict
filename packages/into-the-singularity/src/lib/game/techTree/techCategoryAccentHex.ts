@@ -9,7 +9,7 @@ export const TECH_CATEGORY_ACCENT_HEX: Record<TechCategory, string> = {
     biotech: '#22c55e',
     neurotech: '#ec4899',
     quantum: '#06b6d4',
-    space: '#6366f1',
+    space: '#6366f1'
 };
 
 export const TECH_CATEGORY_ACCENT_FALLBACK_HEX = '#6b7280';
@@ -23,7 +23,7 @@ export const TECH_CATEGORY_LABEL_TEXT_HEX: Record<TechCategory, string> = {
     biotech: '#bbf7d0',
     neurotech: '#fbcfe8',
     quantum: '#a5f3fc',
-    space: '#c7d2fe',
+    space: '#c7d2fe'
 };
 
 export const TECH_CATEGORY_LABEL_TEXT_FALLBACK_HEX = '#e5e7eb';
