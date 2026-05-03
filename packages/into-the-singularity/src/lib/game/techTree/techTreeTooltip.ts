@@ -2,10 +2,7 @@ import { getStaticImagePath } from '../utils/imagePaths';
 import type { MacroState } from '../types';
 import type { TechEffect, TechMilestone } from './techTreeMilestones';
 import { computeParallelFrontierDamp, TECH_MILESTONES } from './techTree';
-import {
-    computeExpectedDailyGlobalProgressPercent,
-    estimateInGameDaysToGlobal100Percent
-} from './techProgress';
+import { computeExpectedDailyGlobalProgressPercent, estimateInGameDaysToGlobal100Percent } from './techProgress';
 
 export interface TechTreeTooltipGlobalContext {
     macro: MacroState;
@@ -36,7 +33,11 @@ function appendLabeledTextRow(parent: HTMLElement, label: string, value: string)
     parent.appendChild(row);
 }
 
-function appendGlobalPacingSection(meta: HTMLElement, milestone: TechMilestone, ctx: TechTreeTooltipGlobalContext): void {
+function appendGlobalPacingSection(
+    meta: HTMLElement,
+    milestone: TechMilestone,
+    ctx: TechTreeTooltipGlobalContext
+): void {
     const achieved = ctx.macro.achievedMilestones.includes(milestone.id);
     if (achieved) {
         appendLabeledTextRow(meta, 'Global:', 'Achieved');
@@ -64,11 +65,7 @@ function appendGlobalPacingSection(meta: HTMLElement, milestone: TechMilestone, 
             damp
         );
         if (days != null && Number.isFinite(days)) {
-            appendLabeledTextRow(
-                meta,
-                'To 100% global (rough):',
-                `~${Math.round(days)} in-game days at that pace`
-            );
+            appendLabeledTextRow(meta, 'To 100% global (rough):', `~${Math.round(days)} in-game days at that pace`);
         }
     } else if (milestone.globalProgress >= 100) {
         appendLabeledTextRow(meta, 'Global:', '100% — waiting on min-days or tick gates before unlock');

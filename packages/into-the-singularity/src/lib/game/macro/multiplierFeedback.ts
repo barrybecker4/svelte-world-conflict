@@ -139,9 +139,7 @@ export function buildMultiplierEventLinesFromEventEffects(effects: EventEffect[]
             continue;
         }
         if (effect.type === 'tech_progress_event_factor') {
-            otherLines.push(
-                `Global progress (${formatSignedPercent((effect.factor - 1) * 100)})`
-            );
+            otherLines.push(`Global progress (${formatSignedPercent((effect.factor - 1) * 100)})`);
         }
     }
     const lines: string[] = [];
@@ -226,21 +224,20 @@ export function buildPolicyDeclaredMultiplierLines(question: PolicyQuestion, out
 }
 
 export function buildMultiplierEventLinesFromDeltas(deltas: MultiplierDelta[]): string[] {
-    const tam = deltas.filter((d) => d.kind === 'tam');
-    const techGlobal = deltas.find((d) => d.kind === 'tech_global');
-    const techCats = deltas.filter((d) => d.kind === 'tech_category');
+    const tam = deltas.filter(d => d.kind === 'tam');
+    const techGlobal = deltas.find(d => d.kind === 'tech_global');
+    const techCats = deltas.filter(d => d.kind === 'tech_category');
 
     const tamSorted = [...tam].sort((a, b) => (a.key as string).localeCompare(b.key as string));
     const techCatSorted = [...techCats].sort(
-        (a, b) =>
-            TECH_CATEGORIES.indexOf(a.key as TechCategory) - TECH_CATEGORIES.indexOf(b.key as TechCategory)
+        (a, b) => TECH_CATEGORIES.indexOf(a.key as TechCategory) - TECH_CATEGORIES.indexOf(b.key as TechCategory)
     );
 
     const lines: string[] = [];
     if (tamSorted.length) {
         lines.push(
             tamSorted
-                .map((d) => {
+                .map(d => {
                     const industry = d.key as Industry;
                     return `${INDUSTRIES[industry]?.name ?? industry} TAM (${formatSignedPercent(d.signedPercent)})`;
                 })
@@ -253,7 +250,7 @@ export function buildMultiplierEventLinesFromDeltas(deltas: MultiplierDelta[]): 
     if (techCatSorted.length) {
         lines.push(
             techCatSorted
-                .map((d) => {
+                .map(d => {
                     const category = d.key as TechCategory;
                     return `${CATEGORY_LABELS[category] ?? category} progress (${formatSignedPercent(d.signedPercent)})`;
                 })

@@ -115,12 +115,7 @@ function runScenario(seed: number, path: PolicyPath): RunResult {
             applyConsistentPolicyPath(macro, path);
         } else {
             // Trigger any policies whose milestoneId is already achieved at t=0 (e.g. advanced_llms).
-            applyMilestoneGatedPolicies(
-                macro,
-                [...macro.achievedMilestones],
-                chosen,
-                path
-            );
+            applyMilestoneGatedPolicies(macro, [...macro.achievedMilestones], chosen, path);
         }
         const catalog = structuredClone(TECH_MILESTONES);
         let date = new Date(start);
@@ -189,11 +184,15 @@ describe('singularity timeline balance', () => {
         expect(antiYears.every((year, i) => year > proYears[i])).toBe(true);
     });
 
-    it('balanced (neutral) policy does not collapse singularity into the early 2030s (seed variance)', { timeout: 120_000 }, () => {
-        const seeds = Array.from({ length: 12 }, (_, i) => 300 + i);
-        const years = seeds.map(seed => 2026 + runToSingularityDays(seed, 'neutral') / 365.25);
-        expect(median(years)).toBeGreaterThanOrEqual(2038);
-    });
+    it(
+        'balanced (neutral) policy does not collapse singularity into the early 2030s (seed variance)',
+        { timeout: 120_000 },
+        () => {
+            const seeds = Array.from({ length: 12 }, (_, i) => 300 + i);
+            const years = seeds.map(seed => 2026 + runToSingularityDays(seed, 'neutral') / 365.25);
+            expect(median(years)).toBeGreaterThanOrEqual(2038);
+        }
+    );
 
     it('robotics milestones do not cascade in a short burst', { timeout: 120_000 }, () => {
         const seeds = Array.from({ length: 10 }, (_, i) => 500 + i);
@@ -223,26 +222,34 @@ describe('singularity timeline balance', () => {
         expect(percentile(antiYears, 0.75)).toBeGreaterThanOrEqual(2050);
     });
 
-    it('anti-tech policy gated by milestone unlocks still reaches singularity well after 2030', {
-        timeout: 180_000
-    }, () => {
-        // Matches production resolveOneQuestion: each question only applies AFTER its anchoring
-        // milestone is achieved. With every vote biased anti-tech, the median singularity year
-        // should still land comfortably past the early-2030s.
-        const seeds = Array.from({ length: 24 }, (_, i) => 1500 + i);
-        const years = seeds.map(seed => 2026 + runToSingularityDays(seed, 'anti-gated') / 365.25);
-        expect(median(years)).toBeGreaterThanOrEqual(2042);
-        const before2035Share = years.filter(year => year < 2035).length / years.length;
-        expect(before2035Share).toBeLessThanOrEqual(0.1);
-    });
+    it(
+        'anti-tech policy gated by milestone unlocks still reaches singularity well after 2030',
+        {
+            timeout: 180_000
+        },
+        () => {
+            // Matches production resolveOneQuestion: each question only applies AFTER its anchoring
+            // milestone is achieved. With every vote biased anti-tech, the median singularity year
+            // should still land comfortably past the early-2030s.
+            const seeds = Array.from({ length: 24 }, (_, i) => 1500 + i);
+            const years = seeds.map(seed => 2026 + runToSingularityDays(seed, 'anti-gated') / 365.25);
+            expect(median(years)).toBeGreaterThanOrEqual(2042);
+            const before2035Share = years.filter(year => year < 2035).length / years.length;
+            expect(before2035Share).toBeLessThanOrEqual(0.1);
+        }
+    );
 
-    it('milestone-gated anti-tech runs are meaningfully slower than neutral', {
-        timeout: 240_000
-    }, () => {
-        const seeds = Array.from({ length: 10 }, (_, i) => 1700 + i);
-        const neutralYears = seeds.map(seed => 2026 + runToSingularityDays(seed, 'neutral') / 365.25);
-        const antiGatedYears = seeds.map(seed => 2026 + runToSingularityDays(seed, 'anti-gated') / 365.25);
-        const deltas = antiGatedYears.map((year, i) => year - neutralYears[i]);
-        expect(median(deltas)).toBeGreaterThanOrEqual(1);
-    });
+    it(
+        'milestone-gated anti-tech runs are meaningfully slower than neutral',
+        {
+            timeout: 240_000
+        },
+        () => {
+            const seeds = Array.from({ length: 10 }, (_, i) => 1700 + i);
+            const neutralYears = seeds.map(seed => 2026 + runToSingularityDays(seed, 'neutral') / 365.25);
+            const antiGatedYears = seeds.map(seed => 2026 + runToSingularityDays(seed, 'anti-gated') / 365.25);
+            const deltas = antiGatedYears.map((year, i) => year - neutralYears[i]);
+            expect(median(deltas)).toBeGreaterThanOrEqual(1);
+        }
+    );
 });

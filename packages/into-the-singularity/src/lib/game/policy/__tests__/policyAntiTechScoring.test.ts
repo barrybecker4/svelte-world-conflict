@@ -101,10 +101,7 @@ describe('defaultAntiTechDeltaForEffect', () => {
             { macroField: 'politicalStability', type: 'macro_delta', value: -0.01, description: '' },
             { macroField: 'fearIndex', type: 'macro_delta', value: 0.015, description: '' }
         ];
-        const total = effects.reduce(
-            (sum, e) => sum + policyBranchSingularitySlownessScoreDeltaForEffect(e),
-            0
-        );
+        const total = effects.reduce((sum, e) => sum + policyBranchSingularitySlownessScoreDeltaForEffect(e), 0);
         expect(total).toBeLessThan(0);
     });
 });

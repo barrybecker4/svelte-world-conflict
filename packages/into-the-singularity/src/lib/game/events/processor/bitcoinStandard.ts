@@ -14,8 +14,21 @@ import {
 } from './bitcoinStandard/companyConversion';
 import { applyDebtPaydownAtBitcoinStandard } from './bitcoinStandard/debtPaydown';
 export { applyDebtPaydownAtBitcoinStandard } from './bitcoinStandard/debtPaydown';
+import { applyPrimaryEffectsForEvent, applySecondaryEffectsForEvent } from '../eventEffects';
 import { queueCascadeTriggers } from '../eventCascades';
 import { applyTransitionDatePlaceholder, getBitcoinStandardTriggerDate } from '../../utils/bitcoinStandardSchedule';
+import { calculateEndDate } from '../../utils/dateUtils';
+import {
+    BTC_CRISIS_MONTHS_BEFORE_STANDARD,
+    BTC_TRANSITION_DUAL_LEGAL_TENDER_ID,
+    BTC_TRANSITION_DOLLAR_SUNSET_ID,
+    BTC_TRANSITION_FINAL_APPROACH_ID,
+    BTC_TRANSITION_STRATEGIC_COMMITMENT_ID,
+    getBitcoinTransitionPath,
+    hasBitcoinTransitionClockStarted,
+    sampleGradualTransitionSegmentYears
+} from '../../macro/bitcoinTransitionPath';
+import { wouldTransitionToBitcoin } from '../../macro/indicators/monetaryTransition';
 import { appendTriggeredEventToLog, activateEvent, findBlackSwanEvent, hasOccurredEvent, isEventActive } from './core';
 
 export interface BitcoinStandardTransitionOptions {
@@ -136,6 +149,7 @@ export function triggerBitcoinStandardEvent(state: GameState, options?: BitcoinS
     }
 
     macro.monetaryStandard = 'bitcoin';
+    macro.plannedBitcoinStandardDate = undefined;
     cancelRecurringAssetBuysForBitcoinStandard(state);
     const conversionPriceMultiplier = options?.conversionPriceMultiplier ?? 1;
     const effectiveBitcoinPrice = marketBitcoinPrice * conversionPriceMultiplier;
@@ -165,6 +179,10 @@ function getTransitionDateDescription(state: GameState, description: string): st
     return applyTransitionDatePlaceholder(description, getBitcoinStandardTriggerDate(state.macro));
 }
 
+/**
+ * Crisis-only clock: 12-month runway to `bitcoin_standard` with penalty conversion.
+ * Caller must set `macro.btcTransitionPath` and `macro.plannedBitcoinStandardDate` first.
+ */
 export function triggerBitcoinStandardApproachingEvent(state: GameState): void {
     if (hasOccurredEvent(state, 'bitcoin_standard_approaching')) return;
     const event = findBlackSwanEvent('bitcoin_standard_approaching');
@@ -173,4 +191,78 @@ export function triggerBitcoinStandardApproachingEvent(state: GameState): void {
     queueCascadeTriggers(event, state);
     const logDescription = getTransitionDateDescription(state, event.description);
     appendTriggeredEventToLog(state, event, 'world_event', logDescription);
+}
+
+function queueGradualBitcoinMilestoneCascades(
+    state: GameState,
+    segmentYears: readonly [number, number, number, number]
+): void {
+    const macro = state.macro;
+    macro.pendingCascades = macro.pendingCascades ?? [];
+    const chain = [
+        BTC_TRANSITION_DUAL_LEGAL_TENDER_ID,
+        BTC_TRANSITION_DOLLAR_SUNSET_ID,
+        BTC_TRANSITION_FINAL_APPROACH_ID,
+        'bitcoin_standard'
+    ] as const;
+    let cursor = new Date(state.currentDate);
+    for (let i = 0; i < 4; i++) {
+        const next = calculateEndDate(cursor, { type: 'years', count: segmentYears[i] });
+        if (next == null) break;
+        cursor = next;
+        macro.pendingCascades.push({
+            eventId: chain[i],
+            triggerDate: new Date(cursor)
+        });
+    }
+    macro.plannedBitcoinStandardDate = new Date(cursor);
+}
+
+/**
+ * Gradual path: strategic commitment (M0) plus 5–10 year staged cascades (M1–M3 → BS), fair conversion at cascade.
+ */
+export function triggerGradualBitcoinTransitionStart(state: GameState, rng: () => number = Math.random): void {
+    if (hasOccurredEvent(state, BTC_TRANSITION_STRATEGIC_COMMITMENT_ID)) return;
+    const event = findBlackSwanEvent(BTC_TRANSITION_STRATEGIC_COMMITMENT_ID);
+    if (!event || isEventActive(state, event.id)) return;
+
+    const macro = state.macro;
+    const segmentYears = sampleGradualTransitionSegmentYears(rng);
+    queueGradualBitcoinMilestoneCascades(state, segmentYears);
+
+    if (rng() < 0.85) {
+        const quantumWhen = calculateEndDate(state.currentDate, { type: 'months', count: 2 });
+        if (quantumWhen != null) {
+            macro.pendingCascades.push({ eventId: 'btc_quantum_proof', triggerDate: quantumWhen });
+        }
+    }
+
+    const activeEvent = activateEvent(state, event, []);
+    applyPrimaryEffectsForEvent(event, state);
+    applySecondaryEffectsForEvent(event, state, activeEvent);
+    const logDescription = getTransitionDateDescription(state, event.description);
+    appendTriggeredEventToLog(state, event, 'world_event', logDescription);
+}
+
+export function triggerBitcoinTransitionClock(state: GameState, rng: () => number = Math.random): void {
+    if (!wouldTransitionToBitcoin(state.macro)) return;
+    if (hasBitcoinTransitionClockStarted(state.macro)) return;
+
+    const macro = state.macro;
+    const path = getBitcoinTransitionPath(macro);
+    macro.btcTransitionPath = path;
+
+    if (path === 'crisis') {
+        const planned = calculateEndDate(state.currentDate, {
+            type: 'months',
+            count: BTC_CRISIS_MONTHS_BEFORE_STANDARD
+        });
+        if (planned != null) {
+            macro.plannedBitcoinStandardDate = planned;
+        }
+        triggerBitcoinStandardApproachingEvent(state);
+        return;
+    }
+
+    triggerGradualBitcoinTransitionStart(state, rng);
 }

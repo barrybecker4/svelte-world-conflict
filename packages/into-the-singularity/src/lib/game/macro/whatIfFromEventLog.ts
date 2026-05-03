@@ -155,8 +155,8 @@ export function tryWhatIfFromEventLog(ctx: WhatIfEventContext): string | null {
     ) {
         return deterministicPickVariant(
             [
-                'If the Bitcoin-standard transition had stalled, numeraire chaos might have favored different balance sheets at the close.',
-                'A slower monetary regime flip could have rewritten who could afford to stay levered into the final milestones.'
+                'If the Bitcoin-standard clock had never started—or had stalled mid-glide—numeraire chaos might have favored different balance sheets at the close.',
+                'A shorter crisis runway versus a decade-long handoff would have rewired who ate the conversion penalty and who front-ran the rails.'
             ],
             salt,
             'btc_regime'

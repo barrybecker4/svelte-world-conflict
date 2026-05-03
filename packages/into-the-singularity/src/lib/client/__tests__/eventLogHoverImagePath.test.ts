@@ -42,6 +42,17 @@ describe('getEventLogHoverImagePath', () => {
         ).toBe('/events/bitcoin_standard_approaching.jpg');
     });
 
+    it('maps gradual btc_transition world events to their event id image', () => {
+        expect(
+            getEventLogHoverImagePath(
+                baseEvent({
+                    type: 'world_event',
+                    data: { eventId: 'btc_transition_dual_legal_tender' }
+                })
+            )
+        ).toBe('/events/btc_transition_dual_legal_tender.jpg');
+    });
+
     it('maps policy_resolved with questionId', () => {
         expect(
             getEventLogHoverImagePath(

@@ -52,7 +52,7 @@ describe('aiPresetAnnualRevenueFloor', () => {
         const daily = calculateDailyRevenue(company, macro);
         vi.restoreAllMocks();
 
-        expect(daily).toBeGreaterThan(floorAnnual / 365 * 0.95);
+        expect(daily).toBeGreaterThan((floorAnnual / 365) * 0.95);
     });
 
     it('keeps pre-tax cash flow roughly non-catastrophic at day one for Amazon-scale preset', () => {

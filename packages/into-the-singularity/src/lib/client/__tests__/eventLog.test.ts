@@ -91,10 +91,10 @@ describe('resolveWorldEventDescription', () => {
         const result = resolveWorldEventDescription(
             'bitcoin_standard_approaching',
             makeEvent({ id: 'e4', type: 'world_event', description: '' }),
-            {}
+            { pendingCascades: [] }
         );
         expect(result).not.toContain('{TRANSITION_DATE}');
-        expect(result).toContain('six months');
+        expect(result).toMatch(/one year/i);
     });
 });
 

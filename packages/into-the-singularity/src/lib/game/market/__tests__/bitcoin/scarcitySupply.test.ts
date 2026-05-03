@@ -11,7 +11,7 @@ import { makeCompany, makeMacro } from './btcIntegrationUtils';
 
 describe('Bitcoin integration — scarcity and supply', () => {
     describe('batched btc buy execution', () => {
-        it('large buy acquires less BTC than single-pass scarcity at initial utilization', () => {
+        it('large batched buy can exceed single-pass scarcity BTC (slice budgets soften order-size slippage)', () => {
             const supply = BTC_AVAILABLE_SUPPLY;
             const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
             const whale = makeCompany({
@@ -41,7 +41,7 @@ describe('Bitcoin integration — scarcity and supply', () => {
             const result = executeImmediateAssetTrade(buyer, 'buy', 'bitcoin', spendAmount, macro, companies);
 
             expect(result.success).toBe(true);
-            expect(buyer.portfolio.bitcoin).toBeLessThan(naiveQty);
+            expect(buyer.portfolio.bitcoin).toBeGreaterThan(naiveQty);
         });
     });
 

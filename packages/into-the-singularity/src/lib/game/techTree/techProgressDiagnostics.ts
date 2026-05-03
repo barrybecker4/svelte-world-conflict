@@ -1,10 +1,6 @@
 import type { MacroState } from '../types';
 import type { TechMilestone } from './techTreeMilestonesTypes';
-import {
-    daysSinceLatestPrereq,
-    effectiveMinDaysAfterPrereq,
-    monthlyMajorGlobalTechUnlockAllows
-} from './techProgress';
+import { daysSinceLatestPrereq, effectiveMinDaysAfterPrereq, monthlyMajorGlobalTechUnlockAllows } from './techProgress';
 import { prerequisitesMetForMacro } from './techTreePrerequisites';
 
 /**
@@ -53,10 +49,7 @@ export interface GlobalTechMilestoneDiagnostic {
     globalProgress: number;
 }
 
-function missingPrereqDatesForMinDaysGate(
-    milestone: TechMilestone,
-    macro: MacroState
-): string[] {
+function missingPrereqDatesForMinDaysGate(milestone: TechMilestone, macro: MacroState): string[] {
     if (milestone.minDaysAfterPrereq == null || milestone.prerequisites.length === 0) return [];
     const dates = macro.achievedMilestoneDates ?? {};
     const missing: string[] = [];
@@ -132,13 +125,8 @@ export function diagnoseGlobalTechMilestone(
         );
     }
 
-    if (
-        milestone.globalProgress >= 100 &&
-        !monthlyMajorGlobalTechUnlockAllows(macro, milestone.id, gameDate)
-    ) {
-        blockers.push(
-            `Monthly major global tech cap (1 per calendar month UTC; current month already has an unlock)`
-        );
+    if (milestone.globalProgress >= 100 && !monthlyMajorGlobalTechUnlockAllows(macro, milestone.id, gameDate)) {
+        blockers.push(`Monthly major global tech cap (1 per calendar month UTC; current month already has an unlock)`);
     }
 
     const canAdvanceThisTick = blockers.length === 0;

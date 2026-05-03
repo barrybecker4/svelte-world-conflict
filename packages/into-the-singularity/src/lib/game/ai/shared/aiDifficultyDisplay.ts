@@ -1,6 +1,8 @@
 import type { AiDifficulty, Company, PublicCompanyInfo } from '$lib/game/types';
 
-type CompanyLike = Pick<Company, 'aiCompanyPreset' | 'aiDifficulty'> | Pick<PublicCompanyInfo, 'aiCompanyPreset' | 'aiDifficulty'>;
+type CompanyLike =
+    | Pick<Company, 'aiCompanyPreset' | 'aiDifficulty'>
+    | Pick<PublicCompanyInfo, 'aiCompanyPreset' | 'aiDifficulty'>;
 
 export type AiDifficultyDisplay = AiDifficulty | 'custom';
 

@@ -67,7 +67,12 @@ function applyStockBubbleToDailyReturn(
     return { dailyReturn: bubbleEffects.dailyReturn, burstMultiplier: bubbleEffects.burstMultiplier };
 }
 
-function applyStockMeanReversionToDailyReturn(asset: TradableAsset, dailyReturn: number, macro: MacroState, currentPrice: number): number {
+function applyStockMeanReversionToDailyReturn(
+    asset: TradableAsset,
+    dailyReturn: number,
+    macro: MacroState,
+    currentPrice: number
+): number {
     if (asset !== 'stock_index') return dailyReturn;
     return dailyReturn + getStockRecoveryDailyReturn(macro, currentPrice);
 }

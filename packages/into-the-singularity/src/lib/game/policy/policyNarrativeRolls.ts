@@ -13,12 +13,7 @@ function policyOutcomeIs(state: GameState, decisionId: string, outcome: 'yes' | 
     return getResolvedPolicyOutcome(state.macro, decisionId) === outcome;
 }
 
-function queueIfRollPasses(
-    state: GameState,
-    eventId: string,
-    chance: number,
-    delay: EventDuration
-): void {
+function queueIfRollPasses(state: GameState, eventId: string, chance: number, delay: EventDuration): void {
     if (hasEventQueuedOrOccurred(state, eventId)) return;
     if (Math.random() >= chance) return;
     queueCascadeEvent({ targetEvent: eventId, delay }, state);
@@ -44,7 +39,10 @@ export function rollPolicyNarrativeCascades(state: GameState, questionId: string
         if (policyOutcomeIs(state, 'energy_limits', 'yes')) {
             chance *= 1.35;
         }
-        queueIfRollPasses(state, 'uploaded_legacy_energy_struggle', Math.min(0.95, chance), { type: 'months', count: 2 });
+        queueIfRollPasses(state, 'uploaded_legacy_energy_struggle', Math.min(0.95, chance), {
+            type: 'months',
+            count: 2
+        });
     }
 
     if (questionId === 'planetary_governance' && outcome === 'yes' && milestones.includes('mars_colony')) {

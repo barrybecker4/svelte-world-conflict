@@ -18,7 +18,7 @@ export const ENERGY_TECH_MILESTONES: TechMilestone[] = [
             { type: 'macro_change', macroField: 'marketSentiment', macroValue: 0.02 }
         ]
     },
-   {
+    {
         id: 'fusion_net_gain',
         name: 'Fusion Net Gain',
         category: 'energy',
@@ -61,17 +61,17 @@ export const ENERGY_TECH_MILESTONES: TechMilestone[] = [
         effects: [{ type: 'macro_change', macroField: 'energyCostMultiplier', macroValue: 0.9 }]
     },
     {
-            id: 'solar_orbital_power',
-            name: 'Solar Orbital Power',
-            category: 'energy',
-            description: 'Solar farms in space beam energy to earth and data centers',
-            prerequisites: ['fusion_10_percent'],
-            minDaysAfterPrereq: 110,
-            difficulty: 26,
-            displayOrder: 4,
-            licenseTier: 3,
-            globalProgress: 0,
-            effects: [{ type: 'macro_change', macroField: 'energyCostMultiplier', macroValue: 0.7 }]
+        id: 'solar_orbital_power',
+        name: 'Solar Orbital Power',
+        category: 'energy',
+        description: 'Solar farms in space beam energy to earth and data centers',
+        prerequisites: ['fusion_10_percent'],
+        minDaysAfterPrereq: 110,
+        difficulty: 26,
+        displayOrder: 4,
+        licenseTier: 3,
+        globalProgress: 0,
+        effects: [{ type: 'macro_change', macroField: 'energyCostMultiplier', macroValue: 0.7 }]
     },
     {
         id: 'fusion_40_percent',

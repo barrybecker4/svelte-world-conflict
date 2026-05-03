@@ -40,7 +40,7 @@ export function buildEmergencyLiquidationOrders(context: AIDecisionContext): Wee
         portfolio.stock_index > 0 || portfolio.gold > 0 || portfolio.bond_index > 0 || portfolio.real_estate > 0;
     if (hasLiquidNonBitcoinAssets) return orders;
 
-    /** Bitcoin treasury companies prioritize reserve BTC; raise/draw elsewhere first (bankruptcy paths unchanged). */
+    /** Treasury archetypes skip raw BTC fire-sale here; see {@link buildTreasuryBitcoinSolvencyOrders} for cash-runway-driven sells. */
     if (isBitcoinTreasuryCompany(context)) return orders;
 
     pushFractionalSellOrder(
@@ -50,6 +50,24 @@ export function buildEmergencyLiquidationOrders(context: AIDecisionContext): Wee
         'bitcoin',
         SELL_FRACTION_WHEN_CASH_POOR
     );
+    return orders;
+}
+
+/**
+ * When a Bitcoin-treasury AI still holds BTC but operating cash is short of a one-year cost run-rate,
+ * sell a slice of BTC to fund operations (avoids failing the cash-only delisting waiver).
+ */
+export function buildTreasuryBitcoinSolvencyOrders(context: AIDecisionContext): WeeklyBudget['investmentOrders'] {
+    if (!isBitcoinTreasuryCompany(context)) return [];
+    const { company, macro } = context;
+    if (macro.monetaryStandard !== 'bitcoin') return [];
+    const annual = (company.dailyCosts?.total ?? 0) * 365;
+    if (annual <= 0) return [];
+    if (company.cash >= annual * 1.25) return [];
+    const btc = company.portfolio?.bitcoin ?? 0;
+    if (btc <= 0) return [];
+    const orders: WeeklyBudget['investmentOrders'] = [];
+    pushFractionalSellOrder(orders, btc, macro.assetPrices.bitcoin, 'bitcoin', 0.14);
     return orders;
 }
 

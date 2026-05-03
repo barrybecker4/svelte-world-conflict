@@ -134,7 +134,9 @@ export function commitPolicyResolutionOutcome(
     const multiplierBefore = captureMacroMultiplierSnapshot(macro);
     applyPolicyDecisionEffects(macro, pq.question, outcome);
     const multiplierAfter = captureMacroMultiplierSnapshot(macro);
-    const multiplierEffects = buildMultiplierEventLinesFromDeltas(getMultiplierDeltas(multiplierBefore, multiplierAfter));
+    const multiplierEffects = buildMultiplierEventLinesFromDeltas(
+        getMultiplierDeltas(multiplierBefore, multiplierAfter)
+    );
 
     const decision = buildPolicyDecision(pq, outcome, effectiveProbability, new Date(state.currentDate));
     macro.policyDecisions.set(pq.question.id, decision);

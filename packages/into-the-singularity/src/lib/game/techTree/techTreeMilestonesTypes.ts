@@ -1,12 +1,4 @@
-export type TechCategory =
-    | 'ai'
-    | 'robotics'
-    | 'energy'
-    | 'materials'
-    | 'biotech'
-    | 'neurotech'
-    | 'quantum'
-    | 'space';
+export type TechCategory = 'ai' | 'robotics' | 'energy' | 'materials' | 'biotech' | 'neurotech' | 'quantum' | 'space';
 
 export const TECH_CATEGORIES: TechCategory[] = [
     'ai',

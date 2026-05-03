@@ -125,9 +125,7 @@ function deserializeEventLog(eventLog: SerializedGameState['eventLog']): GameEve
     );
 }
 
-function readServerActualTimeRateFromSerialized(
-    timeControl: SerializedGameState['timeControl']
-): number | undefined {
+function readServerActualTimeRateFromSerialized(timeControl: SerializedGameState['timeControl']): number | undefined {
     if (timeControl == null || timeControl instanceof TimeControlImpl) return undefined;
     const ar = (timeControl as { actualRate?: unknown }).actualRate;
     return typeof ar === 'number' && Number.isFinite(ar) ? ar : undefined;

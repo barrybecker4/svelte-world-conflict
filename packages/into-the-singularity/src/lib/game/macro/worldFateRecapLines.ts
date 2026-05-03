@@ -70,8 +70,8 @@ const AI_HUMAN_CONTAINMENT_WIN_LINES = [
 ] as const;
 
 const BITCOIN_REGIME_LINES = [
-    'Monetary endgame: a Bitcoin standard (or hard-money transition) featured in the run.',
-    'Hard money won the numeraire war—sovereign digital rails never fully displaced bearer-neutral settlement.'
+    'Monetary endgame: a Bitcoin standard landed—either a long staged glide or a crisis clock, but the numeraire flipped.',
+    'Hard money won the settlement war—sovereign digital rails never fully displaced bearer-neutral finality.'
 ] as const;
 
 const NO_BITCOIN_CBDC_LINES = [

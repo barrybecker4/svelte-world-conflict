@@ -3,11 +3,23 @@ import { getResolvedPolicyOutcome } from '../../policy/policyOutcomeLedger';
 import { blockerIsActive, isBlockedByAchievedMilestones, prerequisiteMet } from '../eventCatalog';
 import { applyPrimaryEffectsForEvent, applySecondaryEffectsForEvent } from '../eventEffects';
 import { queueCascadeTriggers } from '../eventCascades';
+import { BTC_TRANSITION_STRATEGIC_COMMITMENT_ID } from '../../macro/bitcoinTransitionPath';
 import { triggerBitcoinStandardEvent } from './bitcoinStandard';
 import { appendTriggeredEventToLog, activateEvent, findBlackSwanEvent, isEventActive } from './core';
 import { applyGradualMultiYearActivationEffects, isMultiYearGradualEventId } from './multiYearGradualBlackSwan';
 
 const BITCOIN_STANDARD_PENALTY_CONVERSION_MULTIPLIER = 2;
+
+function getBitcoinStandardCascadeConversionMultiplier(macro: GameState['macro']): number {
+    if (macro.btcTransitionPath === 'gradual') return 1;
+    if (
+        macro.btcTransitionPath == null &&
+        (macro.occurredEventIds ?? []).includes(BTC_TRANSITION_STRATEGIC_COMMITMENT_ID)
+    ) {
+        return 1;
+    }
+    return BITCOIN_STANDARD_PENALTY_CONVERSION_MULTIPLIER;
+}
 
 function createCascadeKey(cascade: PendingCascade): string {
     return `${cascade.eventId}:${cascade.triggerDate.getTime()}`;
@@ -62,8 +74,7 @@ function eventCanTriggerFromCascade(state: GameState, eventId: string): boolean 
     const macro = state.macro;
     if (event.blockedByPolicy != null) {
         const policyDecisions = macro.policyDecisions ?? new Map();
-        const hasPolicy =
-            policyDecisions.size > 0 || (macro.policyOutcomeLedger?.size ?? 0) > 0;
+        const hasPolicy = policyDecisions.size > 0 || (macro.policyOutcomeLedger?.size ?? 0) > 0;
         if (hasPolicy) {
             const blockedByPolicy = event.blockedByPolicy.some(
                 b => getResolvedPolicyOutcome(macro, b.decisionId) === b.outcome
@@ -80,7 +91,7 @@ function eventCanTriggerFromCascade(state: GameState, eventId: string): boolean 
 function applyCascadeEvent(state: GameState, eventId: string): void {
     if (eventId === 'bitcoin_standard') {
         triggerBitcoinStandardEvent(state, {
-            conversionPriceMultiplier: BITCOIN_STANDARD_PENALTY_CONVERSION_MULTIPLIER
+            conversionPriceMultiplier: getBitcoinStandardCascadeConversionMultiplier(state.macro)
         });
         return;
     }
@@ -88,7 +99,7 @@ function applyCascadeEvent(state: GameState, eventId: string): void {
     const event = findBlackSwanEvent(eventId);
     if (!event) return;
     const activeEvent = activateEvent(state, event);
-    const logType = event.id === 'singularity' ? 'world_event' : 'black_swan';
+    const logType = event.id === 'singularity' || event.id.startsWith('btc_transition_') ? 'world_event' : 'black_swan';
     appendTriggeredEventToLog(state, event, logType);
     if (isMultiYearGradualEventId(event.id)) {
         applyGradualMultiYearActivationEffects(event, state, activeEvent);
@@ -106,14 +117,18 @@ function applyCascadeEvent(state: GameState, eventId: string): void {
 }
 
 /**
- * If bitcoin_standard_approaching occurred but bitcoin_standard did not (e.g. because the
- * 6-month cascade was skipped when btc_quantum_proof had not yet occurred), and btc_quantum_proof
- * has now occurred (from a later random roll or other cascade), queue bitcoin_standard so it
- * can fire. The original cascade is consumed once skipped and never retried.
+ * If the transition clock started (crisis approaching or gradual strategic commitment) but
+ * `bitcoin_standard` did not (e.g. cascade skipped until `btc_quantum_proof` occurred), and
+ * quantum proof has now occurred, queue `bitcoin_standard` so it can fire.
  */
 function queueRecoveryBitcoinStandardCascade(state: GameState): void {
     const occurred = state.macro.occurredEventIds ?? [];
-    if (!occurred.includes('bitcoin_standard_approaching')) return;
+    if (
+        !occurred.includes('bitcoin_standard_approaching') &&
+        !occurred.includes(BTC_TRANSITION_STRATEGIC_COMMITMENT_ID)
+    ) {
+        return;
+    }
     if (occurred.includes('bitcoin_standard')) return;
     if (!occurred.includes('btc_quantum_proof')) return;
 

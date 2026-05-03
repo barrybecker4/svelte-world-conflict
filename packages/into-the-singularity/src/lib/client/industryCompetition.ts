@@ -44,18 +44,21 @@ export function getIndustryPeers(state: GameState, company: Company | null): Com
         state.companies instanceof Map
             ? Array.from(state.companies.values())
             : Object.values(state.companies as Record<string, Company>);
-    return companies.filter((candidate) => candidate.status !== 'bankrupt' && candidate.industry === company.industry);
+    return companies.filter(candidate => candidate.status !== 'bankrupt' && candidate.industry === company.industry);
 }
 
 export function getNearestRivalSummary(state: GameState, company: Company | null): RivalSummary | null {
     if (!company) return null;
-    const peers = getIndustryPeers(state, company).filter((peer) => peer.id !== company.id);
+    const peers = getIndustryPeers(state, company).filter(peer => peer.id !== company.id);
     if (peers.length === 0) return null;
-    const nearest = peers.reduce((best, peer) => {
-        const peerGap = Math.abs((peer.netWorth ?? 0) - (company.netWorth ?? 0));
-        if (!best) return { peer, gap: peerGap };
-        return peerGap < best.gap ? { peer, gap: peerGap } : best;
-    }, null as { peer: Company; gap: number } | null);
+    const nearest = peers.reduce(
+        (best, peer) => {
+            const peerGap = Math.abs((peer.netWorth ?? 0) - (company.netWorth ?? 0));
+            if (!best) return { peer, gap: peerGap };
+            return peerGap < best.gap ? { peer, gap: peerGap } : best;
+        },
+        null as { peer: Company; gap: number } | null
+    );
     if (!nearest) return null;
     return {
         rival: nearest.peer,
@@ -71,7 +74,7 @@ export function getIndustryRaceRows(state: GameState, company: Company | null): 
     if (peers.length === 0) return [];
     const ranked = [...peers].sort((a, b) => (b.netWorth ?? 0) - (a.netWorth ?? 0));
     const leaderNetWorth = Math.max(1, ranked[0]?.netWorth ?? 1);
-    return ranked.map((entry) => ({
+    return ranked.map(entry => ({
         companyId: entry.id,
         name: entry.name,
         netWorth: entry.netWorth ?? 0,

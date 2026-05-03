@@ -163,7 +163,8 @@ export const CATASTROPHIC_EVENTS: BlackSwanEvent[] = [
                 type: 'industry_tam_multiply',
                 target: 'energy',
                 factor: 1.25,
-                description: 'Energy industry TAM increases 25% (scarcity drives higher prices and investment in alternatives)'
+                description:
+                    'Energy industry TAM increases 25% (scarcity drives higher prices and investment in alternatives)'
             },
             { type: 'market_sentiment_change', absolute: -30, description: 'Market sentiment drops 30 points' },
             { type: 'fear_index_change', absolute: 40, description: 'Fear index increases 40 points' },

@@ -16,11 +16,7 @@ describe('buildMacroHintsForOutcome', () => {
         const q = POLICY_QUESTIONS_PROTO_AGI.find(x => x.id === 'ai_legal_personhood');
         expect(q).toBeDefined();
         const hints = buildMacroHintsForOutcome(q!, 'yes');
-        expect(hints).toEqual([
-            "AI's use bitcoin for transactions",
-            'More social unrest',
-            'Faster AI integration'
-        ]);
+        expect(hints).toEqual(["AI's use bitcoin for transactions", 'More social unrest', 'Faster AI integration']);
     });
 });
 

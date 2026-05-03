@@ -56,10 +56,7 @@ export function computeNetWorthStanding(
 }
 
 /** Asset-mix curve for weekly market orders (independent of difficulty). */
-export function investmentProfileForStance(
-    stance: AiStance,
-    profile?: AiCompanyBehaviorProfile
-): InvestmentProfile {
+export function investmentProfileForStance(stance: AiStance, profile?: AiCompanyBehaviorProfile): InvestmentProfile {
     if (profile?.investmentProfileOverride) return profile.investmentProfileOverride;
     if (stance === 'rd_racer') return 'easy';
     if (stance === 'diversified') return 'medium';
@@ -80,8 +77,7 @@ export function treasuryFullBitcoinInvestRulesActive(context: AIDecisionContext)
     const years = context.macro.yearsElapsed ?? 0;
     const adoption = context.macro.bitcoinAdoption ?? 0;
     return (
-        years >= TREASURY_FULL_BTC_INVEST_RULES_MIN_YEARS &&
-        adoption >= TREASURY_FULL_BTC_INVEST_RULES_MIN_ADOPTION_PCT
+        years >= TREASURY_FULL_BTC_INVEST_RULES_MIN_YEARS && adoption >= TREASURY_FULL_BTC_INVEST_RULES_MIN_ADOPTION_PCT
     );
 }
 

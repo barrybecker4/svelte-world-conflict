@@ -2,13 +2,24 @@ import type { MacroState } from '$lib/game/types';
 
 const TRANSITION_DATE_PLACEHOLDER = '{TRANSITION_DATE}';
 
-export function getBitcoinStandardTriggerDate(macro: Pick<MacroState, 'pendingCascades'>): Date | null {
-    const bitcoinStandardCascade = macro.pendingCascades.find(cascade => cascade.eventId === 'bitcoin_standard');
-    const rawTriggerDate = bitcoinStandardCascade?.triggerDate;
-    if (rawTriggerDate == null) return null;
-    const triggerDate = rawTriggerDate instanceof Date ? rawTriggerDate : new Date(rawTriggerDate);
+function normalizeDate(raw: Date | string | undefined): Date | null {
+    if (raw == null) return null;
+    const triggerDate = raw instanceof Date ? raw : new Date(raw);
     if (Number.isNaN(triggerDate.getTime())) return null;
     return triggerDate;
+}
+
+type BitcoinStandardScheduleMacro = Pick<MacroState, 'pendingCascades'> & {
+    /** ISO strings possible when resolving client-side snapshots. */
+    plannedBitcoinStandardDate?: Date | string;
+};
+
+export function getBitcoinStandardTriggerDate(macro: BitcoinStandardScheduleMacro): Date | null {
+    const pending = macro.pendingCascades ?? [];
+    const bitcoinStandardCascade = pending.find(cascade => cascade.eventId === 'bitcoin_standard');
+    const fromCascade = normalizeDate(bitcoinStandardCascade?.triggerDate);
+    if (fromCascade != null) return fromCascade;
+    return normalizeDate(macro.plannedBitcoinStandardDate);
 }
 
 function formatTransitionDate(triggerDate: Date): string {

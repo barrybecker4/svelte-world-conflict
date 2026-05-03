@@ -32,8 +32,7 @@ export const ROBOTICS_TECH_MILESTONES: TechMilestone[] = [
         id: 'autonomous_vehicles_10_percent',
         name: '10% of Vehicles are Autonomous',
         category: 'robotics',
-        description:
-            '10% of road travel (by distance) is autonomous — early majority scale in leading markets',
+        description: '10% of road travel (by distance) is autonomous — early majority scale in leading markets',
         prerequisites: ['ai_workers_viable', 'autonomous_vehicles_1_percent'],
         minDaysAfterPrereq: 115,
         difficulty: 28,

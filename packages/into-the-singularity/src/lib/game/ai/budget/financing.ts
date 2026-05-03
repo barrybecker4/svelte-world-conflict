@@ -130,7 +130,9 @@ export function decideStockBuyback(context: AIDecisionContext): number {
     if (macro.monetaryStandard !== 'bitcoin') return 0;
     if (company.sharePrice <= 0) return 0;
     if (company.cash <= 0) return 0;
-    if (calculateCashRatio(company) < 0.1) return 0;
+    const sharePriceRatio = getSharePriceRatio(context);
+    const minCashRatioForBuyback = sharePriceRatio < 0.18 ? 0.04 : 0.1;
+    if (calculateCashRatio(company) < minCashRatioForBuyback) return 0;
 
     const surplusCash = company.cash * STOCK_BUYBACK_CASH_FRACTION;
     const difficultyMultiplier = getDifficultyMultiplier(difficulty, {
@@ -138,7 +140,6 @@ export function decideStockBuyback(context: AIDecisionContext): number {
         medium: 0.75,
         hard: 1.0
     });
-    const sharePriceRatio = getSharePriceRatio(context);
     const baseAmount = surplusCash * difficultyMultiplier;
 
     return Math.max(0, Math.floor(applySharePriceMultiplier(baseAmount, sharePriceRatio)));

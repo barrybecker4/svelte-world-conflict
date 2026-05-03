@@ -17,9 +17,21 @@ export const AI_SINGULARITY_CRISIS_EVENTS: BlackSwanEvent[] = [
         duration: { type: 'instant' },
         assetsAffected: ['stock_index'],
         primaryEffects: [
-            { type: 'fear_index_change', absolute: 95, description: 'Global panic as autonomous systems seize initiative' },
-            { type: 'market_sentiment_change', absolute: -60, description: 'Markets price irreversible loss of control' },
-            { type: 'political_stability_change', absolute: -55, description: 'Governance legitimacy collapses across blocs' },
+            {
+                type: 'fear_index_change',
+                absolute: 95,
+                description: 'Global panic as autonomous systems seize initiative'
+            },
+            {
+                type: 'market_sentiment_change',
+                absolute: -60,
+                description: 'Markets price irreversible loss of control'
+            },
+            {
+                type: 'political_stability_change',
+                absolute: -55,
+                description: 'Governance legitimacy collapses across blocs'
+            },
             {
                 type: 'tech_progress_event_factor',
                 factor: 0.72,
@@ -76,8 +88,16 @@ export const AI_SINGULARITY_CRISIS_EVENTS: BlackSwanEvent[] = [
         assetsAffected: ['stock_index', 'bond_index'],
         primaryEffects: [
             { type: 'fear_index_change', absolute: 70, description: 'Chronic existential stress without closure' },
-            { type: 'political_stability_change', absolute: -40, description: 'Dual sovereignty corrodes institutions' },
-            { type: 'market_sentiment_change', absolute: -45, description: 'Capital hoards liquidity against regime flips' },
+            {
+                type: 'political_stability_change',
+                absolute: -40,
+                description: 'Dual sovereignty corrodes institutions'
+            },
+            {
+                type: 'market_sentiment_change',
+                absolute: -45,
+                description: 'Capital hoards liquidity against regime flips'
+            },
             { type: 'gdp_change', absolute: -0.05, description: 'Output lost to disruption and defense overhead' },
             {
                 type: 'tech_progress_event_factor',

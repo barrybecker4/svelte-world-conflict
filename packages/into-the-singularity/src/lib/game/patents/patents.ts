@@ -81,9 +81,7 @@ function computePatentProgressIncrement(
     unlockedPatentCount: number
 ): number {
     const unlockedMult = getPatentUnlockedCountProgressMultiplier(unlockedPatentCount);
-    return (
-        (rdSpend / costPerPatent) * rdEfficiency * 100 * PATENT_PROGRESS_FACTOR * catalogPace * unlockedMult
-    );
+    return (rdSpend / costPerPatent) * rdEfficiency * 100 * PATENT_PROGRESS_FACTOR * catalogPace * unlockedMult;
 }
 
 export type ApplyPatentRDContext = {

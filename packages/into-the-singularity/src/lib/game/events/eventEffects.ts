@@ -24,7 +24,11 @@ export function applyStockFactorForEffect(effect: EventEffect, eventId: string, 
     factors[eventId] = (factors[eventId] ?? 1.0) * (effect.factor ?? 1.0);
 }
 
-export function applyTechProgressEventFactorForEffect(effect: EventEffect, eventId: string, macro: GameState['macro']): void {
+export function applyTechProgressEventFactorForEffect(
+    effect: EventEffect,
+    eventId: string,
+    macro: GameState['macro']
+): void {
     if (effect.type !== 'tech_progress_event_factor') return;
     const factors = macro.techProgressEventFactors ?? {};
     macro.techProgressEventFactors = factors;

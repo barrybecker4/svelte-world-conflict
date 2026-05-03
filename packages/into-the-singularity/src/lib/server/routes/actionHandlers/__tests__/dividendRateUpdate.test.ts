@@ -141,9 +141,9 @@ describe('isCompanyInDistressForDividends', () => {
         expect(isCompanyInDistressForDividends(makeCompany({ cash: -1 }))).toBe(true);
     });
     it('returns false when leverage is high but treasury is liquid', () => {
-        expect(isCompanyInDistressForDividends(makeCompany({ totalDebt: 10_000_000, netWorth: 1_000_000, cash: 1 }))).toBe(
-            false
-        );
+        expect(
+            isCompanyInDistressForDividends(makeCompany({ totalDebt: 10_000_000, netWorth: 1_000_000, cash: 1 }))
+        ).toBe(false);
     });
     it('counts BTC treasury as liquid for distress gating', () => {
         expect(

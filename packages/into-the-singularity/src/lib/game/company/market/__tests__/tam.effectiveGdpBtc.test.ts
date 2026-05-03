@@ -110,4 +110,16 @@ describe('getEffectiveGlobalGdpBtc', () => {
         });
         expect(getEffectiveGlobalGdpBtc(macro)).toBe(0);
     });
+
+    it('shrinks finance TAM sharply versus other industries under Bitcoin standard', () => {
+        const macro = baseBitcoinMacro({
+            globalGdpBtc: 5e6,
+            bitcoinAdoption: 40
+        });
+        const financeTam = calculateCurrentTAM('finance', macro);
+        const energyTam = calculateCurrentTAM('energy', macro);
+        expect(financeTam).toBeGreaterThan(0);
+        expect(energyTam).toBeGreaterThan(0);
+        expect(financeTam / energyTam).toBeLessThan(0.12);
+    });
 });

@@ -291,9 +291,7 @@ describe('computeMilestoneProgressDelta', () => {
         const hard: TechMilestone = { ...stubMilestone, difficulty: 80 };
         const gameDate = new Date('2030-06-01');
         const damp = 0.05;
-        expect(
-            computeMilestoneProgressDelta(easy, macro, gameDate, Number.POSITIVE_INFINITY, damp)
-        ).toBeGreaterThan(
+        expect(computeMilestoneProgressDelta(easy, macro, gameDate, Number.POSITIVE_INFINITY, damp)).toBeGreaterThan(
             computeMilestoneProgressDelta(hard, macro, gameDate, Number.POSITIVE_INFINITY, damp)
         );
         vi.restoreAllMocks();
@@ -404,12 +402,8 @@ describe('monthly major global tech cap', () => {
             politicalStability: 0.35,
             gdpGrowthRate: -0.005
         } as unknown as MacroState;
-        expect(
-            monthlyMajorGlobalTechUnlockAllows(macro, 'm3', new Date('2028-03-30T00:00:00.000Z'), 12)
-        ).toBe(false);
-        expect(
-            monthlyMajorGlobalTechUnlockAllows(macro, 'm3', new Date('2028-03-30T00:00:00.000Z'), 12)
-        ).toBe(false);
+        expect(monthlyMajorGlobalTechUnlockAllows(macro, 'm3', new Date('2028-03-30T00:00:00.000Z'), 12)).toBe(false);
+        expect(monthlyMajorGlobalTechUnlockAllows(macro, 'm3', new Date('2028-03-30T00:00:00.000Z'), 12)).toBe(false);
     });
 
     it('anti-tech climate stretches cooldown beyond backlog floor', () => {
@@ -426,9 +420,9 @@ describe('monthly major global tech cap', () => {
             gdpGrowthRate: -0.005
         } as unknown as MacroState;
         // 30 days after last unlock with backlog=12: anti-tech should still block; pro-tech should allow.
-        expect(
-            monthlyMajorGlobalTechUnlockAllows(antiTech, 'm3', new Date('2028-04-02T00:00:00.000Z'), 12)
-        ).toBe(false);
+        expect(monthlyMajorGlobalTechUnlockAllows(antiTech, 'm3', new Date('2028-04-02T00:00:00.000Z'), 12)).toBe(
+            false
+        );
         const proTech = {
             ...antiTech,
             techProgressMultiplier: Object.fromEntries(
@@ -438,9 +432,7 @@ describe('monthly major global tech cap', () => {
             politicalStability: 0.75,
             gdpGrowthRate: 0.03
         } as unknown as MacroState;
-        expect(
-            monthlyMajorGlobalTechUnlockAllows(proTech, 'm3', new Date('2028-04-02T00:00:00.000Z'), 12)
-        ).toBe(true);
+        expect(monthlyMajorGlobalTechUnlockAllows(proTech, 'm3', new Date('2028-04-02T00:00:00.000Z'), 12)).toBe(true);
     });
 });
 
@@ -475,5 +467,4 @@ describe('effectiveMinDaysAfterPrereq', () => {
         expect(pressured).toBeLessThan(base);
         expect(pressured).toBeGreaterThanOrEqual(14);
     });
-
 });

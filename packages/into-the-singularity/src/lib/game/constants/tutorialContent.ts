@@ -69,7 +69,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         title: 'Markets & assets',
         icon: '📈',
         content: [
-            "Use <b>Markets</b> to buy and sell assets: indexes, bonds, gold, <a href=\"https://barrybecker4.org/programming-projects/btc-price-model/index.html\" target=\"_blank\">bitcoin</a>, real estate, and other companies' shares.",
+            'Use <b>Markets</b> to buy and sell assets: indexes, bonds, gold, <a href="https://barrybecker4.org/programming-projects/btc-price-model/index.html" target="_blank">bitcoin</a>, real estate, and other companies\' shares.',
             'Markets move over time; manage exposure and keep enough liquidity for operations.',
             'High returns often come with high volatility. Under a Bitcoin standard, valuation and inflation dynamics change.'
         ]

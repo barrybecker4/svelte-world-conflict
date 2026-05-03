@@ -98,9 +98,13 @@
             </div>
 
             <div class="space-y-6">
-                <div class="bg-red-900 bg-opacity-30 border border-red-700 rounded-lg p-4">
+                    <div class="bg-red-900 bg-opacity-30 border border-red-700 rounded-lg p-4">
                     <p class="text-xl text-red-200 font-semibold">
-                        {company.name} has gone bankrupt. Your share price dropped to {formatSharePrice(0)}, and you are now out of the game.
+                        {#if company.isAI}
+                            {company.name} (AI) has gone bankrupt. Share price is cleared to {formatSharePrice(0)}.
+                        {:else}
+                            {company.name} has gone bankrupt. Your share price dropped to {formatSharePrice(0)}, and you are now out of the game.
+                        {/if}
                     </p>
                 </div>
 
@@ -120,20 +124,76 @@
                     </div>
 
                     {#if company.bankruptcyCause.details}
-                        <div class="mt-4 pt-4 border-t border-gray-600">
+                        <div class="mt-4 pt-4 border-t border-gray-600 space-y-2 text-sm text-gray-300">
+                            {#if company.bankruptcyCause.details.mechanism === 'valuation_zero'}
+                                <div><span class="font-semibold text-gray-400">Mechanism:</span> operating market cap hit zero</div>
+                            {:else if company.bankruptcyCause.details.mechanism === 'share_price_delisting'}
+                                <div><span class="font-semibold text-gray-400">Mechanism:</span> automatic delisting (share price)</div>
+                            {/if}
+                            {#if company.bankruptcyCause.details.rawValuation != null}
+                                <div>
+                                    <span class="font-semibold text-gray-400">Implied value (model):</span>
+                                    {formatCompactCurrency(company.bankruptcyCause.details.rawValuation)}
+                                </div>
+                            {/if}
+                            {#if company.bankruptcyCause.details.previousValuation != null && company.bankruptcyCause.details.mechanism === 'valuation_zero'}
+                                <div>
+                                    <span class="font-semibold text-gray-400">Prior market cap:</span>
+                                    {formatCompactCurrency(company.bankruptcyCause.details.previousValuation)}
+                                </div>
+                            {/if}
+                            {#if company.bankruptcyCause.details.sharePrice != null}
+                                <div>
+                                    <span class="font-semibold text-gray-400">Share price at failure:</span>
+                                    {formatSharePrice(company.bankruptcyCause.details.sharePrice)}
+                                </div>
+                            {/if}
+                            {#if company.bankruptcyCause.details.baselineSharePrice != null}
+                                <div>
+                                    <span class="font-semibold text-gray-400">Baseline share price:</span>
+                                    {formatSharePrice(company.bankruptcyCause.details.baselineSharePrice)}
+                                </div>
+                            {/if}
+                            {#if company.bankruptcyCause.details.annualOperatingCosts != null}
+                                <div>
+                                    <span class="font-semibold text-gray-400">Annualized operating costs (approx.):</span>
+                                    {formatCompactCurrency(company.bankruptcyCause.details.annualOperatingCosts)}
+                                </div>
+                            {/if}
+                            {#if company.bankruptcyCause.details.cash != null}
+                                <div>
+                                    <span class="font-semibold text-gray-400">Cash:</span>
+                                    {formatCompactCurrency(company.bankruptcyCause.details.cash)}
+                                </div>
+                            {/if}
+                            {#if company.bankruptcyCause.details.netCash != null}
+                                <div>
+                                    <span class="font-semibold text-gray-400">Net cash:</span>
+                                    {formatCompactCurrency(company.bankruptcyCause.details.netCash)}
+                                </div>
+                            {/if}
+                            {#if company.bankruptcyCause.details.portfolioValue != null}
+                                <div>
+                                    <span class="font-semibold text-gray-400">Marked portfolio (pre-bankruptcy):</span>
+                                    {formatCompactCurrency(company.bankruptcyCause.details.portfolioValue)}
+                                </div>
+                            {/if}
                             {#if company.bankruptcyCause.details.playerName}
-                                <div class="text-sm text-gray-400">
-                                    <span class="font-semibold">Involved Player:</span> {company.bankruptcyCause.details.playerName}
+                                <div>
+                                    <span class="font-semibold text-gray-400">Involved player:</span>
+                                    {company.bankruptcyCause.details.playerName}
                                 </div>
                             {/if}
                             {#if company.bankruptcyCause.details.eventName}
-                                <div class="text-sm text-gray-400">
-                                    <span class="font-semibold">Event:</span> {company.bankruptcyCause.details.eventName}
+                                <div>
+                                    <span class="font-semibold text-gray-400">Event:</span>
+                                    {company.bankruptcyCause.details.eventName}
                                 </div>
                             {/if}
                             {#if company.bankruptcyCause.details.actionType}
-                                <div class="text-sm text-gray-400">
-                                    <span class="font-semibold">Action Type:</span> {company.bankruptcyCause.details.actionType}
+                                <div>
+                                    <span class="font-semibold text-gray-400">Action type:</span>
+                                    {company.bankruptcyCause.details.actionType}
                                 </div>
                             {/if}
                         </div>

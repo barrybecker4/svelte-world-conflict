@@ -190,10 +190,7 @@ export function updateAiProductivityGain(macro: MacroState): void {
     const rawProductivityGain = computeProductivityGain(population.total, macro.laborForce);
     const bonus = getMilestoneStructuredAIBonus(macro);
     const policyScale = aiPolicyProductivityScale(macro);
-    macro.aiProductivityGain = Math.min(
-        getProductivityCap(macro),
-        (rawProductivityGain + bonus) * policyScale
-    );
+    macro.aiProductivityGain = Math.min(getProductivityCap(macro), (rawProductivityGain + bonus) * policyScale);
 }
 
 export function updateGlobalAIPopulation(macro: MacroState, gameYear: number): void {

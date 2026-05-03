@@ -1,4 +1,5 @@
 import type { InvestmentOrder } from '$lib/game/types';
+import { BTC_TRANSITION_CLOCK_STARTER_IDS } from '$lib/game/macro/bitcoinTransitionPath';
 import { addDays } from '$lib/game/utils/dateUtils';
 import { getBitcoinStandardTriggerDate } from '$lib/game/utils/bitcoinStandardSchedule';
 import type { AIDecisionContext } from '../../shared/context';
@@ -31,7 +32,8 @@ function hasBitcoinStandardConversionCompleted(company: AIDecisionContext['compa
 
 export function buildBitcoinStandardConversionOrder(context: AIDecisionContext): InvestmentOrder | null {
     const { company, macro, currentDate } = context;
-    if (!macro.occurredEventIds?.includes('bitcoin_standard_approaching')) return null;
+    const occurred = macro.occurredEventIds ?? [];
+    if (!BTC_TRANSITION_CLOCK_STARTER_IDS.some(id => occurred.includes(id))) return null;
     if (macro.monetaryStandard === 'bitcoin') return null;
     if ((macro.assetPrices.bitcoin ?? 0) <= 0) return null;
     if (company.cash < MIN_CASH_FOR_BITCOIN_STANDARD_CONVERSION) return null;

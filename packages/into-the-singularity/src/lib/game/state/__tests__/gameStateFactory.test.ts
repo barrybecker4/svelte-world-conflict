@@ -117,7 +117,14 @@ describe('createInitialGameStateFromSlots', () => {
         const config = minimalConfig();
         const playerSlots: PlayerSlot[] = [
             { slotIndex: 0, type: 'Set' },
-            { slotIndex: 1, type: 'AI', name: 'Strategy', difficulty: 'medium', stance: 'diversified', aiCompanyPreset: 'strategy' }
+            {
+                slotIndex: 1,
+                type: 'AI',
+                name: 'Strategy',
+                difficulty: 'medium',
+                stance: 'diversified',
+                aiCompanyPreset: 'strategy'
+            }
         ];
         const players: PlayerRecord[] = [
             { playerId: 'human-1', name: 'Human', slotIndex: 0, isAI: false, joinedAt: 0 },

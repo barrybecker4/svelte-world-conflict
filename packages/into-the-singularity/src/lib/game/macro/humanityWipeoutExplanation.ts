@@ -6,8 +6,7 @@ const TERMINAL_EXTINCTION_IDS = new Set(['humanity_wipeout', 'nuclear_war_extinc
 
 const NARRATIVE_TYPES = new Set<GameEvent['type']>(['black_swan', 'world_event']);
 
-const CLOSING_LINE =
-    'No winner remained—civilization did not survive long enough for the markets to matter.';
+const CLOSING_LINE = 'No winner remained—civilization did not survive long enough for the markets to matter.';
 
 const GENERIC_FALLBACK_LINES = [
     'Compounding shocks—war, biology, and climate—crossed a threshold no treasury could hedge. The lights went out in clusters, then in continents, then everywhere the ledgers still tried to count.',

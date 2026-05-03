@@ -128,8 +128,7 @@ function treeDepthImpulseEnvelope(achievedCount: number): number {
     const n = achievedCount;
     const earlyRamp =
         TREE_DEPTH_ENVELOPE_EARLY_START +
-        (1 - TREE_DEPTH_ENVELOPE_EARLY_START) *
-            Math.min(1, n / Math.max(1, TREE_DEPTH_ENVELOPE_EARLY_RAMP_FULL));
+        (1 - TREE_DEPTH_ENVELOPE_EARLY_START) * Math.min(1, n / Math.max(1, TREE_DEPTH_ENVELOPE_EARLY_RAMP_FULL));
     const parallelThrottle = Math.min(1, TREE_DEPTH_ENVELOPE_PARALLEL_BASE + n * TREE_DEPTH_ENVELOPE_PARALLEL_SLOPE);
     const opening =
         n >= TREE_DEPTH_ENVELOPE_OPENING_UNTIL
@@ -202,10 +201,7 @@ export function earthboundSpacePolicyProgressMultiplier(macro: MacroState, miles
         }
     }
     const order = Math.max(0, milestone.displayOrder ?? 0);
-    return Math.max(
-        EARTHBOUND_SPACE_PROGRESS_FLOOR,
-        1 - EARTHBOUND_SPACE_ORDER_SLOW_PER_STEP * order
-    );
+    return Math.max(EARTHBOUND_SPACE_PROGRESS_FLOOR, 1 - EARTHBOUND_SPACE_ORDER_SLOW_PER_STEP * order);
 }
 
 /**
@@ -279,9 +275,7 @@ function computeMacroTechImpulseCore(macro: MacroState): number {
         techPolicyClimateFactor;
     const n = macro.achievedMilestones?.length ?? 0;
     const cumulativeMomentum = 1 + cumulativeTechMomentumBonus(n) * climateMomentumScale;
-    return (
-        base * cumulativeMomentum * treeDepthImpulseEnvelope(n) * GLOBAL_MILESTONE_PROGRESS_IMPULSE_SCALE
-    );
+    return base * cumulativeMomentum * treeDepthImpulseEnvelope(n) * GLOBAL_MILESTONE_PROGRESS_IMPULSE_SCALE;
 }
 
 /**

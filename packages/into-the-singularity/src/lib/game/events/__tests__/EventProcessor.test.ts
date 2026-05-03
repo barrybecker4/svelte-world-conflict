@@ -3,7 +3,8 @@ import {
     processBlackSwanEvents,
     cleanupExpiredEvents,
     triggerBitcoinStandardEvent,
-    triggerBitcoinStandardApproachingEvent
+    triggerBitcoinStandardApproachingEvent,
+    triggerBitcoinTransitionClock
 } from '$lib/game/events/EventProcessor';
 import { checkPendingCascades } from '$lib/game/events/processor/cascades';
 import { getAvailableEvents } from '$lib/game/events/eventCatalog';
@@ -487,7 +488,34 @@ describe('processBlackSwanEvents', () => {
         expect(c.cash).toBeGreaterThan(800_000);
     });
 
-    it('triggerBitcoinStandardApproachingEvent pushes event and queues bitcoin_standard cascade six months later', () => {
+    it('triggerBitcoinTransitionClock on gradual path queues milestones and final bitcoin_standard five to ten years out', () => {
+        const currentDate = new Date('2030-06-15');
+        const state = minimalGameState({
+            currentDate,
+            macro: {
+                ...minimalGameState().macro,
+                monetaryStandard: 'transitional',
+                bitcoinAdoption: 76,
+                fiatConfidence: 70,
+                occurredEventIds: [],
+                pendingCascades: []
+            } as unknown as MacroState
+        });
+
+        triggerBitcoinTransitionClock(state, () => 0);
+
+        expect(state.macro.btcTransitionPath).toBe('gradual');
+        expect(state.macro.occurredEventIds).toContain('btc_transition_strategic_commitment');
+        const bs = state.macro.pendingCascades.find(c => c.eventId === 'bitcoin_standard');
+        expect(bs).toBeDefined();
+        const spanMs = bs!.triggerDate.getTime() - currentDate.getTime();
+        const spanYears = spanMs / (365.25 * 24 * 60 * 60 * 1000);
+        expect(spanYears).toBeGreaterThanOrEqual(4.9);
+        expect(spanYears).toBeLessThanOrEqual(10.1);
+        expect(state.macro.plannedBitcoinStandardDate?.getTime()).toBe(bs!.triggerDate.getTime());
+    });
+
+    it('triggerBitcoinStandardApproachingEvent pushes event and queues bitcoin_standard cascade twelve months later', () => {
         const startDate = new Date('2030-01-01');
         const currentDate = new Date('2030-06-15');
         const state = minimalGameState({
@@ -508,17 +536,17 @@ describe('processBlackSwanEvents', () => {
         expect(state.macro.pendingCascades.length).toBeGreaterThanOrEqual(1);
         const bitcoinStandardCascade = state.macro.pendingCascades.find(c => c.eventId === 'bitcoin_standard');
         expect(bitcoinStandardCascade).toBeDefined();
-        const sixMonthsLater = new Date(currentDate);
-        sixMonthsLater.setMonth(sixMonthsLater.getMonth() + 6);
-        expect(bitcoinStandardCascade!.triggerDate.getFullYear()).toBe(sixMonthsLater.getFullYear());
-        expect(bitcoinStandardCascade!.triggerDate.getMonth()).toBe(sixMonthsLater.getMonth());
+        const twelveMonthsLater = new Date(currentDate);
+        twelveMonthsLater.setMonth(twelveMonthsLater.getMonth() + 12);
+        expect(bitcoinStandardCascade!.triggerDate.getFullYear()).toBe(twelveMonthsLater.getFullYear());
+        expect(bitcoinStandardCascade!.triggerDate.getMonth()).toBe(twelveMonthsLater.getMonth());
         const logEntry = state.eventLog.find(
             e =>
                 e.type === 'world_event' && (e.data as { eventId?: string })?.eventId === 'bitcoin_standard_approaching'
         );
         expect(logEntry).toBeDefined();
         expect(logEntry?.description).not.toContain('{TRANSITION_DATE}');
-        expect(logEntry?.description).toMatch(/\bDecember\b.*2030/);
+        expect(logEntry?.description).toMatch(/\bJune\b.*2031/);
     });
 
     it('when bitcoin_standard cascade fires, conversion uses penalty multiplier (2x price = half BTC)', () => {
@@ -532,6 +560,7 @@ describe('processBlackSwanEvents', () => {
             macro: {
                 ...minimalGameState().macro,
                 monetaryStandard: 'transitional',
+                btcTransitionPath: 'crisis',
                 occurredEventIds: ['btc_quantum_proof'],
                 pendingCascades: [{ eventId: 'bitcoin_standard', triggerDate: currentDate }],
                 assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: btcPrice, realEstate: 300_000 }
@@ -550,6 +579,35 @@ describe('processBlackSwanEvents', () => {
         const atPenaltyBtc = cashDollars / (btcPrice * 2);
         expect(c.cash).toBe(atPenaltyBtc);
         expect(c.cash).toBeLessThan(atMarketBtc);
+    });
+
+    it('when bitcoin_standard cascade fires on gradual path, conversion uses market multiplier (no penalty)', () => {
+        const startDate = new Date('2030-01-01');
+        const currentDate = new Date('2030-02-15');
+        const btcPrice = 50_000;
+        const cashDollars = 1_000_000;
+        const state = minimalGameState({
+            config: { blackSwanMultiplier: 1, startDate } as GameState['config'],
+            currentDate,
+            macro: {
+                ...minimalGameState().macro,
+                monetaryStandard: 'transitional',
+                btcTransitionPath: 'gradual',
+                occurredEventIds: ['btc_quantum_proof'],
+                pendingCascades: [{ eventId: 'bitcoin_standard', triggerDate: currentDate }],
+                assetPrices: { stockIndex: 100, bondIndex: 100, gold: 2000, bitcoin: btcPrice, realEstate: 300_000 }
+            } as unknown as MacroState,
+            companies: new Map([
+                ['c1', minimalCompany({ id: 'c1', cash: cashDollars, portfolio: createEmptyPortfolio() })]
+            ])
+        });
+
+        processBlackSwanEvents(state);
+
+        expect(state.macro.monetaryStandard).toBe('bitcoin');
+        const c = state.companies.get('c1')!;
+        const atMarketBtc = cashDollars / btcPrice;
+        expect(c.cash).toBeCloseTo(atMarketBtc, 8);
     });
 
     it('reduces debtToGdp at transition using government BTC reserve (one-time paydown)', () => {
@@ -657,6 +715,32 @@ describe('processBlackSwanEvents', () => {
                 ...minimalGameState().macro,
                 monetaryStandard: 'transitional',
                 occurredEventIds: ['bitcoin_standard_approaching', 'btc_quantum_proof'],
+                pendingCascades: [],
+                assetPrices: {
+                    stockIndex: 100,
+                    bondIndex: 100,
+                    gold: 2000,
+                    bitcoin: 50_000,
+                    realEstate: 300_000
+                }
+            } as unknown as MacroState
+        });
+
+        processBlackSwanEvents(state);
+
+        expect(state.macro.monetaryStandard).toBe('bitcoin');
+        expect(state.macro.occurredEventIds).toContain('bitcoin_standard');
+    });
+
+    it('fires bitcoin_standard via recovery when gradual clock started and quantum proof arrives late', () => {
+        const currentDate = new Date('2030-12-01');
+        const state = minimalGameState({
+            config: { blackSwanMultiplier: 1, startDate: new Date('2030-01-01') } as GameState['config'],
+            currentDate,
+            macro: {
+                ...minimalGameState().macro,
+                monetaryStandard: 'transitional',
+                occurredEventIds: ['btc_transition_strategic_commitment', 'btc_quantum_proof'],
                 pendingCascades: [],
                 assetPrices: {
                     stockIndex: 100,

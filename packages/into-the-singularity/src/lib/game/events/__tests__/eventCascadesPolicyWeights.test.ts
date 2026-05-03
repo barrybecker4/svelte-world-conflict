@@ -4,9 +4,7 @@ import type { BlackSwanEvent, GameState } from '../../types';
 import { effectiveExclusiveCascadeWeight, filterEligibleCascadeTriggers } from '../eventCascades';
 
 function stateWithPolicies(policies: Record<string, 'yes' | 'no'>): GameState {
-    const policyDecisions = new Map(
-        Object.entries(policies).map(([id, outcome]) => [id, { outcome }])
-    );
+    const policyDecisions = new Map(Object.entries(policies).map(([id, outcome]) => [id, { outcome }]));
     return {
         config: { negativeOutcomeBias: 1 } as GameState['config'],
         macro: {
@@ -26,9 +24,15 @@ describe('cascade trigger policy gating and weights', () => {
         if (!hedonic) throw new Error('missing hedonic');
         const withSurv = hedonic.cascadeTriggers.find(t => t.targetEvent === 'surveillance_total_state');
         if (!withSurv?.requiresAllPolicies) throw new Error('expected requiresAllPolicies on surveillance cascade');
-        const eligibleRegulated = filterEligibleCascadeTriggers([withSurv], stateWithPolicies({ tech_read_thoughts: 'yes' }));
+        const eligibleRegulated = filterEligibleCascadeTriggers(
+            [withSurv],
+            stateWithPolicies({ tech_read_thoughts: 'yes' })
+        );
         expect(eligibleRegulated).toHaveLength(0);
-        const eligibleUnregulated = filterEligibleCascadeTriggers([withSurv], stateWithPolicies({ tech_read_thoughts: 'no' }));
+        const eligibleUnregulated = filterEligibleCascadeTriggers(
+            [withSurv],
+            stateWithPolicies({ tech_read_thoughts: 'no' })
+        );
         expect(eligibleUnregulated).toHaveLength(1);
     });
 

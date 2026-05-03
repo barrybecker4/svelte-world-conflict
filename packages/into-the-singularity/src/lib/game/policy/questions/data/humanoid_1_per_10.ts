@@ -22,9 +22,7 @@ export const POLICY_QUESTIONS_HUMANOID_1_PER_10: PolicyQuestion[] = [
                 description: 'Large deployments fund robotics advances'
             }
         ],
-        effectsNo: [
-            { macroField: 'politicalStability', type: 'macro_delta', value: 0, description: 'Status quo' }
-           ],
+        effectsNo: [{ macroField: 'politicalStability', type: 'macro_delta', value: 0, description: 'Status quo' }],
         consequenceYes: 'Crime goes down dramatically. Some potential for misuse',
         consequenceNo: 'Status quo',
         industryTamEffectsYes: [
@@ -44,7 +42,12 @@ export const POLICY_QUESTIONS_HUMANOID_1_PER_10: PolicyQuestion[] = [
         requirements: [{ decisionId: 'robot_emotional_bonds', value: 'yes' }],
         effectsYes: [
             { macroField: 'gdpGrowthRate', type: 'macro_delta', value: 0.005, description: 'More robot adoption' },
-            { macroField: 'politicalStability', type: 'macro_delta', value: -0.01, description: 'Moral decay concerns' },
+            {
+                macroField: 'politicalStability',
+                type: 'macro_delta',
+                value: -0.01,
+                description: 'Moral decay concerns'
+            },
             {
                 macroField: 'techProgressMultiplier_robotics',
                 type: 'macro_delta',

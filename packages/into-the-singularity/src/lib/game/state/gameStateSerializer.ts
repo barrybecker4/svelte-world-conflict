@@ -85,7 +85,9 @@ export function serializeGameState(gameState: GameState, humanPlayerIds?: Set<Pl
         gameState.currentDate instanceof Date ? gameState.currentDate.toISOString() : gameState.currentDate;
 
     const techMilestones: TechMilestone[] =
-        gameState.techMilestones?.length > 0 ? structuredClone(gameState.techMilestones) : snapshotTechMilestoneCatalogForSave();
+        gameState.techMilestones?.length > 0
+            ? structuredClone(gameState.techMilestones)
+            : snapshotTechMilestoneCatalogForSave();
 
     return {
         ...stateWithoutEvents,

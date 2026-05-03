@@ -1,0 +1,59 @@
+import { describe, it, expect } from 'vitest';
+import {
+    getBitcoinTransitionPath,
+    hasBitcoinTransitionClockStarted,
+    sampleGradualTransitionSegmentYears
+} from '../bitcoinTransitionPath';
+import type { MacroState } from '$lib/game/types';
+
+function macro(overrides: Partial<MacroState> = {}): MacroState {
+    return {
+        fiatConfidence: 60,
+        cumulativeInflation: 0.2,
+        debtToGdp: 1.1,
+        inflationRate: 0.05,
+        occurredEventIds: [],
+        ...overrides
+    } as MacroState;
+}
+
+describe('getBitcoinTransitionPath', () => {
+    it('returns crisis when sovereign debt crisis occurred', () => {
+        expect(getBitcoinTransitionPath(macro({ occurredEventIds: ['sovereign_debt_crisis'] }))).toBe('crisis');
+    });
+
+    it('returns crisis when fiat confidence is very low', () => {
+        expect(getBitcoinTransitionPath(macro({ fiatConfidence: 30 }))).toBe('crisis');
+    });
+
+    it('returns crisis when cumulative inflation is extreme', () => {
+        expect(getBitcoinTransitionPath(macro({ cumulativeInflation: 2 }))).toBe('crisis');
+    });
+
+    it('returns gradual when macro is calm', () => {
+        expect(getBitcoinTransitionPath(macro())).toBe('gradual');
+    });
+});
+
+describe('hasBitcoinTransitionClockStarted', () => {
+    it('is true after crisis or gradual starter', () => {
+        expect(hasBitcoinTransitionClockStarted({ occurredEventIds: ['bitcoin_standard_approaching'] })).toBe(true);
+        expect(hasBitcoinTransitionClockStarted({ occurredEventIds: ['btc_transition_strategic_commitment'] })).toBe(
+            true
+        );
+        expect(hasBitcoinTransitionClockStarted({ occurredEventIds: [] })).toBe(false);
+    });
+});
+
+describe('sampleGradualTransitionSegmentYears', () => {
+    it('returns four integers each at least 1 summing to 5–10', () => {
+        for (let i = 0; i < 30; i++) {
+            const rng = () => (Math.sin(i * 17.23) + 1) / 2;
+            const segs = sampleGradualTransitionSegmentYears(rng);
+            expect(segs.every(y => y >= 1)).toBe(true);
+            const sum = segs[0] + segs[1] + segs[2] + segs[3];
+            expect(sum).toBeGreaterThanOrEqual(5);
+            expect(sum).toBeLessThanOrEqual(10);
+        }
+    });
+});

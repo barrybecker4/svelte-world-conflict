@@ -42,7 +42,8 @@ export const TECHNOLOGY_DISASTER_EVENTS: BlackSwanEvent[] = [
             {
                 type: 'tech_progress_event_factor',
                 factor: 0.79,
-                description: 'Global R&D and deployment slow amid disaster response and moratoriums on advanced fabrication'
+                description:
+                    'Global R&D and deployment slow amid disaster response and moratoriums on advanced fabrication'
             }
         ],
         secondaryEffects: [],

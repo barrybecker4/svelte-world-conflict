@@ -51,7 +51,7 @@ Weekly: Set budget allocations → Daily: Simulation ticks → Observe: Updates 
 
 ### AI Employee Tiers
 
-Availability, human-equivalent weights, base annual cost, and how monthly cost is 
+Availability, human-equivalent weights, base annual cost, and how monthly cost is
 derived (`getAIMonthlyCost` / year-over-year decay) all live in one place: [src/lib/game/constants/config/aiTiers.ts](src/lib/game/constants/config/aiTiers.ts).
 
 ### Key Tech Milestones

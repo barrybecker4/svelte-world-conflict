@@ -119,6 +119,18 @@ export interface BankruptcyCause {
         playerName?: string;
         eventName?: string;
         eventType?: string;
+        mechanism?: 'valuation_zero' | 'share_price_delisting';
+        rawValuation?: number;
+        previousValuation?: number;
+        sharePrice?: number;
+        baselineSharePrice?: number;
+        minSharePriceThreshold?: number;
+        annualOperatingCosts?: number;
+        cash?: number;
+        netCash?: number;
+        dailyRevenue?: number;
+        portfolioValue?: number;
+        sharePriceToBaselineRatio?: number;
     };
 }
 

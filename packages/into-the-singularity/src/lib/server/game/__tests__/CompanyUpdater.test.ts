@@ -153,6 +153,7 @@ describe('updateCompany', () => {
         updateCompany(company, state);
 
         expect(company.status).toBe('bankrupt');
+        expect(company.bankruptcyCause?.details?.mechanism).toBe('valuation_zero');
         expect(company.valuation).toBe(0);
         expect(company.sharePrice).toBe(0);
         const portfolioValue = calculatePortfolioValue(company.portfolio, state.macro, state.companies);
@@ -221,6 +222,7 @@ describe('updateCompany', () => {
             updateCompany(company, state);
 
             expect(company.status).toBe('bankrupt');
+            expect(company.bankruptcyCause?.details?.mechanism).toBe('share_price_delisting');
             expect(company.valuation).toBe(0);
             expect(company.sharePrice).toBe(0);
             const portfolioValue = calculatePortfolioValue(company.portfolio, state.macro, state.companies);

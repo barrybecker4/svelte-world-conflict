@@ -381,10 +381,16 @@ describe('decideInvestments', () => {
         });
         const ordersHard = decideInvestments(ctxHard);
         const ordersEasy = decideInvestments(ctxEasy);
-        const btcHard = ordersHard.filter(o => o.asset === 'bitcoin' && o.side === 'buy').reduce((s, o) => s + o.amount, 0);
-        const btcEasy = ordersEasy.filter(o => o.asset === 'bitcoin' && o.side === 'buy').reduce((s, o) => s + o.amount, 0);
+        const btcHard = ordersHard
+            .filter(o => o.asset === 'bitcoin' && o.side === 'buy')
+            .reduce((s, o) => s + o.amount, 0);
+        const btcEasy = ordersEasy
+            .filter(o => o.asset === 'bitcoin' && o.side === 'buy')
+            .reduce((s, o) => s + o.amount, 0);
         expect(btcHard).toBeGreaterThan(btcEasy);
-        expect(getInvestmentCapPercent(ctxHard, true, true)).toBeGreaterThan(getInvestmentCapPercent(ctxEasy, true, true));
+        expect(getInvestmentCapPercent(ctxHard, true, true)).toBeGreaterThan(
+            getInvestmentCapPercent(ctxEasy, true, true)
+        );
     });
 
     it('hard AI allocates more BTC than medium at the same adoption and cash', () => {
@@ -659,7 +665,9 @@ describe('decideInvestments', () => {
         const strategyBtc = strategyOrders
             .filter(o => o.asset === 'bitcoin' && o.side === 'buy')
             .reduce((sum, o) => sum + o.amount, 0);
-        const googleBtc = googleOrders.filter(o => o.asset === 'bitcoin' && o.side === 'buy').reduce((sum, o) => sum + o.amount, 0);
+        const googleBtc = googleOrders
+            .filter(o => o.asset === 'bitcoin' && o.side === 'buy')
+            .reduce((sum, o) => sum + o.amount, 0);
         expect(strategyBtc).toBeGreaterThan(googleBtc);
     });
 });

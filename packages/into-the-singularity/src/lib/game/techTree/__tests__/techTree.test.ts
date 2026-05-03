@@ -108,71 +108,69 @@ describe('advanceGlobalTech', () => {
         expect(secondCount).toBe(1);
     });
 
-    it(
-        'anti-tech policy path substantially delays singularity (unlikely before 2040)',
-        { timeout: 60_000 },
-        () => {
-            const macro = minimalMacro({
-                achievedMilestones: ['advanced_llms'],
-                achievedMilestoneDates: { advanced_llms: new Date(2026, 0, 1).toISOString() },
-                techProgressMultiplier: {
-                    ai: 1,
-                    robotics: 1,
-                    energy: 1,
-                    materials: 1,
-                    biotech: 1,
-                    neurotech: 1,
-                    quantum: 1,
-                    space: 1
-                }
-            });
-            const catalog = milestoneCatalogClone();
-
-            const antiTechScore = (effects: PolicyEffectDescriptor[]): number => {
-                return effects.reduce((sum, e) => {
-                    const v = e.value;
-                    if (e.macroField.startsWith('techProgressMultiplier_')) {
-                        if (e.type === 'macro_delta') return sum + Math.max(0, -v) * 2 - Math.max(0, v);
-                        if (e.type === 'macro_absolute') return sum + Math.max(0, 1 - v) * 1.5;
-                    }
-                    if (e.macroField === 'aiProductivityGain' && e.type === 'macro_delta') return sum + Math.max(0, -v) * 2;
-                    if (e.macroField === 'gdpGrowthRate' && e.type === 'macro_delta') return sum + Math.max(0, -v) * 1.2;
-                    if (e.macroField === 'energyCostMultiplier' && e.type === 'macro_delta') return sum + Math.max(0, v) * 1.5;
-                    if (e.macroField === 'politicalStability' && e.type === 'macro_delta') return sum + Math.max(0, -v) * 0.8;
-                    if (e.macroField === 'fearIndex' && e.type === 'macro_delta') return sum + Math.max(0, v) * 0.8;
-                    return sum;
-                }, 0);
-            };
-
-            const chosen = new Map<string, 'yes' | 'no'>();
-            const canResolve = (q: PolicyQuestion): boolean =>
-                q.requirements.every(req => chosen.get(req.decisionId) === req.value);
-
-            let progress = true;
-            while (progress) {
-                progress = false;
-                for (const q of POLICY_QUESTIONS) {
-                    if (chosen.has(q.id)) continue;
-                    if (!canResolve(q)) continue;
-                    const yesScore = antiTechScore(q.effectsYes);
-                    const noScore = antiTechScore(q.effectsNo);
-                    const outcome: 'yes' | 'no' = yesScore >= noScore ? 'yes' : 'no';
-                    applyPolicyDecisionEffects(macro, q, outcome);
-                    chosen.set(q.id, outcome);
-                    progress = true;
-                }
+    it('anti-tech policy path substantially delays singularity (unlikely before 2040)', { timeout: 60_000 }, () => {
+        const macro = minimalMacro({
+            achievedMilestones: ['advanced_llms'],
+            achievedMilestoneDates: { advanced_llms: new Date(2026, 0, 1).toISOString() },
+            techProgressMultiplier: {
+                ai: 1,
+                robotics: 1,
+                energy: 1,
+                materials: 1,
+                biotech: 1,
+                neurotech: 1,
+                quantum: 1,
+                space: 1
             }
+        });
+        const catalog = milestoneCatalogClone();
 
-            let d = new Date(2026, 0, 1);
-            const daysTo2040 = 14 * 365;
-            for (let t = 0; t < daysTo2040; t++) {
-                advanceGlobalTech(macro, d, catalog, t);
-                d = new Date(d.getTime() + 86_400_000);
+        const antiTechScore = (effects: PolicyEffectDescriptor[]): number => {
+            return effects.reduce((sum, e) => {
+                const v = e.value;
+                if (e.macroField.startsWith('techProgressMultiplier_')) {
+                    if (e.type === 'macro_delta') return sum + Math.max(0, -v) * 2 - Math.max(0, v);
+                    if (e.type === 'macro_absolute') return sum + Math.max(0, 1 - v) * 1.5;
+                }
+                if (e.macroField === 'aiProductivityGain' && e.type === 'macro_delta') return sum + Math.max(0, -v) * 2;
+                if (e.macroField === 'gdpGrowthRate' && e.type === 'macro_delta') return sum + Math.max(0, -v) * 1.2;
+                if (e.macroField === 'energyCostMultiplier' && e.type === 'macro_delta')
+                    return sum + Math.max(0, v) * 1.5;
+                if (e.macroField === 'politicalStability' && e.type === 'macro_delta')
+                    return sum + Math.max(0, -v) * 0.8;
+                if (e.macroField === 'fearIndex' && e.type === 'macro_delta') return sum + Math.max(0, v) * 0.8;
+                return sum;
+            }, 0);
+        };
+
+        const chosen = new Map<string, 'yes' | 'no'>();
+        const canResolve = (q: PolicyQuestion): boolean =>
+            q.requirements.every(req => chosen.get(req.decisionId) === req.value);
+
+        let progress = true;
+        while (progress) {
+            progress = false;
+            for (const q of POLICY_QUESTIONS) {
+                if (chosen.has(q.id)) continue;
+                if (!canResolve(q)) continue;
+                const yesScore = antiTechScore(q.effectsYes);
+                const noScore = antiTechScore(q.effectsNo);
+                const outcome: 'yes' | 'no' = yesScore >= noScore ? 'yes' : 'no';
+                applyPolicyDecisionEffects(macro, q, outcome);
+                chosen.set(q.id, outcome);
+                progress = true;
             }
-
-            expect(macro.achievedMilestones).not.toContain('singularity');
         }
-    );
+
+        let d = new Date(2026, 0, 1);
+        const daysTo2040 = 14 * 365;
+        for (let t = 0; t < daysTo2040; t++) {
+            advanceGlobalTech(macro, d, catalog, t);
+            d = new Date(d.getTime() + 86_400_000);
+        }
+
+        expect(macro.achievedMilestones).not.toContain('singularity');
+    });
 
     it(
         'anti-tech policy path is materially slower than neutral policy baseline by late 2030s',
@@ -203,11 +201,16 @@ describe('advanceGlobalTech', () => {
                                 if (e.type === 'macro_delta') return sum + Math.max(0, -v) * 2 - Math.max(0, v);
                                 if (e.type === 'macro_absolute') return sum + Math.max(0, 1 - v) * 1.5;
                             }
-                            if (e.macroField === 'aiProductivityGain' && e.type === 'macro_delta') return sum + Math.max(0, -v) * 2;
-                            if (e.macroField === 'gdpGrowthRate' && e.type === 'macro_delta') return sum + Math.max(0, -v) * 1.2;
-                            if (e.macroField === 'energyCostMultiplier' && e.type === 'macro_delta') return sum + Math.max(0, v) * 1.5;
-                            if (e.macroField === 'politicalStability' && e.type === 'macro_delta') return sum + Math.max(0, -v) * 0.8;
-                            if (e.macroField === 'fearIndex' && e.type === 'macro_delta') return sum + Math.max(0, v) * 0.8;
+                            if (e.macroField === 'aiProductivityGain' && e.type === 'macro_delta')
+                                return sum + Math.max(0, -v) * 2;
+                            if (e.macroField === 'gdpGrowthRate' && e.type === 'macro_delta')
+                                return sum + Math.max(0, -v) * 1.2;
+                            if (e.macroField === 'energyCostMultiplier' && e.type === 'macro_delta')
+                                return sum + Math.max(0, v) * 1.5;
+                            if (e.macroField === 'politicalStability' && e.type === 'macro_delta')
+                                return sum + Math.max(0, -v) * 0.8;
+                            if (e.macroField === 'fearIndex' && e.type === 'macro_delta')
+                                return sum + Math.max(0, v) * 0.8;
                             return sum;
                         }, 0);
                     };
@@ -390,9 +393,7 @@ describe('advanceGlobalTech', () => {
             });
             const catalog = [base('budget_multi_a'), base('budget_multi_b'), base('budget_multi_c')];
             advanceGlobalTech(macro, new Date(2027, 6, 1), catalog, 500);
-            expect(macro.achievedMilestones.filter(id => id.startsWith('budget_multi_'))).toEqual([
-                'budget_multi_a'
-            ]);
+            expect(macro.achievedMilestones.filter(id => id.startsWith('budget_multi_'))).toEqual(['budget_multi_a']);
             advanceGlobalTech(macro, new Date(2027, 8, 15), catalog, 560);
             expect(macro.achievedMilestones.filter(id => id.startsWith('budget_multi_'))).toEqual([
                 'budget_multi_a',

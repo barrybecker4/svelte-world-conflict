@@ -161,7 +161,8 @@ function applyEarlyGameLayoffCap(company: Company, state: GameState, requestedHu
     if (requestedHumanChange >= 0) return requestedHumanChange;
     if (!company.aiCompanyPreset) return requestedHumanChange;
 
-    const yearsSinceStart = (state.currentDate.getTime() - state.config.startDate.getTime()) / (365.25 * 24 * 60 * 60 * 1000);
+    const yearsSinceStart =
+        (state.currentDate.getTime() - state.config.startDate.getTime()) / (365.25 * 24 * 60 * 60 * 1000);
     if (yearsSinceStart >= EARLY_GAME_LAYOFF_YEARS) return requestedHumanChange;
 
     const maxEarlyLayoff = Math.max(1, Math.floor(company.humanEmployees * EARLY_GAME_LAYOFF_WEEKLY_CAP));

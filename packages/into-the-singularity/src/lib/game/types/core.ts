@@ -31,6 +31,9 @@ export type EndCondition =
 
 export type MonetaryStandard = 'fiat' | 'transitional' | 'bitcoin';
 
+/** Set when the Bitcoin transition clock starts; drives conversion penalty and copy. */
+export type BtcTransitionPath = 'crisis' | 'gradual';
+
 export type PlayerId = string;
 
 /** Strategic investment/R&D skew for AI companies (independent of difficulty). */

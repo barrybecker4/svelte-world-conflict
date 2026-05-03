@@ -32,8 +32,8 @@ export const POLICY_QUESTIONS_PROTO_AGI: PolicyQuestion[] = [
                 macroField: 'bitcoinAdoption',
                 type: 'macro_delta',
                 value: 1,
-                description: 'AI\'s use bitcoin for transactions'
-            },
+                description: "AI's use bitcoin for transactions"
+            }
         ],
         effectsNo: [
             {
@@ -46,7 +46,8 @@ export const POLICY_QUESTIONS_PROTO_AGI: PolicyQuestion[] = [
                 macroField: 'gdpGrowthRate',
                 type: 'macro_delta',
                 value: -0.015,
-                description: 'Slow growth in economy' },
+                description: 'Slow growth in economy'
+            },
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',

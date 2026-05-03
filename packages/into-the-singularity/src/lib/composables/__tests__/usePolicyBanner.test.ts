@@ -83,14 +83,10 @@ describe('usePolicyBanner helpers', () => {
         };
         const gameState = {
             macro,
-            companies: new Map([
-                ['c1', { founderId: 'player-1', status: 'active' as const }]
-            ])
+            companies: new Map([['c1', { founderId: 'player-1', status: 'active' as const }]])
         } as unknown as GameState;
 
-        expect(hasPendingPolicyAwaitingActiveHumanVote(macro, gameState, new Set(['player-1']))).toBe(
-            false
-        );
+        expect(hasPendingPolicyAwaitingActiveHumanVote(macro, gameState, new Set(['player-1']))).toBe(false);
         expect(getHasPolicyVotePending(macro as never)).toBe(true);
     });
 

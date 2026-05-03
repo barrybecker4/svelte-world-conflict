@@ -75,7 +75,7 @@ describe('deserializeGameState', () => {
     });
 
     it('merges tech milestone globalProgress into module catalog when deserializing live GameState', () => {
-        const quantum = TECH_MILESTONES.find((m) => m.id === 'quantum_10_qubits');
+        const quantum = TECH_MILESTONES.find(m => m.id === 'quantum_10_qubits');
         if (!quantum) throw new Error('quantum_10_qubits');
         const prevModule = quantum.globalProgress;
         quantum.globalProgress = 99;
@@ -86,7 +86,7 @@ describe('deserializeGameState', () => {
             timeControl: new TimeControlImpl(1)
         });
         state.companies.set('c1', minimalCompany({ id: 'c1' }));
-        const tm = state.techMilestones.find((m) => m.id === 'quantum_10_qubits');
+        const tm = state.techMilestones.find(m => m.id === 'quantum_10_qubits');
         if (!tm) throw new Error('quantum in snapshot');
         tm.globalProgress = 12.5;
 
