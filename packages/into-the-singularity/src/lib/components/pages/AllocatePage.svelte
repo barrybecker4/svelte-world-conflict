@@ -451,6 +451,8 @@
             industry={company.industry}
             currencyScaleTooltipMode={macro.monetaryStandard === 'bitcoin' ? 'compact' : 'usdFiat'}
             onBudgetChange={() => onBudgetChange()}
+            company={company}
+            macro={macro}
         />
 
         <AllocateWorkforceSection

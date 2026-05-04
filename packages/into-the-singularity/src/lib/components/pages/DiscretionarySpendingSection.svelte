@@ -1,7 +1,9 @@
 <script lang="ts">
-    import type { Industry, WeeklyBudget } from '$lib/game/types';
+    import type { Company, Industry, MacroState, WeeklyBudget } from '$lib/game/types';
     import { INDUSTRY_BUDGET_PREFERENCES, getRecommendedRange } from '$lib/game/constants/industryBudgetPreferences';
+    import { computeCumulativeMarginalImpacts } from '$lib/game/company/budget/discretionaryAllocationPreview';
     import BudgetSlider from './BudgetSlider.svelte';
+    import AllocationImpactRow from './AllocationImpactRow.svelte';
     import { CurrencyAmount, MetricTooltip } from 'shared-ui';
     import type { CurrencyScaleTooltipMode } from 'shared-ui/utils/currencyScaleTooltip';
 
@@ -41,6 +43,8 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
         onBudgetChange?: () => void;
         industry?: Industry;
         currencyScaleTooltipMode?: CurrencyScaleTooltipMode;
+        company?: Company | null;
+        macro?: MacroState | null;
     }
 
     let {
@@ -52,10 +56,25 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
         normalizePercentages,
         onBudgetChange,
         industry,
-        currencyScaleTooltipMode = 'usdFiat'
+        currencyScaleTooltipMode = 'usdFiat',
+        company = null,
+        macro = null
     }: Props = $props();
 
     const prefs = $derived(industry ? INDUSTRY_BUDGET_PREFERENCES[industry] : undefined);
+
+    const impactCtx = $derived(company && macro ? { company, macro } : null);
+
+    const impactsActive = $derived(
+        impactCtx
+            ? computeCumulativeMarginalImpacts(
+                  impactCtx.company,
+                  impactCtx.macro,
+                  discretionaryBudget,
+                  budget
+              )
+            : null
+    );
 
     const rdAmount = $derived(discretionaryBudget * (budget.rdPercent / 100));
     const marketingAmount = $derived(discretionaryBudget * (budget.marketingPercent / 100));
@@ -199,5 +218,6 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
                 />
             </span>
         </div>
+        <AllocationImpactRow impacts={impactsActive} />
     </div>
 </div>
