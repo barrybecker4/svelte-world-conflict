@@ -1,12 +1,14 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
+    btcAmountExceedsDisplayCap,
     CurrencyDisplay,
     formatBitcoinAmount,
     formatChartBitcoin,
     formatBitcoinAmountOrThrow,
+    getDisplayCapSupply,
+    getBtcDisplayPrice,
     toNumeraireForDisplay,
-    toNumeraireForDisplayCost,
-    getBtcDisplayPrice
+    toNumeraireForDisplayCost
 } from '../currencyDisplay';
 import type { MacroState } from '$lib/game/types';
 import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '$lib/game/constants/gameConstants';
@@ -306,6 +308,20 @@ describe('CurrencyDisplay', () => {
     });
 });
 
+describe('btcAmountExceedsDisplayCap', () => {
+    it('does not flag float noise at the allocable ceiling', () => {
+        const macro = {
+            monetaryStandard: 'bitcoin' as const,
+            btcCirculatingSupply: BTC_AVAILABLE_SUPPLY,
+            assetPrices: { bitcoin: 100_000 }
+        } as unknown as MacroState;
+        const cap = getDisplayCapSupply(macro);
+        expect(btcAmountExceedsDisplayCap(cap, cap)).toBe(false);
+        expect(btcAmountExceedsDisplayCap(cap + 1e-9, cap)).toBe(false);
+        expect(btcAmountExceedsDisplayCap(cap + 1, cap)).toBe(true);
+    });
+});
+
 describe('formatBitcoinAmountOrThrow', () => {
     it('returns invalid message for non-finite btc', () => {
         expect(formatBitcoinAmountOrThrow(NaN, null, 'cash')).toContain('invalid');
@@ -327,6 +343,18 @@ describe('formatBitcoinAmountOrThrow', () => {
         const result = formatBitcoinAmountOrThrow(cap + 1, macro, 'cash');
         expect(result).toContain('exceeds supply');
         expect(result).toContain('max');
+    });
+
+    it('formats amounts at the engineered ceiling without exceeds message', () => {
+        const macro = {
+            monetaryStandard: 'bitcoin' as const,
+            btcCirculatingSupply: BTC_AVAILABLE_SUPPLY,
+            assetPrices: { bitcoin: 100_000 }
+        } as unknown as MacroState;
+        const cap = getDisplayCapSupply(macro);
+        const result = formatBitcoinAmountOrThrow(cap + 1e-9, macro, 'global GDP');
+        expect(result).not.toContain('exceeds supply');
+        expect(result.startsWith('₿')).toBe(true);
     });
 
     it('returns formatted btc when valid and under cap', () => {

@@ -34,6 +34,8 @@
         getBlackSwanRiskDeck
     } from '$lib/game/events/blackSwanRiskDeck';
     import { getNearestRivalSummary } from '$lib/client/industryCompetition';
+    import { computeWorldPageYoY } from '$lib/game/macro/worldMetricYoY';
+    import WorldMetricYoY from '$lib/components/pages/WorldMetricYoY.svelte';
 
     function formatInnovationPaceLabel(rdFocus: string | null | undefined): string {
         if (!rdFocus) return 'Balanced';
@@ -85,6 +87,11 @@
 
     // Window end = live game date so chart slides as time advances (not stale API currentDate)
     const chartWindowEndDate = $derived(deserializeDate(gameStateData?.currentDate ?? chartCurrentDate));
+
+    const worldYoY = $derived.by(() => {
+        if (!macro) return null;
+        return computeWorldPageYoY(macro, chartMacroHistory, chartWindowEndDate);
+    });
 
     // Get aggregated history data for selected time period
     let historyData = $derived(
@@ -223,21 +230,30 @@
                             Global Population
                             <MetricTooltip text="Total human population worldwide. Population growth affects economic demand and market size." />
                         </div>
-                        <div class="text-base font-semibold"><CompactNumber value={macro.globalPopulation} /></div>
+                        <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
+                            <div class="text-base font-semibold"><CompactNumber value={macro.globalPopulation} /></div>
+                            {#if worldYoY}<WorldMetricYoY yoy={worldYoY.globalPopulation} />{/if}
+                        </div>
                     </div>
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             Life Expectancy
                             <MetricTooltip text="Average number of years a person is expected to live. Advances in biotech and healthcare can increase life expectancy." />
                         </div>
-                        <div class="text-base font-semibold">{getEffectiveLifeExpectancy(macro).toFixed(0)} years</div>
+                        <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
+                            <div class="text-base font-semibold">{getEffectiveLifeExpectancy(macro).toFixed(0)} years</div>
+                            {#if worldYoY}<WorldMetricYoY yoy={worldYoY.lifeExpectancy} />{/if}
+                        </div>
                     </div>
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             Global AI Population
                             <MetricTooltip text="Total number of AI entities worldwide across all tiers. AI population growth reflects technological advancement and adoption." />
                         </div>
-                        <div class="text-base font-semibold"><CompactNumber value={macro.globalAIPopulation.total} /></div>
+                        <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
+                            <div class="text-base font-semibold"><CompactNumber value={macro.globalAIPopulation.total} /></div>
+                            {#if worldYoY}<WorldMetricYoY yoy={worldYoY.globalAIPopulation} />{/if}
+                        </div>
                     </div>
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
@@ -260,31 +276,40 @@
                             Global GDP
                             <MetricTooltip text={getMacroTooltip('globalGdp', macro.monetaryStandard)} />
                         </div>
-                        <div
-                            class="text-base font-semibold"
-                            title={getCompactNumberTooltip(worldGdpRawForTooltip) ?? undefined}
-                        >{formatLargeCurrency(
-                            macro.monetaryStandard === 'bitcoin' && macro.globalGdpBtc != null
-                                ? macro.globalGdpBtc
-                                : (macro.globalGdp ?? 100_000_000_000_000),
-                            macro, mode)}</div>
+                        <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
+                            <div
+                                class="text-base font-semibold"
+                                title={getCompactNumberTooltip(worldGdpRawForTooltip) ?? undefined}
+                            >{formatLargeCurrency(
+                                macro.monetaryStandard === 'bitcoin' && macro.globalGdpBtc != null
+                                    ? macro.globalGdpBtc
+                                    : (macro.globalGdp ?? 100_000_000_000_000),
+                                macro, mode)}</div>
+                            {#if worldYoY}<WorldMetricYoY yoy={worldYoY.globalGdp} />{/if}
+                        </div>
                     </div>
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             {macro.monetaryStandard === 'bitcoin' ? 'Real output growth' : 'GDP Growth Rate'}
                             <MetricTooltip text={getMacroTooltip('gdpGrowthRate', macro.monetaryStandard)} />
                         </div>
-                        <div class="text-base font-semibold">{(macro.gdpGrowthRate >= 1 ? (macro.gdpGrowthRate * 100).toFixed(0) : (macro.gdpGrowthRate * 100).toFixed(1))}%</div>
+                        <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
+                            <div class="text-base font-semibold">{(macro.gdpGrowthRate >= 1 ? (macro.gdpGrowthRate * 100).toFixed(0) : (macro.gdpGrowthRate * 100).toFixed(1))}%</div>
+                            {#if worldYoY}<WorldMetricYoY yoy={worldYoY.gdpGrowthRate} />{/if}
+                        </div>
                     </div>
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             Inflation
                             <MetricTooltip text={getMacroTooltip('inflation', macro.monetaryStandard)} />
                         </div>
-                        <div class="text-base font-semibold">
-                            {macro.monetaryStandard === 'bitcoin'
-                                ? `-${(macro.btcDeflationRate * 100).toFixed(1)}%`
-                                : `+${(macro.inflationRate * 100).toFixed(1)}%`}
+                        <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
+                            <div class="text-base font-semibold">
+                                {macro.monetaryStandard === 'bitcoin'
+                                    ? `-${(macro.btcDeflationRate * 100).toFixed(1)}%`
+                                    : `+${(macro.inflationRate * 100).toFixed(1)}%`}
+                            </div>
+                            {#if worldYoY}<WorldMetricYoY yoy={worldYoY.inflation} />{/if}
                         </div>
                     </div>
                     <div>
@@ -292,41 +317,56 @@
                             Unemployment
                             <MetricTooltip text={getMacroTooltip('unemployment', macro.monetaryStandard)} />
                         </div>
-                        <div class="text-base font-semibold">{Math.min(100, Math.max(0, macro.unemploymentRate * 100)).toFixed(1)}%</div>
+                        <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
+                            <div class="text-base font-semibold">{Math.min(100, Math.max(0, macro.unemploymentRate * 100)).toFixed(1)}%</div>
+                            {#if worldYoY}<WorldMetricYoY yoy={worldYoY.unemployment} />{/if}
+                        </div>
                     </div>
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             Interest Rate
                             <MetricTooltip text="The base interest rate in the economy. Higher rates make borrowing more expensive and can slow economic growth, but also increase returns on savings and bonds." />
                         </div>
-                        <div class="text-base font-semibold">{(macro.interestRate * 100).toFixed(1)}%</div>
+                        <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
+                            <div class="text-base font-semibold">{(macro.interestRate * 100).toFixed(1)}%</div>
+                            {#if worldYoY}<WorldMetricYoY yoy={worldYoY.interestRate} />{/if}
+                        </div>
                     </div>
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             Debt/GDP
                             <MetricTooltip text={getMacroTooltip('debtToGdp', macro.monetaryStandard)} />
                         </div>
-                        <div class="text-base font-semibold">{(macro.debtToGdp * 100).toFixed(0)}%</div>
+                        <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
+                            <div class="text-base font-semibold">{(macro.debtToGdp * 100).toFixed(0)}%</div>
+                            {#if worldYoY}<WorldMetricYoY yoy={worldYoY.debtToGdp} />{/if}
+                        </div>
                     </div>
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             Energy Throughput
                             <MetricTooltip text={getMacroTooltip('energyThroughput', macro.monetaryStandard)} />
                         </div>
-                        <div
-                            class="text-base font-semibold"
-                            title={getCompactNumberTooltip(macro.energyThroughputTwPerDay ?? 18) ?? undefined}
-                        >{formatEnergyThroughputTwPerDay(macro.energyThroughputTwPerDay ?? 18)}</div>
+                        <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
+                            <div
+                                class="text-base font-semibold"
+                                title={getCompactNumberTooltip(macro.energyThroughputTwPerDay ?? 18) ?? undefined}
+                            >{formatEnergyThroughputTwPerDay(macro.energyThroughputTwPerDay ?? 18)}</div>
+                            {#if worldYoY}<WorldMetricYoY yoy={worldYoY.energyThroughput} />{/if}
+                        </div>
                     </div>
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             Median Home {macro.monetaryStandard === 'bitcoin' ? '(₿)' : ''}
                             <MetricTooltip text={getMacroTooltip('medianHomePrice', macro.monetaryStandard)} />
                         </div>
-                        <div class="text-base font-semibold">
-                            {macro.monetaryStandard === 'bitcoin' && macro.medianHomePriceBtc != null
-                                ? formatCurrencyUtil(macro.medianHomePriceBtc, macro, mode)
-                                : (macro.assetPrices?.realEstate != null ? formatCurrencyUtil((macro.assetPrices.realEstate ?? 0) * MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX, macro, mode) : '—')}
+                        <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
+                            <div class="text-base font-semibold">
+                                {macro.monetaryStandard === 'bitcoin' && macro.medianHomePriceBtc != null
+                                    ? formatCurrencyUtil(macro.medianHomePriceBtc, macro, mode)
+                                    : (macro.assetPrices?.realEstate != null ? formatCurrencyUtil((macro.assetPrices.realEstate ?? 0) * MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX, macro, mode) : '—')}
+                            </div>
+                            {#if worldYoY}<WorldMetricYoY yoy={worldYoY.medianHome} />{/if}
                         </div>
                     </div>
                     <div>
@@ -334,7 +374,10 @@
                             Market Sentiment
                             <MetricTooltip text="Overall investor confidence and market mood on a scale of 0-100. Higher sentiment boosts asset prices and company valuations." />
                         </div>
-                        <div class="text-base font-semibold">{(macro.marketSentiment * 100).toFixed(0)}/100</div>
+                        <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
+                            <div class="text-base font-semibold">{(macro.marketSentiment * 100).toFixed(0)}/100</div>
+                            {#if worldYoY}<WorldMetricYoY yoy={worldYoY.marketSentiment} />{/if}
+                        </div>
                     </div>
                     {#if macro.monetaryStandard !== 'bitcoin'}
                     <div>
@@ -342,14 +385,20 @@
                             Bitcoin Adoption
                             <MetricTooltip text="The percentage of the global economy using Bitcoin as a monetary standard. Higher adoption accelerates the transition to Bitcoin standard." />
                         </div>
-                        <div class="text-base font-semibold">{macro.bitcoinAdoption.toFixed(1)}%</div>
+                        <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
+                            <div class="text-base font-semibold">{macro.bitcoinAdoption.toFixed(1)}%</div>
+                            {#if worldYoY}<WorldMetricYoY yoy={worldYoY.bitcoinAdoption} />{/if}
+                        </div>
                     </div>
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             Fiat Confidence
                             <MetricTooltip text="Public confidence in traditional fiat currency on a scale of 0-100. Lower confidence accelerates Bitcoin adoption and transition to Bitcoin standard." />
                         </div>
-                        <div class="text-base font-semibold">{macro.fiatConfidence.toFixed(1)}/100</div>
+                        <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
+                            <div class="text-base font-semibold">{macro.fiatConfidence.toFixed(1)}/100</div>
+                            {#if worldYoY}<WorldMetricYoY yoy={worldYoY.fiatConfidence} />{/if}
+                        </div>
                     </div>
                     {/if}
                     <div>
@@ -357,9 +406,12 @@
                             Monetary Standard
                             <MetricTooltip text="The current monetary system: Fiat (traditional currency), Transitional (mixed system), or Bitcoin (hard money standard). Bitcoin standard causes deflation and changes economic dynamics." />
                         </div>
-                        <div class="text-base font-semibold capitalize flex items-center gap-2">
-                            {macro.monetaryStandard === 'bitcoin' ? '₿' : macro.monetaryStandard === 'transitional' ? '⚡' : '$'}
-                            {macro.monetaryStandard}
+                        <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
+                            <div class="text-base font-semibold capitalize flex items-center gap-2">
+                                {macro.monetaryStandard === 'bitcoin' ? '₿' : macro.monetaryStandard === 'transitional' ? '⚡' : '$'}
+                                {macro.monetaryStandard}
+                            </div>
+                            {#if worldYoY}<WorldMetricYoY yoy={worldYoY.monetaryStandard} />{/if}
                         </div>
                     </div>
                     <div>
@@ -367,21 +419,30 @@
                             AI Workforce %
                             <MetricTooltip text="The percentage of the global workforce that consists of AI employees. Higher percentages indicate greater automation and technological advancement." />
                         </div>
-                        <div class="text-base font-semibold">{(currentAIWorkforcePct * 100).toFixed(1)}%</div>
+                        <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
+                            <div class="text-base font-semibold">{(currentAIWorkforcePct * 100).toFixed(1)}%</div>
+                            {#if worldYoY}<WorldMetricYoY yoy={worldYoY.aiWorkforcePct} />{/if}
+                        </div>
                     </div>
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             Political Stability
                             <MetricTooltip text="Measures societal and institutional stability on a scale of 0-100. Events and policy decisions can raise or lower it; low stability increases risk and can affect markets." />
                         </div>
-                        <div class="text-base font-semibold">{Math.round(macro.politicalStability <= 1 ? macro.politicalStability * 100 : macro.politicalStability)}/100</div>
+                        <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
+                            <div class="text-base font-semibold">{Math.round(macro.politicalStability <= 1 ? macro.politicalStability * 100 : macro.politicalStability)}/100</div>
+                            {#if worldYoY}<WorldMetricYoY yoy={worldYoY.politicalStability} />{/if}
+                        </div>
                     </div>
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             Fear Index
                             <MetricTooltip text="Market fear indicator 0-100; high values increase risk-off behavior and affect asset correlations. Events and crises can spike the fear index." />
                         </div>
-                        <div class="text-base font-semibold">{Math.round(macro.fearIndex)}/100</div>
+                        <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
+                            <div class="text-base font-semibold">{Math.round(macro.fearIndex)}/100</div>
+                            {#if worldYoY}<WorldMetricYoY yoy={worldYoY.fearIndex} />{/if}
+                        </div>
                     </div>
                 </div>
                 <div class="mt-3 pt-3 border-t border-gray-700/80">

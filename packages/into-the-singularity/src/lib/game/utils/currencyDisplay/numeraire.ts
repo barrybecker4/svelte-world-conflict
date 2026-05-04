@@ -34,3 +34,18 @@ export function getDisplayCapSupply(macro: MacroState | null | undefined): numbe
     if (macro?.monetaryStandard !== 'bitcoin') return supply;
     return supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
 }
+
+/** Absolute BTC tolerance (fractions of a coin). */
+const DISPLAY_CAP_EPSILON_BTC = 1e-8;
+/** Relative tolerance so values at the allocable-supply ceiling (e.g. clamped globalGdpBtc) do not trip "exceeds supply" from float noise. */
+const DISPLAY_CAP_RELATIVE_EPSILON = 1e-12;
+
+/**
+ * True when `amount` is meaningfully above `cap` for UI warnings. Values within a small absolute/relative band of `cap` are treated as at-cap.
+ */
+export function btcAmountExceedsDisplayCap(amount: number, cap: number): boolean {
+    if (!Number.isFinite(amount)) return false;
+    if (!Number.isFinite(cap) || cap <= 0) return amount > DISPLAY_CAP_EPSILON_BTC;
+    const tolerance = Math.max(DISPLAY_CAP_EPSILON_BTC, cap * DISPLAY_CAP_RELATIVE_EPSILON);
+    return amount > cap + tolerance;
+}

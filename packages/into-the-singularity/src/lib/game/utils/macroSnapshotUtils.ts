@@ -5,7 +5,7 @@
 
 import type { MacroState, MacroHistoryEntry, MacroHistorySnapshot, GameState } from '../types';
 import { RECENT_MONTH_GRANULARITY_DAYS } from '../constants/gameConstants';
-import { calculateAIWorkforcePercentage } from '../macro/macroIndicators';
+import { calculateAIWorkforcePercentage, getEffectiveLifeExpectancy } from '../macro/macroIndicators';
 import { daysBetween } from './dateUtils';
 import { deserializeDate } from './serializationUtils';
 
@@ -40,6 +40,12 @@ export function createMacroSnapshotFromMacro(macro: MacroState): MacroHistorySna
         btcDeflationRate: macro.btcDeflationRate,
         aiWorkforcePercentage: calculateAIWorkforcePercentage(macro),
         aiProductivityGain: macro.aiProductivityGain,
+        globalPopulation: macro.globalPopulation,
+        globalAIPopulationTotal: macro.globalAIPopulation.total,
+        effectiveLifeExpectancy: getEffectiveLifeExpectancy(macro),
+        politicalStabilityRaw: macro.politicalStability,
+        fearIndex: macro.fearIndex,
+        monetaryStandard: macro.monetaryStandard,
         assetPrices: {
             stockIndex: macro.assetPrices.stockIndex || 0,
             bondIndex: macro.assetPrices.bondIndex || 0,
