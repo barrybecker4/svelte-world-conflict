@@ -34,7 +34,7 @@ import {
 } from '$lib/game/constants/industryBudgetPreferences';
 import { getPurchasingPowerMultiplier } from '$lib/game/company/purchasingPower';
 import { applyAiWeeklyBudgets } from './weeklyAiBudgetPass';
-import { getWeeklyBrandDecay, getWeeklyQualityDecay } from './weeklyBrandQualityDecay';
+import { getWeeklyBrandDecay, getWeeklyQualityDecay } from '$lib/game/weekly/brandQualityDecay';
 import { processWeeklyLoans } from './weeklyLoans';
 import { processDividendPayout } from './weeklyDividends';
 import { applyAiBankruptcyMitigation } from './aiBankruptcyMitigation';
