@@ -18,10 +18,16 @@ function macro(overrides: Partial<MacroState> = {}): MacroState {
 }
 
 describe('getBitcoinTransitionPath', () => {
-    it('returns crisis when sovereign debt crisis occurred and fiat confidence is weak', () => {
+    it('returns crisis when sovereign debt crisis occurred and fiat confidence is very weak', () => {
+        expect(
+            getBitcoinTransitionPath(macro({ occurredEventIds: ['sovereign_debt_crisis'], fiatConfidence: 32 }))
+        ).toBe('crisis');
+    });
+
+    it('returns gradual when sovereign debt crisis occurred but fiat confidence is only moderately weak', () => {
         expect(
             getBitcoinTransitionPath(macro({ occurredEventIds: ['sovereign_debt_crisis'], fiatConfidence: 40 }))
-        ).toBe('crisis');
+        ).toBe('gradual');
     });
 
     it('returns gradual when sovereign debt crisis occurred but fiat confidence held up', () => {
@@ -34,8 +40,29 @@ describe('getBitcoinTransitionPath', () => {
         expect(getBitcoinTransitionPath(macro({ fiatConfidence: 18 }))).toBe('crisis');
     });
 
+    it('returns gradual when fiat is weak but not collapsed', () => {
+        expect(getBitcoinTransitionPath(macro({ fiatConfidence: 22 }))).toBe('gradual');
+    });
+
     it('returns crisis when cumulative inflation is extreme', () => {
-        expect(getBitcoinTransitionPath(macro({ cumulativeInflation: 2.3 }))).toBe('crisis');
+        expect(getBitcoinTransitionPath(macro({ cumulativeInflation: 2.65 }))).toBe('crisis');
+    });
+
+    it('returns gradual when cumulative inflation is elevated but below crisis tier', () => {
+        expect(getBitcoinTransitionPath(macro({ cumulativeInflation: 2.3 }))).toBe('gradual');
+    });
+
+    it('returns gradual for weak fiat and moderate debt when other stressors are calm', () => {
+        expect(
+            getBitcoinTransitionPath(
+                macro({
+                    fiatConfidence: 42,
+                    debtToGdp: 2.0,
+                    cumulativeInflation: 0.5,
+                    inflationRate: 0.12
+                })
+            )
+        ).toBe('gradual');
     });
 
     it('returns gradual when macro is calm', () => {
