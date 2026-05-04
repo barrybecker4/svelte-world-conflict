@@ -7,10 +7,11 @@ import type { GameRecord } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 import {
     createEmptyStats,
-    ensureStartedPlayerNames,
     getDateKeyNDaysAgo,
     getTodayDateKey,
     mergeStartedPlayerNames,
+    normalizeDailyGameStats,
+    recordCompletionAnalytics,
     updatePlayerCounts
 } from './gameStatsAggregation';
 
@@ -37,7 +38,7 @@ export class GameStatsService {
         if (!existing) {
             return createEmptyStats(date);
         }
-        ensureStartedPlayerNames(existing);
+        normalizeDailyGameStats(existing);
         return existing;
     }
 
@@ -66,6 +67,7 @@ export class GameStatsService {
             const stats = await this.getOrCreateStats(date);
             stats.completedGames++;
             updatePlayerCounts(stats, game);
+            recordCompletionAnalytics(stats, game);
             await this.saveStats(stats);
         } catch (error) {
             logger.error('Error recording game completion stats:', error);
@@ -107,7 +109,11 @@ export class GameStatsService {
     async getDailyStats(date: string): Promise<DailyGameStats | null> {
         try {
             const key = this.getStatsKey(date);
-            return await this.kv.get<DailyGameStats>(key);
+            const stats = await this.kv.get<DailyGameStats>(key);
+            if (stats) {
+                normalizeDailyGameStats(stats);
+            }
+            return stats;
         } catch (error) {
             logger.error(`Error getting daily stats for ${date}:`, error);
             return null;
@@ -120,7 +126,9 @@ export class GameStatsService {
             for (let i = n - 1; i >= 0; i--) {
                 const dateKey = getDateKeyNDaysAgo(i);
                 const stats = await this.getDailyStats(dateKey);
-                results.push(stats ?? createEmptyStats(dateKey));
+                const row = stats ?? createEmptyStats(dateKey);
+                normalizeDailyGameStats(row);
+                results.push(row);
             }
             return results;
         } catch (error) {
