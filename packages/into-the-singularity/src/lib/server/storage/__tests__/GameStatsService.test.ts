@@ -113,6 +113,74 @@ describe('GameStatsService', () => {
         });
     });
 
+    describe('recordGameCompleted analytics', () => {
+        it('records end year and end-reason bucket', async () => {
+            const state = {
+                currentDate: new Date('2055-08-20'),
+                macro: {}
+            } as unknown as GameState;
+            const game = minimalGameRecord([human('Dan')], state);
+            game.status = 'COMPLETED';
+            game.endReason = 'last_standing';
+
+            await statsService.recordGameCompleted(game);
+
+            const todayKey = new Date().toISOString().split('T')[0];
+            const stats = await statsService.getDailyStats(todayKey);
+            expect(stats?.completedEndYearSum).toBe(2055);
+            expect(stats?.completedEndYearCount).toBe(1);
+            expect(stats?.singularityYearSum).toBe(0);
+            expect(stats?.singularityCompletedCount).toBe(0);
+            expect(stats?.endedLastStanding).toBe(1);
+            expect(stats?.endedSingularity).toBe(0);
+        });
+
+        it('records singularity and Bitcoin Standard years when applicable', async () => {
+            const state = {
+                currentDate: new Date(2100, 0, 15),
+                macro: {
+                    bitcoinStandardTransitionDate: new Date(2038, 6, 1)
+                }
+            } as unknown as GameState;
+            const game = minimalGameRecord([human('Eve')], state);
+            game.status = 'COMPLETED';
+            game.endReason = 'singularity';
+
+            await statsService.recordGameCompleted(game);
+
+            const todayKey = new Date().toISOString().split('T')[0];
+            const stats = await statsService.getDailyStats(todayKey);
+            expect(stats?.completedEndYearSum).toBe(2100);
+            expect(stats?.singularityYearSum).toBe(2100);
+            expect(stats?.singularityCompletedCount).toBe(1);
+            expect(stats?.bitcoinStandardYearSum).toBe(2038);
+            expect(stats?.bitcoinStandardReachedCount).toBe(1);
+            expect(stats?.endedSingularity).toBe(1);
+        });
+
+        it('records Bitcoin Standard year for non-singularity end when transition occurred', async () => {
+            const state = {
+                currentDate: new Date('2062-12-01'),
+                macro: {
+                    bitcoinStandardTransitionDate: new Date(2040, 5, 10)
+                }
+            } as unknown as GameState;
+            const game = minimalGameRecord([human('Finn')], state);
+            game.status = 'COMPLETED';
+            game.endReason = 'end_year';
+
+            await statsService.recordGameCompleted(game);
+
+            const todayKey = new Date().toISOString().split('T')[0];
+            const stats = await statsService.getDailyStats(todayKey);
+            expect(stats?.completedEndYearSum).toBe(2062);
+            expect(stats?.singularityCompletedCount).toBe(0);
+            expect(stats?.bitcoinStandardYearSum).toBe(2040);
+            expect(stats?.bitcoinStandardReachedCount).toBe(1);
+            expect(stats?.endedEndYear).toBe(1);
+        });
+    });
+
     describe('legacy KV stats without startedPlayerNames', () => {
         it('normalizes missing startedPlayerNames on first read', async () => {
             const todayKey = new Date().toISOString().split('T')[0];

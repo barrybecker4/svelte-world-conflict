@@ -50,7 +50,7 @@ export function isSharePriceWarningOnCooldown(eventLog: GameEvent[], nowMs: numb
 }
 
 export const SHARE_PRICE_WARNING_ACTION_SUFFIX =
-    ' Consider buybacks, divesting units, or reviewing expense allocations if pressure persists.';
+    ' Consider buybacks, raising dividends, or reviewing expense allocations if pressure persists.';
 
 export function isSharePriceInDangerZone(
     sharePrice: number,

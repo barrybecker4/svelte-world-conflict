@@ -29,6 +29,8 @@ export type { ToastOptions, ToastVariant, ToastItem, ToastType } from './stores/
 // Charts
 export { default as LineChart } from './components/charts/LineChart.svelte';
 export { default as PieChart } from './components/charts/PieChart.svelte';
+export { default as StackedBarChart } from './components/charts/StackedBarChart.svelte';
+export type { StackedBarDataset } from './components/charts/StackedBarChart.svelte';
 
 // Audio
 export { default as AudioButton } from './components/audio/AudioButton.svelte';

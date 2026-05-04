@@ -1,7 +1,7 @@
 /**
  * Storage + stats types for Into the Singularity.
  *
- * Kept intentionally minimal: the historical stats UI only needs counts and player metrics.
+ * Daily aggregates for the historical stats modal (counts, player names, completion analytics).
  */
 
 export interface StatsError {
@@ -18,6 +18,22 @@ export interface DailyGameStats {
     completedGames: number;
     incompleteGames: number;
     gamesStarted: number;
+
+    // Completion analytics (in-game calendar years; sums for running averages)
+    completedEndYearSum: number;
+    completedEndYearCount: number;
+    singularityYearSum: number;
+    singularityCompletedCount: number;
+    bitcoinStandardYearSum: number;
+    bitcoinStandardReachedCount: number;
+
+    /** Per–end-reason counts among games completed that calendar day. */
+    endedSingularity: number;
+    endedTie: number;
+    endedHumanityWipeout: number;
+    endedLastStanding: number;
+    endedEndYear: number;
+    endedAllHumansOut: number;
 
     // Player metrics
     gamesWithMultipleHumans: number;

@@ -64,6 +64,9 @@
     showLegend?: boolean;
     /** Category x-axis indices with vertical lines; labels appear in the chart tooltip at that index. */
     verticalMarkers?: VerticalChartMarker[];
+    /** When set (often with yMax), fixes the left y-axis range — disables beginAtZero. */
+    yMin?: number;
+    yMax?: number;
   }
 
   let {
@@ -77,7 +80,9 @@
     rightAxisFormat,
     tension = 0.3,
     showLegend = true,
-    verticalMarkers = []
+    verticalMarkers = [],
+    yMin,
+    yMax
   }: Props = $props();
 
   let canvas: HTMLCanvasElement;
@@ -95,6 +100,8 @@
   let prevTension = 0.3;
   let prevHoveredIndex: number | null = null;
   let prevMarkersJson = '';
+  let prevYMin: number | undefined = undefined;
+  let prevYMax: number | undefined = undefined;
 
   // Convert reactive values to completely plain values to avoid Chart.js recursion
   // This must be called BEFORE any JSON.stringify or Chart.js operations
@@ -134,7 +141,9 @@
       animate: Boolean(animate),
       tension: Number(tension),
       hoveredIndex: hoveredDatasetIndex,
-      markers: plainMarkers
+      markers: plainMarkers,
+      yMin: yMin,
+      yMax: yMax
     };
   }
 
@@ -319,6 +328,20 @@
       }
     };
 
+    const yMinP = plain.yMin;
+    const yMaxP = plain.yMax;
+    if (yMinP !== undefined && yMaxP !== undefined) {
+      plainOptions.scales.y.min = yMinP;
+      plainOptions.scales.y.max = yMaxP;
+      plainOptions.scales.y.beginAtZero = false;
+    } else if (yMinP !== undefined) {
+      plainOptions.scales.y.min = yMinP;
+      plainOptions.scales.y.beginAtZero = false;
+    } else if (yMaxP !== undefined) {
+      plainOptions.scales.y.max = yMaxP;
+      plainOptions.scales.y.beginAtZero = false;
+    }
+
     // Left y-axis callback
     if (formatFn) {
       plainOptions.scales.y.ticks.callback = function(value: string | number): string | number {
@@ -439,6 +462,7 @@
     const hoverChanged = plain.hoveredIndex !== prevHoveredIndex;
     const markersJson = JSON.stringify(plain.markers);
     const markersChanged = markersJson !== prevMarkersJson;
+    const yBoundsChanged = plain.yMin !== prevYMin || plain.yMax !== prevYMax;
 
     const needsUpdate =
       labelsChanged ||
@@ -447,7 +471,8 @@
       animateChanged ||
       tensionChanged ||
       hoverChanged ||
-      markersChanged;
+      markersChanged ||
+      yBoundsChanged;
 
     if (!chart) {
       createChart();
@@ -459,6 +484,8 @@
       prevTension = plain.tension;
       prevHoveredIndex = plain.hoveredIndex;
       prevMarkersJson = markersJson;
+      prevYMin = plain.yMin;
+      prevYMax = plain.yMax;
       return;
     }
 
@@ -470,6 +497,7 @@
         !tensionChanged &&
         !hoverChanged &&
         !markersChanged &&
+        !yBoundsChanged &&
         plain.labels.length === prevLabels.length &&
         plain.datasets.length === prevDatasets.length;
 
@@ -491,6 +519,8 @@
       prevTension = plain.tension;
       prevHoveredIndex = plain.hoveredIndex;
       prevMarkersJson = markersJson;
+      prevYMin = plain.yMin;
+      prevYMax = plain.yMax;
     }
   });
 </script>
