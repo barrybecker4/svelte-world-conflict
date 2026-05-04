@@ -28,6 +28,13 @@ export interface MacroHistorySnapshot {
     aiWorkforcePercentage: number;
     /** Present for new snapshots; omitted in older persisted history. */
     aiProductivityGain?: number;
+    /** YoY World page; omitted in older persisted history. */
+    globalPopulation?: number;
+    globalAIPopulationTotal?: number;
+    effectiveLifeExpectancy?: number;
+    politicalStabilityRaw?: number;
+    fearIndex?: number;
+    monetaryStandard?: MonetaryStandard;
     assetPrices: AssetPrices;
     companySharePrices: Record<string, number>;
 }

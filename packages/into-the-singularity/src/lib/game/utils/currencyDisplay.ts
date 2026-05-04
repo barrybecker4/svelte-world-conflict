@@ -1,6 +1,7 @@
 import type { MacroState } from '$lib/game/types';
 import { EXTERNAL_BTC_HOLDING_FRACTION } from '$lib/game/constants/gameConstants';
 import {
+    btcAmountExceedsDisplayCap,
     getBtcPerDollarForDisplay,
     getDisplayCapSupply,
     toNumeraireForDisplay,
@@ -8,12 +9,18 @@ import {
 } from './currencyDisplay/numeraire';
 import { formatBitcoinAmount, formatChartBitcoin, formatUSD } from './currencyDisplay/formatters';
 
-export { getBtcPerDollarForDisplay, toNumeraireForDisplay, toNumeraireForDisplayCost, getDisplayCapSupply };
+export {
+    btcAmountExceedsDisplayCap,
+    getBtcPerDollarForDisplay,
+    getDisplayCapSupply,
+    toNumeraireForDisplay,
+    toNumeraireForDisplayCost
+};
 
 export function formatBitcoinAmountOrThrow(btc: number, macro: MacroState | null | undefined, label: string): string {
     if (!Number.isFinite(btc)) return `${label}: invalid (not a number)`;
     const cap = getDisplayCapSupply(macro);
-    if (btc > cap) return `${label}: exceeds supply (max ${formatBitcoinAmount(cap)})`;
+    if (btcAmountExceedsDisplayCap(btc, cap)) return `${label}: exceeds supply (max ${formatBitcoinAmount(cap)})`;
     return formatBitcoinAmount(btc);
 }
 
@@ -32,13 +39,13 @@ export class CurrencyDisplay {
         if (amount == null || isNaN(amount)) return macro?.monetaryStandard === 'bitcoin' ? '₿0' : '$0.00';
         if (macro?.monetaryStandard === 'bitcoin') {
             const cap = getDisplayCapSupply(macro);
-            if (amount > cap) return `exceeds supply (max ${formatBitcoinAmount(cap)})`;
+            if (btcAmountExceedsDisplayCap(amount, cap)) return `exceeds supply (max ${formatBitcoinAmount(cap)})`;
             return this.formatBTC(amount);
         }
         if (this.mode === 'bitcoin') {
             const btcAmount = btcPrice > 0 ? amount / btcPrice : 0;
             const cap = getDisplayCapSupply(macro);
-            if (btcAmount > cap) return `exceeds supply (max ${formatBitcoinAmount(cap)})`;
+            if (btcAmountExceedsDisplayCap(btcAmount, cap)) return `exceeds supply (max ${formatBitcoinAmount(cap)})`;
             return this.formatBTC(btcAmount);
         }
         return this.formatUSD(amount);
@@ -49,7 +56,7 @@ export class CurrencyDisplay {
         const usd = this.formatUSD(amount ?? 0);
         const btcAmount = amount != null && !isNaN(amount) ? amount / btcPrice : 0;
         const cap = getDisplayCapSupply(macro);
-        if (this.mode === 'bitcoin' && btcAmount > cap) {
+        if (this.mode === 'bitcoin' && btcAmountExceedsDisplayCap(btcAmount, cap)) {
             return `${usd} (exceeds supply, max ${formatBitcoinAmount(cap)})`;
         }
         const btc = this.formatBTC(btcAmount);
