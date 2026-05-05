@@ -162,10 +162,12 @@ describe('deserializeGameState', () => {
         const state = minimalGameState();
         state.timeControl = new TimeControlImpl(1);
         state.companies.set('c1', minimalCompany({ id: 'c1', founderId: 'solo', timeVote: 5 }));
-        const serialized = serializeGameState(state) as Record<string, unknown>;
+        const serialized = serializeGameState(state) as unknown as Record<string, unknown>;
         const tc = serialized.timeControl as { playerVotes?: Record<string, number> };
         tc.playerVotes = {};
-        const restored = deserializeGameState(serialized as Parameters<typeof deserializeGameState>[0]);
+        const restored = deserializeGameState(
+            serialized as unknown as Parameters<typeof deserializeGameState>[0]
+        );
         expect(restored.timeControl.playerVotes.get('solo')).toBe(5);
     });
 

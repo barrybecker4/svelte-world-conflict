@@ -68,7 +68,7 @@ export function executeGameSimulationDay(params: ExecuteGameSimulationDayParams)
     });
 
     runPhase(SimulationDayPhase.PeriodicAmbientEvents, () => {
-        generatePeriodicEvents(state);
+        generatePeriodicEvents(state, simulationRng);
         hooks?.afterEvents?.(state);
     });
 

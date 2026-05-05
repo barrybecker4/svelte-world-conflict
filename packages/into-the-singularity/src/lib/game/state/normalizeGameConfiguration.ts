@@ -6,8 +6,14 @@ import {
     DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K,
     DEFAULT_INFLATION_VOLATILITY_MULTIPLIER,
     DEFAULT_NEGATIVE_OUTCOME_BIAS,
+    BITCOIN_INITIAL_ANNUAL_VOLATILITY_MAX,
+    BITCOIN_INITIAL_ANNUAL_VOLATILITY_MIN,
+    BITCOIN_VOLATILITY_ADOPTION_REDUCTION_MAX,
+    BITCOIN_VOLATILITY_ADOPTION_REDUCTION_MIN,
     BTC_PASSIVE_ADOPTION_DAILY_K_MAX,
     BTC_PASSIVE_ADOPTION_DAILY_K_MIN,
+    DEFAULT_BITCOIN_INITIAL_ANNUAL_VOLATILITY,
+    DEFAULT_BITCOIN_VOLATILITY_ADOPTION_REDUCTION,
     INFLATION_VOLATILITY_MULTIPLIER_MAX,
     INFLATION_VOLATILITY_MULTIPLIER_MIN,
     NEGATIVE_OUTCOME_BIAS_MAX,
@@ -15,6 +21,13 @@ import {
     clampMaxTimeRateToAllowed
 } from '$lib/game/constants';
 import { normalizePolicyScenarioId } from '$lib/game/policy/policyScenarios';
+import {
+    AMBIENT_EVENT_DAILY_P_CAP,
+    AMBIENT_EVENT_SENSITIVITY_MAX,
+    DEFAULT_AMBIENT_EVENT_STRESS_SENSITIVITY,
+    DEFAULT_AMBIENT_MACRO_BULLETIN_DAILY_P,
+    DEFAULT_AMBIENT_WORLD_EVENT_DAILY_P
+} from '$lib/game/constants/ambientEvents';
 
 function clamp(n: number, min: number, max: number): number {
     return Math.min(max, Math.max(min, n));
@@ -43,11 +56,37 @@ export function normalizeGameConfiguration(config: GameConfiguration): GameConfi
             BTC_PASSIVE_ADOPTION_DAILY_K_MIN,
             BTC_PASSIVE_ADOPTION_DAILY_K_MAX
         ),
+        bitcoinInitialAnnualVolatility: clamp(
+            config.bitcoinInitialAnnualVolatility ?? DEFAULT_BITCOIN_INITIAL_ANNUAL_VOLATILITY,
+            BITCOIN_INITIAL_ANNUAL_VOLATILITY_MIN,
+            BITCOIN_INITIAL_ANNUAL_VOLATILITY_MAX
+        ),
+        bitcoinVolatilityAdoptionReduction: clamp(
+            config.bitcoinVolatilityAdoptionReduction ?? DEFAULT_BITCOIN_VOLATILITY_ADOPTION_REDUCTION,
+            BITCOIN_VOLATILITY_ADOPTION_REDUCTION_MIN,
+            BITCOIN_VOLATILITY_ADOPTION_REDUCTION_MAX
+        ),
         negativeOutcomeBias: clamp(
             config.negativeOutcomeBias ?? DEFAULT_NEGATIVE_OUTCOME_BIAS,
             NEGATIVE_OUTCOME_BIAS_MIN,
             NEGATIVE_OUTCOME_BIAS_MAX
         ),
-        maxTimeRate: clampMaxTimeRateToAllowed(config.maxTimeRate)
+        maxTimeRate: clampMaxTimeRateToAllowed(config.maxTimeRate),
+        ambientEventsEnabled: config.ambientEventsEnabled !== false,
+        ambientWorldEventDailyP: clamp(
+            config.ambientWorldEventDailyP ?? DEFAULT_AMBIENT_WORLD_EVENT_DAILY_P,
+            0,
+            AMBIENT_EVENT_DAILY_P_CAP
+        ),
+        ambientMacroBulletinDailyP: clamp(
+            config.ambientMacroBulletinDailyP ?? DEFAULT_AMBIENT_MACRO_BULLETIN_DAILY_P,
+            0,
+            AMBIENT_EVENT_DAILY_P_CAP
+        ),
+        ambientEventStressSensitivity: clamp(
+            config.ambientEventStressSensitivity ?? DEFAULT_AMBIENT_EVENT_STRESS_SENSITIVITY,
+            0,
+            AMBIENT_EVENT_SENSITIVITY_MAX
+        )
     };
 }

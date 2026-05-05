@@ -2,7 +2,7 @@
 
 import type { MonetaryStandard } from '../types/core';
 import type { BlackSwanEvent } from '../types';
-import { getResolvedPolicyOutcome } from '../policy/policyOutcomeLedger';
+import { getResolvedPolicyOutcome, type PolicyOutcomeReadableMacro } from '../policy/policyOutcomeLedger';
 import { BLACK_SWAN_EVENTS } from './definitions';
 
 export { BLACK_SWAN_EVENTS };
@@ -73,7 +73,7 @@ export function blockerIsActive(
 function isBlockedByPolicy(event: BlackSwanEvent, macro: PrerequisiteMacro): boolean {
     if (!event.blockedByPolicy?.length) return false;
     const policyDecisions = macro.policyDecisions ?? new Map<string, { outcome: 'yes' | 'no' }>();
-    const readable = { policyDecisions, policyOutcomeLedger: macro.policyOutcomeLedger };
+    const readable = { policyDecisions, policyOutcomeLedger: macro.policyOutcomeLedger } as PolicyOutcomeReadableMacro;
     if (!policyDecisions.size && !(macro.policyOutcomeLedger?.size ?? 0)) return false;
     return event.blockedByPolicy.some(b => getResolvedPolicyOutcome(readable, b.decisionId) === b.outcome);
 }
@@ -93,7 +93,7 @@ export function getPolicyProbabilityMultiplier(event: BlackSwanEvent, macro: Pre
     const policyDecisions = macro.policyDecisions ?? new Map<string, { outcome: 'yes' | 'no' }>();
     const hasAny = policyDecisions.size > 0 || (macro.policyOutcomeLedger?.size ?? 0) > 0;
     if (!hasAny) return 1;
-    const readable = { policyDecisions, policyOutcomeLedger: macro.policyOutcomeLedger };
+    const readable = { policyDecisions, policyOutcomeLedger: macro.policyOutcomeLedger } as PolicyOutcomeReadableMacro;
     let product = 1;
     for (const mod of event.probabilityModifiersFromPolicy) {
         if (getResolvedPolicyOutcome(readable, mod.decisionId) === mod.outcome) {

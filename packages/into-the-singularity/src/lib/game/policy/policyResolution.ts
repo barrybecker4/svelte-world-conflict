@@ -128,7 +128,8 @@ export function commitPolicyResolutionOutcome(
     pq: PendingPolicyQuestion,
     outcome: 'yes' | 'no',
     effectiveProbability: number,
-    resolvedBy: PolicyResolvedBy = 'vote'
+    resolvedBy: PolicyResolvedBy = 'vote',
+    narrativeRng?: RandomNumberGenerator
 ): void {
     assertPendingVotesMap(pq);
 
@@ -153,7 +154,7 @@ export function commitPolicyResolutionOutcome(
 
     appendPolicyResolvedEvent(state, pq, outcome, effectiveProbability, multiplierEffects, resolvedBy);
 
-    rollPolicyNarrativeCascades(state, pq.question.id, outcome);
+    rollPolicyNarrativeCascades(state, pq.question.id, outcome, narrativeRng);
 }
 
 export function resolveOneQuestion(
@@ -169,7 +170,7 @@ export function resolveOneQuestion(
     const roll = simulationRng.next();
     const outcome: 'yes' | 'no' = roll < effectiveProbability ? 'yes' : 'no';
 
-    commitPolicyResolutionOutcome(state, macro, pq, outcome, effectiveProbability, 'vote');
+    commitPolicyResolutionOutcome(state, macro, pq, outcome, effectiveProbability, 'vote', simulationRng);
 }
 
 /**
@@ -180,10 +181,11 @@ export function applyScenarioDeterministicPolicy(
     macro: MacroState,
     question: PendingPolicyQuestion['question'],
     outcome: 'yes' | 'no',
-    nowMs: number
+    nowMs: number,
+    narrativeRng?: RandomNumberGenerator
 ): void {
     const pq = createSyntheticPendingPolicyQuestion(question, nowMs);
-    commitPolicyResolutionOutcome(state, macro, pq, outcome, 1, 'scenario_axis');
+    commitPolicyResolutionOutcome(state, macro, pq, outcome, 1, 'scenario_axis', narrativeRng);
 }
 
 /**
@@ -200,5 +202,5 @@ export function applyScenarioBaseProbabilityPolicy(
     const effectiveProbability = calculateEffectiveProbability(question.baseProbability, pq.votes, 1);
     const roll = simulationRng.next();
     const outcome: 'yes' | 'no' = roll < effectiveProbability ? 'yes' : 'no';
-    commitPolicyResolutionOutcome(state, macro, pq, outcome, effectiveProbability, 'scenario_base_probability');
+    commitPolicyResolutionOutcome(state, macro, pq, outcome, effectiveProbability, 'scenario_base_probability', simulationRng);
 }

@@ -1,5 +1,3 @@
-import type { MacroState } from '$lib/game/types';
-
 const TRANSITION_DATE_PLACEHOLDER = '{TRANSITION_DATE}';
 
 function normalizeDate(raw: Date | string | undefined): Date | null {
@@ -9,8 +7,14 @@ function normalizeDate(raw: Date | string | undefined): Date | null {
     return triggerDate;
 }
 
-type BitcoinStandardScheduleMacro = Pick<MacroState, 'pendingCascades'> & {
-    /** ISO strings possible when resolving client-side snapshots. */
+type BitcoinStandardCascadeRow = {
+    eventId: string;
+    triggerDate?: Date | string;
+};
+
+/** Client wire macro and full `MacroState` both schedule via pending rows or planned date. */
+export type BitcoinStandardScheduleMacro = {
+    pendingCascades?: ReadonlyArray<BitcoinStandardCascadeRow>;
     plannedBitcoinStandardDate?: Date | string;
 };
 
