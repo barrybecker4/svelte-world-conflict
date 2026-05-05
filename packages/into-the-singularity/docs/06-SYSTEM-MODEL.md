@@ -96,7 +96,9 @@ flowchart TD
 
 On **each Sunday**, after that day’s macro + daily company updates:
 
-- **`processWeeklyUpdates()`** — [`WeeklyUpdateProcessor.ts`](../src/lib/server/game/weekly/WeeklyUpdateProcessor.ts): AI budget pass, labor scarcity, per-company weekly block (workforce changes, RD split capability vs safety, quality/brand, engineering/manufacturing, patents, investments, recurring buys, loans, AI buybacks, dividends, AI safety incidents, credit line refresh, resets `weeklyRevenue`), global market-share redistribution among companies, proposal cleanup/prune.
+- **`processWeeklyUpdates()`** — orchestrator in [`WeeklyUpdateProcessor.ts`](../src/lib/server/game/weekly/WeeklyUpdateProcessor.ts): AI budget pass, labor scarcity, per-company pipeline, global market-share redistribution, proposal cleanup/prune.
+
+    Per active company [`processOneCompanyWeekly`](../src/lib/server/game/weekly/WeeklyUpdateProcessor.ts) delegates to [`weeklyAiWorkforce.ts`](../src/lib/server/game/weekly/weeklyAiWorkforce.ts) (bankruptcy mitigation + hires), [`weeklyRdAndPatents.ts`](../src/lib/server/game/weekly/weeklyRdAndPatents.ts) (RD/safety split, tech tree RD, patents), [`weeklyMarketingBrandQuality.ts`](../src/lib/server/game/weekly/weeklyMarketingBrandQuality.ts) (marketing, brand/decay/recovery caps, engineering/manufacturing caps), [`weeklySettlement.ts`](../src/lib/server/game/weekly/weeklySettlement.ts) (investments, recurring buys, loans, AI buybacks, dividends, incidents, credit, `weeklyRevenue` reset). Discretionary percentages use [`weeklySpendHelpers.ts`](../src/lib/server/game/weekly/weeklySpendHelpers.ts).
 
 - **`updateGlobalPopulation`** — macro population progression ([`macroPopulation.ts`](../src/lib/game/macro/macroPopulation.ts)).
 
@@ -142,12 +144,12 @@ Keeping two tracks helps future deterministic simulation work:
 
 ### 5.1 Uses `RandomNumberGenerator` (seeded draws)
 
-| Module                                                                                                  | Typical use                                                              |
-| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| [`server/game/loop/CompanyUpdater.ts`](../src/lib/server/game/loop/CompanyUpdater.ts)                   | Per-company valuation idiosyncratic noise seeded by date + `company.id`. |
-| [`game/company/formulas/valuation.ts`](../src/lib/game/company/formulas/valuation.ts)                   | Valuation formula draws.                                                 |
-| [`server/game/weekly/WeeklyUpdateProcessor.ts`](../src/lib/server/game/weekly/WeeklyUpdateProcessor.ts) | Patent discovery probability draw per company-week.                      |
-| [`server/game/weekly/aiSafetyIncidents.ts`](../src/lib/server/game/weekly/aiSafetyIncidents.ts)         | AI weekly safety incident stochasticity.                                 |
+| Module                                                                                            | Typical use                                                              |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [`server/game/loop/CompanyUpdater.ts`](../src/lib/server/game/loop/CompanyUpdater.ts)             | Per-company valuation idiosyncratic noise seeded by date + `company.id`. |
+| [`game/company/formulas/valuation.ts`](../src/lib/game/company/formulas/valuation.ts)             | Valuation formula draws.                                                 |
+| [`server/game/weekly/weeklyRdAndPatents.ts`](../src/lib/server/game/weekly/weeklyRdAndPatents.ts) | Patent discovery probability draw per company-week.                      |
+| [`server/game/weekly/aiSafetyIncidents.ts`](../src/lib/server/game/weekly/aiSafetyIncidents.ts)   | AI weekly safety incident stochasticity.                                 |
 
 ### 5.2 Uses `Math.random()` (or wrappers that ultimately use it)
 
@@ -186,7 +188,7 @@ Use this when adding new rules so system behavior stays coherent.
 ### 6.2 Economic and accounting sanity
 
 - **Cash and debt:** mutations should keep `totalDebt`, `creditUsed`, and loans arrays consistent (`processWeeklyLoans`, `declareValuationBankruptcy`, etc.).
-- **Shares outstanding:** reductions (buybacks) must respect minimum outstanding constants ([`WeeklyUpdateProcessor`](../src/lib/server/game/weekly/WeeklyUpdateProcessor.ts) clamps with `MIN_SHARES_OUTSTANDING`).
+- **Shares outstanding:** reductions (buybacks) must respect minimum outstanding constants ([`weeklySettlement.ts`](../src/lib/server/game/weekly/weeklySettlement.ts) clamps with `MIN_SHARES_OUTSTANDING`).
 - **`weeklyBudgetRemaining`:** discretionary spend should trace back to smoothed discretionary calculation — avoid divergent parallel formulas unless documented.
 - **Bitcoin standard edge cases:** use shared helpers for caps, treasury exclusions, bankruptcy thresholds (`CompanyUpdater`, bitcoin sanity passes).
 

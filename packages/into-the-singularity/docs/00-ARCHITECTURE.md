@@ -118,7 +118,7 @@ Serialization of rich types (Maps, dates) for wire/storage: [gameStateSerializer
 
 - **`src/lib/game/`** — Domain logic and data: `types/`, `constants/`, company formulas, market, macro, tech tree, policy queues, events, proposals, AI heuristics. Prefer **no** Cloudflare or `$app` imports here so unit tests stay fast and portable.
 
-- **`src/lib/server/game/`** — Authoritative simulation glue: [GameLoop.ts](../src/lib/server/game/loop/GameLoop.ts), [CompanyUpdater.ts](../src/lib/server/game/loop/CompanyUpdater.ts), [WeeklyUpdateProcessor.ts](../src/lib/server/game/weekly/WeeklyUpdateProcessor.ts), [EventGenerator.ts](../src/lib/server/game/loop/EventGenerator.ts), lifecycle ([gameStartHelpers.ts](../src/lib/server/game/lifecycle/gameStartHelpers.ts), [gameEndChecks.ts](../src/lib/server/game/lifecycle/gameEndChecks.ts)), and the **GameRoom** Durable Object class.
+- **`src/lib/server/game/`** — Authoritative simulation glue: [GameLoop.ts](../src/lib/server/game/loop/GameLoop.ts), [CompanyUpdater.ts](../src/lib/server/game/loop/CompanyUpdater.ts), **`weekly/`** ([WeeklyUpdateProcessor.ts](../src/lib/server/game/weekly/WeeklyUpdateProcessor.ts) plus modular `weekly*.ts`; see [06-SYSTEM-MODEL.md](06-SYSTEM-MODEL.md)), [EventGenerator.ts](../src/lib/server/game/loop/EventGenerator.ts), lifecycle ([gameStartHelpers.ts](../src/lib/server/game/lifecycle/gameStartHelpers.ts), [gameEndChecks.ts](../src/lib/server/game/lifecycle/gameEndChecks.ts)), and the **GameRoom** Durable Object class.
 
 - **`src/lib/server/storage/`** — `GameStorage`, KV/DO bridges, open-games cache, stats, version conflict types.
 
