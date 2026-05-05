@@ -59,7 +59,9 @@ Adapt:   Adjust strategy for next week
 
 Time is driven by a configurable rate (game-days per real second). Human players vote via a slider; the actual rate is the mean of human votes. AI players do not affect time. When all humans set the slider to 0, time stops.
 
-**Implementation:** **`src/lib/game/time/TimeControl.ts`** (rate calculation, player votes), **`src/lib/game/types/game.ts`** (`TimeControl` interface). Budget allocations take effect at the start of each game-week; see weekly processing in **`src/lib/server/game/WeeklyUpdateProcessor.ts`** and **`src/lib/server/game/GameLoop.ts`**.
+**Implementation:** **`src/lib/game/time/TimeControl.ts`** (rate calculation, player votes), **`src/lib/game/types/game.ts`** (`TimeControl` interface). Budget allocations take effect at the start of each game-week; see weekly processing in **`src/lib/server/game/WeeklyUpdateProcessor.ts`** and **`src/lib/server/game/loop/GameLoop.ts`**.
+
+**Systems model (stocks, flows, tick order, randomness, invariants):** see **[06-SYSTEM-MODEL.md](06-SYSTEM-MODEL.md)**.
 
 ---
 
