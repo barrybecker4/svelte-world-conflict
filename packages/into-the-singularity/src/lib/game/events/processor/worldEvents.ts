@@ -7,7 +7,7 @@ export function triggerSingularityNearEvent(state: GameState, rng: RandomNumberG
     if (hasOccurredEvent(state, 'singularity_near')) return;
     const event = findBlackSwanEvent('singularity_near');
     if (!event || isEventActive(state, event.id)) return;
-    activateEvent(state, event, []);
+    activateEvent(state, event, [], () => rng.next());
     appendTriggeredEventToLog(state, event, 'world_event');
     queueCascadeTriggers(event, state, rng);
 }

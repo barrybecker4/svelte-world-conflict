@@ -28,7 +28,7 @@ function rollAndTriggerEvents(
         const dailyProbability = computeAdjustedDailyBlackSwanProbability(event, state);
         if (rng.next() >= dailyProbability) continue;
 
-        const activeEvent = activateEvent(state, event);
+        const activeEvent = activateEvent(state, event, undefined, () => rng.next());
         triggeredEvents.push(activeEvent);
         if (isMultiYearGradualEventId(event.id)) {
             applyGradualMultiYearActivationEffects(event, state, activeEvent);
