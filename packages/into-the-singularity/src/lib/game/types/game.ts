@@ -1,5 +1,6 @@
 // Game state and configuration type definitions
 
+import type { RNGState } from 'multiplayer-framework/shared';
 import type {
     AiDifficulty,
     AiStance,
@@ -114,6 +115,11 @@ export interface GameState {
     timeControl: TimeControl;
     macroHistory: MacroHistoryEntry[];
     /**
+     * Serialized PRNG state for deterministic simulation rolls (`RandomNumberGenerator` from multiplayer-framework).
+     * Assigned at game creation from `gameId`; advanced on saves after tick/policy rolls.
+     */
+    simulationRng?: RNGState;
+    /**
      * From serialized snapshots (API/WS). Prefer for UI "actual" rate so all clients match the server.
      * Cleared when local time votes are adjusted without a matching server snapshot.
      */
@@ -165,4 +171,5 @@ export interface GameStateData {
         actualRate: number;
     };
     macroHistory: Array<{ date: string; indicators: MacroHistorySnapshot }>; // Serialized dates
+    simulationRng?: RNGState;
 }

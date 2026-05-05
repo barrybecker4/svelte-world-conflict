@@ -1,3 +1,4 @@
+import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import type { GameState, PendingCascade } from '../../types';
 import { getResolvedPolicyOutcome } from '../../policy/policyOutcomeLedger';
 import { blockerIsActive, isBlockedByAchievedMilestones, prerequisiteMet } from '../eventCatalog';
@@ -88,10 +89,11 @@ function eventCanTriggerFromCascade(state: GameState, eventId: string): boolean 
     return true;
 }
 
-function applyCascadeEvent(state: GameState, eventId: string): void {
+function applyCascadeEvent(state: GameState, eventId: string, rng: RandomNumberGenerator): void {
     if (eventId === 'bitcoin_standard') {
         triggerBitcoinStandardEvent(state, {
-            conversionPriceMultiplier: getBitcoinStandardCascadeConversionMultiplier(state.macro)
+            conversionPriceMultiplier: getBitcoinStandardCascadeConversionMultiplier(state.macro),
+            rng: () => rng.next()
         });
         return;
     }
@@ -106,8 +108,8 @@ function applyCascadeEvent(state: GameState, eventId: string): void {
     } else {
         applyPrimaryEffectsForEvent(event, state);
     }
-    applySecondaryEffectsForEvent(event, state, activeEvent);
-    queueCascadeTriggers(event, state);
+    applySecondaryEffectsForEvent(event, state, activeEvent, rng);
+    queueCascadeTriggers(event, state, rng);
     if (event.id === 'singularity') {
         state.macro.singularityReached = true;
     }
@@ -142,11 +144,11 @@ function queueRecoveryBitcoinStandardCascade(state: GameState): void {
     });
 }
 
-export function checkPendingCascades(state: GameState): void {
+export function checkPendingCascades(state: GameState, rng: RandomNumberGenerator): void {
     queueRecoveryBitcoinStandardCascade(state);
     const dueCascades = takeDueCascades(state);
     for (const cascade of dueCascades) {
         if (!eventCanTriggerFromCascade(state, cascade.eventId)) continue;
-        applyCascadeEvent(state, cascade.eventId);
+        applyCascadeEvent(state, cascade.eventId, rng);
     }
 }

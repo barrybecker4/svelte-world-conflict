@@ -1,4 +1,5 @@
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
+import { createSimulationRngFromPersisted, persistSimulationRngState } from '$lib/game/simulation/simulationRng';
 import {
     recordPolicyVote,
     getActiveHumanPlayerIds,
@@ -47,8 +48,14 @@ export function applyPolicyVoteAndResolve(
     );
     if (policyError) return policyError;
     company.cash -= payload.lobbyDollars;
-    const humanPlayerIds = new Set(game.players.filter(p => !p.isAI).map(p => p.playerId));
-    const activeHumanIds = getActiveHumanPlayerIds(game.gameState!, humanPlayerIds);
-    resolvePendingPolicyQuestionsByRealtimeDeadline(game.gameState!, activeHumanIds, Date.now());
+    const gs = game.gameState!;
+    const rng = createSimulationRngFromPersisted(gs);
+    try {
+        const humanPlayerIds = new Set(game.players.filter(p => !p.isAI).map(p => p.playerId));
+        const activeHumanIds = getActiveHumanPlayerIds(gs, humanPlayerIds);
+        resolvePendingPolicyQuestionsByRealtimeDeadline(gs, activeHumanIds, Date.now(), rng);
+    } finally {
+        persistSimulationRngState(gs, rng);
+    }
     return null;
 }

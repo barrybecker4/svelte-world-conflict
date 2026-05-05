@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { applyPrimaryEffectsForEvent, applySecondaryEffectsForEvent } from '$lib/game/events/eventEffects';
 import { findBlackSwanEvent } from '$lib/game/events/processor/core';
 import type { ActiveEvent, BlackSwanEvent, GameState, MacroState } from '$lib/game/types';
@@ -65,6 +66,8 @@ const TEST_EVENT: BlackSwanEvent = {
     cascadeTriggers: []
 };
 
+const stubRng = (v: number): RandomNumberGenerator => ({ next: () => v }) as RandomNumberGenerator;
+
 describe('eventEffects', () => {
     it('applies primary stock effects and stores the stock factor by event id', () => {
         const state = minimalState();
@@ -78,13 +81,8 @@ describe('eventEffects', () => {
     it('applies secondary effects when the probability roll succeeds', () => {
         const state = minimalState();
         const activeEvent = minimalActiveEvent();
-        const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.1);
 
-        try {
-            applySecondaryEffectsForEvent(TEST_EVENT, state, activeEvent);
-        } finally {
-            randomSpy.mockRestore();
-        }
+        applySecondaryEffectsForEvent(TEST_EVENT, state, activeEvent, stubRng(0.1));
 
         expect(state.macro.inflationRate).toBeCloseTo(0.05);
         expect(state.macro.stockIndexEventFactors?.test_event).toBeCloseTo(0.9);
@@ -94,13 +92,8 @@ describe('eventEffects', () => {
     it('skips secondary effects when the probability roll fails', () => {
         const state = minimalState();
         const activeEvent = minimalActiveEvent();
-        const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.9);
 
-        try {
-            applySecondaryEffectsForEvent(TEST_EVENT, state, activeEvent);
-        } finally {
-            randomSpy.mockRestore();
-        }
+        applySecondaryEffectsForEvent(TEST_EVENT, state, activeEvent, stubRng(0.9));
 
         expect(state.macro.inflationRate).toBeCloseTo(0.02);
         expect(state.macro.stockIndexEventFactors).toEqual({});

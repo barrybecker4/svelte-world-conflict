@@ -3,6 +3,8 @@
  * Used by GameLoopService (Pages /tick) and GameRoom (DO interval + manual /tick).
  */
 
+import { createSimulationRngFromPersisted, persistSimulationRngState } from '$lib/game/simulation/simulationRng';
+
 import type { GameRecord } from '$lib/game/types';
 import { GameLoop } from './GameLoop';
 import { processTimeControl } from './TimeControlProcessor';
@@ -56,44 +58,50 @@ export function advanceSimulationTick(params: AdvanceSimulationTickParams): Adva
     let accumulatedDays = params.accumulatedDays;
 
     const gameState = gameLoop.getState();
-    const players = gameRecord.players;
-    const { daysThisTick, humanPlayerIds } = processTimeControl(gameState, elapsedSeconds, players);
-    accumulatedDays += daysThisTick;
+    const simulationRng = createSimulationRngFromPersisted(gameState);
 
-    const humanIds = humanPlayerIds ?? new Set<string>();
-    const activeHumanIds = getActiveHumanPlayerIds(gameState, humanIds);
-    const policyResolved = gameLoop.resolvePolicyVoteTimeouts(now, activeHumanIds);
+    try {
+        const players = gameRecord.players;
+        const { daysThisTick, humanPlayerIds } = processTimeControl(gameState, elapsedSeconds, players);
+        accumulatedDays += daysThisTick;
 
-    const stateAfterPolicy = gameLoop.getState();
-    const shouldPauseTime =
-        hasUnvotedPendingPolicy(stateAfterPolicy.macro, activeHumanIds) ||
-        hasPendingProposalsInvolvingHumans(stateAfterPolicy, players);
+        const humanIds = humanPlayerIds ?? new Set<string>();
+        const activeHumanIds = getActiveHumanPlayerIds(gameState, humanIds);
+        const policyResolved = gameLoop.resolvePolicyVoteTimeouts(now, activeHumanIds, simulationRng);
 
-    let daysToProcess = shouldPauseTime ? 0 : Math.floor(accumulatedDays);
-    if (policyResolved && daysToProcess === 0 && !shouldPauseTime) {
-        daysToProcess = 1;
+        const stateAfterPolicy = gameLoop.getState();
+        const shouldPauseTime =
+            hasUnvotedPendingPolicy(stateAfterPolicy.macro, activeHumanIds) ||
+            hasPendingProposalsInvolvingHumans(stateAfterPolicy, players);
+
+        let daysToProcess = shouldPauseTime ? 0 : Math.floor(accumulatedDays);
+        if (policyResolved && daysToProcess === 0 && !shouldPauseTime) {
+            daysToProcess = 1;
+        }
+        accumulatedDays = Math.max(0, accumulatedDays - daysToProcess);
+
+        let stateMutated = policyResolved;
+        if (daysToProcess > 0) {
+            processDaysWithEndYearCheck(gameLoop, daysToProcess, activeHumanIds, simulationRng);
+            stateMutated = true;
+        }
+
+        const currentState = gameLoop.getState();
+        let gameCompleted = false;
+        if (applyGameEndChecks(gameRecord, currentState)) {
+            appendGameEndEvent(currentState, gameRecord);
+            stateMutated = true;
+            gameCompleted = true;
+        }
+
+        return {
+            accumulatedDays,
+            daysProcessed: daysToProcess,
+            policyResolved,
+            stateMutated,
+            gameCompleted
+        };
+    } finally {
+        persistSimulationRngState(gameState, simulationRng);
     }
-    accumulatedDays = Math.max(0, accumulatedDays - daysToProcess);
-
-    let stateMutated = policyResolved;
-    if (daysToProcess > 0) {
-        processDaysWithEndYearCheck(gameLoop, daysToProcess, activeHumanIds);
-        stateMutated = true;
-    }
-
-    const currentState = gameLoop.getState();
-    let gameCompleted = false;
-    if (applyGameEndChecks(gameRecord, currentState)) {
-        appendGameEndEvent(currentState, gameRecord);
-        stateMutated = true;
-        gameCompleted = true;
-    }
-
-    return {
-        accumulatedDays,
-        daysProcessed: daysToProcess,
-        policyResolved,
-        stateMutated,
-        gameCompleted
-    };
 }

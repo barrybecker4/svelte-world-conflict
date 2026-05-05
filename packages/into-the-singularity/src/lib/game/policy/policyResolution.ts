@@ -1,6 +1,7 @@
 // Pending policy resolution: deadline, vote tally, outcome roll, effects, event log
 
 import { v4 as uuidv4 } from 'uuid';
+import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import type { GameState, MacroState } from '../types';
 import type { PendingPolicyQuestion, PolicyDecision, PolicyQuestion } from '../types/policy';
 import { calculateEffectiveProbability } from './lobbyProbability';
@@ -159,12 +160,13 @@ export function resolveOneQuestion(
     state: GameState,
     macro: MacroState,
     pq: PendingPolicyQuestion,
-    humanPlayerIds: Set<string>
+    humanPlayerIds: Set<string>,
+    simulationRng: RandomNumberGenerator
 ): void {
     assertPendingVotesMap(pq);
     const numPlayers = Math.max(1, humanPlayerIds.size);
     const effectiveProbability = calculateEffectiveProbability(pq.question.baseProbability, pq.votes, numPlayers);
-    const roll = Math.random();
+    const roll = simulationRng.next();
     const outcome: 'yes' | 'no' = roll < effectiveProbability ? 'yes' : 'no';
 
     commitPolicyResolutionOutcome(state, macro, pq, outcome, effectiveProbability, 'vote');
@@ -191,11 +193,12 @@ export function applyScenarioBaseProbabilityPolicy(
     state: GameState,
     macro: MacroState,
     question: PendingPolicyQuestion['question'],
-    nowMs: number
+    nowMs: number,
+    simulationRng: RandomNumberGenerator
 ): void {
     const pq = createSyntheticPendingPolicyQuestion(question, nowMs);
     const effectiveProbability = calculateEffectiveProbability(question.baseProbability, pq.votes, 1);
-    const roll = Math.random();
+    const roll = simulationRng.next();
     const outcome: 'yes' | 'no' = roll < effectiveProbability ? 'yes' : 'no';
     commitPolicyResolutionOutcome(state, macro, pq, outcome, effectiveProbability, 'scenario_base_probability');
 }

@@ -1,5 +1,6 @@
 // Primary and secondary effect application for black swan events
 
+import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import type { GameState, ActiveEvent, BlackSwanEvent } from '../types';
 import type { EventEffect } from '../types';
 import { recordGlobalMilestoneAchievement } from '../techTree/techMilestoneCatalogSync';
@@ -63,10 +64,15 @@ export function applyPrimaryEffectsForEvent(event: BlackSwanEvent, state: GameSt
     }
 }
 
-export function applySecondaryEffectsForEvent(event: BlackSwanEvent, state: GameState, activeEvent: ActiveEvent): void {
+export function applySecondaryEffectsForEvent(
+    event: BlackSwanEvent,
+    state: GameState,
+    activeEvent: ActiveEvent,
+    rng: RandomNumberGenerator
+): void {
     const { macro } = state;
     for (const secondary of event.secondaryEffects) {
-        if (Math.random() < secondary.probability) {
+        if (rng.next() < secondary.probability) {
             applyEventEffect(secondary.effect, macro, { currentDate: state.currentDate });
             activeEvent.appliedEffects.push(secondary.effect);
             applyStockFactorForEffect(secondary.effect, event.id, macro);

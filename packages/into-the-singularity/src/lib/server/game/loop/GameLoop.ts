@@ -3,6 +3,7 @@
  * Processes simulation ticks and updates game state
  */
 
+import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import type { GameState } from '$lib/game/types';
 import { decayStructuralRegimeShifts } from '$lib/game/market/MarketUpdater';
 import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
@@ -48,7 +49,7 @@ export class GameLoop {
      * Process a single game day tick
      * @param humanPlayerIds Optional set of human player IDs for policy resolution
      */
-    processDayTick(humanPlayerIds?: Set<string>): void {
+    processDayTick(humanPlayerIds: Set<string> | undefined, simulationRng: RandomNumberGenerator): void {
         this.ensurePolicyState();
         if (this.maybePauseForPendingPolicy(humanPlayerIds)) return;
 
@@ -56,6 +57,7 @@ export class GameLoop {
             state: this.state,
             broadcastState: this.broadcastState,
             ensurePolicyState: () => this.ensurePolicyState(),
+            simulationRng,
             runYearlyOnJanFirst: () => this.processYearlyUpdates()
         });
     }
@@ -124,9 +126,18 @@ export class GameLoop {
     /**
      * Resolve pending policy questions whose real-time vote deadline has passed or all humans have voted
      */
-    resolvePolicyVoteTimeouts(nowMs: number, humanPlayerIds: Set<string>): boolean {
+    resolvePolicyVoteTimeouts(
+        nowMs: number,
+        humanPlayerIds: Set<string>,
+        simulationRng: RandomNumberGenerator
+    ): boolean {
         this.ensurePolicyState();
-        return resolvePendingPolicyQuestionsByRealtimeDeadline(this.state, humanPlayerIds, nowMs);
+        return resolvePendingPolicyQuestionsByRealtimeDeadline(
+            this.state,
+            humanPlayerIds,
+            nowMs,
+            simulationRng
+        );
     }
 
     /**

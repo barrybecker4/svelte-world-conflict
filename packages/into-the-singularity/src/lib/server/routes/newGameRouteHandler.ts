@@ -16,6 +16,7 @@ import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotificat
 import type { GameState, GameRecord } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 import { normalizeGameConfiguration } from '$lib/game/state/normalizeGameConfiguration';
+import { assignSimulationSeedToGameState } from '$lib/game/simulation/simulationRng';
 import { fetchBtcAndGoldForDate } from '$lib/server/market/fetchInitialAssetPrices';
 import {
     type NewGameBody,
@@ -73,6 +74,9 @@ export async function handleCreateNewGame(body: NewGameBody, platform: App.Platf
     );
 
     syncCompanyIdsOntoPlayers(gameState, players);
+    if (gameState) {
+        assignSimulationSeedToGameState(gameState, gameId);
+    }
     const gameRecord = createGameRecord(
         gameId,
         gameStatus,

@@ -6,6 +6,7 @@ import type { AiDifficulty, GameRecord, PlayerRecord, PlayerSetup, PlayerSlot } 
 import { DEFAULT_AI_STANCE } from '$lib/game/constants';
 import { getRandomAISetup } from '$lib/game/ai/aiSetup';
 import { createInitialGameStateFromSlots } from '$lib/game/state/gameStateFactory';
+import { assignSimulationSeedToGameState } from '$lib/game/simulation/simulationRng';
 import { generatePlayerId } from '$lib/server/api-utils';
 import { findDuplicatePlayerName, logger, type PlayerLike } from 'multiplayer-framework/shared';
 
@@ -190,6 +191,7 @@ export function initializeGameForStart(
     // Update game record
     game.status = 'ACTIVE';
     game.gameState = gameState;
+    assignSimulationSeedToGameState(gameState, game.gameId);
     game.startedAt = Date.now();
     delete game.pendingConfiguration;
     delete game.playerSetups;

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { createInitialGameState } from '$lib/game/state/gameStateFactory';
 import { createMacroSnapshotFromMacro } from '$lib/game/utils/macroSnapshotUtils';
 import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
@@ -42,6 +43,8 @@ function minimalPlayerSetup(overrides: Partial<PlayerSetup> = {}): PlayerSetup {
 }
 
 describe('executeGameSimulationDay', () => {
+    const simulationRng = new RandomNumberGenerator('game-loop-phases-unit');
+
     it('invokes afterMacro then afterEvents on a non-Sunday', () => {
         const state = createInitialGameState(minimalConfig(), minimalPlayerSetup(), 'player-1');
         state.currentDate = new Date(2030, 0, 8);
@@ -57,6 +60,7 @@ describe('executeGameSimulationDay', () => {
                 lastSharePriceWarningDayByCompany: new Map()
             },
             ensurePolicyState: () => {},
+            simulationRng,
             hooks: {
                 afterMacro: () => seq.push('afterMacro'),
                 afterEvents: () => seq.push('afterEvents'),
@@ -81,6 +85,7 @@ describe('executeGameSimulationDay', () => {
                 lastSharePriceWarningDayByCompany: new Map()
             },
             ensurePolicyState: () => {},
+            simulationRng,
             hooks: {
                 afterMacro: () => seq.push('afterMacro'),
                 afterEvents: () => seq.push('afterEvents'),
@@ -104,6 +109,7 @@ describe('executeGameSimulationDay', () => {
                 lastSharePriceWarningDayByCompany: new Map()
             },
             ensurePolicyState: () => {},
+            simulationRng,
             runYearlyOnJanFirst: () => {
                 dateWhenYearly = new Date(state.currentDate.getTime());
             }

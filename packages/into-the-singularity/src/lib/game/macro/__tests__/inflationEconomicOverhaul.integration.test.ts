@@ -1,9 +1,12 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
+import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { checkMonetaryStandardTransition } from '../indicators/monetaryTransition';
 import { updateDebtToGdp } from '../indicators/debtToGdp';
 import { processBlackSwanEvents } from '../../events/EventProcessor';
 import { createInitialGameState } from '../../state/gameStateFactory';
 import type { GameConfiguration, PlayerSetup } from '../../types';
+
+const cascadeRng: RandomNumberGenerator = { next: () => 0.01 } as RandomNumberGenerator;
 
 function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
     return {
@@ -104,20 +107,6 @@ describe('Inflation Economic Overhaul integration tests', () => {
     });
 
     describe('Hyperinflation cascade prerequisites', () => {
-        let restoreRandom: () => void;
-
-        beforeEach(() => {
-            const originalRandom = Math.random;
-            vi.stubGlobal('Math.random', () => 0.01);
-            restoreRandom = () => {
-                vi.stubGlobal('Math.random', originalRandom);
-            };
-        });
-
-        afterEach(() => {
-            restoreRandom();
-        });
-
         it('hyperinflation event has correct prerequisites (inflation_20, debt_to_gdp_1)', () => {
             const config = minimalConfig();
             const setup = minimalPlayerSetup();
@@ -129,27 +118,13 @@ describe('Inflation Economic Overhaul integration tests', () => {
             state.macro.occurredEventIds = ['inflation_spike'];
             state.macro.pendingCascades = [{ eventId: 'hyperinflation', triggerDate: new Date('2030-05-01') }];
 
-            processBlackSwanEvents(state);
+            processBlackSwanEvents(state, cascadeRng);
 
             expect(state.macro.occurredEventIds).toContain('hyperinflation');
         });
     });
 
     describe('Societal collapse from nuclear war', () => {
-        let restoreRandom: () => void;
-
-        beforeEach(() => {
-            const originalRandom = Math.random;
-            vi.stubGlobal('Math.random', () => 0.01);
-            restoreRandom = () => {
-                vi.stubGlobal('Math.random', originalRandom);
-            };
-        });
-
-        afterEach(() => {
-            restoreRandom();
-        });
-
         it('nuclear_war_limited cascades to societal_collapse when conditions met', () => {
             const config = minimalConfig();
             const setup = minimalPlayerSetup();
@@ -159,7 +134,7 @@ describe('Inflation Economic Overhaul integration tests', () => {
             state.macro.occurredEventIds = ['major_war', 'nuclear_war_limited'];
             state.macro.pendingCascades = [{ eventId: 'societal_collapse', triggerDate: new Date('2031-03-01') }];
 
-            processBlackSwanEvents(state);
+            processBlackSwanEvents(state, cascadeRng);
 
             expect(state.macro.occurredEventIds).toContain('societal_collapse');
         });

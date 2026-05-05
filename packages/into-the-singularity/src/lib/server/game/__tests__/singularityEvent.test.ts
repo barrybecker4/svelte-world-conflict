@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { addDays } from '$lib/game/utils/dateUtils';
 import { advanceGlobalTech, TECH_MILESTONES } from '$lib/game/techTree/techTree';
 import type { TechMilestone } from '$lib/game/techTree/techTreeMilestonesTypes';
@@ -167,7 +168,7 @@ describe('singularity deferred event', () => {
             ];
 
             const loop = new GameLoop(state);
-            loop.processDayTick();
+            loop.processDayTick(undefined, new RandomNumberGenerator('singularity-near-day'));
 
             expect(state.macro.singularityReached).toBe(false);
             expect(state.macro.singularityEventScheduledFor).toBeUndefined();
@@ -201,7 +202,7 @@ describe('singularity deferred event', () => {
             state.macro.pendingCascades = [{ eventId: 'singularity', triggerDate: new Date('2030-01-31') }];
             const initialPendingCount = state.macro.pendingCascades.length;
 
-            processBlackSwanEvents(state);
+            processBlackSwanEvents(state, new RandomNumberGenerator('singularity-cascade-bs'));
 
             expect(initialPendingCount).toBe(1);
             expect(state.macro.pendingCascades.length).toBe(0);
@@ -256,7 +257,7 @@ describe('singularity deferred event', () => {
             ];
 
             const loop = new GameLoop(state);
-            loop.processDayTick();
+            loop.processDayTick(undefined, new RandomNumberGenerator('bitcoin-quantum-day'));
 
             expect(state.macro.activeEvents.some(e => e.id === 'bitcoin_quantum_crack')).toBe(true);
             const lastSnapshot = state.macroHistory[state.macroHistory.length - 1];

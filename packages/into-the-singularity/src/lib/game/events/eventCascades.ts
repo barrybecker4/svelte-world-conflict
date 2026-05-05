@@ -1,5 +1,6 @@
 // Cascade trigger queueing (exclusive vs independent)
 
+import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import type { GameState, BlackSwanEvent, CascadeTrigger } from '../types';
 import { getResolvedPolicyOutcome } from '../policy/policyOutcomeLedger';
 import { calculateEndDate } from '../utils/dateUtils';
@@ -77,12 +78,13 @@ function pickExclusiveCascade(
     parent: BlackSwanEvent,
     triggers: CascadeTrigger[],
     state: GameState,
+    rng: RandomNumberGenerator,
     queueCascade: (cascade: CascadeTrigger, s: GameState) => void
 ): void {
     const eligible = filterEligibleCascadeTriggers(triggers, state);
     const totalWeight = eligible.reduce((sum, c) => sum + effectiveExclusiveCascadeWeight(parent, c, state), 0);
     if (totalWeight <= 0) return;
-    const roll = Math.random() * totalWeight;
+    const roll = rng.next() * totalWeight;
     let cumulative = 0;
     for (const cascadeTrigger of eligible) {
         cumulative += effectiveExclusiveCascadeWeight(parent, cascadeTrigger, state);
@@ -97,12 +99,13 @@ function rollIndependentCascades(
     parent: BlackSwanEvent,
     triggers: CascadeTrigger[],
     state: GameState,
+    rng: RandomNumberGenerator,
     queueCascade: (cascade: CascadeTrigger, s: GameState) => void
 ): void {
     const bias = state.config.negativeOutcomeBias;
     const eligible = filterEligibleCascadeTriggers(triggers, state);
     for (const cascadeTrigger of eligible) {
-        if (Math.random() < scaledIndependentCascadeProbability(parent, cascadeTrigger, bias, state)) {
+        if (rng.next() < scaledIndependentCascadeProbability(parent, cascadeTrigger, bias, state)) {
             queueCascade(cascadeTrigger, state);
         }
     }
@@ -118,11 +121,11 @@ export function queueCascadeEvent(cascade: Pick<CascadeTrigger, 'targetEvent' | 
     }
 }
 
-export function queueCascadeTriggers(event: BlackSwanEvent, state: GameState): void {
+export function queueCascadeTriggers(event: BlackSwanEvent, state: GameState, rng: RandomNumberGenerator): void {
     const doQueue = (c: CascadeTrigger, s: GameState) => queueCascadeEvent(c, s);
     if (event.cascadeMode === 'exclusive' && event.cascadeTriggers.length > 0) {
-        pickExclusiveCascade(event, event.cascadeTriggers, state, doQueue);
+        pickExclusiveCascade(event, event.cascadeTriggers, state, rng, doQueue);
         return;
     }
-    rollIndependentCascades(event, event.cascadeTriggers, state, doQueue);
+    rollIndependentCascades(event, event.cascadeTriggers, state, rng, doQueue);
 }

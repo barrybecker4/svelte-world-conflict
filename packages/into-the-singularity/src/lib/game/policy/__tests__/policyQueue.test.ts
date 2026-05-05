@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import {
     recordPolicyVote,
     prunePolicyDecisions,
@@ -12,6 +13,10 @@ import type { PendingPolicyQuestion, PolicyDecision, PolicyQuestion } from '$lib
 import { minimalMacro, minimalGameState, minimalCompany } from '$lib/game/ai/__tests__/aiTestHelpers';
 import { MAX_POLICY_DECISIONS } from '$lib/game/constants/gameConstants';
 import * as policyQuestions from '../policyQuestions';
+
+function stubRng(v: number): RandomNumberGenerator {
+    return { next: () => v } as RandomNumberGenerator;
+}
 
 function minimalPolicyQuestion(overrides: Partial<PolicyQuestion> = {}): PolicyQuestion {
     return {
@@ -120,7 +125,6 @@ describe('resolvePendingPolicyQuestionsByRealtimeDeadline', () => {
     });
 
     it('resolves question when all humans voted and appends event', () => {
-        vi.spyOn(Math, 'random').mockReturnValue(0.1);
         const pq = pendingQuestion();
         pq.votes.set('p1', { vote: 'yes', lobbyDollars: 0 });
         const macro = minimalMacro({
@@ -130,7 +134,12 @@ describe('resolvePendingPolicyQuestionsByRealtimeDeadline', () => {
         const state = minimalGameState({ macro });
         const humanPlayerIds = new Set(['p1']);
 
-        const result = resolvePendingPolicyQuestionsByRealtimeDeadline(state, humanPlayerIds, Date.now());
+        const result = resolvePendingPolicyQuestionsByRealtimeDeadline(
+            state,
+            humanPlayerIds,
+            Date.now(),
+            stubRng(0.1)
+        );
 
         expect(result).toBe(true);
         expect(macro.policyDecisions.has(pq.question.id)).toBe(true);
@@ -141,7 +150,6 @@ describe('resolvePendingPolicyQuestionsByRealtimeDeadline', () => {
     });
 
     it('resolves question when vote deadline passed', () => {
-        vi.spyOn(Math, 'random').mockReturnValue(0.9);
         const pq = pendingQuestion({ voteDeadlineAt: Date.now() - 1000 });
         const macro = minimalMacro({
             pendingPolicyQuestions: [pq],
@@ -150,7 +158,12 @@ describe('resolvePendingPolicyQuestionsByRealtimeDeadline', () => {
         const state = minimalGameState({ macro });
         const humanPlayerIds = new Set<string>();
 
-        const result = resolvePendingPolicyQuestionsByRealtimeDeadline(state, humanPlayerIds, Date.now());
+        const result = resolvePendingPolicyQuestionsByRealtimeDeadline(
+            state,
+            humanPlayerIds,
+            Date.now(),
+            stubRng(0.9)
+        );
 
         expect(result).toBe(true);
         expect(macro.policyDecisions.get(pq.question.id)?.outcome).toBe('no');
@@ -162,7 +175,12 @@ describe('resolvePendingPolicyQuestionsByRealtimeDeadline', () => {
         const state = minimalGameState({ macro });
         const humanPlayerIds = new Set(['p1']);
 
-        const result = resolvePendingPolicyQuestionsByRealtimeDeadline(state, humanPlayerIds, Date.now());
+        const result = resolvePendingPolicyQuestionsByRealtimeDeadline(
+            state,
+            humanPlayerIds,
+            Date.now(),
+            stubRng(0)
+        );
 
         expect(result).toBe(false);
         expect(macro.policyDecisions.size).toBe(0);
@@ -236,7 +254,6 @@ describe('queuePolicyQuestionsForMilestone', () => {
     });
 
     it('auto-resolves scenario-tagged questions without enqueueing when policyScenario is set', () => {
-        vi.spyOn(Math, 'random').mockReturnValue(0.99);
         const tagged = minimalPolicyQuestion({
             id: 'scenario_q',
             milestoneId: 'mile_x',
@@ -255,13 +272,12 @@ describe('queuePolicyQuestionsForMilestone', () => {
                 policyScenario: 'pro-crypto'
             }
         });
-        queuePolicyQuestionsForMilestone(macro, 'mile_x', Date.now(), 60_000, state);
+        queuePolicyQuestionsForMilestone(macro, 'mile_x', Date.now(), 60_000, state, stubRng(0.99));
         expect(macro.pendingPolicyQuestions).toHaveLength(0);
         expect(macro.policyOutcomeLedger?.get('scenario_q')).toBe('no');
         expect(macro.resolvedPolicyQuestionIds?.has('scenario_q')).toBe(true);
         expect(state.eventLog.some(e => e.type === 'policy_resolved')).toBe(true);
         spy.mockRestore();
-        vi.restoreAllMocks();
     });
 });
 
