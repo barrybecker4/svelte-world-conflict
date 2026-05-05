@@ -38,6 +38,17 @@ export const BTC_SCARCITY_CRITICAL_MULTIPLIER = 6;
 /** Minimum quantity (coins) for a trade to have material impact on price. */
 export const LARGE_BTC_TRADE_THRESHOLD = 1_000;
 
+/**
+ * Sub-threshold BTC buy: execution VWAP above this multiple of spot is not used to nudge spot (multi-coin only).
+ * Single-coin fills at 5×+ spot still update spot to the execution price (trickle / squeeze).
+ */
+export const BTC_SMALL_BUY_VWAP_SYNC_MAX_RATIO = 100;
+
+/**
+ * Sub-threshold multi-coin buy: spot may rise to min(VWAP, spot × this) so scarcity execution does not re-anchor the whole market.
+ */
+export const BTC_SMALL_BUY_SPOT_SYNC_CAP_MULT = 5;
+
 /** Price impact per each LARGE_BTC_TRADE_THRESHOLD-sized chunk. Applied when quantity >= threshold. */
 export const BTC_TRADE_IMPACT_PER_THRESHOLD = 0.03;
 
