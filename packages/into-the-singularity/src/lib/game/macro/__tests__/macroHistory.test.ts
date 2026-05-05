@@ -50,6 +50,26 @@ describe('getHistoryForPeriod', () => {
         expect(result.every(r => r.indicators && r.date && r.label)).toBe(true);
     });
 
+    it('month period includes latest snapshot just before the 30-day window (avoids empty series)', () => {
+        const now = new Date('2025-06-15');
+        const history: MacroHistoryEntry[] = [
+            entry(new Date('2025-05-14'), {
+                assetPrices: { stockIndex: 50, bondIndex: 90, gold: 100, bitcoin: 90_000, realEstate: 100 }
+            })
+        ];
+        const result = getHistoryForPeriod(history, 'month', now);
+        expect(result.length).toBe(10);
+        expect(result[0].indicators.assetPrices?.stockIndex).toBe(50);
+    });
+
+    it('week period includes latest snapshot just before the 7-day window', () => {
+        const now = new Date('2025-06-15');
+        const history: MacroHistoryEntry[] = [entry(new Date('2025-06-07'), { marketSentiment: 0.2 })];
+        const result = getHistoryForPeriod(history, 'week', now);
+        expect(result.length).toBeGreaterThanOrEqual(1);
+        expect(result[0].indicators.marketSentiment).toBe(0.2);
+    });
+
     it('returns 4-week bucket aggregated data for year period (at most 14 points)', () => {
         const now = new Date('2025-06-15');
         const history: MacroHistoryEntry[] = [];
