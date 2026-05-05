@@ -4,6 +4,8 @@ import {
     BTC_PRE_TRADE_IMPACT_FRACTION,
     BTC_TRADE_FEE_RATE,
     LARGE_BTC_TRADE_THRESHOLD,
+    BTC_SMALL_BUY_VWAP_SYNC_MAX_RATIO,
+    BTC_SMALL_BUY_SPOT_SYNC_CAP_MULT,
     BTC_FLOW_PREMIUM_BUY_FROM_IMPACT,
     BTC_FLOW_PREMIUM_SELL_FROM_IMPACT,
     BTC_FLOW_PREMIUM_MAX_ABS_ANNUAL
@@ -71,6 +73,24 @@ function applyBtcPostTradeEffects(
 ): void {
     applyLargeBtcTradeImpact(side, quantity, macro, companies, postImpactFraction);
     bumpBtcFlowPremiumFromTrade(side, quantity, macro, companies, postImpactFraction);
+}
+
+/**
+ * After post-trade impact, optionally nudge global BTC spot from sub-threshold buy execution VWAP.
+ * See bitcoinConstants BTC_SMALL_BUY_* for bounds.
+ */
+export function applySubThresholdBtcBuySpotSync(macro: MacroState, executionVwap: number, quantity: number): void {
+    if (quantity <= 0 || quantity >= LARGE_BTC_TRADE_THRESHOLD) return;
+    const cur = macro.assetPrices.bitcoin ?? 0;
+    if (cur <= 0) return;
+    if (quantity === 1 && executionVwap >= cur * 5) {
+        macro.assetPrices.bitcoin = executionVwap;
+    } else if (
+        executionVwap >= cur * 1.001 &&
+        executionVwap <= cur * BTC_SMALL_BUY_VWAP_SYNC_MAX_RATIO
+    ) {
+        macro.assetPrices.bitcoin = Math.min(executionVwap, cur * BTC_SMALL_BUY_SPOT_SYNC_CAP_MULT);
+    }
 }
 
 type MarketLegOk = { ok: true; price: number; quantity: number };
@@ -165,14 +185,8 @@ export function executeMarketOrder(
     const { price, quantity } = leg;
     if (isBtc) {
         applyBtcPostTradeEffects(order.side, quantity, macro, companies, postImpactFraction);
-        if (order.side === 'buy' && quantity > 0 && quantity < LARGE_BTC_TRADE_THRESHOLD) {
-            const cur = macro.assetPrices.bitcoin ?? 0;
-            if (
-                cur > 0 &&
-                (price >= cur * 1.001 || price <= cur * 0.99)
-            ) {
-                macro.assetPrices.bitcoin = price;
-            }
+        if (order.side === 'buy') {
+            applySubThresholdBtcBuySpotSync(macro, price, quantity);
         }
     }
     return { success: true, executedPrice: price, quantity };
