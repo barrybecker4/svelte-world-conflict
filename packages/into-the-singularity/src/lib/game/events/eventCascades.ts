@@ -1,14 +1,40 @@
 // Cascade trigger queueing (exclusive vs independent)
 
 import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import type { GameState, BlackSwanEvent, CascadeTrigger } from '../types';
+import type { GameState, BlackSwanEvent, CascadeMacroConditions, CascadeTrigger, MacroState } from '../types';
 import { getResolvedPolicyOutcome } from '../policy/policyOutcomeLedger';
-import { calculateEndDate } from '../utils/dateUtils';
+import { addDays, calculateEndDate } from '../utils/dateUtils';
 import { DYSTOPIA_CASCADE_EVENT_IDS } from './definitions/dystopiaCascadeEvents';
 
 /** Exported for tests; true when parent or target is in the dystopia cascade catalog. */
 export function cascadeUsesNegativeOutcomeBias(parent: BlackSwanEvent, c: CascadeTrigger): boolean {
     return DYSTOPIA_CASCADE_EVENT_IDS.has(parent.id) || DYSTOPIA_CASCADE_EVENT_IDS.has(c.targetEvent);
+}
+
+export function cascadeMacroConditionsHold(
+    predicate: CascadeMacroConditions | undefined,
+    macro: MacroState
+): boolean {
+    if (!predicate) return true;
+    const u = macro.unemploymentRate;
+    const inflation = macro.inflationRate;
+    const pol = macro.politicalStability;
+    const fear = macro.fearIndex;
+    const btcAdopt = macro.bitcoinAdoption;
+    if (predicate.minUnemploymentRate != null && u < predicate.minUnemploymentRate) return false;
+    if (predicate.maxUnemploymentRate != null && u > predicate.maxUnemploymentRate) return false;
+    if (predicate.minInflationRate != null && inflation < predicate.minInflationRate) return false;
+    if (predicate.maxInflationRate != null && inflation > predicate.maxInflationRate) return false;
+    if (predicate.minPoliticalStability != null && pol < predicate.minPoliticalStability) return false;
+    if (predicate.maxPoliticalStability != null && pol > predicate.maxPoliticalStability) return false;
+    if (predicate.minFearIndex != null && fear < predicate.minFearIndex) return false;
+    if (predicate.maxFearIndex != null && fear > predicate.maxFearIndex) return false;
+    if (predicate.minBitcoinAdoption != null && btcAdopt < predicate.minBitcoinAdoption) return false;
+    if (predicate.maxBitcoinAdoption != null && btcAdopt > predicate.maxBitcoinAdoption) return false;
+    if (predicate.monetaryStandards?.length) {
+        if (!predicate.monetaryStandards.includes(macro.monetaryStandard)) return false;
+    }
+    return true;
 }
 
 function policyProductForTrigger(c: CascadeTrigger, state: GameState): number {
@@ -42,7 +68,7 @@ function cascadeTriggerEligible(c: CascadeTrigger, state: GameState): boolean {
             if (getResolvedPolicyOutcome(macro, req.decisionId) !== req.outcome) return false;
         }
     }
-    return true;
+    return cascadeMacroConditionsHold(c.requiresMacroConditions, macro);
 }
 
 export function filterEligibleCascadeTriggers(triggers: CascadeTrigger[], state: GameState): CascadeTrigger[] {
@@ -111,18 +137,26 @@ function rollIndependentCascades(
     }
 }
 
-export function queueCascadeEvent(cascade: Pick<CascadeTrigger, 'targetEvent' | 'delay'>, state: GameState): void {
+export function queueCascadeEvent(
+    cascade: Pick<CascadeTrigger, 'targetEvent' | 'delay' | 'delayJitterDays'>,
+    state: GameState,
+    rng?: RandomNumberGenerator
+): void {
     const triggerDate = calculateEndDate(state.currentDate, cascade.delay);
-    if (triggerDate) {
-        state.macro.pendingCascades.push({
-            eventId: cascade.targetEvent,
-            triggerDate
-        });
+    if (!triggerDate) return;
+    let finalDate = triggerDate;
+    const j = cascade.delayJitterDays;
+    if (j != null && j > 0 && rng) {
+        finalDate = addDays(triggerDate, rng.nextInt(-j, j));
     }
+    state.macro.pendingCascades.push({
+        eventId: cascade.targetEvent,
+        triggerDate: finalDate
+    });
 }
 
 export function queueCascadeTriggers(event: BlackSwanEvent, state: GameState, rng: RandomNumberGenerator): void {
-    const doQueue = (c: CascadeTrigger, s: GameState) => queueCascadeEvent(c, s);
+    const doQueue = (c: CascadeTrigger, s: GameState) => queueCascadeEvent(c, s, rng);
     if (event.cascadeMode === 'exclusive' && event.cascadeTriggers.length > 0) {
         pickExclusiveCascade(event, event.cascadeTriggers, state, rng, doQueue);
         return;

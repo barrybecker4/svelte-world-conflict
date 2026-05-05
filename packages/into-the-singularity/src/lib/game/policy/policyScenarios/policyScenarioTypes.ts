@@ -64,7 +64,9 @@ export function getPolicyScenarioResolution(
             if (hasTech) techOut = axes.techPro!;
 
             if (hasCrypto && hasTech) {
-                if (cryptoOut === techOut) return { kind: 'deterministic', outcome: cryptoOut };
+                if (cryptoOut !== undefined && techOut !== undefined && cryptoOut === techOut) {
+                    return { kind: 'deterministic', outcome: cryptoOut };
+                }
                 return { kind: 'base_probability' };
             }
             if (hasCrypto) return { kind: 'deterministic', outcome: cryptoOut! };
@@ -78,7 +80,9 @@ export function getPolicyScenarioResolution(
             if (hasTech) techOut = axes.techPro!;
 
             if (hasCrypto && hasTech) {
-                if (cryptoOut === techOut) return { kind: 'deterministic', outcome: cryptoOut };
+                if (cryptoOut !== undefined && techOut !== undefined && cryptoOut === techOut) {
+                    return { kind: 'deterministic', outcome: cryptoOut };
+                }
                 return { kind: 'base_probability' };
             }
             if (hasCrypto) return { kind: 'deterministic', outcome: cryptoOut! };
@@ -92,7 +96,9 @@ export function getPolicyScenarioResolution(
             if (hasTech) techOut = invert(axes.techPro!);
 
             if (hasCrypto && hasTech) {
-                if (cryptoOut === techOut) return { kind: 'deterministic', outcome: cryptoOut };
+                if (cryptoOut !== undefined && techOut !== undefined && cryptoOut === techOut) {
+                    return { kind: 'deterministic', outcome: cryptoOut };
+                }
                 return { kind: 'base_probability' };
             }
             if (hasCrypto) return { kind: 'deterministic', outcome: cryptoOut! };
@@ -106,7 +112,9 @@ export function getPolicyScenarioResolution(
             if (hasTech) techOut = invert(axes.techPro!);
 
             if (hasCrypto && hasTech) {
-                if (cryptoOut === techOut) return { kind: 'deterministic', outcome: cryptoOut };
+                if (cryptoOut !== undefined && techOut !== undefined && cryptoOut === techOut) {
+                    return { kind: 'deterministic', outcome: cryptoOut };
+                }
                 return { kind: 'base_probability' };
             }
             if (hasCrypto) return { kind: 'deterministic', outcome: cryptoOut! };

@@ -53,9 +53,9 @@ function minimalCompany(
     } as Company;
 }
 
-const macroUsd: MacroState = {
+const macroUsd = {
     monetaryStandard: 'usd_fiat'
-} as MacroState;
+} as unknown as MacroState;
 
 describe('discretionaryAllocationPreview', () => {
     it('computeAllocationFlowSnapshot matches decay helpers integration (quality decay zero above threshold)', () => {

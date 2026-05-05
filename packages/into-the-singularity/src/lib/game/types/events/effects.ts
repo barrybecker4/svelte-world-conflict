@@ -1,4 +1,4 @@
-import type { Industry } from '../core';
+import type { Industry, MonetaryStandard } from '../core';
 
 export type EventDuration =
     | { type: 'instant' }
@@ -163,6 +163,21 @@ export interface ConditionalEffect {
     description: string;
 }
 
+/** When set, all bounds that are defined must hold on `MacroState` for the cascade to be eligible. */
+export interface CascadeMacroConditions {
+    minUnemploymentRate?: number;
+    maxUnemploymentRate?: number;
+    minInflationRate?: number;
+    maxInflationRate?: number;
+    minPoliticalStability?: number;
+    maxPoliticalStability?: number;
+    minFearIndex?: number;
+    maxFearIndex?: number;
+    minBitcoinAdoption?: number;
+    maxBitcoinAdoption?: number;
+    monetaryStandards?: MonetaryStandard[];
+}
+
 /** When set, every entry must match resolved policy outcomes for the trigger to participate in rolls. */
 export interface CascadePolicyRequirement {
     decisionId: string;
@@ -181,4 +196,8 @@ export interface CascadeTrigger {
     excludedWhenMilestones?: string[];
     /** Multiply `probability` by each multiplier whose policy outcome matches (default 1). */
     weightMultipliersWhenPolicy?: { decisionId: string; outcome: 'yes' | 'no'; multiplier: number }[];
+    /** Macro state window (AND). Omitted bounds are not checked. */
+    requiresMacroConditions?: CascadeMacroConditions;
+    /** Uniform calendar-day jitter applied after delay resolution (± inclusive); consumes `rng` when queuing. */
+    delayJitterDays?: number;
 }

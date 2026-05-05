@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { getAvailableEvents, getPolicyProbabilityMultiplier, prerequisiteMet } from '$lib/game/events/eventCatalog';
+import {
+    getAvailableEvents,
+    getPolicyProbabilityMultiplier,
+    prerequisiteMet,
+    type PrerequisiteMacro
+} from '$lib/game/events/eventCatalog';
 import { findBlackSwanEvent } from '$lib/game/events/processor/core';
 import type { MonetaryStandard } from '$lib/game/types/core';
 import type { BlackSwanEvent } from '$lib/game/types';
@@ -239,8 +244,12 @@ describe('getAvailableEvents', () => {
 });
 
 describe('getPolicyProbabilityMultiplier', () => {
-    function pm(decisions: Map<string, { outcome: 'yes' | 'no' }>) {
-        return { policyDecisions: decisions };
+    function pm(decisions: Map<string, { outcome: 'yes' | 'no' }>): PrerequisiteMacro {
+        return {
+            achievedMilestones: [],
+            unemploymentRate: 0,
+            policyDecisions: decisions
+        };
     }
 
     it('returns 1 when event has no probabilityModifiersFromPolicy', () => {
@@ -392,7 +401,12 @@ describe('getPolicyProbabilityMultiplier', () => {
             ['debank_crypto', 'yes']
         ]);
         expect(
-            getPolicyProbabilityMultiplier(event!, { policyDecisions: new Map(), policyOutcomeLedger: ledger })
+            getPolicyProbabilityMultiplier(event!, {
+                achievedMilestones: [],
+                unemploymentRate: 0,
+                policyDecisions: new Map(),
+                policyOutcomeLedger: ledger
+            })
         ).toBeCloseTo(1.85 * 1.38, 5);
     });
 

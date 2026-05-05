@@ -54,8 +54,26 @@ export interface GameConfiguration {
     /** Daily logistic k for passive BTC adoption (no meaningful buying). Typical ~0.0001–0.001. */
     btcPassiveAdoptionDailyK: number;
 
+    /** Annualized BTC price volatility at game start (fraction of price); typical ~0.73. */
+    bitcoinInitialAnnualVolatility: number;
+    /**
+     * How strongly volatility falls as Bitcoin adoption rises: scales the `(1 − adoption/200)` term (0–1).
+     */
+    bitcoinVolatilityAdoptionReduction: number;
+
     /** Multiplier for dystopia-catalog black swan events and related cascade odds; 1 baseline, 0.1–10. */
     negativeOutcomeBias: number;
+
+    /**
+     * Ambient flavor events (bulletins, not black swans). When false, `generatePeriodicEvents` is a no-op.
+     */
+    ambientEventsEnabled?: boolean;
+    /** Baseline daily Bernoulli p for world-style bulletins before macro stress scaling. */
+    ambientWorldEventDailyP?: number;
+    /** Baseline daily Bernoulli p for macro metric bulletins before macro stress scaling. */
+    ambientMacroBulletinDailyP?: number;
+    /** Scales how much unemployment / inflation / fear / instability raise ambient rates (0 = off). */
+    ambientEventStressSensitivity?: number;
 
     // Victory settings
     wealthWeight: number; // 0.0 - 1.0, default 0.7

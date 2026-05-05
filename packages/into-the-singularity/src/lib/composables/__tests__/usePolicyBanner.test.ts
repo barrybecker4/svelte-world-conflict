@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { GameState } from '$lib/game/types';
+import type { GameState, MacroState } from '$lib/game/types';
 import {
     formatPolicyCountdown,
     getEarliestPolicyDeadlineAt,
@@ -86,8 +86,8 @@ describe('usePolicyBanner helpers', () => {
             companies: new Map([['c1', { founderId: 'player-1', status: 'active' as const }]])
         } as unknown as GameState;
 
-        expect(hasPendingPolicyAwaitingActiveHumanVote(macro, gameState, new Set(['player-1']))).toBe(false);
-        expect(getHasPolicyVotePending(macro as never)).toBe(true);
+        expect(hasPendingPolicyAwaitingActiveHumanVote(macro as unknown as MacroState, gameState, new Set(['player-1']))).toBe(false);
+        expect(getHasPolicyVotePending(macro as unknown as MacroState)).toBe(true);
     });
 
     it('ignores pending rows that already have a policy decision recorded', () => {

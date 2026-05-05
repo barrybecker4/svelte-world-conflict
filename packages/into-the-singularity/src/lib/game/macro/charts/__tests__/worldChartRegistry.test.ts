@@ -58,6 +58,7 @@ function makeMacro(overrides: Partial<MacroState> = {}): MacroState {
         aiProductivityGain: 0,
         energyCostMultiplier: 1,
         techProgressMultiplier: {},
+        globalTechProgressPolicyMultiplier: 1,
         globalPopulation: 8_000_000_000,
         lifeExpectancy: 75,
         ubiAmount: 0,

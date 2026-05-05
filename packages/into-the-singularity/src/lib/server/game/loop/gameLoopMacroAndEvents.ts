@@ -130,7 +130,7 @@ function appendTechMilestoneEvents(
             state,
             simulationRng
         );
-        rollPolicyNarrativesForNewMilestone(state, milestone);
+        rollPolicyNarrativesForNewMilestone(state, milestone, simulationRng);
     }
 }
 

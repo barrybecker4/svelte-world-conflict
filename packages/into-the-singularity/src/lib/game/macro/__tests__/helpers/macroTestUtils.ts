@@ -133,6 +133,7 @@ export function createGameState(macro: MacroState, overrides: Partial<GameState>
             startDate: new Date('2026-01-01'),
             endCondition: { type: 'endYear', year: 2036 },
             baseTimeRate: 1,
+            maxTimeRate: 10,
             startingTier: 'small',
             startingCapitalRange: [1_000_000, 2_000_000],
             startingEmployeeRange: [5, 10],
@@ -148,6 +149,7 @@ export function createGameState(macro: MacroState, overrides: Partial<GameState>
             btcPassiveAdoptionDailyK: 0.00042,
             bitcoinInitialAnnualVolatility: DEFAULT_BITCOIN_INITIAL_ANNUAL_VOLATILITY,
             bitcoinVolatilityAdoptionReduction: DEFAULT_BITCOIN_VOLATILITY_ADOPTION_REDUCTION,
+            negativeOutcomeBias: 1,
             wealthWeight: 0.7,
             humanityWeight: 0.3
         },

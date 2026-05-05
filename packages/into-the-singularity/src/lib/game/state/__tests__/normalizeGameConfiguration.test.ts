@@ -14,7 +14,9 @@ import {
     INFLATION_VOLATILITY_MULTIPLIER_MIN,
     NEGATIVE_OUTCOME_BIAS_MAX,
     NEGATIVE_OUTCOME_BIAS_MIN,
-    DEFAULT_MAX_TIME_RATE
+    DEFAULT_MAX_TIME_RATE,
+    DEFAULT_BITCOIN_INITIAL_ANNUAL_VOLATILITY,
+    DEFAULT_BITCOIN_VOLATILITY_ADOPTION_REDUCTION
 } from '$lib/game/constants';
 
 function baseConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
@@ -39,6 +41,8 @@ function baseConfig(overrides: Partial<GameConfiguration> = {}): GameConfigurati
         blackSwanMultiplier: 1,
         inflationVolatilityMultiplier: 1,
         btcPassiveAdoptionDailyK: 0.00042,
+        bitcoinInitialAnnualVolatility: DEFAULT_BITCOIN_INITIAL_ANNUAL_VOLATILITY,
+        bitcoinVolatilityAdoptionReduction: DEFAULT_BITCOIN_VOLATILITY_ADOPTION_REDUCTION,
         negativeOutcomeBias: 1,
         wealthWeight: 0.7,
         humanityWeight: 0.3,

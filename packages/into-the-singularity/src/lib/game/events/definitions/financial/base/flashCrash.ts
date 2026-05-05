@@ -44,7 +44,11 @@ export const FLASH_CRASH_CRYPTO_EVENT: BlackSwanEvent = {
     ],
     secondaryEffects: [],
     cascadeTriggers: [
-        { targetEvent: 'exchange_hack', probability: 0.08, delay: { type: 'months', count: 2 } },
+        { targetEvent: 'exchange_hack',
+          probability: 0.08,
+          delay: { type: 'months', count: 2 },
+          delayJitterDays: 14, requiresMacroConditions: { minBitcoinAdoption: 12 }
+        },
         { targetEvent: 'btc_quantum_proof', probability: 0.06, delay: { type: 'months', count: 6 } }
     ],
     repeatable: true

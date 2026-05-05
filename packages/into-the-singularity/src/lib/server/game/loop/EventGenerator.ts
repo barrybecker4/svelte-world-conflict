@@ -1,39 +1,52 @@
 /**
- * Generates periodic and company-specific events
+ * Ambient flavor events (bulletins): config-aligned daily hazards with macro stress scaling (Phase 4).
  */
 
+import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import type { GameState } from '$lib/game/types';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
+import { AMBIENT_EVENT_DAILY_P_CAP, DEFAULT_AMBIENT_EVENT_STRESS_SENSITIVITY, DEFAULT_AMBIENT_MACRO_BULLETIN_DAILY_P, DEFAULT_AMBIENT_WORLD_EVENT_DAILY_P } from '$lib/game/constants/ambientEvents';
 import { v4 as uuidv4 } from 'uuid';
+import { ambientMacroStressMultiplier } from './ambientEventHazards';
+
+const WORLD_EVENT_TEMPLATES = [
+    { title: 'Political Leadership Change', desc: 'New political leadership announced in major economy' },
+    { title: 'Major Strike', desc: 'Workers strike across multiple industries' },
+    { title: 'Civil Unrest', desc: 'Riots reported in major cities' },
+    { title: 'Terrorist Attack', desc: 'Security incident reported' },
+    { title: 'Economic Summit', desc: 'World leaders meet to discuss economic policy' }
+] as const;
 
 /**
- * Generate periodic events (world events, macro changes)
+ * Generate periodic ambient events (world bulletins, macro readouts). Uses `simulationRng` only.
  */
-export function generatePeriodicEvents(state: GameState): void {
-    // World events (political, strikes, etc.) - rare
-    if (Math.random() < 0.001) {
-        // 0.1% chance per day
-        const events = [
-            { title: 'Political Leadership Change', desc: 'New political leadership announced in major economy' },
-            { title: 'Major Strike', desc: 'Workers strike across multiple industries' },
-            { title: 'Civil Unrest', desc: 'Riots reported in major cities' },
-            { title: 'Terrorist Attack', desc: 'Security incident reported' },
-            { title: 'Economic Summit', desc: 'World leaders meet to discuss economic policy' }
-        ];
-        const event = events[Math.floor(Math.random() * events.length)];
+export function generatePeriodicEvents(state: GameState, simulationRng: RandomNumberGenerator): void {
+    const cfg = state.config;
+    if (cfg.ambientEventsEnabled === false) return;
+
+    const stress = ambientMacroStressMultiplier(
+        state.macro,
+        cfg.ambientEventStressSensitivity ?? DEFAULT_AMBIENT_EVENT_STRESS_SENSITIVITY
+    );
+    const baseWorld = cfg.ambientWorldEventDailyP ?? DEFAULT_AMBIENT_WORLD_EVENT_DAILY_P;
+    const baseMacro = cfg.ambientMacroBulletinDailyP ?? DEFAULT_AMBIENT_MACRO_BULLETIN_DAILY_P;
+    const pWorld = Math.min(AMBIENT_EVENT_DAILY_P_CAP, baseWorld * stress);
+    const pMacroBulletin = Math.min(AMBIENT_EVENT_DAILY_P_CAP, baseMacro * stress);
+
+    if (simulationRng.next() < pWorld) {
+        const idx = simulationRng.nextInt(0, WORLD_EVENT_TEMPLATES.length - 1);
+        const event = WORLD_EVENT_TEMPLATES[idx];
         appendEvent(state, {
             id: uuidv4(),
             type: 'world_event',
             timestamp: new Date(state.currentDate),
             title: event.title,
             description: event.desc,
-            severity: Math.random() < 0.3 ? 3 : 2
+            severity: simulationRng.next() < 0.3 ? 3 : 2
         });
     }
 
-    // Macro econometric changes
-    if (Math.random() < 0.002) {
-        // 0.2% chance per day
+    if (simulationRng.next() < pMacroBulletin) {
         const changes = [
             {
                 metric: 'GDP Growth',
@@ -48,10 +61,11 @@ export function generatePeriodicEvents(state: GameState): void {
             {
                 metric: 'Political Stability',
                 value: state.macro.politicalStability,
-                format: (v: number) => `${v.toFixed(1)}/100`
+                format: (v: number) => `${Math.round(Math.min(100, Math.max(0, v * 100)))} / 100`
             }
-        ];
-        const change = changes[Math.floor(Math.random() * changes.length)];
+        ] as const;
+        const cidx = simulationRng.nextInt(0, changes.length - 1);
+        const change = changes[cidx];
         appendEvent(state, {
             id: uuidv4(),
             type: 'macro_change',
