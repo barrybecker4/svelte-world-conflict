@@ -51,13 +51,13 @@
 
 ### 2.1 Per simulated day (almost everything)
 
-One **game day** is advanced by `GameLoop.processDayTick()` — [`GameLoop.ts`](../src/lib/server/game/loop/GameLoop.ts).
+One **game day** is advanced by `GameLoop.processDayTick()` — [`GameLoop.ts`](../src/lib/server/game/loop/GameLoop.ts), which delegates non-paused work to **`executeGameSimulationDay()`** — [`gameLoopDayPhases.ts`](../src/lib/server/game/loop/gameLoopDayPhases.ts) (`SimulationDayPhase` ids, optional **`SimulationPhaseHooks`** for `afterMacro` / `afterEvents` / `afterWeekly`). The macro pipeline façade is **`advanceMacroPipeline()`** — [`gameLoopMacroFacade.ts`](../src/lib/server/game/loop/gameLoopMacroFacade.ts), which wraps **`advanceMacroAndRecordSnapshot()`** — [`gameLoopMacroAndEvents.ts`](../src/lib/server/game/loop/gameLoopMacroAndEvents.ts).
 
 Rough flow for that calendar day (`currentDate`), in order:
 
-1. **Early exit:** if humans have unvoted pending policy and IDs are supplied, tick returns without advancing (pause semantics).
+1. **Early exit:** if humans have unvoted pending policy and IDs are supplied, `processDayTick` returns without advancing (pause semantics).
 2. **Sanity guards:** Bitcoin standard portfolio/financial repair ([`bitcoinStandardSanity.ts`](../src/lib/server/game/loop/bitcoinStandardSanity.ts)).
-3. **Macro pipeline + snapshots + milestones + black swans:** `advanceMacroAndRecordSnapshot()` — [`gameLoopMacroAndEvents.ts`](../src/lib/server/game/loop/gameLoopMacroAndEvents.ts):
+3. **Macro pipeline + snapshots + milestones + black swans:** `advanceMacroPipeline()` → `advanceMacroAndRecordSnapshot()` — [`gameLoopMacroAndEvents.ts`](../src/lib/server/game/loop/gameLoopMacroAndEvents.ts):
     - If `macroHistory` is empty, only `updateAssetPrices` runs then return (cold start shortcut).
     - Otherwise: update market prices, macro economy, optional Bitcoin transition clock, `recordSnapshot`, process black swan rolls / cascades / cleanup, reconcile macro history rows after events, advance global tech and milestone unlocks from `tickCount`, policy queue hooks, AI population update (`updateGlobalAIPopulation`).
 4. **Per-company daily financials:** `updateCompaniesDaily()` → drives [`updateCompany()`](../src/lib/server/game/loop/CompanyUpdater.ts) (revenue, costs, cash, discretionary budget consumption, valuation noise, bankruptcy checks, aggregated share-price warning batching via [`gameLoopDailyCompanies.ts`](../src/lib/server/game/loop/gameLoopDailyCompanies.ts)).
@@ -73,7 +73,7 @@ flowchart TD
     dayTick[GameLoop.processDayTick]
     pause{Unvoted policy pause?}
     btcSanity[Bitcoin sanity checks]
-    macro[advanceMacroAndRecordSnapshot]
+    macro["advanceMacroPipeline plus afterMacro hook"]
     companiesDaily[updateCompaniesDaily]
     flavor[generatePeriodicEvents]
     sunday{Sunday?}
