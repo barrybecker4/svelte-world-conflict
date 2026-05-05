@@ -191,27 +191,51 @@ function renderHistogramBars(
     return html;
 }
 
-function statsCards(stats: PathBatchStats[]): string {
-    return stats
-        .map(
-            s => `
-    <article class="card">
-      <header class="card-h" style="border-color:${scenarioColor(s.scenario)}">${escapeHtml(s.scenario)}</header>
-      <div class="card-n">${s.n} runs</div>
-      <dl class="card-dl">
-        <dt>Median year</dt><dd>${singularityCalendarYearFmt(s.medianCalendarYear)}</dd>
-        <dt>Median ingame days</dt><dd>${Math.round(s.medianDays)}</dd>
-        <dt>BTC transition gate (median)</dt><dd>${
-            s.medianBitcoinTransitionGateYear != null && s.medianBitcoinTransitionGateDays != null
-                ? `${singularityCalendarYearFmt(s.medianBitcoinTransitionGateYear)} · ${Math.round(s.medianBitcoinTransitionGateDays)} d (${s.runsWithBitcoinTransitionGate}/${s.n} runs)`
-                : '– (no runs hit gate in horizon)'
-        }</dd>
-        <dt>p25 · p75 year</dt><dd>${singularityCalendarYearFmt(s.p25Year)} · ${singularityCalendarYearFmt(s.p75Year)}</dd>
-        <dt>Min · Max year</dt><dd>${singularityCalendarYearFmt(s.minYear)} · ${singularityCalendarYearFmt(s.maxYear)}</dd>
-      </dl>
-    </article>`
-        )
+function statsSummaryTable(stats: PathBatchStats[]): string {
+    if (stats.length === 0) {
+        return '<p class="sub">No scenario aggregates.</p>';
+    }
+    const sorted = [...stats].sort((a, b) => a.medianCalendarYear - b.medianCalendarYear);
+    const thead = `<thead><tr>
+<th scope="col">Scenario</th>
+<th scope="col" class="num">Runs</th>
+<th scope="col" class="num">Median year</th>
+<th scope="col" class="num">Med. days (singularity)</th>
+<th scope="col" class="num">BTC med. year</th>
+<th scope="col" class="num">BTC med. days</th>
+<th scope="col" class="num">BTC gate (runs)</th>
+<th scope="col" class="num">p25 year</th>
+<th scope="col" class="num">p75 year</th>
+<th scope="col" class="num">Min year</th>
+<th scope="col" class="num">Max year</th>
+</tr></thead>`;
+    const tbody = sorted
+        .map(s => {
+            const col = scenarioColor(s.scenario);
+            const btcYear =
+                s.medianBitcoinTransitionGateYear != null
+                    ? singularityCalendarYearFmt(s.medianBitcoinTransitionGateYear)
+                    : '–';
+            const btcDays =
+                s.medianBitcoinTransitionGateDays != null
+                    ? String(Math.round(s.medianBitcoinTransitionGateDays))
+                    : '–';
+            return `<tr>
+<td class="scenario-cell" style="border-left:3px solid ${col}">${escapeHtml(s.scenario)}</td>
+<td class="num">${s.n}</td>
+<td class="num">${singularityCalendarYearFmt(s.medianCalendarYear)}</td>
+<td class="num">${Math.round(s.medianDays)}</td>
+<td class="num">${btcYear}</td>
+<td class="num">${btcDays}</td>
+<td class="num">${s.runsWithBitcoinTransitionGate}/${s.n}</td>
+<td class="num">${singularityCalendarYearFmt(s.p25Year)}</td>
+<td class="num">${singularityCalendarYearFmt(s.p75Year)}</td>
+<td class="num">${singularityCalendarYearFmt(s.minYear)}</td>
+<td class="num">${singularityCalendarYearFmt(s.maxYear)}</td>
+</tr>`;
+        })
         .join('\n');
+    return `<div class="table-wrap summary-table-wrap"><table class="summary-table">${thead}<tbody>\n${tbody}\n</tbody></table></div>`;
 }
 
 function singularityCalendarYearFmt(y: number): string {
@@ -303,7 +327,7 @@ function renderHtml(payload: ReportPayload): string {
       line-height: 1.5;
       min-height: 100vh;
     }
-    .wrap { max-width: 1100px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
     header.hero {
       border: 1px solid #2a3142;
       border-radius: 14px;
@@ -315,23 +339,11 @@ function renderHtml(payload: ReportPayload): string {
     .sub { color: var(--muted); font-size: 0.95rem; }
     .lead { margin-top: 1rem; color: var(--muted); }
     .accent { color: var(--accent); font-weight: 600; }
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 1rem;
-      margin: 2rem 0;
-    }
-    .card {
-      background: var(--surface);
-      border-radius: 12px;
-      padding: 1rem 1.1rem;
-      border: 1px solid #2a3142;
-    }
-    .card-h { font-weight: 600; font-size: 1.05rem; margin: 0 0 0.5rem; padding-bottom: 0.35rem; border-bottom: 2px solid; }
-    .card-n { color: var(--muted); font-size: 0.85rem; margin-bottom: 0.75rem; }
-    .card-dl { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.75rem; margin: 0; font-size: 0.88rem; }
-    .card-dl dt { color: var(--muted); margin: 0; }
-    .card-dl dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+    .summary-table-wrap { margin: 0; }
+    .summary-table { min-width: 920px; }
+    .summary-table th.num,
+    .summary-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .summary-table .scenario-cell { font-weight: 600; white-space: nowrap; }
     section { margin-top: 2.5rem; }
     section h2 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.75rem; color: #cbd5e1; }
     .median-svg { width: 100%; max-width: 640px; height: auto; background: #121620; border-radius: 10px; border: 1px solid #2a3142; }
@@ -361,9 +373,10 @@ function renderHtml(payload: ReportPayload): string {
       ${pairedLine}
       <p class="lead">Matches <strong>Game Settings → Policy Scenario</strong> (plus <code>none</code> = no preset, same as empty dropdown). Policies resolve at milestones via <code>getPolicyScenarioResolution</code>. Day counts keep the singularity balance offset. <strong>BTC transition gate</strong> is the first day <code>wouldTransitionToBitcoin(macro)</code> holds; not the full <code>bitcoin_standard</code> chain.</p>
     </header>
-    <div class="cards">
-      ${statsCards(Object.values(byScenarioStats))}
-    </div>
+    <section>
+      <h2>Summary by scenario</h2>
+      ${statsSummaryTable(Object.values(byScenarioStats))}
+    </section>
     <section>
       <h2>Median year by scenario</h2>
       ${medianCompareSvg || '<p class="sub">Not enough scenario data for chart.</p>'}
