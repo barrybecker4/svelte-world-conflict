@@ -3,6 +3,7 @@
 **Audience:** developers and coding agents refactoring or extending the game.
 
 **Relationship to other docs:** [01-OVERVIEW.md](01-OVERVIEW.md) through [05-VICTORY-UI-ARCH.md](05-VICTORY-UI-ARCH.md) describe _design_ (rules, economy, UI intent).
+[06-SYSTEM-MODEL.md](06-SYSTEM-MODEL.md) describes the _simulation as a system_ (stocks/flows, per-day ordering, randomness inventory, invariants).
 This document describes _where behavior lives in the repo_ and how requests flow at runtime.
 
 ---
@@ -59,6 +60,8 @@ flowchart TB
 ```
 
 **Simulation choke point:** All calendar advancement and per-day orchestration funnel through `GameLoop` methods called from `advanceSimulationTick` in [tickPipeline.ts](../src/lib/server/game/loop/tickPipeline.ts). Pages-driven play uses [GameLoopService.ts](../src/lib/server/game/loop/GameLoopService.ts) (`processGameTick`). The optional [GameRoom.ts](../src/lib/server/game/room/GameRoom.ts) Durable Object uses the same `advanceSimulationTick` inside its interval and manual `/tick` handlers.
+
+**Per-day ordering, stocks/flows, randomness:** see [06-SYSTEM-MODEL.md](06-SYSTEM-MODEL.md).
 
 **Dual realtime path:** The client keeps a WebSocket to the shared multiplayer worker for push notifications (game updates, lobby) while also **POST**ing `/api/game/[gameId]/tick` on a poll interval so the SvelteKit server advances simulation and persists. See [useGameConnection.ts](../src/lib/composables/useGameConnection.ts).
 
