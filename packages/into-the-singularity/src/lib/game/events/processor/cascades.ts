@@ -100,7 +100,7 @@ function applyCascadeEvent(state: GameState, eventId: string, rng: RandomNumberG
 
     const event = findBlackSwanEvent(eventId);
     if (!event) return;
-    const activeEvent = activateEvent(state, event);
+    const activeEvent = activateEvent(state, event, undefined, () => rng.next());
     const logType = event.id === 'singularity' || event.id.startsWith('btc_transition_') ? 'world_event' : 'black_swan';
     appendTriggeredEventToLog(state, event, logType);
     if (isMultiYearGradualEventId(event.id)) {

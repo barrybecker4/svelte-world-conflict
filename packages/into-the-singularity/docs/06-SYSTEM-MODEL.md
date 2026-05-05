@@ -150,17 +150,25 @@ Keeping two tracks helps future deterministic simulation work:
 | [`game/company/formulas/valuation.ts`](../src/lib/game/company/formulas/valuation.ts)             | Valuation formula draws.                                                 |
 | [`server/game/weekly/weeklyRdAndPatents.ts`](../src/lib/server/game/weekly/weeklyRdAndPatents.ts) | Patent discovery probability draw per company-week.                      |
 | [`server/game/weekly/aiSafetyIncidents.ts`](../src/lib/server/game/weekly/aiSafetyIncidents.ts)   | AI weekly safety incident stochasticity.                                 |
+| [`game/events/EventProcessor.ts`](../src/lib/game/events/EventProcessor.ts)                       | Daily black-swan eligibility Bernoulli rolls; passes RNG into `activateEvent` duration, secondary branches, and cascade queueing. |
+| [`game/events/eventCascades.ts`](../src/lib/game/events/eventCascades.ts)                         | Exclusive weighted cascade pick; independent cascade Bernoulli rolls.     |
+| [`game/events/processor/cascades.ts`](../src/lib/game/events/processor/cascades.ts)               | Due-date cascade firing uses same RNG stream for activation + follow-ups. |
+| [`game/events/processor/worldEvents.ts`](../src/lib/game/events/processor/worldEvents.ts)         | `singularity_near` activation duration + cascade rolls.                 |
+| [`game/events/processor/bitcoinStandard.ts`](../src/lib/game/events/processor/bitcoinStandard.ts) | Transition-clock path (crisis + gradual): segment sampling, optional quantum cascade, activation/secondary effects; cascade `bitcoin_standard` passes RNG for drift seeding + duration. |
+| [`server/game/loop/EventGenerator.ts`](../src/lib/server/game/loop/EventGenerator.ts)             | Ambient bulletin daily hazards (`generatePeriodicEvents`).               |
+| [`game/policy/policyResolution.ts`](../src/lib/game/policy/policyResolution.ts)                  | Vote and scenario resolution rolls when `simulationRng` is supplied.     |
+| [`game/policy/policyQueue.ts`](../src/lib/game/policy/policyQueue.ts)                             | Scenario auto-resolve passes RNG into resolution + narrative hooks.      |
+| [`game/policy/policyNarrativeRolls.ts`](../src/lib/game/policy/policyNarrativeRolls.ts)           | Narrative cascade follow-ups when `simulationRng` is supplied (fallback otherwise). |
 
 ### 5.2 Uses `Math.random()` (or wrappers that ultimately use it)
 
+Broad macro/market/company noise paths still call `Math.random()` (or Box–Muller built on it). The **black-swan / ambient / policy-resolution hot path** in §5.1 consumes the persisted `simulationRng` stream where wired; remaining `Math.random()` here is everything else until a later migration.
+
 | Module                                                                                      | Typical use                                                                                                                       |
 | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| [`game/events/EventProcessor.ts`](../src/lib/game/events/EventProcessor.ts)                 | Daily black swan Bernoulli roll per eligible event.                                                                               |
-| [`game/events/eventCascades.ts`](../src/lib/game/events/eventCascades.ts)                   | Exclusive weighted pick roll; independent cascade rolls.                                                                          |
-| [`game/events/eventEffects.ts`](../src/lib/game/events/eventEffects.ts)                     | Secondary stochastic effect branches.                                                                                             |
-| [`game/policy/policyResolution.ts`](../src/lib/game/policy/policyResolution.ts)             | Resolution stochasticity where applicable.                                                                                        |
-| [`game/policy/policyNarrativeRolls.ts`](../src/lib/game/policy/policyNarrativeRolls.ts)     | Narrative follow-up rolls.                                                                                                        |
-| [`server/game/loop/EventGenerator.ts`](../src/lib/server/game/loop/EventGenerator.ts)       | Rare ambient world events and macro bulletin sampling.                                                                            |
+| [`game/events/processor/core.ts`](../src/lib/game/events/processor/core.ts)                 | `activateEvent` duration sampling when callers omit an injected `random01()` (legacy / tests).                                    |
+| [`game/events/processor/bitcoinStandard.ts`](../src/lib/game/events/processor/bitcoinStandard.ts) | `triggerBitcoinStandardEvent` post-transition drift seeding and catalog activation when `options.rng` is omitted (e.g. tests).      |
+| [`game/policy/policyNarrativeRolls.ts`](../src/lib/game/policy/policyNarrativeRolls.ts)     | `Math.random()` only when `simulationRng` is omitted (back-compat).                                                                |
 | [`game/state/initialMacroState.ts`](../src/lib/game/state/initialMacroState.ts)             | Initialization variation (example: `debtToGdp` baseline).                                                                         |
 | [`game/macro/indicators/*.ts`](../src/lib/game/macro/indicators)                            | Indicator noise paths (fiat confidence, sentiment, inflation jitter, quarterly debt-to-GDP fluctuation — see grep for full list). |
 | [`game/market/correlations.ts`](../src/lib/game/market/correlations.ts)                     | `normalRandom()` Box-Muller uses two `Math.random()` draws per call; shocks to correlation drift.                                 |
@@ -194,7 +202,8 @@ Use this when adding new rules so system behavior stays coherent.
 
 ### 6.3 Randomness hygiene
 
-- New **binary / multicategory stochastic choices on the simulation hot path** should prefer injecting a RNG strategy (future phase) rather than scattering `Math.random()` without central seeding semantics.
+- The **daily black-swan / ambient / (wired) policy** stack uses the persisted `simulationRng` from [`simulationRng.ts`](../src/lib/game/simulation/simulationRng.ts) for Bernoulli rolls, `activateEvent` duration sampling on those paths, secondary effect branches, and cascade queueing (see §5.1).
+- New **binary / multicategory stochastic choices on the simulation hot path** should prefer injecting that RNG (or a scoped `() => rng.next()`) rather than scattering `Math.random()` without central seeding semantics.
 - Seeded RNGs must use **collision-resistant seed strings** if multiple draws happen same day (`CompanyUpdater` template: ISO date slice + stable entity id).
 
 ### 6.4 Multiplayer correctness
