@@ -6,19 +6,13 @@
 import type { GameState } from '$lib/game/types';
 import { decayStructuralRegimeShifts } from '$lib/game/market/MarketUpdater';
 import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
-import { getDayOfYear } from '$lib/game/utils/dateUtils';
-import { processWeeklyUpdates } from '../weekly/WeeklyUpdateProcessor';
-import { updateGlobalPopulation } from '$lib/game/macro/macroPopulation';
-import { generatePeriodicEvents } from './EventGenerator';
 import {
     resolvePendingPolicyQuestionsByRealtimeDeadline,
     prunePolicyDecisions,
     hasUnvotedPendingPolicy
 } from '$lib/game/policy/policyQueue';
-import { ensureBitcoinStandardPortfolioSanity, ensureBitcoinStandardFinancialSanity } from './bitcoinStandardSanity';
-import { updateCompaniesDaily } from './gameLoopDailyCompanies';
-import { advanceMacroAndRecordSnapshot } from './gameLoopMacroAndEvents';
 import { applyIndustrySafetyRegulatoryDrift } from '../lifecycle/industrySafetyRegulatoryDrift';
+import { executeGameSimulationDay } from './gameLoopDayPhases';
 
 export interface GameLoopBroadcastState {
     lastBroadcastTime: number;
@@ -58,29 +52,12 @@ export class GameLoop {
         this.ensurePolicyState();
         if (this.maybePauseForPendingPolicy(humanPlayerIds)) return;
 
-        ensureBitcoinStandardPortfolioSanity(this.state);
-        ensureBitcoinStandardFinancialSanity(this.state);
-        advanceMacroAndRecordSnapshot(this.state, () => this.ensurePolicyState());
-        updateCompaniesDaily(this.state, this.broadcastState);
-        generatePeriodicEvents(this.state);
-
-        const currentDate = this.state.currentDate;
-        const dayOfWeek = currentDate.getDay();
-        if (dayOfWeek === 0) {
-            processWeeklyUpdates(this.state);
-            const macro = this.state.macro;
-            updateGlobalPopulation(macro, currentDate);
-        }
-        const dayOfYear = getDayOfYear(currentDate);
-        if (dayOfYear === 1) {
-            this.processYearlyUpdates();
-        }
-
-        const nextDate = new Date(currentDate);
-        const currentDay = nextDate.getDate();
-        nextDate.setDate(currentDay + 1);
-        this.state.currentDate = nextDate;
-        this.state.tickCount++;
+        executeGameSimulationDay({
+            state: this.state,
+            broadcastState: this.broadcastState,
+            ensurePolicyState: () => this.ensurePolicyState(),
+            runYearlyOnJanFirst: () => this.processYearlyUpdates()
+        });
     }
 
     /** Returns true if time should be paused (pending policy votes). */

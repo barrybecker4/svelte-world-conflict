@@ -61,7 +61,7 @@ flowchart TB
 
 **Simulation choke point:** All calendar advancement and per-day orchestration funnel through `GameLoop` methods called from `advanceSimulationTick` in [tickPipeline.ts](../src/lib/server/game/loop/tickPipeline.ts). Pages-driven play uses [GameLoopService.ts](../src/lib/server/game/loop/GameLoopService.ts) (`processGameTick`). The optional [GameRoom.ts](../src/lib/server/game/room/GameRoom.ts) Durable Object uses the same `advanceSimulationTick` inside its interval and manual `/tick` handlers.
 
-**Per-day ordering, stocks/flows, randomness:** see [06-SYSTEM-MODEL.md](06-SYSTEM-MODEL.md).
+**Per-day ordering, stocks/flows, randomness:** see [06-SYSTEM-MODEL.md](06-SYSTEM-MODEL.md). Ordered steps for a non-paused calendar day: [gameLoopDayPhases.ts `executeGameSimulationDay`](../src/lib/server/game/loop/gameLoopDayPhases.ts).
 
 **Dual realtime path:** The client keeps a WebSocket to the shared multiplayer worker for push notifications (game updates, lobby) while also **POST**ing `/api/game/[gameId]/tick` on a poll interval so the SvelteKit server advances simulation and persists. See [useGameConnection.ts](../src/lib/composables/useGameConnection.ts).
 
