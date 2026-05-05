@@ -3,6 +3,8 @@
  * See docs/06-SYSTEM-MODEL.md for stock/flow context.
  */
 
+import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
+
 import type { GameState } from '$lib/game/types';
 import { getDayOfYear } from '$lib/game/utils/dateUtils';
 import { processWeeklyUpdates } from '../weekly/WeeklyUpdateProcessor';
@@ -37,6 +39,7 @@ export interface ExecuteGameSimulationDayParams {
     state: GameState;
     broadcastState: SharePriceBroadcastState;
     ensurePolicyState: () => void;
+    simulationRng: RandomNumberGenerator;
     hooks?: SimulationPhaseHooks | undefined;
     /** Invoked when the tick’s calendar date is January 1 (before advancing the date). */
     runYearlyOnJanFirst?: (() => void) | undefined;
@@ -47,7 +50,7 @@ export interface ExecuteGameSimulationDayParams {
  * Caller must apply policy pause and `ensurePolicyState` before invoking when humans may block the tick.
  */
 export function executeGameSimulationDay(params: ExecuteGameSimulationDayParams): void {
-    const { state, broadcastState, ensurePolicyState, hooks, runYearlyOnJanFirst } = params;
+    const { state, broadcastState, ensurePolicyState, hooks, runYearlyOnJanFirst, simulationRng } = params;
     const currentDate = state.currentDate;
 
     runPhase(SimulationDayPhase.BitcoinSanity, () => {
@@ -56,7 +59,7 @@ export function executeGameSimulationDay(params: ExecuteGameSimulationDayParams)
     });
 
     runPhase(SimulationDayPhase.MacroPipeline, () => {
-        advanceMacroPipeline(state, ensurePolicyState);
+        advanceMacroPipeline(state, ensurePolicyState, simulationRng);
         hooks?.afterMacro?.(state);
     });
 

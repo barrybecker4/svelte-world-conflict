@@ -25,10 +25,14 @@ vi.mock('$lib/server/websocket/WebSocketNotifications', () => ({
 vi.mock('$lib/server/storage/GameStatsService', () => ({
     GameStatsService: { create: () => ({ recordGameStarted: vi.fn().mockResolvedValue(undefined) }) }
 }));
-vi.mock('multiplayer-framework/shared', () => ({
-    logger: { info: vi.fn(), warn: vi.fn() },
-    findDuplicatePlayerName: () => null
-}));
+vi.mock('multiplayer-framework/shared', async importOriginal => {
+    const actual = await importOriginal<typeof import('multiplayer-framework/shared')>();
+    return {
+        ...actual,
+        logger: { info: vi.fn(), warn: vi.fn() },
+        findDuplicatePlayerName: () => null
+    };
+});
 
 function minimalBody(): {
     playerName: string;

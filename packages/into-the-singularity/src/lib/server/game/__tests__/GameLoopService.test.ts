@@ -48,6 +48,7 @@ function createGame(): GameRecord {
         players: [{ playerId: 'p1', name: 'P1', isAI: false, joinedAt: 0, slotIndex: 0 }],
         gameState: {
             macro: {},
+            companies: new Map(),
             currentDate: new Date('2030-01-01'),
             tickCount: 0
         } as any,

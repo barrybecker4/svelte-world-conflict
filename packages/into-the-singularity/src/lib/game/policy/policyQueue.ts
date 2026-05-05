@@ -1,5 +1,6 @@
 // Policy question queue and resolution orchestration
 
+import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import type { GameState } from '../types';
 import type { PendingPolicyQuestion, PolicyDecision } from '../types/policy';
 import { getPolicyQuestionsForMilestone } from './policyQuestions';
@@ -66,7 +67,7 @@ function enqueuePlayerVoteQuestions(
  * Queue policy questions for a newly achieved milestone
  * @param nowMs Real time (Unix ms) for vote deadline
  * @param policyVoteTimeoutMs Optional override; defaults to POLICY_VOTE_TIMEOUT_MS
- * @param state When set and `config.policyScenario` is set, auto-resolve tagged questions without enqueueing votes.
+ * @param simulationRng Required when `state.config.policyScenario` can yield `base_probability` auto-resolves.
  */
 export function queuePolicyQuestionsForMilestone(
     macro: {
@@ -78,7 +79,8 @@ export function queuePolicyQuestionsForMilestone(
     milestoneId: string,
     nowMs: number = Date.now(),
     policyVoteTimeoutMs?: number,
-    state?: GameState
+    state?: GameState,
+    simulationRng?: RandomNumberGenerator
 ): void {
     const timeoutMs = policyVoteTimeoutMs ?? POLICY_VOTE_TIMEOUT_MS;
     const voteDeadlineAt = nowMs + timeoutMs;
@@ -110,7 +112,12 @@ export function queuePolicyQuestionsForMilestone(
                 break;
             }
             if (resolution.kind === 'base_probability') {
-                applyScenarioBaseProbabilityPolicy(state, state.macro, question, nowMs);
+                if (!simulationRng) {
+                    throw new Error(
+                        'queuePolicyQuestionsForMilestone: simulationRng is required for scenario base_probability resolution'
+                    );
+                }
+                applyScenarioBaseProbabilityPolicy(state, state.macro, question, nowMs, simulationRng);
                 didAuto = true;
                 break;
             }
@@ -154,11 +161,12 @@ export function requeuePolicyQuestionsFromAchievedMilestones(
     },
     nowMs: number,
     policyVoteTimeoutMs?: number,
-    state?: GameState
+    state?: GameState,
+    simulationRng?: RandomNumberGenerator
 ): void {
     const milestones = macro.achievedMilestones ?? [];
     for (const milestoneId of milestones) {
-        queuePolicyQuestionsForMilestone(macro, milestoneId, nowMs, policyVoteTimeoutMs, state);
+        queuePolicyQuestionsForMilestone(macro, milestoneId, nowMs, policyVoteTimeoutMs, state, simulationRng);
     }
 }
 
@@ -199,15 +207,16 @@ export function recordPolicyVote(
 export function resolvePendingPolicyQuestionsByRealtimeDeadline(
     state: GameState,
     humanPlayerIds: Set<string>,
-    nowMs: number
+    nowMs: number,
+    simulationRng: RandomNumberGenerator
 ): boolean {
     const macro = state.macro;
     const toResolve = collectQuestionsToResolve(macro.pendingPolicyQuestions, humanPlayerIds, nowMs);
     const policyVoteTimeoutMs = state.config?.policyVoteTimeoutMs;
 
     for (const pq of toResolve) {
-        resolveOneQuestion(state, macro, pq, humanPlayerIds);
-        requeuePolicyQuestionsFromAchievedMilestones(macro, nowMs, policyVoteTimeoutMs, state);
+        resolveOneQuestion(state, macro, pq, humanPlayerIds, simulationRng);
+        requeuePolicyQuestionsFromAchievedMilestones(macro, nowMs, policyVoteTimeoutMs, state, simulationRng);
     }
 
     macro.pendingPolicyQuestions = macro.pendingPolicyQuestions.filter(pq => !pq.resolved);

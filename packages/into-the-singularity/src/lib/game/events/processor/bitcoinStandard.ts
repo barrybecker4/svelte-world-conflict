@@ -1,3 +1,4 @@
+import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import type { GameState, MacroState } from '../../types';
 import {
     BTC_AVAILABLE_SUPPLY,
@@ -183,12 +184,12 @@ function getTransitionDateDescription(state: GameState, description: string): st
  * Crisis-only clock: 12-month runway to `bitcoin_standard` with penalty conversion.
  * Caller must set `macro.btcTransitionPath` and `macro.plannedBitcoinStandardDate` first.
  */
-export function triggerBitcoinStandardApproachingEvent(state: GameState): void {
+export function triggerBitcoinStandardApproachingEvent(state: GameState, rng: RandomNumberGenerator): void {
     if (hasOccurredEvent(state, 'bitcoin_standard_approaching')) return;
     const event = findBlackSwanEvent('bitcoin_standard_approaching');
     if (!event || isEventActive(state, event.id)) return;
     activateEvent(state, event, []);
-    queueCascadeTriggers(event, state);
+    queueCascadeTriggers(event, state, rng);
     const logDescription = getTransitionDateDescription(state, event.description);
     appendTriggeredEventToLog(state, event, 'world_event', logDescription);
 }
@@ -221,7 +222,11 @@ function queueGradualBitcoinMilestoneCascades(
 /**
  * Gradual path: strategic commitment (M0) plus 5–10 year staged cascades (M1–M3 → BS), fair conversion at cascade.
  */
-export function triggerGradualBitcoinTransitionStart(state: GameState, rng: () => number = Math.random): void {
+export function triggerGradualBitcoinTransitionStart(
+    state: GameState,
+    rng: () => number = Math.random,
+    effectRng?: RandomNumberGenerator
+): void {
     if (hasOccurredEvent(state, BTC_TRANSITION_STRATEGIC_COMMITMENT_ID)) return;
     const event = findBlackSwanEvent(BTC_TRANSITION_STRATEGIC_COMMITMENT_ID);
     if (!event || isEventActive(state, event.id)) return;
@@ -239,18 +244,20 @@ export function triggerGradualBitcoinTransitionStart(state: GameState, rng: () =
 
     const activeEvent = activateEvent(state, event, []);
     applyPrimaryEffectsForEvent(event, state);
-    applySecondaryEffectsForEvent(event, state, activeEvent);
+    applySecondaryEffectsForEvent(event, state, activeEvent, effectRng ?? new RandomNumberGenerator('gradual-btc-fallback'));
     const logDescription = getTransitionDateDescription(state, event.description);
     appendTriggeredEventToLog(state, event, 'world_event', logDescription);
 }
 
-export function triggerBitcoinTransitionClock(state: GameState, rng: () => number = Math.random): void {
+export function triggerBitcoinTransitionClock(state: GameState, simulationRng: RandomNumberGenerator): void {
     if (!wouldTransitionToBitcoin(state.macro)) return;
     if (hasBitcoinTransitionClockStarted(state.macro)) return;
 
     const macro = state.macro;
     const path = getBitcoinTransitionPath(macro);
     macro.btcTransitionPath = path;
+
+    const floatRoll = (): number => simulationRng.next();
 
     if (path === 'crisis') {
         const planned = calculateEndDate(state.currentDate, {
@@ -260,9 +267,9 @@ export function triggerBitcoinTransitionClock(state: GameState, rng: () => numbe
         if (planned != null) {
             macro.plannedBitcoinStandardDate = planned;
         }
-        triggerBitcoinStandardApproachingEvent(state);
+        triggerBitcoinStandardApproachingEvent(state, simulationRng);
         return;
     }
 
-    triggerGradualBitcoinTransitionStart(state, rng);
+    triggerGradualBitcoinTransitionStart(state, floatRoll, simulationRng);
 }

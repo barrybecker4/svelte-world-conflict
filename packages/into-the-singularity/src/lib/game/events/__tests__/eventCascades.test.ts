@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import {
     queueCascadeTriggers,
     scaledExclusiveCascadeWeight,
@@ -36,17 +37,23 @@ function minimalState(): GameState {
     } as unknown as GameState;
 }
 
+function rngFixed(v: number): RandomNumberGenerator {
+    return { next: () => v } as RandomNumberGenerator;
+}
+
+function rngSeq(...values: number[]): RandomNumberGenerator {
+    let i = 0;
+    return {
+        next: () => values[i++] ?? 0
+    } as RandomNumberGenerator;
+}
+
 describe('queueCascadeTriggers', () => {
     it('ai_singularity_crisis exclusive cascade can queue humanity_wipeout at low random draw', () => {
         const state = minimalState();
         const event = BLACK_SWAN_EVENTS.find(c => c.id === 'ai_singularity_crisis');
         if (!event) throw new Error('ai_singularity_crisis missing');
-        const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.01);
-        try {
-            queueCascadeTriggers(event, state);
-        } finally {
-            randomSpy.mockRestore();
-        }
+        queueCascadeTriggers(event, state, rngFixed(0.01));
         expect(state.macro.pendingCascades).toHaveLength(1);
         expect(state.macro.pendingCascades[0].eventId).toBe('humanity_wipeout');
     });
@@ -55,12 +62,7 @@ describe('queueCascadeTriggers', () => {
         const state = minimalState();
         const event = BLACK_SWAN_EVENTS.find(c => c.id === 'ai_singularity_crisis');
         if (!event) throw new Error('ai_singularity_crisis missing');
-        const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.85);
-        try {
-            queueCascadeTriggers(event, state);
-        } finally {
-            randomSpy.mockRestore();
-        }
+        queueCascadeTriggers(event, state, rngFixed(0.85));
         expect(state.macro.pendingCascades[0].eventId).toBe('defeat_rogue_ai');
     });
 
@@ -70,13 +72,7 @@ describe('queueCascadeTriggers', () => {
         if (!event) {
             throw new Error('alien_contact event not found');
         }
-        const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.1);
-
-        try {
-            queueCascadeTriggers(event, state);
-        } finally {
-            randomSpy.mockRestore();
-        }
+        queueCascadeTriggers(event, state, rngFixed(0.1));
 
         expect(state.macro.pendingCascades).toHaveLength(1);
         expect(state.macro.pendingCascades[0].eventId).toBe('alien_collaboration');
@@ -86,13 +82,7 @@ describe('queueCascadeTriggers', () => {
         const state = minimalState();
         const event = BLACK_SWAN_EVENTS.find(candidate => candidate.id === 'alien_contact');
         if (!event) throw new Error('alien_contact event not found');
-        const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.99);
-
-        try {
-            queueCascadeTriggers(event, state);
-        } finally {
-            randomSpy.mockRestore();
-        }
+        queueCascadeTriggers(event, state, rngFixed(0.99));
 
         expect(state.macro.pendingCascades).toHaveLength(1);
         expect(state.macro.pendingCascades[0].eventId).toBe('mistaken_alien_war');
@@ -104,7 +94,7 @@ describe('queueCascadeTriggers', () => {
         if (!event) throw new Error('alien_collaboration event not found');
         const noCascades: BlackSwanEvent = { ...event, cascadeTriggers: [] };
 
-        queueCascadeTriggers(noCascades, state);
+        queueCascadeTriggers(noCascades, state, rngFixed(0));
 
         expect(state.macro.pendingCascades).toHaveLength(0);
     });
@@ -127,12 +117,7 @@ describe('queueCascadeTriggers', () => {
             ]
         };
 
-        const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0);
-        try {
-            queueCascadeTriggers(event, state);
-        } finally {
-            randomSpy.mockRestore();
-        }
+        queueCascadeTriggers(event, state, rngFixed(0));
 
         expect(state.macro.pendingCascades).toHaveLength(0);
     });
@@ -142,13 +127,7 @@ describe('queueCascadeTriggers', () => {
         const event = BLACK_SWAN_EVENTS.find(candidate => candidate.id === 'flash_crash_stocks');
         if (!event) throw new Error('flash_crash_stocks event not found');
 
-        const randomSpy = vi.spyOn(Math, 'random').mockReturnValueOnce(0.1).mockReturnValueOnce(1);
-
-        try {
-            queueCascadeTriggers(event, state);
-        } finally {
-            randomSpy.mockRestore();
-        }
+        queueCascadeTriggers(event, state, rngSeq(0.1, 1));
 
         expect(state.macro.pendingCascades).toHaveLength(1);
         expect(state.macro.pendingCascades[0].eventId).toBe('financial_crisis');
@@ -158,12 +137,7 @@ describe('queueCascadeTriggers', () => {
         const state = minimalState();
         const event = BLACK_SWAN_EVENTS.find(c => c.id === 'nuclear_war_collapse');
         if (!event) throw new Error('nuclear_war_collapse missing');
-        const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.35);
-        try {
-            queueCascadeTriggers(event, state);
-        } finally {
-            randomSpy.mockRestore();
-        }
+        queueCascadeTriggers(event, state, rngFixed(0.35));
         expect(state.macro.pendingCascades).toHaveLength(1);
         expect(state.macro.pendingCascades[0].eventId).toBe('lost_generation_dark_age');
     });
@@ -172,18 +146,11 @@ describe('queueCascadeTriggers', () => {
         const state = minimalState();
         const event = BLACK_SWAN_EVENTS.find(c => c.id === 'nuclear_war_collapse');
         if (!event) throw new Error('nuclear_war_collapse missing');
-        const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.95);
-        try {
-            queueCascadeTriggers(event, state);
-        } finally {
-            randomSpy.mockRestore();
-        }
+        queueCascadeTriggers(event, state, rngFixed(0.95));
         expect(state.macro.pendingCascades).toHaveLength(1);
         expect(state.macro.pendingCascades[0].eventId).toBe('nuclear_war_extinction');
     });
-});
-
-describe('negative outcome bias on cascade scaling', () => {
+});describe('negative outcome bias on cascade scaling', () => {
     const delay = { type: 'days' as const, count: 1 };
     const dystopiaParent = { id: 'china_leads_asi_race' } as BlackSwanEvent;
     const nonDystopiaParent = { id: 'flash_crash_stocks' } as BlackSwanEvent;

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import {
     processBlackSwanEvents,
     cleanupExpiredEvents,
@@ -12,6 +12,18 @@ import type { GameState, ActiveEvent, MacroState } from '$lib/game/types';
 import { minimalCompany } from '../../ai/__tests__/aiTestHelpers';
 import { createEmptyPortfolio } from '../../market/investments';
 import { calculateValuation } from '../../company/formulas';
+import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
+
+/** Yield `>= 1` so daily black swan rolls never fire new events when probability is fractional. */
+const rngNoSwans: RandomNumberGenerator = { next: () => 1 } as RandomNumberGenerator;
+
+/** All-zero draws for gradual transition float sampling (`next()` doubles as gradual `rng()`). */
+const rngZeros: RandomNumberGenerator = { next: () => 0 } as RandomNumberGenerator;
+
+function rngSeq(...vals: number[]): RandomNumberGenerator {
+    let i = 0;
+    return { next: () => vals[i++] ?? 1 } as RandomNumberGenerator;
+}
 
 function minimalGameState(overrides: Partial<GameState> = {}): GameState {
     const now = new Date('2030-06-15');
@@ -187,29 +199,24 @@ describe('cleanupExpiredEvents', () => {
 
 describe('processBlackSwanEvents', () => {
     it('runs cleanup so expired events are removed after run', () => {
-        const randomFn = vi.spyOn(Math, 'random').mockReturnValue(1);
-        try {
-            const now = new Date('2030-06-15');
-            const past = new Date('2030-01-01');
-            const state = minimalGameState({
-                currentDate: now,
-                macro: {
-                    ...minimalGameState().macro,
-                    activeEvents: [
-                        activeEvent('expired_event', past),
-                        activeEvent('still_active', new Date('2031-01-01'))
-                    ],
-                    stockIndexEventFactors: { expired_event: 0.8, still_active: 0.9 }
-                } as unknown as MacroState
-            });
+        const now = new Date('2030-06-15');
+        const past = new Date('2030-01-01');
+        const state = minimalGameState({
+            currentDate: now,
+            macro: {
+                ...minimalGameState().macro,
+                activeEvents: [
+                    activeEvent('expired_event', past),
+                    activeEvent('still_active', new Date('2031-01-01'))
+                ],
+                stockIndexEventFactors: { expired_event: 0.8, still_active: 0.9 }
+            } as unknown as MacroState
+        });
 
-            processBlackSwanEvents(state);
+        processBlackSwanEvents(state, rngNoSwans);
 
-            expect(state.macro.activeEvents.map(e => e.id)).toEqual(['still_active']);
-            expect(state.macro.stockIndexEventFactors).toEqual({ still_active: 0.9 });
-        } finally {
-            randomFn.mockRestore();
-        }
+        expect(state.macro.activeEvents.map(e => e.id)).toEqual(['still_active']);
+        expect(state.macro.stockIndexEventFactors).toEqual({ still_active: 0.9 });
     });
 
     it('does not roll new events during grace period (first month after start)', () => {
@@ -219,14 +226,9 @@ describe('processBlackSwanEvents', () => {
             config: { blackSwanMultiplier: 1, startDate } as GameState['config'],
             currentDate: withinGrace
         });
-        const randomFn = vi.spyOn(Math, 'random').mockReturnValue(0);
-        try {
-            const result = processBlackSwanEvents(state);
-            expect(result).toHaveLength(0);
-            expect(state.macro.activeEvents).toHaveLength(0);
-        } finally {
-            randomFn.mockRestore();
-        }
+        const result = processBlackSwanEvents(state, rngNoSwans);
+        expect(result).toHaveLength(0);
+        expect(state.macro.activeEvents).toHaveLength(0);
     });
 
     it('does not roll a non-repeatable event again after it has occurred and left activeEvents', () => {
@@ -250,14 +252,9 @@ describe('processBlackSwanEvents', () => {
             policyDecisions: state.macro.policyDecisions
         });
         expect(pool.find(e => e.id === 'flash_crash_stocks')).toBeUndefined();
-        const randomFn = vi.spyOn(Math, 'random').mockReturnValue(1);
-        try {
-            const triggered = processBlackSwanEvents(state);
-            expect(triggered.every(e => e.id !== 'flash_crash_stocks')).toBe(true);
-            expect((state.macro.occurredEventIds ?? []).filter(id => id === 'flash_crash_stocks')).toHaveLength(1);
-        } finally {
-            randomFn.mockRestore();
-        }
+        const triggered = processBlackSwanEvents(state, rngNoSwans);
+        expect(triggered.every(e => e.id !== 'flash_crash_stocks')).toBe(true);
+        expect((state.macro.occurredEventIds ?? []).filter(id => id === 'flash_crash_stocks')).toHaveLength(1);
     });
 
     it('does not fire pending cascades during grace period', () => {
@@ -271,7 +268,7 @@ describe('processBlackSwanEvents', () => {
                 pendingCascades: [{ eventId: 'inflation_spike', triggerDate: withinGrace }]
             } as unknown as MacroState
         });
-        const result = processBlackSwanEvents(state);
+        const result = processBlackSwanEvents(state, rngNoSwans);
         expect(result).toHaveLength(0);
         expect(state.macro.activeEvents).toHaveLength(0);
         expect(state.macro.pendingCascades).toHaveLength(1);
@@ -293,14 +290,9 @@ describe('processBlackSwanEvents', () => {
                 pendingCascades: [{ eventId: 'inflation_spike', triggerDate: afterGrace }]
             } as unknown as MacroState
         });
-        const randomFn = vi.spyOn(Math, 'random').mockReturnValue(1);
-        try {
-            processBlackSwanEvents(state);
-            expect(state.macro.activeEvents).toHaveLength(0);
-            expect(state.macro.pendingCascades).toHaveLength(0);
-        } finally {
-            randomFn.mockRestore();
-        }
+        processBlackSwanEvents(state, rngNoSwans);
+        expect(state.macro.activeEvents).toHaveLength(0);
+        expect(state.macro.pendingCascades).toHaveLength(0);
     });
 
     it('clears recurring asset buys and logs cancellation when Bitcoin standard triggers', () => {
@@ -502,7 +494,7 @@ describe('processBlackSwanEvents', () => {
             } as unknown as MacroState
         });
 
-        triggerBitcoinTransitionClock(state, () => 0);
+        triggerBitcoinTransitionClock(state, rngZeros);
 
         expect(state.macro.btcTransitionPath).toBe('gradual');
         expect(state.macro.occurredEventIds).toContain('btc_transition_strategic_commitment');
@@ -529,7 +521,7 @@ describe('processBlackSwanEvents', () => {
             } as unknown as MacroState
         });
 
-        triggerBitcoinStandardApproachingEvent(state);
+        triggerBitcoinStandardApproachingEvent(state, rngSeq(0.01, 0.99));
 
         expect(state.macro.occurredEventIds).toContain('bitcoin_standard_approaching');
         expect(state.macro.activeEvents.some(e => e.id === 'bitcoin_standard_approaching')).toBe(true);
@@ -570,7 +562,7 @@ describe('processBlackSwanEvents', () => {
             ])
         });
 
-        processBlackSwanEvents(state);
+        processBlackSwanEvents(state, rngNoSwans);
 
         expect(state.macro.monetaryStandard).toBe('bitcoin');
         expect(state.macro.occurredEventIds).toContain('bitcoin_standard');
@@ -602,7 +594,7 @@ describe('processBlackSwanEvents', () => {
             ])
         });
 
-        processBlackSwanEvents(state);
+        processBlackSwanEvents(state, rngNoSwans);
 
         expect(state.macro.monetaryStandard).toBe('bitcoin');
         const c = state.companies.get('c1')!;
@@ -700,7 +692,7 @@ describe('processBlackSwanEvents', () => {
             } as unknown as MacroState
         });
 
-        processBlackSwanEvents(state);
+        processBlackSwanEvents(state, rngNoSwans);
 
         expect(state.macro.monetaryStandard).toBe('transitional');
         expect(state.macro.occurredEventIds).not.toContain('bitcoin_standard');
@@ -726,7 +718,7 @@ describe('processBlackSwanEvents', () => {
             } as unknown as MacroState
         });
 
-        processBlackSwanEvents(state);
+        processBlackSwanEvents(state, rngNoSwans);
 
         expect(state.macro.monetaryStandard).toBe('bitcoin');
         expect(state.macro.occurredEventIds).toContain('bitcoin_standard');
@@ -752,7 +744,7 @@ describe('processBlackSwanEvents', () => {
             } as unknown as MacroState
         });
 
-        processBlackSwanEvents(state);
+        processBlackSwanEvents(state, rngNoSwans);
 
         expect(state.macro.monetaryStandard).toBe('bitcoin');
         expect(state.macro.occurredEventIds).toContain('bitcoin_standard');
@@ -771,7 +763,7 @@ describe('processBlackSwanEvents', () => {
             } as unknown as MacroState
         });
 
-        checkPendingCascades(state);
+        checkPendingCascades(state, rngNoSwans);
 
         const occurredEventIds = state.macro.occurredEventIds ?? [];
         expect(occurredEventIds.filter(id => id === 'btc_quantum_proof').length).toBe(1);
@@ -802,7 +794,7 @@ describe('processBlackSwanEvents', () => {
             } as unknown as MacroState
         });
 
-        checkPendingCascades(state);
+        checkPendingCascades(state, rngNoSwans);
 
         expect(state.macro.extinctionReached).toBe(true);
         expect(state.macro.occurredEventIds).toContain('nuclear_war_extinction');

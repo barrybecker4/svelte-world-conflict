@@ -3,6 +3,8 @@
  * Used by GameRoom and GameLoopService to avoid duplication.
  */
 
+import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
+
 import type { GameLoop } from './GameLoop';
 import { getCurrentGameYear } from '../lifecycle/gameEndChecks';
 import { isEndYearOption } from '$lib/game/constants';
@@ -14,7 +16,8 @@ import { isEndYearOption } from '$lib/game/constants';
 export function processDaysWithEndYearCheck(
     loop: GameLoop,
     daysToProcess: number,
-    humanPlayerIds: Set<string> | undefined
+    humanPlayerIds: Set<string> | undefined,
+    simulationRng: RandomNumberGenerator
 ): void {
     const state = loop.getState();
     const config = state.config;
@@ -25,7 +28,7 @@ export function processDaysWithEndYearCheck(
             : null;
 
     for (let i = 0; i < daysToProcess; i++) {
-        loop.processDayTick(humanPlayerIds);
+        loop.processDayTick(humanPlayerIds, simulationRng);
         if (loop.getState().macro?.extinctionReached) break;
         if (endYear != null && getCurrentGameYear(loop.getState()) >= endYear) break;
     }

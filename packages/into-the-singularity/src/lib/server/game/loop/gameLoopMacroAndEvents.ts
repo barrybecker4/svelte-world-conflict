@@ -1,4 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
+import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { updateMarketPrices } from '$lib/game/market/MarketUpdater';
 import { updateMacroEconomy, updateGlobalAIPopulation } from '$lib/game/macro/macroEconomy';
@@ -26,7 +27,11 @@ import {
 
 type EnsurePolicyStateFn = () => void;
 
-export function advanceMacroAndRecordSnapshot(state: GameState, ensurePolicyState: EnsurePolicyStateFn): void {
+export function advanceMacroAndRecordSnapshot(
+    state: GameState,
+    ensurePolicyState: EnsurePolicyStateFn,
+    simulationRng: RandomNumberGenerator
+): void {
     const macro = state.macro;
     if (state.macroHistory.length === 0) {
         updateAssetPrices(state);
@@ -35,15 +40,19 @@ export function advanceMacroAndRecordSnapshot(state: GameState, ensurePolicyStat
     updateMarketPrices(macro, state.currentDate);
     updateMacroEconomy(macro, state);
     if (wouldTransitionToBitcoin(macro) && !hasBitcoinTransitionClockStarted(macro)) {
-        triggerBitcoinTransitionClock(state);
+        triggerBitcoinTransitionClock(state, simulationRng);
     }
     recordSnapshot(state);
-    processBlackSwanAndTechMilestones(state, ensurePolicyState);
+    processBlackSwanAndTechMilestones(state, ensurePolicyState, simulationRng);
     updateAssetPrices(state);
 }
 
-function processBlackSwanAndTechMilestones(state: GameState, ensurePolicyState: EnsurePolicyStateFn): void {
-    const newBlackSwanEvents = processBlackSwanEvents(state);
+function processBlackSwanAndTechMilestones(
+    state: GameState,
+    ensurePolicyState: EnsurePolicyStateFn,
+    simulationRng: RandomNumberGenerator
+): void {
+    const newBlackSwanEvents = processBlackSwanEvents(state, simulationRng);
     if (newBlackSwanEvents.length === 0) {
         updateAssetPrices(state);
     } else {
@@ -54,14 +63,12 @@ function processBlackSwanAndTechMilestones(state: GameState, ensurePolicyState: 
         state.macro.extinctionReached = true;
     }
     const previousMilestones = [...state.macro.achievedMilestones];
-    // Use tickCount (days processed), not calendar diff from config.startDate — saved/merged state can
-    // have startDate === currentDate or bad dates, which kept simulationDayIndex at 0 and blocked milestones.
     const milestoneCatalog = state.techMilestones.length > 0 ? state.techMilestones : TECH_MILESTONES;
     advanceGlobalTech(state.macro, state.currentDate, milestoneCatalog, state.tickCount);
     const newlyAdded = state.macro.achievedMilestones.filter(milestone => !previousMilestones.includes(milestone));
     const newMilestones = [...new Set(newlyAdded)];
-    appendTechMilestoneEvents(state, newMilestones, ensurePolicyState);
-    maybeTriggerSingularityNearEvent(state);
+    appendTechMilestoneEvents(state, newMilestones, ensurePolicyState, simulationRng);
+    maybeTriggerSingularityNearEvent(state, simulationRng);
     updateGlobalAIPopulation(state.macro, state.currentDate.getFullYear());
 }
 
@@ -89,7 +96,8 @@ function appendBlackSwanEventsToState(
 function appendTechMilestoneEvents(
     state: GameState,
     newMilestones: string[],
-    ensurePolicyState: EnsurePolicyStateFn
+    ensurePolicyState: EnsurePolicyStateFn,
+    simulationRng: RandomNumberGenerator
 ): void {
     const isFirstTick = state.tickCount === 0;
     for (const milestone of newMilestones) {
@@ -114,15 +122,22 @@ function appendTechMilestoneEvents(
             });
         }
         ensurePolicyState();
-        queuePolicyQuestionsForMilestone(state.macro, milestone, Date.now(), state.config.policyVoteTimeoutMs, state);
+        queuePolicyQuestionsForMilestone(
+            state.macro,
+            milestone,
+            Date.now(),
+            state.config.policyVoteTimeoutMs,
+            state,
+            simulationRng
+        );
         rollPolicyNarrativesForNewMilestone(state, milestone);
     }
 }
 
-function maybeTriggerSingularityNearEvent(state: GameState): void {
+function maybeTriggerSingularityNearEvent(state: GameState, simulationRng: RandomNumberGenerator): void {
     const scheduled = state.macro.singularityEventScheduledFor;
     if (!state.macro.achievedMilestones.includes('singularity') || !scheduled) return;
     if (state.currentDate.getTime() < scheduled.getTime()) return;
-    triggerSingularityNearEvent(state);
+    triggerSingularityNearEvent(state, simulationRng);
     delete state.macro.singularityEventScheduledFor;
 }
