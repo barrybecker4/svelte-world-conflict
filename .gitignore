@@ -110,7 +110,7 @@ Thumbs.db
 .wrangler/
 wrangler.toml.bak
 
-# Test results
+packages/into-the-singularity/reports/
 test-results/
 playwright-report/
 playwright/.cache/

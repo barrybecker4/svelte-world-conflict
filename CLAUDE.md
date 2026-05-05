@@ -58,6 +58,11 @@ npm run test:e2e:multi -w world-conflict            # Run multi-player E2E tests
 npm run test:e2e:headed -w world-conflict           # Run E2E tests with browser UI
 ```
 
+Singularity timeline batch benchmarks (Into the Singularity): HTML + JSON under `reports/`
+```bash
+npm run simulate:singularity-report -w into-the-singularity -- --help
+```
+
 ## Architecture
 
 ### Monorepo Structure

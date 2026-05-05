@@ -1,0 +1,486 @@
+/**
+ * Phase 6: batch singularity-timing runs + HTML + JSON summaries.
+ * Usage: npm run simulate:singularity-report -w into-the-singularity -- --help
+ */
+
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import type { PathBatchStats, SingularityBatchPolicyScenario } from '../src/lib/game/techTree/singularityTimelineBatchSimulation';
+import {
+    SINGULARITY_BATCH_POLICY_SCENARIOS,
+    bitcoinTransitionGateCalendarYear,
+    runSingularityTimelineScenario,
+    singularityResultCalendarYear,
+    summarizePathRows
+} from '../src/lib/game/techTree/singularityTimelineBatchSimulation';
+
+const SCENARIO_PALETTE: Record<string, string> = {
+    none: '#94a3b8',
+    'pro-crypto': '#22d3ee',
+    'anti-crypto': '#f87171',
+    'fast-tech': '#4ade80',
+    'slow-tech': '#fb923c',
+    'fast-tech-anti-crypto': '#a78bfa',
+    'fast-tech-pro-crypto': '#2dd4bf',
+    'slow-tech-pro-crypto': '#fbbf24',
+    'slow-tech-anti-crypto': '#f472b6'
+};
+
+function scenarioColor(id: string): string {
+    return SCENARIO_PALETTE[id] ?? '#64748b';
+}
+
+function printHelp(): void {
+    console.log(`singularity-batch-report — headless timeline benchmark (singularityTimelineBatchSimulation)
+
+Usage:
+  npm run simulate:singularity-report -w into-the-singularity -- [options]
+
+Options:
+  --seeds <spec>       Inclusive seed range as "first-last" or a single seed (default: 1-32)
+  --paths <csv>        Comma-separated policy scenarios (default: none,fast-tech,slow-tech). Same values as Game Settings → Policy Scenario, plus \`none\` for no preset.
+  --out <dir>          Output directory relative to package root (default: reports)
+  --prefix <name>      File name prefix without extension (default: singularity-batch)
+  --help               Show this text
+
+Produces <prefix>-<utc-timestamp>.html and .json suitable to open locally in a browser.
+Total runs = (number of seeds in --seeds) × (--paths entries); there is no separate --runs flag.`);
+}
+
+function parseSeedSpec(spec: string): number[] {
+    const trimmed = spec.trim();
+    const dash = trimmed.indexOf('-');
+    if (dash === -1) {
+        const n = Number(trimmed);
+        if (!Number.isFinite(n)) throw new Error(`Invalid seed: "${spec}"`);
+        return [Math.floor(n)];
+    }
+    const a = Number(trimmed.slice(0, dash));
+    const b = Number(trimmed.slice(dash + 1));
+    if (!Number.isFinite(a) || !Number.isFinite(b)) throw new Error(`Invalid seed range: "${spec}"`);
+    const lo = Math.min(Math.floor(a), Math.floor(b));
+    const hi = Math.max(Math.floor(a), Math.floor(b));
+    return Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
+}
+
+function parseScenarios(csv: string): SingularityBatchPolicyScenario[] {
+    const tokens = csv
+        .split(',')
+        .map(t => t.trim())
+        .filter(Boolean);
+    for (const t of tokens) {
+        if (!SINGULARITY_BATCH_POLICY_SCENARIOS.includes(t as SingularityBatchPolicyScenario)) {
+            throw new Error(`Unknown policy scenario "${t}". Allowed: ${SINGULARITY_BATCH_POLICY_SCENARIOS.join(', ')}`);
+        }
+    }
+    return tokens as SingularityBatchPolicyScenario[];
+}
+
+function parseArgv(argv: string[]): {
+    seeds: number[];
+    scenarios: SingularityBatchPolicyScenario[];
+    outDir: string;
+    prefix: string;
+} {
+    let seedsSpec = '1-32';
+    let scenariosCsv = 'none,fast-tech,slow-tech';
+    let outDir = 'reports';
+    let prefix = 'singularity-batch';
+    for (let i = 2; i < argv.length; i++) {
+        const arg = argv[i];
+        if (arg === '--help' || arg === '-h') {
+            printHelp();
+            process.exit(0);
+        }
+        if (arg === '--seeds') {
+            seedsSpec = argv[++i] ?? '';
+            continue;
+        }
+        if (arg === '--paths') {
+            scenariosCsv = argv[++i] ?? '';
+            continue;
+        }
+        if (arg === '--out') {
+            outDir = argv[++i] ?? outDir;
+            continue;
+        }
+        if (arg === '--prefix') {
+            prefix = argv[++i] ?? prefix;
+            continue;
+        }
+        console.warn(`Unknown argument "${arg}" (try --help)`);
+    }
+    return {
+        seeds: parseSeedSpec(seedsSpec),
+        scenarios: parseScenarios(scenariosCsv),
+        outDir,
+        prefix
+    };
+}
+
+function escapeHtml(s: string): string {
+    return s
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function yearHistogram(years: number[], binYears = 3): Array<{ binStart: number; count: number }> {
+    if (years.length === 0) return [];
+    let lo = Math.floor(Math.min(...years) / binYears) * binYears;
+    let hi = Math.ceil(Math.max(...years) / binYears) * binYears;
+    if (hi <= lo) hi = lo + binYears;
+    const bins: Array<{ binStart: number; count: number }> = [];
+    for (let start = lo; start < hi + binYears; start += binYears) {
+        bins.push({ binStart: start, count: 0 });
+    }
+    for (const y of years) {
+        const idx = Math.min(bins.length - 1, Math.max(0, Math.floor((y - lo) / binYears)));
+        const bin = bins[idx];
+        if (bin) bin.count++;
+    }
+    return bins.filter(b => b.count > 0);
+}
+
+/** Median calendar-year gap slow-tech − fast-tech when both appear with the same seeds. */
+function pairedSlowMinusFastTechMedianYearDelta(
+    rows: Array<{ seed: number; scenario: SingularityBatchPolicyScenario; calendarYear: number }>
+): number | null {
+    const fast = new Map<number, number>();
+    const slow = new Map<number, number>();
+    for (const r of rows) {
+        if (r.scenario === 'fast-tech') fast.set(r.seed, r.calendarYear);
+        if (r.scenario === 'slow-tech') slow.set(r.seed, r.calendarYear);
+    }
+    const deltas: number[] = [];
+    for (const [seed, fy] of fast) {
+        const sy = slow.get(seed);
+        if (sy != null) deltas.push(sy - fy);
+    }
+    if (deltas.length === 0) return null;
+    deltas.sort((a, b) => a - b);
+    const mid = Math.floor(deltas.length / 2);
+    return deltas.length % 2 === 0 ? ((deltas[mid - 1] ?? 0) + (deltas[mid] ?? 0)) / 2 : deltas[mid] ?? 0;
+}
+
+function renderHistogramBars(
+    rows: Array<{ scenario: SingularityBatchPolicyScenario; calendarYear: number }>
+): string {
+    let html = '<div class="hist-grid">';
+    for (const scenario of SINGULARITY_BATCH_POLICY_SCENARIOS) {
+        const years = rows.filter(r => r.scenario === scenario).map(r => r.calendarYear);
+        if (years.length === 0) continue;
+        const color = scenarioColor(scenario);
+        const bins = yearHistogram(years, 4);
+        const maxC = Math.max(1, ...bins.map(b => b.count));
+        html += `<div class="hist-card"><h3 style="color:${color}">${escapeHtml(scenario)}</h3>`;
+        html += `<div class="bars">`;
+        for (const b of bins) {
+            const pct = (b.count / maxC) * 100;
+            const label = `${b.binStart}–${b.binStart + 4}`;
+            html += `<div class="bar-row"><span class="bar-label">${escapeHtml(label)}</span>`;
+            html += `<div class="bar-track"><div class="bar-fill" style="width:${pct.toFixed(1)}%;background:${color}"></div></div>`;
+            html += `<span class="bar-count">${b.count}</span></div>`;
+        }
+        html += `</div></div>`;
+    }
+    html += '</div>';
+    return html;
+}
+
+function statsCards(stats: PathBatchStats[]): string {
+    return stats
+        .map(
+            s => `
+    <article class="card">
+      <header class="card-h" style="border-color:${scenarioColor(s.scenario)}">${escapeHtml(s.scenario)}</header>
+      <div class="card-n">${s.n} runs</div>
+      <dl class="card-dl">
+        <dt>Median year</dt><dd>${singularityCalendarYearFmt(s.medianCalendarYear)}</dd>
+        <dt>Median ingame days</dt><dd>${Math.round(s.medianDays)}</dd>
+        <dt>BTC transition gate (median)</dt><dd>${
+            s.medianBitcoinTransitionGateYear != null && s.medianBitcoinTransitionGateDays != null
+                ? `${singularityCalendarYearFmt(s.medianBitcoinTransitionGateYear)} · ${Math.round(s.medianBitcoinTransitionGateDays)} d (${s.runsWithBitcoinTransitionGate}/${s.n} runs)`
+                : '– (no runs hit gate in horizon)'
+        }</dd>
+        <dt>p25 · p75 year</dt><dd>${singularityCalendarYearFmt(s.p25Year)} · ${singularityCalendarYearFmt(s.p75Year)}</dd>
+        <dt>Min · Max year</dt><dd>${singularityCalendarYearFmt(s.minYear)} · ${singularityCalendarYearFmt(s.maxYear)}</dd>
+      </dl>
+    </article>`
+        )
+        .join('\n');
+}
+
+function singularityCalendarYearFmt(y: number): string {
+    if (!Number.isFinite(y)) return '–';
+    return y.toLocaleString(undefined, {
+        useGrouping: false,
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1
+    });
+}
+
+function renderHtml(payload: ReportPayload): string {
+    const { meta, rows, byScenarioStats, pairedSlowMinusFastTechMedianYearDelta: paired } = payload;
+    let medianCompareSvg = '';
+    const sortedStats = [...Object.values(byScenarioStats)].sort(
+        (a, b) => a.medianCalendarYear - b.medianCalendarYear
+    );
+    if (sortedStats.length > 0) {
+        const minY = Math.min(...sortedStats.map(s => s.medianCalendarYear));
+        const maxY = Math.max(...sortedStats.map(s => s.medianCalendarYear));
+        const pad = Math.max(1, (maxY - minY) * 0.12 + 2);
+        const lo = minY - pad;
+        const hi = maxY + pad;
+        const span = Math.max(hi - lo, 0.001);
+        const w = 640;
+        const h = 132;
+        const plotTop = 12;
+        const plotBottom = h - 28;
+        const plotH = plotBottom - plotTop;
+        const barW = Math.min(52, Math.floor((w - 80) / Math.max(sortedStats.length, 1)) - 6);
+        const slot = sortedStats.length > 1 ? (w - 80) / Math.max(sortedStats.length - 1, 1) : 0;
+        medianCompareSvg = `<svg class="median-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Median singularity calendar year by policy scenario">
+        <title>Median singularity year by policy scenario</title>
+        <line x1="40" y1="${plotBottom}" x2="${w - 40}" y2="${plotBottom}" stroke="#374151"/>
+        ${sortedStats
+            .map((s, i) => {
+                const mx = sortedStats.length === 1 ? w / 2 : 56 + slot * i;
+                const vy = plotTop + plotH - ((s.medianCalendarYear - lo) / span) * plotH;
+                const rectH = plotBottom - vy;
+                const col = scenarioColor(s.scenario);
+                return `<g>
+          <rect x="${mx - barW / 2}" y="${vy}" width="${barW}" height="${rectH}" fill="${col}" rx="4"/>
+          <text x="${mx}" y="${Math.max(plotTop + 12, vy - 6)}" text-anchor="middle" font-size="11" fill="#e2e8f0">${singularityCalendarYearFmt(s.medianCalendarYear)}</text>
+          <text x="${mx}" y="${h - 8}" text-anchor="middle" font-size="11" fill="#94a3b8">${escapeHtml(s.scenario)}</text>
+        </g>`;
+            })
+            .join('')}
+      </svg>`;
+    }
+
+    const tableRows = rows
+        .map(r => {
+            const btcY = r.bitcoinTransitionGateYear;
+            const btcD = r.bitcoinTransitionGateDays;
+            const btcCells =
+                btcY != null && btcD != null
+                    ? `<td>${Math.round(btcD)}</td><td>${singularityCalendarYearFmt(btcY)}</td>`
+                    : `<td>–</td><td>–</td>`;
+            const col = scenarioColor(r.scenario);
+            return `<tr><td>${r.seed}</td><td style="color:${col}">${escapeHtml(r.scenario)}</td><td>${Math.round(r.singularityDays)}</td><td>${singularityCalendarYearFmt(r.calendarYear)}</td>${btcCells}</tr>`;
+        })
+        .join('\n');
+
+    const pairedLine =
+        paired != null
+            ? `<p class="lead"><strong>Paired fast-tech vs slow-tech</strong> (same seeds): median calendar-year gap (slow − fast) = <span class="accent">${paired.toFixed(2)} y</span></p>`
+            : '';
+
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Singularity timeline batch — ${escapeHtml(meta.prefix)}</title>
+  <style>
+    :root {
+      --bg: #0f1218;
+      --surface: #171b24;
+      --text: #e8eaef;
+      --muted: #9aa3b2;
+      --accent: #7cb7ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: linear-gradient(165deg, #0b0e14 0%, var(--bg) 40%, #121620 100%);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    header.hero {
+      border: 1px solid #2a3142;
+      border-radius: 14px;
+      padding: 1.5rem 1.75rem;
+      background: var(--surface);
+      box-shadow: 0 12px 40px rgba(0,0,0,.35);
+    }
+    h1 { margin: 0 0 0.35rem; font-size: 1.55rem; font-weight: 650; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); font-size: 0.95rem; }
+    .lead { margin-top: 1rem; color: var(--muted); }
+    .accent { color: var(--accent); font-weight: 600; }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 1rem;
+      margin: 2rem 0;
+    }
+    .card {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
+      border: 1px solid #2a3142;
+    }
+    .card-h { font-weight: 600; font-size: 1.05rem; margin: 0 0 0.5rem; padding-bottom: 0.35rem; border-bottom: 2px solid; }
+    .card-n { color: var(--muted); font-size: 0.85rem; margin-bottom: 0.75rem; }
+    .card-dl { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.75rem; margin: 0; font-size: 0.88rem; }
+    .card-dl dt { color: var(--muted); margin: 0; }
+    .card-dl dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+    section { margin-top: 2.5rem; }
+    section h2 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.75rem; color: #cbd5e1; }
+    .median-svg { width: 100%; max-width: 640px; height: auto; background: #121620; border-radius: 10px; border: 1px solid #2a3142; }
+    .hist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+    .hist-card { background: var(--surface); border-radius: 12px; padding: 1rem; border: 1px solid #2a3142; }
+    .hist-card h3 { margin: 0 0 0.75rem; font-size: 0.95rem; }
+    .bar-row { display: grid; grid-template-columns: 72px 1fr 28px; align-items: center; gap: 0.5rem; font-size: 0.8rem; margin-bottom: 0.35rem; }
+    .bar-label { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .bar-track { height: 10px; background: #222836; border-radius: 5px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 5px; min-width: 2px; transition: width 0.3s ease; }
+    .bar-count { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid #2a3142; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { padding: 0.45rem 0.65rem; text-align: left; border-bottom: 1px solid #252a38; }
+    th { background: #1a1f2b; color: #94a3b8; font-weight: 600; position: sticky; top: 0; }
+    tr:hover td { background: #1c2230; }
+    footer { margin-top: 3rem; font-size: 0.8rem; color: var(--muted); }
+    code { background: #1a1f2b; padding: 0.12rem 0.35rem; border-radius: 4px; font-size: 0.85em; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <h1>Singularity timeline batch report</h1>
+      <p class="sub">Generated <time datetime="${escapeHtml(meta.generatedAt)}">${escapeHtml(meta.generatedAt)}</time> · wall ${meta.durationMs} ms · ${meta.totalRuns} runs</p>
+      <p class="sub">Seeds <code>${escapeHtml(meta.seedsDescription)}</code> · policy scenarios <code>${escapeHtml(meta.scenarios.join(', '))}</code></p>
+      ${pairedLine}
+      <p class="lead">Matches <strong>Game Settings → Policy Scenario</strong> (plus <code>none</code> = no preset, same as empty dropdown). Policies resolve at milestones via <code>getPolicyScenarioResolution</code>. Day counts keep the singularity balance offset. <strong>BTC transition gate</strong> is the first day <code>wouldTransitionToBitcoin(macro)</code> holds; not the full <code>bitcoin_standard</code> chain.</p>
+    </header>
+    <div class="cards">
+      ${statsCards(Object.values(byScenarioStats))}
+    </div>
+    <section>
+      <h2>Median year by scenario</h2>
+      ${medianCompareSvg || '<p class="sub">Not enough scenario data for chart.</p>'}
+    </section>
+    <section>
+      <h2>Distribution (calendar year, 4y bins)</h2>
+      ${renderHistogramBars(rows)}
+    </section>
+    <section>
+      <h2>Raw runs</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Seed</th><th>Scenario</th><th>Days to singularity</th><th>Year (singularity)</th><th>Days to BTC gate</th><th>Year (BTC gate)</th></tr></thead>
+          <tbody>${tableRows}</tbody>
+        </table>
+      </div>
+    </section>
+    <footer>
+      Open the companion <code>.json</code> for machine-readable stats. Example: <code>npm run simulate:singularity-report -w into-the-singularity -- --seeds 1-16 --paths none,fast-tech,slow-tech</code>
+    </footer>
+  </div>
+</body>
+</html>`;
+}
+
+type ReportPayload = {
+    meta: {
+        generatedAt: string;
+        durationMs: number;
+        totalRuns: number;
+        seedsDescription: string;
+        scenarios: SingularityBatchPolicyScenario[];
+        prefix: string;
+        jsonFile: string;
+    };
+    rows: Array<{
+        seed: number;
+        scenario: SingularityBatchPolicyScenario;
+        singularityDays: number;
+        calendarYear: number;
+        bitcoinTransitionGateDays: number | null;
+        bitcoinTransitionGateYear: number | null;
+    }>;
+    byScenarioStats: Record<string, PathBatchStats>;
+    pairedSlowMinusFastTechMedianYearDelta: number | null;
+};
+
+function buildReport(
+    seeds: number[],
+    scenarios: SingularityBatchPolicyScenario[],
+    prefix: string,
+    jsonBase: string
+): ReportPayload {
+    const rows: ReportPayload['rows'] = [];
+    for (const seed of seeds) {
+        for (const scenario of scenarios) {
+            const run = runSingularityTimelineScenario(seed, scenario);
+            const calendarYear = singularityResultCalendarYear(run);
+            rows.push({
+                seed,
+                scenario,
+                singularityDays: run.singularityDays,
+                calendarYear,
+                bitcoinTransitionGateDays: run.bitcoinTransitionGateDays,
+                bitcoinTransitionGateYear: bitcoinTransitionGateCalendarYear(run.bitcoinTransitionGateDays)
+            });
+        }
+    }
+    const summaryMap = summarizePathRows(rows);
+    const byScenarioStats: Record<string, PathBatchStats> = {};
+    for (const [k, v] of summaryMap) {
+        byScenarioStats[k] = v;
+    }
+    const seedsDescription = seeds.length > 1 ? `${seeds[0]}-${seeds[seeds.length - 1]}` : String(seeds[0] ?? '');
+    return {
+        meta: {
+            generatedAt: new Date().toISOString(),
+            durationMs: 0,
+            totalRuns: rows.length,
+            seedsDescription,
+            scenarios,
+            prefix,
+            jsonFile: jsonBase
+        },
+        rows,
+        byScenarioStats,
+        pairedSlowMinusFastTechMedianYearDelta: pairedSlowMinusFastTechMedianYearDelta(rows)
+    };
+}
+
+async function main(): Promise<void> {
+    const args = parseArgv(process.argv);
+    const pkgRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+    const outDirAbs = path.join(pkgRoot, args.outDir);
+    fs.mkdirSync(outDirAbs, { recursive: true });
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const base = `${args.prefix}-${stamp}`;
+    const htmlPath = path.join(outDirAbs, `${base}.html`);
+    const jsonPath = path.join(outDirAbs, `${base}.json`);
+
+    const t0 = performance.now();
+    const payload = buildReport(args.seeds, args.scenarios, args.prefix, `${base}.json`);
+    payload.meta.durationMs = Math.round(performance.now() - t0);
+
+    const jsonOut = {
+        ...payload,
+        package: 'into-the-singularity',
+        simulation: 'singularityTimelineBatchSimulation'
+    };
+    fs.writeFileSync(jsonPath, JSON.stringify(jsonOut, null, 2), 'utf8');
+    fs.writeFileSync(htmlPath, renderHtml(payload), 'utf8');
+
+    console.log(`Wrote ${path.relative(pkgRoot, htmlPath)}`);
+    console.log(`Wrote ${path.relative(pkgRoot, jsonPath)}`);
+}
+
+main().catch(err => {
+    console.error(err);
+    process.exit(1);
+});
