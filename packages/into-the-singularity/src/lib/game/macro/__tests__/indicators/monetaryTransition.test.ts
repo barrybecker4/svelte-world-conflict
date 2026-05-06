@@ -3,7 +3,7 @@ import { checkMonetaryStandardTransition, wouldTransitionToBitcoin } from '../..
 import { createGameState, createMacroState } from '../helpers/macroTestUtils';
 
 describe('checkMonetaryStandardTransition', () => {
-    it('moves to transitional and resets fiat confidence when adoption reaches 25%', () => {
+    it('moves to transitional and caps fiat confidence when adoption reaches 25%', () => {
         const macro = createMacroState({
             monetaryStandard: 'fiat',
             bitcoinAdoption: 25,
@@ -13,7 +13,7 @@ describe('checkMonetaryStandardTransition', () => {
         checkMonetaryStandardTransition(macro, createGameState(macro));
 
         expect(macro.monetaryStandard).toBe('transitional');
-        expect(macro.fiatConfidence).toBe(0);
+        expect(macro.fiatConfidence).toBe(35);
     });
 
     it('moves to transitional on low confidence even when adoption is lower', () => {

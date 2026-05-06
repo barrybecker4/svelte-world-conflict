@@ -7,7 +7,11 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import type { PathBatchStats, SingularityBatchPolicyScenario } from '../src/lib/game/simulation/singularityTimelineBatchSimulation';
+import type {
+    BtcTransitionReasonId,
+    PathBatchStats,
+    SingularityBatchPolicyScenario
+} from '../src/lib/game/simulation/singularityTimelineBatchSimulation';
 import {
     SINGULARITY_BATCH_POLICY_SCENARIOS,
     bitcoinTransitionGateCalendarYear,
@@ -238,6 +242,8 @@ function statsSummaryTable(stats: PathBatchStats[]): string {
 <th scope="col" class="num">BTC med. year</th>
 <th scope="col" class="num">BTC med. days</th>
 <th scope="col" class="num">BTC gate (runs)</th>
+<th scope="col" class="num">BTC crisis (runs)</th>
+<th scope="col" class="num">BTC gradual (runs)</th>
 <th scope="col" class="num">Min year</th>
 <th scope="col" class="num">Max year</th>
 </tr></thead>`;
@@ -260,12 +266,71 @@ function statsSummaryTable(stats: PathBatchStats[]): string {
 <td class="num">${btcYear}</td>
 <td class="num">${btcDays}</td>
 <td class="num">${s.runsWithBitcoinTransitionGate}/${s.n}</td>
+<td class="num">${s.runsWithBtcEmergencyPath}${s.emergencyShareOfGateRuns == null ? '' : ` (${(s.emergencyShareOfGateRuns * 100).toFixed(1)}%)`}</td>
+<td class="num">${s.runsWithBtcGradualPath}${s.gradualShareOfGateRuns == null ? '' : ` (${(s.gradualShareOfGateRuns * 100).toFixed(1)}%)`}</td>
 <td class="num">${singularityCalendarYearFmt(s.minYear)}</td>
 <td class="num">${singularityCalendarYearFmt(s.maxYear)}</td>
 </tr>`;
         })
         .join('\n');
     return `<div class="table-wrap summary-table-wrap"><table class="summary-table">${thead}<tbody>\n${tbody}\n</tbody></table></div>`;
+}
+
+const BTC_REASON_LABELS: Record<BtcTransitionReasonId, string> = {
+    sovereign_debt_crisis_low_confidence: 'Sovereign debt crisis + weak confidence',
+    fiat_confidence_collapse: 'Fiat confidence collapse',
+    extreme_cumulative_inflation: 'Extreme cumulative inflation',
+    debt_overhang_with_weak_fiat: 'Debt overhang + weak confidence',
+    inflation_spike_with_weak_fiat: 'Inflation spike + weak confidence'
+};
+
+function formatBtcTransitionReasonForRun(run: {
+    btcEmergencyPath: boolean | null;
+    btcTransitionReasons: BtcTransitionReasonId[];
+}): string {
+    if (run.btcEmergencyPath == null) return 'N/A';
+    if (!run.btcEmergencyPath) return 'Gradual transition path';
+    if (run.btcTransitionReasons.length === 0) return 'Crisis transition path';
+    return run.btcTransitionReasons.map(reasonId => BTC_REASON_LABELS[reasonId]).join(', ');
+}
+
+function renderBtcPathDiagnostics(stats: PathBatchStats[]): string {
+    if (stats.length === 0) return '<p class="sub">No BTC path diagnostics.</p>';
+    const totals = {
+        gate: 0,
+        crisis: 0,
+        gradual: 0
+    };
+    const reasonTotals: Record<BtcTransitionReasonId, number> = {
+        sovereign_debt_crisis_low_confidence: 0,
+        fiat_confidence_collapse: 0,
+        extreme_cumulative_inflation: 0,
+        debt_overhang_with_weak_fiat: 0,
+        inflation_spike_with_weak_fiat: 0
+    };
+    for (const s of stats) {
+        totals.gate += s.runsWithBitcoinTransitionGate;
+        totals.crisis += s.runsWithBtcEmergencyPath;
+        totals.gradual += s.runsWithBtcGradualPath;
+        for (const reasonId of Object.keys(reasonTotals) as BtcTransitionReasonId[]) {
+            reasonTotals[reasonId] += s.btcCrisisReasonCounts[reasonId] ?? 0;
+        }
+    }
+    const reasonRows = (Object.keys(reasonTotals) as BtcTransitionReasonId[])
+        .sort((a, b) => reasonTotals[b] - reasonTotals[a])
+        .map(
+            reasonId =>
+                `<tr><td>${escapeHtml(BTC_REASON_LABELS[reasonId])}</td><td class="num">${reasonTotals[reasonId]}</td></tr>`
+        )
+        .join('\n');
+    const crisisShare = totals.gate > 0 ? ((totals.crisis / totals.gate) * 100).toFixed(1) : '0.0';
+    const gradualShare = totals.gate > 0 ? ((totals.gradual / totals.gate) * 100).toFixed(1) : '0.0';
+    return `
+    <p class="sub">Gate-hit runs: <strong>${totals.gate}</strong> · Crisis path: <strong>${totals.crisis}</strong> (${crisisShare}%) · Gradual path: <strong>${totals.gradual}</strong> (${gradualShare}%)</p>
+    <div class="table-wrap summary-table-wrap"><table class="summary-table">
+      <thead><tr><th scope="col">Crisis trigger reason</th><th scope="col" class="num">Count</th></tr></thead>
+      <tbody>${reasonRows}</tbody>
+    </table></div>`;
 }
 
 function singularityCalendarYearFmt(y: number): string {
@@ -405,7 +470,7 @@ function renderHtml(payload: ReportPayload): string {
             const col = scenarioColor(r.scenario);
             const btcEmergencyPathText =
                 r.btcEmergencyPath == null ? 'N/A' : r.btcEmergencyPath ? 'true' : 'false';
-            return `<tr><td>${r.seed}</td><td style="color:${col}">${escapeHtml(r.scenario)}</td><td>${Math.round(r.singularityDays)}</td><td>${singularityCalendarYearFmt(r.calendarYear)}</td>${btcCells}<td>${escapeHtml(endReasonLabel(r.endReason))}</td><td>${btcEmergencyPathText}</td></tr>`;
+            return `<tr><td>${r.seed}</td><td style="color:${col}">${escapeHtml(r.scenario)}</td><td>${Math.round(r.singularityDays)}</td><td>${singularityCalendarYearFmt(r.calendarYear)}</td>${btcCells}<td>${escapeHtml(endReasonLabel(r.endReason))}</td><td>${btcEmergencyPathText}</td><td>${escapeHtml(r.btcTransitionReason)}</td></tr>`;
         })
         .join('\n');
 
@@ -492,6 +557,10 @@ function renderHtml(payload: ReportPayload): string {
       ${statsSummaryTable(Object.values(byScenarioStats))}
     </section>
     <section>
+      <h2>BTC path diagnostics</h2>
+      ${renderBtcPathDiagnostics(Object.values(byScenarioStats))}
+    </section>
+    <section>
       <h2>Median year by scenario</h2>
       ${medianCompareSvg || '<p class="sub">Not enough scenario data for chart.</p>'}
     </section>
@@ -507,7 +576,7 @@ function renderHtml(payload: ReportPayload): string {
       <h2>Raw runs</h2>
       <div class="table-wrap">
         <table class="sortable-table" id="raw-runs-table">
-          <thead><tr><th>Seed<span class="sort-indicator">↕</span></th><th>Scenario<span class="sort-indicator">↕</span></th><th>Days to singularity<span class="sort-indicator">↕</span></th><th>Year (singularity)<span class="sort-indicator">↕</span></th><th>Days to BTC gate<span class="sort-indicator">↕</span></th><th>Year (BTC gate)<span class="sort-indicator">↕</span></th><th>End reason<span class="sort-indicator">↕</span></th><th>BTC Emergency path<span class="sort-indicator">↕</span></th></tr></thead>
+          <thead><tr><th>Seed<span class="sort-indicator">↕</span></th><th>Scenario<span class="sort-indicator">↕</span></th><th>Days to singularity<span class="sort-indicator">↕</span></th><th>Year (singularity)<span class="sort-indicator">↕</span></th><th>Days to BTC gate<span class="sort-indicator">↕</span></th><th>Year (BTC gate)<span class="sort-indicator">↕</span></th><th>End reason<span class="sort-indicator">↕</span></th><th>BTC Emergency path<span class="sort-indicator">↕</span></th><th>BTC Transition reason<span class="sort-indicator">↕</span></th></tr></thead>
           <tbody>${tableRows}</tbody>
         </table>
       </div>
@@ -599,6 +668,8 @@ type ReportPayload = {
         bitcoinTransitionGateYear: number | null;
         endReason: BatchEndReason;
         btcEmergencyPath: boolean | null;
+        btcTransitionReasons: BtcTransitionReasonId[];
+        btcTransitionReason: string;
     }>;
     byScenarioStats: Record<string, PathBatchStats>;
     pairedSlowMinusFastTechMedianYearDelta: number | null;
@@ -632,7 +703,9 @@ function buildReport(
                 bitcoinTransitionGateDays: run.bitcoinTransitionGateDays,
                 bitcoinTransitionGateYear: bitcoinTransitionGateCalendarYear(run.bitcoinTransitionGateDays),
                 endReason: run.endReason,
-                btcEmergencyPath: run.btcEmergencyPath
+                btcEmergencyPath: run.btcEmergencyPath,
+                btcTransitionReasons: run.btcTransitionReasons,
+                btcTransitionReason: formatBtcTransitionReasonForRun(run)
             });
             completedRuns++;
             const now = Date.now();

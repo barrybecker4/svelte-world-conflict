@@ -13,32 +13,64 @@ export const BTC_TRANSITION_CLOCK_STARTER_IDS = [
     BTC_TRANSITION_STRATEGIC_COMMITMENT_ID
 ] as const;
 
-const CRISIS_FIAT_CONFIDENCE = 19;
-const CRISIS_CUMULATIVE_INFLATION = 2.6;
+const CRISIS_FIAT_CONFIDENCE = 6;
+const CRISIS_CUMULATIVE_INFLATION = 4.0;
+const CRISIS_CUMULATIVE_INFLATION_FIAT_CAP = 20;
+const CRISIS_EXTREME_CUMULATIVE_INFLATION = 6.0;
 const CRISIS_DEBT_TO_GDP = 2.25;
-const CRISIS_DEBT_FIAT_CAP = 40;
-const CRISIS_INFLATION_RATE = 0.36;
-const CRISIS_INFLATION_RATE_FIAT_CAP = 40;
-const SOVEREIGN_DEBT_CRISIS_FIAT_CAP = 36;
+const CRISIS_DEBT_FIAT_CAP = 30;
+const CRISIS_INFLATION_RATE = 0.6;
+const CRISIS_INFLATION_RATE_FIAT_CAP = 28;
+const SOVEREIGN_DEBT_CRISIS_FIAT_CAP = 30;
+
+export const BTC_TRANSITION_REASON_IDS = [
+    'sovereign_debt_crisis_low_confidence',
+    'fiat_confidence_collapse',
+    'extreme_cumulative_inflation',
+    'debt_overhang_with_weak_fiat',
+    'inflation_spike_with_weak_fiat'
+] as const;
+
+export type BtcTransitionReasonId = (typeof BTC_TRANSITION_REASON_IDS)[number];
+
+export type BitcoinTransitionPathDecision = {
+    path: BtcTransitionPath;
+    triggeredReasons: BtcTransitionReasonId[];
+};
 
 /**
  * Crisis path: sharp loss of confidence, debt stress, or inflation shock.
  * Default when `wouldTransitionToBitcoin` is true is gradual.
  */
 export function getBitcoinTransitionPath(macro: MacroState): BtcTransitionPath {
+    return getBitcoinTransitionPathDecision(macro).path;
+}
+
+export function getBitcoinTransitionPathDecision(macro: MacroState): BitcoinTransitionPathDecision {
+    const triggeredReasons: BtcTransitionReasonId[] = [];
     const occurred = new Set(macro.occurredEventIds ?? []);
     if (occurred.has('sovereign_debt_crisis') && macro.fiatConfidence < SOVEREIGN_DEBT_CRISIS_FIAT_CAP) {
-        return 'crisis';
+        triggeredReasons.push('sovereign_debt_crisis_low_confidence');
     }
-    if (macro.fiatConfidence < CRISIS_FIAT_CONFIDENCE) return 'crisis';
-    if (macro.cumulativeInflation >= CRISIS_CUMULATIVE_INFLATION) return 'crisis';
+    if (macro.fiatConfidence < CRISIS_FIAT_CONFIDENCE) {
+        triggeredReasons.push('fiat_confidence_collapse');
+    }
+    if (
+        macro.cumulativeInflation >= CRISIS_EXTREME_CUMULATIVE_INFLATION ||
+        (macro.cumulativeInflation >= CRISIS_CUMULATIVE_INFLATION && macro.fiatConfidence < CRISIS_CUMULATIVE_INFLATION_FIAT_CAP)
+    ) {
+        triggeredReasons.push('extreme_cumulative_inflation');
+    }
     if ((macro.debtToGdp ?? 0) > CRISIS_DEBT_TO_GDP && macro.fiatConfidence < CRISIS_DEBT_FIAT_CAP) {
-        return 'crisis';
+        triggeredReasons.push('debt_overhang_with_weak_fiat');
     }
     if ((macro.inflationRate ?? 0) >= CRISIS_INFLATION_RATE && macro.fiatConfidence < CRISIS_INFLATION_RATE_FIAT_CAP) {
-        return 'crisis';
+        triggeredReasons.push('inflation_spike_with_weak_fiat');
     }
-    return 'gradual';
+    return {
+        path: triggeredReasons.length > 0 ? 'crisis' : 'gradual',
+        triggeredReasons
+    };
 }
 
 export function hasBitcoinTransitionClockStarted(macro: Pick<MacroState, 'occurredEventIds'>): boolean {

@@ -11,6 +11,8 @@ function shouldResetFiatConfidence(macro: MacroState): boolean {
     return macro.bitcoinAdoption > 20 && macro.fiatConfidence < 50;
 }
 
+const TRANSITIONAL_FIAT_CONFIDENCE_CAP = 35;
+
 function shouldUseTransitionalStandard(macro: MacroState): boolean {
     if (shouldResetFiatConfidence(macro)) return true;
     if (macro.fiatConfidence < 60) return true;
@@ -23,7 +25,10 @@ function setStandardFromAdoption(macro: MacroState): void {
         macro.monetaryStandard = 'fiat';
         return;
     }
-    if (shouldResetFiatConfidence(macro)) macro.fiatConfidence = 0;
+    if (shouldResetFiatConfidence(macro)) {
+        // Avoid forced fiat-confidence collapse; we need room for both gradual and crisis BTC paths.
+        macro.fiatConfidence = Math.min(macro.fiatConfidence, TRANSITIONAL_FIAT_CONFIDENCE_CAP);
+    }
     macro.monetaryStandard = 'transitional';
 }
 
