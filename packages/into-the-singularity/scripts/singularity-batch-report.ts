@@ -32,6 +32,26 @@ function scenarioColor(id: string): string {
     return SCENARIO_PALETTE[id] ?? '#64748b';
 }
 
+type BatchEndReason = 'singularity' | 'tie' | 'humanity_wipeout' | 'last_standing' | 'end_year' | 'all_humans_out';
+
+const END_REASON_SERIES: Array<{ key: BatchEndReason; label: string; color: string }> = [
+    { key: 'singularity', label: 'Singularity', color: '#22c55e' },
+    { key: 'tie', label: 'All bankrupt', color: '#ef4444' },
+    { key: 'humanity_wipeout', label: 'Humanity wipeout', color: '#eab308' },
+    { key: 'last_standing', label: 'Last standing', color: '#3b82f6' },
+    { key: 'end_year', label: 'End year', color: '#06b6d4' },
+    { key: 'all_humans_out', label: 'All humans out', color: '#a855f7' }
+];
+
+function endReasonLabel(reason: BatchEndReason): string {
+    return END_REASON_SERIES.find(s => s.key === reason)?.label ?? reason;
+}
+
+function formatDurationSeconds(durationMs: number): string {
+    const seconds = durationMs / 1000;
+    return `${seconds.toFixed(1)} seconds`;
+}
+
 function printHelp(): void {
     console.log(`singularity-batch-report — headless timeline benchmark (singularityTimelineBatchSimulation)
 
@@ -204,8 +224,6 @@ function statsSummaryTable(stats: PathBatchStats[]): string {
 <th scope="col" class="num">BTC med. year</th>
 <th scope="col" class="num">BTC med. days</th>
 <th scope="col" class="num">BTC gate (runs)</th>
-<th scope="col" class="num">p25 year</th>
-<th scope="col" class="num">p75 year</th>
 <th scope="col" class="num">Min year</th>
 <th scope="col" class="num">Max year</th>
 </tr></thead>`;
@@ -228,8 +246,6 @@ function statsSummaryTable(stats: PathBatchStats[]): string {
 <td class="num">${btcYear}</td>
 <td class="num">${btcDays}</td>
 <td class="num">${s.runsWithBitcoinTransitionGate}/${s.n}</td>
-<td class="num">${singularityCalendarYearFmt(s.p25Year)}</td>
-<td class="num">${singularityCalendarYearFmt(s.p75Year)}</td>
 <td class="num">${singularityCalendarYearFmt(s.minYear)}</td>
 <td class="num">${singularityCalendarYearFmt(s.maxYear)}</td>
 </tr>`;
@@ -245,6 +261,82 @@ function singularityCalendarYearFmt(y: number): string {
         minimumFractionDigits: 1,
         maximumFractionDigits: 1
     });
+}
+
+function renderEndReasonByScenarioSvg(
+    rows: Array<{ scenario: SingularityBatchPolicyScenario; endReason: BatchEndReason }>
+): string {
+    const scenarios = SINGULARITY_BATCH_POLICY_SCENARIOS.filter(s => rows.some(r => r.scenario === s));
+    if (scenarios.length === 0) return '';
+    const countsByScenario = new Map<SingularityBatchPolicyScenario, Record<BatchEndReason, number>>();
+    for (const scenario of scenarios) {
+        countsByScenario.set(scenario, {
+            singularity: 0,
+            tie: 0,
+            humanity_wipeout: 0,
+            last_standing: 0,
+            end_year: 0,
+            all_humans_out: 0
+        });
+    }
+    for (const row of rows) {
+        const bucket = countsByScenario.get(row.scenario);
+        if (!bucket) continue;
+        bucket[row.endReason] += 1;
+    }
+    const totals = scenarios.map(s => {
+        const bucket = countsByScenario.get(s);
+        return bucket ? Object.values(bucket).reduce((a, b) => a + b, 0) : 0;
+    });
+    const maxTotal = Math.max(1, ...totals);
+    const w = 760;
+    const h = 280;
+    const plotTop = 20;
+    const plotBottom = h - 66;
+    const plotHeight = plotBottom - plotTop;
+    const xStart = 56;
+    const xEnd = w - 28;
+    const chartWidth = xEnd - xStart;
+    const slot = chartWidth / Math.max(1, scenarios.length);
+    const barWidth = Math.min(52, Math.max(20, slot * 0.6));
+    const yTicks = 4;
+    const yGuides = Array.from({ length: yTicks + 1 }, (_, i) => {
+        const value = (maxTotal / yTicks) * i;
+        const y = plotBottom - (value / maxTotal) * plotHeight;
+        return `<g><line x1="${xStart}" y1="${y}" x2="${xEnd}" y2="${y}" stroke="#243041"/><text x="${xStart - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#94a3b8">${Math.round(value)}</text></g>`;
+    }).join('');
+
+    const bars = scenarios
+        .map((scenario, i) => {
+            const counts = countsByScenario.get(scenario);
+            if (!counts) return '';
+            const cx = xStart + slot * i + slot / 2;
+            let stackY = plotBottom;
+            const segments = END_REASON_SERIES.map(series => {
+                const count = counts[series.key];
+                if (count <= 0) return '';
+                const segH = (count / maxTotal) * plotHeight;
+                const y = stackY - segH;
+                stackY = y;
+                return `<rect x="${cx - barWidth / 2}" y="${y}" width="${barWidth}" height="${Math.max(segH, 1)}" fill="${series.color}"><title>${escapeHtml(series.label)}: ${count}</title></rect>`;
+            }).join('');
+            return `<g>${segments}<text x="${cx}" y="${h - 44}" text-anchor="middle" font-size="11" fill="#94a3b8">${escapeHtml(scenario)}</text></g>`;
+        })
+        .join('');
+
+    const legend = END_REASON_SERIES.map((series, i) => {
+        const lx = 56 + (i % 3) * 220;
+        const ly = h - 28 + Math.floor(i / 3) * 18;
+        return `<g><rect x="${lx}" y="${ly - 9}" width="12" height="12" fill="${series.color}" rx="2"/><text x="${lx + 18}" y="${ly + 1}" font-size="11" fill="#cbd5e1">${escapeHtml(series.label)}</text></g>`;
+    }).join('');
+
+    return `<svg class="median-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Games ended by reason by policy scenario">
+      <title>Games ended by reason by policy scenario</title>
+      ${yGuides}
+      <line x1="${xStart}" y1="${plotBottom}" x2="${xEnd}" y2="${plotBottom}" stroke="#374151"/>
+      ${bars}
+      ${legend}
+    </svg>`;
 }
 
 function renderHtml(payload: ReportPayload): string {
@@ -295,7 +387,7 @@ function renderHtml(payload: ReportPayload): string {
                     ? `<td>${Math.round(btcD)}</td><td>${singularityCalendarYearFmt(btcY)}</td>`
                     : `<td>–</td><td>–</td>`;
             const col = scenarioColor(r.scenario);
-            return `<tr><td>${r.seed}</td><td style="color:${col}">${escapeHtml(r.scenario)}</td><td>${Math.round(r.singularityDays)}</td><td>${singularityCalendarYearFmt(r.calendarYear)}</td>${btcCells}</tr>`;
+            return `<tr><td>${r.seed}</td><td style="color:${col}">${escapeHtml(r.scenario)}</td><td>${Math.round(r.singularityDays)}</td><td>${singularityCalendarYearFmt(r.calendarYear)}</td>${btcCells}<td>${escapeHtml(endReasonLabel(r.endReason))}</td><td>${r.btcEmergencyPath ? 'true' : 'false'}</td></tr>`;
         })
         .join('\n');
 
@@ -368,7 +460,7 @@ function renderHtml(payload: ReportPayload): string {
   <div class="wrap">
     <header class="hero">
       <h1>Singularity timeline batch report</h1>
-      <p class="sub">Generated <time datetime="${escapeHtml(meta.generatedAt)}">${escapeHtml(meta.generatedAt)}</time> · wall ${meta.durationMs} ms · ${meta.totalRuns} runs</p>
+      <p class="sub">Generated <time datetime="${escapeHtml(meta.generatedAt)}">${escapeHtml(meta.generatedAt)}</time> · duration: ${formatDurationSeconds(meta.durationMs)} · ${meta.totalRuns} runs</p>
       <p class="sub">Seeds <code>${escapeHtml(meta.seedsDescription)}</code> · policy scenarios <code>${escapeHtml(meta.scenarios.join(', '))}</code></p>
       ${pairedLine}
       <p class="lead">Matches <strong>Game Settings → Policy Scenario</strong> (plus <code>none</code> = no preset, same as empty dropdown). Policies resolve at milestones via <code>getPolicyScenarioResolution</code>. Day counts keep the singularity balance offset. <strong>BTC transition gate</strong> is the first day <code>wouldTransitionToBitcoin(macro)</code> holds; not the full <code>bitcoin_standard</code> chain.</p>
@@ -382,6 +474,10 @@ function renderHtml(payload: ReportPayload): string {
       ${medianCompareSvg || '<p class="sub">Not enough scenario data for chart.</p>'}
     </section>
     <section>
+      <h2>Game End Reason by scenario</h2>
+      ${renderEndReasonByScenarioSvg(rows) || '<p class="sub">Not enough scenario data for chart.</p>'}
+    </section>
+    <section>
       <h2>Distribution (calendar year, 4y bins)</h2>
       ${renderHistogramBars(rows)}
     </section>
@@ -389,7 +485,7 @@ function renderHtml(payload: ReportPayload): string {
       <h2>Raw runs</h2>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Seed</th><th>Scenario</th><th>Days to singularity</th><th>Year (singularity)</th><th>Days to BTC gate</th><th>Year (BTC gate)</th></tr></thead>
+          <thead><tr><th>Seed</th><th>Scenario</th><th>Days to singularity</th><th>Year (singularity)</th><th>Days to BTC gate</th><th>Year (BTC gate)</th><th>End reason</th><th>BTC Emergency path</th></tr></thead>
           <tbody>${tableRows}</tbody>
         </table>
       </div>
@@ -419,6 +515,8 @@ type ReportPayload = {
         calendarYear: number;
         bitcoinTransitionGateDays: number | null;
         bitcoinTransitionGateYear: number | null;
+        endReason: BatchEndReason;
+        btcEmergencyPath: boolean;
     }>;
     byScenarioStats: Record<string, PathBatchStats>;
     pairedSlowMinusFastTechMedianYearDelta: number | null;
@@ -441,7 +539,9 @@ function buildReport(
                 singularityDays: run.singularityDays,
                 calendarYear,
                 bitcoinTransitionGateDays: run.bitcoinTransitionGateDays,
-                bitcoinTransitionGateYear: bitcoinTransitionGateCalendarYear(run.bitcoinTransitionGateDays)
+                bitcoinTransitionGateYear: bitcoinTransitionGateCalendarYear(run.bitcoinTransitionGateDays),
+                endReason: run.endReason,
+                btcEmergencyPath: run.btcEmergencyPath
             });
         }
     }
