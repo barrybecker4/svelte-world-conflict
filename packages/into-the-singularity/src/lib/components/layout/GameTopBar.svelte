@@ -67,7 +67,7 @@
                 ? Array.from(companies.values())
                 : Object.values(companies as Record<string, Company>);
         const byNetWorth = list
-            .filter((c): c is Company => c != null && c.status !== 'bankrupt')
+            .filter((c): c is Company => c != null && c.status === 'active')
             .sort((a, b) => (b.netWorth ?? 0) - (a.netWorth ?? 0));
         const rank = byNetWorth.findIndex((c) => c.id === company.id) + 1;
         if (rank <= 0) return null;
@@ -106,7 +106,7 @@
                 ? Array.from(companies.values())
                 : Object.values(companies as Record<string, Company>);
         const sorted = list
-            .filter((c): c is Company => c != null)
+            .filter((c): c is Company => c != null && c.status !== 'acquired')
             .sort((a, b) => (b.netWorth ?? 0) - (a.netWorth ?? 0));
         return sorted.map((c, i) => {
             const stanceKey = normalizeAiStance(c.aiStance);
