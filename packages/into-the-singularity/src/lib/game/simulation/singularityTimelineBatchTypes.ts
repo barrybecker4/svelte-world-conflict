@@ -28,8 +28,11 @@ export type SingularityTimelineRunResult = {
      * `triggerBitcoinTransitionClock` in production.
      */
     bitcoinTransitionGateDays: number | null;
-    /** True when BTC transition follows crisis/emergency path (`btcTransitionPath === 'crisis'`). */
-    btcEmergencyPath: boolean;
+    /**
+     * True when BTC transition follows crisis/emergency path (`btcTransitionPath === 'crisis'`),
+     * false when BTC gate is reached through standard path, null when BTC gate is never reached.
+     */
+    btcEmergencyPath: boolean | null;
     /** Mirrors production game end categories used in historical stats. */
     endReason: 'last_standing' | 'end_year' | 'tie' | 'singularity' | 'humanity_wipeout' | 'all_humans_out';
     achievedMilestoneDates: Record<string, string>;

@@ -11,6 +11,7 @@ import type { PathBatchStats, SingularityBatchPolicyScenario } from '../src/lib/
 import {
     SINGULARITY_BATCH_POLICY_SCENARIOS,
     bitcoinTransitionGateCalendarYear,
+    runSingularityFullSimulationScenario,
     runSingularityTimelineScenario,
     singularityResultCalendarYear,
     summarizePathRows
@@ -61,6 +62,7 @@ Usage:
 Options:
   --seeds <spec>       Inclusive seed range as "first-last" or a single seed (default: 1-32)
   --paths <csv>        Comma-separated policy scenarios (default: none,fast-tech,slow-tech). Same values as Game Settings → Policy Scenario, plus \`none\` for no preset.
+  --mode <mode>        Simulation mode: full or timeline (default: full)
   --out <dir>          Output directory relative to package root (default: reports)
   --prefix <name>      File name prefix without extension (default: singularity-batch)
   --help               Show this text
@@ -101,11 +103,13 @@ function parseScenarios(csv: string): SingularityBatchPolicyScenario[] {
 function parseArgv(argv: string[]): {
     seeds: number[];
     scenarios: SingularityBatchPolicyScenario[];
+    mode: 'full' | 'timeline';
     outDir: string;
     prefix: string;
 } {
     let seedsSpec = '1-32';
     let scenariosCsv = 'none,fast-tech,slow-tech';
+    let mode: 'full' | 'timeline' = 'full';
     let outDir = 'reports';
     let prefix = 'singularity-batch';
     for (let i = 2; i < argv.length; i++) {
@@ -126,6 +130,15 @@ function parseArgv(argv: string[]): {
             outDir = argv[++i] ?? outDir;
             continue;
         }
+        if (arg === '--mode') {
+            const v = (argv[++i] ?? '').trim();
+            if (v === 'full' || v === 'timeline') {
+                mode = v;
+            } else {
+                throw new Error(`Unknown mode "${v}". Allowed: full, timeline`);
+            }
+            continue;
+        }
         if (arg === '--prefix') {
             prefix = argv[++i] ?? prefix;
             continue;
@@ -135,6 +148,7 @@ function parseArgv(argv: string[]): {
     return {
         seeds: parseSeedSpec(seedsSpec),
         scenarios: parseScenarios(scenariosCsv),
+        mode,
         outDir,
         prefix
     };
@@ -289,10 +303,10 @@ function renderEndReasonByScenarioSvg(
         return bucket ? Object.values(bucket).reduce((a, b) => a + b, 0) : 0;
     });
     const maxTotal = Math.max(1, ...totals);
-    const w = 760;
-    const h = 280;
+    const w = 980;
+    const h = 360;
     const plotTop = 20;
-    const plotBottom = h - 66;
+    const plotBottom = h - 136;
     const plotHeight = plotBottom - plotTop;
     const xStart = 56;
     const xEnd = w - 28;
@@ -320,13 +334,13 @@ function renderEndReasonByScenarioSvg(
                 stackY = y;
                 return `<rect x="${cx - barWidth / 2}" y="${y}" width="${barWidth}" height="${Math.max(segH, 1)}" fill="${series.color}"><title>${escapeHtml(series.label)}: ${count}</title></rect>`;
             }).join('');
-            return `<g>${segments}<text x="${cx}" y="${h - 44}" text-anchor="middle" font-size="11" fill="#94a3b8">${escapeHtml(scenario)}</text></g>`;
+            return `<g>${segments}<text x="${cx}" y="${h - 92}" text-anchor="end" font-size="10" fill="#94a3b8" transform="rotate(-24 ${cx} ${h - 92})">${escapeHtml(scenario)}</text></g>`;
         })
         .join('');
 
     const legend = END_REASON_SERIES.map((series, i) => {
-        const lx = 56 + (i % 3) * 220;
-        const ly = h - 28 + Math.floor(i / 3) * 18;
+        const lx = 56 + (i % 3) * 280;
+        const ly = h - 44 + Math.floor(i / 3) * 18;
         return `<g><rect x="${lx}" y="${ly - 9}" width="12" height="12" fill="${series.color}" rx="2"/><text x="${lx + 18}" y="${ly + 1}" font-size="11" fill="#cbd5e1">${escapeHtml(series.label)}</text></g>`;
     }).join('');
 
@@ -352,12 +366,12 @@ function renderHtml(payload: ReportPayload): string {
         const lo = minY - pad;
         const hi = maxY + pad;
         const span = Math.max(hi - lo, 0.001);
-        const w = 640;
-        const h = 132;
+        const w = 980;
+        const h = 180;
         const plotTop = 12;
-        const plotBottom = h - 28;
+        const plotBottom = h - 66;
         const plotH = plotBottom - plotTop;
-        const barW = Math.min(52, Math.floor((w - 80) / Math.max(sortedStats.length, 1)) - 6);
+        const barW = Math.min(64, Math.floor((w - 80) / Math.max(sortedStats.length, 1)) - 6);
         const slot = sortedStats.length > 1 ? (w - 80) / Math.max(sortedStats.length - 1, 1) : 0;
         medianCompareSvg = `<svg class="median-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Median singularity calendar year by policy scenario">
         <title>Median singularity year by policy scenario</title>
@@ -371,7 +385,7 @@ function renderHtml(payload: ReportPayload): string {
                 return `<g>
           <rect x="${mx - barW / 2}" y="${vy}" width="${barW}" height="${rectH}" fill="${col}" rx="4"/>
           <text x="${mx}" y="${Math.max(plotTop + 12, vy - 6)}" text-anchor="middle" font-size="11" fill="#e2e8f0">${singularityCalendarYearFmt(s.medianCalendarYear)}</text>
-          <text x="${mx}" y="${h - 8}" text-anchor="middle" font-size="11" fill="#94a3b8">${escapeHtml(s.scenario)}</text>
+          <text x="${mx}" y="${h - 18}" text-anchor="end" font-size="10" fill="#94a3b8" transform="rotate(-24 ${mx} ${h - 18})">${escapeHtml(s.scenario)}</text>
         </g>`;
             })
             .join('')}
@@ -387,7 +401,9 @@ function renderHtml(payload: ReportPayload): string {
                     ? `<td>${Math.round(btcD)}</td><td>${singularityCalendarYearFmt(btcY)}</td>`
                     : `<td>–</td><td>–</td>`;
             const col = scenarioColor(r.scenario);
-            return `<tr><td>${r.seed}</td><td style="color:${col}">${escapeHtml(r.scenario)}</td><td>${Math.round(r.singularityDays)}</td><td>${singularityCalendarYearFmt(r.calendarYear)}</td>${btcCells}<td>${escapeHtml(endReasonLabel(r.endReason))}</td><td>${r.btcEmergencyPath ? 'true' : 'false'}</td></tr>`;
+            const btcEmergencyPathText =
+                r.btcEmergencyPath == null ? 'N/A' : r.btcEmergencyPath ? 'true' : 'false';
+            return `<tr><td>${r.seed}</td><td style="color:${col}">${escapeHtml(r.scenario)}</td><td>${Math.round(r.singularityDays)}</td><td>${singularityCalendarYearFmt(r.calendarYear)}</td>${btcCells}<td>${escapeHtml(endReasonLabel(r.endReason))}</td><td>${btcEmergencyPathText}</td></tr>`;
         })
         .join('\n');
 
@@ -438,7 +454,7 @@ function renderHtml(payload: ReportPayload): string {
     .summary-table .scenario-cell { font-weight: 600; white-space: nowrap; }
     section { margin-top: 2.5rem; }
     section h2 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.75rem; color: #cbd5e1; }
-    .median-svg { width: 100%; max-width: 640px; height: auto; background: #121620; border-radius: 10px; border: 1px solid #2a3142; }
+    .median-svg { width: 100%; max-width: 980px; height: auto; background: #121620; border-radius: 10px; border: 1px solid #2a3142; }
     .hist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
     .hist-card { background: var(--surface); border-radius: 12px; padding: 1rem; border: 1px solid #2a3142; }
     .hist-card h3 { margin: 0 0 0.75rem; font-size: 0.95rem; }
@@ -568,6 +584,7 @@ type ReportPayload = {
         totalRuns: number;
         seedsDescription: string;
         scenarios: SingularityBatchPolicyScenario[];
+        mode: 'full' | 'timeline';
         prefix: string;
         jsonFile: string;
     };
@@ -579,7 +596,7 @@ type ReportPayload = {
         bitcoinTransitionGateDays: number | null;
         bitcoinTransitionGateYear: number | null;
         endReason: BatchEndReason;
-        btcEmergencyPath: boolean;
+        btcEmergencyPath: boolean | null;
     }>;
     byScenarioStats: Record<string, PathBatchStats>;
     pairedSlowMinusFastTechMedianYearDelta: number | null;
@@ -588,13 +605,22 @@ type ReportPayload = {
 function buildReport(
     seeds: number[],
     scenarios: SingularityBatchPolicyScenario[],
+    mode: 'full' | 'timeline',
     prefix: string,
     jsonBase: string
 ): ReportPayload {
     const rows: ReportPayload['rows'] = [];
+    const totalRuns = seeds.length * scenarios.length;
+    const startedAt = Date.now();
+    let completedRuns = 0;
+    let lastProgressAt = startedAt;
+    console.log(`Starting singularity batch: ${totalRuns} runs (${seeds.length} seeds × ${scenarios.length} scenarios)`);
     for (const seed of seeds) {
         for (const scenario of scenarios) {
-            const run = runSingularityTimelineScenario(seed, scenario);
+            const run =
+                mode === 'timeline'
+                    ? runSingularityTimelineScenario(seed, scenario)
+                    : runSingularityFullSimulationScenario(seed, scenario);
             const calendarYear = singularityResultCalendarYear(run);
             rows.push({
                 seed,
@@ -606,6 +632,20 @@ function buildReport(
                 endReason: run.endReason,
                 btcEmergencyPath: run.btcEmergencyPath
             });
+            completedRuns++;
+            const now = Date.now();
+            const shouldReport = completedRuns === totalRuns || now - lastProgressAt >= 5000;
+            if (shouldReport) {
+                const elapsedMs = now - startedAt;
+                const avgMsPerRun = completedRuns > 0 ? elapsedMs / completedRuns : 0;
+                const remainingRuns = totalRuns - completedRuns;
+                const etaMs = remainingRuns * avgMsPerRun;
+                const pct = totalRuns > 0 ? (completedRuns / totalRuns) * 100 : 100;
+                console.log(
+                    `[progress] ${completedRuns}/${totalRuns} (${pct.toFixed(1)}%) · elapsed ${formatDurationSeconds(elapsedMs)} · ETA ${formatDurationSeconds(etaMs)}`
+                );
+                lastProgressAt = now;
+            }
         }
     }
     const summaryMap = summarizePathRows(rows);
@@ -621,6 +661,7 @@ function buildReport(
             totalRuns: rows.length,
             seedsDescription,
             scenarios,
+            mode,
             prefix,
             jsonFile: jsonBase
         },
@@ -641,7 +682,7 @@ async function main(): Promise<void> {
     const jsonPath = path.join(outDirAbs, `${base}.json`);
 
     const t0 = performance.now();
-    const payload = buildReport(args.seeds, args.scenarios, args.prefix, `${base}.json`);
+    const payload = buildReport(args.seeds, args.scenarios, args.mode, args.prefix, `${base}.json`);
     payload.meta.durationMs = Math.round(performance.now() - t0);
 
     const jsonOut = {
