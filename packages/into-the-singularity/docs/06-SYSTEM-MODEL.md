@@ -187,7 +187,7 @@ Broad macro/market/company noise paths still call `Math.random()` (or Box–Mull
 | `[game/ai/aiSetup.ts](../src/lib/game/ai/aiSetup.ts)`                                             | AI lobby / setup random picks.                                                                                                    |
 
 
-**Tests:** Monte Carlo parity checks live in [`techTreeBalance.test.ts`](../src/lib/game/techTree/__tests__/techTreeBalance.test.ts), which imports the shared harness [`singularityTimelineBatchSimulation.ts`](../src/lib/game/techTree/singularityTimelineBatchSimulation.ts). Treat seeded `Math.random()` in that harness as test noise, not production simulation.
+**Tests:** Monte Carlo parity checks live in [`techTreeBalance.test.ts`](../src/lib/game/techTree/__tests__/techTreeBalance.test.ts), which imports the shared harness [`singularityTimelineBatchSimulation.ts`](../src/lib/game/simulation/singularityTimelineBatchSimulation.ts). Treat seeded `Math.random()` in that harness as test noise, not production simulation.
 
 ### 5.3 Batch reports (singularity timeline harness)
 

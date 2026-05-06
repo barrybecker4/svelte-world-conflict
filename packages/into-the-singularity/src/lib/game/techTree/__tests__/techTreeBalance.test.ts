@@ -6,7 +6,7 @@ import {
     runSingularityTimelineToDays as runToSingularityDays,
     summarizePathRows,
     singularityResultCalendarYear
-} from '../singularityTimelineBatchSimulation';
+} from '$lib/game/simulation/singularityTimelineBatchSimulation';
 
 describe('singularity timeline balance', () => {
     it('shows broad baseline timing variance across seeded runs', { timeout: 120_000 }, () => {
