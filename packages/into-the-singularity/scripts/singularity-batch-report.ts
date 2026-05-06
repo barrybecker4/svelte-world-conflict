@@ -313,6 +313,7 @@ function renderEndReasonByScenarioSvg(
     const chartWidth = xEnd - xStart;
     const slot = chartWidth / Math.max(1, scenarios.length);
     const barWidth = Math.min(52, Math.max(20, slot * 0.6));
+    const xLabelY = plotBottom + 18;
     const yTicks = 4;
     const yGuides = Array.from({ length: yTicks + 1 }, (_, i) => {
         const value = (maxTotal / yTicks) * i;
@@ -334,7 +335,7 @@ function renderEndReasonByScenarioSvg(
                 stackY = y;
                 return `<rect x="${cx - barWidth / 2}" y="${y}" width="${barWidth}" height="${Math.max(segH, 1)}" fill="${series.color}"><title>${escapeHtml(series.label)}: ${count}</title></rect>`;
             }).join('');
-            return `<g>${segments}<text x="${cx}" y="${h - 92}" text-anchor="end" font-size="10" fill="#94a3b8" transform="rotate(-24 ${cx} ${h - 92})">${escapeHtml(scenario)}</text></g>`;
+            return `<g>${segments}<text x="${cx}" y="${xLabelY}" text-anchor="end" font-size="10" fill="#94a3b8" transform="rotate(-24 ${cx} ${xLabelY})">${escapeHtml(scenario)}</text></g>`;
         })
         .join('');
 
@@ -373,6 +374,7 @@ function renderHtml(payload: ReportPayload): string {
         const plotH = plotBottom - plotTop;
         const barW = Math.min(64, Math.floor((w - 80) / Math.max(sortedStats.length, 1)) - 6);
         const slot = sortedStats.length > 1 ? (w - 80) / Math.max(sortedStats.length - 1, 1) : 0;
+        const xLabelY = plotBottom + 18;
         medianCompareSvg = `<svg class="median-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Median singularity calendar year by policy scenario">
         <title>Median singularity year by policy scenario</title>
         <line x1="40" y1="${plotBottom}" x2="${w - 40}" y2="${plotBottom}" stroke="#374151"/>
@@ -385,7 +387,7 @@ function renderHtml(payload: ReportPayload): string {
                 return `<g>
           <rect x="${mx - barW / 2}" y="${vy}" width="${barW}" height="${rectH}" fill="${col}" rx="4"/>
           <text x="${mx}" y="${Math.max(plotTop + 12, vy - 6)}" text-anchor="middle" font-size="11" fill="#e2e8f0">${singularityCalendarYearFmt(s.medianCalendarYear)}</text>
-          <text x="${mx}" y="${h - 18}" text-anchor="end" font-size="10" fill="#94a3b8" transform="rotate(-24 ${mx} ${h - 18})">${escapeHtml(s.scenario)}</text>
+          <text x="${mx}" y="${xLabelY}" text-anchor="end" font-size="10" fill="#94a3b8" transform="rotate(-24 ${mx} ${xLabelY})">${escapeHtml(s.scenario)}</text>
         </g>`;
             })
             .join('')}
