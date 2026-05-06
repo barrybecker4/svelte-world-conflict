@@ -1,16 +1,7 @@
-/**
- * Headless singularity-timing benchmark (Phase 6): seeded `Math.random` while advancing global tech,
- * mirroring [`techTreeBalance.test.ts`](__tests__/techTreeBalance.test.ts). Used by that suite and by
- * `scripts/singularity-batch-report.ts` for HTML/JSON summaries.
- *
- * Policy outcomes follow **Game Settings → Policy Scenario** (`PolicyScenarioId` or None), with
- * milestone-gated resolution aligned to `getPolicyScenarioResolution` + `queuePolicyQuestionsForMilestone`.
- */
-
-import { RandomNumberGenerator } from 'multiplayer-framework/shared';
+import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import type { GameState } from '$lib/game/types';
-import type { PolicyScenarioId } from '$lib/game/types/policy';
-import { POLICY_SCENARIO_IDS, getPolicyScenarioResolution } from '$lib/game/policy/policyScenarios';
+import type { BtcTransitionPath } from '$lib/game/types';
+import { getPolicyScenarioResolution } from '$lib/game/policy/policyScenarios';
 import { getPolicyQuestionsForMilestone } from '$lib/game/policy/policyQuestions';
 import {
     applyScenarioBaseProbabilityPolicy,
@@ -24,41 +15,13 @@ import { aggregateCompanyBtcHoldings } from '$lib/game/macro/runtime/updateCaden
 import { updateGlobalAIPopulation } from '$lib/game/macro/runtime/aiPopulation';
 import { TECH_MILESTONES, advanceGlobalTech } from '$lib/game/techTree/techTree';
 import { wouldTransitionToBitcoin } from '$lib/game/macro/indicators/monetaryTransition';
-import type { BtcTransitionPath } from '$lib/game/types';
-
-/** Matches Configuration UI: preset scenario or None (player-vote world → headless base-probability rolls). */
-export type SingularityBatchPolicyScenario = PolicyScenarioId | 'none';
-
-export const SINGULARITY_BATCH_POLICY_SCENARIOS: readonly SingularityBatchPolicyScenario[] = [
-    'none',
-    ...POLICY_SCENARIO_IDS
-];
-
-/** Match test horizon: supports slow timelines + variance. */
-export const SINGULARITY_TIMELINE_MAX_DAYS = 112 * 365;
-
-/** Game calendar start for the benchmark (matches tests). */
-export const SINGULARITY_TIMELINE_START_ISO = '2026-01-01T00:00:00.000Z';
-
-/** Added to simulation day index so reported “days” align with legacy singularity balance tests. */
-export const SINGULARITY_TIMELINE_DAY_OFFSET = 49;
-
-export type SingularityTimelineRunResult = {
-    singularityDays: number;
-    /**
-     * In-game days (same offset convention as `singularityDays`) until `wouldTransitionToBitcoin(macro)` first holds
-     * after the daily headless macro slice (Bitcoin adoption + fiat confidence + monetary-standard transition
-     * check — same ingredients as `updateMacroEconomy` for this subsystem).
-     * Full `monetaryStandard === 'bitcoin'` still requires conversion events; this is the same eligibility gate as
-     * `triggerBitcoinTransitionClock` in production.
-     */
-    bitcoinTransitionGateDays: number | null;
-    /** True when BTC transition follows crisis/emergency path (`btcTransitionPath === 'crisis'`). */
-    btcEmergencyPath: boolean;
-    /** Mirrors production game end categories used in historical stats. */
-    endReason: 'last_standing' | 'end_year' | 'tie' | 'singularity' | 'humanity_wipeout' | 'all_humans_out';
-    achievedMilestoneDates: Record<string, string>;
-};
+import {
+    SINGULARITY_TIMELINE_DAY_OFFSET,
+    SINGULARITY_TIMELINE_MAX_DAYS,
+    SINGULARITY_TIMELINE_START_ISO,
+    type SingularityBatchPolicyScenario,
+    type SingularityTimelineRunResult
+} from './singularityTimelineBatchTypes';
 
 function seededRandom(seed: number): () => number {
     let state = seed >>> 0;
@@ -95,10 +58,6 @@ function runHeadlessDailyMacroBitcoinSlice(state: GameState): void {
     checkMonetaryStandardTransition(macro, state);
 }
 
-/**
- * Resolves policy questions for a milestone like `queuePolicyQuestionsForMilestone`: chained deterministic /
- * `base_probability` passes, then headless `base_probability` rolls for remaining `player_vote` questions.
- */
 function resolvePoliciesForMilestoneHeadless(
     state: GameState,
     milestoneId: string,
@@ -225,84 +184,4 @@ export function runSingularityTimelineScenario(
 
 export function runSingularityTimelineToDays(seed: number, scenario: SingularityBatchPolicyScenario): number {
     return runSingularityTimelineScenario(seed, scenario).singularityDays;
-}
-
-/** Approximate headline calendar year of singularity from run start constant. */
-export function singularityResultCalendarYear(result: Pick<SingularityTimelineRunResult, 'singularityDays'>): number {
-    return 2026 + result.singularityDays / 365.25;
-}
-
-export function bitcoinTransitionGateCalendarYear(days: number | null): number | null {
-    if (days == null || !Number.isFinite(days)) return null;
-    return 2026 + days / 365.25;
-}
-
-export function median(values: number[]): number {
-    const sorted = [...values].sort((a, b) => a - b);
-    const mid = Math.floor(sorted.length / 2);
-    return sorted.length % 2 === 0 ? ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2 : (sorted[mid] ?? 0);
-}
-
-export function percentile(values: number[], p: number): number {
-    if (values.length === 0) return Number.NaN;
-    const sorted = [...values].sort((a, b) => a - b);
-    const idx = Math.min(sorted.length - 1, Math.max(0, Math.floor((sorted.length - 1) * p)));
-    return sorted[idx] ?? Number.NaN;
-}
-
-export type PathBatchStats = {
-    scenario: SingularityBatchPolicyScenario;
-    n: number;
-    medianDays: number;
-    medianCalendarYear: number;
-    minYear: number;
-    maxYear: number;
-    p25Year: number;
-    p75Year: number;
-    /** Median among runs that hit the gate within the horizon; null if none. */
-    medianBitcoinTransitionGateDays: number | null;
-    medianBitcoinTransitionGateYear: number | null;
-    runsWithBitcoinTransitionGate: number;
-};
-
-export function summarizePathRows(
-    rows: Array<{
-        scenario: SingularityBatchPolicyScenario;
-        singularityDays: number;
-        bitcoinTransitionGateDays?: number | null;
-    }>
-): Map<SingularityBatchPolicyScenario, PathBatchStats> {
-    const byScenario = new Map<SingularityBatchPolicyScenario, number[]>();
-    const btcByScenario = new Map<SingularityBatchPolicyScenario, number[]>();
-    for (const s of SINGULARITY_BATCH_POLICY_SCENARIOS) {
-        byScenario.set(s, []);
-        btcByScenario.set(s, []);
-    }
-    for (const r of rows) {
-        byScenario.get(r.scenario)?.push(r.singularityDays);
-        const b = r.bitcoinTransitionGateDays ?? null;
-        if (b != null) btcByScenario.get(r.scenario)?.push(b);
-    }
-    const out = new Map<SingularityBatchPolicyScenario, PathBatchStats>();
-    for (const scenario of SINGULARITY_BATCH_POLICY_SCENARIOS) {
-        const days = byScenario.get(scenario) ?? [];
-        if (days.length === 0) continue;
-        const years = days.map(d => singularityResultCalendarYear({ singularityDays: d }));
-        const btc = btcByScenario.get(scenario) ?? [];
-        const btcMed = btc.length === 0 ? null : median(btc);
-        out.set(scenario, {
-            scenario,
-            n: days.length,
-            medianDays: median(days),
-            medianCalendarYear: median(years),
-            minYear: Math.min(...years),
-            maxYear: Math.max(...years),
-            p25Year: percentile(years, 0.25),
-            p75Year: percentile(years, 0.75),
-            medianBitcoinTransitionGateDays: btcMed,
-            medianBitcoinTransitionGateYear: btcMed == null ? null : bitcoinTransitionGateCalendarYear(btcMed),
-            runsWithBitcoinTransitionGate: btc.length
-        });
-    }
-    return out;
 }

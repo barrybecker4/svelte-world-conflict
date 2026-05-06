@@ -7,14 +7,14 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import type { PathBatchStats, SingularityBatchPolicyScenario } from '../src/lib/game/techTree/singularityTimelineBatchSimulation';
+import type { PathBatchStats, SingularityBatchPolicyScenario } from '../src/lib/game/simulation/singularityTimelineBatchSimulation';
 import {
     SINGULARITY_BATCH_POLICY_SCENARIOS,
     bitcoinTransitionGateCalendarYear,
     runSingularityTimelineScenario,
     singularityResultCalendarYear,
     summarizePathRows
-} from '../src/lib/game/techTree/singularityTimelineBatchSimulation';
+} from '../src/lib/game/simulation/singularityTimelineBatchSimulation';
 
 const SCENARIO_PALETTE: Record<string, string> = {
     none: '#94a3b8',
@@ -451,6 +451,10 @@ function renderHtml(payload: ReportPayload): string {
     table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
     th, td { padding: 0.45rem 0.65rem; text-align: left; border-bottom: 1px solid #252a38; }
     th { background: #1a1f2b; color: #94a3b8; font-weight: 600; position: sticky; top: 0; }
+    .sortable-table th { cursor: pointer; user-select: none; }
+    .sortable-table th .sort-indicator { margin-left: 0.25rem; color: #64748b; font-size: 0.8em; }
+    .sortable-table th[data-sort-dir="asc"] .sort-indicator,
+    .sortable-table th[data-sort-dir="desc"] .sort-indicator { color: #cbd5e1; }
     tr:hover td { background: #1c2230; }
     footer { margin-top: 3rem; font-size: 0.8rem; color: var(--muted); }
     code { background: #1a1f2b; padding: 0.12rem 0.35rem; border-radius: 4px; font-size: 0.85em; }
@@ -484,8 +488,8 @@ function renderHtml(payload: ReportPayload): string {
     <section>
       <h2>Raw runs</h2>
       <div class="table-wrap">
-        <table>
-          <thead><tr><th>Seed</th><th>Scenario</th><th>Days to singularity</th><th>Year (singularity)</th><th>Days to BTC gate</th><th>Year (BTC gate)</th><th>End reason</th><th>BTC Emergency path</th></tr></thead>
+        <table class="sortable-table" id="raw-runs-table">
+          <thead><tr><th>Seed<span class="sort-indicator">↕</span></th><th>Scenario<span class="sort-indicator">↕</span></th><th>Days to singularity<span class="sort-indicator">↕</span></th><th>Year (singularity)<span class="sort-indicator">↕</span></th><th>Days to BTC gate<span class="sort-indicator">↕</span></th><th>Year (BTC gate)<span class="sort-indicator">↕</span></th><th>End reason<span class="sort-indicator">↕</span></th><th>BTC Emergency path<span class="sort-indicator">↕</span></th></tr></thead>
           <tbody>${tableRows}</tbody>
         </table>
       </div>
@@ -494,6 +498,65 @@ function renderHtml(payload: ReportPayload): string {
       Open the companion <code>.json</code> for machine-readable stats. Example: <code>npm run simulate:singularity-report -w into-the-singularity -- --seeds 1-16 --paths none,fast-tech,slow-tech</code>
     </footer>
   </div>
+  <script>
+    (() => {
+      const table = document.getElementById('raw-runs-table');
+      if (!table) return;
+      const thead = table.tHead;
+      const tbody = table.tBodies[0];
+      if (!thead || !tbody) return;
+      const headers = Array.from(thead.rows[0].cells);
+      let activeIndex = -1;
+      let activeDir = 'asc';
+
+      const parseValue = (text) => {
+        const trimmed = text.trim();
+        if (trimmed === '–' || trimmed === '-') return { kind: 'null', value: Number.POSITIVE_INFINITY };
+        if (trimmed === 'true') return { kind: 'bool', value: 1 };
+        if (trimmed === 'false') return { kind: 'bool', value: 0 };
+        const n = Number(trimmed);
+        if (Number.isFinite(n)) return { kind: 'number', value: n };
+        return { kind: 'text', value: trimmed.toLowerCase() };
+      };
+
+      const compareCellText = (aText, bText, dir) => {
+        const a = parseValue(aText);
+        const b = parseValue(bText);
+        if (a.kind === 'null' && b.kind !== 'null') return 1;
+        if (b.kind === 'null' && a.kind !== 'null') return -1;
+        if ((a.kind === 'number' || a.kind === 'bool') && (b.kind === 'number' || b.kind === 'bool')) {
+          return dir === 'asc' ? a.value - b.value : b.value - a.value;
+        }
+        const aStr = String(a.value);
+        const bStr = String(b.value);
+        const cmp = aStr.localeCompare(bStr, undefined, { numeric: true, sensitivity: 'base' });
+        return dir === 'asc' ? cmp : -cmp;
+      };
+
+      const resetHeaders = () => {
+        for (const th of headers) {
+          th.removeAttribute('data-sort-dir');
+          const indicator = th.querySelector('.sort-indicator');
+          if (indicator) indicator.textContent = '↕';
+        }
+      };
+
+      headers.forEach((th, colIdx) => {
+        th.addEventListener('click', () => {
+          const dir = activeIndex === colIdx && activeDir === 'asc' ? 'desc' : 'asc';
+          activeIndex = colIdx;
+          activeDir = dir;
+          const rows = Array.from(tbody.rows);
+          rows.sort((ra, rb) => compareCellText(ra.cells[colIdx]?.textContent ?? '', rb.cells[colIdx]?.textContent ?? '', dir));
+          rows.forEach(r => tbody.appendChild(r));
+          resetHeaders();
+          th.setAttribute('data-sort-dir', dir);
+          const indicator = th.querySelector('.sort-indicator');
+          if (indicator) indicator.textContent = dir === 'asc' ? '↑' : '↓';
+        });
+      });
+    })();
+  </script>
 </body>
 </html>`;
 }
