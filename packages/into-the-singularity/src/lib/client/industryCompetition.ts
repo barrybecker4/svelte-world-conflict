@@ -44,7 +44,9 @@ export function getIndustryPeers(state: GameState, company: Company | null): Com
         state.companies instanceof Map
             ? Array.from(state.companies.values())
             : Object.values(state.companies as Record<string, Company>);
-    return companies.filter(candidate => candidate.status !== 'bankrupt' && candidate.industry === company.industry);
+    return companies.filter(
+        candidate => candidate.status === 'active' && candidate.industry === company.industry
+    );
 }
 
 export function getNearestRivalSummary(state: GameState, company: Company | null): RivalSummary | null {
