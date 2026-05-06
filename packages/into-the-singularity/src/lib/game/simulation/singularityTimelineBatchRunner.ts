@@ -11,7 +11,7 @@ import {
 import { minimalGameState, minimalMacro } from '$lib/game/ai/__tests__/aiTestHelpers';
 import { TECH_CATEGORIES } from '$lib/game/techTree/techTreeMilestonesTypes';
 import { updateBitcoinAdoption, updateFiatConfidence, checkMonetaryStandardTransition } from '$lib/game/macro/macroIndicators';
-import { getBitcoinTransitionPath } from '$lib/game/macro/bitcoinTransitionPath';
+import { getBitcoinTransitionPathDecision } from '$lib/game/macro/bitcoinTransitionPath';
 import { aggregateCompanyBtcHoldings } from '$lib/game/macro/runtime/updateCadence';
 import { updateGlobalAIPopulation } from '$lib/game/macro/runtime/aiPopulation';
 import { TECH_MILESTONES, advanceGlobalTech } from '$lib/game/techTree/techTree';
@@ -127,6 +127,7 @@ function executeScenario(scenario: SingularityBatchPolicyScenario, random01: () 
     let lastSeenAchievedCount = macro.achievedMilestones.length;
     let bitcoinTransitionGateDays: number | null = null;
     let btcTransitionPath: BtcTransitionPath | null = null;
+    let btcTransitionReasons: SingularityTimelineRunResult['btcTransitionReasons'] = [];
     for (let day = 0; day < SINGULARITY_TIMELINE_MAX_DAYS; day++) {
         state.currentDate = date;
         runHeadlessDailyMacroBitcoinSlice(state);
@@ -139,13 +140,16 @@ function executeScenario(scenario: SingularityBatchPolicyScenario, random01: () 
         }
         if (bitcoinTransitionGateDays === null && wouldTransitionToBitcoin(macro)) {
             bitcoinTransitionGateDays = day + SINGULARITY_TIMELINE_DAY_OFFSET;
-            btcTransitionPath = getBitcoinTransitionPath(macro);
+            const decision = getBitcoinTransitionPathDecision(macro);
+            btcTransitionPath = decision.path;
+            btcTransitionReasons = decision.triggeredReasons;
         }
         if (macro.achievedMilestones.includes('singularity')) {
             return {
                 singularityDays: day + SINGULARITY_TIMELINE_DAY_OFFSET,
                 bitcoinTransitionGateDays,
                 btcEmergencyPath: btcTransitionPath == null ? null : btcTransitionPath === 'crisis',
+                btcTransitionReasons,
                 endReason: 'singularity',
                 achievedMilestoneDates: macro.achievedMilestoneDates ?? {}
             };
@@ -155,6 +159,7 @@ function executeScenario(scenario: SingularityBatchPolicyScenario, random01: () 
                 singularityDays: day + SINGULARITY_TIMELINE_DAY_OFFSET,
                 bitcoinTransitionGateDays,
                 btcEmergencyPath: btcTransitionPath == null ? null : btcTransitionPath === 'crisis',
+                btcTransitionReasons,
                 endReason: 'humanity_wipeout',
                 achievedMilestoneDates: macro.achievedMilestoneDates ?? {}
             };
@@ -165,6 +170,7 @@ function executeScenario(scenario: SingularityBatchPolicyScenario, random01: () 
         singularityDays: SINGULARITY_TIMELINE_MAX_DAYS + SINGULARITY_TIMELINE_DAY_OFFSET,
         bitcoinTransitionGateDays,
         btcEmergencyPath: btcTransitionPath == null ? null : btcTransitionPath === 'crisis',
+        btcTransitionReasons,
         endReason: 'end_year',
         achievedMilestoneDates: macro.achievedMilestoneDates ?? {}
     };
@@ -232,6 +238,7 @@ function executeFullSimulationScenario(seed: number, scenario: SingularityBatchP
     let processedDays = 0;
     let bitcoinTransitionGateDays: number | null = null;
     let btcTransitionPath: BtcTransitionPath | null = null;
+    let btcTransitionReasons: SingularityTimelineRunResult['btcTransitionReasons'] = [];
     while (gameRecord.status === 'ACTIVE' && processedDays < SINGULARITY_TIMELINE_MAX_DAYS) {
         const tick = advanceSimulationTick({
             gameLoop,
@@ -245,7 +252,9 @@ function executeFullSimulationScenario(seed: number, scenario: SingularityBatchP
         const state = gameLoop.getState();
         if (bitcoinTransitionGateDays === null && wouldTransitionToBitcoin(state.macro)) {
             bitcoinTransitionGateDays = processedDays + SINGULARITY_TIMELINE_DAY_OFFSET;
-            btcTransitionPath = state.macro.btcTransitionPath ?? getBitcoinTransitionPath(state.macro);
+            const decision = getBitcoinTransitionPathDecision(state.macro);
+            btcTransitionPath = state.macro.btcTransitionPath ?? decision.path;
+            btcTransitionReasons = decision.triggeredReasons;
         }
         now += 1000;
     }
@@ -259,6 +268,7 @@ function executeFullSimulationScenario(seed: number, scenario: SingularityBatchP
         singularityDays: processedDays + SINGULARITY_TIMELINE_DAY_OFFSET,
         bitcoinTransitionGateDays,
         btcEmergencyPath: btcTransitionPath == null ? null : btcTransitionPath === 'crisis',
+        btcTransitionReasons,
         endReason: gameRecord.endReason ?? fallbackEndReason,
         achievedMilestoneDates: state.macro.achievedMilestoneDates ?? {}
     };

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
     getBitcoinTransitionPath,
+    getBitcoinTransitionPathDecision,
     hasBitcoinTransitionClockStarted,
     sampleGradualTransitionSegmentYears
 } from '../bitcoinTransitionPath';
@@ -20,7 +21,7 @@ function macro(overrides: Partial<MacroState> = {}): MacroState {
 describe('getBitcoinTransitionPath', () => {
     it('returns crisis when sovereign debt crisis occurred and fiat confidence is very weak', () => {
         expect(
-            getBitcoinTransitionPath(macro({ occurredEventIds: ['sovereign_debt_crisis'], fiatConfidence: 32 }))
+            getBitcoinTransitionPath(macro({ occurredEventIds: ['sovereign_debt_crisis'], fiatConfidence: 28 }))
         ).toBe('crisis');
     });
 
@@ -37,15 +38,15 @@ describe('getBitcoinTransitionPath', () => {
     });
 
     it('returns crisis when fiat confidence is very low', () => {
-        expect(getBitcoinTransitionPath(macro({ fiatConfidence: 18 }))).toBe('crisis');
+        expect(getBitcoinTransitionPath(macro({ fiatConfidence: 5 }))).toBe('crisis');
     });
 
     it('returns gradual when fiat is weak but not collapsed', () => {
-        expect(getBitcoinTransitionPath(macro({ fiatConfidence: 22 }))).toBe('gradual');
+        expect(getBitcoinTransitionPath(macro({ fiatConfidence: 15 }))).toBe('gradual');
     });
 
     it('returns crisis when cumulative inflation is extreme', () => {
-        expect(getBitcoinTransitionPath(macro({ cumulativeInflation: 2.65 }))).toBe('crisis');
+        expect(getBitcoinTransitionPath(macro({ cumulativeInflation: 6.1 }))).toBe('crisis');
     });
 
     it('returns gradual when cumulative inflation is elevated but below crisis tier', () => {
@@ -67,6 +68,19 @@ describe('getBitcoinTransitionPath', () => {
 
     it('returns gradual when macro is calm', () => {
         expect(getBitcoinTransitionPath(macro())).toBe('gradual');
+    });
+
+    it('returns crisis with reason labels when multiple predicates are true', () => {
+        const decision = getBitcoinTransitionPathDecision(
+            macro({
+                occurredEventIds: ['sovereign_debt_crisis'],
+                fiatConfidence: 19,
+                cumulativeInflation: 4.2
+            })
+        );
+        expect(decision.path).toBe('crisis');
+        expect(decision.triggeredReasons).toContain('sovereign_debt_crisis_low_confidence');
+        expect(decision.triggeredReasons).toContain('extreme_cumulative_inflation');
     });
 });
 
