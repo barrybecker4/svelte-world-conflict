@@ -30,25 +30,10 @@
     import CostBreakdownSection from '$lib/components/pages/company/CostBreakdownSection.svelte';
     import PortfolioPanel from '$lib/components/PortfolioPanel.svelte';
 
-    // Sync stores to local state for reactivity
-    let gameStateSnapshot: GameState | null = $state(null);
-    let company: Company | null = $state(null);
-    let macro: MacroState | null = $state(null);
-    let mode: CurrencyMode = $state('fiat');
-
-    $effect(() => {
-        const unsubscribeState = gameState.subscribe(v => (gameStateSnapshot = v));
-        const unsubscribeCompany = currentCompany.subscribe(v => company = v);
-        const unsubscribeMacro = macroState.subscribe(v => macro = v);
-        const unsubscribeMode = currencyMode.subscribe(v => mode = v);
-
-        return () => {
-            unsubscribeState();
-            unsubscribeCompany();
-            unsubscribeMacro();
-            unsubscribeMode();
-        };
-    });
+    const gameStateSnapshot = $derived<GameState | null>($gameState);
+    const company = $derived<Company | null>($currentCompany);
+    const macro = $derived<MacroState | null>($macroState);
+    const mode = $derived<CurrencyMode>($currencyMode);
 
     const gameId = $derived($page.params.gameId);
 
@@ -63,49 +48,56 @@
         }
     });
 
-    // Map of founderId -> isAI for identifying AI players
     let playerIsAIMap = $state<Map<string, boolean>>(new Map());
     let playerLoadError = $state<string | null>(null);
     let winnerCompanyId = $state<string | undefined>(undefined);
     let gameStatus = $state<string | null>(null);
 
-    // Update AI map and winner when game state changes (companies are available). Browser only — avoid fetch during SSR.
+    /**
+     * Fetch player metadata only on coarse changes (gameId or game completion), not on every
+     * WebSocket tick. Companies-by-founder map is rebuilt locally below from the live snapshot
+     * whenever it changes — only `isAI` and game-end fields actually need a network round-trip.
+     */
+    const playerInfoFetchKey = $derived<string | null>(
+        gameStateSnapshot && gameId ? `${gameId}:${gameStateSnapshot.tickCount === 0 ? 'init' : 'live'}` : null
+    );
+
     $effect(() => {
-        if (!browser || !gameStateSnapshot || !gameId) return;
-        const snapshot = gameStateSnapshot;
+        if (!browser || !playerInfoFetchKey || !gameId) return;
         playerLoadError = null;
+        let cancelled = false;
         fetch(`/api/game/${gameId}`)
             .then(async (response) => {
                 if (!response.ok) {
-                    playerLoadError = `Failed to load player info: ${response.status}`;
+                    if (!cancelled) playerLoadError = `Failed to load player info: ${response.status}`;
                     return null;
                 }
-                const jsonPromise = response.json();
-                return (await jsonPromise) as {
+                return (await response.json()) as {
                     players?: PlayerRecord[];
                     status?: string;
                     winnerCompanyId?: string;
                 };
             })
             .then((data) => {
-                if (data?.players && snapshot) {
+                if (cancelled || !data) return;
+                if (data.players) {
                     const map = new Map<string, boolean>();
                     for (const player of data.players) {
-                        for (const company of snapshot.companies.values()) {
-                            if (company.founderId === player.playerId) {
-                                map.set(company.founderId, player.isAI);
-                            }
-                        }
+                        map.set(player.playerId, player.isAI);
                     }
                     playerIsAIMap = map;
                 }
-                if (data?.status !== undefined) gameStatus = data.status;
-                if (data?.winnerCompanyId !== undefined) winnerCompanyId = data.winnerCompanyId;
+                if (data.status !== undefined) gameStatus = data.status;
+                if (data.winnerCompanyId !== undefined) winnerCompanyId = data.winnerCompanyId;
             })
             .catch((error) => {
+                if (cancelled) return;
                 logger.warn('Failed to update player AI map:', error);
                 playerLoadError = 'Failed to load player info.';
             });
+        return () => {
+            cancelled = true;
+        };
     });
 
     // Get all companies and current player's company

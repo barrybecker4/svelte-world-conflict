@@ -59,7 +59,6 @@ describe('executeGameSimulationDay', () => {
                 previousSharePriceByCompany: new Map([...state.companies.values()].map(c => [c.id, c.sharePrice])),
                 lastSharePriceWarningDayByCompany: new Map()
             },
-            ensurePolicyState: () => {},
             simulationRng,
             hooks: {
                 afterMacro: () => seq.push('afterMacro'),
@@ -84,7 +83,6 @@ describe('executeGameSimulationDay', () => {
                 previousSharePriceByCompany: new Map([...state.companies.values()].map(c => [c.id, c.sharePrice])),
                 lastSharePriceWarningDayByCompany: new Map()
             },
-            ensurePolicyState: () => {},
             simulationRng,
             hooks: {
                 afterMacro: () => seq.push('afterMacro'),
@@ -108,7 +106,6 @@ describe('executeGameSimulationDay', () => {
                 previousSharePriceByCompany: new Map([...state.companies.values()].map(c => [c.id, c.sharePrice])),
                 lastSharePriceWarningDayByCompany: new Map()
             },
-            ensurePolicyState: () => {},
             simulationRng,
             runYearlyOnJanFirst: () => {
                 dateWhenYearly = new Date(state.currentDate.getTime());

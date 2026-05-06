@@ -1,4 +1,5 @@
 import type { Company } from '$lib/game/types';
+import { findCompanyById, type CompanyCollection } from '$lib/game/utils/companyUtils';
 
 export interface PlayerForWinner {
     companyId?: string;
@@ -6,7 +7,7 @@ export interface PlayerForWinner {
 }
 
 export interface GameStateWithCompanies {
-    companies?: Record<string, Company> | Map<string, Company>;
+    companies?: CompanyCollection;
 }
 
 export function getGameOverWinnerName(
@@ -17,12 +18,8 @@ export function getGameOverWinnerName(
 ): string | null {
     if (gameWinnerCompanyName) return gameWinnerCompanyName;
     if (!gameWinnerCompanyId) return null;
-    const companies = gameStateData?.companies;
-    if (companies) {
-        const companiesObj = companies instanceof Map ? Object.fromEntries(companies) : companies;
-        const winnerCompany = (companiesObj as Record<string, Company>)[gameWinnerCompanyId];
-        if (winnerCompany?.name) return winnerCompany.name;
-    }
+    const winnerCompany: Company | undefined = findCompanyById(gameStateData?.companies, gameWinnerCompanyId);
+    if (winnerCompany?.name) return winnerCompany.name;
     const winnerPlayer = players.find(p => p.companyId === gameWinnerCompanyId);
     return winnerPlayer?.name ?? null;
 }

@@ -2,6 +2,7 @@ import type { DailyGameStats } from './types';
 import type { GameRecord } from '$lib/game/types';
 import { parseMacroTransitionDate } from '$lib/game/macro/bitcoinStandardTransitionDate';
 import { getCurrentGameYear } from '$lib/server/game/lifecycle/gameEndWinners';
+import { getById } from '$lib/game/utils/mapOrRecord';
 
 export function createEmptyStats(date: string): DailyGameStats {
     return {
@@ -103,12 +104,8 @@ export function getDateKeyNDaysAgo(daysAgo: number): string {
 export function displayNameForPlayer(game: GameRecord, player: GameRecord['players'][0]): string {
     const name = (player.name || '').trim();
     if (name) return name;
-    const companies = game.gameState?.companies;
-    if (!player.companyId || !companies) return '';
-    const company =
-        companies instanceof Map
-            ? companies.get(player.companyId)
-            : (companies as Record<string, { name?: string }>)[player.companyId];
+    if (!player.companyId) return '';
+    const company = getById(game.gameState?.companies, player.companyId);
     return company?.name?.trim() ?? '';
 }
 

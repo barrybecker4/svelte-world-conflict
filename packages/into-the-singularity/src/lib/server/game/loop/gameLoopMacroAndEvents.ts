@@ -10,7 +10,7 @@ import {
     processBlackSwanEvents,
     triggerSingularityNearEvent
 } from '$lib/game/events/EventProcessor';
-import { recordSnapshot, updateAssetPrices, updateLastSnapshotAfterEvents } from '../macro/MacroHistoryManager';
+import { recordSnapshot, ensureMacroHistoryHasEntry, updateLastSnapshotAfterEvents } from '../macro/MacroHistoryManager';
 import {
     advanceGlobalTech,
     getMilestone,
@@ -25,37 +25,36 @@ import {
     buildMultiplierEventLinesFromTechEffects
 } from '$lib/game/macro/multiplierFeedback';
 
-type EnsurePolicyStateFn = () => void;
-
-export function advanceMacroAndRecordSnapshot(
-    state: GameState,
-    ensurePolicyState: EnsurePolicyStateFn,
-    simulationRng: RandomNumberGenerator
-): void {
-    const macro = state.macro;
+/**
+ * One-shot daily macro pipeline:
+ *   1. Bootstrap a macro-history entry on cold start (no other work runs that tick).
+ *   2. Advance markets and macro indicators.
+ *   3. Trigger the bitcoin transition clock if newly eligible.
+ *   4. Record the daily macro snapshot.
+ *   5. Apply black-swan events, tech milestones, policy queueing, and the AI population slice.
+ *
+ * Asset-price reconciliation is handled by `recordSnapshot` and `updateLastSnapshotAfterEvents`;
+ * we no longer call the bootstrap helper repeatedly along the pipeline because once history is
+ * non-empty it is a no-op.
+ */
+export function advanceMacroAndRecordSnapshot(state: GameState, simulationRng: RandomNumberGenerator): void {
     if (state.macroHistory.length === 0) {
-        updateAssetPrices(state);
+        ensureMacroHistoryHasEntry(state);
         return;
     }
+    const macro = state.macro;
     updateMarketPrices(macro, state.currentDate);
     updateMacroEconomy(macro, state);
     if (wouldTransitionToBitcoin(macro) && !hasBitcoinTransitionClockStarted(macro)) {
         triggerBitcoinTransitionClock(state, simulationRng);
     }
     recordSnapshot(state);
-    processBlackSwanAndTechMilestones(state, ensurePolicyState, simulationRng);
-    updateAssetPrices(state);
+    processBlackSwanAndTechMilestones(state, simulationRng);
 }
 
-function processBlackSwanAndTechMilestones(
-    state: GameState,
-    ensurePolicyState: EnsurePolicyStateFn,
-    simulationRng: RandomNumberGenerator
-): void {
+function processBlackSwanAndTechMilestones(state: GameState, simulationRng: RandomNumberGenerator): void {
     const newBlackSwanEvents = processBlackSwanEvents(state, simulationRng);
-    if (newBlackSwanEvents.length === 0) {
-        updateAssetPrices(state);
-    } else {
+    if (newBlackSwanEvents.length > 0) {
         appendBlackSwanEventsToState(state, newBlackSwanEvents);
     }
     updateLastSnapshotAfterEvents(state);
@@ -67,7 +66,7 @@ function processBlackSwanAndTechMilestones(
     advanceGlobalTech(state.macro, state.currentDate, milestoneCatalog, state.tickCount);
     const newlyAdded = state.macro.achievedMilestones.filter(milestone => !previousMilestones.includes(milestone));
     const newMilestones = [...new Set(newlyAdded)];
-    appendTechMilestoneEvents(state, newMilestones, ensurePolicyState, simulationRng);
+    appendTechMilestoneEvents(state, newMilestones, simulationRng);
     maybeTriggerSingularityNearEvent(state, simulationRng);
     updateGlobalAIPopulation(state.macro, state.currentDate.getFullYear());
 }
@@ -90,13 +89,11 @@ function appendBlackSwanEventsToState(
         });
     }
     updateLastSnapshotAfterEvents(state);
-    updateAssetPrices(state);
 }
 
 function appendTechMilestoneEvents(
     state: GameState,
     newMilestones: string[],
-    ensurePolicyState: EnsurePolicyStateFn,
     simulationRng: RandomNumberGenerator
 ): void {
     const isFirstTick = state.tickCount === 0;
@@ -121,7 +118,6 @@ function appendTechMilestoneEvents(
                 data: { milestone, multiplierEffects: multiplierEffects.length ? multiplierEffects : undefined }
             });
         }
-        ensurePolicyState();
         queuePolicyQuestionsForMilestone(
             state.macro,
             milestone,

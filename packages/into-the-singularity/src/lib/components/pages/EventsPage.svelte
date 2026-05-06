@@ -1,7 +1,7 @@
 <script lang="ts">
     import { browser } from '$app/environment';
     import { gameState, macroState, currentCompany, formatGameDate } from '$lib/stores/gameState';
-    import type { Company, GameEvent } from '$lib/game/types';
+    import type { GameEvent } from '$lib/game/types';
     import { getEventLogHoverImagePath } from '$lib/client/eventImages';
     import { getEventLogIconPath } from '$lib/client/eventIconPaths';
     import EventLogImageHover from '$lib/components/pages/EventLogImageHover.svelte';
@@ -13,6 +13,7 @@
     } from '$lib/client/gameEventLogDisplay';
     import PolicyAftermathCard from '$lib/components/policy/PolicyAftermathCard.svelte';
     import { getSystemThemeForEvent } from '$lib/client/visualSystemTheme';
+    import { findCompanyById } from '$lib/game/utils/companyUtils';
 
     const STORAGE_FILTER = 'its_events_log_filter_type';
     const STORAGE_SEARCH = 'its_events_log_search';
@@ -201,11 +202,9 @@
                     {@const hoverImageSrc = getEventLogHoverImagePath(event)}
                     {@const aftermath = getEventLogAftermathCardFields(event)}
                     {@const systemTheme = getSystemThemeForEvent(event)}
-                    {@const isIndustryRivalEvent = !!(company && event.companyId && event.companyId !== company.id && gameStateData?.companies && (
-                        (gameStateData.companies instanceof Map
-                            ? gameStateData.companies.get(event.companyId)?.industry
-                            : (gameStateData.companies as Record<string, Company>)[event.companyId]?.industry) === company.industry
-                    ))}
+                    {@const isIndustryRivalEvent = !!(company && event.companyId && event.companyId !== company.id &&
+                        findCompanyById(gameStateData?.companies, event.companyId)?.industry === company.industry
+                    )}
                     <EventLogImageHover imageUrl={hoverImageSrc}>
                         <div class="game-panel border-l-2 {systemTheme.accentClass} p-3 hover:bg-gray-800 transition-colors">
                             <div class="flex items-start gap-3">

@@ -38,7 +38,6 @@ export interface SimulationPhaseHooks {
 export interface ExecuteGameSimulationDayParams {
     state: GameState;
     broadcastState: SharePriceBroadcastState;
-    ensurePolicyState: () => void;
     simulationRng: RandomNumberGenerator;
     hooks?: SimulationPhaseHooks | undefined;
     /** Invoked when the tick’s calendar date is January 1 (before advancing the date). */
@@ -47,10 +46,11 @@ export interface ExecuteGameSimulationDayParams {
 
 /**
  * Mutates `state` for one game day: macro pipeline, companies, ambient events, optional weekly/yearly, then `currentDate` + `tickCount`.
- * Caller must apply policy pause and `ensurePolicyState` before invoking when humans may block the tick.
+ * Caller must apply the policy-pause check before invoking when humans may block the tick. Policy
+ * state structures are normalized by `GameLoop` once at construction, so phases can assume they exist.
  */
 export function executeGameSimulationDay(params: ExecuteGameSimulationDayParams): void {
-    const { state, broadcastState, ensurePolicyState, hooks, runYearlyOnJanFirst, simulationRng } = params;
+    const { state, broadcastState, hooks, runYearlyOnJanFirst, simulationRng } = params;
     const currentDate = state.currentDate;
 
     runPhase(SimulationDayPhase.BitcoinSanity, () => {
@@ -59,7 +59,7 @@ export function executeGameSimulationDay(params: ExecuteGameSimulationDayParams)
     });
 
     runPhase(SimulationDayPhase.MacroPipeline, () => {
-        advanceMacroPipeline(state, ensurePolicyState, simulationRng);
+        advanceMacroPipeline(state, simulationRng);
         hooks?.afterMacro?.(state);
     });
 

@@ -1,5 +1,9 @@
 import type { GameState, PendingPolicyQuestion } from '$lib/game/types';
-import { objectToMap } from '$lib/game/utils/serializationUtils';
+import {
+    ensureVotesMap,
+    getPlayerPolicyVote,
+    questionIdHasRecordedDecision
+} from '$lib/game/utils/policyShape';
 
 /** WebSocket/broadcast snapshots trim eventLog; policy_resolved often missing. Survives races until TTL. */
 const LOCAL_POLICY_VOTE_ACK_TTL_MS = 3 * 60 * 1000;
@@ -66,26 +70,11 @@ function questionIdInPolicyResolvedEventLog(state: GameState | null, questionId:
 type PolicyVoteEntry = { vote: 'yes' | 'no'; lobbyDollars: number };
 
 function getPlayerVote(pq: PendingPolicyQuestion, playerId: string): PolicyVoteEntry | undefined {
-    const votes = pq.votes;
-    if (votes instanceof Map) return votes.get(playerId);
-    if (votes && typeof votes === 'object') {
-        return (votes as Record<string, PolicyVoteEntry>)[playerId];
-    }
-    return undefined;
-}
-
-function ensureVotesMap(pq: PendingPolicyQuestion): Map<string, PolicyVoteEntry> {
-    if (pq.votes instanceof Map) return pq.votes;
-    pq.votes = objectToMap((pq.votes ?? {}) as Record<string, PolicyVoteEntry>);
-    return pq.votes;
+    return getPlayerPolicyVote(pq, playerId);
 }
 
 function questionHasPolicyDecision(macro: GameState['macro'] | null | undefined, questionId: string): boolean {
-    if (!macro) return false;
-    const decisions = macro.policyDecisions;
-    if (!decisions) return false;
-    if (decisions instanceof Map) return decisions.has(questionId);
-    return typeof decisions === 'object' && questionId in decisions;
+    return questionIdHasRecordedDecision(macro?.policyDecisions, questionId);
 }
 
 /**

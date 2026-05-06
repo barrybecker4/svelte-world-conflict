@@ -1,3 +1,20 @@
+/**
+ * Singularity-timeline batch runner offers two simulation paths:
+ *
+ *  1. **Headless tech / macro slice** (`runHeadlessDailyMacroBitcoinSlice` + `executeScenario`):
+ *     A stripped-down loop that runs only the tech tree, daily macro / bitcoin slice, and policy
+ *     resolution. Fast and deterministic; useful for tech-tree balance benchmarks where the
+ *     company-level simulation is irrelevant.
+ *
+ *  2. **Full simulation path** (`executeFullSimulationScenario`): Drives `GameLoop` /
+ *     `advanceSimulationTick` from `$lib/server`. Honors all server-side rules (tick pipeline,
+ *     workforce, market, policy, game-end) but is significantly slower. Used when the benchmark
+ *     must reflect the actual gameplay path end-to-end.
+ *
+ *  Shared fixtures (`minimalGameState`, `minimalMacro`) live in `$lib/game/fixtures/...` rather
+ *  than the AI tests folder so this production module does not import from a `__tests__` directory.
+ */
+
 import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import type { GameState } from '$lib/game/types';
 import type { BtcTransitionPath } from '$lib/game/types';
@@ -8,7 +25,7 @@ import {
     applyScenarioBaseProbabilityPolicy,
     applyScenarioDeterministicPolicy
 } from '$lib/game/policy/policyResolution';
-import { minimalGameState, minimalMacro } from '$lib/game/ai/__tests__/aiTestHelpers';
+import { minimalGameState, minimalMacro } from '$lib/game/fixtures/minimalGameStateFixture';
 import { TECH_CATEGORIES } from '$lib/game/techTree/techTreeMilestonesTypes';
 import { updateBitcoinAdoption, updateFiatConfidence, checkMonetaryStandardTransition } from '$lib/game/macro/macroIndicators';
 import { getBitcoinTransitionPathDecision } from '$lib/game/macro/bitcoinTransitionPath';

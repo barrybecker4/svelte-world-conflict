@@ -71,11 +71,14 @@ export function recordSnapshot(state: GameState): void {
 }
 
 /**
- * Ensure macro history has an entry when empty (e.g. game start).
- * We do not overwrite the last entry's assetPrices with post-updateMarketPrices values;
- * the last entry keeps the snapshot-from-start-of-tick so trade impact and chart history stay consistent.
+ * Bootstrap macro history with an initial entry when empty (e.g. game start).
+ *
+ * Once history has at least one entry this is a no-op. We deliberately do not overwrite
+ * the last entry's `assetPrices` with post-`updateMarketPrices` values; the last entry
+ * keeps the snapshot taken at the start of the tick so trade impact and chart history
+ * stay consistent across snapshot/event/black-swan passes.
  */
-export function updateAssetPrices(state: GameState): void {
+export function ensureMacroHistoryHasEntry(state: GameState): void {
     if (state.macroHistory.length === 0) {
         state.macroHistory.push({
             date: new Date(state.currentDate),

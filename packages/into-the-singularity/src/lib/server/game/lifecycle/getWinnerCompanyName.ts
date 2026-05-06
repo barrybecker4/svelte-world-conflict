@@ -1,5 +1,6 @@
 import type { GameRecord } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
+import { getById, keysOf } from '$lib/game/utils/mapOrRecord';
 
 /**
  * Returns the winning company's name when the game has ended.
@@ -20,24 +21,10 @@ export function getWinnerCompanyName(game: GameRecord): string | null {
 }
 
 function getWinnerNameFromCompanies(game: GameRecord): string | null {
-    const companies = game.gameState?.companies;
-    if (!companies) return null;
-
-    const company = getCompanyById(companies, game.winnerCompanyId!);
+    const company = getById(game.gameState?.companies, game.winnerCompanyId!);
     if (!company?.name) return null;
-
     const trimmed = (company.name as string).trim();
     return trimmed || null;
-}
-
-function getCompanyById(
-    companies: Map<string, { name?: string }> | Record<string, { name?: string }>,
-    companyId: string
-): { name?: string } | undefined {
-    if (companies instanceof Map) {
-        return companies.get(companyId);
-    }
-    return (companies as Record<string, { name?: string }>)[companyId];
 }
 
 function getWinnerNameFromPlayers(game: GameRecord): string | null {
@@ -51,20 +38,12 @@ function getWinnerNameFromPlayers(game: GameRecord): string | null {
     return trimmed || null;
 }
 
-function getCompanyIds(companies: Map<string, unknown> | Record<string, unknown>): string[] {
-    if (companies instanceof Map) {
-        return Array.from(companies.keys());
-    }
-    return Object.keys(companies);
-}
-
 function logWinnerNameDiagnostics(game: GameRecord): void {
     const companies = game.gameState?.companies;
-    const companyIds =
-        companies != null ? getCompanyIds(companies as Map<string, unknown> | Record<string, unknown>) : [];
+    const companyIds = keysOf(companies);
     const winnerCompanyId = game.winnerCompanyId!;
     const winnerInCompanies = companyIds.includes(winnerCompanyId);
-    const company = companies != null ? getCompanyById(companies, winnerCompanyId) : undefined;
+    const company = getById(companies, winnerCompanyId);
     const companyName = company?.name ?? '(missing or empty)';
 
     const players = game.players ?? [];

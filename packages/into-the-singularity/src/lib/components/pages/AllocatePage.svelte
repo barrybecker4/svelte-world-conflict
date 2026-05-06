@@ -5,7 +5,6 @@
     import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
     import { page } from '$app/stores';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
-    import type { GameStateData, WeeklyBudget } from '$lib/game/types';
     import { logger } from 'multiplayer-framework/shared';
     import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil } from '$lib/utils/currencyFormatting';
     import { INDUSTRY_BUDGET_PREFERENCES, getEngMfgOutlierBelow, getMarketingOutlierBelow, getMinAdvisable } from '$lib/game/constants/industryBudgetPreferences';
@@ -16,18 +15,11 @@
     import AllocateDividendSection from './allocate/AllocateDividendSection.svelte';
     import { getEffectiveHumanSalary } from '$lib/game/company/formulas';
     import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/constants/gameConstants';
-    import {
-        computeBuybackPreview,
-        normalizeBudgetPercentages,
-        MIN_SHARES_OUTSTANDING,
-        weeklyBudgetEquals
-    } from '$lib/client/allocateHelpers';
-    import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
+    import { computeBuybackPreview, MIN_SHARES_OUTSTANDING } from '$lib/client/allocateHelpers';
+    import { createWeeklyBudgetDraft } from '$lib/composables/allocate/useWeeklyBudgetDraft.svelte';
 
     /** EMA toward true smoothed discretionary so ticks (costs, cap, daily noise) do not swing the UI 10x. */
     const DISCRETIONARY_DISPLAY_SMOOTHING = 0.18;
-    const BUDGET_SAVE_DEBOUNCE_MS = 500;
-    const SAVED_INDICATOR_MS = 2000;
 
     let company = $derived($companyAndMacro.company);
     let macro = $derived($companyAndMacro.macro);
@@ -37,68 +29,29 @@
         ? loadGameCreator(gameId)?.playerId || null
         : null);
 
-    // Budget state
-    let budget = $state<WeeklyBudget>({
-        rdPercent: 0,
-        marketingPercent: 0,
-        engineeringPercent: 0,
-        manufacturingPercent: 0,
-        aiPayrollPercent: 0,
-        hiringPlan: {
-            humans: 0,
-            aiAssistants: 0,
-            aiWorkers: 0,
-            aiManagers: 0,
-            aiExecutives: 0
-        },
-        investmentOrders: []
-    });
-
-    let isSaving = $state(false);
-    let showSaved = $state(false);
-    let budgetSaveDebounceTimer: ReturnType<typeof setTimeout> | null = null;
-    let saveAgainAfterCurrent = false;
-    let savedIndicatorClearTimer: ReturnType<typeof setTimeout> | null = null;
-    let hasUserModified = $state(false);
-    let lastCompanyId = $state<string | null>(null);
-    /** After save we skip syncing from company until server state matches (avoids slider flicker). */
-    let justSubmitted = $state(false);
-    /** When the action response did not include gameState, wait until store matches this snapshot. */
-    let pendingBudgetAck = $state<WeeklyBudget | null>(null);
-
-    // Initialize budget from company before paint so sliders and projections never flash all-zero.
-    // WebSocket updates still merge in when the user has not edited and we are not in the post-submit hold.
-    $effect.pre(() => {
-        if (!company) return;
-        const currentCompanyId = company.id;
-        if (
-            lastCompanyId === null ||
-            lastCompanyId !== currentCompanyId ||
-            (!hasUserModified && !justSubmitted && !pendingBudgetAck)
-        ) {
-            const wb = company.weeklyBudget;
-            budget = {
-                ...wb,
-                aiPayrollPercent: wb.aiPayrollPercent ?? 0
-            };
-            lastCompanyId = currentCompanyId;
-            hasUserModified = false;
+    const draft = createWeeklyBudgetDraft({
+        getCompany: () => company,
+        getGameId: () => gameId,
+        getPlayerId: () => playerId,
+        applyServerState: (state) => {
+            if (playerId) updateGameState(state, playerId, gameId);
         }
     });
 
-    /**
-     * Percents for workforce projection: live server budget while the user is not editing,
-     * so the derived value never reads stale zeros before $effect.pre copies weeklyBudget into $state.
-     */
-    const budgetForProjection = $derived.by((): WeeklyBudget => {
-        if (!company) return budget;
-        if (hasUserModified || justSubmitted || pendingBudgetAck) return budget;
-        const wb = company.weeklyBudget;
-        return {
-            ...wb,
-            aiPayrollPercent: wb.aiPayrollPercent ?? 0
-        };
-    });
+    let budget = $derived(draft.budget);
+    let budgetForProjection = $derived(draft.budgetForProjection);
+    let allocatedPercent = $derived(draft.allocatedPercent);
+    let reservePercent = $derived(draft.reservePercent);
+    let isSaving = $derived(draft.isSaving);
+    let showSaved = $derived(draft.showSaved);
+
+    function onBudgetChange() {
+        draft.onChange();
+    }
+
+    function normalizePercentages() {
+        draft.normalize();
+    }
 
     // Full weekly envelope (trailing revenue / 52 − fixed costs), not weeklyBudgetRemaining.
     let displayDiscretionaryBudget = $state(0);
@@ -122,12 +75,6 @@
         displayDiscretionaryBudget = prev + (target - prev) * DISCRETIONARY_DISPLAY_SMOOTHING;
     });
 
-    // Sum of the four allocation buckets only; reserve is derived as leftover
-    let allocatedPercent = $derived(budget.rdPercent + budget.marketingPercent +
-        budget.engineeringPercent + budget.manufacturingPercent);
-
-    let reservePercent = $derived(Math.max(0, 100 - allocatedPercent));
-
     const qualityRecoveryThreshold = $derived.by(() => {
         if (!company?.industry) return null;
         const prefs = INDUSTRY_BUDGET_PREFERENCES[company.industry];
@@ -148,125 +95,6 @@
     const showBrandRecoveryHint = $derived(
         company?.status === 'active' && company.brandStrength < 20 && brandRecoveryThreshold != null
     );
-
-    function clearSavedIndicatorTimer() {
-        if (savedIndicatorClearTimer == null) return;
-        clearTimeout(savedIndicatorClearTimer);
-        savedIndicatorClearTimer = null;
-    }
-
-    function showSavedBriefly() {
-        clearSavedIndicatorTimer();
-        showSaved = true;
-        savedIndicatorClearTimer = setTimeout(() => {
-            showSaved = false;
-            savedIndicatorClearTimer = null;
-        }, SAVED_INDICATOR_MS);
-    }
-
-    function clearBudgetSaveDebounce() {
-        if (budgetSaveDebounceTimer == null) return;
-        clearTimeout(budgetSaveDebounceTimer);
-        budgetSaveDebounceTimer = null;
-    }
-
-    function scheduleDebouncedBudgetSave() {
-        clearBudgetSaveDebounce();
-        budgetSaveDebounceTimer = setTimeout(() => {
-            budgetSaveDebounceTimer = null;
-            void flushBudgetSave();
-        }, BUDGET_SAVE_DEBOUNCE_MS);
-    }
-
-    function onBudgetChange() {
-        hasUserModified = true;
-        showSaved = false;
-        clearSavedIndicatorTimer();
-        justSubmitted = false;
-        pendingBudgetAck = null;
-        if (isSaving) saveAgainAfterCurrent = true;
-        scheduleDebouncedBudgetSave();
-    }
-
-    async function flushBudgetSave() {
-        if (!company || !gameId || !playerId || company.status !== 'active') return;
-
-        if (isSaving) {
-            saveAgainAfterCurrent = true;
-            return;
-        }
-
-        const sumFour =
-            budget.rdPercent + budget.marketingPercent + budget.engineeringPercent + budget.manufacturingPercent;
-        if (sumFour > 100) {
-            budget = normalizeBudgetPercentages(budget);
-        }
-
-        isSaving = true;
-        try {
-            const payload = JSON.parse(JSON.stringify(budget)) as WeeklyBudget;
-            const response = await fetch(`/api/game/${gameId}/action`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    action: 'budget_update',
-                    playerId,
-                    data: payload
-                })
-            });
-
-            const body = (await response.json().catch(() => ({}))) as {
-                error?: string;
-                gameState?: GameStateData;
-            };
-
-            if (!response.ok) {
-                const message = body?.error ?? `Request failed (${response.status})`;
-                throw new Error(message);
-            }
-
-            if (gameId) setOnboardingProgress(gameId, { hasSetFirstBudget: true });
-
-            if (body.gameState && playerId) {
-                updateGameState(body.gameState, playerId, gameId);
-                pendingBudgetAck = null;
-                justSubmitted = false;
-                hasUserModified = false;
-            } else {
-                justSubmitted = true;
-                pendingBudgetAck = JSON.parse(JSON.stringify(budget)) as WeeklyBudget;
-            }
-            showSavedBriefly();
-        } catch (error) {
-            logger.error('Error saving budget:', error);
-            const message = error instanceof Error ? error.message : 'Failed to update budget. Please try again.';
-            alert(message);
-        } finally {
-            isSaving = false;
-            if (saveAgainAfterCurrent) {
-                saveAgainAfterCurrent = false;
-                void flushBudgetSave();
-            }
-        }
-    }
-
-    $effect(() => {
-        if (!pendingBudgetAck || !company) return;
-        const wb = {
-            ...company.weeklyBudget,
-            aiPayrollPercent: company.weeklyBudget.aiPayrollPercent ?? 0
-        };
-        if (weeklyBudgetEquals(wb, pendingBudgetAck)) {
-            pendingBudgetAck = null;
-            justSubmitted = false;
-            hasUserModified = false;
-        }
-    });
-
-    function normalizePercentages() {
-        if (allocatedPercent <= 100) return;
-        budget = normalizeBudgetPercentages(budget);
-    }
 
     // Reactive currency formatter - updates when mode changes
     let formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
@@ -397,11 +225,7 @@
     });
 
     onDestroy(() => {
-        clearBudgetSaveDebounce();
-        clearSavedIndicatorTimer();
-        if (!hasUserModified || !gameId || !playerId || company?.status !== 'active') return;
-        if (isSaving) return;
-        void flushBudgetSave();
+        draft.flushOnUnmountIfDirty();
     });
 </script>
 

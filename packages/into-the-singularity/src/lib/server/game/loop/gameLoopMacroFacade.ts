@@ -9,10 +9,6 @@ import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import type { GameState } from '$lib/game/types';
 import { advanceMacroAndRecordSnapshot } from './gameLoopMacroAndEvents';
 
-export function advanceMacroPipeline(
-    state: GameState,
-    ensurePolicyState: () => void,
-    simulationRng: RandomNumberGenerator
-): void {
-    advanceMacroAndRecordSnapshot(state, ensurePolicyState, simulationRng);
+export function advanceMacroPipeline(state: GameState, simulationRng: RandomNumberGenerator): void {
+    advanceMacroAndRecordSnapshot(state, simulationRng);
 }

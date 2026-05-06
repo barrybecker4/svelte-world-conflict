@@ -1,18 +1,15 @@
-import type { GameStateData, GameState, Company } from '$lib/game/types';
+import type { Company } from '$lib/game/types';
+import { findCompanyByFounderId, type CompanyCollection } from '$lib/game/utils/companyUtils';
+import { getById } from '$lib/game/utils/mapOrRecord';
 
-type StateWithCompanies = { companies: Map<string, Company> | Record<string, Company> };
-
-function companiesValues(companies: Map<string, Company> | Record<string, Company>): Company[] {
-    return companies instanceof Map ? Array.from(companies.values()) : Object.values(companies || {});
-}
+type StateWithCompanies = { companies: CompanyCollection };
 
 /**
  * Get the current player's company from raw game state (Map or Record).
  */
 export function getMyCompanyFromState(state: StateWithCompanies, playerId: string | null): Company | null {
-    if (!playerId || !state?.companies) return null;
-    const list = companiesValues(state.companies);
-    return list.find((c: Company) => c.founderId === playerId) ?? null;
+    if (!playerId) return null;
+    return findCompanyByFounderId(state?.companies, playerId) ?? null;
 }
 
 /**
@@ -22,7 +19,6 @@ export function getTimeVoteFromState(
     state: { timeControl?: { playerVotes: Map<string, number> | Record<string, number> } },
     playerId: string | null
 ): number | undefined {
-    if (!playerId || !state?.timeControl?.playerVotes) return undefined;
-    const votes = state.timeControl.playerVotes;
-    return votes instanceof Map ? votes.get(playerId) : votes[playerId];
+    if (!playerId) return undefined;
+    return getById(state?.timeControl?.playerVotes, playerId);
 }
