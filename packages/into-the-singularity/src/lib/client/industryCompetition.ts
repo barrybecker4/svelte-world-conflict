@@ -1,4 +1,5 @@
 import type { Company, GameState } from '$lib/game/types';
+import { getCompanyList } from '$lib/game/utils/companyUtils';
 
 export interface RivalSummary {
     rival: Company;
@@ -40,11 +41,7 @@ function getSuggestion(me: Company, rival: Company): string {
 
 export function getIndustryPeers(state: GameState, company: Company | null): Company[] {
     if (!company) return [];
-    const companies =
-        state.companies instanceof Map
-            ? Array.from(state.companies.values())
-            : Object.values(state.companies as Record<string, Company>);
-    return companies.filter(
+    return getCompanyList(state.companies).filter(
         candidate => candidate.status === 'active' && candidate.industry === company.industry
     );
 }

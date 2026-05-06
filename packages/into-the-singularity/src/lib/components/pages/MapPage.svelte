@@ -19,6 +19,7 @@
     import type { Company } from '$lib/game/types/company/interfaces';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
     import { formatBitcoinAmountOrThrow } from '$lib/game/utils/currencyDisplay';
+    import { getCompanyList } from '$lib/game/utils/companyUtils';
 
     let gameStateData = $derived($gameState);
     let macro = $derived($macroState);
@@ -34,11 +35,7 @@
         }
     });
 
-    const companiesList = $derived.by((): Company[] => {
-        if (!gameStateData?.companies) return [];
-        const m = gameStateData.companies;
-        return m instanceof Map ? Array.from(m.values()) : Object.values(m);
-    });
+    const companiesList = $derived<Company[]>(getCompanyList(gameStateData?.companies));
 
     const markers = $derived.by(() =>
         buildCompanyMapMarkers({

@@ -25,11 +25,13 @@
         ActiveEvent,
         Proposal,
         GameEvent,
-        AcquisitionImpactReport,
-        PendingPolicyQuestion
+        AcquisitionImpactReport
     } from '$lib/game/types';
     import { logger } from 'multiplayer-framework/shared';
-    import { objectToMap } from '$lib/game/utils/serializationUtils';
+    import { asMap, keysOf } from '$lib/game/utils/mapOrRecord';
+    import { findCompanyById } from '$lib/game/utils/companyUtils';
+    import { ensureVotesMap } from '$lib/game/utils/policyShape';
+    import { createPolicyModalState } from '$lib/composables/policy/usePolicyModalState.svelte';
     import { applyGameStateUpdate } from '$lib/client/applyGameStateUpdate';
     import { resolveGameAndPlayerId, getRequestedTimeRateFromState, getExistingBankruptcyEventIds } from '$lib/client/gameViewInit';
     import { runPeriodicGameChecks } from '$lib/client/periodic/runPeriodicGameChecks';
@@ -42,14 +44,7 @@
     import { useGameConnection } from '$lib/composables/useGameConnection';
     import { useTimeRate } from '$lib/composables/useTimeRate';
     import { formatOtherPlayersTimeRateTooltip } from '$lib/composables/timeRateHelpers';
-    import {
-        formatPolicyCountdown,
-        getPendingPolicyQuestion,
-        getFirstUnresolvedPendingPolicyQuestion,
-        hasPendingPolicyAwaitingActiveHumanVote,
-        getHasDealPending,
-        getEarliestPolicyDeadlineAt
-    } from '$lib/composables/usePolicyBanner';
+    import { getHasDealPending } from '$lib/composables/usePolicyBanner';
     import {
         computeWeWonLastStanding,
         computeWeWon,
@@ -59,7 +54,6 @@
         startGameEndPoll
     } from '$lib/composables/useGameEndState';
     import { getEndGameStandings, getMyEndStats } from '$lib/composables/game-end/endGameSummary';
-    import { setupPolicyCountdownTick } from '$lib/composables/usePolicyCountdown';
     import { fetchWithConflictRetry } from '$lib/utils/fetchWithConflictRetry';
     import DashboardPage from './pages/DashboardPage.svelte';
     import CompanyPage from './pages/CompanyPage.svelte';
@@ -146,7 +140,6 @@
     let blackSwanPending = $state<ActiveEvent[]>([]);
     let lastEventCount = -1; // -1 = uninitialized, don't show pre-existing events on join-in-progress
     let lastPolicyDebugLog = 0;
-    let policyQuestionsPrompted = $state<Set<string>>(new Set());
     let previousCompanyStatus: 'active' | 'bankrupt' | 'acquired' | null = null;
     let showFeedbackDialog = $state(false);
     let playerName = $state<string | undefined>(undefined);
@@ -169,7 +162,6 @@
     let seenAcquisitionImpactEventIds = $state<Set<string>>(new Set());
     let showGlobalAcquisitionImpact = $state(false);
     let globalAcquisitionImpactReport = $state<AcquisitionImpactReport | null>(null);
-    let showPolicyModal = $state(false);
     let showInstructionsModal = $state(false);
     let isSendingBootVote = $state(false);
     let hasSentReconnectThisSession = $state(false);
@@ -181,8 +173,6 @@
     let tutorialTipsUnsub: (() => void) | null = null;
     let lastUnlockedMilestones: string[] = [];
     let lastUnlockedPatents: string[] = [];
-    /** Tracks onboarding progress store so derived re-runs when progress is updated from AllocatePage or here */
-    let onboardingProgressVersion = $state(0);
 
     let gameStateData = $derived($gameState);
     let company = $derived($currentCompany);
@@ -190,14 +180,6 @@
 
     let players = $state<PlayerRecord[]>([]);
     let humanPlayerIdsSet = $derived(new Set(players.filter((p) => !p.isAI).map((p) => p.playerId)));
-    /**
-     * Cyan policy strip + suggested-actions row: must match "is any active human still required to vote?"
-     * (`hasPendingPolicyAwaitingActiveHumanVote`). Do not prefer `macro.policyPauseForHumanVotes` alone —
-     * it can lag behind merged client state, so the banner stayed up while the Go button and modal row disappeared.
-     */
-    let hasPolicyVotePending = $derived.by(() =>
-        hasPendingPolicyAwaitingActiveHumanVote(macro, gameStateData, humanPlayerIdsSet)
-    );
     let mode = $derived($currencyMode);
     let myPlayerName = $derived(playerName);
     let victoryDialogDismissed = $state(false);
@@ -273,12 +255,7 @@
             gameOverWinnerDiagnostic = null;
             return;
         }
-        const companies = gameStateData?.companies;
-        const companyIds = companies
-            ? companies instanceof Map
-                ? Array.from(companies.keys())
-                : Object.keys(companies as Record<string, unknown>)
-            : [];
+        const companyIds = keysOf(gameStateData?.companies);
         const diag = {
             gameWinnerCompanyId,
             gameWinnerCompanyName: gameWinnerCompanyName ?? undefined,
@@ -304,68 +281,23 @@
             !!(awayPlayerId && awayPlayerName && awayPlayerId !== playerId && company?.status === 'active')
     );
 
-    let pendingPolicyQuestion = $derived.by(() => {
-        if (!macro || !playerId || company?.status !== 'active') return null;
-        return getPendingPolicyQuestion(macro, playerId, true);
+    const gameConnection = useGameConnection();
+
+    const policyModal = createPolicyModalState({
+        getMacro: () => macro,
+        getGameState: () => gameStateData,
+        getCompany: () => company,
+        getPlayerId: () => playerId,
+        getHumanPlayerIds: () => humanPlayerIdsSet,
+        isSpectator: () => isSpectator,
+        requestImmediateRefresh: () => gameConnection.requestImmediateRefresh()
     });
-
-    /**
-     * Which policy row drives the banner / modal:
-     * - If this player must vote, always that row.
-     * - Else only while some active human still owes a vote: first unresolved row (multiplayer "view policy").
-     * - If nobody owes a vote (solo after voting, or everyone voted), null — avoids a read-only modal
-     *   stuck on "You have already voted" until the pending row is removed from the snapshot.
-     */
-    let displayPolicyQuestion = $derived.by(() => {
-        const needYourVote = pendingPolicyQuestion;
-        if (needYourVote) {
-            return needYourVote;
-        }
-        if (!hasPendingPolicyAwaitingActiveHumanVote(macro, gameStateData, humanPlayerIdsSet)) {
-            return null;
-        }
-        return getFirstUnresolvedPendingPolicyQuestion(macro, playerId, company?.status === 'active');
-    });
-
-    /**
-     * While a policy_vote request is in flight, a WebSocket tick can replace macro state and briefly
-     * clear `displayPolicyQuestion`, which unmounts the modal before the HTTP response applies.
-     * Latch the row we are voting on so the dialog stays up until the handler finishes.
-     */
-    let policyVoteModalQuestion = $state<PendingPolicyQuestion | null>(null);
-    let policyVoteInFlight = $state(false);
-
-    let policyModalDisplayQuestion = $derived.by(() => {
-        if (policyVoteInFlight && policyVoteModalQuestion) {
-            return policyVoteModalQuestion;
-        }
-        return displayPolicyQuestion;
-    });
-
-    /** Close the policy dialog as soon as there is nothing to show (solo after vote, tick catch-up). */
-    $effect(() => {
-        if (showPolicyModal && !policyVoteInFlight && !policyModalDisplayQuestion) {
-            showPolicyModal = false;
-        }
-    });
-
-    let showPolicyActionButton = $derived(!isSpectator && !!displayPolicyQuestion);
-
-    function markPolicyQuestionPrompted(questionId: string) {
-        policyQuestionsPrompted = new Set(policyQuestionsPrompted).add(questionId);
-    }
 
     let hasDealPending = $derived(getHasDealPending(gameStateData));
 
-    $effect(() => {
-        const unsub = onboardingProgressVersionStore.subscribe((v) => {
-            onboardingProgressVersion = v;
-        });
-        return unsub;
-    });
-
+    /** Auto-subscribed via `$` prefix; re-derives onboardingProgress whenever it bumps. */
     let onboardingProgress = $derived.by(() => {
-        onboardingProgressVersion;
+        void $onboardingProgressVersionStore;
         return getOnboardingProgress(gameId);
     });
     let showSuggestedActions = $derived(
@@ -374,9 +306,6 @@
             !onboardingProgress.hasCompletedOnboarding
     );
     let tickCount = $derived(gameStateData?.tickCount ?? 0);
-    let earliestPolicyDeadlineAt = $derived(getEarliestPolicyDeadlineAt(macro));
-    let policyCountdownNow = $state(0);
-    $effect(() => setupPolicyCountdownTick(earliestPolicyDeadlineAt, (n) => (policyCountdownNow = n)));
 
     $effect(() => {
         const state = gameStateData;
@@ -384,10 +313,7 @@
         if (isSpectator) return;
         if (!state || !comp || comp.status !== 'active') return;
         if (showDealModal) return;
-        const proposals: Map<string, Proposal> =
-            state.proposals instanceof Map
-                ? state.proposals
-                : new Map(Object.entries((state.proposals ?? {}) as Record<string, Proposal>));
+        const proposals: Map<string, Proposal> = asMap<Proposal>(state.proposals);
         const pendingToMe = Array.from(proposals.values()).filter(
             (p) => p.status === 'pending' && p.toCompanyId === comp.id
         );
@@ -399,12 +325,6 @@
             seenIncomingProposalIds = new Set([...seenIncomingProposalIds, ...newIds]);
             playSoundSafe(audioSystem, SOUNDS.DEAL_POPUP);
         }
-    });
-
-    let bannerCountdownLabel = $derived.by(() => {
-        const at = earliestPolicyDeadlineAt;
-        if (at == null) return null;
-        return formatPolicyCountdown(at, policyCountdownNow || Date.now());
     });
 
     let policyForecastHumanPlayerIds = $derived(players.filter((p) => !p.isAI).map((p) => p.playerId));
@@ -442,35 +362,6 @@
         floatingHeadlineQueue = rest;
     });
 
-    const gameConnection = useGameConnection();
-
-    /** Pull latest macro from server before opening — avoids showing a stale “repeat” question after vote/tick races. */
-    async function openPolicyModal() {
-        await gameConnection.requestImmediateRefresh();
-        const macroNow = get(macroState);
-        const comp = get(currentCompany);
-        const state = get(gameState);
-        const pid = playerId;
-        const humanIds = new Set(players.filter((p) => !p.isAI).map((p) => p.playerId));
-        if (!macroNow || !pid || comp?.status !== 'active') {
-            showPolicyModal = false;
-            return;
-        }
-        const q =
-            getPendingPolicyQuestion(macroNow, pid, true) ??
-            (hasPendingPolicyAwaitingActiveHumanVote(macroNow, state, humanIds)
-                ? getFirstUnresolvedPendingPolicyQuestion(macroNow, pid, true)
-                : null);
-        if (q?.question?.id && !policyQuestionsPrompted.has(q.question.id)) {
-            markPolicyQuestionPrompted(q.question.id);
-        }
-        if (!q) {
-            showPolicyModal = false;
-            return;
-        }
-        showPolicyModal = true;
-    }
-
     const timeRateContext = {
         getGameId: () => gameId,
         getPlayerId: () => playerId,
@@ -492,40 +383,10 @@
         return formatOtherPlayersTimeRateTooltip(gameStateData, players, playerId);
     });
 
-    // Modal open with no question object: macro tick can replace pending questions before the UI catches up.
-    // Short delay then re-read stores; avoids flashing a blank modal while staying event-driven.
-    $effect(() => {
-        if (!showPolicyModal) return;
-        if (!policyModalDisplayQuestion) {
-            if (!hasPolicyVotePending) {
-                showPolicyModal = false;
-                return;
-            }
-            const timeoutId = setTimeout(() => {
-                const state = get(gameState);
-                const comp = get(currentCompany);
-                const macroNow = state?.macro ?? null;
-                const humanIds = new Set(players.filter((p) => !p.isAI).map((p) => p.playerId));
-                const hasPending = hasPendingPolicyAwaitingActiveHumanVote(macroNow, state, humanIds);
-                if (!hasPending) {
-                    showPolicyModal = false;
-                    return;
-                }
-                const q =
-                    getPendingPolicyQuestion(macroNow, playerId, comp?.status === 'active') ??
-                    getFirstUnresolvedPendingPolicyQuestion(macroNow, playerId, comp?.status === 'active');
-                const stillNoQuestion = !q;
-                if (stillNoQuestion) showPolicyModal = false;
-            }, 600);
-            return () => clearTimeout(timeoutId);
-        }
-        return undefined;
-    });
-
     $effect(() => {
         const running =
             actualTimeRate > 0 &&
-            pendingPolicyQuestion == null &&
+            policyModal.pendingQuestion == null &&
             !hasDealPending &&
             !gameEnded;
         const gid = gameId;
@@ -600,11 +461,11 @@
 
     $effect(() => {
         if (gameStateData && company?.status === 'active') {
-            const isFirstPolicyVote = !!pendingPolicyQuestion && !onboardingProgress.hasCompletedFirstPolicyVote;
+            const isFirstPolicyVote = !!policyModal.pendingQuestion && !onboardingProgress.hasCompletedFirstPolicyVote;
             const hasBlackSwanPending = blackSwanPending.length > 0;
             const isFirstBlackSwan =
                 hasBlackSwanPending && !onboardingProgress.hasSeenFirstBlackSwan;
-            tutorialCoordinator.updateTooltips(currentPage, hasPolicyVotePending, hasDealPending, {
+            tutorialCoordinator.updateTooltips(currentPage, policyModal.hasPolicyVotePending, hasDealPending, {
                 isFirstPolicyVote,
                 hasBlackSwanPending,
                 isFirstBlackSwan
@@ -614,7 +475,6 @@
 
     $effect(() => {
         if (isSpectator) {
-            showPolicyModal = false;
             showDealModal = false;
         }
     });
@@ -798,10 +658,7 @@
             seenToastEventIds,
             currentCompanyVal?.id ?? null
         );
-        const companiesById =
-            state.companies instanceof Map
-                ? state.companies
-                : new Map(Object.entries(state.companies as Record<string, Company>));
+        const companiesById = asMap<Company>(state.companies);
         const plan = buildGameEventToastPlan(toShow, {
             currentCompany: currentCompanyVal ?? null,
             companiesById
@@ -1058,12 +915,7 @@
             (p) => p.question.id === questionId && !p.resolved
         );
         if (!pq) return;
-        if (!(pq.votes instanceof Map)) {
-            pq.votes = objectToMap(
-                (pq.votes ?? {}) as Record<string, { vote: 'yes' | 'no'; lobbyDollars: number }>
-            );
-        }
-        pq.votes.set(pid, { vote, lobbyDollars });
+        ensureVotesMap(pq).set(pid, { vote, lobbyDollars });
         updateGameState(state, pid, gameId ?? undefined);
     }
 
@@ -1092,13 +944,13 @@
         vote: 'yes' | 'no',
         lobbyDollars: number
     ) {
-        if (isSpectator || !gameId || !playerId || policyVoteInFlight) return;
+        if (isSpectator || !gameId || !playerId || policyModal.voteInFlight) return;
         registerLocalPolicyVoteAck(gameId, playerId, questionId, vote, lobbyDollars);
         const macroAtVote = get(macroState);
-        policyVoteModalQuestion =
+        const latched =
             macroAtVote?.pendingPolicyQuestions?.find((p) => p.question.id === questionId && !p.resolved) ??
             null;
-        policyVoteInFlight = true;
+        policyModal.beginVote(latched);
         try {
             const response = await fetchWithConflictRetry(
                 `/api/game/${gameId}/action`,
@@ -1121,8 +973,8 @@
             };
             const parsed = parsePolicyVoteResponse(response, jsonPayload);
             if (parsed.kind === 'already_voted' || parsed.kind === 'not_found_resolved') {
-                showPolicyModal = false;
-                markPolicyQuestionPrompted(questionId);
+                policyModal.closeModal();
+                policyModal.markQuestionPrompted(questionId);
                 if (gameId) setOnboardingProgress(gameId, { hasCompletedFirstPolicyVote: true });
                 if (parsed.kind === 'already_voted') {
                     applyOptimisticPolicyVote(questionId, playerId, vote, lobbyDollars);
@@ -1139,8 +991,8 @@
                 alert(parsed.message ?? 'Failed to submit vote');
                 return;
             }
-            showPolicyModal = false;
-            markPolicyQuestionPrompted(questionId);
+            policyModal.closeModal();
+            policyModal.markQuestionPrompted(questionId);
             if (gameId) setOnboardingProgress(gameId, { hasCompletedFirstPolicyVote: true });
             applyOptimisticPolicyVote(questionId, playerId, vote, lobbyDollars);
             // Before handleGameUpdate so feedback runs even if store merge throws.
@@ -1156,7 +1008,7 @@
             }
             const next = getNextUnvotedPolicyQuestion();
             if (next && next.question.id !== questionId) {
-                showPolicyModal = true;
+                policyModal.showModal = true;
             }
         } catch (error: unknown) {
             if (gameId && playerId) {
@@ -1165,8 +1017,7 @@
             logger.error('[GameView] Failed to submit policy vote:', error);
             alert(error instanceof Error ? error.message : 'Failed to submit vote');
         } finally {
-            policyVoteInFlight = false;
-            policyVoteModalQuestion = null;
+            policyModal.endVote();
         }
     }
 </script>
@@ -1209,13 +1060,13 @@
 
         {#if !isSpectator}
             <PolicyBanner
-                hasPolicyVotePending={hasPolicyVotePending}
-                hasPolicyQuestionToVoteOn={!!pendingPolicyQuestion}
-                canViewPolicy={showPolicyActionButton}
+                hasPolicyVotePending={policyModal.hasPolicyVotePending}
+                hasPolicyQuestionToVoteOn={!!policyModal.pendingQuestion}
+                canViewPolicy={policyModal.showPolicyActionButton}
                 hasDealPending={hasDealPending}
-                bannerCountdownLabel={bannerCountdownLabel}
-                showPolicyModal={showPolicyModal}
-                onOpenPolicyModal={openPolicyModal}
+                bannerCountdownLabel={policyModal.bannerCountdownLabel}
+                showPolicyModal={policyModal.showModal}
+                onOpenPolicyModal={() => policyModal.openModal()}
                 onOpenDeals={() => (showDealModal = true)}
             />
         {/if}
@@ -1269,14 +1120,14 @@
                     {#if showSuggestedActions}
                         <SuggestedActions
                             progress={onboardingProgress}
-                            hasPolicyVotePending={hasPolicyVotePending}
-                            policyNeedsYourVote={!!pendingPolicyQuestion}
-                            policyModalAvailable={showPolicyActionButton}
+                            hasPolicyVotePending={policyModal.hasPolicyVotePending}
+                            policyNeedsYourVote={!!policyModal.pendingQuestion}
+                            policyModalAvailable={policyModal.showPolicyActionButton}
                             hasBlackSwanPending={blackSwanPending.length > 0}
                             currentPage={currentPage}
                             tickCount={tickCount}
                             onNavigate={(p) => (currentPage = p)}
-                            onOpenPolicyModal={openPolicyModal}
+                            onOpenPolicyModal={() => policyModal.openModal()}
                         />
                     {/if}
                 </div>
@@ -1384,21 +1235,21 @@
         {/if}
 
         <PolicyQuestionModal
-            pendingQuestion={showPolicyModal ? policyModalDisplayQuestion : null}
-            effectVoteDeadlineAt={showPolicyModal ? policyModalDisplayQuestion?.voteDeadlineAt ?? null : null}
-            effectQuestionId={showPolicyModal ? policyModalDisplayQuestion?.question?.id : undefined}
-            effectQuestionSpeakText={showPolicyModal ? policyModalDisplayQuestion?.question?.questionText : undefined}
-            voteSubmitting={policyVoteInFlight}
+            pendingQuestion={policyModal.showModal ? policyModal.modalDisplayQuestion : null}
+            effectVoteDeadlineAt={policyModal.showModal ? policyModal.modalDisplayQuestion?.voteDeadlineAt ?? null : null}
+            effectQuestionId={policyModal.showModal ? policyModal.modalDisplayQuestion?.question?.id : undefined}
+            effectQuestionSpeakText={policyModal.showModal ? policyModal.modalDisplayQuestion?.question?.questionText : undefined}
+            voteSubmitting={policyModal.voteInFlight}
             companyCash={company?.cash ?? 0}
             playerId={playerId ?? ''}
             macro={macro}
             formatCurrency={(amount) => (macro ? formatCurrencyUtil(amount ?? 0, macro, mode) : String(amount ?? 0))}
-            forecastGameState={showPolicyModal ? gameStateData : null}
-            forecastHumanPlayerIds={showPolicyModal ? policyForecastHumanPlayerIds : []}
+            forecastGameState={policyModal.showModal ? gameStateData : null}
+            forecastHumanPlayerIds={policyModal.showModal ? policyForecastHumanPlayerIds : []}
             onVote={(id, vote, dollars) => { playClick(); handlePolicyVote(id, vote, dollars); }}
             onDismissReadOnly={() => {
                 playClick();
-                showPolicyModal = false;
+                policyModal.closeModal();
             }}
         />
 

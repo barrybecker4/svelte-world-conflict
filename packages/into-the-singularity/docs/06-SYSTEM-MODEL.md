@@ -60,7 +60,7 @@ Rough flow for that calendar day (`currentDate`), in order:
 1. **Early exit:** if humans have unvoted pending policy and IDs are supplied, `processDayTick` returns without advancing (pause semantics).
 2. **Sanity guards:** Bitcoin standard portfolio/financial repair (`[bitcoinStandardSanity.ts](../src/lib/server/game/loop/bitcoinStandardSanity.ts)`).
 3. **Macro pipeline + snapshots + milestones + black swans:** `advanceMacroPipeline()` → `advanceMacroAndRecordSnapshot()` — `[gameLoopMacroAndEvents.ts](../src/lib/server/game/loop/gameLoopMacroAndEvents.ts)`:
-  - If `macroHistory` is empty, only `updateAssetPrices` runs then return (cold start shortcut).
+  - If `macroHistory` is empty, only `ensureMacroHistoryHasEntry` runs then return (cold start shortcut).
     - Otherwise: update market prices, macro economy, optional Bitcoin transition clock, `recordSnapshot`, process black swan rolls / cascades / cleanup, reconcile macro history rows after events, advance global tech and milestone unlocks from `tickCount`, policy queue hooks, AI population update (`updateGlobalAIPopulation`).
 4. **Per-company daily financials:** `updateCompaniesDaily()` → drives `[updateCompany()](../src/lib/server/game/loop/CompanyUpdater.ts)` (revenue, costs, cash, discretionary budget consumption, valuation noise, bankruptcy checks, aggregated share-price warning batching via `[gameLoopDailyCompanies.ts](../src/lib/server/game/loop/gameLoopDailyCompanies.ts)`).
 5. **Flavor periodic events:** `generatePeriodicEvents()` — `[EventGenerator.ts](../src/lib/server/game/loop/EventGenerator.ts)` (ambient world / macro bulletin style).

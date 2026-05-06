@@ -12,6 +12,7 @@ import {
     prunePolicyDecisions,
     hasUnvotedPendingPolicy
 } from '$lib/game/policy/policyQueue';
+import { normalizeMacroPolicyShape } from '$lib/game/state/normalizeMacroPolicyShape';
 import { applyIndustrySafetyRegulatoryDrift } from '../lifecycle/industrySafetyRegulatoryDrift';
 import { executeGameSimulationDay } from './gameLoopDayPhases';
 
@@ -28,6 +29,7 @@ export class GameLoop {
 
     constructor(state: GameState) {
         this.state = state;
+        normalizeMacroPolicyShape(state.macro);
         const previousSharePriceByCompany = new Map<string, number>();
         const companies = state.companies;
         const companyValues = companies.values();
@@ -50,13 +52,11 @@ export class GameLoop {
      * @param humanPlayerIds Optional set of human player IDs for policy resolution
      */
     processDayTick(humanPlayerIds: Set<string> | undefined, simulationRng: RandomNumberGenerator): void {
-        this.ensurePolicyState();
         if (this.maybePauseForPendingPolicy(humanPlayerIds)) return;
 
         executeGameSimulationDay({
             state: this.state,
             broadcastState: this.broadcastState,
-            ensurePolicyState: () => this.ensurePolicyState(),
             simulationRng,
             runYearlyOnJanFirst: () => this.processYearlyUpdates()
         });
@@ -108,22 +108,6 @@ export class GameLoop {
     }
 
     /**
-     * Ensure policy state structures exist (backward compatibility)
-     */
-    private ensurePolicyState(): void {
-        const macro = this.state.macro;
-        if (!macro.policyDecisions) {
-            macro.policyDecisions = new Map();
-        }
-        if (!macro.policyOutcomeLedger) {
-            macro.policyOutcomeLedger = new Map();
-        }
-        if (!macro.pendingPolicyQuestions) {
-            macro.pendingPolicyQuestions = [];
-        }
-    }
-
-    /**
      * Resolve pending policy questions whose real-time vote deadline has passed or all humans have voted
      */
     resolvePolicyVoteTimeouts(
@@ -131,7 +115,6 @@ export class GameLoop {
         humanPlayerIds: Set<string>,
         simulationRng: RandomNumberGenerator
     ): boolean {
-        this.ensurePolicyState();
         return resolvePendingPolicyQuestionsByRealtimeDeadline(
             this.state,
             humanPlayerIds,

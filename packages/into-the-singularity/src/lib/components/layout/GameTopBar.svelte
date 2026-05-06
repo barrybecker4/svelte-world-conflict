@@ -5,6 +5,7 @@
     import { formatBitcoinAmountOrThrow } from '$lib/game/utils/currencyDisplay';
     import { getIndustryRaceRows, getNearestRivalSummary } from '$lib/client/industryCompetition';
     import { bumpEngagementMetric } from '$lib/client/engagementMetrics';
+    import { findCompanyById, getCompanyList } from '$lib/game/utils/companyUtils';
 
     function formatOrdinal(n: number): string {
         const v = n % 100;
@@ -61,12 +62,7 @@
 
     const rankLabel = $derived.by(() => {
         if (!company || company.status === 'bankrupt') return null;
-        const companies = gameStateData.companies;
-        const list =
-            companies instanceof Map
-                ? Array.from(companies.values())
-                : Object.values(companies as Record<string, Company>);
-        const byNetWorth = list
+        const byNetWorth = getCompanyList(gameStateData.companies)
             .filter((c): c is Company => c != null && c.status === 'active')
             .sort((a, b) => (b.netWorth ?? 0) - (a.netWorth ?? 0));
         const rank = byNetWorth.findIndex((c) => c.id === company.id) + 1;
@@ -79,9 +75,7 @@
         const industryRows = company ? getIndustryRaceRows(gameStateData, company) : [];
         if (standingsMode === 'industry' && industryRows.length > 1) {
             return industryRows.map((row, i) => {
-                const source = gameStateData.companies instanceof Map
-                    ? gameStateData.companies.get(row.companyId)
-                    : (gameStateData.companies as Record<string, Company>)[row.companyId];
+                const source = findCompanyById(gameStateData.companies, row.companyId);
                 const stanceKey = normalizeAiStance(source?.aiStance);
                 return {
                     rankOrdinal: formatOrdinal(i + 1),
@@ -100,12 +94,7 @@
                 };
             });
         }
-        const companies = gameStateData.companies;
-        const list =
-            companies instanceof Map
-                ? Array.from(companies.values())
-                : Object.values(companies as Record<string, Company>);
-        const sorted = list
+        const sorted = getCompanyList(gameStateData.companies)
             .filter((c): c is Company => c != null && c.status !== 'acquired')
             .sort((a, b) => (b.netWorth ?? 0) - (a.netWorth ?? 0));
         return sorted.map((c, i) => {

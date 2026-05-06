@@ -4,6 +4,7 @@
  */
 
 import type { Company } from '$lib/game/types';
+import { getCompanyList, type CompanyCollection } from '$lib/game/utils/companyUtils';
 
 /**
  * Current game year from state's simulated date (handles Date or ISO string after deserialization).
@@ -17,17 +18,14 @@ export function getCurrentGameYear(state: { currentDate: Date | string }): numbe
     return parsed.getFullYear();
 }
 
-export function toCompanyList(companies: Map<string, Company> | Record<string, Company>): Company[] {
-    if (companies instanceof Map) {
-        return Array.from(companies.values());
-    }
-    return Object.values(companies);
+export function toCompanyList(companies: CompanyCollection): Company[] {
+    return getCompanyList(companies);
 }
 
 /**
  * Returns true if every company is bankrupt.
  */
-export function areAllCompaniesBankrupt(companies: Map<string, Company> | Record<string, Company>): boolean {
+export function areAllCompaniesBankrupt(companies: CompanyCollection): boolean {
     const list = toCompanyList(companies);
     return list.length > 0 && list.every(c => c.status === 'bankrupt');
 }
@@ -38,7 +36,7 @@ export function areAllCompaniesBankrupt(companies: Map<string, Company> | Record
  * If none (all bankrupt), returns { tie: true }.
  */
 export function getWinnerByNetWorth(
-    companies: Map<string, Company> | Record<string, Company>
+    companies: CompanyCollection
 ): { winnerCompanyId: string } | { tie: true } {
     const list = toCompanyList(companies);
     const nonBankrupt = list.filter(c => c.status === 'active');
@@ -56,7 +54,7 @@ export function getWinnerByNetWorth(
  * Otherwise returns null.
  */
 export function getSingleNonBankruptCompanyId(
-    companies: Map<string, Company> | Record<string, Company>
+    companies: CompanyCollection
 ): string | null {
     const list = toCompanyList(companies);
     let winnerId: string | null = null;

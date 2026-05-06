@@ -3,6 +3,7 @@ import { page } from '$app/stores';
 import { gameState, setCurrentPlayerId } from '$lib/stores/gameState';
 import { loadGameCreator } from '$lib/client/stores/clientStorage';
 import type { GameState, Company, GameEvent } from '$lib/game/types';
+import { getById } from '$lib/game/utils/mapOrRecord';
 
 export interface ResolveGameAndPlayerIdResult {
     gameId: string | null;
@@ -57,7 +58,6 @@ export function getExistingBankruptcyEventIds(state: GameState | null, currentCo
 
 export function getRequestedTimeRateFromState(gameStateData: GameState | null, playerId: string | null): number {
     if (!gameStateData || !playerId) return 1;
-    const votes = gameStateData.timeControl.playerVotes;
-    const vote = votes instanceof Map ? votes.get(playerId) : (votes as Record<string, number> | undefined)?.[playerId];
+    const vote = getById(gameStateData.timeControl.playerVotes, playerId);
     return vote !== undefined ? vote : 1;
 }

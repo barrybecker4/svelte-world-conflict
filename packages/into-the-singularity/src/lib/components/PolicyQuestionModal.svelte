@@ -13,6 +13,8 @@
     import { audioSystem } from '$lib/client/audio';
     import { MetricTooltip } from 'shared-ui';
     import { buildPolicyBranchPreview, type PolicyBranchPreview } from '$lib/game/policy/policyEffectPreview';
+    import { formatPolicyCountdown } from '$lib/composables/policy/policyBanner';
+    import { hasPlayerPolicyVote } from '$lib/game/utils/policyShape';
 
     let {
         pendingQuestion = null,
@@ -99,25 +101,14 @@
         return () => clearInterval(id);
     });
 
-    function formatCountdown(deadlineAt: number | undefined, now: number): string | null {
-        if (deadlineAt == null) return null;
-        const remainingMs = Math.max(0, deadlineAt - now);
-        const s = Math.floor(remainingMs / 1000);
-        const m = Math.floor(s / 60);
-        return `${m}:${(s % 60).toString().padStart(2, '0')}`;
-    }
-
     const countdownLabel = $derived.by(() => {
         const at = effectVoteDeadlineAt ?? pendingQuestion?.voteDeadlineAt;
         if (at == null) return null;
-        return formatCountdown(at, countdownNow || Date.now());
+        return formatPolicyCountdown(at, countdownNow || Date.now());
     });
 
     const hasVoted = $derived(
-        pendingQuestion &&
-        (pendingQuestion.votes instanceof Map
-            ? pendingQuestion.votes.has(playerId)
-            : playerId in (pendingQuestion.votes || {}))
+        pendingQuestion ? hasPlayerPolicyVote(pendingQuestion, playerId) : false
     );
 
     const maxLobby = $derived(getMaxLobbyDollars(companyCash));

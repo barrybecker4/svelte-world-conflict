@@ -31,6 +31,7 @@ import {
 } from '$lib/game/techTree/techMilestoneCatalogSync';
 import type { TechMilestone } from '$lib/game/techTree/techTreeMilestonesTypes';
 import { normalizeCompanyMoneyFields, normalizeMacroWholeUnitFields } from '$lib/game/utils/moneyRounding';
+import { normalizeMacroPolicyShape } from '$lib/game/state/normalizeMacroPolicyShape';
 
 interface SerializedGameState {
     companies?: Record<string, Company> | Map<string, Company>;
@@ -151,6 +152,7 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
         const gs = data as GameState;
         if (gs.macro) {
             normalizeMacroWholeUnitFields(gs.macro);
+            normalizeMacroPolicyShape(gs.macro);
             backfillAchievedMilestoneDates(gs.macro, gs.config?.startDate ?? gs.currentDate);
         }
         for (const c of gs.companies.values()) {
@@ -204,6 +206,7 @@ export function deserializeGameState(data: SerializedGameState | GameState | Gam
 
     if (macro) {
         backfillAchievedMilestoneDates(macro, config?.startDate ?? currentDate);
+        normalizeMacroPolicyShape(macro);
     }
     applySavedGlobalProgressToTechCatalog(serialized.techMilestones as TechMilestone[] | undefined);
 

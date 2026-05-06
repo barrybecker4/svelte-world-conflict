@@ -38,7 +38,7 @@ export {
     type AITierCounts
 } from './weekly/WorkforceProcessor';
 export { generatePeriodicEvents } from './loop/EventGenerator';
-export { recordSnapshot, updateAssetPrices, updateLastSnapshotAfterEvents } from './macro/MacroHistoryManager';
+export { recordSnapshot, ensureMacroHistoryHasEntry, updateLastSnapshotAfterEvents } from './macro/MacroHistoryManager';
 export { logIfMemoryPressure } from './loop/memoryPressureLogger';
 export { createPlayersFromSlots, createGameStateIfActive, createGameRecord } from './lifecycle/newGameHelpers';
 export {
