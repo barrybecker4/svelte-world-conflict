@@ -1,6 +1,7 @@
 import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import type { GameState } from '$lib/game/types';
 import type { BtcTransitionPath } from '$lib/game/types';
+import type { GameConfiguration, PlayerRecord, PlayerSetup, PlayerSlot, GameRecord } from '$lib/game/types';
 import { getPolicyScenarioResolution } from '$lib/game/policy/policyScenarios';
 import { getPolicyQuestionsForMilestone } from '$lib/game/policy/policyQuestions';
 import {
@@ -15,6 +16,10 @@ import { aggregateCompanyBtcHoldings } from '$lib/game/macro/runtime/updateCaden
 import { updateGlobalAIPopulation } from '$lib/game/macro/runtime/aiPopulation';
 import { TECH_MILESTONES, advanceGlobalTech } from '$lib/game/techTree/techTree';
 import { wouldTransitionToBitcoin } from '$lib/game/macro/indicators/monetaryTransition';
+import { createInitialGameStateFromSlots } from '$lib/game/state/gameStateFactory';
+import { assignSimulationSeedToGameState } from '$lib/game/simulation/simulationRng';
+import { GameLoop } from '$lib/server/game/loop/GameLoop';
+import { advanceSimulationTick } from '$lib/server/game/loop/tickPipeline';
 import {
     SINGULARITY_TIMELINE_DAY_OFFSET,
     SINGULARITY_TIMELINE_MAX_DAYS,
@@ -140,7 +145,7 @@ function executeScenario(scenario: SingularityBatchPolicyScenario, random01: () 
             return {
                 singularityDays: day + SINGULARITY_TIMELINE_DAY_OFFSET,
                 bitcoinTransitionGateDays,
-                btcEmergencyPath: btcTransitionPath === 'crisis',
+                btcEmergencyPath: btcTransitionPath == null ? null : btcTransitionPath === 'crisis',
                 endReason: 'singularity',
                 achievedMilestoneDates: macro.achievedMilestoneDates ?? {}
             };
@@ -149,7 +154,7 @@ function executeScenario(scenario: SingularityBatchPolicyScenario, random01: () 
             return {
                 singularityDays: day + SINGULARITY_TIMELINE_DAY_OFFSET,
                 bitcoinTransitionGateDays,
-                btcEmergencyPath: btcTransitionPath === 'crisis',
+                btcEmergencyPath: btcTransitionPath == null ? null : btcTransitionPath === 'crisis',
                 endReason: 'humanity_wipeout',
                 achievedMilestoneDates: macro.achievedMilestoneDates ?? {}
             };
@@ -159,7 +164,7 @@ function executeScenario(scenario: SingularityBatchPolicyScenario, random01: () 
     return {
         singularityDays: SINGULARITY_TIMELINE_MAX_DAYS + SINGULARITY_TIMELINE_DAY_OFFSET,
         bitcoinTransitionGateDays,
-        btcEmergencyPath: btcTransitionPath === 'crisis',
+        btcEmergencyPath: btcTransitionPath == null ? null : btcTransitionPath === 'crisis',
         endReason: 'end_year',
         achievedMilestoneDates: macro.achievedMilestoneDates ?? {}
     };
@@ -184,4 +189,91 @@ export function runSingularityTimelineScenario(
 
 export function runSingularityTimelineToDays(seed: number, scenario: SingularityBatchPolicyScenario): number {
     return runSingularityTimelineScenario(seed, scenario).singularityDays;
+}
+
+function buildBatchSimulationGame(seed: number, scenario: SingularityBatchPolicyScenario): {
+    gameLoop: GameLoop;
+    gameRecord: GameRecord;
+} {
+    const base = minimalGameState();
+    const config: GameConfiguration = {
+        ...base.config,
+        policyScenario: scenario === 'none' ? undefined : scenario,
+        maxPlayers: 8,
+        aiPlayerCount: 8,
+        endCondition: { type: 'any' }
+    };
+    const playerSlots: PlayerSlot[] = [];
+    for (let i = 0; i < config.maxPlayers; i++) {
+        playerSlots.push({ slotIndex: i, type: 'AI', name: `AI ${i + 1}`, difficulty: config.aiDifficulty });
+    }
+    const players: PlayerRecord[] = [];
+    for (let i = 0; i < config.maxPlayers; i++) {
+        players.push({ playerId: `ai-${i}`, name: `AI ${i + 1}`, isAI: true, joinedAt: 0, slotIndex: i });
+    }
+    const playerSetups = new Map<number, PlayerSetup>();
+    const state = createInitialGameStateFromSlots(config, playerSlots, players, playerSetups);
+    assignSimulationSeedToGameState(state, `batch-${seed}-${scenario}`);
+    const gameRecord: GameRecord = {
+        gameId: `batch-${seed}-${scenario}`,
+        status: 'ACTIVE',
+        players,
+        gameState: state,
+        createdAt: 0,
+        lastUpdateAt: 0
+    };
+    return { gameLoop: new GameLoop(state), gameRecord };
+}
+
+function executeFullSimulationScenario(seed: number, scenario: SingularityBatchPolicyScenario): SingularityTimelineRunResult {
+    const { gameLoop, gameRecord } = buildBatchSimulationGame(seed, scenario);
+    let now = 0;
+    let accumulatedDays = 0;
+    let processedDays = 0;
+    let bitcoinTransitionGateDays: number | null = null;
+    let btcTransitionPath: BtcTransitionPath | null = null;
+    while (gameRecord.status === 'ACTIVE' && processedDays < SINGULARITY_TIMELINE_MAX_DAYS) {
+        const tick = advanceSimulationTick({
+            gameLoop,
+            gameRecord,
+            now,
+            elapsedSeconds: 1,
+            accumulatedDays
+        });
+        accumulatedDays = tick.accumulatedDays;
+        processedDays += tick.daysProcessed;
+        const state = gameLoop.getState();
+        if (bitcoinTransitionGateDays === null && wouldTransitionToBitcoin(state.macro)) {
+            bitcoinTransitionGateDays = processedDays + SINGULARITY_TIMELINE_DAY_OFFSET;
+            btcTransitionPath = state.macro.btcTransitionPath ?? getBitcoinTransitionPath(state.macro);
+        }
+        now += 1000;
+    }
+    const state = gameLoop.getState();
+    const fallbackEndReason: SingularityTimelineRunResult['endReason'] = state.macro.singularityReached
+        ? 'singularity'
+        : state.macro.extinctionReached
+          ? 'humanity_wipeout'
+          : 'end_year';
+    return {
+        singularityDays: processedDays + SINGULARITY_TIMELINE_DAY_OFFSET,
+        bitcoinTransitionGateDays,
+        btcEmergencyPath: btcTransitionPath == null ? null : btcTransitionPath === 'crisis',
+        endReason: gameRecord.endReason ?? fallbackEndReason,
+        achievedMilestoneDates: state.macro.achievedMilestoneDates ?? {}
+    };
+}
+
+export function runSingularityFullSimulationScenario(
+    seed: number,
+    scenario: SingularityBatchPolicyScenario
+): SingularityTimelineRunResult {
+    const rng = seededRandom(seed);
+    const originalRandom = Math.random;
+    Math.random = () => rng();
+    try {
+        return executeFullSimulationScenario(seed, scenario);
+    } finally {
+        Math.random = originalRandom;
+    }
 }
