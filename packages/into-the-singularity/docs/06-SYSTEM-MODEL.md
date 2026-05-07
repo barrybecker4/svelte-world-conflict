@@ -191,7 +191,20 @@ Broad macro/market/company noise paths still call `Math.random()` (or Box–Mull
 
 ### 5.3 Batch reports (singularity timeline harness)
 
-Run [`scripts/singularity-batch-report.ts`](../scripts/singularity-batch-report.ts) via `npm run simulate:singularity-report -w into-the-singularity -- --help`. It writes timestamped **HTML + JSON** under `packages/into-the-singularity/reports/` (gitignored). `--paths` lists **policy scenarios** exactly as in **Game Settings → Policy Scenario** (`none` matches an empty selection; other tokens are `PolicyScenarioId` values such as `fast-tech`, `slow-tech`, `pro-crypto`, `slow-tech-pro-crypto`, …). Total runs = seeds × scenarios. The harness uses milestone-gated resolution via `getPolicyScenarioResolution` (same as the game’s scenario preset path). The harness also runs a **daily Bitcoin adoption slice** (`updateBitcoinAdoption`, `updateFiatConfidence`, `checkMonetaryStandardTransition`) so `wouldTransitionToBitcoin` can turn true as in the main loop (full `monetaryStandard === 'bitcoin'` still requires company conversion and `bitcoin_standard` events). Reports include **days to singularity**, **BTC transition gate** (`wouldTransitionToBitcoin`), paired slow−fast tech gap when both `slow-tech` and `fast-tech` are present, and per-scenario aggregates.
+Run [`scripts/singularity-batch-report.ts`](../scripts/singularity-batch-report.ts) 
+via<br> `npm run simulate:singularity-report -w into-the-singularity -- --help`<br>
+
+It writes timestamped **HTML + JSON** under `packages/into-the-singularity/reports/` (gitignored). `--paths` 
+lists **policy scenarios** exactly as in **Game Settings → Policy Scenario** (`none` matches an empty selection; other tokens are `PolicyScenarioId` values such as `fast-tech`, `slow-tech`, `pro-crypto`, `slow-tech-pro-crypto`, …). 
+Total runs = seeds × scenarios. The harness uses milestone-gated resolution via `getPolicyScenarioResolution` 
+(same as the game’s scenario preset path). The harness also runs a **daily Bitcoin adoption slice** (`updateBitcoinAdoption`, `updateFiatConfidence`, `checkMonetaryStandardTransition`) so `wouldTransitionToBitcoin` can turn true as in the main loop (full `monetaryStandard === 'bitcoin'` still requires company conversion and `bitcoin_standard` events). 
+Reports include **days to singularity**, **BTC transition gate** (`wouldTransitionToBitcoin`), 
+paired slow−fast tech gap when both `slow-tech` and `fast-tech` are present, and per-scenario aggregates.
+
+This example will do 128 runs for each of the main sceanrios:<br>
+`
+npm run simulate:singularity-report -w into-the-singularity -- --seeds 1-128 --paths none,pro-crypto,anti-crypto,fast-tech,slow-tech,fast-tech-anti-crypto,fast-tech-pro-crypto,slow-tech-pro-crypto,slow-tech-anti-crypto
+`
 
 ---
 
