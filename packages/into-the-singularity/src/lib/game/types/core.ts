@@ -18,7 +18,17 @@ export type Location =
     | 'london'
     | 'singapore'
     | 'berlin'
-    | 'dubai';
+    | 'dubai'
+    | 'tel_aviv'
+    | 'bengaluru'
+    | 'stockholm'
+    | 'tokyo'
+    | 'beijing'
+    | 'seoul'
+    | 'toronto'
+    | 'paris'
+    | 'zurich'
+    | 'sao_paulo';
 
 export type StartingTier = 'small' | 'medium' | 'large';
 
