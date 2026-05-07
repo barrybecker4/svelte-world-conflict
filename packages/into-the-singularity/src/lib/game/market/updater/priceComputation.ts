@@ -38,6 +38,8 @@ export interface SingleAssetContext {
     isCorrelationBreakdown: boolean;
     correlationShock: number;
     stockReferenceShock: number;
+    /** Simulation days since game start (`currentDate − startDate`); omit in tests so pacing defaults off. */
+    simulationDaysElapsed?: number;
 }
 
 export function computeRandomShockForAsset(

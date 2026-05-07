@@ -20,6 +20,7 @@
     import { MetricTooltip } from 'shared-ui';
     import { getMacroTooltip } from '$lib/game/utils/macroTooltipCopy';
     import { MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX } from '$lib/game/constants/gameConstants';
+    import { formatNetWorthMomentumPercent } from '$lib/game/utils/formatNetWorthMomentumPercent';
     import {
         getChartCurrentDate,
         getChartMacroHistory,
@@ -182,9 +183,7 @@
                             <MetricTooltip text="Percent change in your net worth versus valuation at start of year. Positive values indicate momentum." />
                         </div>
                         <div class="text-base font-semibold">
-                            {company && company.valuationAtStartOfYear > 0
-                                ? `${((((company.netWorth ?? 0) - company.valuationAtStartOfYear) / company.valuationAtStartOfYear) * 100).toFixed(1)}%`
-                                : 'n/a'}
+                            {company ? formatNetWorthMomentumPercent(company.netWorth, company.valuationAtStartOfYear) : 'n/a'}
                         </div>
                     </div>
                     <div class="rounded border border-indigo-500/30 bg-indigo-500/10 p-2">

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Company, GameState } from '$lib/game/types';
-import { aggregateCompanyBtcHoldings } from '../updateCadence';
+import type { Company, GameState, MacroState } from '$lib/game/types';
+import { aggregateCompanyBtcHoldings, refreshBitcoinSupplyLedgerInMacro } from '../updateCadence';
+import { BTC_AVAILABLE_SUPPLY, EXTERNAL_BTC_HOLDING_FRACTION } from '$lib/game/constants/gameConstants';
 
 function minimalGameState(companies: Map<string, Company>): GameState {
     return { companies } as GameState;
@@ -37,5 +38,27 @@ describe('aggregateCompanyBtcHoldings', () => {
     it('treats missing bitcoin field as 0', () => {
         const companies = new Map<string, Company>([['a', { portfolio: {} } as Company]]);
         expect(aggregateCompanyBtcHoldings(minimalGameState(companies))).toBe(0);
+    });
+});
+
+describe('refreshBitcoinSupplyLedgerInMacro', () => {
+    it('sets countable holdings and scarcity denominator including treasury headroom', () => {
+        const maxGame = BTC_AVAILABLE_SUPPLY * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+        const macro = {
+            btcCirculatingSupply: BTC_AVAILABLE_SUPPLY
+        } as MacroState;
+        const companies = new Map<string, Company>([
+            [
+                'a',
+                {
+                    portfolio: { bitcoin: 900_000 },
+                    portfolioBtcExcludedFromInGameSupply: 800_000
+                } as Company
+            ]
+        ]);
+        const gameState = { companies } as GameState;
+        refreshBitcoinSupplyLedgerInMacro(macro, gameState);
+        expect(macro.companyBtcHoldings).toBe(100_000);
+        expect(macro.btcSupplyScarcityDenom).toBe(maxGame + 800_000);
     });
 });

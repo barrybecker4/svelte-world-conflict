@@ -4,6 +4,11 @@
     import { DEFAULT_MAX_TIME_RATE, INDUSTRIES, AI_STANCE_LABELS, normalizeAiStance } from '$lib/game/constants';
     import { formatBitcoinAmountOrThrow } from '$lib/game/utils/currencyDisplay';
     import { getIndustryRaceRows, getNearestRivalSummary } from '$lib/client/industryCompetition';
+import {
+    NET_WORTH_MOMENTUM_DISPLAY_CAP,
+    clampNetWorthMomentumPercent,
+    formatSignedNetWorthMomentumPercent
+} from '$lib/game/utils/formatNetWorthMomentumPercent';
     import { bumpEngagementMetric } from '$lib/client/engagementMetrics';
     import { findCompanyById, getCompanyList } from '$lib/game/utils/companyUtils';
 
@@ -90,7 +95,9 @@
                     isYou: row.isYou,
                     isBankrupt: row.isBankrupt,
                     progressPct: row.progressPct,
-                    momentumPct: row.momentumPct
+                    momentumDisplay: source
+                        ? formatSignedNetWorthMomentumPercent(source.netWorth, source.valuationAtStartOfYear)
+                        : 'n/a'
                 };
             });
         }
@@ -114,7 +121,7 @@
                 isYou: company != null && c.id === company.id,
                 isBankrupt: c.status === 'bankrupt',
                 progressPct: sorted.length > 0 ? Math.max(8, (((c.netWorth ?? 0) / Math.max(1, sorted[0].netWorth ?? 1)) * 100)) : 0,
-                momentumPct: c.valuationAtStartOfYear > 0 ? (((c.netWorth ?? 0) - c.valuationAtStartOfYear) / c.valuationAtStartOfYear) * 100 : 0
+                momentumDisplay: formatSignedNetWorthMomentumPercent(c.netWorth, c.valuationAtStartOfYear)
             };
         });
     });
@@ -128,9 +135,13 @@
         if (!company) return 'Flat';
         const baseline = company.valuationAtStartOfYear || company.valuation || 0;
         if (baseline <= 0) return 'Flat';
-        const pct = (((company.netWorth ?? 0) - baseline) / baseline) * 100;
-        if (pct > 2) return `Up ${pct.toFixed(1)}%`;
-        if (pct < -2) return `Down ${Math.abs(pct).toFixed(1)}%`;
+        const rawPct = (((company.netWorth ?? 0) - baseline) / baseline) * 100;
+        if (!Number.isFinite(rawPct)) return 'Flat';
+        const pct = clampNetWorthMomentumPercent(rawPct);
+        const capped = Math.abs(rawPct) > NET_WORTH_MOMENTUM_DISPLAY_CAP;
+        const suffixExtra = capped ? '+' : '';
+        if (pct > 2) return `Up ${Math.abs(pct).toFixed(1)}${suffixExtra}%`;
+        if (pct < -2) return `Down ${Math.abs(pct).toFixed(1)}${suffixExtra}%`;
         return 'Flat';
     });
 
@@ -261,7 +272,7 @@
                                                         ></div>
                                                     </div>
                                                     <div class="text-[10px] text-slate-400 mt-0.5">
-                                                        {row.momentumPct >= 0 ? '+' : ''}{row.momentumPct.toFixed(1)}%
+                                                        {row.momentumDisplay}
                                                     </div>
                                                 </td>
                                             </tr>

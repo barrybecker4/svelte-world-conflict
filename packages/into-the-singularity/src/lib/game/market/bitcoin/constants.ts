@@ -42,6 +42,12 @@ export const BTC_SCARCITY_HIGH_UTIL_STRENGTH = 0.4;
 /** Wealth-share anchor: pull BTC price toward adoption-implied target. Max ~7.5% annual. */
 export const WEALTH_SHARE_ANCHOR_STRENGTH = 0.045;
 
+/**
+ * Simulation days until wealth-share anchoring reaches full strength (linear ramp).
+ * Avoids snapping BTC toward GDP-sized adoption targets immediately after game start.
+ */
+export const WEALTH_SHARE_ANCHOR_SIM_DAY_RAMP = 252;
+
 // --- Return adjustment: gold-like / tech-like hybrid ---
 
 /** Weight of fear index (0–100 → 0–1) in gold-like component. */
@@ -120,6 +126,9 @@ export const RETURN_WEALTH_TO_GDP_MULTIPLIER = 4;
 
 /** Min adoption factor (0–1) for wealth-share anchor to apply. */
 export const RETURN_WEALTH_ANCHOR_MIN_ADOPTION = 0.001;
+
+/** Min simulation days since game start before high-utilization treasury flows unlock accelerated BTC adoption (logistic k bonuses). */
+export const MEANINGFUL_BTC_BUYING_MIN_SIMULATION_DAYS = 60;
 /** Wealth-share anchor annual return clamp: [this, +RETURN_WEALTH_ANCHOR_CLAMP_POS]. */
 export const RETURN_WEALTH_ANCHOR_CLAMP_NEG = -0.05;
 export const RETURN_WEALTH_ANCHOR_CLAMP_POS = 0.05;

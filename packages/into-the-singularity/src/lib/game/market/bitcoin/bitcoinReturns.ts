@@ -100,7 +100,8 @@ export function calculateBitcoinReturnAdjustment(
     macro: MacroState,
     currentPrice: number,
     gameYear: number,
-    aiWorkforcePct: number
+    aiWorkforcePct: number,
+    simulationDaysElapsed?: number
 ): number {
     const adoptionFactor = macro.bitcoinAdoption / 100;
     const goldLike = computeGoldLikeComponent(macro);
@@ -116,7 +117,7 @@ export function calculateBitcoinReturnAdjustment(
     const btcInflationAdjusted = btcBaseline * (1 + macro.cumulativeInflation);
     const btcPriceRatio = btcInflationAdjusted > 0 ? currentPrice / btcInflationAdjusted : 0;
     const btcMeanReversion = computeBtcMeanReversion(macro, btcPriceRatio);
-    const wealthShareAnchor = computeWealthShareAnchor(macro, currentPrice, adoptionFactor);
+    const wealthShareAnchor = computeWealthShareAnchor(macro, currentPrice, adoptionFactor, simulationDaysElapsed);
     const scarcityUtilizationPremium = getBtcScarcityUtilizationPremium(getCompanyBtcUtilization(macro));
 
     const lateFiatHedgeW = getLateFiatBitcoinHedgeRegimeWeight(macro);

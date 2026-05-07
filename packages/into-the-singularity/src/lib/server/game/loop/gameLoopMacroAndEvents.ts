@@ -3,6 +3,7 @@ import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
 import { updateMarketPrices } from '$lib/game/market/MarketUpdater';
 import { updateMacroEconomy, updateGlobalAIPopulation } from '$lib/game/macro/macroEconomy';
+import { refreshBitcoinSupplyLedgerInMacro } from '$lib/game/macro/runtime/updateCadence';
 import { wouldTransitionToBitcoin } from '$lib/game/macro/indicators/monetaryTransition';
 import { hasBitcoinTransitionClockStarted } from '$lib/game/macro/bitcoinTransitionPath';
 import {
@@ -20,6 +21,7 @@ import {
 import { queuePolicyQuestionsForMilestone } from '$lib/game/policy/policyQueue';
 import { rollPolicyNarrativesForNewMilestone } from '$lib/game/policy/policyNarrativeRolls';
 import type { GameState } from '$lib/game/types';
+import { deserializeDate } from '$lib/game/utils/serializationUtils';
 import {
     buildMultiplierEventLinesFromEventEffects,
     buildMultiplierEventLinesFromTechEffects
@@ -43,7 +45,8 @@ export function advanceMacroAndRecordSnapshot(state: GameState, simulationRng: R
         return;
     }
     const macro = state.macro;
-    updateMarketPrices(macro, state.currentDate);
+    refreshBitcoinSupplyLedgerInMacro(macro, state);
+    updateMarketPrices(macro, deserializeDate(state.currentDate), state);
     updateMacroEconomy(macro, state);
     if (wouldTransitionToBitcoin(macro) && !hasBitcoinTransitionClockStarted(macro)) {
         triggerBitcoinTransitionClock(state, simulationRng);

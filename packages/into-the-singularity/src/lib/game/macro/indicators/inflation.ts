@@ -5,6 +5,27 @@ import { calculateAIWorkforcePercentage } from './caps';
 /** Speed of adjustment toward target inflation per month (d pi/dt = lambda * (pi* - pi)) */
 const INFLATION_ADJUSTMENT_LAMBDA = 0.15;
 
+/**
+ * Slow Bitcoin path: confidence collapse feeds CPI,
+ * but transitional stress should resemble “bad developed-market” prints (~15–22% spikes),
+ * not perpetual EM-style runaway unless an event fires.
+ */
+const TRANSITIONAL_CONFIDENCE_RUNAWAY_IMPACT_CAP = 0.1;
+
+/** At fiatConfidence 0: +10 percentage points additive (fraction 0.10)
+ *  before GDP/wage stacking; still below old (100-conf)*0.004 tail.
+ */
+const TRANSITIONAL_CONFIDENCE_RUNAWAY_COEF = 0.001;
+
+/** Soft cap on blended transitional target (fraction). Aligns with stress band before Bitcoin standard hard-anchors. */
+const TRANSITIONAL_PI_TARGET_CAP = 0.22;
+
+/** Non-crisis realized transitional CPI ceiling (fraction). Slight headroom over target cap for monthly adjustment overshoot. */
+const TRANSITIONAL_INFLATION_RATE_ABSOLUTE_MAX = 0.26;
+
+/** Up to −5 percentage points from target at full adoption (fiat stress partially discounted as BTC landing is priced in). */
+const TRANSITIONAL_BITCOIN_ADOPTION_RELIEF_MAX = 0.05;
+
 function applyBitcoinDeflation(macro: MacroState): void {
     const g = Math.max(-0.999, macro.gdpGrowthRate);
     macro.btcDeflationRate = g / (1 + g);
@@ -53,10 +74,31 @@ function hasHighInflationEventActive(macro: MacroState): boolean {
     return ids.has('inflation_spike') || ids.has('hyperinflation');
 }
 
+function transitionalGdpInflationContribution(gdpGrowthRate: number): number {
+    const g = Math.max(0, gdpGrowthRate);
+    // Tame OECD-style overheating dominates; mega-growth regimes add only incremental CPI pressure (fractional terms vs prior `gdp * 0.2` shared blend).
+    if (g <= 0.08) return g * 0.09;
+    return 0.08 * 0.09 + (g - 0.08) * 0.02;
+}
+
+function transitionalBitcoinAdoptionRelief(macro: MacroState): number {
+    const adoption = macro.bitcoinAdoption ?? 0;
+    const t = Math.max(0, Math.min(1, adoption / 100));
+    return t * TRANSITIONAL_BITCOIN_ADOPTION_RELIEF_MAX;
+}
+
 function computeTransitionalPiTarget(macro: MacroState, inflationVolatilityMultiplier: number): number {
-    const confidence = Math.max(0, macro.fiatConfidence);
-    const runawayImpact = (100 - confidence) * 0.004;
-    return computeSharedPiTargetBase(macro, inflationVolatilityMultiplier) + runawayImpact;
+    const confidence = Math.max(0, Math.min(100, macro.fiatConfidence ?? 0));
+    const runawayImpact = Math.min(
+        TRANSITIONAL_CONFIDENCE_RUNAWAY_IMPACT_CAP,
+        (100 - confidence) * TRANSITIONAL_CONFIDENCE_RUNAWAY_COEF
+    );
+    const gdpContribution = transitionalGdpInflationContribution(macro.gdpGrowthRate);
+    const wagePressure = computeWagePressureComponent(macro);
+    const noise = (Math.random() - 0.5) * 0.01 * inflationVolatilityMultiplier;
+    const relief = transitionalBitcoinAdoptionRelief(macro);
+    const raw = 0.03 + gdpContribution + wagePressure + noise + runawayImpact - relief;
+    return Math.max(0.02, Math.min(TRANSITIONAL_PI_TARGET_CAP, raw));
 }
 
 function applyTransitionalInflation(macro: MacroState, inflationVolatilityMultiplier: number): void {
@@ -68,12 +110,12 @@ function applyTransitionalInflation(macro: MacroState, inflationVolatilityMultip
         return;
     }
     if (current > 0.1) {
-        macro.inflationRate = Math.max(0.02, Math.min(1.5, piTarget));
+        macro.inflationRate = Math.max(0.02, Math.min(TRANSITIONAL_INFLATION_RATE_ABSOLUTE_MAX, piTarget));
         macro.btcDeflationRate = 0;
         return;
     }
     const next = adjustmentStep(current, piTarget, INFLATION_ADJUSTMENT_LAMBDA, 1);
-    macro.inflationRate = Math.max(0.02, Math.min(1.5, next));
+    macro.inflationRate = Math.max(0.02, Math.min(TRANSITIONAL_INFLATION_RATE_ABSOLUTE_MAX, next));
     macro.btcDeflationRate = 0;
 }
 

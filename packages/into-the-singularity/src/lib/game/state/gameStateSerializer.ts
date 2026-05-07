@@ -126,6 +126,7 @@ const SERVER_ONLY_MACRO_KEYS = [
     'bubbleRiskIndex',
     'postBurstRecoveryDays',
     'companyBtcHoldings',
+    'btcSupplyScarcityDenom',
     'btcUtilizationSmoothedForMeanReversion'
 ];
 

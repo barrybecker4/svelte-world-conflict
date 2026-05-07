@@ -1,5 +1,26 @@
 import { describe, expect, it } from 'vitest';
+import { INDUSTRY_IDS, LOCATION_IDS } from '$lib/game/constants';
+import type { Industry, Location } from '$lib/game/types';
 import { applyScenarioPreset, SCENARIO_OPTIONS } from '../scenarioPresets';
+
+/** Matches `randomChoice` in `scenarioPresets.ts`; keeps expectations stable when `LOCATION_IDS` / `INDUSTRY_IDS` order changes */
+function pseudoRandomPick<T>(items: readonly T[], random: () => number): T {
+    const index = Math.floor(random() * items.length);
+    return items[Math.max(0, Math.min(items.length - 1, index))];
+}
+
+function industrialAndLocationPick(
+    locationMode: 'random' | 'random_excluding_shenzhen',
+    random: () => number
+): { industry: Industry; location: Location } {
+    const industry = pseudoRandomPick(INDUSTRY_IDS, random);
+    const candidates =
+        locationMode === 'random_excluding_shenzhen'
+            ? LOCATION_IDS.filter(location => location !== 'shenzhen')
+            : LOCATION_IDS;
+    const location = pseudoRandomPick(candidates, random);
+    return { industry, location };
+}
 
 describe('scenarioPresets', () => {
     it('exposes expected scenario options', () => {
@@ -70,23 +91,29 @@ describe('scenarioPresets', () => {
     });
 
     it('applies pro-crypto with random non-shenzhen location', () => {
+        const r0 = () => 0;
+        const rHigh = () => 0.999999;
+        const expectedFirst = industrialAndLocationPick('random_excluding_shenzhen', r0);
+        const expectedLast = industrialAndLocationPick('random_excluding_shenzhen', rHigh);
         const withFirst = applyScenarioPreset({
             scenarioId: 'pro_crypto',
             humanPlayerCount: 1,
             companyName: 'Alpha',
             defaultLocation: 'san_francisco',
-            random: () => 0
+            random: r0
         });
         const withLast = applyScenarioPreset({
             scenarioId: 'pro_crypto',
             humanPlayerCount: 1,
             companyName: 'Alpha',
             defaultLocation: 'san_francisco',
-            random: () => 0.999999
+            random: rHigh
         });
 
-        expect(withFirst.selectedLocation).toBe('san_francisco');
-        expect(withLast.selectedLocation).toBe('dubai');
+        expect(withFirst.selectedIndustry).toBe(expectedFirst.industry);
+        expect(withFirst.selectedLocation).toBe(expectedFirst.location);
+        expect(withLast.selectedIndustry).toBe(expectedLast.industry);
+        expect(withLast.selectedLocation).toBe(expectedLast.location);
         expect(withFirst.selectedLocation).not.toBe('shenzhen');
         expect(withLast.selectedLocation).not.toBe('shenzhen');
         expect(withFirst.policyScenario).toBe('pro-crypto');
@@ -94,25 +121,29 @@ describe('scenarioPresets', () => {
     });
 
     it('uses configured ids for random industry/location selection', () => {
+        const r0 = () => 0;
+        const rHigh = () => 0.999999;
+        const expectedFirst = industrialAndLocationPick('random', r0);
+        const expectedLast = industrialAndLocationPick('random', rHigh);
         const withFirst = applyScenarioPreset({
             scenarioId: 'standard_hard',
             humanPlayerCount: 1,
             companyName: 'Alpha',
             defaultLocation: 'san_francisco',
-            random: () => 0
+            random: r0
         });
         const withLast = applyScenarioPreset({
             scenarioId: 'standard_hard',
             humanPlayerCount: 1,
             companyName: 'Alpha',
             defaultLocation: 'san_francisco',
-            random: () => 0.999999
+            random: rHigh
         });
 
-        expect(withFirst.selectedIndustry).toBe('ai_ml');
-        expect(withFirst.selectedLocation).toBe('san_francisco');
-        expect(withLast.selectedIndustry).toBe('defense');
-        expect(withLast.selectedLocation).toBe('dubai');
+        expect(withFirst.selectedIndustry).toBe(expectedFirst.industry);
+        expect(withFirst.selectedLocation).toBe(expectedFirst.location);
+        expect(withLast.selectedIndustry).toBe(expectedLast.industry);
+        expect(withLast.selectedLocation).toBe(expectedLast.location);
     });
 
     it('includes duplicate hard trio in dystopian nightmare', () => {

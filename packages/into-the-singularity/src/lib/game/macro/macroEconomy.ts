@@ -12,8 +12,8 @@ import {
 import { updateGlobalAIPopulation } from './runtime/aiPopulation';
 import { applyCumulativeInflationDaily } from './runtime/cumulativeInflation';
 import {
-    aggregateCompanyBtcHoldings,
     ensurePeriodicUpdateDates,
+    refreshBitcoinSupplyLedgerInMacro,
     runAnnualBtcSupplyDecay,
     runFedMeetingUpdate,
     runMonthlyInflationUpdate,
@@ -23,7 +23,7 @@ import {
 
 export function updateMacroEconomy(macro: MacroState, gameState: GameState): void {
     const currentDate = gameState.currentDate;
-    macro.companyBtcHoldings = aggregateCompanyBtcHoldings(gameState);
+    refreshBitcoinSupplyLedgerInMacro(macro, gameState);
     ensurePeriodicUpdateDates(macro, currentDate);
 
     runQuarterlyMacroUpdates(macro, gameState);

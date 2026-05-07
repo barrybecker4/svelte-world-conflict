@@ -48,20 +48,27 @@ function makeGameState(
     companies: Map<string, Company>,
     configOverrides: Partial<GameState['config']> = {}
 ): GameState {
+    const start = new Date('2020-01-01');
     return {
-        currentDate: new Date(),
+        currentDate: new Date(start),
+        tickCount: 0,
         companies,
         macro,
         config: {
             blackSwanMultiplier: 1,
             inflationVolatilityMultiplier: 1,
             btcPassiveAdoptionDailyK: DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K,
+            startDate: start,
             ...configOverrides
         } as GameState['config'],
         eventLog: [],
         policyQueue: { pending: [], voted: [] },
         proposals: new Map()
     } as unknown as GameState;
+}
+
+function tickAdoptionSimulationDay(gs: GameState): void {
+    gs.tickCount = (gs.tickCount ?? 0) + 1;
 }
 
 describe('decayBtcCirculatingSupply', () => {
@@ -88,6 +95,7 @@ describe('updateBitcoinAdoption', () => {
         const gameStateHigh = makeGameState(macroHigh, companies);
         for (let i = 0; i < 50; i++) {
             updateBitcoinAdoption(macroHigh, gameStateHigh);
+            tickAdoptionSimulationDay(gameStateHigh);
         }
         expect(macroHigh.bitcoinAdoption).toBeLessThanOrEqual(100);
 
@@ -95,6 +103,7 @@ describe('updateBitcoinAdoption', () => {
         const gameStateLow = makeGameState(macroLow, companies);
         for (let i = 0; i < 20; i++) {
             updateBitcoinAdoption(macroLow, gameStateLow);
+            tickAdoptionSimulationDay(gameStateLow);
         }
         expect(macroLow.bitcoinAdoption).toBeGreaterThanOrEqual(0);
     });
@@ -121,6 +130,7 @@ describe('updateBitcoinAdoption', () => {
         const initial = macro.bitcoinAdoption;
         for (let i = 0; i < 200; i++) {
             updateBitcoinAdoption(macro, gameState);
+            tickAdoptionSimulationDay(gameState);
         }
         expect(macro.bitcoinAdoption).toBeGreaterThan(initial);
         expect(macro.bitcoinAdoption).toBeLessThanOrEqual(100);
@@ -143,6 +153,7 @@ describe('updateBitcoinAdoption', () => {
             const gameState = makeGameState(macro, companies);
             for (let i = 0; i < 400; i++) {
                 updateBitcoinAdoption(macro, gameState);
+                tickAdoptionSimulationDay(gameState);
             }
             expect(macro.bitcoinAdoption).toBeGreaterThanOrEqual(0);
             expect(macro.bitcoinAdoption).toBeLessThanOrEqual(100);
@@ -199,6 +210,8 @@ describe('updateBitcoinAdoption', () => {
             for (let i = 0; i < 200; i++) {
                 updateBitcoinAdoption(macroLow, gameStateLow);
                 updateBitcoinAdoption(macroHigh, gameStateHigh);
+                tickAdoptionSimulationDay(gameStateLow);
+                tickAdoptionSimulationDay(gameStateHigh);
             }
             expect(macroHigh.bitcoinAdoption).toBeGreaterThan(macroLow.bitcoinAdoption);
         } finally {
@@ -224,6 +237,7 @@ describe('updateBitcoinAdoption', () => {
             const gameState = makeGameState(macro, companies);
             for (let i = 0; i < 400; i++) {
                 updateBitcoinAdoption(macro, gameState);
+                tickAdoptionSimulationDay(gameState);
             }
             expect(macro.bitcoinAdoption).toBeGreaterThanOrEqual(0);
             expect(macro.bitcoinAdoption).toBeLessThan(75);
@@ -267,6 +281,8 @@ describe('updateBitcoinAdoption', () => {
             for (let i = 0; i < 300; i++) {
                 updateBitcoinAdoption(macroAbove, gameStateAbove);
                 updateBitcoinAdoption(macroAt, gameStateAt);
+                tickAdoptionSimulationDay(gameStateAbove);
+                tickAdoptionSimulationDay(gameStateAt);
             }
             expect(macroAbove.bitcoinAdoption).toBeGreaterThan(macroAt.bitcoinAdoption);
         } finally {
@@ -306,6 +322,7 @@ describe('updateBitcoinAdoption', () => {
                 const gameState = makeGameState(macro, companies);
                 for (let i = 0; i < steps; i++) {
                     updateBitcoinAdoption(macro, gameState);
+                    tickAdoptionSimulationDay(gameState);
                 }
                 return macro.bitcoinAdoption;
             } finally {
@@ -368,6 +385,8 @@ describe('updateBitcoinAdoption', () => {
         for (let i = 0; i < 400; i++) {
             updateBitcoinAdoption(macroLow, gsLow);
             updateBitcoinAdoption(macroHigh, gsHigh);
+            tickAdoptionSimulationDay(gsLow);
+            tickAdoptionSimulationDay(gsHigh);
         }
         vi.restoreAllMocks();
         expect(macroHigh.bitcoinAdoption).toBeGreaterThan(macroLow.bitcoinAdoption);
@@ -376,10 +395,12 @@ describe('updateBitcoinAdoption', () => {
 });
 
 describe('adoption k helpers', () => {
-    it('isMeaningfulBitcoinBuying requires both price gate and utilization', () => {
+    it('requires both price gate and utilization before day gate applies', () => {
         expect(isMeaningfulBitcoinBuying(true, 0.1)).toBe(false);
         expect(isMeaningfulBitcoinBuying(false, 0.5)).toBe(false);
         expect(isMeaningfulBitcoinBuying(true, 0.25)).toBe(true);
+        expect(isMeaningfulBitcoinBuying(true, 0.25, 0)).toBe(false);
+        expect(isMeaningfulBitcoinBuying(true, 0.25, 60)).toBe(true);
     });
 
     it('computeAdoptionGrowthMultiplier is 1 when not meaningful', () => {

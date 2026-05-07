@@ -6,8 +6,9 @@ import { DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K } from '$lib/game/constants';
 import { logisticStep } from '$lib/game/macro/dynamics/odeHelpers';
 import { getInflationAdjustedBaseline } from '$lib/game/market/baselines';
 import { isFiatOrTransitional } from '../monetaryStandard';
-import { RETURN_BTC_BASELINE_PRICE } from './constants';
+import { RETURN_BTC_BASELINE_PRICE, MEANINGFUL_BTC_BUYING_MIN_SIMULATION_DAYS } from './constants';
 import { getBtcSupplyInfo } from './bitcoinTrading';
+import { getEffectiveSimulationPacingDays } from '$lib/game/utils/simulationPacingDays';
 
 /** Annual decay rate for BTC circulating supply (lost keys, etc.) */
 const BTC_SUPPLY_DECAY_RATE = 0.005; // 0.5% per year
@@ -32,12 +33,23 @@ export function decayBtcCirculatingSupply(macro: MacroState): void {
 }
 
 export function computeAdoptionUtilization(macro: MacroState, companies: Map<string, Company>): number {
-    const { maxGameHoldings, totalHeld } = getBtcSupplyInfo(macro, companies);
-    return maxGameHoldings > 0 ? Math.min(1, totalHeld / maxGameHoldings) : 0;
+    const { scarcityDenom, totalHeld } = getBtcSupplyInfo(macro, companies);
+    return scarcityDenom > 0 ? Math.min(1, totalHeld / scarcityDenom) : 0;
 }
 
-export function isMeaningfulBitcoinBuying(priceAboveBaseline: boolean, utilization: number): boolean {
-    return priceAboveBaseline && utilization >= BTC_ADOPTION_UTILIZATION_THRESHOLD;
+export function isMeaningfulBitcoinBuying(
+    priceAboveBaseline: boolean,
+    utilization: number,
+    simulationDaysSinceStart?: number
+): boolean {
+    if (!priceAboveBaseline || utilization < BTC_ADOPTION_UTILIZATION_THRESHOLD) return false;
+    if (
+        simulationDaysSinceStart !== undefined &&
+        simulationDaysSinceStart < MEANINGFUL_BTC_BUYING_MIN_SIMULATION_DAYS
+    ) {
+        return false;
+    }
+    return true;
 }
 
 export function computeAdoptionGrowthMultiplier(macro: MacroState, meaningfulBuying: boolean): number {
@@ -90,7 +102,8 @@ export function updateBitcoinAdoption(macro: MacroState, gameState: GameState): 
     const priceRatio = baseline > 0 ? currentPrice / baseline : 0;
     const priceAboveBaseline = priceRatio >= BTC_ADOPTION_PRICE_ABOVE_BASELINE_THRESHOLD;
     const utilization = computeAdoptionUtilization(macro, gameState.companies);
-    const meaningfulBuying = isMeaningfulBitcoinBuying(priceAboveBaseline, utilization);
+    const simDays = getEffectiveSimulationPacingDays(gameState);
+    const meaningfulBuying = isMeaningfulBitcoinBuying(priceAboveBaseline, utilization, simDays);
     const baseK = gameState.config?.btcPassiveAdoptionDailyK ?? DEFAULT_BTC_PASSIVE_ADOPTION_DAILY_K;
     const k = computeAdoptionDailyK(
         baseK,

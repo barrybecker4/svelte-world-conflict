@@ -36,6 +36,16 @@ describe('getCompanyBtcUtilization', () => {
         expect(getCompanyBtcUtilization(m)).toBeCloseTo(0.25, 8);
     });
 
+    it('uses btcSupplyScarcityDenom when set (synced from game loop)', () => {
+        const max = getMaxGameBtcHoldings(macro());
+        const headroom = 800_000;
+        const m = macro({
+            companyBtcHoldings: max * 0.25,
+            btcSupplyScarcityDenom: max + headroom
+        });
+        expect(getCompanyBtcUtilization(m)).toBeCloseTo((max * 0.25) / (max + headroom), 8);
+    });
+
     it('treats undefined companyBtcHoldings as 0', () => {
         const m = macro({ companyBtcHoldings: undefined });
         expect(getCompanyBtcUtilization(m)).toBe(0);

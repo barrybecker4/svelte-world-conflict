@@ -6,10 +6,22 @@ import {
     RETURN_WEALTH_ANCHOR_MIN_ADOPTION,
     RETURN_WEALTH_ANCHOR_CLAMP_NEG,
     RETURN_WEALTH_ANCHOR_CLAMP_POS,
-    WEALTH_SHARE_ANCHOR_STRENGTH
+    WEALTH_SHARE_ANCHOR_STRENGTH,
+    WEALTH_SHARE_ANCHOR_SIM_DAY_RAMP
 } from './constants';
 
-export function computeWealthShareAnchor(macro: MacroState, currentPrice: number, adoptionFactor: number): number {
+function wealthShareEarlyGameWarmup(simulationDaysElapsed?: number): number {
+    if (simulationDaysElapsed === undefined) return 1;
+    const d = Math.max(0, simulationDaysElapsed);
+    return Math.min(1, d / WEALTH_SHARE_ANCHOR_SIM_DAY_RAMP);
+}
+
+export function computeWealthShareAnchor(
+    macro: MacroState,
+    currentPrice: number,
+    adoptionFactor: number,
+    simulationDaysElapsed?: number
+): number {
     if (adoptionFactor <= RETURN_WEALTH_ANCHOR_MIN_ADOPTION) return 0;
     const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
     if (supply <= 0) return 0;
@@ -22,8 +34,9 @@ export function computeWealthShareAnchor(macro: MacroState, currentPrice: number
     const targetPrice = targetMarketCap / supply;
     if (targetPrice <= 0) return 0;
     const deviation = (targetPrice - currentPrice) / targetPrice;
-    return Math.max(
+    const clamped = Math.max(
         RETURN_WEALTH_ANCHOR_CLAMP_NEG,
         Math.min(RETURN_WEALTH_ANCHOR_CLAMP_POS, WEALTH_SHARE_ANCHOR_STRENGTH * deviation)
     );
+    return clamped * wealthShareEarlyGameWarmup(simulationDaysElapsed);
 }

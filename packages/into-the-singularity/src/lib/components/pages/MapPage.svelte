@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
+    import { onMount, tick } from 'svelte';
     import { page } from '$app/stores';
     import type {
         Map as LeafletMap,
@@ -14,6 +14,7 @@
     import {
         buildCompanyMapMarkers,
         formatIndustryBonusLine,
+        MAP_MARKER_R_MIN_PX,
         type CompanyMapMarkerModel
     } from '$lib/game/map/buildCompanyMapMarkers';
     import {
@@ -189,15 +190,62 @@
     const lastMarkerFingerprintById = new Map<string, string>();
     let openTooltipCompanyId: string | null = null;
 
+    function reflowPinnedLatLngLayers(): void {
+        for (const cm of circleByCompanyId.values()) {
+            cm.setLatLng(cm.getLatLng());
+        }
+        for (const lm of labelByCompanyId.values()) {
+            lm.setLatLng(lm.getLatLng());
+        }
+        for (const dm of donutByLocationId.values()) {
+            dm.setLatLng(dm.getLatLng());
+        }
+    }
+
     type LeafletNs = typeof import('leaflet');
+
+    /** Keeps attribute donuts wearable on screen — `latLng→px` bugs or world-copy glitches can't blow icons to fullscreen. */
+    const MAP_DONUT_MAX_INNER_RADIUS_PX = 52;
+    const MAP_READY_MIN_WIDTH_PX = 240;
+    const MAP_READY_MIN_HEIGHT_PX = 160;
+
+    function hasUsableMapViewport(m: LeafletMap): boolean {
+        const sz = m.getSize();
+        return sz.x >= MAP_READY_MIN_WIDTH_PX && sz.y >= MAP_READY_MIN_HEIGHT_PX;
+    }
+
+    function donutInnerRadiusClampPx(m: LeafletMap, rawInnerRounded: number, floorFromMarkerR: number): number {
+        const sz = m.getSize();
+        const shortest = Math.min(Number.isFinite(sz.x) ? sz.x : 0, Number.isFinite(sz.y) ? sz.y : 0);
+        let cap =
+            shortest >= 96 ? Math.floor(Math.min(MAP_DONUT_MAX_INNER_RADIUS_PX, shortest * 0.11)) : MAP_DONUT_MAX_INNER_RADIUS_PX;
+        cap = Math.max(cap, floorFromMarkerR);
+        const floored = Math.max(floorFromMarkerR, Math.ceil(rawInnerRounded));
+        return Math.min(floored, cap);
+    }
+
+    /** Shortest planar distance in Leaflet overlay space (avoids world-copy unwrap turning same-city jitter into ocean-spanning chords). */
+    function planarLatLngSeparationPx(
+        L: LeafletNs,
+        mapp: LeafletMap,
+        a: { lat: number; lng: number },
+        b: { lat: number; lng: number }
+    ): number {
+        const pa = mapp.latLngToLayerPoint(L.latLng(a.lat, a.lng));
+        const pb = mapp.latLngToLayerPoint(L.latLng(b.lat, b.lng));
+        return pa.distanceTo(pb);
+    }
 
     let mapContainer: HTMLDivElement | undefined = $state();
     let mapInstance = $state<LeafletMap | null>(null);
     let markersLayer = $state<LeafletLayerGroup | null>(null);
     let leafletApi = $state<LeafletNs | null>(null);
     let resizeObserver: ResizeObserver | null = null;
-    let hasFitMarkersForGame = $state(false);
+    /** One automatic fitBounds per loaded game session; avoids async `sync(..., forceFit)` clobbering user zoom. */
+    let didInitialMarkerFitBounds = $state(false);
     let lastGameIdForFit: string | null = null;
+    /** Once the user starts panning/zooming, never auto-fit for this game session. */
+    let userInteractedWithMap = $state(false);
 
     /** Pixels from map top/bottom — flip tooltip to stay inside viewport */
     const TOOLTIP_EDGE_PX = 180;
@@ -237,11 +285,12 @@
         m: LeafletMap,
         layer: LeafletLayerGroup,
         rows: CompanyMapMarkerModel[],
-        options: { fitBounds: boolean }
+        options: { forceFitBounds?: boolean } = {}
     ) {
         if (gameId !== lastGameIdForFit) {
             lastGameIdForFit = gameId;
-            hasFitMarkersForGame = false;
+            didInitialMarkerFitBounds = false;
+            userInteractedWithMap = false;
             clearAllCompanyMapLayers(layer);
         }
 
@@ -264,6 +313,9 @@
             }
         }
         if (rows.length === 0) return;
+
+        m.invalidateSize({ animate: false });
+        if (!hasUsableMapViewport(m)) return;
 
         const latLngs: [number, number][] = rows.map((r) => [r.lat, r.lng]);
 
@@ -327,6 +379,20 @@
             }
         }
 
+        const b = L.latLngBounds(latLngs);
+        const shouldFitOnce =
+            b.isValid() &&
+            rows.length > 0 &&
+            !didInitialMarkerFitBounds &&
+            !userInteractedWithMap &&
+            hasUsableMapViewport(m);
+        const shouldFitForced = b.isValid() && options.forceFitBounds === true;
+        if (shouldFitOnce || shouldFitForced) {
+            m.fitBounds(b, { padding: [48, 48], maxZoom: 5, animate: false });
+            didInitialMarkerFitBounds = true;
+            m.invalidateSize({ animate: false });
+        }
+
         const rowsByLocation = new Map<string, CompanyMapMarkerModel[]>();
         for (const row of rows) {
             const list = rowsByLocation.get(row.locationKey) ?? [];
@@ -345,73 +411,87 @@
         }
 
         if (selectedAttributes.length > 0) {
-            for (const [locationId, locationRows] of rowsByLocation) {
-                const representative = locationRows[0];
-                if (!representative) continue;
-                const locationCfg = LOCATIONS[representative.locationKey];
-                const anchorLat = locationCfg?.latitude ?? representative.lat;
-                const anchorLng = locationCfg?.longitude ?? representative.lng;
-                const anchorPoint = m.latLngToContainerPoint(L.latLng(anchorLat, anchorLng));
-                const requiredInnerR = locationRows.reduce((acc, cur) => {
-                    const companyPoint = m.latLngToContainerPoint(L.latLng(cur.lat, cur.lng));
-                    const distanceFromAnchor = anchorPoint.distanceTo(companyPoint);
-                    const companyExtent = distanceFromAnchor + cur.radiusPx + DONUT_PADDING_PX;
-                    return Math.max(acc, companyExtent);
-                }, 0);
-                const donutInnerR = Math.ceil(requiredInnerR);
-                const donutRadiusPx = donutOuterRadiusFromInnerPx(donutInnerR);
-                const svg = buildDonutSvg(
-                    representative,
-                    selectedAttributes,
-                    donutInnerR
-                );
-                const donutTooltipHtml = buildDonutTooltipHtml(representative);
-                const donutFp = donutVisualFingerprint(
-                    representative,
-                    anchorLat,
-                    anchorLng,
-                    donutRadiusPx
-                );
-                const prevDonutFp = lastMarkerFingerprintById.get(`${locationId}__donut`);
-                let dm = donutByLocationId.get(locationId);
+            const sz = m.getSize();
+            if (sz.x >= 48 && sz.y >= 48) {
+                for (const [locationId, locationRows] of rowsByLocation) {
+                    const representative = locationRows[0];
+                    if (!representative) continue;
+                    const locationCfg = LOCATIONS[representative.locationKey];
+                    const anchorLat = locationCfg?.latitude ?? representative.lat;
+                    const anchorLng = locationCfg?.longitude ?? representative.lng;
+                    const anchorLL = { lat: anchorLat, lng: anchorLng };
+                    const maxCircleR = locationRows.reduce(
+                        (mx, row) => Math.max(mx, row.radiusPx),
+                        MAP_MARKER_R_MIN_PX
+                    );
+                    const markerFloor = Math.ceil(maxCircleR + DONUT_PADDING_PX);
+                    const requiredInnerR = locationRows.reduce((acc, cur) => {
+                        const sep = planarLatLngSeparationPx(L, m, anchorLL, { lat: cur.lat, lng: cur.lng });
+                        const companyExtent = sep + cur.radiusPx + DONUT_PADDING_PX;
+                        return Math.max(acc, companyExtent);
+                    }, markerFloor);
+                    const donutInnerR = donutInnerRadiusClampPx(m, requiredInnerR, markerFloor);
+                    const donutRadiusPx = donutOuterRadiusFromInnerPx(donutInnerR);
+                    const svg = buildDonutSvg(
+                        representative,
+                        selectedAttributes,
+                        donutInnerR
+                    );
+                    const donutTooltipHtml = buildDonutTooltipHtml(representative);
+                    const donutFp = donutVisualFingerprint(
+                        representative,
+                        anchorLat,
+                        anchorLng,
+                        donutRadiusPx
+                    );
+                    const prevDonutFp = lastMarkerFingerprintById.get(`${locationId}__donut`);
+                    let dm = donutByLocationId.get(locationId);
 
-                if (!dm) {
-                    const icon = L.divIcon({
-                        className: 'map-attribute-donut-icon',
-                        html: svg,
-                        iconSize: [donutRadiusPx * 2, donutRadiusPx * 2],
-                        iconAnchor: [donutRadiusPx, donutRadiusPx]
-                    });
-                    dm = L.marker([anchorLat, anchorLng], {
-                        icon,
-                        pane: 'attributeDonutPane'
-                    });
-                    dm.bindTooltip(donutTooltipHtml, {
-                        sticky: false,
-                        direction: tooltipDirectionForMarker(L, m, anchorLat, anchorLng),
-                        opacity: 0.98,
-                        className: 'company-map-tooltip-wrap'
-                    });
-                    layer.addLayer(dm);
-                    donutByLocationId.set(locationId, dm);
-                    lastMarkerFingerprintById.set(`${locationId}__donut`, donutFp);
-                } else if (prevDonutFp !== donutFp) {
-                    dm.setLatLng([anchorLat, anchorLng]);
-                    dm.setIcon(
-                        L.divIcon({
+                    if (!dm) {
+                        const icon = L.divIcon({
                             className: 'map-attribute-donut-icon',
                             html: svg,
                             iconSize: [donutRadiusPx * 2, donutRadiusPx * 2],
                             iconAnchor: [donutRadiusPx, donutRadiusPx]
-                        })
-                    );
-                    dm.setTooltipContent(donutTooltipHtml);
-                    const tip = dm.getTooltip();
-                    if (tip) {
-                        tip.options.direction = tooltipDirectionForMarker(L, m, anchorLat, anchorLng);
-                        tip.update();
+                        });
+                        dm = L.marker([anchorLat, anchorLng], {
+                            icon,
+                            pane: 'attributeDonutPane'
+                        });
+                        dm.bindTooltip(donutTooltipHtml, {
+                            sticky: false,
+                            direction: tooltipDirectionForMarker(L, m, anchorLat, anchorLng),
+                            opacity: 0.98,
+                            className: 'company-map-tooltip-wrap'
+                        });
+                        layer.addLayer(dm);
+                        donutByLocationId.set(locationId, dm);
+                        lastMarkerFingerprintById.set(`${locationId}__donut`, donutFp);
+                    } else if (prevDonutFp !== donutFp) {
+                        dm.setLatLng([anchorLat, anchorLng]);
+                        dm.setIcon(
+                            L.divIcon({
+                                className: 'map-attribute-donut-icon',
+                                html: svg,
+                                iconSize: [donutRadiusPx * 2, donutRadiusPx * 2],
+                                iconAnchor: [donutRadiusPx, donutRadiusPx]
+                            })
+                        );
+                        dm.setTooltipContent(donutTooltipHtml);
+                        const tip = dm.getTooltip();
+                        if (tip) {
+                            tip.options.direction = tooltipDirectionForMarker(L, m, anchorLat, anchorLng);
+                            tip.update();
+                        }
+                        lastMarkerFingerprintById.set(`${locationId}__donut`, donutFp);
                     }
-                    lastMarkerFingerprintById.set(`${locationId}__donut`, donutFp);
+                }
+            } else {
+                for (const locationId of [...donutByLocationId.keys()]) {
+                    const dm = donutByLocationId.get(locationId);
+                    if (dm) layer.removeLayer(dm);
+                    donutByLocationId.delete(locationId);
+                    lastMarkerFingerprintById.delete(`${locationId}__donut`);
                 }
             }
         }
@@ -464,14 +544,6 @@
         for (const row of circlesBottomToTop) {
             circleByCompanyId.get(row.companyId)?.bringToFront();
         }
-
-        const b = L.latLngBounds(latLngs);
-        const shouldFit =
-            b.isValid() && (options.fitBounds || (!hasFitMarkersForGame && rows.length > 0));
-        if (shouldFit) {
-            m.fitBounds(b, { padding: [48, 48], maxZoom: 5, animate: false });
-            hasFitMarkersForGame = true;
-        }
     }
 
     onMount(() => {
@@ -516,23 +588,50 @@
             markersLayer = layer;
             leafletApi = L;
 
-            resizeObserver = new ResizeObserver(() => {
-                mountedMap?.invalidateSize({ animate: false });
-                if (mountedMap && leafletApi && markersLayer) {
-                    syncLeafletMarkers(leafletApi, mountedMap, markersLayer, markers, {
-                        fitBounds: false
-                    });
-                }
-            });
+            const resyncMarkersNoFit = (): void => {
+                if (cancelled || !mountedMap || !leafletApi || !markersLayer) return;
+                mountedMap.invalidateSize({ animate: false });
+                syncLeafletMarkers(leafletApi, mountedMap, markersLayer, markers);
+                reflowPinnedLatLngLayers();
+            };
+
+            resizeObserver = new ResizeObserver(() => resyncMarkersNoFit());
             resizeObserver.observe(mapContainer);
 
             const syncDonutsAndMarkers = () => {
                 if (!mountedMap || !leafletApi || !markersLayer) return;
-                syncLeafletMarkers(leafletApi, mountedMap, markersLayer, markers, { fitBounds: false });
+                syncLeafletMarkers(leafletApi, mountedMap, markersLayer, markers);
+                reflowPinnedLatLngLayers();
+            };
+            const markUserInteracted = () => {
+                userInteractedWithMap = true;
             };
             map.on('zoomend moveend', syncDonutsAndMarkers);
+            map.on('zoomstart movestart dragstart', markUserInteracted);
 
-            syncLeafletMarkers(L, map, layer, markers, { fitBounds: true });
+            /*
+             Leaflet caches container pixel size when the div still has latent flex sizing (delay between mount and
+             final min-h-0/flex-1 height). Labels + SVG/canvas layers then drift until zoom/move invalidates —
+             recreate that fix by waiting for DOM layout before first fit/sync and re-sync after two animation frames.
+            */
+            map.whenReady(() => {
+                if (cancelled) return;
+                void tick().then(() => {
+                    if (cancelled || !mountedMap || !leafletApi || !markersLayer) return;
+                    let attempts = 0;
+                    const startupSync = () => {
+                        if (cancelled || !mountedMap || !leafletApi || !markersLayer) return;
+                        mountedMap.invalidateSize({ animate: false });
+                        syncLeafletMarkers(leafletApi, mountedMap, markersLayer, markers);
+                        reflowPinnedLatLngLayers();
+                        if (!hasUsableMapViewport(mountedMap) && attempts < 20) {
+                            attempts += 1;
+                            requestAnimationFrame(startupSync);
+                        }
+                    };
+                    startupSync();
+                });
+            });
         })();
 
         return () => {
@@ -542,6 +641,7 @@
             const lg = markersLayer;
             if (lg) clearAllCompanyMapLayers(lg);
             mountedMap?.off('zoomend moveend');
+            mountedMap?.off('zoomstart movestart dragstart');
             mountedMap?.remove();
             mountedMap = null;
             mapInstance = null;
@@ -555,8 +655,10 @@
         const m = mapInstance;
         const lg = markersLayer;
         const data = markers;
+        [...selectedAttributes].sort((a, b) => a.localeCompare(b)).join(',');
         if (!L || !m || !lg) return;
-        syncLeafletMarkers(L, m, lg, data, { fitBounds: false });
+        syncLeafletMarkers(L, m, lg, data);
+        reflowPinnedLatLngLayers();
     });
 </script>
 

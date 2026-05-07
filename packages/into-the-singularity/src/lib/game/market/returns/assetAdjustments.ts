@@ -104,7 +104,8 @@ export function calculateTradableReturnAdjustment(
     asset: TradableAsset,
     macro: MacroState,
     currentPrice: number,
-    gameDate: Date
+    gameDate: Date,
+    simulationDaysElapsed?: number
 ): number {
     switch (asset) {
         case 'stock_index':
@@ -118,7 +119,8 @@ export function calculateTradableReturnAdjustment(
                 macro,
                 currentPrice,
                 gameDate.getFullYear(),
-                calculateAIWorkforcePercentage(macro)
+                calculateAIWorkforcePercentage(macro),
+                simulationDaysElapsed
             );
         case 'real_estate':
             return calculateRealEstateReturnAdjustment(macro, currentPrice);
