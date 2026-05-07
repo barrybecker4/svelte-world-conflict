@@ -102,6 +102,116 @@ export const LOCATIONS: Record<Location, LocationConfig> = {
         taxRate: 0.0,
         regulatoryFriction: 0.2,
         industryBonuses: { energy: 0.1 }
+    },
+    tel_aviv: {
+        name: 'Tel Aviv',
+        latitude: 32.0853,
+        longitude: 34.7818,
+        costMultiplier: 1.1,
+        talentMultiplier: 1.2,
+        revenueMultiplier: 1.0,
+        taxRate: 0.24,
+        regulatoryFriction: 0.45,
+        industryBonuses: { defense: 0.15, ai_ml: 0.1 }
+    },
+    bengaluru: {
+        name: 'Bengaluru',
+        latitude: 12.9716,
+        longitude: 77.5946,
+        costMultiplier: 0.8,
+        talentMultiplier: 1.25,
+        revenueMultiplier: 0.95,
+        taxRate: 0.22,
+        regulatoryFriction: 0.4,
+        industryBonuses: { ai_ml: 0.15, consumer_tech: 0.1 }
+    },
+    stockholm: {
+        name: 'Stockholm',
+        latitude: 59.3293,
+        longitude: 18.0686,
+        costMultiplier: 1.0,
+        talentMultiplier: 1.15,
+        revenueMultiplier: 1.0,
+        taxRate: 0.3,
+        regulatoryFriction: 0.45,
+        industryBonuses: { consumer_tech: 0.1, biotech: 0.1 }
+    },
+    tokyo: {
+        name: 'Tokyo',
+        latitude: 35.6762,
+        longitude: 139.6503,
+        costMultiplier: 1.2,
+        talentMultiplier: 1.2,
+        revenueMultiplier: 1.1,
+        taxRate: 0.3,
+        regulatoryFriction: 0.5,
+        industryBonuses: { robotics: 0.2, semiconductors: 0.1 }
+    },
+    beijing: {
+        name: 'Beijing',
+        latitude: 39.9042,
+        longitude: 116.4074,
+        costMultiplier: 0.9,
+        talentMultiplier: 1.15,
+        revenueMultiplier: 1.05,
+        taxRate: 0.25,
+        regulatoryFriction: 0.75,
+        industryBonuses: { ai_ml: 0.15, semiconductors: 0.1 }
+    },
+    seoul: {
+        name: 'Seoul',
+        latitude: 37.5665,
+        longitude: 126.978,
+        costMultiplier: 1.0,
+        talentMultiplier: 1.2,
+        revenueMultiplier: 1.05,
+        taxRate: 0.24,
+        regulatoryFriction: 0.45,
+        industryBonuses: { semiconductors: 0.2, robotics: 0.1 }
+    },
+    toronto: {
+        name: 'Toronto',
+        latitude: 43.6532,
+        longitude: -79.3832,
+        costMultiplier: 1.05,
+        talentMultiplier: 1.15,
+        revenueMultiplier: 1.0,
+        taxRate: 0.27,
+        regulatoryFriction: 0.4,
+        industryBonuses: { ai_ml: 0.1, finance: 0.1 }
+    },
+    paris: {
+        name: 'Paris',
+        latitude: 48.8566,
+        longitude: 2.3522,
+        costMultiplier: 1.1,
+        talentMultiplier: 1.1,
+        revenueMultiplier: 1.0,
+        taxRate: 0.31,
+        regulatoryFriction: 0.6,
+        industryBonuses: { biotech: 0.1, finance: 0.1 }
+    },
+    zurich: {
+        name: 'Zurich',
+        latitude: 47.3769,
+        longitude: 8.5417,
+        costMultiplier: 1.2,
+        talentMultiplier: 1.1,
+        revenueMultiplier: 1.1,
+        taxRate: 0.2,
+        regulatoryFriction: 0.35,
+        industryBonuses: { finance: 0.2, robotics: 0.1 }
+    },
+    sao_paulo: {
+        name: 'Sao Paulo',
+        latitude: -23.5505,
+        longitude: -46.6333,
+        costMultiplier: 0.85,
+        talentMultiplier: 1.0,
+        revenueMultiplier: 0.95,
+        taxRate: 0.27,
+        regulatoryFriction: 0.5,
+        industryBonuses: { consumer_tech: 0.1, finance: 0.1 }
     }
 };
 
