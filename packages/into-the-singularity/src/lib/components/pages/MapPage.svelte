@@ -16,6 +16,15 @@
         formatIndustryBonusLine,
         type CompanyMapMarkerModel
     } from '$lib/game/map/buildCompanyMapMarkers';
+    import {
+        DONUT_PADDING_PX,
+        LOCATION_ATTRIBUTES,
+        buildDonutSvg,
+        donutOuterRadiusFromInnerPx,
+        formatAttributeValue,
+        goodness01,
+        type LocationAttributeId
+    } from '$lib/game/map/locationAttributeViz';
     import type { Company } from '$lib/game/types/company/interfaces';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
     import { formatBitcoinAmountOrThrow } from '$lib/game/utils/currencyDisplay';
@@ -62,6 +71,7 @@
     let formatCurrency = $derived((amount: number | null | undefined) =>
         formatCurrencyUtil(amount, macro, mode)
     );
+    let selectedAttributes = $state<LocationAttributeId[]>([]);
 
     function escapeHtml(s: string): string {
         return s
@@ -125,8 +135,57 @@
         ].join('\x1f');
     }
 
+    function donutVisualFingerprint(
+        row: CompanyMapMarkerModel,
+        anchorLat: number,
+        anchorLng: number,
+        donutRadiusPx: number
+    ): string {
+        const attrsFp = selectedAttributes
+            .map((id) => `${id}:${goodness01(row, id).toFixed(3)}`)
+            .join('|');
+        return [
+            anchorLat,
+            anchorLng,
+            donutRadiusPx,
+            selectedAttributes.join(','),
+            attrsFp,
+            row.locationName
+        ].join('\x1f');
+    }
+
+    function buildDonutTooltipHtml(row: CompanyMapMarkerModel): string {
+        if (selectedAttributes.length === 0) return '';
+        const lines = selectedAttributes
+            .map((attrId) => {
+                const config = LOCATION_ATTRIBUTES.find((a) => a.id === attrId);
+                if (!config) return '';
+                const val = formatAttributeValue(row, attrId);
+                return `<div class="company-map-tip-line">${escapeHtml(config.label)}: ${escapeHtml(val)}</div>`;
+            })
+            .filter(Boolean)
+            .join('');
+        return [
+            `<div class="company-map-tip-title">${escapeHtml(row.name)} · Attribute Lens</div>`,
+            `<div class="company-map-tip-muted company-map-tip-line">${escapeHtml(row.locationName)}</div>`,
+            '<hr class="company-map-tip-hr" />',
+            lines
+        ].join('');
+    }
+
+    function toggleAttributeSelection(attrId: LocationAttributeId, checked: boolean): void {
+        if (checked) {
+            if (!selectedAttributes.includes(attrId)) {
+                selectedAttributes = [...selectedAttributes, attrId];
+            }
+            return;
+        }
+        selectedAttributes = selectedAttributes.filter((id) => id !== attrId);
+    }
+
     const circleByCompanyId = new Map<string, LeafletCircleMarker>();
     const labelByCompanyId = new Map<string, LeafletMarker>();
+    const donutByLocationId = new Map<string, LeafletMarker>();
     const lastMarkerFingerprintById = new Map<string, string>();
     let openTooltipCompanyId: string | null = null;
 
@@ -165,6 +224,10 @@
             layer.removeLayer(lm);
         }
         labelByCompanyId.clear();
+        for (const dm of donutByLocationId.values()) {
+            layer.removeLayer(dm);
+        }
+        donutByLocationId.clear();
         lastMarkerFingerprintById.clear();
         openTooltipCompanyId = null;
     }
@@ -200,7 +263,6 @@
                 labelByCompanyId.delete(id);
             }
         }
-
         if (rows.length === 0) return;
 
         const latLngs: [number, number][] = rows.map((r) => [r.lat, r.lng]);
@@ -262,6 +324,95 @@
                     tip.update();
                 }
                 lastMarkerFingerprintById.set(id, fp);
+            }
+        }
+
+        const rowsByLocation = new Map<string, CompanyMapMarkerModel[]>();
+        for (const row of rows) {
+            const list = rowsByLocation.get(row.locationKey) ?? [];
+            list.push(row);
+            rowsByLocation.set(row.locationKey, list);
+        }
+
+        const nextLocationIds = new Set(rowsByLocation.keys());
+        for (const locationId of [...donutByLocationId.keys()]) {
+            if (!nextLocationIds.has(locationId) || selectedAttributes.length === 0) {
+                const dm = donutByLocationId.get(locationId);
+                if (dm) layer.removeLayer(dm);
+                donutByLocationId.delete(locationId);
+                lastMarkerFingerprintById.delete(`${locationId}__donut`);
+            }
+        }
+
+        if (selectedAttributes.length > 0) {
+            for (const [locationId, locationRows] of rowsByLocation) {
+                const representative = locationRows[0];
+                if (!representative) continue;
+                const locationCfg = LOCATIONS[representative.locationKey];
+                const anchorLat = locationCfg?.latitude ?? representative.lat;
+                const anchorLng = locationCfg?.longitude ?? representative.lng;
+                const anchorPoint = m.latLngToContainerPoint(L.latLng(anchorLat, anchorLng));
+                const requiredInnerR = locationRows.reduce((acc, cur) => {
+                    const companyPoint = m.latLngToContainerPoint(L.latLng(cur.lat, cur.lng));
+                    const distanceFromAnchor = anchorPoint.distanceTo(companyPoint);
+                    const companyExtent = distanceFromAnchor + cur.radiusPx + DONUT_PADDING_PX;
+                    return Math.max(acc, companyExtent);
+                }, 0);
+                const donutInnerR = Math.ceil(requiredInnerR);
+                const donutRadiusPx = donutOuterRadiusFromInnerPx(donutInnerR);
+                const svg = buildDonutSvg(
+                    representative,
+                    selectedAttributes,
+                    donutInnerR
+                );
+                const donutTooltipHtml = buildDonutTooltipHtml(representative);
+                const donutFp = donutVisualFingerprint(
+                    representative,
+                    anchorLat,
+                    anchorLng,
+                    donutRadiusPx
+                );
+                const prevDonutFp = lastMarkerFingerprintById.get(`${locationId}__donut`);
+                let dm = donutByLocationId.get(locationId);
+
+                if (!dm) {
+                    const icon = L.divIcon({
+                        className: 'map-attribute-donut-icon',
+                        html: svg,
+                        iconSize: [donutRadiusPx * 2, donutRadiusPx * 2],
+                        iconAnchor: [donutRadiusPx, donutRadiusPx]
+                    });
+                    dm = L.marker([anchorLat, anchorLng], {
+                        icon,
+                        pane: 'attributeDonutPane'
+                    });
+                    dm.bindTooltip(donutTooltipHtml, {
+                        sticky: false,
+                        direction: tooltipDirectionForMarker(L, m, anchorLat, anchorLng),
+                        opacity: 0.98,
+                        className: 'company-map-tooltip-wrap'
+                    });
+                    layer.addLayer(dm);
+                    donutByLocationId.set(locationId, dm);
+                    lastMarkerFingerprintById.set(`${locationId}__donut`, donutFp);
+                } else if (prevDonutFp !== donutFp) {
+                    dm.setLatLng([anchorLat, anchorLng]);
+                    dm.setIcon(
+                        L.divIcon({
+                            className: 'map-attribute-donut-icon',
+                            html: svg,
+                            iconSize: [donutRadiusPx * 2, donutRadiusPx * 2],
+                            iconAnchor: [donutRadiusPx, donutRadiusPx]
+                        })
+                    );
+                    dm.setTooltipContent(donutTooltipHtml);
+                    const tip = dm.getTooltip();
+                    if (tip) {
+                        tip.options.direction = tooltipDirectionForMarker(L, m, anchorLat, anchorLng);
+                        tip.update();
+                    }
+                    lastMarkerFingerprintById.set(`${locationId}__donut`, donutFp);
+                }
             }
         }
 
@@ -350,6 +501,10 @@
                 noWrap: true
             }).addTo(map);
 
+            const donutPane = map.createPane('attributeDonutPane');
+            donutPane.style.zIndex = '350';
+            donutPane.style.pointerEvents = 'auto';
+
             const layer = L.layerGroup().addTo(map);
             if (cancelled) {
                 map.remove();
@@ -363,8 +518,19 @@
 
             resizeObserver = new ResizeObserver(() => {
                 mountedMap?.invalidateSize({ animate: false });
+                if (mountedMap && leafletApi && markersLayer) {
+                    syncLeafletMarkers(leafletApi, mountedMap, markersLayer, markers, {
+                        fitBounds: false
+                    });
+                }
             });
             resizeObserver.observe(mapContainer);
+
+            const syncDonutsAndMarkers = () => {
+                if (!mountedMap || !leafletApi || !markersLayer) return;
+                syncLeafletMarkers(leafletApi, mountedMap, markersLayer, markers, { fitBounds: false });
+            };
+            map.on('zoomend moveend', syncDonutsAndMarkers);
 
             syncLeafletMarkers(L, map, layer, markers, { fitBounds: true });
         })();
@@ -375,6 +541,7 @@
             resizeObserver = null;
             const lg = markersLayer;
             if (lg) clearAllCompanyMapLayers(lg);
+            mountedMap?.off('zoomend moveend');
             mountedMap?.remove();
             mountedMap = null;
             mapInstance = null;
@@ -408,6 +575,33 @@
                 {presence.label}: {presence.count}
             </span>
         {/each}
+    </div>
+    <div class="relative z-10 rounded-md border border-zinc-700/80 bg-zinc-900/70 p-2">
+        <p class="mb-2 text-xs font-semibold text-zinc-200">Location Attributes</p>
+        <div class="grid grid-cols-1 gap-1 text-xs text-zinc-200 md:grid-cols-2 xl:grid-cols-3">
+            {#each LOCATION_ATTRIBUTES as attr (attr.id)}
+                <div class="map-attribute-row rounded px-1 py-0.5 hover:bg-zinc-800/70">
+                    <label class="flex min-w-0 cursor-pointer items-center gap-2">
+                        <input
+                            type="checkbox"
+                            class="h-3.5 w-3.5 accent-emerald-500"
+                            checked={selectedAttributes.includes(attr.id)}
+                            onchange={(e) =>
+                                toggleAttributeSelection(attr.id, (e.currentTarget as HTMLInputElement).checked)}
+                        />
+                        <span class="truncate">{attr.label}</span>
+                    </label>
+                    <div class="map-attribute-gradient" aria-hidden="true">
+                        <span class="map-attribute-gradient-label map-attribute-gradient-label--left">
+                            {attr.badLabel}
+                        </span>
+                        <span class="map-attribute-gradient-label map-attribute-gradient-label--right">
+                            {attr.goodLabel}
+                        </span>
+                    </div>
+                </div>
+            {/each}
+        </div>
     </div>
     <div
         bind:this={mapContainer}
@@ -483,6 +677,60 @@
         background: none !important;
         border: none !important;
         overflow: visible !important;
+    }
+
+    :global(.map-attribute-donut-icon),
+    :global(.map-attribute-donut-icon.leaflet-div-icon) {
+        background: none !important;
+        border: none !important;
+        overflow: visible !important;
+    }
+
+    :global(.map-attribute-donut-svg) {
+        display: block;
+        overflow: visible;
+        pointer-events: auto;
+    }
+
+    .map-attribute-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-width: 0;
+    }
+
+    .map-attribute-gradient {
+        position: relative;
+        flex: 0 0 132px;
+        width: 132px;
+        height: 1.05rem;
+        border-radius: 0.3rem;
+        border: 1px solid rgb(82 82 91 / 0.8);
+        background: linear-gradient(90deg, #ef4444 0%, #0b0f17 50%, #22c55e 100%);
+        overflow: hidden;
+    }
+
+    .map-attribute-gradient-label {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 0.58rem;
+        font-weight: 600;
+        line-height: 1;
+        color: #f4f4f5;
+        text-shadow:
+            0 1px 1px rgb(0 0 0 / 0.75),
+            0 0 2px rgb(0 0 0 / 0.75);
+        pointer-events: none;
+        white-space: nowrap;
+    }
+
+    .map-attribute-gradient-label--left {
+        left: 0.25rem;
+    }
+
+    .map-attribute-gradient-label--right {
+        right: 0.25rem;
     }
 
     :global(.company-map-label-root) {
