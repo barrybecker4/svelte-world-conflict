@@ -98,6 +98,8 @@ export interface MacroState {
     bitcoinAdoption: number;
     btcCirculatingSupply: number;
     companyBtcHoldings?: number;
+    /** Max game allocable BTC + preset treasury headroom (`portfolioBtcExcludedFromInGameSupply`); scarcity/utilization denominator. Synced via `refreshBitcoinSupplyLedgerInMacro`. */
+    btcSupplyScarcityDenom?: number;
     /** Annualized extra drift from net BTC buy/sell flow; decays daily under fiat/transitional. */
     btcFlowPremiumAnnual?: number;
     btcUtilizationSmoothedForMeanReversion?: number;

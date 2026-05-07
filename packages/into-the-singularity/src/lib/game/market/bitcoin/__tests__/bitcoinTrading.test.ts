@@ -73,6 +73,8 @@ describe('getBtcSupplyInfo', () => {
         const info = getBtcSupplyInfo(macro, companies);
         expect(info.maxGameHoldings).toBe(maxGameHoldings);
         expect(info.totalHeld).toBe(0);
+        expect(info.treasuryExcludedBtc).toBe(0);
+        expect(info.scarcityDenom).toBe(maxGameHoldings);
         expect(info.available).toBe(maxGameHoldings);
     });
 
@@ -85,6 +87,7 @@ describe('getBtcSupplyInfo', () => {
         const macro = makeMacro({ btcCirculatingSupply: supply });
         const info = getBtcSupplyInfo(macro, companies);
         expect(info.totalHeld).toBe(held);
+        expect(info.scarcityDenom).toBe(maxGameHoldings);
         expect(info.available).toBe(maxGameHoldings - held);
     });
 
@@ -99,10 +102,12 @@ describe('getBtcSupplyInfo', () => {
         const macro = makeMacro({ btcCirculatingSupply: supply });
         const info = getBtcSupplyInfo(macro, companies);
         expect(info.totalHeld).toBe(0);
-        expect(info.available).toBe(maxGameHoldings);
+        expect(info.treasuryExcludedBtc).toBe(1_000_000);
+        expect(info.scarcityDenom).toBe(maxGameHoldings + 1_000_000);
+        expect(info.available).toBe(maxGameHoldings + 1_000_000);
     });
 
-    it('floors available at BTC_LIQUIDITY_FLOOR when supply exhausted', () => {
+    it('floors available at BTC_LIQUIDITY_FLOOR when countable holdings fill allocable slice', () => {
         const supply = BTC_AVAILABLE_SUPPLY;
         const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
         const company = makeCompany({ portfolio: { ...createEmptyPortfolio(), bitcoin: maxGameHoldings } });
@@ -110,11 +115,46 @@ describe('getBtcSupplyInfo', () => {
         const macro = makeMacro({ btcCirculatingSupply: supply });
         const info = getBtcSupplyInfo(macro, companies);
         expect(info.totalHeld).toBe(maxGameHoldings);
+        expect(info.scarcityDenom).toBe(maxGameHoldings);
         expect(info.available).toBe(BTC_LIQUIDITY_FLOOR);
+    });
+
+    it('extra on-float BTC from a partial treasury still consumes allocable slice', () => {
+        const supply = BTC_AVAILABLE_SUPPLY;
+        const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+        const excluded = 500_000;
+        const heldOnFloat = 100_000;
+        const company = makeCompany({
+            portfolio: { ...createEmptyPortfolio(), bitcoin: excluded + heldOnFloat },
+            portfolioBtcExcludedFromInGameSupply: excluded
+        });
+        const companies = new Map([['c1', company]]);
+        const macro = makeMacro({ btcCirculatingSupply: supply });
+        const info = getBtcSupplyInfo(macro, companies);
+        expect(info.totalHeld).toBe(heldOnFloat);
+        expect(info.scarcityDenom).toBe(maxGameHoldings + excluded);
+        expect(info.available).toBe(maxGameHoldings + excluded - heldOnFloat);
     });
 });
 
 describe('applyBtcScarcityPricing', () => {
+    it('treats fully supply-reserved corporate treasury as abundant float for scarcity pricing', () => {
+        const supply = BTC_AVAILABLE_SUPPLY;
+        const maxGameHoldings = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+        const treasury = maxGameHoldings * 2;
+        const company = makeCompany({
+            portfolio: { ...createEmptyPortfolio(), bitcoin: treasury },
+            portfolioBtcExcludedFromInGameSupply: treasury
+        });
+        const companies = new Map([['c1', company]]);
+        const macro = makeMacro({ btcCirculatingSupply: supply });
+        const basePrice = 50_000;
+        const orderAmount = 1_000_000;
+        const { price, quantity } = applyBtcScarcityPricing(basePrice, orderAmount, macro, companies);
+        expect(price).toBe(basePrice);
+        expect(quantity).toBe(orderAmount / basePrice);
+    });
+
     it('returns base price and full quantity when utilization is 0', () => {
         const companies = new Map<string, Company>();
         const macro = makeMacro();

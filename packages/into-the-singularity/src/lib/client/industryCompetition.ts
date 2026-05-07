@@ -1,5 +1,6 @@
 import type { Company, GameState } from '$lib/game/types';
 import { getCompanyList } from '$lib/game/utils/companyUtils';
+import { clampNetWorthMomentumPercent } from '$lib/game/utils/formatNetWorthMomentumPercent';
 
 export interface RivalSummary {
     rival: Company;
@@ -26,7 +27,7 @@ function safeRatio(numerator: number, denominator: number): number {
 function companyMomentumPct(company: Company): number {
     const baseline = company.valuationAtStartOfYear || company.valuation || 0;
     if (baseline <= 0) return 0;
-    return safeRatio((company.netWorth ?? 0) - baseline, baseline) * 100;
+    return clampNetWorthMomentumPercent(safeRatio((company.netWorth ?? 0) - baseline, baseline) * 100);
 }
 
 function getSuggestion(me: Company, rival: Company): string {

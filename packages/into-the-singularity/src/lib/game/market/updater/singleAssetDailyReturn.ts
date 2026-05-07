@@ -42,9 +42,17 @@ function computeBaseExpectedDailyReturn(
     asset: TradableAsset,
     macro: MacroState,
     currentPrice: number,
-    now: Date
+    now: Date,
+    ctx: SingleAssetContext
 ): number {
-    let expectedReturn = calculateExpectedReturn(asset, macro, currentPrice, now, ASSET_CONFIGS);
+    let expectedReturn = calculateExpectedReturn(
+        asset,
+        macro,
+        currentPrice,
+        now,
+        ASSET_CONFIGS,
+        ctx.simulationDaysElapsed
+    );
     if (asset === 'stock_index') expectedReturn = applyStockExpectedReturnFloor(expectedReturn, macro);
     if (asset === 'bitcoin') expectedReturn = applyBitcoinExpectedReturnFloor(expectedReturn, macro);
 
@@ -97,7 +105,7 @@ export function computePreShockDailyReturn(
 ): { dailyReturn: number; burstMultiplier: number } {
     if (asset === 'stock_index') updateStockBubbleState(macro, currentPrice);
 
-    let dailyReturn = computeBaseExpectedDailyReturn(asset, macro, currentPrice, now);
+    let dailyReturn = computeBaseExpectedDailyReturn(asset, macro, currentPrice, now, ctx);
     dailyReturn = applyStockMeanReversionToDailyReturn(asset, dailyReturn, macro, currentPrice);
     let burstMultiplier = 1;
     if (asset === 'stock_index') {

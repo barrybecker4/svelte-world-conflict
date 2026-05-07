@@ -112,8 +112,8 @@
     );
     const btcUtilization = $derived.by(() => {
         if (selectedAsset !== 'bitcoin' || !macro) return 0;
-        const { totalHeld, maxGameHoldings } = getBtcSupplyInfo(macro, companies);
-        return maxGameHoldings > 0 ? totalHeld / maxGameHoldings : 0;
+        const { totalHeld, scarcityDenom } = getBtcSupplyInfo(macro, companies);
+        return scarcityDenom > 0 ? totalHeld / scarcityDenom : 0;
     });
     const isPartialFill = $derived(
         selectedAsset === 'bitcoin' &&

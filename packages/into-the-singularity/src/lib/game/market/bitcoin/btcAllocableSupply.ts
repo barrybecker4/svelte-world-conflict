@@ -1,4 +1,5 @@
-// Allocable BTC for in-game companies (excludes external-held fraction). companyBtcHoldings is synced in macroEconomy.
+// Allocable BTC for in-game companies (excludes external-held fraction).
+// Countable holdings and btcSupplyScarcityDenom sync in `refreshBitcoinSupplyLedgerInMacro` via macroEconomy game loop.
 
 import type { MacroState } from '$lib/game/types';
 import { EXTERNAL_BTC_HOLDING_FRACTION, BTC_AVAILABLE_SUPPLY } from '$lib/game/constants/gameConstants';
@@ -10,5 +11,9 @@ export function getMaxGameBtcHoldings(macro: MacroState): number {
 
 export function getCompanyBtcUtilization(macro: MacroState): number {
     const maxGameHoldings = getMaxGameBtcHoldings(macro);
-    return maxGameHoldings > 0 ? (macro.companyBtcHoldings ?? 0) / maxGameHoldings : 0;
+    const denom =
+        macro.btcSupplyScarcityDenom !== undefined && macro.btcSupplyScarcityDenom !== null
+            ? macro.btcSupplyScarcityDenom
+            : maxGameHoldings;
+    return denom > 0 ? (macro.companyBtcHoldings ?? 0) / denom : 0;
 }

@@ -6,6 +6,15 @@ export function getPortfolioBitcoinExcludedFromInGameSupply(company: Company): n
     return raw;
 }
 
+/** Sum of `portfolioBtcExcludedFromInGameSupply` (preset treasuries modeled off the in-game float). */
+export function aggregatePortfolioBtcExcludedFromInGameSupply(companies: Map<string, Company>): number {
+    let sum = 0;
+    for (const c of companies.values()) {
+        sum += getPortfolioBitcoinExcludedFromInGameSupply(c);
+    }
+    return sum;
+}
+
 /** BTC counted against in-game allocable supply / utilization / scarcity mechanics. */
 export function getPortfolioBitcoinBtcForSupplyAccounting(company: Company): number {
     const held = company.portfolio?.bitcoin ?? 0;

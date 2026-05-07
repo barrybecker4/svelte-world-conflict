@@ -1,7 +1,8 @@
 // Market price simulation and updates
 
-import type { MacroState } from '$lib/game/types';
+import type { GameState, MacroState } from '$lib/game/types';
 import type { TradableAsset } from '$lib/game/types/events';
+import { getEffectiveSimulationPacingDays } from '$lib/game/utils/simulationPacingDays';
 import { TRADABLE_ASSETS } from './assetKeys';
 import { normalRandom, updateCorrelationState } from './correlations';
 import { ASSET_CONFIGS } from './config';
@@ -25,8 +26,15 @@ export { applyBitcoinExpectedReturnFloor } from './updater/singleAssetPriceUpdat
  * Update market prices for all assets
  * Called daily in simulation
  */
-export function updateMarketPrices(macro: MacroState, currentDate: Date): void {
+export function updateMarketPrices(macro: MacroState, currentDate: Date, pacingSource?: Partial<GameState>): void {
     updateBtcUtilizationSmoothedForMeanReversion(macro);
+
+    const simulationDaysElapsed =
+        pacingSource?.config?.startDate != null && pacingSource.currentDate != null
+            ? getEffectiveSimulationPacingDays(
+                  pacingSource as Pick<GameState, 'currentDate' | 'config' | 'tickCount'>
+              )
+            : undefined;
 
     const previousInterestRate = macro.previousInterestRateForMarketPricing;
     const interestRateChange = previousInterestRate == null ? 0 : macro.interestRate - previousInterestRate;
@@ -37,7 +45,8 @@ export function updateMarketPrices(macro: MacroState, currentDate: Date): void {
         interestRateChange,
         isCorrelationBreakdown,
         correlationShock,
-        stockReferenceShock: normalRandom()
+        stockReferenceShock: normalRandom(),
+        simulationDaysElapsed
     };
 
     for (const asset of TRADABLE_ASSETS) {

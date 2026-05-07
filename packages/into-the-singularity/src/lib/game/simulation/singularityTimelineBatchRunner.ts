@@ -29,7 +29,7 @@ import { minimalGameState, minimalMacro } from '$lib/game/fixtures/minimalGameSt
 import { TECH_CATEGORIES } from '$lib/game/techTree/techTreeMilestonesTypes';
 import { updateBitcoinAdoption, updateFiatConfidence, checkMonetaryStandardTransition } from '$lib/game/macro/macroIndicators';
 import { getBitcoinTransitionPathDecision } from '$lib/game/macro/bitcoinTransitionPath';
-import { aggregateCompanyBtcHoldings } from '$lib/game/macro/runtime/updateCadence';
+import { refreshBitcoinSupplyLedgerInMacro } from '$lib/game/macro/runtime/updateCadence';
 import { updateGlobalAIPopulation } from '$lib/game/macro/runtime/aiPopulation';
 import { TECH_MILESTONES, advanceGlobalTech } from '$lib/game/techTree/techTree';
 import { wouldTransitionToBitcoin } from '$lib/game/macro/indicators/monetaryTransition';
@@ -74,7 +74,7 @@ function buildHeadlessGameState(scenario: SingularityBatchPolicyScenario): GameS
 
 function runHeadlessDailyMacroBitcoinSlice(state: GameState): void {
     const macro = state.macro;
-    macro.companyBtcHoldings = aggregateCompanyBtcHoldings(state);
+    refreshBitcoinSupplyLedgerInMacro(macro, state);
     updateBitcoinAdoption(macro, state);
     updateFiatConfidence(macro, state);
     checkMonetaryStandardTransition(macro, state);

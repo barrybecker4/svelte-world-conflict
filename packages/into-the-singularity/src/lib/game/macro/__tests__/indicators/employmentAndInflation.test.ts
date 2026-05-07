@@ -136,17 +136,40 @@ describe('updateInflation', () => {
         expect(macro.inflationRate).toBeGreaterThan(0);
     });
 
-    it('allows runaway transitional inflation when fiat confidence collapses', () => {
+    it('keeps transitional stress inflation elevated but capped when fiat confidence collapses', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0.5);
         const macro = createMacroState({
             monetaryStandard: 'transitional',
             fiatConfidence: 0,
-            gdpGrowthRate: 0.02
+            gdpGrowthRate: 0.02,
+            unemploymentRate: 0.05,
+            bitcoinAdoption: 0,
+            inflationRate: 0.06
         });
 
         updateInflation(macro, createGameState(macro));
 
         expect(macro.btcDeflationRate).toBe(0);
-        expect(macro.inflationRate).toBeGreaterThan(0.08);
+        expect(macro.inflationRate).toBeGreaterThan(0.06);
+        expect(macro.inflationRate).toBeLessThanOrEqual(0.26);
+        vi.restoreAllMocks();
+    });
+
+    it('bounds transitional targets under confidence collapse plus overheated GDP (slow Bitcoin path)', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        const macro = createMacroState({
+            monetaryStandard: 'transitional',
+            fiatConfidence: 0,
+            gdpGrowthRate: 1.2,
+            unemploymentRate: 0.05,
+            bitcoinAdoption: 25,
+            inflationRate: 0.5,
+            activeEvents: []
+        });
+        updateInflation(macro, createGameState(macro));
+        expect(macro.inflationRate).toBeLessThanOrEqual(0.26);
+        expect(macro.inflationRate).toBeGreaterThanOrEqual(0.02);
+        vi.restoreAllMocks();
     });
 
     it('pulls inflation down with stronger mean reversion when no high-inflation event is active', () => {

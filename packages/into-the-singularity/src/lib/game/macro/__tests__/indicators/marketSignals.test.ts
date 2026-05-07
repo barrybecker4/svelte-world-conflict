@@ -104,6 +104,7 @@ describe('updateBitcoinAdoption', () => {
         const gameStateWithoutHoldings = createGameState(macroWithoutHoldings);
         for (let step = 0; step < steps; step += 1) {
             updateBitcoinAdoption(macroWithoutHoldings, gameStateWithoutHoldings);
+            gameStateWithoutHoldings.tickCount = (gameStateWithoutHoldings.tickCount ?? 0) + 1;
         }
 
         const macroWithHoldings = createMacroState({
@@ -120,6 +121,7 @@ describe('updateBitcoinAdoption', () => {
 
         for (let step = 0; step < steps; step += 1) {
             updateBitcoinAdoption(macroWithHoldings, gameStateWithHoldings);
+            gameStateWithHoldings.tickCount = (gameStateWithHoldings.tickCount ?? 0) + 1;
         }
 
         vi.restoreAllMocks();

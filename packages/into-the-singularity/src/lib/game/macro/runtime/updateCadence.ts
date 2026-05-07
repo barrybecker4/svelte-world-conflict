@@ -5,7 +5,11 @@ import {
     shouldUpdateMonthly,
     shouldUpdateQuarterly
 } from '$lib/game/utils/dateUtils';
-import { getPortfolioBitcoinBtcForSupplyAccounting } from '$lib/game/company/btcSupplyAccounting';
+import {
+    aggregatePortfolioBtcExcludedFromInGameSupply,
+    getPortfolioBitcoinBtcForSupplyAccounting
+} from '$lib/game/company/btcSupplyAccounting';
+import { getMaxGameBtcHoldings } from '$lib/game/market/bitcoin/btcAllocableSupply';
 import { runGradualMultiYearQuarterlySlices } from '$lib/game/events/processor/multiYearGradualBlackSwan';
 import {
     decayBtcCirculatingSupply,
@@ -33,6 +37,18 @@ export function aggregateCompanyBtcHoldings(gameState: GameState): number {
         total += getPortfolioBitcoinBtcForSupplyAccounting(company);
     }
     return total;
+}
+
+/**
+ * Refresh countable corporate BTC aggregates and scarcity denominator before market pricing uses them.
+ * Scarcity includes preset treasury headroom (`portfolioBtcExcludedFromInGameSupply`) so large off-float
+ * corporate stacks do not falsely max out utilization Day 1.
+ */
+export function refreshBitcoinSupplyLedgerInMacro(macro: MacroState, gameState: GameState): void {
+    macro.companyBtcHoldings = aggregateCompanyBtcHoldings(gameState);
+    const allocableCeiling = getMaxGameBtcHoldings(macro);
+    const treasuryHeadroom = aggregatePortfolioBtcExcludedFromInGameSupply(gameState.companies);
+    macro.btcSupplyScarcityDenom = allocableCeiling + treasuryHeadroom;
 }
 
 export function ensurePeriodicUpdateDates(macro: MacroState, date: Date): void {

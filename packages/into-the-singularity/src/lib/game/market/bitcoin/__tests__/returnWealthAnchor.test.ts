@@ -24,6 +24,11 @@ describe('computeWealthShareAnchor', () => {
         expect(computeWealthShareAnchor(m({ btcCirculatingSupply: 0 }), 50_000, 0.1)).toBe(0);
     });
 
+    it('scales downward early in simulated calendar when simulation day count is supplied', () => {
+        expect(computeWealthShareAnchor(m(), 50_000, 0.1, 0)).toBe(0);
+        expect(computeWealthShareAnchor(m(), 50_000, 0.1, 252)).not.toBe(0);
+    });
+
     it('uses globalGdpBtc path under bitcoin standard when set', () => {
         const btcPrice = 60_000;
         const globalGdpBtc = 1_000_000;
