@@ -8,6 +8,7 @@
     import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
     import CompactNumber from '$lib/components/CompactNumber.svelte';
     import { logger } from 'multiplayer-framework/shared';
+    import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
 
     const ALL_TRADABLE_ASSETS: TradableAsset[] = [
         'stock_index',
@@ -237,6 +238,7 @@
                 error = data.error ?? 'Buy failed';
                 return;
             }
+            setOnboardingProgress(gameId, { hasDoneMarketsAction: true });
             cashAmount = 0;
             if (selectedAsset === 'bitcoin' && data.assetTrade?.quantity != null) {
                 receivedQuantity = data.assetTrade.quantity;

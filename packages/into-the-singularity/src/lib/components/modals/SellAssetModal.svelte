@@ -10,6 +10,7 @@
     import CompactNumber from '$lib/components/CompactNumber.svelte';
     import { formatCompactNumber } from '$lib/utils/compactNumberFormatting';
     import { logger } from 'multiplayer-framework/shared';
+    import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
 
     const TRADABLE_ASSETS: TradableAsset[] = [
         'stock_index',
@@ -187,6 +188,7 @@
                 error = (data as { error?: string }).error ?? 'Sell failed';
                 return;
             }
+            if (gameId) setOnboardingProgress(gameId, { hasDoneMarketsAction: true });
             quantityToSell = 0;
             handleClose();
         } catch (err) {

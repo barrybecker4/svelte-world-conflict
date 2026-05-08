@@ -453,7 +453,7 @@
         if (
             !progress.hasCompletedOnboarding &&
             progress.hasSetFirstBudget &&
-            progress.hasSeenFirstTick
+            progress.hasDoneMarketsAction
         ) {
             setOnboardingProgress(gameId, { hasCompletedOnboarding: true });
         }
