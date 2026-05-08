@@ -13,7 +13,7 @@ This script package is designed for a 4-6 minute creator video that introduces t
 ### 1) Hook (0:00-0:25)
 
 A few months ago, I posted an early look at *Into the Singularity*. 
-Back then, it was an early concept. Now it is a full strategy simulation where every decision shapes the future. 
+Now it is a full strategy simulation where every decision shapes the future. 
 You manage AI disruption, market volatility, political shocks, and even a potential monetary regime shift.
 
 If you like this content, click subscribe. My goal is to have 1 billion subscribers, and currently I only have 35.
