@@ -8,60 +8,95 @@ This script package is designed for a 4-6 minute creator video that introduces t
 - Explain the most exciting systems in plain language.
 - End with a clear, action-oriented call to play and join the community.
 
-## Runtime Target
-
-- Total: 4:45 to 5:30
-- Pacing target: visual change every 3-6 seconds
-
 ## Full Voiceover Draft
 
 ### 1) Hook (0:00-0:25)
 
 A few months ago, I posted an early look at *Into the Singularity*. 
-Back then, it was the foundation. Now it is a full strategy simulation where your weekly decisions can shape decades. 
-You are managing AI disruption, market volatility, political shocks, and even a potential monetary regime shift. 
-If you like deep strategy with real consequences, this is the new version you should see.
+Back then, it was an early concept. Now it is a full strategy simulation where every decision shapes the future. 
+You manage AI disruption, market volatility, political shocks, and even a potential monetary regime shift.
+
+If you like this content, click subscribe. My goal is to have 1 billion subscribers, and currently I only have 35.
 
 ### 2) What the Game Is (0:25-0:55)
 
-*Into the Singularity* is a multiplayer grand strategy economic simulation. 
+*Into the Singularity* is a multiplayer grand strategy simulation game. 
 You play as a CEO, choose your industry and location, and compete in a live world economy against other players and AI companies. 
 The world keeps moving, and your edge comes from adapting faster than everyone else.
 
+(show configuration)
+This new version has a simpler, Scenario based configuration as the default, 
+but still allows access to all the advanced options if you want them.
+
+First pick the number of human players. Its best played with other humans, but for this demo, I will fly solo.
+Next select the scenario that you would like. I will do an easy standard game.
+There is a Discord channel where you may be able to find other players.
+Click "create game"
+
 ### 3) Core Loop (0:55-2:10)
 
-Every week, you allocate your budget: hiring, research, marketing, lobbying, investments, and debt decisions. 
-Then the simulation runs day by day. Revenues shift, costs change, markets react, tech progresses, and world events can trigger.
+Every week, you allocate your budget, and make investment decisions. 
+You can influence the rate at which the simulation runs. Since I am the only human player, I can set the time rate directly.
 
-The challenge is in tradeoffs. 
-Do you push aggressive growth and risk liquidity? 
-Do you prioritize resilience and survive volatility? 
-Or do you invest for long-term breakthroughs while competitors chase short-term gains? 
-The game rewards players who can think in systems, not just isolated moves.
+As time progresses, you will be presented with various policy decisions and black swan events.
+Your decisions on policy shape the future direction of the game.
+Expanding the details, allows you to explore consequences in detail and even spend lobby money in increase the weight of your vote.
+
+One of the first things that you should do is review your budget allocations and adjust them, if needed.
+Budget changes take effect immediately.
+You get immediate feedback as to how your budge changes affect your product quality, brand, efficiencies, and safety.
+As technology advances, you may wish to allocate a larger portion of your payroll spend on AI.
+
+Review your workforce on the workforce page. Later in the game, you may have access to more advanced AI workers.
+
+On the research page, you can see what technologies have been unlocked and which are in the pipeline.
+you can choose to focus your research on certain technologies in order to get a competitive advantage. (hover to show images)
+
+(show markets page)
+On the Markets page, you can select assets to invest in so that your cash reserves are not eroded by inflation.
+You can make recurring buys so as to dollar cost average in and reduce risk.
+The pie chart shows your asset allocation.
+
+(world page)
+The World page shows global macro indicators and metrics.
+If any of the lines in the macro charts turn red, that is usually bad, if green, that is good.
+The vertical lines annotate significant events.
+
+The leaderboard shows how you compare to the other players globally and within your industry.
+Use Deals to negotiate agreements with other players. (click deals and one of the competitors)
 
 ### 4) Headline Systems (2:10-3:45)
 
 The biggest upgrade is how connected the systems are.
 
-First, workforce transition. You can scale with human talent, then layer in more capable AI tiers as the economy evolves. 
+You can scale with human talent, then layer in more capable AI tiers as the economy evolves. 
 Productivity goes up, but so do strategic tensions around cost, timing, and reliability.
+(proportion of payroll spent on AI)
 
-Second, the tech race. 
 Major milestones across AI, robotics, energy, biotech, quantum, and space can reshape the economy and open or close entire strategy paths.
+(show research page)
 
-Third, macro regime shifts. 
-The simulation can move through fiat dynamics and toward a Bitcoin-standard scenario, which changes inflation pressure, debt dynamics, valuation expectations, and how you think about risk.
+The simulation can move through fiat dynamics and toward a Bitcoin-standard scenario, which changes inflation pressure,
+debt dynamics, valuation expectations, and how you think about risk.
 
-Fourth, black swans and policy. 
-High-impact events and policy choices can cascade through the world, so you are never solving a static spreadsheet. 
+High-impact events and policy choices can cascade through the world, so you are never solving a static environment. 
 You are navigating an evolving future.
+
+The map shows where your company is geographically and what the various attributes of that location are (show map)
+The events page shows the full history of all events. You can filter to just certain types of events.
+
+The challenge of the game is in tradeoffs.
+Do you push aggressive growth and risk liquidity?
+Do you prioritize resilience and survive volatility?
+Or do you invest for long-term breakthroughs while competitors chase short-term gains?
+The game rewards players who can think in systems, not just isolated moves.
 
 ### 5) Why It Is Exciting Now (3:45-4:40)
 
-Compared to that first video, this version is dramatically deeper. 
-The outcomes feel emergent, not scripted. One match rewards high-conviction expansion. 
-Another punishes leverage and rewards disciplined capital allocation. 
-If you enjoy strategy games where decisions compound and the meta is driven by systems, this is where the game starts to shine."
+Compared to that first video I made, this version is dramatically deeper. 
+The outcomes are more varied and emergent.
+If you enjoy strategy games where decisions compound and the outcome is driven by systems, you should enjoy this game.
+(show batch results)
 
 ### 6) How to Join (4:40-5:10)
 
@@ -70,44 +105,12 @@ Community input is actively shaping the next wave of updates.
 
 ### 7) CTA (5:10-5:30)
 
-Jump in, run your company through the road to singularity, and tell me what happened in your playthrough. Did you dominate, adapt, or collapse under pressure? 
+Jump in, run your company through the road to singularity, and share what happened in your playthrough. 
+Did you dominate, adapt, or collapse under pressure? 
 I want to hear your strategy.
 
-## Shot List by Segment
 
-### Hook
 
-- Show old footage for 3-4 seconds, then hard cut to current UI.
-- Flash key overlays: "Major update", "Deeper simulation", "Road to singularity".
-
-### What the Game Is
-
-- Lobby/create game flow.
-- Quick views of industry and location selections.
-- Multiplayer roster or AI opponents visible.
-
-### Core Loop
-
-- Budget allocation screen with sliders/percentages.
-- Dashboard ticks advancing over time.
-- Weekly-to-daily rhythm: allocations, then simulation outcomes.
-
-### Headline Systems
-
-- Workforce panel: human + AI tier composition.
-- Research/tech progression and milestone unlock moments.
-- World/macro page with monetary context and indicators.
-- Event/policy popups showing risk and forced adaptation.
-
-### Why Now
-
-- Fast montage of contrasting moments: boom, crisis, pivot, recovery.
-- Side-by-side clips that imply different match outcomes.
-
-### How to Join + CTA
-
-- End card with game link, Discord invite, and subscribe/comment prompt.
-- Optional overlay: "Share your strategy in comments."
 
 ## Feature-to-Footage Capture Checklist (1-2 clips each)
 
@@ -120,26 +123,9 @@ I want to hear your strategy.
 - Fiat-to-Bitcoin transition context or related macro indicators.
 - Wealth + humanity framing in score/end-state context.
 
-## Subtitle-Friendly High-Retention Lines
-
-- "This is not a static economy. It fights back."
-- "One weekly decision can cost you a decade."
-- "You are not optimizing a build. You are navigating a future."
-- "The meta changes because the world changes."
-- "Wealth alone does not define the win."
-
-## Recording and Trimming Pass
-
-Use this flow after recording to keep the final cut in the target runtime:
-
-1. Record one clean take per segment using the timestamps above.
-2. Remove repeated qualifiers ("basically", "kind of", "just") and long pauses.
-3. Tighten each segment by 5-10% if total runtime exceeds 5:30.
-4. Keep the strongest visual every 3-6 seconds during system explanations.
-5. Preserve emotional emphasis in Hook, Why Now, and CTA before trimming technical details.
 
 ## Publishing Notes
 
-- Title idea: "Into the Singularity Is Now a Deep Strategy Simulation (Major Update)"
+- Title idea: "Into the Singularity (Major Update)"
 - Thumbnail text options: "The Economy Fights Back" / "Can You Survive the Singularity?"
-- Pinned comment prompt: "What strategy would you start with: aggressive growth, resilient defense, or long-horizon R&D?"
+
