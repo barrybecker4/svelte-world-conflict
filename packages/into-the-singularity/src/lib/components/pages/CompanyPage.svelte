@@ -24,7 +24,6 @@
     import { logger } from 'multiplayer-framework/shared';
     import CompanySelector from '$lib/components/pages/CompanySelector.svelte';
     import CompanyOverview from '$lib/components/pages/company/CompanyOverview.svelte';
-    import CompanyMacroDrivers from '$lib/components/pages/company/CompanyMacroDrivers.svelte';
     import FinancialMetrics from '$lib/components/pages/company/FinancialMetrics.svelte';
     import StockPriceSection from '$lib/components/pages/company/StockPriceSection.svelte';
     import CostBreakdownSection from '$lib/components/pages/company/CostBreakdownSection.svelte';
@@ -294,10 +293,6 @@
         return getHistoryForPeriod(chartMacroHistory, timePeriod, chartWindowEndDate);
     });
 
-    const gdpGrowthRecentForDrivers = $derived.by(() =>
-        historyData.slice(-10).map((d) => d.indicators.gdpGrowthRate)
-    );
-
     const sharePriceChartData = $derived.by((): SharePriceChartResult => {
         if (!selectedCompany || !macro) {
             return { labels: [], datasets: [] };
@@ -402,11 +397,6 @@
                 viewerFounderId={playerId}
             />
         </div>
-        <CompanyMacroDrivers
-            company={selectedCompany}
-            macro={macro}
-            gdpGrowthRecent={gdpGrowthRecentForDrivers}
-        />
     </div>
 {/if}
 {#if !selectedCompany || !macro}
