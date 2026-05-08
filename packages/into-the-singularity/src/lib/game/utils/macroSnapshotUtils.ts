@@ -41,6 +41,8 @@ export function createMacroSnapshotFromMacro(macro: MacroState): MacroHistorySna
         aiWorkforcePercentage: calculateAIWorkforcePercentage(macro),
         aiProductivityGain: macro.aiProductivityGain,
         globalPopulation: macro.globalPopulation,
+        biologicalHumanPopulation: macro.biologicalHumanPopulation,
+        digitalHumanPopulation: macro.digitalHumanPopulation,
         globalAIPopulationTotal: macro.globalAIPopulation.total,
         effectiveLifeExpectancy: getEffectiveLifeExpectancy(macro),
         politicalStabilityRaw: macro.politicalStability,

@@ -114,7 +114,11 @@ export function applyEnergyCostChange(effect: EventEffect, macro: MacroState): v
 export function applyPopulationChange(effect: EventEffect, macro: MacroState): void {
     if (effect.type !== 'population_change') return;
     const changeFactor = 1 + effect.absolute;
-    macro.globalPopulation = Math.max(0, macro.globalPopulation * changeFactor);
+    const biological = Math.max(0, macro.biologicalHumanPopulation ?? macro.globalPopulation ?? 0);
+    const digital = Math.max(0, macro.digitalHumanPopulation ?? 0);
+    macro.biologicalHumanPopulation = Math.max(0, biological * changeFactor);
+    macro.digitalHumanPopulation = digital;
+    macro.globalPopulation = macro.biologicalHumanPopulation + macro.digitalHumanPopulation;
     macro.laborForce = Math.max(0, macro.laborForce * changeFactor);
 }
 

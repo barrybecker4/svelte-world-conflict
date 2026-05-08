@@ -317,8 +317,8 @@ export const POLICY_NARRATIVE_EVENTS: BlackSwanEvent[] = [
         primaryEffects: [
             {
                 type: 'population_change',
-                absolute: -0.12,
-                description: 'Biological population collapses under engineered scarcity'
+                absolute: -0.45,
+                description: 'Biological population enters a steep collapse under engineered scarcity'
             },
             { type: 'fear_index_change', absolute: 80, description: 'Survivors understand the hierarchy too late' },
             {

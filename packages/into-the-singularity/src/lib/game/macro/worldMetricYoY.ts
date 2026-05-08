@@ -118,6 +118,8 @@ function formatSignedScoreDelta(delta: number): string {
 
 export function computeWorldPageYoY(macro: MacroState, history: MacroHistoryEntry[], currentDate: Date): {
     globalPopulation: YoYVisible;
+    biologicalHumanPopulation: YoYVisible;
+    digitalHumanPopulation: YoYVisible;
     lifeExpectancy: YoYVisible;
     globalAIPopulation: YoYVisible;
     globalGdp: YoYVisible;
@@ -139,6 +141,12 @@ export function computeWorldPageYoY(macro: MacroState, history: MacroHistoryEntr
     const b = findYearAgoBaselineEntry(history, currentDate)?.indicators ?? null;
     const bPop = findYearAgoBaselineEntry(history, currentDate, { requireIndicatorField: 'globalPopulation' })
         ?.indicators;
+    const bBiologicalPop = findYearAgoBaselineEntry(history, currentDate, {
+        requireIndicatorField: 'biologicalHumanPopulation'
+    })?.indicators;
+    const bDigitalPop = findYearAgoBaselineEntry(history, currentDate, {
+        requireIndicatorField: 'digitalHumanPopulation'
+    })?.indicators;
     const bLe = findYearAgoBaselineEntry(history, currentDate, { requireIndicatorField: 'effectiveLifeExpectancy' })
         ?.indicators;
     const bAiTot = findYearAgoBaselineEntry(history, currentDate, {
@@ -174,6 +182,28 @@ export function computeWorldPageYoY(macro: MacroState, history: MacroHistoryEntr
                 return `${sign}${Math.abs(d).toFixed(1)}`;
             },
             'life expectancy'
+        );
+    })();
+
+    const biologicalHumanPopulation = ((): YoYVisible => {
+        if (bBiologicalPop?.biologicalHumanPopulation == null || macro.biologicalHumanPopulation == null) return hidden();
+        return classifyArrow(
+            macro.biologicalHumanPopulation - bBiologicalPop.biologicalHumanPopulation,
+            true,
+            EPS_POP,
+            formatSignedCompactInt,
+            'biological human population'
+        );
+    })();
+
+    const digitalHumanPopulation = ((): YoYVisible => {
+        if (bDigitalPop?.digitalHumanPopulation == null || macro.digitalHumanPopulation == null) return hidden();
+        return classifyArrow(
+            macro.digitalHumanPopulation - bDigitalPop.digitalHumanPopulation,
+            true,
+            EPS_POP,
+            formatSignedCompactInt,
+            'digital human population'
         );
     })();
 
@@ -395,6 +425,8 @@ export function computeWorldPageYoY(macro: MacroState, history: MacroHistoryEntr
 
     return {
         globalPopulation,
+        biologicalHumanPopulation,
+        digitalHumanPopulation,
         lifeExpectancy,
         globalAIPopulation,
         globalGdp,

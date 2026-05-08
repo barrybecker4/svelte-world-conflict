@@ -120,6 +120,8 @@ export function createInitialMacroState(config: GameConfiguration): MacroState {
         techProgressMultiplier: Object.fromEntries(TECH_CATEGORIES.map(category => [category, 1.0])),
         globalTechProgressPolicyMultiplier: 1.0,
         globalPopulation: 8_000_000_000,
+        biologicalHumanPopulation: 8_000_000_000,
+        digitalHumanPopulation: 0,
         populationGrowthRateMultiplier: 1.0,
         lifeExpectancy: 75,
         ubiAmount: 0,

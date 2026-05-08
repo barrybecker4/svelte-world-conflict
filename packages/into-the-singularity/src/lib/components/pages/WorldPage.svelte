@@ -129,6 +129,7 @@
     );
 
     let currentAIWorkforcePct = $derived(macro ? calculateAIWorkforcePercentage(macro) : 0);
+    let hasDigitalHumans = $derived((macro?.digitalHumanPopulation ?? 0) > 0);
     const industryRival = $derived.by(() => (gameStateData && company ? getNearestRivalSummary(gameStateData, company) : null));
 
     const riskDeck = $derived(
@@ -226,14 +227,28 @@
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
-                            Global Population
-                            <MetricTooltip text="Total human population worldwide. Population growth affects economic demand and market size." />
+                            {hasDigitalHumans ? 'Biological Human Population' : 'Global Population'}
+                            <MetricTooltip text={hasDigitalHumans
+                                ? 'Total number of biological humans. After substrate conflict events, this value can decline even while digital humans grow.'
+                                : 'Total human population worldwide. Population growth affects economic demand and market size.'} />
                         </div>
                         <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
-                            <div class="text-base font-semibold"><CompactNumber value={macro.globalPopulation} /></div>
-                            {#if worldYoY}<WorldMetricYoY yoy={worldYoY.globalPopulation} />{/if}
+                            <div class="text-base font-semibold"><CompactNumber value={macro.biologicalHumanPopulation ?? macro.globalPopulation} /></div>
+                            {#if worldYoY}<WorldMetricYoY yoy={worldYoY.biologicalHumanPopulation} />{/if}
                         </div>
                     </div>
+                    {#if hasDigitalHumans}
+                        <div>
+                            <div class="text-xs text-gray-400 flex items-center">
+                                Digital Human Population
+                                <MetricTooltip text="Total uploaded digital humans. This can accelerate as upload technology matures and compute capacity scales." />
+                            </div>
+                            <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
+                                <div class="text-base font-semibold"><CompactNumber value={macro.digitalHumanPopulation ?? 0} /></div>
+                                {#if worldYoY}<WorldMetricYoY yoy={worldYoY.digitalHumanPopulation} />{/if}
+                            </div>
+                        </div>
+                    {/if}
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             Life Expectancy
