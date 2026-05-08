@@ -30,6 +30,8 @@ export interface MacroHistorySnapshot {
     aiProductivityGain?: number;
     /** YoY World page; omitted in older persisted history. */
     globalPopulation?: number;
+    biologicalHumanPopulation?: number;
+    digitalHumanPopulation?: number;
     globalAIPopulationTotal?: number;
     effectiveLifeExpectancy?: number;
     politicalStabilityRaw?: number;
@@ -129,6 +131,10 @@ export interface MacroState {
 
     /** Persons; whole units at rest after normalize. */
     globalPopulation: number;
+    /** Persons; whole units at rest after normalize. */
+    biologicalHumanPopulation?: number;
+    /** Persons; whole units at rest after normalize. */
+    digitalHumanPopulation?: number;
     populationGrowthRateMultiplier?: number;
     humanLaborScarcityMultiplier?: number;
     lifeExpectancy: number;

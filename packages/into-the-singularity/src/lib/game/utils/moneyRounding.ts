@@ -147,6 +147,9 @@ export function normalizeMacroWholeUnitFields(macro: MacroState): void {
     macro.ubiAmount = roundMoney(macro.ubiAmount ?? 0);
     macro.laborForce = roundMoney(macro.laborForce ?? 0);
     macro.globalPopulation = roundMoney(macro.globalPopulation ?? 0);
+    macro.biologicalHumanPopulation = roundMoney(macro.biologicalHumanPopulation ?? macro.globalPopulation ?? 0);
+    macro.digitalHumanPopulation = roundMoney(macro.digitalHumanPopulation ?? 0);
+    macro.globalPopulation = macro.biologicalHumanPopulation + macro.digitalHumanPopulation;
 
     const gap = macro.globalAIPopulation;
     if (gap) {
