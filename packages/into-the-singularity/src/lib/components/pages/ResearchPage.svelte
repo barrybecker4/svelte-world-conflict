@@ -10,9 +10,6 @@
     import { getMilestone } from '$lib/game/techTree/techTreeMilestones';
     import { getPatent, type Patent } from '$lib/game/patents/patents';
     import { INDUSTRIES } from '$lib/game/constants';
-    import { TECH_CATEGORIES } from '$lib/game/techTree/techTreeMilestonesTypes';
-    import { formatMultiplierCompactValue } from '$lib/game/macro/multiplierFeedback';
-
     let company = $derived($currentCompany);
 
     const unlockedPatentDetails = $derived(
@@ -23,13 +20,6 @@
     let macro = $derived($macroState);
     let gameStateSnapshot = $derived($gameState);
     let mode = $derived($currencyMode);
-    const techMultiplierRows = $derived(
-        TECH_CATEGORIES.map((category) => ({
-            category,
-            label: category.toUpperCase(),
-            value: macro?.techProgressMultiplier?.[category] ?? 1
-        }))
-    );
     let gameId = $derived($page.params.gameId);
     let playerId = $derived.by(() => {
         if (typeof window === 'undefined' || !gameId) return null;
@@ -100,7 +90,7 @@
                 {/if}
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
                 <div class="game-panel p-4">
                     <h3 class="text-lg font-semibold mb-2">R&D Status</h3>
                     <div class="grid grid-cols-2 gap-3">
@@ -125,10 +115,6 @@
                         <div>
                             <div class="text-xs text-gray-400">Unlocked Milestones</div>
                             <div class="text-base font-semibold">{company.techState.unlockedMilestones.length}</div>
-                        </div>
-                        <div>
-                            <div class="text-xs text-gray-400">Unlocked Patents</div>
-                            <div class="text-base font-semibold">{unlockedPatentDetails.length}</div>
                         </div>
                     </div>
                 </div>
@@ -158,24 +144,6 @@
                     {#if unlockedPatentDetails.length === 0}
                         <p class="text-gray-400 text-xs">No patents unlocked yet. R&D spending advances your next industry patent.</p>
                     {/if}
-                </div>
-
-                <div class="game-panel p-4">
-                    <h3 class="text-lg font-semibold mb-2">Tech Progress Multipliers</h3>
-                    <div class="space-y-1 text-xs">
-                        <div class="flex items-center justify-between border-b border-gray-800 pb-1 mb-1">
-                            <span class="text-gray-400">Global</span>
-                            <span class="font-semibold text-cyan-300">
-                                {formatMultiplierCompactValue(macro.globalTechProgressPolicyMultiplier ?? 1)}
-                            </span>
-                        </div>
-                        {#each techMultiplierRows as row}
-                            <div class="flex items-center justify-between">
-                                <span class="text-gray-400">{row.label}</span>
-                                <span class="font-semibold">{formatMultiplierCompactValue(row.value)}</span>
-                            </div>
-                        {/each}
-                    </div>
                 </div>
 
             </div>
