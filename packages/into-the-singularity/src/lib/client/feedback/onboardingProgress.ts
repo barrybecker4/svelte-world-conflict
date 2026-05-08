@@ -14,6 +14,8 @@ export interface OnboardingProgress {
     gameId: string;
     hasSetFirstBudget: boolean;
     hasSeenFirstTick: boolean;
+    /** Successful buy/sell (or equivalent) on the Markets page. */
+    hasDoneMarketsAction: boolean;
     hasCompletedFirstPolicyVote: boolean;
     hasSeenFirstBlackSwan: boolean;
     hasCompletedOnboarding: boolean;
@@ -24,6 +26,7 @@ function defaultProgress(gameId: string): OnboardingProgress {
         gameId,
         hasSetFirstBudget: false,
         hasSeenFirstTick: false,
+        hasDoneMarketsAction: false,
         hasCompletedFirstPolicyVote: false,
         hasSeenFirstBlackSwan: false,
         hasCompletedOnboarding: false
@@ -40,6 +43,7 @@ function loadRaw(): OnboardingProgress | null {
             gameId: parsed.gameId,
             hasSetFirstBudget: Boolean(parsed.hasSetFirstBudget),
             hasSeenFirstTick: Boolean(parsed.hasSeenFirstTick),
+            hasDoneMarketsAction: Boolean(parsed.hasDoneMarketsAction),
             hasCompletedFirstPolicyVote: Boolean(parsed.hasCompletedFirstPolicyVote),
             hasSeenFirstBlackSwan: Boolean(parsed.hasSeenFirstBlackSwan),
             hasCompletedOnboarding: Boolean(parsed.hasCompletedOnboarding)
