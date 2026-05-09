@@ -61,6 +61,14 @@ describe('updateGameState lastUpdateAt guard', () => {
         expect(get(gameState)?.tickCount).toBe(2);
     });
 
+    it('after budget-style apply bumps lastUpdateAt, ignores stale WS with lower lastUpdateAt at same tick', () => {
+        initializeGameState(serializedSnapshot(1), 'p1', 'g1');
+        updateGameState(serializedSnapshot(1), 'p1', 'g1', { lastUpdateAt: 200 });
+        updateGameState(serializedSnapshot(1), 'p1', 'g1', { lastUpdateAt: 400, forceApply: true });
+        updateGameState(serializedSnapshot(1), 'p1', 'g1', { lastUpdateAt: 250 });
+        expect(get(gameState)?.tickCount).toBe(1);
+    });
+
     it('applies updates without lastUpdateAt meta (local / legacy callers)', () => {
         initializeGameState(serializedSnapshot(0), 'p1', 'g1');
         updateGameState(serializedSnapshot(5), 'p1', 'g1');
