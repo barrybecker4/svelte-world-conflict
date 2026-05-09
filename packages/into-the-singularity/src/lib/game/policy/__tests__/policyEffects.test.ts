@@ -231,7 +231,8 @@ describe('applyPolicyDecisionEffects', () => {
         applyPolicyDecisionEffects(macro, question, 'yes');
 
         const robotics = macro.techProgressMultiplier?.robotics ?? 1;
-        expect(robotics).toBeGreaterThan(0.99);
+        // Explicit antiTechDrag 0.01 dominates antiTechWeight; drag is score × scale (no inferred fear).
+        expect(robotics).toBeCloseTo(1 - 0.01 * 1.15, 10);
     });
 
     it('scales inferred anti-tech by antiTechWeight when antiTechDrag is unset', () => {

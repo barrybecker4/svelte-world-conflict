@@ -37,8 +37,8 @@ const NUMERIC_MACRO_FIELDS = new Set([
 /** Floor for per-category `techProgressMultiplier` from policy; aligned with daily progress clamp in `techProgress.ts`. */
 export const MIN_POLICY_TECH_MULTIPLIER = 0.25;
 export const MAX_POLICY_TECH_MULTIPLIER = 2.15;
-const MAX_POLICY_ANTI_TECH_DRAG_PER_DECISION = 0.5;
-const POLICY_ANTI_TECH_DRAG_SCALE = 0.95;
+const MAX_POLICY_ANTI_TECH_DRAG_PER_DECISION = 0.54;
+const POLICY_ANTI_TECH_DRAG_SCALE = 1.15;
 
 type FieldBounds = { min: number; max: number } | ((macro: MacroState) => { min: number; max: number });
 
@@ -142,7 +142,7 @@ function applyAntiTechPolicyDrag(macro: MacroState, effects: PolicyEffectDescrip
     const mods = macro.techProgressMultiplier ?? (macro.techProgressMultiplier = {});
     const averageCurrent =
         TECH_CATEGORIES.reduce((sum, category) => sum + (mods[category] ?? 1.0), 0) / TECH_CATEGORIES.length;
-    const persistenceBias = Math.max(0, Math.min(0.12, (1 - averageCurrent) * 0.35));
+    const persistenceBias = Math.max(0, Math.min(0.15, (1 - averageCurrent) * 0.4));
     const drag = Math.min(
         MAX_POLICY_ANTI_TECH_DRAG_PER_DECISION,
         score * POLICY_ANTI_TECH_DRAG_SCALE + persistenceBias

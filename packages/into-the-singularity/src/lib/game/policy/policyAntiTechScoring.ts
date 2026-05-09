@@ -14,9 +14,9 @@ function isTechProgressMultiplierLikeField(macroField: string): boolean {
  * Tune here instead of scattering literals in `policyEffects`.
  */
 export const POLICY_ANTI_TECH_WEIGHTS = {
-    techProgressNegativeDelta: 2.4,
-    techProgressShortfallAbsolute: 2.2,
-    aiProductivityNegativeDelta: 3.1,
+    techProgressNegativeDelta: 2.7,
+    techProgressShortfallAbsolute: 2.46,
+    aiProductivityNegativeDelta: 3.47,
     /**
      * Positive GDP / AI productivity deltas feed macro tech impulse (`computeMacroTechImpulseCore`).
      * Used only for **branch comparison** (e.g. balance tests), not for `applyAntiTechPolicyDrag`, so a
@@ -25,10 +25,10 @@ export const POLICY_ANTI_TECH_WEIGHTS = {
     aiProductivityPositiveDelta: 3.4,
     gdpGrowthPositiveDelta: 2.6,
     /** Applied to raw `macro_delta` value; runtime scales fear by ×100 elsewhere. */
-    fearIndexPositiveDeltaPerUnit: 0.038,
-    politicalStabilityNegativeDelta: 1.5,
-    energyCostIncreaseDelta: 2.1,
-    energyCostAbsoluteAboveOne: 1.8
+    fearIndexPositiveDeltaPerUnit: 0.0426,
+    politicalStabilityNegativeDelta: 1.68,
+    energyCostIncreaseDelta: 2.35,
+    energyCostAbsoluteAboveOne: 2.02
 } as const;
 
 /**

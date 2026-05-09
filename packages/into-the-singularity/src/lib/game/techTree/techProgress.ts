@@ -59,7 +59,7 @@ const TECH_POLICY_CLIMATE_IMPULSE_EXPONENT = 0.9;
  * Kept deliberately low so avg multipliers near `MIN_POLICY_TECH_MULTIPLIER` materially shrink shared impulse
  * (otherwise singularity year barely moves between all-pro vs all-anti policy runs).
  */
-const MIN_TECH_POLICY_CLIMATE_IMPULSE_FACTOR = 0.32;
+const MIN_TECH_POLICY_CLIMATE_IMPULSE_FACTOR = 0.27;
 const MAX_TECH_POLICY_CLIMATE_IMPULSE_FACTOR = 1.5;
 
 /**
@@ -67,7 +67,7 @@ const MAX_TECH_POLICY_CLIMATE_IMPULSE_FACTOR = 1.5;
  * enjoyed the same feedback acceleration as a pro-tech one. Scale the bonus by the policy climate
  * so anti-tech worlds decelerate compounding and pro-tech worlds keep most of it.
  */
-const MIN_POLICY_CLIMATE_MOMENTUM_SCALE = 0.38;
+const MIN_POLICY_CLIMATE_MOMENTUM_SCALE = 0.33;
 const MAX_POLICY_CLIMATE_MOMENTUM_SCALE = 1.32;
 
 /**
