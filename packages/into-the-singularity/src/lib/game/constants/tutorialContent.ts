@@ -126,7 +126,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
             'To join a game, pick an open player slot in the lobby (or paste a game link / ID on the home screen).',
             'Game IDs for Into the Singularity start with <b>its-</b>.',
             "If a game is pending, you'll see a waiting room until the host starts it.",
-            'You can use the <a href="https://discord.gg/us7HrpYk" target="_blank" rel="noopener noreferrer">Discord server</a> to find others interested in playing.'
+            'You can use the <a href="https://discord.gg/jRBq263xqs" target="_blank" rel="noopener noreferrer">Discord server</a> to find others interested in playing.'
         ]
     }
 ];
