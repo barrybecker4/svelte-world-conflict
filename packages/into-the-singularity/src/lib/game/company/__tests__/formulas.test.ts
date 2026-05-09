@@ -11,6 +11,7 @@ import {
     suggestedBusinessUnitValue
 } from '$lib/game/company/formulas';
 import { calculateAnnualRevenue, getMonetaryStandardRevenueMultiplier } from '$lib/game/company/formulas/revenue';
+import { getEffectiveGlobalGdpBtc } from '$lib/game/company/market/tam';
 import { makeCompany, makeMacro } from '$lib/game/company/testUtils/factories';
 import { getPatentsForIndustry } from '$lib/game/patents/patents';
 
@@ -293,6 +294,34 @@ describe('calculateValuation', () => {
         const macro = makeMacro({ monetaryStandard: 'fiat' });
         const valuation = calculateValuation(company, macro);
         expect(valuation).toBeGreaterThan(annualEarnings);
+    });
+
+    it('under Bitcoin uses effective BTC GDP when macro.globalGdpBtc is unset (matches TAM / revenue path)', () => {
+        const company = makeCompany({
+            industry: 'ai_ml',
+            trailingAnnualRevenue: 5e6,
+            marketShare: 2,
+            profitMargin: 0.15,
+            cash: 100,
+            totalDebt: 0
+        });
+        const withUnsetField = makeMacro({
+            monetaryStandard: 'bitcoin',
+            globalGdpBtc: undefined,
+            btcPerDollarAtTransition: 1e-8,
+            globalGdp: 50e12
+        });
+        const withField = makeMacro({
+            monetaryStandard: 'bitcoin',
+            globalGdpBtc: getEffectiveGlobalGdpBtc(withUnsetField),
+            btcPerDollarAtTransition: 1e-8,
+            globalGdp: 50e12
+        });
+        const vUnset = calculateValuation(company, withUnsetField);
+        const vField = calculateValuation(company, withField);
+        expect(vUnset).toBeGreaterThan(0);
+        expect(vField).toBeGreaterThan(0);
+        expect(Math.abs(vUnset - vField) / Math.max(vField, 1)).toBeLessThan(0.02);
     });
 });
 

@@ -5,6 +5,7 @@ import {
     GDP_VELOCITY_AT_BTC_TRANSITION,
     GDP_VELOCITY_MAX_EXTRA_FROM_AI
 } from '$lib/game/constants/bitcoinConstants';
+import { getEffectiveGlobalGdpBtc } from '$lib/game/company/market/tam';
 import { getIndustryPriceSalesRatio } from '$lib/game/constants/gameConstants';
 import { calculateBudgetAllocationEfficiency } from '$lib/game/constants/industryBudgetPreferences';
 import { calculateAIWorkforcePercentage } from '$lib/game/macro/indicators/caps';
@@ -92,17 +93,17 @@ function calculateCommonValuationMultiple(company: Company, macro: MacroState): 
 function calculateBitcoinOperationalValuation(
     annualRevenue: number,
     macro: MacroState,
-    effectiveMultiple: number
+    effectiveMultiple: number,
+    gdpBtcForShare: number
 ): number {
-    const gdpBtc = macro.globalGdpBtc;
-    if (gdpBtc == null || gdpBtc <= 0) {
+    if (gdpBtcForShare <= 0 || !Number.isFinite(gdpBtcForShare)) {
         return 0;
     }
 
     const supply = macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
     const allocableSupply = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
     const effectiveVelocity = getEffectiveVelocityForValuation(macro);
-    const revenueShare = Math.min(1, annualRevenue / gdpBtc);
+    const revenueShare = Math.min(1, annualRevenue / gdpBtcForShare);
     return allocableSupply * revenueShare * (effectiveMultiple / effectiveVelocity);
 }
 
@@ -136,9 +137,10 @@ export function calculateValuation(company: Company, macro: MacroState): number 
     }
 
     const effectiveMultiple = calculateCommonValuationMultiple(company, macro);
+    const gdpBtcEffective = getEffectiveGlobalGdpBtc(macro);
     const operationalValuation =
-        macro.monetaryStandard === 'bitcoin' && (macro.globalGdpBtc ?? 0) > 0
-            ? calculateBitcoinOperationalValuation(annualRevenue, macro, effectiveMultiple)
+        macro.monetaryStandard === 'bitcoin' && gdpBtcEffective > 0
+            ? calculateBitcoinOperationalValuation(annualRevenue, macro, effectiveMultiple, gdpBtcEffective)
             : calculateNominalOperationalValuation(annualRevenue, effectiveMultiple);
 
     let valuation = applyNetCashToValuation(operationalValuation, company, annualRevenue, macro.monetaryStandard);

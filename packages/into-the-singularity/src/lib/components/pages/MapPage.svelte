@@ -85,7 +85,7 @@
     function formatNetWorthDisplay(m: CompanyMapMarkerModel): string {
         if (!macro) return String(m.netWorth ?? 0);
         if (macro.monetaryStandard === 'bitcoin') {
-            return formatBitcoinAmountOrThrow(m.netWorth ?? 0, macro, 'Net worth');
+            return formatBitcoinAmountOrThrow(m.netWorth ?? 0, macro, 'Net worth', 'none');
         }
         return formatCurrency(m.netWorth);
     }

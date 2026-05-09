@@ -17,8 +17,24 @@ export {
     toNumeraireForDisplayCost
 };
 
-export function formatBitcoinAmountOrThrow(btc: number, macro: MacroState | null | undefined, label: string): string {
+/**
+ * `allocableBtcPool`: cap at the slice of circulating supply companies compete for (see `EXTERNAL_BTC_HOLDING_FRACTION`).
+ * Use for literal BTC balances (cash, portfolio BTC) where the game enforces that pool.
+ * `none`: format any finite BTC amount — use for nominal wealth (net worth, valuation, debt, credit) denominated in BTC;
+ * those can exceed the allocable pool because equity is mark-to-market, not a sum of physical coins.
+ */
+export type BitcoinAmountCapMode = 'allocableBtcPool' | 'none';
+
+export function formatBitcoinAmountOrThrow(
+    btc: number,
+    macro: MacroState | null | undefined,
+    label: string,
+    capMode: BitcoinAmountCapMode = 'allocableBtcPool'
+): string {
     if (!Number.isFinite(btc)) return `${label}: invalid (not a number)`;
+    if (capMode === 'none') {
+        return formatBitcoinAmount(btc);
+    }
     const cap = getDisplayCapSupply(macro);
     if (btcAmountExceedsDisplayCap(btc, cap)) return `${label}: exceeds supply (max ${formatBitcoinAmount(cap)})`;
     return formatBitcoinAmount(btc);

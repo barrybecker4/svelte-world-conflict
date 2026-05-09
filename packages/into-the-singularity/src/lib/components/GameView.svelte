@@ -15,6 +15,7 @@
     import { registerLocalPolicyVoteAck, clearLocalPolicyVoteAck } from '$lib/stores/mergePendingPolicyVotes';
     import { currencyMode, toggleCurrencyMode } from '$lib/stores/currencyDisplay';
     import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil } from '$lib/utils/currencyFormatting';
+    import { formatBitcoinAmountOrThrow } from '$lib/game/utils/currencyDisplay';
     import { formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import type {
@@ -181,6 +182,18 @@
     let players = $state<PlayerRecord[]>([]);
     let humanPlayerIdsSet = $derived(new Set(players.filter((p) => !p.isAI).map((p) => p.playerId)));
     let mode = $derived($currencyMode);
+
+    /** End-game standings only show net worth; under Bitcoin standard that can exceed the allocable-coins pool (equity is not literal supply). */
+    function formatEndGameStandingCurrency(amount: number | null | undefined): string {
+        const v = amount ?? 0;
+        const m = macro;
+        if (!m) return String(v);
+        if (m.monetaryStandard === 'bitcoin') {
+            return formatBitcoinAmountOrThrow(v, m, 'Net worth', 'none');
+        }
+        return formatCurrencyUtil(v, m, mode);
+    }
+
     let myPlayerName = $derived(playerName);
     let victoryDialogDismissed = $state(false);
     let gameOverDismissed = $state(false);
@@ -1286,7 +1299,7 @@
             endDate={gameStatus === 'COMPLETED' ? gameStateData?.currentDate : null}
             standings={endGameStandings}
             myStats={endGameMyStats}
-            formatCurrency={(amount) => (macro ? formatCurrencyUtil(amount ?? 0, macro, mode) : String(amount ?? 0))}
+            formatCurrency={formatEndGameStandingCurrency}
             onViewRecap={openGameRecap}
             onPlayAgain={() => { playClick(); victoryDialogDismissed = true; goto('/'); }}
         />
@@ -1301,7 +1314,7 @@
             diagnosticMessage={gameOverWinnerDiagnostic}
             standings={endGameStandings}
             myStats={endGameMyStats}
-            formatCurrency={(amount) => (macro ? formatCurrencyUtil(amount ?? 0, macro, mode) : String(amount ?? 0))}
+            formatCurrency={formatEndGameStandingCurrency}
             onViewRecap={openGameRecap}
             onPlayAgain={() => { playClick(); gameOverDismissed = true; goto('/'); }}
             eventLog={recapEventLog}
@@ -1321,7 +1334,7 @@
             standings={endGameStandings}
             myStats={endGameMyStats}
             eventLog={recapEventLog}
-            formatCurrency={(amount) => (macro ? formatCurrencyUtil(amount ?? 0, macro, mode) : String(amount ?? 0))}
+            formatCurrency={formatEndGameStandingCurrency}
             formatGameDate={formatGameDate}
             onPlayAgain={() => { playClick(); showGameRecap = false; goto('/'); }}
             gameId={gameId}

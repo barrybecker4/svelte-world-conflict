@@ -17,6 +17,14 @@ export const GDP_VELOCITY_AT_BTC_TRANSITION = 1;
 /** Max additional money velocity from AI workforce (sqrt of AI share). Set to 0 so nominal GDP in BTC never exceeds allocable supply (no BTC-equivalent flows above supply). */
 export const GDP_VELOCITY_MAX_EXTRA_FROM_AI = 0;
 
+/**
+ * Daily sanity (`clampBitcoinStandardPortfolioNotional`): max mark-to-market portfolio notional
+ * (indices + other companies' stock) per firm, as a multiple of `btcCirculatingSupply`.
+ * Kept small (few× supply) so net worth cannot imply hundreds of millions of BTC from index/stake marks
+ * while still allowing large in-game portfolios vs literal coin pools.
+ */
+export const BTC_PORTFOLIO_NOTIONAL_CAP_SUPPLY_MULT = 5;
+
 /** When allocable supply gets scarce, price escalates. Base multiplier at utilization=1. */
 export const BTC_SCARCITY_BASE_MULTIPLIER = 75;
 
