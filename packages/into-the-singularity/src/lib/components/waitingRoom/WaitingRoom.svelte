@@ -38,6 +38,7 @@
 
     const waitingRoom = useWaitingRoom({
         getGameId: () => gameId,
+        getGame: () => game,
         dispatch,
         getOngameStarted: () => ongameStarted,
         getOngameLeft: () => ongameLeft,

@@ -2,7 +2,7 @@ import type { GameWebSocketClient } from '$lib/client/websocket/GameWebSocketCli
 
 export interface WaitingRoomConnectionCallbacks {
     onGameStarted: () => void;
-    onPlayerJoined: () => void;
+    onPlayerJoined: (payload: unknown) => void;
     onPlayerLeft: () => void;
     onConnected: () => void;
     onDisconnected: () => void;

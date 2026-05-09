@@ -133,6 +133,29 @@ describe('mergeGameUpdateIntoGames', () => {
         };
         expect(mergeGameUpdateIntoGames(current, updated)).toHaveLength(0);
     });
+
+    it('preserves prior players when an update omits the players field', () => {
+        const current: LobbyGame[] = [
+            {
+                gameId: 'its-1',
+                status: 'PENDING',
+                playerCount: 1,
+                maxPlayers: 3,
+                createdAt: 100,
+                players: [{ slotIndex: 0, name: 'Host', playerId: 'h' }]
+            }
+        ];
+        const updated: LobbyGame = {
+            gameId: 'its-1',
+            status: 'PENDING',
+            playerCount: 2,
+            maxPlayers: 3,
+            createdAt: 100
+        };
+        const result = mergeGameUpdateIntoGames(current, updated);
+        expect(result[0].players).toEqual([{ slotIndex: 0, name: 'Host', playerId: 'h' }]);
+        expect(result[0].playerCount).toBe(2);
+    });
 });
 
 describe('mergeFetchedLobbyGamesWithExisting', () => {

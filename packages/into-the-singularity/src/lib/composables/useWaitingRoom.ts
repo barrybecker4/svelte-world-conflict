@@ -1,5 +1,6 @@
 import { logger } from 'multiplayer-framework/shared';
 import { GameWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
+import type { PlayerRecord } from '$lib/game/types';
 import { fetchWaitingRoomGame } from '$lib/composables/waitingRoomApi';
 import {
     performLeaveWaitingRoomRequest,
@@ -15,6 +16,8 @@ export type { WaitingRoomGame };
 
 export interface UseWaitingRoomParams {
     getGameId: () => string;
+    /** Latest waiting-room snapshot; used to merge roster from WebSocket when GET may lag KV. */
+    getGame?: () => WaitingRoomGame | null;
     dispatch: (event: string, detail?: unknown) => void;
     getOngameStarted?: () => ((event: CustomEvent<{ gameId: string }>) => void) | undefined;
     getOngameLeft?: () => (() => void) | undefined;
@@ -37,6 +40,7 @@ export interface UseWaitingRoomReturn {
 export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomReturn {
     const {
         getGameId,
+        getGame,
         dispatch,
         getOngameStarted,
         getOngameLeft,
@@ -117,6 +121,27 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
         }
     }
 
+    function applyPendingSnapshotFromPlayerJoined(data: unknown): void {
+        if (!getGame) return;
+        if (!data || typeof data !== 'object') return;
+        const snap = data as { players?: PlayerRecord[]; pendingConfiguration?: WaitingRoomGame['pendingConfiguration'] };
+        if (!Array.isArray(snap.players)) return;
+        const current = getGame();
+        if (current) {
+            setGame({
+                ...current,
+                players: snap.players,
+                pendingConfiguration: snap.pendingConfiguration ?? current.pendingConfiguration
+            });
+            return;
+        }
+        setGame({
+            status: 'PENDING',
+            players: snap.players,
+            pendingConfiguration: snap.pendingConfiguration
+        });
+    }
+
     function setupWebSocketHandlers(): void {
         if (!webSocketClient) return;
         registerWaitingRoomConnectionHandlers(webSocketClient, {
@@ -124,7 +149,8 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
                 notifyGameStarted();
                 void refreshGame();
             },
-            onPlayerJoined: () => {
+            onPlayerJoined: (payload: unknown) => {
+                applyPendingSnapshotFromPlayerJoined(payload);
                 void refreshGame();
             },
             onPlayerLeft: () => {

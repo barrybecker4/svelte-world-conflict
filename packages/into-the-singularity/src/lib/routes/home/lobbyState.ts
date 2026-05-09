@@ -85,7 +85,21 @@ export function mergeGameUpdateIntoGames(currentGames: LobbyGame[], updated: Lob
         return sortGamesByCreatedAt([updated, ...currentGames]);
     }
     const copy = [...currentGames];
-    copy[idx] = updated;
+    const prev = copy[idx];
+    const next: LobbyGame = { ...prev, ...updated };
+    if (updated.players === undefined) {
+        next.players = prev.players;
+    }
+    if (updated.pendingConfiguration === undefined) {
+        next.pendingConfiguration = prev.pendingConfiguration;
+    }
+    if (updated.playerCount === undefined) {
+        next.playerCount = prev.playerCount;
+    }
+    if (updated.maxPlayers === undefined) {
+        next.maxPlayers = prev.maxPlayers;
+    }
+    copy[idx] = next;
     return sortGamesByCreatedAt(copy);
 }
 
