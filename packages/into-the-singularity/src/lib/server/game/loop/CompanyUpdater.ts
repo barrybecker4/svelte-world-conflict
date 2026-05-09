@@ -36,6 +36,43 @@ import {
 
 const FIAT_SHARE_PRICE_BANKRUPTCY_THRESHOLD = 0.01;
 
+/**
+ * Delisting is meant for insolvent shells, not firms with real equity but depressed quotes (e.g. huge
+ * share count so nominal BTC/share is tiny while valuation and net worth remain large).
+ */
+const DELISTING_WAIVER_VALUATION_VS_ANNUAL_COSTS = 3;
+const DELISTING_WAIVER_NET_WORTH_RUNWAY_MULTIPLE = 4;
+const DELISTING_WAIVER_MAX_DEBT_FRACTION_OF_NET_WORTH = 0.08;
+const DELISTING_WAIVER_MAX_DEBT_VS_ANNUAL_COSTS = 0.5;
+
+function shouldWaiveSharePriceDelistingForStrongFundamentals(
+    company: Company,
+    state: GameState,
+    dailyCosts: DailyCosts
+): boolean {
+    const debt = company.totalDebt ?? 0;
+    const annualCosts = (dailyCosts.total ?? 0) * 365;
+    if (!Number.isFinite(annualCosts) || annualCosts < 0) return false;
+
+    const portfolio = company.portfolio;
+    const portfolioValue = portfolio
+        ? calculatePortfolioValue(portfolio, state.macro, state.companies)
+        : 0;
+    const valuation = Number.isFinite(company.valuation) ? company.valuation : 0;
+    const cash = company.cash ?? 0;
+    const netWorth = cash + valuation + portfolioValue - debt;
+    if (netWorth <= 0) return false;
+
+    const debtLight =
+        debt <= Math.max(annualCosts * DELISTING_WAIVER_MAX_DEBT_VS_ANNUAL_COSTS, netWorth * DELISTING_WAIVER_MAX_DEBT_FRACTION_OF_NET_WORTH);
+    if (!debtLight) return false;
+
+    if (annualCosts <= 0) return true;
+    const valuationVsBurn = valuation >= annualCosts * DELISTING_WAIVER_VALUATION_VS_ANNUAL_COSTS;
+    const netWorthRunway = netWorth >= annualCosts * DELISTING_WAIVER_NET_WORTH_RUNWAY_MULTIPLE;
+    return valuationVsBurn || netWorthRunway;
+}
+
 export interface UpdateCompanyOptions {
     /** Previous tick share price; when provided and we declare share-price bankruptcy, we may append a share_price_warning first if we crossed the 20% threshold. */
     previousSharePrice?: number;
@@ -134,7 +171,12 @@ export function updateCompany(company: Company, state: GameState, options?: Upda
                 const netCash = company.cash - (company.totalDebt ?? 0);
                 const annualCosts = (dailyCosts.total ?? 0) * 365;
                 const cashSolvent = netCash >= 0 && company.cash >= annualCosts;
-                if (cashSolvent) {
+                const fundamentalsSolvent = shouldWaiveSharePriceDelistingForStrongFundamentals(
+                    company,
+                    state,
+                    dailyCosts
+                );
+                if (cashSolvent || fundamentalsSolvent) {
                     sharePriceBankrupt = false;
                 }
             }

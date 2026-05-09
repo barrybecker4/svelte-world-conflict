@@ -232,6 +232,58 @@ describe('updateCompany', () => {
         }
     });
 
+    it('does not delist under bitcoin standard when operating cash is thin but valuation and net worth are large', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        try {
+            const config = minimalConfig({ startDate: new Date('2030-01-01') });
+            const state = createInitialGameState(config, minimalSetup(), 'player-1');
+            const company = Array.from(state.companies.values())[0];
+            state.currentDate = new Date('2030-01-15');
+            state.macro.monetaryStandard = 'bitcoin';
+            state.macro.globalGdpBtc = 1e6;
+            state.macro.btcCirculatingSupply = BTC_AVAILABLE_SUPPLY;
+            state.macro.bitcoinStandardTransitionDate = new Date('2030-01-02');
+            company.sharePriceAtBtcTransition = 1;
+            company.valuationAtStartOfYear = 1_000_000;
+            const cap = BTC_AVAILABLE_SUPPLY * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+            company.valuation = cap * 0.45;
+            company.sharesOutstanding = 1e24;
+            company.cash = 0;
+            company.totalDebt = 0;
+            company.dailyCosts = {
+                payroll: 0,
+                aiServices: 0,
+                infrastructure: 0,
+                debtService: 0,
+                rdSpend: 0,
+                marketingSpend: 0,
+                total: 1
+            };
+            company.trailingAnnualRevenue = 1e6;
+            company.humanEmployees = 0;
+            company.aiEmployees = { assistants: 0, workers: 0, managers: 0, executives: 0 };
+            if (!company.portfolio) {
+                company.portfolio = {
+                    stock_index: 0,
+                    bond_index: 0,
+                    gold: 0,
+                    bitcoin: 0,
+                    real_estate: 0,
+                    player_companies: new Map()
+                };
+            }
+            // Mark-to-market holdings count toward net worth for the delisting waiver; operating cash stays thin.
+            company.portfolio.stock_index = 5_000_000;
+
+            updateCompany(company, state);
+
+            expect(company.status).toBe('active');
+            expect(company.sharePrice).toBeGreaterThan(0);
+        } finally {
+            vi.restoreAllMocks();
+        }
+    });
+
     it('declares fiat share-price bankruptcy below $0.01', () => {
         vi.spyOn(Math, 'random').mockReturnValue(0.5);
         try {
