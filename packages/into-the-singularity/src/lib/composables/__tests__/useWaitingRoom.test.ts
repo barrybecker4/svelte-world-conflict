@@ -27,7 +27,7 @@ const mocks = vi.hoisted(() => {
             this.callbacks.gameStarted = callback;
         }
 
-        onPlayerJoined(callback: () => void): void {
+        onPlayerJoined(callback: (data?: unknown) => void): void {
             this.callbacks.playerJoined = callback;
         }
 
@@ -47,8 +47,8 @@ const mocks = vi.hoisted(() => {
             this.callbacks.error = callback;
         }
 
-        emit(name: string): void {
-            this.callbacks[name]?.();
+        emit(name: string, data?: unknown): void {
+            this.callbacks[name]?.(data);
         }
     }
 
@@ -107,6 +107,7 @@ describe('useWaitingRoom', () => {
 
         const waitingRoom = useWaitingRoom({
             getGameId: () => 'game-1',
+            getGame: () => game as never,
             dispatch,
             getOngameStarted: () => onGameStarted,
             getOngameLeft: () => onGameLeft,

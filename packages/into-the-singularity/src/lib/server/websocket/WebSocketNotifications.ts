@@ -144,12 +144,16 @@ async function gameStarted(gameId: string, game: GameRecord): Promise<void> {
  * Notify clients that a player has joined
  */
 async function playerJoined(gameId: string, game: GameRecord): Promise<void> {
-    // For PENDING games, send pending configuration instead of game state
+    // For PENDING games, ship roster + config. `gameState` is required so the shared
+    // WebSocket MessageHandler invokes onPlayerJoined (it only passes message.gameState).
+    const pendingSnapshot = {
+        players: game.players,
+        pendingConfiguration: game.pendingConfiguration
+    };
     const message = {
         type: 'playerJoined' as const,
         gameId,
-        players: game.players,
-        pendingConfiguration: game.pendingConfiguration
+        gameState: pendingSnapshot as unknown as GameStateData
     };
 
     await notifyClients(gameId, message);
