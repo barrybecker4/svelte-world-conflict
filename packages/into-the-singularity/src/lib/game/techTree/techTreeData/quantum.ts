@@ -68,6 +68,19 @@ export const QUANTUM_TECH_MILESTONES: TechMilestone[] = [
         effects: []
     },
     {
+        id: 'organism_teleportation',
+        name: 'Organism Teleportation',
+        category: 'quantum',
+        description: 'Quantum-controlled wormhole channels relocate living matter intact across vast distances',
+        prerequisites: ['quantum_supremacy'],
+        minDaysAfterPrereq: 135,
+        difficulty: 39,
+        displayOrder: 5,
+        licenseTier: 3,
+        globalProgress: 0,
+        effects: []
+    },
+    {
         id: 'quantum_billion',
         name: '1B Qubits',
         category: 'quantum',
@@ -75,7 +88,7 @@ export const QUANTUM_TECH_MILESTONES: TechMilestone[] = [
         prerequisites: ['quantum_supremacy'],
         minDaysAfterPrereq: 100,
         difficulty: 23,
-        displayOrder: 5,
+        displayOrder: 6,
         licenseTier: 3,
         globalProgress: 0,
         effects: []

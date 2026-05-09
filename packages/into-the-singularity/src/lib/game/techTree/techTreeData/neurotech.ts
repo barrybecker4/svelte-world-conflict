@@ -41,6 +41,32 @@ export const NEUROTECH_TECH_MILESTONES: TechMilestone[] = [
         effects: [{ type: 'macro_change', macroField: 'aiProductivityGain', macroValue: 0.5 }]
     },
     {
+        id: 'neural_piloting',
+        name: 'Neural Piloting',
+        category: 'neurotech',
+        description: 'Direct neural interfaces merge perception and control for vehicles and drones',
+        prerequisites: ['cognitive_enhancement'],
+        minDaysAfterPrereq: 115,
+        difficulty: 22,
+        displayOrder: 3,
+        licenseTier: 2,
+        globalProgress: 0,
+        effects: []
+    },
+    {
+        id: 'ancestral_memory_neural_transfer',
+        name: 'Ancestral Memory Neural Transfer',
+        category: 'neurotech',
+        description: 'Structured neural encoding transfers inherited skills and episodic lineage memory',
+        prerequisites: ['memory_expansion'],
+        minDaysAfterPrereq: 125,
+        difficulty: 26,
+        displayOrder: 4,
+        licenseTier: 3,
+        globalProgress: 0,
+        effects: []
+    },
+    {
         id: 'consciousness_upload',
         name: 'Consciousness Upload',
         category: 'neurotech',
@@ -48,7 +74,7 @@ export const NEUROTECH_TECH_MILESTONES: TechMilestone[] = [
         prerequisites: ['memory_expansion', 'agi'],
         minDaysAfterPrereq: 120,
         difficulty: 29,
-        displayOrder: 3,
+        displayOrder: 5,
         licenseTier: 3,
         globalProgress: 0,
         effects: []

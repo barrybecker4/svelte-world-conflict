@@ -118,5 +118,44 @@ export const BIOTECH_TECH_MILESTONES: TechMilestone[] = [
         licenseTier: 3,
         globalProgress: 0,
         effects: [{ type: 'tam_multiply', target: 'biotech', factor: 1.7 }]
+    },
+    {
+        id: 'fusion_powered_farm_towers',
+        name: 'Fusion-Powered Farm Towers',
+        category: 'biotech',
+        description: 'Vertical megastructures produce staple calories at continent scale and end chronic hunger',
+        prerequisites: ['fusion_10_percent'],
+        minDaysAfterPrereq: 118,
+        difficulty: 29,
+        displayOrder: 8,
+        licenseTier: 2,
+        globalProgress: 0,
+        effects: [{ type: 'macro_change', macroField: 'marketSentiment', macroValue: 0.03 }]
+    },
+    {
+        id: 'nanobot_repair',
+        name: 'Nanobot Repair',
+        category: 'biotech',
+        description: 'Programmable nanoscale agents restore arteries, cells, and organs in vivo',
+        prerequisites: ['gene_editing_many_diseases', 'humanoid_1_per_1000'],
+        minDaysAfterPrereq: 125,
+        difficulty: 32,
+        displayOrder: 9,
+        licenseTier: 3,
+        globalProgress: 0,
+        effects: [{ type: 'tam_multiply', target: 'biotech', factor: 1.18 }]
+    },
+    {
+        id: 'human_engineering_for_colonization',
+        name: 'Human Engineering for Colonization',
+        category: 'biotech',
+        description: 'Germline and somatic engineering adapts humans for radiation, low pressure, and alien ecosystems',
+        prerequisites: ['all_disease_cured'],
+        minDaysAfterPrereq: 135,
+        difficulty: 38,
+        displayOrder: 10,
+        licenseTier: 3,
+        globalProgress: 0,
+        effects: [{ type: 'tam_multiply', target: 'biotech', factor: 1.2 }]
     }
 ];
