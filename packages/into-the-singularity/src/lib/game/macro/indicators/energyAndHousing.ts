@@ -18,7 +18,7 @@ const ENERGY_MILESTONES = [
     'fusion_40_percent',
     'energy_free'
 ];
-const SPACE_MILESTONES = ['mars_landing', 'lunar_base', 'asteroid_mining', 'space_colony'];
+const SPACE_MILESTONES = ['mars_landing', 'moon_base', 'asteroid_mining', 'mars_colony'];
 /** Land scarcity floor: median home in BTC cannot go below this fraction of initial. */
 const MEDIAN_HOME_BTC_FLOOR_RATIO = 0.05;
 

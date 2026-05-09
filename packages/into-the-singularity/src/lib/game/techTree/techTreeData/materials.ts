@@ -193,5 +193,31 @@ export const MATERIALS_TECH_MILESTONES: TechMilestone[] = [
             { type: 'tam_multiply', target: 'robotics', factor: 1.15 },
             { type: 'macro_change', macroField: 'aiProductivityGain', macroValue: 0.05 }
         ]
+    },
+    {
+        id: 'atmospheric_cleaners',
+        name: 'Atmospheric Cleaners',
+        category: 'materials',
+        description: 'Planet-scale capture and breakdown of pollutants restores air quality',
+        prerequisites: ['fusion_10_percent'],
+        minDaysAfterPrereq: 100,
+        difficulty: 28,
+        displayOrder: 13,
+        licenseTier: 2,
+        globalProgress: 0,
+        effects: [{ type: 'macro_change', macroField: 'marketSentiment', macroValue: 0.025 }]
+    },
+    {
+        id: 'biodegradable_polymers',
+        name: 'Biodegradable Polymers',
+        category: 'materials',
+        description: 'High-performance polymers replace conventional plastics with benign end-of-life chemistry',
+        prerequisites: ['graphene_industrial'],
+        minDaysAfterPrereq: 92,
+        difficulty: 22,
+        displayOrder: 14,
+        licenseTier: 2,
+        globalProgress: 0,
+        effects: [{ type: 'macro_change', macroField: 'marketSentiment', macroValue: 0.02 }]
     }
 ];

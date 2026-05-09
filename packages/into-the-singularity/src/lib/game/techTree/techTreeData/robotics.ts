@@ -160,5 +160,18 @@ export const ROBOTICS_TECH_MILESTONES: TechMilestone[] = [
             { type: 'tam_multiply', target: 'robotics', factor: 1.3 },
             { type: 'macro_change', macroField: 'unemploymentRate', macroValue: 0.95 }
         ]
+    },
+    {
+        id: 'transcontinental_hyperloop',
+        name: 'Transcontinental Hyperloop',
+        category: 'robotics',
+        description: 'Vacuum-tube maglev networks link countries and continents at aircraft speeds with minimal risk',
+        prerequisites: ['humanoid_1_per_100', 'fusion_10_percent'],
+        minDaysAfterPrereq: 128,
+        difficulty: 34,
+        displayOrder: 11,
+        licenseTier: 2,
+        globalProgress: 0,
+        effects: [{ type: 'tam_multiply', target: 'robotics', factor: 1.12 }]
     }
 ];

@@ -50,6 +50,7 @@ export const MILESTONE_ICONS: Record<string, LucideIconName> = {
     humanoid_1_per_10: 'Bot',
     humanoid_1_per_1: 'Bot',
     humanoid_100_per_1: 'Bot',
+    transcontinental_hyperloop: 'Factory',
 
     // Energy
     fusion_net_gain: 'Zap',
@@ -71,6 +72,8 @@ export const MILESTONE_ICONS: Record<string, LucideIconName> = {
     molecular_machines: 'Atom',
     molecular_manufacturing: 'Factory',
     manufacturing_4d: 'Gem',
+    atmospheric_cleaners: 'Recycle',
+    biodegradable_polymers: 'Recycle',
 
     // Biotech
     gene_editing_diseases: 'Dna',
@@ -78,24 +81,44 @@ export const MILESTONE_ICONS: Record<string, LucideIconName> = {
     all_disease_cured: 'Heart',
     aging_halted: 'Activity',
     immortality: 'Infinity',
+    fusion_powered_farm_towers: 'Factory',
+    nanobot_repair: 'Atom',
+    human_engineering_for_colonization: 'Dna',
 
     // Neurotech
     consumer_bci: 'Headphones',
     cognitive_enhancement: 'Brain',
     memory_expansion: 'MemoryStick',
     consciousness_upload: 'Upload',
+    neural_piloting: 'Brain',
+    ancestral_memory_neural_transfer: 'MemoryStick',
 
     // Quantum
     quantum_1000_qubits: 'Atom',
     quantum_100k_qubits: 'Atom',
     quantum_supremacy: 'Atom',
     quantum_billion: 'Atom',
+    organism_teleportation: 'Atom',
 
     // Space
     mars_landing: 'Rocket',
     mars_colony: 'Rocket',
     mars_terraforming: 'Globe',
-    interstellar: 'Rocket'
+    interstellar: 'Rocket',
+    orbital_shipyard: 'Factory',
+    earth_space_elevator: 'Globe',
+    asteroid_mining: 'Gem',
+    oneill_cylinder: 'Globe',
+    undersea_city: 'Globe',
+    city_on_moon: 'Rocket',
+    orbital_ring: 'Globe',
+    skyborne_megacities: 'Globe',
+    cryogenic_space_missions: 'Rocket',
+    colony_on_titan: 'Rocket',
+    mars_terraforming_complete: 'Globe',
+    asteroid_defense_network: 'Shield',
+    wormhole_transport: 'Atom',
+    mars_civilization: 'Globe'
 };
 
 // Fallback icons by category
