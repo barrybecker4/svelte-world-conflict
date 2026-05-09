@@ -33,8 +33,8 @@
         getCompany: () => company,
         getGameId: () => gameId,
         getPlayerId: () => playerId,
-        applyServerState: (state) => {
-            if (playerId) updateGameState(state, playerId, gameId);
+        applyServerState: (state, meta) => {
+            if (playerId) updateGameState(state, playerId, gameId, meta);
         }
     });
 

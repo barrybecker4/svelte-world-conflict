@@ -10,6 +10,7 @@
  */
 
 import type { Company, GameStateData, WeeklyBudget } from '$lib/game/types';
+import type { UpdateGameStateMeta } from '$lib/stores/gameState';
 import { logger } from 'multiplayer-framework/shared';
 import { normalizeBudgetPercentages, weeklyBudgetEquals } from '$lib/client/allocateHelpers';
 import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
@@ -46,7 +47,7 @@ export interface BudgetDraftContext {
     getGameId: () => string | undefined;
     getPlayerId: () => string | null;
     /** Wraps `updateGameState` with the current player/game id so we don't pass them through. */
-    applyServerState: (state: GameStateData) => void;
+    applyServerState: (state: GameStateData, meta?: UpdateGameStateMeta) => void;
 }
 
 export function createWeeklyBudgetDraft(ctx: BudgetDraftContext) {
@@ -184,6 +185,7 @@ export function createWeeklyBudgetDraft(ctx: BudgetDraftContext) {
             const body = (await response.json().catch(() => ({}))) as {
                 error?: string;
                 gameState?: GameStateData;
+                lastUpdateAt?: number;
             };
             if (!response.ok) {
                 const message = body?.error ?? `Request failed (${response.status})`;
@@ -191,7 +193,14 @@ export function createWeeklyBudgetDraft(ctx: BudgetDraftContext) {
             }
             if (gameId) setOnboardingProgress(gameId, { hasSetFirstBudget: true });
             if (body.gameState) {
-                ctx.applyServerState(body.gameState);
+                const lastUpdateAt =
+                    typeof body.lastUpdateAt === 'number' && Number.isFinite(body.lastUpdateAt)
+                        ? body.lastUpdateAt
+                        : undefined;
+                ctx.applyServerState(body.gameState, {
+                    ...(lastUpdateAt !== undefined ? { lastUpdateAt } : {}),
+                    forceApply: true
+                });
                 pendingBudgetAck = null;
                 justSubmitted = false;
                 hasUserModified = false;
