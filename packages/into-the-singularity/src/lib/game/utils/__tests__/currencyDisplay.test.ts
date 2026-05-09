@@ -361,6 +361,18 @@ describe('formatBitcoinAmountOrThrow', () => {
         expect(formatBitcoinAmountOrThrow(1, null, 'x')).toBe('₿1');
         expect(formatBitcoinAmountOrThrow(0.5, null, 'x')).toBe('₿0.5');
     });
+
+    it('with capMode none formats large nominal BTC (e.g. net worth above allocable pool)', () => {
+        const macro = {
+            monetaryStandard: 'bitcoin' as const,
+            btcCirculatingSupply: BTC_AVAILABLE_SUPPLY,
+            assetPrices: { bitcoin: 100_000 }
+        } as unknown as MacroState;
+        const allocableCap = BTC_AVAILABLE_SUPPLY * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
+        const result = formatBitcoinAmountOrThrow(allocableCap * 5, macro, 'Net worth', 'none');
+        expect(result).not.toContain('exceeds supply');
+        expect(result.startsWith('₿')).toBe(true);
+    });
 });
 
 describe('toNumeraireForDisplay', () => {

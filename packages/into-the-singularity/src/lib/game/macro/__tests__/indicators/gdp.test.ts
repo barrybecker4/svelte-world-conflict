@@ -107,6 +107,18 @@ describe('updateGDPGrowth', () => {
         expect(macro.globalGdpBtc).toBeLessThanOrEqual(maximumBitcoinGdp * 1.001);
         expect(macro.globalGdpBtc).toBeGreaterThan(0);
     });
+
+    it('initializes globalGdpBtc from USD GDP when unset under Bitcoin standard', () => {
+        const macro = createGdpMacro({
+            monetaryStandard: 'bitcoin',
+            globalGdpBtc: undefined,
+            btcPerDollarAtTransition: 1e-8
+        });
+        expect(macro.globalGdpBtc).toBeUndefined();
+        updateGDPGrowth(macro, createGameState(macro));
+        expect(macro.globalGdpBtc).toBeDefined();
+        expect(macro.globalGdpBtc).toBeGreaterThan(0);
+    });
 });
 
 describe('calculateAggregateWealth', () => {

@@ -1,6 +1,6 @@
 import type { MacroState } from '$lib/game/types';
 import type { TradableAsset } from '$lib/game/types/events';
-import { getAssetPriceKey } from '../assetKeys';
+import { getAssetPriceKey, minTradableAssetQuoteBtc } from '../assetKeys';
 import { ASSET_CONFIGS } from '../config';
 import { BTC_FLOW_PREMIUM_DECAY_DAILY } from '$lib/game/constants/gameConstants';
 import { getEffectiveDailyVolatility } from './dailyVolatility';
@@ -12,12 +12,14 @@ import {
 import { computeNewPrice, computeRandomShockForAsset, type SingleAssetContext } from './priceComputation';
 
 const MIN_ASSET_PRICE_FIAT = 0.01;
-const MIN_ASSET_PRICE_BTC = 1e-8;
 
 export { applyBitcoinExpectedReturnFloor } from './singleAssetDailyReturn';
 
 function resolveMinAssetPrice(macro: MacroState, asset: TradableAsset): number {
-    return macro.monetaryStandard === 'bitcoin' && asset !== 'bitcoin' ? MIN_ASSET_PRICE_BTC : MIN_ASSET_PRICE_FIAT;
+    if (macro.monetaryStandard === 'bitcoin' && asset !== 'bitcoin') {
+        return minTradableAssetQuoteBtc(macro, asset);
+    }
+    return MIN_ASSET_PRICE_FIAT;
 }
 
 function writeUpdatedAssetPrice(
@@ -32,8 +34,8 @@ function writeUpdatedAssetPrice(
         macro.btcFlowPremiumAnnual = (macro.btcFlowPremiumAnnual ?? 0) * BTC_FLOW_PREMIUM_DECAY_DAILY;
         return;
     }
-    if (macro.monetaryStandard === 'bitcoin' && macro.assetPricesAtBtcTransition) {
-        macro.assetPrices[priceKey] = Math.max(MIN_ASSET_PRICE_BTC, newPrice);
+    if (macro.monetaryStandard === 'bitcoin') {
+        macro.assetPrices[priceKey] = Math.max(minTradableAssetQuoteBtc(macro, asset), newPrice);
     } else {
         macro.assetPrices[priceKey] = newPrice;
     }

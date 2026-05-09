@@ -82,7 +82,7 @@ export function updateCompany(company: Company, state: GameState, options?: Upda
         const supply = state.macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
         const cap = supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION);
         if (previousValuation > cap) {
-            previousValuation = rawValuation;
+            previousValuation = Math.min(rawValuation, cap);
         }
     }
     const config = state.config;
@@ -109,6 +109,13 @@ export function updateCompany(company: Company, state: GameState, options?: Upda
     const rng = new RandomNumberGenerator(seed);
     const noise = (rng.next() - 0.5) * 2;
     company.valuation *= 1 + noise * IDIOSYNCRATIC_DAILY_VARIANCE;
+
+    if (state.macro.monetaryStandard === 'bitcoin') {
+        const supply = state.macro.btcCirculatingSupply ?? BTC_AVAILABLE_SUPPLY;
+        if (Number.isFinite(supply) && supply > 0 && Number.isFinite(company.valuation)) {
+            company.valuation = Math.min(company.valuation, supply);
+        }
+    }
 
     company.sharePrice = company.valuation / company.sharesOutstanding;
 

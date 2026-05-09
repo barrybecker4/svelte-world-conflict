@@ -2,7 +2,11 @@ import { describe, it, expect } from 'vitest';
 import type { GameState, MacroState } from '$lib/game/types';
 import { minimalCompany, minimalGameState } from '$lib/game/ai/__tests__/aiTestHelpers';
 import { createEmptyPortfolio } from '$lib/game/market/investments';
-import { ensureBitcoinStandardFinancialSanity, ensureBitcoinStandardPortfolioSanity } from '../bitcoinStandardSanity';
+import {
+    clampBitcoinStandardPortfolioNotional,
+    ensureBitcoinStandardFinancialSanity,
+    ensureBitcoinStandardPortfolioSanity
+} from '../bitcoinStandardSanity';
 
 describe('ensureBitcoinStandardPortfolioSanity', () => {
     it('migrates residual portfolio bitcoin into cash instead of deleting value', () => {
@@ -59,5 +63,44 @@ describe('ensureBitcoinStandardFinancialSanity', () => {
         expect(bankrupt.creditLine).toBeCloseTo(cap, 10);
         expect(bankrupt.creditUsed).toBeCloseTo(cap, 10);
         expect(bankrupt.netWorth).toBe(10);
+    });
+});
+
+describe('clampBitcoinStandardPortfolioNotional', () => {
+    it('scales down absurd index holdings so net worth stays within cap multiple of supply', () => {
+        const portfolio = createEmptyPortfolio();
+        portfolio.stock_index = 1e18;
+        const holder = minimalCompany({
+            id: 'holder',
+            status: 'active',
+            cash: 100,
+            valuation: 20,
+            totalDebt: 0,
+            portfolio
+        });
+        const macro = {
+            ...minimalGameState().macro,
+            monetaryStandard: 'bitcoin',
+            btcCirculatingSupply: 2_000_000,
+            assetPrices: {
+                stockIndex: 0.002,
+                bondIndex: 0.0001,
+                gold: 0.00001,
+                bitcoin: 50_000,
+                realEstate: 0.00001
+            }
+        } as unknown as MacroState;
+        const state = minimalGameState({
+            macro,
+            companies: new Map([['holder', holder]])
+        }) as unknown as GameState;
+
+        clampBitcoinStandardPortfolioNotional(state);
+
+        const pv =
+            holder.portfolio.stock_index * (macro.assetPrices as { stockIndex: number }).stockIndex;
+        const cap = 2_000_000 * 5;
+        expect(pv).toBeLessThanOrEqual(cap * 1.001);
+        expect(holder.netWorth).toBeLessThan(cap * 1.001);
     });
 });

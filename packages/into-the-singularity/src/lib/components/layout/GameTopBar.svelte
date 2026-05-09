@@ -90,7 +90,7 @@ import {
                     stance: source?.isAI ? AI_STANCE_LABELS[stanceKey] : '—',
                     netWorth:
                         macro?.monetaryStandard === 'bitcoin'
-                            ? formatBitcoinAmountOrThrow(row.netWorth, macro, 'Net worth')
+                            ? formatBitcoinAmountOrThrow(row.netWorth, macro, 'Net worth', 'none')
                             : formatCurrency(row.netWorth),
                     isYou: row.isYou,
                     isBankrupt: row.isBankrupt,
@@ -109,7 +109,7 @@ import {
             const stanceLabel = c.isAI ? AI_STANCE_LABELS[stanceKey] : '—';
             const nw =
                 macro?.monetaryStandard === 'bitcoin'
-                    ? formatBitcoinAmountOrThrow(c.netWorth ?? 0, macro, 'Net worth')
+                    ? formatBitcoinAmountOrThrow(c.netWorth ?? 0, macro, 'Net worth', 'none')
                     : formatCurrency(c.netWorth ?? 0);
             return {
                 rankOrdinal: formatOrdinal(i + 1),
@@ -198,7 +198,7 @@ import {
                 <div class="text-sm text-gray-400">Net Worth</div>
                 <div class="text-lg font-semibold">
                     <CurrencyAmount
-                        value={macro?.monetaryStandard === 'bitcoin' ? formatBitcoinAmountOrThrow(company?.netWorth ?? 0, macro, 'Net worth') : formatCurrency(company?.netWorth || 0)}
+                        value={macro?.monetaryStandard === 'bitcoin' ? formatBitcoinAmountOrThrow(company?.netWorth ?? 0, macro, 'Net worth', 'none') : formatCurrency(company?.netWorth || 0)}
                         scaleAmount={company?.netWorth ?? 0}
                         scaleTooltipMode={macro?.monetaryStandard === 'bitcoin' ? 'compact' : 'usdFiat'}
                     />

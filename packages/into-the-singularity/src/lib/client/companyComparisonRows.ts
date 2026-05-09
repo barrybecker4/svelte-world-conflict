@@ -111,7 +111,7 @@ function formatFinancialCreditLine(
 ): string {
     const line = c.creditLine ?? 0;
     if (macro?.monetaryStandard === 'bitcoin') {
-        return formatBitcoinAmountOrThrow(line, macro, 'Credit line');
+        return formatBitcoinAmountOrThrow(line, macro, 'Credit line', 'none');
     }
     return formatCurrency(line);
 }
@@ -123,7 +123,7 @@ function formatFinancialCreditAvailable(
 ): string {
     const avail = (c.creditLine ?? 0) - (c.creditUsed ?? 0);
     if (macro?.monetaryStandard === 'bitcoin') {
-        return formatBitcoinAmountOrThrow(avail, macro, 'Credit available');
+        return formatBitcoinAmountOrThrow(avail, macro, 'Credit available', 'none');
     }
     return formatCurrency(avail);
 }
@@ -135,7 +135,7 @@ function formatFinancialTotalDebt(
 ): string {
     const d = c.totalDebt ?? 0;
     if (macro?.monetaryStandard === 'bitcoin') {
-        return formatBitcoinAmountOrThrow(d, macro, 'Total debt');
+        return formatBitcoinAmountOrThrow(d, macro, 'Total debt', 'none');
     }
     return formatCurrency(d);
 }
@@ -146,7 +146,7 @@ function formatFinancialValuation(
     formatCurrency: (amount: number | null | undefined) => string
 ): string {
     if (macro?.monetaryStandard === 'bitcoin') {
-        return formatBitcoinAmountOrThrow(c.valuation, macro, 'Valuation');
+        return formatBitcoinAmountOrThrow(c.valuation, macro, 'Valuation', 'none');
     }
     return formatCurrency(c.valuation);
 }
@@ -157,7 +157,7 @@ function formatFinancialNetWorth(
     formatCurrency: (amount: number | null | undefined) => string
 ): string {
     if (macro?.monetaryStandard === 'bitcoin') {
-        return formatBitcoinAmountOrThrow(c.netWorth, macro, 'Net worth');
+        return formatBitcoinAmountOrThrow(c.netWorth, macro, 'Net worth', 'none');
     }
     return formatCurrency(c.netWorth);
 }

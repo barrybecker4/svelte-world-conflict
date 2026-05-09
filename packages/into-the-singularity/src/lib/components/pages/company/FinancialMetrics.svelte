@@ -68,22 +68,27 @@
     );
     const netWorthDisplay = $derived(
         isBitcoinStandard
-            ? formatBitcoinAmountOrThrow(selectedCompany.netWorth, macro, 'Net worth')
+            ? formatBitcoinAmountOrThrow(selectedCompany.netWorth, macro, 'Net worth', 'none')
             : formatCurrency(selectedCompany.netWorth)
     );
     const totalDebtDisplay = $derived(
         isBitcoinStandard
-            ? formatBitcoinAmountOrThrow(selectedCompany.totalDebt ?? 0, macro, 'Total debt')
+            ? formatBitcoinAmountOrThrow(selectedCompany.totalDebt ?? 0, macro, 'Total debt', 'none')
             : formatCurrency(selectedCompany.totalDebt)
     );
     const creditLineDisplay = $derived(
         isBitcoinStandard
-            ? formatBitcoinAmountOrThrow(selectedCompany.creditLine ?? 0, macro, 'Credit line')
+            ? formatBitcoinAmountOrThrow(selectedCompany.creditLine ?? 0, macro, 'Credit line', 'none')
             : formatCurrency(selectedCompany.creditLine)
     );
     const creditAvailableDisplay = $derived(
         isBitcoinStandard
-            ? formatBitcoinAmountOrThrow((selectedCompany.creditLine ?? 0) - (selectedCompany.creditUsed ?? 0), macro, 'Credit available')
+            ? formatBitcoinAmountOrThrow(
+                  (selectedCompany.creditLine ?? 0) - (selectedCompany.creditUsed ?? 0),
+                  macro,
+                  'Credit available',
+                  'none'
+              )
             : formatCurrency((selectedCompany.creditLine ?? 0) - (selectedCompany.creditUsed ?? 0))
     );
     const dailyCostsTooltip = $derived.by(() => {
@@ -340,7 +345,7 @@
                         <span class="text-base font-semibold">
                             <CurrencyAmount
                                 value={isBitcoinStandard
-                                    ? formatBitcoinAmountOrThrow(selectedCompany.valuation, macro, 'Valuation')
+                                    ? formatBitcoinAmountOrThrow(selectedCompany.valuation, macro, 'Valuation', 'none')
                                     : formatCurrency(selectedCompany.valuation)}
                                 scaleAmount={selectedCompany.valuation}
                                 scaleTooltipMode={currencyScaleMode}
@@ -351,7 +356,7 @@
                     <div class="text-base font-semibold">
                         <CurrencyAmount
                             value={isBitcoinStandard
-                                ? formatBitcoinAmountOrThrow(selectedCompany.valuation, macro, 'Valuation')
+                                ? formatBitcoinAmountOrThrow(selectedCompany.valuation, macro, 'Valuation', 'none')
                                 : formatCurrency(selectedCompany.valuation)}
                             scaleAmount={selectedCompany.valuation}
                             scaleTooltipMode={currencyScaleMode}

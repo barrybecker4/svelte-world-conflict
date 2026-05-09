@@ -1,4 +1,5 @@
 import type { GameState, MacroState } from '../../types';
+import { getEffectiveGlobalGdpBtc } from '$lib/game/company/market/tam';
 import { calculateEffectiveQuarterlyGrowthFactor, sumGdpChangeFromActiveEvents } from '../macroIndicatorsCalculations';
 import { calculateAIWorkforcePercentage } from './caps';
 import {
@@ -40,6 +41,12 @@ function updateVelocityOfMoney(macro: MacroState): number {
 
 function applyBitcoinGdpGrowth(macro: MacroState, effectiveQuarterlyGrowth: number): void {
     if (macro.monetaryStandard !== 'bitcoin') return;
+    if (macro.globalGdpBtc == null || macro.globalGdpBtc <= 0) {
+        const derived = getEffectiveGlobalGdpBtc(macro);
+        if (derived > 0) {
+            macro.globalGdpBtc = derived;
+        }
+    }
     if (macro.globalGdpBtc == null) return;
 
     const deflationQuarterly = (macro.btcDeflationRate ?? 0) * QUARTERLY_FACTOR;

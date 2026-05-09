@@ -28,8 +28,18 @@ export function formatNumberWithCommas(value: number): string {
     let decPart: string | undefined;
     if (str.includes('e')) {
         const num = parseFloat(str);
-        if (Math.abs(num) >= 1e6) {
-            return Math.round(num).toString().replace(COMMAS_REGEX, ',');
+        if (!Number.isFinite(num)) return str;
+        const abs = Math.abs(num);
+        if (abs >= 1e6) {
+            if (abs > Number.MAX_SAFE_INTEGER) {
+                return num.toExponential(Math.max(2, MAX_SIGNIFICANT_DIGITS - 2));
+            }
+            const rounded = Math.round(num);
+            const asInt = rounded.toString();
+            if (/[eE]/.test(asInt)) {
+                return num.toExponential(Math.max(2, MAX_SIGNIFICANT_DIGITS - 2));
+            }
+            return asInt.replace(COMMAS_REGEX, ',');
         }
         const fixed = num.toFixed(12).replace(/0+$/, '');
         [intPart, decPart] = fixed.split('.');
