@@ -1,0 +1,66 @@
+import type { GameRecord } from '$lib/game/types';
+import { getWorkerHttpUrl, getLobbyGameId, isLocalDevelopment } from 'multiplayer-framework/shared';
+import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
+import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+
+const TIMEOUT = 3000;
+
+function getWorkerUrl(): string {
+    const inBrowser = typeof window !== 'undefined';
+    const inDevServer =
+        !inBrowser && typeof process !== 'undefined' && process.env?.NODE_ENV === 'development';
+    const useLocal = !!WEBSOCKET_CONFIG.localHost && (isLocalDevelopment() || inDevServer);
+    return getWorkerHttpUrl(WEBSOCKET_CONFIG, useLocal);
+}
+
+async function send(gameId: string, type: string, gameState: unknown): Promise<void> {
+    const workerUrl = getWorkerUrl();
+    const body = JSON.stringify({
+        gameId,
+        message: { type, gameState, timestamp: Date.now() }
+    });
+    const res = await fetch(`${workerUrl}/notify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+        signal: AbortSignal.timeout(TIMEOUT)
+    });
+    if (!res.ok) {
+        const text = await res.text();
+        console.warn(`WebSocket notify ${type} failed: ${res.status} ${text}`);
+    }
+}
+
+export const WebSocketNotifications = {
+    gameUpdate(game: GameRecord): Promise<void> {
+        return send(game.gameId, 'gameUpdate', {
+            ...game.quantumState,
+            status: game.status
+        });
+    },
+
+    gameStarted(game: GameRecord): Promise<void> {
+        return send(game.gameId, 'gameStarted', { gameData: game });
+    },
+
+    async lobbyGameCreated(): Promise<void> {
+        const lobbyGameId = getLobbyGameId('quantum-tic-tac-toe');
+        const message: LobbyUpdateMessage = {
+            type: 'lobbyUpdate',
+            event: 'gameCreated',
+            timestamp: Date.now()
+        };
+        const workerUrl = getWorkerUrl();
+        const body = JSON.stringify({ gameId: lobbyGameId, message });
+        const res = await fetch(`${workerUrl}/notify`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body,
+            signal: AbortSignal.timeout(TIMEOUT)
+        });
+        if (!res.ok) {
+            const text = await res.text();
+            console.warn(`WebSocket lobby notify failed: ${res.status} ${text}`);
+        }
+    }
+};

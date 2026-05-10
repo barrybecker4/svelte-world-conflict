@@ -1,0 +1,455 @@
+<script lang="ts">
+    import { activeMoveEndpoints } from '$lib/game/logic';
+    import type { CellState, QuantumTTTState } from '$lib/game/types';
+    import { PLAYER_COLORS } from '$lib/game/constants';
+
+    interface PlayerInfo {
+        slotIndex: number;
+        name: string;
+    }
+
+    interface Props {
+        quantumState: QuantumTTTState;
+        mySlotIndex: number;
+        players?: PlayerInfo[];
+        disabled?: boolean;
+        onSpooky: (a: number, b: number) => void;
+        onCollapse: (optionIndex: 0 | 1) => void;
+    }
+
+    let {
+        quantumState,
+        mySlotIndex,
+        players,
+        disabled = false,
+        onSpooky,
+        onCollapse
+    }: Props = $props();
+
+    let selectedCell = $state<number | null>(null);
+    let hoveredMoveId = $state<number | null>(null);
+
+    const reduceMotion =
+        typeof window !== 'undefined' &&
+        typeof matchMedia !== 'undefined' &&
+        matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const links = $derived.by(() => {
+        try {
+            return [...activeMoveEndpoints(quantumState.cells).entries()];
+        } catch {
+            return [] as [number, [number, number]][];
+        }
+    });
+
+    const canPickSpooky = $derived(
+        !disabled &&
+            quantumState.phase === 'playing' &&
+            quantumState.winner === null &&
+            quantumState.currentPlayer === mySlotIndex
+    );
+
+    const isChooser = $derived(
+        quantumState.phase === 'collapse_choice' && quantumState.chooserSlot === mySlotIndex
+    );
+
+    const markColor = (player: 'X' | 'O') => (player === 'X' ? PLAYER_COLORS[0] : PLAYER_COLORS[1]);
+
+    function cellCenterPct(i: number): [number, number] {
+        const col = i % 3;
+        const row = Math.floor(i / 3);
+        return [((col + 0.5) / 3) * 100, ((row + 0.5) / 3) * 100];
+    }
+
+    function linkPath(a: number, b: number): string {
+        const [x1, y1] = cellCenterPct(a);
+        const [x2, y2] = cellCenterPct(b);
+        const mx = (x1 + x2) / 2;
+        const my = (y1 + y2) / 2;
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.sqrt(dx * dx + dy * dy) || 1;
+        const ox = (-dy / len) * 4;
+        const oy = (dx / len) * 4;
+        const cx = mx + ox;
+        const cy = my + oy;
+        return `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`;
+    }
+
+    function classicalBlocked(cell: CellState): boolean {
+        return cell.classical !== null;
+    }
+
+    function handleCellClick(i: number) {
+        if (!canPickSpooky) return;
+        if (classicalBlocked(quantumState.cells[i])) return;
+
+        if (selectedCell === null) {
+            selectedCell = i;
+            return;
+        }
+        if (selectedCell === i) {
+            selectedCell = null;
+            return;
+        }
+        if (classicalBlocked(quantumState.cells[selectedCell])) {
+            selectedCell = i;
+            return;
+        }
+        onSpooky(selectedCell, i);
+        selectedCell = null;
+    }
+
+    const winnerMark = $derived(
+        quantumState.winner === 0 ? 'X' : quantumState.winner === 1 ? 'O' : ''
+    );
+    const winnerName = $derived(
+        quantumState.winner !== null && quantumState.winner !== 'draw'
+            ? (players?.find((p) => p.slotIndex === quantumState.winner)?.name ?? 'Opponent')
+            : ''
+    );
+    const isWinner = $derived(
+        quantumState.winner !== null &&
+            quantumState.winner !== 'draw' &&
+            quantumState.winner === mySlotIndex
+    );
+    const isLoser = $derived(
+        quantumState.winner !== null &&
+            quantumState.winner !== 'draw' &&
+            quantumState.winner !== mySlotIndex
+    );
+</script>
+
+<div class="wrap">
+    {#if quantumState.winner !== null}
+        <p class="result">
+            {#if quantumState.winner === 'draw'}
+                Draw.
+            {:else if isWinner}
+                You won.
+            {:else if isLoser && players?.length}
+                You lose. {winnerName} ({winnerMark}) wins.
+            {:else}
+                {winnerMark} wins.
+            {/if}
+        </p>
+        {#if quantumState.outcomeDetail && quantumState.outcomeDetail.lines.length > 0}
+            <div class="outcome-detail" role="region" aria-label="Scoring detail">
+                <p class="outcome-lead">{quantumState.outcomeDetail.explanation}</p>
+                <ul>
+                    {#each quantumState.outcomeDetail.lines as L}
+                        <li>
+                            Row for {L.playerMark}: cells {L.cells.map((c) => c + 1).join(', ')} — peak move
+                            <strong>{L.maxMoveId}</strong>
+                        </li>
+                    {/each}
+                </ul>
+                <p class="points">
+                    Points — X (slot 0): <strong>{quantumState.outcomeDetail.points[0]}</strong>, O (slot 1):
+                    <strong>{quantumState.outcomeDetail.points[1]}</strong>
+                </p>
+            </div>
+        {/if}
+    {:else if quantumState.phase === 'collapse_choice'}
+        <p class="turn urgency">
+            {#if isChooser}
+                A loop formed. Choose how the linked marks settle (you lock one branch; the rest follows).
+            {:else}
+                Opponent is resolving the loop…
+            {/if}
+        </p>
+    {:else}
+        <p class="turn">
+            Turn: {quantumState.currentPlayer === 0 ? 'X' : 'O'}
+            {#if canPickSpooky}
+                — pick <strong>two</strong> empty squares (tap one, then another) to place a linked pair.
+            {/if}
+        </p>
+    {/if}
+
+    <div class="board-shell">
+        <svg class="links-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            {#each links as [moveId, [a, b]] (moveId)}
+                {@const player = quantumState.cells[a].spooky.find((s) => s.moveId === moveId)?.player ??
+                    quantumState.cells[b].spooky.find((s) => s.moveId === moveId)?.player ??
+                    'X'}
+                {@const stroke = markColor(player)}
+                {@const dim = hoveredMoveId !== null && hoveredMoveId !== moveId}
+                <path
+                    d={linkPath(a, b)}
+                    fill="none"
+                    stroke={stroke}
+                    stroke-width={hoveredMoveId === moveId ? 1.4 : 0.9}
+                    stroke-opacity={dim ? 0.25 : 0.85}
+                    class="link-path"
+                    class:no-anim={reduceMotion}
+                />
+            {/each}
+        </svg>
+        <div class="board">
+            {#each quantumState.cells as cell, i}
+                <button
+                    type="button"
+                    class="cell"
+                    class:no-anim={reduceMotion}
+                    class:selected={selectedCell === i}
+                    class:playable={canPickSpooky && !classicalBlocked(cell)}
+                    class:dim-cell={hoveredMoveId !== null &&
+                        !cell.spooky.some((s) => s.moveId === hoveredMoveId)}
+                    disabled={!canPickSpooky || classicalBlocked(cell)}
+                    onclick={() => handleCellClick(i)}
+                    onmouseenter={() => {
+                        const ids = cell.spooky.map((s) => s.moveId);
+                        hoveredMoveId = ids.length ? ids[0] : null;
+                    }}
+                    onmouseleave={() => (hoveredMoveId = null)}
+                >
+                    {#if cell.classical}
+                        <span class="classical" class:no-anim={reduceMotion}>
+                            {cell.classical.player}{cell.classical.moveId}
+                        </span>
+                    {/if}
+                    {#each cell.spooky as s}
+                        <span
+                            class="spooky"
+                            style:color={markColor(s.player)}
+                            class:no-anim={reduceMotion}>{s.player}{s.moveId}</span
+                        >
+                    {/each}
+                    {#if !cell.classical && cell.spooky.length === 0}
+                        <span class="empty">&nbsp;</span>
+                    {/if}
+                </button>
+            {/each}
+        </div>
+    </div>
+
+    {#if quantumState.phase === 'collapse_choice' && quantumState.collapseOptions && isChooser}
+        <div class="collapse-pick">
+            <p class="collapse-title">Pick one outcome:</p>
+            <div class="collapse-options">
+                {#each quantumState.collapseOptions as opt}
+                    <div class="collapse-card">
+                        <p class="collapse-summary">{opt.summaryLine}</p>
+                        <div class="mini-board">
+                            {#each opt.cellsAfter as c, i}
+                                <div class="mini-cell">
+                                    {#if c.classical}
+                                        <span class="mini-classical">{c.classical.player}{c.classical.moveId}</span>
+                                    {:else}
+                                        {#each c.spooky as s}
+                                            <span class="mini-spooky">{s.player}{s.moveId}</span>
+                                        {/each}
+                                    {/if}
+                                </div>
+                            {/each}
+                        </div>
+                        <button
+                            type="button"
+                            class="collapse-btn"
+                            onclick={() => onCollapse(opt.index)}>Use this outcome</button
+                        >
+                    </div>
+                {/each}
+            </div>
+        </div>
+    {/if}
+
+    {#if canPickSpooky && selectedCell !== null}
+        <p class="hint">Selected square {selectedCell + 1}. Tap another empty square to link, or tap again to cancel.</p>
+    {/if}
+</div>
+
+<style>
+    .wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+        max-width: 520px;
+    }
+    .result,
+    .turn {
+        margin: 0;
+        font-size: 1.15rem;
+        text-align: center;
+    }
+    .urgency {
+        color: #fbbf24;
+    }
+    .outcome-detail {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border-radius: 8px;
+        background: #0f172a;
+        border: 1px solid #334155;
+        font-size: 0.95rem;
+    }
+    .outcome-detail ul {
+        margin: 0.5rem 0;
+        padding-left: 1.25rem;
+    }
+    .outcome-lead {
+        margin: 0;
+    }
+    .points {
+        margin: 0.5rem 0 0;
+    }
+    .board-shell {
+        position: relative;
+        width: min(304px, 92vw);
+        aspect-ratio: 1;
+    }
+    .links-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
+    }
+    .link-path {
+        transition: stroke-opacity 0.2s ease, stroke-width 0.2s ease;
+    }
+    .link-path.no-anim {
+        transition: none;
+    }
+    .board {
+        position: relative;
+        z-index: 2;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4px;
+        width: 100%;
+        height: 100%;
+    }
+    .cell {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        font-weight: 700;
+        border: 2px solid #475569;
+        background: rgba(30, 41, 59, 0.92);
+        color: #f1f5f9;
+        border-radius: 6px;
+        cursor: default;
+        padding: 4px;
+        font-size: 0.75rem;
+        line-height: 1.1;
+        transition:
+            background 0.2s ease,
+            box-shadow 0.2s ease,
+            border-color 0.2s ease;
+    }
+    .cell.no-anim {
+        transition: none;
+    }
+    .cell.playable {
+        cursor: pointer;
+    }
+    .cell.playable:hover {
+        background: #334155;
+    }
+    .cell.selected {
+        border-color: #22c55e;
+        box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.35);
+    }
+    .cell.dim-cell {
+        opacity: 0.55;
+    }
+    .classical {
+        font-size: 1.35rem;
+        color: #f8fafc;
+        animation: pop 0.35s ease;
+    }
+    .classical.no-anim {
+        animation: none;
+    }
+    .spooky {
+        font-size: 0.72rem;
+        opacity: 0.95;
+    }
+    @keyframes pop {
+        from {
+            transform: scale(0.6);
+            opacity: 0;
+        }
+        to {
+            transform: scale(1);
+            opacity: 1;
+        }
+    }
+    .hint {
+        margin: 0;
+        font-size: 0.9rem;
+        color: #94a3b8;
+        text-align: center;
+    }
+    .collapse-pick {
+        width: 100%;
+    }
+    .collapse-title {
+        margin: 0 0 0.5rem;
+        font-size: 1rem;
+    }
+    .collapse-options {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+    }
+    @media (max-width: 520px) {
+        .collapse-options {
+            grid-template-columns: 1fr;
+        }
+    }
+    .collapse-card {
+        border: 1px solid #475569;
+        border-radius: 8px;
+        padding: 0.5rem;
+        background: #1e293b;
+    }
+    .collapse-summary {
+        margin: 0 0 0.5rem;
+        font-size: 0.85rem;
+        color: #cbd5e1;
+    }
+    .mini-board {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 2px;
+        margin-bottom: 0.5rem;
+    }
+    .mini-cell {
+        aspect-ratio: 1;
+        font-size: 0.45rem;
+        background: #0f172a;
+        border-radius: 3px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 1px;
+    }
+    .mini-classical {
+        font-size: 0.55rem;
+        font-weight: 800;
+    }
+    .mini-spooky {
+        font-size: 0.4rem;
+    }
+    .collapse-btn {
+        width: 100%;
+        padding: 0.4rem;
+        border-radius: 6px;
+        border: none;
+        background: #3b82f6;
+        color: white;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .collapse-btn:hover {
+        background: #2563eb;
+    }
+</style>

@@ -1,0 +1,83 @@
+export type PlayerMark = 'X' | 'O';
+
+export interface ClassicalMark {
+    player: PlayerMark;
+    moveId: number;
+}
+
+export interface SpookyMark {
+    player: PlayerMark;
+    moveId: number;
+}
+
+export interface CellState {
+    classical: ClassicalMark | null;
+    spooky: SpookyMark[];
+}
+
+export type GamePhase = 'playing' | 'collapse_choice' | 'completed';
+
+export interface CollapseOptionPreview {
+    index: 0 | 1;
+    cellsAfter: CellState[];
+    summaryLine: string;
+}
+
+export interface QuantumOutcomeDetail {
+    kind: 'single' | 'dual' | 'draw';
+    lines: Array<{
+        playerSlot: 0 | 1;
+        cells: [number, number, number];
+        maxMoveId: number;
+        playerMark: PlayerMark;
+    }>;
+    points: [number, number];
+    explanation: string;
+}
+
+export interface QuantumTTTState {
+    gameId: string;
+    cells: CellState[];
+    nextMoveId: number;
+    currentPlayer: 0 | 1;
+    phase: GamePhase;
+    chooserSlot?: 0 | 1;
+    cycleCreatorSlot?: 0 | 1;
+    triggerMoveId?: number;
+    collapseOptions?: CollapseOptionPreview[];
+    winner: null | 0 | 1 | 'draw';
+    outcomeDetail: QuantumOutcomeDetail | null;
+}
+
+export interface Player {
+    slotIndex: number;
+    name: string;
+    color: string;
+    isAI: boolean;
+}
+
+export type GameStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED';
+
+export interface GameRecord {
+    gameId: string;
+    status: GameStatus;
+    players: Player[];
+    quantumState: QuantumTTTState;
+    createdAt: number;
+    lastMoveAt: number;
+    currentPlayerSlot: number;
+}
+
+export interface OpenGameInfo {
+    gameId: string;
+    status: string;
+    createdAt: number;
+    playerCount: number;
+    maxPlayers: number;
+    players?: Player[];
+}
+
+export interface OpenGamesList {
+    games: OpenGameInfo[];
+    lastUpdated: number;
+}

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="280" height="160" viewBox="0 0 280 160">
+  <rect width="280" height="160" fill="#0f172a"/>
+  <g fill="none" stroke="#64748b" stroke-width="2">
+    <rect x="40" y="30" width="200" height="100" rx="6"/>
+    <line x1="107" y1="30" x2="107" y2="130"/>
+    <line x1="173" y1="30" x2="173" y2="130"/>
+    <line x1="40" y1="63" x2="240" y2="63"/>
+    <line x1="40" y1="96" x2="240" y2="96"/>
+  </g>
+  <g font-family="system-ui,sans-serif" font-weight="700" font-size="22" fill="#f8fafc">
+    <text x="58" y="85">X3</text>
+    <text x="124" y="85">X7</text>
+    <text x="190" y="85">X5</text>
+  </g>
+  <rect x="112" y="68" width="56" height="14" fill="none" stroke="#22c55e" stroke-width="3" rx="3"/>
+  <text x="40" y="150" fill="#94a3b8" font-size="11" font-family="system-ui,sans-serif">Green highlights a winning row of locked marks.</text>
+</svg>
