@@ -88,11 +88,7 @@ export function mergePortfolioBitcoinIntoCashForAllCompanies(state: GameState): 
     }
 }
 
-function updateCompanySharePriceAtBitcoinTransition(
-    company: Company,
-    macro: MacroState,
-    companies: Map<string, Company>
-): void {
+function updateCompanySharePriceAtBitcoinTransition(company: Company, macro: MacroState): void {
     if (company.status !== 'active') return;
     const sharesOutstanding = company.sharesOutstanding ?? 0;
     if (sharesOutstanding <= 0) return;
@@ -108,13 +104,24 @@ function updateCompanySharePriceAtBitcoinTransition(
     company.valuation = nextValuation;
     company.valuationAtStartOfYear = nextValuation;
     company.sharePrice = nextSharePrice;
+}
+
+function updateCompanyNetWorthAtBitcoinTransition(
+    company: Company,
+    macro: MacroState,
+    companies: Map<string, Company>
+): void {
+    if (company.status !== 'active') return;
     const portfolioValue = calculatePortfolioValue(company.portfolio, macro, companies);
-    company.netWorth = company.cash + nextValuation + portfolioValue - (company.totalDebt ?? 0);
+    company.netWorth = company.cash + company.valuation + portfolioValue - (company.totalDebt ?? 0);
 }
 
 export function setSharePriceAtBitcoinTransitionForAllCompanies(state: GameState): void {
     const companies = resolveCompaniesMap(state);
     for (const company of companies.values()) {
-        updateCompanySharePriceAtBitcoinTransition(company, state.macro, companies);
+        updateCompanySharePriceAtBitcoinTransition(company, state.macro);
+    }
+    for (const company of companies.values()) {
+        updateCompanyNetWorthAtBitcoinTransition(company, state.macro, companies);
     }
 }

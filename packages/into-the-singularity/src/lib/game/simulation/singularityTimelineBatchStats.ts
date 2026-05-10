@@ -91,48 +91,28 @@ export function summarizePathRows(
         }
         const lc = r.leadingCompany;
         const macro = r.macroCurrency;
+        const addFiatLeader = (leader: SingularityBatchLeadingCompany): void => {
+            leadingFiatCountByScenario.set(r.scenario, (leadingFiatCountByScenario.get(r.scenario) ?? 0) + 1);
+            sumLeadingNwFiat.set(r.scenario, (sumLeadingNwFiat.get(r.scenario) ?? 0) + leader.netWorth);
+            sumLeadingValFiat.set(r.scenario, (sumLeadingValFiat.get(r.scenario) ?? 0) + leader.valuation);
+            sumLeadingCashFiat.set(r.scenario, (sumLeadingCashFiat.get(r.scenario) ?? 0) + leader.cash);
+        };
         if (lc) {
             if (!macro) {
-                leadingFiatCountByScenario.set(r.scenario, (leadingFiatCountByScenario.get(r.scenario) ?? 0) + 1);
-                sumLeadingNwFiat.set(r.scenario, (sumLeadingNwFiat.get(r.scenario) ?? 0) + lc.netWorth);
-                sumLeadingValFiat.set(r.scenario, (sumLeadingValFiat.get(r.scenario) ?? 0) + lc.valuation);
-                sumLeadingCashFiat.set(r.scenario, (sumLeadingCashFiat.get(r.scenario) ?? 0) + lc.cash);
+                addFiatLeader(lc);
             } else {
                 const std = macro.monetaryStandard;
                 if (std === 'fiat') {
-                    leadingFiatCountByScenario.set(r.scenario, (leadingFiatCountByScenario.get(r.scenario) ?? 0) + 1);
-                    sumLeadingNwFiat.set(r.scenario, (sumLeadingNwFiat.get(r.scenario) ?? 0) + lc.netWorth);
-                    sumLeadingValFiat.set(r.scenario, (sumLeadingValFiat.get(r.scenario) ?? 0) + lc.valuation);
-                    sumLeadingCashFiat.set(r.scenario, (sumLeadingCashFiat.get(r.scenario) ?? 0) + lc.cash);
+                    addFiatLeader(lc);
                 } else if (std === 'bitcoin') {
                     leadingBtcDispCountByScenario.set(r.scenario, (leadingBtcDispCountByScenario.get(r.scenario) ?? 0) + 1);
                     sumLeadingNwBtcDisp.set(r.scenario, (sumLeadingNwBtcDisp.get(r.scenario) ?? 0) + lc.netWorth);
                     sumLeadingValBtcDisp.set(r.scenario, (sumLeadingValBtcDisp.get(r.scenario) ?? 0) + lc.valuation);
                     sumLeadingCashBtcDisp.set(r.scenario, (sumLeadingCashBtcDisp.get(r.scenario) ?? 0) + lc.cash);
                 } else if (std === 'transitional') {
-                    const p = macro.assetPrices?.bitcoin;
-                    if (p != null && p > 0 && Number.isFinite(p)) {
-                        leadingBtcDispCountByScenario.set(
-                            r.scenario,
-                            (leadingBtcDispCountByScenario.get(r.scenario) ?? 0) + 1
-                        );
-                        sumLeadingNwBtcDisp.set(r.scenario, (sumLeadingNwBtcDisp.get(r.scenario) ?? 0) + lc.netWorth / p);
-                        sumLeadingValBtcDisp.set(
-                            r.scenario,
-                            (sumLeadingValBtcDisp.get(r.scenario) ?? 0) + lc.valuation / p
-                        );
-                        sumLeadingCashBtcDisp.set(r.scenario, (sumLeadingCashBtcDisp.get(r.scenario) ?? 0) + lc.cash / p);
-                    } else {
-                        leadingFiatCountByScenario.set(r.scenario, (leadingFiatCountByScenario.get(r.scenario) ?? 0) + 1);
-                        sumLeadingNwFiat.set(r.scenario, (sumLeadingNwFiat.get(r.scenario) ?? 0) + lc.netWorth);
-                        sumLeadingValFiat.set(r.scenario, (sumLeadingValFiat.get(r.scenario) ?? 0) + lc.valuation);
-                        sumLeadingCashFiat.set(r.scenario, (sumLeadingCashFiat.get(r.scenario) ?? 0) + lc.cash);
-                    }
+                    addFiatLeader(lc);
                 } else {
-                    leadingFiatCountByScenario.set(r.scenario, (leadingFiatCountByScenario.get(r.scenario) ?? 0) + 1);
-                    sumLeadingNwFiat.set(r.scenario, (sumLeadingNwFiat.get(r.scenario) ?? 0) + lc.netWorth);
-                    sumLeadingValFiat.set(r.scenario, (sumLeadingValFiat.get(r.scenario) ?? 0) + lc.valuation);
-                    sumLeadingCashFiat.set(r.scenario, (sumLeadingCashFiat.get(r.scenario) ?? 0) + lc.cash);
+                    addFiatLeader(lc);
                 }
             }
         }
