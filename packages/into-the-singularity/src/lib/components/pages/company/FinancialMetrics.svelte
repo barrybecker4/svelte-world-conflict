@@ -71,6 +71,11 @@
             ? formatBitcoinAmountOrThrow(selectedCompany.netWorth, macro, 'Net worth', 'none')
             : formatCurrency(selectedCompany.netWorth)
     );
+    const netWorthTooltipText = $derived(
+        isBitcoinStandard
+            ? `The total financial position of the company: Cash + Valuation + Portfolio Value - Total Debt. This represents the company's true financial worth including all assets and liabilities. Under a Bitcoin standard this sum is priced in BTC across those components; it can exceed the global coin cap because most of it is operating equity and other assets marked in bitcoin, not literal on-chain holdings. The supply cap limits mined coins, not how large balance-sheet wealth can be when expressed in BTC.`
+            : `The total financial position of the company: Cash + Valuation + Portfolio Value - Total Debt. This represents the company's true financial worth including all assets and liabilities.`
+    );
     const totalDebtDisplay = $derived(
         isBitcoinStandard
             ? formatBitcoinAmountOrThrow(selectedCompany.totalDebt ?? 0, macro, 'Total debt', 'none')
@@ -367,7 +372,7 @@
             <div>
                 <div class="text-xs text-gray-400 flex items-center">
                     Net Worth
-                    <MetricTooltip text="The total financial position of the company: Cash + Valuation + Portfolio Value - Total Debt. This represents the company's true financial worth including all assets and liabilities." />
+                    <MetricTooltip text={netWorthTooltipText} />
                 </div>
                 {#if showComparison}
                     <ComparisonValueTooltip
