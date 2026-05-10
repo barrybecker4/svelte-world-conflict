@@ -16,9 +16,17 @@
  */
 
 import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import type { GameState } from '$lib/game/types';
+import type { GameState, MacroState } from '$lib/game/types';
 import type { BtcTransitionPath } from '$lib/game/types';
-import type { GameConfiguration, PlayerRecord, PlayerSetup, PlayerSlot, GameRecord } from '$lib/game/types';
+import type {
+    AiCompanyPreset,
+    GameConfiguration,
+    PlayerRecord,
+    PlayerSetup,
+    PlayerSlot,
+    GameRecord
+} from '$lib/game/types';
+import { AI_COMPANY_PRESET_LABELS } from '$lib/game/constants/config/defaultGameConfig';
 import { getPolicyScenarioResolution } from '$lib/game/policy/policyScenarios';
 import { getPolicyQuestionsForMilestone } from '$lib/game/policy/policyQuestions';
 import {
@@ -41,9 +49,51 @@ import {
     SINGULARITY_TIMELINE_DAY_OFFSET,
     SINGULARITY_TIMELINE_MAX_DAYS,
     SINGULARITY_TIMELINE_START_ISO,
+    type SingularityBatchLeadingCompany,
+    type SingularityBatchMacroCurrencyContext,
     type SingularityBatchPolicyScenario,
     type SingularityTimelineRunResult
 } from './singularityTimelineBatchTypes';
+import { DAYS_PER_YEAR } from '$lib/game/constants/gameConstants';
+
+function pickMacroCurrencyContext(macro: MacroState): SingularityBatchMacroCurrencyContext {
+    return {
+        monetaryStandard: macro.monetaryStandard,
+        assetPrices: { ...macro.assetPrices },
+        btcPerDollarAtTransition: macro.btcPerDollarAtTransition,
+        btcCirculatingSupply: macro.btcCirculatingSupply,
+        globalGdp: macro.globalGdp,
+        yearsOnBtcStandard: macro.yearsOnBtcStandard,
+        btcDeflationRate: macro.btcDeflationRate
+    };
+}
+
+function leadingCompanySnapshotFromState(state: GameState): {
+    leadingCompany: SingularityBatchLeadingCompany | null;
+    macroCurrency: SingularityBatchMacroCurrencyContext;
+} {
+    const macroCurrency = pickMacroCurrencyContext(state.macro);
+    const active = [...state.companies.values()].filter(c => c.status === 'active');
+    if (active.length === 0) {
+        return { leadingCompany: null, macroCurrency };
+    }
+    const sorted = [...active].sort((a, b) => (b.netWorth ?? 0) - (a.netWorth ?? 0));
+    const leader = sorted[0]!;
+    const annualRevenue = leader.trailingAnnualRevenue || leader.dailyRevenue * DAYS_PER_YEAR;
+    return {
+        leadingCompany: {
+            name: leader.name,
+            industry: leader.industry,
+            humanEmployees: leader.humanEmployees,
+            netWorth: leader.netWorth,
+            valuation: leader.valuation,
+            cash: leader.cash,
+            annualRevenue,
+            sharePrice: leader.sharePrice
+        },
+        macroCurrency
+    };
+}
 
 function seededRandom(seed: number): () => number {
     let state = seed >>> 0;
@@ -168,7 +218,9 @@ function executeScenario(scenario: SingularityBatchPolicyScenario, random01: () 
                 btcEmergencyPath: btcTransitionPath == null ? null : btcTransitionPath === 'crisis',
                 btcTransitionReasons,
                 endReason: 'singularity',
-                achievedMilestoneDates: macro.achievedMilestoneDates ?? {}
+                achievedMilestoneDates: macro.achievedMilestoneDates ?? {},
+                leadingCompany: null,
+                macroCurrency: null
             };
         }
         if (macro.extinctionReached) {
@@ -178,7 +230,9 @@ function executeScenario(scenario: SingularityBatchPolicyScenario, random01: () 
                 btcEmergencyPath: btcTransitionPath == null ? null : btcTransitionPath === 'crisis',
                 btcTransitionReasons,
                 endReason: 'humanity_wipeout',
-                achievedMilestoneDates: macro.achievedMilestoneDates ?? {}
+                achievedMilestoneDates: macro.achievedMilestoneDates ?? {},
+                leadingCompany: null,
+                macroCurrency: null
             };
         }
         date = new Date(date.getTime() + 86_400_000);
@@ -189,7 +243,9 @@ function executeScenario(scenario: SingularityBatchPolicyScenario, random01: () 
         btcEmergencyPath: btcTransitionPath == null ? null : btcTransitionPath === 'crisis',
         btcTransitionReasons,
         endReason: 'end_year',
-        achievedMilestoneDates: macro.achievedMilestoneDates ?? {}
+        achievedMilestoneDates: macro.achievedMilestoneDates ?? {},
+        leadingCompany: null,
+        macroCurrency: null
     };
 }
 
@@ -214,6 +270,18 @@ export function runSingularityTimelineToDays(seed: number, scenario: Singularity
     return runSingularityTimelineScenario(seed, scenario).singularityDays;
 }
 
+/** Rotating real-world AI presets so batch reports show recognizable megacap names (matches Game Settings presets). */
+const BATCH_SIM_AI_PRESETS: AiCompanyPreset[] = [
+    'google',
+    'meta',
+    'tesla',
+    'nvidia',
+    'amazon',
+    'strategy',
+    'google',
+    'meta'
+];
+
 function buildBatchSimulationGame(seed: number, scenario: SingularityBatchPolicyScenario): {
     gameLoop: GameLoop;
     gameRecord: GameRecord;
@@ -228,11 +296,21 @@ function buildBatchSimulationGame(seed: number, scenario: SingularityBatchPolicy
     };
     const playerSlots: PlayerSlot[] = [];
     for (let i = 0; i < config.maxPlayers; i++) {
-        playerSlots.push({ slotIndex: i, type: 'AI', name: `AI ${i + 1}`, difficulty: config.aiDifficulty });
+        const preset = BATCH_SIM_AI_PRESETS[i % BATCH_SIM_AI_PRESETS.length]!;
+        const displayName = AI_COMPANY_PRESET_LABELS[preset];
+        playerSlots.push({
+            slotIndex: i,
+            type: 'AI',
+            name: displayName,
+            difficulty: config.aiDifficulty,
+            aiCompanyPreset: preset
+        });
     }
     const players: PlayerRecord[] = [];
     for (let i = 0; i < config.maxPlayers; i++) {
-        players.push({ playerId: `ai-${i}`, name: `AI ${i + 1}`, isAI: true, joinedAt: 0, slotIndex: i });
+        const preset = BATCH_SIM_AI_PRESETS[i % BATCH_SIM_AI_PRESETS.length]!;
+        const displayName = AI_COMPANY_PRESET_LABELS[preset];
+        players.push({ playerId: `ai-${i}`, name: displayName, isAI: true, joinedAt: 0, slotIndex: i });
     }
     const playerSetups = new Map<number, PlayerSetup>();
     const state = createInitialGameStateFromSlots(config, playerSlots, players, playerSetups);
@@ -281,13 +359,16 @@ function executeFullSimulationScenario(seed: number, scenario: SingularityBatchP
         : state.macro.extinctionReached
           ? 'humanity_wipeout'
           : 'end_year';
+    const { leadingCompany, macroCurrency } = leadingCompanySnapshotFromState(state);
     return {
         singularityDays: processedDays + SINGULARITY_TIMELINE_DAY_OFFSET,
         bitcoinTransitionGateDays,
         btcEmergencyPath: btcTransitionPath == null ? null : btcTransitionPath === 'crisis',
         btcTransitionReasons,
         endReason: gameRecord.endReason ?? fallbackEndReason,
-        achievedMilestoneDates: state.macro.achievedMilestoneDates ?? {}
+        achievedMilestoneDates: state.macro.achievedMilestoneDates ?? {},
+        leadingCompany,
+        macroCurrency
     };
 }
 

@@ -10,8 +10,14 @@ import { fileURLToPath } from 'node:url';
 import type {
     BtcTransitionReasonId,
     PathBatchStats,
+    SingularityBatchLeadingCompany,
+    SingularityBatchMacroCurrencyContext,
     SingularityBatchPolicyScenario
 } from '../src/lib/game/simulation/singularityTimelineBatchSimulation';
+import { formatBitcoinAmount } from '../src/lib/game/utils/currencyDisplay';
+import { formatEmployeeCount } from '../src/lib/game/utils/companyUtils';
+import { formatCompactCurrency } from '../src/lib/utils/compactNumberFormatting';
+import { INDUSTRIES } from '../src/lib/game/constants/config/industries';
 import {
     SINGULARITY_BATCH_POLICY_SCENARIOS,
     bitcoinTransitionGateCalendarYear,
@@ -166,6 +172,61 @@ function escapeHtml(s: string): string {
         .replace(/"/g, '&quot;');
 }
 
+/**
+ * Format leader money for tooltips: native BTC on Bitcoin standard; transitional USD → BTC via spot
+ * `assetPrices.bitcoin`; pure fiat stays compact USD.
+ */
+function formatReportMoneyUsdOrBtc(amount: number, macro: SingularityBatchMacroCurrencyContext | null | undefined): string {
+    if (!macro) return formatCompactCurrency(amount);
+    if (macro.monetaryStandard === 'bitcoin') {
+        return formatBitcoinAmount(amount);
+    }
+    if (macro.monetaryStandard === 'transitional') {
+        const p = macro.assetPrices?.bitcoin;
+        if (p != null && p > 0 && Number.isFinite(p)) {
+            return formatBitcoinAmount(amount / p);
+        }
+        return formatCompactCurrency(amount);
+    }
+    return formatCompactCurrency(amount);
+}
+
+function formatSummaryLeadingMetric(
+    stats: PathBatchStats,
+    btcMean: number | null | undefined,
+    usdMean: number | null | undefined
+): string {
+    const cb = stats.runsLeadingCompanyBtcDisplayBook;
+    const cf = stats.runsLeadingCompanyFiatBook;
+    if (cb + cf === 0) return '–';
+    if (cb >= cf && cb > 0 && btcMean != null && Number.isFinite(btcMean)) {
+        return formatBitcoinAmount(btcMean);
+    }
+    if (cf > 0 && usdMean != null && Number.isFinite(usdMean)) {
+        return formatCompactCurrency(usdMean);
+    }
+    if (cb > 0 && btcMean != null && Number.isFinite(btcMean)) {
+        return formatBitcoinAmount(btcMean);
+    }
+    return '–';
+}
+
+function leadingCompanyTooltipText(
+    lc: SingularityBatchLeadingCompany,
+    macro: SingularityBatchMacroCurrencyContext | null | undefined
+): string {
+    const lines = [
+        `Net worth: ${formatReportMoneyUsdOrBtc(lc.netWorth, macro)}`,
+        `Valuation: ${formatReportMoneyUsdOrBtc(lc.valuation, macro)}`,
+        `Cash: ${formatReportMoneyUsdOrBtc(lc.cash, macro)}`,
+        `Annual revenue: ${formatReportMoneyUsdOrBtc(lc.annualRevenue, macro)}`,
+        `Stock price: ${formatReportMoneyUsdOrBtc(lc.sharePrice, macro)}`,
+        `Industry: ${INDUSTRIES[lc.industry]?.name ?? lc.industry}`,
+        `Human employees: ${formatEmployeeCount(lc.humanEmployees)}`
+    ];
+    return lines.join('\n');
+}
+
 function yearHistogram(years: number[], binYears = 3): Array<{ binStart: number; count: number }> {
     if (years.length === 0) return [];
     let lo = Math.floor(Math.min(...years) / binYears) * binYears;
@@ -246,6 +307,9 @@ function statsSummaryTable(stats: PathBatchStats[]): string {
 <th scope="col" class="num">BTC gradual (runs)</th>
 <th scope="col" class="num">Min year</th>
 <th scope="col" class="num">Max year</th>
+<th scope="col" class="num">Avg leader net worth</th>
+<th scope="col" class="num">Avg leader valuation</th>
+<th scope="col" class="num">Avg leader cash</th>
 </tr></thead>`;
     const tbody = sorted
         .map(s => {
@@ -258,6 +322,9 @@ function statsSummaryTable(stats: PathBatchStats[]): string {
                 s.medianBitcoinTransitionGateDays != null
                     ? String(Math.round(s.medianBitcoinTransitionGateDays))
                     : '–';
+            const nw = formatSummaryLeadingMetric(s, s.avgLeadingNetWorthBtc, s.avgLeadingNetWorthUsd);
+            const val = formatSummaryLeadingMetric(s, s.avgLeadingValuationBtc, s.avgLeadingValuationUsd);
+            const cash = formatSummaryLeadingMetric(s, s.avgLeadingCashBtc, s.avgLeadingCashUsd);
             return `<tr>
 <td class="scenario-cell" style="border-left:3px solid ${col}">${escapeHtml(s.scenario)}</td>
 <td class="num">${s.n}</td>
@@ -270,6 +337,9 @@ function statsSummaryTable(stats: PathBatchStats[]): string {
 <td class="num">${s.runsWithBtcGradualPath}${s.gradualShareOfGateRuns == null ? '' : ` (${(s.gradualShareOfGateRuns * 100).toFixed(1)}%)`}</td>
 <td class="num">${singularityCalendarYearFmt(s.minYear)}</td>
 <td class="num">${singularityCalendarYearFmt(s.maxYear)}</td>
+<td class="num">${nw}</td>
+<td class="num">${val}</td>
+<td class="num">${cash}</td>
 </tr>`;
         })
         .join('\n');
@@ -470,7 +540,13 @@ function renderHtml(payload: ReportPayload): string {
             const col = scenarioColor(r.scenario);
             const btcEmergencyPathText =
                 r.btcEmergencyPath == null ? 'N/A' : r.btcEmergencyPath ? 'true' : 'false';
-            return `<tr><td>${r.seed}</td><td style="color:${col}">${escapeHtml(r.scenario)}</td><td>${Math.round(r.singularityDays)}</td><td>${singularityCalendarYearFmt(r.calendarYear)}</td>${btcCells}<td>${escapeHtml(endReasonLabel(r.endReason))}</td><td>${btcEmergencyPathText}</td><td>${escapeHtml(r.btcTransitionReason)}</td></tr>`;
+            const lc = r.leadingCompany;
+            const macro = r.macroCurrency;
+            const leadCell =
+                lc != null
+                    ? `<td><span class="has-tip" title="${escapeHtml(leadingCompanyTooltipText(lc, macro))}">${escapeHtml(lc.name)}</span></td>`
+                    : `<td>–</td>`;
+            return `<tr><td>${r.seed}</td><td style="color:${col}">${escapeHtml(r.scenario)}</td>${leadCell}<td>${Math.round(r.singularityDays)}</td><td>${singularityCalendarYearFmt(r.calendarYear)}</td>${btcCells}<td>${escapeHtml(endReasonLabel(r.endReason))}</td><td>${btcEmergencyPathText}</td><td>${escapeHtml(r.btcTransitionReason)}</td></tr>`;
         })
         .join('\n');
 
@@ -515,7 +591,8 @@ function renderHtml(payload: ReportPayload): string {
     .lead { margin-top: 1rem; color: var(--muted); }
     .accent { color: var(--accent); font-weight: 600; }
     .summary-table-wrap { margin: 0; }
-    .summary-table { min-width: 920px; }
+    .summary-table { min-width: 1120px; }
+    .has-tip { cursor: help; border-bottom: 1px dotted #64748b; }
     .summary-table th.num,
     .summary-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
     .summary-table .scenario-cell { font-weight: 600; white-space: nowrap; }
@@ -576,7 +653,7 @@ function renderHtml(payload: ReportPayload): string {
       <h2>Raw runs</h2>
       <div class="table-wrap">
         <table class="sortable-table" id="raw-runs-table">
-          <thead><tr><th>Seed<span class="sort-indicator">↕</span></th><th>Scenario<span class="sort-indicator">↕</span></th><th>Days to singularity<span class="sort-indicator">↕</span></th><th>Year (singularity)<span class="sort-indicator">↕</span></th><th>Days to BTC gate<span class="sort-indicator">↕</span></th><th>Year (BTC gate)<span class="sort-indicator">↕</span></th><th>End reason<span class="sort-indicator">↕</span></th><th>BTC Emergency path<span class="sort-indicator">↕</span></th><th>BTC Transition reason<span class="sort-indicator">↕</span></th></tr></thead>
+          <thead><tr><th>Seed<span class="sort-indicator">↕</span></th><th>Scenario<span class="sort-indicator">↕</span></th><th>Leading company<span class="sort-indicator">↕</span></th><th>Days to singularity<span class="sort-indicator">↕</span></th><th>Year (singularity)<span class="sort-indicator">↕</span></th><th>Days to BTC gate<span class="sort-indicator">↕</span></th><th>Year (BTC gate)<span class="sort-indicator">↕</span></th><th>End reason<span class="sort-indicator">↕</span></th><th>BTC Emergency path<span class="sort-indicator">↕</span></th><th>BTC Transition reason<span class="sort-indicator">↕</span></th></tr></thead>
           <tbody>${tableRows}</tbody>
         </table>
       </div>
@@ -670,6 +747,8 @@ type ReportPayload = {
         btcEmergencyPath: boolean | null;
         btcTransitionReasons: BtcTransitionReasonId[];
         btcTransitionReason: string;
+        leadingCompany: SingularityBatchLeadingCompany | null;
+        macroCurrency: SingularityBatchMacroCurrencyContext | null;
     }>;
     byScenarioStats: Record<string, PathBatchStats>;
     pairedSlowMinusFastTechMedianYearDelta: number | null;
@@ -705,7 +784,9 @@ function buildReport(
                 endReason: run.endReason,
                 btcEmergencyPath: run.btcEmergencyPath,
                 btcTransitionReasons: run.btcTransitionReasons,
-                btcTransitionReason: formatBtcTransitionReasonForRun(run)
+                btcTransitionReason: formatBtcTransitionReasonForRun(run),
+                leadingCompany: run.leadingCompany ?? null,
+                macroCurrency: run.macroCurrency ?? null
             });
             completedRuns++;
             const now = Date.now();

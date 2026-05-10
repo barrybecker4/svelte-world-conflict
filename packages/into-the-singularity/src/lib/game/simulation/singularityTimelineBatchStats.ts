@@ -2,6 +2,8 @@ import {
     SINGULARITY_BATCH_POLICY_SCENARIOS,
     type BtcTransitionReasonId,
     type PathBatchStats,
+    type SingularityBatchLeadingCompany,
+    type SingularityBatchMacroCurrencyContext,
     type SingularityBatchPolicyScenario,
     type SingularityTimelineRunResult
 } from './singularityTimelineBatchTypes';
@@ -36,6 +38,8 @@ export function summarizePathRows(
         bitcoinTransitionGateDays?: number | null;
         btcEmergencyPath?: boolean | null;
         btcTransitionReasons?: BtcTransitionReasonId[];
+        leadingCompany?: SingularityBatchLeadingCompany | null;
+        macroCurrency?: SingularityBatchMacroCurrencyContext | null;
     }>
 ): Map<SingularityBatchPolicyScenario, PathBatchStats> {
     const byScenario = new Map<SingularityBatchPolicyScenario, number[]>();
@@ -44,6 +48,14 @@ export function summarizePathRows(
     const btcGradualByScenario = new Map<SingularityBatchPolicyScenario, number>();
     const btcUnknownByScenario = new Map<SingularityBatchPolicyScenario, number>();
     const btcReasonCountsByScenario = new Map<SingularityBatchPolicyScenario, Map<BtcTransitionReasonId, number>>();
+    const sumLeadingNwFiat = new Map<SingularityBatchPolicyScenario, number>();
+    const sumLeadingValFiat = new Map<SingularityBatchPolicyScenario, number>();
+    const sumLeadingCashFiat = new Map<SingularityBatchPolicyScenario, number>();
+    const sumLeadingNwBtcDisp = new Map<SingularityBatchPolicyScenario, number>();
+    const sumLeadingValBtcDisp = new Map<SingularityBatchPolicyScenario, number>();
+    const sumLeadingCashBtcDisp = new Map<SingularityBatchPolicyScenario, number>();
+    const leadingFiatCountByScenario = new Map<SingularityBatchPolicyScenario, number>();
+    const leadingBtcDispCountByScenario = new Map<SingularityBatchPolicyScenario, number>();
     for (const s of SINGULARITY_BATCH_POLICY_SCENARIOS) {
         byScenario.set(s, []);
         btcByScenario.set(s, []);
@@ -51,6 +63,14 @@ export function summarizePathRows(
         btcGradualByScenario.set(s, 0);
         btcUnknownByScenario.set(s, 0);
         btcReasonCountsByScenario.set(s, new Map());
+        sumLeadingNwFiat.set(s, 0);
+        sumLeadingValFiat.set(s, 0);
+        sumLeadingCashFiat.set(s, 0);
+        sumLeadingNwBtcDisp.set(s, 0);
+        sumLeadingValBtcDisp.set(s, 0);
+        sumLeadingCashBtcDisp.set(s, 0);
+        leadingFiatCountByScenario.set(s, 0);
+        leadingBtcDispCountByScenario.set(s, 0);
     }
     for (const r of rows) {
         byScenario.get(r.scenario)?.push(r.singularityDays);
@@ -69,6 +89,53 @@ export function summarizePathRows(
                 reasonCounts.set(reason, (reasonCounts.get(reason) ?? 0) + 1);
             }
         }
+        const lc = r.leadingCompany;
+        const macro = r.macroCurrency;
+        if (lc) {
+            if (!macro) {
+                leadingFiatCountByScenario.set(r.scenario, (leadingFiatCountByScenario.get(r.scenario) ?? 0) + 1);
+                sumLeadingNwFiat.set(r.scenario, (sumLeadingNwFiat.get(r.scenario) ?? 0) + lc.netWorth);
+                sumLeadingValFiat.set(r.scenario, (sumLeadingValFiat.get(r.scenario) ?? 0) + lc.valuation);
+                sumLeadingCashFiat.set(r.scenario, (sumLeadingCashFiat.get(r.scenario) ?? 0) + lc.cash);
+            } else {
+                const std = macro.monetaryStandard;
+                if (std === 'fiat') {
+                    leadingFiatCountByScenario.set(r.scenario, (leadingFiatCountByScenario.get(r.scenario) ?? 0) + 1);
+                    sumLeadingNwFiat.set(r.scenario, (sumLeadingNwFiat.get(r.scenario) ?? 0) + lc.netWorth);
+                    sumLeadingValFiat.set(r.scenario, (sumLeadingValFiat.get(r.scenario) ?? 0) + lc.valuation);
+                    sumLeadingCashFiat.set(r.scenario, (sumLeadingCashFiat.get(r.scenario) ?? 0) + lc.cash);
+                } else if (std === 'bitcoin') {
+                    leadingBtcDispCountByScenario.set(r.scenario, (leadingBtcDispCountByScenario.get(r.scenario) ?? 0) + 1);
+                    sumLeadingNwBtcDisp.set(r.scenario, (sumLeadingNwBtcDisp.get(r.scenario) ?? 0) + lc.netWorth);
+                    sumLeadingValBtcDisp.set(r.scenario, (sumLeadingValBtcDisp.get(r.scenario) ?? 0) + lc.valuation);
+                    sumLeadingCashBtcDisp.set(r.scenario, (sumLeadingCashBtcDisp.get(r.scenario) ?? 0) + lc.cash);
+                } else if (std === 'transitional') {
+                    const p = macro.assetPrices?.bitcoin;
+                    if (p != null && p > 0 && Number.isFinite(p)) {
+                        leadingBtcDispCountByScenario.set(
+                            r.scenario,
+                            (leadingBtcDispCountByScenario.get(r.scenario) ?? 0) + 1
+                        );
+                        sumLeadingNwBtcDisp.set(r.scenario, (sumLeadingNwBtcDisp.get(r.scenario) ?? 0) + lc.netWorth / p);
+                        sumLeadingValBtcDisp.set(
+                            r.scenario,
+                            (sumLeadingValBtcDisp.get(r.scenario) ?? 0) + lc.valuation / p
+                        );
+                        sumLeadingCashBtcDisp.set(r.scenario, (sumLeadingCashBtcDisp.get(r.scenario) ?? 0) + lc.cash / p);
+                    } else {
+                        leadingFiatCountByScenario.set(r.scenario, (leadingFiatCountByScenario.get(r.scenario) ?? 0) + 1);
+                        sumLeadingNwFiat.set(r.scenario, (sumLeadingNwFiat.get(r.scenario) ?? 0) + lc.netWorth);
+                        sumLeadingValFiat.set(r.scenario, (sumLeadingValFiat.get(r.scenario) ?? 0) + lc.valuation);
+                        sumLeadingCashFiat.set(r.scenario, (sumLeadingCashFiat.get(r.scenario) ?? 0) + lc.cash);
+                    }
+                } else {
+                    leadingFiatCountByScenario.set(r.scenario, (leadingFiatCountByScenario.get(r.scenario) ?? 0) + 1);
+                    sumLeadingNwFiat.set(r.scenario, (sumLeadingNwFiat.get(r.scenario) ?? 0) + lc.netWorth);
+                    sumLeadingValFiat.set(r.scenario, (sumLeadingValFiat.get(r.scenario) ?? 0) + lc.valuation);
+                    sumLeadingCashFiat.set(r.scenario, (sumLeadingCashFiat.get(r.scenario) ?? 0) + lc.cash);
+                }
+            }
+        }
     }
     const out = new Map<SingularityBatchPolicyScenario, PathBatchStats>();
     for (const scenario of SINGULARITY_BATCH_POLICY_SCENARIOS) {
@@ -82,6 +149,9 @@ export function summarizePathRows(
         const runsWithBtcPathUnknown = btcUnknownByScenario.get(scenario) ?? 0;
         const gateRuns = runsWithBtcEmergencyPath + runsWithBtcGradualPath;
         const reasonCounts = btcReasonCountsByScenario.get(scenario) ?? new Map<BtcTransitionReasonId, number>();
+        const lcBtcN = leadingBtcDispCountByScenario.get(scenario) ?? 0;
+        const lcFiatN = leadingFiatCountByScenario.get(scenario) ?? 0;
+        const lcN = lcBtcN + lcFiatN;
         out.set(scenario, {
             scenario,
             n: days.length,
@@ -105,7 +175,16 @@ export function summarizePathRows(
                 extreme_cumulative_inflation: reasonCounts.get('extreme_cumulative_inflation') ?? 0,
                 debt_overhang_with_weak_fiat: reasonCounts.get('debt_overhang_with_weak_fiat') ?? 0,
                 inflation_spike_with_weak_fiat: reasonCounts.get('inflation_spike_with_weak_fiat') ?? 0
-            }
+            },
+            runsWithLeadingCompany: lcN,
+            runsLeadingCompanyFiatBook: lcFiatN,
+            runsLeadingCompanyBtcDisplayBook: lcBtcN,
+            avgLeadingNetWorthUsd: lcFiatN > 0 ? (sumLeadingNwFiat.get(scenario) ?? 0) / lcFiatN : null,
+            avgLeadingValuationUsd: lcFiatN > 0 ? (sumLeadingValFiat.get(scenario) ?? 0) / lcFiatN : null,
+            avgLeadingCashUsd: lcFiatN > 0 ? (sumLeadingCashFiat.get(scenario) ?? 0) / lcFiatN : null,
+            avgLeadingNetWorthBtc: lcBtcN > 0 ? (sumLeadingNwBtcDisp.get(scenario) ?? 0) / lcBtcN : null,
+            avgLeadingValuationBtc: lcBtcN > 0 ? (sumLeadingValBtcDisp.get(scenario) ?? 0) / lcBtcN : null,
+            avgLeadingCashBtc: lcBtcN > 0 ? (sumLeadingCashBtcDisp.get(scenario) ?? 0) / lcBtcN : null
         });
     }
     return out;
