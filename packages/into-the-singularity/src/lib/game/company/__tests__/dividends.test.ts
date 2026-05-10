@@ -167,6 +167,17 @@ describe('distributeDividend — rounding (largest remainder, integer cents)', (
             expect(sum).toBe(payout);
         }
     });
+
+    it('uses exact integer math when payout × shares exceeds Number.MAX_SAFE_INTEGER', () => {
+        const a = 5_000_000_000;
+        const b = 5_000_000_000;
+        const payout = 10_000_000_000;
+        expect(BigInt(a) * BigInt(payout)).toBe(50_000_000_000_000_000_000n);
+        const result = distributeDividend(payout, [holder('x', a, true), holder('y', b, true)]);
+        expect(result.reduce((acc, r) => acc + r.amount, 0)).toBe(payout);
+        expect(result.find(r => r.recipientId === 'x')?.amount).toBe(5_000_000_000);
+        expect(result.find(r => r.recipientId === 'y')?.amount).toBe(5_000_000_000);
+    });
 });
 
 describe('distributeDividend — recipient classification (humanity flag)', () => {

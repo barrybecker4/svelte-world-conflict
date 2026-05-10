@@ -82,31 +82,34 @@ export function distributeDividend(payout: number, holders: DividendHolder[]): D
         throw new Error('distributeDividend: cannot distribute non-zero payout to zero positive-share holders');
     }
 
-    const totalShares = positives.reduce((sum, p) => sum + p.holder.shares, 0);
+    const payoutBI = BigInt(payout);
+    const totalSharesBI = positives.reduce((sum, p) => sum + BigInt(p.holder.shares), 0n);
 
     const computed = positives.map(p => {
-        const numerator = payout * p.holder.shares;
-        const floor = Math.floor(numerator / totalShares);
-        const remainder = numerator - floor * totalShares;
-        return { ...p, floor, remainder };
+        const numerator = payoutBI * BigInt(p.holder.shares);
+        const floorBI = numerator / totalSharesBI;
+        const remainderBI = numerator % totalSharesBI;
+        return { holder: p.holder, idx: p.idx, floorBI, remainderBI };
     });
 
-    const floorSum = computed.reduce((sum, c) => sum + c.floor, 0);
-    const leftover = payout - floorSum;
+    const floorSumBI = computed.reduce((sum, c) => sum + c.floorBI, 0n);
+    const leftoverBI = payoutBI - floorSumBI;
 
     const sortedByRemainder = [...computed].sort((a, b) => {
-        if (b.remainder !== a.remainder) return b.remainder - a.remainder;
+        if (b.remainderBI > a.remainderBI) return 1;
+        if (b.remainderBI < a.remainderBI) return -1;
         return a.idx - b.idx;
     });
 
     const extras = new Set<number>();
-    for (let i = 0; i < leftover; i++) {
+    const leftoverN = Number(leftoverBI);
+    for (let i = 0; i < leftoverN; i++) {
         extras.add(sortedByRemainder[i].idx);
     }
 
     return computed.map(c => ({
         recipientId: c.holder.id,
-        amount: c.floor + (extras.has(c.idx) ? 1 : 0),
+        amount: Number(c.floorBI) + (extras.has(c.idx) ? 1 : 0),
         isHuman: c.holder.isHuman,
         kind: c.holder.kind
     }));
