@@ -173,20 +173,13 @@ function escapeHtml(s: string): string {
 }
 
 /**
- * Format leader money for tooltips: native BTC on Bitcoin standard; transitional USD → BTC via spot
- * `assetPrices.bitcoin`; pure fiat stays compact USD.
+ * Format leader money for tooltips. Company books are native BTC only after the actual Bitcoin-standard
+ * conversion; transitional runs are still USD-denominated, even when BTC gate data is present.
  */
 function formatReportMoneyUsdOrBtc(amount: number, macro: SingularityBatchMacroCurrencyContext | null | undefined): string {
     if (!macro) return formatCompactCurrency(amount);
     if (macro.monetaryStandard === 'bitcoin') {
         return formatBitcoinAmount(amount);
-    }
-    if (macro.monetaryStandard === 'transitional') {
-        const p = macro.assetPrices?.bitcoin;
-        if (p != null && p > 0 && Number.isFinite(p)) {
-            return formatBitcoinAmount(amount / p);
-        }
-        return formatCompactCurrency(amount);
     }
     return formatCompactCurrency(amount);
 }

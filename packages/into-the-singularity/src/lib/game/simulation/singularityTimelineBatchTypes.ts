@@ -100,8 +100,8 @@ export type PathBatchStats = {
     /** Leading-company runs on pure fiat (USD book; no BTC display conversion). */
     runsLeadingCompanyFiatBook: number;
     /**
-     * Runs included in BTC-style aggregates: `monetaryStandard === 'bitcoin'` (native BTC book) or
-     * `transitional` with a positive BTC/USD price (USD book shown as BTC via spot price).
+     * Runs included in BTC-style aggregates: `monetaryStandard === 'bitcoin'` only. Transitional
+     * runs remain USD-book until the actual Bitcoin-standard conversion event fires.
      */
     runsLeadingCompanyBtcDisplayBook: number;
     /** Mean among fiat-only runs (USD). */
@@ -109,8 +109,7 @@ export type PathBatchStats = {
     avgLeadingValuationUsd: number | null;
     avgLeadingCashUsd: number | null;
     /**
-     * Mean BTC-style figure: native BTC on `bitcoin` standard, else `usd / assetPrices.bitcoin` on
-     * `transitional` when price is available. Null if no such runs.
+     * Mean native-BTC figure after `monetaryStandard === 'bitcoin'`. Null if no such runs.
      */
     avgLeadingNetWorthBtc: number | null;
     avgLeadingValuationBtc: number | null;

@@ -645,7 +645,16 @@ describe('processBlackSwanEvents', () => {
                 ...minimalGameState().macro,
                 monetaryStandard: 'fiat',
                 occurredEventIds: [],
+                gdpGrowthRate: 0.02,
                 globalGdp: 100_000_000_000_000,
+                marketSentiment: 0.5,
+                cumulativeInflation: 0,
+                bitcoinAdoption: 100,
+                yearsElapsed: 1,
+                laborForce: 160_000_000,
+                globalAIPopulation: { total: 0, byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 } },
+                aiProductivityGain: 0,
+                techProgressMultiplier: {},
                 assetPrices: {
                     stockIndex: 100,
                     bondIndex: 100,
@@ -670,6 +679,65 @@ describe('processBlackSwanEvents', () => {
             const expectedBaseline = expectedValuation / (c.sharesOutstanding ?? 1);
             expect(c.sharePriceAtBtcTransition).toBeCloseTo(expectedBaseline, 10);
         }
+    });
+
+    it('values player-company stakes after every company share price is rebased to BTC', () => {
+        const btcPrice = 50_000;
+        const holderPortfolio = createEmptyPortfolio();
+        holderPortfolio.player_companies.set('target-founder', 1_000);
+        const holder = minimalCompany({
+            id: 'holder',
+            founderId: 'holder-founder',
+            cash: 1_000_000,
+            valuation: 20_000_000,
+            trailingAnnualRevenue: 5_000_000,
+            sharesOutstanding: 10_000_000,
+            sharePrice: 2,
+            portfolio: holderPortfolio
+        });
+        const target = minimalCompany({
+            id: 'target',
+            founderId: 'target-founder',
+            cash: 1_000_000,
+            valuation: 10_000_000_000_000,
+            trailingAnnualRevenue: 5_000_000,
+            sharesOutstanding: 1_000_000,
+            sharePrice: 10_000_000,
+            portfolio: createEmptyPortfolio()
+        });
+        const state = minimalGameState({
+            macro: {
+                ...minimalGameState().macro,
+                monetaryStandard: 'fiat',
+                occurredEventIds: [],
+                gdpGrowthRate: 0.02,
+                globalGdp: 100_000_000_000_000,
+                marketSentiment: 0.5,
+                cumulativeInflation: 0,
+                bitcoinAdoption: 100,
+                yearsElapsed: 1,
+                laborForce: 160_000_000,
+                globalAIPopulation: { total: 0, byTier: { assistant: 0, worker: 0, manager: 0, executive: 0 } },
+                aiProductivityGain: 0,
+                techProgressMultiplier: {},
+                assetPrices: {
+                    stockIndex: 100,
+                    bondIndex: 100,
+                    gold: 2000,
+                    bitcoin: btcPrice,
+                    realEstate: 300_000
+                }
+            } as unknown as MacroState,
+            companies: new Map([
+                ['holder', holder],
+                ['target', target]
+            ])
+        });
+
+        triggerBitcoinStandardEvent(state);
+
+        expect(target.sharePrice).toBeLessThan(1);
+        expect(holder.netWorth).toBeLessThan(1_000_000);
     });
 
     it('does not fire bitcoin_standard cascade when btc_quantum_proof has not occurred', () => {

@@ -26,6 +26,7 @@ export enum SimulationDayPhase {
     CompaniesDaily = 'companies_daily',
     PeriodicAmbientEvents = 'periodic_ambient_events',
     WeeklyAndPopulation = 'weekly_and_population',
+    PostUpdateBitcoinSanity = 'post_update_bitcoin_sanity',
     YearlyRollup = 'yearly_rollup',
     CalendarAdvance = 'calendar_advance'
 }
@@ -57,12 +58,14 @@ export function executeGameSimulationDay(params: ExecuteGameSimulationDayParams)
     const { state, broadcastState, hooks, runYearlyOnJanFirst, simulationRng } = params;
     const currentDate = state.currentDate;
 
-    runPhase(SimulationDayPhase.BitcoinSanity, () => {
+    const enforceBitcoinStandardSanity = (): void => {
         ensureBitcoinStandardPortfolioSanity(state);
         clampBitcoinStandardPortfolioNotional(state);
         ensureBitcoinStandardFinancialSanity(state);
         clampBitcoinStandardPortfolioNotional(state);
-    });
+    };
+
+    runPhase(SimulationDayPhase.BitcoinSanity, enforceBitcoinStandardSanity);
 
     runPhase(SimulationDayPhase.MacroPipeline, () => {
         advanceMacroPipeline(state, simulationRng);
@@ -85,6 +88,8 @@ export function executeGameSimulationDay(params: ExecuteGameSimulationDayParams)
         updateGlobalPopulation(state.macro, currentDate);
         hooks?.afterWeekly?.(state);
     });
+
+    runPhase(SimulationDayPhase.PostUpdateBitcoinSanity, enforceBitcoinStandardSanity);
 
     const dayOfYear = getDayOfYear(currentDate);
     runPhase(SimulationDayPhase.YearlyRollup, () => {
