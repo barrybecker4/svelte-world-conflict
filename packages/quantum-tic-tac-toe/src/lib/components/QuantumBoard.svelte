@@ -499,9 +499,11 @@
         z-index: 2;
         display: grid;
         grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(3, 1fr);
         gap: 4px;
         width: 100%;
         height: 100%;
+        min-height: 0;
     }
     .cell {
         position: relative;
@@ -510,6 +512,10 @@
         align-items: center;
         justify-content: center;
         gap: 3px;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        box-sizing: border-box;
         font-weight: 700;
         border: 2px solid #475569;
         background: rgba(30, 41, 59, 0.58);
@@ -596,11 +602,19 @@
     .mini-board {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(3, 1fr);
         gap: 2px;
         margin-bottom: 0.5rem;
+        aspect-ratio: 1;
+        width: 100%;
+        max-width: 180px;
+        margin-left: auto;
+        margin-right: auto;
     }
     .mini-cell {
-        aspect-ratio: 1;
+        min-height: 0;
+        width: 100%;
+        height: 100%;
         background: #0f172a;
         border-radius: 3px;
         display: flex;
@@ -610,6 +624,7 @@
         padding: 1px;
         gap: 1px;
         overflow: hidden;
+        box-sizing: border-box;
     }
     .collapse-btn {
         width: 100%;
