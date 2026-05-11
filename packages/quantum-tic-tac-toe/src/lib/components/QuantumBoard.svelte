@@ -819,9 +819,9 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        padding: 1px;
+        padding: 3px;
         gap: 1px;
-        overflow: hidden;
+        overflow: visible;
         box-sizing: border-box;
     }
     .collapse-btn {

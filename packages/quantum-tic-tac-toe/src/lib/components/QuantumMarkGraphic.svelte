@@ -66,6 +66,9 @@
         max-height: 100%;
         overflow: hidden;
     }
+    .mark-root.mini {
+        overflow: visible;
+    }
     .mark-root.classical {
         flex: 1 1 auto;
     }
@@ -126,11 +129,22 @@
         justify-content: center;
     }
     .mark-root.mini .badge {
-        min-width: 0.65rem;
-        height: 0.65rem;
-        font-size: 0.45rem;
-        padding: 0 0.1rem;
-        box-shadow: 0 0 0 1px #0f172a;
+        min-width: 0.52rem;
+        height: 0.52rem;
+        font-size: 0.38rem;
+        padding: 0 0.05rem;
+        border: 1px solid #0f172a;
+        box-shadow: none;
+        top: 1px;
+        right: 1px;
+    }
+    .mark-root.mini.spooky .badge {
+        min-width: 0.46rem;
+        height: 0.46rem;
+        font-size: 0.34rem;
+        padding: 0 0.04rem;
+        top: 2px;
+        right: 2px;
     }
     .mark-root.classical.pop-in {
         animation: mark-pop 0.35s ease;
