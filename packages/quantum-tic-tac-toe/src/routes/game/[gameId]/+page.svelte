@@ -337,8 +337,11 @@
             disabled={phase === 'completed'}
             onSpooky={handleSpooky}
             onCollapse={handleCollapse}
-        />
-        <Button variant="secondary" onclick={() => goto('/')}>Back to lobby</Button>
+        >
+            {#snippet footer()}
+                <Button variant="secondary" onclick={() => goto('/')}>Back to lobby</Button>
+            {/snippet}
+        </QuantumBoard>
     </div>
 {:else}
     <div class="game-page">
