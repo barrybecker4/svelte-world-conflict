@@ -7,13 +7,14 @@ import {
     activeMoveEndpoints,
     propagateFullCollapse,
     findCycleClosingNewEdge,
+    collapseCycleMoveIds,
     listLoopClosingSecondCells,
     playerForMoveId,
     getWinningLineClassical,
     listLegalSpookyMoves,
     listLegalCollapseChoices
 } from './logic';
-import type { CellState } from './types';
+import type { CellState, QuantumTTTState } from './types';
 
 function freshCells(): CellState[] {
     return Array.from({ length: 9 }, () => ({ classical: null, spooky: [] }));
@@ -206,6 +207,28 @@ describe('quantum tic-tac-toe logic', () => {
             expect(s.chooserSlot).toBe(1);
             expect(s.collapseOptions).toHaveLength(2);
             expect(s.cycleCreatorSlot).toBe(0);
+        });
+
+        it('collapseCycleMoveIds lists only the cycle edges (triangle)', () => {
+            let s = createInitialState('test');
+            s = applySpookyMove(s, 0, 8);
+            s = applySpookyMove(s, 0, 4);
+            s = applySpookyMove(s, 8, 4);
+            expect(new Set(collapseCycleMoveIds(s)!)).toEqual(new Set([1, 2, 3]));
+        });
+
+        it('collapseCycleMoveIds is null outside collapse_choice', () => {
+            expect(collapseCycleMoveIds(createInitialState('x'))).toBeNull();
+        });
+
+        it('collapseCycleMoveIds omits branch links not on the cycle', () => {
+            let s = createInitialState('branch');
+            s = applySpookyMove(s, 0, 8);
+            s = applySpookyMove(s, 0, 4);
+            s = applySpookyMove(s, 1, 7);
+            s = applySpookyMove(s, 8, 4);
+            expect(s.phase).toBe('collapse_choice');
+            expect(new Set(collapseCycleMoveIds(s)!)).toEqual(new Set([1, 2, 4]));
         });
 
         it('propagateFullCollapse resolves triangle starting from branch move', () => {
@@ -460,6 +483,56 @@ describe('quantum tic-tac-toe logic', () => {
             expect(s.currentPlayer).toBe(1);
             s = applyCollapseChoice(s, 0);
             expect(s.currentPlayer).toBe(1);
+        });
+    });
+
+    describe('regression: parallel spookies on same cell pair inside collapse component', () => {
+        it('loop collapse resolves only the cycle; parallel (2,5) marks 7 and 8 stay spooky', () => {
+            const cells = freshCells();
+            cells[0].classical = { player: 'O', moveId: 2 };
+            cells[1].classical = { player: 'O', moveId: 4 };
+            cells[3].classical = { player: 'X', moveId: 3 };
+            cells[4].classical = { player: 'X', moveId: 1 };
+            cells[2].spooky.push(
+                { player: 'X', moveId: 5 },
+                { player: 'O', moveId: 6 },
+                { player: 'X', moveId: 7 },
+                { player: 'O', moveId: 8 }
+            );
+            cells[5].spooky.push({ player: 'X', moveId: 7 }, { player: 'O', moveId: 8 });
+            cells[6].spooky.push({ player: 'X', moveId: 5 }, { player: 'X', moveId: 9 });
+            cells[7].spooky.push({ player: 'O', moveId: 6 }, { player: 'X', moveId: 9 });
+            const cycle = new Set([5, 6, 9]);
+            const r = propagateFullCollapse(cells, 5, 2, cycle)!;
+            const spookyLeft = r.cells.flatMap((c) => c.spooky.map((s) => s.moveId));
+            expect(new Set(spookyLeft)).toEqual(new Set([7, 8]));
+        });
+
+        it('closing 6-7 with X9 does not throw when moves 7 and 8 share (2,5)', () => {
+            const cells = freshCells();
+            cells[0].classical = { player: 'O', moveId: 2 };
+            cells[1].classical = { player: 'O', moveId: 4 };
+            cells[3].classical = { player: 'X', moveId: 3 };
+            cells[4].classical = { player: 'X', moveId: 1 };
+            cells[2].spooky.push(
+                { player: 'X', moveId: 5 },
+                { player: 'O', moveId: 6 },
+                { player: 'X', moveId: 7 },
+                { player: 'O', moveId: 8 }
+            );
+            cells[5].spooky.push({ player: 'X', moveId: 7 }, { player: 'O', moveId: 8 });
+            cells[6].spooky.push({ player: 'X', moveId: 5 });
+            cells[7].spooky.push({ player: 'O', moveId: 6 });
+            const s: QuantumTTTState = {
+                gameId: 'repro',
+                cells,
+                nextMoveId: 9,
+                currentPlayer: 0,
+                phase: 'playing',
+                winner: null,
+                outcomeDetail: null
+            };
+            expect(() => applySpookyMove(s, 6, 7)).not.toThrow();
         });
     });
 });
