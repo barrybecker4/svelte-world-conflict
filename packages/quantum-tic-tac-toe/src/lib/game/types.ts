@@ -51,7 +51,7 @@ export interface QuantumTTTState {
     outcomeDetail: QuantumOutcomeDetail | null;
 }
 
-export type AiDifficulty = 'easy' | 'medium' | 'hard';
+export type AiDifficulty = 'easy' | 'medium' | 'hard' | 'very_hard';
 
 export interface Player {
     slotIndex: number;

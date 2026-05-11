@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount, onDestroy } from 'svelte';
+    import { onMount, onDestroy, tick } from 'svelte';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
     import { LoadingState, Button, GameInfoHeader, PlayerSlotCard, WaitingRoomStatusMessage } from 'shared-ui';
@@ -27,6 +27,7 @@
     let waitingPollId: ReturnType<typeof setInterval> | null = null;
     let playingPollId: ReturnType<typeof setInterval> | null = null;
     let aiBusy = $state(false);
+    let aiVeryHardThinking = $state(false);
     const gameId = $derived($page.params.gameId as string);
 
     const slotLabel = (slotIndex: number) => (slotIndex === 0 ? 'X' : 'O');
@@ -243,6 +244,7 @@
         if (aiBusy) return;
 
         aiBusy = true;
+        aiVeryHardThinking = pl.aiDifficulty === 'very_hard';
         const slot = actor;
 
         void (async () => {
@@ -263,6 +265,13 @@
                 const pl2 = g2.players.find((p) => p.slotIndex === slot);
                 if (!pl2?.isAI || !pl2.aiDifficulty) return;
 
+                if (pl2.aiDifficulty === 'very_hard') {
+                    await tick();
+                    await new Promise<void>((resolve) => {
+                        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+                    });
+                }
+
                 const move = chooseAiMove(q2, slot, pl2.aiDifficulty);
                 const api = new GameApiClient(gameId);
                 if (move.type === 'spooky') {
@@ -276,6 +285,7 @@
                 error = e instanceof Error ? e.message : 'AI move failed';
             } finally {
                 aiBusy = false;
+                aiVeryHardThinking = false;
             }
         })();
     });
@@ -335,6 +345,7 @@
             mySlotIndex={mySlotIndex ?? -1}
             players={game.players}
             disabled={phase === 'completed'}
+            aiVeryHardThinking={aiVeryHardThinking}
             onSpooky={handleSpooky}
             onCollapse={handleCollapse}
         >

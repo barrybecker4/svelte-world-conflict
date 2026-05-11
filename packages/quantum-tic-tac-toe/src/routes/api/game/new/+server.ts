@@ -21,7 +21,7 @@ function normalizeSeat(raw: unknown): SeatBody | null {
     }
     if (kind === 'ai') {
         const d = o.difficulty;
-        if (d === 'easy' || d === 'medium' || d === 'hard') {
+        if (d === 'easy' || d === 'medium' || d === 'hard' || d === 'very_hard') {
             return { kind: 'ai', difficulty: d };
         }
         return null;
@@ -30,7 +30,14 @@ function normalizeSeat(raw: unknown): SeatBody | null {
 }
 
 function aiDisplayName(difficulty: AiDifficulty): string {
-    const label = difficulty === 'easy' ? 'Easy' : difficulty === 'medium' ? 'Medium' : 'Hard';
+    const label =
+        difficulty === 'easy'
+            ? 'Easy'
+            : difficulty === 'medium'
+              ? 'Medium'
+              : difficulty === 'hard'
+                ? 'Hard'
+                : 'Very hard';
     return `AI (${label})`;
 }
 

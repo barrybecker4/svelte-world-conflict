@@ -67,7 +67,7 @@
         overflow: hidden;
     }
     .mark-root.mini {
-        overflow: visible;
+        overflow: hidden;
     }
     .mark-root.classical {
         flex: 1 1 auto;
@@ -108,8 +108,9 @@
         width: 90%;
     }
     .mark-root.mini.spooky .mark-svg {
-        width: 72%;
-        max-width: min(4rem, 70%);
+        width: 52%;
+        max-width: min(1.75rem, 68%);
+        max-height: 85%;
     }
     .badge {
         position: absolute;
@@ -139,12 +140,12 @@
         right: 1px;
     }
     .mark-root.mini.spooky .badge {
-        min-width: 0.46rem;
-        height: 0.46rem;
-        font-size: 0.34rem;
-        padding: 0 0.04rem;
-        top: 2px;
-        right: 2px;
+        min-width: 0.42rem;
+        height: 0.42rem;
+        font-size: 0.3rem;
+        padding: 0 0.03rem;
+        top: 1px;
+        right: 1px;
     }
     .mark-root.classical.pop-in {
         animation: mark-pop 0.35s ease;

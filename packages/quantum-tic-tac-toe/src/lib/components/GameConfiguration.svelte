@@ -70,7 +70,14 @@
     function slotSummary(s: LocalSlot) {
         if (s.kind === 'human') return playerName.trim() || 'You';
         if (s.kind === 'open') return 'Open seat';
-        const label = s.difficulty === 'easy' ? 'Easy' : s.difficulty === 'hard' ? 'Hard' : 'Medium';
+        const label =
+            s.difficulty === 'easy'
+                ? 'Easy'
+                : s.difficulty === 'medium'
+                  ? 'Medium'
+                  : s.difficulty === 'hard'
+                    ? 'Hard'
+                    : 'Very hard';
         return `AI (${label})`;
     }
 </script>
@@ -160,6 +167,7 @@
                     <option value="easy">Easy</option>
                     <option value="medium">Medium</option>
                     <option value="hard">Hard</option>
+                    <option value="very_hard">Very hard</option>
                 </select>
             </label>
         {/if}
