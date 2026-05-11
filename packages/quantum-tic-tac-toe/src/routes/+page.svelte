@@ -143,7 +143,7 @@
 {:else if view === 'home'}
     <Home
         gameTitle="Quantum tic-tac-toe"
-        tagline="Linked pairs · loops · locked marks"
+        tagline="Try this if you think regular tic-Tac-Toe is too easy"
         titleGradient={['#a78bfa', '#38bdf8']}
         onPlayLobby={goToLobby}
         onConfigureNewGame={handleCreateGame}
