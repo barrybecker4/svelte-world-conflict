@@ -61,10 +61,13 @@
         align-items: center;
         justify-content: center;
         width: 100%;
-        flex: 1 1 auto;
+        flex: 0 0 auto;
         min-height: 0;
         max-height: 100%;
         overflow: hidden;
+    }
+    .mark-root.classical {
+        flex: 1 1 auto;
     }
     .mark-svg {
         width: 100%;

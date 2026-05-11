@@ -44,6 +44,8 @@ export interface QuantumTTTState {
     chooserSlot?: 0 | 1;
     cycleCreatorSlot?: 0 | 1;
     triggerMoveId?: number;
+    /** Move ids in the pending collapse loop (detour cycle or forced two-cell parallel). */
+    collapsePendingCycleMoveIds?: number[];
     collapseOptions?: CollapseOptionPreview[];
     winner: null | 0 | 1 | 'draw';
     outcomeDetail: QuantumOutcomeDetail | null;
