@@ -204,7 +204,7 @@
         <p class="turn">
             Turn: {quantumState.currentPlayer === 0 ? 'X' : 'O'}
             {#if canPickSpooky}
-                — pick <strong>two</strong> empty squares (tap one, then another) to place a linked pair.
+                — Select <strong>two</strong> empty squares to make a linked pair.
             {/if}
         </p>
     {/if}
