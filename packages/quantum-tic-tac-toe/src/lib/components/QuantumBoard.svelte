@@ -202,7 +202,7 @@
     }
     @media (min-width: 992px) {
         .wrap {
-            max-width: min(920px, 100%);
+            max-width: min(1280px, 100%);
         }
     }
     .layout-main {
@@ -268,7 +268,7 @@
     }
     @media (min-width: 992px) {
         .layout-main:not(.layout-main--solo).layout-main--has-footer {
-            grid-template-columns: var(--board-size) minmax(240px, 320px);
+            grid-template-columns: var(--board-size) minmax(240px, 420px);
             grid-template-rows: auto 1fr auto;
             grid-template-areas:
                 'status rail'
@@ -282,7 +282,7 @@
             row-gap: 1rem;
         }
         .layout-main:not(.layout-main--solo):not(.layout-main--has-footer) {
-            grid-template-columns: var(--board-size) minmax(240px, 320px);
+            grid-template-columns: var(--board-size) minmax(240px, 420px);
             grid-template-rows: auto 1fr;
             grid-template-areas:
                 'status rail'
