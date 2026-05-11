@@ -1,107 +1,437 @@
 import { describe, it, expect } from 'vitest';
 import {
     createInitialState,
+    emptyCell,
     applySpookyMove,
     applyCollapseChoice,
     activeMoveEndpoints,
     propagateFullCollapse,
     findCycleClosingNewEdge,
-    listLoopClosingSecondCells
+    listLoopClosingSecondCells,
+    playerForMoveId,
+    getWinningLineClassical
 } from './logic';
 import type { CellState } from './types';
 
+function freshCells(): CellState[] {
+    return Array.from({ length: 9 }, () => ({ classical: null, spooky: [] }));
+}
+
 describe('quantum tic-tac-toe logic', () => {
-    it('places a linked pair and hands turn to opponent when no loop', () => {
-        let s = createInitialState('test');
-        s = applySpookyMove(s, 0, 8);
-        expect(s.phase).toBe('playing');
-        expect(s.currentPlayer).toBe(1);
-        expect(s.nextMoveId).toBe(2);
-        expect(activeMoveEndpoints(s.cells).get(1)).toEqual([0, 8]);
+    describe('createInitialState / emptyCell', () => {
+        it('starts with nine empty cells and X to move', () => {
+            const s = createInitialState('g1');
+            expect(s.gameId).toBe('g1');
+            expect(s.cells).toHaveLength(9);
+            expect(s.cells.every((c) => c.classical === null && c.spooky.length === 0)).toBe(true);
+            expect(s.nextMoveId).toBe(1);
+            expect(s.currentPlayer).toBe(0);
+            expect(s.phase).toBe('playing');
+            expect(s.winner).toBeNull();
+        });
+
+        it('emptyCell matches a cleared cell shape', () => {
+            expect(emptyCell()).toEqual({ classical: null, spooky: [] });
+        });
     });
 
-    it('enters collapse_choice when third link closes a triangle', () => {
-        let s = createInitialState('test');
-        s = applySpookyMove(s, 0, 8);
-        s = applySpookyMove(s, 0, 4);
-        s = applySpookyMove(s, 8, 4);
-        expect(s.phase).toBe('collapse_choice');
-        expect(s.triggerMoveId).toBe(3);
-        expect(s.chooserSlot).toBe(1);
-        expect(s.collapseOptions).toHaveLength(2);
+    describe('activeMoveEndpoints', () => {
+        it('maps each move id to sorted endpoints', () => {
+            const cells = freshCells();
+            cells[2].spooky.push({ player: 'X', moveId: 1 });
+            cells[7].spooky.push({ player: 'X', moveId: 1 });
+            expect(activeMoveEndpoints(cells).get(1)).toEqual([2, 7]);
+        });
+
+        it('throws when a move id appears on fewer than two cells', () => {
+            const cells = freshCells();
+            cells[0].spooky.push({ player: 'X', moveId: 9 });
+            expect(() => activeMoveEndpoints(cells)).toThrow(/Invalid spooky move 9/);
+        });
+
+        it('throws when a move id appears on more than two cells', () => {
+            const cells = freshCells();
+            for (const i of [0, 1, 2]) {
+                cells[i].spooky.push({ player: 'X', moveId: 1 });
+            }
+            expect(() => activeMoveEndpoints(cells)).toThrow(/Invalid spooky move 1/);
+        });
     });
 
-    it('listLoopClosingSecondCells finds the closing corner of a triangle', () => {
-        let s = createInitialState('test');
-        s = applySpookyMove(s, 0, 8);
-        s = applySpookyMove(s, 0, 4);
-        const partners = listLoopClosingSecondCells(s.cells, s.nextMoveId, 8);
-        expect(partners).toContain(4);
-        expect(listLoopClosingSecondCells(s.cells, s.nextMoveId, 4)).toContain(8);
+    describe('playerForMoveId', () => {
+        it('reads player from spooky marks', () => {
+            const cells = freshCells();
+            cells[0].spooky.push({ player: 'O', moveId: 3 });
+            cells[8].spooky.push({ player: 'O', moveId: 3 });
+            expect(playerForMoveId(cells, 3)).toBe('O');
+        });
+
+        it('reads player from classical mark when spookies were cleared', () => {
+            const cells = freshCells();
+            cells[4].classical = { player: 'X', moveId: 7 };
+            expect(playerForMoveId(cells, 7)).toBe('X');
+        });
+
+        it('throws when move id is absent', () => {
+            expect(() => playerForMoveId(freshCells(), 999)).toThrow(/Move 999 not found/);
+        });
     });
 
-    it('findCycleClosingNewEdge matches triangle edges', () => {
-        const cells: CellState[] = Array.from({ length: 9 }, () => ({ classical: null, spooky: [] }));
-        cells[0].spooky.push({ player: 'X', moveId: 1 });
-        cells[8].spooky.push({ player: 'X', moveId: 1 });
-        cells[0].spooky.push({ player: 'O', moveId: 2 });
-        cells[4].spooky.push({ player: 'O', moveId: 2 });
-        const before = activeMoveEndpoints(cells);
-        const c = findCycleClosingNewEdge(before, 3, 8, 4);
-        expect(c).not.toBeNull();
-        expect(c!.cycleMoveIds).toContain(3);
+    describe('getWinningLineClassical', () => {
+        it('returns top row when three matching classical marks align', () => {
+            const cells = freshCells();
+            cells[0].classical = { player: 'X', moveId: 1 };
+            cells[1].classical = { player: 'X', moveId: 2 };
+            cells[2].classical = { player: 'X', moveId: 3 };
+            expect(getWinningLineClassical(cells)).toEqual([0, 1, 2]);
+        });
+
+        it('returns null when opponents share a line', () => {
+            const cells = freshCells();
+            cells[0].classical = { player: 'X', moveId: 1 };
+            cells[1].classical = { player: 'O', moveId: 2 };
+            cells[2].classical = { player: 'X', moveId: 3 };
+            expect(getWinningLineClassical(cells)).toBeNull();
+        });
+
+        it('returns null on an empty board', () => {
+            expect(getWinningLineClassical(freshCells())).toBeNull();
+        });
+
+        it('detects a diagonal classical win', () => {
+            const cells = freshCells();
+            cells[0].classical = { player: 'O', moveId: 1 };
+            cells[4].classical = { player: 'O', moveId: 2 };
+            cells[8].classical = { player: 'O', moveId: 3 };
+            expect(getWinningLineClassical(cells)).toEqual([0, 4, 8]);
+        });
     });
 
-    it('propagateFullCollapse resolves triangle starting from branch move', () => {
-        let s = createInitialState('test');
-        s = applySpookyMove(s, 0, 8);
-        s = applySpookyMove(s, 0, 4);
-        s = applySpookyMove(s, 8, 4);
-        expect(s.phase).toBe('collapse_choice');
-        const a = propagateFullCollapse(s.cells, 1, 0);
-        const b = propagateFullCollapse(s.cells, 1, 8);
-        expect(a).not.toBeNull();
-        expect(b).not.toBeNull();
-        expect(a!.cells.every((c) => c.spooky.length === 0)).toBe(true);
-        expect(b!.cells.every((c) => c.spooky.length === 0)).toBe(true);
-        expect(JSON.stringify(a!.cells)).not.toBe(JSON.stringify(b!.cells));
+    describe('applySpookyMove (no loop)', () => {
+        it('places a linked pair and hands turn to opponent when no loop', () => {
+            let s = createInitialState('test');
+            s = applySpookyMove(s, 0, 8);
+            expect(s.phase).toBe('playing');
+            expect(s.currentPlayer).toBe(1);
+            expect(s.nextMoveId).toBe(2);
+            expect(activeMoveEndpoints(s.cells).get(1)).toEqual([0, 8]);
+        });
+
+        it('completes game when a classical line already exists after placement', () => {
+            let s = createInitialState('win');
+            s.cells[0].classical = { player: 'X', moveId: 10 };
+            s.cells[1].classical = { player: 'X', moveId: 11 };
+            s.cells[2].classical = { player: 'X', moveId: 12 };
+            s.currentPlayer = 0;
+            s.nextMoveId = 20;
+            s = applySpookyMove(s, 6, 7);
+            expect(s.phase).toBe('completed');
+            expect(s.winner).toBe(0);
+            expect(s.outcomeDetail?.kind).toBe('single');
+        });
+
+        it('rejects invalid cell range', () => {
+            const s = createInitialState('x');
+            expect(() => applySpookyMove(s, -1, 3)).toThrow(/Invalid cells/);
+            expect(() => applySpookyMove(s, 0, 9)).toThrow(/Invalid cells/);
+        });
+
+        it('rejects identical endpoints', () => {
+            expect(() => applySpookyMove(createInitialState('x'), 4, 4)).toThrow(/Invalid cells/);
+        });
+
+        it('rejects placement when not in playing phase', () => {
+            let s = createInitialState('x');
+            s = applySpookyMove(s, 0, 8);
+            s = applySpookyMove(s, 0, 4);
+            s = applySpookyMove(s, 8, 4);
+            expect(s.phase).toBe('collapse_choice');
+            expect(() => applySpookyMove(s, 1, 2)).toThrow(/Not in playing phase/);
+        });
+
+        it('rejects placement when phase is completed before checking winner', () => {
+            const s = createInitialState('x');
+            s.phase = 'completed';
+            s.winner = null;
+            expect(() => applySpookyMove(s, 0, 1)).toThrow(/Not in playing phase/);
+        });
+
+        it('rejects placement when winner is set (still in playing records)', () => {
+            const s = createInitialState('x');
+            s.cells[0].classical = { player: 'X', moveId: 1 };
+            s.cells[1].classical = { player: 'X', moveId: 2 };
+            s.cells[2].classical = { player: 'X', moveId: 3 };
+            s.winner = 0;
+            s.phase = 'playing';
+            expect(() => applySpookyMove(s, 6, 7)).toThrow(/Game already finished/);
+        });
     });
 
-    it('applyCollapseChoice clears spookies and sets next player', () => {
-        let s = createInitialState('test');
-        s = applySpookyMove(s, 0, 8);
-        s = applySpookyMove(s, 0, 4);
-        s = applySpookyMove(s, 8, 4);
-        s = applyCollapseChoice(s, 0);
-        expect(s.phase).toBe('playing');
-        expect(s.cells.every((c) => c.spooky.length === 0)).toBe(true);
-        expect(s.currentPlayer).toBe(1);
+    describe('triangle loop and collapse', () => {
+        it('enters collapse_choice when third link closes a triangle', () => {
+            let s = createInitialState('test');
+            s = applySpookyMove(s, 0, 8);
+            s = applySpookyMove(s, 0, 4);
+            s = applySpookyMove(s, 8, 4);
+            expect(s.phase).toBe('collapse_choice');
+            expect(s.triggerMoveId).toBe(3);
+            expect(s.chooserSlot).toBe(1);
+            expect(s.collapseOptions).toHaveLength(2);
+            expect(s.cycleCreatorSlot).toBe(0);
+        });
+
+        it('propagateFullCollapse resolves triangle starting from branch move', () => {
+            let s = createInitialState('test');
+            s = applySpookyMove(s, 0, 8);
+            s = applySpookyMove(s, 0, 4);
+            s = applySpookyMove(s, 8, 4);
+            expect(s.phase).toBe('collapse_choice');
+            const a = propagateFullCollapse(s.cells, 1, 0);
+            const b = propagateFullCollapse(s.cells, 1, 8);
+            expect(a).not.toBeNull();
+            expect(b).not.toBeNull();
+            expect(a!.cells.every((c) => c.spooky.length === 0)).toBe(true);
+            expect(b!.cells.every((c) => c.spooky.length === 0)).toBe(true);
+            expect(JSON.stringify(a!.cells)).not.toBe(JSON.stringify(b!.cells));
+        });
+
+        it('applyCollapseChoice clears spookies in the collapsed component and sets next player', () => {
+            let s = createInitialState('test');
+            s = applySpookyMove(s, 0, 8);
+            s = applySpookyMove(s, 0, 4);
+            s = applySpookyMove(s, 8, 4);
+            s = applyCollapseChoice(s, 0);
+            expect(s.phase).toBe('playing');
+            expect(s.cells.every((c) => c.spooky.length === 0)).toBe(true);
+            expect(s.currentPlayer).toBe(1);
+        });
+
+        it('accepts collapse option index 1', () => {
+            let s = createInitialState('test');
+            s = applySpookyMove(s, 0, 8);
+            s = applySpookyMove(s, 0, 4);
+            s = applySpookyMove(s, 8, 4);
+            const opt0 = s.collapseOptions!.find((o) => o.index === 0)!.cellsAfter;
+            s = applyCollapseChoice(s, 1);
+            expect(s.phase).toBe('playing');
+            expect(JSON.stringify(s.cells)).not.toBe(JSON.stringify(opt0));
+        });
+
+        it('rejects spooky placement on locked squares after collapse', () => {
+            let s = createInitialState('test');
+            s = applySpookyMove(s, 0, 8);
+            s = applySpookyMove(s, 0, 4);
+            s = applySpookyMove(s, 8, 4);
+            s = applyCollapseChoice(s, 0);
+            expect(() => applySpookyMove(s, 0, 1)).toThrow(/Cannot place on locked squares/);
+        });
+
+        it('throws applyCollapseChoice when no collapse pending', () => {
+            expect(() => applyCollapseChoice(createInitialState('x'), 0)).toThrow(/No collapse pending/);
+        });
+
+        it('throws applyCollapseChoice for an option index not in collapseOptions', () => {
+            let s = createInitialState('x');
+            s = applySpookyMove(s, 0, 8);
+            s = applySpookyMove(s, 0, 4);
+            s = applySpookyMove(s, 8, 4);
+            expect(() => applyCollapseChoice(s, 2 as 0 | 1)).toThrow(/Invalid collapse option/);
+        });
     });
 
-    it('rejects spooky placement on locked squares', () => {
-        let s = createInitialState('test');
-        s = applySpookyMove(s, 0, 8);
-        s = applySpookyMove(s, 0, 4);
-        s = applySpookyMove(s, 8, 4);
-        s = applyCollapseChoice(s, 0);
-        expect(() => applySpookyMove(s, 0, 1)).toThrow();
+    describe('findCycleClosingNewEdge', () => {
+        it('matches triangle edges (path order + closing id)', () => {
+            const cells = freshCells();
+            cells[0].spooky.push({ player: 'X', moveId: 1 });
+            cells[8].spooky.push({ player: 'X', moveId: 1 });
+            cells[0].spooky.push({ player: 'O', moveId: 2 });
+            cells[4].spooky.push({ player: 'O', moveId: 2 });
+            const before = activeMoveEndpoints(cells);
+            const c = findCycleClosingNewEdge(before, 3, 8, 4);
+            expect(c).not.toBeNull();
+            expect(c!.cycleMoveIds).toContain(3);
+            expect(c!.vertices[0]).toBe(8);
+            expect(c!.vertices[c!.vertices.length - 2]).toBe(4);
+            expect(c!.vertices[c!.vertices.length - 1]).toBe(8);
+        });
+
+        it('returns null when no alternate path connects the pair', () => {
+            const cells = freshCells();
+            cells[0].spooky.push({ player: 'X', moveId: 1 });
+            cells[8].spooky.push({ player: 'X', moveId: 1 });
+            const before = activeMoveEndpoints(cells);
+            expect(findCycleClosingNewEdge(before, 2, 0, 8)).toBeNull();
+        });
+
+        it('returns null for a second parallel link on the same pair when that is the only connection', () => {
+            const cells = freshCells();
+            cells[0].spooky.push({ player: 'X', moveId: 1 });
+            cells[8].spooky.push({ player: 'X', moveId: 1 });
+            const before = activeMoveEndpoints(cells);
+            expect(findCycleClosingNewEdge(before, 2, 0, 8)).toBeNull();
+        });
+
+        it('detects a four-vertex cycle (square perimeter in cell indices)', () => {
+            const cells = freshCells();
+            cells[0].spooky.push({ player: 'X', moveId: 1 });
+            cells[1].spooky.push({ player: 'X', moveId: 1 });
+            cells[1].spooky.push({ player: 'O', moveId: 2 });
+            cells[2].spooky.push({ player: 'O', moveId: 2 });
+            cells[2].spooky.push({ player: 'X', moveId: 3 });
+            cells[3].spooky.push({ player: 'X', moveId: 3 });
+            const before = activeMoveEndpoints(cells);
+            const c = findCycleClosingNewEdge(before, 4, 3, 0);
+            expect(c).not.toBeNull();
+            expect(new Set(c!.cycleMoveIds)).toEqual(new Set([1, 2, 3, 4]));
+        });
+
+        it('with parallel links on the same cell pair uses a detour path', () => {
+            const cells = freshCells();
+            cells[0].spooky.push({ player: 'X', moveId: 1 });
+            cells[8].spooky.push({ player: 'X', moveId: 1 });
+            cells[0].spooky.push({ player: 'X', moveId: 5 });
+            cells[8].spooky.push({ player: 'X', moveId: 5 });
+            cells[0].spooky.push({ player: 'O', moveId: 2 });
+            cells[4].spooky.push({ player: 'O', moveId: 2 });
+            cells[4].spooky.push({ player: 'O', moveId: 3 });
+            cells[8].spooky.push({ player: 'O', moveId: 3 });
+            const before = activeMoveEndpoints(cells);
+            const cycle = findCycleClosingNewEdge(before, 6, 0, 8);
+            expect(cycle).not.toBeNull();
+            expect(cycle!.cycleMoveIds).toEqual([2, 3, 6]);
+        });
     });
 
-    it('findCycleClosingNewEdge with parallel links on the same cell pair', () => {
-        const cells: CellState[] = Array.from({ length: 9 }, () => ({ classical: null, spooky: [] }));
-        cells[0].spooky.push({ player: 'X', moveId: 1 });
-        cells[8].spooky.push({ player: 'X', moveId: 1 });
-        cells[0].spooky.push({ player: 'X', moveId: 5 });
-        cells[8].spooky.push({ player: 'X', moveId: 5 });
-        cells[0].spooky.push({ player: 'O', moveId: 2 });
-        cells[4].spooky.push({ player: 'O', moveId: 2 });
-        cells[4].spooky.push({ player: 'O', moveId: 3 });
-        cells[8].spooky.push({ player: 'O', moveId: 3 });
-        const before = activeMoveEndpoints(cells);
-        const cycle = findCycleClosingNewEdge(before, 6, 0, 8);
-        expect(cycle).not.toBeNull();
-        expect(cycle!.cycleMoveIds).toContain(6);
-        expect(cycle!.cycleMoveIds).toEqual([2, 3, 6]);
+    describe('listLoopClosingSecondCells', () => {
+        it('finds the closing corner of a triangle from either endpoint', () => {
+            let s = createInitialState('test');
+            s = applySpookyMove(s, 0, 8);
+            s = applySpookyMove(s, 0, 4);
+            const partners = listLoopClosingSecondCells(s.cells, s.nextMoveId, 8);
+            expect(partners).toContain(4);
+            expect(listLoopClosingSecondCells(s.cells, s.nextMoveId, 4)).toContain(8);
+        });
+
+        it('returns empty list when first cell is locked', () => {
+            let s = createInitialState('x');
+            s = applySpookyMove(s, 0, 8);
+            s = applySpookyMove(s, 0, 4);
+            s = applySpookyMove(s, 8, 4);
+            s = applyCollapseChoice(s, 0);
+            expect(listLoopClosingSecondCells(s.cells, s.nextMoveId, 0)).toEqual([]);
+        });
+
+        it('returns empty list for out-of-range first cell', () => {
+            expect(listLoopClosingSecondCells(freshCells(), 1, -1)).toEqual([]);
+            expect(listLoopClosingSecondCells(freshCells(), 1, 9)).toEqual([]);
+        });
+
+        it('returns empty list when endpoints are invalid (orphan spooky)', () => {
+            const cells = freshCells();
+            cells[3].spooky.push({ player: 'X', moveId: 1 });
+            expect(listLoopClosingSecondCells(cells, 2, 0)).toEqual([]);
+        });
     });
 
+    describe('propagateFullCollapse with restrictToMoveIds', () => {
+        it('leaves spookies outside the restricted set untouched', () => {
+            let s = createInitialState('test');
+            s = applySpookyMove(s, 0, 8);
+            s = applySpookyMove(s, 0, 4);
+            s = applySpookyMove(s, 1, 7);
+            s = applySpookyMove(s, 8, 4);
+            expect(s.phase).toBe('collapse_choice');
+            const component = new Set([1, 2, 4]);
+            const res = propagateFullCollapse(s.cells, 1, 0, component);
+            expect(res).not.toBeNull();
+            const spookyOutside = res!.cells.flatMap((c) => c.spooky.map((x) => x.moveId));
+            expect(spookyOutside).toContain(3);
+            expect(res!.cells.every((c) => c.spooky.every((x) => !component.has(x.moveId)))).toBe(true);
+        });
+
+        it('still resolves the full board when restriction is omitted', () => {
+            let s = createInitialState('test');
+            s = applySpookyMove(s, 0, 8);
+            s = applySpookyMove(s, 0, 4);
+            s = applySpookyMove(s, 8, 4);
+            const res = propagateFullCollapse(s.cells, 1, 0);
+            expect(res!.cells.every((c) => c.spooky.length === 0)).toBe(true);
+        });
+
+        it('an incomplete restrict set leaves unresolved spookies whose ids are outside the set', () => {
+            let s = createInitialState('test');
+            s = applySpookyMove(s, 0, 8);
+            s = applySpookyMove(s, 0, 4);
+            s = applySpookyMove(s, 1, 7);
+            s = applySpookyMove(s, 8, 4);
+            const res = propagateFullCollapse(s.cells, 1, 0, new Set([1, 2]));
+            expect(res).not.toBeNull();
+            expect(res!.cells.some((c) => c.spooky.some((x) => x.moveId === 4))).toBe(true);
+        });
+    });
+
+    describe('disconnected components and longer cycles', () => {
+        it('loop collapse when another spooky subgraph is disconnected from the cycle', () => {
+            let s = createInitialState('test');
+            s = applySpookyMove(s, 0, 8);
+            s = applySpookyMove(s, 0, 4);
+            s = applySpookyMove(s, 1, 7);
+            s = applySpookyMove(s, 8, 4);
+            expect(s.phase).toBe('collapse_choice');
+            expect(s.collapseOptions).toHaveLength(2);
+            expect(s.cells[1].spooky.length + s.cells[7].spooky.length).toBeGreaterThan(0);
+        });
+
+        it('applySpookyMove succeeds on a four-move perimeter loop', () => {
+            let s = createInitialState('sq');
+            s = applySpookyMove(s, 0, 1);
+            s = applySpookyMove(s, 1, 2);
+            s = applySpookyMove(s, 2, 3);
+            s = applySpookyMove(s, 3, 0);
+            expect(s.phase).toBe('collapse_choice');
+            expect(s.triggerMoveId).toBe(4);
+            expect(s.collapseOptions).toHaveLength(2);
+        });
+
+        it('keeps disjoint spookies after collapsing a four-cycle', () => {
+            let s = createInitialState('sq2');
+            s = applySpookyMove(s, 0, 1);
+            s = applySpookyMove(s, 1, 2);
+            s = applySpookyMove(s, 6, 7);
+            s = applySpookyMove(s, 2, 3);
+            s = applySpookyMove(s, 3, 0);
+            expect(s.phase).toBe('collapse_choice');
+            s = applyCollapseChoice(s, 0);
+            const stillSpooky = s.cells.some((c) => c.spooky.length > 0);
+            expect(stillSpooky).toBe(true);
+            expect(activeMoveEndpoints(s.cells).get(3)).toEqual([6, 7]);
+        });
+    });
+
+    describe('collapse option previews', () => {
+        it('previews use branch min(move id on cycle) and indices 0 and 1', () => {
+            let s = createInitialState('test');
+            s = applySpookyMove(s, 0, 8);
+            s = applySpookyMove(s, 0, 4);
+            s = applySpookyMove(s, 8, 4);
+            const idxs = s.collapseOptions!.map((o) => o.index).sort();
+            expect(idxs).toEqual([0, 1]);
+            expect(s.collapseOptions!.every((o) => o.summaryLine.includes('Lock'))).toBe(true);
+        });
+    });
+
+    describe('player turn alternation across collapse', () => {
+        it('after X closes the loop O is chooser; after O picks a branch O plays the next spooky move', () => {
+            let s = createInitialState('t');
+            expect(s.currentPlayer).toBe(0);
+            s = applySpookyMove(s, 0, 8);
+            expect(s.currentPlayer).toBe(1);
+            s = applySpookyMove(s, 0, 4);
+            expect(s.currentPlayer).toBe(0);
+            s = applySpookyMove(s, 8, 4);
+            expect(s.currentPlayer).toBe(1);
+            s = applyCollapseChoice(s, 0);
+            expect(s.currentPlayer).toBe(1);
+        });
+    });
 });

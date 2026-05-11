@@ -192,6 +192,30 @@ export function listLoopClosingSecondCells(
     return out;
 }
 
+/** All spooky move ids in the same link component as any of `seedMoveIds` (shared cells). */
+function connectedSpookyMoveIds(cells: CellState[], seedMoveIds: Iterable<number>): Set<number> {
+    const endpoints = activeMoveEndpoints(cells);
+    const out = new Set<number>();
+    const stack: number[] = [];
+    for (const id of seedMoveIds) {
+        if (!endpoints.has(id)) continue;
+        out.add(id);
+        stack.push(id);
+    }
+    while (stack.length) {
+        const mid = stack.pop()!;
+        const [a, b] = endpoints.get(mid)!;
+        for (const cellIdx of [a, b]) {
+            for (const sm of cells[cellIdx].spooky) {
+                if (out.has(sm.moveId) || !endpoints.has(sm.moveId)) continue;
+                out.add(sm.moveId);
+                stack.push(sm.moveId);
+            }
+        }
+    }
+    return out;
+}
+
 function removeSpookyFromCell(cell: CellState, moveId: number): void {
     cell.spooky = cell.spooky.filter((s) => s.moveId !== moveId);
 }
@@ -231,11 +255,15 @@ function resolveMove(
 export function propagateFullCollapse(
     cells: CellState[],
     initialMoveId: number,
-    initialCell: number
+    initialCell: number,
+    /** If set, only these spooky moves are resolved; other spookies may remain. */
+    restrictToMoveIds?: Set<number>
 ): { cells: CellState[] } | null {
     const work = cloneCells(cells);
     const endpoints = activeMoveEndpoints(work);
-    const allMoveIds = [...endpoints.keys()].sort((a, b) => a - b);
+    const allMoveIds = restrictToMoveIds
+        ? [...restrictToMoveIds].sort((a, b) => a - b)
+        : [...endpoints.keys()].sort((a, b) => a - b);
     const movePlayers = new Map<number, PlayerMark>();
     for (const mid of allMoveIds) {
         movePlayers.set(mid, playerForMoveId(cells, mid));
@@ -297,8 +325,10 @@ export function propagateFullCollapse(
     }
 
     for (const c of work) {
-        if (c.spooky.length > 0) {
-            return null;
+        for (const s of c.spooky) {
+            if (restrictToMoveIds === undefined || restrictToMoveIds.has(s.moveId)) {
+                return null;
+            }
         }
     }
 
@@ -309,12 +339,13 @@ function buildCollapseOptionsForCycle(
     cells: CellState[],
     cycleMoveIds: number[]
 ): [CollapseOptionPreview, CollapseOptionPreview] | null {
+    const componentMoves = connectedSpookyMoveIds(cells, cycleMoveIds);
     const branchMoveId = Math.min(...cycleMoveIds);
     const endpoints = activeMoveEndpoints(cells);
     const [p, q] = endpoints.get(branchMoveId)!;
 
     const tryBranch = (cellIdx: number, idx: 0 | 1): CollapseOptionPreview | null => {
-        const res = propagateFullCollapse(cells, branchMoveId, cellIdx);
+        const res = propagateFullCollapse(cells, branchMoveId, cellIdx, componentMoves);
         if (!res) return null;
         const mark = playerForMoveId(cells, branchMoveId);
         const summaryLine = `Lock ${mark}${branchMoveId} on square ${cellIdx + 1}; other marks follow from that choice.`;
