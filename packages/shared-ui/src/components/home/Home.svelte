@@ -9,6 +9,8 @@
         tagline: string;
         titleGradient: string[];
         backgroundGradient?: string;
+        /** URL path served from host app static, e.g. /images/home-bg.svg */
+        backgroundImageSrc?: string;
         onPlayLobby?: () => void;
         onConfigureNewGame?: () => void;
         onHowToPlay?: () => void;
@@ -23,6 +25,7 @@
         tagline,
         titleGradient,
         backgroundGradient = 'linear-gradient(135deg, rgba(2, 6, 23, 0.82), rgba(15, 23, 42, 0.55))',
+        backgroundImageSrc = '/images/home-bg.png',
         onPlayLobby,
         onConfigureNewGame,
         onHowToPlay,
@@ -54,7 +57,11 @@
     const titleGradientStyle = $derived(`linear-gradient(135deg, ${titleGradient.join(', ')})`);
 </script>
 
-<div class="home-bg" data-testid="home-screen" style="--bg-gradient: {backgroundGradient}; --title-gradient: {titleGradientStyle}">
+<div
+    class="home-bg"
+    data-testid="home-screen"
+    style="--bg-gradient: {backgroundGradient}; --title-gradient: {titleGradientStyle}; --home-bg-src: url('{backgroundImageSrc}');"
+>
     <div class="home-content">
         <Panel variant="glass" size="lg" blur={true} customClass="home-panel">
             <header class="hero">
@@ -101,7 +108,7 @@
         align-items: center;
         justify-content: center;
         padding: 2.5rem 1rem;
-        background-image: var(--bg-gradient), url('/images/home-bg.png');
+        background-image: var(--bg-gradient), var(--home-bg-src);
         background-size: cover;
         background-position: center;
         background-repeat: no-repeat;
