@@ -1,0 +1,117 @@
+<script lang="ts">
+    import type { CollapseOptionPreview } from '$lib/game/types';
+    import QuantumMarkGraphic from '$lib/components/QuantumMarkGraphic.svelte';
+
+    interface Props {
+        options: CollapseOptionPreview[];
+        onCollapse: (optionIndex: 0 | 1) => void;
+    }
+
+    let { options, onCollapse }: Props = $props();
+</script>
+
+<div class="collapse-pick">
+    <p class="collapse-title">Pick one outcome:</p>
+    <div class="collapse-options">
+        {#each options as opt}
+            <div class="collapse-card">
+                <p class="collapse-summary">{opt.summaryLine}</p>
+                <div class="mini-board">
+                    {#each opt.cellsAfter as c}
+                        <div class="mini-cell">
+                            {#if c.classical}
+                                <QuantumMarkGraphic
+                                    player={c.classical.player}
+                                    moveId={c.classical.moveId}
+                                    variant="classical"
+                                    size="mini"
+                                />
+                            {:else}
+                                {#each c.spooky as s}
+                                    <QuantumMarkGraphic
+                                        player={s.player}
+                                        moveId={s.moveId}
+                                        variant="spooky"
+                                        size="mini"
+                                    />
+                                {/each}
+                            {/if}
+                        </div>
+                    {/each}
+                </div>
+                <button type="button" class="collapse-btn" onclick={() => onCollapse(opt.index)}>Use this outcome</button>
+            </div>
+        {/each}
+    </div>
+</div>
+
+<style>
+    .collapse-pick {
+        width: 100%;
+    }
+    .collapse-title {
+        margin: 0 0 0.5rem;
+        font-size: 1rem;
+    }
+    .collapse-options {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+    }
+    @media (max-width: 520px) {
+        .collapse-options {
+            grid-template-columns: 1fr;
+        }
+    }
+    .collapse-card {
+        border: 1px solid #475569;
+        border-radius: 8px;
+        padding: 0.5rem;
+        background: #1e293b;
+    }
+    .collapse-summary {
+        margin: 0 0 0.5rem;
+        font-size: 0.85rem;
+        color: #cbd5e1;
+    }
+    .mini-board {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(3, 1fr);
+        gap: 2px;
+        margin-bottom: 0.5rem;
+        aspect-ratio: 1;
+        width: 100%;
+        max-width: 180px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+    .mini-cell {
+        min-height: 0;
+        width: 100%;
+        height: 100%;
+        background: #0f172a;
+        border-radius: 3px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 3px;
+        gap: 1px;
+        overflow: visible;
+        box-sizing: border-box;
+    }
+    .collapse-btn {
+        width: 100%;
+        padding: 0.4rem;
+        border-radius: 6px;
+        border: none;
+        background: #3b82f6;
+        color: white;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .collapse-btn:hover {
+        background: #2563eb;
+    }
+</style>
