@@ -58,11 +58,6 @@
         grid-template-columns: 1fr 1fr;
         gap: 0.75rem;
     }
-    @media (max-width: 520px) {
-        .collapse-options {
-            grid-template-columns: 1fr;
-        }
-    }
     .collapse-card {
         border: 1px solid #475569;
         border-radius: 8px;
@@ -85,6 +80,19 @@
         max-width: 180px;
         margin-left: auto;
         margin-right: auto;
+    }
+    @media (min-width: 992px) {
+        .mini-board {
+            max-width: min(280px, 100%);
+        }
+    }
+    @media (max-width: 520px) {
+        .collapse-options {
+            grid-template-columns: 1fr;
+        }
+        .mini-board {
+            max-width: min(230px, 100%);
+        }
     }
     .mini-cell {
         min-height: 0;
