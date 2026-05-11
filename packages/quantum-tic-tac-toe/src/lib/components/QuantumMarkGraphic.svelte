@@ -74,18 +74,21 @@
         aspect-ratio: 1;
         display: block;
     }
+    .mark-root.spooky .mark-svg {
+        max-width: min(5rem, 60%);
+    }
     .mark-root.spooky {
-        opacity: 0.66;
+        opacity: 0.5;
     }
     .mark-root.mini.spooky {
-        opacity: 0.78;
+        opacity: 0.6;
     }
     @media (prefers-reduced-transparency: reduce) {
         .mark-root.spooky {
-            opacity: 0.9;
+            opacity: 0.8;
         }
         .mark-root.mini.spooky {
-            opacity: 0.92;
+            opacity: 0.8;
         }
     }
     .mark-root.classical .mark-svg {
@@ -97,6 +100,10 @@
     }
     .mark-root.mini.classical .mark-svg {
         width: 90%;
+    }
+    .mark-root.mini.spooky .mark-svg {
+        width: 72%;
+        max-width: min(4rem, 70%);
     }
     .badge {
         position: absolute;
