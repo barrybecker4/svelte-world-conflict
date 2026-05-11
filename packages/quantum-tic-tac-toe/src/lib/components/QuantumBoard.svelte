@@ -1,7 +1,8 @@
 <script lang="ts">
-    import { activeMoveEndpoints } from '$lib/game/logic';
+    import { activeMoveEndpoints, listLoopClosingSecondCells } from '$lib/game/logic';
     import type { CellState, QuantumTTTState } from '$lib/game/types';
     import { PLAYER_COLORS } from '$lib/game/constants';
+    import QuantumMarkGraphic from '$lib/components/QuantumMarkGraphic.svelte';
 
     interface PlayerInfo {
         slotIndex: number;
@@ -27,7 +28,8 @@
     }: Props = $props();
 
     let selectedCell = $state<number | null>(null);
-    let hoveredMoveId = $state<number | null>(null);
+    /** All move ids in this cell — highlight every link touching the hovered square */
+    let highlightedMoveIds = $state<number[]>([]);
 
     const reduceMotion =
         typeof window !== 'undefined' &&
@@ -42,12 +44,47 @@
         }
     });
 
+    const highlightedSet = $derived(new Set(highlightedMoveIds));
+
     const canPickSpooky = $derived(
         !disabled &&
             quantumState.phase === 'playing' &&
             quantumState.winner === null &&
             quantumState.currentPlayer === mySlotIndex
     );
+
+    const loopClosingSecondCells = $derived.by((): number[] => {
+        if (!canPickSpooky || selectedCell === null) return [];
+        try {
+            return listLoopClosingSecondCells(
+                quantumState.cells,
+                quantumState.nextMoveId,
+                selectedCell
+            );
+        } catch {
+            return [];
+        }
+    });
+
+    function cellLinkTooltip(cell: CellState, i: number): string {
+        if (!cell.spooky.length) return '';
+        const parts: string[] = [];
+        for (const s of cell.spooky) {
+            const row = links.find(([id]) => id === s.moveId);
+            if (!row) continue;
+            const [, [a, b]] = row;
+            const other = a === i ? b : a;
+            parts.push(`${s.player} ${s.moveId} ↔ square ${other + 1}`);
+        }
+        return parts.join(' · ');
+    }
+
+    function cellDimmed(i: number, cell: CellState): boolean {
+        if (highlightedMoveIds.length === 0) return false;
+        if (cell.spooky.some((s) => highlightedSet.has(s.moveId))) return false;
+        if (selectedCell !== null && loopClosingSecondCells.includes(i)) return false;
+        return true;
+    }
 
     const isChooser = $derived(
         quantumState.phase === 'collapse_choice' && quantumState.chooserSlot === mySlotIndex
@@ -167,20 +204,78 @@
         </p>
     {/if}
 
+    {#if quantumState.phase === 'playing' && quantumState.winner === null}
+        <div class="board-help" role="note">
+            <p>
+                <strong>Links</strong> — matching numbers are one move; each curve joins that move’s two
+                squares.
+            </p>
+            <p>
+                <strong>Loops</strong> — a loop appears when your <em>new</em> link connects two squares that
+                were <em>already</em> joined by a chain of other links (the smallest case is three links
+                around a triangle). Then the board collapses.
+            </p>
+            {#if canPickSpooky && selectedCell !== null}
+                {#if loopClosingSecondCells.length > 0}
+                    <p class="help-hot">
+                        <span class="help-ring" aria-hidden="true"></span>
+                        Green dashed lines and pulsing rings: second tap there <strong>closes a loop</strong>
+                        and triggers collapse.
+                    </p>
+                {:else}
+                    <p class="help-warm">
+                        From this first square, no empty square would close a loop — tap it again to pick a
+                        different first square.
+                    </p>
+                {/if}
+            {/if}
+        </div>
+    {/if}
+
     <div class="board-shell">
         <svg class="links-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            {#if canPickSpooky && selectedCell !== null && loopClosingSecondCells.length > 0}
+                {#each loopClosingSecondCells as target (target)}
+                    <path
+                        d={linkPath(selectedCell, target)}
+                        class="loop-preview"
+                        class:no-anim={reduceMotion}
+                        fill="none"
+                        stroke="#4ade80"
+                        stroke-width="1.35"
+                        stroke-dasharray="3.5 2.5"
+                        stroke-linecap="round"
+                        stroke-opacity="0.9"
+                    />
+                {/each}
+            {/if}
             {#each links as [moveId, [a, b]] (moveId)}
                 {@const player = quantumState.cells[a].spooky.find((s) => s.moveId === moveId)?.player ??
                     quantumState.cells[b].spooky.find((s) => s.moveId === moveId)?.player ??
                     'X'}
                 {@const stroke = markColor(player)}
-                {@const dim = hoveredMoveId !== null && hoveredMoveId !== moveId}
+                {@const hi = highlightedSet.has(moveId)}
+                {@const dim = highlightedMoveIds.length > 0 && !hi}
+                {#if hi}
+                    <path
+                        d={linkPath(a, b)}
+                        fill="none"
+                        stroke="rgba(255,255,255,0.45)"
+                        stroke-width="3.6"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        class="link-glow"
+                        class:no-anim={reduceMotion}
+                    />
+                {/if}
                 <path
                     d={linkPath(a, b)}
                     fill="none"
                     stroke={stroke}
-                    stroke-width={hoveredMoveId === moveId ? 1.4 : 0.9}
-                    stroke-opacity={dim ? 0.25 : 0.85}
+                    stroke-width={hi ? 2.85 : dim ? 0.55 : 1.35}
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-opacity={hi ? 1 : dim ? 0.07 : 0.9}
                     class="link-path"
                     class:no-anim={reduceMotion}
                 />
@@ -194,27 +289,38 @@
                     class:no-anim={reduceMotion}
                     class:selected={selectedCell === i}
                     class:playable={canPickSpooky && !classicalBlocked(cell)}
-                    class:dim-cell={hoveredMoveId !== null &&
-                        !cell.spooky.some((s) => s.moveId === hoveredMoveId)}
+                    class:dim-cell={cellDimmed(i, cell)}
+                    class:link-endpoint={highlightedMoveIds.length > 0 &&
+                        cell.spooky.some((s) => highlightedSet.has(s.moveId))}
+                    class:loop-closer={canPickSpooky &&
+                        selectedCell !== null &&
+                        loopClosingSecondCells.includes(i)}
+                    class:cell-classical-x={cell.classical?.player === 'X'}
+                    class:cell-classical-o={cell.classical?.player === 'O'}
                     disabled={!canPickSpooky || classicalBlocked(cell)}
+                    title={cellLinkTooltip(cell, i)}
                     onclick={() => handleCellClick(i)}
                     onmouseenter={() => {
-                        const ids = cell.spooky.map((s) => s.moveId);
-                        hoveredMoveId = ids.length ? ids[0] : null;
+                        highlightedMoveIds = cell.spooky.map((s) => s.moveId);
                     }}
-                    onmouseleave={() => (hoveredMoveId = null)}
+                    onmouseleave={() => {
+                        highlightedMoveIds = [];
+                    }}
                 >
                     {#if cell.classical}
-                        <span class="classical" class:no-anim={reduceMotion}>
-                            {cell.classical.player}{cell.classical.moveId}
-                        </span>
+                        <span class="sr-only"
+                            >{cell.classical.player} move {cell.classical.moveId}, collapsed</span
+                        >
+                        <QuantumMarkGraphic
+                            player={cell.classical.player}
+                            moveId={cell.classical.moveId}
+                            variant="classical"
+                            animateEntrance={!reduceMotion}
+                        />
                     {/if}
                     {#each cell.spooky as s}
-                        <span
-                            class="spooky"
-                            style:color={markColor(s.player)}
-                            class:no-anim={reduceMotion}>{s.player}{s.moveId}</span
-                        >
+                        <span class="sr-only">{s.player} move {s.moveId}, entangled</span>
+                        <QuantumMarkGraphic player={s.player} moveId={s.moveId} variant="spooky" />
                     {/each}
                     {#if !cell.classical && cell.spooky.length === 0}
                         <span class="empty">&nbsp;</span>
@@ -235,10 +341,20 @@
                             {#each opt.cellsAfter as c, i}
                                 <div class="mini-cell">
                                     {#if c.classical}
-                                        <span class="mini-classical">{c.classical.player}{c.classical.moveId}</span>
+                                        <QuantumMarkGraphic
+                                            player={c.classical.player}
+                                            moveId={c.classical.moveId}
+                                            variant="classical"
+                                            size="mini"
+                                        />
                                     {:else}
                                         {#each c.spooky as s}
-                                            <span class="mini-spooky">{s.player}{s.moveId}</span>
+                                            <QuantumMarkGraphic
+                                                player={s.player}
+                                                moveId={s.moveId}
+                                                variant="spooky"
+                                                size="mini"
+                                            />
                                         {/each}
                                     {/if}
                                 </div>
@@ -276,6 +392,70 @@
     }
     .urgency {
         color: #fbbf24;
+    }
+    .board-help {
+        width: 100%;
+        max-width: min(304px, 92vw);
+        padding: 0.65rem 0.8rem;
+        border-radius: 8px;
+        background: #0f172a;
+        border: 1px solid #334155;
+        font-size: 0.8rem;
+        line-height: 1.45;
+        color: #cbd5e1;
+    }
+    .board-help p {
+        margin: 0 0 0.5rem;
+    }
+    .board-help p:last-child {
+        margin-bottom: 0;
+    }
+    .board-help strong {
+        color: #e2e8f0;
+    }
+    .help-hot {
+        color: #bbf7d0;
+    }
+    .help-warm {
+        color: #fde68a;
+    }
+    .help-ring {
+        display: inline-block;
+        width: 0.55rem;
+        height: 0.55rem;
+        border-radius: 999px;
+        background: #4ade80;
+        margin-right: 0.35rem;
+        vertical-align: middle;
+        box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.45);
+    }
+    .loop-preview {
+        pointer-events: none;
+    }
+    .link-glow {
+        pointer-events: none;
+    }
+    .cell.link-endpoint:not(.dim-cell) {
+        box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.12);
+        z-index: 1;
+    }
+    .cell.loop-closer {
+        border-color: #4ade80;
+        box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.45);
+        z-index: 2;
+        opacity: 1;
+    }
+    .cell.loop-closer:not(.no-anim) {
+        animation: loop-ring 1.1s ease-in-out infinite;
+    }
+    @keyframes loop-ring {
+        0%,
+        100% {
+            box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.35);
+        }
+        50% {
+            box-shadow: 0 0 0 5px rgba(74, 222, 128, 0.55);
+        }
     }
     .outcome-detail {
         width: 100%;
@@ -324,24 +504,33 @@
         height: 100%;
     }
     .cell {
+        position: relative;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 2px;
+        gap: 3px;
         font-weight: 700;
         border: 2px solid #475569;
-        background: rgba(30, 41, 59, 0.92);
+        background: rgba(30, 41, 59, 0.58);
         color: #f1f5f9;
         border-radius: 6px;
         cursor: default;
-        padding: 4px;
+        padding: 5px 4px 6px;
         font-size: 0.75rem;
         line-height: 1.1;
         transition:
             background 0.2s ease,
             box-shadow 0.2s ease,
             border-color 0.2s ease;
+    }
+    .cell.cell-classical-x {
+        border-color: #f87171;
+        background: color-mix(in srgb, #dc2626 18%, rgba(30, 41, 59, 0.58));
+    }
+    .cell.cell-classical-o {
+        border-color: #60a5fa;
+        background: color-mix(in srgb, #2563eb 18%, rgba(30, 41, 59, 0.58));
     }
     .cell.no-anim {
         transition: none;
@@ -350,7 +539,7 @@
         cursor: pointer;
     }
     .cell.playable:hover {
-        background: #334155;
+        background: rgba(51, 65, 85, 0.72);
     }
     .cell.selected {
         border-color: #22c55e;
@@ -359,27 +548,16 @@
     .cell.dim-cell {
         opacity: 0.55;
     }
-    .classical {
-        font-size: 1.35rem;
-        color: #f8fafc;
-        animation: pop 0.35s ease;
-    }
-    .classical.no-anim {
-        animation: none;
-    }
-    .spooky {
-        font-size: 0.72rem;
-        opacity: 0.95;
-    }
-    @keyframes pop {
-        from {
-            transform: scale(0.6);
-            opacity: 0;
-        }
-        to {
-            transform: scale(1);
-            opacity: 1;
-        }
+    .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
     }
     .hint {
         margin: 0;
@@ -423,7 +601,6 @@
     }
     .mini-cell {
         aspect-ratio: 1;
-        font-size: 0.45rem;
         background: #0f172a;
         border-radius: 3px;
         display: flex;
@@ -431,13 +608,8 @@
         align-items: center;
         justify-content: center;
         padding: 1px;
-    }
-    .mini-classical {
-        font-size: 0.55rem;
-        font-weight: 800;
-    }
-    .mini-spooky {
-        font-size: 0.4rem;
+        gap: 1px;
+        overflow: hidden;
     }
     .collapse-btn {
         width: 100%;
