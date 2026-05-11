@@ -11,6 +11,8 @@
         userName?: string;
         version?: string;
         creditsLink?: string;
+        /** SvelteKit `$app/paths` `base` so `/tutorial/…` resolves when the app uses a path prefix. */
+        assetBase?: string;
         oncomplete?: () => void;
         onclose?: () => void;
     }
@@ -22,9 +24,20 @@
         userName,
         version,
         creditsLink,
+        assetBase = '',
         oncomplete,
         onclose
     }: Props = $props();
+
+    function resolveImageSrc(url: string): string {
+        if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
+            return url;
+        }
+        if (assetBase && url.startsWith('/')) {
+            return `${assetBase}${url}`;
+        }
+        return url;
+    }
 
     let currentCard = $state(0);
     let isOpen = $state(true);
@@ -118,7 +131,9 @@
                 <div class="tutorial-card">
                     <div class="card-header">
                         <h2>{currentTutorial.title}</h2>
-                        <div class="icon">{currentTutorial.icon}</div>
+                        {#if currentTutorial.icon}
+                            <div class="icon" aria-hidden="true">{currentTutorial.icon}</div>
+                        {/if}
                     </div>
 
                     <div class="card-body">
@@ -130,7 +145,10 @@
 
                         {#if currentTutorial.image}
                             <div class="card-image">
-                                <img src={currentTutorial.image} alt="Gameplay preview" />
+                                <img
+                                    src={resolveImageSrc(currentTutorial.image)}
+                                    alt={currentTutorial.imageAlt ?? 'Illustration'}
+                                />
                             </div>
                         {/if}
                     </div>
@@ -241,9 +259,12 @@
         border: 2px solid rgba(96, 165, 250, 0.3);
         border-radius: 16px;
         padding: 1.5rem;
-        height: 280px;
+        min-height: 300px;
+        max-height: min(520px, 72vh);
+        height: auto;
         backdrop-filter: blur(10px);
-        overflow: hidden;
+        overflow-x: hidden;
+        overflow-y: auto;
         position: relative;
         box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(96, 165, 250, 0.1) inset;
         transition: all 0.3s ease;
@@ -255,7 +276,7 @@
     }
 
     .tutorial-card {
-        height: 100%;
+        min-height: 0;
         animation: fadeIn 0.4s ease-in-out;
     }
 
@@ -336,14 +357,18 @@
         display: flex;
         gap: 1.5rem;
         align-items: flex-start;
+        flex-wrap: wrap;
     }
 
     .has-image .card-content {
-        flex: 0 0 55%;
+        flex: 1 1 min(100%, 22rem);
+        min-width: min(100%, 14rem);
     }
 
     .card-image {
-        flex: 0 0 40%;
+        flex: 1 1 12rem;
+        min-width: min(100%, 11rem);
+        max-width: 100%;
         display: flex;
         align-items: center;
         justify-content: center;

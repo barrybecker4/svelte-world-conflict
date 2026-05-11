@@ -1,6 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
+    import { base } from '$app/paths';
     import { Lobby, useLobbyWebSocket, Home, GameInstructionsModal } from 'shared-ui';
     import { Button } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
@@ -133,6 +134,7 @@
         gameTitle="Quantum tic-tac-toe"
         subtitle="Linked pairs and loop resolutions"
         userName={playerName || undefined}
+        assetBase={base}
         oncomplete={() => (showInstructionsModal = false)}
         onclose={() => (showInstructionsModal = false)}
     />
