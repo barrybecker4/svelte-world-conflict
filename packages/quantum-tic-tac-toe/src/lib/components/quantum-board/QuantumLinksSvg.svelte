@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { QuantumTTTState } from '$lib/game/types';
+    import type { CellState, QuantumTTTState } from '$lib/game/types';
     import { PLAYER_COLORS } from '$lib/game/constants';
     import { linkPath } from '$lib/components/boardLinkGeometry';
 
@@ -13,6 +13,10 @@
         canPickSpooky: boolean;
         selectedCell: number | null;
         loopClosingSecondCells: number[];
+        /** True while the board is frozen on pre-collapse cells after `playing` has begun. */
+        collapseLoopHighlight?: boolean;
+        /** Cells used to resolve link player colors; defaults to `quantumState.cells`. */
+        cellsForLinks?: CellState[] | null;
     }
 
     let {
@@ -24,10 +28,18 @@
         reduceMotion,
         canPickSpooky,
         selectedCell,
-        loopClosingSecondCells
+        loopClosingSecondCells,
+        collapseLoopHighlight = false,
+        cellsForLinks = null
     }: Props = $props();
 
     const markColor = (player: 'X' | 'O') => (player === 'X' ? PLAYER_COLORS[0] : PLAYER_COLORS[1]);
+
+    const cellsForPlayerLookup = $derived(cellsForLinks ?? quantumState.cells);
+    const showLoopCollapseStyle = $derived(
+        (quantumState.phase === 'collapse_choice' || collapseLoopHighlight) &&
+            collapseLoopMoveIdSet !== null
+    );
 </script>
 
 <svg class="links-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -47,21 +59,19 @@
         {/each}
     {/if}
     {#each links as [moveId, [a, b]] (moveId)}
-        {@const player = quantumState.cells[a].spooky.find((s) => s.moveId === moveId)?.player ??
-            quantumState.cells[b].spooky.find((s) => s.moveId === moveId)?.player ??
+        {@const player = cellsForPlayerLookup[a].spooky.find((s) => s.moveId === moveId)?.player ??
+            cellsForPlayerLookup[b].spooky.find((s) => s.moveId === moveId)?.player ??
             'X'}
         {@const stroke = markColor(player)}
         {@const hi = highlightedSet.has(moveId)}
         {@const dim = highlightedMoveIdsLength > 0 && !hi}
-        {@const loopEm =
-            quantumState.phase === 'collapse_choice' &&
-            collapseLoopMoveIdSet !== null &&
-            collapseLoopMoveIdSet.has(moveId)}
-        {@const collapseBranchDim =
-            quantumState.phase === 'collapse_choice' &&
-            collapseLoopMoveIdSet !== null &&
+        {@const loopEm = !!(showLoopCollapseStyle && collapseLoopMoveIdSet?.has(moveId))}
+        {@const collapseBranchDim = !!(
+            showLoopCollapseStyle &&
+            collapseLoopMoveIdSet &&
             !collapseLoopMoveIdSet.has(moveId) &&
-            !hi}
+            !hi
+        )}
         {#if loopEm && !hi}
             <path
                 d={linkPath(a, b)}
