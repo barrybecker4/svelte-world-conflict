@@ -9,6 +9,9 @@
         variant?: 'spooky' | 'classical';
         size?: 'board' | 'mini';
         animateEntrance?: boolean;
+        /** Loop-collapse transition: shrink away vs grow into locked mark. */
+        collapseMotion?: 'recede' | 'resolve' | null;
+        reduceMotion?: boolean;
     }
 
     let {
@@ -16,7 +19,9 @@
         moveId,
         variant = 'spooky',
         size = 'board',
-        animateEntrance = false
+        animateEntrance = false,
+        collapseMotion = null,
+        reduceMotion = false
     }: Props = $props();
 
     const hue = $derived(player === 'X' ? PLAYER_COLORS[0] : PLAYER_COLORS[1]);
@@ -28,6 +33,9 @@
     class:spooky={variant === 'spooky'}
     class:classical={variant === 'classical'}
     class:pop-in={animateEntrance}
+    class:collapse-recede={variant === 'spooky' && collapseMotion === 'recede'}
+    class:collapse-resolve={variant === 'spooky' && collapseMotion === 'resolve'}
+    class:collapse-no-trans={reduceMotion}
     aria-hidden="true"
 >
     <svg class="mark-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -146,6 +154,97 @@
         padding: 0 0.03rem;
         top: 1px;
         right: 1px;
+    }
+    .mark-root.spooky.collapse-recede:not(.collapse-no-trans) {
+        animation: collapse-recede-kf 0.92s cubic-bezier(0.4, 0, 0.9, 0.35) forwards;
+    }
+    .mark-root.mini.spooky.collapse-recede:not(.collapse-no-trans) {
+        animation-name: collapse-recede-kf-mini;
+    }
+    .mark-root.spooky.collapse-recede.collapse-no-trans {
+        transform: scale(0.04);
+        opacity: 0;
+    }
+    @keyframes collapse-recede-kf {
+        from {
+            transform: scale(1);
+            opacity: 0.5;
+        }
+        to {
+            transform: scale(0.04);
+            opacity: 0;
+        }
+    }
+    @keyframes collapse-recede-kf-mini {
+        from {
+            transform: scale(1);
+            opacity: 0.6;
+        }
+        to {
+            transform: scale(0.04);
+            opacity: 0;
+        }
+    }
+    .mark-root.spooky.collapse-resolve:not(.collapse-no-trans) {
+        animation: collapse-resolve-kf 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .mark-root.mini.spooky.collapse-resolve:not(.collapse-no-trans) {
+        animation-name: collapse-resolve-kf-mini;
+    }
+    .mark-root.spooky.collapse-resolve:not(.collapse-no-trans) .mark-svg {
+        animation: collapse-resolve-svg-kf 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .mark-root.mini.spooky.collapse-resolve:not(.collapse-no-trans) .mark-svg {
+        animation-name: collapse-resolve-svg-kf-mini;
+    }
+    .mark-root.spooky.collapse-resolve.collapse-no-trans {
+        transform: scale(1.12);
+        opacity: 1;
+    }
+    .mark-root.spooky.collapse-resolve.collapse-no-trans .mark-svg {
+        max-width: min(9rem, 92%);
+    }
+    .mark-root.mini.spooky.collapse-resolve.collapse-no-trans .mark-svg {
+        width: 82%;
+        max-width: none;
+    }
+    @keyframes collapse-resolve-kf {
+        from {
+            transform: scale(1);
+            opacity: 0.5;
+        }
+        to {
+            transform: scale(1.22);
+            opacity: 1;
+        }
+    }
+    @keyframes collapse-resolve-kf-mini {
+        from {
+            transform: scale(1);
+            opacity: 0.6;
+        }
+        to {
+            transform: scale(1.18);
+            opacity: 1;
+        }
+    }
+    @keyframes collapse-resolve-svg-kf {
+        from {
+            max-width: min(5rem, 60%);
+        }
+        to {
+            max-width: min(9rem, 92%);
+        }
+    }
+    @keyframes collapse-resolve-svg-kf-mini {
+        from {
+            width: 52%;
+            max-width: min(1.75rem, 68%);
+        }
+        to {
+            width: 82%;
+            max-width: none;
+        }
     }
     .mark-root.classical.pop-in {
         animation: mark-pop 0.35s ease;

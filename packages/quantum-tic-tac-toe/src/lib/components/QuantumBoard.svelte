@@ -1,8 +1,10 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
+    import { onDestroy } from 'svelte';
     import { Spinner } from 'shared-ui';
     import { activeMoveEndpoints, listLoopClosingSecondCells, collapseCycleMoveIds, listLegalSpookyMoves } from '$lib/game/logic';
-    import type { QuantumTTTState } from '$lib/game/types';
+    import type { CellState, QuantumTTTState } from '$lib/game/types';
+    import { computeCollapseMarkMotion, type CollapseMarkMotion } from '$lib/game/collapseAnimDiff';
     import { classicalBlocked } from '$lib/components/boardLinkGeometry';
     import QuantumBoardStatus from '$lib/components/quantum-board/QuantumBoardStatus.svelte';
     import BoardHelpRail from '$lib/components/quantum-board/BoardHelpRail.svelte';
@@ -41,14 +43,104 @@
     let selectedCell = $state<number | null>(null);
     let highlightedMoveIds = $state<number[]>([]);
 
+    /** Slightly longer than mark keyframes so the final board appears after motion reads complete. */
+    const COLLAPSE_ANIM_HOLD_MS = 1100;
+    const COLLAPSE_POPIN_SUPPRESS_MS = 120;
+
+    type CollapseAnimPack = {
+        before: CellState[];
+        motion: Map<string, CollapseMarkMotion>;
+        loopIds: number[];
+    };
+
+    let collapseAnim = $state<CollapseAnimPack | null>(null);
+    let suppressClassicalPopIn = $state(false);
+    let prevQuantum = $state.raw<QuantumTTTState | undefined>(undefined);
+    /**
+     * True while this client is the loop resolver in collapse_choice, until the settle timer
+     * fires. Keeps the rail visible across frames and across unrelated `quantumState` updates
+     * (poll/WebSocket) that would otherwise run effect cleanup and kill the animation mid-way.
+     */
+    let chooserRailLatch = $state(false);
+
+    let collapseHoldTimerId: number | undefined;
+    let collapsePopinTimerId: number | undefined;
+
     const reduceMotion =
         typeof window !== 'undefined' &&
         typeof matchMedia !== 'undefined' &&
         matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    $effect.pre(() => {
+        const q = quantumState;
+
+        if (q.phase === 'collapse_choice' && q.chooserSlot === mySlotIndex) {
+            chooserRailLatch = true;
+        }
+
+        const p = prevQuantum;
+        prevQuantum = q;
+
+        if (p && p.phase === 'collapse_choice' && q.phase !== 'collapse_choice') {
+            if (collapseHoldTimerId !== undefined) {
+                window.clearTimeout(collapseHoldTimerId);
+                collapseHoldTimerId = undefined;
+            }
+
+            const motion = computeCollapseMarkMotion(p.cells, q.cells);
+            const isResolver = p.chooserSlot === mySlotIndex;
+
+            if (motion.size > 0 && !reduceMotion) {
+                const loopIds = p.collapsePendingCycleMoveIds ?? [];
+                collapseAnim = {
+                    before: p.cells.map((c) => ({
+                        classical: c.classical,
+                        spooky: [...c.spooky]
+                    })),
+                    motion,
+                    loopIds: [...loopIds]
+                };
+                const clearLatchForResolver = isResolver;
+                collapseHoldTimerId = window.setTimeout(() => {
+                    collapseHoldTimerId = undefined;
+                    collapseAnim = null;
+                    if (clearLatchForResolver) {
+                        chooserRailLatch = false;
+                    }
+                    suppressClassicalPopIn = true;
+                    if (collapsePopinTimerId !== undefined) {
+                        window.clearTimeout(collapsePopinTimerId);
+                    }
+                    collapsePopinTimerId = window.setTimeout(() => {
+                        collapsePopinTimerId = undefined;
+                        suppressClassicalPopIn = false;
+                    }, COLLAPSE_POPIN_SUPPRESS_MS);
+                }, COLLAPSE_ANIM_HOLD_MS);
+            } else if (isResolver) {
+                chooserRailLatch = false;
+            }
+        }
+    });
+
+    onDestroy(() => {
+        if (collapseHoldTimerId !== undefined) {
+            window.clearTimeout(collapseHoldTimerId);
+            collapseHoldTimerId = undefined;
+        }
+        if (collapsePopinTimerId !== undefined) {
+            window.clearTimeout(collapsePopinTimerId);
+            collapsePopinTimerId = undefined;
+        }
+        collapseAnim = null;
+        chooserRailLatch = false;
+        suppressClassicalPopIn = false;
+    });
+
+    const displayCells = $derived(collapseAnim?.before ?? quantumState.cells);
+
     const links = $derived.by(() => {
         try {
-            return [...activeMoveEndpoints(quantumState.cells).entries()];
+            return [...activeMoveEndpoints(displayCells).entries()];
         } catch {
             return [] as [number, [number, number]][];
         }
@@ -57,12 +149,18 @@
     const highlightedSet = $derived(new Set(highlightedMoveIds));
 
     const collapseLoopMoveIdSet = $derived.by((): Set<number> | null => {
+        if (collapseAnim !== null) {
+            return new Set(collapseAnim.loopIds);
+        }
         const ids = collapseCycleMoveIds(quantumState);
         return ids ? new Set(ids) : null;
     });
 
+    const collapseLoopHighlight = $derived(collapseAnim !== null);
+
     const canPickSpooky = $derived(
         !disabled &&
+            collapseAnim === null &&
             quantumState.phase === 'playing' &&
             quantumState.winner === null &&
             quantumState.currentPlayer === mySlotIndex
@@ -128,7 +226,35 @@
     const showCollapsePick = $derived(
         quantumState.phase === 'collapse_choice' && quantumState.collapseOptions && isChooser
     );
-    const showRail = $derived(showBoardHelp || showCollapsePick);
+    /** Observers lose `showBoardHelp` while phase is collapse_choice — still reserve the rail so the board grid width never jumps to solo mid-game. */
+    const collapseRailPlaceholder = $derived(
+        quantumState.phase === 'collapse_choice' &&
+            quantumState.winner === null &&
+            !showCollapsePick
+    );
+
+    /** Once help, collapse UI, or settle motion used the rail, keep a spacer when the game ends so the board grid does not jump to solo width. */
+    let hadSubstantiveRail = $state(false);
+    $effect(() => {
+        if (
+            showBoardHelp ||
+            showCollapsePick ||
+            collapseRailPlaceholder ||
+            chooserRailLatch ||
+            collapseAnim !== null
+        ) {
+            hadSubstantiveRail = true;
+        }
+    });
+
+    const showRail = $derived(
+        showBoardHelp ||
+            showCollapsePick ||
+            collapseRailPlaceholder ||
+            chooserRailLatch ||
+            collapseAnim !== null ||
+            (disabled && hadSubstantiveRail)
+    );
     const layoutSolo = $derived(!showRail);
 </script>
 
@@ -148,7 +274,16 @@
 
         {#if showRail}
             <aside class="g-rail" aria-label="Rules and loop resolution">
-                {#if showBoardHelp}
+                {#if showCollapsePick && quantumState.collapseOptions}
+                    <div class="rail-collapse-wrap">
+                        <CollapseChoicePanel options={quantumState.collapseOptions} {onCollapse} />
+                    </div>
+                {:else if collapseAnim !== null || (chooserRailLatch && !showCollapsePick)}
+                    <div class="rail-collapse-settling" role="status" aria-live="polite" aria-busy="true">
+                        <p class="rail-settling-title">The loop is settling…</p>
+                        <p class="rail-settling-hint">Watch the marks on the board lock in or fade away.</p>
+                    </div>
+                {:else if showBoardHelp}
                     <BoardHelpRail
                         {canPickSpooky}
                         {selectedCell}
@@ -157,11 +292,16 @@
                         {legalSpookyPairCount}
                         inRail={true}
                     />
-                {/if}
-                {#if showCollapsePick && quantumState.collapseOptions}
-                    <div class="rail-collapse-wrap">
-                        <CollapseChoicePanel options={quantumState.collapseOptions} {onCollapse} />
+                {:else if collapseRailPlaceholder}
+                    <div class="rail-await-resolve">
+                        <p class="rail-await-title">Waiting for loop resolution…</p>
+                        <p class="rail-await-hint">
+                            The other player is choosing how this loop settles. The board animates once they pick an
+                            outcome.
+                        </p>
                     </div>
+                {:else if disabled && hadSubstantiveRail}
+                    <div class="rail-completed-placeholder" aria-hidden="true"></div>
                 {/if}
             </aside>
         {/if}
@@ -174,13 +314,15 @@
                     {highlightedSet}
                     highlightedMoveIdsLength={highlightedMoveIds.length}
                     {collapseLoopMoveIdSet}
+                    {collapseLoopHighlight}
+                    cellsForLinks={displayCells}
                     {reduceMotion}
                     {canPickSpooky}
                     {selectedCell}
                     {loopClosingSecondCells}
                 />
                 <QuantumBoardGrid
-                    cells={quantumState.cells}
+                    cells={displayCells}
                     {links}
                     {canPickSpooky}
                     {selectedCell}
@@ -188,6 +330,8 @@
                     {highlightedSet}
                     {loopClosingSecondCells}
                     {reduceMotion}
+                    collapseMarkMotion={collapseAnim?.motion ?? null}
+                    {suppressClassicalPopIn}
                     onCellClick={handleCellClick}
                     onHighlightEnter={(ids) => {
                         highlightedMoveIds = ids;
@@ -337,6 +481,51 @@
         .layout-main:not(.layout-main--solo) .rail-collapse-wrap :global(.collapse-options) {
             grid-template-columns: 1fr;
         }
+    }
+    .rail-collapse-settling {
+        box-sizing: border-box;
+        width: 100%;
+        min-height: clamp(220px, 42vh, 480px);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.5rem;
+        padding: 0.35rem 0.15rem;
+    }
+    .rail-settling-title {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 700;
+        color: #e2e8f0;
+    }
+    .rail-await-resolve {
+        box-sizing: border-box;
+        width: 100%;
+        min-height: clamp(220px, 42vh, 480px);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.5rem;
+        padding: 0.35rem 0.15rem;
+    }
+    .rail-await-title {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 700;
+        color: #e2e8f0;
+    }
+    .rail-await-hint {
+        margin: 0;
+        font-size: 0.88rem;
+        line-height: 1.35;
+        color: #94a3b8;
+    }
+    .rail-completed-placeholder {
+        box-sizing: border-box;
+        width: 100%;
+        min-height: clamp(220px, 42vh, 480px);
+        flex: 1 1 auto;
+        min-width: 0;
     }
     .board-shell {
         position: relative;

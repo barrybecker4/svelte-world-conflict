@@ -1,5 +1,7 @@
 <script lang="ts">
     import type { CellState } from '$lib/game/types';
+    import type { CollapseMarkMotion } from '$lib/game/collapseAnimDiff';
+    import { collapseMotionKey } from '$lib/game/collapseAnimDiff';
     import QuantumMarkGraphic from '$lib/components/QuantumMarkGraphic.svelte';
     import {
         cellDimmed,
@@ -16,6 +18,10 @@
         highlightedSet: Set<number>;
         loopClosingSecondCells: number[];
         reduceMotion: boolean;
+        /** During loop-collapse animation: spooky mark motion per cell/moveId. */
+        collapseMarkMotion?: Map<string, CollapseMarkMotion> | null;
+        /** After collapse animation, skip classical pop-in briefly to avoid double motion. */
+        suppressClassicalPopIn?: boolean;
         onCellClick: (i: number) => void;
         onHighlightEnter: (moveIds: number[]) => void;
         onHighlightLeave: () => void;
@@ -30,6 +36,8 @@
         highlightedSet,
         loopClosingSecondCells,
         reduceMotion,
+        collapseMarkMotion = null,
+        suppressClassicalPopIn = false,
         onCellClick,
         onHighlightEnter,
         onHighlightLeave
@@ -68,12 +76,18 @@
                     player={cell.classical.player}
                     moveId={cell.classical.moveId}
                     variant="classical"
-                    animateEntrance={!reduceMotion}
+                    animateEntrance={!reduceMotion && !suppressClassicalPopIn}
                 />
             {/if}
             {#each cell.spooky as s}
                 <span class="sr-only">{s.player} move {s.moveId}, entangled</span>
-                <QuantumMarkGraphic player={s.player} moveId={s.moveId} variant="spooky" />
+                <QuantumMarkGraphic
+                    player={s.player}
+                    moveId={s.moveId}
+                    variant="spooky"
+                    collapseMotion={collapseMarkMotion?.get(collapseMotionKey(i, s.moveId)) ?? null}
+                    {reduceMotion}
+                />
             {/each}
             {#if !cell.classical && cell.spooky.length === 0}
                 <span class="empty">&nbsp;</span>
