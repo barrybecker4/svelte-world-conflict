@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { activeMoveEndpoints, listLoopClosingSecondCells } from '$lib/game/logic';
+    import { activeMoveEndpoints, listLoopClosingSecondCells, collapseCycleMoveIds } from '$lib/game/logic';
     import type { CellState, QuantumTTTState } from '$lib/game/types';
     import { PLAYER_COLORS } from '$lib/game/constants';
     import QuantumMarkGraphic from '$lib/components/QuantumMarkGraphic.svelte';
@@ -45,6 +45,11 @@
     });
 
     const highlightedSet = $derived(new Set(highlightedMoveIds));
+
+    const collapseLoopMoveIdSet = $derived.by((): Set<number> | null => {
+        const ids = collapseCycleMoveIds(quantumState);
+        return ids ? new Set(ids) : null;
+    });
 
     const canPickSpooky = $derived(
         !disabled &&
@@ -256,6 +261,27 @@
                 {@const stroke = markColor(player)}
                 {@const hi = highlightedSet.has(moveId)}
                 {@const dim = highlightedMoveIds.length > 0 && !hi}
+                {@const loopEm =
+                    quantumState.phase === 'collapse_choice' &&
+                    collapseLoopMoveIdSet !== null &&
+                    collapseLoopMoveIdSet.has(moveId)}
+                {@const collapseBranchDim =
+                    quantumState.phase === 'collapse_choice' &&
+                    collapseLoopMoveIdSet !== null &&
+                    !collapseLoopMoveIdSet.has(moveId) &&
+                    !hi}
+                {#if loopEm && !hi}
+                    <path
+                        d={linkPath(a, b)}
+                        fill="none"
+                        stroke="rgba(251, 191, 36, 0.45)"
+                        stroke-width={reduceMotion ? 3.4 : 4.4}
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        class="link-loop-aura"
+                        class:no-anim={reduceMotion}
+                    />
+                {/if}
                 {#if hi}
                     <path
                         d={linkPath(a, b)}
@@ -272,11 +298,12 @@
                     d={linkPath(a, b)}
                     fill="none"
                     stroke={stroke}
-                    stroke-width={hi ? 2.85 : dim ? 0.55 : 1.35}
+                    stroke-width={hi ? 2.85 : loopEm ? 2.95 : collapseBranchDim ? 0.55 : dim ? 0.55 : 1.35}
                     stroke-linecap="round"
                     stroke-linejoin="round"
-                    stroke-opacity={hi ? 1 : dim ? 0.07 : 0.9}
+                    stroke-opacity={hi ? 1 : loopEm ? 1 : collapseBranchDim ? 0.12 : dim ? 0.07 : 0.9}
                     class="link-path"
+                    class:link-loop-core={loopEm && !hi && !reduceMotion}
                     class:no-anim={reduceMotion}
                 />
             {/each}
@@ -439,6 +466,12 @@
     }
     .link-glow {
         pointer-events: none;
+    }
+    .link-loop-aura {
+        pointer-events: none;
+    }
+    .link-loop-core {
+        filter: drop-shadow(0 0 2px rgba(251, 191, 36, 0.85));
     }
     .cell.link-endpoint:not(.dim-cell) {
         box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.12);

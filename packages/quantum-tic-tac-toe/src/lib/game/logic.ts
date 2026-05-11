@@ -164,6 +164,34 @@ export function findCycleClosingNewEdge(
     return { cycleMoveIds: cycleMoves, vertices: [...verts, ua] };
 }
 
+/** Move ids whose links form the dependency cycle pending collapse (excludes dangling branches). */
+export function collapseCycleMoveIds(state: QuantumTTTState): number[] | null {
+    if (state.phase !== 'collapse_choice' || state.triggerMoveId === undefined) {
+        return null;
+    }
+    const tid = state.triggerMoveId;
+    let endpointsFull: Map<number, [number, number]>;
+    try {
+        endpointsFull = activeMoveEndpoints(state.cells);
+    } catch {
+        return null;
+    }
+    const ends = endpointsFull.get(tid);
+    if (!ends) return null;
+    const [ua, ub] = ends;
+    const before = cloneCells(state.cells);
+    removeSpookyFromCell(before[ua], tid);
+    removeSpookyFromCell(before[ub], tid);
+    let endpointsBefore: Map<number, [number, number]>;
+    try {
+        endpointsBefore = activeMoveEndpoints(before);
+    } catch {
+        return null;
+    }
+    const cycle = findCycleClosingNewEdge(endpointsBefore, tid, ua, ub);
+    return cycle ? cycle.cycleMoveIds : null;
+}
+
 /**
  * Cells `b` such that placing the next spooky link between `firstCell` and `b`
  * closes a cycle in the link graph (triggers collapse in Goff rules).
@@ -248,25 +276,21 @@ function resolveMove(
     return true;
 }
 
-export function propagateFullCollapse(
-    cells: CellState[],
-    initialMoveId: number,
-    initialCell: number,
-    /** If set, only these spooky moves are resolved; other spookies may remain. */
-    restrictToMoveIds?: Set<number>
+function sameSortedEndpoints(e0: [number, number], e1: [number, number]): boolean {
+    return e0[0] === e1[0] && e0[1] === e1[1];
+}
+
+/**
+ * Forced propagation + same-pair disambiguation (two spookies on one edge must split the two cells).
+ */
+function propagateCascade(
+    work: CellState[],
+    endpoints: Map<number, [number, number]>,
+    allMoveIds: number[],
+    movePlayers: Map<number, PlayerMark>,
+    resolved: Set<number>,
+    restrictToMoveIds: Set<number> | undefined
 ): { cells: CellState[] } | null {
-    const work = cloneCells(cells);
-    const endpoints = activeMoveEndpoints(work);
-    const allMoveIds = restrictToMoveIds
-        ? [...restrictToMoveIds].sort((a, b) => a - b)
-        : [...endpoints.keys()].sort((a, b) => a - b);
-    const movePlayers = new Map<number, PlayerMark>();
-    for (const mid of allMoveIds) {
-        movePlayers.set(mid, playerForMoveId(cells, mid));
-    }
-
-    const resolved = new Set<number>();
-
     const tryResolve = (moveId: number, cellIdx: number): boolean => {
         if (resolved.has(moveId)) return true;
         const player = movePlayers.get(moveId)!;
@@ -275,10 +299,6 @@ export function propagateFullCollapse(
         resolved.add(moveId);
         return true;
     };
-
-    if (!tryResolve(initialMoveId, initialCell)) {
-        return null;
-    }
 
     let guard = 0;
     while (resolved.size < allMoveIds.length && guard++ < 200) {
@@ -313,6 +333,67 @@ export function propagateFullCollapse(
             } else if (blockedA && !blockedB) {
                 if (!tryResolve(mid, b)) return null;
             } else if (!blockedA && !blockedB) {
+                const epMid = endpoints.get(mid)!;
+                const parallelGroup = allMoveIds.filter(
+                    oid =>
+                        !resolved.has(oid) &&
+                        sameSortedEndpoints(epMid, endpoints.get(oid)!)
+                );
+                if (parallelGroup.length === 2) {
+                    const [m0, m1] = [...parallelGroup].sort((x, y) => x - y);
+                    for (const assign of [
+                        [
+                            [m0, a] as const,
+                            [m1, b] as const
+                        ],
+                        [
+                            [m0, b] as const,
+                            [m1, a] as const
+                        ]
+                    ]) {
+                        const wFork = cloneCells(work);
+                        const rFork = new Set(resolved);
+                        let forkOk = true;
+                        for (const [m, c] of assign) {
+                            const pl = movePlayers.get(m)!;
+                            if (!resolveMove(wFork, endpoints, m, c, pl)) {
+                                forkOk = false;
+                                break;
+                            }
+                            rFork.add(m);
+                        }
+                        if (!forkOk) continue;
+                        const sub = propagateCascade(
+                            wFork,
+                            endpoints,
+                            allMoveIds,
+                            movePlayers,
+                            rFork,
+                            restrictToMoveIds
+                        );
+                        if (sub) return sub;
+                    }
+                    return null;
+                }
+                if (parallelGroup.length === 1) {
+                    for (const c of [a, b]) {
+                        const wFork = cloneCells(work);
+                        const rFork = new Set(resolved);
+                        const pl = movePlayers.get(mid)!;
+                        if (!resolveMove(wFork, endpoints, mid, c, pl)) continue;
+                        rFork.add(mid);
+                        const sub = propagateCascade(
+                            wFork,
+                            endpoints,
+                            allMoveIds,
+                            movePlayers,
+                            rFork,
+                            restrictToMoveIds
+                        );
+                        if (sub) return sub;
+                    }
+                    return null;
+                }
                 return null;
             } else {
                 return null;
@@ -331,13 +412,49 @@ export function propagateFullCollapse(
     return { cells: work };
 }
 
+export function propagateFullCollapse(
+    cells: CellState[],
+    initialMoveId: number,
+    initialCell: number,
+    /** If set, only these spooky moves are resolved; other spookies may remain. */
+    restrictToMoveIds?: Set<number>
+): { cells: CellState[] } | null {
+    const work = cloneCells(cells);
+    const endpoints = activeMoveEndpoints(work);
+    const allMoveIds = restrictToMoveIds
+        ? [...restrictToMoveIds].sort((a, b) => a - b)
+        : [...endpoints.keys()].sort((a, b) => a - b);
+    const movePlayers = new Map<number, PlayerMark>();
+    for (const mid of allMoveIds) {
+        movePlayers.set(mid, playerForMoveId(cells, mid));
+    }
+
+    const resolved = new Set<number>();
+
+    const tryResolve = (moveId: number, cellIdx: number): boolean => {
+        if (resolved.has(moveId)) return true;
+        const player = movePlayers.get(moveId)!;
+        const ok = resolveMove(work, endpoints, moveId, cellIdx, player);
+        if (!ok) return false;
+        resolved.add(moveId);
+        return true;
+    };
+
+    if (!tryResolve(initialMoveId, initialCell)) {
+        return null;
+    }
+
+    return propagateCascade(work, endpoints, allMoveIds, movePlayers, resolved, restrictToMoveIds);
+}
+
 function buildCollapseOptionsForCycle(
     cells: CellState[],
     cycleMoveIds: number[]
 ): [CollapseOptionPreview, CollapseOptionPreview] | null {
-    const componentMoves = connectedSpookyMoveIds(cells, cycleMoveIds);
     const endpoints = activeMoveEndpoints(cells);
-    const branchCandidates = [...new Set(cycleMoveIds)].sort((x, y) => x - y);
+    /** Only the graph cycle is forced to classical here; other spookies stay superposed (see triangle + branch tests). */
+    const collapseMoveIds = new Set(cycleMoveIds);
+    const branchCandidates = [...collapseMoveIds].sort((a, b) => a - b);
 
     for (const branchMoveId of branchCandidates) {
         const ep = endpoints.get(branchMoveId);
@@ -345,7 +462,7 @@ function buildCollapseOptionsForCycle(
         const [p, q] = ep;
 
         const tryBranch = (cellIdx: number, idx: 0 | 1): CollapseOptionPreview | null => {
-            const res = propagateFullCollapse(cells, branchMoveId, cellIdx, componentMoves);
+            const res = propagateFullCollapse(cells, branchMoveId, cellIdx, collapseMoveIds);
             if (!res) return null;
             const mark = playerForMoveId(cells, branchMoveId);
             const summaryLine = `Lock ${mark}${branchMoveId} on square ${cellIdx + 1}; other marks follow from that choice.`;
