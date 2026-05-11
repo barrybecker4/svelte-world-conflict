@@ -56,7 +56,9 @@ export interface VerticalChartMarker {
 // Tutorial types
 export interface TutorialCard {
     title: string;
-    icon: string;
+    icon?: string;
     content: string[];
     image?: string;
+    /** Shown when `image` is present (accessibility). */
+    imageAlt?: string;
 }
