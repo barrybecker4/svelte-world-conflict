@@ -169,6 +169,9 @@ export function collapseCycleMoveIds(state: QuantumTTTState): number[] | null {
     if (state.phase !== 'collapse_choice' || state.triggerMoveId === undefined) {
         return null;
     }
+    if (state.collapsePendingCycleMoveIds?.length) {
+        return state.collapsePendingCycleMoveIds;
+    }
     const tid = state.triggerMoveId;
     let endpointsFull: Map<number, [number, number]>;
     try {
@@ -211,6 +214,14 @@ export function listLoopClosingSecondCells(cells: CellState[], nextMoveId: numbe
         if (cells[b].classical !== null) continue;
         if (findCycleClosingNewEdge(endpointsBefore, nextMoveId, firstCell, b) !== null) {
             out.push(b);
+        }
+    }
+    const openPair = twoClassicalOpenCells(cells);
+    if (openPair) {
+        const [u, v] = openPair;
+        const other = firstCell === u ? v : firstCell === v ? u : null;
+        if (other !== null && !out.includes(other)) {
+            out.push(other);
         }
     }
     return out;
@@ -280,6 +291,50 @@ function sameSortedEndpoints(e0: [number, number], e1: [number, number]): boolea
     return e0[0] === e1[0] && e0[1] === e1[1];
 }
 
+/** Sorted pair of cell indices with no classical mark, or null if not exactly two. */
+export function twoClassicalOpenCells(cells: CellState[]): [number, number] | null {
+    const open: number[] = [];
+    for (let i = 0; i < 9; i++) {
+        if (cells[i].classical === null) open.push(i);
+    }
+    if (open.length !== 2) return null;
+    open.sort((x, y) => x - y);
+    return [open[0], open[1]];
+}
+
+function moveIdsParallelBetween(endpoints: Map<number, [number, number]>, ua: number, ub: number): number[] {
+    const out: number[] = [];
+    for (const [moveId, [a, b]] of endpoints) {
+        if (sameSortedEndpoints([a, b], [ua, ub])) out.push(moveId);
+    }
+    return out.sort((x, y) => x - y);
+}
+
+/**
+ * When only two squares lack classical marks, the only legal spooky link is between them.
+ * A second parallel link does not close a detour cycle in the multigraph sense; we still
+ * treat [existing, new] as a 2-edge cycle so collapse can run. Call with endpoints from
+ * after any stacked-parallel strip, immediately before the new edge is added.
+ */
+function findForcedTwoOpenParallelCycle(
+    cellsForOpenCheck: CellState[],
+    endpointsBeforeNewEdge: Map<number, [number, number]>,
+    a: number,
+    b: number,
+    newMoveId: number
+): CycleInfo | null {
+    const pair = twoClassicalOpenCells(cellsForOpenCheck);
+    if (!pair) return null;
+    const [ua, ub] = a < b ? [a, b] : [b, a];
+    if (pair[0] !== ua || pair[1] !== ub) return null;
+
+    const parallelBefore = moveIdsParallelBetween(endpointsBeforeNewEdge, ua, ub);
+    if (parallelBefore.length === 0) return null;
+
+    const cycleMoveIds = [...parallelBefore, newMoveId].sort((x, y) => x - y);
+    return { cycleMoveIds, vertices: [ua, ub, ua] };
+}
+
 /**
  * Forced propagation + same-pair disambiguation (two spookies on one edge must split the two cells).
  */
@@ -335,21 +390,13 @@ function propagateCascade(
             } else if (!blockedA && !blockedB) {
                 const epMid = endpoints.get(mid)!;
                 const parallelGroup = allMoveIds.filter(
-                    oid =>
-                        !resolved.has(oid) &&
-                        sameSortedEndpoints(epMid, endpoints.get(oid)!)
+                    oid => !resolved.has(oid) && sameSortedEndpoints(epMid, endpoints.get(oid)!)
                 );
                 if (parallelGroup.length === 2) {
                     const [m0, m1] = [...parallelGroup].sort((x, y) => x - y);
                     for (const assign of [
-                        [
-                            [m0, a] as const,
-                            [m1, b] as const
-                        ],
-                        [
-                            [m0, b] as const,
-                            [m1, a] as const
-                        ]
+                        [[m0, a] as const, [m1, b] as const],
+                        [[m0, b] as const, [m1, a] as const]
                     ]) {
                         const wFork = cloneCells(work);
                         const rFork = new Set(resolved);
@@ -487,6 +534,7 @@ function stripCollapseMeta(state: QuantumTTTState): QuantumTTTState {
         chooserSlot: undefined,
         cycleCreatorSlot: undefined,
         triggerMoveId: undefined,
+        collapsePendingCycleMoveIds: undefined,
         collapseOptions: undefined
     };
 }
@@ -663,12 +711,36 @@ export function applySpookyMove(state: QuantumTTTState, a: number, b: number): Q
     const mark = slotToMark(state.currentPlayer);
     const moveId = state.nextMoveId;
     const cells = cloneCells(state.cells);
+    const [ua, ub] = a < b ? [a, b] : [b, a];
+
+    const endpointsInitial = activeMoveEndpoints(cloneCells(state.cells));
+    const onlyTwo = twoClassicalOpenCells(cells);
+    if (onlyTwo && onlyTwo[0] === ua && onlyTwo[1] === ub) {
+        const stacked = moveIdsParallelBetween(endpointsInitial, ua, ub);
+        if (stacked.length > 1) {
+            const keep = stacked[stacked.length - 1];
+            for (const mid of stacked) {
+                if (mid === keep) continue;
+                for (let i = 0; i < 9; i++) {
+                    removeSpookyFromCell(cells[i], mid);
+                }
+            }
+        }
+    }
+
+    let endpointsBeforeNewEdge: Map<number, [number, number]>;
+    try {
+        endpointsBeforeNewEdge = activeMoveEndpoints(cloneCells(cells));
+    } catch {
+        throw new Error('Invalid spooky graph before move');
+    }
 
     cells[a].spooky.push({ player: mark, moveId });
     cells[b].spooky.push({ player: mark, moveId });
 
-    const endpointsBefore = activeMoveEndpoints(cloneCells(state.cells));
-    const cycle = findCycleClosingNewEdge(endpointsBefore, moveId, a, b);
+    const cycle =
+        findCycleClosingNewEdge(endpointsBeforeNewEdge, moveId, a, b) ??
+        findForcedTwoOpenParallelCycle(cells, endpointsBeforeNewEdge, a, b, moveId);
 
     if (!cycle) {
         const next: QuantumTTTState = {
@@ -705,6 +777,7 @@ export function applySpookyMove(state: QuantumTTTState, a: number, b: number): Q
         chooserSlot,
         cycleCreatorSlot: state.currentPlayer,
         triggerMoveId: moveId,
+        collapsePendingCycleMoveIds: cycle.cycleMoveIds,
         collapseOptions: opts,
         currentPlayer: chooserSlot
     };
