@@ -7,11 +7,13 @@ This guide explains how to deploy the games and their WebSocket infrastructure t
 The deployment consists of:
 
 1. **WebSocket Worker** (Durable Objects) - Handles real-time connections (shared by all games)
-2. **Separate Cloudflare Pages Projects** - Each game has its own Pages project:
+2. **Separate Cloudflare Pages Projects** - Each game has its own Pages project (examples on `*.pages.dev`):
    - World Conflict: `https://world-conflict.pages.dev/`
    - Galactic Conflict: `https://galactic-conflict.pages.dev/`
-   - Galactopoly: `https://galactictopoly.pages.dev/`
+   - Galactopoly: `https://galactopoly.pages.dev/`
    - Into the Singularity: `https://into-the-singularity.pages.dev/`
+   - Tic Tac Toe: `https://tic-tac-toe.pages.dev/` (package `tic-tac-toe`, binding `TIC_TAC_TOE_KV`)
+   - Quantum Tic-Tac-Toe: `https://quantum-tic-tac-toe.pages.dev/` (package `quantum-tic-tac-toe`, binding `QUANTUM_TTT_KV`)
 
 Each game communicates with the worker via HTTP (for notifications) and WebSocket (for real-time updates).
 
@@ -37,14 +39,14 @@ Each game needs its own KV namespace. Create them using Wrangler:
 ### Game Specific KV Namespaces
 
 ```bash
-# Create production namespace
-wrangler kv:namespace create "<game-name>_KV"
+# Create production namespace (Wrangler 3+)
+npx wrangler kv namespace create "<game-name>_KV"
 
-# Create preview namespace
-wrangler kv:namespace create "<game-name>_KV" --preview
+# Create preview namespace (for preview deployments)
+npx wrangler kv namespace create "<game-name>_KV" --preview
 ```
 
-Where <game-name> is a game name like WORLD_CONFLICT for example
+Use a descriptive label such as `WORLD_CONFLICT_KV`, `QUANTUM_TTT_KV`, or `TIC_TAC_TOE_KV` so it matches the binding name in `wrangler.toml` and the Pages dashboard. Older Wrangler 2 used `wrangler kv:namespace create` (colon); current CLI uses `kv namespace` (subcommand).
 
 Update the namespace IDs in `packages/world-conflict/wrangler.toml`:
 **Note:** For Cloudflare Pages deployments, KV bindings are configured in the dashboard (see Step 4), 
@@ -68,10 +70,11 @@ kv_namespaces = [
 The WebSocket worker must be deployed first since the game depends on it.
 
 ```bash
-# Navigate to the worker directory
-cd packages/multiplayer-framework/src/worker
+# From monorepo root (recommended)
+npm run deploy:worker
 
-# Deploy to Cloudflare
+# Or from the worker package
+cd packages/multiplayer-framework/src/worker
 npx wrangler deploy
 ```
 
@@ -147,16 +150,16 @@ npx wrangler pages deploy dist
 
 ### WebSocket Worker URL
 
-The game is pre-configured to use the shared worker URL in `packages/world-conflict/src/lib/websocket-config.ts`:
+Each multiplayer game sets the shared worker URL in its own `src/lib/websocket-config.ts`, exporting `WEBSOCKET_CONFIG` from `multiplayer-framework/shared` (see e.g. [`packages/world-conflict/src/lib/websocket-config.ts`](packages/world-conflict/src/lib/websocket-config.ts) or [`packages/quantum-tic-tac-toe/src/lib/websocket-config.ts`](packages/quantum-tic-tac-toe/src/lib/websocket-config.ts)):
 
 ```typescript
-export const WEBSOCKET_WORKER_URL = 
-  'https://multiplayer-games-websocket.barrybecker4.workers.dev';
+export const WEBSOCKET_CONFIG: WebSocketConfig = {
+    workerUrl: 'https://multiplayer-games-websocket.<your-subdomain>.workers.dev',
+    localHost: 'localhost:8787' // optional; omit if the game uses the default
+};
 ```
 
-This configuration automatically:
-- Uses `wss://` (secure WebSocket) in production
-- Falls back to `ws://localhost:8787` in development
+The client uses `wss://` against `workerUrl` in production and the local worker port in development.
 
 ### Environment Variables
 
@@ -256,6 +259,18 @@ This section explains how to set up separate Cloudflare Pages projects for each 
    - **Node version**: 18 or 20
 5. Click **Save and Deploy**
 
+### Step 1b: Create Quantum Tic-Tac-Toe Pages Project
+
+Use the same dashboard flow as [Step 1](#step-1-create-galactic-conflict-pages-project), with:
+
+- **Project name**: `quantum-tic-tac-toe` (sets default `*.pages.dev` host)
+- **Root directory**: `packages/quantum-tic-tac-toe`
+- **Build command**: `npm install && npm run build`
+- **Build output directory**: `dist`
+- **Node version**: 20 (or 18)
+
+The package [`packages/quantum-tic-tac-toe/package.json`](packages/quantum-tic-tac-toe/package.json) `prebuild` builds `multiplayer-framework`; the app depends on `shared-ui` via the workspace lockfile at the repo root, so the full repository must be connected (same as the other games).
+
 ### Step 2: Configure Build Watch Paths
 
 Configure build watch paths so each project only rebuilds when its own code changes.
@@ -286,6 +301,19 @@ Configure build watch paths so each project only rebuilds when its own code chan
      - `packages/*/node_modules/**`
      - `.git/**`
 
+#### For Quantum Tic-Tac-Toe Project:
+
+1. Go to your **quantum-tic-tac-toe** Pages project
+2. Navigate to **Settings** → **Builds**
+3. Under **Build watch paths**, configure:
+   - **Include paths:**
+     - `packages/quantum-tic-tac-toe/**`
+     - `packages/multiplayer-framework/**` (shared dependency)
+     - `packages/shared-ui/**` (lobby / waiting room components)
+   - **Exclude paths:**
+     - `packages/*/node_modules/**`
+     - `.git/**`
+
 ### Step 3: Configure KV Namespace Bindings
 
 Each Pages project needs its KV namespace bound in the dashboard.
@@ -310,9 +338,22 @@ Each Pages project needs its KV namespace bound in the dashboard.
    - **KV namespace**: Select your `GALACTIC_CONFLICT_KV` namespace
    - If you don't have the namespace yet, create it first:
      ```bash
-     wrangler kv:namespace create "GALACTIC_CONFLICT_KV"
+     npx wrangler kv namespace create "GALACTIC_CONFLICT_KV"
      ```
 5. Click **Save**
+
+#### For Quantum Tic-Tac-Toe:
+
+1. Create KV namespaces if needed:
+   ```bash
+   npx wrangler kv namespace create "QUANTUM_TTT_KV"
+   npx wrangler kv namespace create "QUANTUM_TTT_KV" --preview
+   ```
+2. In the **quantum-tic-tac-toe** Pages project → **Settings** → **Functions** → **KV Namespace Bindings**
+3. **Variable name**: `QUANTUM_TTT_KV` (must match [`packages/quantum-tic-tac-toe/src/lib/server/KVStorage.ts`](packages/quantum-tic-tac-toe/src/lib/server/KVStorage.ts))
+4. **KV namespace**: select the production namespace (repeat for Preview with the preview namespace if you use preview deployments)
+5. Put the production namespace id into [`packages/quantum-tic-tac-toe/wrangler.toml`](packages/quantum-tic-tac-toe/wrangler.toml) under `[env.production]` for local `wrangler pages deploy` parity
+6. **WebSocket URL**: multiplayer games use the shared worker. Set production URL in [`packages/quantum-tic-tac-toe/src/lib/websocket-config.ts`](packages/quantum-tic-tac-toe/src/lib/websocket-config.ts) (`WEBSOCKET_CONFIG.workerUrl`) to match your deployed worker (same pattern as World Conflict’s `websocket-config.ts`).
 
 ### Step 4: Verify Build Behavior
 
@@ -338,8 +379,9 @@ After setup, test that builds work correctly:
 ### Update WebSocket Worker
 
 ```bash
-cd packages/multiplayer-framework/src/worker
-npx wrangler deploy
+npm run deploy:worker
+# equivalent:
+# cd packages/multiplayer-framework/src/worker && npx wrangler deploy
 ```
 
 **Important:** After deploying with location hints, existing game sessions may need to be recreated. Players should create new games to ensure proper geographic routing.
@@ -355,8 +397,22 @@ For manual deployments:
 npm run deploy -w world-conflict
 
 # Galactic Conflict
-cd packages/galactic-conflict && npm run build && npx wrangler pages deploy dist
+npm run deploy -w galactic-conflict
+
+# Into the Singularity
+npm run deploy -w into-the-singularity
+
+# Tic Tac Toe
+npm run deploy -w tic-tac-toe
+
+# Quantum Tic-Tac-Toe
+npm run deploy -w quantum-tic-tac-toe
+
+# Galactopoly
+npm run deploy -w galactopoly
 ```
+
+Each workspace `deploy` script runs `npm run build && wrangler pages deploy dist` from that package (after `prebuild` builds `multiplayer-framework` where applicable).
 
 ## 🚨 Troubleshooting
 

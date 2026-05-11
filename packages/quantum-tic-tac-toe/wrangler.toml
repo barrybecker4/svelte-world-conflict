@@ -9,7 +9,7 @@ id = "local-dev-storage-quantum"
 preview_id = "local-dev-storage-quantum"
 
 [env.preview]
-kv_namespaces = [{ binding = "QUANTUM_TTT_KV", id = "local-dev-storage-quantum" }]
+kv_namespaces = [{ binding = "QUANTUM_TTT_KV", id = "local-dev-storage" }]
 
 [env.production]
-kv_namespaces = [{ binding = "QUANTUM_TTT_KV", id = "replace-with-production-kv-id" }]
+kv_namespaces = [{ binding = "QUANTUM_TTT_KV", id = "49df8e734ddd4899aad96d899c83c79a" }]
