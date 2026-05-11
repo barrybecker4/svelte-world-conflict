@@ -1,0 +1,120 @@
+<script lang="ts">
+    import { PLAYER_COLORS } from '$lib/game/constants';
+
+    type Player = 'X' | 'O';
+
+    interface Props {
+        player: Player;
+        moveId: number;
+        variant?: 'spooky' | 'classical';
+        size?: 'board' | 'mini';
+        animateEntrance?: boolean;
+    }
+
+    let {
+        player,
+        moveId,
+        variant = 'spooky',
+        size = 'board',
+        animateEntrance = false
+    }: Props = $props();
+
+    const hue = $derived(player === 'X' ? PLAYER_COLORS[0] : PLAYER_COLORS[1]);
+</script>
+
+<div
+    class="mark-root"
+    class:mini={size === 'mini'}
+    class:classical={variant === 'classical'}
+    class:pop-in={animateEntrance}
+    aria-hidden="true"
+>
+    <svg class="mark-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        {#if player === 'X'}
+            <path
+                d="M 28 28 L 72 72 M 72 28 L 28 72"
+                fill="none"
+                stroke="#0f172a"
+                stroke-width="18"
+                stroke-linecap="round"
+            />
+            <path
+                d="M 28 28 L 72 72 M 72 28 L 28 72"
+                fill="none"
+                stroke={hue}
+                stroke-width="11"
+                stroke-linecap="round"
+            />
+        {:else}
+            <circle cx="50" cy="50" r="32" fill="none" stroke="#0f172a" stroke-width="16" />
+            <circle cx="50" cy="50" r="32" fill="none" stroke={hue} stroke-width="10" />
+        {/if}
+    </svg>
+    <span class="badge" style:background={hue}>{moveId}</span>
+</div>
+
+<style>
+    .mark-root {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: 100%;
+    }
+    .mark-svg {
+        width: min(78%, 4.5rem);
+        height: auto;
+        aspect-ratio: 1;
+        display: block;
+    }
+    .mark-root.classical .mark-svg {
+        width: min(88%, 5.5rem);
+    }
+    .mark-root.mini .mark-svg {
+        width: 82%;
+        max-width: none;
+    }
+    .mark-root.mini.classical .mark-svg {
+        width: 90%;
+    }
+    .badge {
+        position: absolute;
+        top: 0;
+        right: 0;
+        min-width: 1.15rem;
+        height: 1.15rem;
+        padding: 0 0.2rem;
+        border-radius: 999px;
+        font-size: clamp(0.55rem, 2.4vw, 0.7rem);
+        font-weight: 800;
+        text-align: center;
+        color: #fff;
+        box-shadow: 0 0 0 2px #0f172a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .mark-root.mini .badge {
+        min-width: 0.65rem;
+        height: 0.65rem;
+        font-size: 0.45rem;
+        padding: 0 0.1rem;
+        box-shadow: 0 0 0 1px #0f172a;
+    }
+    .mark-root.classical.pop-in {
+        animation: mark-pop 0.35s ease;
+    }
+    @keyframes mark-pop {
+        from {
+            transform: scale(0.6);
+            opacity: 0;
+        }
+        to {
+            transform: scale(1);
+            opacity: 1;
+        }
+    }
+</style>

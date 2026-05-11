@@ -76,50 +76,63 @@ export function playerForMoveId(cells: CellState[], moveId: number): PlayerMark 
     throw new Error(`Move ${moveId} not found`);
 }
 
-/** Undirected adjacency from active spooky links */
-function adjacencyFromEndpoints(endpoints: Map<number, [number, number]>): Map<number, Set<number>> {
-    const g = new Map<number, Set<number>>();
-    for (let i = 0; i < 9; i++) g.set(i, new Set());
-    for (const [a, b] of endpoints.values()) {
-        g.get(a)!.add(b);
-        g.get(b)!.add(a);
-    }
-    return g;
+/** One undirected spooky link (move id + its two cells) */
+type LabeledEdge = { moveId: number; a: number; b: number };
+
+function endpointsToLabeledEdges(endpoints: Map<number, [number, number]>): LabeledEdge[] {
+    return [...endpoints.entries()].map(([moveId, [a, b]]) => ({ moveId, a, b }));
 }
 
-/** BFS path from u to v on graph excluding one undirected edge {ua,ub} */
-function findPathExcludingEdge(
-    adj: Map<number, Set<number>>,
+/**
+ * Shortest vertex path u → v where we may not step across the undirected pair
+ * {banA, banB}. Parallel moves (same cell pair, different move ids) are distinct
+ * steps; we record which move id was used for each hop.
+ */
+function findVertexPathExcludingBannedPair(
+    edges: LabeledEdge[],
     u: number,
     v: number,
     banA: number,
     banB: number
-): number[] | null {
-    if (u === v) return [u];
-    const prev = new Map<number, number | null>();
+): { vertices: number[]; edgeMoveIds: number[] } | null {
+    if (u === v) return { vertices: [u], edgeMoveIds: [] };
+
+    const adj = new Map<number, { to: number; moveId: number }[]>();
+    for (let i = 0; i < 9; i++) adj.set(i, []);
+    for (const e of edges) {
+        adj.get(e.a)!.push({ to: e.b, moveId: e.moveId });
+        adj.get(e.b)!.push({ to: e.a, moveId: e.moveId });
+    }
+
+    const prev = new Map<number, { from: number; viaMoveId: number } | null>();
     const q: number[] = [u];
     prev.set(u, null);
     while (q.length) {
         const x = q.shift()!;
-        for (const y of adj.get(x) ?? []) {
-            const banned =
-                (x === banA && y === banB) ||
-                (x === banB && y === banA);
+        for (const { to, moveId } of adj.get(x) ?? []) {
+            const banned = (x === banA && to === banB) || (x === banB && to === banA);
             if (banned) continue;
-            if (prev.has(y)) continue;
-            prev.set(y, x);
-            q.push(y);
+            if (prev.has(to)) continue;
+            prev.set(to, { from: x, viaMoveId: moveId });
+            q.push(to);
         }
     }
     if (!prev.has(v)) return null;
-    const path: number[] = [];
+
+    const revVertices: number[] = [];
+    const revMoves: number[] = [];
     let cur: number | null = v;
     while (cur !== null) {
-        path.push(cur);
-        cur = prev.get(cur)!;
+        revVertices.push(cur);
+        const p = prev.get(cur);
+        if (p === null) break;
+        revMoves.push(p.viaMoveId);
+        cur = p.from;
     }
-    path.reverse();
-    return path;
+    revVertices.reverse();
+    revMoves.reverse();
+    if (revVertices.length < 2) return null;
+    return { vertices: revVertices, edgeMoveIds: revMoves };
 }
 
 export interface CycleInfo {
@@ -135,37 +148,48 @@ export function findCycleClosingNewEdge(
     ua: number,
     ub: number
 ): CycleInfo | null {
-    const adj = adjacencyFromEndpoints(endpointsBefore);
-    const path = findPathExcludingEdge(adj, ua, ub, ua, ub);
-    if (!path || path.length < 2) return null;
+    const labeled = endpointsToLabeledEdges(endpointsBefore);
+    const path = findVertexPathExcludingBannedPair(labeled, ua, ub, ua, ub);
+    if (!path) return null;
 
-    const verts = path;
-    const cycleMoves: number[] = [];
-
-    for (let i = 0; i < verts.length - 1; i++) {
-        const x = verts[i];
-        const y = verts[i + 1];
-        let moveForEdge: number | null = null;
-        for (const [mid, [ea, eb]] of endpointsBefore) {
-            if ((ea === x && eb === y) || (ea === y && eb === x)) {
-                moveForEdge = mid;
-                break;
-            }
-        }
-        if (moveForEdge === null) {
-            throw new Error(`No move for edge ${x}-${y} in cycle detection`);
-        }
-        cycleMoves.push(moveForEdge);
-    }
-
-    const first = verts[0];
-    const last = verts[verts.length - 1];
-    if (first !== ua || last !== ub) {
+    const { vertices: verts, edgeMoveIds } = path;
+    if (verts.length < 2 || verts[0] !== ua || verts[verts.length - 1] !== ub) {
         throw new Error('Path endpoint mismatch');
     }
-    cycleMoves.push(newMoveId);
+    if (edgeMoveIds.length !== verts.length - 1) {
+        throw new Error('Path edge count mismatch');
+    }
 
+    const cycleMoves = [...edgeMoveIds, newMoveId];
     return { cycleMoveIds: cycleMoves, vertices: [...verts, ua] };
+}
+
+/**
+ * Cells `b` such that placing the next spooky link between `firstCell` and `b`
+ * closes a cycle in the link graph (triggers collapse in Goff rules).
+ */
+export function listLoopClosingSecondCells(
+    cells: CellState[],
+    nextMoveId: number,
+    firstCell: number
+): number[] {
+    if (firstCell < 0 || firstCell > 8) return [];
+    if (cells[firstCell].classical !== null) return [];
+    let endpointsBefore: Map<number, [number, number]>;
+    try {
+        endpointsBefore = activeMoveEndpoints(cloneCells(cells));
+    } catch {
+        return [];
+    }
+    const out: number[] = [];
+    for (let b = 0; b < 9; b++) {
+        if (b === firstCell) continue;
+        if (cells[b].classical !== null) continue;
+        if (findCycleClosingNewEdge(endpointsBefore, nextMoveId, firstCell, b) !== null) {
+            out.push(b);
+        }
+    }
+    return out;
 }
 
 function removeSpookyFromCell(cell: CellState, moveId: number): void {
