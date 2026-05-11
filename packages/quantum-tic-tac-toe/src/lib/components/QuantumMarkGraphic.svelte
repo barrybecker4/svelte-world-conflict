@@ -63,15 +63,18 @@
         flex: 1 1 auto;
         min-height: 0;
         max-height: 100%;
+        overflow: hidden;
     }
     .mark-svg {
-        width: min(78%, 4.5rem);
+        width: 100%;
+        max-width: min(4.25rem, 78%);
         height: auto;
+        max-height: 100%;
         aspect-ratio: 1;
         display: block;
     }
     .mark-root.classical .mark-svg {
-        width: min(88%, 5.5rem);
+        max-width: min(5.5rem, 92%);
     }
     .mark-root.mini .mark-svg {
         width: 82%;
