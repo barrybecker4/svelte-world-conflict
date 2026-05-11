@@ -25,6 +25,7 @@
 <div
     class="mark-root"
     class:mini={size === 'mini'}
+    class:spooky={variant === 'spooky'}
     class:classical={variant === 'classical'}
     class:pop-in={animateEntrance}
     aria-hidden="true"
@@ -72,6 +73,20 @@
         max-height: 100%;
         aspect-ratio: 1;
         display: block;
+    }
+    .mark-root.spooky {
+        opacity: 0.66;
+    }
+    .mark-root.mini.spooky {
+        opacity: 0.78;
+    }
+    @media (prefers-reduced-transparency: reduce) {
+        .mark-root.spooky {
+            opacity: 0.9;
+        }
+        .mark-root.mini.spooky {
+            opacity: 0.92;
+        }
     }
     .mark-root.classical .mark-svg {
         max-width: min(5.5rem, 92%);
