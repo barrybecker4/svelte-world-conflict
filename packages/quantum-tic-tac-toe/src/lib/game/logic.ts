@@ -8,6 +8,14 @@ import type {
     SpookyMark
 } from './types';
 
+/** Closing edge completes a graph cycle but no valid collapse branch exists (e.g. blocked by locked marks). */
+export class IllegalSpookyMoveError extends Error {
+    constructor() {
+        super('Illegal spooky move: this link closes a loop that cannot be collapsed with the current locked marks.');
+        this.name = 'IllegalSpookyMoveError';
+    }
+}
+
 export const WIN_LINES: [number, number, number][] = [
     [0, 1, 2],
     [3, 4, 5],
@@ -694,7 +702,12 @@ function finalizeAfterCollapse(
     };
 }
 
-export function applySpookyMove(state: QuantumTTTState, a: number, b: number): QuantumTTTState {
+export function applySpookyMove(
+    state: QuantumTTTState,
+    a: number,
+    b: number,
+    options?: { skipStalemateWhenNoLegalSpooky?: boolean }
+): QuantumTTTState {
     if (state.phase !== 'playing') {
         throw new Error('Not in playing phase');
     }
@@ -759,12 +772,12 @@ export function applySpookyMove(state: QuantumTTTState, a: number, b: number): Q
                 outcomeDetail: term.detail
             };
         }
-        return next;
+        return options?.skipStalemateWhenNoLegalSpooky ? next : resolveStalemateWhenNoLegalSpooky(next);
     }
 
     const opts = buildCollapseOptionsForCycle(cells, cycle.cycleMoveIds);
     if (!opts) {
-        throw new Error('Cycle collapse generation failed');
+        throw new IllegalSpookyMoveError();
     }
 
     const chooserSlot: 0 | 1 = state.currentPlayer === 0 ? 1 : 0;
@@ -794,10 +807,12 @@ export function applyCollapseChoice(state: QuantumTTTState, optionIndex: 0 | 1):
 
     const finalized = finalizeAfterCollapse(opt.cellsAfter, state.cycleCreatorSlot, state.nextMoveId, state.gameId);
 
-    return stripCollapseMeta({
-        ...state,
-        ...finalized
-    });
+    return resolveStalemateWhenNoLegalSpooky(
+        stripCollapseMeta({
+            ...state,
+            ...finalized
+        })
+    );
 }
 
 export function getWinningLineClassical(cells: CellState[]): [number, number, number] | null {
@@ -823,7 +838,7 @@ export function listLegalSpookyMoves(state: QuantumTTTState): [number, number][]
         for (let b = a + 1; b < 9; b++) {
             if (state.cells[b].classical !== null) continue;
             try {
-                applySpookyMove(state, a, b);
+                applySpookyMove(state, a, b, { skipStalemateWhenNoLegalSpooky: true });
                 out.push([a, b]);
             } catch {
                 // illegal pair
@@ -838,4 +853,38 @@ export function listLegalCollapseChoices(state: QuantumTTTState): (0 | 1)[] {
         return [];
     }
     return state.collapseOptions.map(o => o.index);
+}
+
+/**
+ * Ends the game when in playing phase but no legal spooky pair exists (deadlock).
+ * Uses classical marks only: line win if present, else draw if board full, else stalemate draw.
+ */
+export function resolveStalemateWhenNoLegalSpooky(state: QuantumTTTState): QuantumTTTState {
+    if (state.phase !== 'playing' || state.winner !== null) {
+        return state;
+    }
+    if (listLegalSpookyMoves(state).length > 0) {
+        return state;
+    }
+    const term = evaluateTerminal(state.cells);
+    if (term.winner !== null) {
+        return {
+            ...state,
+            phase: 'completed',
+            winner: term.winner,
+            outcomeDetail: term.detail
+        };
+    }
+    return {
+        ...state,
+        phase: 'completed',
+        winner: 'draw',
+        outcomeDetail: {
+            kind: 'draw',
+            lines: [],
+            points: [0, 0],
+            explanation:
+                'No legal linked pair remains: need two squares without a locked mark, or every pair is blocked. Stalemate draw.'
+        }
+    };
 }

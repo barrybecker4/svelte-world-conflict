@@ -3,6 +3,8 @@
         canPickSpooky: boolean;
         selectedCell: number | null;
         loopClosingSecondCells: number[];
+        classicalOpenCellCount: number;
+        legalSpookyPairCount: number;
         inRail?: boolean;
     }
 
@@ -10,6 +12,8 @@
         canPickSpooky,
         selectedCell,
         loopClosingSecondCells,
+        classicalOpenCellCount,
+        legalSpookyPairCount,
         inRail = false
     }: Props = $props();
 </script>
@@ -24,7 +28,17 @@
         Then the board collapses.
     </p>
     {#if canPickSpooky && selectedCell !== null}
-        {#if loopClosingSecondCells.length > 0}
+        {#if classicalOpenCellCount <= 1}
+            <p class="help-warm">
+                You need <strong>two</strong> squares without a locked (large) mark to place a link. Only {classicalOpenCellCount === 0
+                    ? 'none are'
+                    : 'one is'} open here, so no move is possible. The game should end on refresh (draw if no row wins).
+            </p>
+        {:else if legalSpookyPairCount === 0}
+            <p class="help-warm">
+                No legal linked pairs are left from this position; the game should finish when it syncs.
+            </p>
+        {:else if loopClosingSecondCells.length > 0}
             <p class="help-hot">
                 <span class="help-ring" aria-hidden="true"></span>
                 Green dashed lines and pulsing rings: second tap there <strong>closes a loop</strong> and triggers
@@ -32,8 +46,8 @@
             </p>
         {:else}
             <p class="help-warm">
-                From this first square, no empty square would close a loop — tap it again to pick a different first
-                square.
+                From this first square, no empty square both closes a loop and counts as a legal link — tap it again
+                to pick a different first square.
             </p>
         {/if}
     {/if}

@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
     import { Spinner } from 'shared-ui';
-    import { activeMoveEndpoints, listLoopClosingSecondCells, collapseCycleMoveIds } from '$lib/game/logic';
+    import { activeMoveEndpoints, listLoopClosingSecondCells, collapseCycleMoveIds, listLegalSpookyMoves } from '$lib/game/logic';
     import type { QuantumTTTState } from '$lib/game/types';
     import { classicalBlocked } from '$lib/components/boardLinkGeometry';
     import QuantumBoardStatus from '$lib/components/quantum-board/QuantumBoardStatus.svelte';
@@ -68,14 +68,23 @@
             quantumState.currentPlayer === mySlotIndex
     );
 
+    const classicalOpenCellCount = $derived(quantumState.cells.filter(c => c.classical === null).length);
+    const legalSpookyPairCount = $derived(listLegalSpookyMoves(quantumState).length);
+
     const loopClosingSecondCells = $derived.by((): number[] => {
         if (!canPickSpooky || selectedCell === null) return [];
         try {
-            return listLoopClosingSecondCells(
+            const candidates = listLoopClosingSecondCells(
                 quantumState.cells,
                 quantumState.nextMoveId,
                 selectedCell
             );
+            const legalPartners = new Set<number>();
+            for (const [a, b] of listLegalSpookyMoves(quantumState)) {
+                if (a === selectedCell) legalPartners.add(b);
+                else if (b === selectedCell) legalPartners.add(a);
+            }
+            return candidates.filter(j => legalPartners.has(j));
         } catch {
             return [];
         }
@@ -101,7 +110,15 @@
             selectedCell = i;
             return;
         }
-        onSpooky(selectedCell, i);
+        const first = selectedCell;
+        const ok = listLegalSpookyMoves(quantumState).some(
+            ([a, b]) => (a === first && b === i) || (a === i && b === first)
+        );
+        if (!ok) {
+            selectedCell = i;
+            return;
+        }
+        onSpooky(first, i);
         selectedCell = null;
     }
 
@@ -136,6 +153,8 @@
                         {canPickSpooky}
                         {selectedCell}
                         {loopClosingSecondCells}
+                        {classicalOpenCellCount}
+                        {legalSpookyPairCount}
                         inRail={true}
                     />
                 {/if}
