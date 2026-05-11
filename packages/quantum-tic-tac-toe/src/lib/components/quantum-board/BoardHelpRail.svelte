@@ -1,0 +1,86 @@
+<script lang="ts">
+    interface Props {
+        canPickSpooky: boolean;
+        selectedCell: number | null;
+        loopClosingSecondCells: number[];
+        inRail?: boolean;
+    }
+
+    let {
+        canPickSpooky,
+        selectedCell,
+        loopClosingSecondCells,
+        inRail = false
+    }: Props = $props();
+</script>
+
+<div class="board-help" class:board-help--in-rail={inRail} role="note">
+    <p>
+        <strong>Links</strong> — matching numbers are one move; each curve joins that move’s two squares.
+    </p>
+    <p>
+        <strong>Loops</strong> — a loop appears when your <em>new</em> link connects two squares that were
+        <em>already</em> joined by a chain of other links (the smallest case is three links around a triangle).
+        Then the board collapses.
+    </p>
+    {#if canPickSpooky && selectedCell !== null}
+        {#if loopClosingSecondCells.length > 0}
+            <p class="help-hot">
+                <span class="help-ring" aria-hidden="true"></span>
+                Green dashed lines and pulsing rings: second tap there <strong>closes a loop</strong> and triggers
+                collapse.
+            </p>
+        {:else}
+            <p class="help-warm">
+                From this first square, no empty square would close a loop — tap it again to pick a different first
+                square.
+            </p>
+        {/if}
+    {/if}
+</div>
+
+<style>
+    .board-help {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: var(--board-size);
+        padding: 0.65rem 0.8rem;
+        border-radius: 8px;
+        background: #0f172a;
+        border: 1px solid #334155;
+        font-size: 0.8rem;
+        line-height: 1.45;
+        color: #cbd5e1;
+    }
+    .board-help--in-rail {
+        max-width: none;
+        border: none;
+        background: transparent;
+        padding: 0;
+    }
+    .board-help p {
+        margin: 0 0 0.5rem;
+    }
+    .board-help p:last-child {
+        margin-bottom: 0;
+    }
+    .board-help strong {
+        color: #e2e8f0;
+    }
+    .help-hot {
+        color: #bbf7d0;
+    }
+    .help-warm {
+        color: #fde68a;
+    }
+    .help-ring {
+        display: inline-block;
+        width: 0.55rem;
+        height: 0.55rem;
+        border-radius: 999px;
+        background: #4ade80;
+        margin-right: 0.35rem;
+        vertical-align: middle;
+        box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.45);
+    }
+</style>

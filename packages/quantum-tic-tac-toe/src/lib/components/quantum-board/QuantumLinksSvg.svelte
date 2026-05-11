@@ -1,0 +1,131 @@
+<script lang="ts">
+    import type { QuantumTTTState } from '$lib/game/types';
+    import { PLAYER_COLORS } from '$lib/game/constants';
+    import { linkPath } from '$lib/components/boardLinkGeometry';
+
+    interface Props {
+        quantumState: QuantumTTTState;
+        links: [number, [number, number]][];
+        highlightedSet: Set<number>;
+        highlightedMoveIdsLength: number;
+        collapseLoopMoveIdSet: Set<number> | null;
+        reduceMotion: boolean;
+        canPickSpooky: boolean;
+        selectedCell: number | null;
+        loopClosingSecondCells: number[];
+    }
+
+    let {
+        quantumState,
+        links,
+        highlightedSet,
+        highlightedMoveIdsLength,
+        collapseLoopMoveIdSet,
+        reduceMotion,
+        canPickSpooky,
+        selectedCell,
+        loopClosingSecondCells
+    }: Props = $props();
+
+    const markColor = (player: 'X' | 'O') => (player === 'X' ? PLAYER_COLORS[0] : PLAYER_COLORS[1]);
+</script>
+
+<svg class="links-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    {#if canPickSpooky && selectedCell !== null && loopClosingSecondCells.length > 0}
+        {#each loopClosingSecondCells as target (target)}
+            <path
+                d={linkPath(selectedCell, target)}
+                class="loop-preview"
+                class:no-anim={reduceMotion}
+                fill="none"
+                stroke="#4ade80"
+                stroke-width="1.35"
+                stroke-dasharray="3.5 2.5"
+                stroke-linecap="round"
+                stroke-opacity="0.9"
+            />
+        {/each}
+    {/if}
+    {#each links as [moveId, [a, b]] (moveId)}
+        {@const player = quantumState.cells[a].spooky.find((s) => s.moveId === moveId)?.player ??
+            quantumState.cells[b].spooky.find((s) => s.moveId === moveId)?.player ??
+            'X'}
+        {@const stroke = markColor(player)}
+        {@const hi = highlightedSet.has(moveId)}
+        {@const dim = highlightedMoveIdsLength > 0 && !hi}
+        {@const loopEm =
+            quantumState.phase === 'collapse_choice' &&
+            collapseLoopMoveIdSet !== null &&
+            collapseLoopMoveIdSet.has(moveId)}
+        {@const collapseBranchDim =
+            quantumState.phase === 'collapse_choice' &&
+            collapseLoopMoveIdSet !== null &&
+            !collapseLoopMoveIdSet.has(moveId) &&
+            !hi}
+        {#if loopEm && !hi}
+            <path
+                d={linkPath(a, b)}
+                fill="none"
+                stroke="rgba(251, 191, 36, 0.45)"
+                stroke-width={reduceMotion ? 3.4 : 4.4}
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="link-loop-aura"
+                class:no-anim={reduceMotion}
+            />
+        {/if}
+        {#if hi}
+            <path
+                d={linkPath(a, b)}
+                fill="none"
+                stroke="rgba(255,255,255,0.45)"
+                stroke-width="3.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="link-glow"
+                class:no-anim={reduceMotion}
+            />
+        {/if}
+        <path
+            d={linkPath(a, b)}
+            fill="none"
+            stroke={stroke}
+            stroke-width={hi ? 2.85 : loopEm ? 2.95 : collapseBranchDim ? 0.55 : dim ? 0.55 : 1.35}
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-opacity={hi ? 1 : loopEm ? 1 : collapseBranchDim ? 0.12 : dim ? 0.07 : 0.9}
+            class="link-path"
+            class:link-loop-core={loopEm && !hi && !reduceMotion}
+            class:no-anim={reduceMotion}
+        />
+    {/each}
+</svg>
+
+<style>
+    .links-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
+    }
+    .loop-preview {
+        pointer-events: none;
+    }
+    .link-glow {
+        pointer-events: none;
+    }
+    .link-loop-aura {
+        pointer-events: none;
+    }
+    .link-loop-core {
+        filter: drop-shadow(0 0 2px rgba(251, 191, 36, 0.85));
+    }
+    .link-path {
+        transition: stroke-opacity 0.2s ease, stroke-width 0.2s ease;
+    }
+    .link-path.no-anim {
+        transition: none;
+    }
+</style>
