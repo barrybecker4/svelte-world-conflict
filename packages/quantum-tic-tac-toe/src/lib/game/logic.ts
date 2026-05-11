@@ -8,7 +8,7 @@ import type {
     SpookyMark
 } from './types';
 
-const LINES: [number, number, number][] = [
+export const WIN_LINES: [number, number, number][] = [
     [0, 1, 2],
     [3, 4, 5],
     [6, 7, 8],
@@ -36,9 +36,9 @@ export function createInitialState(gameId: string): QuantumTTTState {
 }
 
 function cloneCells(cells: CellState[]): CellState[] {
-    return cells.map((c) => ({
+    return cells.map(c => ({
         classical: c.classical ? { ...c.classical } : null,
-        spooky: c.spooky.map((s) => ({ ...s }))
+        spooky: c.spooky.map(s => ({ ...s }))
     }));
 }
 
@@ -69,7 +69,7 @@ export function activeMoveEndpoints(cells: CellState[]): Map<number, [number, nu
 
 export function playerForMoveId(cells: CellState[], moveId: number): PlayerMark {
     for (const c of cells) {
-        const sp = c.spooky.find((x) => x.moveId === moveId);
+        const sp = c.spooky.find(x => x.moveId === moveId);
         if (sp) return sp.player;
         if (c.classical?.moveId === moveId) return c.classical.player;
     }
@@ -168,11 +168,7 @@ export function findCycleClosingNewEdge(
  * Cells `b` such that placing the next spooky link between `firstCell` and `b`
  * closes a cycle in the link graph (triggers collapse in Goff rules).
  */
-export function listLoopClosingSecondCells(
-    cells: CellState[],
-    nextMoveId: number,
-    firstCell: number
-): number[] {
+export function listLoopClosingSecondCells(cells: CellState[], nextMoveId: number, firstCell: number): number[] {
     if (firstCell < 0 || firstCell > 8) return [];
     if (cells[firstCell].classical !== null) return [];
     let endpointsBefore: Map<number, [number, number]>;
@@ -217,7 +213,7 @@ function connectedSpookyMoveIds(cells: CellState[], seedMoveIds: Iterable<number
 }
 
 function removeSpookyFromCell(cell: CellState, moveId: number): void {
-    cell.spooky = cell.spooky.filter((s) => s.moveId !== moveId);
+    cell.spooky = cell.spooky.filter(s => s.moveId !== moveId);
 }
 
 function placeClassical(cell: CellState, mark: ClassicalMark): boolean {
@@ -340,26 +336,32 @@ function buildCollapseOptionsForCycle(
     cycleMoveIds: number[]
 ): [CollapseOptionPreview, CollapseOptionPreview] | null {
     const componentMoves = connectedSpookyMoveIds(cells, cycleMoveIds);
-    const branchMoveId = Math.min(...cycleMoveIds);
     const endpoints = activeMoveEndpoints(cells);
-    const [p, q] = endpoints.get(branchMoveId)!;
+    const branchCandidates = [...new Set(cycleMoveIds)].sort((x, y) => x - y);
 
-    const tryBranch = (cellIdx: number, idx: 0 | 1): CollapseOptionPreview | null => {
-        const res = propagateFullCollapse(cells, branchMoveId, cellIdx, componentMoves);
-        if (!res) return null;
-        const mark = playerForMoveId(cells, branchMoveId);
-        const summaryLine = `Lock ${mark}${branchMoveId} on square ${cellIdx + 1}; other marks follow from that choice.`;
-        return {
-            index: idx,
-            cellsAfter: res.cells,
-            summaryLine
+    for (const branchMoveId of branchCandidates) {
+        const ep = endpoints.get(branchMoveId);
+        if (!ep) continue;
+        const [p, q] = ep;
+
+        const tryBranch = (cellIdx: number, idx: 0 | 1): CollapseOptionPreview | null => {
+            const res = propagateFullCollapse(cells, branchMoveId, cellIdx, componentMoves);
+            if (!res) return null;
+            const mark = playerForMoveId(cells, branchMoveId);
+            const summaryLine = `Lock ${mark}${branchMoveId} on square ${cellIdx + 1}; other marks follow from that choice.`;
+            return {
+                index: idx,
+                cellsAfter: res.cells,
+                summaryLine
+            };
         };
+
+        const a = tryBranch(p, 0);
+        const b = tryBranch(q, 1);
+        if (a && b) return [a, b];
     }
 
-    const a = tryBranch(p, 0);
-    const b = tryBranch(q, 1);
-    if (!a || !b) return null;
-    return [a, b];
+    return null;
 }
 
 function stripCollapseMeta(state: QuantumTTTState): QuantumTTTState {
@@ -376,11 +378,11 @@ function evaluateTerminal(cells: CellState[]): {
     winner: 0 | 1 | 'draw' | null;
     detail: QuantumOutcomeDetail | null;
 } {
-    const classicalMarks = cells.map((c) => c.classical);
+    const classicalMarks = cells.map(c => c.classical);
 
     const winningLinesFor = (mark: PlayerMark): Array<{ line: [number, number, number]; maxId: number }> => {
         const wins: Array<{ line: [number, number, number]; maxId: number }> = [];
-        for (const line of LINES) {
+        for (const line of WIN_LINES) {
             const [i, j, k] = line;
             const a = classicalMarks[i];
             const b = classicalMarks[j];
@@ -397,7 +399,7 @@ function evaluateTerminal(cells: CellState[]): {
     const oWins = winningLinesFor('O');
 
     if (xWins.length === 0 && oWins.length === 0) {
-        const full = classicalMarks.every((c) => c !== null);
+        const full = classicalMarks.every(c => c !== null);
         if (full) {
             return {
                 winner: 'draw',
@@ -469,8 +471,7 @@ function evaluateTerminal(cells: CellState[]): {
         explanation = `Both completed a row with the same peak move index (${xPick.maxId}); points split evenly.`;
     }
 
-    const winner: 0 | 1 | 'draw' =
-        points[0] > points[1] ? 0 : points[1] > points[0] ? 1 : 'draw';
+    const winner: 0 | 1 | 'draw' = points[0] > points[1] ? 0 : points[1] > points[0] ? 1 : 'draw';
 
     return {
         winner,
@@ -501,10 +502,7 @@ function finalizeAfterCollapse(
     cycleCreatorSlot: 0 | 1,
     nextMoveId: number,
     gameId: string
-): Pick<
-    QuantumTTTState,
-    'cells' | 'phase' | 'winner' | 'outcomeDetail' | 'currentPlayer' | 'nextMoveId' | 'gameId'
-> {
+): Pick<QuantumTTTState, 'cells' | 'phase' | 'winner' | 'outcomeDetail' | 'currentPlayer' | 'nextMoveId' | 'gameId'> {
     const term = evaluateTerminal(newCells);
     const nextTurn: 0 | 1 = cycleCreatorSlot === 0 ? 1 : 0;
 
@@ -599,17 +597,12 @@ export function applyCollapseChoice(state: QuantumTTTState, optionIndex: 0 | 1):
     if (state.phase !== 'collapse_choice' || !state.collapseOptions || state.cycleCreatorSlot === undefined) {
         throw new Error('No collapse pending');
     }
-    const opt = state.collapseOptions.find((o) => o.index === optionIndex);
+    const opt = state.collapseOptions.find(o => o.index === optionIndex);
     if (!opt) {
         throw new Error('Invalid collapse option');
     }
 
-    const finalized = finalizeAfterCollapse(
-        opt.cellsAfter,
-        state.cycleCreatorSlot,
-        state.nextMoveId,
-        state.gameId
-    );
+    const finalized = finalizeAfterCollapse(opt.cellsAfter, state.cycleCreatorSlot, state.nextMoveId, state.gameId);
 
     return stripCollapseMeta({
         ...state,
@@ -618,7 +611,7 @@ export function applyCollapseChoice(state: QuantumTTTState, optionIndex: 0 | 1):
 }
 
 export function getWinningLineClassical(cells: CellState[]): [number, number, number] | null {
-    for (const line of LINES) {
+    for (const line of WIN_LINES) {
         const [i, j, k] = line;
         const a = cells[i].classical;
         const b = cells[j].classical;
@@ -628,4 +621,31 @@ export function getWinningLineClassical(cells: CellState[]): [number, number, nu
         }
     }
     return null;
+}
+
+export function listLegalSpookyMoves(state: QuantumTTTState): [number, number][] {
+    const out: [number, number][] = [];
+    if (state.phase !== 'playing' || state.winner !== null) {
+        return out;
+    }
+    for (let a = 0; a < 9; a++) {
+        if (state.cells[a].classical !== null) continue;
+        for (let b = a + 1; b < 9; b++) {
+            if (state.cells[b].classical !== null) continue;
+            try {
+                applySpookyMove(state, a, b);
+                out.push([a, b]);
+            } catch {
+                // illegal pair
+            }
+        }
+    }
+    return out;
+}
+
+export function listLegalCollapseChoices(state: QuantumTTTState): (0 | 1)[] {
+    if (state.phase !== 'collapse_choice' || !state.collapseOptions?.length) {
+        return [];
+    }
+    return state.collapseOptions.map(o => o.index);
 }

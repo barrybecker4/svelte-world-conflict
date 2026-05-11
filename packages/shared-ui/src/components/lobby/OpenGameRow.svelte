@@ -24,9 +24,16 @@
         game: OpenGame;
         gamesManager: OpenGamesManager;
         maxPlayers?: number;
+        /** Override the per-slot header label. Defaults to "Player {slotIndex + 1}". */
+        slotLabel?: (slotIndex: number) => string;
     }
 
-    let { game, gamesManager, maxPlayers = 4 }: Props = $props();
+    let {
+        game,
+        gamesManager,
+        maxPlayers = 4,
+        slotLabel = (i: number) => `Player ${i + 1}`
+    }: Props = $props();
 
     let visibleSlots = $derived(
         Array(maxPlayers)
@@ -73,7 +80,7 @@
     <div class="player-slots">
         {#each visibleSlots as { slotIndex, slotInfo }}
             <div class="player-slot">
-                <div class="slot-label">Player {slotIndex + 1}</div>
+                <div class="slot-label">{slotLabel(slotIndex)}</div>
                 <Button
                     variant={getSlotButtonVariant(slotInfo) as 'primary' | 'secondary' | 'danger' | 'success' | 'ghost'}
                     size="sm"

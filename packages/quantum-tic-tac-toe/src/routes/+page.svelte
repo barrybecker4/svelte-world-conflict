@@ -4,14 +4,17 @@
     import { Lobby, useLobbyWebSocket, Home, GameInstructionsModal } from 'shared-ui';
     import { Button } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
-    import { GameApiClient } from '$lib/GameApiClient';
+    import { GameApiClient, type CreateGameSeat } from '$lib/GameApiClient';
+    import GameConfiguration from '$lib/components/GameConfiguration.svelte';
     import { OpenGamesManager, type OpenGameDisplay } from '$lib/OpenGamesManager';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
 
     const storage = createClientStorage({ prefix: 'qttt_' });
 
-    type View = 'name' | 'home' | 'lobby';
+    const slotLabel = (slotIndex: number) => (slotIndex === 0 ? 'X' : 'O');
+
+    type View = 'name' | 'home' | 'lobby' | 'configure';
 
     let view = $state<View>('name');
     let showNameInput = $state(true);
@@ -22,6 +25,7 @@
     let error = $state<string | null>(null);
     let wsConnected = $state(false);
     let showInstructionsModal = $state(false);
+    let configureBusy = $state(false);
 
     let unsub: (() => void)[] = [];
 
@@ -78,11 +82,21 @@
         initGamesManager();
     }
 
-    async function handleCreateGame() {
+    function goToConfigure() {
+        if (!playerName.trim()) {
+            error = 'Enter your name on the home screen first.';
+            return;
+        }
+        error = null;
+        view = 'configure';
+    }
+
+    async function handleConfiguredCreate(seats: CreateGameSeat[]) {
         if (!playerName.trim()) return;
+        configureBusy = true;
         error = null;
         try {
-            const result = await GameApiClient.createGame(playerName);
+            const result = await GameApiClient.createGame(seats);
             storage.saveGameCreator(result.gameId, {
                 playerId: String(result.playerSlotIndex),
                 playerSlotIndex: result.playerSlotIndex,
@@ -91,6 +105,8 @@
             await goto(`/game/${result.gameId}`);
         } catch (e) {
             error = e instanceof Error ? e.message : 'Failed to create game';
+        } finally {
+            configureBusy = false;
         }
     }
 
@@ -141,20 +157,34 @@
         </form>
     </div>
 {:else if view === 'home'}
+    {#if error}
+        <p class="page-err">{error}</p>
+    {/if}
     <Home
         gameTitle="Quantum tic-tac-toe"
         tagline="Try this if you think regular tic-Tac-Toe is too easy"
         titleGradient={['#a78bfa', '#38bdf8']}
         onPlayLobby={goToLobby}
-        onConfigureNewGame={handleCreateGame}
+        onConfigureNewGame={goToConfigure}
         onHowToPlay={() => (showInstructionsModal = true)}
         onJoin={handleJoinByGameId}
+    />
+{:else if view === 'configure'}
+    <GameConfiguration
+        {playerName}
+        busy={configureBusy}
+        {error}
+        onBack={() => {
+            error = null;
+            view = 'home';
+        }}
+        onCreate={handleConfiguredCreate}
     />
 {:else}
     <div class="lobby-page">
         <div class="lobby-header">
             <h1>Quantum tic-tac-toe lobby</h1>
-            <Button variant="primary" onclick={handleCreateGame}>Create game</Button>
+            <Button variant="primary" onclick={goToConfigure}>Create game</Button>
             <Button variant="ghost" onclick={() => (view = 'home')}>Back</Button>
         </div>
         <Lobby
@@ -166,6 +196,7 @@
             {loading}
             {error}
             {wsConnected}
+            {slotLabel}
             gamesManager={gamesManager ?? undefined}
             onNameSubmit={handleNameSubmit}
             onNameChange={handleNameChange}
@@ -217,5 +248,10 @@
     .lobby-header h1 {
         margin: 0;
         font-size: 1.5rem;
+    }
+    .page-err {
+        color: #fca5a5;
+        margin: 0.5rem 1rem;
+        font-size: 0.9rem;
     }
 </style>

@@ -11,7 +11,11 @@ import {
     processBlackSwanEvents,
     triggerSingularityNearEvent
 } from '$lib/game/events/EventProcessor';
-import { recordSnapshot, ensureMacroHistoryHasEntry, updateLastSnapshotAfterEvents } from '../macro/MacroHistoryManager';
+import {
+    recordSnapshot,
+    ensureMacroHistoryHasEntry,
+    updateLastSnapshotAfterEvents
+} from '../macro/MacroHistoryManager';
 import {
     advanceGlobalTech,
     getMilestone,

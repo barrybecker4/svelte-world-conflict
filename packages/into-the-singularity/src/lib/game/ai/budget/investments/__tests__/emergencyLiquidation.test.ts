@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { buildEmergencyLiquidationOrders, buildPartialDeRiskOrders, buildTreasuryBitcoinSolvencyOrders } from '../emergencyLiquidation';
+import {
+    buildEmergencyLiquidationOrders,
+    buildPartialDeRiskOrders,
+    buildTreasuryBitcoinSolvencyOrders
+} from '../emergencyLiquidation';
 import { minimalCompany, minimalMacro, minimalAiDecisionContext } from '../../../__tests__/aiTestHelpers';
 import { AI_COMPANY_PRESET_PROFILES } from '../../../shared/companyPresetProfiles';
 

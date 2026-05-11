@@ -74,9 +74,7 @@ export function createWeeklyBudgetDraft(ctx: BudgetDraftContext) {
         if (!company) return;
         const id = company.id;
         const shouldSync =
-            lastCompanyId === null ||
-            lastCompanyId !== id ||
-            (!hasUserModified && !justSubmitted && !pendingBudgetAck);
+            lastCompanyId === null || lastCompanyId !== id || (!hasUserModified && !justSubmitted && !pendingBudgetAck);
         if (!shouldSync) return;
         budget = withDefaultedAiPayroll(company.weeklyBudget);
         lastCompanyId = id;
@@ -211,8 +209,7 @@ export function createWeeklyBudgetDraft(ctx: BudgetDraftContext) {
             showSavedBriefly();
         } catch (error) {
             logger.error('Error saving budget:', error);
-            const message =
-                error instanceof Error ? error.message : 'Failed to update budget. Please try again.';
+            const message = error instanceof Error ? error.message : 'Failed to update budget. Please try again.';
             alert(message);
         } finally {
             isSaving = false;

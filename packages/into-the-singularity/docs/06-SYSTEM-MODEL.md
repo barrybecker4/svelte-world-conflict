@@ -16,7 +16,6 @@
 
 **Game-level aggregates** (`GameState` — see `[src/lib/game/types/game.ts](../src/lib/game/types/game.ts)`):
 
-
 | Stock / record             | Role                                                                                                                                                                                     |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `companies`                | Per-company state (financials, workforce, portfolio, tech, weekly budget inputs).                                                                                                        |
@@ -26,7 +25,6 @@
 | `events`                   | Black swan catalog (often restored from defaults if missing on load).                                                                                                                    |
 | `proposals`, `alliances`   | Negotiation layer; paused with policy votes in `[tickPipeline](../src/lib/server/game/loop/tickPipeline.ts)`.                                                                            |
 | `tickCount`, `currentDate` | Simulation progression; `tickCount` is authoritative for some milestone indexing (see comments in `[gameLoopMacroAndEvents.ts](../src/lib/server/game/loop/gameLoopMacroAndEvents.ts)`). |
-
 
 **Representative macro stocks** (`MacroState` — `[src/lib/game/types/macro/state.ts](../src/lib/game/types/macro/state.ts)`):
 
@@ -53,20 +51,22 @@
 
 ### 2.1 Per simulated day (almost everything)
 
-One **game day** is advanced by `GameLoop.processDayTick()` — `[GameLoop.ts](../src/lib/server/game/loop/GameLoop.ts)`, which delegates non-paused work to `**executeGameSimulationDay()`** — `[gameLoopDayPhases.ts](../src/lib/server/game/loop/gameLoopDayPhases.ts)` (`SimulationDayPhase` ids, optional `**SimulationPhaseHooks**` for `afterMacro` / `afterEvents` / `afterWeekly`). The macro pipeline façade is `**advanceMacroPipeline()**` — `[gameLoopMacroFacade.ts](../src/lib/server/game/loop/gameLoopMacroFacade.ts)`, which wraps `**advanceMacroAndRecordSnapshot()**` — `[gameLoopMacroAndEvents.ts](../src/lib/server/game/loop/gameLoopMacroAndEvents.ts)`.
+One **game day** is advanced by `GameLoop.processDayTick()` — `[GameLoop.ts](../src/lib/server/game/loop/GameLoop.ts)`, which delegates non-paused work to `**executeGameSimulationDay()`** — `[gameLoopDayPhases.ts](../src/lib/server/game/loop/gameLoopDayPhases.ts)` (`SimulationDayPhase` ids, optional `**SimulationPhaseHooks**`for`afterMacro`/`afterEvents`/`afterWeekly`). The macro pipeline façade is `**advanceMacroPipeline()**`—`[gameLoopMacroFacade.ts](../src/lib/server/game/loop/gameLoopMacroFacade.ts)`, which wraps `**advanceMacroAndRecordSnapshot()\*\*`—`[gameLoopMacroAndEvents.ts](../src/lib/server/game/loop/gameLoopMacroAndEvents.ts)`.
 
 Rough flow for that calendar day (`currentDate`), in order:
 
 1. **Early exit:** if humans have unvoted pending policy and IDs are supplied, `processDayTick` returns without advancing (pause semantics).
 2. **Sanity guards:** Bitcoin standard portfolio/financial repair (`[bitcoinStandardSanity.ts](../src/lib/server/game/loop/bitcoinStandardSanity.ts)`).
 3. **Macro pipeline + snapshots + milestones + black swans:** `advanceMacroPipeline()` → `advanceMacroAndRecordSnapshot()` — `[gameLoopMacroAndEvents.ts](../src/lib/server/game/loop/gameLoopMacroAndEvents.ts)`:
-  - If `macroHistory` is empty, only `ensureMacroHistoryHasEntry` runs then return (cold start shortcut).
+
+- If `macroHistory` is empty, only `ensureMacroHistoryHasEntry` runs then return (cold start shortcut).
     - Otherwise: update market prices, macro economy, optional Bitcoin transition clock, `recordSnapshot`, process black swan rolls / cascades / cleanup, reconcile macro history rows after events, advance global tech and milestone unlocks from `tickCount`, policy queue hooks, AI population update (`updateGlobalAIPopulation`).
+
 4. **Per-company daily financials:** `updateCompaniesDaily()` → drives `[updateCompany()](../src/lib/server/game/loop/CompanyUpdater.ts)` (revenue, costs, cash, discretionary budget consumption, valuation noise, bankruptcy checks, aggregated share-price warning batching via `[gameLoopDailyCompanies.ts](../src/lib/server/game/loop/gameLoopDailyCompanies.ts)`).
 5. **Flavor periodic events:** `generatePeriodicEvents()` — `[EventGenerator.ts](../src/lib/server/game/loop/EventGenerator.ts)` (ambient world / macro bulletin style).
 6. **If JavaScript weekday is Sunday (`getDay() === 0`):** weekly pass then population — see §2.2.
 7. **If day-of-year is 1:** yearly pass — `[processYearlyUpdates()](../src/lib/server/game/loop/GameLoop.ts)`: `yearsElapsed`, structural decay, policy pruning baseline, valuations at start of year, `[applyIndustrySafetyRegulatoryDrift](../src/lib/server/game/lifecycle/industrySafetyRegulatoryDrift.ts)`.
-8. `**currentDate` advances by one calendar day**, `tickCount++`.
+8. `**currentDate` advances by one calendar day\*\*, `tickCount++`.
 
 Real-time → multiple days happens **outside** this class via `[advanceSimulationTick](../src/lib/server/game/loop/tickPipeline.ts)` (time control, policy timeouts, fractional day accumulation).
 
@@ -94,14 +94,12 @@ flowchart TD
     jan1 -->|no| bump
 ```
 
-
-
 ### 2.2 Per simulated week
 
 On **each Sunday**, after that day’s macro + daily company updates:
 
-- `**processWeeklyUpdates()`** — orchestrator in `[WeeklyUpdateProcessor.ts](../src/lib/server/game/weekly/WeeklyUpdateProcessor.ts)`: AI budget pass, labor scarcity, per-company pipeline, global market-share redistribution, proposal cleanup/prune.
-    Per active company `[processOneCompanyWeekly](../src/lib/server/game/weekly/WeeklyUpdateProcessor.ts)` delegates to `[weeklyAiWorkforce.ts](../src/lib/server/game/weekly/weeklyAiWorkforce.ts)` (bankruptcy mitigation + hires), `[weeklyRdAndPatents.ts](../src/lib/server/game/weekly/weeklyRdAndPatents.ts)` (RD/safety split, tech tree RD, patents), `[weeklyMarketingBrandQuality.ts](../src/lib/server/game/weekly/weeklyMarketingBrandQuality.ts)` (marketing, brand/decay/recovery caps, engineering/manufacturing caps), `[weeklySettlement.ts](../src/lib/server/game/weekly/weeklySettlement.ts)` (investments, recurring buys, loans, AI buybacks, dividends, incidents, credit, `weeklyRevenue` reset). Discretionary percentages use `[weeklySpendHelpers.ts](../src/lib/server/game/weekly/weeklySpendHelpers.ts)`.
+- `**processWeeklyUpdates()`\*\* — orchestrator in `[WeeklyUpdateProcessor.ts](../src/lib/server/game/weekly/WeeklyUpdateProcessor.ts)`: AI budget pass, labor scarcity, per-company pipeline, global market-share redistribution, proposal cleanup/prune.
+  Per active company `[processOneCompanyWeekly](../src/lib/server/game/weekly/WeeklyUpdateProcessor.ts)` delegates to `[weeklyAiWorkforce.ts](../src/lib/server/game/weekly/weeklyAiWorkforce.ts)` (bankruptcy mitigation + hires), `[weeklyRdAndPatents.ts](../src/lib/server/game/weekly/weeklyRdAndPatents.ts)` (RD/safety split, tech tree RD, patents), `[weeklyMarketingBrandQuality.ts](../src/lib/server/game/weekly/weeklyMarketingBrandQuality.ts)` (marketing, brand/decay/recovery caps, engineering/manufacturing caps), `[weeklySettlement.ts](../src/lib/server/game/weekly/weeklySettlement.ts)` (investments, recurring buys, loans, AI buybacks, dividends, incidents, credit, `weeklyRevenue` reset). Discretionary percentages use `[weeklySpendHelpers.ts](../src/lib/server/game/weekly/weeklySpendHelpers.ts)`.
 - `**updateGlobalPopulation**` — macro population progression (`[macroPopulation.ts](../src/lib/game/macro/macroPopulation.ts)`).
 
 **Note:** Weekly discretionary **refills** tie into daily logic: `[CompanyUpdater](../src/lib/server/game/loop/CompanyUpdater.ts)` sets `weeklyBudgetRemaining` each Sunday (`getDay() === 0`) before discretionary spend is modeled through the rest of the week.
@@ -125,7 +123,6 @@ High-level reinforcing / balancing loops the code encodes explicitly or emerges 
 
 ## 4. Delays (lags and staged effects)
 
-
 | Mechanism                          | Where / idea                                                                                                                                                                |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Calendar delay for cascades**    | `pendingCascades` with scheduled `triggerDate` (`[queueCascadeEvent](../src/lib/game/events/eventCascades.ts)`).                                                            |
@@ -135,7 +132,6 @@ High-level reinforcing / balancing loops the code encodes explicitly or emerges 
 | **Weekly vs daily separation**     | Budget discretionary refills Sundays; amortizing loans and weekly capex-ish actions in weekly processor.                                                                    |
 | **Valuation smoothing**            | Daily cap + exponential smoothing toward raw valuation `[CompanyUpdater](../src/lib/server/game/loop/CompanyUpdater.ts)`.                                                   |
 | **Milestone unlocking**            | Progress accumulates over many days before unlocking (`[advanceGlobalTech](../src/lib/game/techTree/techTree.ts)` / `tickCount` indexing).                                  |
-
 
 ---
 
@@ -147,7 +143,6 @@ Keeping two tracks helps future deterministic simulation work:
 - **`RandomNumberGenerator`** from **`multiplayer-framework/shared`** — deterministic given seed string / state snapshot.
 
 ### 5.1 Uses `RandomNumberGenerator` (seeded draws)
-
 
 | Module                                                                                            | Typical use                                                                                                                                                                             |
 | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -165,11 +160,9 @@ Keeping two tracks helps future deterministic simulation work:
 | `[game/policy/policyQueue.ts](../src/lib/game/policy/policyQueue.ts)`                             | Scenario auto-resolve passes RNG into resolution + narrative hooks.                                                                                                                     |
 | `[game/policy/policyNarrativeRolls.ts](../src/lib/game/policy/policyNarrativeRolls.ts)`           | Narrative cascade follow-ups when `simulationRng` is supplied (fallback otherwise).                                                                                                     |
 
-
 ### 5.2 Uses `Math.random()` (or wrappers that ultimately use it)
 
 Broad macro/market/company noise paths still call `Math.random()` (or Box–Muller built on it). The **black-swan / ambient / policy-resolution hot path** in §5.1 consumes the persisted `simulationRng` stream where wired; remaining `Math.random()` here is everything else until a later migration.
-
 
 | Module                                                                                            | Typical use                                                                                                                       |
 | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -186,25 +179,22 @@ Broad macro/market/company noise paths still call `Math.random()` (or Box–Mull
 | `[game/company/companyInit.ts](../src/lib/game/company/companyInit.ts)`                           | Starting capital / headcount randomization in range.                                                                              |
 | `[game/ai/aiSetup.ts](../src/lib/game/ai/aiSetup.ts)`                                             | AI lobby / setup random picks.                                                                                                    |
 
-
 **Tests:** Monte Carlo parity checks live in [`techTreeBalance.test.ts`](../src/lib/game/techTree/__tests__/techTreeBalance.test.ts), which imports the shared harness [`singularityTimelineBatchSimulation.ts`](../src/lib/game/simulation/singularityTimelineBatchSimulation.ts). Treat seeded `Math.random()` in that harness as test noise, not production simulation.
 
 ### 5.3 Batch reports (singularity timeline harness)
 
-Run [`scripts/singularity-batch-report.ts`](../scripts/singularity-batch-report.ts) 
+Run [`scripts/singularity-batch-report.ts`](../scripts/singularity-batch-report.ts)
 via<br> `npm run simulate:singularity-report -w into-the-singularity -- --help`<br>
 
-It writes timestamped **HTML + JSON** under `packages/into-the-singularity/reports/` (gitignored). `--paths` 
-lists **policy scenarios** exactly as in **Game Settings → Policy Scenario** (`none` matches an empty selection; other tokens are `PolicyScenarioId` values such as `fast-tech`, `slow-tech`, `pro-crypto`, `slow-tech-pro-crypto`, …). 
-Total runs = seeds × scenarios. The harness uses milestone-gated resolution via `getPolicyScenarioResolution` 
-(same as the game’s scenario preset path). The harness also runs a **daily Bitcoin adoption slice** (`updateBitcoinAdoption`, `updateFiatConfidence`, `checkMonetaryStandardTransition`) so `wouldTransitionToBitcoin` can turn true as in the main loop (full `monetaryStandard === 'bitcoin'` still requires company conversion and `bitcoin_standard` events). 
-Reports include **days to singularity**, **BTC transition gate** (`wouldTransitionToBitcoin`), 
+It writes timestamped **HTML + JSON** under `packages/into-the-singularity/reports/` (gitignored). `--paths`
+lists **policy scenarios** exactly as in **Game Settings → Policy Scenario** (`none` matches an empty selection; other tokens are `PolicyScenarioId` values such as `fast-tech`, `slow-tech`, `pro-crypto`, `slow-tech-pro-crypto`, …).
+Total runs = seeds × scenarios. The harness uses milestone-gated resolution via `getPolicyScenarioResolution`
+(same as the game’s scenario preset path). The harness also runs a **daily Bitcoin adoption slice** (`updateBitcoinAdoption`, `updateFiatConfidence`, `checkMonetaryStandardTransition`) so `wouldTransitionToBitcoin` can turn true as in the main loop (full `monetaryStandard === 'bitcoin'` still requires company conversion and `bitcoin_standard` events).
+Reports include **days to singularity**, **BTC transition gate** (`wouldTransitionToBitcoin`),
 paired slow−fast tech gap when both `slow-tech` and `fast-tech` are present, and per-scenario aggregates.
 
 This example will do 128 runs for each of the main sceanrios:<br>
-`
-npm run simulate:singularity-report -w into-the-singularity -- --seeds 1-128 --paths none,pro-crypto,anti-crypto,fast-tech,slow-tech,fast-tech-anti-crypto,fast-tech-pro-crypto,slow-tech-pro-crypto,slow-tech-anti-crypto
-`
+`npm run simulate:singularity-report -w into-the-singularity -- --seeds 1-128 --paths none,pro-crypto,anti-crypto,fast-tech,slow-tech,fast-tech-anti-crypto,fast-tech-pro-crypto,slow-tech-pro-crypto,slow-tech-anti-crypto`
 
 ---
 
@@ -244,4 +234,3 @@ When implementing explicit simulation phases or a replay harness, extend this do
 - Phase boundary invariant assertions (automated checks per phase).
 - A single sequence diagram aligning `tickPipeline` policy resolution with intra-day ordering.
 - Cross-links from each named feedback loop to the exact formulas and constants.
-

@@ -10,6 +10,7 @@
     import QuantumBoard from '$lib/components/QuantumBoard.svelte';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import type { GameRecord, QuantumTTTState } from '$lib/game/types';
+    import { chooseAiMove } from '$lib/game/ai';
 
     const storage = createClientStorage({ prefix: 'qttt_' });
     const WAITING_POLL_INTERVAL_MS = 1500;
@@ -25,11 +26,15 @@
     let wsClient: WebSocketClient<QuantumTTTState & { status?: string }> | null = null;
     let waitingPollId: ReturnType<typeof setInterval> | null = null;
     let playingPollId: ReturnType<typeof setInterval> | null = null;
+    let aiBusy = $state(false);
     const gameId = $derived($page.params.gameId as string);
+
+    const slotLabel = (slotIndex: number) => (slotIndex === 0 ? 'X' : 'O');
 
     function getSlotInfo(slotIndex: number) {
         if (!game) return { type: 'disabled' as const, name: '', canJoin: false, color: '#6b7280' };
         const p = game.players.find((x) => x.slotIndex === slotIndex);
+        const host = game.hostSlotIndex ?? 0;
         if (!p?.name)
             return {
                 type: 'open' as const,
@@ -38,13 +43,49 @@
                 color: '#10b981',
                 isCurrentPlayer: false
             };
+        if (p.isAI) {
+            return {
+                type: 'ai' as const,
+                name: p.name,
+                canJoin: false,
+                color: p.color,
+                isCurrentPlayer: mySlotIndex === slotIndex
+            };
+        }
+        if (slotIndex === host) {
+            return {
+                type: 'creator' as const,
+                name: p.name,
+                canJoin: false,
+                color: p.color,
+                isCurrentPlayer: mySlotIndex === slotIndex
+            };
+        }
         return {
-            type: slotIndex === 0 ? ('creator' as const) : ('taken' as const),
+            type: 'taken' as const,
             name: p.name,
             canJoin: false,
             color: p.color,
             isCurrentPlayer: mySlotIndex === slotIndex
         };
+    }
+
+    function afterMoveResult(res: { gameState: QuantumTTTState; status: string }) {
+        quantumState = res.gameState;
+        if (res.status !== 'COMPLETED' || !game) return;
+        game = { ...game, status: 'COMPLETED', quantumState: res.gameState };
+        phase = 'completed';
+        stopPlayingPoll();
+        if (
+            res.gameState.winner !== null &&
+            res.gameState.winner !== 'draw' &&
+            mySlotIndex !== null &&
+            typeof window !== 'undefined'
+        ) {
+            const sound =
+                mySlotIndex === res.gameState.winner ? SOUNDS.GAME_WON : SOUNDS.GAME_LOST;
+            audioSystem.playSound(sound).catch(() => {});
+        }
     }
 
     async function loadGame(opts?: { silent?: boolean }) {
@@ -165,21 +206,7 @@
         try {
             const api = new GameApiClient(gameId);
             const res = await api.spookyMove(a, b, mySlotIndex);
-            quantumState = res.gameState;
-            if (res.status === 'COMPLETED') {
-                game = { ...game, status: 'COMPLETED', quantumState: res.gameState };
-                phase = 'completed';
-                if (
-                    res.gameState.winner !== null &&
-                    res.gameState.winner !== 'draw' &&
-                    mySlotIndex !== null &&
-                    typeof window !== 'undefined'
-                ) {
-                    const sound =
-                        mySlotIndex === res.gameState.winner ? SOUNDS.GAME_WON : SOUNDS.GAME_LOST;
-                    audioSystem.playSound(sound).catch(() => {});
-                }
-            }
+            afterMoveResult(res);
         } catch (e) {
             error = e instanceof Error ? e.message : 'Invalid move';
         }
@@ -191,25 +218,67 @@
         try {
             const api = new GameApiClient(gameId);
             const res = await api.collapseChoice(optionIndex, mySlotIndex);
-            quantumState = res.gameState;
-            if (res.status === 'COMPLETED') {
-                game = { ...game, status: 'COMPLETED', quantumState: res.gameState };
-                phase = 'completed';
-                if (
-                    res.gameState.winner !== null &&
-                    res.gameState.winner !== 'draw' &&
-                    mySlotIndex !== null &&
-                    typeof window !== 'undefined'
-                ) {
-                    const sound =
-                        mySlotIndex === res.gameState.winner ? SOUNDS.GAME_WON : SOUNDS.GAME_LOST;
-                    audioSystem.playSound(sound).catch(() => {});
-                }
-            }
+            afterMoveResult(res);
         } catch (e) {
             error = e instanceof Error ? e.message : 'Could not resolve loop';
         }
     }
+
+    $effect(() => {
+        const g = game;
+        const qs = quantumState;
+        const ph = phase;
+        if (!g || !qs || g.status !== 'ACTIVE' || ph !== 'playing') return;
+
+        const actor: 0 | 1 | null =
+            qs.phase === 'playing'
+                ? (qs.currentPlayer as 0 | 1)
+                : qs.phase === 'collapse_choice' && qs.chooserSlot !== undefined
+                  ? qs.chooserSlot
+                  : null;
+        if (actor !== 0 && actor !== 1) return;
+
+        const pl = g.players.find((p) => p.slotIndex === actor);
+        if (!pl?.isAI || !pl.aiDifficulty) return;
+        if (aiBusy) return;
+
+        aiBusy = true;
+        const slot = actor;
+
+        void (async () => {
+            try {
+                await new Promise((r) => setTimeout(r, 320));
+                const q2 = quantumState;
+                const g2 = game;
+                if (!q2 || !g2 || g2.status !== 'ACTIVE' || phase !== 'playing') return;
+
+                const actor2: 0 | 1 | null =
+                    q2.phase === 'playing'
+                        ? (q2.currentPlayer as 0 | 1)
+                        : q2.phase === 'collapse_choice' && q2.chooserSlot !== undefined
+                          ? q2.chooserSlot
+                          : null;
+                if (actor2 !== slot) return;
+
+                const pl2 = g2.players.find((p) => p.slotIndex === slot);
+                if (!pl2?.isAI || !pl2.aiDifficulty) return;
+
+                const move = chooseAiMove(q2, slot, pl2.aiDifficulty);
+                const api = new GameApiClient(gameId);
+                if (move.type === 'spooky') {
+                    const res = await api.spookyMove(move.a, move.b, slot);
+                    afterMoveResult(res);
+                } else {
+                    const res = await api.collapseChoice(move.optionIndex, slot);
+                    afterMoveResult(res);
+                }
+            } catch (e) {
+                error = e instanceof Error ? e.message : 'AI move failed';
+            } finally {
+                aiBusy = false;
+            }
+        })();
+    });
 
     onMount(() => {
         loadGame();
@@ -247,7 +316,11 @@
         />
         <div class="slots">
             {#each [0, 1] as slotIndex}
-                <PlayerSlotCard slotIndex={slotIndex} slotInfo={getSlotInfo(slotIndex)} />
+                <PlayerSlotCard
+                    slotIndex={slotIndex}
+                    slotInfo={getSlotInfo(slotIndex)}
+                    {slotLabel}
+                />
             {/each}
         </div>
         <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>

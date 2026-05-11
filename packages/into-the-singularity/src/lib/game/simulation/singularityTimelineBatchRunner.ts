@@ -35,7 +35,11 @@ import {
 } from '$lib/game/policy/policyResolution';
 import { minimalGameState, minimalMacro } from '$lib/game/fixtures/minimalGameStateFixture';
 import { TECH_CATEGORIES } from '$lib/game/techTree/techTreeMilestonesTypes';
-import { updateBitcoinAdoption, updateFiatConfidence, checkMonetaryStandardTransition } from '$lib/game/macro/macroIndicators';
+import {
+    updateBitcoinAdoption,
+    updateFiatConfidence,
+    checkMonetaryStandardTransition
+} from '$lib/game/macro/macroIndicators';
 import { getBitcoinTransitionPathDecision } from '$lib/game/macro/bitcoinTransitionPath';
 import { refreshBitcoinSupplyLedgerInMacro } from '$lib/game/macro/runtime/updateCadence';
 import { updateGlobalAIPopulation } from '$lib/game/macro/runtime/aiPopulation';
@@ -183,7 +187,10 @@ function resolvePoliciesForNewMilestones(
     }
 }
 
-function executeScenario(scenario: SingularityBatchPolicyScenario, random01: () => number): SingularityTimelineRunResult {
+function executeScenario(
+    scenario: SingularityBatchPolicyScenario,
+    random01: () => number
+): SingularityTimelineRunResult {
     const simulationRng = { next: () => random01() } as unknown as RandomNumberGenerator;
     const state = buildHeadlessGameState(scenario);
     const macro = state.macro;
@@ -282,7 +289,10 @@ const BATCH_SIM_AI_PRESETS: AiCompanyPreset[] = [
     'meta'
 ];
 
-function buildBatchSimulationGame(seed: number, scenario: SingularityBatchPolicyScenario): {
+function buildBatchSimulationGame(
+    seed: number,
+    scenario: SingularityBatchPolicyScenario
+): {
     gameLoop: GameLoop;
     gameRecord: GameRecord;
 } {
@@ -326,7 +336,10 @@ function buildBatchSimulationGame(seed: number, scenario: SingularityBatchPolicy
     return { gameLoop: new GameLoop(state), gameRecord };
 }
 
-function executeFullSimulationScenario(seed: number, scenario: SingularityBatchPolicyScenario): SingularityTimelineRunResult {
+function executeFullSimulationScenario(
+    seed: number,
+    scenario: SingularityBatchPolicyScenario
+): SingularityTimelineRunResult {
     const { gameLoop, gameRecord } = buildBatchSimulationGame(seed, scenario);
     let now = 0;
     let accumulatedDays = 0;

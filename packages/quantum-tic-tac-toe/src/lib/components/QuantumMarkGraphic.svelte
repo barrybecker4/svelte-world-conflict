@@ -68,7 +68,7 @@
     }
     .mark-svg {
         width: 100%;
-        max-width: min(4.25rem, 78%);
+        max-width: min(7rem, 78%);
         height: auto;
         max-height: 100%;
         aspect-ratio: 1;
@@ -89,7 +89,7 @@
         }
     }
     .mark-root.classical .mark-svg {
-        max-width: min(5.5rem, 92%);
+        max-width: min(9rem, 92%);
     }
     .mark-root.mini .mark-svg {
         width: 82%;
@@ -102,11 +102,11 @@
         position: absolute;
         top: 0;
         right: 0;
-        min-width: 1.15rem;
-        height: 1.15rem;
-        padding: 0 0.2rem;
+        min-width: clamp(1.1rem, 0.8vw + 0.85rem, 1.5rem);
+        height: clamp(1.1rem, 0.8vw + 0.85rem, 1.5rem);
+        padding: 0 0.25rem;
         border-radius: 999px;
-        font-size: clamp(0.55rem, 2.4vw, 0.7rem);
+        font-size: clamp(0.55rem, 0.6vw + 0.45rem, 0.85rem);
         font-weight: 800;
         text-align: center;
         color: #fff;

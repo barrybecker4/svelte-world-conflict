@@ -80,7 +80,7 @@ function normalizeLinear(value: number, min: number, max: number, lowerIsBetter:
 }
 
 function industryBonus(marker: CompanyMapMarkerModel, industry: Industry): number {
-    const hit = marker.industryBonuses.find((entry) => entry.key === industry);
+    const hit = marker.industryBonuses.find(entry => entry.key === industry);
     return hit?.bonus ?? 0;
 }
 
@@ -142,14 +142,7 @@ export function colorForAttribute(marker: CompanyMapMarkerModel, id: LocationAtt
     return colorForGoodness01(goodness01(marker, id));
 }
 
-function arcPath(
-    cx: number,
-    cy: number,
-    innerR: number,
-    outerR: number,
-    startAngle: number,
-    endAngle: number
-): string {
+function arcPath(cx: number, cy: number, innerR: number, outerR: number, startAngle: number, endAngle: number): string {
     const x0 = cx + outerR * Math.cos(startAngle);
     const y0 = cy + outerR * Math.sin(startAngle);
     const x1 = cx + outerR * Math.cos(endAngle);

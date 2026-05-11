@@ -107,7 +107,14 @@ export function queuePolicyQuestionsForMilestone(
 
             const resolution = getPolicyScenarioResolution(scenarioId, question);
             if (resolution.kind === 'deterministic') {
-                applyScenarioDeterministicPolicy(state, state.macro, question, resolution.outcome, nowMs, simulationRng);
+                applyScenarioDeterministicPolicy(
+                    state,
+                    state.macro,
+                    question,
+                    resolution.outcome,
+                    nowMs,
+                    simulationRng
+                );
                 didAuto = true;
                 break;
             }

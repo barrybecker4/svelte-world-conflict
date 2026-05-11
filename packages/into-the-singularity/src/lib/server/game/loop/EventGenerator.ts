@@ -5,7 +5,12 @@
 import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import type { GameState } from '$lib/game/types';
 import { appendEvent } from '$lib/game/utils/eventLogUtils';
-import { AMBIENT_EVENT_DAILY_P_CAP, DEFAULT_AMBIENT_EVENT_STRESS_SENSITIVITY, DEFAULT_AMBIENT_MACRO_BULLETIN_DAILY_P, DEFAULT_AMBIENT_WORLD_EVENT_DAILY_P } from '$lib/game/constants/ambientEvents';
+import {
+    AMBIENT_EVENT_DAILY_P_CAP,
+    DEFAULT_AMBIENT_EVENT_STRESS_SENSITIVITY,
+    DEFAULT_AMBIENT_MACRO_BULLETIN_DAILY_P,
+    DEFAULT_AMBIENT_WORLD_EVENT_DAILY_P
+} from '$lib/game/constants/ambientEvents';
 import { v4 as uuidv4 } from 'uuid';
 import { ambientMacroStressMultiplier } from './ambientEventHazards';
 

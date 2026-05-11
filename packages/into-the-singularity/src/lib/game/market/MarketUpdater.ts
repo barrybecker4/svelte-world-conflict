@@ -31,9 +31,7 @@ export function updateMarketPrices(macro: MacroState, currentDate: Date, pacingS
 
     const simulationDaysElapsed =
         pacingSource?.config?.startDate != null && pacingSource.currentDate != null
-            ? getEffectiveSimulationPacingDays(
-                  pacingSource as Pick<GameState, 'currentDate' | 'config' | 'tickCount'>
-              )
+            ? getEffectiveSimulationPacingDays(pacingSource as Pick<GameState, 'currentDate' | 'config' | 'tickCount'>)
             : undefined;
 
     const previousInterestRate = macro.previousInterestRateForMarketPricing;

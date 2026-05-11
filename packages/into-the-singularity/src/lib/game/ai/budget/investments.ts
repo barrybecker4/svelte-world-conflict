@@ -6,7 +6,11 @@ import {
     usesHardBitcoinInvestmentRules,
     type AIDecisionContext
 } from '../shared/context';
-import { buildEmergencyLiquidationOrders, buildPartialDeRiskOrders, buildTreasuryBitcoinSolvencyOrders } from './investments/emergencyLiquidation';
+import {
+    buildEmergencyLiquidationOrders,
+    buildPartialDeRiskOrders,
+    buildTreasuryBitcoinSolvencyOrders
+} from './investments/emergencyLiquidation';
 import {
     AI_BITCOIN_STANDARD_CONVERSION_TAG,
     buildBitcoinStandardConversionOrder

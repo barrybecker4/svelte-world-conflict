@@ -202,5 +202,13 @@ export function applyScenarioBaseProbabilityPolicy(
     const effectiveProbability = calculateEffectiveProbability(question.baseProbability, pq.votes, 1);
     const roll = simulationRng.next();
     const outcome: 'yes' | 'no' = roll < effectiveProbability ? 'yes' : 'no';
-    commitPolicyResolutionOutcome(state, macro, pq, outcome, effectiveProbability, 'scenario_base_probability', simulationRng);
+    commitPolicyResolutionOutcome(
+        state,
+        macro,
+        pq,
+        outcome,
+        effectiveProbability,
+        'scenario_base_probability',
+        simulationRng
+    );
 }

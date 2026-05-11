@@ -12,19 +12,19 @@ This script package is designed for a 4-6 minute creator video that introduces t
 
 ### 1) Hook (0:00-0:25)
 
-A few months ago, I posted an early look at *Into the Singularity*. 
-Now it is a full strategy simulation where every decision shapes the future. 
+A few months ago, I posted an early look at _Into the Singularity_.
+Now it is a full strategy simulation where every decision shapes the future.
 You manage AI disruption, market volatility, political shocks, and even a potential transition to a new monetary regime.
 
 If you like this content, please subscribe. My goal is to have a billion subscribers, and currently I only have 35.
 
 ### 2) What the Game Is (0:25-0:55)
 
-*Into the Singularity* is a multiplayer grand strategy simulation game. 
+_Into the Singularity_ is a multiplayer grand strategy simulation game.
 You play as a CEO, choose your industry and location, and compete in a live world economy against other players and AI companies.
 
 (show configuration)
-This new version has a simpler, Scenario based configuration, 
+This new version has a simpler, Scenario based configuration,
 but still allows access to all the advanced options if you want them.
 
 First pick the number of human players. Its best played with other humans, but for this demo, I will fly solo.
@@ -34,8 +34,8 @@ Click "create game"
 
 ### 3) Core Loop (0:55-2:10)
 
-Every week, you allocate your budget, and make investment decisions. 
-You can influence the rate at which the simulation runs. 
+Every week, you allocate your budget, and make investment decisions.
+You can influence the rate at which the simulation runs.
 Since I am the only human player, I can set the time rate directly.
 
 As time progresses, you will be presented with various policy decisions and black swan events.
@@ -47,7 +47,7 @@ Budget changes take effect immediately.
 You get immediate feedback as to how your budge changes affect your product quality, brand, efficiencies, and safety.
 As technology advances, you may wish to allocate a larger portion of your payroll spend on AI.
 
-Review your workforce on the workforce page. 
+Review your workforce on the workforce page.
 Later in the game, you may have access to more advanced AI workers.
 
 On the research page, you can see what technologies have been unlocked and which are in the pipeline.
@@ -71,14 +71,14 @@ Use Deals to negotiate agreements with other players. (click deals and one of th
 
 The biggest upgrade is how connected the systems are.
 
-You can scale your human talent, then layer in more capable AI as the economy evolves. 
+You can scale your human talent, then layer in more capable AI as the economy evolves.
 Productivity goes up, but so do strategic tensions around cost, timing, and reliability.
 (proportion of payroll spent on AI)
 
 The simulation can move through fiat dynamics and toward a Bitcoin-standard scenario, which changes inflation pressure,
 debt dynamics, valuation expectations, and how you think about risk.
 
-High-impact events and policy choices can cascade through the world, so you are never solving problems in a static environment. 
+High-impact events and policy choices can cascade through the world, so you are never solving problems in a static environment.
 You are navigating an evolving future.
 
 The map shows where your company is geographically and what the various attributes of that location are (show map)
@@ -92,21 +92,20 @@ The game rewards players who can think in systems, not just isolated moves.
 
 ### 5) Why It Is Exciting Now (3:45-4:40)
 
-Compared to the version in the first video, this version is dramatically deeper. 
+Compared to the version in the first video, this version is dramatically deeper.
 The outcomes are more varied and emergent.
 If you enjoy strategy games where decisions compound and the outcome is driven by systems, you should like this game.
 
 ### 6) How to Join (4:40-5:10)
 
-If you want to try it, use the link below and join the Discord to find games, share strategies, and give feedback. 
+If you want to try it, use the link below and join the Discord to find games, share strategies, and give feedback.
 Community input is actively shaping the next wave of updates.
 
 ### 7) CTA (5:10-5:30)
 
-Jump in, run your company through the road to singularity, and share what happened in your playthrough. 
-Did you dominate, adapt, or collapse under pressure? 
+Jump in, run your company through the road to singularity, and share what happened in your playthrough.
+Did you dominate, adapt, or collapse under pressure?
 I want to hear your strategy.
-
 
 ## Feature-to-Footage Capture Checklist (1-2 clips each)
 
@@ -119,9 +118,7 @@ I want to hear your strategy.
 - Fiat-to-Bitcoin transition context or related macro indicators.
 - Wealth + humanity framing in score/end-state context.
 
-
 ## Publishing Notes
 
 - Title idea: "Into the Singularity (Major Update)"
 - Thumbnail text options: "The Economy Fights Back" / "Can You Survive the Singularity?"
-

@@ -49,11 +49,14 @@ export interface QuantumTTTState {
     outcomeDetail: QuantumOutcomeDetail | null;
 }
 
+export type AiDifficulty = 'easy' | 'medium' | 'hard';
+
 export interface Player {
     slotIndex: number;
     name: string;
     color: string;
     isAI: boolean;
+    aiDifficulty?: AiDifficulty;
 }
 
 export type GameStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED';
@@ -66,6 +69,8 @@ export interface GameRecord {
     createdAt: number;
     lastMoveAt: number;
     currentPlayerSlot: number;
+    /** Slot index of the player who created the game (for lobby / UI). */
+    hostSlotIndex?: 0 | 1;
 }
 
 export interface OpenGameInfo {
@@ -75,6 +80,7 @@ export interface OpenGameInfo {
     playerCount: number;
     maxPlayers: number;
     players?: Player[];
+    hostSlotIndex?: 0 | 1;
 }
 
 export interface OpenGamesList {

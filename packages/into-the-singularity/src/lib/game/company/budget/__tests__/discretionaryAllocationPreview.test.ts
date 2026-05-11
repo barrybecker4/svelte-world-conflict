@@ -22,9 +22,7 @@ function normalizeFour(budget: WeeklyBudget): WeeklyBudget {
     };
 }
 
-function minimalCompany(
-    overrides: Partial<Company> & { weeklyBudget?: Partial<WeeklyBudget> } = {}
-): Company {
+function minimalCompany(overrides: Partial<Company> & { weeklyBudget?: Partial<WeeklyBudget> } = {}): Company {
     const { weeklyBudget: wbOverrides, ...rest } = overrides;
     const wb: WeeklyBudget = {
         rdPercent: 20,

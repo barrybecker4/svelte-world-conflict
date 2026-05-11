@@ -134,12 +134,7 @@ describe('resolvePendingPolicyQuestionsByRealtimeDeadline', () => {
         const state = minimalGameState({ macro });
         const humanPlayerIds = new Set(['p1']);
 
-        const result = resolvePendingPolicyQuestionsByRealtimeDeadline(
-            state,
-            humanPlayerIds,
-            Date.now(),
-            stubRng(0.1)
-        );
+        const result = resolvePendingPolicyQuestionsByRealtimeDeadline(state, humanPlayerIds, Date.now(), stubRng(0.1));
 
         expect(result).toBe(true);
         expect(macro.policyDecisions.has(pq.question.id)).toBe(true);
@@ -158,12 +153,7 @@ describe('resolvePendingPolicyQuestionsByRealtimeDeadline', () => {
         const state = minimalGameState({ macro });
         const humanPlayerIds = new Set<string>();
 
-        const result = resolvePendingPolicyQuestionsByRealtimeDeadline(
-            state,
-            humanPlayerIds,
-            Date.now(),
-            stubRng(0.9)
-        );
+        const result = resolvePendingPolicyQuestionsByRealtimeDeadline(state, humanPlayerIds, Date.now(), stubRng(0.9));
 
         expect(result).toBe(true);
         expect(macro.policyDecisions.get(pq.question.id)?.outcome).toBe('no');
@@ -175,12 +165,7 @@ describe('resolvePendingPolicyQuestionsByRealtimeDeadline', () => {
         const state = minimalGameState({ macro });
         const humanPlayerIds = new Set(['p1']);
 
-        const result = resolvePendingPolicyQuestionsByRealtimeDeadline(
-            state,
-            humanPlayerIds,
-            Date.now(),
-            stubRng(0)
-        );
+        const result = resolvePendingPolicyQuestionsByRealtimeDeadline(state, humanPlayerIds, Date.now(), stubRng(0));
 
         expect(result).toBe(false);
         expect(macro.policyDecisions.size).toBe(0);

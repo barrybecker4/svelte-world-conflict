@@ -378,11 +378,16 @@
 
 <style>
     .wrap {
+        /* Board size scales with the viewport but is capped so it never
+           dominates large screens. The 60vh constraint keeps the square
+           board on-screen on short/laptop viewports. */
+        --board-size: min(600px, 92vw, 60vh);
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: 1rem;
-        max-width: 520px;
+        width: 100%;
+        max-width: min(640px, 100%);
     }
     .result,
     .turn {
@@ -394,8 +399,8 @@
         color: #fbbf24;
     }
     .board-help {
-        width: 100%;
-        max-width: min(304px, 92vw);
+        width: var(--board-size);
+        max-width: 100%;
         padding: 0.65rem 0.8rem;
         border-radius: 8px;
         background: #0f172a;
@@ -477,7 +482,7 @@
     }
     .board-shell {
         position: relative;
-        width: min(304px, 92vw);
+        width: var(--board-size);
         aspect-ratio: 1;
     }
     .links-svg {
@@ -500,7 +505,7 @@
         display: grid;
         grid-template-columns: repeat(3, 1fr);
         grid-template-rows: repeat(3, 1fr);
-        gap: 4px;
+        gap: clamp(3px, 1%, 8px);
         width: 100%;
         height: 100%;
         min-height: 0;

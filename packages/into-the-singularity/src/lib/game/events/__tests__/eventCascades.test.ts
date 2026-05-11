@@ -150,7 +150,8 @@ describe('queueCascadeTriggers', () => {
         expect(state.macro.pendingCascades).toHaveLength(1);
         expect(state.macro.pendingCascades[0].eventId).toBe('nuclear_war_extinction');
     });
-});describe('negative outcome bias on cascade scaling', () => {
+});
+describe('negative outcome bias on cascade scaling', () => {
     const delay = { type: 'days' as const, count: 1 };
     const dystopiaParent = { id: 'china_leads_asi_race' } as BlackSwanEvent;
     const nonDystopiaParent = { id: 'flash_crash_stocks' } as BlackSwanEvent;

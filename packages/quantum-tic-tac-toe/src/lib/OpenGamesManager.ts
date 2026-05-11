@@ -1,6 +1,7 @@
 import { writable } from 'svelte/store';
-import { getSlotInfoFromGame, type BaseSlotInfo } from 'shared-ui';
+import type { BaseSlotInfo } from 'shared-ui';
 import { GameApiClient } from '$lib/GameApiClient';
+import type { Player } from '$lib/game/types';
 import { createClientStorage } from 'multiplayer-framework/shared';
 import { goto } from '$app/navigation';
 
@@ -10,7 +11,8 @@ export interface OpenGameDisplay {
     playerCount: number;
     maxPlayers: number;
     createdAt: number;
-    players?: Array<{ slotIndex: number; name: string }>;
+    players?: Player[];
+    hostSlotIndex?: 0 | 1;
 }
 
 const storage = createClientStorage({ prefix: 'qttt_' });
@@ -30,14 +32,24 @@ export class OpenGamesManager {
         try {
             const list = await GameApiClient.getOpenGames();
             if (this.destroyed) return;
-            const display: OpenGameDisplay[] = list.map(g => ({
-                gameId: g.gameId,
-                creator: g.players?.[0]?.name ?? '—',
-                playerCount: g.playerCount ?? g.players?.filter(p => p.name).length ?? 0,
-                maxPlayers: g.maxPlayers ?? 2,
-                createdAt: g.createdAt,
-                players: g.players
-            }));
+            const display: OpenGameDisplay[] = list.map(g => {
+                const players = g.players;
+                const hostIdx = g.hostSlotIndex ?? 0;
+                const hostPlayer = players?.find(p => p.slotIndex === hostIdx);
+                const creatorName =
+                    hostPlayer?.name && !hostPlayer.isAI
+                        ? hostPlayer.name
+                        : (players?.find(p => p.name && !p.isAI)?.name ?? players?.find(p => p.name)?.name ?? '—');
+                return {
+                    gameId: g.gameId,
+                    creator: creatorName,
+                    playerCount: g.playerCount ?? players?.filter(p => p.name).length ?? 0,
+                    maxPlayers: g.maxPlayers ?? 2,
+                    createdAt: g.createdAt,
+                    players,
+                    hostSlotIndex: g.hostSlotIndex
+                };
+            });
             this.games.set(display);
         } catch (e) {
             if (!this.destroyed) {
@@ -49,17 +61,38 @@ export class OpenGamesManager {
     }
 
     getSlotInfo(game: OpenGameDisplay, slotIndex: number): BaseSlotInfo & { canJoin: boolean } {
-        const base = getSlotInfoFromGame({ players: game.players, pendingConfiguration: undefined }, slotIndex, {
-            maxPlayers: 2
-        });
         const player = game.players?.find(p => p.slotIndex === slotIndex);
-        if (slotIndex === 0 && player?.name) {
-            return { ...base, type: 'creator', name: player.name, canJoin: false };
+        const host = game.hostSlotIndex ?? 0;
+        if (!player?.name) {
+            return {
+                type: 'open',
+                name: 'Join',
+                canJoin: true,
+                color: '#10b981'
+            };
         }
-        if (player?.name) {
-            return { ...base, type: 'taken', name: player.name, canJoin: false };
+        if (player.isAI) {
+            return {
+                type: 'ai',
+                name: player.name,
+                canJoin: false,
+                color: '#8b5cf6'
+            };
         }
-        return { ...base, type: 'open', name: 'Join', canJoin: true };
+        if (slotIndex === host) {
+            return {
+                type: 'creator',
+                name: player.name,
+                canJoin: false,
+                color: player.color ?? '#3b82f6'
+            };
+        }
+        return {
+            type: 'taken',
+            name: player.name,
+            canJoin: false,
+            color: player.color ?? '#94a3b8'
+        };
     }
 
     async joinGameInSlot(gameId: string, _slotIndex: number): Promise<void> {

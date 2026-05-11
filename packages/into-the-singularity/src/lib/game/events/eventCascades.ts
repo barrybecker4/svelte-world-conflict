@@ -11,10 +11,7 @@ export function cascadeUsesNegativeOutcomeBias(parent: BlackSwanEvent, c: Cascad
     return DYSTOPIA_CASCADE_EVENT_IDS.has(parent.id) || DYSTOPIA_CASCADE_EVENT_IDS.has(c.targetEvent);
 }
 
-export function cascadeMacroConditionsHold(
-    predicate: CascadeMacroConditions | undefined,
-    macro: MacroState
-): boolean {
+export function cascadeMacroConditionsHold(predicate: CascadeMacroConditions | undefined, macro: MacroState): boolean {
     if (!predicate) return true;
     const u = macro.unemploymentRate;
     const inflation = macro.inflationRate;

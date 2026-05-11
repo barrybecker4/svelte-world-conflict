@@ -9,7 +9,9 @@ import {
     findCycleClosingNewEdge,
     listLoopClosingSecondCells,
     playerForMoveId,
-    getWinningLineClassical
+    getWinningLineClassical,
+    listLegalSpookyMoves,
+    listLegalCollapseChoices
 } from './logic';
 import type { CellState } from './types';
 
@@ -23,7 +25,7 @@ describe('quantum tic-tac-toe logic', () => {
             const s = createInitialState('g1');
             expect(s.gameId).toBe('g1');
             expect(s.cells).toHaveLength(9);
-            expect(s.cells.every((c) => c.classical === null && c.spooky.length === 0)).toBe(true);
+            expect(s.cells.every(c => c.classical === null && c.spooky.length === 0)).toBe(true);
             expect(s.nextMoveId).toBe(1);
             expect(s.currentPlayer).toBe(0);
             expect(s.phase).toBe('playing');
@@ -104,6 +106,32 @@ describe('quantum tic-tac-toe logic', () => {
             cells[4].classical = { player: 'O', moveId: 2 };
             cells[8].classical = { player: 'O', moveId: 3 };
             expect(getWinningLineClassical(cells)).toEqual([0, 4, 8]);
+        });
+    });
+
+    describe('listLegalSpookyMoves / listLegalCollapseChoices', () => {
+        it('lists 36 legal pairs on an empty opening board', () => {
+            const s = createInitialState('empty-open');
+            const moves = listLegalSpookyMoves(s);
+            expect(moves.length).toBe(36);
+            for (const [a, b] of moves) {
+                expect(() => applySpookyMove(s, a, b)).not.toThrow();
+            }
+        });
+
+        it('returns no spooky moves when the game is completed', () => {
+            let s = createInitialState('done');
+            s = { ...s, phase: 'completed', winner: 0 };
+            expect(listLegalSpookyMoves(s)).toEqual([]);
+        });
+
+        it('lists collapse indices that match collapseOptions', () => {
+            let s = createInitialState('tri');
+            s = applySpookyMove(s, 0, 8);
+            s = applySpookyMove(s, 0, 4);
+            s = applySpookyMove(s, 8, 4);
+            const opts = listLegalCollapseChoices(s);
+            expect(new Set(opts)).toEqual(new Set([0, 1]));
         });
     });
 
@@ -190,8 +218,8 @@ describe('quantum tic-tac-toe logic', () => {
             const b = propagateFullCollapse(s.cells, 1, 8);
             expect(a).not.toBeNull();
             expect(b).not.toBeNull();
-            expect(a!.cells.every((c) => c.spooky.length === 0)).toBe(true);
-            expect(b!.cells.every((c) => c.spooky.length === 0)).toBe(true);
+            expect(a!.cells.every(c => c.spooky.length === 0)).toBe(true);
+            expect(b!.cells.every(c => c.spooky.length === 0)).toBe(true);
             expect(JSON.stringify(a!.cells)).not.toBe(JSON.stringify(b!.cells));
         });
 
@@ -202,7 +230,7 @@ describe('quantum tic-tac-toe logic', () => {
             s = applySpookyMove(s, 8, 4);
             s = applyCollapseChoice(s, 0);
             expect(s.phase).toBe('playing');
-            expect(s.cells.every((c) => c.spooky.length === 0)).toBe(true);
+            expect(s.cells.every(c => c.spooky.length === 0)).toBe(true);
             expect(s.currentPlayer).toBe(1);
         });
 
@@ -211,7 +239,7 @@ describe('quantum tic-tac-toe logic', () => {
             s = applySpookyMove(s, 0, 8);
             s = applySpookyMove(s, 0, 4);
             s = applySpookyMove(s, 8, 4);
-            const opt0 = s.collapseOptions!.find((o) => o.index === 0)!.cellsAfter;
+            const opt0 = s.collapseOptions!.find(o => o.index === 0)!.cellsAfter;
             s = applyCollapseChoice(s, 1);
             expect(s.phase).toBe('playing');
             expect(JSON.stringify(s.cells)).not.toBe(JSON.stringify(opt0));
@@ -344,9 +372,9 @@ describe('quantum tic-tac-toe logic', () => {
             const component = new Set([1, 2, 4]);
             const res = propagateFullCollapse(s.cells, 1, 0, component);
             expect(res).not.toBeNull();
-            const spookyOutside = res!.cells.flatMap((c) => c.spooky.map((x) => x.moveId));
+            const spookyOutside = res!.cells.flatMap(c => c.spooky.map(x => x.moveId));
             expect(spookyOutside).toContain(3);
-            expect(res!.cells.every((c) => c.spooky.every((x) => !component.has(x.moveId)))).toBe(true);
+            expect(res!.cells.every(c => c.spooky.every(x => !component.has(x.moveId)))).toBe(true);
         });
 
         it('still resolves the full board when restriction is omitted', () => {
@@ -355,7 +383,7 @@ describe('quantum tic-tac-toe logic', () => {
             s = applySpookyMove(s, 0, 4);
             s = applySpookyMove(s, 8, 4);
             const res = propagateFullCollapse(s.cells, 1, 0);
-            expect(res!.cells.every((c) => c.spooky.length === 0)).toBe(true);
+            expect(res!.cells.every(c => c.spooky.length === 0)).toBe(true);
         });
 
         it('an incomplete restrict set leaves unresolved spookies whose ids are outside the set', () => {
@@ -366,7 +394,7 @@ describe('quantum tic-tac-toe logic', () => {
             s = applySpookyMove(s, 8, 4);
             const res = propagateFullCollapse(s.cells, 1, 0, new Set([1, 2]));
             expect(res).not.toBeNull();
-            expect(res!.cells.some((c) => c.spooky.some((x) => x.moveId === 4))).toBe(true);
+            expect(res!.cells.some(c => c.spooky.some(x => x.moveId === 4))).toBe(true);
         });
     });
 
@@ -402,21 +430,21 @@ describe('quantum tic-tac-toe logic', () => {
             s = applySpookyMove(s, 3, 0);
             expect(s.phase).toBe('collapse_choice');
             s = applyCollapseChoice(s, 0);
-            const stillSpooky = s.cells.some((c) => c.spooky.length > 0);
+            const stillSpooky = s.cells.some(c => c.spooky.length > 0);
             expect(stillSpooky).toBe(true);
             expect(activeMoveEndpoints(s.cells).get(3)).toEqual([6, 7]);
         });
     });
 
     describe('collapse option previews', () => {
-        it('previews use branch min(move id on cycle) and indices 0 and 1', () => {
+        it('previews use a branch move on the cycle (prefers lowest id that works) and indices 0 and 1', () => {
             let s = createInitialState('test');
             s = applySpookyMove(s, 0, 8);
             s = applySpookyMove(s, 0, 4);
             s = applySpookyMove(s, 8, 4);
-            const idxs = s.collapseOptions!.map((o) => o.index).sort();
+            const idxs = s.collapseOptions!.map(o => o.index).sort();
             expect(idxs).toEqual([0, 1]);
-            expect(s.collapseOptions!.every((o) => o.summaryLine.includes('Lock'))).toBe(true);
+            expect(s.collapseOptions!.every(o => o.summaryLine.includes('Lock'))).toBe(true);
         });
     });
 
