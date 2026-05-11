@@ -9,6 +9,30 @@ import {
 
 export type AiMove = { type: 'spooky'; a: number; b: number } | { type: 'collapse'; optionIndex: 0 | 1 };
 
+const VERY_HARD_SEARCH_BUDGET_MS = 3000;
+const VERY_HARD_MAX_DEPTH = 48;
+const TIME_CHECK_INTERVAL = 256;
+
+type SearchStyle = 'hard' | 'very_hard';
+
+type SearchContext = {
+    style: SearchStyle;
+    deadline: number;
+    rng: () => number;
+    nodes: number;
+};
+
+type MinimaxResult = { score: number; timedOut: boolean };
+
+function shuffleInPlace<T>(arr: T[], rng: () => number): void {
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        const t = arr[i]!;
+        arr[i] = arr[j]!;
+        arr[j] = t;
+    }
+}
+
 function markForSlot(slot: 0 | 1): PlayerMark {
     return slot === 0 ? 'X' : 'O';
 }
@@ -52,15 +76,72 @@ export function evaluateState(state: QuantumTTTState, perspective: 0 | 1): numbe
     return evaluateNonTerminal(state, perspective);
 }
 
-function minimax(state: QuantumTTTState, depth: number, perspective: 0 | 1, alpha: number, beta: number): number {
+function shouldAbortTiming(ctx: SearchContext): boolean {
+    if (ctx.style !== 'very_hard') return false;
+    ctx.nodes++;
+    if (ctx.nodes % TIME_CHECK_INTERVAL !== 0) return false;
+    return performance.now() >= ctx.deadline;
+}
+
+function orderedCollapseChoices(state: QuantumTTTState, perspective: 0 | 1): (0 | 1)[] {
+    const choices = listLegalCollapseChoices(state);
+    if (choices.length <= 1) return choices;
+    const chooser = state.chooserSlot ?? 0;
+    const maximizing = chooser === perspective;
+    const scored = choices.map((opt) => ({
+        opt,
+        sc: evaluateState(applyCollapseChoice(state, opt), perspective)
+    }));
+    scored.sort((x, y) => (maximizing ? y.sc - x.sc : x.sc - y.sc));
+    return scored.map((s) => s.opt);
+}
+
+function sortSpookyMovesByEval(
+    state: QuantumTTTState,
+    perspective: 0 | 1,
+    moves: [number, number][]
+): [number, number][] {
+    const current = state.currentPlayer;
+    const maximizing = current === perspective;
+    const scored = moves.map(([a, b]) => ({
+        a,
+        b,
+        sc: evaluateState(applySpookyMove(state, a, b), perspective)
+    }));
+    scored.sort((x, y) => (maximizing ? y.sc - x.sc : x.sc - y.sc));
+    return scored.map((s) => [s.a, s.b] as [number, number]);
+}
+
+function spookyMovesForNode(state: QuantumTTTState, perspective: 0 | 1, ctx: SearchContext): [number, number][] {
+    let moves = listLegalSpookyMoves(state);
+    if (ctx.style === 'hard' && moves.length > 20) {
+        moves = [...moves];
+        shuffleInPlace(moves, ctx.rng);
+        moves = moves.slice(0, 18);
+    }
+    return sortSpookyMovesByEval(state, perspective, moves);
+}
+
+function minimax(
+    state: QuantumTTTState,
+    depth: number,
+    perspective: 0 | 1,
+    alpha: number,
+    beta: number,
+    ctx: SearchContext
+): MinimaxResult {
+    if (shouldAbortTiming(ctx)) {
+        return { score: 0, timedOut: true };
+    }
+
     if (state.winner !== null || depth <= 0) {
-        return evaluateState(state, perspective);
+        return { score: evaluateState(state, perspective), timedOut: false };
     }
 
     if (state.phase === 'collapse_choice') {
-        const choices = listLegalCollapseChoices(state);
+        const choices = orderedCollapseChoices(state, perspective);
         if (choices.length === 0) {
-            return evaluateState(state, perspective);
+            return { score: evaluateState(state, perspective), timedOut: false };
         }
         const chooser = state.chooserSlot ?? 0;
         const maximizing = chooser === perspective;
@@ -68,50 +149,163 @@ function minimax(state: QuantumTTTState, depth: number, perspective: 0 | 1, alph
             let best = -Infinity;
             for (const opt of choices) {
                 const next = applyCollapseChoice(state, opt);
-                const sc = minimax(next, depth - 1, perspective, alpha, beta);
+                const { score: sc, timedOut } = minimax(next, depth - 1, perspective, alpha, beta, ctx);
+                if (timedOut) return { score: 0, timedOut: true };
                 best = Math.max(best, sc);
                 alpha = Math.max(alpha, best);
                 if (beta <= alpha) break;
             }
-            return best;
+            return { score: best, timedOut: false };
         }
         let best = Infinity;
         for (const opt of choices) {
             const next = applyCollapseChoice(state, opt);
-            const sc = minimax(next, depth - 1, perspective, alpha, beta);
+            const { score: sc, timedOut } = minimax(next, depth - 1, perspective, alpha, beta, ctx);
+            if (timedOut) return { score: 0, timedOut: true };
             best = Math.min(best, sc);
             beta = Math.min(beta, best);
             if (beta <= alpha) break;
         }
-        return best;
+        return { score: best, timedOut: false };
     }
 
-    let moves = listLegalSpookyMoves(state);
-    if (moves.length > 20) {
-        moves = [...moves].sort(() => Math.random() - 0.5).slice(0, 18);
-    }
+    const moves = spookyMovesForNode(state, perspective, ctx);
     const current = state.currentPlayer;
     const maximizing = current === perspective;
     if (maximizing) {
         let best = -Infinity;
         for (const [a, b] of moves) {
             const next = applySpookyMove(state, a, b);
-            const sc = minimax(next, depth - 1, perspective, alpha, beta);
+            const { score: sc, timedOut } = minimax(next, depth - 1, perspective, alpha, beta, ctx);
+            if (timedOut) return { score: 0, timedOut: true };
             best = Math.max(best, sc);
             alpha = Math.max(alpha, best);
             if (beta <= alpha) break;
         }
-        return best;
+        return { score: best, timedOut: false };
     }
     let best = Infinity;
     for (const [a, b] of moves) {
         const next = applySpookyMove(state, a, b);
-        const sc = minimax(next, depth - 1, perspective, alpha, beta);
+        const { score: sc, timedOut } = minimax(next, depth - 1, perspective, alpha, beta, ctx);
+        if (timedOut) return { score: 0, timedOut: true };
         best = Math.min(best, sc);
         beta = Math.min(beta, best);
         if (beta <= alpha) break;
     }
-    return best;
+    return { score: best, timedOut: false };
+}
+
+function bestSpookyByStaticEval(state: QuantumTTTState, aiSlot: 0 | 1, moves: [number, number][], rng: () => number): [number, number] {
+    let bestSc = -Infinity;
+    const ties: [number, number][] = [];
+    for (const [a, b] of moves) {
+        const sc = evaluateState(applySpookyMove(state, a, b), aiSlot);
+        if (sc > bestSc) {
+            bestSc = sc;
+            ties.length = 0;
+            ties.push([a, b]);
+        } else if (sc === bestSc) {
+            ties.push([a, b]);
+        }
+    }
+    return ties[Math.floor(rng() * ties.length)]!;
+}
+
+function chooseVeryHardSpooky(state: QuantumTTTState, aiSlot: 0 | 1, rng: () => number): AiMove {
+    const moves = listLegalSpookyMoves(state);
+    if (moves.length === 0) {
+        throw new Error('AI: no legal spooky moves');
+    }
+    const deadline = performance.now() + VERY_HARD_SEARCH_BUDGET_MS;
+    const ordered = sortSpookyMovesByEval(state, aiSlot, moves);
+    let bestPair = bestSpookyByStaticEval(state, aiSlot, moves, rng);
+
+    for (let d = 1; d <= VERY_HARD_MAX_DEPTH; d++) {
+        if (performance.now() >= deadline) break;
+        const ctx: SearchContext = { style: 'very_hard', deadline, rng, nodes: 0 };
+        let iterScore = -Infinity;
+        const iterTies: [number, number][] = [];
+        let completed = true;
+        for (const [a, b] of ordered) {
+            if (performance.now() >= deadline) {
+                completed = false;
+                break;
+            }
+            const next = applySpookyMove(state, a, b);
+            const { score: v, timedOut } = minimax(next, d, aiSlot, -Infinity, Infinity, ctx);
+            if (timedOut) {
+                completed = false;
+                break;
+            }
+            if (v > iterScore) {
+                iterScore = v;
+                iterTies.length = 0;
+                iterTies.push([a, b]);
+            } else if (v === iterScore) {
+                iterTies.push([a, b]);
+            }
+        }
+        if (!completed) break;
+        if (iterTies.length > 0) {
+            bestPair = iterTies[Math.floor(rng() * iterTies.length)]!;
+        }
+    }
+    return { type: 'spooky', a: bestPair[0], b: bestPair[1] };
+}
+
+function chooseVeryHardCollapse(state: QuantumTTTState, aiSlot: 0 | 1, rng: () => number): AiMove {
+    const choices = listLegalCollapseChoices(state);
+    if (choices.length === 0) {
+        throw new Error('AI: no legal collapse choices');
+    }
+    const deadline = performance.now() + VERY_HARD_SEARCH_BUDGET_MS;
+    let bestStatic = -Infinity;
+    const staticTies: (0 | 1)[] = [];
+    for (const opt of choices) {
+        const sc = evaluateState(applyCollapseChoice(state, opt), aiSlot);
+        if (sc > bestStatic) {
+            bestStatic = sc;
+            staticTies.length = 0;
+            staticTies.push(opt);
+        } else if (sc === bestStatic) {
+            staticTies.push(opt);
+        }
+    }
+    let bestMove = staticTies[Math.floor(rng() * staticTies.length)]!;
+
+    const ordered = orderedCollapseChoices(state, aiSlot);
+    for (let d = 1; d <= VERY_HARD_MAX_DEPTH; d++) {
+        if (performance.now() >= deadline) break;
+        const ctx: SearchContext = { style: 'very_hard', deadline, rng, nodes: 0 };
+        let iterScore = -Infinity;
+        const iterOpts: (0 | 1)[] = [];
+        let completed = true;
+        for (const opt of ordered) {
+            if (performance.now() >= deadline) {
+                completed = false;
+                break;
+            }
+            const next = applyCollapseChoice(state, opt);
+            const { score: v, timedOut } = minimax(next, d, aiSlot, -Infinity, Infinity, ctx);
+            if (timedOut) {
+                completed = false;
+                break;
+            }
+            if (v > iterScore) {
+                iterScore = v;
+                iterOpts.length = 0;
+                iterOpts.push(opt);
+            } else if (v === iterScore) {
+                iterOpts.push(opt);
+            }
+        }
+        if (!completed) break;
+        if (iterOpts.length > 0) {
+            bestMove = iterOpts[Math.floor(rng() * iterOpts.length)]!;
+        }
+    }
+    return { type: 'collapse', optionIndex: bestMove };
 }
 
 export function chooseAiMove(
@@ -120,6 +314,13 @@ export function chooseAiMove(
     difficulty: AiDifficulty,
     rng: () => number = Math.random
 ): AiMove {
+    const hardCtx = (): SearchContext => ({
+        style: 'hard',
+        deadline: Number.POSITIVE_INFINITY,
+        rng,
+        nodes: 0
+    });
+
     if (state.phase === 'collapse_choice') {
         const choices = listLegalCollapseChoices(state);
         if (choices.length === 0) {
@@ -145,16 +346,22 @@ export function chooseAiMove(
             const opt = bestOpts[Math.floor(rng() * bestOpts.length)]!;
             return { type: 'collapse', optionIndex: opt };
         }
-        let bestMove = choices[0]!;
-        let bestVal = -Infinity;
-        for (const opt of choices) {
-            const next = applyCollapseChoice(state, opt);
-            const v = minimax(next, 2, aiSlot, -Infinity, Infinity);
-            if (v > bestVal) {
-                bestVal = v;
-                bestMove = opt;
-            }
+        if (difficulty === 'very_hard') {
+            return chooseVeryHardCollapse(state, aiSlot, rng);
         }
+        const ctx = hardCtx();
+        const ordered = orderedCollapseChoices(state, aiSlot);
+        const collapseScored = ordered.map((opt) => {
+            const next = applyCollapseChoice(state, opt);
+            const { score: v } = minimax(next, 2, aiSlot, -Infinity, Infinity, ctx);
+            return { opt, v };
+        });
+        let bestVal = -Infinity;
+        for (const { v } of collapseScored) {
+            if (v > bestVal) bestVal = v;
+        }
+        const bestOpts = collapseScored.filter((x) => x.v === bestVal).map((x) => x.opt);
+        const bestMove = bestOpts[Math.floor(rng() * bestOpts.length)]!;
         return { type: 'collapse', optionIndex: bestMove };
     }
 
@@ -176,24 +383,31 @@ export function chooseAiMove(
         }));
         scored.sort((x, y) => y.sc - x.sc);
         const topScore = scored[0]!.sc;
-        const band = scored.filter(x => x.sc >= topScore - 10).slice(0, 5);
+        const pool = scored.filter((x) => x.sc >= topScore - 10);
+        shuffleInPlace(pool, rng);
+        const band = pool.slice(0, Math.min(5, pool.length));
         const pick = band[Math.floor(rng() * band.length)]!;
         return { type: 'spooky', a: pick.a, b: pick.b };
     }
 
-    let searchMoves = moves;
-    if (moves.length > 26) {
-        searchMoves = [...moves].sort(() => rng() - 0.5).slice(0, 22);
+    if (difficulty === 'very_hard') {
+        return chooseVeryHardSpooky(state, aiSlot, rng);
     }
-    let bestPair = searchMoves[0]!;
-    let bestVal = -Infinity;
-    for (const [a, b] of searchMoves) {
+
+    const ctx = hardCtx();
+    const searchMoves = [...moves];
+    shuffleInPlace(searchMoves, rng);
+    const capped = searchMoves.length > 26 ? searchMoves.slice(0, 22) : searchMoves;
+    const spookyScored = capped.map(([a, b]) => {
         const next = applySpookyMove(state, a, b);
-        const v = minimax(next, 2, aiSlot, -Infinity, Infinity);
-        if (v > bestVal) {
-            bestVal = v;
-            bestPair = [a, b];
-        }
+        const { score: v } = minimax(next, 2, aiSlot, -Infinity, Infinity, ctx);
+        return { a, b, v };
+    });
+    let bestVal = -Infinity;
+    for (const { v } of spookyScored) {
+        if (v > bestVal) bestVal = v;
     }
-    return { type: 'spooky', a: bestPair[0], b: bestPair[1] };
+    const bestRows = spookyScored.filter((x) => x.v === bestVal);
+    const pick = bestRows[Math.floor(rng() * bestRows.length)]!;
+    return { type: 'spooky', a: pick.a, b: pick.b };
 }

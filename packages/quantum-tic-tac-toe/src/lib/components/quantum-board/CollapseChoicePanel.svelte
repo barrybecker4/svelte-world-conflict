@@ -27,14 +27,16 @@
                                     size="mini"
                                 />
                             {:else}
-                                {#each c.spooky as s}
-                                    <QuantumMarkGraphic
-                                        player={s.player}
-                                        moveId={s.moveId}
-                                        variant="spooky"
-                                        size="mini"
-                                    />
-                                {/each}
+                                <div class="spooky-stack">
+                                    {#each c.spooky as s}
+                                        <QuantumMarkGraphic
+                                            player={s.player}
+                                            moveId={s.moveId}
+                                            variant="spooky"
+                                            size="mini"
+                                        />
+                                    {/each}
+                                </div>
                             {/if}
                         </div>
                     {/each}
@@ -104,10 +106,29 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        padding: 3px;
-        gap: 1px;
-        overflow: visible;
+        padding: 2px;
+        gap: 0;
+        overflow: hidden;
         box-sizing: border-box;
+    }
+    .spooky-stack {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        min-width: 0;
+        overflow: hidden;
+    }
+    .spooky-stack :global(.mark-root.mini.spooky) {
+        flex: 1 1 0;
+        min-height: 0;
+        min-width: 0;
+        width: 100%;
+        max-height: 100%;
+        overflow: hidden;
     }
     .collapse-btn {
         width: 100%;

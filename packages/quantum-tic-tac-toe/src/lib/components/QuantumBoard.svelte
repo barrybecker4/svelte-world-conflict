@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
+    import { Spinner } from 'shared-ui';
     import { activeMoveEndpoints, listLoopClosingSecondCells, collapseCycleMoveIds } from '$lib/game/logic';
     import type { QuantumTTTState } from '$lib/game/types';
     import { classicalBlocked } from '$lib/components/boardLinkGeometry';
@@ -19,6 +20,8 @@
         mySlotIndex: number;
         players?: PlayerInfo[];
         disabled?: boolean;
+        /** True while very-hard AI search runs; shows a strip under the board. */
+        aiVeryHardThinking?: boolean;
         onSpooky: (a: number, b: number) => void;
         onCollapse: (optionIndex: 0 | 1) => void;
         footer?: Snippet;
@@ -29,6 +32,7 @@
         mySlotIndex,
         players,
         disabled = false,
+        aiVeryHardThinking = false,
         onSpooky,
         onCollapse,
         footer
@@ -175,6 +179,18 @@
                 />
             </div>
 
+            {#if aiVeryHardThinking}
+                <div class="ai-thinking-strip" role="status" aria-live="polite" aria-busy="true">
+                    <div class="ai-thinking-strip-main">
+                        <Spinner size="sm" color="blue" />
+                        <span class="ai-thinking-strip-label">Very hard AI is thinking…</span>
+                    </div>
+                    <div class="ai-thinking-strip-bar" aria-hidden="true">
+                        <div class="ai-thinking-strip-bar-fill"></div>
+                    </div>
+                </div>
+            {/if}
+
             {#if canPickSpooky && selectedCell !== null}
                 <p class="hint">
                     Selected square {selectedCell + 1}. Tap another empty square to link, or tap again to cancel.
@@ -307,6 +323,67 @@
         position: relative;
         width: 100%;
         max-width: var(--board-size);
+    }
+    .ai-thinking-strip {
+        width: 100%;
+        max-width: var(--board-size);
+        box-sizing: border-box;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.4rem 0.65rem;
+        padding: 0.4rem 0.55rem;
+        border-radius: 6px;
+        background: rgba(30, 41, 59, 0.55);
+        border: 1px solid rgba(51, 65, 85, 0.85);
+    }
+    .ai-thinking-strip-main {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        flex: 0 0 auto;
+    }
+    .ai-thinking-strip :global(.loading-container) {
+        gap: 0;
+    }
+    .ai-thinking-strip :global(.loading-text) {
+        display: none;
+    }
+    .ai-thinking-strip-label {
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #cbd5e1;
+        white-space: nowrap;
+    }
+    .ai-thinking-strip-bar {
+        flex: 1 1 72px;
+        min-width: 72px;
+        height: 4px;
+        border-radius: 999px;
+        background: #334155;
+        overflow: hidden;
+    }
+    .ai-thinking-strip-bar-fill {
+        width: 36%;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #2563eb, #93c5fd);
+        animation: ai-thinking-strip-bar 1.15s ease-in-out infinite;
+    }
+    @keyframes ai-thinking-strip-bar {
+        0% {
+            transform: translateX(-120%);
+        }
+        100% {
+            transform: translateX(320%);
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .ai-thinking-strip-bar-fill {
+            animation: none;
+            width: 100%;
+            opacity: 0.55;
+        }
     }
     .hint {
         margin: 0;
