@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
-import { applySpookyMove } from '$lib/game/logic';
+import { applySpookyMove, IllegalSpookyMoveError } from '$lib/game/logic';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { handleApiError } from '$lib/server/api-utils';
 
@@ -52,6 +52,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             status: updatedGame.status
         });
     } catch (error) {
+        if (error instanceof IllegalSpookyMoveError) {
+            return json({ error: error.message }, { status: 400 });
+        }
         return handleApiError(error, 'spooky move');
     }
 };

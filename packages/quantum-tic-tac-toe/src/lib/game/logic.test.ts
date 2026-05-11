@@ -12,12 +12,58 @@ import {
     playerForMoveId,
     getWinningLineClassical,
     listLegalSpookyMoves,
-    listLegalCollapseChoices
+    listLegalCollapseChoices,
+    IllegalSpookyMoveError,
+    resolveStalemateWhenNoLegalSpooky
 } from './logic';
 import type { CellState, QuantumTTTState } from './types';
 
 function freshCells(): CellState[] {
     return Array.from({ length: 9 }, () => ({ classical: null, spooky: [] }));
+}
+
+/** Reconstructed board where closing (2,7) completes a graph cycle but no collapse branch exists. */
+function screenshotBlockedCycleBoard(): QuantumTTTState {
+    const cells = freshCells();
+    cells[0].classical = { player: 'O', moveId: 4 };
+    cells[1].classical = { player: 'X', moveId: 7 };
+    cells[1].spooky.push({ player: 'O', moveId: 8 }, { player: 'X', moveId: 9 });
+    cells[2].spooky.push({ player: 'X', moveId: 9 });
+    cells[3].classical = { player: 'O', moveId: 10 };
+    cells[3].spooky.push({ player: 'O', moveId: 6 });
+    cells[4].classical = { player: 'X', moveId: 5 };
+    cells[4].spooky.push({ player: 'X', moveId: 1 });
+    cells[5].spooky.push({ player: 'X', moveId: 1 }, { player: 'O', moveId: 6 });
+    cells[6].classical = { player: 'X', moveId: 3 };
+    cells[7].spooky.push({ player: 'O', moveId: 8 });
+    cells[8].classical = { player: 'O', moveId: 2 };
+    return {
+        gameId: 'blocked-cycle',
+        cells,
+        nextMoveId: 11,
+        currentPlayer: 0,
+        phase: 'playing',
+        winner: null,
+        outcomeDetail: null
+    };
+}
+
+/** Minimal triangle on cells 1–2–3 with a locked hub on 1 that makes every collapse branch contradictory. */
+function hubLockedTriangleIllegalClose(): QuantumTTTState {
+    const cells = freshCells();
+    cells[1].classical = { player: 'X', moveId: 99 };
+    cells[1].spooky.push({ player: 'X', moveId: 1 }, { player: 'O', moveId: 2 });
+    cells[2].spooky.push({ player: 'X', moveId: 1 });
+    cells[3].spooky.push({ player: 'O', moveId: 2 });
+    return {
+        gameId: 'hub-lock-tri',
+        cells,
+        nextMoveId: 3,
+        currentPlayer: 0,
+        phase: 'playing',
+        winner: null,
+        outcomeDetail: null
+    };
 }
 
 describe('quantum tic-tac-toe logic', () => {
@@ -608,6 +654,247 @@ describe('quantum tic-tac-toe logic', () => {
                 outcomeDetail: null
             };
             expect(() => applySpookyMove(s, 6, 7)).not.toThrow();
+        });
+    });
+
+    describe('illegal loop close with no collapse branches', () => {
+        it('throws IllegalSpookyMoveError when cycle triggers but propagation has no valid outcomes', () => {
+            const s = screenshotBlockedCycleBoard();
+            expect(() => applySpookyMove(s, 2, 7)).toThrow(IllegalSpookyMoveError);
+            expect(listLegalSpookyMoves(s).some(([a, b]) => a + b === 9 && a !== b)).toBe(false);
+        });
+
+        it('is illegal with endpoints reversed (same unordered pair)', () => {
+            const s = screenshotBlockedCycleBoard();
+            expect(() => applySpookyMove(s, 7, 2)).toThrow(IllegalSpookyMoveError);
+        });
+
+        it('still allows other pairs that complete legal collapses on the same board', () => {
+            const s = screenshotBlockedCycleBoard();
+            expect(() => applySpookyMove(s, 2, 5)).not.toThrow();
+            expect(() => applySpookyMove(screenshotBlockedCycleBoard(), 5, 7)).not.toThrow();
+        });
+
+        it('listLegalSpookyMoves: every listed pair applies without throw', () => {
+            const s = screenshotBlockedCycleBoard();
+            for (const [a, b] of listLegalSpookyMoves(s)) {
+                expect(() => applySpookyMove(s, a, b)).not.toThrow();
+            }
+        });
+
+        it('throws IllegalSpookyMoveError on minimal hub-locked triangle close', () => {
+            const s = hubLockedTriangleIllegalClose();
+            expect(() => applySpookyMove(s, 2, 3)).toThrow(IllegalSpookyMoveError);
+            expect(listLegalSpookyMoves(s).some(([a, b]) => (a === 2 && b === 3) || (a === 3 && b === 2))).toBe(
+                false
+            );
+        });
+
+        it('listLegalSpookyMoves on hub-locked triangle: every listing applies', () => {
+            const s = hubLockedTriangleIllegalClose();
+            for (const [a, b] of listLegalSpookyMoves(s)) {
+                expect(() => applySpookyMove(s, a, b)).not.toThrow();
+            }
+        });
+    });
+
+    describe('cycle collapse edge cases', () => {
+        it('collapseCycleMoveIds recomputes when collapsePendingCycleMoveIds is cleared', () => {
+            let s = createInitialState('recompute-cycle');
+            s = applySpookyMove(s, 0, 8);
+            s = applySpookyMove(s, 0, 4);
+            s = applySpookyMove(s, 8, 4);
+            const expected = [...collapseCycleMoveIds(s)!].sort((x, y) => x - y);
+            const stripped: QuantumTTTState = { ...s, collapsePendingCycleMoveIds: undefined };
+            expect(collapseCycleMoveIds(stripped)?.sort((x, y) => x - y)).toEqual(expected);
+        });
+
+        it('findCycleClosingNewEdge accepts either endpoint order for the closing pair (same cycle edges)', () => {
+            const cells = freshCells();
+            cells[0].spooky.push({ player: 'X', moveId: 1 });
+            cells[1].spooky.push({ player: 'X', moveId: 1 });
+            cells[1].spooky.push({ player: 'O', moveId: 2 });
+            cells[2].spooky.push({ player: 'O', moveId: 2 });
+            cells[2].spooky.push({ player: 'X', moveId: 3 });
+            cells[3].spooky.push({ player: 'X', moveId: 3 });
+            const before = activeMoveEndpoints(cells);
+            const c03 = findCycleClosingNewEdge(before, 4, 3, 0);
+            const c30 = findCycleClosingNewEdge(before, 4, 0, 3);
+            expect(c03).not.toBeNull();
+            expect(c30).not.toBeNull();
+            expect(new Set(c03!.cycleMoveIds)).toEqual(new Set([1, 2, 3, 4]));
+            expect(new Set(c30!.cycleMoveIds)).toEqual(new Set([1, 2, 3, 4]));
+        });
+
+        it('five-edge loop enters collapse_choice with two previews and five cycle move ids', () => {
+            let s = createInitialState('pent-loop');
+            s = applySpookyMove(s, 0, 1);
+            s = applySpookyMove(s, 1, 4);
+            s = applySpookyMove(s, 4, 7);
+            s = applySpookyMove(s, 7, 8);
+            s = applySpookyMove(s, 8, 0);
+            expect(s.phase).toBe('collapse_choice');
+            expect(new Set(collapseCycleMoveIds(s)!)).toEqual(new Set([1, 2, 3, 4, 5]));
+            expect(s.collapseOptions).toHaveLength(2);
+            const cycleIds = new Set(collapseCycleMoveIds(s)!);
+            expect(s.collapseOptions!.every(o => o.cellsAfter.every(c => c.spooky.every(sp => !cycleIds.has(sp.moveId))))).toBe(true);
+        });
+
+        it('applySpookyMove rejects a corrupted spooky graph (orphan half-edge)', () => {
+            const cells = freshCells();
+            cells[0].spooky.push({ player: 'X', moveId: 1 });
+            const s: QuantumTTTState = {
+                ...createInitialState('bad-graph'),
+                cells,
+                nextMoveId: 2
+            };
+            expect(() => applySpookyMove(s, 2, 3)).toThrow(/expected 2 cells, got 1/);
+        });
+
+        it('propagateFullCollapse returns null when restricted cycle hits double-blocked edge', () => {
+            const cells = freshCells();
+            cells[1].classical = { player: 'X', moveId: 99 };
+            cells[1].spooky.push({ player: 'X', moveId: 1 }, { player: 'O', moveId: 2 });
+            cells[2].spooky.push({ player: 'X', moveId: 1 });
+            cells[3].spooky.push({ player: 'O', moveId: 2 });
+            cells[2].spooky.push({ player: 'X', moveId: 3 });
+            cells[3].spooky.push({ player: 'X', moveId: 3 });
+            const cycle = new Set([1, 2, 3]);
+            expect(propagateFullCollapse(cells, 1, 2, cycle)).toBeNull();
+            expect(propagateFullCollapse(cells, 2, 3, cycle)).toBeNull();
+            expect(propagateFullCollapse(cells, 3, 2, cycle)).toBeNull();
+        });
+
+        it('forced parallel two-cell collapse always yields two previews after stacked parallel strip', () => {
+            const cells = freshCells();
+            const locks: Array<{ i: number; mark: 'X' | 'O'; mid: number }> = [
+                { i: 0, mark: 'X', mid: 90 },
+                { i: 1, mark: 'O', mid: 91 },
+                { i: 2, mark: 'X', mid: 92 },
+                { i: 3, mark: 'O', mid: 93 },
+                { i: 4, mark: 'X', mid: 94 },
+                { i: 5, mark: 'O', mid: 95 },
+                { i: 8, mark: 'O', mid: 96 }
+            ];
+            for (const { i, mark, mid } of locks) {
+                cells[i].classical = { player: mark, moveId: mid };
+            }
+            cells[6].spooky.push({ player: 'X', moveId: 1 }, { player: 'O', moveId: 2 });
+            cells[7].spooky.push({ player: 'X', moveId: 1 }, { player: 'O', moveId: 2 });
+            const s0: QuantumTTTState = {
+                gameId: 'parallel-strip',
+                cells,
+                nextMoveId: 3,
+                currentPlayer: 0,
+                phase: 'playing',
+                winner: null,
+                outcomeDetail: null
+            };
+            const s1 = applySpookyMove(s0, 6, 7);
+            expect(s1.phase).toBe('collapse_choice');
+            expect(s1.collapseOptions).toHaveLength(2);
+            expect(s1.collapsePendingCycleMoveIds).toEqual([2, 3]);
+        });
+
+        it('triangle collapse options both finalize to classical-only cycle marks (no leftover cycle spookies)', () => {
+            let s = createInitialState('tri-clean');
+            s = applySpookyMove(s, 0, 8);
+            s = applySpookyMove(s, 0, 4);
+            s = applySpookyMove(s, 8, 4);
+            const ids = collapseCycleMoveIds(s)!;
+            const idSet = new Set(ids);
+            for (const opt of s.collapseOptions!) {
+                expect(opt.cellsAfter.every(c => c.spooky.every(sp => !idSet.has(sp.moveId)))).toBe(true);
+            }
+        });
+
+        it('detour cycle using parallel pair edges produces collapse_choice (move 6 closes 0–8 loop)', () => {
+            const cells = freshCells();
+            cells[0].spooky.push({ player: 'X', moveId: 1 });
+            cells[8].spooky.push({ player: 'X', moveId: 1 });
+            cells[0].spooky.push({ player: 'X', moveId: 5 });
+            cells[8].spooky.push({ player: 'X', moveId: 5 });
+            cells[0].spooky.push({ player: 'O', moveId: 2 });
+            cells[4].spooky.push({ player: 'O', moveId: 2 });
+            cells[4].spooky.push({ player: 'O', moveId: 3 });
+            cells[8].spooky.push({ player: 'O', moveId: 3 });
+            const s: QuantumTTTState = {
+                gameId: 'detour',
+                cells,
+                nextMoveId: 6,
+                currentPlayer: 1,
+                phase: 'playing',
+                winner: null,
+                outcomeDetail: null
+            };
+            const s1 = applySpookyMove(s, 0, 8);
+            expect(s1.phase).toBe('collapse_choice');
+            expect(new Set(collapseCycleMoveIds(s1)!)).toEqual(new Set([2, 3, 6]));
+            expect(s1.collapseOptions).toHaveLength(2);
+        });
+    });
+
+    describe('stalemate when no legal spooky pairs', () => {
+        it('ends in stalemate draw when only one classical-open square remains (no row win)', () => {
+            const cells = freshCells();
+            const locks: Array<{ i: number; mark: 'X' | 'O'; mid: number }> = [
+                { i: 0, mark: 'X', mid: 301 },
+                { i: 1, mark: 'O', mid: 302 },
+                { i: 2, mark: 'X', mid: 303 },
+                { i: 3, mark: 'O', mid: 304 },
+                { i: 4, mark: 'X', mid: 305 },
+                { i: 5, mark: 'O', mid: 306 },
+                { i: 6, mark: 'O', mid: 307 },
+                { i: 7, mark: 'X', mid: 308 }
+            ];
+            for (const { i, mark, mid } of locks) {
+                cells[i].classical = { player: mark, moveId: mid };
+            }
+            const s: QuantumTTTState = {
+                gameId: 'one-open',
+                cells,
+                nextMoveId: 400,
+                currentPlayer: 0,
+                phase: 'playing',
+                winner: null,
+                outcomeDetail: null
+            };
+            expect(listLegalSpookyMoves(s)).toEqual([]);
+            const r = resolveStalemateWhenNoLegalSpooky(s);
+            expect(r.phase).toBe('completed');
+            expect(r.winner).toBe('draw');
+            expect(r.outcomeDetail?.kind).toBe('draw');
+        });
+
+        it('declares a classical winner when no spooky placement is possible but a row exists', () => {
+            const cells = freshCells();
+            cells[0].classical = { player: 'X', moveId: 1 };
+            cells[1].classical = { player: 'X', moveId: 2 };
+            cells[2].classical = { player: 'X', moveId: 3 };
+            cells[3].classical = { player: 'O', moveId: 11 };
+            cells[4].classical = { player: 'X', moveId: 12 };
+            cells[5].classical = { player: 'O', moveId: 13 };
+            cells[6].classical = { player: 'O', moveId: 14 };
+            cells[7].classical = { player: 'X', moveId: 15 };
+            const s: QuantumTTTState = {
+                gameId: 'win-one-open',
+                cells,
+                nextMoveId: 99,
+                currentPlayer: 1,
+                phase: 'playing',
+                winner: null,
+                outcomeDetail: null
+            };
+            expect(listLegalSpookyMoves(s)).toEqual([]);
+            const r = resolveStalemateWhenNoLegalSpooky(s);
+            expect(r.phase).toBe('completed');
+            expect(r.winner).toBe(0);
+            expect(r.outcomeDetail?.kind).toBe('single');
+        });
+
+        it('leaves an opening position unchanged', () => {
+            const s = createInitialState('fresh');
+            expect(resolveStalemateWhenNoLegalSpooky(s)).toBe(s);
         });
     });
 });
