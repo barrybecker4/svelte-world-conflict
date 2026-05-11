@@ -123,7 +123,7 @@ export const SPACE_TECH_MILESTONES: TechMilestone[] = [
         name: 'Earth Space Elevator',
         category: 'space',
         description: 'A tethered megastructure lifts cargo from Earth to geostationary orbit',
-        prerequisites: ['fusion_10_percent', 'mars_colony',],
+        prerequisites: ['fusion_10_percent', 'mars_colony'],
         minDaysAfterPrereq: 140,
         difficulty: 36,
         displayOrder: 9,

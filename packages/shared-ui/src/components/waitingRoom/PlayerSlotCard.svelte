@@ -8,14 +8,20 @@
     interface Props {
         slotIndex: number;
         slotInfo: PlayerSlotInfo;
+        /** Override the per-slot header label. Defaults to "Player {slotIndex + 1}". */
+        slotLabel?: (slotIndex: number) => string;
     }
 
-    let { slotIndex, slotInfo }: Props = $props();
+    let {
+        slotIndex,
+        slotInfo,
+        slotLabel = (i: number) => `Player ${i + 1}`
+    }: Props = $props();
 </script>
 
 <div class="player-slot {slotInfo.type}" class:current-player={slotInfo.isCurrentPlayer}>
     <div class="slot-header">
-        <span class="slot-label">Player {slotIndex + 1}</span>
+        <span class="slot-label">{slotLabel(slotIndex)}</span>
         {#if slotInfo.isCurrentPlayer}
             <span class="current-indicator">You</span>
         {/if}

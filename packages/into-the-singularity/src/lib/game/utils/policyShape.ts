@@ -25,10 +25,7 @@ export function hasPlayerPolicyVote(question: PendingPolicyQuestion, playerId: s
     return hasId(question.votes as PolicyVotes, playerId);
 }
 
-export function getPlayerPolicyVote(
-    question: PendingPolicyQuestion,
-    playerId: string | null
-): PolicyVote | undefined {
+export function getPlayerPolicyVote(question: PendingPolicyQuestion, playerId: string | null): PolicyVote | undefined {
     if (!playerId) return undefined;
     return getById(question.votes as PolicyVotes, playerId);
 }

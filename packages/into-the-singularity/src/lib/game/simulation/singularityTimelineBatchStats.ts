@@ -105,7 +105,10 @@ export function summarizePathRows(
                 if (std === 'fiat') {
                     addFiatLeader(lc);
                 } else if (std === 'bitcoin') {
-                    leadingBtcDispCountByScenario.set(r.scenario, (leadingBtcDispCountByScenario.get(r.scenario) ?? 0) + 1);
+                    leadingBtcDispCountByScenario.set(
+                        r.scenario,
+                        (leadingBtcDispCountByScenario.get(r.scenario) ?? 0) + 1
+                    );
                     sumLeadingNwBtcDisp.set(r.scenario, (sumLeadingNwBtcDisp.get(r.scenario) ?? 0) + lc.netWorth);
                     sumLeadingValBtcDisp.set(r.scenario, (sumLeadingValBtcDisp.get(r.scenario) ?? 0) + lc.valuation);
                     sumLeadingCashBtcDisp.set(r.scenario, (sumLeadingCashBtcDisp.get(r.scenario) ?? 0) + lc.cash);

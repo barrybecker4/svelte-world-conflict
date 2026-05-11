@@ -127,9 +127,7 @@ describe('normalizeGameConfiguration', () => {
 
     it('defaults missing maxTimeRate to 10 and snaps to allowed steps', () => {
         expect(
-            normalizeGameConfiguration(
-                baseConfig({ maxTimeRate: undefined as unknown as number })
-            ).maxTimeRate
+            normalizeGameConfiguration(baseConfig({ maxTimeRate: undefined as unknown as number })).maxTimeRate
         ).toBe(DEFAULT_MAX_TIME_RATE);
         expect(normalizeGameConfiguration(baseConfig({ maxTimeRate: 13 })).maxTimeRate).toBe(10);
         expect(normalizeGameConfiguration(baseConfig({ maxTimeRate: 18 })).maxTimeRate).toBe(20);

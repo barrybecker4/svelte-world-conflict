@@ -124,7 +124,10 @@ export function useWaitingRoom(params: UseWaitingRoomParams): UseWaitingRoomRetu
     function applyPendingSnapshotFromPlayerJoined(data: unknown): void {
         if (!getGame) return;
         if (!data || typeof data !== 'object') return;
-        const snap = data as { players?: PlayerRecord[]; pendingConfiguration?: WaitingRoomGame['pendingConfiguration'] };
+        const snap = data as {
+            players?: PlayerRecord[];
+            pendingConfiguration?: WaitingRoomGame['pendingConfiguration'];
+        };
         if (!Array.isArray(snap.players)) return;
         const current = getGame();
         if (current) {

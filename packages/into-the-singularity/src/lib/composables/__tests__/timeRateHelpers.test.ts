@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PlayerRecord } from '$lib/game/types';
 import { DEFAULT_MAX_TIME_RATE, MAX_MAX_TIME_RATE } from '$lib/game/constants';
-import {
-    clampTimeRate,
-    formatOtherPlayersTimeRateTooltip,
-    getHumanPlayerIds,
-    MIN_TIME_RATE
-} from '../timeRateHelpers';
+import { clampTimeRate, formatOtherPlayersTimeRateTooltip, getHumanPlayerIds, MIN_TIME_RATE } from '../timeRateHelpers';
 import { parseTimeRateValue } from '../time-rate/timeRateParsing';
 
 describe('timeRate helpers', () => {

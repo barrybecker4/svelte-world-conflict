@@ -47,6 +47,8 @@
         gameCardSlot?: Snippet<[OpenGame]>;
         onbackHome?: () => void;
         onhowToPlay?: () => void;
+        /** Override the per-slot header label inside each game row. Defaults to "Player {slotIndex + 1}". */
+        slotLabel?: (slotIndex: number) => string;
     }
 
     let {
@@ -66,7 +68,8 @@
         useGameCard = false,
         gameCardSlot,
         onbackHome,
-        onhowToPlay
+        onhowToPlay,
+        slotLabel
     }: Props = $props();
 
     const dispatch = createEventDispatcher();
@@ -130,7 +133,12 @@
                             {/each}
                         {:else if gamesManager}
                             {#each games as game (game.gameId)}
-                                <OpenGameRow game={game as any} gamesManager={gamesManager as any} {maxPlayers} />
+                                <OpenGameRow
+                                    game={game as any}
+                                    gamesManager={gamesManager as any}
+                                    {maxPlayers}
+                                    {slotLabel}
+                                />
                             {/each}
                         {:else}
                             <!-- Fallback: render games without manager (for simple list) -->

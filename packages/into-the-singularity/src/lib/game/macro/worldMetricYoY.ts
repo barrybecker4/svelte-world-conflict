@@ -116,7 +116,11 @@ function formatSignedScoreDelta(delta: number): string {
     return `${sign}${rounded}`;
 }
 
-export function computeWorldPageYoY(macro: MacroState, history: MacroHistoryEntry[], currentDate: Date): {
+export function computeWorldPageYoY(
+    macro: MacroState,
+    history: MacroHistoryEntry[],
+    currentDate: Date
+): {
     globalPopulation: YoYVisible;
     biologicalHumanPopulation: YoYVisible;
     digitalHumanPopulation: YoYVisible;
@@ -139,21 +143,24 @@ export function computeWorldPageYoY(macro: MacroState, history: MacroHistoryEntr
     fearIndex: YoYVisible;
 } {
     const b = findYearAgoBaselineEntry(history, currentDate)?.indicators ?? null;
-    const bPop = findYearAgoBaselineEntry(history, currentDate, { requireIndicatorField: 'globalPopulation' })
-        ?.indicators;
+    const bPop = findYearAgoBaselineEntry(history, currentDate, {
+        requireIndicatorField: 'globalPopulation'
+    })?.indicators;
     const bBiologicalPop = findYearAgoBaselineEntry(history, currentDate, {
         requireIndicatorField: 'biologicalHumanPopulation'
     })?.indicators;
     const bDigitalPop = findYearAgoBaselineEntry(history, currentDate, {
         requireIndicatorField: 'digitalHumanPopulation'
     })?.indicators;
-    const bLe = findYearAgoBaselineEntry(history, currentDate, { requireIndicatorField: 'effectiveLifeExpectancy' })
-        ?.indicators;
+    const bLe = findYearAgoBaselineEntry(history, currentDate, {
+        requireIndicatorField: 'effectiveLifeExpectancy'
+    })?.indicators;
     const bAiTot = findYearAgoBaselineEntry(history, currentDate, {
         requireIndicatorField: 'globalAIPopulationTotal'
     })?.indicators;
-    const bPol = findYearAgoBaselineEntry(history, currentDate, { requireIndicatorField: 'politicalStabilityRaw' })
-        ?.indicators;
+    const bPol = findYearAgoBaselineEntry(history, currentDate, {
+        requireIndicatorField: 'politicalStabilityRaw'
+    })?.indicators;
     const bFear = findYearAgoBaselineEntry(history, currentDate, { requireIndicatorField: 'fearIndex' })?.indicators;
 
     const hidden = (): YoYVisible => ({ kind: 'hidden' });
@@ -186,7 +193,8 @@ export function computeWorldPageYoY(macro: MacroState, history: MacroHistoryEntr
     })();
 
     const biologicalHumanPopulation = ((): YoYVisible => {
-        if (bBiologicalPop?.biologicalHumanPopulation == null || macro.biologicalHumanPopulation == null) return hidden();
+        if (bBiologicalPop?.biologicalHumanPopulation == null || macro.biologicalHumanPopulation == null)
+            return hidden();
         return classifyArrow(
             macro.biologicalHumanPopulation - bBiologicalPop.biologicalHumanPopulation,
             true,

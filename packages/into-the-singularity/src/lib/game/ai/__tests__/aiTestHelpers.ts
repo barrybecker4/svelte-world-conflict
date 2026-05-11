@@ -5,11 +5,7 @@
 import { DEFAULT_AI_STANCE } from '$lib/game/constants';
 import type { AIDecisionContext } from '../shared/context';
 
-export {
-    minimalCompany,
-    minimalGameState,
-    minimalMacro
-} from '$lib/game/fixtures/minimalGameStateFixture';
+export { minimalCompany, minimalGameState, minimalMacro } from '$lib/game/fixtures/minimalGameStateFixture';
 
 import { minimalMacro } from '$lib/game/fixtures/minimalGameStateFixture';
 

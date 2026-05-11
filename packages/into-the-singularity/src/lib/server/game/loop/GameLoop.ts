@@ -115,12 +115,7 @@ export class GameLoop {
         humanPlayerIds: Set<string>,
         simulationRng: RandomNumberGenerator
     ): boolean {
-        return resolvePendingPolicyQuestionsByRealtimeDeadline(
-            this.state,
-            humanPlayerIds,
-            nowMs,
-            simulationRng
-        );
+        return resolvePendingPolicyQuestionsByRealtimeDeadline(this.state, humanPlayerIds, nowMs, simulationRng);
     }
 
     /**

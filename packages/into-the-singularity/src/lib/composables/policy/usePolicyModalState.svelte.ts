@@ -98,7 +98,7 @@ export function createPolicyModalState(ctx: PolicyModalContext) {
     const showPolicyActionButton = $derived(!isSpectator && !!displayPolicyQuestion);
 
     /** Tick `policyCountdownNow` while a deadline is set so banner countdown updates. */
-    $effect(() => setupPolicyCountdownTick(earliestPolicyDeadlineAt, (n) => (policyCountdownNow = n)));
+    $effect(() => setupPolicyCountdownTick(earliestPolicyDeadlineAt, n => (policyCountdownNow = n)));
 
     /** Close the dialog as soon as there is nothing left to show (solo after vote, tick catch-up). */
     $effect(() => {

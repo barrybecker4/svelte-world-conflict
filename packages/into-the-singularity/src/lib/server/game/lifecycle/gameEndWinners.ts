@@ -35,9 +35,7 @@ export function areAllCompaniesBankrupt(companies: CompanyCollection): boolean {
  * If multiple are tied at max, breaks tie deterministically by company id (lexicographic).
  * If none (all bankrupt), returns { tie: true }.
  */
-export function getWinnerByNetWorth(
-    companies: CompanyCollection
-): { winnerCompanyId: string } | { tie: true } {
+export function getWinnerByNetWorth(companies: CompanyCollection): { winnerCompanyId: string } | { tie: true } {
     const list = toCompanyList(companies);
     const nonBankrupt = list.filter(c => c.status === 'active');
     if (nonBankrupt.length === 0) return { tie: true };
@@ -53,9 +51,7 @@ export function getWinnerByNetWorth(
  * If exactly one company is not bankrupt, returns that company's id (the winner).
  * Otherwise returns null.
  */
-export function getSingleNonBankruptCompanyId(
-    companies: CompanyCollection
-): string | null {
+export function getSingleNonBankruptCompanyId(companies: CompanyCollection): string | null {
     const list = toCompanyList(companies);
     let winnerId: string | null = null;
     for (const company of list) {

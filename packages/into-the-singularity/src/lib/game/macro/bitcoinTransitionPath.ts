@@ -57,7 +57,8 @@ export function getBitcoinTransitionPathDecision(macro: MacroState): BitcoinTran
     }
     if (
         macro.cumulativeInflation >= CRISIS_EXTREME_CUMULATIVE_INFLATION ||
-        (macro.cumulativeInflation >= CRISIS_CUMULATIVE_INFLATION && macro.fiatConfidence < CRISIS_CUMULATIVE_INFLATION_FIAT_CAP)
+        (macro.cumulativeInflation >= CRISIS_CUMULATIVE_INFLATION &&
+            macro.fiatConfidence < CRISIS_CUMULATIVE_INFLATION_FIAT_CAP)
     ) {
         triggeredReasons.push('extreme_cumulative_inflation');
     }

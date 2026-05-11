@@ -17,8 +17,7 @@ function highSideMeanReversionAnnual(btcPriceRatio: number): number {
     const excess = btcPriceRatio - RETURN_BTC_MEAN_REVERSION_RATIO_THRESHOLD;
     const linearSpan = Math.min(excess, RETURN_BTC_MEAN_REVERSION_LINEAR_EXCESS_RANGE);
     const steepExcess = Math.max(0, excess - RETURN_BTC_MEAN_REVERSION_LINEAR_EXCESS_RANGE);
-    const raw =
-        RETURN_BTC_MEAN_REVERSION_SLOPE * linearSpan + RETURN_BTC_MEAN_REVERSION_STEEP_SLOPE * steepExcess;
+    const raw = RETURN_BTC_MEAN_REVERSION_SLOPE * linearSpan + RETURN_BTC_MEAN_REVERSION_STEEP_SLOPE * steepExcess;
     return Math.max(RETURN_BTC_MEAN_REVERSION_CAP, raw);
 }
 

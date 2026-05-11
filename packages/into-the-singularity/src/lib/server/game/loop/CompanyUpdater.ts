@@ -55,16 +55,18 @@ function shouldWaiveSharePriceDelistingForStrongFundamentals(
     if (!Number.isFinite(annualCosts) || annualCosts < 0) return false;
 
     const portfolio = company.portfolio;
-    const portfolioValue = portfolio
-        ? calculatePortfolioValue(portfolio, state.macro, state.companies)
-        : 0;
+    const portfolioValue = portfolio ? calculatePortfolioValue(portfolio, state.macro, state.companies) : 0;
     const valuation = Number.isFinite(company.valuation) ? company.valuation : 0;
     const cash = company.cash ?? 0;
     const netWorth = cash + valuation + portfolioValue - debt;
     if (netWorth <= 0) return false;
 
     const debtLight =
-        debt <= Math.max(annualCosts * DELISTING_WAIVER_MAX_DEBT_VS_ANNUAL_COSTS, netWorth * DELISTING_WAIVER_MAX_DEBT_FRACTION_OF_NET_WORTH);
+        debt <=
+        Math.max(
+            annualCosts * DELISTING_WAIVER_MAX_DEBT_VS_ANNUAL_COSTS,
+            netWorth * DELISTING_WAIVER_MAX_DEBT_FRACTION_OF_NET_WORTH
+        );
     if (!debtLight) return false;
 
     if (annualCosts <= 0) return true;

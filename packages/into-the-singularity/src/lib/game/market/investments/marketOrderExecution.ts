@@ -85,10 +85,7 @@ export function applySubThresholdBtcBuySpotSync(macro: MacroState, executionVwap
     if (cur <= 0) return;
     if (quantity === 1 && executionVwap >= cur * 5) {
         macro.assetPrices.bitcoin = executionVwap;
-    } else if (
-        executionVwap >= cur * 1.001 &&
-        executionVwap <= cur * BTC_SMALL_BUY_VWAP_SYNC_MAX_RATIO
-    ) {
+    } else if (executionVwap >= cur * 1.001 && executionVwap <= cur * BTC_SMALL_BUY_VWAP_SYNC_MAX_RATIO) {
         macro.assetPrices.bitcoin = Math.min(executionVwap, cur * BTC_SMALL_BUY_SPOT_SYNC_CAP_MULT);
     }
 }

@@ -104,7 +104,9 @@ function parseScenarios(csv: string): SingularityBatchPolicyScenario[] {
         .filter(Boolean);
     for (const t of tokens) {
         if (!SINGULARITY_BATCH_POLICY_SCENARIOS.includes(t as SingularityBatchPolicyScenario)) {
-            throw new Error(`Unknown policy scenario "${t}". Allowed: ${SINGULARITY_BATCH_POLICY_SCENARIOS.join(', ')}`);
+            throw new Error(
+                `Unknown policy scenario "${t}". Allowed: ${SINGULARITY_BATCH_POLICY_SCENARIOS.join(', ')}`
+            );
         }
     }
     return tokens as SingularityBatchPolicyScenario[];
@@ -165,18 +167,17 @@ function parseArgv(argv: string[]): {
 }
 
 function escapeHtml(s: string): string {
-    return s
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 /**
  * Format leader money for tooltips. Company books are native BTC only after the actual Bitcoin-standard
  * conversion; transitional runs are still USD-denominated, even when BTC gate data is present.
  */
-function formatReportMoneyUsdOrBtc(amount: number, macro: SingularityBatchMacroCurrencyContext | null | undefined): string {
+function formatReportMoneyUsdOrBtc(
+    amount: number,
+    macro: SingularityBatchMacroCurrencyContext | null | undefined
+): string {
     if (!macro) return formatCompactCurrency(amount);
     if (macro.monetaryStandard === 'bitcoin') {
         return formatBitcoinAmount(amount);
@@ -255,12 +256,10 @@ function pairedSlowMinusFastTechMedianYearDelta(
     if (deltas.length === 0) return null;
     deltas.sort((a, b) => a - b);
     const mid = Math.floor(deltas.length / 2);
-    return deltas.length % 2 === 0 ? ((deltas[mid - 1] ?? 0) + (deltas[mid] ?? 0)) / 2 : deltas[mid] ?? 0;
+    return deltas.length % 2 === 0 ? ((deltas[mid - 1] ?? 0) + (deltas[mid] ?? 0)) / 2 : (deltas[mid] ?? 0);
 }
 
-function renderHistogramBars(
-    rows: Array<{ scenario: SingularityBatchPolicyScenario; calendarYear: number }>
-): string {
+function renderHistogramBars(rows: Array<{ scenario: SingularityBatchPolicyScenario; calendarYear: number }>): string {
     let html = '<div class="hist-grid">';
     for (const scenario of SINGULARITY_BATCH_POLICY_SCENARIOS) {
         const years = rows.filter(r => r.scenario === scenario).map(r => r.calendarYear);
@@ -312,9 +311,7 @@ function statsSummaryTable(stats: PathBatchStats[]): string {
                     ? singularityCalendarYearFmt(s.medianBitcoinTransitionGateYear)
                     : '–';
             const btcDays =
-                s.medianBitcoinTransitionGateDays != null
-                    ? String(Math.round(s.medianBitcoinTransitionGateDays))
-                    : '–';
+                s.medianBitcoinTransitionGateDays != null ? String(Math.round(s.medianBitcoinTransitionGateDays)) : '–';
             const nw = formatSummaryLeadingMetric(s, s.avgLeadingNetWorthBtc, s.avgLeadingNetWorthUsd);
             const val = formatSummaryLeadingMetric(s, s.avgLeadingValuationBtc, s.avgLeadingValuationUsd);
             const cash = formatSummaryLeadingMetric(s, s.avgLeadingCashBtc, s.avgLeadingCashUsd);
@@ -485,9 +482,7 @@ function renderEndReasonByScenarioSvg(
 function renderHtml(payload: ReportPayload): string {
     const { meta, rows, byScenarioStats, pairedSlowMinusFastTechMedianYearDelta: paired } = payload;
     let medianCompareSvg = '';
-    const sortedStats = [...Object.values(byScenarioStats)].sort(
-        (a, b) => a.medianCalendarYear - b.medianCalendarYear
-    );
+    const sortedStats = [...Object.values(byScenarioStats)].sort((a, b) => a.medianCalendarYear - b.medianCalendarYear);
     if (sortedStats.length > 0) {
         const minY = Math.min(...sortedStats.map(s => s.medianCalendarYear));
         const maxY = Math.max(...sortedStats.map(s => s.medianCalendarYear));
@@ -531,8 +526,7 @@ function renderHtml(payload: ReportPayload): string {
                     ? `<td>${Math.round(btcD)}</td><td>${singularityCalendarYearFmt(btcY)}</td>`
                     : `<td>–</td><td>–</td>`;
             const col = scenarioColor(r.scenario);
-            const btcEmergencyPathText =
-                r.btcEmergencyPath == null ? 'N/A' : r.btcEmergencyPath ? 'true' : 'false';
+            const btcEmergencyPathText = r.btcEmergencyPath == null ? 'N/A' : r.btcEmergencyPath ? 'true' : 'false';
             const lc = r.leadingCompany;
             const macro = r.macroCurrency;
             const leadCell =
@@ -759,7 +753,9 @@ function buildReport(
     const startedAt = Date.now();
     let completedRuns = 0;
     let lastProgressAt = startedAt;
-    console.log(`Starting singularity batch: ${totalRuns} runs (${seeds.length} seeds × ${scenarios.length} scenarios)`);
+    console.log(
+        `Starting singularity batch: ${totalRuns} runs (${seeds.length} seeds × ${scenarios.length} scenarios)`
+    );
     for (const seed of seeds) {
         for (const scenario of scenarios) {
             const run =

@@ -97,8 +97,7 @@ describe('clampBitcoinStandardPortfolioNotional', () => {
 
         clampBitcoinStandardPortfolioNotional(state);
 
-        const pv =
-            holder.portfolio.stock_index * (macro.assetPrices as { stockIndex: number }).stockIndex;
+        const pv = holder.portfolio.stock_index * (macro.assetPrices as { stockIndex: number }).stockIndex;
         const cap = 2_000_000 * 5;
         expect(pv).toBeLessThanOrEqual(cap * 1.001);
         expect(holder.netWorth).toBeLessThan(cap * 1.001);

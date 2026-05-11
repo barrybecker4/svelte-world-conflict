@@ -1,9 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Company, MacroState, InvestmentOrder } from '$lib/game/types';
-import {
-    applySubThresholdBtcBuySpotSync,
-    executeMarketOrder
-} from '../../investments/marketOrderExecution';
+import { applySubThresholdBtcBuySpotSync, executeMarketOrder } from '../../investments/marketOrderExecution';
 import {
     BTC_SMALL_BUY_VWAP_SYNC_MAX_RATIO,
     BTC_SMALL_BUY_SPOT_SYNC_CAP_MULT,

@@ -86,13 +86,7 @@ export function calculateExpectedReturn(
 ): number {
     const config = assetConfigs[asset];
     const baseReturn = typeof config.baseReturn === 'function' ? config.baseReturn(macro) : config.baseReturn;
-    const adjustment = calculateTradableReturnAdjustment(
-        asset,
-        macro,
-        currentPrice,
-        gameDate,
-        simulationDaysElapsed
-    );
+    const adjustment = calculateTradableReturnAdjustment(asset, macro, currentPrice, gameDate, simulationDaysElapsed);
     const regimeMultiplier = getStructuralRegimeMultiplier(asset, macro);
     const postBtcDriftContribution = getPostBtcDriftContribution(asset, macro);
     return baseReturn + adjustment + regimeMultiplier + postBtcDriftContribution;

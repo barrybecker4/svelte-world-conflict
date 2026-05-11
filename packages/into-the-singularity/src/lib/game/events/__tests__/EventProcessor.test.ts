@@ -205,10 +205,7 @@ describe('processBlackSwanEvents', () => {
             currentDate: now,
             macro: {
                 ...minimalGameState().macro,
-                activeEvents: [
-                    activeEvent('expired_event', past),
-                    activeEvent('still_active', new Date('2031-01-01'))
-                ],
+                activeEvents: [activeEvent('expired_event', past), activeEvent('still_active', new Date('2031-01-01'))],
                 stockIndexEventFactors: { expired_event: 0.8, still_active: 0.9 }
             } as unknown as MacroState
         });

@@ -1,4 +1,9 @@
-import type { GameRecord, QuantumTTTState, OpenGameInfo } from '$lib/game/types';
+import type { AiDifficulty, GameRecord, QuantumTTTState, OpenGameInfo } from '$lib/game/types';
+
+export type CreateGameSeat =
+    | { kind: 'human'; name: string }
+    | { kind: 'open' }
+    | { kind: 'ai'; difficulty: AiDifficulty };
 
 async function handleResponse<T>(res: Response, op: string): Promise<T> {
     if (!res.ok) {
@@ -11,7 +16,13 @@ async function handleResponse<T>(res: Response, op: string): Promise<T> {
 export interface CreateGameResponse {
     gameId: string;
     playerSlotIndex: number;
-    player: { slotIndex: number; name: string; color: string; isAI: boolean };
+    player: {
+        slotIndex: number;
+        name: string;
+        color: string;
+        isAI: boolean;
+        aiDifficulty?: AiDifficulty;
+    };
     gameState: QuantumTTTState;
 }
 
@@ -27,11 +38,11 @@ export class GameApiClient {
         return handleResponse(res, 'load game');
     }
 
-    static async createGame(playerName: string): Promise<CreateGameResponse> {
+    static async createGame(seats: CreateGameSeat[]): Promise<CreateGameResponse> {
         const res = await fetch('/api/game/new', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ playerName })
+            body: JSON.stringify({ seats })
         });
         return handleResponse(res, 'create game');
     }

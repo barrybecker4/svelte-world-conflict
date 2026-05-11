@@ -194,16 +194,13 @@ export function computeAllocationFlowSnapshot(
     const weeklyEngineering = disc * (budget.engineeringPercent / 100);
     const engAdequate = getEngineeringAdequatePercent(prefs);
     const engEffectiveness = getSpendingEffectivenessMultiplier(budget.engineeringPercent, engAdequate);
-    const rawQualFromEng =
-        weeklyEngineering > 0 ? (weeklyEngineering / 1_000_000) * 0.8 * engEffectiveness : 0;
+    const rawQualFromEng = weeklyEngineering > 0 ? (weeklyEngineering / 1_000_000) * 0.8 * engEffectiveness : 0;
 
     const weeklyManufacturing = disc * (budget.manufacturingPercent / 100);
     const mfgAdequate = getManufacturingAdequatePercent(prefs);
     const mfgEffectiveness = getSpendingEffectivenessMultiplier(budget.manufacturingPercent, mfgAdequate);
-    const rawQualFromMfg =
-        weeklyManufacturing > 0 ? (weeklyManufacturing / 1_000_000) * 0.5 * mfgEffectiveness : 0;
-    const rawBrandFromMfg =
-        weeklyManufacturing > 0 ? (weeklyManufacturing / 1_000_000) * 0.3 * mfgEffectiveness : 0;
+    const rawQualFromMfg = weeklyManufacturing > 0 ? (weeklyManufacturing / 1_000_000) * 0.5 * mfgEffectiveness : 0;
+    const rawBrandFromMfg = weeklyManufacturing > 0 ? (weeklyManufacturing / 1_000_000) * 0.3 * mfgEffectiveness : 0;
 
     const q = company.productQuality;
     const b = company.brandStrength;
@@ -275,11 +272,7 @@ function snapshotMetric(snapshot: AllocationFlowSnapshot, id: AllocationImpactMe
     }
 }
 
-function favorableDirection(
-    rawDelta: number,
-    lowerIsBetter: boolean,
-    flatEps: number
-): 'up' | 'down' | 'flat' {
+function favorableDirection(rawDelta: number, lowerIsBetter: boolean, flatEps: number): 'up' | 'down' | 'flat' {
     const effective = lowerIsBetter ? -rawDelta : rawDelta;
     if (Math.abs(effective) < flatEps) {
         return 'flat';
@@ -313,15 +306,12 @@ function magnitudeForMetric(id: AllocationImpactMetricId, rawDelta: number, base
     }
 }
 
-function impactArrowFromRawDelta(
-    id: AllocationImpactMetricId,
-    rawDelta: number,
-    baseMetricValue: number
-): ImpactArrow {
-    const def = ALLOCATION_IMPACT_METRICS.find((m) => m.id === id)!;
-    const flatEps = id === 'incidentSeverity' || id === 'engineeringEfficiency' || id === 'manufacturingEfficiency'
-        ? FLAT_EPS_EFF
-        : FLAT_EPS_FLOW;
+function impactArrowFromRawDelta(id: AllocationImpactMetricId, rawDelta: number, baseMetricValue: number): ImpactArrow {
+    const def = ALLOCATION_IMPACT_METRICS.find(m => m.id === id)!;
+    const flatEps =
+        id === 'incidentSeverity' || id === 'engineeringEfficiency' || id === 'manufacturingEfficiency'
+            ? FLAT_EPS_EFF
+            : FLAT_EPS_FLOW;
     const direction = favorableDirection(rawDelta, def.lowerIsBetter, flatEps);
     return {
         delta: rawDelta,
@@ -429,16 +419,8 @@ function blendSafetyShareIndicators(
     const blendedSafe = (1 - w) * dStrainSafe + w * cumDeltaSafe;
     const blendedInc = (1 - w) * dStrainInc + w * cumDeltaInc;
 
-    out.safetyScoreDelta = impactArrowFromRawDelta(
-        'safetyScoreDelta',
-        blendedSafe,
-        baseSnapshot.safetyScoreDelta
-    );
-    out.incidentSeverity = impactArrowFromRawDelta(
-        'incidentSeverity',
-        blendedInc,
-        baseSnapshot.incidentSeverity
-    );
+    out.safetyScoreDelta = impactArrowFromRawDelta('safetyScoreDelta', blendedSafe, baseSnapshot.safetyScoreDelta);
+    out.incidentSeverity = impactArrowFromRawDelta('incidentSeverity', blendedInc, baseSnapshot.incidentSeverity);
 }
 
 function perturbBudget(budget: WeeklyBudget, slider: DiscretionarySliderId): WeeklyBudget {
@@ -475,8 +457,13 @@ export function computeMarginalImpactsForSlider(
     slider: DiscretionarySliderId
 ): Record<AllocationImpactMetricId, ImpactArrow> {
     const base = computeAllocationFlowSnapshot(company, macro, discretionaryDollars, budget);
-    const perturbed = computeAllocationFlowSnapshot(company, macro, discretionaryDollars, perturbBudget(budget, slider));
-    const ids = ALLOCATION_IMPACT_METRICS.map((m) => m.id);
+    const perturbed = computeAllocationFlowSnapshot(
+        company,
+        macro,
+        discretionaryDollars,
+        perturbBudget(budget, slider)
+    );
+    const ids = ALLOCATION_IMPACT_METRICS.map(m => m.id);
     const out = {} as Record<AllocationImpactMetricId, ImpactArrow>;
     for (const id of ids) {
         out[id] = computeImpactArrowForPair(id, base, perturbed);
@@ -503,10 +490,10 @@ export function computeCumulativeMarginalImpacts(
     budget: WeeklyBudget
 ): Record<AllocationImpactMetricId, ImpactArrow> {
     const base = computeAllocationFlowSnapshot(company, macro, discretionaryDollars, budget);
-    const perturbedSnapshots = CUMULATIVE_MARGINAL_SLIDERS.map((slider) =>
+    const perturbedSnapshots = CUMULATIVE_MARGINAL_SLIDERS.map(slider =>
         computeAllocationFlowSnapshot(company, macro, discretionaryDollars, perturbBudget(budget, slider))
     );
-    const ids = ALLOCATION_IMPACT_METRICS.map((m) => m.id);
+    const ids = ALLOCATION_IMPACT_METRICS.map(m => m.id);
     const out = {} as Record<AllocationImpactMetricId, ImpactArrow>;
     for (const id of ids) {
         const baseVal = snapshotMetric(base, id);
