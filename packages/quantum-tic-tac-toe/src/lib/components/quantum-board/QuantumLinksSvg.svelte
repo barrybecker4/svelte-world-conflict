@@ -13,6 +13,8 @@
         canPickSpooky: boolean;
         selectedCell: number | null;
         loopClosingSecondCells: number[];
+        /** Legal second endpoints for `selectedCell` (loop closers are drawn on top in green). */
+        legalSecondCells: number[];
         /** True while the board is frozen on pre-collapse cells after `playing` has begun. */
         collapseLoopHighlight?: boolean;
         /** Cells used to resolve link player colors; defaults to `quantumState.cells`. */
@@ -29,6 +31,7 @@
         canPickSpooky,
         selectedCell,
         loopClosingSecondCells,
+        legalSecondCells,
         collapseLoopHighlight = false,
         cellsForLinks = null
     }: Props = $props();
@@ -43,7 +46,20 @@
 </script>
 
 <svg class="links-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-    {#if canPickSpooky && selectedCell !== null && loopClosingSecondCells.length > 0}
+    {#if canPickSpooky && selectedCell !== null && legalSecondCells.length > 0}
+        {#each legalSecondCells.filter((t) => !loopClosingSecondCells.includes(t)) as target (target)}
+            <path
+                d={linkPath(selectedCell, target)}
+                class="link-preview-plain"
+                class:no-anim={reduceMotion}
+                fill="none"
+                stroke="#94a3b8"
+                stroke-width="1.1"
+                stroke-dasharray="4 3"
+                stroke-linecap="round"
+                stroke-opacity="0.85"
+            />
+        {/each}
         {#each loopClosingSecondCells as target (target)}
             <path
                 d={linkPath(selectedCell, target)}
@@ -121,6 +137,9 @@
         z-index: 1;
     }
     .loop-preview {
+        pointer-events: none;
+    }
+    .link-preview-plain {
         pointer-events: none;
     }
     .link-glow {

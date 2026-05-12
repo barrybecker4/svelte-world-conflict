@@ -315,6 +315,33 @@ describe('quantum tic-tac-toe logic', () => {
             expect(s1.cells[7].spooky.map(s => s.moveId).sort()).toEqual([2, 3]);
             expect(s1.collapsePendingCycleMoveIds).toEqual([2, 3]);
         });
+
+        it('many parallels stacked while three squares were open still forces collapse once only two stay open', () => {
+            const cells = freshCells();
+            let mid = 100;
+            for (let i = 0; i < 9; i++) {
+                if (i === 3 || i === 7 || i === 8) continue;
+                cells[i].classical = { player: i % 2 === 0 ? 'X' : 'O', moveId: mid++ };
+            }
+            for (let m = 1; m <= 8; m++) {
+                const pl: 'X' | 'O' = m % 2 === 1 ? 'X' : 'O';
+                cells[3].spooky.push({ player: pl, moveId: m });
+                cells[7].spooky.push({ player: pl, moveId: m });
+            }
+            cells[8].classical = { player: 'X', moveId: mid };
+            const s0: QuantumTTTState = {
+                gameId: 'triple-open-stack',
+                cells,
+                nextMoveId: 9,
+                currentPlayer: 0,
+                phase: 'playing',
+                winner: null,
+                outcomeDetail: null
+            };
+            const s1 = applySpookyMove(s0, 3, 7);
+            expect(s1.phase).toBe('collapse_choice');
+            expect(s1.collapsePendingCycleMoveIds?.length).toBe(2);
+        });
     });
 
     describe('triangle loop and collapse', () => {

@@ -166,24 +166,34 @@
     const classicalOpenCellCount = $derived(quantumState.cells.filter(c => c.classical === null).length);
     const legalSpookyPairCount = $derived(listLegalSpookyMoves(quantumState).length);
 
-    const loopClosingSecondCells = $derived.by((): number[] => {
-        if (!canPickSpooky || selectedCell === null) return [];
+    /** Legal second endpoints for the current first pick (same basis as `handleCellClick`). */
+    const spookyPickHighlight = $derived.by((): { legalSecondCells: number[]; loopClosingSecondCells: number[] } => {
+        if (!canPickSpooky || selectedCell === null) {
+            return { legalSecondCells: [], loopClosingSecondCells: [] };
+        }
         try {
+            const sel = selectedCell;
+            const legalPartners = new Set<number>();
+            for (const [a, b] of listLegalSpookyMoves(quantumState)) {
+                if (a === sel) legalPartners.add(b);
+                else if (b === sel) legalPartners.add(a);
+            }
             const candidates = listLoopClosingSecondCells(
                 quantumState.cells,
                 quantumState.nextMoveId,
-                selectedCell
+                sel
             );
-            const legalPartners = new Set<number>();
-            for (const [a, b] of listLegalSpookyMoves(quantumState)) {
-                if (a === selectedCell) legalPartners.add(b);
-                else if (b === selectedCell) legalPartners.add(a);
-            }
-            return candidates.filter(j => legalPartners.has(j));
+            const loopClosingSecondCells = candidates.filter(j => legalPartners.has(j));
+            const legalSecondCells = [...legalPartners].sort((x, y) => x - y);
+            return { legalSecondCells, loopClosingSecondCells };
         } catch {
-            return [];
+            return { legalSecondCells: [], loopClosingSecondCells: [] };
         }
     });
+
+    const legalSecondCells = $derived(spookyPickHighlight.legalSecondCells);
+    const loopClosingSecondCells = $derived(spookyPickHighlight.loopClosingSecondCells);
+    const legalSecondFromFirstCount = $derived(legalSecondCells.length);
 
     const isChooser = $derived(
         quantumState.phase === 'collapse_choice' && quantumState.chooserSlot === mySlotIndex
@@ -285,6 +295,7 @@
                         {canPickSpooky}
                         {selectedCell}
                         {loopClosingSecondCells}
+                        {legalSecondFromFirstCount}
                         {classicalOpenCellCount}
                         {legalSpookyPairCount}
                         inRail={true}
@@ -317,6 +328,7 @@
                     {canPickSpooky}
                     {selectedCell}
                     {loopClosingSecondCells}
+                    legalSecondCells={legalSecondCells}
                 />
                 <QuantumBoardGrid
                     cells={displayCells}
@@ -326,6 +338,7 @@
                     highlightedMoveIds={highlightedMoveIds}
                     {highlightedSet}
                     {loopClosingSecondCells}
+                    legalSecondCells={legalSecondCells}
                     {reduceMotion}
                     collapseMarkMotion={collapseAnim?.motion ?? null}
                     {suppressClassicalPopIn}

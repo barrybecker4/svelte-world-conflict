@@ -18,6 +18,8 @@
         highlightedMoveIds: number[];
         highlightedSet: Set<number>;
         loopClosingSecondCells: number[];
+        /** Legal second endpoints for the selected first square (subset may be loop closers). */
+        legalSecondCells: number[];
         reduceMotion: boolean;
         /** During loop-collapse animation: spooky mark motion per cell/moveId. */
         collapseMarkMotion?: Map<string, CollapseMarkMotion> | null;
@@ -36,6 +38,7 @@
         highlightedMoveIds,
         highlightedSet,
         loopClosingSecondCells,
+        legalSecondCells,
         reduceMotion,
         collapseMarkMotion = null,
         suppressClassicalPopIn = false,
@@ -63,10 +66,15 @@
                 highlightActive,
                 highlightedSet,
                 selectedCell,
-                loopClosingSecondCells
+                loopClosingSecondCells,
+                legalSecondCells
             })}
             class:link-endpoint={highlightActive && cell.spooky.some((s) => highlightedSet.has(s.moveId))}
             class:loop-closer={canPickSpooky && selectedCell !== null && loopClosingSecondCells.includes(i)}
+            class:legal-second={canPickSpooky &&
+                selectedCell !== null &&
+                legalSecondCells.includes(i) &&
+                !loopClosingSecondCells.includes(i)}
             class:cell-classical-x={cell.classical?.player === 'X'}
             class:cell-classical-o={cell.classical?.player === 'O'}
             disabled={!canPickSpooky || classicalBlocked(cell)}
@@ -176,6 +184,12 @@
     }
     .cell.loop-closer:not(.no-anim) {
         animation: loop-ring 1.1s ease-in-out infinite;
+    }
+    .cell.legal-second {
+        border-color: #64748b;
+        box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.55);
+        z-index: 1;
+        opacity: 1;
     }
     @keyframes loop-ring {
         0%,

@@ -3,6 +3,8 @@
         canPickSpooky: boolean;
         selectedCell: number | null;
         loopClosingSecondCells: number[];
+        /** Count of empty squares that form a legal spooky pair with the selected first square. */
+        legalSecondFromFirstCount: number;
         classicalOpenCellCount: number;
         legalSpookyPairCount: number;
         inRail?: boolean;
@@ -12,6 +14,7 @@
         canPickSpooky,
         selectedCell,
         loopClosingSecondCells,
+        legalSecondFromFirstCount,
         classicalOpenCellCount,
         legalSpookyPairCount,
         inRail = false
@@ -38,6 +41,11 @@
             <p class="help-warm">
                 No legal linked pairs are left from this position; the game should finish when it syncs.
             </p>
+        {:else if legalSecondFromFirstCount === 0}
+            <p class="help-warm">
+                No empty square pairs legally with square {selectedCell + 1} for the next link — tap that square
+                again to cancel, or pick a different first square.
+            </p>
         {:else if loopClosingSecondCells.length > 0}
             <p class="help-hot">
                 <span class="help-ring" aria-hidden="true"></span>
@@ -45,9 +53,9 @@
                 collapse.
             </p>
         {:else}
-            <p class="help-warm">
-                From this first square, no empty square both closes a loop and counts as a legal link — tap it again
-                to pick a different first square.
+            <p class="help-muted">
+                Dashed slate lines: second tap there is a <strong>legal link</strong> but does not close a loop yet
+                (no collapse). Green highlights only appear when a second tap would close a loop.
             </p>
         {/if}
     {/if}
@@ -86,6 +94,9 @@
     }
     .help-warm {
         color: #fde68a;
+    }
+    .help-muted {
+        color: #94a3b8;
     }
     .help-ring {
         display: inline-block;

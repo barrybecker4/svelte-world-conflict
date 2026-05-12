@@ -33,11 +33,15 @@ export function cellDimmed(
         highlightedSet: Set<number>;
         selectedCell: number | null;
         loopClosingSecondCells: number[];
+        legalSecondCells: number[];
     }
 ): boolean {
     if (!ctx.highlightActive) return false;
     if (cell.spooky.some(s => ctx.highlightedSet.has(s.moveId))) return false;
-    if (ctx.selectedCell !== null && ctx.loopClosingSecondCells.includes(i)) return false;
+    if (ctx.selectedCell !== null) {
+        if (ctx.selectedCell === i) return false;
+        if (ctx.legalSecondCells.includes(i)) return false;
+    }
     return true;
 }
 
