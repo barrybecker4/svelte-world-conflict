@@ -1,4 +1,4 @@
-/** Public game rules API; implementation lives in sibling modules under this folder. */
+/** Public game rules API; implementation lives in this directory. */
 
 export { IllegalSpookyMoveError } from './errors';
 export { WIN_LINES } from './boardConstants';

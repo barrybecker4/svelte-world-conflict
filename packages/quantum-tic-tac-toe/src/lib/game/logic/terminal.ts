@@ -1,4 +1,4 @@
-import type { CellState, PlayerMark, QuantumOutcomeDetail } from './types';
+import type { CellState, PlayerMark, QuantumOutcomeDetail } from '../types';
 import { WIN_LINES } from './boardConstants';
 
 export function evaluateTerminal(cells: CellState[]): {
