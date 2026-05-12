@@ -61,13 +61,5 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         ],
         image: '/tutorial/scoring.svg',
         imageAlt: 'Diagram explaining tie-break scoring when two rows finish together.'
-    },
-    {
-        title: 'Lobby tips',
-        content: [
-            '<strong>Play (Lobby)</strong> — join an open game.',
-            '<strong>Configure New Game</strong> — create a room and share the game ID.',
-            'You need the shared multiplayer worker running locally (same as other games in this repo).'
-        ]
     }
 ];
