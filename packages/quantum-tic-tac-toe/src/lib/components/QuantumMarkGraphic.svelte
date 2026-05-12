@@ -156,7 +156,8 @@
         right: 1px;
     }
     .mark-root.spooky.collapse-recede:not(.collapse-no-trans) {
-        animation: collapse-recede-kf 0.92s cubic-bezier(0.4, 0, 0.9, 0.35) forwards;
+        animation: collapse-recede-kf var(--collapse-mark-dur, 0.92s) cubic-bezier(0.4, 0, 0.9, 0.35)
+            forwards;
     }
     .mark-root.mini.spooky.collapse-recede:not(.collapse-no-trans) {
         animation-name: collapse-recede-kf-mini;
@@ -186,19 +187,21 @@
         }
     }
     .mark-root.spooky.collapse-resolve:not(.collapse-no-trans) {
-        animation: collapse-resolve-kf 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        animation: collapse-resolve-kf var(--collapse-mark-dur, 1s) cubic-bezier(0.22, 1, 0.36, 1)
+            forwards;
     }
     .mark-root.mini.spooky.collapse-resolve:not(.collapse-no-trans) {
         animation-name: collapse-resolve-kf-mini;
     }
     .mark-root.spooky.collapse-resolve:not(.collapse-no-trans) .mark-svg {
-        animation: collapse-resolve-svg-kf 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        animation: collapse-resolve-svg-kf var(--collapse-mark-dur, 1s) cubic-bezier(0.22, 1, 0.36, 1)
+            forwards;
     }
     .mark-root.mini.spooky.collapse-resolve:not(.collapse-no-trans) .mark-svg {
         animation-name: collapse-resolve-svg-kf-mini;
     }
     .mark-root.spooky.collapse-resolve.collapse-no-trans {
-        transform: scale(1.12);
+        transform: scale(1);
         opacity: 1;
     }
     .mark-root.spooky.collapse-resolve.collapse-no-trans .mark-svg {
@@ -214,7 +217,7 @@
             opacity: 0.5;
         }
         to {
-            transform: scale(1.22);
+            transform: scale(1);
             opacity: 1;
         }
     }
@@ -224,7 +227,7 @@
             opacity: 0.6;
         }
         to {
-            transform: scale(1.18);
+            transform: scale(1);
             opacity: 1;
         }
     }
@@ -242,7 +245,7 @@
             max-width: min(1.75rem, 68%);
         }
         to {
-            width: 82%;
+            width: 90%;
             max-width: none;
         }
     }

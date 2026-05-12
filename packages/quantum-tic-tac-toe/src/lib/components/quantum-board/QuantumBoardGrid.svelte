@@ -2,6 +2,7 @@
     import type { CellState } from '$lib/game/types';
     import type { CollapseMarkMotion } from '$lib/game/collapseAnimDiff';
     import { collapseMotionKey } from '$lib/game/collapseAnimDiff';
+    import { COLLAPSE_MARK_MOTION_MS } from '$lib/game/collapseAnimTiming';
     import QuantumMarkGraphic from '$lib/components/QuantumMarkGraphic.svelte';
     import {
         cellDimmed,
@@ -44,9 +45,13 @@
     }: Props = $props();
 
     const highlightActive = $derived(highlightedMoveIds.length > 0);
+    const collapseMotionActive = $derived(collapseMarkMotion !== null && collapseMarkMotion.size > 0);
 </script>
 
-<div class="board">
+<div
+    class="board"
+    style:--collapse-mark-dur={collapseMotionActive ? `${COLLAPSE_MARK_MOTION_MS}ms` : undefined}
+>
     {#each cells as cell, i}
         <button
             type="button"

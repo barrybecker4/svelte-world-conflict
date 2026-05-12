@@ -5,6 +5,7 @@
     import { activeMoveEndpoints, listLoopClosingSecondCells, collapseCycleMoveIds, listLegalSpookyMoves } from '$lib/game/logic';
     import type { CellState, QuantumTTTState } from '$lib/game/types';
     import { computeCollapseMarkMotion, type CollapseMarkMotion } from '$lib/game/collapseAnimDiff';
+    import { COLLAPSE_ANIM_HOLD_MS, COLLAPSE_POPIN_SUPPRESS_MS } from '$lib/game/collapseAnimTiming';
     import { classicalBlocked } from '$lib/components/boardLinkGeometry';
     import QuantumBoardStatus from '$lib/components/quantum-board/QuantumBoardStatus.svelte';
     import BoardHelpRail from '$lib/components/quantum-board/BoardHelpRail.svelte';
@@ -42,10 +43,6 @@
 
     let selectedCell = $state<number | null>(null);
     let highlightedMoveIds = $state<number[]>([]);
-
-    /** Slightly longer than mark keyframes so the final board appears after motion reads complete. */
-    const COLLAPSE_ANIM_HOLD_MS = 1100;
-    const COLLAPSE_POPIN_SUPPRESS_MS = 120;
 
     type CollapseAnimPack = {
         before: CellState[];
