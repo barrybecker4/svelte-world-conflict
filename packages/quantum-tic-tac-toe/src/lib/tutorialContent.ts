@@ -6,7 +6,8 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         content: [
             'Win by getting <strong>three locked marks</strong> in a row — any row, column, or diagonal.',
             'Only <strong>locked</strong> (solid) marks count toward a win. Fainter marks are still entangled and do not count until the board settles.',
-            'In the diagram, <strong>green borders</strong> show a winning row of locked marks (solid symbols with move numbers).'
+            'In the diagram, <strong>green borders</strong> show a winning row of locked marks (solid symbols with move numbers).',
+            'For Allan Goff’s original version of the game, see <a href="https://en.wikipedia.org/wiki/Quantum_tic-tac-toe" target="_blank" rel="noopener noreferrer">Quantum tic-tac-toe on Wikipedia</a>.'
         ],
         image: '/tutorial/goal.svg',
         imageAlt: 'Board with three locked X marks in a row, highlighted as the winning line.'
