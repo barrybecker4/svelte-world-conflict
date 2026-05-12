@@ -1,4 +1,4 @@
-import type { CellState, QuantumTTTState } from './types';
+import type { CellState, QuantumTTTState } from '../types';
 import { IllegalSpookyMoveError } from './errors';
 import { cloneCells, slotToMark } from './cellState';
 import {

@@ -1,4 +1,4 @@
-import type { CellState, CollapseOptionPreview, PlayerMark } from './types';
+import type { CellState, CollapseOptionPreview, PlayerMark } from '../types';
 import { cloneCells, cellBlocksMove, removeSpookyFromCell, placeClassical } from './cellState';
 import { activeMoveEndpoints, playerForMoveId, sameSortedEndpoints } from './spookyGraph';
 

@@ -1,4 +1,4 @@
-import type { CellState, PlayerMark, QuantumTTTState } from './types';
+import type { CellState, PlayerMark, QuantumTTTState } from '../types';
 import { cloneCells, removeSpookyFromCell } from './cellState';
 
 /** Active spooky moves: moveId -> its two cell indices */

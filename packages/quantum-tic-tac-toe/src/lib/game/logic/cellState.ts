@@ -1,4 +1,4 @@
-import type { CellState, ClassicalMark, PlayerMark, QuantumTTTState } from './types';
+import type { CellState, ClassicalMark, PlayerMark, QuantumTTTState } from '../types';
 
 export function emptyCell(): CellState {
     return { classical: null, spooky: [] };
