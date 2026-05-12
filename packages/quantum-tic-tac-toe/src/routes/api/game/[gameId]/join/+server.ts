@@ -69,6 +69,6 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             gameStarted: allSlotsFilled
         });
     } catch (error) {
-        return handleApiError(error, 'joining game');
+        return handleApiError(error, 'joining game', { platform: platform!, gameId: params.gameId });
     }
 };

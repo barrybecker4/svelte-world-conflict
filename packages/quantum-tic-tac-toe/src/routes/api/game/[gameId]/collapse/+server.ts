@@ -51,6 +51,6 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             status: updatedGame.status
         });
     } catch (error) {
-        return handleApiError(error, 'collapse choice');
+        return handleApiError(error, 'collapse choice', { platform: platform!, gameId: params.gameId });
     }
 };

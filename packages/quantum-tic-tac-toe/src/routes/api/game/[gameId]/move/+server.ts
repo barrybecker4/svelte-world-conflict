@@ -55,6 +55,6 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         if (error instanceof IllegalSpookyMoveError) {
             return json({ error: error.message }, { status: 400 });
         }
-        return handleApiError(error, 'spooky move');
+        return handleApiError(error, 'spooky move', { platform: platform!, gameId: params.gameId });
     }
 };

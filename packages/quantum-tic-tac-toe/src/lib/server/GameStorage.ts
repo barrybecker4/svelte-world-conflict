@@ -1,18 +1,30 @@
 import { KVStorage } from './KVStorage';
+import { GameStatsService } from './storage/GameStatsService';
 import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
+import { logger } from 'multiplayer-framework/shared';
 
 const OPEN_GAMES_KEY = 'qttt_open_games';
 const OPEN_GAME_MAX_AGE_MS = 20 * 60 * 1000;
 
 export class GameStorage {
     private kv: KVStorage;
+    private platform: App.Platform | null = null;
 
-    constructor(kv: KVStorage) {
+    constructor(kv: KVStorage, platform?: App.Platform) {
         this.kv = kv;
+        this.platform = platform ?? null;
     }
 
     static create(platform: App.Platform): GameStorage {
-        return new GameStorage(new KVStorage(platform));
+        return new GameStorage(new KVStorage(platform), platform);
+    }
+
+    private getStatsService(): GameStatsService | null {
+        if (!this.platform) {
+            logger.warn('No platform available for GameStatsService');
+            return null;
+        }
+        return GameStatsService.create(this.platform);
     }
 
     async getGame(gameId: string): Promise<GameRecord | null> {
@@ -30,6 +42,13 @@ export class GameStorage {
                 await this.removeFromOpenGamesList(game.gameId);
             } else if (game.status === 'PENDING') {
                 await this.addToOpenGamesList(game);
+            }
+
+            if (game.status === 'COMPLETED') {
+                const statsService = this.getStatsService();
+                if (statsService) {
+                    await statsService.recordGameCompleted(game);
+                }
             }
         }
     }
@@ -54,7 +73,14 @@ export class GameStorage {
     }
 
     private async pruneStaleGame(gameId: string): Promise<void> {
+        const game = await this.getGame(gameId);
         await this.removeFromOpenGamesList(gameId);
+        if (game && game.status !== 'COMPLETED') {
+            const statsService = this.getStatsService();
+            if (statsService) {
+                await statsService.recordGameAbandoned(gameId);
+            }
+        }
         await this.kv.delete(`qttt_game:${gameId}`);
     }
 

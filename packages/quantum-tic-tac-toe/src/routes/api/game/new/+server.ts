@@ -4,6 +4,7 @@ import { GameStorage } from '$lib/server/GameStorage';
 import { createInitialState } from '$lib/game/logic';
 import type { AiDifficulty, GameRecord, Player } from '$lib/game/types';
 import { generateGameId, handleApiError } from '$lib/server/api-utils';
+import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { PLAYER_COLORS } from '$lib/game/constants';
 
@@ -126,6 +127,9 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         const storage = GameStorage.create(platform!);
         await storage.saveGame(game);
 
+        const statsService = GameStatsService.create(platform!);
+        await statsService.recordGameStarted();
+
         WebSocketNotifications.lobbyGameCreated().catch(() => {});
 
         if (status === 'ACTIVE') {
@@ -140,6 +144,6 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             message: 'Game created'
         });
     } catch (error) {
-        return handleApiError(error, 'creating game');
+        return handleApiError(error, 'creating game', { platform: platform! });
     }
 };
