@@ -319,6 +319,28 @@ function moveIdsParallelBetween(endpoints: Map<number, [number, number]>, ua: nu
 }
 
 /**
+ * When exactly two squares lack classical marks, multiple spooky links between that same pair
+ * are redundant for play (the next placement on the pair would strip to the newest anyway).
+ * Normalizing immediately avoids huge stacked marks after a third square locked while many
+ * parallels were built on the eventual last-open pair.
+ */
+function stripExcessParallelsLastOpenPair(cells: CellState[]): void {
+    const pair = twoClassicalOpenCells(cells);
+    if (!pair) return;
+    const [ua, ub] = pair;
+    const endpoints = activeMoveEndpoints(cloneCells(cells));
+    const stacked = moveIdsParallelBetween(endpoints, ua, ub);
+    if (stacked.length <= 1) return;
+    const keep = stacked[stacked.length - 1];
+    for (const mid of stacked) {
+        if (mid === keep) continue;
+        for (let i = 0; i < 9; i++) {
+            removeSpookyFromCell(cells[i], mid);
+        }
+    }
+}
+
+/**
  * When only two squares lack classical marks, the only legal spooky link is between them.
  * A second parallel link does not close a detour cycle in the multigraph sense; we still
  * treat [existing, new] as a 2-edge cycle so collapse can run. Call with endpoints from
@@ -676,6 +698,7 @@ function finalizeAfterCollapse(
     nextMoveId: number,
     gameId: string
 ): Pick<QuantumTTTState, 'cells' | 'phase' | 'winner' | 'outcomeDetail' | 'currentPlayer' | 'nextMoveId' | 'gameId'> {
+    stripExcessParallelsLastOpenPair(newCells);
     const term = evaluateTerminal(newCells);
     const nextTurn: 0 | 1 = cycleCreatorSlot === 0 ? 1 : 0;
 
@@ -724,27 +747,15 @@ export function applySpookyMove(
     const mark = slotToMark(state.currentPlayer);
     const moveId = state.nextMoveId;
     const cells = cloneCells(state.cells);
-    const [ua, ub] = a < b ? [a, b] : [b, a];
+    stripExcessParallelsLastOpenPair(cells);
 
-    const endpointsInitial = activeMoveEndpoints(cloneCells(state.cells));
-    const onlyTwo = twoClassicalOpenCells(cells);
-    if (onlyTwo && onlyTwo[0] === ua && onlyTwo[1] === ub) {
-        const stacked = moveIdsParallelBetween(endpointsInitial, ua, ub);
-        if (stacked.length > 1) {
-            const keep = stacked[stacked.length - 1];
-            for (const mid of stacked) {
-                if (mid === keep) continue;
-                for (let i = 0; i < 9; i++) {
-                    removeSpookyFromCell(cells[i], mid);
-                }
-            }
-        }
-    }
+    const [ua, ub] = a < b ? [a, b] : [b, a];
 
     let endpointsBeforeNewEdge: Map<number, [number, number]>;
     try {
         endpointsBeforeNewEdge = activeMoveEndpoints(cloneCells(cells));
-    } catch {
+    } catch (e) {
+        if (e instanceof Error) throw e;
         throw new Error('Invalid spooky graph before move');
     }
 
