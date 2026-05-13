@@ -53,6 +53,96 @@ export function countOccupiedPendingSubmissions(game: GameRecord): number {
     return n;
 }
 
+/** Occupied humans who have not yet acknowledged "Done dwelling" during REVEAL. */
+export function countRevealDwellUnacked(game: GameRecord): number {
+    const f = game.fermi;
+    const ack = f.revealDwellAck ?? {};
+    let n = 0;
+    for (const s of occupiedSlots(game)) {
+        if (!ack[slotKey(s)]) n++;
+    }
+    return n;
+}
+
+/** Occupied humans who have not yet acknowledged "Ready to Reveal" during DISCUSSION. */
+export function countReadyToRevealUnacked(game: GameRecord): number {
+    const f = game.fermi;
+    const ack = f.readyToRevealAck ?? {};
+    let n = 0;
+    for (const s of occupiedSlots(game)) {
+        if (!ack[slotKey(s)]) n++;
+    }
+    return n;
+}
+
+/**
+ * Arms DISCUSSION `phaseEndsAt`: no countdown while 2+ players still owe ready ack; final timeout when exactly one remains.
+ * When everyone has acknowledged, sets deadline to `now` so {@link advanceFermiPhases} advances on the same tick.
+ */
+export function armDiscussionDeadline(game: GameRecord, now: number): void {
+    const f = game.fermi;
+    if (f.phase !== 'DISCUSSION') return;
+    const pending = countReadyToRevealUnacked(game);
+    if (pending === 0) {
+        f.phaseEndsAt = now;
+        return;
+    }
+    if (pending > 1) {
+        f.phaseEndsAt = now + ANSWERING_OPEN_ENDED_MS;
+        return;
+    }
+    f.phaseEndsAt = now + DISCUSSION_MS;
+}
+
+/**
+ * Marks a player ready to leave discussion. Updates deadlines and runs phase advances when appropriate.
+ */
+export function acknowledgeReadyToReveal(game: GameRecord, slotIndex: number, now: number): boolean {
+    if (!isFermiGameRecord(game) || game.status !== 'ACTIVE') return false;
+    const f = game.fermi;
+    if (f.phase !== 'DISCUSSION') return false;
+    const player = game.players.find((p) => p.slotIndex === slotIndex);
+    if (!player?.name) return false;
+    f.readyToRevealAck = { ...(f.readyToRevealAck ?? {}), [slotKey(slotIndex)]: true };
+    armDiscussionDeadline(game, now);
+    advanceFermiPhases(game, now);
+    return true;
+}
+
+/**
+ * Arms REVEAL `phaseEndsAt`: no countdown while 2+ players still owe dwelling ack; final timeout when exactly one remains.
+ * When everyone has acknowledged, sets deadline to `now` so {@link advanceFermiPhases} exits REVEAL on the same tick.
+ */
+export function armRevealDwellDeadline(game: GameRecord, now: number): void {
+    const f = game.fermi;
+    if (f.phase !== 'REVEAL') return;
+    const pending = countRevealDwellUnacked(game);
+    if (pending === 0) {
+        f.phaseEndsAt = now;
+        return;
+    }
+    if (pending > 1) {
+        f.phaseEndsAt = now + ANSWERING_OPEN_ENDED_MS;
+        return;
+    }
+    f.phaseEndsAt = now + REVEAL_DWELL_MS;
+}
+
+/**
+ * Marks a player done with reveal dwell and updates deadlines. Applies phase advances through REVEAL if appropriate.
+ */
+export function acknowledgeRevealDwell(game: GameRecord, slotIndex: number, now: number): boolean {
+    if (!isFermiGameRecord(game) || game.status !== 'ACTIVE') return false;
+    const f = game.fermi;
+    if (f.phase !== 'REVEAL') return false;
+    const player = game.players.find((p) => p.slotIndex === slotIndex);
+    if (!player?.name) return false;
+    f.revealDwellAck = { ...(f.revealDwellAck ?? {}), [slotKey(slotIndex)]: true };
+    armRevealDwellDeadline(game, now);
+    advanceFermiPhases(game, now);
+    return true;
+}
+
 export function armAnsweringPhaseDeadline(game: GameRecord, now: number): void {
     const f = game.fermi;
     if (f.phase !== 'ANSWERING') return;
@@ -116,7 +206,8 @@ function enterDiscussion(game: GameRecord, now: number): void {
     const f = game.fermi;
     f.phase = 'DISCUSSION';
     f.phaseStartedAt = now;
-    f.phaseEndsAt = now + DISCUSSION_MS;
+    f.readyToRevealAck = {};
+    armDiscussionDeadline(game, now);
 }
 
 function enterReveal(game: GameRecord, now: number): void {
@@ -124,7 +215,8 @@ function enterReveal(game: GameRecord, now: number): void {
     applyRevealScores(game);
     f.phase = 'REVEAL';
     f.phaseStartedAt = now;
-    f.phaseEndsAt = now + REVEAL_DWELL_MS;
+    f.revealDwellAck = {};
+    armRevealDwellDeadline(game, now);
 }
 
 function finishRevealDwell(game: GameRecord, now: number): void {
@@ -224,7 +316,9 @@ export function createInitialFermiState(difficulty: Difficulty, totalRounds: num
         submissions: {},
         scores: {},
         lastRoundBreakdown: null,
-        questionDeckIds: []
+        questionDeckIds: [],
+        readyToRevealAck: {},
+        revealDwellAck: {}
     };
 }
 

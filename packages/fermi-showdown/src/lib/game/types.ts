@@ -66,6 +66,10 @@ export interface FermiGameState {
     scores: Record<string, number>;
     lastRoundBreakdown: RoundBreakdown | null;
     questionDeckIds: string[];
+    /** During DISCUSSION: occupying players who tapped "Ready to Reveal" (slot index string → true). */
+    readyToRevealAck?: Record<string, true>;
+    /** During REVEAL: occupying players who tapped "Done dwelling" (slot index string → true). */
+    revealDwellAck?: Record<string, true>;
 }
 
 export interface GameRecord {

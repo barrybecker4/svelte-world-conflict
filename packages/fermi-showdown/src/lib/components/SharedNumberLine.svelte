@@ -75,6 +75,9 @@
                             <span class="range-sep"> to </span>
                             <strong title={describeFermiNumber(s.high)}>{formatFermiNumber(s.high)}</strong>
                         </span>
+                        {#if s.reasoning?.trim()}
+                            <p class="summary-reasoning">{s.reasoning}</p>
+                        {/if}
                     </li>
                 {/each}
             </ul>
@@ -210,6 +213,16 @@
     .range-sep {
         color: #71717a;
         font-weight: 400;
+    }
+
+    .summary-reasoning {
+        margin: 0.35rem 0 0;
+        padding-top: 0.45rem;
+        border-top: 1px solid #3f3f46;
+        font-size: 0.82rem;
+        line-height: 1.45;
+        color: #d4d4d8;
+        white-space: pre-wrap;
     }
 
     .scale-caption {

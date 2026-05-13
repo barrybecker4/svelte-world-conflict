@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import type { GameRecord, Player } from './types';
-import { advanceFermiPhases, beginAnsweringPhase, countOccupiedPendingSubmissions, createInitialFermiState } from './phases';
+import {
+    advanceFermiPhases,
+    acknowledgeReadyToReveal,
+    acknowledgeRevealDwell,
+    armDiscussionDeadline,
+    armRevealDwellDeadline,
+    beginAnsweringPhase,
+    countOccupiedPendingSubmissions,
+    countReadyToRevealUnacked,
+    countRevealDwellUnacked,
+    createInitialFermiState
+} from './phases';
 import { getQuestionById } from './questionBank';
-import { ANSWERING_MS, ANSWERING_OPEN_ENDED_MS } from './constants';
+import { ANSWERING_MS, ANSWERING_OPEN_ENDED_MS, DISCUSSION_MS, REVEAL_DWELL_MS } from './constants';
 
 function player(slot: number, name: string): Player {
     return { slotIndex: slot, name, color: '#fff', isAI: false };
@@ -44,7 +55,7 @@ describe('advanceFermiPhases', () => {
         const t0 = g.createdAt + 1000;
         expect(advanceFermiPhases(g, t0)).toBe(true);
         expect(g.fermi.phase).toBe('DISCUSSION');
-        expect(g.fermi.phaseEndsAt).toBeGreaterThan(t0);
+        expect(g.fermi.phaseEndsAt).toBe(t0 + ANSWERING_OPEN_ENDED_MS);
     });
 
     it('moves to DISCUSSION when a single human has submitted (solo)', () => {
@@ -54,12 +65,14 @@ describe('advanceFermiPhases', () => {
         const t0 = g.createdAt + 1000;
         expect(advanceFermiPhases(g, t0)).toBe(true);
         expect(g.fermi.phase).toBe('DISCUSSION');
+        expect(g.fermi.phaseEndsAt).toBe(t0 + DISCUSSION_MS);
     });
 
     it('creates initial fermi state', () => {
         const f = createInitialFermiState('hard', 3, 100);
         expect(f.totalRounds).toBe(3);
         expect(f.difficulty).toBe('hard');
+        expect(Object.keys(f.readyToRevealAck ?? {})).toHaveLength(0);
     });
 
     it('beginAnsweringPhase uses open deadline when multiple players still owe estimates', () => {
@@ -99,5 +112,121 @@ describe('countOccupiedPendingSubmissions (API-redacted view)', () => {
         g.fermi.submissions['0'] = { submitted: true };
         g.fermi.submissions['1'] = undefined;
         expect(countOccupiedPendingSubmissions(g)).toBe(1);
+    });
+});
+
+function gameInDiscussion(extra: Partial<GameRecord> = {}, totalRounds = 2): GameRecord {
+    const now = 4_500_000;
+    const q = getQuestionById('speed-light-ms')!;
+    const g = baseGame({
+        fermi: {
+            difficulty: 'easy',
+            totalRounds,
+            roundIndex: 0,
+            phase: 'DISCUSSION',
+            phaseStartedAt: now,
+            phaseEndsAt: now,
+            currentQuestion: { ...q },
+            submissions: {
+                '0': { guess: 1e8, low: 1e7, high: 1e9, submittedAt: now },
+                '1': { guess: 2e8, low: 2e7, high: 2e9, submittedAt: now }
+            },
+            scores: { '0': 0, '1': 0 },
+            lastRoundBreakdown: null,
+            questionDeckIds: ['speed-light-ms']
+        },
+        ...extra
+    });
+    g.fermi.readyToRevealAck = {};
+    armDiscussionDeadline(g, now);
+    return g;
+}
+
+function gameInReveal(extra: Partial<GameRecord> = {}, totalRounds = 2): GameRecord {
+    const now = 5_000_000;
+    const q = getQuestionById('speed-light-ms')!;
+    const g = baseGame({
+        fermi: {
+            difficulty: 'easy',
+            totalRounds,
+            roundIndex: 0,
+            phase: 'REVEAL',
+            phaseStartedAt: now,
+            phaseEndsAt: now,
+            currentQuestion: { ...q },
+            submissions: {
+                '0': { guess: 1e8, low: 1e7, high: 1e9, submittedAt: now },
+                '1': { guess: 2e8, low: 2e7, high: 2e9, submittedAt: now }
+            },
+            scores: { '0': 0, '1': 0 },
+            lastRoundBreakdown: {
+                roundIndex: 0,
+                bySlot: {
+                    '0': { accuracy: 1, calibration: 2, total: 3 },
+                    '1': { accuracy: 1, calibration: 2, total: 3 }
+                }
+            },
+            questionDeckIds: ['speed-light-ms']
+        },
+        ...extra
+    });
+    g.fermi.revealDwellAck = {};
+    armRevealDwellDeadline(g, now);
+    return g;
+}
+
+describe('discussion ready to reveal', () => {
+    it('uses an open-ended deadline while two occupying players owe ready acknowledgement', () => {
+        const t0 = 7_000_000;
+        const g = gameInDiscussion({}, 2);
+        expect(countReadyToRevealUnacked(g)).toBe(2);
+        armDiscussionDeadline(g, t0);
+        expect(g.fermi.phaseEndsAt).toBe(t0 + ANSWERING_OPEN_ENDED_MS);
+    });
+
+    it('arms a discussion countdown when only one player still owes acknowledgement', () => {
+        const t0 = 7_500_000;
+        const g = gameInDiscussion({}, 2);
+        acknowledgeReadyToReveal(g, 0, t0);
+        expect(countReadyToRevealUnacked(g)).toBe(1);
+        expect(g.fermi.phaseEndsAt).toBe(t0 + DISCUSSION_MS);
+        expect(g.fermi.phase).toBe('DISCUSSION');
+    });
+
+    it('moves to reveal when everyone acknowledges', () => {
+        const t0 = 8_250_000;
+        const g = gameInDiscussion({}, 2);
+        expect(acknowledgeReadyToReveal(g, 1, t0)).toBe(true);
+        expect(g.fermi.phase).toBe('DISCUSSION');
+        expect(acknowledgeReadyToReveal(g, 0, t0)).toBe(true);
+        expect(g.fermi.phase).toBe('REVEAL');
+    });
+});
+
+describe('reveal dwell', () => {
+    it('uses an open-ended deadline while two occupying players owe dwelling acknowledgement', () => {
+        const t0 = 8_000_000;
+        const g = gameInReveal({}, 2);
+        expect(countRevealDwellUnacked(g)).toBe(2);
+        armRevealDwellDeadline(g, t0);
+        expect(g.fermi.phaseEndsAt).toBe(t0 + ANSWERING_OPEN_ENDED_MS);
+    });
+
+    it('arms a countdown when only one player still owes acknowledgement', () => {
+        const t0 = 8_000_000;
+        const g = gameInReveal({}, 2);
+        acknowledgeRevealDwell(g, 0, t0);
+        expect(countRevealDwellUnacked(g)).toBe(1);
+        expect(g.fermi.phaseEndsAt).toBe(t0 + REVEAL_DWELL_MS);
+        expect(g.fermi.phase).toBe('REVEAL');
+    });
+
+    it('exits reveal when everyone acknowledges', () => {
+        const t0 = 9_000_000;
+        const g = gameInReveal({}, 2);
+        expect(acknowledgeRevealDwell(g, 0, t0)).toBe(true);
+        expect(g.fermi.phase).toBe('REVEAL');
+        expect(acknowledgeRevealDwell(g, 1, t0)).toBe(true);
+        expect(g.fermi.phase).toBe('BETWEEN_ROUNDS');
     });
 });
