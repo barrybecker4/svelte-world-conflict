@@ -7,6 +7,8 @@
         maxPlayers: number;
         isConnected?: boolean;
         showConnectionStatus?: boolean;
+        /** Shown next to the icon; default "Waiting Room" for lobbies. */
+        headline?: string;
     }
 
     let {
@@ -14,13 +16,14 @@
         playerCount,
         maxPlayers,
         isConnected = false,
-        showConnectionStatus = true
+        showConnectionStatus = true,
+        headline = 'Waiting Room'
     }: Props = $props();
 </script>
 
 <div class="header">
     <h1>
-        🎮 Waiting Room
+        🎮 {headline}
         {#if showConnectionStatus}
             <ConnectionStatus {isConnected} />
         {/if}
