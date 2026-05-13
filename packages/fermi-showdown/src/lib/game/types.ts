@@ -1,0 +1,91 @@
+export type GameStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED';
+
+export type Difficulty = 'easy' | 'medium' | 'hard';
+
+export type FermiPhase = 'ANSWERING' | 'DISCUSSION' | 'REVEAL' | 'BETWEEN_ROUNDS' | 'GAME_OVER';
+
+export interface Player {
+    slotIndex: number;
+    name: string;
+    color: string;
+    isAI?: boolean;
+}
+
+export interface Submission {
+    guess: number;
+    low: number;
+    high: number;
+    reasoning?: string;
+    submittedAt: number;
+}
+
+export interface FermiQuestion {
+    id: string;
+    category: string;
+    difficulty: Difficulty;
+    prompt: string;
+    truth: number;
+    axisMin: number;
+    axisMax: number;
+    unit?: string;
+}
+
+export type SubmissionWire =
+    | Submission
+    | { submitted: boolean; guess?: undefined; low?: undefined; high?: undefined; reasoning?: undefined };
+
+export interface RoundBreakdown {
+    roundIndex: number;
+    bySlot: Record<
+        string,
+        {
+            accuracy: number;
+            calibration: number;
+            total: number;
+        }
+    >;
+}
+
+export type FermiQuestionWithoutTruth = Omit<FermiQuestion, 'truth'>;
+
+export interface FermiGameState {
+    difficulty: Difficulty;
+    totalRounds: number;
+    /** Zero-based index of the current round question in this session */
+    roundIndex: number;
+    phase: FermiPhase;
+    phaseStartedAt: number;
+    phaseEndsAt: number;
+    currentQuestion: (FermiQuestion | FermiQuestionWithoutTruth) | null;
+    /** Slot index string -> submission */
+    submissions: Record<string, Submission | SubmissionWire | undefined>;
+    scores: Record<string, number>;
+    lastRoundBreakdown: RoundBreakdown | null;
+    questionDeckIds: string[];
+}
+
+export interface GameRecord {
+    gameId: string;
+    status: GameStatus;
+    hostSlotIndex: number;
+    maxPlayers: number;
+    players: Player[];
+    fermi: FermiGameState;
+    createdAt: number;
+    lastUpdateAt?: number;
+    activity?: { at: number; message: string }[];
+}
+
+export interface OpenGameInfo {
+    gameId: string;
+    status: string;
+    createdAt: number;
+    playerCount: number;
+    maxPlayers: number;
+    players?: Player[];
+}
+
+export interface OpenGamesList {
+    games: OpenGameInfo[];
+    lastUpdated: number;
+}

@@ -9,5 +9,5 @@ One dot per line – No chaining (e.g. a.b().c()); one dot per line, store in va
 Don't abbreviate – Use full, clear names (e.g. percentage not pct where it helps readability).
 Keep entities small – Target at most ~100 lines per file; split large modules.
 No more than two instance variables – Applies to any new classes we introduce (e.g. first-class collections).
-Methods at most ~5 lines; extract logic into small, named functions.
+Keep functions and methods very small; extract logic into small, named functions.
 First-class collections – If a type is “a collection of X”, wrap it in a dedicated type/module; avoid “collection + other instance vars” in one class.

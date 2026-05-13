@@ -1,0 +1,19 @@
+name = "fermi-showdown"
+compatibility_date = "2024-05-15"
+pages_build_output_dir = "dist"
+compatibility_flags = ["nodejs_compat"]
+
+[[kv_namespaces]]
+binding = "FERMI_SHOWDOWN_KV"
+id = "local-dev-fermi-kv"
+preview_id = "local-dev-fermi-kv"
+
+[env.preview]
+kv_namespaces = [
+    { binding = "FERMI_SHOWDOWN_KV", id = "local-dev-fermi-kv" }
+]
+
+[env.production]
+kv_namespaces = [
+    { binding = "FERMI_SHOWDOWN_KV", id = "local-dev-fermi-kv" }
+]

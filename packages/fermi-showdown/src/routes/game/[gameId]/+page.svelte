@@ -1,0 +1,578 @@
+<script lang="ts">
+    import { onMount, onDestroy } from 'svelte';
+    import { page } from '$app/stores';
+    import { goto } from '$app/navigation';
+    import { LoadingState, Button, GameInfoHeader, PlayerSlotCard, WaitingRoomStatusMessage, ConfirmationModal } from 'shared-ui';
+    import { WebSocketClient } from 'multiplayer-framework/client';
+    import { createClientStorage } from 'multiplayer-framework/shared';
+    import { GameApiClient } from '$lib/GameApiClient';
+    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+    import type { GameRecord, Submission } from '$lib/game/types';
+    import LogEstimateSliders from '$lib/components/LogEstimateSliders.svelte';
+    import SharedNumberLine from '$lib/components/SharedNumberLine.svelte';
+    import { formatFermiNumber } from '$lib/game/formatNumber';
+    import { MIN_PLAYERS } from '$lib/game/constants';
+    import { countOccupiedPendingSubmissions } from '$lib/game/phases';
+
+    const storage = createClientStorage({ prefix: 'fermi_' });
+    const WAITING_POLL_MS = 2000;
+    const PLAY_POLL_MS = 2500;
+
+    type Phase = 'loading' | 'waiting' | 'playing' | 'completed' | 'error';
+
+    let uiPhase = $state<Phase>('loading');
+    let game = $state<GameRecord | null>(null);
+    let mySlotIndex = $state<number | null>(null);
+    let error = $state<string | null>(null);
+    let wsConnected = $state(false);
+    let tick = $state(0);
+
+    let guess = $state(1000);
+    let low = $state(100);
+    let high = $state(10000);
+    let reasoning = $state('');
+
+    let wsClient: WebSocketClient<GameRecord> | null = null;
+    let waitingPollId: ReturnType<typeof setInterval> | null = null;
+    let playingPollId: ReturnType<typeof setInterval> | null = null;
+    let tickId: ReturnType<typeof setInterval> | null = null;
+    let showQuitConfirm = $state(false);
+    /** Guards against re-applying axis defaults on every poll while answering (would reset sliders). */
+    let lastAnsweringDraftKey: string | null = null;
+
+    const gameId = $derived($page.params.gameId as string);
+
+    const isHost = $derived(game != null && mySlotIndex !== null && mySlotIndex === game.hostSlotIndex);
+    const joinedCount = $derived(game?.players.filter((p) => p.name).length ?? 0);
+
+    function getSlotInfo(slotIndex: number) {
+        if (!game) return { type: 'disabled' as const, name: '', canJoin: false, color: '#6b7280' };
+        const p = game.players.find((x) => x.slotIndex === slotIndex);
+        if (!p?.name)
+            return {
+                type: 'open' as const,
+                name: 'Empty',
+                canJoin: false,
+                color: '#10b981',
+                isCurrentPlayer: false
+            };
+        return {
+            type: slotIndex === 0 ? ('creator' as const) : ('taken' as const),
+            name: p.name,
+            canJoin: false,
+            color: p.color,
+            isCurrentPlayer: mySlotIndex === slotIndex
+        };
+    }
+
+    function syncDefaultsFromQuestion() {
+        const q = game?.fermi.currentQuestion;
+        if (!q) return;
+        const lo = q.axisMin;
+        const hi = q.axisMax;
+        const mid = Math.sqrt(lo * hi);
+        guess = mid;
+        low = lo;
+        high = hi;
+    }
+
+    function answeringDraftKey(data: GameRecord): string | null {
+        if (data.fermi.phase !== 'ANSWERING' || !data.fermi.currentQuestion?.id) return null;
+        return `${data.fermi.roundIndex}:${data.fermi.currentQuestion.id}`;
+    }
+
+    async function loadGame(opts?: { silent?: boolean }) {
+        const silent = opts?.silent === true;
+        if (!silent) {
+            uiPhase = 'loading';
+            error = null;
+        }
+        try {
+            const creator = storage.loadGameCreator(gameId);
+            const slot = creator?.playerSlotIndex;
+            const api = new GameApiClient(gameId);
+            const data = await api.getGameState(slot ?? 0);
+
+            if (data.status === 'PENDING') {
+                game = data;
+                mySlotIndex = slot ?? null;
+                lastAnsweringDraftKey = null;
+                uiPhase = 'waiting';
+                connectWebSocket();
+                startWaitingPoll();
+                return;
+            }
+            if (data.status === 'ACTIVE') {
+                stopWaitingPoll();
+                game = data;
+                mySlotIndex = slot ?? null;
+                uiPhase = 'playing';
+                connectWebSocket();
+                startPlayingPoll();
+                const draftKey = answeringDraftKey(data);
+                if (data.fermi.phase === 'ANSWERING' && data.fermi.currentQuestion) {
+                    const mine = data.fermi.submissions[String(slot ?? -1)];
+                    if (mine && 'guess' in mine) {
+                        const m = mine as Submission;
+                        guess = m.guess;
+                        low = m.low;
+                        high = m.high;
+                        reasoning = m.reasoning ?? '';
+                        lastAnsweringDraftKey = draftKey;
+                    } else if (draftKey != null && draftKey !== lastAnsweringDraftKey) {
+                        syncDefaultsFromQuestion();
+                        lastAnsweringDraftKey = draftKey;
+                    }
+                } else {
+                    lastAnsweringDraftKey = null;
+                }
+                return;
+            }
+            if (data.status === 'COMPLETED') {
+                stopWaitingPoll();
+                stopPlayingPoll();
+                game = data;
+                mySlotIndex = slot ?? null;
+                lastAnsweringDraftKey = null;
+                uiPhase = 'completed';
+                return;
+            }
+            if (!silent) {
+                error = `Unexpected status: ${data.status}`;
+                uiPhase = 'error';
+            }
+        } catch (e) {
+            if (!silent) {
+                error = e instanceof Error ? e.message : 'Failed to load game';
+                uiPhase = 'error';
+            }
+        }
+    }
+
+    function connectWebSocket() {
+        if (typeof window === 'undefined' || wsClient) return;
+        wsClient = new WebSocketClient<GameRecord>(WEBSOCKET_CONFIG);
+        wsClient.onConnectionChange((c) => (wsConnected = c));
+        wsClient.onGameUpdate(() => {
+            loadGame({ silent: true }).catch(() => {});
+        });
+        wsClient.onGameStarted(() => {
+            loadGame({ silent: true }).catch(() => {});
+        });
+        wsClient.connect(gameId).catch(() => {});
+    }
+
+    function startWaitingPoll() {
+        stopWaitingPoll();
+        if (typeof window === 'undefined') return;
+        waitingPollId = setInterval(() => loadGame({ silent: true }), WAITING_POLL_MS);
+    }
+
+    function stopWaitingPoll() {
+        if (waitingPollId !== null) {
+            clearInterval(waitingPollId);
+            waitingPollId = null;
+        }
+    }
+
+    function startPlayingPoll() {
+        stopPlayingPoll();
+        if (typeof window === 'undefined') return;
+        playingPollId = setInterval(() => loadGame({ silent: true }), PLAY_POLL_MS);
+    }
+
+    function stopPlayingPoll() {
+        if (playingPollId !== null) {
+            clearInterval(playingPollId);
+            playingPollId = null;
+        }
+    }
+
+    async function handleStart() {
+        if (!isHost || mySlotIndex === null) return;
+        try {
+            const api = new GameApiClient(gameId);
+            await api.start(mySlotIndex);
+            await loadGame({ silent: true });
+        } catch (e) {
+            error = e instanceof Error ? e.message : 'Start failed';
+        }
+    }
+
+    async function handleSubmit() {
+        if (mySlotIndex === null || !game) return;
+        try {
+            const api = new GameApiClient(gameId);
+            await api.submit({
+                playerSlotIndex: mySlotIndex,
+                guess,
+                low,
+                high,
+                reasoning: reasoning.trim() || undefined
+            });
+            await loadGame({ silent: true });
+        } catch (e) {
+            error = e instanceof Error ? e.message : 'Submit failed';
+        }
+    }
+
+    async function handleHostAdvance() {
+        if (!isHost || mySlotIndex === null) return;
+        try {
+            const api = new GameApiClient(gameId);
+            await api.hostAdvance(mySlotIndex);
+            await loadGame({ silent: true });
+        } catch (e) {
+            error = e instanceof Error ? e.message : 'Advance failed';
+        }
+    }
+
+    function secsLeft(): number {
+        if (!game) return 0;
+        return Math.max(0, Math.ceil((game.fermi.phaseEndsAt - Date.now()) / 1000));
+    }
+
+    /** Reacts to `tick` so the countdown updates every second. */
+    function phaseMetaTimerLabel(): string {
+        void tick;
+        if (!game) return '';
+        if (game.fermi.phase === 'ANSWERING' && countOccupiedPendingSubmissions(game) > 1) {
+            return 'no time limit until one player is left';
+        }
+        return `${secsLeft()}s`;
+    }
+
+    function leaveToHome() {
+        showQuitConfirm = false;
+        stopWaitingPoll();
+        stopPlayingPoll();
+        wsClient?.disconnect();
+        wsClient = null;
+        goto('/');
+    }
+
+    const mySubmission = $derived.by(() => {
+        if (game == null || mySlotIndex === null) return undefined;
+        return game.fermi.submissions[String(mySlotIndex)] as Submission | { submitted?: boolean } | undefined;
+    });
+
+    const guessLocked = $derived.by(() => {
+        const m = mySubmission;
+        return !!(m && 'guess' in m);
+    });
+
+    onMount(() => {
+        loadGame();
+        tickId = setInterval(() => tick++, 1000);
+    });
+
+    onDestroy(() => {
+        stopWaitingPoll();
+        stopPlayingPoll();
+        if (tickId) clearInterval(tickId);
+        wsClient?.disconnect();
+        wsClient = null;
+    });
+</script>
+
+{#key tick}
+    <!-- re-render countdown -->
+{/key}
+
+{#if uiPhase === 'loading'}
+    <div class="game-page">
+        <LoadingState loading={true} loadingText="Loading game..." />
+    </div>
+{:else if uiPhase === 'error'}
+    <div class="game-page">
+        <p class="err">{error}</p>
+        <Button variant="secondary" onclick={() => goto('/')}>Back</Button>
+    </div>
+{:else if uiPhase === 'waiting' && game}
+    <div class="game-page">
+        <GameInfoHeader
+            {gameId}
+            playerCount={joinedCount}
+            maxPlayers={game.maxPlayers}
+            isConnected={wsConnected}
+        />
+        <WaitingRoomStatusMessage
+            openSlotsCount={game.maxPlayers - joinedCount}
+            {gameId}
+            waitingText="Host starts when ready. Share the game ID so others can fill open seats."
+        />
+        <div class="slots">
+            {#each Array.from({ length: game.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
+                <PlayerSlotCard {slotIndex} slotInfo={getSlotInfo(slotIndex)} />
+            {/each}
+        </div>
+        {#if isHost}
+            <Button variant="primary" onclick={handleStart} disabled={joinedCount < MIN_PLAYERS}>Start game</Button>
+        {/if}
+        <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
+    </div>
+{:else if (uiPhase === 'playing' || uiPhase === 'completed') && game}
+    <div class="game-page">
+        <GameInfoHeader
+            {gameId}
+            playerCount={joinedCount}
+            maxPlayers={game.maxPlayers}
+            isConnected={wsConnected}
+            headline={uiPhase === 'completed' ? 'Game over' : 'Fermi Showdown'}
+        />
+
+        {#if game.fermi.currentQuestion}
+            <section class="card">
+                <p class="meta">
+                    Round {game.fermi.roundIndex + 1} / {game.fermi.totalRounds} ·
+                    {game.fermi.phase} ·
+                    {phaseMetaTimerLabel()}
+                </p>
+                <h2 class="prompt">{game.fermi.currentQuestion.prompt}</h2>
+                {#if game.fermi.currentQuestion.unit}
+                    <p class="unit">Unit: {game.fermi.currentQuestion.unit}</p>
+                {/if}
+            </section>
+        {/if}
+
+        {#if game.status === 'ACTIVE' && game.fermi.phase === 'ANSWERING' && game.fermi.currentQuestion}
+            {#if mySlotIndex !== null}
+                <LogEstimateSliders
+                    axisMin={game.fermi.currentQuestion.axisMin}
+                    axisMax={game.fermi.currentQuestion.axisMax}
+                    bind:guess
+                    bind:low
+                    bind:high
+                    disabled={guessLocked}
+                />
+                <label class="reason">
+                    Reasoning (optional, shown in discussion)
+                    <textarea bind:value={reasoning} rows="3" disabled={guessLocked}></textarea>
+                </label>
+                {#if guessLocked}
+                    <p class="ok">You are locked in for this round.</p>
+                {:else}
+                    <Button variant="primary" onclick={handleSubmit}>Submit estimate</Button>
+                {/if}
+            {/if}
+        {:else if game.status === 'ACTIVE' && game.fermi.phase === 'DISCUSSION' && game.fermi.currentQuestion}
+            <section class="discussion-section" aria-labelledby="discussion-heading">
+                <h3 id="discussion-heading" class="section-heading">Discussion — compare estimates</h3>
+                <p class="section-lead">
+                    Everyone who submitted can see ranges and point estimates. Reasoning appears below if players added it.
+                </p>
+            </section>
+            <SharedNumberLine
+                axisMin={game.fermi.currentQuestion.axisMin}
+                axisMax={game.fermi.currentQuestion.axisMax}
+                truth={null}
+                players={game.players}
+                submissions={game.fermi.submissions}
+                showTruth={false}
+            />
+            <div class="reasons">
+                {#each game.players.filter((p) => p.name) as p}
+                    {@const s = game.fermi.submissions[String(p.slotIndex)]}
+                    {#if s && 'reasoning' in s && s.reasoning}
+                        <div class="reason-block">
+                            <strong style:color={p.color}>{p.name}</strong>
+                            <p>{s.reasoning}</p>
+                        </div>
+                    {/if}
+                {/each}
+            </div>
+            {#if isHost}
+                <Button variant="secondary" onclick={handleHostAdvance}>Skip to reveal</Button>
+            {/if}
+        {:else if game.status === 'ACTIVE' && game.fermi.phase === 'REVEAL' && game.fermi.currentQuestion && 'truth' in game.fermi.currentQuestion}
+            <h3 class="section-heading">Reveal — scores this round</h3>
+            <SharedNumberLine
+                axisMin={game.fermi.currentQuestion.axisMin}
+                axisMax={game.fermi.currentQuestion.axisMax}
+                truth={game.fermi.currentQuestion.truth}
+                players={game.players}
+                submissions={game.fermi.submissions}
+                showTruth={true}
+            />
+            <p class="truth-line">
+                Truth: <strong>{formatFermiNumber(game.fermi.currentQuestion.truth)}</strong>
+            </p>
+            {#if game.fermi.lastRoundBreakdown}
+                <ul class="breakdown">
+                    {#each Object.entries(game.fermi.lastRoundBreakdown.bySlot) as [slot, row]}
+                        {@const pl = game.players.find((p) => String(p.slotIndex) === slot)}
+                        {#if pl}
+                            <li>
+                                <span style:color={pl.color}>{pl.name}</span>: accuracy {row.accuracy}, calibration {row.calibration},
+                                round {row.total} (total {game.fermi.scores[slot] ?? 0})
+                            </li>
+                        {/if}
+                    {/each}
+                </ul>
+            {/if}
+            {#if isHost}
+                <Button variant="secondary" onclick={handleHostAdvance}>Skip dwell</Button>
+            {/if}
+        {:else if game.status === 'ACTIVE' && game.fermi.phase === 'BETWEEN_ROUNDS'}
+            <p class="meta">Next round loading… {secsLeft()}s</p>
+            {#if isHost}
+                <Button variant="secondary" onclick={handleHostAdvance}>Skip</Button>
+            {/if}
+        {/if}
+
+        {#if game.status === 'COMPLETED'}
+            <h3 class="final">Final scores</h3>
+            <ul class="board">
+                {#each game.players.filter((p) => p.name) as p}
+                    <li><span style:color={p.color}>{p.name}</span>: {game.fermi.scores[String(p.slotIndex)] ?? 0}</li>
+                {/each}
+            </ul>
+        {/if}
+
+        {#if error}
+            <p class="err">{error}</p>
+        {/if}
+        <div class="quit-row">
+            <Button variant="danger" size="sm" onclick={() => (showQuitConfirm = true)}>Quit</Button>
+        </div>
+        <ConfirmationModal
+            isOpen={showQuitConfirm}
+            title="Leave game?"
+            message="You will return to the home page. The game continues for other players."
+            confirmText="Quit"
+            cancelText="Cancel"
+            variant="danger"
+            onconfirm={leaveToHome}
+            oncancel={() => (showQuitConfirm = false)}
+        />
+    </div>
+{:else}
+    <div class="game-page">
+        <LoadingState loading={true} loadingText="Loading..." />
+    </div>
+{/if}
+
+<style>
+    .game-page {
+        min-height: 100vh;
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+        max-width: 48rem;
+        margin: 0 auto;
+    }
+    .err {
+        color: #f87171;
+        margin: 0;
+    }
+    .slots {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    .card {
+        width: 100%;
+        background: #18181b;
+        border: 1px solid #3f3f46;
+        border-radius: 0.75rem;
+        padding: 1rem;
+    }
+    .section-heading {
+        margin: 0 0 0.35rem;
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #fafafa;
+    }
+    .section-lead {
+        margin: 0 0 0.75rem;
+        font-size: 0.85rem;
+        line-height: 1.4;
+        color: #a1a1aa;
+    }
+    .discussion-section {
+        width: 100%;
+        max-width: 40rem;
+    }
+    .meta {
+        font-size: 0.8rem;
+        color: #a1a1aa;
+        margin: 0 0 0.5rem;
+    }
+    .prompt {
+        margin: 0;
+        font-size: 1.15rem;
+        line-height: 1.4;
+    }
+    .unit {
+        margin: 0.5rem 0 0;
+        font-size: 0.85rem;
+        color: #d4d4d8;
+    }
+    .reason {
+        width: 100%;
+        max-width: 32rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        font-size: 0.85rem;
+        color: #a1a1aa;
+    }
+    .reason textarea {
+        border-radius: 0.5rem;
+        border: 1px solid #52525b;
+        background: #27272a;
+        color: #fafafa;
+        padding: 0.5rem;
+    }
+    .ok {
+        color: #4ade80;
+        margin: 0;
+    }
+    .reasons {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+    .reason-block {
+        background: #18181b;
+        border: 1px solid #3f3f46;
+        border-radius: 0.5rem;
+        padding: 0.75rem;
+    }
+    .reason-block p {
+        margin: 0.35rem 0 0;
+        white-space: pre-wrap;
+    }
+    .truth-line {
+        font-size: 1.1rem;
+    }
+    .breakdown {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        width: 100%;
+        font-size: 0.9rem;
+    }
+    .breakdown li {
+        padding: 0.25rem 0;
+    }
+    .final {
+        margin: 1rem 0 0;
+    }
+    .board {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        font-size: 1rem;
+    }
+    .board li {
+        padding: 0.25rem 0;
+    }
+    .quit-row {
+        margin-top: 0.5rem;
+    }
+</style>
