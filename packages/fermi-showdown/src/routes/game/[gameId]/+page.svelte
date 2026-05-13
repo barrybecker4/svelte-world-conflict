@@ -469,18 +469,24 @@
             <p class="err">{error}</p>
         {/if}
         <div class="quit-row">
-            <Button variant="danger" size="sm" onclick={() => (showQuitConfirm = true)}>Quit</Button>
+            {#if uiPhase === 'completed'}
+                <Button variant="primary" size="sm" onclick={leaveToHome}>Play again</Button>
+            {:else}
+                <Button variant="danger" size="sm" onclick={() => (showQuitConfirm = true)}>Quit</Button>
+            {/if}
         </div>
-        <ConfirmationModal
-            isOpen={showQuitConfirm}
-            title="Leave game?"
-            message="You will return to the home page. The game continues for other players."
-            confirmText="Quit"
-            cancelText="Cancel"
-            variant="danger"
-            onconfirm={leaveToHome}
-            oncancel={() => (showQuitConfirm = false)}
-        />
+        {#if uiPhase !== 'completed'}
+            <ConfirmationModal
+                isOpen={showQuitConfirm}
+                title="Leave game?"
+                message="You will return to the home page. The game continues for other players."
+                confirmText="Quit"
+                cancelText="Cancel"
+                variant="danger"
+                onconfirm={leaveToHome}
+                oncancel={() => (showQuitConfirm = false)}
+            />
+        {/if}
     </div>
 {:else}
     <div class="game-page">
@@ -496,7 +502,8 @@
         flex-direction: column;
         align-items: center;
         gap: 1rem;
-        max-width: 48rem;
+        width: 100%;
+        max-width: min(2000px, 100%);
         margin: 0 auto;
     }
     .err {
@@ -563,7 +570,7 @@
     }
     .reason {
         width: 100%;
-        max-width: 32rem;
+        max-width: min(2000px, 100%);
         display: flex;
         flex-direction: column;
         gap: 0.35rem;

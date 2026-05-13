@@ -2,6 +2,7 @@
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
     import { Lobby, useLobbyWebSocket, Home, GameInstructionsModal, Panel, Button } from 'shared-ui';
+    import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
     import { MAX_PLAYERS, MIN_PLAYERS } from '$lib/game/constants';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
@@ -24,6 +25,7 @@
     let wsConnected = $state(false);
     let showInstructionsModal = $state(false);
     let showNewGameDialog = $state(false);
+    let showStats = $state(false);
 
     let difficulty = $state<Difficulty>('medium');
     let totalRounds = $state(5);
@@ -221,7 +223,15 @@
         }}
         onHowToPlay={() => (showInstructionsModal = true)}
         onJoin={handleJoinByGameId}
-    />
+    >
+        {#snippet statsButton()}
+            <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>Historical stats</Button>
+        {/snippet}
+
+        {#snippet statsModal()}
+            <HistoricalStatsModal bind:isOpen={showStats} />
+        {/snippet}
+    </Home>
 {:else}
     <div class="lobby-page">
         <div class="lobby-header">
