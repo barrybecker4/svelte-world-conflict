@@ -11,7 +11,7 @@
     import LogEstimateSliders from '$lib/components/LogEstimateSliders.svelte';
     import SharedNumberLine from '$lib/components/SharedNumberLine.svelte';
     import { describeFermiNumber, formatFermiNumber } from '$lib/game/formatNumber';
-    import { countOccupiedPendingSubmissions } from '$lib/game/phases';
+    import { countOccupiedPendingSubmissions, countReadyToRevealUnacked, countRevealDwellUnacked } from '$lib/game/phases';
 
     const storage = createClientStorage({ prefix: 'fermi_' });
     const WAITING_POLL_MS = 2000;
@@ -227,7 +227,35 @@
         if (game.fermi.phase === 'ANSWERING' && countOccupiedPendingSubmissions(game) > 1) {
             return 'no time limit until one player is left';
         }
+        if (game.fermi.phase === 'DISCUSSION' && countReadyToRevealUnacked(game) > 1) {
+            return 'no countdown until one player is left';
+        }
+        if (game.fermi.phase === 'REVEAL' && countRevealDwellUnacked(game) > 1) {
+            return 'no countdown until one player is left';
+        }
         return `${secsLeft()}s`;
+    }
+
+    async function handleRevealDwellDone() {
+        if (mySlotIndex === null || !game) return;
+        try {
+            const api = new GameApiClient(gameId);
+            await api.revealDwellDone(mySlotIndex);
+            await loadGame({ silent: true });
+        } catch (e) {
+            error = e instanceof Error ? e.message : 'Could not acknowledge dwelling';
+        }
+    }
+
+    async function handleReadyToReveal() {
+        if (mySlotIndex === null || !game) return;
+        try {
+            const api = new GameApiClient(gameId);
+            await api.readyToReveal(mySlotIndex);
+            await loadGame({ silent: true });
+        } catch (e) {
+            error = e instanceof Error ? e.message : 'Could not mark ready to reveal';
+        }
     }
 
     function leaveToHome() {
@@ -247,6 +275,16 @@
     const guessLocked = $derived.by(() => {
         const m = mySubmission;
         return !!(m && 'guess' in m);
+    });
+
+    const revealDwellDoneByMe = $derived.by(() => {
+        if (game == null || mySlotIndex === null) return false;
+        return game.fermi.revealDwellAck?.[String(mySlotIndex)] === true;
+    });
+
+    const readyToRevealDoneByMe = $derived.by(() => {
+        if (game == null || mySlotIndex === null) return false;
+        return game.fermi.readyToRevealAck?.[String(mySlotIndex)] === true;
     });
 
     onMount(() => {
@@ -355,7 +393,9 @@
             <section class="discussion-section" aria-labelledby="discussion-heading">
                 <h3 id="discussion-heading" class="section-heading">Discussion — compare estimates</h3>
                 <p class="section-lead">
-                    Everyone who submitted can see ranges and point estimates. Reasoning appears below if players added it.
+                    Everyone who submitted sees ranges, point estimates, and any reasoning in each summary. Tap
+                    <strong>Ready to Reveal</strong> when you are done comparing; a countdown runs only after all but one player
+                    have tapped.
                 </p>
             </section>
             <SharedNumberLine
@@ -366,19 +406,12 @@
                 submissions={game.fermi.submissions}
                 showTruth={false}
             />
-            <div class="reasons">
-                {#each game.players.filter((p) => p.name) as p}
-                    {@const s = game.fermi.submissions[String(p.slotIndex)]}
-                    {#if s && 'reasoning' in s && s.reasoning}
-                        <div class="reason-block">
-                            <strong style:color={p.color}>{p.name}</strong>
-                            <p>{s.reasoning}</p>
-                        </div>
-                    {/if}
-                {/each}
-            </div>
-            {#if isHost}
-                <Button variant="secondary" onclick={handleHostAdvance}>Skip to reveal</Button>
+            {#if mySlotIndex !== null && game.players.some((p) => p.slotIndex === mySlotIndex && p.name)}
+                {#if readyToRevealDoneByMe}
+                    <p class="dwell-wait meta">You're ready to reveal — proceeding when everyone agrees or when the last player's timer ends.</p>
+                {:else}
+                    <Button variant="secondary" onclick={handleReadyToReveal}>Ready to Reveal</Button>
+                {/if}
             {/if}
         {:else if game.status === 'ACTIVE' && game.fermi.phase === 'REVEAL' && game.fermi.currentQuestion && 'truth' in game.fermi.currentQuestion}
             <h3 class="section-heading">Reveal — scores this round</h3>
@@ -409,8 +442,12 @@
                     {/each}
                 </ul>
             {/if}
-            {#if isHost}
-                <Button variant="secondary" onclick={handleHostAdvance}>Skip dwell</Button>
+            {#if mySlotIndex !== null && game.players.some((p) => p.slotIndex === mySlotIndex && p.name)}
+                {#if revealDwellDoneByMe}
+                    <p class="dwell-wait meta">You're done dwelling — advance when everyone finishes or when the last player's timer runs out.</p>
+                {:else}
+                    <Button variant="secondary" onclick={handleRevealDwellDone}>Done dwelling</Button>
+                {/if}
             {/if}
         {:else if game.status === 'ACTIVE' && game.fermi.phase === 'BETWEEN_ROUNDS'}
             <p class="meta">Next round loading… {secsLeft()}s</p>
@@ -543,22 +580,6 @@
     .ok {
         color: #4ade80;
         margin: 0;
-    }
-    .reasons {
-        width: 100%;
-        display: flex;
-        flex-direction: column;
-        gap: 0.75rem;
-    }
-    .reason-block {
-        background: #18181b;
-        border: 1px solid #3f3f46;
-        border-radius: 0.5rem;
-        padding: 0.75rem;
-    }
-    .reason-block p {
-        margin: 0.35rem 0 0;
-        white-space: pre-wrap;
     }
     .truth-line {
         font-size: 1.1rem;

@@ -99,4 +99,30 @@ export class GameApiClient {
         });
         return handleResponse(res, 'advance phase');
     }
+
+    async revealDwellDone(playerSlotIndex: number): Promise<{ success: boolean; game: GameRecord }> {
+        const res = await fetch(`/api/game/${this.gameId}/reveal-dwell-done`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerSlotIndex })
+        });
+        if (res.status === 409) {
+            const data = (await res.json().catch(() => ({}))) as { error?: string };
+            throw new Error(data.error ?? 'Version conflict');
+        }
+        return handleResponse(res, 'done dwelling');
+    }
+
+    async readyToReveal(playerSlotIndex: number): Promise<{ success: boolean; game: GameRecord }> {
+        const res = await fetch(`/api/game/${this.gameId}/ready-to-reveal`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerSlotIndex })
+        });
+        if (res.status === 409) {
+            const data = (await res.json().catch(() => ({}))) as { error?: string };
+            throw new Error(data.error ?? 'Version conflict');
+        }
+        return handleResponse(res, 'ready to reveal');
+    }
 }
