@@ -40,19 +40,18 @@
         {#if showTruth && truth != null && truth > 0}
             <p>
                 <strong>Reveal.</strong>
-                Each row is one player. The <em>tinted bar</em> is their <strong>uncertainty range</strong> (what
-                they set as low–high on the estimate slider). The colored <em>dot</em> is their
-                <strong>point estimate</strong>. The <strong>gold line</strong> is the
-                <strong>true answer</strong>. The horizontal axis is a <strong>log scale</strong> from the
-                question’s minimum (left) to maximum (right).
+                Each card is one player. The <em>tinted bar</em> is their <strong>uncertainty range</strong> (low–high on
+                the estimate slider). The colored <em>dot</em> is their <strong>point estimate</strong>. The
+                <strong>gold line</strong> on each bar is the <strong>correct answer</strong> on the same log scale from
+                the question minimum (left) to maximum (right).
             </p>
         {:else}
             <p>
                 <strong>Discussion.</strong>
-                Compare estimates before the answer is shown. Each row is one player. The
-                <em>tinted bar</em> is their <strong>90% uncertainty range</strong>; the colored <em>dot</em> is
-                their <strong>point estimate</strong>. Positions use a <strong>log scale</strong> from min (left) to
-                max (right), matching the estimate slider. The true value is still hidden.
+                Compare estimates before the answer is shown. Each card is one player: numbers plus a
+                <strong>log-scale bar</strong> matching the estimate slider (min left, max right). The
+                <em>tinted bar</em> is their <strong>90% uncertainty range</strong>; the colored <em>dot</em> is their
+                <strong>point estimate</strong>. The answer is still hidden.
             </p>
         {/if}
     </div>
@@ -60,9 +59,13 @@
     {#if playersWithSubs.length > 0}
         <div class="summaries">
             <h4 class="summaries-sub">Numbers at a glance</h4>
+            <p class="summaries-scale-note">Same minimum and maximum as the estimate slider.</p>
             <ul class="summary-list">
                 {#each playersWithSubs as p (p.slotIndex)}
                     {@const s = subFor(p.slotIndex)!}
+                    {@const l = pct(s.low)}
+                    {@const h = pct(s.high)}
+                    {@const g = pct(s.guess)}
                     <li class="summary-item" style:--accent={p.color}>
                         <span class="summary-name">{p.name}</span>
                         <span class="summary-line">
@@ -75,49 +78,37 @@
                             <span class="range-sep"> to </span>
                             <strong title={describeFermiNumber(s.high)}>{formatFermiNumber(s.high)}</strong>
                         </span>
+                        <div class="summary-chart" role="img" aria-label="{p.name} on log scale">
+                            <div class="lane-chart">
+                                <div class="lane-axis"></div>
+                                {#if showTruth && truth != null && truth > 0}
+                                    <div
+                                        class="truth-mark"
+                                        style:left="{pct(truth)}%"
+                                        title="Answer: {describeFermiNumber(truth)}"
+                                    ></div>
+                                {/if}
+                                <div
+                                    class="band"
+                                    style:--c={p.color}
+                                    style:left="{l}%"
+                                    style:width="{Math.max(h - l, 0.35)}%"
+                                    title="{p.name} range {describeFermiNumber(s.low)} to {describeFermiNumber(s.high)}"
+                                ></div>
+                                <div
+                                    class="dot"
+                                    style:--c={p.color}
+                                    style:left="{g}%"
+                                    title="{p.name} point estimate: {describeFermiNumber(s.guess)}"
+                                ></div>
+                            </div>
+                        </div>
                         {#if s.reasoning?.trim()}
                             <p class="summary-reasoning">{s.reasoning}</p>
                         {/if}
                     </li>
                 {/each}
             </ul>
-        </div>
-
-        <p class="scale-caption">On the scale (same min–max as the estimate slider)</p>
-
-        <div class="lanes" role="img" aria-label="Player estimates on a log scale">
-            {#each playersWithSubs as p (p.slotIndex)}
-                {@const s = subFor(p.slotIndex)!}
-                {@const l = pct(s.low)}
-                {@const h = pct(s.high)}
-                {@const g = pct(s.guess)}
-                <div class="lane">
-                    <div class="lane-name" style:color={p.color}>{p.name}</div>
-                    <div class="lane-chart">
-                        <div class="lane-axis"></div>
-                        {#if showTruth && truth != null && truth > 0}
-                            <div
-                                class="truth-mark"
-                                style:left="{pct(truth)}%"
-                                title="True answer: {describeFermiNumber(truth)}"
-                            ></div>
-                        {/if}
-                        <div
-                            class="band"
-                            style:--c={p.color}
-                            style:left="{l}%"
-                            style:width="{Math.max(h - l, 0.35)}%"
-                            title="{p.name} range {describeFermiNumber(s.low)} to {describeFermiNumber(s.high)}"
-                        ></div>
-                        <div
-                            class="dot"
-                            style:--c={p.color}
-                            style:left="{g}%"
-                            title="{p.name} point estimate: {describeFermiNumber(s.guess)}"
-                        ></div>
-                    </div>
-                </div>
-            {/each}
         </div>
     {:else}
         <p class="empty">No estimates to show yet.</p>
@@ -166,11 +157,17 @@
     }
 
     .summaries-sub {
-        margin: 0 0 0.5rem;
+        margin: 0 0 0.35rem;
         font-size: 0.72rem;
         font-weight: 600;
         letter-spacing: 0.04em;
         text-transform: uppercase;
+        color: #a1a1aa;
+    }
+
+    .summaries-scale-note {
+        margin: 0 0 0.65rem;
+        font-size: 0.78rem;
         color: #a1a1aa;
     }
 
@@ -215,41 +212,8 @@
         font-weight: 400;
     }
 
-    .summary-reasoning {
-        margin: 0.35rem 0 0;
-        padding-top: 0.45rem;
-        border-top: 1px solid #3f3f46;
-        font-size: 0.82rem;
-        line-height: 1.45;
-        color: #d4d4d8;
-        white-space: pre-wrap;
-    }
-
-    .scale-caption {
-        font-size: 0.8rem;
-        color: #a1a1aa;
-        margin: 0 0 0.5rem;
-    }
-
-    .lanes {
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
-        margin-bottom: 1rem;
-    }
-
-    .lane {
-        display: grid;
-        grid-template-columns: minmax(5rem, 28%) 1fr;
-        gap: 0.75rem;
-        align-items: center;
-    }
-
-    .lane-name {
-        font-size: 0.85rem;
-        font-weight: 700;
-        line-height: 1.2;
-        word-break: break-word;
+    .summary-chart {
+        margin-top: 0.45rem;
     }
 
     .lane-chart {
@@ -302,6 +266,16 @@
         border: 2px solid #18181b;
         z-index: 2;
         box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    }
+
+    .summary-reasoning {
+        margin: 0.35rem 0 0;
+        padding-top: 0.45rem;
+        border-top: 1px solid #3f3f46;
+        font-size: 0.82rem;
+        line-height: 1.45;
+        color: #d4d4d8;
+        white-space: pre-wrap;
     }
 
     .ticks {

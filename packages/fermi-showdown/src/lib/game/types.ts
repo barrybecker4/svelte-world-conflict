@@ -32,6 +32,8 @@ export interface FermiQuestion {
     image?: string;
     /** Alt text for `image`; when omitted, the UI uses `prompt`. */
     imageAlt?: string;
+    /** Shown with the answer after reveal; stripped with `truth` before reveal in API responses. */
+    answerExplanation?: string;
 }
 
 export type SubmissionWire =
@@ -50,7 +52,7 @@ export interface RoundBreakdown {
     >;
 }
 
-export type FermiQuestionWithoutTruth = Omit<FermiQuestion, 'truth'>;
+export type FermiQuestionWithoutTruth = Omit<FermiQuestion, 'truth' | 'answerExplanation'>;
 
 export interface FermiGameState {
     difficulty: Difficulty;

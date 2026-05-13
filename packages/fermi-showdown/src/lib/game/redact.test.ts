@@ -41,5 +41,6 @@ describe('redactGameForApi', () => {
         expect(s1 && 'guess' in s1).toBe(false);
         expect(s1 && 'submitted' in s1 && s1.submitted).toBe(true);
         expect('truth' in (for0.fermi.currentQuestion ?? {})).toBe(false);
+        expect('answerExplanation' in (for0.fermi.currentQuestion ?? {})).toBe(false);
     });
 });

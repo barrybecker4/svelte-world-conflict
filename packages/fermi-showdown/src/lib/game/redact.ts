@@ -3,7 +3,7 @@ import type { GameRecord, FermiQuestion, FermiQuestionWithoutTruth, Submission, 
 function stripTruth(q: FermiQuestion | FermiQuestionWithoutTruth | null): FermiQuestionWithoutTruth | null {
     if (!q) return null;
     if (!('truth' in q)) return q;
-    const { truth: _t, ...rest } = q;
+    const { truth: _t, answerExplanation: _e, ...rest } = q;
     return rest;
 }
 
