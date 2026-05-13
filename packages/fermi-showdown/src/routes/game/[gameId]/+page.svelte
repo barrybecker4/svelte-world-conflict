@@ -408,7 +408,7 @@
                 {/if}
             {/if}
         {:else if game.status === 'ACTIVE' && game.fermi.phase === 'REVEAL' && game.fermi.currentQuestion && 'truth' in game.fermi.currentQuestion}
-            <h3 class="section-heading">Reveal — scores this round</h3>
+            <h3 class="section-heading">Reveal</h3>
             <SharedNumberLine
                 axisMin={game.fermi.currentQuestion.axisMin}
                 axisMax={game.fermi.currentQuestion.axisMax}
@@ -417,6 +417,8 @@
                 submissions={game.fermi.submissions}
                 showTruth={true}
                 unit={game.fermi.currentQuestion.unit}
+                roundBreakdown={game.fermi.lastRoundBreakdown?.bySlot ?? null}
+                cumulativeScores={game.fermi.scores}
             />
             <section class="answer-section" aria-labelledby="answer-heading">
                 <h3 id="answer-heading" class="answer-section-title">Answer</h3>
@@ -437,19 +439,6 @@
                     <p class="answer-explanation">{game.fermi.currentQuestion.answerExplanation}</p>
                 {/if}
             </section>
-            {#if game.fermi.lastRoundBreakdown}
-                <ul class="breakdown">
-                    {#each Object.entries(game.fermi.lastRoundBreakdown.bySlot) as [slot, row]}
-                        {@const pl = game.players.find((p) => String(p.slotIndex) === slot)}
-                        {#if pl}
-                            <li>
-                                <span style:color={pl.color}>{pl.name}</span>: accuracy {row.accuracy}, calibration {row.calibration},
-                                round {row.total} (total {game.fermi.scores[slot] ?? 0})
-                            </li>
-                        {/if}
-                    {/each}
-                </ul>
-            {/if}
             {#if mySlotIndex !== null && game.players.some((p) => p.slotIndex === mySlotIndex && p.name)}
                 {#if revealDwellDoneByMe}
                     <p class="dwell-wait meta">You're done dwelling — advance when everyone finishes or when the last player's timer runs out.</p>
@@ -632,16 +621,6 @@
         color: #d4d4d8;
     }
 
-    .breakdown {
-        list-style: none;
-        padding: 0;
-        margin: 0;
-        width: 100%;
-        font-size: 0.9rem;
-    }
-    .breakdown li {
-        padding: 0.25rem 0;
-    }
     .final {
         margin: 1rem 0 0;
     }
