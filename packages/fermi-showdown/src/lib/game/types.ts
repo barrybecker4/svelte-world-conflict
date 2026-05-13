@@ -28,6 +28,10 @@ export interface FermiQuestion {
     axisMin: number;
     axisMax: number;
     unit?: string;
+    /** URL path for a static illustration (e.g. `/questions/${id}.png` under `static/questions/`). */
+    image?: string;
+    /** Alt text for `image`; when omitted, the UI uses `prompt`. */
+    imageAlt?: string;
 }
 
 export type SubmissionWire =

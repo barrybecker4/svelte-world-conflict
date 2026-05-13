@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { Player, Submission } from '$lib/game/types';
-    import { formatFermiNumber } from '$lib/game/formatNumber';
+    import { describeFermiNumber, formatFermiNumber } from '$lib/game/formatNumber';
     import { valueToStep } from '$lib/client/logSliderMap';
 
     let {
@@ -67,13 +67,13 @@
                         <span class="summary-name">{p.name}</span>
                         <span class="summary-line">
                             Point estimate:
-                            <strong>{formatFermiNumber(s.guess)}</strong>
+                            <strong title={describeFermiNumber(s.guess)}>{formatFermiNumber(s.guess)}</strong>
                         </span>
                         <span class="summary-line">
                             Range (low–high):
-                            <strong>{formatFermiNumber(s.low)}</strong>
+                            <strong title={describeFermiNumber(s.low)}>{formatFermiNumber(s.low)}</strong>
                             <span class="range-sep"> to </span>
-                            <strong>{formatFermiNumber(s.high)}</strong>
+                            <strong title={describeFermiNumber(s.high)}>{formatFermiNumber(s.high)}</strong>
                         </span>
                     </li>
                 {/each}
@@ -96,7 +96,7 @@
                             <div
                                 class="truth-mark"
                                 style:left="{pct(truth)}%"
-                                title="True answer: {formatFermiNumber(truth)}"
+                                title="True answer: {describeFermiNumber(truth)}"
                             ></div>
                         {/if}
                         <div
@@ -104,13 +104,13 @@
                             style:--c={p.color}
                             style:left="{l}%"
                             style:width="{Math.max(h - l, 0.35)}%"
-                            title="{p.name} range {formatFermiNumber(s.low)}–{formatFermiNumber(s.high)}"
+                            title="{p.name} range {describeFermiNumber(s.low)} to {describeFermiNumber(s.high)}"
                         ></div>
                         <div
                             class="dot"
                             style:--c={p.color}
                             style:left="{g}%"
-                            title="{p.name} point estimate {formatFermiNumber(s.guess)}"
+                            title="{p.name} point estimate: {describeFermiNumber(s.guess)}"
                         ></div>
                     </div>
                 </div>
@@ -123,11 +123,11 @@
     <div class="ticks" aria-hidden="true">
         <div class="tick-block">
             <span class="tick-label">Scale minimum</span>
-            <span class="tick-value">{formatFermiNumber(axisMin)}</span>
+            <span class="tick-value" title={describeFermiNumber(axisMin)}>{formatFermiNumber(axisMin)}</span>
         </div>
         <div class="tick-block tick-block-end">
             <span class="tick-label">Scale maximum</span>
-            <span class="tick-value">{formatFermiNumber(axisMax)}</span>
+            <span class="tick-value" title={describeFermiNumber(axisMax)}>{formatFermiNumber(axisMax)}</span>
         </div>
     </div>
 </div>

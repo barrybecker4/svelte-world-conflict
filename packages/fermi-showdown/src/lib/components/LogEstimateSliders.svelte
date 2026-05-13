@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { formatFermiNumber } from '$lib/game/formatNumber';
+    import { describeFermiNumber, formatFermiNumber } from '$lib/game/formatNumber';
     import { stepToValue, valueToStep } from '$lib/client/logSliderMap';
 
     let {
@@ -17,6 +17,8 @@
         high: number;
         disabled?: boolean;
     } = $props();
+
+    let expanded: 'guess' | 'low' | 'high' | null = $state(null);
 
     function syncGuessFromStep(s: number) {
         let g = stepToValue(axisMin, axisMax, s);
@@ -52,11 +54,17 @@
         guess = g;
         low = lo;
     }
+
+    function toggleExpand(which: 'guess' | 'low' | 'high') {
+        if (disabled) return;
+        expanded = expanded === which ? null : which;
+    }
 </script>
 
 <div class="wrap" class:disabled>
+    <p class="tap-hint" aria-hidden="true">Tap a number to see what it means in words.</p>
     <label class="row">
-        <span>Point estimate</span>
+        <span class="row-label">Point estimate</span>
         <input
             type="range"
             min="0"
@@ -65,10 +73,22 @@
             {disabled}
             oninput={(e) => syncGuessFromStep(Number((e.target as HTMLInputElement).value))}
         />
-        <output>{formatFermiNumber(guess)}</output>
+        <span class="value-cell">
+            <button
+                type="button"
+                class="num-readout"
+                title={describeFermiNumber(guess)}
+                aria-expanded={expanded === 'guess'}
+                aria-label="Spelled-out amount for point estimate"
+                onclick={() => toggleExpand('guess')}
+            >{formatFermiNumber(guess)}</button>
+            {#if expanded === 'guess'}
+                <span class="full-desc">{describeFermiNumber(guess)}</span>
+            {/if}
+        </span>
     </label>
     <label class="row">
-        <span>Low (90%)</span>
+        <span class="row-label">Low (90%)</span>
         <input
             type="range"
             min="0"
@@ -77,10 +97,22 @@
             {disabled}
             oninput={(e) => syncLowFromStep(Number((e.target as HTMLInputElement).value))}
         />
-        <output>{formatFermiNumber(low)}</output>
+        <span class="value-cell">
+            <button
+                type="button"
+                class="num-readout"
+                title={describeFermiNumber(low)}
+                aria-expanded={expanded === 'low'}
+                aria-label="Spelled-out amount for low estimate"
+                onclick={() => toggleExpand('low')}
+            >{formatFermiNumber(low)}</button>
+            {#if expanded === 'low'}
+                <span class="full-desc">{describeFermiNumber(low)}</span>
+            {/if}
+        </span>
     </label>
     <label class="row">
-        <span>High (90%)</span>
+        <span class="row-label">High (90%)</span>
         <input
             type="range"
             min="0"
@@ -89,7 +121,19 @@
             {disabled}
             oninput={(e) => syncHighFromStep(Number((e.target as HTMLInputElement).value))}
         />
-        <output>{formatFermiNumber(high)}</output>
+        <span class="value-cell">
+            <button
+                type="button"
+                class="num-readout"
+                title={describeFermiNumber(high)}
+                aria-expanded={expanded === 'high'}
+                aria-label="Spelled-out amount for high estimate"
+                onclick={() => toggleExpand('high')}
+            >{formatFermiNumber(high)}</button>
+            {#if expanded === 'high'}
+                <span class="full-desc">{describeFermiNumber(high)}</span>
+            {/if}
+        </span>
     </label>
 </div>
 
@@ -105,20 +149,52 @@
         opacity: 0.55;
         pointer-events: none;
     }
+    .tap-hint {
+        margin: 0;
+        font-size: 0.7rem;
+        color: #71717a;
+    }
+    .value-cell {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0.25rem;
+        min-width: 0;
+    }
+    .full-desc {
+        font-size: 0.68rem;
+        line-height: 1.35;
+        color: #a1a1aa;
+        text-align: right;
+        max-width: 11rem;
+    }
+    .num-readout {
+        margin: 0;
+        padding: 0;
+        border: none;
+        background: none;
+        font: inherit;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        color: #a5f3fc;
+        cursor: pointer;
+        text-decoration: underline dotted;
+        text-underline-offset: 2px;
+    }
+    .wrap.disabled .num-readout {
+        cursor: default;
+        text-decoration: none;
+    }
     .row {
         display: grid;
         grid-template-columns: 7rem 1fr 5rem;
         gap: 0.5rem;
-        align-items: center;
+        align-items: start;
         font-size: 0.875rem;
     }
-    .row span {
+    .row-label {
         color: #d4d4d8;
-    }
-    output {
-        text-align: right;
-        font-variant-numeric: tabular-nums;
-        color: #a5f3fc;
+        padding-top: 0.2rem;
     }
     input[type='range'] {
         width: 100%;
