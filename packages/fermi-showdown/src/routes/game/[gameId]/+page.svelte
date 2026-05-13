@@ -423,12 +423,24 @@
                 submissions={game.fermi.submissions}
                 showTruth={true}
             />
-            <p class="truth-line">
-                Truth:
-                <strong title={describeFermiNumber(game.fermi.currentQuestion.truth)}
-                    >{formatFermiNumber(game.fermi.currentQuestion.truth)}</strong
-                >
-            </p>
+            <section class="answer-section" aria-labelledby="answer-heading">
+                <h3 id="answer-heading" class="answer-section-title">Answer</h3>
+                <p class="answer-value">
+                    <strong title={describeFermiNumber(game.fermi.currentQuestion.truth)}
+                        >{formatFermiNumber(game.fermi.currentQuestion.truth)}</strong
+                    >
+                    {#if game.fermi.currentQuestion.unit}
+                        <span class="answer-unit">{game.fermi.currentQuestion.unit}</span>
+                    {/if}
+                </p>
+                {#if game.fermi.currentQuestion.answerExplanation?.trim()}
+                    <p class="answer-explanation">{game.fermi.currentQuestion.answerExplanation}</p>
+                {:else}
+                    <p class="answer-explanation answer-explanation-fallback">
+                        This is the reference value used for scoring this round.
+                    </p>
+                {/if}
+            </section>
             {#if game.fermi.lastRoundBreakdown}
                 <ul class="breakdown">
                     {#each Object.entries(game.fermi.lastRoundBreakdown.bySlot) as [slot, row]}
@@ -588,8 +600,52 @@
         color: #4ade80;
         margin: 0;
     }
-    .truth-line {
-        font-size: 1.1rem;
+    .answer-section {
+        margin: 1.25rem auto 1rem;
+        padding: 1rem 1.1rem;
+        background: #18181b;
+        border: 1px solid #3f3f46;
+        border-radius: 0.5rem;
+        max-width: 40rem;
+    }
+
+    .answer-section-title {
+        margin: 0 0 0.5rem;
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #a1a1aa;
+    }
+
+    .answer-value {
+        margin: 0 0 0.65rem;
+        font-size: 1.25rem;
+        line-height: 1.3;
+        color: #fafafa;
+    }
+
+    .answer-value strong {
+        font-weight: 700;
+    }
+
+    .answer-unit {
+        margin-left: 0.35rem;
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: #a1a1aa;
+    }
+
+    .answer-explanation {
+        margin: 0;
+        font-size: 0.9rem;
+        line-height: 1.5;
+        color: #d4d4d8;
+    }
+
+    .answer-explanation-fallback {
+        color: #a1a1aa;
+        font-style: italic;
     }
     .breakdown {
         list-style: none;

@@ -9,7 +9,8 @@
         "axisMax": 100000000,
         "unit": "km",
         "image": "/questions/rivers-km.png",
-        "imageAlt": "Stylized globe with winding blue rivers representing total river length on Earth"
+        "imageAlt": "Stylized globe with winding blue rivers representing total river length on Earth",
+        "answerExplanation": "Hydrologists sum mapped river channels and major tributaries; combined lengths of rivers worldwide land near a few million kilometres."
     },
     {
         "id": "bacteria-human",
@@ -18,10 +19,11 @@
         "prompt": "Roughly how many bacteria live in or on a typical adult human body?",
         "truth": 390000000000000,
         "axisMin": 1000000000000,
-        "axisMax": 1e16,
+        "axisMax": 10000000000000000,
         "unit": "count",
         "image": "/questions/bacteria-human.png",
-        "imageAlt": "Human silhouette beside many tiny green microbes"
+        "imageAlt": "Human silhouette beside many tiny green microbes",
+        "answerExplanation": "Microbiome surveys (gut, skin, mouth, etc.) typically infer on the order of 10^13–10^14 prokaryotic cells associated with an adult body; this value is a rounded central estimate."
     },
     {
         "id": "mcd-revenue",
@@ -33,7 +35,8 @@
         "axisMax": 1000000000000,
         "unit": "USD",
         "image": "/questions/mcd-revenue.png",
-        "imageAlt": "Stylized burger and dollar sign suggesting restaurant chain revenue"
+        "imageAlt": "Stylized burger and dollar sign suggesting restaurant chain revenue",
+        "answerExplanation": "McDonald’s reports tens of billions USD in annual systemwide sales; company revenue is in that same order of magnitude for recent fiscal years."
     },
     {
         "id": "atoms-grain-sand",
@@ -41,11 +44,12 @@
         "difficulty": "medium",
         "prompt": "Atoms in a single coarse grain of sand (order of magnitude)",
         "truth": 50000000000000000000,
-        "axisMin": 1e18,
-        "axisMax": 1e24,
+        "axisMin": 1000000000000000000,
+        "axisMax": 1e+24,
         "unit": "count",
         "image": "/questions/atoms-grain-sand.png",
-        "imageAlt": "Single grain of sand with magnified dots representing atoms"
+        "imageAlt": "Single grain of sand with magnified dots representing atoms",
+        "answerExplanation": "A coarse sand grain is on the order of 1 mm³ of silica; Avogadro-scale counting gives roughly 10^19–10^20 atoms, so ~10^20 is a fair round estimate."
     },
     {
         "id": "books-gutenberg",
@@ -57,7 +61,8 @@
         "axisMax": 10000000000,
         "unit": "books",
         "image": "/questions/books-gutenberg.png",
-        "imageAlt": "Stacks of colored books suggesting total books printed since printing press era"
+        "imageAlt": "Stacks of colored books suggesting total books printed since printing press era",
+        "answerExplanation": "ISBN databases and national bibliographies suggest on the order of 10^8 distinct titles ever published, cumulative since printing."
     },
     {
         "id": "youtube-daily",
@@ -69,7 +74,8 @@
         "axisMax": 10000000,
         "unit": "videos/day",
         "image": "/questions/youtube-daily.png",
-        "imageAlt": "Video player frame with red play triangle suggesting daily uploads"
+        "imageAlt": "Video player frame with red play triangle suggesting daily uploads",
+        "answerExplanation": "Platform-scale uploads are in the hundreds of thousands to low millions per day; ~5×10^5 is a defensible order-of-magnitude midpoint."
     },
     {
         "id": "b747-loaded-kg",
@@ -81,7 +87,8 @@
         "axisMax": 1000000,
         "unit": "kg",
         "image": "/questions/b747-loaded-kg.png",
-        "imageAlt": "Side view of a large passenger jet airplane"
+        "imageAlt": "Side view of a large passenger jet airplane",
+        "answerExplanation": "Public specs for the 747-400 list maximum takeoff weight around 400 tonnes (order 4×10^5 kg)."
     },
     {
         "id": "piano-tuners-chicago",
@@ -93,7 +100,8 @@
         "axisMax": 10000,
         "unit": "people",
         "image": "/questions/piano-tuners-chicago.png",
-        "imageAlt": "Piano keyboard with tuning lever suggesting piano tuners in a city"
+        "imageAlt": "Piano keyboard with tuning lever suggesting piano tuners in a city",
+        "answerExplanation": "Classic Fermi decomposition (pianos, tuning frequency, working hours) lands near 10^2 tuners for a metro of Chicago’s size."
     },
     {
         "id": "stars-milky-way",
@@ -102,10 +110,11 @@
         "prompt": "Stars in the Milky Way galaxy (order of magnitude)",
         "truth": 200000000000,
         "axisMin": 10000000000,
-        "axisMax": 1e15,
+        "axisMax": 1000000000000000,
         "unit": "stars",
         "image": "/questions/stars-milky-way.png",
-        "imageAlt": "Spiral galaxy shape with many stars"
+        "imageAlt": "Spiral galaxy shape with many stars",
+        "answerExplanation": "Gaia and star-count models constrain the Galaxy to a few hundred billion stars; ~2×10^11 is a common rounded figure."
     },
     {
         "id": "grains-sand-earth",
@@ -113,11 +122,12 @@
         "difficulty": "hard",
         "prompt": "Grains of sand on Earth's beaches (very rough order of magnitude)",
         "truth": 7000000000000000000,
-        "axisMin": 1e15,
-        "axisMax": 1e22,
+        "axisMin": 1000000000000000,
+        "axisMax": 1e+22,
         "unit": "grains",
         "image": "/questions/grains-sand-earth.png",
-        "imageAlt": "Beach with countless sand grains and sun"
+        "imageAlt": "Beach with countless sand grains and sun",
+        "answerExplanation": "Beach sand volume times grain density gives a very rough 10^18–10^19 grains globally; ~10^19 is a typical back-of-envelope."
     },
     {
         "id": "heartbeats-life",
@@ -129,7 +139,8 @@
         "axisMax": 10000000000,
         "unit": "beats",
         "image": "/questions/heartbeats-life.png",
-        "imageAlt": "Heart symbol with heartbeat line graph"
+        "imageAlt": "Heart symbol with heartbeat line graph",
+        "answerExplanation": "At ~1 Hz average over ~80 years you get about 2.5×10^9 beats; a bit higher with childhood rates yields ~3×10^9."
     },
     {
         "id": "google-searches-day",
@@ -141,7 +152,8 @@
         "axisMax": 100000000000,
         "unit": "searches/day",
         "image": "/questions/google-searches-day.png",
-        "imageAlt": "Magnifying glass and letter G suggesting web searches"
+        "imageAlt": "Magnifying glass and letter G suggesting web searches",
+        "answerExplanation": "Industry estimates for daily web searches put Google’s share in the single-digit billions per day."
     },
     {
         "id": "speed-light-ms",
@@ -153,7 +165,8 @@
         "axisMax": 1000000000,
         "unit": "m/s",
         "image": "/questions/speed-light-ms.png",
-        "imageAlt": "Bright beam or lightning suggesting speed of light"
+        "imageAlt": "Bright beam or lightning suggesting speed of light",
+        "answerExplanation": "The defined vacuum value is 299,792,458 m/s exactly (SI definition ties the metre to this constant)."
     },
     {
         "id": "wikipedia-articles",
@@ -165,7 +178,8 @@
         "axisMax": 100000000,
         "unit": "articles",
         "image": "/questions/wikipedia-articles.png",
-        "imageAlt": "Globe puzzle motif suggesting encyclopedia articles"
+        "imageAlt": "Globe puzzle motif suggesting encyclopedia articles",
+        "answerExplanation": "The English Wikipedia passed several million articles in the 2020s; ~7×10^6 matches public article counts."
     },
     {
         "id": "roman-empire-pop",
@@ -177,7 +191,8 @@
         "axisMax": 1000000000,
         "unit": "people",
         "image": "/questions/roman-empire-pop.png",
-        "imageAlt": "Classical columns and helmet suggesting ancient Rome population"
+        "imageAlt": "Classical columns and helmet suggesting ancient Rome population",
+        "answerExplanation": "Demographic reconstructions for imperial territory at peak suggest on the order of 10^7 people."
     },
     {
         "id": "cells-human",
@@ -185,11 +200,12 @@
         "difficulty": "medium",
         "prompt": "Human cells in an adult body (order of magnitude)",
         "truth": 30000000000000,
-        "axisMin": 1e12,
-        "axisMax": 1e16,
+        "axisMin": 1000000000000,
+        "axisMax": 10000000000000000,
         "unit": "cells",
         "image": "/questions/cells-human.png",
-        "imageAlt": "Outline figure beside grid of oval cells"
+        "imageAlt": "Outline figure beside grid of oval cells",
+        "answerExplanation": "Recent reviews revise earlier “10^14 cells” estimates downward; ~3×10^13 total human cells is in line with current summaries."
     },
     {
         "id": "ants-biomass-humans",
@@ -201,7 +217,8 @@
         "axisMax": 10000,
         "unit": "× one human",
         "image": "/questions/ants-biomass-humans.png",
-        "imageAlt": "Balance concept with one person and many ants representing biomass comparison"
+        "imageAlt": "Balance concept with one person and many ants representing biomass comparison",
+        "answerExplanation": "Biomass meta-analyses compare total ant dry carbon to one human’s mass; the ratio often comes out within an order of magnitude of 10×."
     },
     {
         "id": "atlantic-width-km",
@@ -213,7 +230,8 @@
         "axisMax": 100000,
         "unit": "km",
         "image": "/questions/atlantic-width-km.png",
-        "imageAlt": "Two landmasses separated by blue ocean channel"
+        "imageAlt": "Two landmasses separated by blue ocean channel",
+        "answerExplanation": "The narrow Central American–Africa gap is a few thousand km; ~2×10^3 km is the right scale."
     },
     {
         "id": "iphone-sales-year",
@@ -225,19 +243,21 @@
         "axisMax": 1000000000,
         "unit": "phones/year",
         "image": "/questions/iphone-sales-year.png",
-        "imageAlt": "Smartphone outline suggesting phones sold per year"
+        "imageAlt": "Smartphone outline suggesting phones sold per year",
+        "answerExplanation": "Apple ships on the order of 10^8 iPhones per fiscal year in recent years."
     },
     {
         "id": "photons-sun-earth",
         "category": "Physics",
         "difficulty": "hard",
         "prompt": "Solar photons striking Earth per second (order of magnitude)",
-        "truth": 1000000000000000000000000000000000,
-        "axisMin": 1e35,
-        "axisMax": 1e50,
+        "truth": 1e+33,
+        "axisMin": 1e+35,
+        "axisMax": 1e+50,
         "unit": "photons/s",
         "image": "/questions/photons-sun-earth.png",
-        "imageAlt": "Sun emitting rays toward planet Earth"
+        "imageAlt": "Sun emitting rays toward planet Earth",
+        "answerExplanation": "Roughly: solar power intercepted by Earth (~10^17 W) divided by a typical optical photon energy (~10^-19 J) gives order 10^33–10^36 photons per second depending on spectrum; this deck value rounds within that band."
     },
     {
         "id": "netflix-subscribers",
@@ -249,7 +269,8 @@
         "axisMax": 1000000000,
         "unit": "subscribers",
         "image": "/questions/netflix-subscribers.png",
-        "imageAlt": "Television screen with play icon suggesting streaming subscribers"
+        "imageAlt": "Television screen with play icon suggesting streaming subscribers",
+        "answerExplanation": "Public subscriber disclosures for Netflix land in the mid–hundreds of millions in the mid-2020s."
     },
     {
         "id": "hair-growth-m",
@@ -261,7 +282,8 @@
         "axisMax": 1000,
         "unit": "km",
         "image": "/questions/hair-growth-m.png",
-        "imageAlt": "Head with long hair strands and ruler suggesting lifetime hair length"
+        "imageAlt": "Head with long hair strands and ruler suggesting lifetime hair length",
+        "answerExplanation": "Scalp hair grows ~1 cm/month; over ~80 years that is kilometres of length if never cut — on the order of 10^1 km."
     },
     {
         "id": "library-congress-books",
@@ -273,19 +295,21 @@
         "axisMax": 10000000000,
         "unit": "items",
         "image": "/questions/library-congress-books.png",
-        "imageAlt": "Classical building facade with shelves of books"
+        "imageAlt": "Classical building facade with shelves of books",
+        "answerExplanation": "The Library of Congress cites collection items on the order of 10^8 including books and other formats."
     },
     {
         "id": "drops-ocean",
         "category": "Surprising",
         "difficulty": "hard",
         "prompt": "Drops of water in Earth's oceans (if 0.05 ml per drop, order of magnitude)",
-        "truth": 200000000000000000000000,
-        "axisMin": 1e20,
-        "axisMax": 1e28,
+        "truth": 2e+23,
+        "axisMin": 100000000000000000000,
+        "axisMax": 1e+28,
         "unit": "drops",
         "image": "/questions/drops-ocean.png",
-        "imageAlt": "Ocean waves with water drops suggesting counting drops in the sea"
+        "imageAlt": "Ocean waves with water drops suggesting counting drops in the sea",
+        "answerExplanation": "Ocean volume (~10^21 L) divided by a 0.05 ml drop size gives roughly 10^22–10^25 drops; ~10^23 is a central estimate."
     },
     {
         "id": "emails-day",
@@ -294,10 +318,11 @@
         "prompt": "Business emails sent per day worldwide (~2025, order of magnitude)",
         "truth": 300000000000,
         "axisMin": 1000000000,
-        "axisMax": 1e15,
+        "axisMax": 1000000000000000,
         "unit": "emails/day",
         "image": "/questions/emails-day.png",
-        "imageAlt": "Many overlapping envelopes suggesting daily email volume"
+        "imageAlt": "Many overlapping envelopes suggesting daily email volume",
+        "answerExplanation": "Radicati-style market estimates put global business email volume in the hundreds of billions per day."
     },
     {
         "id": "moon-distance-m",
@@ -309,7 +334,8 @@
         "axisMax": 10000000000,
         "unit": "m",
         "image": "/questions/moon-distance-m.png",
-        "imageAlt": "Earth and Moon connected by dashed line for distance"
+        "imageAlt": "Earth and Moon connected by dashed line for distance",
+        "answerExplanation": "The mean Earth–Moon distance is about 384,400 km, i.e. 3.844×10^8 m (well-measured by laser ranging)."
     },
     {
         "id": "trees-earth",
@@ -318,10 +344,11 @@
         "prompt": "Trees on Earth (~2022 global satellite-based estimate, order of magnitude)",
         "truth": 3000000000000,
         "axisMin": 1000000000,
-        "axisMax": 1e16,
+        "axisMax": 10000000000000000,
         "unit": "trees",
         "image": "/questions/trees-earth.png",
-        "imageAlt": "Globe patch with many green trees"
+        "imageAlt": "Globe patch with many green trees",
+        "answerExplanation": "Satellite-based forest mapping (e.g. Crowther et al.–style estimates) supports roughly 3×10^12 trees globally."
     },
     {
         "id": "covid-tests-day-peak",
@@ -333,6 +360,7 @@
         "axisMax": 1000000000,
         "unit": "tests/day",
         "image": "/questions/covid-tests-day-peak.png",
-        "imageAlt": "Test tube with liquid suggesting PCR testing volume"
+        "imageAlt": "Test tube with liquid suggesting PCR testing volume",
+        "answerExplanation": "Peak pandemic testing surges reached tens of millions of PCR/antigen tests reported per day worldwide at the highest waves."
     }
 ]
