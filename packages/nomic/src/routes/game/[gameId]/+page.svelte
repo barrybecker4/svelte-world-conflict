@@ -2,7 +2,14 @@
     import { onMount, onDestroy } from 'svelte';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
-    import { LoadingState, Button, GameInfoHeader, PlayerSlotCard, WaitingRoomStatusMessage } from 'shared-ui';
+    import {
+        LoadingState,
+        Button,
+        GameInfoHeader,
+        PlayerSlotCard,
+        WaitingRoomStatusMessage,
+        ConfirmationModal
+    } from 'shared-ui';
     import { WebSocketClient } from 'multiplayer-framework/client';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
@@ -26,6 +33,7 @@
     let pollId: ReturnType<typeof setInterval> | null = null;
     let clock = $state(0);
     let clockId: ReturnType<typeof setInterval> | null = null;
+    let showQuitConfirm = $state(false);
 
     const gameId = $derived($page.params.gameId as string);
 
@@ -194,6 +202,13 @@
         return m > 0 ? `${m}m ${r}s` : `${r}s`;
     }
 
+    function leaveToHome() {
+        showQuitConfirm = false;
+        wsClient?.disconnect();
+        wsClient = null;
+        goto('/');
+    }
+
     onMount(() => {
         loadGame();
         clockId = setInterval(() => {
@@ -317,7 +332,19 @@
         </section>
 
         {#if actionError}<p class="err">{actionError}</p>{/if}
-        <Button variant="ghost" onclick={() => goto('/')}>Lobby</Button>
+        <div class="quit-row">
+            <Button variant="danger" size="sm" onclick={() => (showQuitConfirm = true)}>Quit</Button>
+        </div>
+        <ConfirmationModal
+            isOpen={showQuitConfirm}
+            title="Leave game?"
+            message="You will return to the home page. The game continues for other players."
+            confirmText="Quit"
+            cancelText="Cancel"
+            variant="danger"
+            onconfirm={leaveToHome}
+            oncancel={() => (showQuitConfirm = false)}
+        />
     </div>
 {:else}
     <div class="page">
@@ -491,5 +518,9 @@
         overflow: auto;
         padding-left: 1.2rem;
         margin: 0;
+    }
+    .quit-row {
+        align-self: flex-end;
+        margin-top: 0.25rem;
     }
 </style>
