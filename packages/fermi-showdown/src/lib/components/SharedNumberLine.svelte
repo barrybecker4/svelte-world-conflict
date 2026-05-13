@@ -41,7 +41,7 @@
             <p>
                 <strong>Reveal.</strong>
                 Each row is one player. The <em>tinted bar</em> is their <strong>uncertainty range</strong> (what
-                they set as low–high on the sliders). The colored <em>dot</em> is their
+                they set as low–high on the estimate slider). The colored <em>dot</em> is their
                 <strong>point estimate</strong>. The <strong>gold line</strong> is the
                 <strong>true answer</strong>. The horizontal axis is a <strong>log scale</strong> from the
                 question’s minimum (left) to maximum (right).
@@ -52,7 +52,7 @@
                 Compare estimates before the answer is shown. Each row is one player. The
                 <em>tinted bar</em> is their <strong>90% uncertainty range</strong>; the colored <em>dot</em> is
                 their <strong>point estimate</strong>. Positions use a <strong>log scale</strong> from min (left) to
-                max (right), matching the sliders. The true value is still hidden.
+                max (right), matching the estimate slider. The true value is still hidden.
             </p>
         {/if}
     </div>
@@ -83,7 +83,7 @@
             </ul>
         </div>
 
-        <p class="scale-caption">On the scale (same min–max as the sliders)</p>
+        <p class="scale-caption">On the scale (same min–max as the estimate slider)</p>
 
         <div class="lanes" role="img" aria-label="Player estimates on a log scale">
             {#each playersWithSubs as p (p.slotIndex)}

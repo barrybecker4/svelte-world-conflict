@@ -1,5 +1,6 @@
 import { logger } from 'multiplayer-framework/shared';
 import { KVStorage } from './KVStorage';
+import { GameStatsService } from './storage/GameStatsService';
 import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
 import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
 import { isFermiGameRecord } from '$lib/game/guards';
@@ -27,8 +28,10 @@ export class VersionConflictError extends Error {
 export class GameStorage {
     private kv: KVStorage;
     private remote: WebSocketWorkerGameRecordStore;
+    private platform: App.Platform;
 
     constructor(platform: App.Platform) {
+        this.platform = platform;
         this.kv = new KVStorage(platform);
         this.remote = new WebSocketWorkerGameRecordStore();
     }
@@ -82,6 +85,7 @@ export class GameStorage {
         }
 
         if (game.status === 'COMPLETED') {
+            const wasAlreadyCompleted = existing?.status === 'COMPLETED';
             await this.kv.put(key, game);
             try {
                 await this.remote.deleteGame(game.gameId);
@@ -89,6 +93,9 @@ export class GameStorage {
                 logger.warn(`[GameStorage] DO delete failed for completed ${game.gameId}:`, error);
             }
             await this.syncOpenGamesList(game);
+            if (!wasAlreadyCompleted) {
+                await GameStatsService.create(this.platform).recordGameCompleted(game);
+            }
             return;
         }
 

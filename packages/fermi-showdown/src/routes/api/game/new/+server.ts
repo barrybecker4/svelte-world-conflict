@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
+import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { createNewGameRecord } from '$lib/game/initialState';
 import { handleApiError, generateGameId } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
@@ -58,6 +59,9 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             activateGameFromLobby(game, Date.now());
         }
         await storage.saveGame(game);
+
+        const statsService = GameStatsService.create(platform!);
+        await statsService.recordGameStarted();
 
         WebSocketNotifications.lobbyGameCreated().catch(() => {});
         if (game.status === 'ACTIVE') {
