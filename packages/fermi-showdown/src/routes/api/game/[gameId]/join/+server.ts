@@ -7,6 +7,8 @@ import type { PlayerLike } from 'multiplayer-framework/shared';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { PLAYER_COLORS } from '$lib/game/constants';
+import { redactGameForApi } from '$lib/game/redact';
+import { activateGameFromLobby, isLobbyReadyToStart } from '$lib/game/startFromLobby';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -51,12 +53,24 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             players: updatedPlayers
         };
 
+        if (isLobbyReadyToStart(updatedGame)) {
+            activateGameFromLobby(updatedGame, Date.now());
+        }
+
         await storage.saveGame(updatedGame);
+
+        if (updatedGame.status === 'ACTIVE') {
+            await WebSocketNotifications.gameStarted(updatedGame);
+            await WebSocketNotifications.gameUpdate(updatedGame);
+        }
 
         return json({
             success: true,
             player: newPlayer,
-            game: updatedGame
+            game:
+                updatedGame.status === 'ACTIVE'
+                    ? redactGameForApi(updatedGame, joinSlot)
+                    : updatedGame
         });
     } catch (error) {
         return handleApiError(error, 'joining game');

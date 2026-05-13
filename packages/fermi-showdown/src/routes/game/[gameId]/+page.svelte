@@ -11,7 +11,6 @@
     import LogEstimateSliders from '$lib/components/LogEstimateSliders.svelte';
     import SharedNumberLine from '$lib/components/SharedNumberLine.svelte';
     import { formatFermiNumber } from '$lib/game/formatNumber';
-    import { MIN_PLAYERS } from '$lib/game/constants';
     import { countOccupiedPendingSubmissions } from '$lib/game/phases';
 
     const storage = createClientStorage({ prefix: 'fermi_' });
@@ -188,17 +187,6 @@
         }
     }
 
-    async function handleStart() {
-        if (!isHost || mySlotIndex === null) return;
-        try {
-            const api = new GameApiClient(gameId);
-            await api.start(mySlotIndex);
-            await loadGame({ silent: true });
-        } catch (e) {
-            error = e instanceof Error ? e.message : 'Start failed';
-        }
-    }
-
     async function handleSubmit() {
         if (mySlotIndex === null || !game) return;
         try {
@@ -299,16 +287,13 @@
         <WaitingRoomStatusMessage
             openSlotsCount={game.maxPlayers - joinedCount}
             {gameId}
-            waitingText="Host starts when ready. Share the game ID so others can fill open seats."
+            waitingText="The game starts automatically when every seat is filled. Share the game ID to invite players."
         />
         <div class="slots">
             {#each Array.from({ length: game.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
                 <PlayerSlotCard {slotIndex} slotInfo={getSlotInfo(slotIndex)} />
             {/each}
         </div>
-        {#if isHost}
-            <Button variant="primary" onclick={handleStart} disabled={joinedCount < MIN_PLAYERS}>Start game</Button>
-        {/if}
         <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
     </div>
 {:else if (uiPhase === 'playing' || uiPhase === 'completed') && game}

@@ -13,6 +13,8 @@ import {
     PLAYER_COLORS
 } from '$lib/game/constants';
 import type { Difficulty } from '$lib/game/types';
+import { activateGameFromLobby, isLobbyReadyToStart } from '$lib/game/startFromLobby';
+import { redactGameForApi } from '$lib/game/redact';
 
 function clamp(n: number, lo: number, hi: number): number {
     return Math.min(hi, Math.max(lo, n));
@@ -52,15 +54,22 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         const game = createNewGameRecord(gameId, playerName, maxPlayers, PLAYER_COLORS, diff, totalRounds);
 
         const storage = GameStorage.create(platform!);
+        if (isLobbyReadyToStart(game)) {
+            activateGameFromLobby(game, Date.now());
+        }
         await storage.saveGame(game);
 
         WebSocketNotifications.lobbyGameCreated().catch(() => {});
+        if (game.status === 'ACTIVE') {
+            await WebSocketNotifications.gameStarted(game);
+            await WebSocketNotifications.gameUpdate(game);
+        }
 
         return json({
             gameId,
             playerSlotIndex: 0,
             player: game.players[0],
-            game,
+            game: game.status === 'ACTIVE' ? redactGameForApi(game, 0) : game,
             message: 'Game created'
         });
     } catch (error) {

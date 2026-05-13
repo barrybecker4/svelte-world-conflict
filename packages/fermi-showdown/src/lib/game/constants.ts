@@ -14,7 +14,7 @@ export const PLAYER_COLORS = [
 ];
 
 export const MAX_PLAYERS = 12;
-/** Minimum joined humans required for the host to start (solo = 1). */
+/** Minimum human seats in the new-game config (solo = 1). The match begins when all configured seats are filled. */
 export const MIN_PLAYERS = 1;
 export const DEFAULT_MAX_PLAYERS = 6;
 export const DEFAULT_TOTAL_ROUNDS = 5;
