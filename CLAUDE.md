@@ -20,9 +20,11 @@ npm run dev -w world-conflict                       # Start specific game (requi
 npm run dev -w galactic-conflict
 npm run dev -w galactopoly
 npm run dev -w into-the-singularity
+npm run dev -w fermi-showdown
 
 # Alternative development with Cloudflare bindings
 npm run dev:wrangler -w world-conflict              # Run with KV bindings
+npm run dev:wrangler -w fermi-showdown              # Fermi Showdown with KV (port 5176)
 ```
 
 ### Building and Deployment
@@ -33,13 +35,17 @@ npm run build
 # Build specific packages
 npm run build -w multiplayer-framework
 npm run build -w world-conflict
+npm run build -w fermi-showdown
 
 # Deploy WebSocket worker (required first)
 npm run deploy:worker
 
 # Deploy games
 npm run deploy -w world-conflict
+npm run deploy -w fermi-showdown
 ```
+
+For **fermi-showdown** production, create a Cloudflare KV namespace and set its id in [packages/fermi-showdown/wrangler.toml](packages/fermi-showdown/wrangler.toml) under `[env.production]` for `FERMI_SHOWDOWN_KV` (the repo uses a placeholder id until you replace it).
 
 ### Code Quality
 ```bash
@@ -47,12 +53,14 @@ npm run format                                      # Format code with Prettier
 npm run lint                                        # Lint with Prettier + ESLint
 npm run check                                       # Type check all packages
 npm run check -w world-conflict                     # Type check specific package
+npm run check -w fermi-showdown
 ```
 
 ### Testing
 ```bash
 npm test                                            # Run all tests
 npm run test -w world-conflict                      # Run unit tests for specific package
+npm run test -w fermi-showdown
 npm run test:e2e -w world-conflict                  # Run Playwright E2E tests
 npm run test:e2e:multi -w world-conflict            # Run multi-player E2E tests
 npm run test:e2e:headed -w world-conflict           # Run E2E tests with browser UI
@@ -72,6 +80,7 @@ npm run simulate:singularity-report -w into-the-singularity -- --help
 - **galactic-conflict/**: Space-themed strategy game
 - **galactopoly/**: Monopoly-inspired game
 - **into-the-singularity/**: AI-themed strategy game
+- **fermi-showdown/**: Fermi estimation party game (calibration scoring)
 
 ### Framework Components
 - **client/**: WebSocket client with reconnection handling

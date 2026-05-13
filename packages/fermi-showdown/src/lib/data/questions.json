@@ -1,0 +1,282 @@
+[
+    {
+        "id": "rivers-km",
+        "category": "Geography",
+        "difficulty": "hard",
+        "prompt": "Combined length of all rivers on Earth (order of magnitude, km)",
+        "truth": 4000000,
+        "axisMin": 100000,
+        "axisMax": 100000000,
+        "unit": "km"
+    },
+    {
+        "id": "bacteria-human",
+        "category": "Biology",
+        "difficulty": "medium",
+        "prompt": "Roughly how many bacteria live in or on a typical adult human body?",
+        "truth": 390000000000000,
+        "axisMin": 1000000000000,
+        "axisMax": 1e16,
+        "unit": "count"
+    },
+    {
+        "id": "mcd-revenue",
+        "category": "Economics",
+        "difficulty": "easy",
+        "prompt": "McDonald's annual worldwide revenue (USD, recent year order of magnitude)",
+        "truth": 25000000000,
+        "axisMin": 1000000000,
+        "axisMax": 1000000000000,
+        "unit": "USD"
+    },
+    {
+        "id": "atoms-grain-sand",
+        "category": "Physics",
+        "difficulty": "medium",
+        "prompt": "Atoms in a single coarse grain of sand (order of magnitude)",
+        "truth": 50000000000000000000,
+        "axisMin": 1e18,
+        "axisMax": 1e24,
+        "unit": "count"
+    },
+    {
+        "id": "books-gutenberg",
+        "category": "History",
+        "difficulty": "hard",
+        "prompt": "Total books ever published since Gutenberg (~order of magnitude)",
+        "truth": 150000000,
+        "axisMin": 1000000,
+        "axisMax": 10000000000,
+        "unit": "books"
+    },
+    {
+        "id": "youtube-daily",
+        "category": "Pop culture",
+        "difficulty": "easy",
+        "prompt": "YouTube videos uploaded per day (global, order of magnitude)",
+        "truth": 500000,
+        "axisMin": 10000,
+        "axisMax": 10000000,
+        "unit": "videos/day"
+    },
+    {
+        "id": "b747-loaded-kg",
+        "category": "Everyday",
+        "difficulty": "easy",
+        "prompt": "Maximum takeoff weight of a Boeing 747-400 (kg, order of magnitude)",
+        "truth": 400000,
+        "axisMin": 100000,
+        "axisMax": 1000000,
+        "unit": "kg"
+    },
+    {
+        "id": "piano-tuners-chicago",
+        "category": "Surprising",
+        "difficulty": "medium",
+        "prompt": "Classic Fermi: how many piano tuners in Chicago (order of magnitude)?",
+        "truth": 100,
+        "axisMin": 10,
+        "axisMax": 10000,
+        "unit": "people"
+    },
+    {
+        "id": "stars-milky-way",
+        "category": "Physics",
+        "difficulty": "easy",
+        "prompt": "Stars in the Milky Way galaxy (order of magnitude)",
+        "truth": 200000000000,
+        "axisMin": 10000000000,
+        "axisMax": 1e15,
+        "unit": "stars"
+    },
+    {
+        "id": "grains-sand-earth",
+        "category": "Geography",
+        "difficulty": "hard",
+        "prompt": "Grains of sand on Earth's beaches (very rough order of magnitude)",
+        "truth": 7000000000000000000,
+        "axisMin": 1e15,
+        "axisMax": 1e22,
+        "unit": "grains"
+    },
+    {
+        "id": "heartbeats-life",
+        "category": "Biology",
+        "difficulty": "medium",
+        "prompt": "Human heartbeats in an average 80-year lifetime (order of magnitude)",
+        "truth": 3000000000,
+        "axisMin": 100000000,
+        "axisMax": 10000000000,
+        "unit": "beats"
+    },
+    {
+        "id": "google-searches-day",
+        "category": "Economics",
+        "difficulty": "medium",
+        "prompt": "Google searches per day worldwide (order of magnitude)",
+        "truth": 8000000000,
+        "axisMin": 100000000,
+        "axisMax": 100000000000,
+        "unit": "searches/day"
+    },
+    {
+        "id": "speed-light-ms",
+        "category": "Physics",
+        "difficulty": "easy",
+        "prompt": "Speed of light in vacuum (m/s)",
+        "truth": 299792458,
+        "axisMin": 1000000,
+        "axisMax": 1000000000,
+        "unit": "m/s"
+    },
+    {
+        "id": "wikipedia-articles",
+        "category": "Pop culture",
+        "difficulty": "medium",
+        "prompt": "English Wikipedia articles (order of magnitude)",
+        "truth": 7000000,
+        "axisMin": 100000,
+        "axisMax": 100000000,
+        "unit": "articles"
+    },
+    {
+        "id": "roman-empire-pop",
+        "category": "History",
+        "difficulty": "easy",
+        "prompt": "Peak population of the Roman Empire (order of magnitude)",
+        "truth": 70000000,
+        "axisMin": 1000000,
+        "axisMax": 1000000000,
+        "unit": "people"
+    },
+    {
+        "id": "cells-human",
+        "category": "Biology",
+        "difficulty": "medium",
+        "prompt": "Human cells in an adult body (order of magnitude)",
+        "truth": 30000000000000,
+        "axisMin": 1e12,
+        "axisMax": 1e16,
+        "unit": "cells"
+    },
+    {
+        "id": "ants-biomass-humans",
+        "category": "Biology",
+        "difficulty": "hard",
+        "prompt": "Dry mass of all ants on Earth vs one human (ratio order of magnitude — answer as how many times heavier ants are than one 70kg human, very rough)",
+        "truth": 10,
+        "axisMin": 0.1,
+        "axisMax": 10000,
+        "unit": "× one human"
+    },
+    {
+        "id": "atlantic-width-km",
+        "category": "Geography",
+        "difficulty": "easy",
+        "prompt": "Minimum width of the Atlantic Ocean at its narrowest useful crossing (km, order of magnitude)",
+        "truth": 2000,
+        "axisMin": 100,
+        "axisMax": 100000,
+        "unit": "km"
+    },
+    {
+        "id": "iphone-sales-year",
+        "category": "Economics",
+        "difficulty": "medium",
+        "prompt": "iPhones sold per year worldwide (recent year, order of magnitude)",
+        "truth": 200000000,
+        "axisMin": 1000000,
+        "axisMax": 1000000000,
+        "unit": "phones/year"
+    },
+    {
+        "id": "photons-sun-earth",
+        "category": "Physics",
+        "difficulty": "hard",
+        "prompt": "Solar photons striking Earth per second (order of magnitude)",
+        "truth": 1000000000000000000000000000000000,
+        "axisMin": 1e35,
+        "axisMax": 1e50,
+        "unit": "photons/s"
+    },
+    {
+        "id": "netflix-subscribers",
+        "category": "Pop culture",
+        "difficulty": "easy",
+        "prompt": "Netflix paying subscribers (order of magnitude)",
+        "truth": 250000000,
+        "axisMin": 1000000,
+        "axisMax": 1000000000,
+        "unit": "subscribers"
+    },
+    {
+        "id": "hair-growth-m",
+        "category": "Everyday",
+        "difficulty": "easy",
+        "prompt": "Total length hair grows on a human scalp in a lifetime if never cut (km, order of magnitude)",
+        "truth": 15,
+        "axisMin": 1,
+        "axisMax": 1000,
+        "unit": "km"
+    },
+    {
+        "id": "library-congress-books",
+        "category": "History",
+        "difficulty": "medium",
+        "prompt": "Books/shelf items in the US Library of Congress collections (order of magnitude)",
+        "truth": 170000000,
+        "axisMin": 1000000,
+        "axisMax": 10000000000,
+        "unit": "items"
+    },
+    {
+        "id": "drops-ocean",
+        "category": "Surprising",
+        "difficulty": "hard",
+        "prompt": "Drops of water in Earth's oceans (if 0.05 ml per drop, order of magnitude)",
+        "truth": 200000000000000000000000,
+        "axisMin": 1e20,
+        "axisMax": 1e28,
+        "unit": "drops"
+    },
+    {
+        "id": "emails-day",
+        "category": "Everyday",
+        "difficulty": "medium",
+        "prompt": "Business emails sent per day worldwide (order of magnitude)",
+        "truth": 300000000000,
+        "axisMin": 1000000000,
+        "axisMax": 1e15,
+        "unit": "emails/day"
+    },
+    {
+        "id": "moon-distance-m",
+        "category": "Physics",
+        "difficulty": "easy",
+        "prompt": "Mean distance from Earth to the Moon (m)",
+        "truth": 384400000,
+        "axisMin": 10000000,
+        "axisMax": 10000000000,
+        "unit": "m"
+    },
+    {
+        "id": "trees-earth",
+        "category": "Geography",
+        "difficulty": "medium",
+        "prompt": "Trees on Earth (order of magnitude)",
+        "truth": 3000000000000,
+        "axisMin": 1000000000,
+        "axisMax": 1e16,
+        "unit": "trees"
+    },
+    {
+        "id": "covid-tests-day-peak",
+        "category": "History",
+        "difficulty": "hard",
+        "prompt": "Peak global COVID PCR tests per day during pandemic wave (very rough order of magnitude)",
+        "truth": 20000000,
+        "axisMin": 100000,
+        "axisMax": 1000000000,
+        "unit": "tests/day"
+    }
+]

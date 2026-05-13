@@ -1,0 +1,37 @@
+{
+    "name": "fermi-showdown",
+    "private": true,
+    "version": "1.0.0",
+    "type": "module",
+    "scripts": {
+        "dev": "vite dev",
+        "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5176\" \"wrangler pages dev --local --kv FERMI_SHOWDOWN_KV --proxy 5176\"",
+        "prebuild": "cd ../multiplayer-framework && npm run build",
+        "build": "vite build",
+        "preview": "wrangler pages dev dist",
+        "prepare": "svelte-kit sync || echo ''",
+        "check": "svelte-kit sync && svelte-check --tsconfig tsconfig.json",
+        "test": "vitest run"
+    },
+    "devDependencies": {
+        "@sveltejs/adapter-cloudflare": "^7.0.4",
+        "@sveltejs/kit": "^2.16.0",
+        "@sveltejs/vite-plugin-svelte": "^5.0.0",
+        "@tailwindcss/vite": "^4.0.0",
+        "@types/node": "^24.0.1",
+        "concurrently": "^9.1.2",
+        "svelte": "^5.46.0",
+        "svelte-check": "^4.0.0",
+        "tailwindcss": "^4.0.0",
+        "typescript": "^5.0.0",
+        "vite": "^6.2.6",
+        "vitest": "^3.2.3"
+    },
+    "dependencies": {
+        "@cloudflare/workers-types": "^4.20250614.0",
+        "multiplayer-framework": "*",
+        "shared-ui": "*",
+        "wrangler": "^4.20.0"
+    },
+    "license": "AGPL-3.0-only"
+}
