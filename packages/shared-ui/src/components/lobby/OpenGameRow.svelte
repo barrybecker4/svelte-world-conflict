@@ -23,6 +23,7 @@
     interface Props {
         game: OpenGame;
         gamesManager: OpenGamesManager;
+        /** Fallback roster size when game.maxPlayers is missing or invalid. */
         maxPlayers?: number;
         /** Override the per-slot header label. Defaults to "Player {slotIndex + 1}". */
         slotLabel?: (slotIndex: number) => string;
@@ -35,8 +36,12 @@
         slotLabel = (i: number) => `Player ${i + 1}`
     }: Props = $props();
 
+    let rosterSize = $derived(
+        typeof game.maxPlayers === 'number' && game.maxPlayers > 0 ? game.maxPlayers : maxPlayers
+    );
+
     let visibleSlots = $derived(
-        Array(maxPlayers)
+        Array(rosterSize)
             .fill(0)
             .map((_, slotIndex) => ({
                 slotIndex,
