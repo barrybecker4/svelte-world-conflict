@@ -137,7 +137,7 @@
 <style>
     .snl {
         width: 100%;
-        max-width: 40rem;
+        max-width: min(60rem, 100%);
         margin: 0 auto 1.5rem;
         align-self: stretch;
     }

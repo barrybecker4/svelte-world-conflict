@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { describeFermiNumber, formatFermiNumber } from './formatNumber';
+import {
+    describeFermiNumber,
+    formatFermiNumber,
+    formatThumbTooltipNumber,
+    THUMB_TOOLTIP_EXP_LOWER,
+    THUMB_TOOLTIP_EXP_UPPER
+} from './formatNumber';
 
 describe('formatFermiNumber', () => {
     it('uses B for billion (10^9)', () => {
@@ -18,6 +24,37 @@ describe('formatFermiNumber', () => {
 
     it('uses scientific for integers past MAX_SAFE_INTEGER', () => {
         expect(formatFermiNumber(5e19)).toMatch(/^5×10\^19$/);
+    });
+});
+
+describe('formatThumbTooltipNumber', () => {
+    it('uses 3 significant digits with comma grouping in the normal range', () => {
+        expect(formatThumbTooltipNumber(1_234_567)).toBe('1,230,000');
+        expect(formatThumbTooltipNumber(7_603_262_769)).toBe('7,600,000,000');
+        expect(formatThumbTooltipNumber(THUMB_TOOLTIP_EXP_UPPER)).toBe(
+            '1,000,000,000,000,000'
+        );
+        expect(formatThumbTooltipNumber(THUMB_TOOLTIP_EXP_LOWER)).toBe(
+            '0.0000000000001'
+        );
+    });
+
+    it('rounds slider float noise to 3 significant digits', () => {
+        expect(formatThumbTooltipNumber(59.02010801718442)).toBe('59');
+    });
+
+    it('formats small positives with at most 3 significant digits', () => {
+        expect(formatThumbTooltipNumber(0.004567)).toMatch(/^0\.00457$/);
+    });
+
+    it('uses exponential with 3 significant figures outside bounds', () => {
+        expect(formatThumbTooltipNumber(2e15)).toMatch(/^2\.00e\+15$/);
+        expect(formatThumbTooltipNumber(1e-14)).toMatch(/^1\.00e-14$/);
+    });
+
+    it('handles non-positive', () => {
+        expect(formatThumbTooltipNumber(0)).toBe('—');
+        expect(formatThumbTooltipNumber(-3)).toBe('—');
     });
 });
 

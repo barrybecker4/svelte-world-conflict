@@ -1,5 +1,10 @@
 <script lang="ts">
-    import { describeFermiNumber, formatFermiNumber } from '$lib/game/formatNumber';
+    import { onMount, tick } from 'svelte';
+    import {
+        describeFermiNumber,
+        formatFermiNumber,
+        formatThumbTooltipNumber
+    } from '$lib/game/formatNumber';
     import { stepToValue, valueToStep } from '$lib/client/logSliderMap';
 
     let {
@@ -21,6 +26,95 @@
     let trackEl = $state<HTMLDivElement | null>(null);
     let dragging = $state<'low' | 'guess' | 'high' | null>(null);
     let expanded = $state<'guess' | 'low' | 'high' | null>(null);
+    let hoverThumb = $state<'low' | 'guess' | 'high' | null>(null);
+    let focusThumb = $state<'low' | 'guess' | 'high' | null>(null);
+
+    function showThumbTooltip(thumb: 'low' | 'guess' | 'high'): boolean {
+        if (disabled) return false;
+        return (
+            dragging === thumb ||
+            hoverThumb === thumb ||
+            focusThumb === thumb
+        );
+    }
+
+    let tooltipLowEl = $state<HTMLSpanElement | null>(null);
+    let tooltipGuessEl = $state<HTMLSpanElement | null>(null);
+    let tooltipHighEl = $state<HTMLSpanElement | null>(null);
+
+    const TOOLTIP_VIEW_PAD = 8;
+    let tooltipShiftX = $state({ low: 0, guess: 0, high: 0 });
+
+    function layoutThumbTooltipShifts() {
+        if (typeof window === 'undefined') return;
+        const next = { low: 0, guess: 0, high: 0 };
+        const items: [
+            'low' | 'guess' | 'high',
+            HTMLSpanElement | null,
+            boolean
+        ][] = [
+            ['low', tooltipLowEl, showThumbTooltip('low')],
+            ['guess', tooltipGuessEl, showThumbTooltip('guess')],
+            ['high', tooltipHighEl, showThumbTooltip('high')]
+        ];
+        for (const [key, el, show] of items) {
+            if (!show || !el) continue;
+            const anchor = el.parentElement;
+            if (!anchor) continue;
+            const ar = anchor.getBoundingClientRect();
+            const cx = ar.left + ar.width / 2;
+            const w = el.getBoundingClientRect().width;
+            const halfW = w / 2;
+            const minC = TOOLTIP_VIEW_PAD + halfW;
+            const maxC = window.innerWidth - TOOLTIP_VIEW_PAD - halfW;
+            const targetCx =
+                minC > maxC
+                    ? window.innerWidth / 2
+                    : Math.max(minC, Math.min(maxC, cx));
+            next[key] = targetCx - cx;
+        }
+        tooltipShiftX = next;
+    }
+
+    $effect(() => {
+        void low;
+        void guess;
+        void high;
+        void dragging;
+        void hoverThumb;
+        void focusThumb;
+        void disabled;
+        void tooltipLowEl;
+        void tooltipGuessEl;
+        void tooltipHighEl;
+        if (disabled) {
+            tooltipShiftX = { low: 0, guess: 0, high: 0 };
+            return;
+        }
+        const anyTip =
+            showThumbTooltip('low') ||
+            showThumbTooltip('guess') ||
+            showThumbTooltip('high');
+        if (!anyTip) {
+            tooltipShiftX = { low: 0, guess: 0, high: 0 };
+            return;
+        }
+        requestAnimationFrame(() => {
+            tick().then(() => {
+                layoutThumbTooltipShifts();
+            });
+        });
+    });
+
+    onMount(() => {
+        const onViewportChange = () => layoutThumbTooltipShifts();
+        window.addEventListener('resize', onViewportChange);
+        window.addEventListener('scroll', onViewportChange, true);
+        return () => {
+            window.removeEventListener('resize', onViewportChange);
+            window.removeEventListener('scroll', onViewportChange, true);
+        };
+    });
 
     const stepLow = $derived(valueToStep(axisMin, axisMax, low));
     const stepGuess = $derived(valueToStep(axisMin, axisMax, guess));
@@ -120,13 +214,40 @@
         applyByThumb(dragging, clientXToStep(e.clientX));
     }
 
-    function onThumbPointerUp(e: PointerEvent) {
+    function onThumbPointerUp(
+        thumb: 'low' | 'guess' | 'high',
+        e: PointerEvent
+    ) {
         dragging = null;
         try {
             (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
         } catch {
             /* released already */
         }
+        const el = e.currentTarget as HTMLElement;
+        if (hoverThumb === thumb && !el.matches(':hover')) {
+            hoverThumb = null;
+        }
+    }
+
+    function onThumbPointerEnter(thumb: 'low' | 'guess' | 'high') {
+        if (disabled) return;
+        hoverThumb = thumb;
+    }
+
+    function onThumbPointerLeave(thumb: 'low' | 'guess' | 'high') {
+        if (dragging !== thumb) {
+            hoverThumb = hoverThumb === thumb ? null : hoverThumb;
+        }
+    }
+
+    function onThumbFocus(thumb: 'low' | 'guess' | 'high') {
+        if (disabled) return;
+        focusThumb = thumb;
+    }
+
+    function onThumbBlur() {
+        focusThumb = null;
     }
 
     function thumbKeydown(thumb: 'low' | 'guess' | 'high', e: KeyboardEvent) {
@@ -167,83 +288,136 @@
         nearest one.
     </p>
 
-    <div
-        class="rail"
-        bind:this={trackEl}
-        class:dragging={dragging !== null}
-        role="group"
-        aria-label="Log-scale axis; tap the rail to move the nearest thumb, or drag the thumbs"
-        onpointerdown={onTrackPointerDown}
-    >
-        <div class="ticks" aria-hidden="true">
-            {#each ticks as t (t.step)}
-                <span class="tick" style:left={pct(t.step)}>
-                    <span class="tick-line"></span>
-                    <span class="tick-label">{t.label}</span>
-                </span>
-            {/each}
+    <div class="rail-wrap">
+        <div
+            class="rail"
+            bind:this={trackEl}
+            class:dragging={dragging !== null}
+            role="group"
+            aria-label="Log-scale axis; tap the rail to move the nearest thumb, or drag the thumbs"
+            onpointerdown={onTrackPointerDown}
+        >
+            <div class="ticks" aria-hidden="true">
+                {#each ticks as t (t.step)}
+                    <span class="tick" style:left={pct(t.step)}>
+                        <span class="tick-line"></span>
+                        <span class="tick-label">{t.label}</span>
+                    </span>
+                {/each}
+            </div>
+
+            <div class="track-slot">
+                <div class="track-line" aria-hidden="true"></div>
+                <div
+                    class="range-fill"
+                    aria-hidden="true"
+                    style:left={pct(Math.min(stepLow, stepHigh))}
+                    style:width="{Math.max(
+                        Math.abs(stepHigh - stepLow) / 10,
+                        0.35
+                    )}%"
+                ></div>
+            </div>
+
+            <div class="thumbs">
+                <div
+                    class="thumb-anchor"
+                    style:left={pct(stepLow)}
+                    style:z-index={zLow}
+                >
+                    {#if showThumbTooltip('low')}
+                        <span
+                            bind:this={tooltipLowEl}
+                            class="thumb-tooltip"
+                            role="tooltip"
+                            style:transform="translateX(calc(-50% + {tooltipShiftX.low}px))"
+                            >{formatThumbTooltipNumber(low)}</span
+                        >
+                    {/if}
+                    <button
+                        type="button"
+                        class="thumb thumb-low"
+                        {disabled}
+                        aria-label="90% low bound, {formatFermiNumber(low)}. {describeFermiNumber(low)}"
+                        onpointerdown={(e) => onThumbPointerDown('low', e)}
+                        onpointermove={onThumbPointerMove}
+                        onpointerup={(e) => onThumbPointerUp('low', e)}
+                        onpointercancel={(e) => onThumbPointerUp('low', e)}
+                        onpointerenter={() => onThumbPointerEnter('low')}
+                        onpointerleave={() => onThumbPointerLeave('low')}
+                        onfocus={() => onThumbFocus('low')}
+                        onblur={onThumbBlur}
+                        onkeydown={(e) => thumbKeydown('low', e)}
+                    ></button>
+                </div>
+                <div
+                    class="thumb-anchor"
+                    style:left={pct(stepGuess)}
+                    style:z-index={zGuess}
+                >
+                    {#if showThumbTooltip('guess')}
+                        <span
+                            bind:this={tooltipGuessEl}
+                            class="thumb-tooltip"
+                            role="tooltip"
+                            style:transform="translateX(calc(-50% + {tooltipShiftX.guess}px))"
+                            >{formatThumbTooltipNumber(guess)}</span
+                        >
+                    {/if}
+                    <button
+                        type="button"
+                        class="thumb thumb-guess"
+                        {disabled}
+                        aria-label="Estimate, {formatFermiNumber(guess)}. {describeFermiNumber(guess)}"
+                        onpointerdown={(e) => onThumbPointerDown('guess', e)}
+                        onpointermove={onThumbPointerMove}
+                        onpointerup={(e) => onThumbPointerUp('guess', e)}
+                        onpointercancel={(e) => onThumbPointerUp('guess', e)}
+                        onpointerenter={() => onThumbPointerEnter('guess')}
+                        onpointerleave={() => onThumbPointerLeave('guess')}
+                        onfocus={() => onThumbFocus('guess')}
+                        onblur={onThumbBlur}
+                        onkeydown={(e) => thumbKeydown('guess', e)}
+                    ></button>
+                </div>
+                <div
+                    class="thumb-anchor"
+                    style:left={pct(stepHigh)}
+                    style:z-index={zHigh}
+                >
+                    {#if showThumbTooltip('high')}
+                        <span
+                            bind:this={tooltipHighEl}
+                            class="thumb-tooltip"
+                            role="tooltip"
+                            style:transform="translateX(calc(-50% + {tooltipShiftX.high}px))"
+                            >{formatThumbTooltipNumber(high)}</span
+                        >
+                    {/if}
+                    <button
+                        type="button"
+                        class="thumb thumb-high"
+                        {disabled}
+                        aria-label="90% high bound, {formatFermiNumber(high)}. {describeFermiNumber(high)}"
+                        onpointerdown={(e) => onThumbPointerDown('high', e)}
+                        onpointermove={onThumbPointerMove}
+                        onpointerup={(e) => onThumbPointerUp('high', e)}
+                        onpointercancel={(e) => onThumbPointerUp('high', e)}
+                        onpointerenter={() => onThumbPointerEnter('high')}
+                        onpointerleave={() => onThumbPointerLeave('high')}
+                        onfocus={() => onThumbFocus('high')}
+                        onblur={onThumbBlur}
+                        onkeydown={(e) => thumbKeydown('high', e)}
+                    ></button>
+                </div>
+            </div>
         </div>
 
-        <div class="track-slot">
-            <div class="track-line" aria-hidden="true"></div>
-            <div
-                class="range-fill"
-                aria-hidden="true"
-                style:left={pct(Math.min(stepLow, stepHigh))}
-                style:width="{Math.max(
-                    Math.abs(stepHigh - stepLow) / 10,
-                    0.35
-                )}%"
-            ></div>
-        </div>
-
-        <div class="thumbs">
-            <button
-                type="button"
-                class="thumb thumb-low"
-                style:left={pct(stepLow)}
-                style:z-index={zLow}
-                {disabled}
-                aria-label="90% low bound, {formatFermiNumber(low)}. {describeFermiNumber(low)}"
-                onpointerdown={(e) => onThumbPointerDown('low', e)}
-                onpointermove={onThumbPointerMove}
-                onpointerup={onThumbPointerUp}
-                onpointercancel={onThumbPointerUp}
-                onkeydown={(e) => thumbKeydown('low', e)}
-            ></button>
-            <button
-                type="button"
-                class="thumb thumb-guess"
-                style:left={pct(stepGuess)}
-                style:z-index={zGuess}
-                {disabled}
-                aria-label="Estimate, {formatFermiNumber(guess)}. {describeFermiNumber(guess)}"
-                onpointerdown={(e) => onThumbPointerDown('guess', e)}
-                onpointermove={onThumbPointerMove}
-                onpointerup={onThumbPointerUp}
-                onpointercancel={onThumbPointerUp}
-                onkeydown={(e) => thumbKeydown('guess', e)}
-            ></button>
-            <button
-                type="button"
-                class="thumb thumb-high"
-                style:left={pct(stepHigh)}
-                style:z-index={zHigh}
-                {disabled}
-                aria-label="90% high bound, {formatFermiNumber(high)}. {describeFermiNumber(high)}"
-                onpointerdown={(e) => onThumbPointerDown('high', e)}
-                onpointermove={onThumbPointerMove}
-                onpointerup={onThumbPointerUp}
-                onpointercancel={onThumbPointerUp}
-                onkeydown={(e) => thumbKeydown('high', e)}
-            ></button>
-        </div>
+        <p class="axis-ends" aria-hidden="true">
+            <span>Min ({formatFermiNumber(axisMin)})</span>
+            <span>Max ({formatFermiNumber(axisMax)})</span>
+        </p>
     </div>
-
-    <p class="axis-ends" aria-hidden="true">
-        <span>Min ({formatFermiNumber(axisMin)})</span>
-        <span>Max ({formatFermiNumber(axisMax)})</span>
-    </p>
 
     <p class="tap-hint" aria-hidden="true">Tap a number to see what it means in words.</p>
     <div class="readouts">
@@ -315,6 +489,9 @@
     .lead strong {
         color: #e4e4e7;
         font-weight: 600;
+    }
+    .rail-wrap {
+        margin-inline: clamp(0.875rem, 5vw, 1.5rem);
     }
     .rail {
         position: relative;
@@ -389,9 +566,39 @@
         height: 1.75rem;
         pointer-events: none;
     }
-    .thumb {
+    .thumb-anchor {
         position: absolute;
         top: 50%;
+        transform: translateX(-50%);
+        pointer-events: none;
+    }
+    .thumb-tooltip {
+        position: absolute;
+        bottom: calc(100% + 0.5rem);
+        left: 50%;
+        padding: 0.2rem 0.45rem;
+        border-radius: 4px;
+        font-size: 0.65rem;
+        line-height: 1.25;
+        font-variant-numeric: tabular-nums;
+        color: #fafafa;
+        background: #18181b;
+        border: 1px solid #3f3f46;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+        width: max-content;
+        max-width: min(22rem, 92vw);
+        white-space: nowrap;
+        text-align: center;
+        word-break: normal;
+        overflow-wrap: normal;
+        pointer-events: none;
+        z-index: 8;
+    }
+    .thumb {
+        position: relative;
+        top: auto;
+        left: auto;
+        transform: none;
         width: 1.25rem;
         height: 1.25rem;
         margin-top: -0.625rem;
@@ -401,7 +608,7 @@
         pointer-events: auto;
         cursor: grab;
         box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
-        transform: translateX(-50%);
+        display: block;
     }
     .thumb:active {
         cursor: grabbing;

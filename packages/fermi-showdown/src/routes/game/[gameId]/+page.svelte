@@ -589,7 +589,7 @@
     .answer-section {
         box-sizing: border-box;
         width: 100%;
-        max-width: 40rem;
+        max-width: min(60rem, 100%);
         align-self: stretch;
         margin: 1.25rem auto 1rem;
         padding: 1rem 1.1rem;
