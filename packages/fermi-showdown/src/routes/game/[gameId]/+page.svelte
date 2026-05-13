@@ -391,14 +391,6 @@
                 {/if}
             {/if}
         {:else if game.status === 'ACTIVE' && game.fermi.phase === 'DISCUSSION' && game.fermi.currentQuestion}
-            <section class="discussion-section" aria-labelledby="discussion-heading">
-                <h3 id="discussion-heading" class="section-heading">Discussion — compare estimates</h3>
-                <p class="section-lead">
-                    Everyone who submitted sees ranges, estimates (with units), and any reasoning in each summary. Tap
-                    <strong>Ready to Reveal</strong> when you are done comparing; a countdown runs only after all but one player
-                    have tapped.
-                </p>
-            </section>
             <SharedNumberLine
                 axisMin={game.fermi.currentQuestion.axisMin}
                 axisMax={game.fermi.currentQuestion.axisMax}
@@ -544,17 +536,6 @@
         font-size: 1.05rem;
         font-weight: 700;
         color: #fafafa;
-    }
-    .section-lead {
-        margin: 0 0 0.75rem;
-        font-size: 0.85rem;
-        line-height: 1.4;
-        color: #a1a1aa;
-    }
-    .discussion-section {
-        width: 100%;
-        max-width: 40rem;
-        align-self: stretch;
     }
     .meta {
         font-size: 0.8rem;

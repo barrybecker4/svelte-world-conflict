@@ -10,6 +10,15 @@ describe('formatFermiNumber', () => {
     it('uses M for million', () => {
         expect(formatFermiNumber(1e6)).toBe('1.00M');
     });
+
+    it('uses ×10^ exponent when past quadrillion suffix range', () => {
+        expect(formatFermiNumber(1e24)).toBe('1×10^24');
+        expect(formatFermiNumber(1.77e20)).toMatch(/^1\.8×10\^20$/);
+    });
+
+    it('uses scientific for integers past MAX_SAFE_INTEGER', () => {
+        expect(formatFermiNumber(5e19)).toMatch(/^5×10\^19$/);
+    });
 });
 
 describe('describeFermiNumber', () => {
@@ -30,10 +39,15 @@ describe('describeFermiNumber', () => {
         expect(describeFermiNumber(3.5)).toContain('between 1 and 10');
     });
 
-    it('uses scientific-style wording for values above MAX_SAFE_INTEGER', () => {
+    it('explains huge values with powers of ten in plain language', () => {
         const v = 5e19;
-        expect(describeFermiNumber(v)).toMatch(/5\.\d+e\+19/i);
-        expect(describeFermiNumber(v)).toMatch(/inaccurate|too large/i);
+        expect(describeFermiNumber(v)).toContain('5×10^19');
+        expect(describeFermiNumber(v)).toMatch(/zeros after it|powers of ten/i);
+    });
+
+    it('uses simple ten-to-the wording when mantissa is 1', () => {
+        expect(describeFermiNumber(1e24)).toMatch(/ten to the 24/);
+        expect(describeFermiNumber(1e24)).toContain('1×10^24');
     });
 
     it('handles non-positive', () => {
