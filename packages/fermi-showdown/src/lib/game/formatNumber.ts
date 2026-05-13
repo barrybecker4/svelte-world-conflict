@@ -1,23 +1,9 @@
 /**
  * Compact positive-number display for Fermi UI (order-of-magnitude friendly).
  */
-export function formatFermiNumber(value: number): string {
-    if (!Number.isFinite(value) || value <= 0) return '—';
-    if (value < 1e-6) return value.toExponential(1);
-    if (value < 1000) {
-        return value < 10 ? value.toPrecision(2) : Math.round(value).toLocaleString();
-    }
-    /** Powers of 1000; B = billion (10^9), familiar in English; T/P follow trillions. */
-    const units = ['', 'k', 'M', 'B', 'T', 'P'];
-    let u = 0;
-    let n = value;
-    while (n >= 1000 && u < units.length - 1) {
-        n /= 1000;
-        u++;
-    }
-    const d = n >= 100 ? 0 : n >= 10 ? 1 : 2;
-    return `${n.toFixed(d)}${units[u]}`;
-}
+
+const SUFFIX_UNITS = ['', 'k', 'M', 'B', 'T', 'P'] as const;
+const MAX_UNIT_INDEX = SUFFIX_UNITS.length - 1;
 
 const SCALE_WORD: Record<number, string> = {
     1: 'thousand',
@@ -27,17 +13,61 @@ const SCALE_WORD: Record<number, string> = {
     5: 'quadrillion (10^15; U.S. short scale, not SI peta)'
 };
 
-function fermiLargeParts(value: number): { mantissaStr: string; unitIndex: number } | null {
+type LargeTier =
+    | { kind: 'suffix'; mantissa: number; unitIndex: number }
+    | { kind: 'scientific' };
+
+function fermiLargeTier(value: number): LargeTier | null {
     if (!Number.isFinite(value) || value <= 0 || value < 1000) return null;
-    const units = ['', 'k', 'M', 'B', 'T', 'P'];
-    let u = 0;
-    let n = value;
-    while (n >= 1000 && u < units.length - 1) {
-        n /= 1000;
-        u++;
+    let unitIndex = 0;
+    let mantissa = value;
+    while (mantissa >= 1000 && unitIndex < MAX_UNIT_INDEX) {
+        mantissa /= 1000;
+        unitIndex++;
     }
-    const d = n >= 100 ? 0 : n >= 10 ? 1 : 2;
-    return { mantissaStr: n.toFixed(d), unitIndex: u };
+    if (unitIndex === MAX_UNIT_INDEX && mantissa >= 1000) {
+        return { kind: 'scientific' };
+    }
+    return { kind: 'suffix', mantissa, unitIndex };
+}
+
+function scientificParts(value: number): { mantissaStr: string; exp: number } {
+    let exp = Math.floor(Math.log10(value));
+    let mantissa = value / 10 ** exp;
+    mantissa = Number(mantissa.toPrecision(2));
+    if (mantissa >= 10) {
+        mantissa /= 10;
+        exp += 1;
+    }
+    const mantissaStr = mantissa.toFixed(2).replace(/\.?0+$/, '');
+    return { mantissaStr, exp };
+}
+
+/** Compact scientific style for very large magnitudes (matches {@link formatFermiNumber}). */
+export function formatFermiScientific(value: number): string {
+    const { mantissaStr, exp } = scientificParts(value);
+    return `${mantissaStr}×10^${exp}`;
+}
+
+function shouldUseScientific(value: number, tier: LargeTier | null): boolean {
+    if (value > Number.MAX_SAFE_INTEGER) return true;
+    return tier?.kind === 'scientific';
+}
+
+export function formatFermiNumber(value: number): string {
+    if (!Number.isFinite(value) || value <= 0) return '—';
+    if (value < 1e-6) return value.toExponential(1);
+    if (value < 1000) {
+        return value < 10 ? value.toPrecision(2) : Math.round(value).toLocaleString();
+    }
+    const tier = fermiLargeTier(value);
+    if (shouldUseScientific(value, tier)) {
+        return formatFermiScientific(value);
+    }
+    if (!tier || tier.kind !== 'suffix') return formatFermiScientific(value);
+    const { mantissa, unitIndex } = tier;
+    const d = mantissa >= 100 ? 0 : mantissa >= 10 ? 1 : 2;
+    return `${mantissa.toFixed(d)}${SUFFIX_UNITS[unitIndex]}`;
 }
 
 /**
@@ -57,17 +87,28 @@ export function describeFermiNumber(value: number): string {
         }
         return `About ${Math.round(value).toLocaleString('en-US')} (${compact} on the readout).`;
     }
-    const parts = fermiLargeParts(value);
-    if (!parts) return formatFermiNumber(value);
-    const { mantissaStr, unitIndex } = parts;
-    const scale = SCALE_WORD[unitIndex] ?? 'large number';
-    const unsafe = value > Number.MAX_SAFE_INTEGER;
-    if (unsafe) {
+    const tier = fermiLargeTier(value);
+    if (shouldUseScientific(value, tier)) {
+        const compact = formatFermiScientific(value);
+        const { mantissaStr, exp } = scientificParts(value);
+        if (mantissaStr === '1') {
+            return (
+                `Roughly ${compact}. In plain words: ten to the ${exp} — a 1 with ${exp} zeros after it ` +
+                '(multiply ten by itself that many times).'
+            );
+        }
         return (
-            `${mantissaStr} ${scale}; compact readout is ${formatFermiNumber(value)}. ` +
-            `Order of magnitude about ${value.toExponential(2)} (too large to spell every digit accurately).`
+            `Roughly ${compact}. In plain words: about ${mantissaStr} times a 1 with ${exp} zeros after it ` +
+            '(powers of ten).'
         );
     }
+    if (!tier || tier.kind !== 'suffix') {
+        return formatFermiNumber(value);
+    }
+    const { mantissa, unitIndex } = tier;
+    const d = mantissa >= 100 ? 0 : mantissa >= 10 ? 1 : 2;
+    const mantissaStr = mantissa.toFixed(d);
+    const scale = SCALE_WORD[unitIndex] ?? 'large number';
     const full = Math.round(value).toLocaleString('en-US');
     return `About ${mantissaStr} ${scale} (${full}).`;
 }
