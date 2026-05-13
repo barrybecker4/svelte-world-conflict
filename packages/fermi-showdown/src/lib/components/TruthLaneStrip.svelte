@@ -1,20 +1,31 @@
 <script lang="ts">
-    import { describeFermiNumber } from '$lib/game/formatNumber';
+    import { describeFermiNumber, formatFermiNumber } from '$lib/game/formatNumber';
     import { valueToStep } from '$lib/client/logSliderMap';
 
     let {
         axisMin,
         axisMax,
-        truth
+        truth,
+        unit = undefined
     }: {
         axisMin: number;
         axisMax: number;
         truth: number;
+        unit?: string;
     } = $props();
 
     function pct(v: number): number {
         return valueToStep(axisMin, axisMax, v) / 10;
     }
+
+    function withUnit(formatted: string): string {
+        const u = unit?.trim();
+        return u ? `${formatted} ${u}` : formatted;
+    }
+
+    const truthTip = $derived(
+        `Answer (true value): ${withUnit(formatFermiNumber(truth))} — ${describeFermiNumber(truth)}`
+    );
 </script>
 
 <div
@@ -27,7 +38,13 @@
         <div
             class="truth-mark"
             style:left="{pct(truth)}%"
-            title="Answer: {describeFermiNumber(truth)}"
+            aria-hidden="true"
+        ></div>
+        <div
+            class="truth-hit"
+            style:left="{pct(truth)}%"
+            title={truthTip}
+            aria-label={truthTip}
         ></div>
     </div>
 </div>
@@ -43,6 +60,7 @@
     .lane-chart {
         position: relative;
         height: 2.25rem;
+        overflow: visible;
     }
 
     .lane-axis {
@@ -65,7 +83,19 @@
         background: #facc15;
         border-radius: 1px;
         z-index: 3;
+        pointer-events: none;
         box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+    }
+
+    .truth-hit {
+        position: absolute;
+        top: -10px;
+        bottom: -10px;
+        width: 28px;
+        margin-left: -14px;
+        z-index: 4;
+        cursor: help;
+        background: transparent;
     }
 
     .ttl-caption {

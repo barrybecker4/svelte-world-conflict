@@ -20,7 +20,7 @@
         "truth": 390000000000000,
         "axisMin": 1000000000000,
         "axisMax": 10000000000000000,
-        "unit": "count",
+        "unit": "bacteria",
         "image": "/questions/bacteria-human.png",
         "imageAlt": "Human silhouette beside many tiny green microbes",
         "answerExplanation": "Microbiome surveys (gut, skin, mouth, etc.) typically infer on the order of 10^13–10^14 prokaryotic cells associated with an adult body; this value is a rounded central estimate."
@@ -46,7 +46,7 @@
         "truth": 50000000000000000000,
         "axisMin": 1000000000000000000,
         "axisMax": 1e24,
-        "unit": "count",
+        "unit": "atoms",
         "image": "/questions/atoms-grain-sand.png",
         "imageAlt": "Single grain of sand with magnified dots representing atoms",
         "answerExplanation": "A coarse sand grain is on the order of 1 mm³ of silica; Avogadro-scale counting gives roughly 10^19–10^20 atoms, so ~10^20 is a fair round estimate."
