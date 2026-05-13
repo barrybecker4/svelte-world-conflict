@@ -10,7 +10,7 @@
     import type { GameRecord, Submission } from '$lib/game/types';
     import LogEstimateSliders from '$lib/components/LogEstimateSliders.svelte';
     import SharedNumberLine from '$lib/components/SharedNumberLine.svelte';
-    import { formatFermiNumber } from '$lib/game/formatNumber';
+    import { describeFermiNumber, formatFermiNumber } from '$lib/game/formatNumber';
     import { countOccupiedPendingSubmissions } from '$lib/game/phases';
 
     const storage = createClientStorage({ prefix: 'fermi_' });
@@ -307,15 +307,26 @@
         />
 
         {#if game.fermi.currentQuestion}
+            {@const cq = game.fermi.currentQuestion}
             <section class="card">
                 <p class="meta">
                     Round {game.fermi.roundIndex + 1} / {game.fermi.totalRounds} ·
                     {game.fermi.phase} ·
                     {phaseMetaTimerLabel()}
                 </p>
-                <h2 class="prompt">{game.fermi.currentQuestion.prompt}</h2>
-                {#if game.fermi.currentQuestion.unit}
-                    <p class="unit">Unit: {game.fermi.currentQuestion.unit}</p>
+                {#if cq.image}
+                    <figure class="question-figure">
+                        <img
+                            src={cq.image}
+                            alt={cq.imageAlt ?? cq.prompt}
+                            loading="lazy"
+                            class="question-image"
+                        />
+                    </figure>
+                {/if}
+                <h2 class="prompt">{cq.prompt}</h2>
+                {#if cq.unit}
+                    <p class="unit">Unit: {cq.unit}</p>
                 {/if}
             </section>
         {/if}
@@ -380,7 +391,10 @@
                 showTruth={true}
             />
             <p class="truth-line">
-                Truth: <strong>{formatFermiNumber(game.fermi.currentQuestion.truth)}</strong>
+                Truth:
+                <strong title={describeFermiNumber(game.fermi.currentQuestion.truth)}
+                    >{formatFermiNumber(game.fermi.currentQuestion.truth)}</strong
+                >
             </p>
             {#if game.fermi.lastRoundBreakdown}
                 <ul class="breakdown">
@@ -495,6 +509,20 @@
         margin: 0.5rem 0 0;
         font-size: 0.85rem;
         color: #d4d4d8;
+    }
+    .question-figure {
+        margin: 0 0 0.75rem;
+        padding: 0;
+        border-radius: 0.5rem;
+        overflow: hidden;
+        border: 1px solid #3f3f46;
+        background: #0a0a0b;
+    }
+    .question-image {
+        display: block;
+        width: 100%;
+        max-height: 14rem;
+        object-fit: cover;
     }
     .reason {
         width: 100%;
