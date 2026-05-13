@@ -3,9 +3,7 @@ import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { buildQuestionDeck } from '$lib/game/questionBank';
-import { beginAnsweringPhase, initScoresForPlayers } from '$lib/game/phases';
-import { MIN_PLAYERS } from '$lib/game/constants';
+import { activateGameFromLobby, isLobbyReadyToStart } from '$lib/game/startFromLobby';
 import { redactGameForApi } from '$lib/game/redact';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -26,16 +24,12 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'Only the host can start the game' }, { status: 403 });
         }
 
-        const joined = game.players.filter((p) => p.name).length;
-        if (joined < MIN_PLAYERS) {
-            return json({ error: `Need at least ${MIN_PLAYERS} players to start` }, { status: 400 });
+        if (!isLobbyReadyToStart(game)) {
+            return json({ error: 'Waiting for all players to join before the game can start' }, { status: 400 });
         }
 
         const now = Date.now();
-        game.status = 'ACTIVE';
-        game.fermi.questionDeckIds = buildQuestionDeck(game.fermi.difficulty, game.fermi.totalRounds);
-        initScoresForPlayers(game);
-        beginAnsweringPhase(game, now);
+        activateGameFromLobby(game, now);
 
         await storage.saveGame(game);
 
