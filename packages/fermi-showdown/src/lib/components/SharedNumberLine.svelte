@@ -9,7 +9,8 @@
         truth,
         players,
         submissions,
-        showTruth
+        showTruth,
+        unit = undefined
     }: {
         axisMin: number;
         axisMax: number;
@@ -17,7 +18,14 @@
         players: Player[];
         submissions: Record<string, Submission | { submitted?: boolean } | undefined>;
         showTruth: boolean;
+        /** Shown after formatted numbers (e.g. emails/day). */
+        unit?: string;
     } = $props();
+
+    function withUnit(formatted: string): string {
+        const u = unit?.trim();
+        return u ? `${formatted} ${u}` : formatted;
+    }
 
     function pct(v: number): number {
         return valueToStep(axisMin, axisMax, v) / 10;
@@ -41,9 +49,9 @@
             <p>
                 <strong>Reveal.</strong>
                 Each card is one player. The <em>tinted bar</em> is their <strong>uncertainty range</strong> (low–high on
-                the estimate slider). The colored <em>dot</em> is their <strong>point estimate</strong>. The
-                <strong>gold line</strong> on each bar is the <strong>correct answer</strong> on the same log scale from
-                the question minimum (left) to maximum (right).
+                the estimate slider). The colored <em>dot</em> is their <strong>estimate</strong>. The
+                <strong>vertical gold line</strong> on each bar marks the <strong>correct answer</strong> at that position
+                on the same log scale from the question minimum (left) to maximum (right).
             </p>
         {:else}
             <p>
@@ -51,7 +59,7 @@
                 Compare estimates before the answer is shown. Each card is one player: numbers plus a
                 <strong>log-scale bar</strong> matching the estimate slider (min left, max right). The
                 <em>tinted bar</em> is their <strong>90% uncertainty range</strong>; the colored <em>dot</em> is their
-                <strong>point estimate</strong>. The answer is still hidden.
+                <strong>estimate</strong>. The answer is still hidden.
             </p>
         {/if}
     </div>
@@ -69,14 +77,14 @@
                     <li class="summary-item" style:--accent={p.color}>
                         <span class="summary-name">{p.name}</span>
                         <span class="summary-line">
-                            Point estimate:
-                            <strong title={describeFermiNumber(s.guess)}>{formatFermiNumber(s.guess)}</strong>
+                            Estimate:
+                            <strong title={describeFermiNumber(s.guess)}>{withUnit(formatFermiNumber(s.guess))}</strong>
                         </span>
                         <span class="summary-line">
                             Range (low–high):
-                            <strong title={describeFermiNumber(s.low)}>{formatFermiNumber(s.low)}</strong>
+                            <strong title={describeFermiNumber(s.low)}>{withUnit(formatFermiNumber(s.low))}</strong>
                             <span class="range-sep"> to </span>
-                            <strong title={describeFermiNumber(s.high)}>{formatFermiNumber(s.high)}</strong>
+                            <strong title={describeFermiNumber(s.high)}>{withUnit(formatFermiNumber(s.high))}</strong>
                         </span>
                         <div class="summary-chart" role="img" aria-label="{p.name} on log scale">
                             <div class="lane-chart">
@@ -85,7 +93,7 @@
                                     <div
                                         class="truth-mark"
                                         style:left="{pct(truth)}%"
-                                        title="Answer: {describeFermiNumber(truth)}"
+                                        title="Answer (gold line): {describeFermiNumber(truth)}"
                                     ></div>
                                 {/if}
                                 <div
@@ -99,7 +107,7 @@
                                     class="dot"
                                     style:--c={p.color}
                                     style:left="{g}%"
-                                    title="{p.name} point estimate: {describeFermiNumber(s.guess)}"
+                                    title="{p.name} estimate: {describeFermiNumber(s.guess)}"
                                 ></div>
                             </div>
                         </div>
@@ -131,6 +139,7 @@
         width: 100%;
         max-width: 40rem;
         margin: 0 auto 1.5rem;
+        align-self: stretch;
     }
 
     .card-pad {

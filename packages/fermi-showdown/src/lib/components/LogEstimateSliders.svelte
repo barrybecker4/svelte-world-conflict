@@ -163,7 +163,7 @@
 <div class="wrap" class:disabled>
     <p class="lead">
         One log-scale axis: <strong>low</strong> and <strong>high</strong> bound your 90% range; the
-        <strong>middle</strong> thumb is your point estimate. Drag any thumb or tap the rail to nudge the
+        <strong>middle</strong> thumb is your estimate. Drag any thumb or tap the rail to nudge the
         nearest one.
     </p>
 
@@ -217,7 +217,7 @@
                 style:left={pct(stepGuess)}
                 style:z-index={zGuess}
                 {disabled}
-                aria-label="Point estimate, {formatFermiNumber(guess)}. {describeFermiNumber(guess)}"
+                aria-label="Estimate, {formatFermiNumber(guess)}. {describeFermiNumber(guess)}"
                 onpointerdown={(e) => onThumbPointerDown('guess', e)}
                 onpointermove={onThumbPointerMove}
                 onpointerup={onThumbPointerUp}
@@ -263,13 +263,13 @@
             {/if}
         </div>
         <div class="readout readout-center">
-            <span class="readout-label">Point</span>
+            <span class="readout-label">Estimate</span>
             <button
                 type="button"
                 class="num-readout"
                 title={describeFermiNumber(guess)}
                 aria-expanded={expanded === 'guess'}
-                aria-label="Spelled-out amount for point estimate"
+                aria-label="Spelled-out amount for estimate"
                 onclick={() => toggleExpand('guess')}
                 {disabled}
             >{formatFermiNumber(guess)}</button>

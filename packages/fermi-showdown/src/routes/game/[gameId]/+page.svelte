@@ -10,6 +10,7 @@
     import type { GameRecord, Submission } from '$lib/game/types';
     import LogEstimateSliders from '$lib/components/LogEstimateSliders.svelte';
     import SharedNumberLine from '$lib/components/SharedNumberLine.svelte';
+    import TruthLaneStrip from '$lib/components/TruthLaneStrip.svelte';
     import { describeFermiNumber, formatFermiNumber } from '$lib/game/formatNumber';
     import { countOccupiedPendingSubmissions, countReadyToRevealUnacked, countRevealDwellUnacked } from '$lib/game/phases';
 
@@ -393,7 +394,7 @@
             <section class="discussion-section" aria-labelledby="discussion-heading">
                 <h3 id="discussion-heading" class="section-heading">Discussion — compare estimates</h3>
                 <p class="section-lead">
-                    Everyone who submitted sees ranges, point estimates, and any reasoning in each summary. Tap
+                    Everyone who submitted sees ranges, estimates (with units), and any reasoning in each summary. Tap
                     <strong>Ready to Reveal</strong> when you are done comparing; a countdown runs only after all but one player
                     have tapped.
                 </p>
@@ -405,6 +406,7 @@
                 players={game.players}
                 submissions={game.fermi.submissions}
                 showTruth={false}
+                unit={game.fermi.currentQuestion.unit}
             />
             {#if mySlotIndex !== null && game.players.some((p) => p.slotIndex === mySlotIndex && p.name)}
                 {#if readyToRevealDoneByMe}
@@ -422,6 +424,7 @@
                 players={game.players}
                 submissions={game.fermi.submissions}
                 showTruth={true}
+                unit={game.fermi.currentQuestion.unit}
             />
             <section class="answer-section" aria-labelledby="answer-heading">
                 <h3 id="answer-heading" class="answer-section-title">Answer</h3>
@@ -433,12 +436,13 @@
                         <span class="answer-unit">{game.fermi.currentQuestion.unit}</span>
                     {/if}
                 </p>
+                <TruthLaneStrip
+                    axisMin={game.fermi.currentQuestion.axisMin}
+                    axisMax={game.fermi.currentQuestion.axisMax}
+                    truth={game.fermi.currentQuestion.truth}
+                />
                 {#if game.fermi.currentQuestion.answerExplanation?.trim()}
                     <p class="answer-explanation">{game.fermi.currentQuestion.answerExplanation}</p>
-                {:else}
-                    <p class="answer-explanation answer-explanation-fallback">
-                        This is the reference value used for scoring this round.
-                    </p>
                 {/if}
             </section>
             {#if game.fermi.lastRoundBreakdown}
@@ -550,6 +554,7 @@
     .discussion-section {
         width: 100%;
         max-width: 40rem;
+        align-self: stretch;
     }
     .meta {
         font-size: 0.8rem;
@@ -601,12 +606,15 @@
         margin: 0;
     }
     .answer-section {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 40rem;
+        align-self: stretch;
         margin: 1.25rem auto 1rem;
         padding: 1rem 1.1rem;
         background: #18181b;
         border: 1px solid #3f3f46;
         border-radius: 0.5rem;
-        max-width: 40rem;
     }
 
     .answer-section-title {
@@ -637,16 +645,12 @@
     }
 
     .answer-explanation {
-        margin: 0;
+        margin: 0.75rem 0 0;
         font-size: 0.9rem;
         line-height: 1.5;
         color: #d4d4d8;
     }
 
-    .answer-explanation-fallback {
-        color: #a1a1aa;
-        font-style: italic;
-    }
     .breakdown {
         list-style: none;
         padding: 0;
