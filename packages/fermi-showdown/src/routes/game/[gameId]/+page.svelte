@@ -408,7 +408,6 @@
                 {/if}
             {/if}
         {:else if game.status === 'ACTIVE' && game.fermi.phase === 'REVEAL' && game.fermi.currentQuestion && 'truth' in game.fermi.currentQuestion}
-            <h3 class="section-heading">Reveal</h3>
             <SharedNumberLine
                 axisMin={game.fermi.currentQuestion.axisMin}
                 axisMax={game.fermi.currentQuestion.axisMax}
@@ -434,6 +433,7 @@
                     axisMin={game.fermi.currentQuestion.axisMin}
                     axisMax={game.fermi.currentQuestion.axisMax}
                     truth={game.fermi.currentQuestion.truth}
+                    unit={game.fermi.currentQuestion.unit}
                 />
                 {#if game.fermi.currentQuestion.answerExplanation?.trim()}
                     <p class="answer-explanation">{game.fermi.currentQuestion.answerExplanation}</p>
@@ -520,13 +520,7 @@
         border-radius: 0.75rem;
         padding: 1rem;
     }
-    .section-heading {
-        margin: 0 0 0.35rem;
-        font-size: 1.05rem;
-        font-weight: 700;
-        color: #fafafa;
-    }
-    .meta {
+    .card {
         font-size: 0.8rem;
         color: #a1a1aa;
         margin: 0 0 0.5rem;

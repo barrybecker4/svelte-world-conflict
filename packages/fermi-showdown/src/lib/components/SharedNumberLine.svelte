@@ -34,6 +34,18 @@
         return u ? `${formatted} ${u}` : formatted;
     }
 
+    function answerTooltipValue(t: number): string {
+        return `Answer (true value): ${withUnit(formatFermiNumber(t))} — ${describeFermiNumber(t)}`;
+    }
+
+    function bandIntervalTooltip(name: string, low: number, high: number): string {
+        return `${name} — uncertainty range: ${withUnit(formatFermiNumber(low))} to ${withUnit(formatFermiNumber(high))}`;
+    }
+
+    function guessDotTooltip(name: string, guess: number): string {
+        return `${name} — estimate: ${withUnit(formatFermiNumber(guess))}`;
+    }
+
     function pct(v: number): number {
         return valueToStep(axisMin, axisMax, v) / 10;
     }
@@ -60,48 +72,6 @@
         }
         if (best < 0) return new Set<number>();
         return new Set(playersWithSubs.filter((p) => roundBreakdown[String(p.slotIndex)]?.total === best).map((p) => p.slotIndex));
-    });
-
-    const revealHeadline = $derived.by(() => {
-        if (!hasRevealScores || playersWithSubs.length === 0) return null;
-        const leaders = playersWithSubs.filter((p) => roundLeaderSlots.has(p.slotIndex));
-        if (leaders.length === 0) return null;
-        const top = roundBreakdown![String(leaders[0].slotIndex)]?.total ?? 0;
-        const names = leaders.map((p) => p.name).join(' · ');
-        if (leaders.length === 1) {
-            return `${names} leads this round at ${top} pts.`;
-        }
-        return `${names} tie for the round lead at ${top} pts.`;
-    });
-
-    /** When exactly two scored humans are shown, explain what separated them. */
-    const pairEdgeNote = $derived.by(() => {
-        if (!hasRevealScores || truth == null || !(truth > 0) || playersWithSubs.length !== 2 || !roundBreakdown) {
-            return null;
-        }
-        const [a, b] = [...playersWithSubs].sort((x, y) => x.slotIndex - y.slotIndex);
-        const ba = roundBreakdown[String(a.slotIndex)];
-        const bb = roundBreakdown[String(b.slotIndex)];
-        if (!ba || !bb) return null;
-        if (ba.total === bb.total) {
-            return `${a.name} and ${b.name} tie on round score — compare accuracy (dot vs. gold line) and calibration (gold line inside the band).`;
-        }
-        const winner = ba.total > bb.total ? a : b;
-        const loser = ba.total > bb.total ? b : a;
-        const wB = roundBreakdown[String(winner.slotIndex)]!;
-        const lB = roundBreakdown[String(loser.slotIndex)]!;
-        const accDiff = wB.accuracy - lB.accuracy;
-        const calDiff = wB.calibration - lB.calibration;
-        if (calDiff > 0 && lB.calibration === 0 && wB.calibration > 0) {
-            return `${winner.name} pulls ahead on calibration — the answer falls inside their shaded range, not ${loser.name}'s.`;
-        }
-        if (calDiff > 0 && accDiff <= 0) {
-            return `${winner.name} wins on calibration — both ranges may contain the answer, but a tighter band scores higher.`;
-        }
-        if (accDiff > 0 && calDiff <= 0) {
-            return `${winner.name} wins on accuracy — their estimate dot sits closer to the gold answer line on this log scale.`;
-        }
-        return `${winner.name} leads on both accuracy and calibration this round.`;
     });
 
     function truthInsideRange(low: number, high: number, t: number | null | undefined): boolean {
@@ -143,13 +113,6 @@
     {#if playersWithSubs.length > 0}
         <div class="summaries">
             <h4 class="summaries-sub">Numbers at a glance</h4>
-            <p class="summaries-scale-note">Same minimum and maximum as the estimate slider.</p>
-            {#if revealHeadline}
-                <p class="reveal-ribbon" role="status">{revealHeadline}</p>
-            {/if}
-            {#if pairEdgeNote}
-                <p class="reveal-edge">{pairEdgeNote}</p>
-            {/if}
             <ul class="summary-list">
                 {#each playersWithSubs as p (p.slotIndex)}
                     {@const s = subFor(p.slotIndex)!}
@@ -166,32 +129,43 @@
                         style:--accent={p.color}
                     >
                         <div class="summary-top">
-                            <span class="summary-name">{p.name}</span>
-                            {#if isRoundTop}
-                                <span class="round-crown" title="Highest round score among estimates shown">Round top</span>
+                            <span class="summary-name-row">
+                                <span class="summary-name">{p.name}</span>
+                                {#if isRoundTop}
+                                    <span
+                                        class="round-trophy"
+                                        role="img"
+                                        aria-label="Highest round score among estimates shown"
+                                        title="Highest round score this round"
+                                    >
+                                        <span class="round-trophy-emoji" aria-hidden="true">🏆</span>
+                                    </span>
+                                {/if}
+                            </span>
+                            {#if hasRevealScores && brk}
+                                <div class="score-strip" aria-label="{p.name} scores this round">
+                                    <span class="score-pill" title="How close the dot is to the true answer on a log scale">
+                                        <span class="score-pill-k">Accuracy</span>
+                                        <span class="score-pill-v">{brk.accuracy}</span>
+                                    </span>
+                                    <span class="score-pill" title="Truth inside the band — narrower band scores higher">
+                                        <span class="score-pill-k">Calibration</span>
+                                        <span class="score-pill-v">{brk.calibration}</span>
+                                    </span>
+                                    <span class="score-pill score-pill--emph" title="Sum of accuracy and calibration this round">
+                                        <span class="score-pill-k">Round</span>
+                                        <span class="score-pill-v">{brk.total}</span>
+                                    </span>
+                                    {#if cum != null}
+                                        <span class="score-pill" title="Running total including this round">
+                                            <span class="score-pill-k">Total</span>
+                                            <span class="score-pill-v">{cum}</span>
+                                        </span>
+                                    {/if}
+                                </div>
                             {/if}
                         </div>
                         {#if hasRevealScores && brk}
-                            <div class="score-strip" aria-label="{p.name} scores this round">
-                                <span class="score-pill" title="How close the dot is to the true answer on a log scale">
-                                    <span class="score-pill-k">Accuracy</span>
-                                    <span class="score-pill-v">{brk.accuracy}</span>
-                                </span>
-                                <span class="score-pill" title="Truth inside the band — narrower band scores higher">
-                                    <span class="score-pill-k">Calibration</span>
-                                    <span class="score-pill-v">{brk.calibration}</span>
-                                </span>
-                                <span class="score-pill score-pill--emph" title="Sum of accuracy and calibration this round">
-                                    <span class="score-pill-k">Round</span>
-                                    <span class="score-pill-v">{brk.total}</span>
-                                </span>
-                                {#if cum != null}
-                                    <span class="score-pill" title="Running total including this round">
-                                        <span class="score-pill-k">Total</span>
-                                        <span class="score-pill-v">{cum}</span>
-                                    </span>
-                                {/if}
-                            </div>
                             {#if showTruth && truth != null && truth > 0}
                                 <p class="verdict">
                                     {#if tIn}
@@ -226,23 +200,29 @@
                                         class="truth-mark"
                                         class:truth-mark--hot={showTruth}
                                         style:left="{pct(truth)}%"
-                                        title="Answer: {describeFermiNumber(truth)}"
+                                        aria-hidden="true"
                                     >
                                         <span class="truth-cap" aria-hidden="true"></span>
                                     </div>
+                                    <div
+                                        class="truth-hit"
+                                        style:left="{pct(truth)}%"
+                                        title={answerTooltipValue(truth)}
+                                        aria-label={answerTooltipValue(truth)}
+                                    ></div>
                                 {/if}
                                 <div
                                     class="band"
                                     style:--c={p.color}
                                     style:left="{l}%"
                                     style:width="{Math.max(h - l, 0.35)}%"
-                                    title="{p.name} range {describeFermiNumber(s.low)} to {describeFermiNumber(s.high)}"
+                                    title={bandIntervalTooltip(p.name, s.low, s.high)}
                                 ></div>
                                 <div
                                     class="dot"
                                     style:--c={p.color}
                                     style:left="{g}%"
-                                    title="{p.name} estimate: {describeFermiNumber(s.guess)}"
+                                    title={guessDotTooltip(p.name, s.guess)}
                                 ></div>
                             </div>
                         </div>
@@ -301,41 +281,12 @@
     }
 
     .summaries-sub {
-        margin: 0 0 0.35rem;
+        margin: 0 0 0.65rem;
         font-size: 0.72rem;
         font-weight: 600;
         letter-spacing: 0.04em;
         text-transform: uppercase;
         color: #a1a1aa;
-    }
-
-    .summaries-scale-note {
-        margin: 0 0 0.65rem;
-        font-size: 0.78rem;
-        color: #a1a1aa;
-    }
-
-    .reveal-ribbon {
-        margin: 0 0 0.4rem;
-        padding: 0.45rem 0.65rem;
-        font-size: 0.82rem;
-        font-weight: 600;
-        line-height: 1.35;
-        color: #fef9c3;
-        background: linear-gradient(105deg, rgba(113, 63, 18, 0.55), rgba(66, 32, 6, 0.65), rgba(113, 63, 18, 0.45));
-        border: 1px solid rgba(250, 204, 21, 0.45);
-        border-radius: 0.4rem;
-        box-shadow:
-            0 0 24px rgba(250, 204, 21, 0.12),
-            inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    }
-
-    .reveal-edge {
-        margin: 0 0 0.65rem;
-        font-size: 0.8rem;
-        line-height: 1.45;
-        color: #fde68a;
-        opacity: 0.95;
     }
 
     .summary-list {
@@ -376,27 +327,53 @@
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        justify-content: space-between;
-        gap: 0.35rem 0.75rem;
+        gap: 0.35rem 0.5rem;
+        width: 100%;
     }
 
-    .round-crown {
-        font-size: 0.62rem;
-        font-weight: 700;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        color: #451a03;
-        background: linear-gradient(90deg, #fde047, #facc15, #eab308);
-        padding: 0.2rem 0.45rem;
-        border-radius: 999px;
-        box-shadow: 0 0 12px rgba(250, 204, 21, 0.45);
+    .summary-name-row {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        flex-wrap: wrap;
+        min-width: 0;
+    }
+
+    .round-trophy {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .round-trophy-emoji {
+        font-size: 1.35rem;
+        line-height: 1;
+        display: block;
+        filter: drop-shadow(0 0 5px rgba(250, 204, 21, 0.45));
+        animation: round-trophy-bob 2s ease-in-out infinite;
+    }
+
+    @keyframes round-trophy-bob {
+        0%,
+        100% {
+            transform: translateY(0) rotate(0deg);
+        }
+        25% {
+            transform: translateY(-2px) rotate(-4deg);
+        }
+        75% {
+            transform: translateY(-2px) rotate(4deg);
+        }
     }
 
     .score-strip {
         display: flex;
         flex-wrap: wrap;
         gap: 0.35rem;
-        margin: 0.15rem 0 0.1rem;
+        margin: 0;
+        margin-left: auto;
+        justify-content: flex-end;
     }
 
     .score-pill {
@@ -519,9 +496,21 @@
         background: linear-gradient(180deg, #fef08a 0%, #facc15 35%, #eab308 100%);
         border-radius: 2px;
         z-index: 4;
+        pointer-events: none;
         box-shadow:
             0 0 0 1px rgba(0, 0, 0, 0.45),
             0 0 14px rgba(250, 204, 21, 0.55);
+    }
+
+    .truth-hit {
+        position: absolute;
+        top: -14px;
+        bottom: -12px;
+        width: 28px;
+        margin-left: -14px;
+        z-index: 6;
+        cursor: help;
+        background: transparent;
     }
 
     .truth-mark--hot {
@@ -554,6 +543,7 @@
         border-radius: 4px;
         z-index: 1;
         min-width: 4px;
+        cursor: help;
     }
 
     .dot {
@@ -567,6 +557,7 @@
         border: 2px solid #18181b;
         z-index: 2;
         box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+        cursor: help;
     }
 
     .summary-reasoning {
@@ -673,6 +664,10 @@
 
         .truth-glow {
             opacity: 0.45;
+        }
+
+        .round-trophy-emoji {
+            animation: none !important;
         }
     }
 </style>
