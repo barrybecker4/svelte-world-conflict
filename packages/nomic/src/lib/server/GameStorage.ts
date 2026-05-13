@@ -1,0 +1,177 @@
+import { logger } from 'multiplayer-framework/shared';
+import { KVStorage } from './KVStorage';
+import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
+import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
+import { resolveActiveProposalIfDue } from '$lib/game/engine/transitions';
+import { runEasyAiUntilIdle } from '$lib/game/engine/easyAi';
+import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
+
+const OPEN_GAMES_KEY = 'nomic_open_games';
+const GAME_PREFIX = 'nomic_game:';
+const OPEN_GAME_MAX_AGE_MS = 20 * 60 * 1000;
+
+export class VersionConflictError extends Error {
+    readonly gameId: string;
+    readonly expectedVersion: number;
+    readonly actualVersion: number;
+
+    constructor(gameId: string, expectedVersion: number, actualVersion: number, message: string) {
+        super(message);
+        this.name = 'VersionConflictError';
+        this.gameId = gameId;
+        this.expectedVersion = expectedVersion;
+        this.actualVersion = actualVersion;
+    }
+}
+
+export class GameStorage {
+    private kv: KVStorage;
+    private remote: WebSocketWorkerGameRecordStore;
+
+    constructor(platform: App.Platform) {
+        this.kv = new KVStorage(platform);
+        this.remote = new WebSocketWorkerGameRecordStore();
+    }
+
+    static create(platform: App.Platform): GameStorage {
+        return new GameStorage(platform);
+    }
+
+    private async fetchGame(gameId: string): Promise<GameRecord | null> {
+        try {
+            const remote = await this.remote.loadGame(gameId);
+            if (remote) return remote;
+        } catch (error) {
+            logger.warn(`[GameStorage] remote load failed for ${gameId}:`, error);
+        }
+        return this.kv.get<GameRecord>(`${GAME_PREFIX}${gameId}`);
+    }
+
+    async getGame(gameId: string): Promise<GameRecord | null> {
+        const game = await this.fetchGame(gameId);
+        if (!game) return null;
+        if (game.status === 'ACTIVE') {
+            const now = Date.now();
+            if (resolveActiveProposalIfDue(game, now)) {
+                try {
+                    await this.saveGame(game, game.lastUpdateAt);
+                } catch (e) {
+                    logger.warn(`[GameStorage] auto-save after resolve failed for ${gameId}:`, e);
+                }
+            }
+            if (runEasyAiUntilIdle(game, now)) {
+                try {
+                    await this.saveGame(game, game.lastUpdateAt);
+                    WebSocketNotifications.gameUpdate(game).catch(() => {});
+                } catch (e) {
+                    logger.warn(`[GameStorage] auto-save after AI step failed for ${gameId}:`, e);
+                }
+            }
+        }
+        return game;
+    }
+
+    async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
+        const key = `${GAME_PREFIX}${game.gameId}`;
+        const existing = await this.fetchGame(game.gameId);
+
+        if (game.status === 'PENDING') {
+            await this.kv.put(key, game);
+            await this.syncOpenGamesList(game);
+            return;
+        }
+
+        if (game.status === 'COMPLETED') {
+            await this.kv.put(key, game);
+            try {
+                await this.remote.deleteGame(game.gameId);
+            } catch (error) {
+                logger.warn(`[GameStorage] DO delete failed for completed ${game.gameId}:`, error);
+            }
+            await this.syncOpenGamesList(game);
+            return;
+        }
+
+        try {
+            await this.remote.saveGame(game.gameId, game, expectedLastUpdateAt);
+        } catch (error) {
+            if (error instanceof Error && (error as any).name === 'RemoteVersionConflict') {
+                throw new VersionConflictError(
+                    game.gameId,
+                    (error as any).expectedLastUpdateAt ?? expectedLastUpdateAt ?? 0,
+                    (error as any).actualLastUpdateAt ?? existing?.lastUpdateAt ?? 0,
+                    'Game was modified by another request. Please retry.'
+                );
+            }
+            throw error;
+        }
+        await this.kv.delete(key).catch(() => {});
+        await this.syncOpenGamesList(game);
+    }
+
+    async getOpenGames(): Promise<OpenGameInfo[]> {
+        const list = await this.kv.get<OpenGamesList>(OPEN_GAMES_KEY);
+        if (!list) return [];
+        const now = Date.now();
+        const recent: OpenGameInfo[] = [];
+        const toPrune: string[] = [];
+        for (const g of list.games) {
+            if (now - g.createdAt <= OPEN_GAME_MAX_AGE_MS) {
+                recent.push(g);
+            } else {
+                toPrune.push(g.gameId);
+            }
+        }
+        for (const gameId of toPrune) {
+            await this.pruneStaleGame(gameId);
+        }
+        return recent;
+    }
+
+    private async pruneStaleGame(gameId: string): Promise<void> {
+        await this.removeFromOpenGamesList(gameId);
+        await this.kv.delete(`${GAME_PREFIX}${gameId}`);
+        try {
+            await this.remote.deleteGame(gameId);
+        } catch {
+            /* ignore */
+        }
+    }
+
+    private async syncOpenGamesList(game: GameRecord): Promise<void> {
+        if (game.status === 'PENDING') {
+            await this.addToOpenGamesList(game);
+        } else {
+            await this.removeFromOpenGamesList(game.gameId);
+        }
+    }
+
+    private async addToOpenGamesList(game: GameRecord): Promise<void> {
+        if (game.status !== 'PENDING') return;
+        const current = (await this.kv.get<OpenGamesList>(OPEN_GAMES_KEY)) || {
+            games: [],
+            lastUpdated: Date.now()
+        };
+        const info: OpenGameInfo = {
+            gameId: game.gameId,
+            status: game.status,
+            createdAt: game.createdAt,
+            playerCount: game.players.filter((p) => p.name).length,
+            maxPlayers: game.maxPlayers,
+            players: game.players
+        };
+        const idx = current.games.findIndex((g) => g.gameId === game.gameId);
+        if (idx >= 0) current.games[idx] = info;
+        else current.games.push(info);
+        current.lastUpdated = Date.now();
+        await this.kv.put(OPEN_GAMES_KEY, current);
+    }
+
+    private async removeFromOpenGamesList(gameId: string): Promise<void> {
+        const current = await this.kv.get<OpenGamesList>(OPEN_GAMES_KEY);
+        if (!current) return;
+        current.games = current.games.filter((g) => g.gameId !== gameId);
+        current.lastUpdated = Date.now();
+        await this.kv.put(OPEN_GAMES_KEY, current);
+    }
+}
