@@ -54,6 +54,46 @@ function shouldUseScientific(value: number, tier: LargeTier | null): boolean {
     return tier?.kind === 'scientific';
 }
 
+/** Above this (exclusive), thumb tooltips use exponential form (3 significant figures). */
+export const THUMB_TOOLTIP_EXP_UPPER = 1_000_000_000_000_000;
+/** Below this (exclusive), thumb tooltips use exponential form (3 significant figures). */
+export const THUMB_TOOLTIP_EXP_LOWER = 1e-13;
+
+const THUMB_TOOLTIP_SIG_DIGITS = 3;
+
+/** Rounds a positive finite number to {@link sigDigits} significant digits. */
+export function roundToSignificantDigits(value: number, sigDigits: number): number {
+    if (!Number.isFinite(value) || value === 0) return value;
+    const exp = Math.floor(Math.log10(value));
+    const power = sigDigits - 1 - exp;
+    const magnitude = 10 ** power;
+    return Math.round(value * magnitude) / magnitude;
+}
+
+/**
+ * Tooltip for log-slider thumbs: comma grouping to {@link THUMB_TOOLTIP_SIG_DIGITS} significant
+ * digits, or `toPrecision(3)` exponential when {@link THUMB_TOOLTIP_EXP_UPPER} or
+ * {@link THUMB_TOOLTIP_EXP_LOWER} is crossed.
+ */
+export function formatThumbTooltipNumber(value: number): string {
+    if (!Number.isFinite(value) || value <= 0) return '—';
+    if (value > THUMB_TOOLTIP_EXP_UPPER || value < THUMB_TOOLTIP_EXP_LOWER) {
+        return value.toPrecision(THUMB_TOOLTIP_SIG_DIGITS);
+    }
+    const r = roundToSignificantDigits(value, THUMB_TOOLTIP_SIG_DIGITS);
+    const intish =
+        r >= 1 &&
+        (Number.isInteger(r) ||
+            Math.abs(r - Math.round(r)) < 1e-12 * Math.max(1, Math.abs(r)));
+    if (intish) {
+        return Math.round(r).toLocaleString('en-US', { useGrouping: true });
+    }
+    return r.toLocaleString('en-US', {
+        useGrouping: true,
+        maximumFractionDigits: 20
+    });
+}
+
 export function formatFermiNumber(value: number): string {
     if (!Number.isFinite(value) || value <= 0) return '—';
     if (value < 1e-6) return value.toExponential(1);
