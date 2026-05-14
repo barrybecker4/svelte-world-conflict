@@ -46,6 +46,22 @@
     const isHost = $derived(game != null && mySlotIndex !== null && mySlotIndex === game.hostSlotIndex);
     const joinedCount = $derived(game?.players.filter((p) => p.name).length ?? 0);
 
+    type FermiWinnerRow = { name: string; color: string; slotIndex: number; score: number };
+
+    function getFermiWinners(g: GameRecord): FermiWinnerRow[] {
+        const rows = g.players
+            .filter((p) => p.name)
+            .map((p) => ({
+                name: p.name,
+                color: p.color,
+                slotIndex: p.slotIndex,
+                score: g.fermi.scores[String(p.slotIndex)] ?? 0
+            }));
+        if (rows.length === 0) return [];
+        const maxScore = Math.max(...rows.map((r) => r.score));
+        return rows.filter((r) => r.score === maxScore);
+    }
+
     function getSlotInfo(slotIndex: number) {
         if (!game) return { type: 'disabled' as const, name: '', canJoin: false, color: '#6b7280' };
         const p = game.players.find((x) => x.slotIndex === slotIndex);
@@ -479,12 +495,33 @@
         {/if}
 
         {#if game.status === 'COMPLETED'}
-            <h3 class="final">Final scores</h3>
-            <ul class="board">
-                {#each game.players.filter((p) => p.name) as p}
-                    <li><span style:color={p.color}>{p.name}</span>: {game.fermi.scores[String(p.slotIndex)] ?? 0}</li>
-                {/each}
-            </ul>
+            {@const winners = getFermiWinners(game)}
+            {#if winners.length === 1}
+                <p class="game-over-winner" role="status">
+                    <span style:color={winners[0].color}>{winners[0].name}</span>
+                    <span class="game-over-trophy" aria-hidden="true">🏆</span>
+                    <span class="game-over-winner-suffix"> wins!</span>
+                </p>
+            {:else if winners.length > 1}
+                <p class="game-over-winner" role="status">
+                    {#each winners as w, i (w.slotIndex)}
+                        {#if i > 0}
+                            {#if i === winners.length - 1}
+                                {#if winners.length === 2}
+                                    <span class="game-over-winner-suffix"> and </span>
+                                {:else}
+                                    <span class="game-over-winner-suffix">, and </span>
+                                {/if}
+                            {:else}
+                                <span class="game-over-winner-suffix">, </span>
+                            {/if}
+                        {/if}
+                        <span style:color={w.color}>{w.name}</span>
+                        <span class="game-over-trophy" aria-hidden="true">🏆</span>
+                    {/each}
+                    <span class="game-over-winner-suffix"> tie for the win!</span>
+                </p>
+            {/if}
         {/if}
 
         {#if error}
@@ -640,17 +677,25 @@
         color: #d4d4d8;
     }
 
-    .final {
+    .game-over-winner {
         margin: 1rem 0 0;
+        font-size: 1.1rem;
+        font-weight: 600;
+        text-align: center;
+        color: #fafafa;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
     }
-    .board {
-        list-style: none;
-        padding: 0;
-        margin: 0;
-        font-size: 1rem;
+    .game-over-trophy {
+        font-size: 1.15rem;
+        line-height: 1;
     }
-    .board li {
-        padding: 0.25rem 0;
+    .game-over-winner-suffix {
+        font-weight: 600;
+        color: #e4e4e7;
     }
     .quit-row {
         margin-top: 0.5rem;
