@@ -305,6 +305,16 @@
         return game.fermi.readyToRevealAck?.[String(mySlotIndex)] === true;
     });
 
+    /** Inline Quit beside "Done dwelling" to save a row and reduce mis-taps on the footer Quit. */
+    const inlineQuitWithRevealDwell = $derived.by(() => {
+        if (game == null || mySlotIndex === null) return false;
+        if (game.status !== 'ACTIVE' || game.fermi.phase !== 'REVEAL') return false;
+        const cq = game.fermi.currentQuestion;
+        if (!cq || !('truth' in cq)) return false;
+        if (!game.players.some((p) => p.slotIndex === mySlotIndex && p.name)) return false;
+        return !revealDwellDoneByMe;
+    });
+
     onMount(() => {
         loadGame();
         tickId = setInterval(() => tick++, 1000);
@@ -478,7 +488,20 @@
                 {#if revealDwellDoneByMe}
                     <p class="dwell-wait meta">You're done dwelling — advance when everyone finishes or when the last player's timer runs out.</p>
                 {:else}
-                    <Button variant="secondary" onclick={handleRevealDwellDone}>Done dwelling</Button>
+                    <div class="primary-quit-row">
+                        <div class="primary-quit-leader" aria-hidden="true"></div>
+                        <div class="primary-quit-main">
+                            <Button variant="secondary" onclick={handleRevealDwellDone}>Done dwelling</Button>
+                        </div>
+                        <div class="primary-quit-aside">
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                title="Leave game (asks for confirmation)"
+                                customClass="quit-inline-touch"
+                                onclick={() => (showQuitConfirm = true)}>Quit</Button>
+                        </div>
+                    </div>
                 {/if}
             {/if}
         {:else if game.status === 'ACTIVE' && game.fermi.phase === 'BETWEEN_ROUNDS'}
@@ -527,13 +550,15 @@
         {#if error}
             <p class="err">{error}</p>
         {/if}
-        <div class="quit-row">
-            {#if uiPhase === 'completed'}
-                <Button variant="primary" size="sm" onclick={leaveToHome}>Play again</Button>
-            {:else}
-                <Button variant="danger" size="sm" onclick={() => (showQuitConfirm = true)}>Quit</Button>
-            {/if}
-        </div>
+        {#if uiPhase === 'completed' || !inlineQuitWithRevealDwell}
+            <div class="quit-row">
+                {#if uiPhase === 'completed'}
+                    <Button variant="primary" size="sm" onclick={leaveToHome}>Play again</Button>
+                {:else}
+                    <Button variant="danger" size="sm" onclick={() => (showQuitConfirm = true)}>Quit</Button>
+                {/if}
+            </div>
+        {/if}
         {#if uiPhase !== 'completed'}
             <ConfirmationModal
                 isOpen={showQuitConfirm}
@@ -699,5 +724,25 @@
     }
     .quit-row {
         margin-top: 0.5rem;
+    }
+    .primary-quit-row {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 0.75rem;
+        width: 100%;
+        max-width: min(2000px, 100%);
+    }
+    .primary-quit-leader {
+        min-width: 0;
+    }
+    .primary-quit-main {
+        justify-self: center;
+    }
+    .primary-quit-aside {
+        justify-self: end;
+    }
+    :global(.quit-inline-touch) {
+        min-height: 44px;
     }
 </style>
