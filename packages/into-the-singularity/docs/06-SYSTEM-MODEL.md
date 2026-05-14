@@ -28,7 +28,7 @@
 
 **Representative macro stocks** (`MacroState` — `[src/lib/game/types/macro/state.ts](../src/lib/game/types/macro/state.ts)`):
 
-- **Money / prices:** `assetPrices`, `inflationRate`, `interestRate`, `btcCirculatingSupply`, `monetaryStandard`, Bitcoin transition fields (`btcTransitionPath`, `plannedBitcoinStandardDate`, …).
+- **Money / prices:** `assetPrices`, `inflationRate`, `interestRate`, `btcCirculatingSupply`, `monetaryStandard`, Bitcoin transition fields (`btcTransitionPath`, `btcGradualRegime`, `plannedBitcoinStandardDate`, …).
 - **Real economy proxies:** `globalGdp`, `unemploymentRate`, `debtToGdp`, `laborForce`, `globalPopulation`, `humanLaborScarcityMultiplier`, aggregate wealth trackers.
 - **Tech / adoption:** `achievedMilestones`, `globalAIPopulation`, `aiProductivityGain`, `techProgressMultiplier`, `techProgressEventFactors`, `energyCostMultiplier`.
 - **Shocks / policy:** `activeEvents`, `pendingCascades`, `structuralRegimeShifts`, `regulatoryEnvironment`, policy maps (`policyDecisions`, `policyOutcomeLedger`, `pendingPolicyQuestions`).

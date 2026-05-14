@@ -108,6 +108,24 @@ describe('getPolicyScenarioResolution', () => {
         expect(getPolicyScenarioResolution('slow-tech-anti-crypto', question)).toEqual({ kind: 'base_probability' });
     });
 
+    it('hybrid-anchor follows hybridAnchorOutcome when set', () => {
+        expect(
+            getPolicyScenarioResolution('hybrid-anchor', q({ scenarioAxes: { hybridAnchorOutcome: 'no' } }))
+        ).toEqual({ kind: 'deterministic', outcome: 'no' });
+    });
+
+    it('full-btc-schedule inverts hybridAnchorOutcome when set', () => {
+        expect(
+            getPolicyScenarioResolution('full-btc-schedule', q({ scenarioAxes: { hybridAnchorOutcome: 'no' } }))
+        ).toEqual({ kind: 'deterministic', outcome: 'yes' });
+    });
+
+    it('hybrid-anchor falls through to player_vote when only crypto axis is present', () => {
+        expect(getPolicyScenarioResolution('hybrid-anchor', q({ scenarioAxes: { cryptoPro: 'yes' } }))).toEqual({
+            kind: 'player_vote'
+        });
+    });
+
     it('combo uses single axis when only one hint is present', () => {
         expect(getPolicyScenarioResolution('fast-tech-anti-crypto', q({ scenarioAxes: { cryptoPro: 'no' } }))).toEqual({
             kind: 'deterministic',

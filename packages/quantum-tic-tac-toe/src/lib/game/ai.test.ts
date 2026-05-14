@@ -28,36 +28,28 @@ describe('quantum tic-tac-toe AI', () => {
         }
     });
 
-    it(
-        'very_hard spooky move is legal on opening',
-        { timeout: 12_000 },
-        () => {
-            const s = createInitialState('ai2b');
-            const legal = new Set(listLegalSpookyMoves(s).map(([a, b]) => `${a},${b}`));
-            const m = chooseAiMove(s, 0, 'very_hard', () => 0.42);
-            expect(m.type).toBe('spooky');
-            if (m.type !== 'spooky') return;
-            const key = m.a < m.b ? `${m.a},${m.b}` : `${m.b},${m.a}`;
-            expect(legal.has(key)).toBe(true);
-        }
-    );
+    it('very_hard spooky move is legal on opening', { timeout: 12_000 }, () => {
+        const s = createInitialState('ai2b');
+        const legal = new Set(listLegalSpookyMoves(s).map(([a, b]) => `${a},${b}`));
+        const m = chooseAiMove(s, 0, 'very_hard', () => 0.42);
+        expect(m.type).toBe('spooky');
+        if (m.type !== 'spooky') return;
+        const key = m.a < m.b ? `${m.a},${m.b}` : `${m.b},${m.a}`;
+        expect(legal.has(key)).toBe(true);
+    });
 
-    it(
-        'very_hard collapse move is legal',
-        { timeout: 12_000 },
-        () => {
-            let s = createInitialState('ai6');
-            s = applySpookyMove(s, 0, 8);
-            s = applySpookyMove(s, 0, 4);
-            s = applySpookyMove(s, 8, 4);
-            expect(s.phase).toBe('collapse_choice');
-            const m = chooseAiMove(s, 1, 'very_hard', () => 0.42);
-            expect(m.type).toBe('collapse');
-            if (m.type === 'collapse') {
-                expect(m.optionIndex === 0 || m.optionIndex === 1).toBe(true);
-            }
+    it('very_hard collapse move is legal', { timeout: 12_000 }, () => {
+        let s = createInitialState('ai6');
+        s = applySpookyMove(s, 0, 8);
+        s = applySpookyMove(s, 0, 4);
+        s = applySpookyMove(s, 8, 4);
+        expect(s.phase).toBe('collapse_choice');
+        const m = chooseAiMove(s, 1, 'very_hard', () => 0.42);
+        expect(m.type).toBe('collapse');
+        if (m.type === 'collapse') {
+            expect(m.optionIndex === 0 || m.optionIndex === 1).toBe(true);
         }
-    );
+    });
 
     it('collapse-phase easy move is a legal option index', () => {
         let s = createInitialState('ai3');

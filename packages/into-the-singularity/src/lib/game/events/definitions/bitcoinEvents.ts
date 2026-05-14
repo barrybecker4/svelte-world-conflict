@@ -5,12 +5,28 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         id: 'bitcoin_standard_approaching',
         name: 'Bitcoin Standard Approaching (Emergency Path)',
         description:
-            'Sovereign stress and collapsing fiat confidence force an accelerated monetary reset. Authorities announce a statutory move to a Bitcoin standard with a firm deadline: the transition takes effect on {TRANSITION_DATE} (at least one year from this notice).\n\n' +
-            "Any fiat (cash, debt, bonds, etc.) still held at that time will be converted to BTC at a penalty rate: you will receive half the BTC you would get at today's market price. Moving into Bitcoin before the deadline avoids this penalty and lets you lock in the current rate.",
+            'Sovereign stress, capital controls, and collapsing fiat legitimacy force an accelerated monetary reset. Parliaments ram through a statutory move to a Bitcoin standard with a hard deadline: the transition takes effect on {TRANSITION_DATE} (at least one year from this notice).\n\n' +
+            "Any fiat (cash, debt, bonds, etc.) still held at that time will be converted to BTC at a penalty rate: you will receive half the BTC you would get at today's market price. Moving into Bitcoin before the deadline avoids this penalty and locks in the current rate—but queues are long, rails are patchy, and courts are flooded with challenges.",
         baseProbability: 0,
         severity: 2,
         duration: { type: 'instant' },
-        primaryEffects: [],
+        primaryEffects: [
+            {
+                type: 'political_stability_change',
+                absolute: -5,
+                description: 'Legitimacy shock as savers are dragooned onto a deadline'
+            },
+            {
+                type: 'fear_index_change',
+                absolute: 14,
+                description: 'Panic over haircuts, bail-ins, and uneven enforcement'
+            },
+            {
+                type: 'fiat_confidence_change',
+                absolute: -6,
+                description: 'Fiat is openly treated as a failing settlement layer'
+            }
+        ],
         secondaryEffects: [],
         cascadeTriggers: [
             { targetEvent: 'bitcoin_standard', probability: 1, delay: { type: 'months', count: 12 } },
@@ -24,8 +40,8 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         name: 'Bitcoin Standard Achieved',
         requiredOccurredEvents: ['btc_quantum_proof'],
         description:
-            'The world has transitioned to Bitcoin as the monetary standard. Whether the path was a multi-year glide or an emergency handoff, adoption and loss of fiat confidence crossed the threshold. The unit of account is now BTC.\n\n' +
-            'Governments collectively use their Bitcoin reserves to perform a one-time partial paydown of sovereign debt. The extent of the reduction depends on how much BTC was held in reserve versus the size of debt at transition. Any remaining debt will be phased out over future years via primary surpluses (taxation in excess of spending). No new sovereign debt is issued under a hard money standard.\n\n' +
+            'The world has transitioned to Bitcoin as the monetary standard after fiat lost credibility. Under the emergency path, the handoff was coercive and uneven; under an orderly glide, legislatures bought time for balance sheets to adjust. The unit of account is now BTC.\n\n' +
+            'Governments collectively deploy whatever Bitcoin reserves they still hold to perform a one-time partial paydown of sovereign debt. The extent of the reduction depends on reserves versus debt at transition. Any remaining debt will be phased out over future years via primary surpluses. No new sovereign debt is issued under a hard money standard.\n\n' +
             'Under a hard money system there is no central bank to create new money. Governments cannot roll over debt by monetizing it. Every unit of spending must be raised through taxation or existing reserves. Persistent deficit spending is therefore not sustainable. Debt must be paid down.',
         baseProbability: 0,
         severity: 3,
@@ -50,14 +66,50 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         id: 'btc_transition_strategic_commitment',
         name: 'Strategic Bitcoin Standard Commitment',
         description:
-            'Major economies acknowledge a planned move to a Bitcoin standard over the coming years, with legislation accepting Bitcoin for tax settlement and a published glide path. The final switch to BTC as sole legal tender is scheduled for {TRANSITION_DATE}.\n\n' +
-            'Markets treat this as the opening phase of a managed transition: dual rails, statutory conversion rules for legacy dollar contracts, and time for balance sheets to migrate without a single overnight seizure.',
+            'Major economies publish a coordinated, inflation-aware glide path: Bitcoin is welcomed as settlement collateral and parallel legal tender alongside fiat, with transparent audits and stress-tested bank interoperability. A final switch to BTC as sole unit of account remains possible but is treated as contingent on fiscal performance—not a foregone seizure. The earliest statutory end-state date, if any, is {TRANSITION_DATE}.\n\n' +
+            'Markets price this as disciplined integration: voluntary migration, ring-fenced prudential rules for BTC-backed credit, and time for wages, pensions, and contracts to adapt without a single overnight repricing.',
         baseProbability: 0,
         severity: 2,
         duration: { type: 'instant' },
         primaryEffects: [
             { type: 'bitcoin_adoption_change', absolute: 3, description: 'Bitcoin adoption increases 3%' },
-            { type: 'fiat_confidence_change', absolute: -3, description: 'Fiat confidence drops 3 points' }
+            {
+                type: 'fiat_confidence_change',
+                absolute: -2,
+                description: 'Fiat confidence dips modestly as alternatives deepen'
+            }
+        ],
+        secondaryEffects: [],
+        cascadeTriggers: [],
+        blockedByEvents: ['bitcoin_standard'],
+        isGood: true
+    },
+    {
+        id: 'btc_transition_hybrid_dual_anchor',
+        name: 'Permanent Dual-Tender Fiscal Anchor',
+        description:
+            'Treaties and domestic statutes lock in a durable dual-tender regime: Bitcoin and major fiat currencies remain co-equal legal tender indefinitely, with no statutory sunset forcing conversion. Fiscal policy commits to low inflation, open capital accounts for voluntary BTC savings, and independent audits so Bitcoin acts as a hard check on debasement rather than a single mandated numeraire.\n\n' +
+            'Households and firms may denominate contracts in either unit; governments publish budgets in fiat while accepting BTC for taxes without treating either side as temporary. The global system explicitly rejects a coercive one-way migration window.',
+        baseProbability: 0,
+        severity: 2,
+        duration: { type: 'instant' },
+        primaryEffects: [
+            { type: 'bitcoin_adoption_change', absolute: 3, description: 'Adoption rises on credible long-run rails' },
+            {
+                type: 'fiat_confidence_change',
+                absolute: 1.5,
+                description: 'Anchored expectations restore some fiat trust'
+            },
+            {
+                type: 'market_sentiment_change',
+                absolute: 4,
+                description: 'Investors price a stable coexistence rather than a cliff-edge conversion'
+            },
+            {
+                type: 'political_stability_change',
+                absolute: 2,
+                description: 'Explicit pluralism in money reduces winner-take-all political risk'
+            }
         ],
         secondaryEffects: [],
         cascadeTriggers: [],
@@ -68,7 +120,7 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         id: 'btc_transition_dual_legal_tender',
         name: 'Dual Legal Tender Regime',
         description:
-            'The transition enters its middle phase: Bitcoin and legacy fiat are both legal tender. Sovereigns begin issuing near-zero-yield bonds denominated in BTC, and dollar mortgages and consumer debt are mapped to statutory conversion schedules so principal keeps rough real value into the new numeraire.',
+            'The staged transition reaches its middle phase: Bitcoin and legacy fiat are both legal tender under clear accounting rules. Sovereigns pilot near-zero-yield BTC-denominated savings instruments while keeping core welfare and payroll systems readable in fiat until legislatures vote each next step.',
         baseProbability: 0,
         severity: 2,
         duration: { type: 'instant' },
@@ -85,7 +137,7 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         id: 'btc_transition_dollar_sunset',
         name: 'Dollar Sunset Phase',
         description:
-            'New contracts may no longer be denominated in USD; existing dollar claims are honored under published conversion rules. Retail dollar savings rails begin automatic migration into regulated Bitcoin custody without penalty. The central-bank credit complex starts a controlled wind-down as fiscal agents retool for BTC taxation and spending.',
+            'Optional dollar-sunset language applies only on the dated full-standard glide path: new commercial contracts are steered toward BTC settlement where parties choose it, while legacy dollar claims remain enforceable under published conversion tables. Retail rails offer voluntary migration into regulated custody without haircuts for households that opt in early.',
         baseProbability: 0,
         severity: 2,
         duration: { type: 'instant' },
@@ -102,7 +154,7 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         id: 'btc_transition_final_approach',
         name: 'Final Approach to Bitcoin Standard',
         description:
-            'The last year before full standardization: remaining dollar cash and claims convert at market rates without penalty because the long runway made coercive haircuts unnecessary. Clearing and settlement default to BTC; legacy fiat windows narrow to final reconciliation.',
+            'The last interval before a scheduled sole-BTC numeraire: remaining dollar cash and claims for participants still on legacy rails convert at published market rates without penalty because the long runway replaced panic with procedure. Clearing defaults to BTC for new wholesale trades; retail fiat windows narrow only for final reconciliation.',
         baseProbability: 0,
         severity: 2,
         duration: { type: 'instant' },
@@ -126,7 +178,8 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         baseProbability: 0.027,
         probabilityModifiersFromPolicy: [
             { decisionId: 'strict_crypto_regulation', outcome: 'yes', multiplier: 0.45 },
-            { decisionId: 'debank_crypto', outcome: 'yes', multiplier: 0.52 }
+            { decisionId: 'debank_crypto', outcome: 'yes', multiplier: 0.52 },
+            { decisionId: 'btc_public_sector_holdings', outcome: 'yes', multiplier: 1.15 }
         ],
         severity: 2,
         duration: { type: 'instant' },

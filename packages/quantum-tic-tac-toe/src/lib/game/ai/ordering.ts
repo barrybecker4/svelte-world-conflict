@@ -1,10 +1,5 @@
 import type { QuantumTTTState } from '../types';
-import {
-    applyCollapseChoice,
-    applySpookyMove,
-    listLegalCollapseChoices,
-    listLegalSpookyMoves
-} from '../logic';
+import { applyCollapseChoice, applySpookyMove, listLegalCollapseChoices, listLegalSpookyMoves } from '../logic';
 import type { SearchContext } from './searchContext';
 import { evaluateState } from './evaluation';
 
@@ -22,12 +17,12 @@ export function orderedCollapseChoices(state: QuantumTTTState, perspective: 0 | 
     if (choices.length <= 1) return choices;
     const chooser = state.chooserSlot ?? 0;
     const maximizing = chooser === perspective;
-    const scored = choices.map((opt) => ({
+    const scored = choices.map(opt => ({
         opt,
         sc: evaluateState(applyCollapseChoice(state, opt), perspective)
     }));
     scored.sort((x, y) => (maximizing ? y.sc - x.sc : x.sc - y.sc));
-    return scored.map((s) => s.opt);
+    return scored.map(s => s.opt);
 }
 
 export function sortSpookyMovesByEval(
@@ -43,7 +38,7 @@ export function sortSpookyMovesByEval(
         sc: evaluateState(applySpookyMove(state, a, b), perspective)
     }));
     scored.sort((x, y) => (maximizing ? y.sc - x.sc : x.sc - y.sc));
-    return scored.map((s) => [s.a, s.b] as [number, number]);
+    return scored.map(s => [s.a, s.b] as [number, number]);
 }
 
 export function spookyMovesForNode(state: QuantumTTTState, perspective: 0 | 1, ctx: SearchContext): [number, number][] {

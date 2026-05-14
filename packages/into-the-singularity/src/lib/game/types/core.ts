@@ -44,6 +44,9 @@ export type MonetaryStandard = 'fiat' | 'transitional' | 'bitcoin';
 /** Set when the Bitcoin transition clock starts; drives conversion penalty and copy. */
 export type BtcTransitionPath = 'crisis' | 'gradual';
 
+/** Non-emergency path outcome once the transition clock starts: full schedule to BTC numeraire, or permanent dual tender. */
+export type BtcGradualRegime = 'scheduled_full' | 'hybrid_permanent';
+
 export type PlayerId = string;
 
 /** Strategic investment/R&D skew for AI companies (independent of difficulty). */

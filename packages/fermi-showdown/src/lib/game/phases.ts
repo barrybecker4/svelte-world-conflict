@@ -9,13 +9,7 @@ import type {
 } from './types';
 import { isFermiGameRecord } from './guards';
 import { getQuestionById } from './questionBank';
-import {
-    ANSWERING_MS,
-    ANSWERING_OPEN_ENDED_MS,
-    BETWEEN_ROUNDS_MS,
-    DISCUSSION_MS,
-    REVEAL_DWELL_MS
-} from './constants';
+import { ANSWERING_MS, ANSWERING_OPEN_ENDED_MS, BETWEEN_ROUNDS_MS, DISCUSSION_MS, REVEAL_DWELL_MS } from './constants';
 import { accuracyScore, calibrationScore } from './scoring';
 
 function slotKey(slot: number): string {
@@ -23,7 +17,7 @@ function slotKey(slot: number): string {
 }
 
 export function occupiedSlots(game: GameRecord): number[] {
-    return game.players.filter((p) => p.name).map((p) => p.slotIndex);
+    return game.players.filter(p => p.name).map(p => p.slotIndex);
 }
 
 /** True if this slot has locked in an answer (full submission on server, or redacted `{ submitted: true }` for others). */
@@ -101,7 +95,7 @@ export function acknowledgeReadyToReveal(game: GameRecord, slotIndex: number, no
     if (!isFermiGameRecord(game) || game.status !== 'ACTIVE') return false;
     const f = game.fermi;
     if (f.phase !== 'DISCUSSION') return false;
-    const player = game.players.find((p) => p.slotIndex === slotIndex);
+    const player = game.players.find(p => p.slotIndex === slotIndex);
     if (!player?.name) return false;
     f.readyToRevealAck = { ...(f.readyToRevealAck ?? {}), [slotKey(slotIndex)]: true };
     armDiscussionDeadline(game, now);
@@ -135,7 +129,7 @@ export function acknowledgeRevealDwell(game: GameRecord, slotIndex: number, now:
     if (!isFermiGameRecord(game) || game.status !== 'ACTIVE') return false;
     const f = game.fermi;
     if (f.phase !== 'REVEAL') return false;
-    const player = game.players.find((p) => p.slotIndex === slotIndex);
+    const player = game.players.find(p => p.slotIndex === slotIndex);
     if (!player?.name) return false;
     f.revealDwellAck = { ...(f.revealDwellAck ?? {}), [slotKey(slotIndex)]: true };
     armRevealDwellDeadline(game, now);

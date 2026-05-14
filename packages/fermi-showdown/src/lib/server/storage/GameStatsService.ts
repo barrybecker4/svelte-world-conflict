@@ -48,8 +48,8 @@ function roundsForCompletedGame(game: GameRecord): number {
 }
 
 function updatePlayerCounts(stats: DailyGameStats, game: GameRecord): void {
-    const humanPlayers = game.players.filter((p) => !p.isAI);
-    const aiPlayers = game.players.filter((p) => p.isAI);
+    const humanPlayers = game.players.filter(p => !p.isAI);
+    const aiPlayers = game.players.filter(p => p.isAI);
 
     stats.totalHumanPlayers += humanPlayers.length;
     stats.totalAiPlayers += aiPlayers.length;
@@ -75,7 +75,7 @@ function updateRoundStats(stats: DailyGameStats, rounds: number): void {
 }
 
 function updateWinnerStats(stats: DailyGameStats, game: GameRecord): void {
-    const seated = game.players.filter((p) => p.name);
+    const seated = game.players.filter(p => p.name);
     if (seated.length === 0) {
         stats.winners.drawn++;
         return;
@@ -85,7 +85,7 @@ function updateWinnerStats(stats: DailyGameStats, game: GameRecord): void {
     for (const p of seated) {
         max = Math.max(max, scores[String(p.slotIndex)] ?? 0);
     }
-    const leaders = seated.filter((p) => (scores[String(p.slotIndex)] ?? 0) === max);
+    const leaders = seated.filter(p => (scores[String(p.slotIndex)] ?? 0) === max);
     if (leaders.length !== 1) {
         stats.winners.drawn++;
         return;

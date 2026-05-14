@@ -1,5 +1,6 @@
 // Aggregated policy catalog (per-milestone modules in ./questions/data/)
 
+import { POLICY_QUESTIONS_BTC_MONETARY_FRAMEWORK } from './questions/data/btc_monetary_framework';
 import { POLICY_QUESTIONS_ADVANCED_LLMS } from './questions/data/advanced_llms';
 import { POLICY_QUESTIONS_AI_WORKERS_VIABLE } from './questions/data/ai_workers_viable';
 import { POLICY_QUESTIONS_PROTO_AGI } from './questions/data/proto_agi';
@@ -22,6 +23,7 @@ import { POLICY_QUESTIONS_MARS_COLONY } from './questions/data/mars_colony';
 import { POLICY_QUESTIONS_MARS_TERRAFORMING } from './questions/data/mars_terraforming';
 
 export const POLICY_QUESTIONS = [
+    ...POLICY_QUESTIONS_BTC_MONETARY_FRAMEWORK,
     ...POLICY_QUESTIONS_ADVANCED_LLMS,
     ...POLICY_QUESTIONS_AI_WORKERS_VIABLE,
     ...POLICY_QUESTIONS_PROTO_AGI,

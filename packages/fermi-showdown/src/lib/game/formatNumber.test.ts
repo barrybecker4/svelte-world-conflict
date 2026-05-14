@@ -31,12 +31,8 @@ describe('formatThumbTooltipNumber', () => {
     it('uses 3 significant digits with comma grouping in the normal range', () => {
         expect(formatThumbTooltipNumber(1_234_567)).toBe('1,230,000');
         expect(formatThumbTooltipNumber(7_603_262_769)).toBe('7,600,000,000');
-        expect(formatThumbTooltipNumber(THUMB_TOOLTIP_EXP_UPPER)).toBe(
-            '1,000,000,000,000,000'
-        );
-        expect(formatThumbTooltipNumber(THUMB_TOOLTIP_EXP_LOWER)).toBe(
-            '0.0000000000001'
-        );
+        expect(formatThumbTooltipNumber(THUMB_TOOLTIP_EXP_UPPER)).toBe('1,000,000,000,000,000');
+        expect(formatThumbTooltipNumber(THUMB_TOOLTIP_EXP_LOWER)).toBe('0.0000000000001');
     });
 
     it('rounds slider float noise to 3 significant digits', () => {

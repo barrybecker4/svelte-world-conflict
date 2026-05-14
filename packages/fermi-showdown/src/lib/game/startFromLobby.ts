@@ -5,7 +5,7 @@ import { beginAnsweringPhase, initScoresForPlayers } from './phases';
 export function isLobbyReadyToStart(game: GameRecord): boolean {
     if (game.status !== 'PENDING') return false;
     if (game.players.length === 0) return false;
-    return game.players.every((p) => p.name.trim().length > 0);
+    return game.players.every(p => p.name.trim().length > 0);
 }
 
 export function activateGameFromLobby(game: GameRecord, now: number): void {

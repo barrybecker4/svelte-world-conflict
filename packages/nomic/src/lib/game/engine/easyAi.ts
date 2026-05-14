@@ -1,10 +1,6 @@
 import type { GameRecord, ProposalKind, VoteChoice } from '$lib/game/types';
 import { mulberry32, nextRandom } from '$lib/game/rng';
-import {
-    resolveActiveProposalIfDue,
-    castVote,
-    submitProposal
-} from '$lib/game/engine/transitions';
+import { resolveActiveProposalIfDue, castVote, submitProposal } from '$lib/game/engine/transitions';
 
 const MAX_AI_STEPS = 64;
 
@@ -72,19 +68,9 @@ export function runEasyAiUntilIdle(game: GameRecord, now: number): boolean {
         }
 
         const curId = game.nomic.turn.turnOrder[game.nomic.turn.currentIndex];
-        const cur = game.nomic.players.find((x) => x.id === curId);
-        if (
-            cur?.isAi &&
-            !game.nomic.activeProposal &&
-            game.nomic.queue.length === 0
-        ) {
-            const err = submitProposal(
-                game,
-                cur.slotIndex,
-                `Motion (${cur.name})`,
-                aiProposalKind(game),
-                now
-            );
+        const cur = game.nomic.players.find(x => x.id === curId);
+        if (cur?.isAi && !game.nomic.activeProposal && game.nomic.queue.length === 0) {
+            const err = submitProposal(game, cur.slotIndex, `Motion (${cur.name})`, aiProposalKind(game), now);
             if (!err) {
                 changed = true;
                 continue;

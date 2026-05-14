@@ -9,7 +9,9 @@ export type PolicyScenarioId =
     | 'fast-tech-anti-crypto'
     | 'fast-tech-pro-crypto'
     | 'slow-tech-pro-crypto'
-    | 'slow-tech-anti-crypto';
+    | 'slow-tech-anti-crypto'
+    | 'hybrid-anchor'
+    | 'full-btc-schedule';
 
 export const POLICY_SCENARIO_IDS: readonly PolicyScenarioId[] = [
     'pro-crypto',
@@ -19,7 +21,9 @@ export const POLICY_SCENARIO_IDS: readonly PolicyScenarioId[] = [
     'fast-tech-anti-crypto',
     'fast-tech-pro-crypto',
     'slow-tech-pro-crypto',
-    'slow-tech-anti-crypto'
+    'slow-tech-anti-crypto',
+    'hybrid-anchor',
+    'full-btc-schedule'
 ] as const;
 
 export type PolicyScenarioResolution =
@@ -41,10 +45,20 @@ export function getPolicyScenarioResolution(
     const axes = question.scenarioAxes;
     if (!axes) return { kind: 'player_vote' };
 
+    if (scenarioId === 'hybrid-anchor' && axes.hybridAnchorOutcome != null) {
+        return { kind: 'deterministic', outcome: axes.hybridAnchorOutcome };
+    }
+    if (scenarioId === 'full-btc-schedule' && axes.hybridAnchorOutcome != null) {
+        return { kind: 'deterministic', outcome: invert(axes.hybridAnchorOutcome) };
+    }
+
     const hasCrypto = axes.cryptoPro !== undefined;
     const hasTech = axes.techPro !== undefined;
 
     switch (scenarioId) {
+        case 'hybrid-anchor':
+        case 'full-btc-schedule':
+            return { kind: 'player_vote' };
         case 'pro-crypto':
             if (!hasCrypto) return { kind: 'player_vote' };
             return { kind: 'deterministic', outcome: axes.cryptoPro! };

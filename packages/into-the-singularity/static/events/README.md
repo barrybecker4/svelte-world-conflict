@@ -30,7 +30,7 @@ Emerging-risk and related transition events (dedicated art keyed to event descri
 - `solar_superstorm.jpg` – aurora and grid infrastructure under geomagnetic stress
 - `stablecoin_depeg.jpg` – abstract digital run and broken peg (no brand marks)
 - `bitcoin_standard_approaching.jpg` – horizon of global hard-money transition
-- `btc_transition_strategic_commitment.jpg`, `btc_transition_dual_legal_tender.jpg`, `btc_transition_dollar_sunset.jpg`, `btc_transition_final_approach.jpg` – staged gradual path to a Bitcoin standard (custom wide banners; replace if you want a different art direction)
+- `btc_transition_strategic_commitment.jpg`, `btc_transition_hybrid_dual_anchor.jpg`, `btc_transition_dual_legal_tender.jpg`, `btc_transition_dollar_sunset.jpg`, `btc_transition_final_approach.jpg` – staged gradual path and permanent dual-tender anchor (custom wide banners; replace if you want a different art direction)
 - `currency_reset_bitcoin.jpg` – fiat collapse forcing monetary reset toward Bitcoin
 
 Dystopia cascade events (`dystopiaCascadeEvents.ts`; bespoke wide banners generated from each event’s theme — no on-image text; dialog shows title and description):

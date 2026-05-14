@@ -51,7 +51,7 @@ export function describeWho(w: WhoSubject): string {
 
 export function describeThen(effects: ThenEffect[]): string {
     return effects
-        .map((e) => {
+        .map(e => {
             switch (e.type) {
                 case 'adjustPoints':
                     return e.delta >= 0 ? `earn ${e.delta} points` : `lose ${-e.delta} points`;

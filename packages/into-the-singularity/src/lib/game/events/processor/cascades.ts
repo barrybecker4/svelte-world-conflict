@@ -93,7 +93,8 @@ function applyCascadeEvent(state: GameState, eventId: string, rng: RandomNumberG
     if (eventId === 'bitcoin_standard') {
         triggerBitcoinStandardEvent(state, {
             conversionPriceMultiplier: getBitcoinStandardCascadeConversionMultiplier(state.macro),
-            rng: () => rng.next()
+            rng: () => rng.next(),
+            effectRng: rng
         });
         return;
     }
@@ -124,6 +125,7 @@ function applyCascadeEvent(state: GameState, eventId: string, rng: RandomNumberG
  * quantum proof has now occurred, queue `bitcoin_standard` so it can fire.
  */
 function queueRecoveryBitcoinStandardCascade(state: GameState): void {
+    if (state.macro.btcGradualRegime === 'hybrid_permanent') return;
     const occurred = state.macro.occurredEventIds ?? [];
     if (
         !occurred.includes('bitcoin_standard_approaching') &&

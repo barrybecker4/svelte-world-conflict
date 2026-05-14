@@ -10,10 +10,16 @@ function applyDeflationFactor(currentCumulativeInflation: number, annualRate: nu
     return (1 + currentCumulativeInflation) * dailyFactor - 1;
 }
 
+function hybridCumulativeInflationDampener(macro: MacroState): number {
+    if (macro.btcGradualRegime !== 'hybrid_permanent' || macro.monetaryStandard !== 'transitional') return 1;
+    return 0.87;
+}
+
 export function applyCumulativeInflationDaily(macro: MacroState): void {
     const standard = macro.monetaryStandard;
     if (standard === 'fiat' || standard === 'transitional') {
-        macro.cumulativeInflation = applyInflationFactor(macro.cumulativeInflation, macro.inflationRate);
+        const rate = macro.inflationRate * hybridCumulativeInflationDampener(macro);
+        macro.cumulativeInflation = applyInflationFactor(macro.cumulativeInflation, rate);
         return;
     }
 

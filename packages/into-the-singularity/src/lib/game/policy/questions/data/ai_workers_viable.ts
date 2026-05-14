@@ -5,7 +5,7 @@ export const POLICY_QUESTIONS_AI_WORKERS_VIABLE: PolicyQuestion[] = [
     {
         id: 'ai_own_property',
         milestoneId: 'ai_workers_viable',
-        questionText: 'Should AI agents be able to own property?',
+        questionText: 'Should AI agents be able to own property (including digital assets and Bitcoin wallets)?',
         baseProbability: 0.45,
         requirements: [],
         effectsYes: [
@@ -22,6 +22,12 @@ export const POLICY_QUESTIONS_AI_WORKERS_VIABLE: PolicyQuestion[] = [
                 description: 'More volatile economic activity'
             },
             {
+                macroField: 'fearIndex',
+                type: 'macro_delta',
+                value: 0.025,
+                description: 'Public unease over machine-held bearer assets'
+            },
+            {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
                 value: 0.05,
@@ -30,8 +36,8 @@ export const POLICY_QUESTIONS_AI_WORKERS_VIABLE: PolicyQuestion[] = [
             {
                 macroField: 'bitcoinAdoption',
                 type: 'macro_delta',
-                value: 5,
-                description: 'AI can self-custody bitcoin more easily'
+                value: 4,
+                description: 'AI-directed wallets and automated custody expand on-chain activity'
             }
         ],
         effectsNo: [
@@ -42,13 +48,20 @@ export const POLICY_QUESTIONS_AI_WORKERS_VIABLE: PolicyQuestion[] = [
                 type: 'macro_delta',
                 value: -0.07,
                 description: 'Slower AI tech development'
+            },
+            {
+                macroField: 'fearIndex',
+                type: 'macro_delta',
+                value: -0.012,
+                description: 'Human-only property rules calm some custody anxieties'
             }
         ],
-        consequenceYes: 'Faster, more volatile economic activity ramps up',
-        consequenceNo: 'Slower, more cautious growth of AI',
+        consequenceYes:
+            'Faster, more volatile activity: AIs can hold property, including crypto wallets, accelerating adoption but raising oversight fears.',
+        consequenceNo: 'Slower, more cautious growth: property and bearer assets stay human-facing by default.',
         industryBenefitYes: ['ai_ml'],
         helpText:
-            'AI systems are now capable enough to hold and manage assets. Societies must decide whether to treat them as economic actors with property rights, or restrict ownership to humans only.\n\nModel: Yes raises GDP, Bitcoin adoption, and the AI tech multiplier but cuts political stability. No does the opposite on GDP/AI tech and raises stability. Global; AI industry label is flavor.\n\nDownstream: This unlocks or blocks later questions (e.g. AI legal personhood).',
+            'AI systems are now capable enough to hold and manage assets, including bearer instruments like Bitcoin. A yes vote treats them as economic actors who can open accounts, sign transactions, and accumulate digital collateral—speeding automation and BTC rails but inviting fraud, laundering, and novel enforcement gaps. A no vote keeps wallets and legal title human-centric, slowing those channels but simplifying liability.\n\nModel: Yes raises GDP, Bitcoin adoption, and the AI tech multiplier but cuts stability and nudges fear up; No slows GDP/AI tech, trims fear slightly, and raises stability. Global; AI industry label is flavor.\n\nDownstream: This unlocks or blocks later questions (e.g. AI legal personhood).',
         scenarioAxes: { cryptoPro: 'yes', techPro: 'yes' }
     },
     {

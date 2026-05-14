@@ -18,7 +18,7 @@ function syncPlayers(record: GameRecord): void {
 }
 
 function namedPlayers(record: GameRecord): NomicPlayer[] {
-    return record.nomic.players.filter((p) => p.name);
+    return record.nomic.players.filter(p => p.name);
 }
 
 export function advanceTurn(record: GameRecord): void {
@@ -78,7 +78,7 @@ function votesLists(proposal: ActiveProposal): { forIds: string[]; againstIds: s
 }
 
 function findRule(record: GameRecord, id: string): StandingRule | undefined {
-    return record.nomic.rules.find((r) => r.id === id);
+    return record.nomic.rules.find(r => r.id === id);
 }
 
 export function validateProposalKind(record: GameRecord, kind: ProposalKind): string | null {
@@ -124,7 +124,7 @@ function applyKindOnPass(record: GameRecord, proposal: ActiveProposal, now: numb
             break;
         }
         case 'repealRule': {
-            record.nomic.rules = record.nomic.rules.filter((r) => r.id !== kind.targetRuleId);
+            record.nomic.rules = record.nomic.rules.filter(r => r.id !== kind.targetRuleId);
             log(`Rule repealed: ${kind.targetRuleId}`);
             break;
         }
@@ -161,7 +161,7 @@ function applyKindOnPass(record: GameRecord, proposal: ActiveProposal, now: numb
 function applySingleEffect(record: GameRecord, defaultPlayerId: string, e: ThenEffect, now: number): void {
     const queue: GameEvent[] = [];
     const game = record.nomic;
-    const p = game.players.find((x) => x.id === defaultPlayerId);
+    const p = game.players.find(x => x.id === defaultPlayerId);
     if (!p && e.type === 'adjustPoints') return;
 
     if (e.type === 'adjustPoints' && p) {
@@ -181,7 +181,7 @@ function applySingleEffect(record: GameRecord, defaultPlayerId: string, e: ThenE
     } else if (e.type === 'clearPointsLock' && p) {
         p.cannotEarnUntil = null;
     } else if (e.type === 'setTurnOrder') {
-        const named = game.players.filter((x) => x.name).map((x) => x.id);
+        const named = game.players.filter(x => x.name).map(x => x.id);
         if (e.mode === 'forward') game.turn.turnOrder = named;
         else if (e.mode === 'reverse') game.turn.turnOrder = [...named].reverse();
         else {
@@ -243,8 +243,7 @@ export function resolveActiveProposalIfDue(record: GameRecord, now: number): boo
     const ap = record.nomic.activeProposal;
     if (!ap) return false;
     const overdue = now >= ap.deadlineAt;
-    const decidedEarly =
-        !overdue && (proposalPasses(record, ap) || proposalFailsByVotes(record, ap));
+    const decidedEarly = !overdue && (proposalPasses(record, ap) || proposalFailsByVotes(record, ap));
     if (!overdue && !decidedEarly) return false;
 
     const passed = proposalPasses(record, ap);
@@ -293,7 +292,7 @@ export function submitProposal(
     if (record.status !== 'ACTIVE') return 'Game is not active';
     resolveActiveProposalIfDue(record, now);
     const pid = playerIdFromSlot(proposerSlotIndex);
-    const pl = record.nomic.players.find((x) => x.id === pid);
+    const pl = record.nomic.players.find(x => x.id === pid);
     if (!pl?.name) return 'Not in game';
 
     const err = validateProposalKind(record, kind);
@@ -317,19 +316,14 @@ export function submitProposal(
     return null;
 }
 
-export function castVote(
-    record: GameRecord,
-    voterSlotIndex: number,
-    choice: VoteChoice,
-    now: number
-): string | null {
+export function castVote(record: GameRecord, voterSlotIndex: number, choice: VoteChoice, now: number): string | null {
     if (record.status !== 'ACTIVE') return 'Game is not active';
     resolveActiveProposalIfDue(record, now);
     const ap = record.nomic.activeProposal;
     if (!ap) return 'No active vote';
     if (now > ap.deadlineAt) return 'Voting closed';
     const pid = playerIdFromSlot(voterSlotIndex);
-    const p = record.nomic.players.find((x) => x.id === pid);
+    const p = record.nomic.players.find(x => x.id === pid);
     if (!p?.name) return 'Not in game';
     ap.votes[pid] = choice;
     record.activity.push({ at: now, message: `${p.name} voted ${choice}` });

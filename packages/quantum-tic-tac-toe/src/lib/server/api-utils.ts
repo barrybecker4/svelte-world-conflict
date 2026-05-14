@@ -18,11 +18,7 @@ export interface HandleApiErrorOptions {
     gameId?: string;
 }
 
-export function handleApiError(
-    error: unknown,
-    context: string,
-    statusOrOptions: number | HandleApiErrorOptions = 500
-) {
+export function handleApiError(error: unknown, context: string, statusOrOptions: number | HandleApiErrorOptions = 500) {
     const options: HandleApiErrorOptions =
         typeof statusOrOptions === 'number' ? { status: statusOrOptions } : statusOrOptions;
 

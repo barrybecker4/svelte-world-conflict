@@ -10,10 +10,7 @@ export function collapseMotionKey(cellIndex: number, moveId: number): string {
  * For each spooky mark in `before`, decide whether it vanishes (recede) or becomes the locked
  * classical / surviving spooky on that cell (resolve) after collapse.
  */
-export function computeCollapseMarkMotion(
-    before: CellState[],
-    after: CellState[]
-): Map<string, CollapseMarkMotion> {
+export function computeCollapseMarkMotion(before: CellState[], after: CellState[]): Map<string, CollapseMarkMotion> {
     const out = new Map<string, CollapseMarkMotion>();
     const n = Math.min(before.length, after.length);
     for (let i = 0; i < n; i++) {
