@@ -134,13 +134,13 @@
         "category": "Biology",
         "difficulty": "medium",
         "prompt": "Human heartbeats in an average 80-year lifetime (order of magnitude; use a resting-ish lifetime average near 1 beat per second as a Fermi anchor)",
-        "truth": 3000000000,
+        "truth": 252000000,
         "axisMin": 100000000,
         "axisMax": 10000000000,
         "unit": "beats",
         "image": "/questions/heartbeats-life.png",
         "imageAlt": "Heart symbol with heartbeat line graph",
-        "answerExplanation": "80 years × ~3.15×10^7 s/year ≈ 2.5×10^9 seconds. At ~1.0–1.2 beats/s average over life (children faster, elders slower), you land near 3×10^9 beats. A pure 1 Hz estimate gives ~2.5×10^9."
+        "answerExplanation": "80 years × 365.25 d/yr × 86400 s/d ≈ 2.52×10^9 s. At the prompt’s ~1 Hz lifetime anchor, beats ≈ seconds, so ~2.5×10^9. A sustained ~1.2 Hz average over all 80 years would reach ~3×10^9; that is higher than a resting-ish 1 Hz anchor."
     },
     {
         "id": "google-searches-day",
