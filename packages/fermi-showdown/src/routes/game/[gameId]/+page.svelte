@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount, onDestroy } from 'svelte';
+    import { onMount, onDestroy, untrack } from 'svelte';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
     import { LoadingState, Button, GameInfoHeader, PlayerSlotCard, WaitingRoomStatusMessage, ConfirmationModal } from 'shared-ui';
@@ -305,14 +305,90 @@
         return game.fermi.readyToRevealAck?.[String(mySlotIndex)] === true;
     });
 
-    /** Inline Quit beside "Done dwelling" to save a row and reduce mis-taps on the footer Quit. */
-    const inlineQuitWithRevealDwell = $derived.by(() => {
-        if (game == null || mySlotIndex === null) return false;
-        if (game.status !== 'ACTIVE' || game.fermi.phase !== 'REVEAL') return false;
-        const cq = game.fermi.currentQuestion;
-        if (!cq || !('truth' in cq)) return false;
-        if (!game.players.some((p) => p.slotIndex === mySlotIndex && p.name)) return false;
-        return !revealDwellDoneByMe;
+    let questionLayoutEl = $state<HTMLDivElement | null>(null);
+    let questionImgEl = $state<HTMLImageElement | null>(null);
+    /** Side-by-side when container is wide enough vs intrinsic image width at stacked max-height. */
+    let questionLayoutWide = $state(false);
+
+    const currentQuestionImageKey = $derived(
+        game?.fermi.currentQuestion?.image
+            ? `${game.fermi.currentQuestion.id}:${game.fermi.currentQuestion.image}`
+            : ''
+    );
+
+    function stackedImageMaxHeightPx(): number {
+        if (typeof document === 'undefined') return 14 * 16;
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        return 14 * rem;
+    }
+
+    function intrinsicDisplayWidthForMaxHeight(nw: number, nh: number, maxH: number): number {
+        if (nh <= 0 || nw <= 0) return 0;
+        if (nh <= maxH) return nw;
+        return (nw * maxH) / nh;
+    }
+
+    function measureQuestionLayoutWide() {
+        const layout = questionLayoutEl;
+        const img = questionImgEl;
+        if (!layout || !img?.naturalWidth) {
+            questionLayoutWide = false;
+            return;
+        }
+        const maxH = stackedImageMaxHeightPx();
+        const needed = intrinsicDisplayWidthForMaxHeight(img.naturalWidth, img.naturalHeight, maxH);
+        if (needed <= 0) {
+            questionLayoutWide = false;
+            return;
+        }
+        const cw = layout.getBoundingClientRect().width;
+        questionLayoutWide = cw > 2 * needed;
+    }
+
+    $effect(() => {
+        void currentQuestionImageKey;
+        untrack(() => {
+            questionLayoutWide = false;
+        });
+    });
+
+    $effect(() => {
+        void currentQuestionImageKey;
+        const img = questionImgEl;
+        if (img?.complete && img.naturalWidth) {
+            queueMicrotask(() => measureQuestionLayoutWide());
+        }
+    });
+
+    $effect(() => {
+        const el = questionLayoutEl;
+        if (!el || typeof ResizeObserver === 'undefined') return;
+        const ro = new ResizeObserver(() => measureQuestionLayoutWide());
+        ro.observe(el);
+        return () => ro.disconnect();
+    });
+
+    /** Quit is on the phase row except in these cases (footer Quit-only row). */
+    const showStandaloneFooterQuit = $derived.by(() => {
+        if (game == null || uiPhase !== 'playing') return false;
+        if (game.status !== 'ACTIVE') return false;
+
+        const phase = game.fermi.phase;
+        const named =
+            mySlotIndex !== null &&
+            game.players.some((p) => p.slotIndex === mySlotIndex && p.name);
+
+        if (phase === 'ANSWERING' && named) return false;
+        if (phase === 'DISCUSSION' && named) return false;
+
+        if (phase === 'REVEAL' && named) {
+            const cq = game.fermi.currentQuestion;
+            if (cq && 'truth' in cq) return false;
+        }
+
+        if (phase === 'BETWEEN_ROUNDS' && isHost) return false;
+
+        return true;
     });
 
     onMount(() => {
@@ -374,6 +450,14 @@
 {:else if (uiPhase === 'playing' || uiPhase === 'completed') && game}
     {@const g = game}
     <div class="game-page">
+        {#snippet quitGameGhost()}
+            <Button
+                variant="ghost"
+                size="sm"
+                title="Leave game (asks for confirmation)"
+                customClass="quit-inline-touch"
+                onclick={() => (showQuitConfirm = true)}>Quit</Button>
+        {/snippet}
         <GameInfoHeader
             {gameId}
             playerCount={joinedCount}
@@ -399,18 +483,33 @@
                     {phaseMetaTimerLabel()}
                 </p>
                 {#if cq.image}
-                    <figure class="question-figure">
-                        <img
-                            src={cq.image}
-                            alt={cq.imageAlt ?? cq.prompt}
-                            loading="lazy"
-                            class="question-image"
-                        />
-                    </figure>
-                {/if}
-                <h2 class="prompt">{cq.prompt}</h2>
-                {#if cq.unit}
-                    <p class="unit">Unit: {cq.unit}</p>
+                    <div
+                        class="question-layout"
+                        class:question-layout--wide={questionLayoutWide}
+                        bind:this={questionLayoutEl}
+                    >
+                        <figure class="question-figure">
+                            <img
+                                bind:this={questionImgEl}
+                                src={cq.image}
+                                alt={cq.imageAlt ?? cq.prompt}
+                                loading="lazy"
+                                class="question-image"
+                                onload={() => measureQuestionLayoutWide()}
+                            />
+                        </figure>
+                        <div class="question-text">
+                            <h2 class="prompt">{cq.prompt}</h2>
+                            {#if cq.unit}
+                                <p class="unit">Unit: {cq.unit}</p>
+                            {/if}
+                        </div>
+                    </div>
+                {:else}
+                    <h2 class="prompt">{cq.prompt}</h2>
+                    {#if cq.unit}
+                        <p class="unit">Unit: {cq.unit}</p>
+                    {/if}
                 {/if}
             </section>
         {/if}
@@ -429,11 +528,19 @@
                     Reasoning (optional, shown in discussion)
                     <textarea bind:value={reasoning} rows="3" disabled={guessLocked}></textarea>
                 </label>
-                {#if guessLocked}
-                    <p class="ok">You are locked in for this round.</p>
-                {:else}
-                    <Button variant="primary" onclick={handleSubmit}>Submit estimate</Button>
-                {/if}
+                <div class="primary-quit-row">
+                    <div class="primary-quit-leader" aria-hidden="true"></div>
+                    <div class="primary-quit-main">
+                        {#if guessLocked}
+                            <p class="ok primary-quit-main-text">You are locked in for this round.</p>
+                        {:else}
+                            <Button variant="primary" onclick={handleSubmit}>Submit estimate</Button>
+                        {/if}
+                    </div>
+                    <div class="primary-quit-aside">
+                        {@render quitGameGhost()}
+                    </div>
+                </div>
             {/if}
         {:else if game.status === 'ACTIVE' && game.fermi.phase === 'DISCUSSION' && game.fermi.currentQuestion}
             <SharedNumberLine
@@ -446,11 +553,22 @@
                 unit={game.fermi.currentQuestion.unit}
             />
             {#if mySlotIndex !== null && game.players.some((p) => p.slotIndex === mySlotIndex && p.name)}
-                {#if readyToRevealDoneByMe}
-                    <p class="dwell-wait meta">You're ready to reveal — proceeding when everyone agrees or when the last player's timer ends.</p>
-                {:else}
-                    <Button variant="secondary" onclick={handleReadyToReveal}>Ready to Reveal</Button>
-                {/if}
+                <div class="primary-quit-row">
+                    <div class="primary-quit-leader" aria-hidden="true"></div>
+                    <div class="primary-quit-main">
+                        {#if readyToRevealDoneByMe}
+                            <p class="dwell-wait meta primary-quit-main-text">
+                                You're ready to reveal — proceeding when everyone agrees or when the last player's timer
+                                ends.
+                            </p>
+                        {:else}
+                            <Button variant="secondary" onclick={handleReadyToReveal}>Ready to Reveal</Button>
+                        {/if}
+                    </div>
+                    <div class="primary-quit-aside">
+                        {@render quitGameGhost()}
+                    </div>
+                </div>
             {/if}
         {:else if game.status === 'ACTIVE' && game.fermi.phase === 'REVEAL' && game.fermi.currentQuestion && 'truth' in game.fermi.currentQuestion}
             <SharedNumberLine
@@ -485,24 +603,22 @@
                 {/if}
             </section>
             {#if mySlotIndex !== null && game.players.some((p) => p.slotIndex === mySlotIndex && p.name)}
-                {#if revealDwellDoneByMe}
-                    <p class="dwell-wait meta">You're done dwelling — advance when everyone finishes or when the last player's timer runs out.</p>
-                {:else}
-                    <div class="primary-quit-row">
-                        <div class="primary-quit-leader" aria-hidden="true"></div>
-                        <div class="primary-quit-main">
+                <div class="primary-quit-row">
+                    <div class="primary-quit-leader" aria-hidden="true"></div>
+                    <div class="primary-quit-main">
+                        {#if revealDwellDoneByMe}
+                            <p class="dwell-wait meta primary-quit-main-text">
+                                You're done dwelling — advance when everyone finishes or when the last player's timer
+                                runs out.
+                            </p>
+                        {:else}
                             <Button variant="secondary" onclick={handleRevealDwellDone}>Done dwelling</Button>
-                        </div>
-                        <div class="primary-quit-aside">
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                title="Leave game (asks for confirmation)"
-                                customClass="quit-inline-touch"
-                                onclick={() => (showQuitConfirm = true)}>Quit</Button>
-                        </div>
+                        {/if}
                     </div>
-                {/if}
+                    <div class="primary-quit-aside">
+                        {@render quitGameGhost()}
+                    </div>
+                </div>
             {/if}
         {:else if game.status === 'ACTIVE' && game.fermi.phase === 'BETWEEN_ROUNDS'}
             <p class="meta">
@@ -513,7 +629,15 @@
                 {/if}
             </p>
             {#if isHost}
-                <Button variant="secondary" onclick={handleHostAdvance}>Skip</Button>
+                <div class="primary-quit-row">
+                    <div class="primary-quit-leader" aria-hidden="true"></div>
+                    <div class="primary-quit-main">
+                        <Button variant="secondary" onclick={handleHostAdvance}>Skip</Button>
+                    </div>
+                    <div class="primary-quit-aside">
+                        {@render quitGameGhost()}
+                    </div>
+                </div>
             {/if}
         {/if}
 
@@ -550,13 +674,19 @@
         {#if error}
             <p class="err">{error}</p>
         {/if}
-        {#if uiPhase === 'completed' || !inlineQuitWithRevealDwell}
+        {#if uiPhase === 'completed'}
+            <div class="quit-row quit-row--play-again">
+                <Button variant="primary" size="sm" onclick={leaveToHome}>Play again</Button>
+            </div>
+        {:else if showStandaloneFooterQuit}
             <div class="quit-row">
-                {#if uiPhase === 'completed'}
-                    <Button variant="primary" size="sm" onclick={leaveToHome}>Play again</Button>
-                {:else}
-                    <Button variant="danger" size="sm" onclick={() => (showQuitConfirm = true)}>Quit</Button>
-                {/if}
+                <div class="primary-quit-row">
+                    <div class="primary-quit-leader" aria-hidden="true"></div>
+                    <div class="primary-quit-main" aria-hidden="true"></div>
+                    <div class="primary-quit-aside">
+                        {@render quitGameGhost()}
+                    </div>
+                </div>
             </div>
         {/if}
         {#if uiPhase !== 'completed'}
@@ -630,11 +760,44 @@
         border: 1px solid #3f3f46;
         background: #0a0a0b;
     }
+    .question-layout .question-figure {
+        margin-bottom: 0;
+    }
+    .question-layout {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+    .question-layout--wide {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        gap: 1rem;
+        align-items: start;
+    }
+    .question-layout--wide .question-figure {
+        grid-column: 2;
+        grid-row: 1;
+        margin: 0;
+        height: 14rem;
+        max-height: 14rem;
+        align-self: start;
+    }
+    .question-layout--wide .question-text {
+        grid-column: 1;
+        grid-row: 1;
+        min-width: 0;
+    }
     .question-image {
         display: block;
         width: 100%;
         max-height: 14rem;
         object-fit: cover;
+    }
+    .question-layout--wide .question-image {
+        height: 100%;
+        max-height: none;
+        object-fit: cover;
+        object-position: center;
     }
     .reason {
         width: 100%;
@@ -724,6 +887,14 @@
     }
     .quit-row {
         margin-top: 0.5rem;
+        box-sizing: border-box;
+        width: 100%;
+        max-width: min(2000px, 100%);
+        align-self: stretch;
+    }
+    .quit-row--play-again {
+        display: flex;
+        justify-content: center;
     }
     .primary-quit-row {
         display: grid;
@@ -738,6 +909,12 @@
     }
     .primary-quit-main {
         justify-self: center;
+        min-width: 0;
+        max-width: 100%;
+        text-align: center;
+    }
+    .primary-quit-main-text {
+        margin: 0;
     }
     .primary-quit-aside {
         justify-self: end;

@@ -27,16 +27,16 @@
     },
     {
         "id": "mcd-revenue",
-        "category": "Economics",
+        "category": "Everyday",
         "difficulty": "easy",
-        "prompt": "McDonald's annual consolidated company revenue (fees, royalties, and company-restaurant sales; USD, order of magnitude; recent fiscal year ~2024–2025 — not systemwide sales through all franchised restaurants)",
-        "truth": 26000000000,
-        "axisMin": 1000000000,
-        "axisMax": 1000000000000,
-        "unit": "USD",
+        "prompt": "Roughly how many McDonald's hamburgers are sold in the whole world in one year? (order of magnitude — count beef hamburgers and cheeseburgers; rough estimate, not an official company number)",
+        "truth": 2400000000,
+        "axisMin": 20000000,
+        "axisMax": 50000000000,
+        "unit": "hamburgers/year",
         "image": "/questions/mcd-revenue.png",
-        "imageAlt": "Stylized burger and dollar sign suggesting restaurant chain revenue",
-        "answerExplanation": "SEC-reported total revenues for the corporation are in the mid–tens of billions USD per year (about US$26B in FY2024). That is much smaller than global Systemwide sales through the entire restaurant network (often well above US$100B), so read financial tables carefully."
+        "imageAlt": "Stylized burger suggesting many hamburgers sold over a year",
+        "answerExplanation": "McDonald's does not publish a precise \"burgers per year\" figure anymore. A classic ballpark people use is on the order of **75 burgers per second** worldwide (an old marketing line, still repeated in rough estimates). Multiply by seconds in a day and days in a year and you land near **a few billion** hamburgers annually. Menus and habits changed (more chicken, sides, drinks), so any single number is fuzzy — this deck uses about **2.4 billion** as a rounded anchor in that band."
     },
     {
         "id": "atoms-grain-sand",
