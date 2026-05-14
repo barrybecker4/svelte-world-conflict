@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { computeWorldPageYoY } from '../worldMetricYoY';
-import { createMacroHistoryEntry, createMacroHistorySnapshot, createMacroState } from './helpers/macroTestUtils';
+import {
+    BASE_ASSET_PRICES,
+    createMacroHistoryEntry,
+    createMacroHistorySnapshot,
+    createMacroState
+} from './helpers/macroTestUtils';
 
 const CURRENT = new Date('2027-06-15');
 
@@ -74,5 +79,55 @@ describe('computeWorldPageYoY', () => {
         });
         const baseline = createMacroHistoryEntry(new Date('2026-01-01'), baseSnap);
         expect(computeWorldPageYoY(macro, [baseline], CURRENT).globalGdp.kind).toBe('hidden');
+    });
+
+    it('Global GDP YoY is in BTC when BTC display mode is selected on a fiat macro', () => {
+        const macro = createMacroState({
+            monetaryStandard: 'fiat',
+            globalGdp: 550_000_000_000,
+            assetPrices: { ...BASE_ASSET_PRICES, bitcoin: 200_000 }
+        });
+        const baseSnap = createMacroHistorySnapshot({
+            monetaryStandard: 'fiat',
+            globalGdp: 500_000_000_000,
+            assetPrices: { ...BASE_ASSET_PRICES, bitcoin: 198_000 }
+        });
+        const baseline = createMacroHistoryEntry(new Date('2026-01-01'), baseSnap);
+        const yFiat = computeWorldPageYoY(macro, [baseline], CURRENT, 'fiat').globalGdp;
+        const yBtc = computeWorldPageYoY(macro, [baseline], CURRENT, 'bitcoin').globalGdp;
+        expect(yFiat.kind).toBe('arrow');
+        expect(yBtc.kind).toBe('arrow');
+        if (yFiat.kind === 'arrow' && yBtc.kind === 'arrow') {
+            expect(yFiat.text).toContain('$');
+            expect(yBtc.text).not.toContain('$');
+            expect(yBtc.text).toMatch(/^\+/);
+            expect(yBtc.text).toMatch(/sat|₿/);
+        }
+    });
+
+    it('median home YoY is in BTC when BTC display is selected during transitional/fiat macro', () => {
+        const baselineBtc = 0.000002;
+        const macro = createMacroState({
+            monetaryStandard: 'transitional',
+            assetPrices: { ...BASE_ASSET_PRICES, realEstate: 500, bitcoin: 200_000 },
+            medianHomePriceBtc: 0.0000022
+        });
+        const baseSnap = createMacroHistorySnapshot({
+            monetaryStandard: 'transitional',
+            assetPrices: { ...BASE_ASSET_PRICES, realEstate: 400, bitcoin: 190_000 },
+            medianHomePriceBtc: baselineBtc
+        });
+        const baseline = createMacroHistoryEntry(new Date('2026-01-01'), baseSnap);
+        const yFiat = computeWorldPageYoY(macro, [baseline], CURRENT, 'fiat').medianHome;
+        const yBtc = computeWorldPageYoY(macro, [baseline], CURRENT, 'bitcoin').medianHome;
+
+        expect(yFiat.kind).toBe('arrow');
+        expect(yBtc.kind).toBe('arrow');
+        if (yFiat.kind === 'arrow' && yBtc.kind === 'arrow') {
+            expect(yFiat.text).toContain('$');
+            expect(yBtc.text).not.toContain('$');
+            expect(yBtc.text).toMatch(/^\+/);
+            expect(yBtc.text).toMatch(/sat|₿/);
+        }
     });
 });

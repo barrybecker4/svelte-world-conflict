@@ -47,12 +47,11 @@ export function updateMedianHomePriceBtc(macro: MacroState): void {
     const floorBtc = MEDIAN_HOME_BTC_INITIAL * MEDIAN_HOME_BTC_FLOOR_RATIO;
 
     if (standard !== 'bitcoin') {
-        if (macro.medianHomePriceBtc == null) {
-            const btcPrice = macro.assetPrices?.bitcoin ?? 1;
-            const realEstate = macro.assetPrices?.realEstate ?? 400;
-            const medianHomeUsd = realEstate * MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX;
-            macro.medianHomePriceBtc = btcPrice > 0 ? medianHomeUsd / btcPrice : MEDIAN_HOME_BTC_INITIAL;
-        }
+        /** Keep parity with fiat median home USD / spot BTC so YoY-in-BTC matches on-screen ₿ toggle. */
+        const btcPrice = macro.assetPrices?.bitcoin ?? 1;
+        const realEstate = macro.assetPrices?.realEstate ?? 400;
+        const medianHomeUsd = realEstate * MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX;
+        macro.medianHomePriceBtc = btcPrice > 0 ? medianHomeUsd / btcPrice : MEDIAN_HOME_BTC_INITIAL;
         return;
     }
 

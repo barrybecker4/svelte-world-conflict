@@ -68,16 +68,29 @@ function addCommasToFixed(value: number): string {
     return decPart !== undefined ? `${withCommas}.${decPart}` : withCommas;
 }
 
+/** Sub-satoshi and small fractional sat counts avoid collapsing to 0 sat from toPrecision truncation. */
+function formatFractionalOrSmallSats(absSats: number): string {
+    const decimals = Math.min(21, Math.max(SATS_MIN_SIG_DIGITS, Math.ceil(-Math.log10(absSats)) + 2));
+    let s = absSats.toFixed(decimals).replace(/\.?0+$/, '');
+    if (s !== '0') return `${s} sat`;
+    const btc = absSats / SATOSHI_PER_BTC;
+    const d = Math.min(28, Math.max(10, Math.ceil(-Math.log10(btc)) + 2));
+    return `₿${btc.toFixed(d).replace(/\.?0+$/, '')}`;
+}
+
 function formatSats(sats: number): string {
-    if (sats < SATS_SIGNIFICANT_DIGITS_THRESHOLD) {
-        const abs = Math.abs(sats);
+    if (!Number.isFinite(sats) || sats === 0) return '0 sat';
+    const abs = Math.abs(sats);
+    if (abs < 1) return formatFractionalOrSmallSats(abs);
+    if (abs < SATS_SIGNIFICANT_DIGITS_THRESHOLD) {
         if (abs > 0 && abs < 0.01) {
             const decimals = Math.min(14, Math.max(SATS_MIN_SIG_DIGITS, Math.ceil(-Math.log10(abs)) + 2));
-            const s = sats.toFixed(decimals).replace(/\.?0+$/, '');
-            return `${s} sat`;
+            const sfrac = sats.toFixed(decimals).replace(/\.?0+$/, '');
+            return `${sfrac} sat`;
         }
-        const s = sats.toPrecision(SATS_MIN_SIG_DIGITS).replace(/0+$/, '').replace(/\.$/, '');
-        return `${s} sat`;
+        const sPrec = sats.toPrecision(SATS_MIN_SIG_DIGITS).replace(/0+$/, '').replace(/\.$/, '');
+        if (!/[eE]/.test(sPrec)) return `${sPrec} sat`;
+        return formatFractionalOrSmallSats(abs);
     }
     const rounded = toMaxSignificantDigits(sats);
     const formatted =

@@ -91,7 +91,7 @@
 
     const worldYoY = $derived.by(() => {
         if (!macro) return null;
-        return computeWorldPageYoY(macro, chartMacroHistory, chartWindowEndDate);
+        return computeWorldPageYoY(macro, chartMacroHistory, chartWindowEndDate, mode);
     });
 
     // Get aggregated history data for selected time period
@@ -371,7 +371,7 @@
                     </div>
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
-                            Median Home {macro.monetaryStandard === 'bitcoin' ? '(₿)' : ''}
+                            Median Home {mode === 'bitcoin' || macro.monetaryStandard === 'bitcoin' ? '(₿)' : ''}
                             <MetricTooltip text={getMacroTooltip('medianHomePrice', macro.monetaryStandard)} />
                         </div>
                         <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">

@@ -1,8 +1,14 @@
 import type { MacroHistoryEntry, MacroHistorySnapshot, MacroState, MonetaryStandard } from '$lib/game/types';
+import type { CurrencyMode } from '$lib/game/utils/currencyDisplay';
+import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay/formatters';
 import { findYearAgoBaselineEntry } from '$lib/game/macro/macroYoYBaseline';
 import { MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX } from '$lib/game/constants/gameConstants';
 import { calculateAIWorkforcePercentage, getEffectiveLifeExpectancy } from '$lib/game/macro/macroIndicators';
 import { formatCompactCurrency, formatCompactNumber } from '$lib/utils/compactNumberFormatting';
+import {
+    nominalGlobalGdpAsDisplayBtc,
+    nominalGlobalGdpAsDisplayBtcFromSnapshot
+} from '$lib/game/utils/currencyDisplay';
 
 const DEFAULT_GDP_USD = 100_000_000_000_000;
 
@@ -26,6 +32,7 @@ const EPS_SCORE = 0.5;
 const EPS_ENERGY = 0.005;
 const EPS_BTC = 1e-12;
 const REL_EPS_GDP = 1e-10;
+const REL_EPS_MEDIAN_HOME_BTC = 1e-14;
 
 function politicalStabilityDisplay(raw: number | undefined): number | null {
     if (raw == null || !Number.isFinite(raw)) return null;
@@ -41,20 +48,6 @@ function monetaryRegimesComparable(current: MonetaryStandard, b: MacroHistorySna
         return b.globalGdpBtc != null && Number.isFinite(b.globalGdpBtc);
     }
     return true;
-}
-
-function medianHomeComparable(macro: MacroState, b: MacroHistorySnapshot): boolean {
-    if (macro.monetaryStandard === 'bitcoin') {
-        if (b.monetaryStandard != null && b.monetaryStandard !== 'bitcoin') return false;
-        return macro.medianHomePriceBtc != null && b.medianHomePriceBtc != null;
-    }
-    if (b.monetaryStandard === 'bitcoin') return false;
-    return (
-        macro.assetPrices?.realEstate != null &&
-        b.assetPrices?.realEstate != null &&
-        Number.isFinite(macro.assetPrices.realEstate) &&
-        Number.isFinite(b.assetPrices.realEstate)
-    );
 }
 
 function classifyArrow(
@@ -107,7 +100,7 @@ function formatSignedUsdDelta(delta: number): string {
 
 function formatSignedBtcDelta(delta: number): string {
     const sign = delta > 0 ? '+' : '';
-    return `${sign}₿${formatCompactNumber(Math.abs(delta))}`;
+    return `${sign}${formatBitcoinAmount(Math.abs(delta))}`;
 }
 
 function formatSignedScoreDelta(delta: number): string {
@@ -119,7 +112,8 @@ function formatSignedScoreDelta(delta: number): string {
 export function computeWorldPageYoY(
     macro: MacroState,
     history: MacroHistoryEntry[],
-    currentDate: Date
+    currentDate: Date,
+    currencyDisplayMode: CurrencyMode = 'fiat'
 ): {
     globalPopulation: YoYVisible;
     biologicalHumanPopulation: YoYVisible;
@@ -229,16 +223,18 @@ export function computeWorldPageYoY(
     const globalGdp = ((): YoYVisible => {
         if (!b) return hidden();
         if (!monetaryRegimesComparable(macro.monetaryStandard, b)) return hidden();
-        if (macro.monetaryStandard === 'bitcoin' && macro.globalGdpBtc != null) {
-            const prev = b.globalGdpBtc;
-            if (prev == null || !Number.isFinite(prev)) return hidden();
-            const delta = macro.globalGdpBtc - prev;
+        const showBtcYoY = macro.monetaryStandard === 'bitcoin' || currencyDisplayMode === 'bitcoin';
+        if (showBtcYoY) {
+            const cur = nominalGlobalGdpAsDisplayBtc(macro);
+            const prev = nominalGlobalGdpAsDisplayBtcFromSnapshot(b, macro);
+            const delta = cur - prev;
             if (
                 !Number.isFinite(delta) ||
                 Math.abs(delta) < EPS_BTC ||
                 Math.abs(delta / Math.max(Math.abs(prev), EPS_BTC)) < REL_EPS_GDP
-            )
+            ) {
                 return hidden();
+            }
             return classifyArrow(delta, true, EPS_BTC, formatSignedBtcDelta, 'global GDP');
         }
         const cur = macro.globalGdp ?? DEFAULT_GDP_USD;
@@ -331,12 +327,30 @@ export function computeWorldPageYoY(
     })();
 
     const medianHome = ((): YoYVisible => {
-        if (!b || !medianHomeComparable(macro, b)) return hidden();
-        if (macro.monetaryStandard === 'bitcoin' && macro.medianHomePriceBtc != null && b.medianHomePriceBtc != null) {
-            const delta = macro.medianHomePriceBtc - b.medianHomePriceBtc;
-            if (!Number.isFinite(delta) || Math.abs(delta) < EPS_BTC) return hidden();
-            return classifyArrow(delta, false, EPS_BTC, formatSignedBtcDelta, 'median home price');
+        if (!b) return hidden();
+        const btcHistoryPresent =
+            macro.medianHomePriceBtc != null &&
+            b.medianHomePriceBtc != null &&
+            Number.isFinite(macro.medianHomePriceBtc) &&
+            Number.isFinite(b.medianHomePriceBtc);
+        const useBtcYoY =
+            btcHistoryPresent &&
+            monetaryRegimesComparable(macro.monetaryStandard, b) &&
+            (macro.monetaryStandard === 'bitcoin' || currencyDisplayMode === 'bitcoin');
+        if (useBtcYoY) {
+            const delta = macro.medianHomePriceBtc! - b.medianHomePriceBtc!;
+            const refMag = Math.max(
+                EPS_BTC,
+                Math.abs(macro.medianHomePriceBtc!),
+                Math.abs(b.medianHomePriceBtc!)
+            );
+            const epsilon = Math.max(EPS_BTC, refMag * REL_EPS_MEDIAN_HOME_BTC);
+            if (!Number.isFinite(delta) || Math.abs(delta) < epsilon) return hidden();
+            return classifyArrow(delta, false, epsilon, formatSignedBtcDelta, 'median home price');
         }
+        if (!monetaryRegimesComparable(macro.monetaryStandard, b)) return hidden();
+        if (macro.monetaryStandard === 'bitcoin') return hidden();
+        if (b.monetaryStandard === 'bitcoin') return hidden();
         const curRe = macro.assetPrices?.realEstate;
         const prevRe = b.assetPrices?.realEstate;
         if (curRe == null || prevRe == null) return hidden();
