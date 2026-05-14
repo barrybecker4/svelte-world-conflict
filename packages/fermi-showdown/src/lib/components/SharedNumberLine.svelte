@@ -88,7 +88,8 @@
                     <strong>Reveal.</strong>
                     Each card shows one player’s <strong>round score</strong> (accuracy + calibration). The
                     <strong>gold beam</strong> is the true answer on the same log scale — when it cuts through the tinted
-                    band, that player earns calibration points (narrower bands score higher).
+                    band, that player can earn calibration points: narrower bands score higher, and using almost the whole
+                    min–max range earns little or none.
                 </p>
             {:else}
                 <p>
@@ -148,7 +149,10 @@
                                         <span class="score-pill-k">Accuracy</span>
                                         <span class="score-pill-v">{brk.accuracy}</span>
                                     </span>
-                                    <span class="score-pill" title="Truth inside the band — narrower band scores higher">
+                                    <span
+                                        class="score-pill"
+                                        title="Truth inside the band — narrower on-chart interval scores higher; nearly full scale ≈ no points"
+                                    >
                                         <span class="score-pill-k">Calibration</span>
                                         <span class="score-pill-v">{brk.calibration}</span>
                                     </span>
@@ -170,7 +174,8 @@
                                 <p class="verdict">
                                     {#if tIn}
                                         <span class="verdict-yes">Answer hits your range</span>
-                                        — gold line through the band → calibration on the board.
+                                        — gold line through the band; calibration rewards a tight band on this scale (nearly
+                                        the full chart → at or near zero).
                                     {:else}
                                         <span class="verdict-no">Answer misses your range</span>
                                         — gold line sits outside the band → no calibration from the interval.

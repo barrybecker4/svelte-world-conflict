@@ -166,7 +166,7 @@ function gameInReveal(extra: Partial<GameRecord> = {}, totalRounds = 2): GameRec
                     '1': { accuracy: 1, calibration: 2, total: 3 }
                 }
             },
-            questionDeckIds: ['speed-light-ms']
+            questionDeckIds: ['speed-light-ms', 'rivers-km']
         },
         ...extra
     });
@@ -227,6 +227,7 @@ describe('reveal dwell', () => {
         expect(acknowledgeRevealDwell(g, 0, t0)).toBe(true);
         expect(g.fermi.phase).toBe('REVEAL');
         expect(acknowledgeRevealDwell(g, 1, t0)).toBe(true);
-        expect(g.fermi.phase).toBe('BETWEEN_ROUNDS');
+        expect(g.fermi.phase).toBe('ANSWERING');
+        expect(g.fermi.roundIndex).toBe(1);
     });
 });

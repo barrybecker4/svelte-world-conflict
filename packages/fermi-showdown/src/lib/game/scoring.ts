@@ -7,18 +7,47 @@ export function accuracyScore(guess: number, truth: number): number {
     return Math.max(0, Math.round(maxScore - logError * 20));
 }
 
-export function calibrationScore(low: number, high: number, truth: number): number {
-    if (!Number.isFinite(low) || !Number.isFinite(high) || !Number.isFinite(truth) || low <= 0 || high <= 0 || truth <= 0) {
+export function calibrationScore(
+    low: number,
+    high: number,
+    truth: number,
+    axisMin: number,
+    axisMax: number
+): number {
+    if (
+        !Number.isFinite(low) ||
+        !Number.isFinite(high) ||
+        !Number.isFinite(truth) ||
+        !Number.isFinite(axisMin) ||
+        !Number.isFinite(axisMax) ||
+        low <= 0 ||
+        high <= 0 ||
+        truth <= 0 ||
+        axisMin <= 0 ||
+        axisMax <= 0
+    ) {
         return 0;
     }
-    if (low > high) return 0;
+    if (low > high || axisMin >= axisMax) return 0;
     const containsTruth = truth >= low && truth <= high;
     if (!containsTruth) return 0;
     const logWidth = Math.log10(high) - Math.log10(low);
+    const axisLogSpan = Math.log10(axisMax) - Math.log10(axisMin);
+    if (!(axisLogSpan > 0)) return 0;
     const maxScore = 50;
-    return Math.max(0, Math.round(maxScore - logWidth * 15));
+    const base = Math.max(0, maxScore - logWidth * 15);
+    const coverage = Math.min(1, Math.max(0, logWidth / axisLogSpan));
+    const scaled = base * (1 - coverage);
+    return Math.max(0, Math.round(scaled));
 }
 
-export function totalScore(guess: number, low: number, high: number, truth: number): number {
-    return accuracyScore(guess, truth) + calibrationScore(low, high, truth);
+export function totalScore(
+    guess: number,
+    low: number,
+    high: number,
+    truth: number,
+    axisMin: number,
+    axisMax: number
+): number {
+    return accuracyScore(guess, truth) + calibrationScore(low, high, truth, axisMin, axisMax);
 }

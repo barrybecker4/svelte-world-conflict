@@ -163,7 +163,8 @@ function applyRevealScores(game: GameRecord): void {
     const f = game.fermi;
     const cq = f.currentQuestion;
     if (!cq || !('truth' in cq)) return;
-    const truth = (cq as FermiQuestion).truth;
+    const q = cq as FermiQuestion;
+    const truth = q.truth;
 
     const bySlot: RoundBreakdown['bySlot'] = {};
     for (const s of occupiedSlots(game)) {
@@ -175,7 +176,7 @@ function applyRevealScores(game: GameRecord): void {
             continue;
         }
         const acc = accuracyScore(sub.guess, truth);
-        const cal = calibrationScore(sub.low, sub.high, truth);
+        const cal = calibrationScore(sub.low, sub.high, truth, q.axisMin, q.axisMax);
         const total = acc + cal;
         bySlot[k] = { accuracy: acc, calibration: cal, total };
         f.scores[k] = (f.scores[k] ?? 0) + total;

@@ -48,6 +48,11 @@
     function layoutThumbTooltipShifts() {
         if (typeof window === 'undefined') return;
         const next = { low: 0, guess: 0, high: 0 };
+        const rail = trackEl?.getBoundingClientRect();
+        const useRail = rail && rail.width >= 32;
+        const docW = document.documentElement.clientWidth;
+        const boundsLeft = useRail ? rail.left : 0;
+        const boundsRight = useRail ? rail.right : docW;
         const items: [
             'low' | 'guess' | 'high',
             HTMLSpanElement | null,
@@ -65,11 +70,12 @@
             const cx = ar.left + ar.width / 2;
             const w = el.getBoundingClientRect().width;
             const halfW = w / 2;
-            const minC = TOOLTIP_VIEW_PAD + halfW;
-            const maxC = window.innerWidth - TOOLTIP_VIEW_PAD - halfW;
+            const minC = boundsLeft + TOOLTIP_VIEW_PAD + halfW;
+            const maxC = boundsRight - TOOLTIP_VIEW_PAD - halfW;
+            const midCx = (boundsLeft + boundsRight) / 2;
             const targetCx =
                 minC > maxC
-                    ? window.innerWidth / 2
+                    ? midCx
                     : Math.max(minC, Math.min(maxC, cx));
             next[key] = targetCx - cx;
         }
@@ -87,6 +93,7 @@
         void tooltipLowEl;
         void tooltipGuessEl;
         void tooltipHighEl;
+        void trackEl;
         if (disabled) {
             tooltipShiftX = { low: 0, guess: 0, high: 0 };
             return;
