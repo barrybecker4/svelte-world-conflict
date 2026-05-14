@@ -26,4 +26,5 @@ export const ANSWERING_MS = 90_000;
 export const ANSWERING_OPEN_ENDED_MS = 100 * 365 * 24 * 60 * 60 * 1000;
 export const DISCUSSION_MS = 120_000;
 export const REVEAL_DWELL_MS = 20_000;
-export const BETWEEN_ROUNDS_MS = 3_000;
+/** No pause between rounds; the next question appears as soon as the reveal phase ends. */
+export const BETWEEN_ROUNDS_MS = 0;

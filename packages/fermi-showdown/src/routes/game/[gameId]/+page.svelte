@@ -466,7 +466,13 @@
                 {/if}
             {/if}
         {:else if game.status === 'ACTIVE' && game.fermi.phase === 'BETWEEN_ROUNDS'}
-            <p class="meta">Next round loading… {secsLeft()}s</p>
+            <p class="meta">
+                {#if secsLeft() > 0}
+                    Next round in {secsLeft()}s
+                {:else}
+                    Starting next round…
+                {/if}
+            </p>
             {#if isHost}
                 <Button variant="secondary" onclick={handleHostAdvance}>Skip</Button>
             {/if}
