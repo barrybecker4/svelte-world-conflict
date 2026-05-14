@@ -1,5 +1,6 @@
-import type { MacroState } from '$lib/game/types';
+import type { MacroHistorySnapshot, MacroState } from '$lib/game/types';
 import { EXTERNAL_BTC_HOLDING_FRACTION } from '$lib/game/constants/gameConstants';
+import { DEFAULT_GLOBAL_GDP_USD } from '$lib/game/macro/macroConstants';
 import {
     btcAmountExceedsDisplayCap,
     getBtcPerDollarForDisplay,
@@ -43,6 +44,53 @@ export function formatBitcoinAmountOrThrow(
 export type CurrencyMode = 'fiat' | 'bitcoin';
 const FALLBACK_BTC_PRICE = 100_000;
 export { formatBitcoinAmount, formatChartBitcoin } from './currencyDisplay/formatters';
+
+/**
+ * Same implied USD→BTC rate as `CurrencyDisplay.getBtcPrice` when converting fiat-denominated amounts to ₿ on screen.
+ */
+export function getBtcImpliedPriceForMacroDisplay(macro: {
+    assetPrices?: { bitcoin?: number } | null;
+    globalGdp?: number | null;
+    btcCirculatingSupply?: number | null;
+    monetaryStandard?: MacroState['monetaryStandard'] | null;
+}): number {
+    const assetPrice = macro.assetPrices?.bitcoin ?? FALLBACK_BTC_PRICE;
+    const supply = macro.btcCirculatingSupply;
+    const globalGdp = macro.globalGdp;
+    if (supply == null || supply <= 0 || globalGdp == null || globalGdp <= 0) return assetPrice;
+    const std = macro.monetaryStandard ?? 'fiat';
+    const displaySupply = std === 'bitcoin' ? supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION) : supply;
+    return Math.max(assetPrice, (globalGdp * 4) / displaySupply);
+}
+
+/** Nominal global GDP as shown in ₿: `globalGdpBtc` on Bitcoin standard; else USD GDP ÷ implied BTC price. */
+export function nominalGlobalGdpAsDisplayBtc(macro: MacroState): number {
+    if (macro.monetaryStandard === 'bitcoin' && macro.globalGdpBtc != null) {
+        return macro.globalGdpBtc;
+    }
+    const usd = macro.globalGdp ?? DEFAULT_GLOBAL_GDP_USD;
+    const btcPrice = getBtcImpliedPriceForMacroDisplay(macro);
+    return btcPrice > 0 ? usd / btcPrice : 0;
+}
+
+/**
+ * Year-ago GDP in ₿. Uses **`currentMacro.btcCirculatingSupply`** when projecting the GDP/supply valuation term from
+ * a snapshot without supply fields so YoY deltas line up with on-screen fiat→₿ GDP.
+ */
+export function nominalGlobalGdpAsDisplayBtcFromSnapshot(snap: MacroHistorySnapshot, currentMacro: MacroState): number {
+    const standard = snap.monetaryStandard ?? currentMacro.monetaryStandard;
+    if (standard === 'bitcoin' && snap.globalGdpBtc != null) {
+        return snap.globalGdpBtc;
+    }
+    const usd = snap.globalGdp ?? DEFAULT_GLOBAL_GDP_USD;
+    const btcPrice = getBtcImpliedPriceForMacroDisplay({
+        assetPrices: snap.assetPrices,
+        globalGdp: snap.globalGdp,
+        btcCirculatingSupply: currentMacro.btcCirculatingSupply,
+        monetaryStandard: standard
+    });
+    return btcPrice > 0 ? usd / btcPrice : 0;
+}
 
 export class CurrencyDisplay {
     mode: CurrencyMode;
@@ -89,17 +137,11 @@ export class CurrencyDisplay {
     }
 
     getBtcPrice(macro: MacroState): number {
-        const assetPrice = macro.assetPrices?.bitcoin ?? FALLBACK_BTC_PRICE;
-        const supply = macro.btcCirculatingSupply;
-        const globalGdp = macro.globalGdp;
-        if (supply == null || supply <= 0 || globalGdp == null || globalGdp <= 0) return assetPrice;
-        const displaySupply =
-            macro.monetaryStandard === 'bitcoin' ? supply * (1 - EXTERNAL_BTC_HOLDING_FRACTION) : supply;
-        return Math.max(assetPrice, (globalGdp * 4) / displaySupply);
+        return getBtcImpliedPriceForMacroDisplay(macro);
     }
 }
 
 export function getBtcDisplayPrice(macro: MacroState | null | undefined): number {
     if (!macro) return FALLBACK_BTC_PRICE;
-    return new CurrencyDisplay('bitcoin').getBtcPrice(macro);
+    return getBtcImpliedPriceForMacroDisplay(macro);
 }

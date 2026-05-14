@@ -399,7 +399,7 @@
                     </div>
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
-                            Median Home {macro.monetaryStandard === 'bitcoin' ? '(₿)' : ''}
+                            Median Home {mode === 'bitcoin' || macro.monetaryStandard === 'bitcoin' ? '(₿)' : ''}
                             <MetricTooltip text={getMacroTooltip('medianHomePrice', macro.monetaryStandard)} />
                         </div>
                         <div class="text-base font-semibold">
