@@ -11,6 +11,7 @@
     import LogEstimateSliders from '$lib/components/LogEstimateSliders.svelte';
     import SharedNumberLine from '$lib/components/SharedNumberLine.svelte';
     import TruthLaneStrip from '$lib/components/TruthLaneStrip.svelte';
+    import FermiPointsLeaderboard from '$lib/components/FermiPointsLeaderboard.svelte';
     import { describeFermiNumber, formatFermiNumber } from '$lib/game/formatNumber';
     import { countOccupiedPendingSubmissions, countReadyToRevealUnacked, countRevealDwellUnacked } from '$lib/game/phases';
 
@@ -316,34 +317,52 @@
         <Button variant="secondary" onclick={() => goto('/')}>Back</Button>
     </div>
 {:else if uiPhase === 'waiting' && game}
+    {@const g = game}
     <div class="game-page">
         <GameInfoHeader
             {gameId}
             playerCount={joinedCount}
-            maxPlayers={game.maxPlayers}
+            maxPlayers={g.maxPlayers}
             isConnected={wsConnected}
-        />
+        >
+            {#snippet subtitle()}
+                <FermiPointsLeaderboard
+                    players={g.players}
+                    scores={g.fermi.scores}
+                    mySlotIndex={mySlotIndex}
+                />
+            {/snippet}
+        </GameInfoHeader>
         <WaitingRoomStatusMessage
-            openSlotsCount={game.maxPlayers - joinedCount}
+            openSlotsCount={g.maxPlayers - joinedCount}
             {gameId}
             waitingText="The game starts automatically when every seat is filled. Share the game ID to invite players."
         />
         <div class="slots">
-            {#each Array.from({ length: game.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
+            {#each Array.from({ length: g.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
                 <PlayerSlotCard {slotIndex} slotInfo={getSlotInfo(slotIndex)} />
             {/each}
         </div>
         <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
     </div>
 {:else if (uiPhase === 'playing' || uiPhase === 'completed') && game}
+    {@const g = game}
     <div class="game-page">
         <GameInfoHeader
             {gameId}
             playerCount={joinedCount}
-            maxPlayers={game.maxPlayers}
+            maxPlayers={g.maxPlayers}
             isConnected={wsConnected}
             headline={uiPhase === 'completed' ? 'Game over' : 'Fermi Showdown'}
-        />
+        >
+            {#snippet subtitle()}
+                <FermiPointsLeaderboard
+                    players={g.players}
+                    scores={g.fermi.scores}
+                    mySlotIndex={mySlotIndex}
+                />
+            {/snippet}
+        </GameInfoHeader>
 
         {#if game.fermi.currentQuestion}
             {@const cq = game.fermi.currentQuestion}

@@ -39,7 +39,7 @@
     }
 
     function bandIntervalTooltip(name: string, low: number, high: number): string {
-        return `${name} — uncertainty range: ${withUnit(formatFermiNumber(low))} to ${withUnit(formatFermiNumber(high))}`;
+        return `${name} — 90% confidence range: ${withUnit(formatFermiNumber(low))} to ${withUnit(formatFermiNumber(high))}`;
     }
 
     function guessDotTooltip(name: string, guess: number): string {
@@ -93,7 +93,7 @@
             {:else}
                 <p>
                     <strong>Reveal.</strong>
-                    Each card is one player. The <em>tinted bar</em> is their <strong>uncertainty range</strong> (low–high on
+                    Each card is one player. The <em>tinted bar</em> is their <strong>90% confidence range</strong> (low–high on
                     the estimate slider). The colored <em>dot</em> is their <strong>estimate</strong>. The
                     <strong>vertical gold line</strong> on each bar marks the <strong>correct answer</strong> at that position
                     on the same log scale from the question minimum (left) to maximum (right).
@@ -104,7 +104,7 @@
                 <strong>Discussion.</strong>
                 Compare estimates before the answer is shown. Each card is one player: numbers plus a
                 <strong>log-scale bar</strong> matching the estimate slider (min left, max right). The
-                <em>tinted bar</em> is their <strong>90% uncertainty range</strong>; the colored <em>dot</em> is their
+                <em>tinted bar</em> is their <strong>90% confidence range</strong>; the colored <em>dot</em> is their
                 <strong>estimate</strong>. The answer is still hidden.
             </p>
         {/if}
