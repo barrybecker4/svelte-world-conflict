@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { Snippet } from 'svelte';
     import ConnectionStatus from '../ui/ConnectionStatus.svelte';
 
     interface Props {
@@ -9,6 +10,8 @@
         showConnectionStatus?: boolean;
         /** Shown next to the icon; default "Waiting Room" for lobbies. */
         headline?: string;
+        /** When set, replaces the default "Game: … • n/m players" row. */
+        subtitle?: Snippet;
     }
 
     let {
@@ -17,7 +20,8 @@
         maxPlayers,
         isConnected = false,
         showConnectionStatus = true,
-        headline = 'Waiting Room'
+        headline = 'Waiting Room',
+        subtitle
     }: Props = $props();
 </script>
 
@@ -28,13 +32,19 @@
             <ConnectionStatus {isConnected} />
         {/if}
     </h1>
-    <div class="game-info">
-        <span class="game-id">Game: {gameId}</span>
-        <span class="separator">•</span>
-        <span class="player-status">
-            {playerCount}/{maxPlayers} players
-        </span>
-    </div>
+    {#if subtitle}
+        <div class="subtitle-wrap">
+            {@render subtitle()}
+        </div>
+    {:else}
+        <div class="game-info">
+            <span class="game-id">Game: {gameId}</span>
+            <span class="separator">•</span>
+            <span class="player-status">
+                {playerCount}/{maxPlayers} players
+            </span>
+        </div>
+    {/if}
 </div>
 
 <style>
@@ -54,6 +64,11 @@
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
         position: relative;
+    }
+
+    .subtitle-wrap {
+        margin: 0 auto;
+        max-width: 36rem;
     }
 
     .game-info {
