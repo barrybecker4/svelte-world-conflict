@@ -63,7 +63,18 @@ describe('formatCompactNumber', () => {
     it('formats septillions with Sp suffix and 2 decimals', () => {
         expect(formatCompactNumber(1e24)).toBe('1.00Sp');
         expect(formatCompactNumber(3e24)).toBe('3.00Sp');
-        expect(formatCompactNumber(1e27)).toBe('1,000Sp');
+    });
+
+    it('advances to octillion + higher short-scale suffixes', () => {
+        expect(formatCompactNumber(1e27)).toBe('1.00O');
+        expect(formatCompactNumber(1e30)).toBe('1.00No');
+        expect(formatCompactNumber(1e33)).toBe('1.00De');
+    });
+
+    it('does not emit scientific notation for mantissas > 1e15 in a tier', () => {
+        const formatted = formatCompactNumber(4.475e41);
+        expect(formatted).not.toMatch(/e[+-]/i);
+        expect(formatted).toBe('447.50Dd');
     });
 
     it('formats values in the next tier when they cross the boundary', () => {
@@ -77,6 +88,7 @@ describe('scale tooltips', () => {
         expect(getCompactNumberTooltip(1e6)).toBe('Million (10^6)');
         expect(getCompactNumberTooltip(1e15)).toBe('Quadrillion (10^15)');
         expect(getCompactNumberTooltip(1e24)).toBe('Septillion (10^24)');
+        expect(getCompactNumberTooltip(1e27)).toBe('Octillion (10^27)');
     });
 
     it('getUsdFiatScaleTooltip includes thousands', () => {

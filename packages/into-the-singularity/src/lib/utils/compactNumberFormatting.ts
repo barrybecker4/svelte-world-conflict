@@ -1,8 +1,9 @@
 /**
- * Format a number for display with M, B, T and two-letter suffixes Qa, Qi, Sx, Sp (quadrillion–septillion).
- * Uses 2 decimal places when scaled value is in [1, 1000); comma-style for scaled >= 1000.
- * Tier is determined from the raw value so e.g. 1234e9 stays as 1,234B not 1.23T.
+ * Format a number for display with M, B, T and short-scale suffixes through vigintillion.
+ * Uses two decimal places when the scaled mantissa is in [1, 1000); comma-style for scaled ≥ 1000.
  */
+
+import { formatShortScaleCoefficient, SHORT_SCALE_SUFFIX_TIERS } from '$lib/utils/shortScaleSuffixTiers';
 
 export type { CurrencyScaleTooltipMode } from 'shared-ui/utils/currencyScaleTooltip';
 export {
@@ -14,40 +15,11 @@ export {
 export function formatCompactNumber(value: number | null | undefined): string {
     if (value == null || isNaN(value) || value < 0) return '0';
     const v = value;
-    if (v >= 1e24) {
-        const sp = v / 1e24;
-        const s = sp >= 1000 ? sp.toLocaleString(undefined, { maximumFractionDigits: 0 }) : sp.toFixed(2);
-        return `${s}Sp`;
-    }
-    if (v >= 1e21) {
-        const sx = v / 1e21;
-        const s = sx >= 1000 ? sx.toLocaleString(undefined, { maximumFractionDigits: 0 }) : sx.toFixed(2);
-        return `${s}Sx`;
-    }
-    if (v >= 1e18) {
-        const qi = v / 1e18;
-        const s = qi >= 1000 ? qi.toLocaleString(undefined, { maximumFractionDigits: 0 }) : qi.toFixed(2);
-        return `${s}Qi`;
-    }
-    if (v >= 1e15) {
-        const qa = v / 1e15;
-        const s = qa >= 1000 ? qa.toLocaleString(undefined, { maximumFractionDigits: 0 }) : qa.toFixed(2);
-        return `${s}Qa`;
-    }
-    if (v >= 1e12) {
-        const t = v / 1e12;
-        const s = t >= 1000 ? t.toLocaleString(undefined, { maximumFractionDigits: 0 }) : t.toFixed(2);
-        return `${s}T`;
-    }
-    if (v >= 1e9) {
-        const b = v / 1e9;
-        const s = b >= 1000 ? b.toLocaleString(undefined, { maximumFractionDigits: 0 }) : b.toFixed(2);
-        return `${s}B`;
-    }
-    if (v >= 1e6) {
-        const m = v / 1e6;
-        const s = m >= 1000 ? m.toLocaleString(undefined, { maximumFractionDigits: 0 }) : m.toFixed(2);
-        return `${s}M`;
+    for (const { divisor, suffix } of SHORT_SCALE_SUFFIX_TIERS) {
+        if (v >= divisor) {
+            const scaled = v / divisor;
+            return `${formatShortScaleCoefficient(scaled)}${suffix}`;
+        }
     }
     if (v >= 1000) {
         return Math.round(v).toLocaleString('en-US', { maximumFractionDigits: 0 });
@@ -66,46 +38,17 @@ export function formatCompactCurrency(amount: number | null | undefined): string
 }
 
 /**
- * Format currency for chart y-axis and tooltips: commas for values >= 1000, M/B/T/Qa/Qi/Sx/Sp for very large.
+ * Format currency for chart y-axis and tooltips: commas for values >= 1000, M/B/T/… for very large.
  * Use for LineChart yAxisFormat/rightAxisFormat so labels and tooltips are readable.
  */
 export function formatChartCurrency(value: number | null | undefined): string {
     if (value == null || isNaN(value)) return '$0.00';
     const v = value;
-    if (v >= 1e24) {
-        const sp = v / 1e24;
-        const s = sp >= 1000 ? sp.toLocaleString(undefined, { maximumFractionDigits: 0 }) : sp.toFixed(2);
-        return `$${s}Sp`;
-    }
-    if (v >= 1e21) {
-        const sx = v / 1e21;
-        const s = sx >= 1000 ? sx.toLocaleString(undefined, { maximumFractionDigits: 0 }) : sx.toFixed(2);
-        return `$${s}Sx`;
-    }
-    if (v >= 1e18) {
-        const qi = v / 1e18;
-        const s = qi >= 1000 ? qi.toLocaleString(undefined, { maximumFractionDigits: 0 }) : qi.toFixed(2);
-        return `$${s}Qi`;
-    }
-    if (v >= 1e15) {
-        const qa = v / 1e15;
-        const s = qa >= 1000 ? qa.toLocaleString(undefined, { maximumFractionDigits: 0 }) : qa.toFixed(2);
-        return `$${s}Qa`;
-    }
-    if (v >= 1e12) {
-        const t = v / 1e12;
-        const s = t >= 1000 ? t.toLocaleString(undefined, { maximumFractionDigits: 0 }) : t.toFixed(2);
-        return `$${s}T`;
-    }
-    if (v >= 1e9) {
-        const b = v / 1e9;
-        const s = b >= 1000 ? b.toLocaleString(undefined, { maximumFractionDigits: 0 }) : b.toFixed(2);
-        return `$${s}B`;
-    }
-    if (v >= 1e6) {
-        const m = v / 1e6;
-        const s = m >= 1000 ? m.toLocaleString(undefined, { maximumFractionDigits: 0 }) : m.toFixed(2);
-        return `$${s}M`;
+    for (const { divisor, suffix } of SHORT_SCALE_SUFFIX_TIERS) {
+        if (v >= divisor) {
+            const scaled = v / divisor;
+            return `$${formatShortScaleCoefficient(scaled)}${suffix}`;
+        }
     }
     if (v >= 1000) {
         return `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
