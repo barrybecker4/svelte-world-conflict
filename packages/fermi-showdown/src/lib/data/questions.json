@@ -243,7 +243,7 @@
         "axisMax": 1000000000,
         "unit": "phones/year",
         "image": "/questions/iphone-sales-year.png",
-        "imageAlt": "Smartphone outline suggesting phones sold per year",
+        "imageAlt": "Cloud-top smartphone factory scene with billboard text Smartphones sold yearly",
         "answerExplanation": "Apple’s annual reports typically show on the order of 10^8 iPhones sold per fiscal year in recent years (product cycles and reporting lines make the exact headline number vary slightly year to year)."
     },
     {
