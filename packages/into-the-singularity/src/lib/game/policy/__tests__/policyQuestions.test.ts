@@ -74,12 +74,23 @@ describe('getPolicyQuestionsForMilestone', () => {
         expect(result.some(q => q.id === 'debank_crypto')).toBe(true);
     });
 
-    it('works with PolicyDecision map (outcome field)', () => {
-        const decisionsAsPolicy = new Map<string, PolicyDecision>([
-            ['ai_own_property', decision('yes', 'ai_own_property')]
+    it('includes btc_monetary_framework questions at advanced_llms', () => {
+        const decisions = new Map<string, PolicyDecision>();
+        const result = getPolicyQuestionsForMilestone('advanced_llms', decisions);
+        expect(result.some(q => q.id === 'btc_public_obligations_btc')).toBe(true);
+        expect(result.some(q => q.id === 'btc_self_custody_tax_regime')).toBe(true);
+    });
+
+    it('excludes ubi_btc_levy_vs_fiat_tax until robot_value_distribution_method is no (UBI path)', () => {
+        const empty = new Map<string, PolicyDecision>();
+        expect(
+            getPolicyQuestionsForMilestone('humanoid_1_per_100', empty).some(q => q.id === 'ubi_btc_levy_vs_fiat_tax')
+        ).toBe(false);
+        const withUbi = new Map<string, PolicyDecision>([
+            ['robot_value_distribution_method', decision('no', 'robot_value_distribution_method')]
         ]);
-        const result = getPolicyQuestionsForMilestone('proto_agi', decisionsAsPolicy);
-        const aiLegalPersonhood = result.find(q => q.id === 'ai_legal_personhood');
-        expect(aiLegalPersonhood).toBeDefined();
+        expect(
+            getPolicyQuestionsForMilestone('humanoid_1_per_100', withUbi).some(q => q.id === 'ubi_btc_levy_vs_fiat_tax')
+        ).toBe(true);
     });
 });

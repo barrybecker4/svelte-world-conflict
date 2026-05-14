@@ -15,10 +15,7 @@ export function hardCtx(rng: () => number): SearchContext {
     };
 }
 
-export function createQuantumMinimaxHooks(
-    perspective: 0 | 1,
-    ctx: SearchContext
-): MinimaxHooks<QuantumTTTState> {
+export function createQuantumMinimaxHooks(perspective: 0 | 1, ctx: SearchContext): MinimaxHooks<QuantumTTTState> {
     return {
         shouldAbort: () => shouldAbortTiming(ctx),
         cutoffScore(state, depth) {
@@ -37,7 +34,7 @@ export function createQuantumMinimaxHooks(
                 const maximizing = chooser === perspective;
                 return {
                     maximizing,
-                    children: choices.map((opt) => applyCollapseChoice(state, opt))
+                    children: choices.map(opt => applyCollapseChoice(state, opt))
                 };
             }
             const moves = spookyMovesForNode(state, perspective, ctx);

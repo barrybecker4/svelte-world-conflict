@@ -90,6 +90,9 @@ describe('hasBitcoinTransitionClockStarted', () => {
         expect(hasBitcoinTransitionClockStarted({ occurredEventIds: ['btc_transition_strategic_commitment'] })).toBe(
             true
         );
+        expect(hasBitcoinTransitionClockStarted({ occurredEventIds: ['btc_transition_hybrid_dual_anchor'] })).toBe(
+            true
+        );
         expect(hasBitcoinTransitionClockStarted({ occurredEventIds: [] })).toBe(false);
     });
 });

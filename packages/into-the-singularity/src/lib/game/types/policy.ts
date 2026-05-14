@@ -35,6 +35,8 @@ export interface PolicyIndustryTamEffect {
 export interface PolicyQuestionScenarioAxes {
     cryptoPro?: 'yes' | 'no';
     techPro?: 'yes' | 'no';
+    /** When set, `hybrid-anchor` preset resolves to this outcome; `full-btc-schedule` inverts it. */
+    hybridAnchorOutcome?: 'yes' | 'no';
 }
 
 export interface PolicyQuestion {

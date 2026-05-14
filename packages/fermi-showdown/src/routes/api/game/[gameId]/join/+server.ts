@@ -30,13 +30,13 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         const validation = validatePlayerNameNotDuplicate(
             playerName,
-            game.players.filter((p) => p.name) as unknown as PlayerLike[]
+            game.players.filter(p => p.name) as unknown as PlayerLike[]
         );
         if (!validation.valid) {
             return json({ error: validation.error }, { status: 400 });
         }
 
-        const joinSlot = game.players.findIndex((p) => !p.name);
+        const joinSlot = game.players.findIndex(p => !p.name);
         if (joinSlot < 0) {
             return json({ error: 'Game is full' }, { status: 400 });
         }
@@ -47,7 +47,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             color: PLAYER_COLORS[joinSlot] ?? PLAYER_COLORS[0]!,
             isAI: false
         };
-        const updatedPlayers = game.players.map((p) => (p.slotIndex === joinSlot ? newPlayer : p));
+        const updatedPlayers = game.players.map(p => (p.slotIndex === joinSlot ? newPlayer : p));
         const updatedGame = {
             ...game,
             players: updatedPlayers
@@ -67,10 +67,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         return json({
             success: true,
             player: newPlayer,
-            game:
-                updatedGame.status === 'ACTIVE'
-                    ? redactGameForApi(updatedGame, joinSlot)
-                    : updatedGame
+            game: updatedGame.status === 'ACTIVE' ? redactGameForApi(updatedGame, joinSlot) : updatedGame
         });
     } catch (error) {
         return handleApiError(error, 'joining game');

@@ -76,7 +76,10 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             const maxPlayers = Math.min(
                 MAX_PLAYERS,
                 PLAYER_COLORS.length,
-                Math.max(MIN_PLAYERS_TO_START, typeof body.maxPlayers === 'number' ? body.maxPlayers : defaultMaxPlayers())
+                Math.max(
+                    MIN_PLAYERS_TO_START,
+                    typeof body.maxPlayers === 'number' ? body.maxPlayers : defaultMaxPlayers()
+                )
             );
             game = createNewGameRecord(gameId, playerName, 0, maxPlayers, PLAYER_COLORS);
         }

@@ -36,7 +36,9 @@ const SCENARIO_PALETTE: Record<string, string> = {
     'fast-tech-anti-crypto': '#a78bfa',
     'fast-tech-pro-crypto': '#2dd4bf',
     'slow-tech-pro-crypto': '#fbbf24',
-    'slow-tech-anti-crypto': '#f472b6'
+    'slow-tech-anti-crypto': '#f472b6',
+    'hybrid-anchor': '#38bdf8',
+    'full-btc-schedule': '#c084fc'
 };
 
 function scenarioColor(id: string): string {

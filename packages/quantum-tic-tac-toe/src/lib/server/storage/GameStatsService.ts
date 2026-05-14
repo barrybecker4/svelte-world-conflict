@@ -86,10 +86,7 @@ function determineEndReason(game: GameRecord): 'ELIMINATION' | 'TURN_LIMIT' | 'R
     return null;
 }
 
-function updateEndReason(
-    stats: DailyGameStats,
-    reason: 'ELIMINATION' | 'TURN_LIMIT' | 'RESIGNATION' | null
-): void {
+function updateEndReason(stats: DailyGameStats, reason: 'ELIMINATION' | 'TURN_LIMIT' | 'RESIGNATION' | null): void {
     if (!reason) return;
     switch (reason) {
         case 'ELIMINATION':

@@ -29,9 +29,7 @@ describe('scoring', () => {
 
     it('totalScore sums parts', () => {
         const t = totalScore(1000, 500, 2000, 1000, axisWide.min, axisWide.max);
-        expect(t).toBe(
-            accuracyScore(1000, 1000) + calibrationScore(500, 2000, 1000, axisWide.min, axisWide.max)
-        );
+        expect(t).toBe(accuracyScore(1000, 1000) + calibrationScore(500, 2000, 1000, axisWide.min, axisWide.max));
     });
 
     it('guards invalid numbers', () => {

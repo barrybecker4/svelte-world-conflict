@@ -26,13 +26,13 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         const validation = validatePlayerNameNotDuplicate(
             playerName,
-            game.players.filter((p) => p.name) as unknown as PlayerLike[]
+            game.players.filter(p => p.name) as unknown as PlayerLike[]
         );
         if (!validation.valid) {
             return json({ error: validation.error }, { status: 400 });
         }
 
-        const joinSlot = game.players.findIndex((p) => !p.name && !p.isAi);
+        const joinSlot = game.players.findIndex(p => !p.name && !p.isAi);
         if (joinSlot < 0) {
             return json({ error: 'Game is full' }, { status: 400 });
         }
@@ -45,7 +45,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             score: 0,
             cannotEarnUntil: null as null
         };
-        const updatedPlayers = game.players.map((p) => (p.slotIndex === joinSlot ? newPlayer : p));
+        const updatedPlayers = game.players.map(p => (p.slotIndex === joinSlot ? newPlayer : p));
         game.players = updatedPlayers;
         game.nomic.players = updatedPlayers;
 

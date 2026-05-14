@@ -8,15 +8,13 @@ describe('easyAi', () => {
         const roster = [{ kind: 'human' as const }, { kind: 'ai' as const }, { kind: 'ai' as const }];
         const g = createNewGameRecord('g1', 'Host', 0, 3, PLAYER_COLORS, roster);
         g.status = 'ACTIVE';
-        const ids = g.players.filter((p) => p.name).map((p) => p.id);
+        const ids = g.players.filter(p => p.name).map(p => p.id);
         g.nomic.turn.turnOrder = ids;
         g.nomic.turn.currentIndex = 1;
 
         const now = Date.now();
         runEasyAiUntilIdle(g, now);
 
-        expect(g.nomic.activeProposal !== null || g.activity.some((a) => a.message.includes('Motion'))).toBe(
-            true
-        );
+        expect(g.nomic.activeProposal !== null || g.activity.some(a => a.message.includes('Motion'))).toBe(true);
     });
 });

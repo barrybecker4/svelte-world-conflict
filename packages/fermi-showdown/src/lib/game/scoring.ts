@@ -7,13 +7,7 @@ export function accuracyScore(guess: number, truth: number): number {
     return Math.max(0, Math.round(maxScore - logError * 20));
 }
 
-export function calibrationScore(
-    low: number,
-    high: number,
-    truth: number,
-    axisMin: number,
-    axisMax: number
-): number {
+export function calibrationScore(low: number, high: number, truth: number, axisMin: number, axisMax: number): number {
     if (
         !Number.isFinite(low) ||
         !Number.isFinite(high) ||

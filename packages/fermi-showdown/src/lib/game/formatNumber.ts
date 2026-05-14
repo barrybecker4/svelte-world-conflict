@@ -13,9 +13,7 @@ const SCALE_WORD: Record<number, string> = {
     5: 'quadrillion (10^15; U.S. short scale, not SI peta)'
 };
 
-type LargeTier =
-    | { kind: 'suffix'; mantissa: number; unitIndex: number }
-    | { kind: 'scientific' };
+type LargeTier = { kind: 'suffix'; mantissa: number; unitIndex: number } | { kind: 'scientific' };
 
 function fermiLargeTier(value: number): LargeTier | null {
     if (!Number.isFinite(value) || value <= 0 || value < 1000) return null;
@@ -81,10 +79,7 @@ export function formatThumbTooltipNumber(value: number): string {
         return value.toPrecision(THUMB_TOOLTIP_SIG_DIGITS);
     }
     const r = roundToSignificantDigits(value, THUMB_TOOLTIP_SIG_DIGITS);
-    const intish =
-        r >= 1 &&
-        (Number.isInteger(r) ||
-            Math.abs(r - Math.round(r)) < 1e-12 * Math.max(1, Math.abs(r)));
+    const intish = r >= 1 && (Number.isInteger(r) || Math.abs(r - Math.round(r)) < 1e-12 * Math.max(1, Math.abs(r)));
     if (intish) {
         return Math.round(r).toLocaleString('en-US', { useGrouping: true });
     }

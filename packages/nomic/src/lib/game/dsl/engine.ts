@@ -15,7 +15,7 @@ function sortIds(ids: string[]): string[] {
 
 export function resolveWho(subject: WhoSubject, game: NomicGameState, eventCtx: EventContext): string[] {
     const bySlot = [...game.players].sort((a, b) => a.slotIndex - b.slotIndex);
-    const ids = () => bySlot.map((p) => p.id);
+    const ids = () => bySlot.map(p => p.id);
 
     const currentId = game.turn.turnOrder[game.turn.currentIndex] ?? null;
 
@@ -30,26 +30,26 @@ export function resolveWho(subject: WhoSubject, game: NomicGameState, eventCtx: 
             return currentId ? [currentId] : [];
         case 'allExceptSubject': {
             const inner = new Set(resolveWho(subject.inner, game, eventCtx));
-            return sortIds(ids().filter((id) => !inner.has(id)));
+            return sortIds(ids().filter(id => !inner.has(id)));
         }
         case 'pointsLeader': {
             let best = -Infinity;
             for (const p of bySlot) best = Math.max(best, p.score);
-            const leaders = bySlot.filter((p) => p.score === best);
+            const leaders = bySlot.filter(p => p.score === best);
             if (leaders.length === 0) return [];
             return [leaders.sort((a, b) => a.slotIndex - b.slotIndex)[0]!.id];
         }
         case 'pointsTrailer': {
             let worst = Infinity;
             for (const p of bySlot) worst = Math.min(worst, p.score);
-            const trailers = bySlot.filter((p) => p.score === worst);
+            const trailers = bySlot.filter(p => p.score === worst);
             if (trailers.length === 0) return [];
             return [trailers.sort((a, b) => a.slotIndex - b.slotIndex)[0]!.id];
         }
         case 'abovePoints':
-            return sortIds(bySlot.filter((p) => p.score > subject.n).map((p) => p.id));
+            return sortIds(bySlot.filter(p => p.score > subject.n).map(p => p.id));
         case 'belowPoints':
-            return sortIds(bySlot.filter((p) => p.score < subject.n).map((p) => p.id));
+            return sortIds(bySlot.filter(p => p.score < subject.n).map(p => p.id));
         default:
             return [];
     }
@@ -66,7 +66,7 @@ function matchesWhen(rule: RuleNode, event: GameEvent, game: NomicGameState, eve
             if (event.type !== 'turnAdvanced') return false;
             if (w.kind === 'any') return true;
             const cur = game.turn.turnOrder[game.turn.currentIndex];
-            const idx = game.players.find((p) => p.id === cur)?.slotIndex;
+            const idx = game.players.find(p => p.id === cur)?.slotIndex;
             return idx === w.playerSlotIndex;
         }
         case 'playerReachedPoints': {
@@ -90,14 +90,9 @@ function matchesWhen(rule: RuleNode, event: GameEvent, game: NomicGameState, eve
     }
 }
 
-function applyThenToPlayer(
-    record: GameRecord,
-    playerId: string,
-    effects: ThenEffect[],
-    queue: GameEvent[]
-): void {
+function applyThenToPlayer(record: GameRecord, playerId: string, effects: ThenEffect[], queue: GameEvent[]): void {
     const game = record.nomic;
-    const p = game.players.find((x) => x.id === playerId);
+    const p = game.players.find(x => x.id === playerId);
     if (!p) return;
 
     for (const e of effects) {
@@ -125,7 +120,7 @@ function applyThenToPlayer(
                 p.cannotEarnUntil = null;
                 break;
             case 'setTurnOrder': {
-                const named = game.players.filter((x) => x.name).map((x) => x.id);
+                const named = game.players.filter(x => x.name).map(x => x.id);
                 if (e.mode === 'forward') {
                     game.turn.turnOrder = named;
                 } else if (e.mode === 'reverse') {
@@ -170,11 +165,7 @@ function applyThenToPlayer(
 const MAX_EVENT_DEPTH = 32;
 
 /** Apply standing rules in stable rule-id order; mutates `record.nomic` and players. Returns log lines. */
-export function dispatchGameEvents(
-    record: GameRecord,
-    initialEvents: GameEvent[],
-    eventCtx: EventContext
-): string[] {
+export function dispatchGameEvents(record: GameRecord, initialEvents: GameEvent[], eventCtx: EventContext): string[] {
     const lines: string[] = [];
     const queue = [...initialEvents];
     let depth = 0;

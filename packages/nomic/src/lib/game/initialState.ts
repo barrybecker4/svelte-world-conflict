@@ -47,9 +47,9 @@ function emptyPlayer(slotIndex: number, color: string) {
 
 export function createInitialNomicState(maxPlayers: number): NomicGameState {
     const players = Array.from({ length: maxPlayers }, (_, i) => emptyPlayer(i, '#6b7280'));
-    const turnOrder = players.map((p) => p.id);
+    const turnOrder = players.map(p => p.id);
     return {
-        rules: starterRules.map((r) => ({ ...r, dsl: { ...r.dsl, then: [...r.dsl.then] } })),
+        rules: starterRules.map(r => ({ ...r, dsl: { ...r.dsl, then: [...r.dsl.then] } })),
         players,
         turn: { turnOrder, currentIndex: 0 },
         votingThreshold: 'majority',
@@ -88,10 +88,7 @@ export function createNewGameRecord(
                     isAi: true
                 };
             } else {
-                const nm =
-                    i === hostSlotIndex
-                        ? hostName.trim()
-                        : (spec.name?.trim() ?? '');
+                const nm = i === hostSlotIndex ? hostName.trim() : (spec.name?.trim() ?? '');
                 nomic.players[i] = {
                     id: playerIdFromSlot(i),
                     slotIndex: i,

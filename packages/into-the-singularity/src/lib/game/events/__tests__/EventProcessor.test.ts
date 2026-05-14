@@ -504,6 +504,55 @@ describe('processBlackSwanEvents', () => {
         expect(state.macro.plannedBitcoinStandardDate?.getTime()).toBe(bs!.triggerDate.getTime());
     });
 
+    it('triggerBitcoinTransitionClock on gradual path can start hybrid anchor without scheduling bitcoin_standard', () => {
+        const currentDate = new Date('2030-06-15');
+        const state = minimalGameState({
+            currentDate,
+            macro: {
+                ...minimalGameState().macro,
+                monetaryStandard: 'transitional',
+                bitcoinAdoption: 76,
+                fiatConfidence: 70,
+                occurredEventIds: [],
+                pendingCascades: [],
+                policyOutcomeLedger: new Map<string, 'yes' | 'no'>([
+                    ['btc_public_obligations_btc', 'no'],
+                    ['btc_public_sector_holdings', 'no'],
+                    ['btc_self_custody_tax_regime', 'yes'],
+                    ['strict_crypto_regulation', 'yes']
+                ])
+            } as unknown as MacroState
+        });
+
+        const rngHybrid: RandomNumberGenerator = { next: () => 1 } as RandomNumberGenerator;
+        triggerBitcoinTransitionClock(state, rngHybrid);
+
+        expect(state.macro.btcTransitionPath).toBe('gradual');
+        expect(state.macro.btcGradualRegime).toBe('hybrid_permanent');
+        expect(state.macro.occurredEventIds).toContain('btc_transition_hybrid_dual_anchor');
+        expect(state.macro.pendingCascades.some(c => c.eventId === 'bitcoin_standard')).toBe(false);
+        expect(state.macro.plannedBitcoinStandardDate).toBeUndefined();
+    });
+
+    it('queueRecoveryBitcoinStandardCascade does not enqueue bitcoin_standard under hybrid_permanent', () => {
+        const currentDate = new Date('2030-06-15');
+        const state = minimalGameState({
+            currentDate,
+            macro: {
+                ...minimalGameState().macro,
+                monetaryStandard: 'transitional',
+                bitcoinAdoption: 76,
+                fiatConfidence: 70,
+                btcGradualRegime: 'hybrid_permanent',
+                occurredEventIds: ['btc_transition_hybrid_dual_anchor', 'btc_quantum_proof'],
+                pendingCascades: []
+            } as unknown as MacroState
+        });
+
+        checkPendingCascades(state, rngNoSwans);
+        expect(state.macro.pendingCascades.some(c => c.eventId === 'bitcoin_standard')).toBe(false);
+    });
+
     it('triggerBitcoinStandardApproachingEvent pushes event and queues bitcoin_standard cascade twelve months later', () => {
         const startDate = new Date('2030-01-01');
         const currentDate = new Date('2030-06-15');

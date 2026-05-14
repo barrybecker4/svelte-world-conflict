@@ -24,17 +24,20 @@ import {
     BTC_TRANSITION_DUAL_LEGAL_TENDER_ID,
     BTC_TRANSITION_DOLLAR_SUNSET_ID,
     BTC_TRANSITION_FINAL_APPROACH_ID,
+    BTC_TRANSITION_HYBRID_DUAL_ANCHOR_ID,
     BTC_TRANSITION_STRATEGIC_COMMITMENT_ID,
     getBitcoinTransitionPath,
     hasBitcoinTransitionClockStarted,
     sampleGradualTransitionSegmentYears
 } from '../../macro/bitcoinTransitionPath';
-import { wouldTransitionToBitcoin } from '../../macro/indicators/monetaryTransition';
+import { resolveBtcGradualRegimeFromPolicyLedger } from '../../macro/btcGradualRegimeFromPolicyLedger';
+import { wouldTransitionToBitcoin, checkMonetaryStandardTransition } from '../../macro/indicators/monetaryTransition';
 import { appendTriggeredEventToLog, activateEvent, findBlackSwanEvent, hasOccurredEvent, isEventActive } from './core';
 
 export interface BitcoinStandardTransitionOptions {
     conversionPriceMultiplier?: number;
     rng?: () => number;
+    effectRng?: RandomNumberGenerator;
 }
 
 const POST_BTC_START_DELAY_MIN_YEARS = 1;
@@ -168,11 +171,23 @@ export function triggerBitcoinStandardEvent(state: GameState, options?: BitcoinS
     convertAssetPricesToBitcoinAtTransition(macro, effectiveBitcoinPrice);
     setInitialAssetPricesFromBtcTransition(macro);
     setAssetPricesAtBtcTransition(macro);
-    setSharePriceAtBitcoinTransitionForAllCompanies(state);
 
     const event = findBlackSwanEvent('bitcoin_standard');
     if (!event || isEventActive(state, event.id)) return;
-    activateEvent(state, event, [], options?.rng ?? Math.random);
+    const rngFn = options?.rng ?? Math.random;
+    const effectRng = options?.effectRng ?? ({ next: () => rngFn() } as RandomNumberGenerator);
+    const activeEvent = activateEvent(state, event, [], rngFn);
+    applyPrimaryEffectsForEvent(event, state);
+    applySecondaryEffectsForEvent(event, state, activeEvent, effectRng);
+
+    if (macro.btcTransitionPath === 'crisis') {
+        macro.fearIndex = Math.min(100, (macro.fearIndex ?? 0) + 12);
+        macro.marketSentiment = Math.max(0, Math.min(1, (macro.marketSentiment ?? 0.5) - 0.1));
+        macro.politicalStability = Math.max(0, Math.min(100, (macro.politicalStability ?? 0) - 5));
+    }
+
+    setSharePriceAtBitcoinTransitionForAllCompanies(state);
+
     appendTriggeredEventToLog(state, event, 'world_event');
 }
 
@@ -188,7 +203,9 @@ export function triggerBitcoinStandardApproachingEvent(state: GameState, rng: Ra
     if (hasOccurredEvent(state, 'bitcoin_standard_approaching')) return;
     const event = findBlackSwanEvent('bitcoin_standard_approaching');
     if (!event || isEventActive(state, event.id)) return;
-    activateEvent(state, event, [], () => rng.next());
+    const activeEvent = activateEvent(state, event, [], () => rng.next());
+    applyPrimaryEffectsForEvent(event, state);
+    applySecondaryEffectsForEvent(event, state, activeEvent, rng);
     queueCascadeTriggers(event, state, rng);
     const logDescription = getTransitionDateDescription(state, event.description);
     appendTriggeredEventToLog(state, event, 'world_event', logDescription);
@@ -217,6 +234,32 @@ function queueGradualBitcoinMilestoneCascades(
         });
     }
     macro.plannedBitcoinStandardDate = new Date(cursor);
+}
+
+/**
+ * Permanent dual-tender anchor: no dated full standard, no sunset chain; recovery must not queue `bitcoin_standard`.
+ */
+function triggerHybridBitcoinAnchorStart(state: GameState, rng: () => number, effectRng: RandomNumberGenerator): void {
+    if (hasOccurredEvent(state, BTC_TRANSITION_HYBRID_DUAL_ANCHOR_ID)) return;
+    const event = findBlackSwanEvent(BTC_TRANSITION_HYBRID_DUAL_ANCHOR_ID);
+    if (!event || isEventActive(state, event.id)) return;
+
+    const macro = state.macro;
+    macro.plannedBitcoinStandardDate = undefined;
+    macro.pendingCascades = macro.pendingCascades ?? [];
+
+    if (rng() < 0.85) {
+        const quantumWhen = calculateEndDate(state.currentDate, { type: 'months', count: 2 });
+        if (quantumWhen != null) {
+            macro.pendingCascades.push({ eventId: 'btc_quantum_proof', triggerDate: quantumWhen });
+        }
+    }
+
+    const activeEvent = activateEvent(state, event, [], rng);
+    applyPrimaryEffectsForEvent(event, state);
+    applySecondaryEffectsForEvent(event, state, activeEvent, effectRng);
+    appendTriggeredEventToLog(state, event, 'world_event', event.description);
+    checkMonetaryStandardTransition(macro, state);
 }
 
 /**
@@ -260,6 +303,7 @@ export function triggerBitcoinTransitionClock(state: GameState, simulationRng: R
     const floatRoll = (): number => simulationRng.next();
 
     if (path === 'crisis') {
+        macro.btcGradualRegime = undefined;
         const planned = calculateEndDate(state.currentDate, {
             type: 'months',
             count: BTC_CRISIS_MONTHS_BEFORE_STANDARD
@@ -268,6 +312,12 @@ export function triggerBitcoinTransitionClock(state: GameState, simulationRng: R
             macro.plannedBitcoinStandardDate = planned;
         }
         triggerBitcoinStandardApproachingEvent(state, simulationRng);
+        return;
+    }
+
+    macro.btcGradualRegime = resolveBtcGradualRegimeFromPolicyLedger(macro, floatRoll);
+    if (macro.btcGradualRegime === 'hybrid_permanent') {
+        triggerHybridBitcoinAnchorStart(state, floatRoll, simulationRng);
         return;
     }
 

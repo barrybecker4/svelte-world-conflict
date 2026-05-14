@@ -1,4 +1,4 @@
-import type { BtcTransitionPath, Industry, MonetaryStandard } from '../core';
+import type { BtcGradualRegime, BtcTransitionPath, Industry, MonetaryStandard } from '../core';
 import type { ActiveEvent, PendingCascade, TradableAsset } from '../events';
 import type { PolicyDecision, PendingPolicyQuestion } from '../policy';
 import type { CorporateTaxPolicy } from '../../constants/game/corporateTax';
@@ -111,6 +111,8 @@ export interface MacroState {
     btcPerDollarAtTransition?: number;
     /** Crisis vs gradual milestone path; set when the transition clock starts. */
     btcTransitionPath?: BtcTransitionPath;
+    /** When `btcTransitionPath === 'gradual'`, whether the game commits to a dated full standard or a permanent dual-tender anchor. */
+    btcGradualRegime?: BtcGradualRegime;
     /** Final `bitcoin_standard` calendar date once the path is scheduled (for UI/AI before the cascade row exists). */
     plannedBitcoinStandardDate?: Date;
     bitcoinStandardTransitionDate?: Date;

@@ -4,13 +4,15 @@ import type { BtcTransitionPath, MacroState } from '$lib/game/types';
 export const BTC_CRISIS_MONTHS_BEFORE_STANDARD = 12;
 
 export const BTC_TRANSITION_STRATEGIC_COMMITMENT_ID = 'btc_transition_strategic_commitment';
+export const BTC_TRANSITION_HYBRID_DUAL_ANCHOR_ID = 'btc_transition_hybrid_dual_anchor';
 export const BTC_TRANSITION_DUAL_LEGAL_TENDER_ID = 'btc_transition_dual_legal_tender';
 export const BTC_TRANSITION_DOLLAR_SUNSET_ID = 'btc_transition_dollar_sunset';
 export const BTC_TRANSITION_FINAL_APPROACH_ID = 'btc_transition_final_approach';
 
 export const BTC_TRANSITION_CLOCK_STARTER_IDS = [
     'bitcoin_standard_approaching',
-    BTC_TRANSITION_STRATEGIC_COMMITMENT_ID
+    BTC_TRANSITION_STRATEGIC_COMMITMENT_ID,
+    BTC_TRANSITION_HYBRID_DUAL_ANCHOR_ID
 ] as const;
 
 const CRISIS_FIAT_CONFIDENCE = 6;

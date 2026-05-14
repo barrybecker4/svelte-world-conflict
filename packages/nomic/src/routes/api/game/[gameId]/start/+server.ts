@@ -27,13 +27,13 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             if (slot !== game.hostSlotIndex) {
                 return json({ error: 'Only the host can start the game' }, { status: 403 });
             }
-            const count = game.players.filter((p) => p.name).length;
+            const count = game.players.filter(p => p.name).length;
             if (count < MIN_PLAYERS_TO_START) {
                 return json({ error: `Need at least ${MIN_PLAYERS_TO_START} players` }, { status: 400 });
             }
 
             game.status = 'ACTIVE';
-            const named = game.players.filter((p) => p.name).map((p) => p.id);
+            const named = game.players.filter(p => p.name).map(p => p.id);
             game.nomic.turn.turnOrder = named;
             game.nomic.turn.currentIndex = 0;
             game.nomic.players = game.players;

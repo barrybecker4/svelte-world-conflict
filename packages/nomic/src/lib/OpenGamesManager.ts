@@ -30,10 +30,10 @@ export class OpenGamesManager {
         try {
             const list = await GameApiClient.getOpenGames();
             if (this.destroyed) return;
-            const display: OpenGameDisplay[] = list.map((g) => ({
+            const display: OpenGameDisplay[] = list.map(g => ({
                 gameId: g.gameId,
                 creator: g.players?.[0]?.name ?? '—',
-                playerCount: g.playerCount ?? g.players?.filter((p) => p.name).length ?? 0,
+                playerCount: g.playerCount ?? g.players?.filter(p => p.name).length ?? 0,
                 maxPlayers: g.maxPlayers ?? 6,
                 createdAt: g.createdAt,
                 players: g.players
@@ -52,7 +52,7 @@ export class OpenGamesManager {
         const base = getSlotInfoFromGame({ players: game.players, pendingConfiguration: undefined }, slotIndex, {
             maxPlayers: game.maxPlayers
         });
-        const player = game.players?.find((p) => p.slotIndex === slotIndex);
+        const player = game.players?.find(p => p.slotIndex === slotIndex);
         if (slotIndex === 0 && player?.name) {
             return { ...base, type: 'creator', name: player.name, canJoin: false };
         }

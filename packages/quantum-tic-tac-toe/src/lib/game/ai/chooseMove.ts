@@ -1,10 +1,5 @@
 import type { AiDifficulty, QuantumTTTState } from '../types';
-import {
-    applyCollapseChoice,
-    applySpookyMove,
-    listLegalCollapseChoices,
-    listLegalSpookyMoves
-} from '../logic';
+import { applyCollapseChoice, applySpookyMove, listLegalCollapseChoices, listLegalSpookyMoves } from '../logic';
 import { minimaxAlphaBeta, type MinimaxHooks } from './minimax';
 import { evaluateState } from './evaluation';
 import { orderedCollapseChoices, shuffleInPlace } from './ordering';
@@ -37,7 +32,7 @@ function pickArgMaxRandomTie<T>(scored: { value: T; score: number }[], rng: () =
     for (const { score } of scored) {
         if (score > bestVal) bestVal = score;
     }
-    const best = scored.filter((x) => x.score === bestVal).map((x) => x.value);
+    const best = scored.filter(x => x.score === bestVal).map(x => x.value);
     return pickRandomElement(best, rng);
 }
 
@@ -45,12 +40,13 @@ function chooseCollapseEasy(choices: readonly (0 | 1)[], rng: () => number): AiM
     return { type: 'collapse', optionIndex: pickRandomElement(choices, rng) };
 }
 
-function chooseCollapseMedium(state: QuantumTTTState, aiSlot: 0 | 1, choices: readonly (0 | 1)[], rng: () => number): AiMove {
-    const opt = pickAmongMaxScore(
-        [...choices],
-        (o) => evaluateState(applyCollapseChoice(state, o), aiSlot),
-        rng
-    );
+function chooseCollapseMedium(
+    state: QuantumTTTState,
+    aiSlot: 0 | 1,
+    choices: readonly (0 | 1)[],
+    rng: () => number
+): AiMove {
+    const opt = pickAmongMaxScore([...choices], o => evaluateState(applyCollapseChoice(state, o), aiSlot), rng);
     return { type: 'collapse', optionIndex: opt };
 }
 
@@ -61,7 +57,7 @@ function chooseCollapseHard(
     hooks: MinimaxHooks<QuantumTTTState>
 ): AiMove {
     const ordered = orderedCollapseChoices(state, aiSlot);
-    const scored = ordered.map((opt) => {
+    const scored = ordered.map(opt => {
         const next = applyCollapseChoice(state, opt);
         const { score } = minimaxAlphaBeta(next, 2, -Infinity, Infinity, hooks);
         return { value: opt, score };
@@ -98,7 +94,12 @@ function chooseSpookyEasy(moves: [number, number][], rng: () => number): AiMove 
     return { type: 'spooky', a, b };
 }
 
-function chooseSpookyMedium(state: QuantumTTTState, aiSlot: 0 | 1, moves: [number, number][], rng: () => number): AiMove {
+function chooseSpookyMedium(
+    state: QuantumTTTState,
+    aiSlot: 0 | 1,
+    moves: [number, number][],
+    rng: () => number
+): AiMove {
     const scored = moves.map(([a, b]) => ({
         a,
         b,
@@ -106,7 +107,7 @@ function chooseSpookyMedium(state: QuantumTTTState, aiSlot: 0 | 1, moves: [numbe
     }));
     scored.sort((x, y) => y.sc - x.sc);
     const topScore = scored[0]!.sc;
-    const pool = scored.filter((x) => x.sc >= topScore - 10);
+    const pool = scored.filter(x => x.sc >= topScore - 10);
     shuffleInPlace(pool, rng);
     const band = pool.slice(0, Math.min(5, pool.length));
     const pick = pickRandomElement(band, rng);
@@ -132,12 +133,7 @@ function chooseSpookyHard(
     return { type: 'spooky', a: pick.a, b: pick.b };
 }
 
-function chooseSpookyPhase(
-    state: QuantumTTTState,
-    aiSlot: 0 | 1,
-    difficulty: AiDifficulty,
-    rng: () => number
-): AiMove {
+function chooseSpookyPhase(state: QuantumTTTState, aiSlot: 0 | 1, difficulty: AiDifficulty, rng: () => number): AiMove {
     const moves = listLegalSpookyMoves(state);
     if (moves.length === 0) {
         throw new Error('AI: no legal spooky moves');

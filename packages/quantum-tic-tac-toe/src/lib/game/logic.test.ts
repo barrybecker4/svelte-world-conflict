@@ -712,9 +712,7 @@ describe('quantum tic-tac-toe logic', () => {
         it('throws IllegalSpookyMoveError on minimal hub-locked triangle close', () => {
             const s = hubLockedTriangleIllegalClose();
             expect(() => applySpookyMove(s, 2, 3)).toThrow(IllegalSpookyMoveError);
-            expect(listLegalSpookyMoves(s).some(([a, b]) => (a === 2 && b === 3) || (a === 3 && b === 2))).toBe(
-                false
-            );
+            expect(listLegalSpookyMoves(s).some(([a, b]) => (a === 2 && b === 3) || (a === 3 && b === 2))).toBe(false);
         });
 
         it('listLegalSpookyMoves on hub-locked triangle: every listing applies', () => {
@@ -764,7 +762,9 @@ describe('quantum tic-tac-toe logic', () => {
             expect(new Set(collapseCycleMoveIds(s)!)).toEqual(new Set([1, 2, 3, 4, 5]));
             expect(s.collapseOptions).toHaveLength(2);
             const cycleIds = new Set(collapseCycleMoveIds(s)!);
-            expect(s.collapseOptions!.every(o => o.cellsAfter.every(c => c.spooky.every(sp => !cycleIds.has(sp.moveId))))).toBe(true);
+            expect(
+                s.collapseOptions!.every(o => o.cellsAfter.every(c => c.spooky.every(sp => !cycleIds.has(sp.moveId))))
+            ).toBe(true);
         });
 
         it('applySpookyMove rejects a corrupted spooky graph (orphan half-edge)', () => {

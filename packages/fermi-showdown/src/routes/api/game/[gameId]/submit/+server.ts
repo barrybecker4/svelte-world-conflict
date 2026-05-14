@@ -49,13 +49,12 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'Submissions are only accepted during the answering phase' }, { status: 400 });
         }
 
-        const player = game.players.find((p) => p.slotIndex === slot);
+        const player = game.players.find(p => p.slotIndex === slot);
         if (!player?.name) {
             return json({ error: 'Invalid player slot' }, { status: 400 });
         }
 
-        const reasoning =
-            typeof body.reasoning === 'string' ? body.reasoning.trim().slice(0, 2000) : undefined;
+        const reasoning = typeof body.reasoning === 'string' ? body.reasoning.trim().slice(0, 2000) : undefined;
 
         const now = Date.now();
         game.fermi.submissions[String(slot)] = {
