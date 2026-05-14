@@ -15,5 +15,5 @@ kv_namespaces = [
 
 [env.production]
 kv_namespaces = [
-    { binding = "FERMI_SHOWDOWN_KV", id = "local-dev-fermi-kv" }
+    { binding = "FERMI_SHOWDOWN_KV", id = "61a48c02f7d84fedaa976737ed868b40" }
 ]
