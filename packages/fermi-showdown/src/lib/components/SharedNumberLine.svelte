@@ -63,6 +63,20 @@
 
     const hasRevealScores = $derived(showTruth && roundBreakdown != null);
 
+    /** During reveal with scores: highest round total first; otherwise slot order. */
+    const summaryPlayers = $derived.by(() => {
+        const list = playersWithSubs;
+        if (!hasRevealScores || roundBreakdown == null) return list;
+        return [...list].sort((a, b) => {
+            const ta = roundBreakdown[String(a.slotIndex)]?.total;
+            const tb = roundBreakdown[String(b.slotIndex)]?.total;
+            const va = ta ?? -1;
+            const vb = tb ?? -1;
+            if (vb !== va) return vb - va;
+            return a.slotIndex - b.slotIndex;
+        });
+    });
+
     const roundLeaderSlots = $derived.by(() => {
         if (!roundBreakdown) return new Set<number>();
         let best = -1;
@@ -115,7 +129,7 @@
         <div class="summaries">
             <h4 class="summaries-sub">Numbers at a glance</h4>
             <ul class="summary-list">
-                {#each playersWithSubs as p (p.slotIndex)}
+                {#each summaryPlayers as p (p.slotIndex)}
                     {@const s = subFor(p.slotIndex)!}
                     {@const l = pct(s.low)}
                     {@const h = pct(s.high)}
