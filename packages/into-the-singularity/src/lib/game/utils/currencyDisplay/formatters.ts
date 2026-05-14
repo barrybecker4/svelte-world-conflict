@@ -1,3 +1,5 @@
+import { formatShortScaleCoefficient, SHORT_SCALE_SUFFIX_TIERS } from '$lib/utils/shortScaleSuffixTiers';
+
 const MAX_SIGNIFICANT_DIGITS = 5;
 const COMMAS_REGEX = /\B(?=(\d{3})+(?!\d))/g;
 const SATOSHI_PER_BTC = 100_000_000;
@@ -6,13 +8,7 @@ const SATS_SIGNIFICANT_DIGITS_THRESHOLD = 100;
 const SATS_MIN_SIG_DIGITS = 4;
 
 const USD_TIERS: { threshold: number; divisor: number; suffix: string }[] = [
-    { threshold: 1e24, divisor: 1e24, suffix: 'Sp' },
-    { threshold: 1e21, divisor: 1e21, suffix: 'Sx' },
-    { threshold: 1e18, divisor: 1e18, suffix: 'Qi' },
-    { threshold: 1e15, divisor: 1e15, suffix: 'Qa' },
-    { threshold: 1e12, divisor: 1e12, suffix: 'T' },
-    { threshold: 1_000_000_000, divisor: 1_000_000_000, suffix: 'B' },
-    { threshold: 1_000_000, divisor: 1_000_000, suffix: 'M' },
+    ...SHORT_SCALE_SUFFIX_TIERS.map(({ divisor, suffix }) => ({ threshold: divisor, divisor, suffix })),
     { threshold: 1_000, divisor: 1_000, suffix: 'K' }
 ];
 
@@ -58,7 +54,7 @@ function formatScaledUSD(rounded: number): string | null {
     for (const { threshold, divisor, suffix } of USD_TIERS) {
         if (absRounded >= threshold) {
             const scaled = absRounded / divisor;
-            const s = scaled >= 1000 ? formatNumberWithCommas(scaled) : scaled.toFixed(2);
+            const s = formatShortScaleCoefficient(scaled);
             const prefix = negative ? '-$' : '$';
             return `${prefix}${s}${suffix}`;
         }
@@ -108,13 +104,12 @@ export function formatChartBitcoin(btc: number | null | undefined): string {
     if (btc == null || isNaN(btc)) return '₿0';
     if (btc > 0 && btc < SATOSHI_THRESHOLD_BTC) return formatSats(btc * SATOSHI_PER_BTC);
     const value = btc;
-    if (value >= 1e24) return `₿${(value / 1e24).toFixed(2)}Sp`;
-    if (value >= 1e21) return `₿${(value / 1e21).toFixed(2)}Sx`;
-    if (value >= 1e18) return `₿${(value / 1e18).toFixed(2)}Qi`;
-    if (value >= 1e15) return `₿${(value / 1e15).toFixed(2)}Qa`;
-    if (value >= 1e12) return `₿${(value / 1e12).toFixed(2)}T`;
-    if (value >= 1e9) return `₿${(value / 1e9).toFixed(2)}B`;
-    if (value >= 1e6) return `₿${(value / 1e6).toFixed(2)}M`;
+    for (const { divisor, suffix } of SHORT_SCALE_SUFFIX_TIERS) {
+        if (value >= divisor) {
+            const scaled = value / divisor;
+            return `₿${formatShortScaleCoefficient(scaled)}${suffix}`;
+        }
+    }
     if (value >= 1000) {
         return `₿${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     }

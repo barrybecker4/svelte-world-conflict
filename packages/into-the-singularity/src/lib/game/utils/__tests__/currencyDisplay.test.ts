@@ -125,6 +125,11 @@ describe('CurrencyDisplay', () => {
             expect(display.formatUSD(1e18)).toBe('$1.00Qi');
             expect(display.formatUSD(1e21)).toBe('$1.00Sx');
             expect(display.formatUSD(1e24)).toBe('$1.00Sp');
+            // 1e27 is not FP-exact; rounding can sit just under 10^27 so use a margin that clears O tier after 5-sig rounding.
+            expect(display.formatUSD(1.0001e27)).toBe('$1.00O');
+            expect(display.formatUSD(1.0001e30)).toBe('$1.00No');
+            expect(display.formatUSD(4.475e41)).toBe('$447.50Dd');
+            expect(display.formatUSD(4.475e41)).not.toMatch(/e[+-]/i);
         });
 
         it('should format negative amounts with same units and commas as positives', () => {
@@ -453,5 +458,6 @@ describe('formatChartBitcoin', () => {
     it('uses compact two-letter tiers for very large BTC', () => {
         expect(formatChartBitcoin(1e15)).toBe('₿1.00Qa');
         expect(formatChartBitcoin(1e24)).toBe('₿1.00Sp');
+        expect(formatChartBitcoin(2.5e41)).toBe('₿250.00Dd');
     });
 });
