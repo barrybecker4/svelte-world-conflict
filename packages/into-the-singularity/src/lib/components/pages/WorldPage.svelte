@@ -228,9 +228,11 @@
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             {hasDigitalHumans ? 'Biological Human Population' : 'Global Population'}
-                            <MetricTooltip text={hasDigitalHumans
-                                ? 'Total number of biological humans. After substrate conflict events, this value can decline even while digital humans grow.'
-                                : 'Total human population worldwide. Population growth affects economic demand and market size.'} />
+                            <MetricTooltip
+                                text={hasDigitalHumans
+                                    ? getMacroTooltip('biologicalHumanPopulation', macro.monetaryStandard)
+                                    : getMacroTooltip('globalPopulation', macro.monetaryStandard)}
+                            />
                         </div>
                         <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
                             <div class="text-base font-semibold"><CompactNumber value={macro.biologicalHumanPopulation ?? macro.globalPopulation} /></div>
@@ -241,7 +243,7 @@
                         <div>
                             <div class="text-xs text-gray-400 flex items-center">
                                 Digital Human Population
-                                <MetricTooltip text="Total uploaded digital humans. This can accelerate as upload technology matures and compute capacity scales." />
+                                <MetricTooltip text={getMacroTooltip('digitalHumanPopulation', macro.monetaryStandard)} />
                             </div>
                             <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
                                 <div class="text-base font-semibold"><CompactNumber value={macro.digitalHumanPopulation ?? 0} /></div>
@@ -252,7 +254,7 @@
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             Life Expectancy
-                            <MetricTooltip text="Average number of years a person is expected to live. Advances in biotech and healthcare can increase life expectancy." />
+                            <MetricTooltip text={getMacroTooltip('lifeExpectancy', macro.monetaryStandard)} />
                         </div>
                         <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
                             <div class="text-base font-semibold">{getEffectiveLifeExpectancy(macro).toFixed(0)} years</div>
@@ -262,7 +264,7 @@
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             Global AI Population
-                            <MetricTooltip text="Total number of AI entities worldwide across all tiers. AI population growth reflects technological advancement and adoption." />
+                            <MetricTooltip text={getMacroTooltip('globalAIPopulation', macro.monetaryStandard)} />
                         </div>
                         <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
                             <div class="text-base font-semibold"><CompactNumber value={macro.globalAIPopulation.total} /></div>
@@ -272,7 +274,7 @@
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             Years Elapsed
-                            <MetricTooltip text="Number of years that have passed since the start of the game. Time progression unlocks new technologies and changes economic conditions." />
+                            <MetricTooltip text={getMacroTooltip('yearsElapsed', macro.monetaryStandard)} />
                         </div>
                         <div class="text-base font-semibold">{macro.yearsElapsed}</div>
                     </div>
@@ -339,7 +341,7 @@
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             Interest Rate
-                            <MetricTooltip text="The base interest rate in the economy. Higher rates make borrowing more expensive and can slow economic growth, but also increase returns on savings and bonds." />
+                            <MetricTooltip text={getMacroTooltip('interestRate', macro.monetaryStandard)} />
                         </div>
                         <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
                             <div class="text-base font-semibold">{(macro.interestRate * 100).toFixed(1)}%</div>
@@ -386,7 +388,7 @@
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             Market Sentiment
-                            <MetricTooltip text="Overall investor confidence and market mood on a scale of 0-100. Higher sentiment boosts asset prices and company valuations." />
+                            <MetricTooltip text={getMacroTooltip('marketSentiment', macro.monetaryStandard)} />
                         </div>
                         <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
                             <div class="text-base font-semibold">{(macro.marketSentiment * 100).toFixed(0)}/100</div>
@@ -397,7 +399,7 @@
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             Bitcoin Adoption
-                            <MetricTooltip text="The percentage of the global economy using Bitcoin as a monetary standard. Higher adoption accelerates the transition to Bitcoin standard." />
+                            <MetricTooltip text={getMacroTooltip('bitcoinAdoption', macro.monetaryStandard)} />
                         </div>
                         <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
                             <div class="text-base font-semibold">{macro.bitcoinAdoption.toFixed(1)}%</div>
@@ -407,7 +409,7 @@
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             Fiat Confidence
-                            <MetricTooltip text="Public confidence in traditional fiat currency on a scale of 0-100. Lower confidence accelerates Bitcoin adoption and transition to Bitcoin standard." />
+                            <MetricTooltip text={getMacroTooltip('fiatConfidence', macro.monetaryStandard)} />
                         </div>
                         <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
                             <div class="text-base font-semibold">{macro.fiatConfidence.toFixed(1)}/100</div>
@@ -418,7 +420,7 @@
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             Monetary Standard
-                            <MetricTooltip text="The current monetary system: Fiat (traditional currency), Transitional (mixed system), or Bitcoin (hard money standard). Bitcoin standard causes deflation and changes economic dynamics." />
+                            <MetricTooltip text={getMacroTooltip('monetaryStandard', macro.monetaryStandard)} />
                         </div>
                         <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
                             <div class="text-base font-semibold capitalize flex items-center gap-2">
@@ -431,7 +433,7 @@
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             AI Workforce %
-                            <MetricTooltip text="The percentage of the global workforce that consists of AI employees. Higher percentages indicate greater automation and technological advancement." />
+                            <MetricTooltip text={getMacroTooltip('aiWorkforcePct', macro.monetaryStandard)} />
                         </div>
                         <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
                             <div class="text-base font-semibold">{(currentAIWorkforcePct * 100).toFixed(1)}%</div>
@@ -441,7 +443,7 @@
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             Political Stability
-                            <MetricTooltip text="Measures societal and institutional stability on a scale of 0-100. Events and policy decisions can raise or lower it; low stability increases risk and can affect markets." />
+                            <MetricTooltip text={getMacroTooltip('politicalStability', macro.monetaryStandard)} />
                         </div>
                         <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
                             <div class="text-base font-semibold">{Math.round(macro.politicalStability <= 1 ? macro.politicalStability * 100 : macro.politicalStability)}/100</div>
@@ -451,7 +453,7 @@
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             Fear Index
-                            <MetricTooltip text="Market fear indicator 0-100; high values increase risk-off behavior and affect asset correlations. Events and crises can spike the fear index." />
+                            <MetricTooltip text={getMacroTooltip('fearIndex', macro.monetaryStandard)} />
                         </div>
                         <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
                             <div class="text-base font-semibold">{Math.round(macro.fearIndex)}/100</div>
@@ -571,7 +573,7 @@
                     <div class="flex flex-col">
                         <LineChart
                             title="Interest Rate (%)"
-                            titleTooltipText="The base interest rate in the economy. Higher rates make borrowing more expensive and can slow economic growth, but also increase returns on savings and bonds."
+                            titleTooltipText={getMacroTooltip('interestRate', macro.monetaryStandard)}
                             labels={worldCharts.interestChartData.labels}
                             datasets={worldCharts.interestChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
@@ -586,7 +588,7 @@
                     <div class="flex flex-col">
                         <LineChart
                             title="Market Sentiment (0-100)"
-                            titleTooltipText="Overall investor confidence and market mood on a scale of 0-100. Higher sentiment boosts asset prices and company valuations."
+                            titleTooltipText={getMacroTooltip('marketSentiment', macro.monetaryStandard)}
                             labels={worldCharts.sentimentChartData.labels}
                             datasets={worldCharts.sentimentChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
@@ -601,7 +603,7 @@
                     <div class="flex flex-col">
                         <LineChart
                             title="Bitcoin Adoption (%)"
-                            titleTooltipText="The percentage of the global economy using Bitcoin as a monetary standard. Higher adoption accelerates the transition to Bitcoin standard."
+                            titleTooltipText={getMacroTooltip('bitcoinAdoption', macro.monetaryStandard)}
                             labels={worldCharts.bitcoinChartData.labels}
                             datasets={worldCharts.bitcoinChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
@@ -616,7 +618,7 @@
                     <div class="flex flex-col">
                         <LineChart
                             title="Fiat Confidence (0-100)"
-                            titleTooltipText="Public confidence in traditional fiat currency on a scale of 0-100. Lower confidence accelerates Bitcoin adoption and transition to Bitcoin standard."
+                            titleTooltipText={getMacroTooltip('fiatConfidence', macro.monetaryStandard)}
                             labels={worldCharts.fiatChartData.labels}
                             datasets={worldCharts.fiatChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
@@ -631,7 +633,7 @@
                     <div class="flex flex-col">
                         <LineChart
                             title="AI Workforce Percentage (%)"
-                            titleTooltipText="The percentage of the global workforce that consists of AI employees. Higher percentages indicate greater automation and technological advancement."
+                            titleTooltipText={getMacroTooltip('aiWorkforcePct', macro.monetaryStandard)}
                             labels={worldCharts.aiWorkforceChartData.labels}
                             datasets={worldCharts.aiWorkforceChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}
@@ -646,7 +648,7 @@
                     <div class="flex flex-col">
                         <LineChart
                             title="AI productivity gain (×100)"
-                            titleTooltipText="Multiplier showing how much AI improves productivity in the macro model. Higher values indicate stronger AI-driven economic efficiency."
+                            titleTooltipText={getMacroTooltip('aiProductivityGain', macro.monetaryStandard)}
                             labels={worldCharts.aiProductivityChartData.labels}
                             datasets={worldCharts.aiProductivityChartData.datasets}
                             height={ECONOMIC_INDICATOR_CHART_HEIGHT}

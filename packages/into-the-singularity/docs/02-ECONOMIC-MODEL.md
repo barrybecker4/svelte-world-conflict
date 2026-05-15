@@ -91,7 +91,7 @@ Display mode (fiat vs Bitcoin) and formatting: **`src/lib/game/utils/currencyDis
 
 ### 6.10 Macro Tooltips (Post-Scarcity Framing)
 
-In-game tooltips for macro indicators (GDP, real output growth, inflation, unemployment, debt/GDP, energy throughput, median home) explain why metrics can behave differently under a Bitcoin standard and post-scarcity (e.g. nominal GDP in BTC falling while living standards rise; high unemployment as leisure). Copy is centralized in **`src/lib/game/utils/macroTooltipCopy.ts`** and keyed by metric and `monetaryStandard`; **WorldPage** and **DashboardPage** use it for **MetricTooltip** text.
+In-game tooltips for macro indicators explain **real vs nominal** basis (e.g. Global GDP ($T) is real output stock; inflation is nominal; bitcoin-era nominal GDP in ₿ can fall while real output rises). Copy is centralized in **`src/lib/game/utils/macroTooltipCopy.ts`** and keyed by metric and `monetaryStandard` (fiat, transitional, bitcoin); **WorldPage** and **DashboardPage** use it for indicator and chart tooltips.
 
 ---
 
