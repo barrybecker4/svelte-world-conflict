@@ -100,7 +100,8 @@
             {#if hasRevealScores}
                 <p>
                     <strong>Reveal.</strong>
-                    Each card shows one player’s <strong>round score</strong> (accuracy + calibration). The
+                    Each card shows one player’s <strong>round score</strong> (mostly from accuracy, plus calibration).
+                    The
                     <strong>gold beam</strong> is the true answer on the same log scale — when it cuts through the tinted
                     band, that player can earn calibration points: narrower bands score higher, and using almost the whole
                     min–max range earns little or none.
