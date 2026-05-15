@@ -30,7 +30,7 @@ export const POLICY_QUESTIONS_ADVANCED_LLMS: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: -0.01,
+                value: -0.014,
                 description: 'Heavier compliance and reporting burdens slow some AI-adjacent research paths',
                 antiTechWeight: 0.5
             }
@@ -45,7 +45,7 @@ export const POLICY_QUESTIONS_ADVANCED_LLMS: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: 0.02,
+                value: 0.033,
                 description: 'More open compute and data regimes speed AI research'
             },
             {

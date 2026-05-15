@@ -19,13 +19,13 @@ export const POLICY_QUESTIONS_PROTO_AGI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: 0.04,
+                value: 0.066,
                 description: 'Faster AI integration'
             },
             {
                 macroField: 'globalTechProgressPolicyMultiplier',
                 type: 'macro_delta',
-                value: 0.04,
+                value: 0.066,
                 description: 'Personhood clarifies incentives for broad automation R&D'
             },
             {
@@ -51,13 +51,13 @@ export const POLICY_QUESTIONS_PROTO_AGI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: -0.06,
+                value: -0.081,
                 description: 'Slower AI growth'
             },
             {
                 macroField: 'globalTechProgressPolicyMultiplier',
                 type: 'macro_delta',
-                value: -0.04,
+                value: -0.054,
                 description: 'Legal limbo slows cross-industry deployment of AI labor'
             }
         ],

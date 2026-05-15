@@ -449,10 +449,10 @@ describe('applyPolicyDecisionEffects', () => {
         expect(q).toBeDefined();
         const macroYes = minimalMacro({ globalTechProgressPolicyMultiplier: 1 });
         applyPolicyDecisionEffects(macroYes, q!, 'yes');
-        expect(macroYes.globalTechProgressPolicyMultiplier).toBeCloseTo(0.98, 5);
+        expect(macroYes.globalTechProgressPolicyMultiplier).toBeCloseTo(0.973, 4);
         const macroNo = minimalMacro({ globalTechProgressPolicyMultiplier: 1 });
         applyPolicyDecisionEffects(macroNo, q!, 'no');
-        expect(macroNo.globalTechProgressPolicyMultiplier).toBeCloseTo(1.02, 5);
+        expect(macroNo.globalTechProgressPolicyMultiplier).toBeCloseTo(1.033, 4);
     });
 
     it('tech_read_thoughts yes keeps per-category tech multipliers above a floor on fresh macro', () => {
@@ -520,5 +520,28 @@ describe('applyPolicyDecisionEffects', () => {
         };
         applyPolicyDecisionEffects(macro, question, 'yes');
         expect(macro.gdpGrowthRate).toBeCloseTo(cap, 10);
+    });
+
+    it('applies authored tech multiplier deltas without runtime branch scaling', () => {
+        const macro = minimalMacro({ techProgressMultiplier: { ai: 1 } });
+        const question: PolicyQuestion = {
+            id: 'test_tech_delta',
+            milestoneId: 'test',
+            questionText: 'Test?',
+            baseProbability: 0.5,
+            requirements: [],
+            scenarioAxes: { techPro: 'yes' },
+            effectsYes: [
+                {
+                    macroField: 'techProgressMultiplier_ai',
+                    type: 'macro_delta',
+                    value: 0.1,
+                    description: ''
+                }
+            ],
+            effectsNo: []
+        };
+        applyPolicyDecisionEffects(macro, question, 'yes');
+        expect(macro.techProgressMultiplier!.ai).toBeCloseTo(1.1, 8);
     });
 });

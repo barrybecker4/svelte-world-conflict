@@ -18,7 +18,7 @@ export const POLICY_QUESTIONS_COGNITIVE_ENHANCEMENT: PolicyQuestion[] = [
             {
                 macroField: 'globalTechProgressPolicyMultiplier',
                 type: 'macro_delta',
-                value: 0.04,
+                value: 0.066,
                 description: 'Clear rules for enhanced talent unlock broader innovation'
             },
             {
@@ -59,13 +59,13 @@ export const POLICY_QUESTIONS_COGNITIVE_ENHANCEMENT: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_neurotech',
                 type: 'macro_delta',
-                value: 0.025,
+                value: 0.041,
                 description: 'Faster mind-upload progress'
             },
             {
                 macroField: 'globalTechProgressPolicyMultiplier',
                 type: 'macro_delta',
-                value: 0.06,
+                value: 0.099,
                 description: 'Legal continuity boosts investment in substrate R&D'
             }
         ],
@@ -80,7 +80,7 @@ export const POLICY_QUESTIONS_COGNITIVE_ENHANCEMENT: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_neurotech',
                 type: 'macro_delta',
-                value: -0.025,
+                value: -0.034,
                 description: 'Slower adoption'
             }
         ],

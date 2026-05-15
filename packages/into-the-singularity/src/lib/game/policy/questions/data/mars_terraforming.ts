@@ -82,13 +82,13 @@ export const POLICY_QUESTIONS_MARS_TERRAFORMING: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_space',
                 type: 'macro_delta',
-                value: 0.07,
+                value: 0.116,
                 description: 'Radiation and physiology work feeds off-world programs'
             },
             {
                 macroField: 'techProgressMultiplier_biotech',
                 type: 'macro_delta',
-                value: 0.07,
+                value: 0.116,
                 description: 'Human redesign for environments advances biotech'
             }
         ],

@@ -18,7 +18,7 @@ export const POLICY_QUESTIONS_HUMANOID_1_PER_10: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_robotics',
                 type: 'macro_delta',
-                value: 0.04,
+                value: 0.066,
                 description: 'Large deployments fund robotics advances'
             }
         ],
@@ -51,7 +51,7 @@ export const POLICY_QUESTIONS_HUMANOID_1_PER_10: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_robotics',
                 type: 'macro_delta',
-                value: 0.07,
+                value: 0.116,
                 description: 'Humanoid industry scales hardware and control stacks'
             }
         ],

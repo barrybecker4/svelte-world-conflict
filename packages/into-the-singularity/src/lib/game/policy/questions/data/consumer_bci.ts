@@ -13,14 +13,14 @@ export const POLICY_QUESTIONS_CONSUMER_BCI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_neurotech',
                 type: 'macro_delta',
-                value: -0.025,
+                value: -0.034,
                 description: 'Slower BCI (Brain Computer Interface) progress',
                 antiTechWeight: 0.45
             },
             {
                 macroField: 'globalTechProgressPolicyMultiplier',
                 type: 'macro_delta',
-                value: 0.025,
+                value: 0.041,
                 description: 'Privacy rules build public trust, funding safer neurotech at scale'
             }
         ],
@@ -35,7 +35,7 @@ export const POLICY_QUESTIONS_CONSUMER_BCI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_neurotech',
                 type: 'macro_delta',
-                value: 0.03,
+                value: 0.049,
                 description: 'Faster BCI (Brain Computer Interface) progress'
             }
         ],
@@ -65,13 +65,13 @@ export const POLICY_QUESTIONS_CONSUMER_BCI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_neurotech',
                 type: 'macro_delta',
-                value: 0.04,
+                value: 0.066,
                 description: 'Faster neurotech progress'
             },
             {
                 macroField: 'globalTechProgressPolicyMultiplier',
                 type: 'macro_delta',
-                value: 0.06,
+                value: 0.099,
                 description: 'Augmented cognition lifts productivity across research sectors'
             }
         ],
@@ -80,7 +80,7 @@ export const POLICY_QUESTIONS_CONSUMER_BCI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_neurotech',
                 type: 'macro_delta',
-                value: -0.025,
+                value: -0.034,
                 description: 'Slower neurotech progress'
             }
         ],

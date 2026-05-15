@@ -19,7 +19,7 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: 0.02,
+                value: 0.033,
                 description: 'Faster advancement'
             }
         ],
@@ -39,7 +39,7 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: -0.03,
+                value: -0.04,
                 description: 'Slower advancement'
             }
         ],
@@ -82,7 +82,7 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: 0.02,
+                value: 0.033,
                 description: 'Faster robot integration'
             }
         ],
@@ -116,7 +116,7 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: 0.03,
+                value: 0.049,
                 description: 'Faster AI deployment'
             }
         ],
@@ -136,7 +136,7 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: -0.05,
+                value: -0.067,
                 description: 'Slower AI rollout'
             }
         ],
@@ -172,13 +172,13 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: -0.1,
+                value: -0.135,
                 description: 'Slower AI development'
             },
             {
                 macroField: 'globalTechProgressPolicyMultiplier',
                 type: 'macro_delta',
-                value: -0.04,
+                value: -0.054,
                 description: 'Treaty compliance slows overall R&D coordination'
             }
         ],
@@ -188,13 +188,13 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: 0.05,
+                value: 0.083,
                 description: 'Faster AI development'
             },
             {
                 macroField: 'globalTechProgressPolicyMultiplier',
                 type: 'macro_delta',
-                value: 0.03,
+                value: 0.049,
                 description: 'Open national competition lifts broad research effort'
             }
         ],
@@ -224,13 +224,13 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: -0.12,
+                value: -0.162,
                 description: 'AI development pauses'
             },
             {
                 macroField: 'globalTechProgressPolicyMultiplier',
                 type: 'macro_delta',
-                value: -0.08,
+                value: -0.108,
                 description: 'Alignment pauses and reviews slow many research fronts'
             }
         ],
@@ -245,13 +245,13 @@ export const POLICY_QUESTIONS_AGI: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: 0.04,
+                value: 0.066,
                 description: 'AI development accelerates'
             },
             {
                 macroField: 'globalTechProgressPolicyMultiplier',
                 type: 'macro_delta',
-                value: 0.04,
+                value: 0.066,
                 description: 'Without a pause, cross-domain innovation keeps pace'
             }
         ],

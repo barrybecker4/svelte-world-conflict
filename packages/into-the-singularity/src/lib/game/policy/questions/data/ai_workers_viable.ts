@@ -30,7 +30,7 @@ export const POLICY_QUESTIONS_AI_WORKERS_VIABLE: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: 0.05,
+                value: 0.083,
                 description: 'Faster tech development'
             },
             {
@@ -46,7 +46,7 @@ export const POLICY_QUESTIONS_AI_WORKERS_VIABLE: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_ai',
                 type: 'macro_delta',
-                value: -0.07,
+                value: -0.095,
                 description: 'Slower AI tech development'
             },
             {
@@ -80,7 +80,7 @@ export const POLICY_QUESTIONS_AI_WORKERS_VIABLE: PolicyQuestion[] = [
             {
                 macroField: 'globalTechProgressPolicyMultiplier',
                 type: 'macro_delta',
-                value: -0.02,
+                value: -0.027,
                 description: 'Slower cross-sector R&D from higher effective rates on frontier firms'
             },
             {
@@ -101,7 +101,7 @@ export const POLICY_QUESTIONS_AI_WORKERS_VIABLE: PolicyQuestion[] = [
             {
                 macroField: 'globalTechProgressPolicyMultiplier',
                 type: 'macro_delta',
-                value: 0.02,
+                value: 0.033,
                 description: 'Stronger retained earnings for frontier firms lift R&D'
             },
             {
