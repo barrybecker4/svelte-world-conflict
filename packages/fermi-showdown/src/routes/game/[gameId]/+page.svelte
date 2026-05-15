@@ -525,7 +525,7 @@
                     disabled={guessLocked}
                 />
                 <label class="reason">
-                    Reasoning (optional, shown in discussion)
+                    <span class="reason-label">Reasoning (optional)</span>
                     <textarea bind:value={reasoning} rows="3" disabled={guessLocked}></textarea>
                 </label>
                 <div class="primary-quit-row">
@@ -800,6 +800,7 @@
         object-position: center;
     }
     .reason {
+        box-sizing: border-box;
         width: 100%;
         max-width: min(2000px, 100%);
         display: flex;
@@ -808,12 +809,36 @@
         font-size: 0.85rem;
         color: #a1a1aa;
     }
+    .reason-label {
+        display: block;
+        line-height: 1.35;
+    }
     .reason textarea {
         border-radius: 0.5rem;
         border: 1px solid #52525b;
         background: #27272a;
         color: #fafafa;
         padding: 0.5rem;
+        width: 100%;
+        box-sizing: border-box;
+        resize: vertical;
+    }
+    @media (min-width: 52rem) {
+        .reason {
+            flex-direction: row;
+            align-items: flex-start;
+            gap: 1rem 1.25rem;
+        }
+        .reason-label {
+            flex: 0 1 11.5rem;
+            padding-top: 0.45rem;
+        }
+        .reason textarea {
+            flex: 1 1 0;
+            width: auto;
+            min-width: 0;
+            min-height: 5rem;
+        }
     }
     .ok {
         color: #4ade80;
