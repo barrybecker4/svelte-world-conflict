@@ -3,12 +3,12 @@ import { accuracyScore, calibrationScore, totalScore } from './scoring';
 
 describe('scoring', () => {
     it('accuracyScore is perfect at exact match', () => {
-        expect(accuracyScore(1000, 1000)).toBe(50);
+        expect(accuracyScore(1000, 1000)).toBe(60);
     });
 
     it('accuracyScore drops with log distance', () => {
-        expect(accuracyScore(100, 1000)).toBe(30);
-        expect(accuracyScore(10, 1000)).toBe(10);
+        expect(accuracyScore(100, 1000)).toBe(36);
+        expect(accuracyScore(10, 1000)).toBe(12);
     });
 
     const axisWide = { min: 100, max: 1_000_000 };
