@@ -307,8 +307,8 @@
             <div class="ticks" aria-hidden="true">
                 {#each ticks as t (t.step)}
                     <span class="tick" style:left={pct(t.step)}>
-                        <span class="tick-line"></span>
                         <span class="tick-label">{t.label}</span>
+                        <span class="tick-line"></span>
                     </span>
                 {/each}
             </div>
@@ -495,9 +495,11 @@
         margin-inline: clamp(0.875rem, 5vw, 1.5rem);
     }
     .rail {
+        --track-top: 1.45rem;
+        --track-slot-h: 1.75rem;
         position: relative;
         width: 100%;
-        padding-top: 1.35rem;
+        padding-top: 1.4rem;
         padding-bottom: 2rem;
         touch-action: none;
         cursor: pointer;
@@ -510,25 +512,30 @@
         left: 0;
         right: 0;
         top: 0;
-        height: 1.2rem;
+        height: calc(var(--track-top) + var(--track-slot-h) / 2);
         pointer-events: none;
     }
     .tick {
         position: absolute;
+        bottom: 0;
         transform: translateX(-50%);
         display: flex;
         flex-direction: column;
         align-items: center;
+        justify-content: flex-end;
+        gap: 0.1rem;
     }
     .tick-line {
         width: 1px;
-        height: 0.45rem;
-        background: #52525b;
+        height: 0.58rem;
+        background: #8b8b9a;
+        flex-shrink: 0;
     }
     .tick-label {
-        margin-top: 0.15rem;
-        font-size: 0.62rem;
-        color: #71717a;
+        font-size: 0.75rem;
+        font-weight: 500;
+        line-height: 1.2;
+        color: #a1a1aa;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
     }
@@ -536,8 +543,8 @@
         position: absolute;
         left: 0;
         right: 0;
-        top: 1.45rem;
-        height: 1.75rem;
+        top: var(--track-top);
+        height: var(--track-slot-h);
         pointer-events: none;
     }
     .track-line {
@@ -563,8 +570,8 @@
         position: absolute;
         left: 0;
         right: 0;
-        top: 1.45rem;
-        height: 1.75rem;
+        top: var(--track-top);
+        height: var(--track-slot-h);
         pointer-events: none;
     }
     .thumb-anchor {
