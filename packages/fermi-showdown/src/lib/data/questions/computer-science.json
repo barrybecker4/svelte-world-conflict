@@ -1,0 +1,28 @@
+[
+    {
+        "id": "ipv4-address-space",
+        "category": "Computer science",
+        "difficulty": "easy",
+        "prompt": "Number of distinct addresses in IPv4 (theoretical 32-bit space before subtracting reserved blocks; order of magnitude — use 2^32)",
+        "truth": 4294967296,
+        "axisMin": 1000000000,
+        "axisMax": 1e12,
+        "unit": "addresses",
+        "image": "/questions/ipv4-address-space.png",
+        "imageAlt": "Grid of binary digits and network cable suggesting address space",
+        "answerExplanation": "IPv4 uses 32-bit addresses → 2^32 = 4,294,967,296 unique bit patterns; routing tables carve out private and reserved ranges but the exponent defines the Fermi scale."
+    },
+    {
+        "id": "sha256-hash-space",
+        "category": "Computer science",
+        "difficulty": "medium",
+        "prompt": "Number of distinct SHA-256 digest values (order of magnitude; 2^256 possibilities)",
+        "truth": 1.157920892373162e77,
+        "axisMin": 1e72,
+        "axisMax": 1e80,
+        "unit": "hashes",
+        "image": "/questions/sha256-hash-space.png",
+        "imageAlt": "Cryptographic hash blocks fading into a vast number line",
+        "answerExplanation": "A 256-bit output has 2^256 ≈ 1.16×10^77 values — astronomically larger than IPv6’s 2^128 address space and why collision resistance is assumed for practical purposes."
+    }
+]

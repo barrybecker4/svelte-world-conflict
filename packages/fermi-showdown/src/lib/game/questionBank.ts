@@ -1,8 +1,14 @@
 import type { Difficulty, FermiQuestion } from './types';
-import raw from '../data/questions.json';
-import rawVariants from '../data/questions-variants.json';
 
-const all = [...(raw as FermiQuestion[]), ...(rawVariants as FermiQuestion[])];
+const modules = import.meta.glob('../data/questions/*.json', {
+    eager: true,
+    import: 'default'
+}) as Record<string, FermiQuestion[]>;
+
+const all = Object.values(modules).flat();
+
+/** Merged question rows for unit tests (same ordering as build-time merge). */
+export const allFermiQuestions: FermiQuestion[] = all;
 
 const byId = new Map(all.map(q => [q.id, q]));
 

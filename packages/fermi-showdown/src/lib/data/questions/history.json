@@ -1,0 +1,54 @@
+[
+    {
+        "id": "books-gutenberg",
+        "category": "History",
+        "difficulty": "hard",
+        "prompt": "Distinct published book titles ever registered (ISBN-style bibliographic records; cumulative through ~2025, order of magnitude — not every physical copy ever printed)",
+        "truth": 150000000,
+        "axisMin": 1000000,
+        "axisMax": 10000000000,
+        "unit": "titles",
+        "image": "/questions/books-gutenberg.png",
+        "imageAlt": "Stacks of colored books suggesting distinct published titles over centuries",
+        "answerExplanation": "Major ISBN union catalogues and national bibliographies list on the order of 10^8 unique titles. Total copies printed across history would be far larger; this question is only about distinct titles in bibliographic data."
+    },
+    {
+        "id": "roman-empire-pop",
+        "category": "History",
+        "difficulty": "easy",
+        "prompt": "Peak population within the Roman Empire at its demographic height (~2nd century CE; imperial territory including provinces; order of magnitude)",
+        "truth": 70000000,
+        "axisMin": 1000000,
+        "axisMax": 1000000000,
+        "unit": "people",
+        "image": "/questions/roman-empire-pop.png",
+        "imageAlt": "Classical columns and helmet suggesting ancient Rome population",
+        "answerExplanation": "Modern historical demography for the empire’s peak area spans roughly 4×10^7–9×10^7 depending on assumptions about slaves, marginal lands, and census coverage; ~7×10^7 is a central rounded figure."
+    },
+    {
+        "id": "library-congress-books",
+        "category": "History",
+        "difficulty": "medium",
+        "prompt": "US Library of Congress physical and digital collection items (books, serials, recordings, maps, prints, etc.; ~2025, order of magnitude — their broad “items” definition)",
+        "truth": 170000000,
+        "axisMin": 1000000,
+        "axisMax": 10000000000,
+        "unit": "items",
+        "image": "/questions/library-congress-books.png",
+        "imageAlt": "Classical building facade with shelves of books",
+        "answerExplanation": "The Library of Congress publicly cites on the order of 10^8 collection items under its inclusive cataloguing definition (far more than “books” alone, and not comparable to a public library’s lendable stacks count)."
+    },
+    {
+        "id": "covid-tests-day-peak",
+        "category": "History",
+        "difficulty": "hard",
+        "prompt": "Peak global reported COVID diagnostic tests per day at the pandemic maximum (~2021–2022 surge; PCR plus antigen/RAT; very rough order of magnitude)",
+        "truth": 20000000,
+        "axisMin": 100000,
+        "axisMax": 1000000000,
+        "unit": "tests/day",
+        "image": "/questions/covid-tests-day-peak.png",
+        "imageAlt": "Test tube with liquid suggesting PCR testing volume",
+        "answerExplanation": "National dashboards at the highest waves summed to tens of millions of tests reported per day when antigen self-tests and lab PCR were both counted; definitions and reporting gaps differ by country, so treat this as a rounded global peak, not an exact census."
+    }
+]

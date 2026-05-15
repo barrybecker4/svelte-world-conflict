@@ -1,0 +1,28 @@
+[
+    {
+        "id": "heaviest-aircraft-mtow-kg",
+        "category": "Guinness world records",
+        "difficulty": "medium",
+        "prompt": "Maximum certified takeoff weight of the heaviest aircraft ever flown (Antonov An-225 Mriya class; order of magnitude, kg — use public type certificate / manufacturer figures)",
+        "truth": 640000,
+        "axisMin": 100000,
+        "axisMax": 5000000,
+        "unit": "kg",
+        "image": "/questions/heaviest-aircraft-mtow-kg.png",
+        "imageAlt": "Huge six-engine cargo jet silhouetted on a runway",
+        "answerExplanation": "The An-225’s documented MTOW was about 640 t (6.4×10^5 kg), exceeding any passenger jet; only one complete airframe existed before its 2022 destruction, but the record mass stands as the engineering benchmark."
+    },
+    {
+        "id": "largest-human-gathering-count",
+        "category": "Guinness world records",
+        "difficulty": "hard",
+        "prompt": "Largest recorded attendance at a single-day religious gathering / pilgrimage site snapshot (order of magnitude; peak headcount on one day — definitions and crowd density estimates vary)",
+        "truth": 30000000,
+        "axisMin": 100000,
+        "axisMax": 1000000000,
+        "unit": "people",
+        "image": "/questions/largest-human-gathering-count.png",
+        "imageAlt": "Dense sea of people at a festival photographed from above",
+        "answerExplanation": "Indian Kumbh Mela and similar mega-pilgrimages have hosted crowd estimates in the low tens of millions on peak bathing days when summing many simultaneous sites — any answer from ~10^7–10^8 reflects sincere sources; this deck anchors near 3×10^7 for peak single-day narratives."
+    }
+]

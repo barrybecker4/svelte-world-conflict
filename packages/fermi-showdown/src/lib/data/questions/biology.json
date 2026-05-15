@@ -1,0 +1,54 @@
+[
+    {
+        "id": "bacteria-human",
+        "category": "Biology",
+        "difficulty": "medium",
+        "prompt": "Roughly how many prokaryotic (bacterial and archaeal) cells live in or on a typical adult human body? (order of magnitude)",
+        "truth": 390000000000000,
+        "axisMin": 1000000000000,
+        "axisMax": 10000000000000000,
+        "unit": "cells",
+        "image": "/questions/bacteria-human.png",
+        "imageAlt": "Human silhouette beside many tiny green microbes",
+        "answerExplanation": "Whole-body microbiome inventories (gut lumen dominates, plus skin, mouth, airways, etc.) usually land near 10^13–10^14 microbial cells for an adult; older “10× human cells” headlines are outdated. This deck value is a rounded midpoint in that band."
+    },
+    {
+        "id": "heartbeats-life",
+        "category": "Biology",
+        "difficulty": "medium",
+        "prompt": "Human heartbeats in an average 80-year lifetime (order of magnitude; use a resting-ish lifetime average near 1 beat per second as a Fermi anchor)",
+        "truth": 252000000,
+        "axisMin": 100000000,
+        "axisMax": 10000000000,
+        "unit": "beats",
+        "image": "/questions/heartbeats-life.png",
+        "imageAlt": "Heart symbol with heartbeat line graph",
+        "answerExplanation": "80 years × 365.25 d/yr × 86400 s/d ≈ 2.52×10^9 s. At the prompt’s ~1 Hz lifetime anchor, beats ≈ seconds, so ~2.5×10^9. A sustained ~1.2 Hz average over all 80 years would reach ~3×10^9; that is higher than a resting-ish 1 Hz anchor."
+    },
+    {
+        "id": "cells-human",
+        "category": "Biology",
+        "difficulty": "medium",
+        "prompt": "Human cells in an adult body (order of magnitude; counts nucleated somatic cells plus blood cells — gut microbes are excluded)",
+        "truth": 30000000000000,
+        "axisMin": 1000000000000,
+        "axisMax": 10000000000000000,
+        "unit": "cells",
+        "image": "/questions/cells-human.png",
+        "imageAlt": "Outline figure beside grid of oval cells",
+        "answerExplanation": "Modern cell-type inventories (with platelets and anucleate red blood cells counted separately) revise older 10^14-cell guesses downward; a widely cited ballpark is a few times 10^13 human cells in an adult."
+    },
+    {
+        "id": "ants-biomass-humans",
+        "category": "Biology",
+        "difficulty": "hard",
+        "prompt": "Ratio of global ant dry-carbon biomass to global human dry-carbon biomass (dimensionless; order of magnitude; Schuldt-style synthesis ~2022, with large uncertainty)",
+        "truth": 0.2,
+        "axisMin": 0.01,
+        "axisMax": 10,
+        "unit": "ratio",
+        "image": "/questions/ants-biomass-humans.png",
+        "imageAlt": "Balance concept with one person and many ants representing biomass comparison",
+        "answerExplanation": "Schuldt et al. (PNAS 2022) estimated ~12 Mt dry carbon in all ants versus ~60 Mt C for all humans in the same Bar-On-style accounting — a ratio near 0.2 (ants ≈ 20% of human biomass), not “ants outweigh one person by 10×”. Older pop-science claims near parity used shaky extrapolations."
+    }
+]
