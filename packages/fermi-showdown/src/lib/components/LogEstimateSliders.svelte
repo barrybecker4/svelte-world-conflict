@@ -606,9 +606,9 @@
         top: auto;
         left: auto;
         transform: none;
-        width: 1.25rem;
-        height: 1.25rem;
-        margin-top: -0.625rem;
+        width: 1.05rem;
+        height: 1.05rem;
+        margin-top: -0.525rem;
         border-radius: 999px;
         border: 2px solid #fafafa;
         padding: 0;
@@ -625,10 +625,10 @@
     }
     .thumb-guess {
         background: #22d3ee;
-        width: 1.35rem;
-        height: 1.35rem;
-        margin-top: -0.675rem;
-        border-width: 3px;
+        width: 1.15rem;
+        height: 1.15rem;
+        margin-top: -0.575rem;
+        border-width: 2px;
     }
     .thumb-high {
         background: #f97316;
@@ -643,10 +643,17 @@
     .axis-ends {
         display: flex;
         justify-content: space-between;
-        margin: -1.35rem 0 0;
+        margin: -0.85rem 0 0;
+        padding-top: 0.15rem;
         font-size: 0.68rem;
         color: #71717a;
         font-variant-numeric: tabular-nums;
+    }
+    .axis-ends span:first-child {
+        padding-left: 0.35rem;
+    }
+    .axis-ends span:last-child {
+        padding-right: 0.35rem;
     }
     .tap-hint {
         margin: 0.25rem 0 0;

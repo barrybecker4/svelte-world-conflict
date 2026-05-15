@@ -21,6 +21,9 @@ export const DEFAULT_TOTAL_ROUNDS = 5;
 export const MIN_TOTAL_ROUNDS = 1;
 export const MAX_TOTAL_ROUNDS = 15;
 
+/** Pending (lobby) games older than this are removed from the open list and storage, like other games in the monorepo. */
+export const STALE_GAME_TIMEOUT_MS = 30 * 60 * 1000;
+
 export const ANSWERING_MS = 60_000;
 /** No hard end to the answering phase while 2+ humans still owe an estimate (solo timer arms at 1 remaining). */
 export const ANSWERING_OPEN_ENDED_MS = 100 * 365 * 24 * 60 * 60 * 1000;
