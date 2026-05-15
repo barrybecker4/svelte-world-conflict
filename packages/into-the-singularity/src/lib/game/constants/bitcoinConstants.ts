@@ -25,6 +25,12 @@ export const GDP_VELOCITY_MAX_EXTRA_FROM_AI = 0;
  */
 export const BTC_PORTFOLIO_NOTIONAL_CAP_SUPPLY_MULT = 5;
 
+/**
+ * Hard ceiling on reported net worth per company (cash + valuation + portfolio − debt).
+ * Slightly above the sum of per-field caps (allocable cash + supply valuation + portfolio cap).
+ */
+export const BTC_NET_WORTH_MAX_SUPPLY_MULT = 7;
+
 /** When allocable supply gets scarce, price escalates. Base multiplier at utilization=1. */
 export const BTC_SCARCITY_BASE_MULTIPLIER = 75;
 

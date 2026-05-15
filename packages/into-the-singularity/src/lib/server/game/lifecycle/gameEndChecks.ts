@@ -4,6 +4,7 @@
 
 import type { GameRecord, GameState } from '$lib/game/types';
 import { isEndYearOption } from '$lib/game/constants';
+import { enforceBitcoinStandardSanity } from '$lib/server/game/loop/bitcoinStandardSanity';
 import {
     getCurrentGameYear,
     areAllCompaniesBankrupt,
@@ -61,6 +62,8 @@ const EXTINCTION_EVENT_IDS = ['nuclear_war_extinction', 'humanity_wipeout'];
 
 export function applyGameEndChecks(gameRecord: GameRecord, currentState: GameState): boolean {
     if (gameRecord.status !== 'ACTIVE') return false;
+
+    enforceBitcoinStandardSanity(currentState);
 
     if (currentState.macro?.extinctionReached) {
         markCompletedNoWinner(gameRecord, 'humanity_wipeout');

@@ -10,11 +10,7 @@ import { getDayOfYear } from '$lib/game/utils/dateUtils';
 import { processWeeklyUpdates } from '../weekly/WeeklyUpdateProcessor';
 import { updateGlobalPopulation } from '$lib/game/macro/macroPopulation';
 import { generatePeriodicEvents } from './EventGenerator';
-import {
-    clampBitcoinStandardPortfolioNotional,
-    ensureBitcoinStandardPortfolioSanity,
-    ensureBitcoinStandardFinancialSanity
-} from './bitcoinStandardSanity';
+import { enforceBitcoinStandardSanity } from './bitcoinStandardSanity';
 import { updateCompaniesDaily } from './gameLoopDailyCompanies';
 import type { SharePriceBroadcastState } from './gameLoopDailyCompanies';
 import { advanceMacroPipeline } from './gameLoopMacroFacade';
@@ -58,14 +54,7 @@ export function executeGameSimulationDay(params: ExecuteGameSimulationDayParams)
     const { state, broadcastState, hooks, runYearlyOnJanFirst, simulationRng } = params;
     const currentDate = state.currentDate;
 
-    const enforceBitcoinStandardSanity = (): void => {
-        ensureBitcoinStandardPortfolioSanity(state);
-        clampBitcoinStandardPortfolioNotional(state);
-        ensureBitcoinStandardFinancialSanity(state);
-        clampBitcoinStandardPortfolioNotional(state);
-    };
-
-    runPhase(SimulationDayPhase.BitcoinSanity, enforceBitcoinStandardSanity);
+    runPhase(SimulationDayPhase.BitcoinSanity, () => enforceBitcoinStandardSanity(state));
 
     runPhase(SimulationDayPhase.MacroPipeline, () => {
         advanceMacroPipeline(state, simulationRng);
@@ -89,7 +78,7 @@ export function executeGameSimulationDay(params: ExecuteGameSimulationDayParams)
         hooks?.afterWeekly?.(state);
     });
 
-    runPhase(SimulationDayPhase.PostUpdateBitcoinSanity, enforceBitcoinStandardSanity);
+    runPhase(SimulationDayPhase.PostUpdateBitcoinSanity, () => enforceBitcoinStandardSanity(state));
 
     const dayOfYear = getDayOfYear(currentDate);
     runPhase(SimulationDayPhase.YearlyRollup, () => {

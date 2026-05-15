@@ -103,6 +103,10 @@ function formatSats(sats: number): string {
 export function formatBitcoinAmount(btc: number | null | undefined): string {
     if (btc == null || isNaN(btc)) return '₿0';
     if (btc > 0 && btc < SATOSHI_THRESHOLD_BTC) return formatSats(btc * SATOSHI_PER_BTC);
+    const abs = Math.abs(btc);
+    if (abs >= 1_000_000) {
+        return formatChartBitcoin(btc);
+    }
     return '₿' + formatNumberWithCommas(toMaxSignificantDigits(btc));
 }
 
