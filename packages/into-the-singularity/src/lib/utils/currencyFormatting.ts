@@ -15,7 +15,7 @@ export function formatSharePrice(
     macro: MacroState | null,
     mode: CurrencyMode
 ): string {
-    if (amount == null || isNaN(amount)) {
+    if (amount == null || !Number.isFinite(amount)) {
         return macro?.monetaryStandard === 'bitcoin' ? '₿0' : '$0.00';
     }
     if (macro?.monetaryStandard === 'bitcoin') {
@@ -68,7 +68,7 @@ export function formatCurrency(
     macro: MacroState | null,
     mode: CurrencyMode
 ): string {
-    if (amount == null || isNaN(amount)) {
+    if (amount == null || !Number.isFinite(amount)) {
         return macro?.monetaryStandard === 'bitcoin' ? '₿0' : '$0.00';
     }
     if (!macro) return `$${amount.toFixed(2)}`;

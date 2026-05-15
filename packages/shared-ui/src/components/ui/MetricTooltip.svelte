@@ -13,53 +13,103 @@
     let showTooltip = $state(false);
     let tooltipElement: HTMLDivElement | null = $state(null);
     let triggerElement: HTMLButtonElement | HTMLSpanElement | null = $state(null);
+    let hideDelayTimer: ReturnType<typeof setTimeout> | null = null;
+    /** Skip fade-in when the portal was recreated quickly (e.g. chart layout tick). */
+    let skipNextFadeIn = $state(false);
 
-    function updateTooltipPosition() {
-        if (tooltipElement && triggerElement) {
-            const rect = triggerElement.getBoundingClientRect();
-            const centerX = rect.left + rect.width / 2;
-            tooltipElement.style.left = `${centerX}px`;
-            if (placement === 'bottom') {
-                tooltipElement.style.top = `${rect.bottom + 8}px`;
-            } else {
-                tooltipElement.style.top = `${rect.top}px`;
-            }
+    const HIDE_DELAY_MS = 200;
+
+    function clearHideTimer(): void {
+        if (hideDelayTimer == null) return;
+        clearTimeout(hideDelayTimer);
+        hideDelayTimer = null;
+    }
+
+    function openTooltip(): void {
+        clearHideTimer();
+        showTooltip = true;
+    }
+
+    function scheduleCloseTooltip(): void {
+        clearHideTimer();
+        hideDelayTimer = setTimeout(() => {
+            hideDelayTimer = null;
+            showTooltip = false;
+        }, HIDE_DELAY_MS);
+    }
+
+    function portalClassName(): string {
+        const base =
+            placement === 'bottom' ? 'metric-tooltip-portal metric-tooltip-portal-bottom' : 'metric-tooltip-portal';
+        return skipNextFadeIn ? `${base} metric-tooltip-portal-no-animate` : base;
+    }
+
+    function updateTooltipPosition(): void {
+        if (!tooltipElement || !triggerElement) return;
+        const rect = triggerElement.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        tooltipElement.style.left = `${centerX}px`;
+        if (placement === 'bottom') {
+            tooltipElement.style.top = `${rect.bottom + 8}px`;
+        } else {
+            tooltipElement.style.top = `${rect.top}px`;
         }
     }
 
-    $effect(() => {
-        if (showTooltip && triggerElement) {
-            if (typeof document !== 'undefined' && !tooltipElement) {
-                tooltipElement = document.createElement('div');
-                tooltipElement.className = placement === 'bottom' ? 'metric-tooltip-portal metric-tooltip-portal-bottom' : 'metric-tooltip-portal';
-                tooltipElement.setAttribute('role', 'tooltip');
-                tooltipElement.textContent = text;
-                document.body.appendChild(tooltipElement);
-                updateTooltipPosition();
-            }
+    function ensurePortal(): void {
+        if (typeof document === 'undefined') return;
+        if (!tooltipElement) {
+            tooltipElement = document.createElement('motion');
+            tooltipElement.setAttribute('role', 'tooltip');
+            document.body.appendChild(tooltipElement);
+        }
+        tooltipElement.className = portalClassName();
+        tooltipElement.textContent = text;
+        updateTooltipPosition();
+    }
 
+    function removePortal(): void {
+        if (tooltipElement?.parentNode) {
+            tooltipElement.parentNode.removeChild(tooltipElement);
+        }
+        if (tooltipElement) {
+            skipNextFadeIn = true;
+        }
+        tooltipElement = null;
+    }
+
+    $effect(() => {
+        if (showTooltip) {
+            if (triggerElement) {
+                ensurePortal();
+            }
             const handleUpdate = () => updateTooltipPosition();
             window.addEventListener('scroll', handleUpdate, true);
             window.addEventListener('resize', handleUpdate);
-
+            const raf = requestAnimationFrame(() => updateTooltipPosition());
             return () => {
+                cancelAnimationFrame(raf);
                 window.removeEventListener('scroll', handleUpdate, true);
                 window.removeEventListener('resize', handleUpdate);
             };
         }
-        if (!showTooltip && tooltipElement) {
-            if (tooltipElement.parentNode) {
-                tooltipElement.parentNode.removeChild(tooltipElement);
-            }
-            tooltipElement = null;
+        if (!showTooltip) {
+            removePortal();
+            skipNextFadeIn = false;
         }
         return undefined;
     });
 
-    onDestroy(() => {
-        if (tooltipElement?.parentNode) {
-            tooltipElement.parentNode.removeChild(tooltipElement);
+    $effect(() => {
+        if (showTooltip && tooltipElement) {
+            tooltipElement.textContent = text;
+            updateTooltipPosition();
         }
+    });
+
+    onDestroy(() => {
+        clearHideTimer();
+        removePortal();
     });
 </script>
 
@@ -70,8 +120,8 @@
             class="metric-tooltip-trigger metric-tooltip-trigger-inline"
             role="group"
             aria-label="More information"
-            onmouseenter={() => (showTooltip = true)}
-            onmouseleave={() => (showTooltip = false)}
+            onmouseenter={openTooltip}
+            onmouseleave={scheduleCloseTooltip}
         >
             {@render children()}
         </span>
@@ -81,10 +131,10 @@
             bind:this={triggerElement}
             type="button"
             class="metric-tooltip-trigger"
-            onmouseenter={() => (showTooltip = true)}
-            onmouseleave={() => (showTooltip = false)}
-            onfocus={() => (showTooltip = true)}
-            onblur={() => (showTooltip = false)}
+            onmouseenter={openTooltip}
+            onmouseleave={scheduleCloseTooltip}
+            onfocus={openTooltip}
+            onblur={scheduleCloseTooltip}
             aria-label="Show metric information"
         >
             <svg
@@ -154,9 +204,18 @@
         animation: tooltipFadeIn 0.2s ease-out forwards;
     }
 
+    :global(.metric-tooltip-portal-no-animate) {
+        opacity: 1;
+        animation: none;
+    }
+
     :global(.metric-tooltip-portal-bottom) {
         transform: translate(-50%, 0);
         animation: tooltipFadeInBottom 0.2s ease-out forwards;
+    }
+
+    :global(.metric-tooltip-portal-bottom.metric-tooltip-portal-no-animate) {
+        transform: translate(-50%, 0);
     }
 
     :global(.metric-tooltip-portal::after) {

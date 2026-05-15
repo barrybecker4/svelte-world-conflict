@@ -4,15 +4,7 @@
     import BudgetSlider from '$lib/components/pages/BudgetSlider.svelte';
     import { CurrencyAmount } from 'shared-ui';
     import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
-
-    interface ProjectedWorkforce {
-        humanCount: number;
-        cappedHumanCount: number;
-        aiCount: number;
-        totalPayroll: number;
-        humanPayroll: number;
-        aiPayroll: number;
-    }
+    import type { ProjectedWorkforce } from '$lib/game/company/budget/workforceAllocationProjection';
 
     interface Props {
         budget: WeeklyBudget;
