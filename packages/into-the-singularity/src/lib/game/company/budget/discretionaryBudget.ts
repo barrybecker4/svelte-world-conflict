@@ -64,11 +64,16 @@ function applyCashStressCap(discretionary: number, company: Company, macro?: Mac
     return Math.max(0, Math.min(discretionary, realized * factor));
 }
 
+function sanitizeDiscretionary(value: number): number {
+    return Number.isFinite(value) ? Math.max(0, value) : 0;
+}
+
 function calculateDiscretionaryFromWeeklyRevenue(weeklyRevenue: number, company: Company, macro?: MacroState): number {
-    const baseDiscretionary = Math.max(0, weeklyRevenue - calculateWeeklyFixedCosts(company));
+    const weekly = Number.isFinite(weeklyRevenue) ? weeklyRevenue : 0;
+    const baseDiscretionary = Math.max(0, weekly - calculateWeeklyFixedCosts(company));
     const cappedDiscretionary = applyEarlyGameDiscretionaryCap(baseDiscretionary, company, macro);
     const stressCapped = applyCashStressCap(cappedDiscretionary, company, macro);
-    return applyRestartMinimum(stressCapped, company);
+    return sanitizeDiscretionary(applyRestartMinimum(stressCapped, company));
 }
 
 export function calculateDiscretionaryBudget(company: Company, macro?: MacroState): number {

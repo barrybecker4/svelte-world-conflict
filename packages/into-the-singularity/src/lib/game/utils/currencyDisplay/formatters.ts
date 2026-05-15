@@ -49,11 +49,13 @@ export function formatNumberWithCommas(value: number): string {
 }
 
 function formatScaledUSD(rounded: number): string | null {
+    if (!Number.isFinite(rounded)) return null;
     const absRounded = Math.abs(rounded);
     const negative = rounded < 0;
     for (const { threshold, divisor, suffix } of USD_TIERS) {
         if (absRounded >= threshold) {
             const scaled = absRounded / divisor;
+            if (!Number.isFinite(scaled)) return null;
             const s = formatShortScaleCoefficient(scaled);
             const prefix = negative ? '-$' : '$';
             return `${prefix}${s}${suffix}`;
@@ -105,8 +107,9 @@ export function formatBitcoinAmount(btc: number | null | undefined): string {
 }
 
 export function formatUSD(amount: number | null | undefined): string {
-    if (amount == null || isNaN(amount)) return '$0.00';
+    if (amount == null || !Number.isFinite(amount)) return '$0.00';
     const rounded = toMaxSignificantDigits(amount);
+    if (!Number.isFinite(rounded)) return '$0.00';
     const scaled = formatScaledUSD(rounded);
     if (scaled !== null) return scaled;
     if (rounded < 0) return `-$${addCommasToFixed(Math.abs(rounded))}`;

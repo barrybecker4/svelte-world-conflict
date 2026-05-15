@@ -13,8 +13,12 @@
     import AllocateLoanSection from './allocate/AllocateLoanSection.svelte';
     import AllocateBuybackSection from './allocate/AllocateBuybackSection.svelte';
     import AllocateDividendSection from './allocate/AllocateDividendSection.svelte';
-    import { getEffectiveHumanSalary } from '$lib/game/company/formulas';
-    import { WEEKS_PER_YEAR, getMaxHumanEmployeesPerCompany } from '$lib/game/constants/gameConstants';
+    import {
+        ZERO_PROJECTED_WORKFORCE,
+        computeProjectedWorkforce,
+        isFiniteProjectedWorkforce,
+        shouldHoldWorkforceProjection
+    } from '$lib/game/company/budget/workforceAllocationProjection';
     import { computeBuybackPreview, MIN_SHARES_OUTSTANDING } from '$lib/client/allocateHelpers';
     import { createWeeklyBudgetDraft } from '$lib/composables/allocate/useWeeklyBudgetDraft.svelte';
 
@@ -56,6 +60,7 @@
     // Full weekly envelope (trailing revenue / 52 − fixed costs), not weeklyBudgetRemaining.
     let displayDiscretionaryBudget = $state(0);
     let discretionarySmoothCompanyId = $state<string | null>(null);
+    let lastValidProjectedWorkforce = $state(ZERO_PROJECTED_WORKFORCE);
     $effect.pre(() => {
         if (!company || !macro) {
             if (!company) {
@@ -69,9 +74,22 @@
         if (discretionarySmoothCompanyId !== company.id) {
             discretionarySmoothCompanyId = company.id;
             displayDiscretionaryBudget = target;
+            lastValidProjectedWorkforce = ZERO_PROJECTED_WORKFORCE;
             return;
         }
         const prev = displayDiscretionaryBudget;
+        const hasRevenueSignal =
+            (company.trailingAnnualRevenue ?? 0) > 0 ||
+            (company.dailyRevenue ?? 0) > 0 ||
+            (company.weeklyRevenue ?? 0) > 0;
+        if (
+            target <= 0 &&
+            prev > 0 &&
+            company.status === 'active' &&
+            hasRevenueSignal
+        ) {
+            return;
+        }
         displayDiscretionaryBudget = prev + (target - prev) * DISCRETIONARY_DISPLAY_SMOOTHING;
     });
 
@@ -145,18 +163,7 @@
         }
     }
 
-    // Calculate projected workforce based on AI payroll percentage (human count capped at 1% of population)
-    // Use smoothed discretionary so projection does not jump with weekly remaining or daily revenue.
-    // When company/macro are briefly missing (e.g. during store updates), return last valid so numbers don't bounce to 0.
-    const ZERO_PROJECTED = {
-        humanCount: 0,
-        cappedHumanCount: 0,
-        aiCount: 0,
-        totalPayroll: 0,
-        humanPayroll: 0,
-        aiPayroll: 0
-    };
-    let lastValidProjectedWorkforce = $state<typeof ZERO_PROJECTED>(ZERO_PROJECTED);
+    // Projected workforce from smoothed discretionary; hold last valid across transient 0/NaN ticks.
     let projectedWorkforce = $derived.by(() => {
         if (!company || !macro) return lastValidProjectedWorkforce;
 
@@ -164,55 +171,32 @@
             budgetForProjection.engineeringPercent + budgetForProjection.manufacturingPercent;
         const totalPayrollBudget = displayDiscretionaryBudget * (payrollCategories / 100);
 
-        const hasRevenueSignal =
-            (company.trailingAnnualRevenue ?? 0) > 0 ||
-            (company.dailyRevenue ?? 0) > 0 ||
-            (company.weeklyRevenue ?? 0) > 0;
-
-        // If we briefly see zero discretionary while the company still has revenue, keep the last projection
-        // so the UI does not flicker between 0 and realistic numbers (e.g. BTC standard, trailing not yet warm).
         if (
-            payrollCategories > 0 &&
-            totalPayrollBudget <= 0 &&
-            lastValidProjectedWorkforce.totalPayroll > 0 &&
-            company.status === 'active' &&
-            hasRevenueSignal
+            shouldHoldWorkforceProjection(
+                payrollCategories,
+                totalPayrollBudget,
+                lastValidProjectedWorkforce,
+                company
+            )
         ) {
             return lastValidProjectedWorkforce;
         }
 
-        const humanPayroll =
-            totalPayrollBudget * (1 - budgetForProjection.aiPayrollPercent / 100);
-        const aiPayroll = totalPayrollBudget * (budgetForProjection.aiPayrollPercent / 100);
-
-        const effectiveAnnualSalary = getEffectiveHumanSalary(company, macro);
-        const weeklySalary = effectiveAnnualSalary > 0 ? effectiveAnnualSalary / WEEKS_PER_YEAR : 0;
-        const humanCount =
-            humanPayroll > 0 && weeklySalary > 0 ? Math.floor(humanPayroll / weeklySalary) : 0;
-
-        const maxHumanForCompany = getMaxHumanEmployeesPerCompany(macro.globalPopulation);
-        const cappedHumanCount = Math.min(humanCount, maxHumanForCompany);
-
-        const effectiveAICost = CorporateCalculator.calculateEffectiveAICostPerHumanEquivalent(
+        const next = computeProjectedWorkforce(
             company,
-            macro
+            macro,
+            budgetForProjection,
+            displayDiscretionaryBudget
         );
-        const weeklyAICost = effectiveAICost > 0 ? (effectiveAICost * 12) / 52 : 0;
-        const aiCount = aiPayroll > 0 && weeklyAICost > 0 ? Math.floor(aiPayroll / weeklyAICost) : 0;
-
-        const next = {
-            humanCount,
-            cappedHumanCount,
-            aiCount,
-            totalPayroll: totalPayrollBudget,
-            humanPayroll,
-            aiPayroll
-        };
+        if (!isFiniteProjectedWorkforce(next)) {
+            return lastValidProjectedWorkforce;
+        }
         return next;
     });
     $effect(() => {
-        if (!company || !macro || !projectedWorkforce) return;
+        if (!company || !macro) return;
         const next = projectedWorkforce;
+        if (!isFiniteProjectedWorkforce(next) || next.totalPayroll <= 0) return;
         const prev = lastValidProjectedWorkforce;
         if (
             next.totalPayroll !== prev.totalPayroll ||
