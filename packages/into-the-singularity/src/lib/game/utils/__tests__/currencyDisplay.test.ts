@@ -75,13 +75,18 @@ describe('CurrencyDisplay', () => {
         it('should show comma delimiters for large BTC amounts', () => {
             const display = new CurrencyDisplay('bitcoin');
             expect(display.format(100_000 * 1234, btcPrice)).toBe('₿1,234');
-            expect(display.format(100_000 * 1234567, btcPrice)).toBe('₿1,234,600');
+            expect(display.format(100_000 * 1234567, btcPrice)).toBe('₿1.23M');
         });
 
         it('should never use exponential notation for BTC (max 21M, no very large numbers)', () => {
             expect(formatBitcoinAmount(0.01)).not.toMatch(/e/i);
             expect(formatBitcoinAmount(21_000_000)).not.toMatch(/e/i);
             expect(formatBitcoinAmount(0.01)).toBe('₿0.01');
+        });
+
+        it('uses compact scale for very large BTC amounts instead of scientific notation', () => {
+            expect(formatBitcoinAmount(2.513e28)).not.toMatch(/e/i);
+            expect(formatBitcoinAmount(40_826_000)).toBe('₿40.83M');
         });
 
         it('should display satoshis for amounts less than 0.001 BTC', () => {

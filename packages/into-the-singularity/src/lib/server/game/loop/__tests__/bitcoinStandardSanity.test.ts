@@ -103,3 +103,55 @@ describe('clampBitcoinStandardPortfolioNotional', () => {
         expect(holder.netWorth).toBeLessThan(cap * 1.001);
     });
 });
+
+describe('ensureBitcoinStandardFinancialSanity net worth ceiling', () => {
+    it('rescales corrupt USD-scale share stakes and caps total net worth', () => {
+        const portfolio = createEmptyPortfolio();
+        portfolio.player_companies.set('rival-founder', 1_000_000);
+        const holder = minimalCompany({
+            id: 'holder',
+            status: 'active',
+            cash: 50_000_000,
+            valuation: 50_000_000,
+            totalDebt: 0,
+            portfolio,
+            netWorth: 2.513e28
+        });
+        const rival = minimalCompany({
+            id: 'rival',
+            founderId: 'rival-founder',
+            status: 'active',
+            valuation: 1_000,
+            sharesOutstanding: 1_000,
+            sharePrice: 2.513e22,
+            cash: 0,
+            totalDebt: 0
+        });
+        const macro = {
+            ...minimalGameState().macro,
+            monetaryStandard: 'bitcoin',
+            btcCirculatingSupply: 18_300_000,
+            assetPrices: {
+                stockIndex: 0.002,
+                bondIndex: 0.0001,
+                gold: 0.00001,
+                bitcoin: 50_000,
+                realEstate: 0.00001
+            }
+        } as unknown as MacroState;
+        const state = minimalGameState({
+            macro,
+            companies: new Map([
+                ['holder', holder],
+                ['rival', rival]
+            ])
+        }) as unknown as GameState;
+
+        ensureBitcoinStandardFinancialSanity(state);
+
+        const maxNetWorth = 18_300_000 * 7;
+        expect(holder.netWorth).toBeLessThanOrEqual(maxNetWorth * 1.001);
+        expect(rival.sharePrice).toBeLessThanOrEqual(18_300_000);
+        expect(holder.cash).toBeLessThanOrEqual(18_300_000 * 0.1 * 1.001);
+    });
+});
