@@ -2,6 +2,10 @@
 
 import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import type { GameState, BlackSwanEvent, CascadeMacroConditions, CascadeTrigger, MacroState } from '../types';
+import {
+    getBtcTransitionInflationReliefTier,
+    inflationSpikeCascadeMultiplier
+} from '../macro/btcTransitionInflationRelief';
 import { getResolvedPolicyOutcome } from '../policy/policyOutcomeLedger';
 import { addDays, calculateEndDate } from '../utils/dateUtils';
 import { DYSTOPIA_CASCADE_EVENT_IDS } from './definitions/dystopiaCascadeEvents';
@@ -78,10 +82,26 @@ export function scaledExclusiveCascadeWeight(parent: BlackSwanEvent, c: CascadeT
     return c.probability * bias;
 }
 
+function btcTransitionInflationaryCascadeFactor(
+    parent: BlackSwanEvent,
+    c: CascadeTrigger,
+    state: GameState | undefined
+): number {
+    if (!state) return 1;
+    const targetsInflationSpike = c.targetEvent === 'inflation_spike';
+    const targetsHyperFromSpike = c.targetEvent === 'hyperinflation' && parent.id === 'inflation_spike';
+    if (!targetsInflationSpike && !targetsHyperFromSpike) return 1;
+    return inflationSpikeCascadeMultiplier(getBtcTransitionInflationReliefTier(state.macro));
+}
+
 /** Exclusive pick weight including policy multipliers and dystopia bias. */
 export function effectiveExclusiveCascadeWeight(parent: BlackSwanEvent, c: CascadeTrigger, state: GameState): number {
     const bias = state.config.negativeOutcomeBias;
-    return scaledExclusiveCascadeWeight(parent, c, bias) * policyProductForTrigger(c, state);
+    return (
+        scaledExclusiveCascadeWeight(parent, c, bias) *
+        policyProductForTrigger(c, state) *
+        btcTransitionInflationaryCascadeFactor(parent, c, state)
+    );
 }
 
 /** Independent-mode Bernoulli probability, capped at 1. */
@@ -92,7 +112,7 @@ export function scaledIndependentCascadeProbability(
     state?: GameState
 ): number {
     const policyFactor = state ? policyProductForTrigger(c, state) : 1;
-    const base = c.probability * policyFactor;
+    let base = c.probability * policyFactor * btcTransitionInflationaryCascadeFactor(parent, c, state);
     if (!cascadeUsesNegativeOutcomeBias(parent, c)) return Math.min(1, base);
     return Math.min(1, base * bias);
 }

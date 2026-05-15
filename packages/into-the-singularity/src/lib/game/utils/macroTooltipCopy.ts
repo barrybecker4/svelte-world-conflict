@@ -40,7 +40,7 @@ function tag(basis: string, body: string): string {
 const GLOBAL_GDP: Record<MacroRegime, string> = {
     fiat: tag(
         'Real',
-        'Global output stock in constant-scale USD ($T). Compounds with real growth each quarter; headline inflation does not raise this line. Nominal fiat sizing (e.g. industry TAM) also uses cumulative inflation separately.'
+        'Global output stock in constant-scale USD. Compounds with real growth each quarter; headline inflation does not raise this line. Nominal fiat sizing (e.g. industry TAM) also uses cumulative inflation separately.'
     ),
     transitional: tag(
         'Real',
@@ -55,11 +55,11 @@ const GLOBAL_GDP: Record<MacroRegime, string> = {
 const GDP_GROWTH: Record<MacroRegime, string> = {
     fiat: tag(
         'Real',
-        'Annualized growth in goods and services produced. Applied quarterly to Global GDP ($T). Not nominal GDP growth (real + inflation); high inflation does not by itself steepen the $T chart.'
+        'Annualized growth in goods and services produced. Applied quarterly to Global GDP. Not nominal GDP growth (real + inflation); high inflation does not by itself steepen the GDP chart.'
     ),
     transitional: tag(
         'Real',
-        'Same real output growth rate as under fiat. Transitional inflation is priced separately and does not compound into Global GDP ($T).'
+        'Same real output growth rate as under fiat. Transitional inflation is priced separately and does not compound into Global GDP.'
     ),
     bitcoin: tag(
         'Real',
@@ -70,11 +70,11 @@ const GDP_GROWTH: Record<MacroRegime, string> = {
 const INFLATION: Record<MacroRegime, string> = {
     fiat: tag(
         'Nominal',
-        'Annual change in the price level (CPI-like). Erodes purchasing power and scales many nominal fiat flows; it does not directly increase Global GDP ($T).'
+        'Annual change in the price level (CPI-like). Erodes purchasing power and scales many nominal fiat flows; it does not directly increase Global GDP.'
     ),
     transitional: tag(
         'Nominal',
-        'Price-level change while fiat and bitcoin coexist. Can spike during confidence stress; still separate from the real Global GDP ($T) stock.'
+        'Price-level change while fiat and bitcoin coexist. Can spike during confidence stress; still separate from the real Global GDP stock.'
     ),
     bitcoin: tag(
         'Nominal',
@@ -131,7 +131,7 @@ const SHARED: Record<MacroTooltipMetric, string> = {
     ),
     bitcoinAdoption: tag(
         'Share',
-        'Percent of the economy on bitcoin rails. Higher adoption accelerates transition; does not by itself change real Global GDP ($T).'
+        'Percent of the economy on bitcoin rails. Higher adoption accelerates transition; does not by itself change real Global GDP.'
     ),
     fiatConfidence: tag(
         'Index',

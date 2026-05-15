@@ -70,5 +70,45 @@ describe('getInflationBasedProbabilityMultiplier', () => {
             expect(withAusterity).toBeLessThan(withoutAusterity);
             expect(withAusterity).toBeCloseTo(withoutAusterity * 0.5, 5);
         });
+
+        it('reduces multiplier when btc transition strategic commitment occurred', () => {
+            const base = getInflationBasedProbabilityMultiplier(
+                hyperinflation(),
+                makeState({
+                    inflationRate: 0.4,
+                    monetaryStandard: 'transitional',
+                    occurredEventIds: []
+                })
+            );
+            const anchored = getInflationBasedProbabilityMultiplier(
+                hyperinflation(),
+                makeState({
+                    inflationRate: 0.4,
+                    monetaryStandard: 'transitional',
+                    occurredEventIds: ['btc_transition_strategic_commitment']
+                })
+            );
+            expect(anchored).toBeCloseTo(base * 0.6, 5);
+        });
+
+        it('reduces multiplier more under hybrid dual anchor', () => {
+            const base = getInflationBasedProbabilityMultiplier(
+                hyperinflation(),
+                makeState({
+                    inflationRate: 0.4,
+                    monetaryStandard: 'transitional',
+                    occurredEventIds: []
+                })
+            );
+            const hybrid = getInflationBasedProbabilityMultiplier(
+                hyperinflation(),
+                makeState({
+                    inflationRate: 0.4,
+                    monetaryStandard: 'transitional',
+                    occurredEventIds: ['btc_transition_hybrid_dual_anchor']
+                })
+            );
+            expect(hybrid).toBeCloseTo(base * 0.4, 5);
+        });
     });
 });

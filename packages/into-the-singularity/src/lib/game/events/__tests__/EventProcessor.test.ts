@@ -486,15 +486,18 @@ describe('processBlackSwanEvents', () => {
                 monetaryStandard: 'transitional',
                 bitcoinAdoption: 76,
                 fiatConfidence: 70,
+                inflationRate: 0.12,
                 occurredEventIds: [],
                 pendingCascades: []
             } as unknown as MacroState
         });
+        const inflationBefore = state.macro.inflationRate;
 
         triggerBitcoinTransitionClock(state, rngZeros);
 
         expect(state.macro.btcTransitionPath).toBe('gradual');
         expect(state.macro.occurredEventIds).toContain('btc_transition_strategic_commitment');
+        expect(state.macro.inflationRate).toBeLessThan(inflationBefore);
         const bs = state.macro.pendingCascades.find(c => c.eventId === 'bitcoin_standard');
         expect(bs).toBeDefined();
         const spanMs = bs!.triggerDate.getTime() - currentDate.getTime();

@@ -26,7 +26,7 @@ describe('buildWorldCharts', () => {
 
         const charts = buildWorldCharts({ historyData, macro });
 
-        expect(charts.globalGdpChartData.datasets[0].label).toBe('Global GDP ($T)');
+        expect(charts.globalGdpChartData.datasets[0].label).toBe('Global GDP');
         expect(charts.globalGdpChartData.datasets[0].data).toEqual([120, 125, 130]);
         expect(charts.gdpChartData.datasets[0].data).toEqual([4, 5, 6]);
         expect(charts.gdpChartData.labels).toEqual(['Point 1', 'Point 2', 'Now']);
@@ -90,7 +90,7 @@ describe('buildWorldCharts', () => {
         const charts = buildWorldCharts({ historyData, macro });
 
         expect(charts.globalGdpChartData.datasets).toHaveLength(2);
-        expect(charts.globalGdpChartData.datasets[0].label).toBe('Global GDP ($T)');
+        expect(charts.globalGdpChartData.datasets[0].label).toBe('Global GDP');
         expect(charts.globalGdpChartData.datasets[0].yAxisID).toBe('y');
         expect(charts.globalGdpChartData.datasets[0].data).toEqual([120, null, null]);
         expect(charts.globalGdpChartData.datasets[1].label).toBe('Global GDP (₿)');

@@ -635,7 +635,7 @@ function renderHtml(payload: ReportPayload): string {
       ${renderEndReasonByScenarioSvg(rows) || '<p class="sub">Not enough scenario data for chart.</p>'}
     </section>
     <section>
-      <h2>Distribution (calendar year, 4y bins)</h2>
+      <h2>Singularity Distribution (calendar year, 4y bins)</h2>
       ${renderHistogramBars(rows)}
     </section>
     <section>

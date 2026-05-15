@@ -74,6 +74,11 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         primaryEffects: [
             { type: 'bitcoin_adoption_change', absolute: 3, description: 'Bitcoin adoption increases 3%' },
             {
+                type: 'inflation_change',
+                absolute: -0.025,
+                description: 'Inflation decreases 2.5% on inflation-aware glide path'
+            },
+            {
                 type: 'fiat_confidence_change',
                 absolute: -2,
                 description: 'Fiat confidence dips modestly as alternatives deepen'
@@ -95,6 +100,11 @@ export const BITCOIN_EVENTS: BlackSwanEvent[] = [
         duration: { type: 'instant' },
         primaryEffects: [
             { type: 'bitcoin_adoption_change', absolute: 3, description: 'Adoption rises on credible long-run rails' },
+            {
+                type: 'inflation_change',
+                absolute: -0.035,
+                description: 'Inflation decreases 3.5% on low-inflation fiscal anchor'
+            },
             {
                 type: 'fiat_confidence_change',
                 absolute: 1.5,

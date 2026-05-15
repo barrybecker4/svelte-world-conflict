@@ -187,3 +187,56 @@ describe('negative outcome bias on cascade scaling', () => {
         expect(scaledExclusiveCascadeWeight(dystopiaParent, c, 10)).toBeCloseTo(2.2, 5);
     });
 });
+
+describe('btc transition inflation cascade discount', () => {
+    const delay = { type: 'days' as const, count: 1 };
+    const parent = { id: 'financial_crisis' } as BlackSwanEvent;
+    const inflationSpikeTrigger = { targetEvent: 'inflation_spike', probability: 0.3, delay };
+    const hyperFromSpikeParent = { id: 'inflation_spike' } as BlackSwanEvent;
+    const hyperTrigger = { targetEvent: 'hyperinflation', probability: 0.5, delay };
+
+    function stateWithOccurred(ids: string[]): GameState {
+        const s = minimalState();
+        s.macro.monetaryStandard = 'transitional';
+        s.macro.occurredEventIds = ids;
+        return s;
+    }
+
+    it('does not discount inflation_spike cascades without transition anchor', () => {
+        const p = scaledIndependentCascadeProbability(parent, inflationSpikeTrigger, 1, minimalState());
+        expect(p).toBeCloseTo(0.3, 5);
+    });
+
+    it('discounts inflation_spike cascades under strategic commitment', () => {
+        const base = scaledIndependentCascadeProbability(parent, inflationSpikeTrigger, 1, minimalState());
+        const anchored = scaledIndependentCascadeProbability(
+            parent,
+            inflationSpikeTrigger,
+            1,
+            stateWithOccurred(['btc_transition_strategic_commitment'])
+        );
+        expect(anchored).toBeCloseTo(base * 0.55, 5);
+    });
+
+    it('discounts inflation_spike cascades more under hybrid anchor', () => {
+        const base = scaledIndependentCascadeProbability(parent, inflationSpikeTrigger, 1, minimalState());
+        const hybrid = scaledIndependentCascadeProbability(
+            parent,
+            inflationSpikeTrigger,
+            1,
+            stateWithOccurred(['btc_transition_hybrid_dual_anchor'])
+        );
+        expect(hybrid).toBeCloseTo(base * 0.35, 5);
+    });
+
+    it('discounts hyperinflation cascade from inflation_spike parent', () => {
+        const base = scaledIndependentCascadeProbability(hyperFromSpikeParent, hyperTrigger, 1, minimalState());
+        const hybrid = scaledIndependentCascadeProbability(
+            hyperFromSpikeParent,
+            hyperTrigger,
+            1,
+            stateWithOccurred(['btc_transition_hybrid_dual_anchor'])
+        );
+        expect(hybrid).toBeCloseTo(base * 0.35, 5);
+    });
+});

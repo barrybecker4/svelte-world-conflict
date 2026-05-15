@@ -1,4 +1,11 @@
 import type { GameState, MacroState } from '../../types';
+import {
+    getBtcTransitionInflationReliefTier,
+    transitionalBitcoinAdoptionReliefMax,
+    transitionalConfidenceRunawayScale,
+    transitionalInflationRateAbsoluteMax,
+    transitionalPiTargetCap
+} from '../btcTransitionInflationRelief';
 import { adjustmentStep } from '../dynamics/odeHelpers';
 import { calculateAIWorkforcePercentage } from './caps';
 
@@ -16,15 +23,6 @@ const TRANSITIONAL_CONFIDENCE_RUNAWAY_IMPACT_CAP = 0.1;
  *  before GDP/wage stacking; still below old (100-conf)*0.004 tail.
  */
 const TRANSITIONAL_CONFIDENCE_RUNAWAY_COEF = 0.001;
-
-/** Soft cap on blended transitional target (fraction). Aligns with stress band before Bitcoin standard hard-anchors. */
-const TRANSITIONAL_PI_TARGET_CAP = 0.22;
-
-/** Non-crisis realized transitional CPI ceiling (fraction). Slight headroom over target cap for monthly adjustment overshoot. */
-const TRANSITIONAL_INFLATION_RATE_ABSOLUTE_MAX = 0.26;
-
-/** Up to −5 percentage points from target at full adoption (fiat stress partially discounted as BTC landing is priced in). */
-const TRANSITIONAL_BITCOIN_ADOPTION_RELIEF_MAX = 0.05;
 
 function applyBitcoinDeflation(macro: MacroState): void {
     const g = Math.max(-0.999, macro.gdpGrowthRate);
@@ -84,30 +82,30 @@ function transitionalGdpInflationContribution(gdpGrowthRate: number): number {
 function transitionalBitcoinAdoptionRelief(macro: MacroState): number {
     const adoption = macro.bitcoinAdoption ?? 0;
     const t = Math.max(0, Math.min(1, adoption / 100));
-    return t * TRANSITIONAL_BITCOIN_ADOPTION_RELIEF_MAX;
-}
-
-function isBtcHybridFiscalAnchor(macro: MacroState): boolean {
-    return macro.btcGradualRegime === 'hybrid_permanent' && macro.monetaryStandard === 'transitional';
+    const tier = getBtcTransitionInflationReliefTier(macro);
+    return t * transitionalBitcoinAdoptionReliefMax(tier);
 }
 
 function computeTransitionalPiTarget(macro: MacroState, inflationVolatilityMultiplier: number): number {
+    const tier = getBtcTransitionInflationReliefTier(macro);
     const confidence = Math.max(0, Math.min(100, macro.fiatConfidence ?? 0));
     const runawayImpact = Math.min(
         TRANSITIONAL_CONFIDENCE_RUNAWAY_IMPACT_CAP,
         (100 - confidence) * TRANSITIONAL_CONFIDENCE_RUNAWAY_COEF
     );
-    const runawayScaled = isBtcHybridFiscalAnchor(macro) ? runawayImpact * 0.68 : runawayImpact;
+    const runawayScaled = runawayImpact * transitionalConfidenceRunawayScale(tier);
     const gdpContribution = transitionalGdpInflationContribution(macro.gdpGrowthRate);
     const wagePressure = computeWagePressureComponent(macro);
     const noise = (Math.random() - 0.5) * 0.01 * inflationVolatilityMultiplier;
     const relief = transitionalBitcoinAdoptionRelief(macro);
-    const piCap = isBtcHybridFiscalAnchor(macro) ? 0.19 : TRANSITIONAL_PI_TARGET_CAP;
+    const piCap = transitionalPiTargetCap(tier);
     const raw = 0.03 + gdpContribution + wagePressure + noise + runawayScaled - relief;
     return Math.max(0.02, Math.min(piCap, raw));
 }
 
 function applyTransitionalInflation(macro: MacroState, inflationVolatilityMultiplier: number): void {
+    const tier = getBtcTransitionInflationReliefTier(macro);
+    const absMax = transitionalInflationRateAbsoluteMax(tier);
     const piTarget = computeTransitionalPiTarget(macro, inflationVolatilityMultiplier);
     const current = macro.inflationRate ?? 0.03;
     if (hasHighInflationEventActive(macro)) {
@@ -116,13 +114,11 @@ function applyTransitionalInflation(macro: MacroState, inflationVolatilityMultip
         return;
     }
     if (current > 0.1) {
-        const absMax = isBtcHybridFiscalAnchor(macro) ? 0.23 : TRANSITIONAL_INFLATION_RATE_ABSOLUTE_MAX;
         macro.inflationRate = Math.max(0.02, Math.min(absMax, piTarget));
         macro.btcDeflationRate = 0;
         return;
     }
     const next = adjustmentStep(current, piTarget, INFLATION_ADJUSTMENT_LAMBDA, 1);
-    const absMax = isBtcHybridFiscalAnchor(macro) ? 0.23 : TRANSITIONAL_INFLATION_RATE_ABSOLUTE_MAX;
     macro.inflationRate = Math.max(0.02, Math.min(absMax, next));
     macro.btcDeflationRate = 0;
 }

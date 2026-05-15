@@ -243,6 +243,51 @@ describe('updateInflation', () => {
         expect(Math.abs(macro.inflationRate - 0.034)).toBeLessThan(0.02);
     });
 
+    it('caps transitional inflation lower under strategic commitment than without anchor', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        const base = createMacroState({
+            monetaryStandard: 'transitional',
+            fiatConfidence: 0,
+            gdpGrowthRate: 1.2,
+            unemploymentRate: 0.05,
+            bitcoinAdoption: 25,
+            inflationRate: 0.5,
+            activeEvents: []
+        });
+        const anchored = createMacroState({
+            ...base,
+            occurredEventIds: ['btc_transition_strategic_commitment']
+        });
+        updateInflation(base, createGameState(base));
+        updateInflation(anchored, createGameState(anchored));
+        expect(anchored.inflationRate).toBeLessThanOrEqual(base.inflationRate);
+        expect(anchored.inflationRate).toBeLessThanOrEqual(0.25);
+        vi.restoreAllMocks();
+    });
+
+    it('caps transitional inflation lower under hybrid dual anchor than strategic commitment', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        const strategic = createMacroState({
+            monetaryStandard: 'transitional',
+            fiatConfidence: 0,
+            gdpGrowthRate: 1.2,
+            unemploymentRate: 0.05,
+            bitcoinAdoption: 25,
+            inflationRate: 0.5,
+            activeEvents: [],
+            occurredEventIds: ['btc_transition_strategic_commitment']
+        });
+        const hybrid = createMacroState({
+            ...strategic,
+            occurredEventIds: ['btc_transition_hybrid_dual_anchor']
+        });
+        updateInflation(strategic, createGameState(strategic));
+        updateInflation(hybrid, createGameState(hybrid));
+        expect(hybrid.inflationRate).toBeLessThanOrEqual(strategic.inflationRate);
+        expect(hybrid.inflationRate).toBeLessThanOrEqual(0.23);
+        vi.restoreAllMocks();
+    });
+
     it('scales transitional inflation target noise by inflationVolatilityMultiplier', () => {
         vi.spyOn(Math, 'random').mockReturnValue(1);
         const baseFields = {
