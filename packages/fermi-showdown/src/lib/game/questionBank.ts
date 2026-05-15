@@ -1,9 +1,14 @@
 import type { Difficulty, FermiQuestion } from './types';
 import raw from '../data/questions.json';
+import rawVariants from '../data/questions-variants.json';
 
-const all = raw as FermiQuestion[];
+const all = [...(raw as FermiQuestion[]), ...(rawVariants as FermiQuestion[])];
 
 const byId = new Map(all.map(q => [q.id, q]));
+
+export function getVariantGroup(question: FermiQuestion): string {
+    return question.variantGroup ?? question.id;
+}
 
 export function getQuestionById(id: string): FermiQuestion | undefined {
     return byId.get(id);
@@ -27,20 +32,42 @@ export function buildQuestionDeck(
     if (pool.length === 0) {
         throw new Error(`No questions for difficulty: ${difficulty}`);
     }
-    const copy = [...pool];
-    shuffle(copy, rng);
-    const ids = copy.map(q => q.id);
+
+    const byGroup = new Map<string, FermiQuestion[]>();
+    for (const q of pool) {
+        const group = getVariantGroup(q);
+        const list = byGroup.get(group);
+        if (list) {
+            list.push(q);
+        } else {
+            byGroup.set(group, [q]);
+        }
+    }
+
+    const groups = [...byGroup.entries()];
+    shuffle(groups, rng);
+    const groupOrder = groups.map(([group]) => group);
+
     const out: string[] = [];
     for (let i = 0; i < totalRounds; i++) {
-        out.push(ids[i % ids.length]!);
+        const group = groupOrder[i % groupOrder.length]!;
+        const variants = byGroup.get(group)!;
+        const pick = variants[Math.floor(rng() * variants.length)]!;
+        out.push(pick.id);
     }
     return out;
 }
 
 export function listQuestionCountByDifficulty(): Record<Difficulty, number> {
+    const countGroups = (difficulty: Difficulty) => {
+        const groups = new Set(
+            all.filter(q => q.difficulty === difficulty).map(getVariantGroup)
+        );
+        return groups.size;
+    };
     return {
-        easy: all.filter(q => q.difficulty === 'easy').length,
-        medium: all.filter(q => q.difficulty === 'medium').length,
-        hard: all.filter(q => q.difficulty === 'hard').length
+        easy: countGroups('easy'),
+        medium: countGroups('medium'),
+        hard: countGroups('hard')
     };
 }

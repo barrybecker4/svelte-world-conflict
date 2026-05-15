@@ -21,6 +21,11 @@ export interface Submission {
 
 export interface FermiQuestion {
     id: string;
+    /**
+     * Deck-building slot shared with other prompts that reuse the same illustration.
+     * Defaults to `id` when omitted. All variants in a group compete for one shuffle slot.
+     */
+    variantGroup?: string;
     category: string;
     difficulty: Difficulty;
     prompt: string;
