@@ -5,7 +5,7 @@
     import { INDUSTRIES, LOCATIONS } from '$lib/game/constants';
     import type { MacroState } from '$lib/game/types';
     import { calculateLoanCost } from '$lib/game/market/loans';
-    import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil, formatLargeCurrency, formatEnergyThroughputTwPerDay } from '$lib/utils/currencyFormatting';
+    import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil, formatLargeCurrency } from '$lib/utils/currencyFormatting';
     import { getMacroTooltip } from '$lib/game/utils/macroTooltipCopy';
     import { deserializeDate } from '$lib/game/utils/serializationUtils';
     import {
@@ -15,6 +15,7 @@
     import { MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX } from '$lib/game/constants/gameConstants';
     import { CurrencyDisplay, formatBitcoinAmount, type CurrencyMode } from '$lib/game/utils/currencyDisplay';
     import { MetricTooltip, CurrencyAmount } from 'shared-ui';
+    import CompactNumber from '$lib/components/CompactNumber.svelte';
     import MacroRegimeReadouts from '$lib/components/MacroRegimeReadouts.svelte';
     import {
         loadDashboardSectionDisclosure,
@@ -394,7 +395,7 @@
                             <MetricTooltip text={getMacroTooltip('energyThroughput', macro.monetaryStandard)} />
                         </div>
                         <div class="text-base font-semibold">
-                            {formatEnergyThroughputTwPerDay(macro.energyThroughputTwPerDay ?? 18)}
+                            <CompactNumber value={macro.energyThroughputTwPerDay ?? 18} /> TW/day
                         </div>
                     </div>
                     <div>

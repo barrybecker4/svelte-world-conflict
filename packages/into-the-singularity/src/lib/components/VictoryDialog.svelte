@@ -3,6 +3,7 @@
     import { getGameEndReasonText, formatGameEndDate } from '$lib/composables/useGameEndState';
     import type { StandingRow, MyEndStats } from '$lib/composables/game-end/endGameSummary';
     import EndGameSummaryPanels from './game-end/EndGameSummaryPanels.svelte';
+    import type { CurrencyScaleTooltipMode } from 'shared-ui/utils/currencyScaleTooltip';
 
     interface Props {
         isOpen: boolean;
@@ -17,6 +18,7 @@
         myStats?: MyEndStats | null;
         /** Format net worth for display. */
         formatCurrency?: (amount: number) => string;
+        currencyScaleTooltipMode?: CurrencyScaleTooltipMode;
         /** Called when user clicks "Play again". */
         onPlayAgain?: () => void;
         /** Opens full-screen recap (closes this modal). */
@@ -31,6 +33,7 @@
         standings = [],
         myStats = null,
         formatCurrency = (n: number) => String(n),
+        currencyScaleTooltipMode = 'usdFiat',
         onPlayAgain,
         onViewRecap
     }: Props = $props();
@@ -63,7 +66,14 @@
         {/if}
         <p class="reason" data-testid="victory-end-reason">Why: {reasonText}</p>
 
-        <EndGameSummaryPanels variant="victory" standingsColumns="compact" {standings} {myStats} {formatCurrency} />
+        <EndGameSummaryPanels
+            variant="victory"
+            standingsColumns="compact"
+            {standings}
+            {myStats}
+            {formatCurrency}
+            {currencyScaleTooltipMode}
+        />
 
         <div class="cta-row">
             {#if onViewRecap}

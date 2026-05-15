@@ -76,22 +76,28 @@ import {
         return `#${rank} by net worth`;
     });
 
+    const currencyScaleTooltipMode = $derived(
+        macro?.monetaryStandard === 'bitcoin' ? ('compact' as const) : ('usdFiat' as const)
+    );
+
     const standingBoardRows = $derived.by(() => {
         const industryRows = company ? getIndustryRaceRows(gameStateData, company) : [];
         if (standingsMode === 'industry' && industryRows.length > 1) {
             return industryRows.map((row, i) => {
                 const source = findCompanyById(gameStateData.companies, row.companyId);
                 const stanceKey = normalizeAiStance(source?.aiStance);
+                const netWorthRaw = row.netWorth;
                 return {
                     rankOrdinal: formatOrdinal(i + 1),
                     companyId: row.companyId,
                     name: row.name,
                     industry: source ? INDUSTRIES[source.industry]?.name ?? source.industry : '—',
                     stance: source?.isAI ? AI_STANCE_LABELS[stanceKey] : '—',
+                    netWorthRaw,
                     netWorth:
                         macro?.monetaryStandard === 'bitcoin'
-                            ? formatBitcoinAmountOrThrow(row.netWorth, macro, 'Net worth', 'none')
-                            : formatCurrency(row.netWorth),
+                            ? formatBitcoinAmountOrThrow(netWorthRaw, macro, 'Net worth', 'none')
+                            : formatCurrency(netWorthRaw),
                     isYou: row.isYou,
                     isBankrupt: row.isBankrupt,
                     progressPct: row.progressPct,
@@ -107,16 +113,18 @@ import {
         return sorted.map((c, i) => {
             const stanceKey = normalizeAiStance(c.aiStance);
             const stanceLabel = c.isAI ? AI_STANCE_LABELS[stanceKey] : '—';
+            const netWorthRaw = c.netWorth ?? 0;
             const nw =
                 macro?.monetaryStandard === 'bitcoin'
-                    ? formatBitcoinAmountOrThrow(c.netWorth ?? 0, macro, 'Net worth', 'none')
-                    : formatCurrency(c.netWorth ?? 0);
+                    ? formatBitcoinAmountOrThrow(netWorthRaw, macro, 'Net worth', 'none')
+                    : formatCurrency(netWorthRaw);
             return {
                 rankOrdinal: formatOrdinal(i + 1),
                 companyId: c.id,
                 name: c.name ?? '—',
                 industry: INDUSTRIES[c.industry]?.name ?? c.industry,
                 stance: stanceLabel,
+                netWorthRaw,
                 netWorth: nw,
                 isYou: company != null && c.id === company.id,
                 isBankrupt: c.status === 'bankrupt',
@@ -263,7 +271,13 @@ import {
                                                 <td>{row.name}</td>
                                                 <td>{row.industry}</td>
                                                 <td>{row.stance}</td>
-                                                <td class="whitespace-nowrap">{row.netWorth}</td>
+                                                <td class="whitespace-nowrap">
+                                                    <CurrencyAmount
+                                                        value={row.netWorth}
+                                                        scaleAmount={row.netWorthRaw}
+                                                        scaleTooltipMode={currencyScaleTooltipMode}
+                                                    />
+                                                </td>
                                                 <td class="min-w-28">
                                                     <div class="h-1.5 rounded bg-slate-700/70">
                                                         <div
@@ -289,7 +303,13 @@ import {
                     <div class="text-[11px] uppercase tracking-wide text-amber-200/90">Industry Rival</div>
                     <div class="text-sm text-amber-100 font-medium">{industryRival.rival.name}</div>
                     <div class="text-xs text-amber-200/80">
-                        Gap: {industryRival.netWorthGap >= 0 ? '-' : '+'}{formatCurrency(Math.abs(industryRival.netWorthGap))}
+                        Gap:
+                        {industryRival.netWorthGap >= 0 ? '-' : '+'}
+                        <CurrencyAmount
+                            value={formatCurrency(Math.abs(industryRival.netWorthGap))}
+                            scaleAmount={Math.abs(industryRival.netWorthGap)}
+                            scaleTooltipMode={currencyScaleTooltipMode}
+                        />
                         | Momentum delta: {industryRival.momentumDeltaPct >= 0 ? '-' : '+'}{Math.abs(industryRival.momentumDeltaPct).toFixed(1)}%
                     </div>
                     <div class="text-[11px] text-amber-100/80 mt-0.5">{industryRival.suggestion}</div>

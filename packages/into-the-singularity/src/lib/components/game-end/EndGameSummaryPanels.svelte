@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { CurrencyAmount } from 'shared-ui';
+    import type { CurrencyScaleTooltipMode } from 'shared-ui/utils/currencyScaleTooltip';
     import type { StandingRow, MyEndStats } from '$lib/composables/game-end/endGameSummary';
 
     interface Props {
@@ -8,6 +10,8 @@
         standings: StandingRow[];
         myStats: MyEndStats | null;
         formatCurrency: (amount: number) => string;
+        /** Matches formatCurrency suffix tiers (usdFiat for $…K/M/…, compact for ₿ M+). */
+        currencyScaleTooltipMode?: CurrencyScaleTooltipMode;
     }
 
     let {
@@ -15,7 +19,8 @@
         standingsColumns = 'full',
         standings,
         myStats,
-        formatCurrency
+        formatCurrency,
+        currencyScaleTooltipMode = 'usdFiat'
     }: Props = $props();
 </script>
 
@@ -23,7 +28,14 @@
 {#if myStats}
     <div class="stats-block text-left">
         <div class="stats-label">Your stats</div>
-        <div class="stats-row">Net worth: {formatCurrency(myStats.netWorth)}</div>
+        <div class="stats-row">
+            Net worth:
+            <CurrencyAmount
+                value={formatCurrency(myStats.netWorth)}
+                scaleAmount={myStats.netWorth}
+                scaleTooltipMode={currencyScaleTooltipMode}
+            />
+        </div>
         <div class="stats-row">Patents: {myStats.patentsCount}</div>
         {#if myStats.milestonesReached.length > 0}
             <div class="stats-row">Milestones: {myStats.milestonesReached.length}</div>
@@ -58,7 +70,13 @@
                                 <td>{row.stance}</td>
                                 <td>{row.difficulty}</td>
                             {/if}
-                            <td class="whitespace-nowrap">{formatCurrency(row.netWorth)}</td>
+                            <td class="whitespace-nowrap">
+                                <CurrencyAmount
+                                    value={formatCurrency(row.netWorth)}
+                                    scaleAmount={row.netWorth}
+                                    scaleTooltipMode={currencyScaleTooltipMode}
+                                />
+                            </td>
                         </tr>
                     {/each}
                 </tbody>

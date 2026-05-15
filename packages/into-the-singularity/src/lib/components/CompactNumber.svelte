@@ -12,4 +12,12 @@
     const title = $derived(getCompactNumberTooltip(value) ?? undefined);
 </script>
 
-<span class={className} {title}>{formatCompactNumber(value)}</span>
+<span class="compact-number {className}" class:has-scale-tooltip={!!title} {title}
+    >{formatCompactNumber(value)}</span
+>
+
+<style>
+    .compact-number.has-scale-tooltip {
+        cursor: help;
+    }
+</style>

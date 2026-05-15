@@ -11,6 +11,8 @@
         getGameEventLogTitle
     } from '$lib/client/gameEventLogDisplay';
     import PolicyAftermathCard from '$lib/components/policy/PolicyAftermathCard.svelte';
+    import { CurrencyAmount } from 'shared-ui';
+    import type { CurrencyScaleTooltipMode } from 'shared-ui/utils/currencyScaleTooltip';
     import EndGameSummaryPanels from './EndGameSummaryPanels.svelte';
     import GameShareCard from './GameShareCard.svelte';
     import { fetchMacroHistory } from '$lib/composables/macro-history/useMacroHistory';
@@ -44,6 +46,7 @@
         myStats: MyEndStats | null;
         eventLog: GameEvent[];
         formatCurrency: (amount: number) => string;
+        currencyScaleTooltipMode?: CurrencyScaleTooltipMode;
         formatGameDate: (date: Date | string) => string;
         onPlayAgain: () => void;
         gameId: string | null;
@@ -66,6 +69,7 @@
         myStats,
         eventLog,
         formatCurrency,
+        currencyScaleTooltipMode = 'usdFiat',
         formatGameDate,
         onPlayAgain,
         gameId,
@@ -384,7 +388,12 @@
                         <span class="text-slate-400"> — {top.playerName}</span>
                     </p>
                     <p class="mt-1 font-mono text-sm text-amber-200/90">
-                        Net worth {formatCurrency(top.netWorth)}
+                        Net worth
+                        <CurrencyAmount
+                            value={formatCurrency(top.netWorth)}
+                            scaleAmount={top.netWorth}
+                            scaleTooltipMode={currencyScaleTooltipMode}
+                        />
                     </p>
                 </div>
             {/if}
@@ -412,6 +421,7 @@
                         {standings}
                         {myStats}
                         {formatCurrency}
+                        {currencyScaleTooltipMode}
                     />
                 </div>
             {/if}

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Button } from 'shared-ui';
+    import { Button, CurrencyAmount } from 'shared-ui';
     import type { Company } from '$lib/game/types';
     import { INDUSTRIES } from '$lib/game/constants';
 
@@ -24,7 +24,12 @@
                 onclick={() => onSelectTarget(company)}
             >
                 <span class="company-select-name">{INDUSTRIES[company.industry]?.name ?? company.industry} – {company.name}</span>
-                <span class="company-select-valuation">{formatCurrency(company.valuation)}</span>
+                <span class="company-select-valuation">
+                    <CurrencyAmount
+                        value={formatCurrency(company.valuation)}
+                        scaleAmount={company.valuation}
+                    />
+                </span>
             </button>
         {/each}
     </div>
