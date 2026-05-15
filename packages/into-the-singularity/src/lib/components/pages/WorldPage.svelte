@@ -10,14 +10,11 @@
     import { buildWorldCharts } from '$lib/game/macro/worldCharts';
     import { formatCurrency as formatCurrencyUtil, formatLargeCurrency, formatEnergyThroughputTwPerDay } from '$lib/utils/currencyFormatting';
     import CompactNumber from '$lib/components/CompactNumber.svelte';
-    import {
-        formatCompactCurrency,
-        formatCompactNumber,
-        getCompactNumberTooltip
-    } from '$lib/utils/compactNumberFormatting';
+    import { formatCompactCurrency, formatCompactNumber } from '$lib/utils/compactNumberFormatting';
     import { calculateAIWorkforcePercentage, getEffectiveLifeExpectancy } from '$lib/game/macro/macroIndicators';
     import { deserializeDate } from '$lib/game/utils/serializationUtils';
-    import { MetricTooltip } from 'shared-ui';
+    import { CurrencyAmount, MetricTooltip } from 'shared-ui';
+    import { CurrencyDisplay } from '$lib/game/utils/currencyDisplay';
     import { getMacroTooltip } from '$lib/game/utils/macroTooltipCopy';
     import { MEDIAN_HOME_USD_PER_REAL_ESTATE_INDEX } from '$lib/game/constants/gameConstants';
     import { formatNetWorthMomentumPercent } from '$lib/game/utils/formatNetWorthMomentumPercent';
@@ -118,6 +115,28 @@
             : (macro.globalGdp ?? 100_000_000_000_000);
     });
 
+    const worldGdpStoredAsBtc = $derived(
+        !!(macro?.monetaryStandard === 'bitcoin' && macro?.globalGdpBtc != null)
+    );
+
+    function economyValueTooltipScale(
+        amountNative: number,
+        amountIsBtc: boolean,
+        displayMode: typeof mode
+    ): number {
+        if (amountIsBtc) return amountNative;
+        if (!macro) return amountNative;
+        if (macro.monetaryStandard === 'bitcoin') {
+            const p = new CurrencyDisplay('bitcoin').getBtcPrice(macro);
+            return p > 0 ? amountNative / p : 0;
+        }
+        if (displayMode === 'bitcoin') {
+            const p = new CurrencyDisplay('bitcoin').getBtcPrice(macro);
+            return p > 0 ? amountNative / p : 0;
+        }
+        return amountNative;
+    }
+
     const chartVerticalMarkers = $derived(
         buildChartVerticalMarkers({
             labels: worldCharts.gdpChartData.labels,
@@ -212,7 +231,13 @@
                         </div>
                         <div class="text-sm font-semibold">
                             {#if industryRival}
-                                {industryRival.rival.name}: {industryRival.netWorthGap >= 0 ? '-' : '+'}{formatCompactCurrency(Math.abs(industryRival.netWorthGap))}
+                                {industryRival.rival.name}:
+                                {industryRival.netWorthGap >= 0 ? '-' : '+'}
+                                <CurrencyAmount
+                                    value={formatCompactCurrency(Math.abs(industryRival.netWorthGap))}
+                                    scaleAmount={Math.abs(industryRival.netWorthGap)}
+                                    scaleTooltipMode="compact"
+                                />
                             {:else}
                                 No close rival yet
                             {/if}
@@ -293,14 +318,25 @@
                             <MetricTooltip text={getMacroTooltip('globalGdp', macro.monetaryStandard)} />
                         </div>
                         <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
-                            <div
-                                class="text-base font-semibold"
-                                title={getCompactNumberTooltip(worldGdpRawForTooltip) ?? undefined}
-                            >{formatLargeCurrency(
-                                macro.monetaryStandard === 'bitcoin' && macro.globalGdpBtc != null
-                                    ? macro.globalGdpBtc
-                                    : (macro.globalGdp ?? 100_000_000_000_000),
-                                macro, mode)}</div>
+                            <div class="text-base font-semibold">
+                                {#if worldGdpRawForTooltip != null}
+                                    <CurrencyAmount
+                                        value={formatLargeCurrency(
+                                            macro.monetaryStandard === 'bitcoin' && macro.globalGdpBtc != null
+                                                ? macro.globalGdpBtc
+                                                : (macro.globalGdp ?? 100_000_000_000_000),
+                                            macro,
+                                            mode
+                                        )}
+                                        scaleAmount={economyValueTooltipScale(
+                                            worldGdpRawForTooltip,
+                                            worldGdpStoredAsBtc,
+                                            mode
+                                        )}
+                                        scaleTooltipMode="compact"
+                                    />
+                                {/if}
+                            </div>
                             {#if worldYoY}<WorldMetricYoY yoy={worldYoY.globalGdp} />{/if}
                         </div>
                     </div>
@@ -364,10 +400,9 @@
                             <MetricTooltip text={getMacroTooltip('energyThroughput', macro.monetaryStandard)} />
                         </div>
                         <div class="flex flex-row flex-wrap items-baseline gap-1.5 min-w-0">
-                            <div
-                                class="text-base font-semibold"
-                                title={getCompactNumberTooltip(macro.energyThroughputTwPerDay ?? 18) ?? undefined}
-                            >{formatEnergyThroughputTwPerDay(macro.energyThroughputTwPerDay ?? 18)}</div>
+                            <div class="text-base font-semibold">
+                                <CompactNumber value={macro.energyThroughputTwPerDay ?? 18} /> TW/day
+                            </div>
                             {#if worldYoY}<WorldMetricYoY yoy={worldYoY.energyThroughput} />{/if}
                         </div>
                     </div>

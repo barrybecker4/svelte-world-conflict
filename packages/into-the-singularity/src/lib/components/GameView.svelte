@@ -194,6 +194,10 @@
         return formatCurrencyUtil(v, m, mode);
     }
 
+    const endGameCurrencyScaleTooltipMode = $derived(
+        macro?.monetaryStandard === 'bitcoin' ? ('compact' as const) : ('usdFiat' as const)
+    );
+
     let myPlayerName = $derived(playerName);
     let victoryDialogDismissed = $state(false);
     let gameOverDismissed = $state(false);
@@ -1300,6 +1304,7 @@
             standings={endGameStandings}
             myStats={endGameMyStats}
             formatCurrency={formatEndGameStandingCurrency}
+            currencyScaleTooltipMode={endGameCurrencyScaleTooltipMode}
             onViewRecap={openGameRecap}
             onPlayAgain={() => { playClick(); victoryDialogDismissed = true; goto('/'); }}
         />
@@ -1315,6 +1320,7 @@
             standings={endGameStandings}
             myStats={endGameMyStats}
             formatCurrency={formatEndGameStandingCurrency}
+            currencyScaleTooltipMode={endGameCurrencyScaleTooltipMode}
             onViewRecap={openGameRecap}
             onPlayAgain={() => { playClick(); gameOverDismissed = true; goto('/'); }}
             eventLog={recapEventLog}
@@ -1335,6 +1341,7 @@
             myStats={endGameMyStats}
             eventLog={recapEventLog}
             formatCurrency={formatEndGameStandingCurrency}
+            currencyScaleTooltipMode={endGameCurrencyScaleTooltipMode}
             formatGameDate={formatGameDate}
             onPlayAgain={() => { playClick(); showGameRecap = false; goto('/'); }}
             gameId={gameId}

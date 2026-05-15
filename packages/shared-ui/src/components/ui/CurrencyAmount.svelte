@@ -64,6 +64,10 @@
 {/if}
 
 <style>
+    .currency-amount[title] {
+        cursor: help;
+    }
+
     .currency-symbol {
         opacity: 0.65;
     }

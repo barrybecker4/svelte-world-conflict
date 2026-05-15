@@ -133,13 +133,21 @@
                             {#if company.bankruptcyCause.details.rawValuation != null}
                                 <div>
                                     <span class="font-semibold text-gray-400">Implied value (model):</span>
-                                    {formatCompactCurrency(company.bankruptcyCause.details.rawValuation)}
+                                    <CurrencyAmount
+                                        value={formatCompactCurrency(company.bankruptcyCause.details.rawValuation)}
+                                        scaleAmount={company.bankruptcyCause.details.rawValuation}
+                                        scaleTooltipMode="compact"
+                                    />
                                 </div>
                             {/if}
                             {#if company.bankruptcyCause.details.previousValuation != null && company.bankruptcyCause.details.mechanism === 'valuation_zero'}
                                 <div>
                                     <span class="font-semibold text-gray-400">Prior market cap:</span>
-                                    {formatCompactCurrency(company.bankruptcyCause.details.previousValuation)}
+                                    <CurrencyAmount
+                                        value={formatCompactCurrency(company.bankruptcyCause.details.previousValuation)}
+                                        scaleAmount={company.bankruptcyCause.details.previousValuation}
+                                        scaleTooltipMode="compact"
+                                    />
                                 </div>
                             {/if}
                             {#if company.bankruptcyCause.details.sharePrice != null}
@@ -157,25 +165,41 @@
                             {#if company.bankruptcyCause.details.annualOperatingCosts != null}
                                 <div>
                                     <span class="font-semibold text-gray-400">Annualized operating costs (approx.):</span>
-                                    {formatCompactCurrency(company.bankruptcyCause.details.annualOperatingCosts)}
+                                    <CurrencyAmount
+                                        value={formatCompactCurrency(company.bankruptcyCause.details.annualOperatingCosts)}
+                                        scaleAmount={company.bankruptcyCause.details.annualOperatingCosts}
+                                        scaleTooltipMode="compact"
+                                    />
                                 </div>
                             {/if}
                             {#if company.bankruptcyCause.details.cash != null}
                                 <div>
                                     <span class="font-semibold text-gray-400">Cash:</span>
-                                    {formatCompactCurrency(company.bankruptcyCause.details.cash)}
+                                    <CurrencyAmount
+                                        value={formatCompactCurrency(company.bankruptcyCause.details.cash)}
+                                        scaleAmount={company.bankruptcyCause.details.cash}
+                                        scaleTooltipMode="compact"
+                                    />
                                 </div>
                             {/if}
                             {#if company.bankruptcyCause.details.netCash != null}
                                 <div>
                                     <span class="font-semibold text-gray-400">Net cash:</span>
-                                    {formatCompactCurrency(company.bankruptcyCause.details.netCash)}
+                                    <CurrencyAmount
+                                        value={formatCompactCurrency(company.bankruptcyCause.details.netCash)}
+                                        scaleAmount={company.bankruptcyCause.details.netCash}
+                                        scaleTooltipMode="compact"
+                                    />
                                 </div>
                             {/if}
                             {#if company.bankruptcyCause.details.portfolioValue != null}
                                 <div>
                                     <span class="font-semibold text-gray-400">Marked portfolio (pre-bankruptcy):</span>
-                                    {formatCompactCurrency(company.bankruptcyCause.details.portfolioValue)}
+                                    <CurrencyAmount
+                                        value={formatCompactCurrency(company.bankruptcyCause.details.portfolioValue)}
+                                        scaleAmount={company.bankruptcyCause.details.portfolioValue}
+                                        scaleTooltipMode="compact"
+                                    />
                                 </div>
                             {/if}
                             {#if company.bankruptcyCause.details.playerName}
