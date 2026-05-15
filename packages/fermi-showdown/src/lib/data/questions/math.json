@@ -1,0 +1,28 @@
+[
+    {
+        "id": "permutations-52-playing-cards",
+        "category": "Math",
+        "difficulty": "hard",
+        "prompt": "Number of distinct orderings (permutations) of a standard 52-card deck — 52 factorial (order of magnitude; use scientific notation mentally)",
+        "truth": 8.065817517094e67,
+        "axisMin": 1e63,
+        "axisMax": 1e72,
+        "unit": "orderings",
+        "image": "/questions/permutations-52-playing-cards.png",
+        "imageAlt": "Fanned playing cards exploding into many shuffled arrangements",
+        "answerExplanation": "52! ≈ 8.066×10^67 — larger than the number of atoms on Earth, which is why “fresh shuffle” is effectively unique for games."
+    },
+    {
+        "id": "subset-count-20-elements",
+        "category": "Math",
+        "difficulty": "medium",
+        "prompt": "Number of distinct subsets of a set with 20 elements (includes empty set and full set; 2^20)",
+        "truth": 1048576,
+        "axisMin": 1000,
+        "axisMax": 100000000,
+        "unit": "subsets",
+        "image": "/questions/subset-count-20-elements.png",
+        "imageAlt": "VENN diagram of twenty labeled dots and power-set idea",
+        "answerExplanation": "For a finite set of size n, the power set has cardinality 2^n; 2^20 = 1,048,576 exactly (~10^6 on a log axis)."
+    }
+]

@@ -1,0 +1,28 @@
+[
+    {
+        "id": "smartphones-sold-world-year",
+        "category": "Technology",
+        "difficulty": "easy",
+        "prompt": "New smartphones sold or shipped worldwide in one calendar year (~2024, order of magnitude; all vendors)",
+        "truth": 1200000000,
+        "axisMin": 100000000,
+        "axisMax": 10000000000,
+        "unit": "phones/year",
+        "image": "/questions/smartphones-sold-world-year.png",
+        "imageAlt": "Stacks of modern smartphones in retail packaging",
+        "answerExplanation": "IDC/Canalys-style market trackers usually report a little over 1×10^9 units annually in recent years, with multi-year dips or recoveries changing totals by a few hundred million."
+    },
+    {
+        "id": "transistors-top-datacenter-gpu",
+        "category": "Technology",
+        "difficulty": "medium",
+        "prompt": "Transistor count on a single leading data-centre / AI accelerator GPU die (~2025, order of magnitude; vendor die disclosure / press briefings)",
+        "truth": 80000000000,
+        "axisMin": 1000000000,
+        "axisMax": 1000000000000,
+        "unit": "transistors",
+        "image": "/questions/transistors-top-datacenter-gpu.png",
+        "imageAlt": "Microchip package under magnifier with dense circuit pattern",
+        "answerExplanation": "Flagship AI accelerators crossed tens of billions of transistors per die in the mid-2020s; exact marketing numbers jump with each node shrink but the intended Fermi bucket is 10^10–10^11."
+    }
+]

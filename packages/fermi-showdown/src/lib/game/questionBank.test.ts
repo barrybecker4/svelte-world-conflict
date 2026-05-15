@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+    allFermiQuestions,
     buildQuestionDeck,
     getQuestionById,
     getVariantGroup,
     listQuestionCountByDifficulty
 } from './questionBank';
-import raw from '../data/questions.json';
-import rawVariants from '../data/questions-variants.json';
-import type { FermiQuestion } from './types';
 
-const all = [...(raw as FermiQuestion[]), ...(rawVariants as FermiQuestion[])];
+const all = allFermiQuestions;
 
 describe('questionBank', () => {
     it('has unique question ids', () => {
@@ -18,8 +16,10 @@ describe('questionBank', () => {
     });
 
     it('variant records reference a shared variantGroup and image', () => {
-        for (const q of rawVariants as FermiQuestion[]) {
-            expect(q.variantGroup).toBeTruthy();
+        for (const q of all) {
+            if (!q.variantGroup || q.variantGroup === q.id) {
+                continue;
+            }
             expect(q.image).toMatch(/^\/questions\/.+\.png$/);
         }
     });
@@ -55,7 +55,7 @@ describe('questionBank', () => {
                 return n % 1;
             };
         })();
-        const deck = buildQuestionDeck('easy', 20, rng);
+        const deck = buildQuestionDeck('easy', 500, rng);
         const mcdIds = new Set(
             deck.filter(id => getVariantGroup(getQuestionById(id)!) === 'mcd-revenue')
         );

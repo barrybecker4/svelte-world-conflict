@@ -1,0 +1,28 @@
+[
+    {
+        "id": "humans-population-ice-age-minimum",
+        "category": "Prehistoric history",
+        "difficulty": "medium",
+        "prompt": "Global human population during the Last Glacial Maximum ~20 ka ago (order of magnitude; archaeology + genetics)",
+        "truth": 1000000,
+        "axisMin": 100000,
+        "axisMax": 100000000,
+        "unit": "people",
+        "image": "/questions/humans-population-ice-age-minimum.png",
+        "imageAlt": "Small band of ice-age people near glaciers under cold sky",
+        "answerExplanation": "Bottleneck models and regional site densities usually infer on the order of 10^6–10^7 hunter-gatherers worldwide at the LGM; ~10^6 is a cautious low-end anchor that still scores with higher published estimates on a log axis."
+    },
+    {
+        "id": "dinosaur-species-described",
+        "category": "Prehistoric history",
+        "difficulty": "hard",
+        "prompt": "Validly named non-avian dinosaur species (~2025, order of magnitude; zoological Nomina; many synonyms and revisions)",
+        "truth": 2000,
+        "axisMin": 100,
+        "axisMax": 500000,
+        "unit": "species",
+        "image": "/questions/dinosaur-species-described.png",
+        "imageAlt": "Silhouettes of several dinosaur species among fossils",
+        "answerExplanation": "Paleobiology databases track a few thousand accepted dinosaur species names after synonymy cleanup; headline counts above 10^4 usually count specimens or publications, not distinct taxa."
+    }
+]

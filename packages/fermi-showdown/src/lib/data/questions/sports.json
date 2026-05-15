@@ -1,0 +1,41 @@
+[
+    {
+        "id": "nba-season-player-distance-km",
+        "category": "Sports",
+        "difficulty": "medium",
+        "prompt": "Total distance run by all NBA players combined in one full regular season, summed across every team (order of magnitude, km; player tracking style “distance covered”)",
+        "truth": 150000,
+        "axisMin": 5000,
+        "axisMax": 5000000,
+        "unit": "km",
+        "image": "/questions/nba-season-player-distance-km.png",
+        "imageAlt": "Basketball court with motion trails from many players",
+        "answerExplanation": "Ballpark: ~15 players active per game × both teams × 1230 regular-season games × a few km of jogging/sprinting per player per game lands in the low hundreds of thousands of km summed over the league — far below millions because you are summing people-miles, not Earth circumference."
+    },
+    {
+        "id": "olympic-pool-water-liters",
+        "category": "Sports",
+        "difficulty": "easy",
+        "prompt": "Water volume of an Olympic-size swimming pool (50 m × 25 m × at least 2 m depth; order of magnitude, litres)",
+        "truth": 2500000,
+        "axisMin": 100000,
+        "axisMax": 100000000,
+        "unit": "L",
+        "image": "/questions/olympic-pool-water-liters.png",
+        "imageAlt": "Overhead view of blue Olympic swimming lanes",
+        "answerExplanation": "50 × 25 × 2 m = 2500 m³ = 2.5×10^6 L; deeper competition pools add a bit more volume but stay the same order."
+    },
+    {
+        "id": "wimbledon-tennis-balls-championship",
+        "category": "Sports",
+        "difficulty": "medium",
+        "prompt": "Tennis balls used during the two-week Wimbledon championships (all events, order of magnitude; official tournament supply)",
+        "truth": 55000,
+        "axisMin": 1000,
+        "axisMax": 10000000,
+        "unit": "balls",
+        "image": "/questions/wimbledon-tennis-balls-championship.png",
+        "imageAlt": "Tennis balls scattered on grass court",
+        "answerExplanation": "Grand slams ship tens of thousands of pressurised balls each — public briefings often cite roughly 4×10^4–6×10^4 for Wimbledon once practice and changeovers are included."
+    }
+]

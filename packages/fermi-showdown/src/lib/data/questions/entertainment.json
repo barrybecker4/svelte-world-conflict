@@ -1,0 +1,28 @@
+[
+    {
+        "id": "global-box-office-usd-year",
+        "category": "Entertainment",
+        "difficulty": "medium",
+        "prompt": "Worldwide theatrical box office for all films in one recent calendar year (~2024, order of magnitude, USD)",
+        "truth": 30000000000,
+        "axisMin": 1000000000,
+        "axisMax": 200000000000,
+        "unit": "USD/year",
+        "image": "/questions/global-box-office-usd-year.png",
+        "imageAlt": "Cinema marquee and film reel suggesting worldwide ticket sales",
+        "answerExplanation": "Industry trackers place annual global theatrical revenue in the mid tens of billions USD post-pandemic — cyclical swings of a few billion do not change the decade on a log slider."
+    },
+    {
+        "id": "streaming-hours-day-world",
+        "category": "Entertainment",
+        "difficulty": "hard",
+        "prompt": "Hours of subscription video-on-demand streaming watched per day worldwide (~2025, order of magnitude; paid + ad-supported services, all devices)",
+        "truth": 1000000000,
+        "axisMin": 10000000,
+        "axisMax": 100000000000,
+        "unit": "hours/day",
+        "image": "/questions/streaming-hours-day-world.png",
+        "imageAlt": "Many small screens showing play icons arranged in a grid",
+        "answerExplanation": "Multiply a few billion accounts by tens of minutes to a couple of hours of viewing per day and you land near 10^9 viewer-hours per day globally — analyst estimates vary but usually stay within the same order."
+    }
+]

@@ -1,0 +1,28 @@
+[
+    {
+        "id": "english-lexeme-count",
+        "category": "Trivia",
+        "difficulty": "hard",
+        "prompt": "Distinct English word senses (lexemes) counted in large dictionary-style corpora (order of magnitude; not every possible compound ever uttered)",
+        "truth": 500000,
+        "axisMin": 10000,
+        "axisMax": 50000000,
+        "unit": "lexemes",
+        "image": "/questions/english-lexeme-count.png",
+        "imageAlt": "Open dictionary pages with highlighted entries",
+        "answerExplanation": "The Oxford English Dictionary lists senses on the order of 10^5; broader aggregator counts that include technical and regional senses can approach low millions but rarely hit eight figures. ~10^5–10^6 is the honest Fermi band."
+    },
+    {
+        "id": "monopoly-money-one-set",
+        "category": "Trivia",
+        "difficulty": "easy",
+        "prompt": "Total face value of all Monopoly banknotes in one classic board-game box (order of magnitude, USD as printed on the bills)",
+        "truth": 20000,
+        "axisMin": 1000,
+        "axisMax": 1000000,
+        "unit": "USD",
+        "image": "/questions/monopoly-money-one-set.png",
+        "imageAlt": "Colorful Monopoly-style play money stacks",
+        "answerExplanation": "Hasbro’s standard distributions sum to $15,140 in modern editions; older editions differ slightly — any answer near 10^4 USD is correct on a log axis."
+    }
+]

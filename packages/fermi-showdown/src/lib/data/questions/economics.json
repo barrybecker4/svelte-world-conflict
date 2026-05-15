@@ -1,0 +1,81 @@
+[
+    {
+        "id": "google-searches-day",
+        "variantGroup": "google-searches-day",
+        "category": "Economics",
+        "difficulty": "medium",
+        "prompt": "Google Search queries per day worldwide (~2025, order of magnitude; web search, not all Google traffic)",
+        "truth": 14000000000,
+        "axisMin": 100000000,
+        "axisMax": 100000000000,
+        "unit": "searches/day",
+        "image": "/questions/google-searches-day.png",
+        "imageAlt": "Magnifying glass and letter G suggesting web searches",
+        "answerExplanation": "Google has cited >5 trillion searches per year in the mid-2020s; dividing by ~365 days gives low tens of billions per day (~1–2×10^10). Day-to-day marketing figures vary, so treat this as the right decade on a log axis."
+    },
+    {
+        "id": "iphone-sales-year",
+        "category": "Economics",
+        "difficulty": "medium",
+        "prompt": "Apple iPhone units shipped/sold worldwide in one recent fiscal year (~2024–2025, order of magnitude; phones, not revenue)",
+        "truth": 200000000,
+        "axisMin": 1000000,
+        "axisMax": 1000000000,
+        "unit": "phones/year",
+        "image": "/questions/iphone-sales-year.png",
+        "imageAlt": "Cloud-top smartphone factory scene with billboard text Smartphones sold yearly",
+        "answerExplanation": "Apple’s annual reports typically show on the order of 10^8 iPhones sold per fiscal year in recent years (product cycles and reporting lines make the exact headline number vary slightly year to year)."
+    },
+    {
+        "id": "google-searches-2000",
+        "variantGroup": "google-searches-day",
+        "category": "Economics",
+        "difficulty": "hard",
+        "prompt": "Google Search queries per day worldwide (~2000, order of magnitude — Google was young and not yet dominant)",
+        "truth": 100000,
+        "axisMin": 1000,
+        "axisMax": 1000000000,
+        "unit": "searches/day",
+        "image": "/questions/google-searches-day.png",
+        "answerExplanation": "In 2000 Google handled far fewer queries than today — often estimated around 10^5 per day before the global search monopoly era."
+    },
+    {
+        "id": "google-searches-2010",
+        "variantGroup": "google-searches-day",
+        "category": "Economics",
+        "difficulty": "medium",
+        "prompt": "Google Search queries per day worldwide (~2010, order of magnitude)",
+        "truth": 1000000000,
+        "axisMin": 10000000,
+        "axisMax": 100000000000,
+        "unit": "searches/day",
+        "image": "/questions/google-searches-day.png",
+        "answerExplanation": "By 2010 Google was already processing on the order of 10^9 searches per day on many analyst estimates — an order of magnitude below the 2020s."
+    },
+    {
+        "id": "google-searches-2020",
+        "variantGroup": "google-searches-day",
+        "category": "Economics",
+        "difficulty": "medium",
+        "prompt": "Google Search queries per day worldwide (~2020, order of magnitude)",
+        "truth": 10000000000,
+        "axisMin": 100000000,
+        "axisMax": 1000000000000,
+        "unit": "searches/day",
+        "image": "/questions/google-searches-day.png",
+        "answerExplanation": "Growth through the 2010s pushed daily queries into the low 10^10 range before the mid-2020s plateau."
+    },
+    {
+        "id": "google-searches-2026",
+        "variantGroup": "google-searches-day",
+        "category": "Economics",
+        "difficulty": "medium",
+        "prompt": "Google Search queries per day worldwide (~2026, order of magnitude — has AI chat shifted query volume?)",
+        "truth": 12000000000,
+        "axisMin": 100000000,
+        "axisMax": 100000000000,
+        "unit": "searches/day",
+        "image": "/questions/google-searches-day.png",
+        "answerExplanation": "Some analysts argue AI assistants may trim traditional search growth; this anchor is slightly below the ~2025 peak (~1.4×10^10) to reflect possible softening while staying the same decade."
+    }
+]
