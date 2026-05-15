@@ -23,7 +23,7 @@ export const POLICY_QUESTIONS_QUANTUM_100_QUBITS: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_quantum',
                 type: 'macro_delta',
-                value: -0.05,
+                value: -0.067,
                 description: 'Slower quantum development'
             }
         ],
@@ -38,7 +38,7 @@ export const POLICY_QUESTIONS_QUANTUM_100_QUBITS: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_quantum',
                 type: 'macro_delta',
-                value: 0.05,
+                value: 0.083,
                 description: 'Faster quantum development'
             }
         ],

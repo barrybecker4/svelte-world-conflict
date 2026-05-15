@@ -13,7 +13,7 @@ export const POLICY_QUESTIONS_GENE_EDITING_MANY_DISEASES: PolicyQuestion[] = [
             {
                 macroField: 'globalTechProgressPolicyMultiplier',
                 type: 'macro_delta',
-                value: 0.025,
+                value: 0.041,
                 description: 'Selecting for capability compounds human capital over generations'
             },
             {
@@ -99,7 +99,7 @@ export const POLICY_QUESTIONS_GENE_EDITING_MANY_DISEASES: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_biotech',
                 type: 'macro_delta',
-                value: 0.05,
+                value: 0.083,
                 description: 'Faster biotech and longevity research'
             }
         ],

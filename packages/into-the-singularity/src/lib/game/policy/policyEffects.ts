@@ -7,7 +7,6 @@ import { INDUSTRIES } from '../constants';
 import { getMaxGdpGrowthCap } from '../macro/macroIndicators';
 import { TECH_CATEGORIES } from '../techTree/techTreeMilestonesTypes';
 import { defaultAntiTechDeltaForEffect, TECH_PROGRESS_MULTIPLIER_PREFIX } from './policyAntiTechScoring';
-
 const INDUSTRY_KEYS = Object.keys(INDUSTRIES) as Industry[];
 
 /** Policy effect field: `macro_delta` is multiplicative on spot, `new = max(0.01, price * (1 + value))`. */
@@ -39,6 +38,7 @@ export const MIN_POLICY_TECH_MULTIPLIER = 0.25;
 export const MAX_POLICY_TECH_MULTIPLIER = 2.15;
 const MAX_POLICY_ANTI_TECH_DRAG_PER_DECISION = 0.54;
 const POLICY_ANTI_TECH_DRAG_SCALE = 1.15;
+const POSITIVE_TECH_SPILLOVER_FRACTION = 0.2;
 
 type FieldBounds = { min: number; max: number } | ((macro: MacroState) => { min: number; max: number });
 
@@ -74,12 +74,12 @@ export function applyPolicyDecisionEffects(macro: MacroState, question: PolicyQu
     const effects = outcome === 'yes' ? question.effectsYes : question.effectsNo;
 
     for (const effect of effects) {
-        applyEffect(macro, effect);
+        applyEffect(macro, question, outcome, effect);
     }
 
     const industryTamEffects = outcome === 'yes' ? question.industryTamEffectsYes : question.industryTamEffectsNo;
     applyIndustryTamEffects(macro, industryTamEffects);
-    applyAntiTechPolicyDrag(macro, effects);
+    applyAntiTechPolicyDrag(macro, question, outcome, effects);
 }
 
 function applyIndustryTamEffects(macro: MacroState, industryTamEffects: PolicyQuestion['industryTamEffectsYes']): void {
@@ -110,10 +110,8 @@ function applyTechProgressEffect(macro: MacroState, effect: PolicyEffectDescript
     const mods = macro.techProgressMultiplier ?? (macro.techProgressMultiplier = {});
     mods[category] = clamped;
 
-    // Positive category policy tends to spill into adjacent research ecosystems (talent, tooling, capital).
-    // Slightly stronger spillover makes pro-tech votes more globally compounding instead of narrowly local.
     if (type === 'macro_delta' && value > 0) {
-        const spill = value * 0.2;
+        const spill = value * POSITIVE_TECH_SPILLOVER_FRACTION;
         if (spill > 0) {
             for (const other of TECH_CATEGORIES) {
                 if (other === category) continue;
@@ -135,7 +133,12 @@ function antiTechScoreForEffect(effect: PolicyEffectDescriptor): number {
     return base;
 }
 
-function applyAntiTechPolicyDrag(macro: MacroState, effects: PolicyEffectDescriptor[]): void {
+function applyAntiTechPolicyDrag(
+    macro: MacroState,
+    question: PolicyQuestion,
+    outcome: 'yes' | 'no',
+    effects: PolicyEffectDescriptor[]
+): void {
     if (!effects.length) return;
     const score = effects.reduce((sum, effect) => sum + antiTechScoreForEffect(effect), 0);
     if (score <= 0) return;
@@ -152,8 +155,6 @@ function applyAntiTechPolicyDrag(macro: MacroState, effects: PolicyEffectDescrip
         const current = mods[category] ?? 1.0;
         mods[category] = Math.max(MIN_POLICY_TECH_MULTIPLIER, current * factor);
     }
-    // Intentionally do not apply this drag to `globalTechProgressPolicyMultiplier`: daily progress
-    // already multiplies category × global, so scaling both would double-count the same stance.
 }
 
 function applyAssetPriceBitcoinEffect(macro: MacroState, effect: PolicyEffectDescriptor): void {
@@ -182,7 +183,12 @@ function applyNumericMacroEffect(macro: MacroState, effect: PolicyEffectDescript
     macroRecord[macroField] = clampField(macro, macroField, newValue);
 }
 
-function applyEffect(macro: MacroState, effect: PolicyEffectDescriptor): void {
+function applyEffect(
+    macro: MacroState,
+    question: PolicyQuestion,
+    outcome: 'yes' | 'no',
+    effect: PolicyEffectDescriptor
+): void {
     const { macroField } = effect;
 
     if (macroField === 'regulatoryEnvironment') {

@@ -24,7 +24,7 @@ export const POLICY_QUESTIONS_HUMANOID_1_PER_1: PolicyQuestion[] = [
             {
                 macroField: 'globalTechProgressPolicyMultiplier',
                 type: 'macro_delta',
-                value: 0.025,
+                value: 0.041,
                 description: 'Contract rights unlock automation investment'
             }
         ],
@@ -57,7 +57,7 @@ export const POLICY_QUESTIONS_HUMANOID_1_PER_1: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_robotics',
                 type: 'macro_delta',
-                value: 0.04,
+                value: 0.066,
                 description: 'Clear liability speeds robotics adoption and R&D'
             }
         ],

@@ -19,7 +19,7 @@ export const POLICY_QUESTIONS_MARS_LANDING: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_space',
                 type: 'macro_delta',
-                value: 0.06,
+                value: 0.099,
                 description: 'Terraforming programs drive heavy space engineering'
             }
         ],
@@ -34,7 +34,7 @@ export const POLICY_QUESTIONS_MARS_LANDING: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_space',
                 type: 'macro_delta',
-                value: -0.03,
+                value: -0.04,
                 description: 'Slower off-world engineering investment without a terraforming mandate',
                 antiTechWeight: 0.55
             }
@@ -99,7 +99,7 @@ export const POLICY_QUESTIONS_MARS_LANDING: PolicyQuestion[] = [
             {
                 macroField: 'techProgressMultiplier_space',
                 type: 'macro_delta',
-                value: 0.12,
+                value: 0.198,
                 description: 'Property rights accelerate launch, mining, and logistics R&D'
             }
         ],

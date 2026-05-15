@@ -52,6 +52,8 @@ const DAILY_PROGRESS_BASE_SCALE = 122;
  */
 export const GLOBAL_MILESTONE_PROGRESS_IMPULSE_SCALE = 0.925;
 const TECH_POLICY_CLIMATE_IMPULSE_EXPONENT = 0.9;
+const MIN_TECH_POLICY_CLIMATE_IMPULSE_FACTOR = 0.27;
+const MAX_TECH_POLICY_CLIMATE_IMPULSE_FACTOR = 1.58;
 /**
  * Floor was 0.72 — too generous: even at the lowest per-category multiplier (`MIN_POLICY_TECH_MULTIPLIER = 0.25`)
  * the climate factor couldn’t drop below 0.72, so a player voting anti-tech on every question barely slowed
@@ -59,9 +61,6 @@ const TECH_POLICY_CLIMATE_IMPULSE_EXPONENT = 0.9;
  * Kept deliberately low so avg multipliers near `MIN_POLICY_TECH_MULTIPLIER` materially shrink shared impulse
  * (otherwise singularity year barely moves between all-pro vs all-anti policy runs).
  */
-const MIN_TECH_POLICY_CLIMATE_IMPULSE_FACTOR = 0.27;
-const MAX_TECH_POLICY_CLIMATE_IMPULSE_FACTOR = 1.5;
-
 /**
  * Late-game `cumulativeTechMomentumBonus` otherwise ignored policy, so an anti-tech world still
  * enjoyed the same feedback acceleration as a pro-tech one. Scale the bonus by the policy climate
@@ -430,7 +429,7 @@ function majorUnlockCooldownDays(macro: MacroState, blockedAt100Count: number): 
     const cooldownScale = clamp(1 - policyPressure * 0.6 + slowdownPressure * 0.45, 0.72, 1.75);
     const scaled = Math.round(baseCooldown * cooldownScale);
     // Enforce a stricter floor under anti-tech: backlog can accelerate, but only so far.
-    const antiTechFloor = avgMult < 0.85 ? 32 : MIN_MAJOR_UNLOCK_COOLDOWN_DAYS;
+    const antiTechFloor = avgMult < 0.85 ? 28 : MIN_MAJOR_UNLOCK_COOLDOWN_DAYS;
     return Math.max(antiTechFloor, scaled);
 }
 
