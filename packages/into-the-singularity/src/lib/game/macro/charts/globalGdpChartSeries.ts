@@ -65,7 +65,7 @@ export function buildGlobalGdpChartWithDualAxis(
         labels,
         datasets: collapseDualAxisDatasetsIfSingleUnit([
             {
-                label: 'Global GDP ($T)',
+                label: 'Global GDP',
                 data: usdData,
                 color: DEFAULT_CHART_COLOR,
                 yAxisID: 'y'

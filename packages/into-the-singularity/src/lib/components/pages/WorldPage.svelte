@@ -520,7 +520,7 @@
                         <LineChart
                             title={worldCharts.globalGdpChartData.datasets.length === 2
                                 ? 'Global GDP'
-                                : (macro.monetaryStandard === 'bitcoin' ? 'Global GDP (₿)' : 'Global GDP ($T)')}
+                                : (macro.monetaryStandard === 'bitcoin' ? 'Global GDP (₿)' : 'Global GDP')}
                             titleTooltipText={getMacroTooltip('globalGdp', macro.monetaryStandard)}
                             labels={worldCharts.globalGdpChartData.labels}
                             datasets={worldCharts.globalGdpChartData.datasets}

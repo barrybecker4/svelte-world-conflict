@@ -107,7 +107,7 @@ function chartDefinitions(): ChartDefinition[] {
         },
         {
             key: 'globalGdpChartData',
-            label: isBitcoinStandard => (isBitcoinStandard ? 'Global GDP (₿)' : 'Global GDP ($T)'),
+            label: isBitcoinStandard => (isBitcoinStandard ? 'Global GDP (₿)' : 'Global GDP'),
             getHistoryValue: historyGlobalGdpValue,
             getCurrentValue: currentGlobalGdpValue
         },

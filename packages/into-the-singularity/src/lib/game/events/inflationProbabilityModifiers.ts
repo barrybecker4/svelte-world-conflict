@@ -1,4 +1,8 @@
 import type { BlackSwanEvent, GameState } from '../types';
+import {
+    BTC_TRANSITION_HYPERINFLATION_ROLL_MULTIPLIER,
+    getBtcTransitionInflationReliefTier
+} from '../macro/btcTransitionInflationRelief';
 
 const AUSTERITY_INFLATION_FLOOR = 0.15;
 const AUSTERITY_MULTIPLIER_CAP = 4;
@@ -35,6 +39,10 @@ function getHyperinflationMultiplier(state: GameState): number {
     const hasAusterity = (state.macro.occurredEventIds ?? []).includes('austerity');
     if (hasAusterity) {
         multiplier *= HYPERINFLATION_AUSTERITY_DISCOUNT;
+    }
+    const reliefTier = getBtcTransitionInflationReliefTier(state.macro);
+    if (reliefTier !== 'none') {
+        multiplier *= BTC_TRANSITION_HYPERINFLATION_ROLL_MULTIPLIER[reliefTier];
     }
     return multiplier;
 }
