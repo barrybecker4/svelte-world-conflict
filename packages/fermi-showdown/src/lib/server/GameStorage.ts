@@ -3,13 +3,13 @@ import { KVStorage } from './KVStorage';
 import { GameStatsService } from './storage/GameStatsService';
 import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
 import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
+import { STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
 import { isFermiGameRecord } from '$lib/game/guards';
 import { advanceFermiPhases } from '$lib/game/phases';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 
 const OPEN_GAMES_KEY = 'fermi_open_games';
 const GAME_PREFIX = 'fermi_game:';
-const OPEN_GAME_MAX_AGE_MS = 20 * 60 * 1000;
 
 export class VersionConflictError extends Error {
     readonly gameId: string;
@@ -123,7 +123,7 @@ export class GameStorage {
         const recent: OpenGameInfo[] = [];
         const toPrune: string[] = [];
         for (const g of list.games) {
-            if (now - g.createdAt <= OPEN_GAME_MAX_AGE_MS) {
+            if (now - g.createdAt <= STALE_GAME_TIMEOUT_MS) {
                 recent.push(g);
             } else {
                 toPrune.push(g.gameId);
