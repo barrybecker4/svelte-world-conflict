@@ -27,6 +27,7 @@
     },
     {
         "id": "mcd-revenue",
+        "variantGroup": "mcd-revenue",
         "category": "Everyday",
         "difficulty": "easy",
         "prompt": "Roughly how many McDonald's hamburgers are sold in the whole world in one year? (order of magnitude — count beef hamburgers and cheeseburgers; rough estimate, not an official company number)",
@@ -40,6 +41,7 @@
     },
     {
         "id": "atoms-grain-sand",
+        "variantGroup": "atoms-grain-sand",
         "category": "Physics",
         "difficulty": "medium",
         "prompt": "Atoms in a single coarse (millimetre-scale) quartz sand grain (order of magnitude)",
@@ -66,6 +68,7 @@
     },
     {
         "id": "youtube-daily",
+        "variantGroup": "youtube-daily",
         "category": "Pop culture",
         "difficulty": "easy",
         "prompt": "YouTube videos uploaded per day worldwide (~2025, order of magnitude; public uploads, not views)",
@@ -79,6 +82,7 @@
     },
     {
         "id": "b747-loaded-kg",
+        "variantGroup": "b747-loaded-kg",
         "category": "Everyday",
         "difficulty": "easy",
         "prompt": "Maximum takeoff weight (MTOW) of a Boeing 747-400 (kg, order of magnitude)",
@@ -92,6 +96,7 @@
     },
     {
         "id": "piano-tuners-chicago",
+        "variantGroup": "piano-tuners-chicago",
         "category": "Surprising",
         "difficulty": "medium",
         "prompt": "Classic Fermi: how many professional piano tuners serve the Chicago metropolitan area today (~2025; order of magnitude — people whose primary job includes tuning)?",
@@ -105,6 +110,7 @@
     },
     {
         "id": "stars-milky-way",
+        "variantGroup": "stars-milky-way",
         "category": "Physics",
         "difficulty": "easy",
         "prompt": "Stars in the Milky Way galaxy (order of magnitude; fusion-powered stars — brown dwarfs add uncertainty)",
@@ -118,6 +124,7 @@
     },
     {
         "id": "grains-sand-earth",
+        "variantGroup": "grains-sand-earth",
         "category": "Geography",
         "difficulty": "hard",
         "prompt": "Grains of sand on Earth's beaches and coastal dunes (very rough order of magnitude; depends strongly on what counts as “beach” sand depth and width)",
@@ -144,6 +151,7 @@
     },
     {
         "id": "google-searches-day",
+        "variantGroup": "google-searches-day",
         "category": "Economics",
         "difficulty": "medium",
         "prompt": "Google Search queries per day worldwide (~2025, order of magnitude; web search, not all Google traffic)",
@@ -157,6 +165,7 @@
     },
     {
         "id": "speed-light-ms",
+        "variantGroup": "speed-light-ms",
         "category": "Physics",
         "difficulty": "easy",
         "prompt": "Speed of light in vacuum (m/s; exact defined value in SI since 2019)",
@@ -170,6 +179,7 @@
     },
     {
         "id": "wikipedia-articles",
+        "variantGroup": "wikipedia-articles",
         "category": "Pop culture",
         "difficulty": "medium",
         "prompt": "English Wikipedia encyclopedia articles in the article namespace (~2025, order of magnitude; not user pages or talk pages)",
@@ -313,6 +323,7 @@
     },
     {
         "id": "emails-day",
+        "variantGroup": "emails-day",
         "category": "Everyday",
         "difficulty": "medium",
         "prompt": "Business-related emails sent per day worldwide (~2025, order of magnitude; analyst-style “business email” definitions, not every personal inbox)",
