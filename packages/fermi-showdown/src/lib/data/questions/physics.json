@@ -85,7 +85,7 @@
         "variantGroup": "atoms-grain-sand",
         "category": "Physics",
         "difficulty": "easy",
-        "prompt": "Width of a typical coarse sand grain (order of magnitude, nanometres)",
+        "prompt": "Width of a typical coarse sand grain (order of magnitude, nanometres; 1 metre = 10^9 nm)",
         "truth": 500000,
         "axisMin": 1000,
         "axisMax": 100000000,

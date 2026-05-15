@@ -9,6 +9,7 @@ import type {
 } from './types';
 import { isFermiGameRecord } from './guards';
 import { getQuestionById } from './questionBank';
+import { skewQuestionAxis } from './questionAxisSkew';
 import { ANSWERING_MS, ANSWERING_OPEN_ENDED_MS, BETWEEN_ROUNDS_MS, DISCUSSION_MS, REVEAL_DWELL_MS } from './constants';
 import { accuracyScore, calibrationScore } from './scoring';
 
@@ -185,7 +186,8 @@ function loadQuestionForRound(game: GameRecord): void {
     if (!q) {
         throw new Error(`Missing question id: ${id}`);
     }
-    f.currentQuestion = { ...q };
+    const sessionKey = `${game.gameId}:${f.roundIndex}:${q.id}`;
+    f.currentQuestion = skewQuestionAxis({ ...q }, sessionKey);
     f.submissions = {};
 }
 
