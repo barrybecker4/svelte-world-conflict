@@ -419,14 +419,8 @@
                 </div>
             </div>
         </div>
-
-        <p class="axis-ends" aria-hidden="true">
-            <span>Min ({formatFermiNumber(axisMin)})</span>
-            <span>Max ({formatFermiNumber(axisMax)})</span>
-        </p>
     </div>
 
-    <p class="tap-hint" aria-hidden="true">Tap a number to see what it means in words.</p>
     <div class="readouts">
         <div class="readout">
             <span class="readout-label">Low (90%)</span>
@@ -504,7 +498,7 @@
         position: relative;
         width: 100%;
         padding-top: 1.35rem;
-        padding-bottom: 2.5rem;
+        padding-bottom: 2rem;
         touch-action: none;
         cursor: pointer;
     }
@@ -639,26 +633,6 @@
     }
     .thumb:disabled {
         cursor: not-allowed;
-    }
-    .axis-ends {
-        display: flex;
-        justify-content: space-between;
-        margin: -0.85rem 0 0;
-        padding-top: 0.15rem;
-        font-size: 0.68rem;
-        color: #71717a;
-        font-variant-numeric: tabular-nums;
-    }
-    .axis-ends span:first-child {
-        padding-left: 0.35rem;
-    }
-    .axis-ends span:last-child {
-        padding-right: 0.35rem;
-    }
-    .tap-hint {
-        margin: 0.25rem 0 0;
-        font-size: 0.7rem;
-        color: #71717a;
     }
     .readouts {
         display: grid;
