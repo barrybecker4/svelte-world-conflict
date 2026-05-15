@@ -425,7 +425,7 @@
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             Monetary Standard
-                            <MetricTooltip text="The current monetary system: Fiat (traditional currency), Transitional (mixed system), or Bitcoin (hard money standard). Bitcoin standard causes deflation and changes economic dynamics." />
+                            <MetricTooltip text={getMacroTooltip('monetaryStandard', macro.monetaryStandard)} />
                         </div>
                         <div class="text-base font-semibold capitalize flex items-center gap-2">
                             {macro.monetaryStandard === 'bitcoin' ? '₿' : macro.monetaryStandard === 'transitional' ? '⚡' : '$'}
@@ -435,7 +435,7 @@
                     <div>
                         <div class="text-xs text-gray-400 flex items-center">
                             Market Sentiment
-                            <MetricTooltip text="Overall investor confidence and market mood on a scale of 0-100. Higher sentiment boosts asset prices and company valuations." />
+                            <MetricTooltip text={getMacroTooltip('marketSentiment', macro.monetaryStandard)} />
                         </div>
                         <div class="text-base font-semibold">
                             {(macro.marketSentiment * 100).toFixed(0)}/100
@@ -445,7 +445,7 @@
                         <div>
                             <div class="text-xs text-gray-400 flex items-center">
                                 Bitcoin Adoption
-                                <MetricTooltip text="The percentage of the global economy using Bitcoin as a monetary standard. Higher adoption accelerates the transition to Bitcoin standard." />
+                                <MetricTooltip text={getMacroTooltip('bitcoinAdoption', macro.monetaryStandard)} />
                             </div>
                             <div class="text-base font-semibold">
                                 {macro.bitcoinAdoption.toFixed(1)}%
@@ -454,7 +454,7 @@
                         <div>
                             <div class="text-xs text-gray-400 flex items-center">
                                 Fiat Confidence
-                                <MetricTooltip text="Public confidence in traditional fiat currency on a scale of 0-100. Lower confidence accelerates Bitcoin adoption and transition to Bitcoin standard." />
+                                <MetricTooltip text={getMacroTooltip('fiatConfidence', macro.monetaryStandard)} />
                             </div>
                             <div class="text-base font-semibold">
                                 {macro.fiatConfidence.toFixed(1)}/100
