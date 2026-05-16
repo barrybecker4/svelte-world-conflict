@@ -1,0 +1,385 @@
+<script lang="ts">
+    import { onMount, onDestroy } from 'svelte';
+    import { page } from '$app/stores';
+    import { goto } from '$app/navigation';
+    import {
+        LoadingState,
+        Button,
+        GameInfoHeader,
+        PlayerSlotCard,
+        WaitingRoomStatusMessage
+    } from 'shared-ui';
+    import { WebSocketClient } from 'multiplayer-framework/client';
+    import { createClientStorage } from 'multiplayer-framework/shared';
+    import { GameApiClient } from '$lib/GameApiClient';
+    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+    import { getScenarioById } from '$lib/game/scenarioBank';
+    import { useDndSession } from '$lib/client/composables/useDndSession';
+    import type { GameRecord } from '$lib/game/types';
+    import ChatPanel from '$lib/components/ChatPanel.svelte';
+    import CharacterSheetView from '$lib/components/CharacterSheet.svelte';
+    import PartySheets from '$lib/components/PartySheets.svelte';
+    import SceneImage from '$lib/components/SceneImage.svelte';
+    import DMStatus from '$lib/components/DMStatus.svelte';
+    import PauseControls from '$lib/components/PauseControls.svelte';
+
+    const storage = createClientStorage({ prefix: 'dnd_' });
+    const WAITING_POLL_MS = 2000;
+    const PLAYING_POLL_MS = 2500;
+
+    type UiPhase = 'loading' | 'waiting' | 'playing' | 'error';
+
+    const gameId = $derived($page.params.gameId as string);
+
+    let uiPhase = $state<UiPhase>('loading');
+    let game = $state<GameRecord | null>(null);
+    let playerSlot = $state(0);
+    let streamingText = $state('');
+    let dmThinking = $state(false);
+    let sessionConnected = $state(false);
+    let playWsConnected = $state(false);
+    let sceneUrl = $state<string | null>(null);
+    let loadError = $state<string | null>(null);
+    let wsConnected = $state(false);
+    let sessionConnectError = $state<string | null>(null);
+
+    let lobbyWsClient: WebSocketClient<GameRecord> | null = null;
+    let playWsClient: WebSocketClient<GameRecord> | null = null;
+    let waitingPollId: ReturnType<typeof setInterval> | null = null;
+    let playingPollId: ReturnType<typeof setInterval> | null = null;
+
+    const joinedCount = $derived(game?.players.filter((p) => p.name.trim()).length ?? 0);
+    const scenarioTitle = $derived(
+        game ? (getScenarioById(game.dnd.scenarioId)?.title ?? 'Adventure') : ''
+    );
+    const ownSheet = $derived(game?.dnd.sheets[String(playerSlot)]);
+
+    const session = useDndSession(() => String(playerSlot), {
+        onGameUpdate: (g) => {
+            applyGameState(g);
+            if (g.status === 'ACTIVE' && uiPhase === 'waiting') {
+                void enterPlayingPhase(g);
+            }
+        },
+        onChatAppended: (m) => {
+            if (game) {
+                game = {
+                    ...game,
+                    dnd: { ...game.dnd, chatTail: [...game.dnd.chatTail, m] }
+                };
+            }
+            dmThinking = true;
+        },
+        onDmToken: (t) => {
+            streamingText += t;
+        },
+        onDmEnd: (m) => {
+            if (game) {
+                game = {
+                    ...game,
+                    dnd: { ...game.dnd, chatTail: [...game.dnd.chatTail, m] }
+                };
+            }
+            streamingText = '';
+            dmThinking = false;
+        },
+        onSceneImage: (url) => {
+            sceneUrl = url;
+        },
+        onResumed: (g) => {
+            game = g;
+        },
+        onConnected: () => {
+            sessionConnected = true;
+            sessionConnectError = null;
+        },
+        onDisconnected: () => (sessionConnected = false)
+    });
+
+    function applyGameState(g: GameRecord): void {
+        game = g;
+        dmThinking = false;
+        streamingText = '';
+    }
+
+    async function connectSession(): Promise<void> {
+        sessionConnectError = null;
+        session.disconnect();
+        try {
+            await session.connect(gameId);
+        } catch (e) {
+            sessionConnectError =
+                e instanceof Error ? e.message : 'Session connection failed';
+            console.warn('[DndGame] Session WebSocket failed:', e);
+        }
+    }
+
+    const tableConnected = $derived(sessionConnected || playWsConnected);
+
+    async function enterPlayingPhase(g: GameRecord): Promise<void> {
+        stopWaitingPoll();
+        disconnectLobbyWebSocket();
+        applyGameState(g);
+        uiPhase = 'playing';
+        connectPlayWebSocket();
+        startPlayingPoll();
+        if (g.status === 'ACTIVE') {
+            await connectSession();
+        }
+    }
+
+    function getSlotInfo(slotIndex: number) {
+        if (!game) return { type: 'disabled' as const, name: '', canJoin: false, color: '#6b7280' };
+        const p = game.players.find((x) => x.slotIndex === slotIndex);
+        if (!p?.name.trim()) {
+            return {
+                type: 'open' as const,
+                name: 'Empty',
+                canJoin: false,
+                color: '#10b981',
+                isCurrentPlayer: false
+            };
+        }
+        return {
+            type: slotIndex === game.hostSlotIndex ? ('creator' as const) : ('taken' as const),
+            name: p.name,
+            canJoin: false,
+            color: p.color,
+            isCurrentPlayer: playerSlot === slotIndex
+        };
+    }
+
+    async function loadGame(opts?: { silent?: boolean }) {
+        const silent = opts?.silent === true;
+        if (!silent) {
+            uiPhase = 'loading';
+            loadError = null;
+        }
+        try {
+            const g = await GameApiClient.getGameState(gameId, playerSlot);
+            if (g.status === 'PENDING') {
+                game = g;
+                uiPhase = 'waiting';
+                connectLobbyWebSocket();
+                startWaitingPoll();
+                return;
+            }
+            if (g.status === 'ACTIVE' || g.status === 'PAUSED') {
+                await enterPlayingPhase(g);
+                return;
+            }
+            if (!silent) {
+                loadError = `Unexpected game status: ${g.status}`;
+                uiPhase = 'error';
+            }
+        } catch (e) {
+            if (!silent) {
+                loadError = e instanceof Error ? e.message : 'Failed to load';
+                uiPhase = 'error';
+            }
+        }
+    }
+
+    function connectLobbyWebSocket() {
+        if (typeof window === 'undefined' || lobbyWsClient) return;
+        lobbyWsClient = new WebSocketClient<GameRecord>(WEBSOCKET_CONFIG, String(playerSlot));
+        lobbyWsClient.onConnectionChange((c) => (wsConnected = c));
+        lobbyWsClient.onGameUpdate(() => loadGame({ silent: true }).catch(() => {}));
+        lobbyWsClient.onGameStarted(() => loadGame({ silent: true }).catch(() => {}));
+        lobbyWsClient.connect(gameId).catch(() => {});
+    }
+
+    function disconnectLobbyWebSocket() {
+        lobbyWsClient?.disconnect();
+        lobbyWsClient = null;
+        if (!playWsClient) wsConnected = false;
+    }
+
+    function connectPlayWebSocket() {
+        if (typeof window === 'undefined' || playWsClient) return;
+        playWsClient = new WebSocketClient<GameRecord>(WEBSOCKET_CONFIG, String(playerSlot));
+        playWsClient.onConnectionChange((c) => {
+            playWsConnected = c;
+            wsConnected = c;
+        });
+        playWsClient.onGameUpdate((data) => {
+            const g = data as GameRecord;
+            applyGameState(g);
+        });
+        playWsClient.onGameStarted((data) => {
+            if (data && typeof data === 'object' && 'gameId' in data) {
+                applyGameState(data as GameRecord);
+            }
+        });
+        playWsClient.connect(gameId).catch(() => {});
+    }
+
+    function disconnectPlayWebSocket() {
+        playWsClient?.disconnect();
+        playWsClient = null;
+        playWsConnected = false;
+        if (!lobbyWsClient) wsConnected = false;
+    }
+
+    function startPlayingPoll() {
+        stopPlayingPoll();
+        if (typeof window === 'undefined') return;
+        playingPollId = setInterval(() => loadGame({ silent: true }), PLAYING_POLL_MS);
+    }
+
+    function stopPlayingPoll() {
+        if (playingPollId !== null) {
+            clearInterval(playingPollId);
+            playingPollId = null;
+        }
+    }
+
+    function startWaitingPoll() {
+        stopWaitingPoll();
+        if (typeof window === 'undefined') return;
+        waitingPollId = setInterval(() => loadGame({ silent: true }), WAITING_POLL_MS);
+    }
+
+    function stopWaitingPoll() {
+        if (waitingPollId !== null) {
+            clearInterval(waitingPollId);
+            waitingPollId = null;
+        }
+    }
+
+    onMount(async () => {
+        const creator = storage.loadGameCreator(gameId);
+        if (creator?.playerSlotIndex != null) {
+            playerSlot = creator.playerSlotIndex;
+        }
+        await loadGame();
+    });
+
+    onDestroy(() => {
+        stopWaitingPoll();
+        stopPlayingPoll();
+        disconnectLobbyWebSocket();
+        disconnectPlayWebSocket();
+        session.disconnect();
+    });
+
+    async function handleSend(text: string, kind: 'speech' | 'action' | 'ooc') {
+        if (game?.status !== 'ACTIVE') return;
+        session.sendChat(gameId, text, kind);
+    }
+
+    async function handlePause() {
+        session.requestPause(gameId);
+        await GameApiClient.pauseGame(gameId);
+        await loadGame({ silent: true });
+    }
+
+    async function handleResume() {
+        const g = await GameApiClient.resumeGame(gameId);
+        applyGameState(g);
+        await connectSession();
+    }
+</script>
+
+{#if uiPhase === 'loading'}
+    <div class="game-page">
+        <LoadingState loading={true} loadingText="Loading adventure…" />
+    </div>
+{:else if uiPhase === 'error'}
+    <div class="game-page">
+        <p class="err">{loadError}</p>
+        <Button variant="secondary" onclick={() => goto('/')}>Back</Button>
+    </div>
+{:else if uiPhase === 'waiting' && game}
+    <div class="game-page waiting">
+        <GameInfoHeader
+            {gameId}
+            playerCount={joinedCount}
+            maxPlayers={game.maxPlayers}
+            isConnected={wsConnected}
+            headline={scenarioTitle}
+        />
+        <WaitingRoomStatusMessage
+            openSlotsCount={game.maxPlayers - joinedCount}
+            {gameId}
+            waitingText="The adventure begins when every seat is filled. Share the game ID so friends can join from the lobby."
+        />
+        <div class="slots">
+            {#each Array.from({ length: game.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
+                <PlayerSlotCard {slotIndex} slotInfo={getSlotInfo(slotIndex)} />
+            {/each}
+        </div>
+        <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
+    </div>
+{:else if uiPhase === 'playing' && game}
+    <main class="mx-auto flex h-[min(100vh,900px)] max-w-6xl flex-col gap-3 p-4">
+        <header class="flex flex-wrap items-center justify-between gap-2">
+            <h1 class="text-lg font-bold text-amber-100">{scenarioTitle} · {game.gameId}</h1>
+            <DMStatus thinking={dmThinking} connected={tableConnected} />
+            <PauseControls status={game.status} onPause={handlePause} onResume={handleResume} />
+        </header>
+        {#if sessionConnectError && !sessionConnected}
+            <p class="session-warn">
+                Live DM connection unavailable ({sessionConnectError}). Game state still syncs via the
+                multiplayer worker. Run <code>npm run dev:dnd-session</code> from the repo root for chat and
+                narration, then retry.
+                <Button variant="ghost" size="sm" onclick={() => connectSession()}>Retry DM connection</Button>
+            </p>
+        {/if}
+
+        <SceneImage url={sceneUrl ?? game.dnd.pendingImage?.url} />
+
+        <div class="grid min-h-0 flex-1 gap-3 md:grid-cols-[1fr_280px]">
+            <ChatPanel
+                messages={game.dnd.chatTail}
+                {streamingText}
+                disabled={game.status !== 'ACTIVE'}
+                onSend={handleSend}
+            />
+            <aside class="space-y-3 overflow-y-auto">
+                {#if ownSheet}
+                    <CharacterSheetView sheet={ownSheet} emphasized />
+                {/if}
+                <PartySheets sheets={game.dnd.sheets} ownSlot={playerSlot} />
+            </aside>
+        </div>
+    </main>
+{/if}
+
+<style>
+    .game-page {
+        min-height: 100vh;
+        padding: 1.25rem;
+        max-width: 40rem;
+        margin: 0 auto;
+        color: #f5f5f4;
+    }
+    .game-page.waiting {
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+    }
+    .err {
+        color: #f87171;
+        margin-bottom: 1rem;
+    }
+    .slots {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        justify-content: center;
+    }
+    .session-warn {
+        margin: 0;
+        padding: 0.6rem 0.75rem;
+        border-radius: 0.5rem;
+        border: 1px solid #b45309;
+        background: rgba(180, 83, 9, 0.15);
+        color: #fcd34d;
+        font-size: 0.85rem;
+        line-height: 1.45;
+    }
+    .session-warn code {
+        font-size: 0.8em;
+    }
+</style>

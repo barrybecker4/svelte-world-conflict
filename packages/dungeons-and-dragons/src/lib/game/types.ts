@@ -1,0 +1,137 @@
+export type GameStatus = 'PENDING' | 'ACTIVE' | 'PAUSED' | 'COMPLETED';
+
+export type EventKind = 'combat' | 'discovery' | 'social' | 'travel' | 'loot';
+
+export interface Abilities {
+    STR: number;
+    DEX: number;
+    CON: number;
+    INT: number;
+    WIS: number;
+    CHA: number;
+}
+
+export interface Item {
+    id: string;
+    name: string;
+    quantity?: number;
+    description?: string;
+}
+
+export interface Spell {
+    id: string;
+    name: string;
+    level: number;
+    prepared?: boolean;
+}
+
+export interface CharacterSheet {
+    id: string;
+    ownerSlot: number;
+    name: string;
+    class: string;
+    race: string;
+    level: number;
+    hp: { current: number; max: number };
+    ac: number;
+    abilities: Abilities;
+    savingThrows: string[];
+    skills: string[];
+    inventory: Item[];
+    spells: Spell[];
+    conditions: string[];
+    xp: number;
+    gold: number;
+    notes: string;
+}
+
+export interface GameEvent {
+    t: number;
+    kind: EventKind;
+    text: string;
+    actors: string[];
+}
+
+export interface EventLog {
+    compressedSummary: string;
+    recentEvents: GameEvent[];
+}
+
+export type ChatAuthor = number | 'DM';
+
+export type ChatKind = 'speech' | 'action' | 'ooc' | 'system';
+
+export interface ChatMessage {
+    id: string;
+    t: number;
+    authorSlot: ChatAuthor;
+    kind: ChatKind;
+    text: string;
+    streaming?: boolean;
+}
+
+export interface Scenario {
+    id: string;
+    title: string;
+    systemPromptIntro: string;
+    openingNarration: string;
+    suggestedClasses: string[];
+    lorePackId: string;
+    recommendedPartySize: number;
+}
+
+export interface PendingImage {
+    prompt: string;
+    status: 'pending' | 'ready' | 'failed';
+    url?: string;
+}
+
+export interface DndGameState {
+    scenarioId: string;
+    sheets: Record<string, CharacterSheet>;
+    log: EventLog;
+    chatTail: ChatMessage[];
+    pendingImage?: PendingImage;
+    pauseVotes?: Record<string, true>;
+}
+
+export interface Player {
+    slotIndex: number;
+    name: string;
+    color: string;
+    isAI?: boolean;
+}
+
+export interface GameRecord {
+    gameId: string;
+    status: GameStatus;
+    hostSlotIndex: number;
+    maxPlayers: number;
+    players: Player[];
+    dnd: DndGameState;
+    createdAt: number;
+    lastUpdateAt?: number;
+    activity?: { at: number; message: string }[];
+}
+
+export interface OpenGameInfo {
+    gameId: string;
+    status: string;
+    createdAt: number;
+    playerCount: number;
+    maxPlayers: number;
+    scenarioTitle?: string;
+    players?: Player[];
+}
+
+export interface OpenGamesList {
+    games: OpenGameInfo[];
+}
+
+export type DndOutgoingMessage =
+    | { type: 'subscribe'; gameId: string; playerId?: string }
+    | { type: 'unsubscribe'; gameId: string }
+    | { type: 'ping' }
+    | { type: 'chat'; gameId: string; playerId: string; kind: ChatKind; text: string }
+    | { type: 'pauseRequest'; gameId: string; playerId: string }
+    | { type: 'pauseAck'; gameId: string; playerId: string };

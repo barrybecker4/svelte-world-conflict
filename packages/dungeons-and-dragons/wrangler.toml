@@ -1,0 +1,24 @@
+name = "dungeons-and-dragons"
+compatibility_date = "2024-05-15"
+pages_build_output_dir = "dist"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+SESSION_WORKER_URL = "http://localhost:8788"
+
+[[kv_namespaces]]
+binding = "DND_KV"
+id = "local-dev-dnd-kv"
+preview_id = "local-dev-dnd-kv"
+
+[env.preview]
+kv_namespaces = [
+    { binding = "DND_KV", id = "local-dev-dnd-kv" }
+]
+vars = { SESSION_WORKER_URL = "https://dungeons-and-dragons-session.workers.dev" }
+
+[env.production]
+kv_namespaces = [
+    { binding = "DND_KV", id = "placeholder-dnd-kv-production" }
+]
+vars = { SESSION_WORKER_URL = "https://dungeons-and-dragons-session.workers.dev" }

@@ -1,0 +1,305 @@
+import type { DndWorkerEnv } from './env';
+import type { ChatMessage, GameRecord } from '../src/lib/game/types';
+import { createLLMProvider } from './llm/index';
+import { queryRules } from './rag/query';
+import { createImageProvider } from './image/index';
+import { loadGame, saveGame } from './gameStateClient';
+import {
+    buildDmSystemPrompt,
+    buildBookkeepingSystem,
+    buildBookkeepingUser,
+    BOOKKEEPING_SCHEMA_HINT,
+    selectHistoryForPrompt
+} from './prompts';
+import { parseImageTag, batchNarrativeTokens } from './parseImageTag';
+import { parseBookkeepingDiff, parseCompressedSummary } from '../src/lib/game/bookkeeping';
+import { applyBookkeepingDiff } from '../src/lib/game/sheetUpdates';
+import { shouldCompressLog, mergeCompressedSummary } from '../src/lib/game/compressedLog';
+import { DEBOUNCE_MS } from '../src/lib/game/constants';
+import { appendChatMessage } from '../src/lib/game/chatTail';
+
+interface Session {
+    ws: WebSocket;
+    gameId: string;
+    playerId?: string;
+    lastActivity: number;
+}
+
+interface QueuedChat {
+    msg: ChatMessage;
+    gameId: string;
+}
+
+export class DndSessionDO {
+    private sessions = new Map<string, Session>();
+    private debounceTimer: ReturnType<typeof setTimeout> | null = null;
+    private pendingQueue: QueuedChat[] = [];
+    private llmInFlight = false;
+    private pauseVotes = new Set<string>();
+
+    constructor(
+        private state: DurableObjectState,
+        private env: DndWorkerEnv
+    ) {}
+
+    async fetch(request: Request): Promise<Response> {
+        const url = new URL(request.url);
+        if (url.pathname === '/websocket') {
+            return this.handleWebSocket(request);
+        }
+        if (url.pathname === '/notify' && request.method === 'POST') {
+            const body = (await request.json()) as { gameId: string; message: unknown };
+            this.broadcastToGame(body.gameId, body.message);
+            return new Response(JSON.stringify({ ok: true }), { headers: { 'Content-Type': 'application/json' } });
+        }
+        if (url.pathname === '/resume' && request.method === 'POST') {
+            const { gameId } = (await request.json()) as { gameId: string };
+            await this.resumeGame(gameId);
+            return new Response(JSON.stringify({ ok: true }), { headers: { 'Content-Type': 'application/json' } });
+        }
+        return new Response('Not found', { status: 404 });
+    }
+
+    private async handleWebSocket(request: Request): Promise<Response> {
+        const pair = new WebSocketPair();
+        const [client, server] = Object.values(pair);
+        const sessionId = crypto.randomUUID();
+        const gameId = new URL(request.url).searchParams.get('gameId') ?? '';
+
+        server.accept();
+        this.sessions.set(sessionId, { ws: server, gameId, lastActivity: Date.now() });
+
+        server.addEventListener('message', async (evt) => {
+            try {
+                const data = JSON.parse(String(evt.data)) as Record<string, unknown>;
+                await this.handleClientMessage(sessionId, data);
+            } catch {
+                this.sendToSession(sessionId, { type: 'error', message: 'Invalid message' });
+            }
+        });
+
+        server.addEventListener('close', () => {
+            this.sessions.delete(sessionId);
+        });
+
+        return new Response(null, { status: 101, webSocket: client });
+    }
+
+    private async handleClientMessage(sessionId: string, data: Record<string, unknown>): Promise<void> {
+        const session = this.sessions.get(sessionId);
+        if (!session) return;
+        session.lastActivity = Date.now();
+
+        const type = data.type as string;
+        if (type === 'subscribe') {
+            session.gameId = String(data.gameId ?? '');
+            session.playerId = data.playerId != null ? String(data.playerId) : undefined;
+            this.sendToSession(sessionId, { type: 'subscribed', gameId: session.gameId });
+            return;
+        }
+        if (type === 'ping') {
+            this.sendToSession(sessionId, { type: 'pong' });
+            return;
+        }
+        if (type === 'chat') {
+            const gameId = String(data.gameId ?? session.gameId);
+            const playerId = String(data.playerId ?? session.playerId ?? '0');
+            const text = String(data.text ?? '').trim();
+            if (!text || !gameId) return;
+            const kind = (data.kind as ChatMessage['kind']) ?? 'speech';
+            const msg: ChatMessage = {
+                id: crypto.randomUUID(),
+                t: Date.now(),
+                authorSlot: parseInt(playerId, 10),
+                kind,
+                text
+            };
+            this.broadcastToGame(gameId, { type: 'chatAppended', message: msg });
+            this.pendingQueue.push({ msg, gameId });
+            this.scheduleDebounce(gameId);
+            return;
+        }
+        if (type === 'pauseRequest') {
+            const gameId = String(data.gameId ?? session.gameId);
+            const playerId = String(data.playerId ?? session.playerId ?? '0');
+            await this.handlePauseRequest(gameId, playerId);
+            return;
+        }
+        if (type === 'pauseAck') {
+            const gameId = String(data.gameId ?? session.gameId);
+            const playerId = String(data.playerId ?? session.playerId ?? '0');
+            this.pauseVotes.add(`${gameId}:${playerId}`);
+            await this.tryCompletePause(gameId);
+        }
+    }
+
+    private scheduleDebounce(gameId: string): void {
+        if (this.debounceTimer) clearTimeout(this.debounceTimer);
+        this.debounceTimer = setTimeout(() => {
+            this.debounceTimer = null;
+            void this.flushDebounce(gameId);
+        }, DEBOUNCE_MS);
+    }
+
+    private async flushDebounce(gameId: string): Promise<void> {
+        if (this.llmInFlight) return;
+        const batch = this.pendingQueue.filter((q) => q.gameId === gameId);
+        if (!batch.length) return;
+        this.pendingQueue = this.pendingQueue.filter((q) => q.gameId !== gameId);
+        this.llmInFlight = true;
+        try {
+            await this.runDmTurn(gameId, batch.map((b) => b.msg));
+        } finally {
+            this.llmInFlight = false;
+            const more = this.pendingQueue.filter((q) => q.gameId === gameId);
+            if (more.length) this.scheduleDebounce(gameId);
+        }
+    }
+
+    private async runDmTurn(gameId: string, userBatch: ChatMessage[]): Promise<void> {
+        const game = await loadGame(this.env, gameId);
+        if (!game || game.status !== 'ACTIVE') return;
+
+        for (const m of userBatch) {
+            appendChatMessage(game.dnd, m);
+        }
+
+        const queryText = [
+            ...game.dnd.log.recentEvents.slice(-3).map((e) => e.text),
+            ...userBatch.map((m) => m.text)
+        ].join(' ');
+        const rules = await queryRules(this.env, queryText);
+        const provider = createLLMProvider(this.env);
+        const system = buildDmSystemPrompt(game, rules);
+        const history = selectHistoryForPrompt(game);
+
+        this.broadcastToGame(gameId, { type: 'dmNarrativeStart' });
+
+        let narrative = '';
+        for await (const chunk of provider.streamNarrative({ system, rules, history, userBatch })) {
+            if (chunk.type === 'text' && chunk.data) {
+                narrative += chunk.data;
+                for (const batched of batchNarrativeTokens(chunk.data)) {
+                    this.broadcastToGame(gameId, { type: 'dmNarrative', kind: 'token', text: batched });
+                }
+            }
+        }
+
+        const { clean, prompt } = parseImageTag(narrative);
+        narrative = clean;
+        const dmMsg: ChatMessage = {
+            id: crypto.randomUUID(),
+            t: Date.now(),
+            authorSlot: 'DM',
+            kind: 'system',
+            text: narrative
+        };
+        appendChatMessage(game.dnd, dmMsg);
+        this.broadcastToGame(gameId, { type: 'dmNarrativeEnd', message: dmMsg });
+
+        const playerTurns = userBatch.map((m) => `[${m.authorSlot}] ${m.text}`).join('\n');
+        try {
+            const diff = await provider.generateStructured({
+                system: buildBookkeepingSystem(),
+                user: buildBookkeepingUser(narrative, playerTurns),
+                schemaHint: BOOKKEEPING_SCHEMA_HINT,
+                parse: parseBookkeepingDiff
+            });
+            applyBookkeepingDiff(game, diff, Date.now());
+            if (diff.compressNow || shouldCompressLog(game.dnd.log)) {
+                await this.compressLog(game, provider, narrative);
+            }
+        } catch {
+            /* bookkeeping optional on failure */
+        }
+
+        try {
+            await saveGame(this.env, game, game.lastUpdateAt);
+        } catch (e) {
+            if (String(e).includes('VERSION_CONFLICT')) {
+                const fresh = await loadGame(this.env, gameId);
+                if (fresh) {
+                    for (const m of userBatch) appendChatMessage(fresh.dnd, m);
+                    appendChatMessage(fresh.dnd, dmMsg);
+                    await saveGame(this.env, fresh, fresh.lastUpdateAt);
+                    this.broadcastToGame(gameId, { type: 'gameUpdate', gameState: fresh });
+                    return;
+                }
+            }
+        }
+
+        this.broadcastToGame(gameId, { type: 'gameUpdate', gameState: game });
+
+        if (prompt) {
+            void this.generateSceneImage(gameId, prompt, game);
+        }
+    }
+
+    private async compressLog(game: GameRecord, provider: ReturnType<typeof createLLMProvider>, context: string): Promise<void> {
+        const events = game.dnd.log.recentEvents;
+        if (!events.length) return;
+        try {
+            const result = await provider.generateStructured({
+                system: 'Summarize these RPG events into one compact paragraph for the DM.',
+                user: events.map((e) => e.text).join('\n') + '\n\nLatest: ' + context,
+                schemaHint: '{ "summary": string }',
+                parse: parseCompressedSummary
+            });
+            game.dnd.log = mergeCompressedSummary(game.dnd.log, result.summary);
+        } catch {
+            /* keep events */
+        }
+    }
+
+    private async generateSceneImage(gameId: string, prompt: string, game: GameRecord): Promise<void> {
+        const images = createImageProvider(this.env, true);
+        const url = await images.generate(prompt, gameId);
+        if (url) {
+            game.dnd.pendingImage = { prompt, status: 'ready', url };
+            this.broadcastToGame(gameId, { type: 'sceneImage', url, prompt });
+        }
+    }
+
+    private async handlePauseRequest(gameId: string, playerId: string): Promise<void> {
+        this.broadcastToGame(gameId, { type: 'pauseRequested', by: playerId });
+    }
+
+    private async tryCompletePause(gameId: string): Promise<void> {
+        const game = await loadGame(this.env, gameId);
+        if (!game) return;
+        const activePlayers = game.players.filter((p) => p.name.trim() && !p.isAI).length;
+        const votesForGame = [...this.pauseVotes].filter((k) => k.startsWith(`${gameId}:`)).length;
+        if (votesForGame < Math.max(1, activePlayers - 1)) return;
+        game.status = 'PAUSED';
+        game.lastUpdateAt = Date.now();
+        await saveGame(this.env, game, game.lastUpdateAt);
+        await this.env.DND_KV.put(`dnd_game:${gameId}`, JSON.stringify(game));
+        this.broadcastToGame(gameId, { type: 'gamePaused' });
+    }
+
+    private async resumeGame(gameId: string): Promise<void> {
+        const game = await loadGame(this.env, gameId);
+        if (!game) return;
+        game.status = 'ACTIVE';
+        game.lastUpdateAt = Date.now();
+        await saveGame(this.env, game, game.lastUpdateAt);
+        this.pauseVotes.clear();
+        this.broadcastToGame(gameId, { type: 'gameResumed', game });
+    }
+
+    private broadcastToGame(gameId: string, message: unknown): void {
+        const payload = JSON.stringify(message);
+        for (const [, session] of this.sessions) {
+            if (session.gameId === gameId && session.ws.readyState === WebSocket.OPEN) {
+                session.ws.send(payload);
+            }
+        }
+    }
+
+    private sendToSession(sessionId: string, message: unknown): void {
+        const session = this.sessions.get(sessionId);
+        if (session?.ws.readyState === WebSocket.OPEN) {
+            session.ws.send(JSON.stringify(message));
+        }
+    }
+}
