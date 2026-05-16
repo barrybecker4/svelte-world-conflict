@@ -5,6 +5,7 @@ const STRUCTURED_MODEL = 'claude-3-5-haiku-20241022';
 
 export class ClaudeProvider implements LLMProvider {
     name = 'claude';
+    readonly narrativeModel = NARRATIVE_MODEL;
 
     constructor(private apiKey: string) {}
 

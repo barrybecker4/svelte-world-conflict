@@ -1,7 +1,10 @@
 import type { LLMProvider, NarrativeChunk, NarrativeRequest, StructuredRequest } from './types';
 
+const NARRATIVE_MODEL = 'gemini-1.5-pro';
+
 export class GeminiProvider implements LLMProvider {
     name = 'gemini';
+    readonly narrativeModel = NARRATIVE_MODEL;
 
     constructor(private apiKey: string) {}
 

@@ -27,6 +27,8 @@ export interface StructuredRequest<T> {
 
 export interface LLMProvider {
     name: string;
+    /** Model id used for DM narrative streaming. */
+    narrativeModel: string;
     streamNarrative(req: NarrativeRequest): AsyncIterable<NarrativeChunk>;
     generateStructured<T>(req: StructuredRequest<T>): Promise<T>;
     embed(texts: string[]): Promise<number[][]>;

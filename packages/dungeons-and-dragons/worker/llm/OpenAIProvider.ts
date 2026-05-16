@@ -1,7 +1,10 @@
 import type { LLMProvider, NarrativeChunk, NarrativeRequest, StructuredRequest } from './types';
 
+const NARRATIVE_MODEL = 'gpt-4o';
+
 export class OpenAIProvider implements LLMProvider {
     name = 'openai';
+    readonly narrativeModel = NARRATIVE_MODEL;
 
     constructor(private apiKey: string) {}
 
@@ -14,7 +17,7 @@ export class OpenAIProvider implements LLMProvider {
                 Authorization: `Bearer ${this.apiKey}`
             },
             body: JSON.stringify({
-                model: 'gpt-4o',
+                model: NARRATIVE_MODEL,
                 stream: true,
                 messages: [
                     { role: 'system', content: req.system },

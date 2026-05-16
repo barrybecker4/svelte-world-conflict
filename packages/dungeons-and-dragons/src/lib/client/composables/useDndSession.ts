@@ -4,7 +4,7 @@ import type { ChatMessage, GameRecord } from '$lib/game/types';
 export interface DndSessionCallbacks {
     onGameUpdate?: (game: GameRecord) => void;
     onChatAppended?: (message: ChatMessage) => void;
-    onDmStart?: () => void;
+    onDmStart?: (model: string) => void;
     onDmToken?: (text: string) => void;
     onDmEnd?: (message: ChatMessage) => void;
     onDmError?: (message: string) => void;
@@ -25,8 +25,8 @@ export function useDndSession(getPlayerId: () => string, callbacks: DndSessionCa
         c.on('chatAppended', (data: { message: ChatMessage }) => {
             callbacks.onChatAppended?.(data.message);
         });
-        c.on('dmNarrativeStart', () => {
-            callbacks.onDmStart?.();
+        c.on('dmNarrativeStart', (data: { model?: string }) => {
+            callbacks.onDmStart?.(data.model ?? '');
         });
         c.on('dmNarrative', (data: { kind: string; text: string }) => {
             if (data.kind === 'token') callbacks.onDmToken?.(data.text);

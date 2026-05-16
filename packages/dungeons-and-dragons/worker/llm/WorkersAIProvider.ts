@@ -1,10 +1,11 @@
 import { logger } from 'multiplayer-framework/shared';
 import type { DndWorkerEnv } from '../env';
 import type { LLMProvider, NarrativeChunk, NarrativeRequest, StructuredRequest } from './types';
+import { DM_NARRATIVE_MAX_TOKENS } from '../../src/lib/game/constants';
+import { DEFAULT_NARRATIVE_MODEL } from '../../src/lib/game/modelLabel';
 import { coerceToNarrativeText } from './coerceNarrativeText';
 
-/** Current catalog ids — see https://developers.cloudflare.com/workers-ai/models/ */
-export const DEFAULT_NARRATIVE_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+export { DEFAULT_NARRATIVE_MODEL };
 export const DEFAULT_STRUCTURED_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast';
 export const DEFAULT_EMBED_MODEL = '@cf/baai/bge-m3';
 
@@ -21,6 +22,7 @@ export function resolveWorkersAiModels(env: Pick<
 
 export class WorkersAIProvider implements LLMProvider {
     name = 'workers-ai';
+    readonly narrativeModel: string;
     private readonly models: ReturnType<typeof resolveWorkersAiModels>;
 
     constructor(
@@ -31,6 +33,7 @@ export class WorkersAIProvider implements LLMProvider {
         > = {}
     ) {
         this.models = resolveWorkersAiModels(env);
+        this.narrativeModel = this.models.narrative;
     }
 
     async *streamNarrative(req: NarrativeRequest): AsyncIterable<NarrativeChunk> {
@@ -48,7 +51,8 @@ export class WorkersAIProvider implements LLMProvider {
                 { role: 'system', content: req.system },
                 { role: 'user', content: userContent }
             ],
-            stream: true
+            stream: true,
+            max_tokens: DM_NARRATIVE_MAX_TOKENS
         });
         logger.info('[WorkersAI] narrative_response_started', { ms: Date.now() - started });
 

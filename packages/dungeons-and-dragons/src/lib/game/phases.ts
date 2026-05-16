@@ -1,12 +1,10 @@
 import type { CharacterSheet, DndGameState, GameRecord, Player } from './types';
 import { getScenarioById } from './scenarioBank';
 import { appendChatMessage } from './chatTail';
+import { DEFAULT_NARRATIVE_MODEL } from './modelLabel';
+import { rollAbilitiesForClass } from './abilityGeneration';
 
 export { appendChatMessage };
-
-function defaultAbilities(): CharacterSheet['abilities'] {
-    return { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 };
-}
 
 export function createStarterSheet(slot: number, playerName: string, charClass: string): CharacterSheet {
     return {
@@ -18,7 +16,7 @@ export function createStarterSheet(slot: number, playerName: string, charClass: 
         level: 1,
         hp: { current: 10, max: 10 },
         ac: 12,
-        abilities: defaultAbilities(),
+        abilities: rollAbilitiesForClass(charClass),
         savingThrows: [],
         skills: [],
         inventory: [{ id: 'starter-pack', name: 'Adventuring gear', quantity: 1 }],
@@ -54,7 +52,8 @@ export function createInitialDndState(scenarioId: string, players: Player[]): Dn
                 t: now,
                 authorSlot: 'DM',
                 kind: 'system',
-                text: opening
+                text: opening,
+                model: DEFAULT_NARRATIVE_MODEL
             }
         ]
     };
