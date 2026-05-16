@@ -23,7 +23,7 @@
     gameTitle="Galactic Conflict™"
     tagline="Real-time space strategy. Conquer planets. Command armadas. Outmaneuver rivals."
     titleGradient={['#60a5fa', '#a855f7', '#ec4899', '#f59e0b']}
-    backgroundGradient="linear-gradient(135deg, rgba(2, 6, 23, 0.85), rgba(15, 23, 42, 0.65))"
+    backgroundGradient="linear-gradient(135deg, rgba(2, 6, 23, 0.70), rgba(15, 23, 42, 0.50))"
     {onPlayLobby}
     {onConfigureNewGame}
     {onHowToPlay}

@@ -29,7 +29,7 @@ export const Default: Story = {
         gameTitle: 'World Conflict',
         tagline: 'Conquer the world in this strategic multiplayer game',
         titleGradient: ['#60a5fa', '#a855f7'],
-        backgroundGradient: 'linear-gradient(135deg, rgba(2, 6, 23, 0.82), rgba(15, 23, 42, 0.55))'
+        backgroundGradient: 'linear-gradient(135deg, rgba(2, 6, 23, 0.67), rgba(15, 23, 42, 0.40))'
     },
     render: args => ({
         Component: Home,

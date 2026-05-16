@@ -22,6 +22,8 @@
     import SceneImage from '$lib/components/SceneImage.svelte';
     import DMStatus from '$lib/components/DMStatus.svelte';
     import PauseControls from '$lib/components/PauseControls.svelte';
+    import type { DmPhase } from '$lib/client/dmPhase';
+    import { DM_CLIENT_WATCHDOG_MS } from '$lib/game/constants';
 
     const storage = createClientStorage({ prefix: 'dnd_' });
     const DISCONNECT_POLL_MS = 8000;
@@ -34,7 +36,9 @@
     let game = $state<GameRecord | null>(null);
     let playerSlot = $state(0);
     let streamingText = $state('');
-    let dmThinking = $state(false);
+    let dmPhase = $state<DmPhase>('idle');
+    let dmError = $state<string | null>(null);
+    let dmTurnStartedAt = $state<number | null>(null);
     let sessionConnected = $state(false);
     let playWsConnected = $state(false);
     let sceneUrl = $state<string | null>(null);
@@ -45,6 +49,36 @@
     let lobbyWsClient: WebSocketClient<GameRecord> | null = null;
     let playWsClient: WebSocketClient<GameRecord> | null = null;
     let syncPollId: ReturnType<typeof setInterval> | null = null;
+    let dmWatchdogId: ReturnType<typeof setInterval> | null = null;
+
+    function resetDmUi(): void {
+        dmPhase = 'idle';
+        dmError = null;
+        streamingText = '';
+        dmTurnStartedAt = null;
+        stopDmWatchdog();
+    }
+
+    function startDmWatchdog(): void {
+        stopDmWatchdog();
+        dmWatchdogId = setInterval(() => {
+            if (dmPhase === 'idle' || dmPhase === 'error' || dmTurnStartedAt === null) return;
+            const elapsed = Date.now() - dmTurnStartedAt;
+            if (elapsed < DM_CLIENT_WATCHDOG_MS) return;
+            console.warn('[DndGame] DM client watchdog fired', { dmPhase, elapsed });
+            dmPhase = 'error';
+            dmError = `No DM response after ${Math.round(elapsed / 1000)}s — check session worker logs`;
+            streamingText = '';
+            stopDmWatchdog();
+        }, 5000);
+    }
+
+    function stopDmWatchdog(): void {
+        if (dmWatchdogId !== null) {
+            clearInterval(dmWatchdogId);
+            dmWatchdogId = null;
+        }
+    }
 
     const joinedCount = $derived(game?.players.filter((p) => p.name.trim()).length ?? 0);
     const scenarioTitle = $derived(
@@ -66,9 +100,17 @@
                     dnd: { ...game.dnd, chatTail: [...game.dnd.chatTail, m] }
                 };
             }
-            dmThinking = true;
+            dmError = null;
+            dmPhase = 'queued';
+            dmTurnStartedAt = Date.now();
+            startDmWatchdog();
+        },
+        onDmStart: () => {
+            dmPhase = 'preparing';
+            if (dmTurnStartedAt === null) dmTurnStartedAt = Date.now();
         },
         onDmToken: (t) => {
+            dmPhase = 'writing';
             streamingText += t;
         },
         onDmEnd: (m) => {
@@ -78,8 +120,14 @@
                     dnd: { ...game.dnd, chatTail: [...game.dnd.chatTail, m] }
                 };
             }
+            resetDmUi();
+        },
+        onDmError: (message) => {
+            console.warn('[DndGame] DM error from session worker:', message);
+            dmPhase = 'error';
+            dmError = message;
             streamingText = '';
-            dmThinking = false;
+            stopDmWatchdog();
         },
         onSceneImage: (url) => {
             sceneUrl = url;
@@ -105,8 +153,7 @@
 
     function applyGameState(g: GameRecord): void {
         game = g;
-        dmThinking = false;
-        streamingText = '';
+        resetDmUi();
     }
 
     function applyWsGameState(data: unknown): void {
@@ -269,6 +316,7 @@
 
     onDestroy(() => {
         stopSyncPoll();
+        stopDmWatchdog();
         disconnectLobbyWebSocket();
         disconnectPlayWebSocket();
         session.disconnect();
@@ -330,7 +378,12 @@
     <main class="mx-auto flex h-[min(100vh,900px)] max-w-6xl flex-col gap-3 p-4">
         <header class="flex flex-wrap items-center justify-between gap-2">
             <h1 class="text-lg font-bold text-amber-100">{scenarioTitle} · {game.gameId}</h1>
-            <DMStatus thinking={dmThinking} connected={tableConnected} />
+            <DMStatus
+                phase={dmPhase}
+                {dmError}
+                connected={tableConnected}
+                {sessionConnected}
+            />
             <PauseControls status={game.status} onPause={handlePause} onResume={handleResume} />
         </header>
         {#if sessionConnectError && !sessionConnected}
@@ -339,6 +392,12 @@
                 multiplayer worker. Run <code>npm run dev:dnd-session</code> from the repo root for chat and
                 narration, then retry.
                 <Button variant="ghost" size="sm" onclick={() => connectSession()}>Retry DM connection</Button>
+            </p>
+        {/if}
+        {#if dmPhase === 'error' && dmError}
+            <p class="dm-error" role="alert">
+                {dmError}
+                <Button variant="ghost" size="sm" onclick={() => resetDmUi()}>Dismiss</Button>
             </p>
         {/if}
 
@@ -396,5 +455,15 @@
     }
     .session-warn code {
         font-size: 0.8em;
+    }
+    .dm-error {
+        margin: 0;
+        padding: 0.6rem 0.75rem;
+        border-radius: 0.5rem;
+        border: 1px solid #b91c1c;
+        background: rgba(185, 28, 28, 0.15);
+        color: #fecaca;
+        font-size: 0.85rem;
+        line-height: 1.45;
     }
 </style>

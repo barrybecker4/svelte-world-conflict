@@ -23,7 +23,7 @@
     gameTitle="World Conflict™"
     tagline="Strategy at a global scale. Conquer territories. Outmaneuver opponents. Control the map."
     titleGradient={['#60a5fa', '#f59e0b', '#ef4444', '#a855f7']}
-    backgroundGradient="linear-gradient(135deg, rgba(2, 6, 23, 0.82), rgba(15, 23, 42, 0.55))"
+    backgroundGradient="linear-gradient(135deg, rgba(2, 6, 23, 0.67), rgba(15, 23, 42, 0.40))"
     {onPlayLobby}
     {onConfigureNewGame}
     {onHowToPlay}

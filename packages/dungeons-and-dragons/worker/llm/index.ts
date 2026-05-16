@@ -18,7 +18,7 @@ export function createLLMProvider(env: DndWorkerEnv): LLMProvider {
             if (!env.GEMINI_API_KEY) throw new Error('GEMINI_API_KEY required');
             return new GeminiProvider(env.GEMINI_API_KEY);
         default:
-            return new WorkersAIProvider(env.AI);
+            return new WorkersAIProvider(env.AI, env);
     }
 }
 
@@ -27,7 +27,7 @@ export function createEmbeddingProvider(env: DndWorkerEnv): LLMProvider {
     if (id === 'openai' && env.OPENAI_API_KEY) {
         return new OpenAIProvider(env.OPENAI_API_KEY);
     }
-    return new WorkersAIProvider(env.AI);
+    return new WorkersAIProvider(env.AI, env);
 }
 
 export type { LLMProvider, NarrativeRequest, RagSnippet } from './types';

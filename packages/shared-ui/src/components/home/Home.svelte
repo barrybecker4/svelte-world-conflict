@@ -24,7 +24,7 @@
         gameTitle,
         tagline,
         titleGradient,
-        backgroundGradient = 'linear-gradient(135deg, rgba(2, 6, 23, 0.82), rgba(15, 23, 42, 0.55))',
+        backgroundGradient = 'linear-gradient(135deg, rgba(2, 6, 23, 0.67), rgba(15, 23, 42, 0.40))',
         backgroundImageSrc = '/images/home-bg.png',
         onPlayLobby,
         onConfigureNewGame,
