@@ -2,7 +2,16 @@
     import { onMount, onDestroy, untrack } from 'svelte';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
-    import { LoadingState, Button, GameInfoHeader, PlayerSlotCard, WaitingRoomStatusMessage, ConfirmationModal } from 'shared-ui';
+    import {
+        LoadingState,
+        Button,
+        GameInfoHeader,
+        PlayerSlotCard,
+        WaitingRoomStatusMessage,
+        ConfirmationModal,
+        GameInstructionsModal
+    } from 'shared-ui';
+    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
     import { WebSocketClient } from 'multiplayer-framework/client';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
@@ -38,6 +47,7 @@
     let playingPollId: ReturnType<typeof setInterval> | null = null;
     let tickId: ReturnType<typeof setInterval> | null = null;
     let showQuitConfirm = $state(false);
+    let showInstructionsModal = $state(false);
     /** Guards against re-applying axis defaults on every poll while answering (would reset sliders). */
     let lastAnsweringDraftKey: string | null = null;
 
@@ -368,6 +378,11 @@
         return () => ro.disconnect();
     });
 
+    const myDisplayName = $derived.by(() => {
+        if (game == null || mySlotIndex === null) return undefined;
+        return game.players.find((p) => p.slotIndex === mySlotIndex)?.name;
+    });
+
     /** Quit is on the phase row except in these cases (footer Quit-only row). */
     const showStandaloneFooterQuit = $derived.by(() => {
         if (game == null || uiPhase !== 'playing') return false;
@@ -451,12 +466,20 @@
     {@const g = game}
     <div class="game-page">
         {#snippet quitGameGhost()}
-            <Button
-                variant="ghost"
-                size="sm"
-                title="Leave game (asks for confirmation)"
-                customClass="quit-inline-touch"
-                onclick={() => (showQuitConfirm = true)}>Quit</Button>
+            <div class="help-quit-aside">
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    title="How to play (tutorial)"
+                    customClass="quit-inline-touch"
+                    onclick={() => (showInstructionsModal = true)}>Help</Button>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    title="Leave game (asks for confirmation)"
+                    customClass="quit-inline-touch"
+                    onclick={() => (showQuitConfirm = true)}>Quit</Button>
+            </div>
         {/snippet}
         <GameInfoHeader
             {gameId}
@@ -677,7 +700,15 @@
         {/if}
         {#if uiPhase === 'completed'}
             <div class="quit-row quit-row--play-again">
-                <Button variant="primary" size="sm" onclick={leaveToHome}>Play again</Button>
+                <div class="help-quit-aside help-quit-aside--centered">
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        title="How to play (tutorial)"
+                        customClass="quit-inline-touch"
+                        onclick={() => (showInstructionsModal = true)}>Help</Button>
+                    <Button variant="primary" size="sm" onclick={leaveToHome}>Play again</Button>
+                </div>
             </div>
         {:else if showStandaloneFooterQuit}
             <div class="quit-row">
@@ -689,6 +720,16 @@
                     </div>
                 </div>
             </div>
+        {/if}
+        {#if showInstructionsModal}
+            <GameInstructionsModal
+                tutorialCards={TUTORIAL_CARDS}
+                gameTitle="Fermi Estimate Showdown"
+                subtitle="Calibration party game"
+                userName={myDisplayName ?? undefined}
+                oncomplete={() => (showInstructionsModal = false)}
+                onclose={() => (showInstructionsModal = false)}
+            />
         {/if}
         {#if uiPhase !== 'completed'}
             <ConfirmationModal
@@ -944,6 +985,16 @@
     }
     .primary-quit-aside {
         justify-self: end;
+    }
+    .help-quit-aside {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.35rem;
+    }
+    .help-quit-aside--centered {
+        justify-content: center;
     }
     :global(.quit-inline-touch) {
         min-height: 44px;
