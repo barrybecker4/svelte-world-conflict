@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
+import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 
 export const POST: RequestHandler = async ({ params, platform }) => {
     try {
@@ -13,6 +14,7 @@ export const POST: RequestHandler = async ({ params, platform }) => {
         game.status = 'PAUSED';
         game.lastUpdateAt = Date.now();
         await storage.saveGame(game, game.lastUpdateAt);
+        await WebSocketNotifications.gameUpdate(game);
 
         return json({ game, message: 'Game paused' });
     } catch (error) {
