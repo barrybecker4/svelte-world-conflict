@@ -1,4 +1,4 @@
-import type { CharacterSheet, DndGameState, GameRecord, Player } from './types';
+import type { CharacterSheet, DndGameState, GameRecord, Player, PlayerSetup } from './types';
 import { getScenarioById } from './scenarioBank';
 import { appendChatMessage } from './chatTail';
 import { DEFAULT_NARRATIVE_MODEL } from './modelLabel';
@@ -6,13 +6,18 @@ import { rollAbilitiesForClass } from './abilityGeneration';
 
 export { appendChatMessage };
 
-export function createStarterSheet(slot: number, playerName: string, charClass: string): CharacterSheet {
+export function createStarterSheet(
+    slot: number,
+    playerName: string,
+    charClass: string,
+    race = 'Human'
+): CharacterSheet {
     return {
         id: `sheet-${slot}`,
         ownerSlot: slot,
         name: playerName || `Adventurer ${slot + 1}`,
         class: charClass,
-        race: 'Human',
+        race,
         level: 1,
         hp: { current: 10, max: 10 },
         ac: 12,
@@ -28,7 +33,11 @@ export function createStarterSheet(slot: number, playerName: string, charClass: 
     };
 }
 
-export function createInitialDndState(scenarioId: string, players: Player[]): DndGameState {
+export function createInitialDndState(
+    scenarioId: string,
+    players: Player[],
+    playerSetups?: Record<string, PlayerSetup>
+): DndGameState {
     const scenario = getScenarioById(scenarioId);
     const suggested = scenario?.suggestedClasses ?? ['Fighter', 'Cleric', 'Rogue', 'Wizard'];
     const sheets: Record<string, CharacterSheet> = {};
@@ -36,8 +45,11 @@ export function createInitialDndState(scenarioId: string, players: Player[]): Dn
 
     for (const p of players) {
         if (!p.name.trim()) continue;
-        const cls = suggested[p.slotIndex % suggested.length] ?? 'Fighter';
-        sheets[String(p.slotIndex)] = createStarterSheet(p.slotIndex, p.name, cls);
+        const setup = playerSetups?.[String(p.slotIndex)];
+        const cls = setup?.charClass ?? suggested[p.slotIndex % suggested.length] ?? 'Fighter';
+        const race = setup?.race ?? 'Human';
+        const name = setup?.characterName?.trim() || p.name;
+        sheets[String(p.slotIndex)] = createStarterSheet(p.slotIndex, name, cls, race);
     }
 
     const opening = scenario?.openingNarration ?? 'Your adventure begins.';
@@ -78,6 +90,7 @@ export function activateGameFromLobby(game: GameRecord, now: number): void {
     game.status = 'ACTIVE';
     game.lastUpdateAt = now;
     if (!game.dnd.sheets || Object.keys(game.dnd.sheets).length === 0) {
-        game.dnd = createInitialDndState(game.dnd.scenarioId, game.players);
+        game.dnd = createInitialDndState(game.dnd.scenarioId, game.players, game.playerSetups);
+        delete game.playerSetups;
     }
 }

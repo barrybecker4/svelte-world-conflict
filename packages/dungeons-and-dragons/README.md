@@ -33,9 +33,33 @@ Workers AI uses the `[ai]` binding in `worker/wrangler.toml` (remote inference i
 
 ## SRD ingest
 
+The AI Dungeon Master grounds rulings in the **D&D 5e System Reference Document (SRD)** — the CC-BY 4.0 rules text published by Wizards of the Coast (not proprietary AD&D books). On each turn the session worker builds a short query from recent events and player messages, retrieves the most relevant SRD passages, and injects them into the DM system prompt under `RELEVANT RULES` (see `worker/rag/query.ts` and `worker/prompts.ts`).
+
+**What `npm run ingest:srd` does**
+
+1. Reads SRD markdown from `src/lib/data/srd/raw/` (e.g. `sample.md`, or a full export you add).
+2. Splits it into paragraph-sized chunks and writes `src/lib/data/srd/chunks.json` (committed; enough for local dev).
+3. Emits `scripts/srd-vectorize.ndjson` for upload to Cloudflare **Vectorize** (`RULES_INDEX`).
+
+At runtime, `queryRules` embeds the turn context with Workers AI, queries Vectorize when the binding is present, and falls back to keyword search over `chunks.json` otherwise — so local play works without a Vectorize index, but production needs one for semantic retrieval over the full corpus.
+
+**Local dev (default)**
+
 ```bash
 npm run ingest:srd -w dungeons-and-dragons
 ```
+
+Uses the checked-in `chunks.json` / `raw/sample.md` unless you replace them.
+
+**Production Vectorize**
+
+```bash
+# After ingest:srd
+wrangler vectorize create dnd-rules-index --dimensions=1024 --metric=cosine
+wrangler vectorize insert dnd-rules-index --file=packages/dungeons-and-dragons/scripts/srd-vectorize.ndjson
+```
+
+Wire the index as `RULES_INDEX` in `worker/wrangler.toml`. The NDJSON rows ship with empty `values`; embeddings are computed when you insert (Workers AI at deploy). See `src/lib/data/srd/raw/README.md` for where to place a full SRD export.
 
 See [PLAN.md](./PLAN.md) for roadmap and checklists.
 

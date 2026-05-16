@@ -1,8 +1,9 @@
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord, PlayerSetup } from '$lib/game/types';
 
 export class GameApiClient {
     static async createGame(body: {
         playerName: string;
+        playerSetup: PlayerSetup;
         maxPlayers?: number;
         scenarioId?: string;
     }): Promise<{
@@ -27,11 +28,16 @@ export class GameApiClient {
         return data.game ?? data;
     }
 
-    static async joinGame(gameId: string, playerName: string): Promise<{ game: GameRecord; playerSlotIndex: number }> {
+    static async joinGame(
+        gameId: string,
+        playerName: string,
+        playerSetup: PlayerSetup,
+        slotIndex?: number
+    ): Promise<{ game: GameRecord; playerSlotIndex: number }> {
         const res = await fetch(`/api/game/${gameId}/join`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ playerName })
+            body: JSON.stringify({ playerName, playerSetup, slotIndex })
         });
         if (!res.ok) throw new Error((await res.json()).error ?? 'Failed to join');
         return res.json();

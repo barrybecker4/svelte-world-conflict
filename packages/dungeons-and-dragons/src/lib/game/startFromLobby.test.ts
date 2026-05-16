@@ -14,9 +14,15 @@ describe('startFromLobby', () => {
     it('auto-starts when every seat is filled', () => {
         const game = createNewGameRecord('g2', 'A', 2, PLAYER_COLORS, 'sunless-citadel');
         game.players[1] = { ...game.players[1]!, name: 'B' };
+        game.playerSetups = {
+            '0': { characterName: 'A', race: 'Human', charClass: 'Fighter' },
+            '1': { characterName: 'B', race: 'Elf', charClass: 'Rogue' }
+        };
         expect(isLobbyReadyToStart(game)).toBe(true);
         expect(tryStartFromLobby(game, Date.now())).toBe(true);
         expect(game.status).toBe('ACTIVE');
+        expect(game.dnd.sheets['1']?.race).toBe('Elf');
+        expect(game.playerSetups).toBeUndefined();
     });
 
     it('leaves lobby chat empty until activation', () => {

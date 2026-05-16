@@ -1,0 +1,29 @@
+import type { PlayerSetup } from '$lib/game/types';
+import { normalizeCharacterClass, normalizeCharacterRace } from '$lib/game/characterOptions';
+
+export function validatePlayerSetup(setup: unknown): { valid: boolean; error?: string; setup?: PlayerSetup } {
+    if (!setup || typeof setup !== 'object') {
+        return { valid: false, error: 'Character setup is required' };
+    }
+
+    const raw = setup as Partial<PlayerSetup>;
+    const characterName = typeof raw.characterName === 'string' ? raw.characterName.trim() : '';
+    if (!characterName) {
+        return { valid: false, error: 'Character name is required' };
+    }
+
+    const charClass = typeof raw.charClass === 'string' ? normalizeCharacterClass(raw.charClass) : undefined;
+    if (!charClass) {
+        return { valid: false, error: 'Invalid class' };
+    }
+
+    const race = typeof raw.race === 'string' ? normalizeCharacterRace(raw.race) : undefined;
+    if (!race) {
+        return { valid: false, error: 'Invalid race' };
+    }
+
+    return {
+        valid: true,
+        setup: { characterName, charClass, race }
+    };
+}

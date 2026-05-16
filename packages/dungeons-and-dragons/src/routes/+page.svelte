@@ -7,6 +7,8 @@
     import { OpenGamesManager, type OpenGameDisplay } from '$lib/OpenGamesManager';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
+    import JoinGameDialog from '$lib/components/lobby/JoinGameDialog.svelte';
+    import type { PlayerSetup } from '$lib/game/types';
 
     const storage = createClientStorage({ prefix: 'dnd_' });
 
@@ -21,6 +23,9 @@
     let error = $state<string | null>(null);
     let wsConnected = $state(false);
     let showInstructionsModal = $state(false);
+    let showJoinDialog = $state(false);
+    let pendingJoinGameId = $state<string | null>(null);
+    let pendingJoinSlotIndex = $state<number | null>(null);
 
     let unsub: (() => void)[] = [];
 
@@ -37,6 +42,11 @@
     function initGamesManager() {
         if (gamesManager) return;
         gamesManager = new OpenGamesManager();
+        gamesManager.onJoinRequested = (gameId, slotIndex) => {
+            pendingJoinGameId = gameId;
+            pendingJoinSlotIndex = slotIndex;
+            showJoinDialog = true;
+        };
         unsub = [
             gamesManager.games.subscribe((v) => (games = v)),
             gamesManager.loading.subscribe((v) => (loading = v)),
@@ -81,19 +91,62 @@
         if (!playerName.trim() || !gameId.trim()) return;
         error = null;
         try {
-            const result = await GameApiClient.joinGame(gameId.trim(), playerName);
-            storage.saveGameCreator(gameId.trim(), {
+            const game = await GameApiClient.getGameState(gameId.trim());
+            if (game.status !== 'PENDING') {
+                if (game.status === 'ACTIVE') {
+                    await goto(`/game/${gameId.trim()}`);
+                    return;
+                }
+                throw new Error('Game is not accepting new players');
+            }
+            const slot = game.players.findIndex((p) => !p.name.trim());
+            if (slot < 0) throw new Error('Game is full');
+            pendingJoinGameId = gameId.trim();
+            pendingJoinSlotIndex = slot;
+            showJoinDialog = true;
+        } catch (e) {
+            error = e instanceof Error ? e.message : 'Failed to join game';
+        }
+    }
+
+    function clearPendingJoin() {
+        showJoinDialog = false;
+        pendingJoinGameId = null;
+        pendingJoinSlotIndex = null;
+    }
+
+    async function handleJoinDialogSubmit(playerSetup: PlayerSetup) {
+        if (!pendingJoinGameId || pendingJoinSlotIndex === null) return;
+        const gameId = pendingJoinGameId;
+        const slotIndex = pendingJoinSlotIndex;
+        clearPendingJoin();
+        error = null;
+        const accountName = playerName.trim();
+        if (!accountName) {
+            error = 'Enter your name first';
+            return;
+        }
+        try {
+            const result = await GameApiClient.joinGame(gameId, accountName, playerSetup, slotIndex);
+            storage.saveGameCreator(gameId, {
                 playerId: String(result.playerSlotIndex),
                 playerSlotIndex: result.playerSlotIndex,
-                playerName
+                playerName: playerSetup.characterName
             });
-            await goto(`/game/${gameId.trim()}`);
+            await goto(`/game/${gameId}`);
         } catch (e) {
             error = e instanceof Error ? e.message : 'Failed to join game';
         }
     }
 
 </script>
+
+<JoinGameDialog
+    isOpen={showJoinDialog}
+    {playerName}
+    onsubmit={handleJoinDialogSubmit}
+    onclose={clearPendingJoin}
+/>
 
 {#if showInstructionsModal}
     <GameInstructionsModal

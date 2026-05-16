@@ -5,25 +5,47 @@ import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { validatePlayerNameNotDuplicate } from 'multiplayer-framework/shared';
 import { tryStartFromLobby } from '$lib/game/startFromLobby';
+import { setPlayerSetup } from '$lib/game/playerSetups';
+import { validatePlayerSetup } from '$lib/server/validatePlayerSetup';
+import type { PlayerSetup } from '$lib/game/types';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
-        const body = (await request.json()) as { playerName?: string };
+        const body = (await request.json()) as {
+            playerName?: string;
+            playerSetup?: PlayerSetup;
+            slotIndex?: number;
+        };
         const playerName = (body.playerName ?? '').trim();
         if (!playerName) return json({ error: 'Player name is required' }, { status: 400 });
+
+        const setupValidation = validatePlayerSetup(body.playerSetup);
+        if (!setupValidation.valid || !setupValidation.setup) {
+            return json({ error: setupValidation.error ?? 'Invalid character setup' }, { status: 400 });
+        }
+        const playerSetup = setupValidation.setup;
 
         const storage = GameStorage.create(platform!);
         const game = await storage.getGame(params.gameId);
         if (!game) return json({ error: 'Game not found' }, { status: 404 });
         if (game.status !== 'PENDING') return json({ error: 'Game already started' }, { status: 400 });
 
-        const dup = validatePlayerNameNotDuplicate(playerName, game.players);
+        const dup = validatePlayerNameNotDuplicate(playerSetup.characterName, game.players);
         if (!dup.valid) return json({ error: dup.error ?? 'Invalid name' }, { status: 400 });
 
-        const slot = game.players.findIndex((p) => !p.name.trim());
-        if (slot < 0) return json({ error: 'Game is full' }, { status: 400 });
+        let slot = body.slotIndex;
+        if (slot === undefined || slot === null) {
+            slot = game.players.findIndex((p) => !p.name.trim());
+        }
+        if (slot < 0 || slot >= game.players.length) {
+            return json({ error: 'Game is full' }, { status: 400 });
+        }
+        if (game.players[slot]!.name.trim()) {
+            return json({ error: 'That seat is already taken' }, { status: 400 });
+        }
 
-        game.players[slot] = { ...game.players[slot], name: playerName };
+        game.players[slot] = { ...game.players[slot]!, name: playerSetup.characterName };
+        setPlayerSetup(game, slot, playerSetup);
         const started = tryStartFromLobby(game, Date.now());
         await storage.saveGame(game);
 
