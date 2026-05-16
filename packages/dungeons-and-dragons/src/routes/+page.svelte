@@ -132,7 +132,7 @@
         tagline="Tabletop adventure with an AI Dungeon Master"
         titleGradient={['#fbbf24', '#b45309']}
         backgroundImageSrc="/images/home-bg.png"
-        backgroundGradient="linear-gradient(145deg, rgba(12, 10, 9, 0.73), rgba(28, 25, 23, 0.61))"
+        backgroundGradient="linear-gradient(145deg, rgba(12, 10, 9, 0.53), rgba(28, 25, 23, 0.41))"
         onPlayLobby={goToLobby}
         onConfigureNewGame={() => goto('/configure')}
         onHowToPlay={() => (showInstructionsModal = true)}
@@ -188,7 +188,7 @@
     .home-screen-bg {
         min-height: 100vh;
         background-image:
-            linear-gradient(145deg, rgba(12, 10, 9, 0.73), rgba(28, 25, 23, 0.61)),
+            linear-gradient(145deg, rgba(12, 10, 9, 0.53), rgba(28, 25, 23, 0.41)),
             url('/images/home-bg.png');
         background-size: cover;
         background-position: center;
