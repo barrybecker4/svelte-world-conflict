@@ -13,7 +13,7 @@ export function parseImageTag(narrative: string): { clean: string; prompt: strin
     return { clean: clean.trim(), prompt };
 }
 
-export function batchNarrativeTokens(text: string, batchSize = 50): string[] {
+export function batchNarrativeTokens(text: string, batchSize = 10): string[] {
     const words = text.split(/(\s+)/);
     const batches: string[] = [];
     let current = '';

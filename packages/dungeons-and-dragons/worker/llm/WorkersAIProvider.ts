@@ -1,28 +1,62 @@
+import { logger } from 'multiplayer-framework/shared';
+import type { DndWorkerEnv } from '../env';
 import type { LLMProvider, NarrativeChunk, NarrativeRequest, StructuredRequest } from './types';
+import { coerceToNarrativeText } from './coerceNarrativeText';
 
-const NARRATIVE_MODEL = '@cf/meta/llama-3.3-70b-instruct';
-const STRUCTURED_MODEL = '@cf/meta/llama-3.1-8b-instruct';
-const EMBED_MODEL = '@cf/baai/bge-m3';
+/** Current catalog ids — see https://developers.cloudflare.com/workers-ai/models/ */
+export const DEFAULT_NARRATIVE_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+export const DEFAULT_STRUCTURED_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast';
+export const DEFAULT_EMBED_MODEL = '@cf/baai/bge-m3';
+
+export function resolveWorkersAiModels(env: Pick<
+    DndWorkerEnv,
+    'WORKERS_AI_NARRATIVE_MODEL' | 'WORKERS_AI_STRUCTURED_MODEL' | 'WORKERS_AI_EMBED_MODEL'
+>): { narrative: string; structured: string; embed: string } {
+    return {
+        narrative: env.WORKERS_AI_NARRATIVE_MODEL ?? DEFAULT_NARRATIVE_MODEL,
+        structured: env.WORKERS_AI_STRUCTURED_MODEL ?? DEFAULT_STRUCTURED_MODEL,
+        embed: env.WORKERS_AI_EMBED_MODEL ?? DEFAULT_EMBED_MODEL
+    };
+}
 
 export class WorkersAIProvider implements LLMProvider {
     name = 'workers-ai';
+    private readonly models: ReturnType<typeof resolveWorkersAiModels>;
 
-    constructor(private ai: Ai) {}
+    constructor(
+        private ai: Ai,
+        env: Pick<
+            DndWorkerEnv,
+            'WORKERS_AI_NARRATIVE_MODEL' | 'WORKERS_AI_STRUCTURED_MODEL' | 'WORKERS_AI_EMBED_MODEL'
+        > = {}
+    ) {
+        this.models = resolveWorkersAiModels(env);
+    }
 
     async *streamNarrative(req: NarrativeRequest): AsyncIterable<NarrativeChunk> {
         const userContent = buildUserContent(req);
-        const response = await this.ai.run(NARRATIVE_MODEL, {
+        const started = Date.now();
+        logger.info('[WorkersAI] narrative_request', {
+            model: this.models.narrative,
+            systemChars: req.system.length,
+            userChars: userContent.length,
+            historyMessages: req.history.length,
+            turnMessages: req.userBatch.length
+        });
+        const response = await this.ai.run(this.models.narrative, {
             messages: [
                 { role: 'system', content: req.system },
                 { role: 'user', content: userContent }
             ],
             stream: true
         });
+        logger.info('[WorkersAI] narrative_response_started', { ms: Date.now() - started });
 
         if (response && typeof (response as ReadableStream).getReader === 'function') {
             const reader = (response as ReadableStream).getReader();
             const decoder = new TextDecoder();
             let buffer = '';
+            let chunkCount = 0;
             while (true) {
                 const { done, value } = await reader.read();
                 if (done) break;
@@ -31,14 +65,22 @@ export class WorkersAIProvider implements LLMProvider {
                 buffer = lines.pop() ?? '';
                 for (const line of lines) {
                     const text = extractStreamText(line);
-                    if (text) yield { type: 'text', data: text };
+                    if (text) {
+                        chunkCount++;
+                        if (chunkCount === 1) {
+                            logger.info('[WorkersAI] narrative_first_chunk', { ms: Date.now() - started });
+                        }
+                        yield { type: 'text', data: text };
+                    }
                 }
             }
             if (buffer.trim()) {
                 const text = extractStreamText(buffer);
                 if (text) yield { type: 'text', data: text };
             }
+            logger.info('[WorkersAI] narrative_stream_done', { ms: Date.now() - started, chunkCount });
         } else {
+            logger.info('[WorkersAI] narrative_non_stream_response', { ms: Date.now() - started });
             const text = typeof response === 'string' ? response : JSON.stringify(response);
             yield { type: 'text', data: text };
         }
@@ -46,7 +88,7 @@ export class WorkersAIProvider implements LLMProvider {
     }
 
     async generateStructured<T>(req: StructuredRequest<T>): Promise<T> {
-        const response = await this.ai.run(STRUCTURED_MODEL, {
+        const response = await this.ai.run(this.models.structured, {
             messages: [
                 { role: 'system', content: req.system },
                 { role: 'user', content: `${req.user}\n\nReturn ONLY valid JSON. ${req.schemaHint}` }
@@ -62,7 +104,7 @@ export class WorkersAIProvider implements LLMProvider {
     async embed(texts: string[]): Promise<number[][]> {
         const results: number[][] = [];
         for (const text of texts) {
-            const out = await this.ai.run(EMBED_MODEL, { text: [text] });
+            const out = await this.ai.run(this.models.embed, { text: [text] });
             const vec = (out as { data?: number[][] })?.data?.[0];
             if (!vec) throw new Error('Embedding failed');
             results.push(vec);
@@ -88,14 +130,14 @@ function extractStreamText(line: string): string {
     if (!trimmed || trimmed === 'data: [DONE]') return '';
     try {
         if (trimmed.startsWith('{')) {
-            const o = JSON.parse(trimmed);
-            return o.response ?? o.text ?? '';
+            const o = JSON.parse(trimmed) as Record<string, unknown>;
+            return coerceToNarrativeText(o.response ?? o.text ?? o.content ?? '');
         }
         if (trimmed.startsWith('data:')) {
             const payload = trimmed.slice(5).trim();
             if (payload === '[DONE]') return '';
-            const o = JSON.parse(payload);
-            return o.response ?? o.text ?? '';
+            const o = JSON.parse(payload) as Record<string, unknown>;
+            return coerceToNarrativeText(o.response ?? o.text ?? o.content ?? '');
         }
     } catch {
         return trimmed;

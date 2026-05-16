@@ -152,7 +152,7 @@
         gameTitle="Nomic"
         tagline="Mutable rules — multiplayer"
         titleGradient={['#a78bfa', '#c4b5fd']}
-        backgroundGradient="linear-gradient(135deg, rgba(10, 12, 30, 0.72), rgba(22, 18, 48, 0.58))"
+        backgroundGradient="linear-gradient(135deg, rgba(10, 12, 30, 0.57), rgba(22, 18, 48, 0.43))"
         backgroundImageSrc="/images/nomic-home-bg.png"
         onPlayLobby={goToLobby}
         onConfigureNewGame={openGameConfig}

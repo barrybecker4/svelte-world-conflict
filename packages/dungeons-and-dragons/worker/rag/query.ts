@@ -1,3 +1,4 @@
+import { logger } from 'multiplayer-framework/shared';
 import type { DndWorkerEnv } from '../env';
 import type { RagSnippet } from '../llm/types';
 import { createEmbeddingProvider } from '../llm/index';
@@ -13,8 +14,10 @@ interface SrdChunk {
 const chunkMap = new Map((chunks as SrdChunk[]).map((c) => [c.id, c]));
 
 export async function queryRules(env: DndWorkerEnv, queryText: string, topK = 5): Promise<RagSnippet[]> {
+    const started = Date.now();
     const embedder = createEmbeddingProvider(env);
     const [vector] = await embedder.embed([queryText]);
+    logger.info('[DndRAG] embed_done', { ms: Date.now() - started, queryChars: queryText.length });
 
     if (env.RULES_INDEX && vector) {
         try {

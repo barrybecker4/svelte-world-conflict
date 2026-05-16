@@ -15,9 +15,16 @@ import { parseImageTag, batchNarrativeTokens } from './parseImageTag';
 import { parseBookkeepingDiff, parseCompressedSummary } from '../src/lib/game/bookkeeping';
 import { applyBookkeepingDiff } from '../src/lib/game/sheetUpdates';
 import { shouldCompressLog, mergeCompressedSummary } from '../src/lib/game/compressedLog';
-import { DEBOUNCE_MS } from '../src/lib/game/constants';
+import {
+    DEBOUNCE_MS,
+    DM_FIRST_TOKEN_TIMEOUT_MS,
+    DM_TURN_TIMEOUT_MS,
+    NARRATIVE_TOKEN_BATCH_WORDS
+} from '../src/lib/game/constants';
 import { appendChatMessage } from '../src/lib/game/chatTail';
 import { notifyMultiplayerGameUpdate } from './notifyMultiplayer';
+import { dndLog, dndWarn, dndError } from './dndLog';
+import { consumeNarrativeStream } from './consumeNarrativeStream';
 
 interface Session {
     ws: WebSocket;
@@ -95,6 +102,7 @@ export class DndSessionDO {
         if (type === 'subscribe') {
             session.gameId = String(data.gameId ?? '');
             session.playerId = data.playerId != null ? String(data.playerId) : undefined;
+            dndLog(session.gameId, 'ws_subscribe', { playerId: session.playerId, sessionId });
             this.sendToSession(sessionId, { type: 'subscribed', gameId: session.gameId });
             return;
         }
@@ -115,6 +123,13 @@ export class DndSessionDO {
                 kind,
                 text
             };
+            dndLog(gameId, 'chat_received', {
+                playerId,
+                kind,
+                chars: text.length,
+                llmInFlight: this.llmInFlight,
+                queued: this.pendingQueue.filter((q) => q.gameId === gameId).length + 1
+            });
             this.broadcastToGame(gameId, { type: 'chatAppended', message: msg });
             this.pendingQueue.push({ msg, gameId });
             this.scheduleDebounce(gameId);
@@ -136,6 +151,7 @@ export class DndSessionDO {
 
     private scheduleDebounce(gameId: string): void {
         if (this.debounceTimer) clearTimeout(this.debounceTimer);
+        dndLog(gameId, 'debounce_scheduled', { ms: DEBOUNCE_MS });
         this.debounceTimer = setTimeout(() => {
             this.debounceTimer = null;
             void this.flushDebounce(gameId);
@@ -143,23 +159,44 @@ export class DndSessionDO {
     }
 
     private async flushDebounce(gameId: string): Promise<void> {
-        if (this.llmInFlight) return;
+        if (this.llmInFlight) {
+            dndWarn(gameId, 'flush_skipped_llm_in_flight', {
+                queued: this.pendingQueue.filter((q) => q.gameId === gameId).length
+            });
+            return;
+        }
         const batch = this.pendingQueue.filter((q) => q.gameId === gameId);
         if (!batch.length) return;
         this.pendingQueue = this.pendingQueue.filter((q) => q.gameId !== gameId);
         this.llmInFlight = true;
+        dndLog(gameId, 'dm_turn_start', { messages: batch.length });
         try {
             await this.runDmTurn(gameId, batch.map((b) => b.msg));
+        } catch (e) {
+            const message = e instanceof Error ? e.message : 'DM turn failed';
+            dndError(gameId, 'dm_turn_failed', e instanceof Error ? e : message);
+            this.broadcastDmError(gameId, message);
         } finally {
             this.llmInFlight = false;
+            dndLog(gameId, 'dm_turn_end');
             const more = this.pendingQueue.filter((q) => q.gameId === gameId);
             if (more.length) this.scheduleDebounce(gameId);
         }
     }
 
+    private broadcastDmError(gameId: string, message: string): void {
+        this.broadcastToGame(gameId, { type: 'dmNarrativeError', message });
+    }
+
     private async runDmTurn(gameId: string, userBatch: ChatMessage[]): Promise<void> {
+        const turnStarted = Date.now();
         const game = await loadGame(this.env, gameId);
-        if (!game || game.status !== 'ACTIVE') return;
+        if (!game) {
+            throw new Error('Game not found');
+        }
+        if (game.status !== 'ACTIVE') {
+            throw new Error(`Game is not active (status=${game.status})`);
+        }
 
         for (const m of userBatch) {
             appendChatMessage(game.dnd, m);
@@ -169,22 +206,37 @@ export class DndSessionDO {
             ...game.dnd.log.recentEvents.slice(-3).map((e) => e.text),
             ...userBatch.map((m) => m.text)
         ].join(' ');
+        dndLog(gameId, 'rag_query_start', { queryChars: queryText.length });
+        const ragStarted = Date.now();
         const rules = await queryRules(this.env, queryText);
+        dndLog(gameId, 'rag_query_done', { ms: Date.now() - ragStarted, snippets: rules.length });
+
         const provider = createLLMProvider(this.env);
+        dndLog(gameId, 'llm_provider', { provider: provider.name });
         const system = buildDmSystemPrompt(game, rules);
         const history = selectHistoryForPrompt(game);
 
         this.broadcastToGame(gameId, { type: 'dmNarrativeStart' });
+        dndLog(gameId, 'llm_stream_start', {
+            systemChars: system.length,
+            historyMessages: history.length,
+            firstTokenTimeoutMs: DM_FIRST_TOKEN_TIMEOUT_MS,
+            totalTimeoutMs: DM_TURN_TIMEOUT_MS
+        });
 
-        let narrative = '';
-        for await (const chunk of provider.streamNarrative({ system, rules, history, userBatch })) {
-            if (chunk.type === 'text' && chunk.data) {
-                narrative += chunk.data;
-                for (const batched of batchNarrativeTokens(chunk.data)) {
-                    this.broadcastToGame(gameId, { type: 'dmNarrative', kind: 'token', text: batched });
+        let narrative = await consumeNarrativeStream(
+            gameId,
+            provider.streamNarrative({ system, rules, history, userBatch }),
+            {
+                firstTokenMs: DM_FIRST_TOKEN_TIMEOUT_MS,
+                totalMs: DM_TURN_TIMEOUT_MS,
+                onText: (text) => {
+                    for (const batched of batchNarrativeTokens(text, NARRATIVE_TOKEN_BATCH_WORDS)) {
+                        this.broadcastToGame(gameId, { type: 'dmNarrative', kind: 'token', text: batched });
+                    }
                 }
             }
-        }
+        );
 
         const { clean, prompt } = parseImageTag(narrative);
         narrative = clean;
@@ -197,8 +249,15 @@ export class DndSessionDO {
         };
         appendChatMessage(game.dnd, dmMsg);
         this.broadcastToGame(gameId, { type: 'dmNarrativeEnd', message: dmMsg });
+        dndLog(gameId, 'narrative_broadcast_done', {
+            ms: Date.now() - turnStarted,
+            chars: narrative.length,
+            hasImagePrompt: Boolean(prompt)
+        });
 
         const playerTurns = userBatch.map((m) => `[${m.authorSlot}] ${m.text}`).join('\n');
+        dndLog(gameId, 'bookkeeping_start');
+        const bookkeepingStarted = Date.now();
         try {
             const diff = await provider.generateStructured({
                 system: buildBookkeepingSystem(),
@@ -210,10 +269,16 @@ export class DndSessionDO {
             if (diff.compressNow || shouldCompressLog(game.dnd.log)) {
                 await this.compressLog(game, provider, narrative);
             }
-        } catch {
-            /* bookkeeping optional on failure */
+            dndLog(gameId, 'bookkeeping_done', { ms: Date.now() - bookkeepingStarted });
+        } catch (e) {
+            dndWarn(gameId, 'bookkeeping_failed', {
+                ms: Date.now() - bookkeepingStarted,
+                error: e instanceof Error ? e.message : String(e)
+            });
         }
 
+        dndLog(gameId, 'save_start');
+        const saveStarted = Date.now();
         try {
             await saveGame(this.env, game, game.lastUpdateAt);
         } catch (e) {
@@ -225,15 +290,20 @@ export class DndSessionDO {
                     await saveGame(this.env, fresh, fresh.lastUpdateAt);
                     this.broadcastToGame(gameId, { type: 'gameUpdate', gameState: fresh });
                     void notifyMultiplayerGameUpdate(this.env, fresh);
+                    dndLog(gameId, 'save_conflict_resolved', { ms: Date.now() - saveStarted });
                     return;
                 }
             }
+            throw e;
         }
+        dndLog(gameId, 'save_done', { ms: Date.now() - saveStarted });
 
         this.broadcastToGame(gameId, { type: 'gameUpdate', gameState: game });
         void notifyMultiplayerGameUpdate(this.env, game);
+        dndLog(gameId, 'dm_turn_complete', { ms: Date.now() - turnStarted });
 
         if (prompt) {
+            dndLog(gameId, 'scene_image_start', { promptChars: prompt.length });
             void this.generateSceneImage(gameId, prompt, game);
         }
     }

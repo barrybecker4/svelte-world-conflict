@@ -6,7 +6,12 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 LLM_PROVIDER = "workers-ai"
 EMBEDDING_PROVIDER = "workers-ai"
+# Workers AI catalog ids (see https://developers.cloudflare.com/workers-ai/models/)
+WORKERS_AI_NARRATIVE_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+WORKERS_AI_STRUCTURED_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast"
+WORKERS_AI_EMBED_MODEL = "@cf/baai/bge-m3"
 SHARED_STATE_WORKER_URL = "http://localhost:8787"
+LOG_LEVEL = "INFO"
 
 [[kv_namespaces]]
 binding = "DND_KV"

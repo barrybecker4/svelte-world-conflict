@@ -4,8 +4,10 @@ import type { ChatMessage, GameRecord } from '$lib/game/types';
 export interface DndSessionCallbacks {
     onGameUpdate?: (game: GameRecord) => void;
     onChatAppended?: (message: ChatMessage) => void;
+    onDmStart?: () => void;
     onDmToken?: (text: string) => void;
     onDmEnd?: (message: ChatMessage) => void;
+    onDmError?: (message: string) => void;
     onSceneImage?: (url: string, prompt: string) => void;
     onPaused?: () => void;
     onResumed?: (game: GameRecord) => void;
@@ -23,11 +25,17 @@ export function useDndSession(getPlayerId: () => string, callbacks: DndSessionCa
         c.on('chatAppended', (data: { message: ChatMessage }) => {
             callbacks.onChatAppended?.(data.message);
         });
+        c.on('dmNarrativeStart', () => {
+            callbacks.onDmStart?.();
+        });
         c.on('dmNarrative', (data: { kind: string; text: string }) => {
             if (data.kind === 'token') callbacks.onDmToken?.(data.text);
         });
         c.on('dmNarrativeEnd', (data: { message: ChatMessage }) => {
             callbacks.onDmEnd?.(data.message);
+        });
+        c.on('dmNarrativeError', (data: { message: string }) => {
+            callbacks.onDmError?.(data.message);
         });
         c.on('sceneImage', (data: { url: string; prompt: string }) => {
             callbacks.onSceneImage?.(data.url, data.prompt);

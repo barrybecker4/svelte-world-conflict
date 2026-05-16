@@ -107,28 +107,32 @@
 {/if}
 
 {#if view === 'name'}
-    <div class="name-screen">
-        <h1>Dungeons &amp; Dragons</h1>
-        <p class="tagline">AI Dungeon Master · async multiplayer</p>
-        <form
-            class="name-form"
-            onsubmit={(e) => {
-                e.preventDefault();
-                const input = (e.currentTarget.elements as HTMLFormControlsCollection).namedItem('name') as
-                    | HTMLInputElement
-                    | undefined;
-                if (input?.value?.trim()) handleNameSubmit(input.value.trim());
-            }}
-        >
-            <input type="text" name="name" placeholder="Your name…" bind:value={playerName} />
-            <Button variant="primary" type="submit">Continue</Button>
-        </form>
+    <div class="home-screen-bg">
+        <div class="name-screen">
+            <h1>Dungeons &amp; Dragons</h1>
+            <p class="tagline">AI Dungeon Master · async multiplayer</p>
+            <form
+                class="name-form"
+                onsubmit={(e) => {
+                    e.preventDefault();
+                    const input = (e.currentTarget.elements as HTMLFormControlsCollection).namedItem('name') as
+                        | HTMLInputElement
+                        | undefined;
+                    if (input?.value?.trim()) handleNameSubmit(input.value.trim());
+                }}
+            >
+                <input type="text" name="name" placeholder="Your name…" bind:value={playerName} />
+                <Button variant="primary" type="submit">Continue</Button>
+            </form>
+        </div>
     </div>
 {:else if view === 'home'}
     <Home
         gameTitle="Dungeons & Dragons"
         tagline="Tabletop adventure with an AI Dungeon Master"
         titleGradient={['#fbbf24', '#b45309']}
+        backgroundImageSrc="/images/home-bg.png"
+        backgroundGradient="linear-gradient(145deg, rgba(12, 10, 9, 0.73), rgba(28, 25, 23, 0.61))"
         onPlayLobby={goToLobby}
         onConfigureNewGame={() => goto('/configure')}
         onHowToPlay={() => (showInstructionsModal = true)}
@@ -181,6 +185,15 @@
 {/snippet}
 
 <style>
+    .home-screen-bg {
+        min-height: 100vh;
+        background-image:
+            linear-gradient(145deg, rgba(12, 10, 9, 0.73), rgba(28, 25, 23, 0.61)),
+            url('/images/home-bg.png');
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+    }
     .name-screen {
         min-height: 100vh;
         display: flex;
