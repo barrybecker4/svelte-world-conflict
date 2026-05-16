@@ -1,0 +1,75 @@
+import { describe, it, expect } from 'vitest';
+import {
+    findNewDmSystemMessage,
+    isDmTurnInProgress,
+    mergeChatTailDuringDmTurn
+} from './dmTurnClient';
+import type { ChatMessage } from '$lib/game/types';
+
+function msg(partial: Partial<ChatMessage> & Pick<ChatMessage, 'id' | 'text'>): ChatMessage {
+    return {
+        t: 0,
+        authorSlot: 'DM',
+        kind: 'system',
+        ...partial
+    };
+}
+
+describe('isDmTurnInProgress', () => {
+    it('is true for queued, preparing, writing', () => {
+        expect(isDmTurnInProgress('queued')).toBe(true);
+        expect(isDmTurnInProgress('preparing')).toBe(true);
+        expect(isDmTurnInProgress('writing')).toBe(true);
+    });
+
+    it('is false for idle and error', () => {
+        expect(isDmTurnInProgress('idle')).toBe(false);
+        expect(isDmTurnInProgress('error')).toBe(false);
+    });
+});
+
+describe('findNewDmSystemMessage', () => {
+    it('returns new DM system message by id', () => {
+        const prev = [msg({ id: 'a', text: 'old' })];
+        const next = [
+            ...prev,
+            msg({ id: 'b', text: 'The door opens.' })
+        ];
+        expect(findNewDmSystemMessage(prev, next)?.id).toBe('b');
+    });
+
+    it('ignores non-system DM lines', () => {
+        const prev: ChatMessage[] = [];
+        const next = [msg({ id: 'x', kind: 'speech', text: 'Hello' })];
+        expect(findNewDmSystemMessage(prev, next)).toBeNull();
+    });
+});
+
+describe('mergeChatTailDuringDmTurn', () => {
+    it('keeps longer local tail until server has new DM message', () => {
+        const player: ChatMessage = {
+            id: 'p1',
+            t: 1,
+            authorSlot: 0,
+            kind: 'speech',
+            text: 'I look around.'
+        };
+        const prev = [player];
+        const next: ChatMessage[] = [];
+        expect(mergeChatTailDuringDmTurn(prev, next)).toEqual(prev);
+    });
+
+    it('adopts server tail when a new DM system message appears', () => {
+        const player: ChatMessage = {
+            id: 'p1',
+            t: 1,
+            authorSlot: 0,
+            kind: 'speech',
+            text: 'I look around.'
+        };
+        const dm = msg({ id: 'dm1', text: 'You see a cave.' });
+        const prev = [player];
+        const next = [player, dm];
+        expect(mergeChatTailDuringDmTurn(prev, next)).toEqual(next);
+    });
+});

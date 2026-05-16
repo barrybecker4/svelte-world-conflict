@@ -1,0 +1,35 @@
+import { describe, it, expect, vi } from 'vitest';
+import { DM_NARRATIVE_MAX_TOKENS } from '../../src/lib/game/constants';
+import { WorkersAIProvider } from './WorkersAIProvider';
+import type { NarrativeRequest } from './types';
+
+describe('WorkersAIProvider', () => {
+    it('requests enough max_tokens for DM narrative (Workers AI default is 256)', async () => {
+        const run = vi.fn().mockResolvedValue(
+            new ReadableStream({
+                start(controller) {
+                    controller.enqueue(new TextEncoder().encode('data: {"response":"ok"}\n'));
+                    controller.close();
+                }
+            })
+        );
+        const provider = new WorkersAIProvider({ run } as unknown as Ai);
+        const req: NarrativeRequest = {
+            system: 'sys',
+            rules: [],
+            history: [],
+            userBatch: [{ id: '1', t: 0, authorSlot: 1, kind: 'speech', text: 'hi' }]
+        };
+
+        const chunks: string[] = [];
+        for await (const chunk of provider.streamNarrative(req)) {
+            if (chunk.type === 'text') chunks.push(String(chunk.data));
+        }
+
+        expect(run).toHaveBeenCalledWith(
+            expect.any(String),
+            expect.objectContaining({ max_tokens: DM_NARRATIVE_MAX_TOKENS, stream: true })
+        );
+        expect(chunks.join('')).toBe('ok');
+    });
+});

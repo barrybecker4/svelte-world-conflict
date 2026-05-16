@@ -23,6 +23,12 @@
     import DMStatus from '$lib/components/DMStatus.svelte';
     import PauseControls from '$lib/components/PauseControls.svelte';
     import type { DmPhase } from '$lib/client/dmPhase';
+    import {
+        findNewDmSystemMessage,
+        isDmTurnInProgress,
+        mergeChatTailDuringDmTurn
+    } from '$lib/client/dmTurnClient';
+    import type { ChatMessage } from '$lib/game/types';
     import { DM_CLIENT_WATCHDOG_MS } from '$lib/game/constants';
 
     const storage = createClientStorage({ prefix: 'dnd_' });
@@ -36,6 +42,7 @@
     let game = $state<GameRecord | null>(null);
     let playerSlot = $state(0);
     let streamingText = $state('');
+    let dmModel = $state('');
     let dmPhase = $state<DmPhase>('idle');
     let dmError = $state<string | null>(null);
     let dmTurnStartedAt = $state<number | null>(null);
@@ -55,6 +62,7 @@
         dmPhase = 'idle';
         dmError = null;
         streamingText = '';
+        dmModel = '';
         dmTurnStartedAt = null;
         stopDmWatchdog();
     }
@@ -105,8 +113,9 @@
             dmTurnStartedAt = Date.now();
             startDmWatchdog();
         },
-        onDmStart: () => {
+        onDmStart: (model) => {
             dmPhase = 'preparing';
+            if (model) dmModel = model;
             if (dmTurnStartedAt === null) dmTurnStartedAt = Date.now();
         },
         onDmToken: (t) => {
@@ -114,7 +123,7 @@
             streamingText += t;
         },
         onDmEnd: (m) => {
-            if (game) {
+            if (game && !game.dnd.chatTail.some((x) => x.id === m.id)) {
                 game = {
                     ...game,
                     dnd: { ...game.dnd, chatTail: [...game.dnd.chatTail, m] }
@@ -151,7 +160,23 @@
         }
     });
 
-    function applyGameState(g: GameRecord): void {
+    function applyGameState(g: GameRecord, opts?: { resetDm?: boolean }): void {
+        const forceReset = opts?.resetDm === true;
+        const prev = game;
+
+        if (!forceReset && isDmTurnInProgress(dmPhase) && prev) {
+            const newDm = findNewDmSystemMessage(prev.dnd.chatTail, g.dnd.chatTail);
+            game = {
+                ...g,
+                dnd: {
+                    ...g.dnd,
+                    chatTail: mergeChatTailDuringDmTurn(prev.dnd.chatTail, g.dnd.chatTail)
+                }
+            };
+            if (newDm) resetDmUi();
+            return;
+        }
+
         game = g;
         resetDmUi();
     }
@@ -167,14 +192,25 @@
 
     function needsSyncPoll(): boolean {
         if (uiPhase === 'waiting') return !wsConnected;
-        if (uiPhase === 'playing') return !sessionConnected && !playWsConnected;
+        if (uiPhase === 'playing') {
+            if (!sessionConnected && !playWsConnected) return true;
+            if (!sessionConnected && isDmTurnInProgress(dmPhase)) return true;
+        }
         return false;
+    }
+
+    function syncPollIntervalMs(): number {
+        if (uiPhase === 'playing' && !sessionConnected && isDmTurnInProgress(dmPhase)) {
+            return 3000;
+        }
+        return DISCONNECT_POLL_MS;
     }
 
     function syncPollIfNeeded(): void {
         stopSyncPoll();
         if (typeof window === 'undefined' || !needsSyncPoll()) return;
-        syncPollId = setInterval(() => loadGame({ silent: true }).catch(() => {}), DISCONNECT_POLL_MS);
+        const intervalMs = syncPollIntervalMs();
+        syncPollId = setInterval(() => loadGame({ silent: true }).catch(() => {}), intervalMs);
     }
 
     function stopSyncPoll(): void {
@@ -203,7 +239,7 @@
     async function enterPlayingPhase(g: GameRecord): Promise<void> {
         stopSyncPoll();
         disconnectLobbyWebSocket();
-        applyGameState(g);
+        applyGameState(g, { resetDm: true });
         uiPhase = 'playing';
         connectPlayWebSocket();
         if (g.status === 'ACTIVE') {
@@ -249,6 +285,10 @@
                 return;
             }
             if (g.status === 'ACTIVE' || g.status === 'PAUSED') {
+                if (silent && uiPhase === 'playing') {
+                    applyGameState(g);
+                    return;
+                }
                 await enterPlayingPhase(g);
                 return;
             }
@@ -322,8 +362,29 @@
         session.disconnect();
     });
 
+    function queueLocalPlayerMessage(text: string, kind: ChatMessage['kind']): void {
+        if (!game) return;
+        const msg: ChatMessage = {
+            id: crypto.randomUUID(),
+            t: Date.now(),
+            authorSlot: playerSlot,
+            kind,
+            text
+        };
+        game = {
+            ...game,
+            dnd: { ...game.dnd, chatTail: [...game.dnd.chatTail, msg] }
+        };
+        dmError = null;
+        dmPhase = 'queued';
+        dmTurnStartedAt = Date.now();
+        startDmWatchdog();
+        syncPollIfNeeded();
+    }
+
     async function handleSend(text: string, kind: 'speech' | 'action' | 'ooc') {
         if (game?.status !== 'ACTIVE') return;
+        if (!sessionConnected) queueLocalPlayerMessage(text, kind);
         session.sendChat(gameId, text, kind);
     }
 
@@ -375,8 +436,8 @@
         <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
     </div>
 {:else if uiPhase === 'playing' && game}
-    <main class="mx-auto flex h-[min(100vh,900px)] max-w-6xl flex-col gap-3 p-4">
-        <header class="flex flex-wrap items-center justify-between gap-2">
+    <main class="play-layout mx-auto flex max-w-6xl flex-col gap-3 overflow-hidden p-4">
+        <header class="flex shrink-0 flex-wrap items-center justify-between gap-2">
             <h1 class="text-lg font-bold text-amber-100">{scenarioTitle} · {game.gameId}</h1>
             <DMStatus
                 phase={dmPhase}
@@ -387,7 +448,7 @@
             <PauseControls status={game.status} onPause={handlePause} onResume={handleResume} />
         </header>
         {#if sessionConnectError && !sessionConnected}
-            <p class="session-warn">
+            <p class="session-warn shrink-0">
                 Live DM connection unavailable ({sessionConnectError}). Game state still syncs via the
                 multiplayer worker. Run <code>npm run dev:dnd-session</code> from the repo root for chat and
                 narration, then retry.
@@ -395,32 +456,45 @@
             </p>
         {/if}
         {#if dmPhase === 'error' && dmError}
-            <p class="dm-error" role="alert">
+            <p class="dm-error shrink-0" role="alert">
                 {dmError}
                 <Button variant="ghost" size="sm" onclick={() => resetDmUi()}>Dismiss</Button>
             </p>
         {/if}
 
-        <SceneImage url={sceneUrl ?? game.dnd.pendingImage?.url} />
-
-        <div class="grid min-h-0 flex-1 gap-3 md:grid-cols-[1fr_280px]">
-            <ChatPanel
-                messages={game.dnd.chatTail}
-                {streamingText}
-                disabled={game.status !== 'ACTIVE'}
-                onSend={handleSend}
-            />
-            <aside class="space-y-3 overflow-y-auto">
-                {#if ownSheet}
-                    <CharacterSheetView sheet={ownSheet} emphasized />
-                {/if}
-                <PartySheets sheets={game.dnd.sheets} ownSlot={playerSlot} />
+        <div
+            class="grid min-h-0 flex-1 gap-3 max-md:grid-rows-[minmax(0,1fr)_minmax(0,1fr)] md:grid-cols-[1fr_280px]"
+        >
+            <div class="flex min-h-0 min-w-0 flex-col">
+                <ChatPanel
+                    messages={game.dnd.chatTail}
+                    players={game.players}
+                    {dmModel}
+                    {streamingText}
+                    disabled={game.status !== 'ACTIVE'}
+                    onSend={handleSend}
+                />
+            </div>
+            <aside class="flex min-h-0 flex-col gap-3 overflow-hidden">
+                <div class="shrink-0">
+                    <SceneImage url={sceneUrl ?? game.dnd.pendingImage?.url} />
+                </div>
+                <div class="min-h-0 flex-1 space-y-3 overflow-y-auto">
+                    {#if ownSheet}
+                        <CharacterSheetView sheet={ownSheet} emphasized />
+                    {/if}
+                    <PartySheets sheets={game.dnd.sheets} ownSlot={playerSlot} />
+                </div>
             </aside>
         </div>
     </main>
 {/if}
 
 <style>
+    .play-layout {
+        height: min(100dvh, 900px);
+        max-height: 100dvh;
+    }
     .game-page {
         min-height: 100vh;
         padding: 1.25rem;

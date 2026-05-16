@@ -12,7 +12,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
     {
         title: 'Tips',
         content: [
-            'Use clear action posts for combat and exploration. OOC lines are for table talk and rules questions.',
+            'Use clear action posts for combat and exploration. OOC Ask lines are for table talk and rules questions.',
             'The DM uses the D&D 5e SRD for rulings. Keep party goals in mind when you act.'
         ]
     }

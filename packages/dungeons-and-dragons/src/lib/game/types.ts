@@ -67,6 +67,8 @@ export interface ChatMessage {
     authorSlot: ChatAuthor;
     kind: ChatKind;
     text: string;
+    /** Narrative LLM id for DM system messages (shown in the log). */
+    model?: string;
     streaming?: boolean;
 }
 

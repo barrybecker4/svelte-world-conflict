@@ -216,7 +216,10 @@ export class DndSessionDO {
         const system = buildDmSystemPrompt(game, rules);
         const history = selectHistoryForPrompt(game);
 
-        this.broadcastToGame(gameId, { type: 'dmNarrativeStart' });
+        this.broadcastToGame(gameId, {
+            type: 'dmNarrativeStart',
+            model: provider.narrativeModel
+        });
         dndLog(gameId, 'llm_stream_start', {
             systemChars: system.length,
             historyMessages: history.length,
@@ -245,7 +248,8 @@ export class DndSessionDO {
             t: Date.now(),
             authorSlot: 'DM',
             kind: 'system',
-            text: narrative
+            text: narrative,
+            model: provider.narrativeModel
         };
         appendChatMessage(game.dnd, dmMsg);
         this.broadcastToGame(gameId, { type: 'dmNarrativeEnd', message: dmMsg });
