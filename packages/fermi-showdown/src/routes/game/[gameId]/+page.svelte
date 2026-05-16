@@ -22,6 +22,7 @@
     import TruthLaneStrip from '$lib/components/TruthLaneStrip.svelte';
     import FermiPointsLeaderboard from '$lib/components/FermiPointsLeaderboard.svelte';
     import { describeFermiNumber, formatFermiNumber } from '$lib/game/formatNumber';
+    import { shouldShowQuestionUnit } from '$lib/game/shouldShowQuestionUnit';
     import { countOccupiedPendingSubmissions, countReadyToRevealUnacked, countRevealDwellUnacked } from '$lib/game/phases';
 
     const storage = createClientStorage({ prefix: 'fermi_' });
@@ -523,14 +524,14 @@
                         </figure>
                         <div class="question-text">
                             <h2 class="prompt">{cq.prompt}</h2>
-                            {#if cq.unit}
+                            {#if cq.unit && shouldShowQuestionUnit(cq.unit)}
                                 <p class="unit">Unit: {cq.unit}</p>
                             {/if}
                         </div>
                     </div>
                 {:else}
                     <h2 class="prompt">{cq.prompt}</h2>
-                    {#if cq.unit}
+                    {#if cq.unit && shouldShowQuestionUnit(cq.unit)}
                         <p class="unit">Unit: {cq.unit}</p>
                     {/if}
                 {/if}
