@@ -519,6 +519,7 @@
                 <LogEstimateSliders
                     axisMin={game.fermi.currentQuestion.axisMin}
                     axisMax={game.fermi.currentQuestion.axisMax}
+                    syncKey={`${game.fermi.roundIndex}:${game.fermi.currentQuestion.id}`}
                     bind:guess
                     bind:low
                     bind:high
