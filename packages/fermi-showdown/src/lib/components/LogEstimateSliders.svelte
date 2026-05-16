@@ -10,6 +10,7 @@
     let {
         axisMin,
         axisMax,
+        syncKey = '',
         guess = $bindable(1),
         low = $bindable(1),
         high = $bindable(10),
@@ -17,11 +18,59 @@
     }: {
         axisMin: number;
         axisMax: number;
+        /** When this changes (e.g. new question), half-span is re-read from low/guess/high. */
+        syncKey?: string;
         guess: number;
         low: number;
         high: number;
         disabled?: boolean;
     } = $props();
+
+    /** Desired half-width in slider steps (0–1000); may exceed usable width when the center is near an axis end. */
+    let halfSpanSteps = $state(0);
+
+    function initHalfSpanFromTriple() {
+        const sG = valueToStep(axisMin, axisMax, guess);
+        const sL = valueToStep(axisMin, axisMax, low);
+        const sH = valueToStep(axisMin, axisMax, high);
+        const wL = sG - sL;
+        const wR = sH - sG;
+        const w =
+            wL === wR
+                ? Math.max(0, Math.min(wL, sG, 1000 - sG))
+                : Math.max(0, Math.min(wL, wR, sG, 1000 - sG));
+        halfSpanSteps = w;
+        if (wL !== wR) {
+            low = stepToValue(axisMin, axisMax, sG - w);
+            high = stepToValue(axisMin, axisMax, sG + w);
+        }
+    }
+
+    $effect(() => {
+        void syncKey;
+        void axisMin;
+        void axisMax;
+        initHalfSpanFromTriple();
+    });
+
+    /** Normalize asymmetric triples from the server without changing `syncKey` (e.g. reconnect). */
+    $effect(() => {
+        void guess;
+        void low;
+        void high;
+        void axisMin;
+        void axisMax;
+        const sG = valueToStep(axisMin, axisMax, guess);
+        const sL = valueToStep(axisMin, axisMax, low);
+        const sH = valueToStep(axisMin, axisMax, high);
+        const wL = sG - sL;
+        const wR = sH - sG;
+        if (wL === wR) return;
+        const w = Math.max(0, Math.min(wL, wR, sG, 1000 - sG));
+        low = stepToValue(axisMin, axisMax, sG - w);
+        high = stepToValue(axisMin, axisMax, sG + w);
+        halfSpanSteps = w;
+    });
 
     let trackEl = $state<HTMLDivElement | null>(null);
     let dragging = $state<'low' | 'guess' | 'high' | null>(null);
@@ -154,38 +203,34 @@
     }
 
     function applyGuessFromStep(s: number) {
-        let g = stepToValue(axisMin, axisMax, s);
-        let lo = low;
-        let hi = high;
-        if (g < lo) lo = g;
-        if (g > hi) hi = g;
-        guess = Math.max(lo, Math.min(hi, g));
-        low = lo;
-        high = hi;
+        const sG = Math.max(0, Math.min(1000, Math.round(s)));
+        const wEff = Math.max(
+            0,
+            Math.min(halfSpanSteps, sG, 1000 - sG)
+        );
+        guess = stepToValue(axisMin, axisMax, sG);
+        low = stepToValue(axisMin, axisMax, sG - wEff);
+        high = stepToValue(axisMin, axisMax, sG + wEff);
     }
 
     function applyLowFromStep(s: number) {
-        let lo = stepToValue(axisMin, axisMax, s);
-        lo = Math.min(lo, high);
-        let hi = high;
-        let g = guess;
-        if (g < lo) g = lo;
-        if (g > hi) hi = g;
-        low = lo;
-        guess = g;
-        high = hi;
+        const sLRaw = Math.max(0, Math.min(1000, Math.round(s)));
+        const sG = valueToStep(axisMin, axisMax, guess);
+        const sL = Math.min(sLRaw, sG);
+        const w = Math.max(0, Math.min(sG - sL, sG, 1000 - sG));
+        halfSpanSteps = w;
+        low = stepToValue(axisMin, axisMax, sG - w);
+        high = stepToValue(axisMin, axisMax, sG + w);
     }
 
     function applyHighFromStep(s: number) {
-        let hi = stepToValue(axisMin, axisMax, s);
-        hi = Math.max(hi, low);
-        let lo = low;
-        let g = guess;
-        if (g > hi) g = hi;
-        if (g < lo) lo = g;
-        high = hi;
-        guess = g;
-        low = lo;
+        const sHRaw = Math.max(0, Math.min(1000, Math.round(s)));
+        const sG = valueToStep(axisMin, axisMax, guess);
+        const sH = Math.max(sHRaw, sG);
+        const w = Math.max(0, Math.min(sH - sG, sG, 1000 - sG));
+        halfSpanSteps = w;
+        low = stepToValue(axisMin, axisMax, sG - w);
+        high = stepToValue(axisMin, axisMax, sG + w);
     }
 
     function applyByThumb(thumb: 'low' | 'guess' | 'high', s: number) {
@@ -290,9 +335,10 @@
 
 <div class="wrap" class:disabled>
     <p class="lead">
-        One log-scale axis: <strong>low</strong> and <strong>high</strong> bound your 90% range; the
-        <strong>middle</strong> thumb is your estimate. Drag any thumb or tap the rail to nudge the
-        nearest one.
+        One log-scale axis: <strong>low</strong> and <strong>high</strong> are always equally far from
+        your <strong>estimate</strong> (in log space). Drag the outer thumbs to set how wide your
+        90% range is, drag the center to move both bounds together, or tap the rail to nudge the
+        nearest thumb.
     </p>
 
     <div class="rail-wrap">
