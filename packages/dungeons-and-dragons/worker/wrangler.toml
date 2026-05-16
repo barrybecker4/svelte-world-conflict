@@ -1,0 +1,30 @@
+name = "dungeons-and-dragons-session"
+main = "index.ts"
+compatibility_date = "2024-05-15"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+LLM_PROVIDER = "workers-ai"
+EMBEDDING_PROVIDER = "workers-ai"
+SHARED_STATE_WORKER_URL = "http://localhost:8787"
+
+[[kv_namespaces]]
+binding = "DND_KV"
+id = "local-dev-dnd-kv"
+preview_id = "local-dev-dnd-kv"
+
+[[durable_objects.bindings]]
+name = "DND_SESSION"
+class_name = "DndSessionDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DndSessionDO"]
+
+[ai]
+binding = "AI"
+
+# Vectorize is optional in local dev; RAG falls back to keyword search without it.
+# [[vectorize]]
+# binding = "RULES_INDEX"
+# index_name = "dnd-rules-index"

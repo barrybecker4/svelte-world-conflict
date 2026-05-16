@@ -9,7 +9,9 @@
   "scripts": {
     "postinstall": "node scripts/patch-svelte-types.cjs",
     "prebuild": "npm install --include=optional",
-    "build": "npm run build -w multiplayer-framework && npm run build -w world-conflict && npm run build -w fermi-showdown",
+    "build": "npm run build -w multiplayer-framework && npm run build -w world-conflict && npm run build -w fermi-showdown && npm run build -w dungeons-and-dragons",
+    "deploy:dnd-worker": "cd packages/dungeons-and-dragons/worker && wrangler deploy",
+    "dev:dnd-session": "wrangler dev -c packages/dungeons-and-dragons/worker/wrangler.toml --port 8788",
     "dev:full": "concurrently \"npm run dev:websocket\" \"npm run dev -w world-conflict\"",
     "dev:websocket": "cd packages/multiplayer-framework/src/worker && wrangler dev",
     "dev:websocket:restart": "lsof -ti:8787 | xargs kill -9 2>/dev/null; pkill -9 -f 'wrangler dev' 2>/dev/null; sleep 1; npm run dev:websocket",

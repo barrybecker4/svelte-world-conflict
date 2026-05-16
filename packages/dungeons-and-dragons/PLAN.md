@@ -1,0 +1,106 @@
+# Dungeons & Dragons (AI DM) — Living Plan
+
+## Status
+
+v1 implementation in progress — see checkboxes below.
+
+## v1 MVP checklist
+
+### Scaffold
+
+- [x] Package scaffold (`package.json`, `wrangler.toml`, SvelteKit config, app shell)
+- [x] Root `package.json` build + `deploy:dnd-worker` script
+
+### Data & Types
+
+- [x] `src/lib/game/types.ts` — CharacterSheet, EventLog, ChatMessage, Scenario, DndGameState
+- [x] Zod schemas in `bookkeeping.ts` / `sheetUpdates.ts`
+- [x] Starter scenario `data/scenarios/sunless-citadel.json`
+
+### RAG
+
+- [x] `scripts/ingest-srd.ts` — chunk + embed pipeline
+- [x] `data/srd/chunks.json` — committed chunk index
+- [x] `data/srd/raw/` — SRD excerpt for deterministic builds
+- [x] `worker/rag/query.ts` — Vectorize query + hydrate
+
+### LLM
+
+- [x] `worker/llm/types.ts` — LLMProvider interface
+- [x] `worker/llm/WorkersAIProvider.ts` (default)
+- [x] `worker/llm/ClaudeProvider.ts`
+- [x] `worker/llm/OpenAIProvider.ts`
+- [x] `worker/llm/GeminiProvider.ts`
+- [x] `worker/llm/index.ts` — factory by `env.LLM_PROVIDER`
+
+### Durable Object & Worker
+
+- [x] `worker/DndSessionDO.ts` — WS, debounce, two-call pattern, pause/resume
+- [x] `worker/index.ts` — routes `/websocket`, `/notify`
+- [x] `worker/wrangler.toml` — DndSessionDO, DND_KV, RULES_INDEX, AI binding
+
+### Image (v1 stub)
+
+- [x] `worker/image/` — interface + stub provider (live Flux in v2)
+
+### Pages API
+
+- [x] `api/game/new`, `get`, `join`, `start`, `pause`, `resume`, `player-event`
+- [x] `api/games/open`, `api/feedback`
+- [x] `GameStorage.ts` on `DND_KV` + SharedGameStateDO
+
+### Client
+
+- [x] `GameWebSocketClient.ts`, `useDndSession.ts`
+- [x] Game page + lobby UI
+
+### Tests
+
+- [x] Bookkeeping, compressed log, debounce unit tests
+
+### Docs
+
+- [x] README, ATTRIBUTION.md, CLAUDE.md update
+
+## v2 backlog
+
+- [ ] Image generation (Workers AI Flux) with `<IMAGE>` tag pipeline live
+- [ ] 3–5 bundled scenarios + scenario picker polish
+- [ ] Dice tool as server-resolved function call
+
+## v3 backlog
+
+- [ ] BYO scenario upload → Vectorize at game-create
+- [ ] Token-by-token rendering polish, typing indicators
+- [ ] Combat tracker panel
+
+## Known issues / risks
+
+- Workers AI narrative quality below Claude Sonnet; set `LLM_PROVIDER=claude` for production DM quality.
+- Vectorize index must be created and ingested before RAG works in production.
+- Concurrent debounce: messages during in-flight LLM call queue for next batch — covered by unit tests.
+
+## Decision log
+
+- **2026-05-16** — Package name `dungeons-and-dragons`; types prefixed `Dnd`; KV binding `DND_KV`.
+- **2026-05-16** — Rules corpus: D&D 5e SRD (CC-BY 4.0), not copyrighted AD&D text.
+- **2026-05-16** — Separate session worker (`dungeons-and-dragons-session`) for WebSocket + LLM; game blob on shared framework `SharedGameStateDO`.
+- **2026-05-16** — Default LLM: Workers AI; embeddings: Workers AI bge-m3.
+
+## Operational notes
+
+| Variable | Purpose |
+|----------|---------|
+| `DND_KV` | Lobby, pending games, log snapshots, stats |
+| `RULES_INDEX` | Vectorize index for SRD RAG |
+| `LLM_PROVIDER` | `workers-ai` \| `claude` \| `openai` \| `gemini` |
+| `EMBEDDING_PROVIDER` | `workers-ai` (default) |
+| `SHARED_STATE_WORKER_URL` | Framework worker HTTP base for `/state` |
+| `SESSION_WORKER_URL` | This package's session worker (WebSocket) |
+
+```bash
+npm run dev -w dungeons-and-dragons
+npm run dev:wrangler -w dungeons-and-dragons   # Pages + local KV
+npm run deploy:worker -w dungeons-and-dragons  # session worker
+npm run ingest:srd -w dungeons-and-dragons     # chunk + embed SRD
+```

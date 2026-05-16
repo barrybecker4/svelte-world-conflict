@@ -1,0 +1,32 @@
+[
+    {
+        "id": "srd-combat-1",
+        "source": "SRD",
+        "section": "Combat — The Order of Combat",
+        "text": "A typical combat encounter is a clash between two sides. The order of combat is: determine surprise, establish positions, roll initiative, take turns in initiative order, repeat until fighting stops."
+    },
+    {
+        "id": "srd-attack-1",
+        "source": "SRD",
+        "section": "Combat — Making an Attack",
+        "text": "When you make an attack, your attack roll is 1d20 + ability modifier + proficiency bonus if proficient. On a hit, you roll damage unless the rule says otherwise. A critical hit occurs when you roll a 20 on the d20."
+    },
+    {
+        "id": "srd-rest-1",
+        "source": "SRD",
+        "section": "Adventuring — Resting",
+        "text": "A short rest is at least 1 hour; you can spend Hit Dice to recover hit points. A long rest is at least 8 hours; you regain all hit points and half your Hit Dice."
+    },
+    {
+        "id": "srd-ability-1",
+        "source": "SRD",
+        "section": "Using Ability Scores",
+        "text": "Ability checks, saving throws, and attack rolls share the same basic formula: d20 + relevant ability modifier + other modifiers. The DM sets the DC based on task difficulty."
+    },
+    {
+        "id": "srd-spell-1",
+        "source": "SRD",
+        "section": "Spellcasting",
+        "text": "When you cast a spell, you expend a slot of that spell's level or higher. Some spells require concentration; you can concentrate on only one spell at a time."
+    }
+]

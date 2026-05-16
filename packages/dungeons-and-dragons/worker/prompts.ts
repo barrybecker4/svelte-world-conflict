@@ -1,0 +1,56 @@
+import type { GameRecord } from '../src/lib/game/types';
+import type { RagSnippet } from './llm/types';
+import { CHAT_HISTORY_PROMPT_MAX, RECENT_EVENTS_PROMPT_MAX } from '../src/lib/game/constants';
+import { getScenarioById } from './scenarioData';
+
+export function buildDmSystemPrompt(game: GameRecord, rules: RagSnippet[]): string {
+    const scenario = getScenarioById(game.dnd.scenarioId);
+    const party = Object.values(game.dnd.sheets)
+        .map(
+            (s) =>
+                `${s.name} (${s.race} ${s.class} L${s.level}, HP ${s.hp.current}/${s.hp.max}, AC ${s.ac}` +
+                `${s.conditions.length ? ', ' + s.conditions.join(', ') : ''})`
+        )
+        .join('\n');
+    const recent = game.dnd.log.recentEvents
+        .slice(-RECENT_EVENTS_PROMPT_MAX)
+        .map((e) => `- [${e.kind}] ${e.text}`)
+        .join('\n');
+    const ruleText = rules.map((r) => `[SRD §${r.section}]\n${r.text}`).join('\n\n');
+
+    return `You are the Dungeon Master for an AD&D-style adventure using the D&D 5e SRD ruleset.
+
+SCENARIO: ${scenario?.systemPromptIntro ?? 'A classic fantasy adventure.'}
+
+COMPRESSED HISTORY:
+${game.dnd.log.compressedSummary || '(none yet)'}
+
+RECENT EVENTS:
+${recent || '(none)'}
+
+CURRENT PARTY:
+${party || '(forming party)'}
+
+RELEVANT RULES (cite sparingly; do not paste verbatim):
+${ruleText || '(use general 5e knowledge)'}
+
+STYLE GUIDE:
+- Narrate in 2nd person plural for the party.
+- Resolve obvious dice rolls yourself; surface dramatic rolls explicitly.
+- When the scene clearly changes (new location, dramatic combat, important NPC reveal), end with a JSON tag on its own line: <IMAGE>{"prompt":"..."}</IMAGE>
+- Never modify character sheets in prose; the system handles bookkeeping.`;
+}
+
+export function selectHistoryForPrompt(game: GameRecord) {
+    return game.dnd.chatTail.slice(-CHAT_HISTORY_PROMPT_MAX);
+}
+
+export function buildBookkeepingSystem(): string {
+    return 'You extract structured game state updates from a D&D session transcript. Output only valid JSON.';
+}
+
+export function buildBookkeepingUser(narrative: string, playerTurns: string): string {
+    return `Narrative:\n"""${narrative}"""\n\nPlayer turns:\n"""${playerTurns}"""`;
+}
+
+export const BOOKKEEPING_SCHEMA_HINT = `Schema: { "deltas": [{ "sheetId": string, "hp"?: { "current"?: number, "max"?: number }, "inventoryAdd"?: [...], "inventoryRemove"?: [string], "conditionAdd"?: [string], "conditionRemove"?: [string], "xp"?: number, "gold"?: number, "notesAppend"?: string }], "events": [{ "kind": "combat"|"discovery"|"social"|"travel"|"loot", "text": string, "actors": [string] }], "compressNow"?: boolean }`;

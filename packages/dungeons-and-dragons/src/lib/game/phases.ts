@@ -1,0 +1,84 @@
+import type { CharacterSheet, DndGameState, GameRecord, Player } from './types';
+import { getScenarioById } from './scenarioBank';
+import { appendChatMessage } from './chatTail';
+
+export { appendChatMessage };
+
+function defaultAbilities(): CharacterSheet['abilities'] {
+    return { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 };
+}
+
+export function createStarterSheet(slot: number, playerName: string, charClass: string): CharacterSheet {
+    return {
+        id: `sheet-${slot}`,
+        ownerSlot: slot,
+        name: playerName || `Adventurer ${slot + 1}`,
+        class: charClass,
+        race: 'Human',
+        level: 1,
+        hp: { current: 10, max: 10 },
+        ac: 12,
+        abilities: defaultAbilities(),
+        savingThrows: [],
+        skills: [],
+        inventory: [{ id: 'starter-pack', name: 'Adventuring gear', quantity: 1 }],
+        spells: [],
+        conditions: [],
+        xp: 0,
+        gold: 10,
+        notes: ''
+    };
+}
+
+export function createInitialDndState(scenarioId: string, players: Player[]): DndGameState {
+    const scenario = getScenarioById(scenarioId);
+    const suggested = scenario?.suggestedClasses ?? ['Fighter', 'Cleric', 'Rogue', 'Wizard'];
+    const sheets: Record<string, CharacterSheet> = {};
+    const now = Date.now();
+
+    for (const p of players) {
+        if (!p.name.trim()) continue;
+        const cls = suggested[p.slotIndex % suggested.length] ?? 'Fighter';
+        sheets[String(p.slotIndex)] = createStarterSheet(p.slotIndex, p.name, cls);
+    }
+
+    const opening = scenario?.openingNarration ?? 'Your adventure begins.';
+
+    return {
+        scenarioId,
+        sheets,
+        log: { compressedSummary: '', recentEvents: [] },
+        chatTail: [
+            {
+                id: `dm-open-${now}`,
+                t: now,
+                authorSlot: 'DM',
+                kind: 'system',
+                text: opening
+            }
+        ]
+    };
+}
+
+export function isLobbyReadyToStart(game: GameRecord): boolean {
+    if (game.status !== 'PENDING') return false;
+    if (game.players.length === 0) return false;
+    return game.players.every((p) => !p.isAI && p.name.trim().length > 0);
+}
+
+export function createLobbyDndState(scenarioId: string): DndGameState {
+    return {
+        scenarioId,
+        sheets: {},
+        log: { compressedSummary: '', recentEvents: [] },
+        chatTail: []
+    };
+}
+
+export function activateGameFromLobby(game: GameRecord, now: number): void {
+    game.status = 'ACTIVE';
+    game.lastUpdateAt = now;
+    if (!game.dnd.sheets || Object.keys(game.dnd.sheets).length === 0) {
+        game.dnd = createInitialDndState(game.dnd.scenarioId, game.players);
+    }
+}

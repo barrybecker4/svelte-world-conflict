@@ -1,0 +1,253 @@
+<script lang="ts">
+    import { onMount, onDestroy } from 'svelte';
+    import { goto } from '$app/navigation';
+    import { Lobby, useLobbyWebSocket, Home, GameInstructionsModal, Button, OpenGameRow } from 'shared-ui';
+    import { createClientStorage } from 'multiplayer-framework/shared';
+    import { GameApiClient } from '$lib/GameApiClient';
+    import { OpenGamesManager, type OpenGameDisplay } from '$lib/OpenGamesManager';
+    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
+
+    const storage = createClientStorage({ prefix: 'dnd_' });
+
+    type View = 'name' | 'home' | 'lobby';
+
+    let view = $state<View>('name');
+    let showNameInput = $state(true);
+    let playerName = $state('');
+    let gamesManager = $state<OpenGamesManager | null>(null);
+    let games = $state<OpenGameDisplay[]>([]);
+    let loading = $state(true);
+    let error = $state<string | null>(null);
+    let wsConnected = $state(false);
+    let showInstructionsModal = $state(false);
+
+    let unsub: (() => void)[] = [];
+
+    useLobbyWebSocket({
+        config: WEBSOCKET_CONFIG,
+        gameIdentifier: 'dungeons-and-dragons',
+        onUpdate: () => gamesManager?.loadOpenGames(),
+        enabled: () => view === 'lobby' && !!gamesManager,
+        onConnectionChange: (connected) => {
+            if (gamesManager) gamesManager.wsConnected.set(connected);
+        }
+    });
+
+    function initGamesManager() {
+        if (gamesManager) return;
+        gamesManager = new OpenGamesManager();
+        unsub = [
+            gamesManager.games.subscribe((v) => (games = v)),
+            gamesManager.loading.subscribe((v) => (loading = v)),
+            gamesManager.error.subscribe((v) => (error = v)),
+            gamesManager.wsConnected.subscribe((v) => (wsConnected = v))
+        ];
+        gamesManager.loadOpenGames();
+    }
+
+    onMount(() => {
+        const name = storage.loadPlayerName();
+        if (name?.trim()) {
+            playerName = name.trim();
+            showNameInput = false;
+            view = 'home';
+        }
+    });
+
+    onDestroy(() => {
+        unsub.forEach((f) => f());
+        gamesManager?.destroy();
+    });
+
+    function handleNameSubmit(name: string) {
+        playerName = name.trim();
+        storage.savePlayerName(name);
+        showNameInput = false;
+        view = 'home';
+    }
+
+    function handleNameChange(name: string) {
+        playerName = name;
+        storage.savePlayerName(name);
+    }
+
+    function goToLobby() {
+        view = 'lobby';
+        initGamesManager();
+    }
+
+    async function handleJoinByGameId(gameId: string) {
+        if (!playerName.trim() || !gameId.trim()) return;
+        error = null;
+        try {
+            const result = await GameApiClient.joinGame(gameId.trim(), playerName);
+            storage.saveGameCreator(gameId.trim(), {
+                playerId: String(result.playerSlotIndex),
+                playerSlotIndex: result.playerSlotIndex,
+                playerName
+            });
+            await goto(`/game/${gameId.trim()}`);
+        } catch (e) {
+            error = e instanceof Error ? e.message : 'Failed to join game';
+        }
+    }
+
+</script>
+
+{#if showInstructionsModal}
+    <GameInstructionsModal
+        tutorialCards={TUTORIAL_CARDS}
+        gameTitle="Dungeons & Dragons"
+        subtitle="AI Dungeon Master · async multiplayer"
+        userName={playerName || undefined}
+        oncomplete={() => (showInstructionsModal = false)}
+        onclose={() => (showInstructionsModal = false)}
+    />
+{/if}
+
+{#if view === 'name'}
+    <div class="name-screen">
+        <h1>Dungeons &amp; Dragons</h1>
+        <p class="tagline">AI Dungeon Master · async multiplayer</p>
+        <form
+            class="name-form"
+            onsubmit={(e) => {
+                e.preventDefault();
+                const input = (e.currentTarget.elements as HTMLFormControlsCollection).namedItem('name') as
+                    | HTMLInputElement
+                    | undefined;
+                if (input?.value?.trim()) handleNameSubmit(input.value.trim());
+            }}
+        >
+            <input type="text" name="name" placeholder="Your name…" bind:value={playerName} />
+            <Button variant="primary" type="submit">Continue</Button>
+        </form>
+    </div>
+{:else if view === 'home'}
+    <Home
+        gameTitle="Dungeons & Dragons"
+        tagline="Tabletop adventure with an AI Dungeon Master"
+        titleGradient={['#fbbf24', '#b45309']}
+        onPlayLobby={goToLobby}
+        onConfigureNewGame={() => goto('/configure')}
+        onHowToPlay={() => (showInstructionsModal = true)}
+        onJoin={handleJoinByGameId}
+    />
+    {#if error}
+        <p class="home-err">{error}</p>
+    {/if}
+{:else}
+    <div class="lobby-page">
+        <div class="lobby-header">
+            <h1>Open adventures</h1>
+            <Button variant="ghost" onclick={() => (view = 'home')}>Back</Button>
+        </div>
+        <div class="lobby-actions">
+            <Button variant="primary" onclick={() => goto('/configure')}>Configure new game</Button>
+        </div>
+        <Lobby
+            gameTitle="Dungeons & Dragons"
+            maxPlayers={6}
+            {playerName}
+            {showNameInput}
+            {games}
+            {loading}
+            {error}
+            {wsConnected}
+            gamesManager={gamesManager ?? undefined}
+            onNameSubmit={handleNameSubmit}
+            onNameChange={handleNameChange}
+            onRetry={() => gamesManager?.loadOpenGames()}
+            onbackHome={() => (view = 'home')}
+            onhowToPlay={() => (showInstructionsModal = true)}
+            slotLabel={() => 'Adventurer'}
+            useGameCard={true}
+            gameCardSlot={gameCard}
+        />
+    </div>
+{/if}
+
+{#snippet gameCard(game)}
+    {@const g = game as OpenGameDisplay}
+    <div class="dnd-lobby-game">
+        {#if g.scenarioTitle}
+            <p class="scenario-line">{g.scenarioTitle}</p>
+        {/if}
+        {#if gamesManager}
+            <OpenGameRow game={g} {gamesManager} maxPlayers={6} slotLabel={() => 'Adventurer'} />
+        {/if}
+    </div>
+{/snippet}
+
+<style>
+    .name-screen {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        color: #f5f5f4;
+    }
+    .name-screen h1 {
+        margin: 0 0 0.35rem;
+        font-size: 1.75rem;
+        color: #fde68a;
+    }
+    .tagline {
+        margin: 0 0 1rem;
+        font-size: 0.9rem;
+        color: #a8a29e;
+    }
+    .name-form {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        width: 100%;
+        max-width: 280px;
+    }
+    .name-form input {
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.5rem;
+        border: 1px solid #57534e;
+        background: #292524;
+        color: #fafaf9;
+    }
+    .home-err {
+        text-align: center;
+        color: #f87171;
+        font-size: 0.85rem;
+        margin: -2rem 1rem 2rem;
+    }
+    .lobby-page {
+        min-height: 100vh;
+        padding: 1rem;
+        color: #f5f5f4;
+    }
+    .lobby-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .lobby-header h1 {
+        margin: 0;
+        font-size: 1.5rem;
+        color: #fde68a;
+    }
+    .lobby-actions {
+        margin-bottom: 1.25rem;
+    }
+    .dnd-lobby-game {
+        margin-bottom: 0.5rem;
+    }
+    .scenario-line {
+        margin: 0 0 0.35rem 0.15rem;
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #fde68a;
+    }
+</style>

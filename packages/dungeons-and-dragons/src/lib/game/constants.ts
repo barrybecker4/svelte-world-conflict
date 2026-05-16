@@ -1,0 +1,10 @@
+export const DEFAULT_MAX_PLAYERS = 4;
+export const MAX_PLAYERS = 6;
+export const MIN_PLAYERS = 1;
+export const STALE_GAME_TIMEOUT_MS = 24 * 60 * 60 * 1000;
+export const CHAT_TAIL_MAX = 50;
+export const CHAT_HISTORY_PROMPT_MAX = 12;
+export const RECENT_EVENTS_PROMPT_MAX = 8;
+export const COMPRESS_EVENT_THRESHOLD = 20;
+export const DEBOUNCE_MS = 2000;
+export const PLAYER_COLORS = ['#dc2626', '#2563eb', '#16a34a', '#ca8a04', '#9333ea', '#0891b2'];

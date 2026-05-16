@@ -1,0 +1,62 @@
+import { GameWebSocketClient } from '$lib/client/GameWebSocketClient';
+import type { ChatMessage, GameRecord } from '$lib/game/types';
+
+export interface DndSessionCallbacks {
+    onGameUpdate?: (game: GameRecord) => void;
+    onChatAppended?: (message: ChatMessage) => void;
+    onDmToken?: (text: string) => void;
+    onDmEnd?: (message: ChatMessage) => void;
+    onSceneImage?: (url: string, prompt: string) => void;
+    onPaused?: () => void;
+    onResumed?: (game: GameRecord) => void;
+    onConnected?: () => void;
+    onDisconnected?: () => void;
+}
+
+export function useDndSession(getPlayerId: () => string, callbacks: DndSessionCallbacks = {}) {
+    let client: GameWebSocketClient | null = null;
+
+    function attachHandlers(c: GameWebSocketClient): void {
+        c.onGameUpdate((data) => {
+            callbacks.onGameUpdate?.(data as GameRecord);
+        });
+        c.on('chatAppended', (data: { message: ChatMessage }) => {
+            callbacks.onChatAppended?.(data.message);
+        });
+        c.on('dmNarrative', (data: { kind: string; text: string }) => {
+            if (data.kind === 'token') callbacks.onDmToken?.(data.text);
+        });
+        c.on('dmNarrativeEnd', (data: { message: ChatMessage }) => {
+            callbacks.onDmEnd?.(data.message);
+        });
+        c.on('sceneImage', (data: { url: string; prompt: string }) => {
+            callbacks.onSceneImage?.(data.url, data.prompt);
+        });
+        c.on('gamePaused', () => callbacks.onPaused?.());
+        c.on('gameResumed', (data: { game: GameRecord }) => callbacks.onResumed?.(data.game));
+        c.onConnected(() => callbacks.onConnected?.());
+        c.onDisconnected(() => callbacks.onDisconnected?.());
+    }
+
+    async function connect(gameId: string): Promise<void> {
+        client?.disconnect();
+        client = new GameWebSocketClient(getPlayerId());
+        attachHandlers(client);
+        await client.connect(gameId);
+    }
+
+    function disconnect(): void {
+        client?.disconnect();
+        client = null;
+    }
+
+    function sendChat(gameId: string, text: string, kind: 'speech' | 'action' | 'ooc' = 'speech'): void {
+        client?.sendChat(gameId, getPlayerId(), text, kind);
+    }
+
+    function requestPause(gameId: string): void {
+        client?.requestPause(gameId, getPlayerId());
+    }
+
+    return { connect, disconnect, sendChat, requestPause };
+}
