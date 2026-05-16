@@ -17,6 +17,7 @@ import { applyBookkeepingDiff } from '../src/lib/game/sheetUpdates';
 import { shouldCompressLog, mergeCompressedSummary } from '../src/lib/game/compressedLog';
 import { DEBOUNCE_MS } from '../src/lib/game/constants';
 import { appendChatMessage } from '../src/lib/game/chatTail';
+import { notifyMultiplayerGameUpdate } from './notifyMultiplayer';
 
 interface Session {
     ws: WebSocket;
@@ -223,12 +224,14 @@ export class DndSessionDO {
                     appendChatMessage(fresh.dnd, dmMsg);
                     await saveGame(this.env, fresh, fresh.lastUpdateAt);
                     this.broadcastToGame(gameId, { type: 'gameUpdate', gameState: fresh });
+                    void notifyMultiplayerGameUpdate(this.env, fresh);
                     return;
                 }
             }
         }
 
         this.broadcastToGame(gameId, { type: 'gameUpdate', gameState: game });
+        void notifyMultiplayerGameUpdate(this.env, game);
 
         if (prompt) {
             void this.generateSceneImage(gameId, prompt, game);
@@ -275,6 +278,7 @@ export class DndSessionDO {
         await saveGame(this.env, game, game.lastUpdateAt);
         await this.env.DND_KV.put(`dnd_game:${gameId}`, JSON.stringify(game));
         this.broadcastToGame(gameId, { type: 'gamePaused' });
+        void notifyMultiplayerGameUpdate(this.env, game);
     }
 
     private async resumeGame(gameId: string): Promise<void> {

@@ -24,8 +24,7 @@
     import PauseControls from '$lib/components/PauseControls.svelte';
 
     const storage = createClientStorage({ prefix: 'dnd_' });
-    const WAITING_POLL_MS = 2000;
-    const PLAYING_POLL_MS = 2500;
+    const DISCONNECT_POLL_MS = 8000;
 
     type UiPhase = 'loading' | 'waiting' | 'playing' | 'error';
 
@@ -45,8 +44,7 @@
 
     let lobbyWsClient: WebSocketClient<GameRecord> | null = null;
     let playWsClient: WebSocketClient<GameRecord> | null = null;
-    let waitingPollId: ReturnType<typeof setInterval> | null = null;
-    let playingPollId: ReturnType<typeof setInterval> | null = null;
+    let syncPollId: ReturnType<typeof setInterval> | null = null;
 
     const joinedCount = $derived(game?.players.filter((p) => p.name.trim()).length ?? 0);
     const scenarioTitle = $derived(
@@ -87,19 +85,56 @@
             sceneUrl = url;
         },
         onResumed: (g) => {
-            game = g;
+            applyGameState(g);
+        },
+        onPaused: () => {
+            if (game) game = { ...game, status: 'PAUSED' };
         },
         onConnected: () => {
+            const was = sessionConnected;
             sessionConnected = true;
             sessionConnectError = null;
+            if (!was) void loadGame({ silent: true }).catch(() => {});
+            syncPollIfNeeded();
         },
-        onDisconnected: () => (sessionConnected = false)
+        onDisconnected: () => {
+            sessionConnected = false;
+            syncPollIfNeeded();
+        }
     });
 
     function applyGameState(g: GameRecord): void {
         game = g;
         dmThinking = false;
         streamingText = '';
+    }
+
+    function applyWsGameState(data: unknown): void {
+        if (!data || typeof data !== 'object' || !('gameId' in data)) return;
+        const g = data as GameRecord;
+        applyGameState(g);
+        if (g.status === 'ACTIVE' && uiPhase === 'waiting') {
+            void enterPlayingPhase(g);
+        }
+    }
+
+    function needsSyncPoll(): boolean {
+        if (uiPhase === 'waiting') return !wsConnected;
+        if (uiPhase === 'playing') return !sessionConnected && !playWsConnected;
+        return false;
+    }
+
+    function syncPollIfNeeded(): void {
+        stopSyncPoll();
+        if (typeof window === 'undefined' || !needsSyncPoll()) return;
+        syncPollId = setInterval(() => loadGame({ silent: true }).catch(() => {}), DISCONNECT_POLL_MS);
+    }
+
+    function stopSyncPoll(): void {
+        if (syncPollId !== null) {
+            clearInterval(syncPollId);
+            syncPollId = null;
+        }
     }
 
     async function connectSession(): Promise<void> {
@@ -111,21 +146,23 @@
             sessionConnectError =
                 e instanceof Error ? e.message : 'Session connection failed';
             console.warn('[DndGame] Session WebSocket failed:', e);
+        } finally {
+            syncPollIfNeeded();
         }
     }
 
     const tableConnected = $derived(sessionConnected || playWsConnected);
 
     async function enterPlayingPhase(g: GameRecord): Promise<void> {
-        stopWaitingPoll();
+        stopSyncPoll();
         disconnectLobbyWebSocket();
         applyGameState(g);
         uiPhase = 'playing';
         connectPlayWebSocket();
-        startPlayingPoll();
         if (g.status === 'ACTIVE') {
             await connectSession();
         }
+        syncPollIfNeeded();
     }
 
     function getSlotInfo(slotIndex: number) {
@@ -161,7 +198,7 @@
                 game = g;
                 uiPhase = 'waiting';
                 connectLobbyWebSocket();
-                startWaitingPoll();
+                syncPollIfNeeded();
                 return;
             }
             if (g.status === 'ACTIVE' || g.status === 'PAUSED') {
@@ -183,9 +220,14 @@
     function connectLobbyWebSocket() {
         if (typeof window === 'undefined' || lobbyWsClient) return;
         lobbyWsClient = new WebSocketClient<GameRecord>(WEBSOCKET_CONFIG, String(playerSlot));
-        lobbyWsClient.onConnectionChange((c) => (wsConnected = c));
-        lobbyWsClient.onGameUpdate(() => loadGame({ silent: true }).catch(() => {}));
-        lobbyWsClient.onGameStarted(() => loadGame({ silent: true }).catch(() => {}));
+        lobbyWsClient.onConnectionChange((connected) => {
+            const was = wsConnected;
+            wsConnected = connected;
+            if (connected && !was) void loadGame({ silent: true }).catch(() => {});
+            syncPollIfNeeded();
+        });
+        lobbyWsClient.onGameUpdate((data) => applyWsGameState(data));
+        lobbyWsClient.onGameStarted((data) => applyWsGameState(data));
         lobbyWsClient.connect(gameId).catch(() => {});
     }
 
@@ -198,19 +240,15 @@
     function connectPlayWebSocket() {
         if (typeof window === 'undefined' || playWsClient) return;
         playWsClient = new WebSocketClient<GameRecord>(WEBSOCKET_CONFIG, String(playerSlot));
-        playWsClient.onConnectionChange((c) => {
-            playWsConnected = c;
-            wsConnected = c;
+        playWsClient.onConnectionChange((connected) => {
+            const was = playWsConnected;
+            playWsConnected = connected;
+            wsConnected = connected;
+            if (connected && !was) void loadGame({ silent: true }).catch(() => {});
+            syncPollIfNeeded();
         });
-        playWsClient.onGameUpdate((data) => {
-            const g = data as GameRecord;
-            applyGameState(g);
-        });
-        playWsClient.onGameStarted((data) => {
-            if (data && typeof data === 'object' && 'gameId' in data) {
-                applyGameState(data as GameRecord);
-            }
-        });
+        playWsClient.onGameUpdate((data) => applyWsGameState(data));
+        playWsClient.onGameStarted((data) => applyWsGameState(data));
         playWsClient.connect(gameId).catch(() => {});
     }
 
@@ -219,32 +257,6 @@
         playWsClient = null;
         playWsConnected = false;
         if (!lobbyWsClient) wsConnected = false;
-    }
-
-    function startPlayingPoll() {
-        stopPlayingPoll();
-        if (typeof window === 'undefined') return;
-        playingPollId = setInterval(() => loadGame({ silent: true }), PLAYING_POLL_MS);
-    }
-
-    function stopPlayingPoll() {
-        if (playingPollId !== null) {
-            clearInterval(playingPollId);
-            playingPollId = null;
-        }
-    }
-
-    function startWaitingPoll() {
-        stopWaitingPoll();
-        if (typeof window === 'undefined') return;
-        waitingPollId = setInterval(() => loadGame({ silent: true }), WAITING_POLL_MS);
-    }
-
-    function stopWaitingPoll() {
-        if (waitingPollId !== null) {
-            clearInterval(waitingPollId);
-            waitingPollId = null;
-        }
     }
 
     onMount(async () => {
@@ -256,8 +268,7 @@
     });
 
     onDestroy(() => {
-        stopWaitingPoll();
-        stopPlayingPoll();
+        stopSyncPoll();
         disconnectLobbyWebSocket();
         disconnectPlayWebSocket();
         session.disconnect();
@@ -270,8 +281,12 @@
 
     async function handlePause() {
         session.requestPause(gameId);
-        await GameApiClient.pauseGame(gameId);
-        await loadGame({ silent: true });
+        try {
+            await GameApiClient.pauseGame(gameId);
+            if (game) game = { ...game, status: 'PAUSED' };
+        } catch {
+            await loadGame({ silent: true });
+        }
     }
 
     async function handleResume() {
