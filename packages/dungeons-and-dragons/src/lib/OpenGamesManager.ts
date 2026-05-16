@@ -3,6 +3,7 @@ import { getSlotInfoFromGame, type BaseSlotInfo } from 'shared-ui';
 import { GameApiClient } from '$lib/GameApiClient';
 import { createClientStorage } from 'multiplayer-framework/shared';
 import { goto } from '$app/navigation';
+import type { PlayerSetup } from '$lib/game/types';
 
 export interface OpenGameDisplay {
     gameId: string;
@@ -21,6 +22,9 @@ export class OpenGamesManager {
     loading = writable(true);
     error = writable<string | null>(null);
     wsConnected = writable(false);
+
+    /** When set, slot join opens character setup instead of joining immediately */
+    onJoinRequested?: (gameId: string, slotIndex: number) => void;
 
     private destroyed = false;
 
@@ -70,19 +74,31 @@ export class OpenGamesManager {
         return { ...base, type: 'open', name: 'Join', canJoin: true };
     }
 
-    async joinGameInSlot(gameId: string, _slotIndex: number): Promise<void> {
+    joinGameInSlot(gameId: string, slotIndex: number): void {
+        if (this.onJoinRequested) {
+            this.onJoinRequested(gameId, slotIndex);
+            return;
+        }
+        void this.completeJoin(gameId, slotIndex, null);
+    }
+
+    async completeJoin(gameId: string, slotIndex: number, playerSetup: PlayerSetup | null): Promise<void> {
         const playerName = storage.loadPlayerName()?.trim();
         if (!playerName) {
             this.error.set('Enter your name first');
             return;
         }
+        if (!playerSetup) {
+            this.error.set('Character setup is required');
+            return;
+        }
         this.error.set(null);
         try {
-            const result = await GameApiClient.joinGame(gameId, playerName);
+            const result = await GameApiClient.joinGame(gameId, playerName, playerSetup, slotIndex);
             storage.saveGameCreator(gameId, {
                 playerId: String(result.playerSlotIndex),
                 playerSlotIndex: result.playerSlotIndex,
-                playerName
+                playerName: playerSetup.characterName
             });
             await goto(`/game/${gameId}`);
         } catch (e) {

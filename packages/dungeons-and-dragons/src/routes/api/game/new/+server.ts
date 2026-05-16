@@ -7,6 +7,9 @@ import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { DEFAULT_MAX_PLAYERS, MAX_PLAYERS, PLAYER_COLORS } from '$lib/game/constants';
 import { tryStartFromLobby } from '$lib/game/startFromLobby';
 import { defaultScenarioId } from '$lib/game/scenarioBank';
+import { setPlayerSetup } from '$lib/game/playerSetups';
+import { validatePlayerSetup } from '$lib/server/validatePlayerSetup';
+import type { PlayerSetup } from '$lib/game/types';
 
 function clamp(n: number, lo: number, hi: number): number {
     return Math.min(hi, Math.max(lo, n));
@@ -18,9 +21,16 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             playerName?: string;
             maxPlayers?: number;
             scenarioId?: string;
+            playerSetup?: PlayerSetup;
         };
         const playerName = (body.playerName ?? '').trim();
         if (!playerName) return json({ error: 'Player name is required' }, { status: 400 });
+
+        const setupValidation = validatePlayerSetup(body.playerSetup);
+        if (!setupValidation.valid || !setupValidation.setup) {
+            return json({ error: setupValidation.error ?? 'Invalid character setup' }, { status: 400 });
+        }
+        const playerSetup = setupValidation.setup;
 
         const maxPlayers = clamp(
             typeof body.maxPlayers === 'number' ? body.maxPlayers : DEFAULT_MAX_PLAYERS,
@@ -30,7 +40,8 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         const scenarioId = body.scenarioId?.trim() || defaultScenarioId;
 
         const gameId = generateGameId();
-        const game = createNewGameRecord(gameId, playerName, maxPlayers, PLAYER_COLORS, scenarioId);
+        const game = createNewGameRecord(gameId, playerSetup.characterName, maxPlayers, PLAYER_COLORS, scenarioId);
+        setPlayerSetup(game, 0, playerSetup);
         const now = Date.now();
         if (maxPlayers === 1) {
             tryStartFromLobby(game, now);

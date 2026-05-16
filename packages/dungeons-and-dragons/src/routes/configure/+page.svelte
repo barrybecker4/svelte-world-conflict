@@ -5,12 +5,17 @@
     import { GameApiClient } from '$lib/GameApiClient';
     import { listScenarios, defaultScenarioId } from '$lib/game/scenarioBank';
     import { DEFAULT_MAX_PLAYERS, MAX_PLAYERS, MIN_PLAYERS } from '$lib/game/constants';
+    import { CHARACTER_CLASSES, CHARACTER_RACES } from '$lib/game/characterOptions';
+    import type { CharacterClass, CharacterRace } from '$lib/game/characterOptions';
 
     const storage = createClientStorage({ prefix: 'dnd_' });
 
     const scenarios = listScenarios();
 
     let playerName = $state('');
+    let characterName = $state('');
+    let selectedRace: CharacterRace = $state('Human');
+    let selectedClass: CharacterClass = $state('Fighter');
     let maxPlayers = $state(DEFAULT_MAX_PLAYERS);
     let scenarioId = $state(defaultScenarioId);
     let creating = $state(false);
@@ -23,6 +28,7 @@
             return;
         }
         playerName = name;
+        characterName = name;
     });
 
     function clampPlayers(n: number): number {
@@ -38,12 +44,17 @@
             const result = await GameApiClient.createGame({
                 playerName,
                 maxPlayers: seats,
-                scenarioId
+                scenarioId,
+                playerSetup: {
+                    characterName: characterName.trim() || playerName,
+                    race: selectedRace,
+                    charClass: selectedClass
+                }
             });
             storage.saveGameCreator(result.gameId, {
                 playerId: String(result.playerSlotIndex),
                 playerSlotIndex: result.playerSlotIndex,
-                playerName
+                playerName: characterName.trim() || playerName
             });
             await goto(`/game/${result.gameId}`);
         } catch (e) {
@@ -69,6 +80,28 @@
                 <option value={s.id}>{s.title}</option>
             {/each}
         </select>
+
+        <label for="dnd-character-name">Character name</label>
+        <input id="dnd-character-name" type="text" bind:value={characterName} />
+
+        <div class="character-row">
+            <div>
+                <label for="dnd-race">Race</label>
+                <select id="dnd-race" bind:value={selectedRace}>
+                    {#each CHARACTER_RACES as race}
+                        <option value={race}>{race}</option>
+                    {/each}
+                </select>
+            </div>
+            <div>
+                <label for="dnd-class">Class</label>
+                <select id="dnd-class" bind:value={selectedClass}>
+                    {#each CHARACTER_CLASSES as charClass}
+                        <option value={charClass}>{charClass}</option>
+                    {/each}
+                </select>
+            </div>
+        </div>
 
         <label for="dnd-max-players">Player seats</label>
         <input
@@ -127,7 +160,13 @@
         font-size: 0.8rem;
         color: #a8a29e;
     }
+    .character-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.65rem;
+    }
     select,
+    input[type='text'],
     input[type='number'] {
         padding: 0.45rem 0.55rem;
         border-radius: 0.375rem;

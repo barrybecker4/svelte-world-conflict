@@ -1,4 +1,12 @@
+import type { CharacterClass, CharacterRace } from './characterOptions';
+
 export type GameStatus = 'PENDING' | 'ACTIVE' | 'PAUSED' | 'COMPLETED';
+
+export interface PlayerSetup {
+    characterName: string;
+    race: CharacterRace;
+    charClass: CharacterClass;
+}
 
 export type EventKind = 'combat' | 'discovery' | 'social' | 'travel' | 'loot';
 
@@ -111,6 +119,8 @@ export interface GameRecord {
     maxPlayers: number;
     players: Player[];
     dnd: DndGameState;
+    /** Slot index (string key) → character choices while the game is in the lobby */
+    playerSetups?: Record<string, PlayerSetup>;
     createdAt: number;
     lastUpdateAt?: number;
     activity?: { at: number; message: string }[];

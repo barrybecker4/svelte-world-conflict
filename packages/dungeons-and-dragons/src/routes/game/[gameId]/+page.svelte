@@ -260,9 +260,11 @@
                 isCurrentPlayer: false
             };
         }
+        const setup = game.playerSetups?.[String(slotIndex)];
+        const displayName = setup ? `${p.name} · ${setup.race} ${setup.charClass}` : p.name;
         return {
             type: slotIndex === game.hostSlotIndex ? ('creator' as const) : ('taken' as const),
-            name: p.name,
+            name: displayName,
             canJoin: false,
             color: p.color,
             isCurrentPlayer: playerSlot === slotIndex
