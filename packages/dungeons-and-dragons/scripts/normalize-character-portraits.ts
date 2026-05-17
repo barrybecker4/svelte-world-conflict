@@ -1,10 +1,12 @@
 /**
  * Resizes authored portrait sources to the exact pixel sizes the UI expects:
- * - face.webp → 32×32 (thumbnail in CharacterPortrait.svelte)
- * - full.webp → 260×500 (hover preview)
+ * - full.webp → 260×500 (hover preview in CharacterPortrait.svelte)
+ * - face.webp → 32×32 (thumbnail). When a full-body source exists, face is always derived from it
+ *   (top-center square crop of the upper portion so the thumbnail matches the full portrait).
+ * - If only a face source exists (no full.*), face.webp is resized from that face source (legacy).
  *
- * Looks for face.png / face.jpg / face.jpeg / face.webp (first match wins) and writes face.webp.
- * Same for full.* → full.webp. Reads via buffer before writing so in-place webp works.
+ * Looks for face.png / face.jpg / face.jpeg / face.webp and full.* respectively. Reads via buffer
+ * before writing so in-place webp works.
  *
  * Usage:
  *   npm run normalize:character-portraits -w dungeons-and-dragons
@@ -59,14 +61,34 @@ async function findInput(dir: string, names: readonly string[]): Promise<string 
 }
 
 async function toSizedWebp(
-    inputPath: string,
+    input: Buffer,
     width: number,
     height: number,
     position: NonNullable<ResizeOptions['position']>
 ): Promise<Buffer> {
-    const input = await readFile(inputPath);
     return sharp(input)
         .resize(width, height, { fit: 'cover', position })
+        .webp({ quality: 82 })
+        .toBuffer();
+}
+
+/** Upper-center square crop approximating the head, then 32×32 — keeps thumb aligned with full-body art. */
+async function faceThumbFromFullBody(input: Buffer): Promise<Buffer> {
+    const meta = await sharp(input).metadata();
+    const W = meta.width ?? 1;
+    const H = meta.height ?? 1;
+    const side = Math.min(W, H, Math.round(Math.min(W, H * 0.42)));
+    const safeSide = Math.max(1, side);
+    const left = Math.max(0, Math.round((W - safeSide) / 2));
+    const top = 0;
+    return sharp(input)
+        .extract({
+            left,
+            top,
+            width: Math.min(safeSide, W - left),
+            height: Math.min(safeSide, H - top)
+        })
+        .resize(FACE, FACE)
         .webp({ quality: 82 })
         .toBuffer();
 }
@@ -87,20 +109,26 @@ async function main(): Promise<void> {
         const faceSrc = await findInput(dir, FACE_CANDIDATES);
         const fullSrc = await findInput(dir, FULL_CANDIDATES);
 
-        if (!faceSrc && !fullSrc) {
+        const faceBuf = faceSrc ? await readFile(faceSrc) : undefined;
+        const fullBuf = fullSrc ? await readFile(fullSrc) : undefined;
+
+        if (!faceBuf && !fullBuf) {
             missingBoth++;
             continue;
         }
 
-        if (faceSrc) {
-            const buf = await toSizedWebp(faceSrc, FACE, FACE, 'attention');
-            await writeFile(join(dir, 'face.webp'), buf);
-            faceOut++;
-        }
-        if (fullSrc) {
-            const buf = await toSizedWebp(fullSrc, FULL_W, FULL_H, 'centre');
-            await writeFile(join(dir, 'full.webp'), buf);
+        if (fullBuf) {
+            const fullOutBuf = await toSizedWebp(fullBuf, FULL_W, FULL_H, 'centre');
+            await writeFile(join(dir, 'full.webp'), fullOutBuf);
             fullOut++;
+
+            const faceOutBuf = await faceThumbFromFullBody(fullBuf);
+            await writeFile(join(dir, 'face.webp'), faceOutBuf);
+            faceOut++;
+        } else if (faceBuf) {
+            const faceOutBuf = await toSizedWebp(faceBuf, FACE, FACE, 'attention');
+            await writeFile(join(dir, 'face.webp'), faceOutBuf);
+            faceOut++;
         }
     }
 
