@@ -4,6 +4,7 @@ import {
     normalizeCharacterGender,
     normalizeCharacterRace
 } from '$lib/game/characterOptions';
+import { isRaceClassAllowed } from '$lib/game/raceClassRestrictions';
 
 export function validatePlayerSetup(setup: unknown): { valid: boolean; error?: string; setup?: PlayerSetup } {
     if (!setup || typeof setup !== 'object') {
@@ -29,6 +30,10 @@ export function validatePlayerSetup(setup: unknown): { valid: boolean; error?: s
     const gender = typeof raw.gender === 'string' ? normalizeCharacterGender(raw.gender) : undefined;
     if (!gender) {
         return { valid: false, error: 'Invalid gender' };
+    }
+
+    if (!isRaceClassAllowed(race, charClass)) {
+        return { valid: false, error: `${race} cannot be a ${charClass} under AD&D rules` };
     }
 
     return {

@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { CharacterSheet } from '$lib/game/types';
+    import CharacterPortrait from '$lib/components/CharacterPortrait.svelte';
     import { abilityEntries } from '$lib/game/abilityLabels';
     import { formatItemLine } from '$lib/game/formatInventory';
     import { canCastSpell, showsSpellList } from '$lib/game/spellSlots';
@@ -28,7 +29,15 @@
         ? 'border-amber-700/60 bg-amber-950/20'
         : 'border-stone-700 bg-stone-900/60'}"
 >
-    <h3 class="font-semibold text-amber-100">{sheet.name}</h3>
+    <div class="flex items-start gap-2">
+        <h3 class="min-w-0 flex-1 font-semibold text-amber-100">{sheet.name}</h3>
+        <CharacterPortrait
+            race={sheet.race}
+            charClass={sheet.class}
+            gender={sheet.gender ?? 'Male'}
+            characterName={sheet.name}
+        />
+    </div>
 
     <div class="mt-2 grid grid-cols-2 gap-3">
         <ul class="mt-0.5 space-y-0.5 text-stone-400">

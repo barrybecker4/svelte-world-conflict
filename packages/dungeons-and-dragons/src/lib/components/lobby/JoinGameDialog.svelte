@@ -2,7 +2,9 @@
     import { Modal } from 'shared-ui';
     import type { PlayerSetup } from '$lib/game/types';
     import type { CharacterClass, CharacterGender, CharacterRace } from '$lib/game/characterOptions';
-    import { CHARACTER_CLASSES, CHARACTER_GENDERS, CHARACTER_RACES } from '$lib/game/characterOptions';
+    import { CHARACTER_GENDERS, CHARACTER_RACES } from '$lib/game/characterOptions';
+    import { allowedClassesForRace } from '$lib/game/raceClassRestrictions';
+    import CharacterPortrait from '$lib/components/CharacterPortrait.svelte';
 
     interface Props {
         isOpen?: boolean;
@@ -20,6 +22,14 @@
     let selectedClass: CharacterClass = $state('Fighter');
     let selectedGender: CharacterGender = $state('Male');
     let error: string | null = $state(null);
+
+    const allowedClasses = $derived(allowedClassesForRace(selectedRace));
+
+    $effect(() => {
+        if (!allowedClasses.includes(selectedClass)) {
+            selectedClass = allowedClasses[0] ?? 'Fighter';
+        }
+    });
 
     $effect(() => {
         if (isOpen && characterNameInput) {
@@ -62,7 +72,7 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<Modal isOpen={isOpen} title="Join adventure — create your character" width="480px" onclose={handleCancel}>
+<Modal isOpen={isOpen} title="Join adventure — create your character" width="580px" onclose={handleCancel}>
     <div class="join-dialog-content">
         {#if error}
             <div class="error-message">{error}</div>
@@ -88,32 +98,34 @@
                 />
             </div>
 
-            <div class="form-row">
-                <div class="form-group">
-                    <label for="race">Race</label>
-                    <select id="race" bind:value={selectedRace} class="select">
-                        {#each CHARACTER_RACES as race}
-                            <option value={race}>{race}</option>
-                        {/each}
-                    </select>
-                </div>
+            <div class="character-grid">
+                <label for="race" class="character-field-label">Race</label>
+                <label for="charClass" class="character-field-label">Class</label>
+                <label for="gender" class="character-field-label">Gender</label>
+                <span class="character-portrait-gap" aria-hidden="true"></span>
 
-                <div class="form-group">
-                    <label for="charClass">Class</label>
-                    <select id="charClass" bind:value={selectedClass} class="select">
-                        {#each CHARACTER_CLASSES as charClass}
-                            <option value={charClass}>{charClass}</option>
-                        {/each}
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label for="gender">Gender</label>
-                    <select id="gender" bind:value={selectedGender} class="select">
-                        {#each CHARACTER_GENDERS as gender}
-                            <option value={gender}>{gender}</option>
-                        {/each}
-                    </select>
+                <select id="race" bind:value={selectedRace} class="select">
+                    {#each CHARACTER_RACES as race}
+                        <option value={race}>{race}</option>
+                    {/each}
+                </select>
+                <select id="charClass" bind:value={selectedClass} class="select">
+                    {#each allowedClasses as charClass}
+                        <option value={charClass}>{charClass}</option>
+                    {/each}
+                </select>
+                <select id="gender" bind:value={selectedGender} class="select">
+                    {#each CHARACTER_GENDERS as gender}
+                        <option value={gender}>{gender}</option>
+                    {/each}
+                </select>
+                <div class="character-portrait-slot">
+                    <CharacterPortrait
+                        race={selectedRace}
+                        charClass={selectedClass}
+                        gender={selectedGender}
+                        characterName={characterName}
+                    />
                 </div>
             </div>
 
@@ -152,10 +164,39 @@
         gap: 0.5rem;
     }
 
-    .form-row {
+    .character-grid {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 1rem;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+        grid-template-rows: auto auto;
+        column-gap: 1rem;
+        row-gap: 0.5rem;
+        align-items: center;
+    }
+
+    .character-field-label {
+        display: block;
+        margin: 0;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #d6d3d1;
+    }
+
+    .character-portrait-gap {
+        grid-column: 4;
+        grid-row: 1;
+    }
+
+    .character-portrait-slot {
+        grid-column: 4;
+        grid-row: 2;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+    }
+
+    .character-grid .select {
+        width: 100%;
+        min-width: 0;
     }
 
     label {
