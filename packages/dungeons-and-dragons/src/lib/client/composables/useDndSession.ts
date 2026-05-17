@@ -8,6 +8,9 @@ export interface DndSessionCallbacks {
     onDmToken?: (text: string) => void;
     onDmEnd?: (message: ChatMessage) => void;
     onDmError?: (message: string) => void;
+    onBookkeepingError?: (message: string) => void;
+    onSessionWorkerWarning?: (message: string) => void;
+    onSceneImageError?: (message: string) => void;
     onSceneImage?: (url: string, prompt: string) => void;
     onPaused?: () => void;
     onResumed?: (game: GameRecord) => void;
@@ -36,6 +39,15 @@ export function useDndSession(getPlayerId: () => string, callbacks: DndSessionCa
         });
         c.on('dmNarrativeError', (data: { message: string }) => {
             callbacks.onDmError?.(data.message);
+        });
+        c.on('bookkeepingError', (data: { message: string }) => {
+            callbacks.onBookkeepingError?.(data.message);
+        });
+        c.on('sessionWorkerWarning', (data: { message: string }) => {
+            callbacks.onSessionWorkerWarning?.(data.message);
+        });
+        c.on('sceneImageError', (data: { message: string }) => {
+            callbacks.onSceneImageError?.(data.message);
         });
         c.on('sceneImage', (data: { url: string; prompt: string }) => {
             callbacks.onSceneImage?.(data.url, data.prompt);

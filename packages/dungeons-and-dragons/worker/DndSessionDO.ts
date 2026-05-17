@@ -25,6 +25,7 @@ import { appendChatMessage } from '../src/lib/game/chatTail';
 import { notifyMultiplayerGameUpdate } from './notifyMultiplayer';
 import { dndLog, dndWarn, dndError } from './dndLog';
 import { consumeNarrativeStream } from './consumeNarrativeStream';
+import { validateBookkeepingDiff } from './bookkeepingValidation';
 
 interface Session {
     ws: WebSocket;
@@ -270,15 +271,30 @@ export class DndSessionDO {
                 parse: parseBookkeepingDiff
             });
             applyBookkeepingDiff(game, diff, Date.now());
-            if (diff.compressNow || shouldCompressLog(game.dnd.log)) {
-                await this.compressLog(game, provider, narrative);
-            }
-            dndLog(gameId, 'bookkeeping_done', { ms: Date.now() - bookkeepingStarted });
-        } catch (e) {
-            dndWarn(gameId, 'bookkeeping_failed', {
+            dndLog(gameId, 'bookkeeping_done', {
                 ms: Date.now() - bookkeepingStarted,
-                error: e instanceof Error ? e.message : String(e)
+                deltas: diff.deltas.length,
+                events: diff.events.length
             });
+            const validationWarnings = validateBookkeepingDiff(narrative, diff);
+            for (const w of validationWarnings) {
+                dndWarn(gameId, 'bookkeeping_validation', { code: w.code, message: w.message });
+                this.broadcastToGame(gameId, {
+                    type: 'sessionWorkerWarning',
+                    message: `Sheet sync warning: ${w.message}`
+                });
+            }
+            if (diff.compressNow || shouldCompressLog(game.dnd.log)) {
+                await this.compressLog(gameId, game, provider, narrative);
+            }
+        } catch (e) {
+            const message =
+                e instanceof Error ? e.message : 'Bookkeeping failed — character sheet was not updated';
+            dndError(gameId, 'bookkeeping_failed', {
+                ms: Date.now() - bookkeepingStarted,
+                error: message
+            });
+            this.broadcastToGame(gameId, { type: 'bookkeepingError', message });
         }
 
         dndLog(gameId, 'save_start');
@@ -312,7 +328,12 @@ export class DndSessionDO {
         }
     }
 
-    private async compressLog(game: GameRecord, provider: ReturnType<typeof createLLMProvider>, context: string): Promise<void> {
+    private async compressLog(
+        gameId: string,
+        game: GameRecord,
+        provider: ReturnType<typeof createLLMProvider>,
+        context: string
+    ): Promise<void> {
         const events = game.dnd.log.recentEvents;
         if (!events.length) return;
         try {
@@ -323,17 +344,54 @@ export class DndSessionDO {
                 parse: parseCompressedSummary
             });
             game.dnd.log = mergeCompressedSummary(game.dnd.log, result.summary);
-        } catch {
-            /* keep events */
+        } catch (e) {
+            const message = e instanceof Error ? e.message : 'Log compression failed';
+            dndWarn(gameId, 'compress_log_failed', { error: message });
+            this.broadcastToGame(gameId, {
+                type: 'sessionWorkerWarning',
+                message: `Could not compress event log: ${message}`
+            });
         }
     }
 
     private async generateSceneImage(gameId: string, prompt: string, game: GameRecord): Promise<void> {
-        const images = createImageProvider(this.env, true);
-        const url = await images.generate(prompt, gameId);
-        if (url) {
+        if (!this.env.SCENE_IMAGES) {
+            const message =
+                'Scene images are not configured (SCENE_IMAGES R2 bucket missing on session worker)';
+            dndError(gameId, 'scene_image_not_configured', message);
+            this.broadcastToGame(gameId, { type: 'sceneImageError', message });
+            return;
+        }
+        if (!this.env.SESSION_PUBLIC_URL?.trim()) {
+            const message =
+                'Scene images require SESSION_PUBLIC_URL on the session worker (public base URL for image links)';
+            dndError(gameId, 'scene_image_no_public_url', message);
+            this.broadcastToGame(gameId, { type: 'sceneImageError', message });
+            return;
+        }
+
+        try {
+            const images = createImageProvider(this.env);
+            const url = await images.generate(prompt, gameId);
+            if (!url) {
+                throw new Error('Image generation returned no URL');
+            }
             game.dnd.pendingImage = { prompt, status: 'ready', url };
+            try {
+                await saveGame(this.env, game, game.lastUpdateAt);
+                void notifyMultiplayerGameUpdate(this.env, game);
+            } catch (e) {
+                dndWarn(gameId, 'scene_image_save_failed', {
+                    error: e instanceof Error ? e.message : String(e)
+                });
+            }
             this.broadcastToGame(gameId, { type: 'sceneImage', url, prompt });
+            dndLog(gameId, 'scene_image_done', { url });
+        } catch (e) {
+            const message = e instanceof Error ? e.message : 'Scene image generation failed';
+            dndError(gameId, 'scene_image_failed', message);
+            game.dnd.pendingImage = { prompt, status: 'failed' };
+            this.broadcastToGame(gameId, { type: 'sceneImageError', message });
         }
     }
 

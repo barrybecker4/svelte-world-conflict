@@ -83,6 +83,25 @@ describe('bookkeeping', () => {
         expect(game.dnd.sheets['0']?.spellSlots.byLevel['1']?.used).toBe(0);
     });
 
+    it('coerces numeric sheetId and string actors', () => {
+        const diff = parseBookkeepingDiff({
+            deltas: [{ sheetId: 0, hp: { current: '8' } }],
+            events: [{ kind: 'Combat', text: 'Hit', actors: 'Kobold' }]
+        });
+        expect(diff).not.toBeNull();
+        expect(diff!.deltas[0].sheetId).toBe('0');
+        expect(diff!.deltas[0].hp?.current).toBe(8);
+        expect(diff!.events[0].kind).toBe('combat');
+        expect(diff!.events[0].actors).toEqual(['Kobold']);
+    });
+
+    it('defaults missing deltas and events arrays', () => {
+        const diff = parseBookkeepingDiff({ compressNow: false });
+        expect(diff).not.toBeNull();
+        expect(diff!.deltas).toEqual([]);
+        expect(diff!.events).toEqual([]);
+    });
+
     it('applies language and feature deltas', () => {
         const game = minimalGame();
         const diff = parseBookkeepingDiff({

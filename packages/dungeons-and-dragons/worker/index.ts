@@ -7,6 +7,10 @@ export default {
     async fetch(request: Request, env: DndWorkerEnv): Promise<Response> {
         const url = new URL(request.url);
 
+        if (url.pathname.startsWith('/scene-images/') && request.method === 'GET') {
+            return serveSceneImage(request, env);
+        }
+
         if (url.pathname === '/websocket') {
             const gameId = url.searchParams.get('gameId');
             if (!gameId) {
@@ -32,3 +36,26 @@ export default {
         return new Response('dungeons-and-dragons-session worker', { status: 200 });
     }
 };
+
+async function serveSceneImage(request: Request, env: DndWorkerEnv): Promise<Response> {
+    if (!env.SCENE_IMAGES) {
+        return new Response('Scene images not configured', { status: 503 });
+    }
+    const url = new URL(request.url);
+    const suffix = url.pathname.slice('/scene-images/'.length);
+    if (!suffix || suffix.includes('..')) {
+        return new Response('Invalid path', { status: 400 });
+    }
+    const key = `images/${suffix}`;
+    const object = await env.SCENE_IMAGES.get(key);
+    if (!object) {
+        return new Response('Not found', { status: 404 });
+    }
+    const headers = new Headers();
+    object.writeHttpMetadata(headers);
+    headers.set('Cache-Control', 'public, max-age=86400');
+    if (!headers.has('Content-Type')) {
+        headers.set('Content-Type', 'image/jpeg');
+    }
+    return new Response(object.body, { headers });
+}

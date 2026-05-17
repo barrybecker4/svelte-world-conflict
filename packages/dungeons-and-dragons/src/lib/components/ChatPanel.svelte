@@ -2,6 +2,7 @@
     import { tick } from 'svelte';
     import type { ChatMessage, Player } from '$lib/game/types';
     import { formatNarrativeModelLabel } from '$lib/game/modelLabel';
+    import { stripImageTagsForDisplay } from '$lib/game/stripImageTags';
 
     interface Props {
         messages: ChatMessage[];
@@ -63,6 +64,13 @@
         dmModel ? formatNarrativeModelLabel(dmModel) : null
     );
 
+    const displayStreamingText = $derived(stripImageTagsForDisplay(streamingText));
+
+    function displayMessageText(m: ChatMessage): string {
+        if (m.authorSlot === 'DM') return stripImageTagsForDisplay(m.text);
+        return m.text;
+    }
+
     let logEl = $state<HTMLDivElement | undefined>();
 
     $effect(() => {
@@ -87,16 +95,16 @@
                 {#if suffix}
                     <span class="text-xs text-stone-500"> ({suffix})</span>
                 {/if}
-                <p class="mt-0.5 whitespace-pre-wrap">{m.text}</p>
+                <p class="mt-0.5 whitespace-pre-wrap">{displayMessageText(m)}</p>
             </div>
         {/each}
-        {#if streamingText}
+        {#if displayStreamingText}
             <div class="text-amber-200/70">
                 <span class="font-medium text-stone-400">Dungeon Master</span>
                 {#if streamingModelLabel}
                     <span class="text-xs text-stone-500"> ({streamingModelLabel})</span>
                 {/if}
-                <p class="mt-0.5 whitespace-pre-wrap">{streamingText}</p>
+                <p class="mt-0.5 whitespace-pre-wrap">{displayStreamingText}</p>
             </div>
         {/if}
     </div>

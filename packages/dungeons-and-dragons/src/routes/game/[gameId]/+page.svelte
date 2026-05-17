@@ -45,6 +45,9 @@
     let dmModel = $state('');
     let dmPhase = $state<DmPhase>('idle');
     let dmError = $state<string | null>(null);
+    let bookkeepingError = $state<string | null>(null);
+    let sessionWorkerWarning = $state<string | null>(null);
+    let sceneImageError = $state<string | null>(null);
     let dmTurnStartedAt = $state<number | null>(null);
     let sessionConnected = $state(false);
     let playWsConnected = $state(false);
@@ -109,11 +112,17 @@
                 };
             }
             dmError = null;
+            bookkeepingError = null;
+            sessionWorkerWarning = null;
+            sceneImageError = null;
             dmPhase = 'queued';
             dmTurnStartedAt = Date.now();
             startDmWatchdog();
         },
         onDmStart: (model) => {
+            bookkeepingError = null;
+            sessionWorkerWarning = null;
+            sceneImageError = null;
             dmPhase = 'preparing';
             if (model) dmModel = model;
             if (dmTurnStartedAt === null) dmTurnStartedAt = Date.now();
@@ -138,8 +147,21 @@
             streamingText = '';
             stopDmWatchdog();
         },
+        onBookkeepingError: (message) => {
+            console.warn('[DndGame] Bookkeeping failed:', message);
+            bookkeepingError = message;
+        },
+        onSessionWorkerWarning: (message) => {
+            console.warn('[DndGame] Session worker warning:', message);
+            sessionWorkerWarning = message;
+        },
+        onSceneImageError: (message) => {
+            console.warn('[DndGame] Scene image failed:', message);
+            sceneImageError = message;
+        },
         onSceneImage: (url) => {
             sceneUrl = url;
+            sceneImageError = null;
         },
         onResumed: (g) => {
             applyGameState(g);
@@ -164,6 +186,15 @@
         const forceReset = opts?.resetDm === true;
         const prev = game;
 
+        if (
+            prev?.lastUpdateAt != null &&
+            g.lastUpdateAt != null &&
+            g.lastUpdateAt < prev.lastUpdateAt &&
+            !forceReset
+        ) {
+            return;
+        }
+
         if (!forceReset && isDmTurnInProgress(dmPhase) && prev) {
             const newDm = findNewDmSystemMessage(prev.dnd.chatTail, g.dnd.chatTail);
             game = {
@@ -178,6 +209,7 @@
         }
 
         game = g;
+        if (g.dnd.pendingImage?.url) sceneUrl = g.dnd.pendingImage.url;
         resetDmUi();
     }
 
@@ -380,6 +412,9 @@
             dnd: { ...game.dnd, chatTail: [...game.dnd.chatTail, msg] }
         };
         dmError = null;
+        bookkeepingError = null;
+        sessionWorkerWarning = null;
+        sceneImageError = null;
         dmPhase = 'queued';
         dmTurnStartedAt = Date.now();
         startDmWatchdog();
@@ -479,6 +514,24 @@
                 <Button variant="ghost" size="sm" onclick={() => resetDmUi()}>Dismiss</Button>
             </p>
         {/if}
+        {#if bookkeepingError}
+            <p class="bookkeeping-error shrink-0" role="alert">
+                Character sheet was not updated: {bookkeepingError}
+                <Button variant="ghost" size="sm" onclick={() => (bookkeepingError = null)}>Dismiss</Button>
+            </p>
+        {/if}
+        {#if sessionWorkerWarning}
+            <p class="session-warn shrink-0" role="status">
+                {sessionWorkerWarning}
+                <Button variant="ghost" size="sm" onclick={() => (sessionWorkerWarning = null)}>Dismiss</Button>
+            </p>
+        {/if}
+        {#if sceneImageError}
+            <p class="session-warn shrink-0" role="status">
+                Scene image: {sceneImageError}
+                <Button variant="ghost" size="sm" onclick={() => (sceneImageError = null)}>Dismiss</Button>
+            </p>
+        {/if}
 
         <div
             class="grid min-h-0 flex-1 gap-3 max-md:grid-rows-[minmax(0,1fr)_minmax(0,1fr)] md:grid-cols-[1fr_280px]"
@@ -555,6 +608,16 @@
         border: 1px solid #b91c1c;
         background: rgba(185, 28, 28, 0.15);
         color: #fecaca;
+        font-size: 0.85rem;
+        line-height: 1.45;
+    }
+    .bookkeeping-error {
+        margin: 0;
+        padding: 0.6rem 0.75rem;
+        border-radius: 0.5rem;
+        border: 1px solid #c2410c;
+        background: rgba(194, 65, 12, 0.15);
+        color: #fed7aa;
         font-size: 0.85rem;
         line-height: 1.45;
     }
