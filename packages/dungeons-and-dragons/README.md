@@ -55,11 +55,12 @@ Uses the checked-in `chunks.json` / `raw/sample.md` unless you replace them.
 
 ```bash
 # After ingest:srd
-wrangler vectorize create dnd-rules-index --dimensions=1024 --metric=cosine
-wrangler vectorize insert dnd-rules-index --file=packages/dungeons-and-dragons/scripts/srd-vectorize.ndjson
+npx wrangler vectorize create dnd-rules-index --dimensions=1024 --metric=cosine
+CLOUDFLARE_API_TOKEN=... npm run embed:srd -w dungeons-and-dragons
+npx wrangler vectorize insert dnd-rules-index --file=packages/dungeons-and-dragons/scripts/srd-vectorize.ndjson
 ```
 
-Wire the index as `RULES_INDEX` in `worker/wrangler.toml`. The NDJSON rows ship with empty `values`; embeddings are computed when you insert (Workers AI at deploy). See `src/lib/data/srd/raw/README.md` for where to place a full SRD export.
+`ingest:srd` writes NDJSON with empty `values`; run `embed:srd` to fill 1024-dim vectors via Workers AI (`@cf/baai/bge-m3`) before `vectorize insert`. Wire the index as `RULES_INDEX` in `worker/wrangler.toml`. See `src/lib/data/srd/raw/README.md` for where to place a full SRD export.
 
 See [PLAN.md](./PLAN.md) for roadmap and checklists.
 

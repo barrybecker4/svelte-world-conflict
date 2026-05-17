@@ -2,6 +2,7 @@
  * Chunk SRD text and write chunks.json for local hydration.
  * Vectorize insert: run manually after creating index:
  *   wrangler vectorize create dnd-rules-index --dimensions=1024 --metric=cosine
+ *   npm run embed:srd   # Workers AI embeddings (requires CLOUDFLARE_API_TOKEN)
  *   wrangler vectorize insert dnd-rules-index --file=scripts/srd-vectorize.ndjson
  */
 import { readFileSync, writeFileSync, existsSync } from 'fs';
@@ -67,7 +68,7 @@ function main() {
         })
     );
     writeFileSync(ndjsonPath, lines.join('\n'));
-    console.log(`Wrote ${lines.length} lines to srd-vectorize.ndjson (embed values empty — use Workers AI at deploy)`);
+    console.log(`Wrote ${lines.length} lines to srd-vectorize.ndjson (run npm run embed:srd before vectorize insert)`);
 }
 
 main();
