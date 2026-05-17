@@ -12,7 +12,7 @@ function minimalGame(): GameRecord {
         maxPlayers: 2,
         players: [{ slotIndex: 0, name: 'Hero', color: '#f00' }],
         dnd: createInitialDndState('sunless-citadel', [{ slotIndex: 0, name: 'Hero', color: '#f00' }], {
-            '0': { characterName: 'Aldric', race: 'Elf', charClass: 'Wizard' }
+            '0': { characterName: 'Aldric', race: 'Elf', charClass: 'Wizard', gender: 'Male' }
         }),
         createdAt: Date.now()
     };

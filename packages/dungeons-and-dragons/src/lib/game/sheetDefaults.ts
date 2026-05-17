@@ -7,6 +7,7 @@ export function defaultSpellSlots(): SpellSlots {
 export function normalizeCharacterSheet(sheet: CharacterSheet): CharacterSheet {
     return {
         ...sheet,
+        gender: sheet.gender ?? 'Male',
         languages: sheet.languages?.length ? sheet.languages : ['Common'],
         features: sheet.features ?? [],
         spellSlots: sheet.spellSlots?.byLevel ? sheet.spellSlots : defaultSpellSlots(),

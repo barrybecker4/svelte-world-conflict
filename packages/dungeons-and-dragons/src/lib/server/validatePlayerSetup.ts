@@ -1,5 +1,9 @@
 import type { PlayerSetup } from '$lib/game/types';
-import { normalizeCharacterClass, normalizeCharacterRace } from '$lib/game/characterOptions';
+import {
+    normalizeCharacterClass,
+    normalizeCharacterGender,
+    normalizeCharacterRace
+} from '$lib/game/characterOptions';
 
 export function validatePlayerSetup(setup: unknown): { valid: boolean; error?: string; setup?: PlayerSetup } {
     if (!setup || typeof setup !== 'object') {
@@ -22,8 +26,13 @@ export function validatePlayerSetup(setup: unknown): { valid: boolean; error?: s
         return { valid: false, error: 'Invalid race' };
     }
 
+    const gender = typeof raw.gender === 'string' ? normalizeCharacterGender(raw.gender) : undefined;
+    if (!gender) {
+        return { valid: false, error: 'Invalid gender' };
+    }
+
     return {
         valid: true,
-        setup: { characterName, charClass, race }
+        setup: { characterName, charClass, race, gender }
     };
 }

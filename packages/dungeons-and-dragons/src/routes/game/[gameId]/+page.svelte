@@ -261,7 +261,9 @@
             };
         }
         const setup = game.playerSetups?.[String(slotIndex)];
-        const displayName = setup ? `${p.name} · ${setup.race} ${setup.charClass}` : p.name;
+        const displayName = setup
+            ? `${p.name} · ${setup.race} ${setup.charClass} (${setup.gender})`
+            : p.name;
         return {
             type: slotIndex === game.hostSlotIndex ? ('creator' as const) : ('taken' as const),
             name: displayName,

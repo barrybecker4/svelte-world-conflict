@@ -2,7 +2,8 @@ import type { CharacterSheet, DndGameState, GameRecord, Player, PlayerSetup } fr
 import { getScenarioById } from './scenarioBank';
 import { appendChatMessage } from './chatTail';
 import { DEFAULT_NARRATIVE_MODEL } from './modelLabel';
-import { rollAbilitiesForClass } from './abilityGeneration';
+import { applyGenderModifiers, rollAbilitiesForClass } from './abilityGeneration';
+import type { CharacterGender } from './characterOptions';
 import {
     startingFeatures,
     startingInventory,
@@ -17,18 +18,25 @@ export function createStarterSheet(
     slot: number,
     playerName: string,
     charClass: string,
-    race = 'Human'
+    race = 'Human',
+    gender: CharacterGender = 'Male',
+    rng: () => number = Math.random
 ): CharacterSheet {
+    const rolled = rollAbilitiesForClass(charClass, rng);
+    const { abilities, genderBonusStat } = applyGenderModifiers(rolled, gender, rng);
+
     return {
         id: `sheet-${slot}`,
         ownerSlot: slot,
         name: playerName || `Adventurer ${slot + 1}`,
         class: charClass,
         race,
+        gender,
+        ...(genderBonusStat ? { genderBonusStat } : {}),
         level: 1,
         hp: { current: 10, max: 10 },
         ac: 12,
-        abilities: rollAbilitiesForClass(charClass),
+        abilities,
         savingThrows: [],
         skills: [],
         inventory: startingInventory(charClass),
@@ -58,8 +66,9 @@ export function createInitialDndState(
         const setup = playerSetups?.[String(p.slotIndex)];
         const cls = setup?.charClass ?? suggested[p.slotIndex % suggested.length] ?? 'Fighter';
         const race = setup?.race ?? 'Human';
+        const gender = setup?.gender ?? 'Male';
         const name = setup?.characterName?.trim() || p.name;
-        sheets[String(p.slotIndex)] = createStarterSheet(p.slotIndex, name, cls, race);
+        sheets[String(p.slotIndex)] = createStarterSheet(p.slotIndex, name, cls, race, gender);
     }
 
     const opening = scenario?.openingNarration ?? 'Your adventure begins.';

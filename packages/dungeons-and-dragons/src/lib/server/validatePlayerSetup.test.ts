@@ -6,19 +6,31 @@ describe('validatePlayerSetup', () => {
         const result = validatePlayerSetup({
             characterName: 'Aldric',
             race: 'elf',
-            charClass: 'wizard'
+            charClass: 'wizard',
+            gender: 'female'
         });
         expect(result.valid).toBe(true);
         expect(result.setup).toEqual({
             characterName: 'Aldric',
             race: 'Elf',
-            charClass: 'Wizard'
+            charClass: 'Wizard',
+            gender: 'Female'
         });
     });
 
     it('rejects missing character name', () => {
         const result = validatePlayerSetup({
             characterName: '  ',
+            race: 'Human',
+            charClass: 'Fighter',
+            gender: 'Male'
+        });
+        expect(result.valid).toBe(false);
+    });
+
+    it('rejects missing gender', () => {
+        const result = validatePlayerSetup({
+            characterName: 'Aldric',
             race: 'Human',
             charClass: 'Fighter'
         });
@@ -29,7 +41,8 @@ describe('validatePlayerSetup', () => {
         const result = validatePlayerSetup({
             characterName: 'Aldric',
             race: 'Vulcan',
-            charClass: 'Fighter'
+            charClass: 'Fighter',
+            gender: 'Male'
         });
         expect(result.valid).toBe(false);
     });

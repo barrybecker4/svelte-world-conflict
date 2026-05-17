@@ -1,3 +1,4 @@
+import type { CharacterGender } from './characterOptions';
 import type { Abilities } from './types';
 
 export type AbilityKey = keyof Abilities;
@@ -46,4 +47,25 @@ export function assignAbilities(scores: number[], priority: AbilityKey[]): Abili
 export function rollAbilitiesForClass(charClass: string, rng: () => number = Math.random): Abilities {
     const scores = Array.from({ length: 6 }, () => roll4d6DropLowest(rng));
     return assignAbilities(scores, classAbilityPriority(charClass));
+}
+
+export type FemaleBonusStat = 'DEX' | 'CON';
+
+export function applyGenderModifiers(
+    abilities: Abilities,
+    gender: CharacterGender,
+    rng: () => number = Math.random
+): { abilities: Abilities; genderBonusStat?: FemaleBonusStat } {
+    if (gender !== 'Female') {
+        return { abilities };
+    }
+    const genderBonusStat: FemaleBonusStat = rng() < 0.5 ? 'DEX' : 'CON';
+    return {
+        abilities: {
+            ...abilities,
+            STR: abilities.STR - 1,
+            [genderBonusStat]: abilities[genderBonusStat] + 1
+        },
+        genderBonusStat
+    };
 }
