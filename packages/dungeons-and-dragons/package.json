@@ -14,7 +14,8 @@
         "test": "vitest run",
         "deploy:pages": "wrangler pages deploy dist",
         "deploy:worker": "cd worker && wrangler deploy",
-        "ingest:srd": "tsx scripts/ingest-srd.ts"
+        "ingest:srd": "tsx scripts/ingest-srd.ts",
+        "embed:srd": "tsx scripts/embed-srd.ts"
     },
     "devDependencies": {
         "@sveltejs/adapter-cloudflare": "^7.0.4",
