@@ -49,8 +49,29 @@ export function buildBookkeepingSystem(): string {
     return 'You extract structured game state updates from a D&D session transcript. Output only valid JSON.';
 }
 
-export function buildBookkeepingUser(narrative: string, playerTurns: string): string {
-    return `Narrative:\n"""${narrative}"""\n\nPlayer turns:\n"""${playerTurns}"""`;
+function formatSheetSnapshot(game: GameRecord): string {
+    const lines: string[] = [];
+    for (const [slotKey, sheet] of Object.entries(game.dnd.sheets)) {
+        const inv = sheet.inventory.map((i) => `${i.id}:${i.name}${(i.quantity ?? 1) > 1 ? `×${i.quantity}` : ''}`).join(', ');
+        const spells = sheet.spells.map((s) => `${s.id}:${s.name}(L${s.level})`).join(', ');
+        const slots = Object.entries(sheet.spellSlots?.byLevel ?? {})
+            .map(([lvl, s]) => `L${lvl} ${s.used}/${s.max}`)
+            .join(', ');
+        lines.push(
+            `- sheetId "${slotKey}" (${sheet.name}, ${sheet.race} ${sheet.class}): ` +
+                `HP ${sheet.hp.current}/${sheet.hp.max}; inventory: ${inv || '(none)'}; ` +
+                `spells: ${spells || '(none)'}; slots: ${slots || '(none)'}; ` +
+                `languages: ${(sheet.languages ?? ['Common']).join(', ')}; ` +
+                `features: ${(sheet.features ?? []).join(', ') || '(none)'}`
+        );
+    }
+    return lines.join('\n');
 }
 
-export const BOOKKEEPING_SCHEMA_HINT = `Schema: { "deltas": [{ "sheetId": string, "hp"?: { "current"?: number, "max"?: number }, "inventoryAdd"?: [...], "inventoryRemove"?: [string], "conditionAdd"?: [string], "conditionRemove"?: [string], "xp"?: number, "gold"?: number, "notesAppend"?: string }], "events": [{ "kind": "combat"|"discovery"|"social"|"travel"|"loot", "text": string, "actors": [string] }], "compressNow"?: boolean }`;
+export function buildBookkeepingUser(narrative: string, playerTurns: string, game: GameRecord): string {
+    const sheetsBlock = formatSheetSnapshot(game);
+    return `Narrative:\n"""${narrative}"""\n\nPlayer turns:\n"""${playerTurns}"""\n\nCURRENT SHEETS (use sheetId as the quoted slot key, e.g. "0"):\n${sheetsBlock || '(none)'}`;
+}
+
+export const BOOKKEEPING_SCHEMA_HINT = `Schema: { "deltas": [{ "sheetId": string (player slot index, e.g. "0"), "hp"?: { "current"?: number, "max"?: number }, "inventoryAdd"?: [{ "id": string, "name": string, "quantity"?: number }], "inventoryRemove"?: [itemId], "conditionAdd"?: [string], "conditionRemove"?: [string], "xp"?: number, "gold"?: number, "notesAppend"?: string, "spellSlotUse"?: { "level": number, "count"?: number }, "longRest"?: boolean, "spellAdd"?: [{ "id": string, "name": string, "level": number }], "spellRemove"?: [spellId], "languageAdd"?: [string], "languageRemove"?: [string], "featureAdd"?: [string], "featureRemove"?: [string] }], "events": [{ "kind": "combat"|"discovery"|"social"|"travel"|"loot", "text": string, "actors": [string] }], "compressNow"?: boolean }
+Rules: Use specific inventory item ids/names when looting, buying, consuming, or losing gear. On spell cast use spellSlotUse with the spell's level. On long rest set longRest: true. Only include deltas that actually changed.`;

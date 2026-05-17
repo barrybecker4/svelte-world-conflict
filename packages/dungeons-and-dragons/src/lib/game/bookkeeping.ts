@@ -1,5 +1,12 @@
 import { z } from 'zod';
 
+const spellAddEntry = z.object({
+    id: z.string(),
+    name: z.string(),
+    level: z.number(),
+    prepared: z.boolean().optional()
+});
+
 export const sheetDeltaSchema = z.object({
     sheetId: z.string(),
     hp: z.object({ current: z.number().optional(), max: z.number().optional() }).optional(),
@@ -9,7 +16,15 @@ export const sheetDeltaSchema = z.object({
     conditionRemove: z.array(z.string()).optional(),
     xp: z.number().optional(),
     gold: z.number().optional(),
-    notesAppend: z.string().optional()
+    notesAppend: z.string().optional(),
+    spellSlotUse: z.object({ level: z.number(), count: z.number().optional() }).optional(),
+    longRest: z.boolean().optional(),
+    spellAdd: z.array(spellAddEntry).optional(),
+    spellRemove: z.array(z.string()).optional(),
+    languageAdd: z.array(z.string()).optional(),
+    languageRemove: z.array(z.string()).optional(),
+    featureAdd: z.array(z.string()).optional(),
+    featureRemove: z.array(z.string()).optional()
 });
 
 export const eventDeltaSchema = z.object({

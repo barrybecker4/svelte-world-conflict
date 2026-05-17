@@ -11,7 +11,9 @@ function minimalGame(): GameRecord {
         hostSlotIndex: 0,
         maxPlayers: 2,
         players: [{ slotIndex: 0, name: 'Hero', color: '#f00' }],
-        dnd: createInitialDndState('sunless-citadel', [{ slotIndex: 0, name: 'Hero', color: '#f00' }]),
+        dnd: createInitialDndState('sunless-citadel', [{ slotIndex: 0, name: 'Hero', color: '#f00' }], {
+            '0': { characterName: 'Aldric', race: 'Elf', charClass: 'Wizard' }
+        }),
         createdAt: Date.now()
     };
 }
@@ -26,14 +28,76 @@ describe('bookkeeping', () => {
         expect(diff!.deltas[0].hp?.current).toBe(8);
     });
 
-    it('applies hp delta', () => {
+    it('applies hp delta with slot key', () => {
         const game = minimalGame();
         const diff = parseBookkeepingDiff({
             deltas: [{ sheetId: '0', hp: { current: 5 } }],
             events: []
         });
         applyBookkeepingDiff(game, diff!, Date.now());
-        const sheet = game.dnd.sheets['0'];
-        expect(sheet?.hp.current).toBe(5);
+        expect(game.dnd.sheets['0']?.hp.current).toBe(5);
+    });
+
+    it('resolves legacy sheet-0 id', () => {
+        const game = minimalGame();
+        const diff = parseBookkeepingDiff({
+            deltas: [{ sheetId: 'sheet-0', hp: { current: 3 } }],
+            events: []
+        });
+        applyBookkeepingDiff(game, diff!, Date.now());
+        expect(game.dnd.sheets['0']?.hp.current).toBe(3);
+    });
+
+    it('applies inventory add and remove', () => {
+        const game = minimalGame();
+        const diff = parseBookkeepingDiff({
+            deltas: [
+                {
+                    sheetId: '0',
+                    inventoryAdd: [{ id: 'potion', name: 'Healing potion', quantity: 2 }],
+                    inventoryRemove: ['dagger']
+                }
+            ],
+            events: []
+        });
+        applyBookkeepingDiff(game, diff!, Date.now());
+        const sheet = game.dnd.sheets['0']!;
+        expect(sheet.inventory.some((i) => i.id === 'potion')).toBe(true);
+        expect(sheet.inventory.some((i) => i.id === 'dagger')).toBe(false);
+    });
+
+    it('applies spell slot use and long rest', () => {
+        const game = minimalGame();
+        const useDiff = parseBookkeepingDiff({
+            deltas: [{ sheetId: '0', spellSlotUse: { level: 1, count: 2 } }],
+            events: []
+        });
+        applyBookkeepingDiff(game, useDiff!, Date.now());
+        expect(game.dnd.sheets['0']?.spellSlots.byLevel['1']?.used).toBe(2);
+
+        const restDiff = parseBookkeepingDiff({
+            deltas: [{ sheetId: '0', longRest: true }],
+            events: []
+        });
+        applyBookkeepingDiff(game, restDiff!, Date.now());
+        expect(game.dnd.sheets['0']?.spellSlots.byLevel['1']?.used).toBe(0);
+    });
+
+    it('applies language and feature deltas', () => {
+        const game = minimalGame();
+        const diff = parseBookkeepingDiff({
+            deltas: [
+                {
+                    sheetId: '0',
+                    languageAdd: ['Draconic'],
+                    featureAdd: ['Ritual Caster']
+                }
+            ],
+            events: []
+        });
+        applyBookkeepingDiff(game, diff!, Date.now());
+        const sheet = game.dnd.sheets['0']!;
+        expect(sheet.languages).toContain('Draconic');
+        expect(sheet.features).toContain('Ritual Caster');
     });
 });

@@ -1,5 +1,8 @@
 <script lang="ts">
     import type { CharacterSheet } from '$lib/game/types';
+    import { abilityEntries } from '$lib/game/abilityLabels';
+    import { formatItemLine } from '$lib/game/formatInventory';
+    import { canCastSpell, showsSpellList } from '$lib/game/spellSlots';
 
     interface Props {
         sheet: CharacterSheet;
@@ -7,6 +10,17 @@
     }
 
     let { sheet, emphasized = false }: Props = $props();
+
+    const abilities = $derived(abilityEntries(sheet.abilities));
+    const nonCommonLanguages = $derived(
+        (sheet.languages ?? ['Common']).filter((l) => l.toLowerCase() !== 'common')
+    );
+    const cantrips = $derived(sheet.spells.filter((s) => s.level === 0));
+    const leveledSpells = $derived(sheet.spells.filter((s) => s.level > 0));
+    const showSpells = $derived(showsSpellList(sheet));
+    const showFeatures = $derived(
+        (sheet.features?.length ?? 0) > 0 || nonCommonLanguages.length > 0
+    );
 </script>
 
 <div
@@ -15,17 +29,116 @@
         : 'border-stone-700 bg-stone-900/60'}"
 >
     <h3 class="font-semibold text-amber-100">{sheet.name}</h3>
-    <p class="text-stone-400">{sheet.race} {sheet.class} · Level {sheet.level}</p>
-    <p class="mt-2">HP {sheet.hp.current}/{sheet.hp.max} · AC {sheet.ac} · {sheet.gold} gp</p>
-    <p class="text-xs text-stone-500">
-        STR {sheet.abilities.STR} DEX {sheet.abilities.DEX} CON {sheet.abilities.CON} INT {sheet.abilities.INT} WIS
-        {sheet.abilities.WIS} CHA {sheet.abilities.CHA}
-    </p>
-    {#if sheet.conditions.length}
-        <p class="mt-1 text-red-300">Conditions: {sheet.conditions.join(', ')}</p>
-    {/if}
+
+    <div class="mt-2 grid grid-cols-2 gap-3">
+        <ul class="mt-0.5 space-y-0.5 text-stone-400">
+            <li>{sheet.race}</li>
+            <li>{sheet.class}</li>
+            <li>HP: {sheet.hp.current}/{sheet.hp.max}</li>
+            <li>AC: {sheet.ac}</li>
+            <li>{sheet.gold} Gp&nbsp;&nbsp;{sheet.silver ?? 0} Sp</li>
+        </ul>
+        <div>
+            <p class="text-xs font-medium uppercase tracking-wide text-stone-500">Abilities</p>
+            <ul class="mt-0.5 space-y-0.5 text-stone-300">
+                {#each abilities as { label, score }}
+                    <li class="flex justify-between gap-2">
+                        <span>{label}</span>
+                        <span class="tabular-nums text-stone-400">{score}</span>
+                    </li>
+                {/each}
+            </ul>
+        </div>
+    </div>
+
     {#if sheet.inventory.length}
-        <p class="mt-2 text-stone-400">Gear: {sheet.inventory.map((i) => i.name).join(', ')}</p>
+        <details class="group mt-2">
+            <summary
+                class="flex cursor-pointer list-none select-none items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-stone-500 [&::-webkit-details-marker]:hidden"
+            >
+                <span
+                    class="inline-block w-3 shrink-0 text-[10px] text-stone-500 transition-transform group-open:rotate-90"
+                    aria-hidden="true">▶</span>
+                Gear
+            </summary>
+            <ul class="mt-0.5 list-inside list-disc space-y-0.5 text-stone-400">
+                {#each sheet.inventory as item (item.id)}
+                    <li>{formatItemLine(item)}</li>
+                {/each}
+            </ul>
+        </details>
+    {/if}
+
+    {#if showSpells}
+        <details class="group mt-2">
+            <summary
+                class="flex cursor-pointer list-none select-none items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-stone-500 [&::-webkit-details-marker]:hidden"
+            >
+                <span
+                    class="inline-block w-3 shrink-0 text-[10px] text-stone-500 transition-transform group-open:rotate-90"
+                    aria-hidden="true">▶</span>
+                Spells
+            </summary>
+            {#if Object.keys(sheet.spellSlots?.byLevel ?? {}).length}
+                <p class="mt-0.5 text-xs text-stone-500">
+                    Slots:
+                    {#each Object.entries(sheet.spellSlots.byLevel) as [lvl, slot]}
+                        <span class="mr-2">L{lvl} {slot.used}/{slot.max}</span>
+                    {/each}
+                </p>
+            {/if}
+            {#if cantrips.length}
+                <p class="mt-1 text-xs text-stone-500">Cantrips</p>
+                <ul class="mt-0.5 list-inside list-disc space-y-0.5 text-stone-400">
+                    {#each cantrips as spell (spell.id)}
+                        <li>{spell.name}</li>
+                    {/each}
+                </ul>
+            {/if}
+            {#if leveledSpells.length}
+                <p class="mt-1 text-xs text-stone-500">Leveled</p>
+                <ul class="mt-0.5 list-inside list-disc space-y-0.5 text-stone-400">
+                    {#each leveledSpells as spell (spell.id)}
+                        <li class={canCastSpell(sheet, spell) ? '' : 'line-through opacity-60'}>
+                            {spell.name}
+                            <span class="text-stone-600">(L{spell.level})</span>
+                        </li>
+                    {/each}
+                </ul>
+            {/if}
+        </details>
+    {/if}
+
+    {#if showFeatures}
+        <details class="group mt-2">
+            <summary
+                class="flex cursor-pointer list-none select-none items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-stone-500 [&::-webkit-details-marker]:hidden"
+            >
+                <span
+                    class="inline-block w-3 shrink-0 text-[10px] text-stone-500 transition-transform group-open:rotate-90"
+                    aria-hidden="true">▶</span>
+                Features
+            </summary>
+            {#if sheet.features?.length}
+                <ul class="mt-0.5 list-inside list-disc space-y-0.5 text-stone-400">
+                    {#each sheet.features as feat}
+                        <li>{feat}</li>
+                    {/each}
+                </ul>
+            {/if}
+            {#if nonCommonLanguages.length}
+                <p class="mt-1 text-xs text-stone-500">Languages</p>
+                <ul class="mt-0.5 list-inside list-disc space-y-0.5 pl-2 text-stone-400">
+                    {#each nonCommonLanguages as lang}
+                        <li>{lang}</li>
+                    {/each}
+                </ul>
+            {/if}
+        </details>
+    {/if}
+
+    {#if sheet.conditions.length}
+        <p class="mt-2 text-red-300">Conditions: {sheet.conditions.join(', ')}</p>
     {/if}
     {#if sheet.notes}
         <p class="mt-2 text-xs italic text-stone-500">{sheet.notes}</p>

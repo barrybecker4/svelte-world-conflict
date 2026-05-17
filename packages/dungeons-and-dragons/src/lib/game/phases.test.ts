@@ -9,6 +9,23 @@ describe('createStarterSheet', () => {
         expect(sheet.class).toBe('Wizard');
         expect(sheet.name).toBe('Aldric');
     });
+
+    it('includes loadout fields for spellcasters', () => {
+        const sheet = createStarterSheet(0, 'Aldric', 'Wizard', 'Elf');
+        expect(sheet.inventory.length).toBeGreaterThan(1);
+        expect(sheet.inventory.some((i) => i.id === 'starter-pack')).toBe(false);
+        expect(sheet.spells.length).toBeGreaterThan(0);
+        expect(sheet.spellSlots.byLevel['1']?.max).toBe(2);
+        expect(sheet.languages).toContain('Elvish');
+        expect(sheet.features.length).toBeGreaterThan(0);
+    });
+
+    it('includes gear but no spells for Fighter', () => {
+        const sheet = createStarterSheet(1, 'Brina', 'Fighter', 'Human');
+        expect(sheet.inventory.some((i) => i.id === 'longsword')).toBe(true);
+        expect(sheet.spells).toEqual([]);
+        expect(Object.keys(sheet.spellSlots.byLevel)).toHaveLength(0);
+    });
 });
 
 describe('createInitialDndState', () => {

@@ -1,8 +1,35 @@
 import type { CharacterSheet, GameRecord } from './types';
 import type { BookkeepingDiff, SheetDelta } from './bookkeeping';
+import { normalizeCharacterSheet } from './sheetDefaults';
+import { slotLevelKey } from './spellSlots';
+
+function resolveSheetKey(sheets: Record<string, CharacterSheet>, sheetId: string): string | null {
+    if (sheets[sheetId]) return sheetId;
+    const legacy = sheetId.match(/^sheet-(\d+)$/);
+    if (legacy) {
+        const slot = legacy[1]!;
+        if (sheets[slot]) return slot;
+    }
+    for (const [key, sheet] of Object.entries(sheets)) {
+        if (sheet.id === sheetId) return key;
+    }
+    return null;
+}
 
 function applySheetDelta(sheet: CharacterSheet, delta: SheetDelta): CharacterSheet {
-    const next = { ...sheet, inventory: [...sheet.inventory], conditions: [...sheet.conditions] };
+    const next = normalizeCharacterSheet({
+        ...sheet,
+        inventory: [...sheet.inventory],
+        conditions: [...sheet.conditions],
+        spells: [...sheet.spells],
+        languages: [...(sheet.languages ?? ['Common'])],
+        features: [...(sheet.features ?? [])],
+        spellSlots: {
+            byLevel: Object.fromEntries(
+                Object.entries(sheet.spellSlots?.byLevel ?? {}).map(([k, v]) => [k, { ...v }])
+            )
+        }
+    });
 
     if (delta.hp) {
         next.hp = {
@@ -35,15 +62,55 @@ function applySheetDelta(sheet: CharacterSheet, delta: SheetDelta): CharacterShe
     if (delta.gold !== undefined) next.gold = delta.gold;
     if (delta.notesAppend) next.notes = (next.notes ? next.notes + '\n' : '') + delta.notesAppend;
 
+    if (delta.spellAdd) {
+        for (const spell of delta.spellAdd) {
+            if (!next.spells.some((s) => s.id === spell.id)) {
+                next.spells.push(spell);
+            }
+        }
+    }
+    if (delta.spellRemove) {
+        next.spells = next.spells.filter((s) => !delta.spellRemove!.includes(s.id));
+    }
+    if (delta.languageAdd) {
+        for (const lang of delta.languageAdd) {
+            if (!next.languages.includes(lang)) next.languages.push(lang);
+        }
+    }
+    if (delta.languageRemove) {
+        next.languages = next.languages.filter((l) => !delta.languageRemove!.includes(l));
+    }
+    if (delta.featureAdd) {
+        for (const feat of delta.featureAdd) {
+            if (!next.features.includes(feat)) next.features.push(feat);
+        }
+    }
+    if (delta.featureRemove) {
+        next.features = next.features.filter((f) => !delta.featureRemove!.includes(f));
+    }
+    if (delta.spellSlotUse) {
+        const key = slotLevelKey(delta.spellSlotUse.level);
+        const entry = next.spellSlots.byLevel[key];
+        if (entry) {
+            const count = delta.spellSlotUse.count ?? 1;
+            entry.used = Math.min(entry.max, entry.used + count);
+        }
+    }
+    if (delta.longRest) {
+        for (const entry of Object.values(next.spellSlots.byLevel)) {
+            entry.used = 0;
+        }
+    }
+
     return next;
 }
 
 export function applyBookkeepingDiff(game: GameRecord, diff: BookkeepingDiff, now: number): void {
     const sheets = { ...game.dnd.sheets };
     for (const delta of diff.deltas) {
-        const sheet = sheets[delta.sheetId];
-        if (sheet) {
-            sheets[delta.sheetId] = applySheetDelta(sheet, delta);
+        const key = resolveSheetKey(sheets, delta.sheetId);
+        if (key) {
+            sheets[key] = applySheetDelta(normalizeCharacterSheet(sheets[key]!), delta);
         }
     }
     game.dnd.sheets = sheets;
