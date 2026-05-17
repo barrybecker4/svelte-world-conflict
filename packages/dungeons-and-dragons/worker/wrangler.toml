@@ -16,6 +16,7 @@ WORKERS_AI_EMBED_MODEL = "@cf/baai/bge-m3"
 WORKERS_AI_NARRATIVE_MAX_TOKENS = "1024"
 RAG_MODE = "keyword"
 SHARED_STATE_WORKER_URL = "http://localhost:8787"
+SESSION_PUBLIC_URL = "http://127.0.0.1:8788"
 LOG_LEVEL = "INFO"
 
 [[kv_namespaces]]
@@ -31,6 +32,11 @@ class_name = "DndSessionDO"
 tag = "v1"
 new_sqlite_classes = ["DndSessionDO"]
 
+[[r2_buckets]]
+binding = "SCENE_IMAGES"
+bucket_name = "dnd-scene-images-dev"
+preview_bucket_name = "dnd-scene-images-dev"
+
 [ai]
 binding = "AI"
 
@@ -40,4 +46,8 @@ binding = "AI"
 # index_name = "dnd-rules-index"
 
 [env.production]
-vars = { LLM_PROVIDER = "workers-ai", EMBEDDING_PROVIDER = "workers-ai", WORKERS_AI_NARRATIVE_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast", WORKERS_AI_STRUCTURED_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast", WORKERS_AI_EMBED_MODEL = "@cf/baai/bge-m3", WORKERS_AI_NARRATIVE_MAX_TOKENS = "2048", RAG_MODE = "vectorize", LOG_LEVEL = "WARN" }
+vars = { LLM_PROVIDER = "workers-ai", EMBEDDING_PROVIDER = "workers-ai", WORKERS_AI_NARRATIVE_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast", WORKERS_AI_STRUCTURED_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast", WORKERS_AI_EMBED_MODEL = "@cf/baai/bge-m3", WORKERS_AI_NARRATIVE_MAX_TOKENS = "2048", RAG_MODE = "vectorize", LOG_LEVEL = "WARN", SESSION_PUBLIC_URL = "https://dungeons-and-dragons-session.workers.dev" }
+
+[[env.production.r2_buckets]]
+binding = "SCENE_IMAGES"
+bucket_name = "dnd-scene-images"

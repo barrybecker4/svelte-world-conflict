@@ -4,6 +4,8 @@ import type { LLMProvider, NarrativeChunk, NarrativeRequest, StructuredRequest }
 import { DM_NARRATIVE_MAX_TOKENS } from '../../src/lib/game/constants';
 import { DEFAULT_NARRATIVE_MODEL } from '../../src/lib/game/modelLabel';
 import { coerceToNarrativeText } from './coerceNarrativeText';
+import { extractStructuredPayload } from './extractStructuredJson';
+import { bookkeepingParseFailureReason } from '../../src/lib/game/bookkeeping';
 
 export { DEFAULT_NARRATIVE_MODEL };
 export const DEFAULT_STRUCTURED_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast';
@@ -112,13 +114,27 @@ export class WorkersAIProvider implements LLMProvider {
         const response = await this.ai.run(this.models.structured, {
             messages: [
                 { role: 'system', content: req.system },
-                { role: 'user', content: `${req.user}\n\nReturn ONLY valid JSON. ${req.schemaHint}` }
-            ]
+                {
+                    role: 'user',
+                    content: `${req.user}\n\nReturn ONLY a single JSON object (double-quoted keys and strings, no markdown). ${req.schemaHint}`
+                }
+            ],
+            max_tokens: 1024
         });
-        const text = typeof response === 'string' ? response : JSON.stringify(response);
-        const json = extractJson(text);
+        let json: unknown;
+        try {
+            json = extractStructuredPayload(response);
+        } catch (e) {
+            const raw = coerceToNarrativeText(response).slice(0, 400);
+            const msg = e instanceof Error ? e.message : String(e);
+            throw new Error(`Failed to extract JSON from LLM: ${msg}${raw ? ` (raw: ${raw}…)` : ''}`);
+        }
         const parsed = req.parse(json);
-        if (!parsed) throw new Error('Failed to parse structured LLM response');
+        if (!parsed) {
+            const zodDetail = bookkeepingParseFailureReason(json);
+            const suffix = zodDetail ? `: ${zodDetail}` : formatParseHint(json);
+            throw new Error(`Failed to parse structured LLM response${suffix}`);
+        }
         return parsed;
     }
 
@@ -166,8 +182,8 @@ function extractStreamText(line: string): string {
     return '';
 }
 
-function extractJson(text: string): unknown {
-    const match = text.match(/\{[\s\S]*\}/);
-    if (!match) throw new Error('No JSON in response');
-    return JSON.parse(match[0]);
+function formatParseHint(json: unknown): string {
+    if (!json || typeof json !== 'object') return '';
+    const preview = JSON.stringify(json).slice(0, 200);
+    return ` (payload: ${preview}${preview.length >= 200 ? '…' : ''})`;
 }

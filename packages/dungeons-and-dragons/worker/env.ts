@@ -22,6 +22,8 @@ export interface DndWorkerEnv {
     OPENAI_API_KEY?: string;
     GEMINI_API_KEY?: string;
     SCENE_IMAGES?: R2Bucket;
+    /** Public HTTP origin for this session worker (no trailing slash). Required for scene image URLs. */
+    SESSION_PUBLIC_URL?: string;
 }
 
 export type { GameRecord };

@@ -37,7 +37,7 @@ ${ruleText || '(use general 5e knowledge)'}
 STYLE GUIDE:
 - Narrate in 2nd person plural for the party.
 - Resolve obvious dice rolls yourself; surface dramatic rolls explicitly.
-- When the scene clearly changes (new location, dramatic combat, important NPC reveal), end with a JSON tag on its own line: <IMAGE>{"prompt":"..."}</IMAGE>
+- When the scene clearly changes (new location, dramatic combat, important NPC reveal), end with a JSON tag on its own line using exact format: <IMAGE>{"prompt":"your scene description here"}</IMAGE> (valid JSON, double quotes around prompt).
 - Never modify character sheets in prose; the system handles bookkeeping.`;
 }
 
@@ -46,7 +46,12 @@ export function selectHistoryForPrompt(game: GameRecord) {
 }
 
 export function buildBookkeepingSystem(): string {
-    return 'You extract structured game state updates from a D&D session transcript. Output only valid JSON.';
+    return `You extract structured game state updates from a D&D session transcript. Output only valid JSON.
+Rules:
+- Any HP change in the narrative MUST include a matching hp.current (and hp.max if changed) delta for the correct sheetId.
+- Any leveled spell cast MUST include spellSlotUse at that spell's level (count for upcasting).
+- Event text must not state mechanical numbers (HP, spell slots) unless the same change appears in deltas.
+- Only include deltas that actually changed.`;
 }
 
 function formatSheetSnapshot(game: GameRecord): string {
@@ -74,4 +79,4 @@ export function buildBookkeepingUser(narrative: string, playerTurns: string, gam
 }
 
 export const BOOKKEEPING_SCHEMA_HINT = `Schema: { "deltas": [{ "sheetId": string (player slot index, e.g. "0"), "hp"?: { "current"?: number, "max"?: number }, "inventoryAdd"?: [{ "id": string, "name": string, "quantity"?: number }], "inventoryRemove"?: [itemId], "conditionAdd"?: [string], "conditionRemove"?: [string], "xp"?: number, "gold"?: number, "notesAppend"?: string, "spellSlotUse"?: { "level": number, "count"?: number }, "longRest"?: boolean, "spellAdd"?: [{ "id": string, "name": string, "level": number }], "spellRemove"?: [spellId], "languageAdd"?: [string], "languageRemove"?: [string], "featureAdd"?: [string], "featureRemove"?: [string] }], "events": [{ "kind": "combat"|"discovery"|"social"|"travel"|"loot", "text": string, "actors": [string] }], "compressNow"?: boolean }
-Rules: Use specific inventory item ids/names when looting, buying, consuming, or losing gear. On spell cast use spellSlotUse with the spell's level. On long rest set longRest: true. Only include deltas that actually changed.`;
+Rules: Use specific inventory item ids/names when looting, buying, consuming, or losing gear. REQUIRED: every HP change in narrative -> hp delta for that sheetId. REQUIRED: every leveled spell cast -> spellSlotUse at spell level. On long rest set longRest: true. Do not put HP or slot counts in event text unless reflected in deltas. Only include deltas that actually changed.`;
