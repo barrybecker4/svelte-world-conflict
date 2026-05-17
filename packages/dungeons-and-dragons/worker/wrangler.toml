@@ -3,13 +3,18 @@ main = "index.ts"
 compatibility_date = "2024-05-15"
 compatibility_flags = ["nodejs_compat"]
 
+# Default vars: tuned for local dev (cheaper Workers AI). Production uses [env.production].
 [vars]
 LLM_PROVIDER = "workers-ai"
 EMBEDDING_PROVIDER = "workers-ai"
-# Workers AI catalog ids (see https://developers.cloudflare.com/workers-ai/models/)
-WORKERS_AI_NARRATIVE_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+WORKERS_AI_NARRATIVE_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast"
+# This 70B model is better, but more expensive
+# WORKERS_AI_NARRATIVE_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 WORKERS_AI_STRUCTURED_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast"
 WORKERS_AI_EMBED_MODEL = "@cf/baai/bge-m3"
+# Fairly small window 2048 would be better, but more expensive
+WORKERS_AI_NARRATIVE_MAX_TOKENS = "1024"
+RAG_MODE = "keyword"
 SHARED_STATE_WORKER_URL = "http://localhost:8787"
 LOG_LEVEL = "INFO"
 
@@ -29,7 +34,10 @@ new_sqlite_classes = ["DndSessionDO"]
 [ai]
 binding = "AI"
 
-# Vectorize is optional in local dev; RAG falls back to keyword search without it.
+# Vectorize is optional in local dev; RAG uses keyword search without it (no embed call).
 # [[vectorize]]
 # binding = "RULES_INDEX"
 # index_name = "dnd-rules-index"
+
+[env.production]
+vars = { LLM_PROVIDER = "workers-ai", EMBEDDING_PROVIDER = "workers-ai", WORKERS_AI_NARRATIVE_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast", WORKERS_AI_STRUCTURED_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast", WORKERS_AI_EMBED_MODEL = "@cf/baai/bge-m3", WORKERS_AI_NARRATIVE_MAX_TOKENS = "2048", RAG_MODE = "vectorize", LOG_LEVEL = "WARN" }

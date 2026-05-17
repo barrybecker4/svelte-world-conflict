@@ -20,20 +20,37 @@ export function resolveWorkersAiModels(env: Pick<
     };
 }
 
+export function resolveNarrativeMaxTokens(
+    env: Pick<DndWorkerEnv, 'WORKERS_AI_NARRATIVE_MAX_TOKENS'> = {}
+): number {
+    const raw = env.WORKERS_AI_NARRATIVE_MAX_TOKENS?.trim();
+    if (raw) {
+        const n = Number.parseInt(raw, 10);
+        if (Number.isFinite(n) && n > 0) return n;
+    }
+    return DM_NARRATIVE_MAX_TOKENS;
+}
+
 export class WorkersAIProvider implements LLMProvider {
     name = 'workers-ai';
     readonly narrativeModel: string;
     private readonly models: ReturnType<typeof resolveWorkersAiModels>;
 
+    private readonly narrativeMaxTokens: number;
+
     constructor(
         private ai: Ai,
         env: Pick<
             DndWorkerEnv,
-            'WORKERS_AI_NARRATIVE_MODEL' | 'WORKERS_AI_STRUCTURED_MODEL' | 'WORKERS_AI_EMBED_MODEL'
+            | 'WORKERS_AI_NARRATIVE_MODEL'
+            | 'WORKERS_AI_STRUCTURED_MODEL'
+            | 'WORKERS_AI_EMBED_MODEL'
+            | 'WORKERS_AI_NARRATIVE_MAX_TOKENS'
         > = {}
     ) {
         this.models = resolveWorkersAiModels(env);
         this.narrativeModel = this.models.narrative;
+        this.narrativeMaxTokens = resolveNarrativeMaxTokens(env);
     }
 
     async *streamNarrative(req: NarrativeRequest): AsyncIterable<NarrativeChunk> {
@@ -52,7 +69,7 @@ export class WorkersAIProvider implements LLMProvider {
                 { role: 'user', content: userContent }
             ],
             stream: true,
-            max_tokens: DM_NARRATIVE_MAX_TOKENS
+            max_tokens: this.narrativeMaxTokens
         });
         logger.info('[WorkersAI] narrative_response_started', { ms: Date.now() - started });
 
