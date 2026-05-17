@@ -3,6 +3,13 @@ import { getScenarioById } from './scenarioBank';
 import { appendChatMessage } from './chatTail';
 import { DEFAULT_NARRATIVE_MODEL } from './modelLabel';
 import { rollAbilitiesForClass } from './abilityGeneration';
+import {
+    startingFeatures,
+    startingInventory,
+    startingLanguages,
+    startingSpells,
+    startingSpellSlots
+} from './characterLoadouts';
 
 export { appendChatMessage };
 
@@ -24,8 +31,11 @@ export function createStarterSheet(
         abilities: rollAbilitiesForClass(charClass),
         savingThrows: [],
         skills: [],
-        inventory: [{ id: 'starter-pack', name: 'Adventuring gear', quantity: 1 }],
-        spells: [],
+        inventory: startingInventory(charClass),
+        spells: startingSpells(charClass),
+        spellSlots: startingSpellSlots(charClass, 1),
+        languages: startingLanguages(race),
+        features: startingFeatures(charClass, race),
         conditions: [],
         xp: 0,
         gold: 10,

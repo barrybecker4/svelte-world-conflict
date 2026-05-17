@@ -33,6 +33,10 @@ export interface Spell {
     prepared?: boolean;
 }
 
+export interface SpellSlots {
+    byLevel: Record<string, { max: number; used: number }>;
+}
+
 export interface CharacterSheet {
     id: string;
     ownerSlot: number;
@@ -47,9 +51,13 @@ export interface CharacterSheet {
     skills: string[];
     inventory: Item[];
     spells: Spell[];
+    spellSlots: SpellSlots;
+    languages: string[];
+    features: string[];
     conditions: string[];
     xp: number;
     gold: number;
+    silver?: number;
     notes: string;
 }
 

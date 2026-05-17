@@ -265,7 +265,7 @@ export class DndSessionDO {
         try {
             const diff = await provider.generateStructured({
                 system: buildBookkeepingSystem(),
-                user: buildBookkeepingUser(narrative, playerTurns),
+                user: buildBookkeepingUser(narrative, playerTurns, game),
                 schemaHint: BOOKKEEPING_SCHEMA_HINT,
                 parse: parseBookkeepingDiff
             });
