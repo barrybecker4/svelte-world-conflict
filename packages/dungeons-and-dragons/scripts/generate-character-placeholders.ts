@@ -2,9 +2,9 @@
  * Generates 32×32 face and 260×500 full-body placeholder WebP images for each
  * allowed AD&D race × class × gender combo. Re-run after changing restrictions or options.
  *
- * For authored/high-res art drop face.png and full.png (or .jpg) in each slug folder, then run
- * `npm run normalize:character-portraits -w dungeons-and-dragons` to rewrite face.webp / full.webp
- * at exactly those sizes (matches CharacterPortrait.svelte).
+ * For authored/high-res art drop full.png (or .jpg) in each slug folder, then run
+ * `npm run normalize:character-portraits -w dungeons-and-dragons` to write full.webp (260×500) and
+ * face.webp (32×32 crop from the full-body source; matches CharacterPortrait.svelte).
  *
  * Usage:
  *   npm run generate:character-placeholders -w dungeons-and-dragons
