@@ -405,6 +405,15 @@
         applyGameState(g);
         await connectSession();
     }
+
+    function leaveToHome() {
+        stopSyncPoll();
+        stopDmWatchdog();
+        disconnectLobbyWebSocket();
+        disconnectPlayWebSocket();
+        session.disconnect();
+        goto('/');
+    }
 </script>
 
 {#if uiPhase === 'loading'}
@@ -447,7 +456,12 @@
                 connected={tableConnected}
                 {sessionConnected}
             />
-            <PauseControls status={game.status} onPause={handlePause} onResume={handleResume} />
+            <PauseControls
+                status={game.status}
+                onPause={handlePause}
+                onResume={handleResume}
+                onQuit={leaveToHome}
+            />
         </header>
         {#if sessionConnectError && !sessionConnected}
             <p class="session-warn shrink-0">

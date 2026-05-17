@@ -1,20 +1,29 @@
 <script lang="ts">
+    import { ConfirmationModal } from 'shared-ui';
+
     interface Props {
         status: string;
         onPause?: () => void;
         onResume?: () => void;
+        onQuit?: () => void;
     }
 
-    let { status, onPause, onResume }: Props = $props();
+    let { status, onPause, onResume, onQuit }: Props = $props();
+
+    let showQuitConfirm = $state(false);
+
+    const controlClass =
+        'rounded border border-stone-600 px-3 py-1 text-xs text-stone-300 hover:bg-stone-800';
+
+    function confirmQuit() {
+        showQuitConfirm = false;
+        onQuit?.();
+    }
 </script>
 
 <div class="flex gap-2">
     {#if status === 'ACTIVE'}
-        <button
-            type="button"
-            class="rounded border border-stone-600 px-3 py-1 text-xs text-stone-300 hover:bg-stone-800"
-            onclick={() => onPause?.()}
-        >
+        <button type="button" class={controlClass} onclick={() => onPause?.()}>
             Pause adventure
         </button>
     {:else if status === 'PAUSED'}
@@ -27,4 +36,18 @@
         </button>
         <span class="text-xs text-amber-400">Game paused</span>
     {/if}
+    <button type="button" class={controlClass} onclick={() => (showQuitConfirm = true)}>
+        Quit
+    </button>
 </div>
+
+<ConfirmationModal
+    isOpen={showQuitConfirm}
+    title="Leave adventure?"
+    message="You will return to the home page. The adventure continues for other players."
+    confirmText="Quit"
+    cancelText="Cancel"
+    variant="danger"
+    onconfirm={confirmQuit}
+    oncancel={() => (showQuitConfirm = false)}
+/>
