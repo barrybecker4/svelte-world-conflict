@@ -4,6 +4,7 @@
     import { abilityEntries } from '$lib/game/abilityLabels';
     import { formatItemLine } from '$lib/game/formatInventory';
     import { canCastSpell, showsSpellList } from '$lib/game/spellSlots';
+    import SpellNameTooltip from '$lib/components/SpellNameTooltip.svelte';
 
     interface Props {
         sheet: CharacterSheet;
@@ -101,7 +102,9 @@
                 <p class="mt-1 text-xs text-stone-500">Cantrips</p>
                 <ul class="mt-0.5 list-inside list-disc space-y-0.5 text-stone-400">
                     {#each cantrips as spell (spell.id)}
-                        <li>{spell.name}</li>
+                        <li>
+                            <SpellNameTooltip {spell} />
+                        </li>
                     {/each}
                 </ul>
             {/if}
@@ -110,8 +113,8 @@
                 <ul class="mt-0.5 list-inside list-disc space-y-0.5 text-stone-400">
                     {#each leveledSpells as spell (spell.id)}
                         <li class={canCastSpell(sheet, spell) ? '' : 'line-through opacity-60'}>
-                            {spell.name}
-                            <span class="text-stone-600">(L{spell.level})</span>
+                            <SpellNameTooltip {spell} />
+                            <span class="text-stone-600"> (L{spell.level})</span>
                         </li>
                     {/each}
                 </ul>
