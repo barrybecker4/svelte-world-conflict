@@ -5,6 +5,8 @@ export interface DndWorkerEnv {
     DND_SESSION: DurableObjectNamespace;
     AI: Ai;
     RULES_INDEX?: VectorizeIndex;
+    /** `keyword` = chunks.json only (no embed). `vectorize` = embed + Vectorize when RULES_INDEX is bound. */
+    RAG_MODE?: string;
     LLM_PROVIDER?: string;
     EMBEDDING_PROVIDER?: string;
     /** Workers AI model id for DM narrative (default: llama-3.3-70b fp8 fast) */
@@ -13,6 +15,8 @@ export interface DndWorkerEnv {
     WORKERS_AI_STRUCTURED_MODEL?: string;
     /** Workers AI embedding model id for RAG */
     WORKERS_AI_EMBED_MODEL?: string;
+    /** Max tokens for DM narrative (string in wrangler vars). Default from constants. */
+    WORKERS_AI_NARRATIVE_MAX_TOKENS?: string;
     SHARED_STATE_WORKER_URL?: string;
     ANTHROPIC_API_KEY?: string;
     OPENAI_API_KEY?: string;

@@ -13,7 +13,7 @@
         "check": "svelte-kit sync && svelte-check --tsconfig tsconfig.json",
         "test": "vitest run",
         "deploy:pages": "wrangler pages deploy dist",
-        "deploy:worker": "cd worker && wrangler deploy",
+        "deploy:worker": "cd worker && wrangler deploy --env production",
         "ingest:srd": "tsx scripts/ingest-srd.ts",
         "embed:srd": "tsx scripts/embed-srd.ts"
     },

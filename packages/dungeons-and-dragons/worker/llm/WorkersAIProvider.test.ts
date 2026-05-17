@@ -13,7 +13,9 @@ describe('WorkersAIProvider', () => {
                 }
             })
         );
-        const provider = new WorkersAIProvider({ run } as unknown as Ai);
+        const provider = new WorkersAIProvider({ run } as unknown as Ai, {
+            WORKERS_AI_NARRATIVE_MAX_TOKENS: String(DM_NARRATIVE_MAX_TOKENS)
+        });
         const req: NarrativeRequest = {
             system: 'sys',
             rules: [],
@@ -31,5 +33,28 @@ describe('WorkersAIProvider', () => {
             expect.objectContaining({ max_tokens: DM_NARRATIVE_MAX_TOKENS, stream: true })
         );
         expect(chunks.join('')).toBe('ok');
+    });
+
+    it('honors WORKERS_AI_NARRATIVE_MAX_TOKENS from env', async () => {
+        const run = vi.fn().mockResolvedValue(
+            new ReadableStream({
+                start(controller) {
+                    controller.close();
+                }
+            })
+        );
+        const provider = new WorkersAIProvider({ run } as unknown as Ai, {
+            WORKERS_AI_NARRATIVE_MAX_TOKENS: '512'
+        });
+        const req: NarrativeRequest = {
+            system: 'sys',
+            rules: [],
+            history: [],
+            userBatch: [{ id: '1', t: 0, authorSlot: 1, kind: 'speech', text: 'hi' }]
+        };
+        for await (const _ of provider.streamNarrative(req)) {
+            /* drain */
+        }
+        expect(run).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ max_tokens: 512 }));
     });
 });

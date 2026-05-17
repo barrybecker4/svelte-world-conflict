@@ -9,7 +9,7 @@ Async multiplayer text adventures with an AI Dungeon Master, built on the monore
 npm run dev:websocket
 
 # Session worker (LLM + per-game WebSocket) — separate terminal
-npm run deploy:worker -w dungeons-and-dragons   # or: cd packages/dungeons-and-dragons && npm run deploy:worker
+npm run dev:dnd-session   # from repo root (port 8788)
 
 # Pages app with local KV
 npm run dev:wrangler -w dungeons-and-dragons
@@ -22,10 +22,12 @@ Default ports: framework worker `8787`, session worker `8788` (configure in `wor
 | Env / binding | Purpose |
 |---------------|---------|
 | `DND_KV` | Lobby, paused games, stats |
-| `RULES_INDEX` | Vectorize index for SRD RAG |
+| `RAG_MODE` | `keyword` (local default; no embed) or `vectorize` (embed + `RULES_INDEX` when bound) |
+| `RULES_INDEX` | Vectorize index for SRD RAG (required for semantic RAG when `RAG_MODE=vectorize`) |
 | `LLM_PROVIDER` | `workers-ai` (default), `claude`, `openai`, `gemini` |
-| `WORKERS_AI_NARRATIVE_MODEL` | Default `@cf/meta/llama-3.3-70b-instruct-fp8-fast` ([catalog](https://developers.cloudflare.com/workers-ai/models/)) |
-| `WORKERS_AI_STRUCTURED_MODEL` | Default `@cf/meta/llama-3.1-8b-instruct-fast` (bookkeeping JSON) |
+| `WORKERS_AI_NARRATIVE_MODEL` | Local/default: `@cf/meta/llama-3.1-8b-instruct-fast`; production deploy: `llama-3.3-70b-instruct-fp8-fast` ([catalog](https://developers.cloudflare.com/workers-ai/models/)) |
+| `WORKERS_AI_NARRATIVE_MAX_TOKENS` | Local/default: `1024`; production: `2048` |
+| `WORKERS_AI_STRUCTURED_MODEL` | `@cf/meta/llama-3.1-8b-instruct-fast` (bookkeeping JSON) |
 | `SHARED_STATE_WORKER_URL` | Framework worker for `/state` |
 | `ANTHROPIC_API_KEY` etc. | When using non-Workers-AI providers |
 
@@ -41,7 +43,7 @@ The AI Dungeon Master grounds rulings in the **D&D 5e System Reference Document 
 2. Splits it into paragraph-sized chunks and writes `src/lib/data/srd/chunks.json` (committed; enough for local dev).
 3. Emits `scripts/srd-vectorize.ndjson` for upload to Cloudflare **Vectorize** (`RULES_INDEX`).
 
-At runtime, `queryRules` embeds the turn context with Workers AI, queries Vectorize when the binding is present, and falls back to keyword search over `chunks.json` otherwise — so local play works without a Vectorize index, but production needs one for semantic retrieval over the full corpus.
+At runtime, `queryRules` uses **keyword search** over committed `chunks.json` when `RAG_MODE=keyword` (local default) or when `RULES_INDEX` is not bound. Set `RAG_MODE=vectorize` and wire `RULES_INDEX` in production for semantic retrieval (one Workers AI embed per turn).
 
 **Local dev (default)**
 
