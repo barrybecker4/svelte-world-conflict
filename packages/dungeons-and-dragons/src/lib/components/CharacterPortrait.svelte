@@ -1,0 +1,102 @@
+<script lang="ts">
+    import { portal } from '$lib/actions/portal';
+    import { characterPortraitUrlsFromSheet } from '$lib/game/characterPortraits';
+
+    interface Props {
+        race: string;
+        charClass: string;
+        gender: string;
+        characterName?: string;
+    }
+
+    let { race, charClass, gender, characterName = '' }: Props = $props();
+
+    const urls = $derived(characterPortraitUrlsFromSheet(race, charClass, gender));
+    const alt = $derived(`${race} ${charClass} (${gender}) portrait`);
+
+    let faceFailed = $state(false);
+    let hovered = $state(false);
+    let anchorEl = $state<HTMLDivElement | null>(null);
+    let previewStyle = $state('');
+
+    const PREVIEW_WIDTH = 260;
+    const PREVIEW_HEIGHT = 500;
+    const GAP = 8;
+
+    const initials = $derived(
+        characterName
+            .trim()
+            .split(/\s+/)
+            .map((w) => w[0])
+            .join('')
+            .slice(0, 2)
+            .toUpperCase() || '?'
+    );
+
+    function onFaceError() {
+        faceFailed = true;
+    }
+
+    function updatePreviewPosition() {
+        if (!anchorEl) return;
+        const r = anchorEl.getBoundingClientRect();
+        let left = r.left - PREVIEW_WIDTH - GAP;
+        let top = r.top + r.height / 2 - PREVIEW_HEIGHT / 2;
+        left = Math.max(GAP, left);
+        top = Math.max(GAP, Math.min(top, window.innerHeight - PREVIEW_HEIGHT - GAP));
+        previewStyle = `left:${left}px;top:${top}px`;
+    }
+
+    function onPointerEnter() {
+        if (!window.matchMedia('(hover: hover)').matches) return;
+        updatePreviewPosition();
+        hovered = true;
+    }
+
+    function onPointerLeave() {
+        hovered = false;
+    }
+</script>
+
+{#if urls && !faceFailed}
+    <div
+        bind:this={anchorEl}
+        class="relative shrink-0"
+        onpointerenter={onPointerEnter}
+        onpointerleave={onPointerLeave}
+    >
+        <img
+            src={urls.face}
+            {alt}
+            width="32"
+            height="32"
+            class="h-8 w-8 rounded border border-stone-600 object-cover"
+            onerror={onFaceError}
+        />
+    </div>
+{:else}
+    <div
+        class="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-stone-600 bg-stone-800 text-[10px] font-semibold text-stone-400"
+        title={alt}
+        aria-label={alt}
+    >
+        {initials}
+    </div>
+{/if}
+
+{#if hovered && urls && !faceFailed}
+    <div
+        use:portal
+        class="pointer-events-none fixed z-[2200]"
+        style={previewStyle}
+        aria-hidden="true"
+    >
+        <img
+            src={urls.full}
+            alt=""
+            width="260"
+            height="500"
+            class="h-[500px] w-[260px] rounded-lg border border-stone-600 bg-stone-900 object-cover shadow-xl"
+        />
+    </div>
+{/if}

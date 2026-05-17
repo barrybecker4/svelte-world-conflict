@@ -5,8 +5,10 @@
     import { GameApiClient } from '$lib/GameApiClient';
     import { listScenarios, defaultScenarioId } from '$lib/game/scenarioBank';
     import { DEFAULT_MAX_PLAYERS, MAX_PLAYERS, MIN_PLAYERS } from '$lib/game/constants';
-    import { CHARACTER_CLASSES, CHARACTER_GENDERS, CHARACTER_RACES } from '$lib/game/characterOptions';
+    import { CHARACTER_GENDERS, CHARACTER_RACES } from '$lib/game/characterOptions';
     import type { CharacterClass, CharacterGender, CharacterRace } from '$lib/game/characterOptions';
+    import { allowedClassesForRace } from '$lib/game/raceClassRestrictions';
+    import CharacterPortrait from '$lib/components/CharacterPortrait.svelte';
 
     const storage = createClientStorage({ prefix: 'dnd_' });
 
@@ -21,6 +23,14 @@
     let scenarioId = $state(defaultScenarioId);
     let creating = $state(false);
     let error = $state<string | null>(null);
+
+    const allowedClasses = $derived(allowedClassesForRace(selectedRace));
+
+    $effect(() => {
+        if (!allowedClasses.includes(selectedClass)) {
+            selectedClass = allowedClasses[0] ?? 'Fighter';
+        }
+    });
 
     $effect(() => {
         const name = storage.loadPlayerName()?.trim();
@@ -86,30 +96,34 @@
         <label for="dnd-character-name">Character name</label>
         <input id="dnd-character-name" type="text" bind:value={characterName} />
 
-        <div class="character-row">
-            <div>
-                <label for="dnd-race">Race</label>
-                <select id="dnd-race" bind:value={selectedRace}>
-                    {#each CHARACTER_RACES as race}
-                        <option value={race}>{race}</option>
-                    {/each}
-                </select>
-            </div>
-            <div>
-                <label for="dnd-class">Class</label>
-                <select id="dnd-class" bind:value={selectedClass}>
-                    {#each CHARACTER_CLASSES as charClass}
-                        <option value={charClass}>{charClass}</option>
-                    {/each}
-                </select>
-            </div>
-            <div>
-                <label for="dnd-gender">Gender</label>
-                <select id="dnd-gender" bind:value={selectedGender}>
-                    {#each CHARACTER_GENDERS as gender}
-                        <option value={gender}>{gender}</option>
-                    {/each}
-                </select>
+        <div class="character-grid">
+            <label for="dnd-race" class="character-field-label">Race</label>
+            <label for="dnd-class" class="character-field-label">Class</label>
+            <label for="dnd-gender" class="character-field-label">Gender</label>
+            <span class="character-portrait-gap" aria-hidden="true"></span>
+
+            <select id="dnd-race" bind:value={selectedRace}>
+                {#each CHARACTER_RACES as race}
+                    <option value={race}>{race}</option>
+                {/each}
+            </select>
+            <select id="dnd-class" bind:value={selectedClass}>
+                {#each allowedClasses as charClass}
+                    <option value={charClass}>{charClass}</option>
+                {/each}
+            </select>
+            <select id="dnd-gender" bind:value={selectedGender}>
+                {#each CHARACTER_GENDERS as gender}
+                    <option value={gender}>{gender}</option>
+                {/each}
+            </select>
+            <div class="character-portrait-slot">
+                <CharacterPortrait
+                    race={selectedRace}
+                    charClass={selectedClass}
+                    gender={selectedGender}
+                    characterName={characterName}
+                />
             </div>
         </div>
 
@@ -139,7 +153,7 @@
     .configure-page {
         min-height: 100vh;
         padding: 1.25rem;
-        max-width: 28rem;
+        max-width: 38rem;
         margin: 0 auto;
         color: #f5f5f4;
     }
@@ -170,10 +184,34 @@
         font-size: 0.8rem;
         color: #a8a29e;
     }
-    .character-row {
+    .character-grid {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 0.65rem;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+        grid-template-rows: auto auto;
+        column-gap: 0.65rem;
+        row-gap: 0.35rem;
+        align-items: center;
+    }
+    .character-field-label {
+        display: block;
+        margin: 0;
+        font-size: 0.8rem;
+        color: #a8a29e;
+    }
+    .character-portrait-gap {
+        grid-column: 4;
+        grid-row: 1;
+    }
+    .character-portrait-slot {
+        grid-column: 4;
+        grid-row: 2;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+    }
+    .character-grid select {
+        width: 100%;
+        min-width: 0;
     }
     select,
     input[type='text'],

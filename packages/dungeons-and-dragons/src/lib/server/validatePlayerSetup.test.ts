@@ -46,4 +46,15 @@ describe('validatePlayerSetup', () => {
         });
         expect(result.valid).toBe(false);
     });
+
+    it('rejects disallowed race/class combination', () => {
+        const result = validatePlayerSetup({
+            characterName: 'Pippin',
+            race: 'Halfling',
+            charClass: 'Wizard',
+            gender: 'Male'
+        });
+        expect(result.valid).toBe(false);
+        expect(result.error).toContain('Halfling');
+    });
 });
