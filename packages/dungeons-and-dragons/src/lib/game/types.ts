@@ -1,4 +1,4 @@
-import type { CharacterClass, CharacterRace } from './characterOptions';
+import type { CharacterClass, CharacterGender, CharacterRace } from './characterOptions';
 
 export type GameStatus = 'PENDING' | 'ACTIVE' | 'PAUSED' | 'COMPLETED';
 
@@ -6,6 +6,7 @@ export interface PlayerSetup {
     characterName: string;
     race: CharacterRace;
     charClass: CharacterClass;
+    gender: CharacterGender;
 }
 
 export type EventKind = 'combat' | 'discovery' | 'social' | 'travel' | 'loot';
@@ -43,6 +44,9 @@ export interface CharacterSheet {
     name: string;
     class: string;
     race: string;
+    gender: string;
+    /** Female characters: which ability received the random +1 (DEX or CON). */
+    genderBonusStat?: 'DEX' | 'CON';
     level: number;
     hp: { current: number; max: number };
     ac: number;

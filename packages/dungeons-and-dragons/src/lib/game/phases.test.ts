@@ -8,6 +8,33 @@ describe('createStarterSheet', () => {
         expect(sheet.race).toBe('Elf');
         expect(sheet.class).toBe('Wizard');
         expect(sheet.name).toBe('Aldric');
+        expect(sheet.gender).toBe('Male');
+    });
+
+    it('applies female ability modifiers with DEX bonus', () => {
+        let roll = 0;
+        const rng = () => {
+            roll++;
+            return roll > 24 ? 0 : 0.999;
+        };
+        const sheet = createStarterSheet(0, 'Brina', 'Fighter', 'Human', 'Female', rng);
+        expect(sheet.gender).toBe('Female');
+        expect(sheet.abilities.STR).toBe(17);
+        expect(sheet.abilities.DEX).toBe(19);
+        expect(sheet.abilities.CON).toBe(18);
+        expect(sheet.genderBonusStat).toBe('DEX');
+    });
+
+    it('randomly boosts CON for female characters', () => {
+        let roll = 0;
+        const rng = () => {
+            roll++;
+            return roll > 24 ? 0.9 : 0.999;
+        };
+        const sheet = createStarterSheet(0, 'Brina', 'Fighter', 'Human', 'Female', rng);
+        expect(sheet.genderBonusStat).toBe('CON');
+        expect(sheet.abilities.CON).toBe(19);
+        expect(sheet.abilities.DEX).toBe(18);
     });
 
     it('includes loadout fields for spellcasters', () => {
@@ -36,8 +63,8 @@ describe('createInitialDndState', () => {
 
     it('applies playerSetups when building sheets', () => {
         const setups: Record<string, PlayerSetup> = {
-            '0': { characterName: 'Aldric', race: 'Elf', charClass: 'Wizard' },
-            '1': { characterName: 'Brina', race: 'Dwarf', charClass: 'Cleric' }
+            '0': { characterName: 'Aldric', race: 'Elf', charClass: 'Wizard', gender: 'Male' },
+            '1': { characterName: 'Brina', race: 'Dwarf', charClass: 'Cleric', gender: 'Female' }
         };
         const state = createInitialDndState('sunless-citadel', players, setups);
         expect(state.sheets['0']?.race).toBe('Elf');

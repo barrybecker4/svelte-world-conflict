@@ -5,8 +5,8 @@
     import { GameApiClient } from '$lib/GameApiClient';
     import { listScenarios, defaultScenarioId } from '$lib/game/scenarioBank';
     import { DEFAULT_MAX_PLAYERS, MAX_PLAYERS, MIN_PLAYERS } from '$lib/game/constants';
-    import { CHARACTER_CLASSES, CHARACTER_RACES } from '$lib/game/characterOptions';
-    import type { CharacterClass, CharacterRace } from '$lib/game/characterOptions';
+    import { CHARACTER_CLASSES, CHARACTER_GENDERS, CHARACTER_RACES } from '$lib/game/characterOptions';
+    import type { CharacterClass, CharacterGender, CharacterRace } from '$lib/game/characterOptions';
 
     const storage = createClientStorage({ prefix: 'dnd_' });
 
@@ -16,6 +16,7 @@
     let characterName = $state('');
     let selectedRace: CharacterRace = $state('Human');
     let selectedClass: CharacterClass = $state('Fighter');
+    let selectedGender: CharacterGender = $state('Male');
     let maxPlayers = $state(DEFAULT_MAX_PLAYERS);
     let scenarioId = $state(defaultScenarioId);
     let creating = $state(false);
@@ -48,7 +49,8 @@
                 playerSetup: {
                     characterName: characterName.trim() || playerName,
                     race: selectedRace,
-                    charClass: selectedClass
+                    charClass: selectedClass,
+                    gender: selectedGender
                 }
             });
             storage.saveGameCreator(result.gameId, {
@@ -98,6 +100,14 @@
                 <select id="dnd-class" bind:value={selectedClass}>
                     {#each CHARACTER_CLASSES as charClass}
                         <option value={charClass}>{charClass}</option>
+                    {/each}
+                </select>
+            </div>
+            <div>
+                <label for="dnd-gender">Gender</label>
+                <select id="dnd-gender" bind:value={selectedGender}>
+                    {#each CHARACTER_GENDERS as gender}
+                        <option value={gender}>{gender}</option>
                     {/each}
                 </select>
             </div>
@@ -162,7 +172,7 @@
     }
     .character-row {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(3, 1fr);
         gap: 0.65rem;
     }
     select,

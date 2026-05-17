@@ -34,6 +34,7 @@
         <ul class="mt-0.5 space-y-0.5 text-stone-400">
             <li>{sheet.race}</li>
             <li>{sheet.class}</li>
+            <li>{sheet.gender ?? 'Male'}</li>
             <li>HP: {sheet.hp.current}/{sheet.hp.max}</li>
             <li>AC: {sheet.ac}</li>
             <li>{sheet.gold} Gp&nbsp;&nbsp;{sheet.silver ?? 0} Sp</li>

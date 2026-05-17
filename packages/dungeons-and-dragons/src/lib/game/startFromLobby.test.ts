@@ -15,8 +15,8 @@ describe('startFromLobby', () => {
         const game = createNewGameRecord('g2', 'A', 2, PLAYER_COLORS, 'sunless-citadel');
         game.players[1] = { ...game.players[1]!, name: 'B' };
         game.playerSetups = {
-            '0': { characterName: 'A', race: 'Human', charClass: 'Fighter' },
-            '1': { characterName: 'B', race: 'Elf', charClass: 'Rogue' }
+            '0': { characterName: 'A', race: 'Human', charClass: 'Fighter', gender: 'Male' },
+            '1': { characterName: 'B', race: 'Elf', charClass: 'Rogue', gender: 'Female' }
         };
         expect(isLobbyReadyToStart(game)).toBe(true);
         expect(tryStartFromLobby(game, Date.now())).toBe(true);

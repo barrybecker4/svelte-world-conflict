@@ -1,8 +1,8 @@
 <script lang="ts">
     import { Modal } from 'shared-ui';
     import type { PlayerSetup } from '$lib/game/types';
-    import type { CharacterClass, CharacterRace } from '$lib/game/characterOptions';
-    import { CHARACTER_CLASSES, CHARACTER_RACES } from '$lib/game/characterOptions';
+    import type { CharacterClass, CharacterGender, CharacterRace } from '$lib/game/characterOptions';
+    import { CHARACTER_CLASSES, CHARACTER_GENDERS, CHARACTER_RACES } from '$lib/game/characterOptions';
 
     interface Props {
         isOpen?: boolean;
@@ -18,6 +18,7 @@
     let characterName = $state('');
     let selectedRace: CharacterRace = $state('Human');
     let selectedClass: CharacterClass = $state('Fighter');
+    let selectedGender: CharacterGender = $state('Male');
     let error: string | null = $state(null);
 
     $effect(() => {
@@ -41,7 +42,8 @@
         onsubmit?.({
             characterName: characterName.trim(),
             race: selectedRace,
-            charClass: selectedClass
+            charClass: selectedClass,
+            gender: selectedGender
         });
     }
 
@@ -104,6 +106,15 @@
                         {/each}
                     </select>
                 </div>
+
+                <div class="form-group">
+                    <label for="gender">Gender</label>
+                    <select id="gender" bind:value={selectedGender} class="select">
+                        {#each CHARACTER_GENDERS as gender}
+                            <option value={gender}>{gender}</option>
+                        {/each}
+                    </select>
+                </div>
             </div>
 
             <div class="form-actions">
@@ -143,7 +154,7 @@
 
     .form-row {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(3, 1fr);
         gap: 1rem;
     }
 
