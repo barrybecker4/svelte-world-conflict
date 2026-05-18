@@ -1,5 +1,6 @@
 import type { CharacterSheet, GameRecord } from './types';
 import type { BookkeepingDiff, SheetDelta } from './bookkeeping';
+import { applyCurrencyDelta } from './currency';
 import { normalizeCharacterSheet } from './sheetDefaults';
 import { slotLevelKey } from './spellSlots';
 
@@ -60,7 +61,24 @@ function applySheetDelta(sheet: CharacterSheet, delta: SheetDelta): CharacterShe
     }
     if (delta.xpAdd !== undefined) next.xp = (next.xp ?? 0) + delta.xpAdd;
     if (delta.xp !== undefined) next.xp = delta.xp;
-    if (delta.gold !== undefined) next.gold = delta.gold;
+    if (
+        delta.goldAdd !== undefined ||
+        delta.silverAdd !== undefined ||
+        delta.gold !== undefined ||
+        delta.silver !== undefined
+    ) {
+        const currency = applyCurrencyDelta(
+            { gold: next.gold, silver: next.silver ?? 0 },
+            {
+                goldAdd: delta.goldAdd,
+                silverAdd: delta.silverAdd,
+                gold: delta.gold,
+                silver: delta.silver
+            }
+        );
+        next.gold = currency.gold;
+        next.silver = currency.silver;
+    }
     if (delta.notesAppend) next.notes = (next.notes ? next.notes + '\n' : '') + delta.notesAppend;
 
     if (delta.spellAdd) {

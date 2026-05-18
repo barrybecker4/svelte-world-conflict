@@ -38,7 +38,13 @@ STYLE GUIDE:
 - Narrate in 2nd person plural for the party.
 - Resolve obvious dice rolls yourself; surface dramatic rolls explicitly.
 - When the scene clearly changes (new location, dramatic combat, important NPC reveal), end with a JSON tag on its own line using exact format: <IMAGE>{"prompt":"your scene description here"}</IMAGE> (valid JSON, double quotes around prompt).
-- Never modify character sheets in prose; the system handles bookkeeping.`;
+- Never modify character sheets in prose; the system handles bookkeeping.
+
+ECONOMY (5e SRD–style; state prices clearly when money changes hands):
+- Common ale or a simple meal: 4 cp–1 sp each. A round of drinks for one person: about 2–4 sp.
+- Modest inn room (one night): 5 sp. Comfortable room: 8 sp–1 gp. Wealthy lodging: 2 gp+.
+- Simple village tavern: favor modest prices; avoid charging multiple gp unless the service is clearly luxurious or the area is expensive.
+- When a PC pays, earns loot, or is charged, name the exact amount in gp/sp/cp so bookkeeping can sync the sheet.`;
 }
 
 export function selectHistoryForPrompt(game: GameRecord) {
@@ -51,7 +57,8 @@ Rules:
 - Any HP change in the narrative MUST include a matching hp.current (and hp.max if changed) delta for the correct sheetId.
 - Any leveled spell cast MUST include spellSlotUse at that spell's level (count for upcasting).
 - When the narrative awards experience (defeating monsters, treasure hauls, disarmed traps, solved puzzles, notable non-combat wins), include xpAdd on each participating sheetId (usually the whole party). Use 5e-appropriate amounts; prefer xpAdd over xp unless correcting a total.
-- Event text must not state mechanical numbers (HP, spell slots, XP) unless the same change appears in deltas.
+- When a PC pays, is charged, spends, receives payment, or loots coin, include goldAdd and/or silverAdd on that sheetId (negative for spending). Use the CURRENT SHEETS currency totals to compute the change. Prefer goldAdd/silverAdd over setting gold/silver unless correcting a total.
+- Event text must not state mechanical numbers (HP, spell slots, XP, remaining gold) unless the same change appears in deltas.
 - Only include deltas that actually changed.`;
 }
 
@@ -65,7 +72,8 @@ function formatSheetSnapshot(game: GameRecord): string {
             .join(', ');
         lines.push(
             `- sheetId "${slotKey}" (${sheet.name}, ${sheet.race} ${sheet.class}): ` +
-                `HP ${sheet.hp.current}/${sheet.hp.max}; XP ${sheet.xp ?? 0} (L${sheet.level}); inventory: ${inv || '(none)'}; ` +
+                `HP ${sheet.hp.current}/${sheet.hp.max}; XP ${sheet.xp ?? 0} (L${sheet.level}); ` +
+                `currency ${sheet.gold} gp, ${sheet.silver ?? 0} sp; inventory: ${inv || '(none)'}; ` +
                 `spells: ${spells || '(none)'}; slots: ${slots || '(none)'}; ` +
                 `languages: ${(sheet.languages ?? ['Common']).join(', ')}; ` +
                 `features: ${(sheet.features ?? []).join(', ') || '(none)'}`
@@ -79,5 +87,5 @@ export function buildBookkeepingUser(narrative: string, playerTurns: string, gam
     return `Narrative:\n"""${narrative}"""\n\nPlayer turns:\n"""${playerTurns}"""\n\nCURRENT SHEETS (use sheetId as the quoted slot key, e.g. "0"):\n${sheetsBlock || '(none)'}`;
 }
 
-export const BOOKKEEPING_SCHEMA_HINT = `Schema: { "deltas": [{ "sheetId": string (player slot index, e.g. "0"), "hp"?: { "current"?: number, "max"?: number }, "inventoryAdd"?: [{ "id": string, "name": string, "quantity"?: number }], "inventoryRemove"?: [itemId], "conditionAdd"?: [string], "conditionRemove"?: [string], "xp"?: number, "xpAdd"?: number, "gold"?: number, "notesAppend"?: string, "spellSlotUse"?: { "level": number, "count"?: number }, "longRest"?: boolean, "spellAdd"?: [{ "id": string, "name": string, "level": number }], "spellRemove"?: [spellId], "languageAdd"?: [string], "languageRemove"?: [string], "featureAdd"?: [string], "featureRemove"?: [string] }], "events": [{ "kind": "combat"|"discovery"|"social"|"travel"|"loot", "text": string, "actors": [string] }], "compressNow"?: boolean }
-Rules: Use specific inventory item ids/names when looting, buying, consuming, or losing gear. REQUIRED: every HP change in narrative -> hp delta for that sheetId. REQUIRED: every leveled spell cast -> spellSlotUse at spell level. REQUIRED: when experience is awarded (combat, treasure, traps, puzzles, etc.) -> xpAdd per participating sheetId (low-level foes ~25-50 XP each split among party; puzzles/traps ~25-100). Prefer xpAdd; use xp only to set a corrected total. On long rest set longRest: true. Do not put HP, slot counts, or XP in event text unless reflected in deltas. Only include deltas that actually changed.`;
+export const BOOKKEEPING_SCHEMA_HINT = `Schema: { "deltas": [{ "sheetId": string (player slot index, e.g. "0"), "hp"?: { "current"?: number, "max"?: number }, "inventoryAdd"?: [{ "id": string, "name": string, "quantity"?: number }], "inventoryRemove"?: [itemId], "conditionAdd"?: [string], "conditionRemove"?: [string], "xp"?: number, "xpAdd"?: number, "gold"?: number, "goldAdd"?: number, "silver"?: number, "silverAdd"?: number, "notesAppend"?: string, "spellSlotUse"?: { "level": number, "count"?: number }, "longRest"?: boolean, "spellAdd"?: [{ "id": string, "name": string, "level": number }], "spellRemove"?: [spellId], "languageAdd"?: [string], "languageRemove"?: [string], "featureAdd"?: [string], "featureRemove"?: [string] }], "events": [{ "kind": "combat"|"discovery"|"social"|"travel"|"loot", "text": string, "actors": [string] }], "compressNow"?: boolean }
+Rules: Use specific inventory item ids/names when looting, buying, consuming, or losing gear. REQUIRED: every HP change in narrative -> hp delta for that sheetId. REQUIRED: every leveled spell cast -> spellSlotUse at spell level. REQUIRED: when experience is awarded (combat, treasure, traps, puzzles, etc.) -> xpAdd per participating sheetId (low-level foes ~25-50 XP each split among party; puzzles/traps ~25-100). REQUIRED: when a PC pays, is charged, spends coin, receives payment, or loots money -> goldAdd and/or silverAdd on that sheetId (negative for spending; use CURRENT SHEETS currency to get the right sign). Prefer goldAdd/silverAdd; use gold/silver only to set a corrected total. On long rest set longRest: true. Do not put HP, slot counts, XP, or remaining gold in event text unless reflected in deltas. Only include deltas that actually changed.`;

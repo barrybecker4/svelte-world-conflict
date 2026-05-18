@@ -39,6 +39,30 @@ describe('validateBookkeepingDiff', () => {
         expect(warnings.some((w) => w.code === 'xp_mentioned_no_delta')).toBe(false);
     });
 
+    it('warns when narrative charges coin but no currency delta', () => {
+        const diff: BookkeepingDiff = {
+            deltas: [],
+            events: [{ kind: 'social', text: 'Room at the tavern', actors: ['Bartender'] }]
+        };
+        const warnings = validateBookkeepingDiff(
+            'The bartender charges you 5 gp for a room and 2 gp for drinks.',
+            diff
+        );
+        expect(warnings.some((w) => w.code === 'currency_mentioned_no_delta')).toBe(true);
+    });
+
+    it('no currency warning when goldAdd present', () => {
+        const diff: BookkeepingDiff = {
+            deltas: [{ sheetId: '0', goldAdd: -7 }],
+            events: []
+        };
+        const warnings = validateBookkeepingDiff(
+            'The bartender charges you 5 gp for a room and 2 gp for drinks.',
+            diff
+        );
+        expect(warnings.some((w) => w.code === 'currency_mentioned_no_delta')).toBe(false);
+    });
+
     it('warns when event text mentions HP without delta', () => {
         const diff: BookkeepingDiff = {
             deltas: [],

@@ -30,6 +30,9 @@ export const sheetDeltaSchema = z.object({
     xp: coerceNumber.optional(),
     xpAdd: coerceNumber.optional(),
     gold: coerceNumber.optional(),
+    goldAdd: coerceNumber.optional(),
+    silver: coerceNumber.optional(),
+    silverAdd: coerceNumber.optional(),
     notesAppend: z.string().optional(),
     spellSlotUse: z
         .object({ level: coerceNumber, count: coerceNumber.optional() })
