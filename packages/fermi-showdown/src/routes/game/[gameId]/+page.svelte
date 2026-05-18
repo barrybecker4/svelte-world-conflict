@@ -21,6 +21,7 @@
     import SharedNumberLine from '$lib/components/SharedNumberLine.svelte';
     import TruthLaneStrip from '$lib/components/TruthLaneStrip.svelte';
     import FermiPointsLeaderboard from '$lib/components/FermiPointsLeaderboard.svelte';
+    import GlossaryText from '$lib/components/GlossaryText.svelte';
     import { describeFermiNumber, formatFermiNumber } from '$lib/game/formatNumber';
     import { shouldShowQuestionUnit } from '$lib/game/shouldShowQuestionUnit';
     import { countOccupiedPendingSubmissions, countReadyToRevealUnacked, countRevealDwellUnacked } from '$lib/game/phases';
@@ -523,16 +524,16 @@
                             />
                         </figure>
                         <div class="question-text">
-                            <h2 class="prompt">{cq.prompt}</h2>
+                            <h2 class="prompt"><GlossaryText text={cq.prompt} /></h2>
                             {#if cq.unit && shouldShowQuestionUnit(cq.unit)}
-                                <p class="unit">Unit: {cq.unit}</p>
+                                <p class="unit">Unit: <GlossaryText text={cq.unit} /></p>
                             {/if}
                         </div>
                     </div>
                 {:else}
-                    <h2 class="prompt">{cq.prompt}</h2>
+                    <h2 class="prompt"><GlossaryText text={cq.prompt} /></h2>
                     {#if cq.unit && shouldShowQuestionUnit(cq.unit)}
-                        <p class="unit">Unit: {cq.unit}</p>
+                        <p class="unit">Unit: <GlossaryText text={cq.unit} /></p>
                     {/if}
                 {/if}
             </section>
@@ -624,7 +625,9 @@
                     unit={game.fermi.currentQuestion.unit}
                 />
                 {#if game.fermi.currentQuestion.answerExplanation?.trim()}
-                    <p class="answer-explanation">{game.fermi.currentQuestion.answerExplanation}</p>
+                    <p class="answer-explanation">
+                        <GlossaryText text={game.fermi.currentQuestion.answerExplanation} />
+                    </p>
                 {/if}
             </section>
             {#if mySlotIndex !== null && game.players.some((p) => p.slotIndex === mySlotIndex && p.name)}
