@@ -97,12 +97,24 @@ export function parseBookkeepingDiff(raw: unknown): BookkeepingDiff | null {
     return result.success ? result.data : null;
 }
 
+function unwrapCompressedSummaryRoot(raw: unknown): unknown {
+    if (raw == null || typeof raw === 'string') return raw;
+    if (typeof raw !== 'object' || Array.isArray(raw)) return raw;
+    const o = raw as Record<string, unknown>;
+    if (typeof o.summary === 'string' && o.summary.trim()) return raw;
+    for (const key of ['response', 'result', 'output', 'data', 'message', 'text', 'content'] as const) {
+        if (o[key] != null) return unwrapCompressedSummaryRoot(o[key]);
+    }
+    return raw;
+}
+
 export function parseCompressedSummary(raw: unknown): CompressedSummaryResult | null {
-    const result = compressedSummarySchema.safeParse(raw);
+    const root = unwrapCompressedSummaryRoot(raw);
+    const result = compressedSummarySchema.safeParse(root);
     if (result.success) return result.data;
 
-    if (typeof raw === 'string') {
-        const trimmed = raw.trim();
+    if (typeof root === 'string') {
+        const trimmed = root.trim();
         if (!trimmed) return null;
         if (trimmed.startsWith('{')) {
             try {
@@ -114,8 +126,8 @@ export function parseCompressedSummary(raw: unknown): CompressedSummaryResult | 
         return { summary: trimmed };
     }
 
-    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
-        const o = raw as Record<string, unknown>;
+    if (root && typeof root === 'object' && !Array.isArray(root)) {
+        const o = root as Record<string, unknown>;
         if (typeof o.summary === 'string' && o.summary.trim()) {
             return { summary: o.summary.trim() };
         }

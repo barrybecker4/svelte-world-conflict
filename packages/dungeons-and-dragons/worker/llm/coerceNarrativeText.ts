@@ -8,7 +8,7 @@ export function coerceToNarrativeText(value: unknown): string {
     }
     if (typeof value === 'object') {
         const o = value as Record<string, unknown>;
-        for (const key of ['text', 'content', 'response', 'token'] as const) {
+        for (const key of ['text', 'content', 'response', 'result', 'output', 'message', 'token'] as const) {
             if (o[key] != null) {
                 const nested = coerceToNarrativeText(o[key]);
                 if (nested) return nested;
