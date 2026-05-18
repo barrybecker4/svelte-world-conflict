@@ -1,39 +1,113 @@
 import { describe, expect, it } from 'vitest';
-import { accuracyScore, calibrationScore, totalScore } from './scoring';
+import { logWinklerLoss } from './logWinkler';
+import {
+    accuracyScore,
+    calibrationScore,
+    intervalScore,
+    totalScore
+} from './scoring';
+import {
+    ACCURACY_LOG_PENALTY,
+    ACCURACY_MAX,
+    INTERVAL_LOSS_SCALE,
+    INTERVAL_MAX,
+    INTERVAL_MISS_MULTIPLIER
+} from './scoringSpec';
 
 describe('scoring', () => {
-    it('accuracyScore is perfect at exact match', () => {
-        expect(accuracyScore(1000, 1000)).toBe(60);
+    describe('accuracyScore', () => {
+        it('is perfect at exact match', () => {
+            expect(accuracyScore(1000, 1000)).toBe(60);
+        });
+
+        it('drops with log distance', () => {
+            expect(accuracyScore(100, 1000)).toBe(36);
+            expect(accuracyScore(10, 1000)).toBe(12);
+        });
+
+        it('guards invalid numbers', () => {
+            expect(accuracyScore(-1, 10)).toBe(0);
+        });
     });
 
-    it('accuracyScore drops with log distance', () => {
-        expect(accuracyScore(100, 1000)).toBe(36);
-        expect(accuracyScore(10, 1000)).toBe(12);
+    describe('intervalScore (log-Winkler)', () => {
+        const truth = 1000;
+
+        it('rewards narrow containing intervals', () => {
+            expect(intervalScore(500, 2000, truth)).toBe(34);
+        });
+
+        it('scores zero for very wide hit spanning four decades', () => {
+            expect(intervalScore(100, 1_000_000, truth)).toBe(0);
+        });
+
+        it('scores zero for large miss', () => {
+            expect(intervalScore(1, 10, 100)).toBe(0);
+        });
+
+        it('narrower containing band beats wider band', () => {
+            const narrow = intervalScore(700, 1400, truth);
+            const wide = intervalScore(100, 10_000, truth);
+            expect(narrow).toBeGreaterThan(wide);
+        });
+
+        it('barely missing can yield positive points unlike a large miss', () => {
+            const barelyMiss = intervalScore(1001, 2000, truth);
+            const largeMiss = intervalScore(1, 10, truth);
+            expect(barelyMiss).toBeGreaterThan(0);
+            expect(largeMiss).toBe(0);
+        });
+
+        it('calibrationScore alias matches intervalScore', () => {
+            expect(calibrationScore(500, 2000, truth)).toBe(intervalScore(500, 2000, truth));
+            expect(calibrationScore(500, 2000, truth, 100, 1e6)).toBe(
+                intervalScore(500, 2000, truth)
+            );
+        });
+
+        it('is bounded 0–40', () => {
+            const cases: [number, number, number][] = [
+                [500, 2000, truth],
+                [100, 1_000_000, truth],
+                [1, 10, 100],
+                [900, 2000, truth]
+            ];
+            for (const [lo, hi, t] of cases) {
+                const pts = intervalScore(lo, hi, t);
+                expect(pts).toBeGreaterThanOrEqual(0);
+                expect(pts).toBeLessThanOrEqual(40);
+            }
+        });
+
+        it('guards invalid numbers', () => {
+            expect(intervalScore(0, 10, 5)).toBe(0);
+        });
     });
 
-    const axisWide = { min: 100, max: 1_000_000 };
-
-    it('calibrationScore is zero when interval misses truth', () => {
-        expect(calibrationScore(1, 10, 100, axisWide.min, axisWide.max)).toBe(0);
+    describe('totalScore', () => {
+        it('sums accuracy and interval', () => {
+            const t = totalScore(1000, 500, 2000, 1000);
+            expect(t).toBe(accuracyScore(1000, 1000) + intervalScore(500, 2000, 1000));
+        });
     });
 
-    it('calibrationScore rewards narrow containing intervals', () => {
-        expect(calibrationScore(500, 2000, 1000, axisWide.min, axisWide.max)).toBeGreaterThan(0);
-    });
+    describe('scoringSpec constants', () => {
+        it('matches documented tutorial values', () => {
+            expect(ACCURACY_MAX).toBe(60);
+            expect(ACCURACY_LOG_PENALTY).toBe(24);
+            expect(INTERVAL_MAX).toBe(40);
+            expect(INTERVAL_LOSS_SCALE).toBe(10);
+            expect(INTERVAL_MISS_MULTIPLIER).toBe(20);
+        });
 
-    it('calibrationScore is zero when band spans the full axis log-span', () => {
-        const lo = 100;
-        const hi = 1_000_000;
-        expect(calibrationScore(lo, hi, 1000, lo, hi)).toBe(0);
-    });
-
-    it('totalScore sums parts', () => {
-        const t = totalScore(1000, 500, 2000, 1000, axisWide.min, axisWide.max);
-        expect(t).toBe(accuracyScore(1000, 1000) + calibrationScore(500, 2000, 1000, axisWide.min, axisWide.max));
-    });
-
-    it('guards invalid numbers', () => {
-        expect(accuracyScore(-1, 10)).toBe(0);
-        expect(calibrationScore(0, 10, 5, axisWide.min, axisWide.max)).toBe(0);
+        it('interval points formula matches loss mapping', () => {
+            const low = 500;
+            const high = 2000;
+            const t = 1000;
+            const loss = logWinklerLoss(low, high, t)!;
+            expect(intervalScore(low, high, t)).toBe(
+                Math.max(0, Math.round(INTERVAL_MAX - INTERVAL_LOSS_SCALE * loss))
+            );
+        });
     });
 });

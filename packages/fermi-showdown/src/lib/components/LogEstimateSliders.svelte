@@ -338,7 +338,8 @@
         One log-scale axis: <strong>low</strong> and <strong>high</strong> are always equally far from
         your <strong>estimate</strong> (in log space). Drag the outer thumbs to set how wide your
         90% range is, drag the center to move both bounds together, or tap the rail to nudge the
-        nearest thumb.
+        nearest thumb. Interval points use the <strong>Winkler score</strong> (90%, log scale) — see
+        in-game instructions for the formula.
     </p>
 
     <div class="rail-wrap">

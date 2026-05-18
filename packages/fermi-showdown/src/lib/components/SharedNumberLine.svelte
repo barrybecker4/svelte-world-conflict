@@ -2,8 +2,14 @@
     import type { Player, Submission } from '$lib/game/types';
     import { describeFermiNumber, formatFermiNumber } from '$lib/game/formatNumber';
     import { valueToStep } from '$lib/client/logSliderMap';
+    import { INTERVAL_ALPHA, INTERVAL_LOSS_SCALE, INTERVAL_MAX } from '$lib/game/scoringSpec';
 
-    type RoundRow = { accuracy: number; calibration: number; total: number };
+    type RoundRow = {
+        accuracy: number;
+        calibration: number;
+        intervalWinklerLoss: number | null;
+        total: number;
+    };
 
     let {
         axisMin,
@@ -92,6 +98,11 @@
         if (t == null || !Number.isFinite(t) || t <= 0) return false;
         return t >= low && t <= high;
     }
+
+    function formatWinklerLoss(loss: number | null | undefined): string {
+        if (loss == null || !Number.isFinite(loss)) return '—';
+        return loss.toFixed(2);
+    }
 </script>
 
 <div class="snl">
@@ -100,11 +111,10 @@
             {#if hasRevealScores}
                 <p>
                     <strong>Reveal.</strong>
-                    Each card shows one player’s <strong>round score</strong> (mostly from accuracy, plus calibration).
-                    The
-                    <strong>gold beam</strong> is the true answer on the same log scale — when it cuts through the tinted
-                    band, that player can earn calibration points: narrower bands score higher, and using almost the whole
-                    min–max range earns little or none.
+                    Each card shows <strong>accuracy</strong> (point estimate) and <strong>interval</strong> points (log-Winkler
+                    score at α = {INTERVAL_ALPHA} for your 90% band). Lower Winkler loss S (orders of magnitude on the log scale) → more interval
+                    points (up to {INTERVAL_MAX}). The <strong>gold beam</strong> is the true answer — narrower bands that
+                    still contain it score higher; very wide bands have high loss and few interval points.
                 </p>
             {:else}
                 <p>
@@ -166,12 +176,12 @@
                                     </span>
                                     <span
                                         class="score-pill"
-                                        title="Truth inside the band — narrower on-chart interval scores higher; nearly full scale ≈ no points"
+                                        title="Winkler interval score (α={INTERVAL_ALPHA}): points = max(0, round({INTERVAL_MAX} − {INTERVAL_LOSS_SCALE} × loss S); S is in orders of magnitude (log₁₀)"
                                     >
-                                        <span class="score-pill-k">Calibration</span>
+                                        <span class="score-pill-k">Interval</span>
                                         <span class="score-pill-v">{brk.calibration}</span>
                                     </span>
-                                    <span class="score-pill score-pill--emph" title="Sum of accuracy and calibration this round">
+                                    <span class="score-pill score-pill--emph" title="Sum of accuracy and interval points this round">
                                         <span class="score-pill-k">Round</span>
                                         <span class="score-pill-v">{brk.total}</span>
                                     </span>
@@ -187,13 +197,19 @@
                         {#if hasRevealScores && brk}
                             {#if showTruth && truth != null && truth > 0}
                                 <p class="verdict">
+                                    {#if brk.intervalWinklerLoss != null}
+                                        <span class="verdict-metric">
+                                            Winkler loss S = {formatWinklerLoss(brk.intervalWinklerLoss)} (orders of mag.) →
+                                            {brk.calibration} interval pts
+                                        </span>
+                                        —
+                                    {/if}
                                     {#if tIn}
                                         <span class="verdict-yes">Answer hits your range</span>
-                                        — gold line through the band; calibration rewards a tight band on this scale (nearly
-                                        the full chart → at or near zero).
+                                        (gold line through the band; tighter band → lower S).
                                     {:else}
                                         <span class="verdict-no">Answer misses your range</span>
-                                        — gold line sits outside the band → no calibration from the interval.
+                                        (outside penalty adds 20× each order of magnitude beyond the band, plus band width).
                                     {/if}
                                 </p>
                             {/if}

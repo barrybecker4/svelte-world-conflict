@@ -162,8 +162,8 @@ function gameInReveal(extra: Partial<GameRecord> = {}, totalRounds = 2): GameRec
             lastRoundBreakdown: {
                 roundIndex: 0,
                 bySlot: {
-                    '0': { accuracy: 1, calibration: 2, total: 3 },
-                    '1': { accuracy: 1, calibration: 2, total: 3 }
+                    '0': { accuracy: 1, calibration: 2, intervalWinklerLoss: 0.5, total: 3 },
+                    '1': { accuracy: 1, calibration: 2, intervalWinklerLoss: 0.5, total: 3 }
                 }
             },
             questionDeckIds: ['speed-light-ms', 'rivers-km']

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { getQuestionById } from './questionBank';
 import { skewQuestionAxis, truthLogFractionFromSeed } from './questionAxisSkew';
-import { calibrationScore } from './scoring';
+import { intervalScore } from './scoring';
 
 describe('questionAxisSkew', () => {
-    it('keeps log span and calibration identical for a symmetric example', () => {
+    it('keeps interval score identical when only the axis slides', () => {
         const raw = {
             id: 'skew-test',
             category: 'Test',
@@ -18,9 +18,7 @@ describe('questionAxisSkew', () => {
         expect(Math.log10(skewed.axisMax) - Math.log10(skewed.axisMin)).toBeCloseTo(4);
         const low = 5e9;
         const high = 2e10;
-        expect(
-            calibrationScore(low, high, raw.truth, raw.axisMin, raw.axisMax)
-        ).toBe(calibrationScore(low, high, skewed.truth, skewed.axisMin, skewed.axisMax));
+        expect(intervalScore(low, high, raw.truth)).toBe(intervalScore(low, high, skewed.truth));
     });
 
     it('places truth outside the log middle third for known keys', () => {

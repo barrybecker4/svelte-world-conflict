@@ -51,7 +51,9 @@ export interface RoundBreakdown {
         string,
         {
             accuracy: number;
+            /** Interval points (Winkler); kept as calibration for wire compat. */
             calibration: number;
+            intervalWinklerLoss: number | null;
             total: number;
         }
     >;
