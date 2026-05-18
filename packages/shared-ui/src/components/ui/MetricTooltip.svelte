@@ -18,6 +18,9 @@
     let skipNextFadeIn = $state(false);
 
     const HIDE_DELAY_MS = 200;
+    const VIEWPORT_MARGIN_PX = 8;
+    const GAP_PX = 8;
+    const MAX_WIDTH_PX = 450;
 
     function clearHideTimer(): void {
         if (hideDelayTimer == null) return;
@@ -47,25 +50,51 @@
     function updateTooltipPosition(): void {
         if (!tooltipElement || !triggerElement) return;
         const rect = triggerElement.getBoundingClientRect();
-        const centerX = rect.left + rect.width / 2;
-        tooltipElement.style.left = `${centerX}px`;
+        const maxW = Math.min(MAX_WIDTH_PX, window.innerWidth - 2 * VIEWPORT_MARGIN_PX);
+        tooltipElement.style.maxWidth = `${maxW}px`;
+
+        const tipW = tooltipElement.offsetWidth;
+        const tipH = tooltipElement.offsetHeight;
+
+        let left = rect.left + rect.width / 2 - tipW / 2;
+        left = Math.max(
+            VIEWPORT_MARGIN_PX,
+            Math.min(left, window.innerWidth - VIEWPORT_MARGIN_PX - tipW)
+        );
+
+        let top: number;
         if (placement === 'bottom') {
-            tooltipElement.style.top = `${rect.bottom + 8}px`;
+            top = rect.bottom + GAP_PX;
+            if (top + tipH > window.innerHeight - VIEWPORT_MARGIN_PX) {
+                top = rect.top - GAP_PX - tipH;
+            }
         } else {
-            tooltipElement.style.top = `${rect.top}px`;
+            top = rect.top - GAP_PX - tipH;
+            if (top < VIEWPORT_MARGIN_PX) {
+                top = rect.bottom + GAP_PX;
+            }
         }
+        top = Math.max(
+            VIEWPORT_MARGIN_PX,
+            Math.min(top, window.innerHeight - VIEWPORT_MARGIN_PX - tipH)
+        );
+
+        tooltipElement.style.left = `${left}px`;
+        tooltipElement.style.top = `${top}px`;
+        tooltipElement.style.transform = 'none';
     }
 
     function ensurePortal(): void {
         if (typeof document === 'undefined') return;
         if (!tooltipElement) {
-            tooltipElement = document.createElement('motion');
+            tooltipElement = document.createElement('div');
             tooltipElement.setAttribute('role', 'tooltip');
             document.body.appendChild(tooltipElement);
         }
         tooltipElement.className = portalClassName();
         tooltipElement.textContent = text;
         updateTooltipPosition();
+        requestAnimationFrame(() => updateTooltipPosition());
     }
 
     function removePortal(): void {
@@ -120,8 +149,11 @@
             class="metric-tooltip-trigger metric-tooltip-trigger-inline"
             role="group"
             aria-label="More information"
+            tabindex="0"
             onmouseenter={openTooltip}
             onmouseleave={scheduleCloseTooltip}
+            onfocusin={openTooltip}
+            onfocusout={scheduleCloseTooltip}
         >
             {@render children()}
         </span>
@@ -185,7 +217,8 @@
 
     :global(.metric-tooltip-portal) {
         position: fixed;
-        transform: translate(-50%, calc(-100% - 8px));
+        transform: none;
+        box-sizing: border-box;
         background: rgba(17, 24, 39, 0.95);
         color: #f3f4f6;
         padding: 0.75rem 1rem;
@@ -193,15 +226,15 @@
         font-size: 0.875rem;
         line-height: 1.5;
         white-space: pre-line;
-        min-width: 300px;
-        max-width: 450px;
         width: max-content;
+        min-width: min(300px, calc(100vw - 1rem));
+        max-width: min(450px, calc(100vw - 1rem));
         z-index: 99999;
         pointer-events: none;
         border: 1px solid rgba(96, 165, 250, 0.3);
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
         opacity: 0;
-        animation: tooltipFadeIn 0.2s ease-out forwards;
+        animation: metricTooltipFadeIn 0.2s ease-out forwards;
     }
 
     :global(.metric-tooltip-portal-no-animate) {
@@ -209,54 +242,12 @@
         animation: none;
     }
 
-    :global(.metric-tooltip-portal-bottom) {
-        transform: translate(-50%, 0);
-        animation: tooltipFadeInBottom 0.2s ease-out forwards;
-    }
-
-    :global(.metric-tooltip-portal-bottom.metric-tooltip-portal-no-animate) {
-        transform: translate(-50%, 0);
-    }
-
-    :global(.metric-tooltip-portal::after) {
-        content: '';
-        position: absolute;
-        top: 100%;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 0;
-        height: 0;
-        border-left: 6px solid transparent;
-        border-right: 6px solid transparent;
-        border-top: 6px solid rgba(17, 24, 39, 0.95);
-    }
-
-    :global(.metric-tooltip-portal-bottom::after) {
-        top: auto;
-        bottom: 100%;
-        border-top: none;
-        border-bottom: 6px solid rgba(17, 24, 39, 0.95);
-    }
-
-    @keyframes tooltipFadeIn {
+    @keyframes metricTooltipFadeIn {
         from {
             opacity: 0;
-            transform: translate(-50%, calc(-100% - 4px));
         }
         to {
             opacity: 1;
-            transform: translate(-50%, calc(-100% - 8px));
-        }
-    }
-
-    @keyframes tooltipFadeInBottom {
-        from {
-            opacity: 0;
-            transform: translate(-50%, -4px);
-        }
-        to {
-            opacity: 1;
-            transform: translate(-50%, 0);
         }
     }
 </style>
