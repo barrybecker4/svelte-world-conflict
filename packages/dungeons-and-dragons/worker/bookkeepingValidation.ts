@@ -13,6 +13,7 @@ export function validateBookkeepingDiff(
     const warnings: BookkeepingValidationWarning[] = [];
     const hasHpDelta = diff.deltas.some((d) => d.hp?.current !== undefined || d.hp?.max !== undefined);
     const hasSpellSlotUse = diff.deltas.some((d) => d.spellSlotUse !== undefined);
+    const hasXpDelta = diff.deltas.some((d) => d.xpAdd !== undefined || d.xp !== undefined);
 
     const hpMentions = /\bHP\s+\d+\s*\/\s*\d+/gi;
     if (hpMentions.test(narrative) && !hasHpDelta) {
@@ -28,6 +29,15 @@ export function validateBookkeepingDiff(
         warnings.push({
             code: 'spell_cast_no_slot_delta',
             message: 'Narrative may describe a leveled spell cast but bookkeeping has no spellSlotUse'
+        });
+    }
+
+    const xpAwardPatterns =
+        /\b(\d+)\s*xp\b|\bexperience\s+points?\b|\beach\s+(?:gain|earn|receive)s?\s+\d+\s*xp\b|\blevel\s+up\b/gi;
+    if (xpAwardPatterns.test(narrative) && !hasXpDelta) {
+        warnings.push({
+            code: 'xp_mentioned_no_delta',
+            message: 'Narrative may award experience but bookkeeping has no xpAdd or xp delta'
         });
     }
 

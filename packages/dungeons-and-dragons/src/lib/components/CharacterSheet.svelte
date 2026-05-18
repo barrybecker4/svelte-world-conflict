@@ -1,10 +1,17 @@
 <script lang="ts">
     import type { CharacterSheet } from '$lib/game/types';
     import CharacterPortrait from '$lib/components/CharacterPortrait.svelte';
+    import SheetStatLine from '$lib/components/SheetStatLine.svelte';
     import { abilityEntries } from '$lib/game/abilityLabels';
     import { formatItemLine } from '$lib/game/formatInventory';
     import { canCastSpell, showsSpellList } from '$lib/game/spellSlots';
     import SpellNameTooltip from '$lib/components/SpellNameTooltip.svelte';
+    import {
+        AC_TOOLTIP,
+        CURRENCY_TOOLTIP,
+        HP_TOOLTIP,
+        xpStatTooltip
+    } from '$lib/game/sheetStatTooltips';
 
     interface Props {
         sheet: CharacterSheet;
@@ -14,6 +21,13 @@
     let { sheet, emphasized = false }: Props = $props();
 
     const abilities = $derived(abilityEntries(sheet.abilities));
+    const subtitle = $derived(
+        [sheet.race, sheet.class, sheet.gender ?? 'Male'].join(' • ')
+    );
+    const currencyValue = $derived(`${sheet.gold} Gp • ${sheet.silver ?? 0} Sp`);
+    const hpValue = $derived(`${sheet.hp.current}/${sheet.hp.max}`);
+    const xpValue = $derived(String(sheet.xp ?? 0));
+    const xpTooltip = $derived(xpStatTooltip(sheet.xp ?? 0, sheet.level));
     const nonCommonLanguages = $derived(
         (sheet.languages ?? ['Common']).filter((l) => l.toLowerCase() !== 'common')
     );
@@ -31,23 +45,25 @@
         : 'border-stone-700 bg-stone-900/60'}"
 >
     <div class="flex items-start gap-2">
-        <h3 class="min-w-0 flex-1 font-semibold text-amber-100">{sheet.name}</h3>
+        <div class="min-w-0 flex-1">
+            <h3 class="font-semibold text-amber-100">{sheet.name}</h3>
+            <p class="mt-0.5 text-xs text-stone-400">{subtitle}</p>
+        </div>
         <CharacterPortrait
             race={sheet.race}
             charClass={sheet.class}
             gender={sheet.gender ?? 'Male'}
             characterName={sheet.name}
+            size={48}
         />
     </div>
 
     <div class="mt-2 grid grid-cols-2 gap-3">
-        <ul class="mt-0.5 space-y-0.5 text-stone-400">
-            <li>{sheet.race}</li>
-            <li>{sheet.class}</li>
-            <li>{sheet.gender ?? 'Male'}</li>
-            <li>HP: {sheet.hp.current}/{sheet.hp.max}</li>
-            <li>AC: {sheet.ac}</li>
-            <li>{sheet.gold} Gp&nbsp;&nbsp;{sheet.silver ?? 0} Sp</li>
+        <ul class="space-y-0.5">
+            <SheetStatLine label="HP" value={hpValue} tooltip={HP_TOOLTIP} />
+            <SheetStatLine label="AC" value={String(sheet.ac)} tooltip={AC_TOOLTIP} />
+            <SheetStatLine label="XP" value={xpValue} tooltip={xpTooltip} />
+            <SheetStatLine value={currencyValue} tooltip={CURRENCY_TOOLTIP} />
         </ul>
         <div>
             <p class="text-xs font-medium uppercase tracking-wide text-stone-500">Abilities</p>

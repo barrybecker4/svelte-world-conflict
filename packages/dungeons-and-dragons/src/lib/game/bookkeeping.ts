@@ -28,6 +28,7 @@ export const sheetDeltaSchema = z.object({
     conditionAdd: z.array(z.string()).optional(),
     conditionRemove: z.array(z.string()).optional(),
     xp: coerceNumber.optional(),
+    xpAdd: coerceNumber.optional(),
     gold: coerceNumber.optional(),
     notesAppend: z.string().optional(),
     spellSlotUse: z

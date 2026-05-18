@@ -21,6 +21,24 @@ describe('validateBookkeepingDiff', () => {
         expect(warnings.some((w) => w.code === 'hp_mentioned_no_delta')).toBe(false);
     });
 
+    it('warns when narrative awards XP but no xp delta', () => {
+        const diff: BookkeepingDiff = {
+            deltas: [],
+            events: [{ kind: 'combat', text: 'Goblins defeated', actors: ['Goblin'] }]
+        };
+        const warnings = validateBookkeepingDiff('Each of you gains 25 XP.', diff);
+        expect(warnings.some((w) => w.code === 'xp_mentioned_no_delta')).toBe(true);
+    });
+
+    it('no xp warning when xpAdd present', () => {
+        const diff: BookkeepingDiff = {
+            deltas: [{ sheetId: '0', xpAdd: 25 }],
+            events: []
+        };
+        const warnings = validateBookkeepingDiff('Each gains 25 XP.', diff);
+        expect(warnings.some((w) => w.code === 'xp_mentioned_no_delta')).toBe(false);
+    });
+
     it('warns when event text mentions HP without delta', () => {
         const diff: BookkeepingDiff = {
             deltas: [],

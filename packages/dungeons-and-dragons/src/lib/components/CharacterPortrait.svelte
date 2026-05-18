@@ -7,9 +7,13 @@
         charClass: string;
         gender: string;
         characterName?: string;
+        size?: 32 | 48;
     }
 
-    let { race, charClass, gender, characterName = '' }: Props = $props();
+    let { race, charClass, gender, characterName = '', size = 32 }: Props = $props();
+
+    const facePx = $derived(size);
+    const faceClass = $derived(size === 48 ? 'h-12 w-12 text-xs' : 'h-8 w-8 text-[10px]');
 
     const urls = $derived(characterPortraitUrlsFromSheet(race, charClass, gender));
     const alt = $derived(`${race} ${charClass} (${gender}) portrait`);
@@ -68,15 +72,15 @@
         <img
             src={urls.face}
             {alt}
-            width="32"
-            height="32"
-            class="h-8 w-8 rounded border border-stone-600 object-cover"
+            width={facePx}
+            height={facePx}
+            class="{faceClass} rounded border border-stone-600 object-cover"
             onerror={onFaceError}
         />
     </div>
 {:else}
     <div
-        class="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-stone-600 bg-stone-800 text-[10px] font-semibold text-stone-400"
+        class="flex {faceClass} shrink-0 items-center justify-center rounded border border-stone-600 bg-stone-800 font-semibold text-stone-400"
         title={alt}
         aria-label={alt}
     >

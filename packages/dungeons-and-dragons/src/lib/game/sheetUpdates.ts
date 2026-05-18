@@ -58,6 +58,7 @@ function applySheetDelta(sheet: CharacterSheet, delta: SheetDelta): CharacterShe
     if (delta.conditionRemove) {
         next.conditions = next.conditions.filter((c) => !delta.conditionRemove!.includes(c));
     }
+    if (delta.xpAdd !== undefined) next.xp = (next.xp ?? 0) + delta.xpAdd;
     if (delta.xp !== undefined) next.xp = delta.xp;
     if (delta.gold !== undefined) next.gold = delta.gold;
     if (delta.notesAppend) next.notes = (next.notes ? next.notes + '\n' : '') + delta.notesAppend;
