@@ -3,6 +3,9 @@ import type { BookkeepingDiff, SheetDelta } from './bookkeeping';
 import { applyCurrencyDelta } from './currency';
 import { normalizeCharacterSheet } from './sheetDefaults';
 import { slotLevelKey } from './spellSlots';
+import { ensureGameParty } from './partyMigration';
+import { mergeAllGroups, validatePartyLayout } from './partyLayout';
+import { appendChatMessage } from './chatTail';
 
 function resolveSheetKey(sheets: Record<string, CharacterSheet>, sheetId: string): string | null {
     if (sheets[sheetId]) return sheetId;
@@ -140,6 +143,24 @@ export function applyBookkeepingDiff(game: GameRecord, diff: BookkeepingDiff, no
             kind: ev.kind,
             text: ev.text,
             actors: ev.actors
+        });
+    }
+
+    if (diff.partyRegroup && game.dnd.party && game.dnd.party.groups.length > 1) {
+        ensureGameParty(game);
+        const slots = Object.keys(game.dnd.sheets)
+            .map((k) => parseInt(k, 10))
+            .filter((n) => !Number.isNaN(n));
+        game.dnd.party = mergeAllGroups(game.dnd.party!, slots);
+        validatePartyLayout(game.dnd.party, slots);
+        const threadId = game.dnd.party.groups[0]!.threadId;
+        appendChatMessage(game.dnd, {
+            id: crypto.randomUUID(),
+            t: now,
+            authorSlot: 'DM',
+            kind: 'system',
+            threadId,
+            text: 'The party regroups.'
         });
     }
 }

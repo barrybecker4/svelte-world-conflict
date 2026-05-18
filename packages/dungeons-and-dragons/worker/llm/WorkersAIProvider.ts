@@ -8,6 +8,7 @@ import { extractStructuredPayload } from './extractStructuredJson';
 import { parseStructuredResponse } from './parseStructuredResponse';
 import { StructuredLlmParseError } from './structuredLlmDebug';
 import { bookkeepingParseFailureReason } from '../../src/lib/game/bookkeeping';
+import { buildNarrativeUserContent } from '../buildNarrativeUserContent';
 
 export { DEFAULT_NARRATIVE_MODEL };
 export const DEFAULT_STRUCTURED_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast';
@@ -152,15 +153,7 @@ export class WorkersAIProvider implements LLMProvider {
 }
 
 function buildUserContent(req: NarrativeRequest): string {
-    const rules = req.rules.map((r) => `[SRD ${r.section}]\n${r.text}`).join('\n\n');
-    const history = req.history.map(formatChat).join('\n');
-    const batch = req.userBatch.map(formatChat).join('\n');
-    return `RELEVANT RULES:\n${rules}\n\nRECENT CHAT:\n${history}\n\nPLAYER TURN(S):\n${batch}`;
-}
-
-function formatChat(m: { authorSlot: number | 'DM'; kind: string; text: string }): string {
-    const who = m.authorSlot === 'DM' ? 'DM' : `Player ${m.authorSlot}`;
-    return `[${who} / ${m.kind}] ${m.text}`;
+    return buildNarrativeUserContent(req);
 }
 
 function extractStreamText(line: string): string {

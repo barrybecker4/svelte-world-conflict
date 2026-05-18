@@ -1,0 +1,28 @@
+import { json } from '@sveltejs/kit';
+import type { RequestHandler } from './$types';
+import { GameStorage } from '$lib/server/GameStorage';
+import { handleApiError } from '$lib/server/api-utils';
+import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
+import { applyPartyMergeAll } from '$lib/server/partyActions';
+import { PartyLayoutError } from '$lib/game/partyLayout';
+
+export const POST: RequestHandler = async ({ params, platform }) => {
+    try {
+        const storage = GameStorage.create(platform!);
+        const game = await storage.getGame(params.gameId);
+        if (!game) return json({ error: 'Game not found' }, { status: 404 });
+        if (game.status !== 'ACTIVE') return json({ error: 'Game is not active' }, { status: 400 });
+
+        const systemMsg = applyPartyMergeAll(game);
+        game.lastUpdateAt = Date.now();
+        await storage.saveGame(game);
+        await WebSocketNotifications.gameUpdate(game);
+
+        return json({ game, systemMessage: systemMsg });
+    } catch (error) {
+        if (error instanceof PartyLayoutError) {
+            return json({ error: error.message }, { status: 400 });
+        }
+        return handleApiError(error, 'merging all party groups');
+    }
+};

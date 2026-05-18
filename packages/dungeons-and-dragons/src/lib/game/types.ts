@@ -87,9 +87,22 @@ export interface ChatMessage {
     authorSlot: ChatAuthor;
     kind: ChatKind;
     text: string;
+    /** Chat/DM thread when the message was sent (party group visibility). */
+    threadId?: string;
     /** Narrative LLM id for DM system messages (shown in the log). */
     model?: string;
     streaming?: boolean;
+}
+
+export interface PartyGroup {
+    id: string;
+    memberSlots: number[];
+    threadId: string;
+    visibleThreadIds: string[];
+}
+
+export interface PartyLayout {
+    groups: PartyGroup[];
 }
 
 export interface Scenario {
@@ -113,6 +126,7 @@ export interface DndGameState {
     sheets: Record<string, CharacterSheet>;
     log: EventLog;
     chatTail: ChatMessage[];
+    party?: PartyLayout;
     pendingImage?: PendingImage;
     pauseVotes?: Record<string, true>;
 }

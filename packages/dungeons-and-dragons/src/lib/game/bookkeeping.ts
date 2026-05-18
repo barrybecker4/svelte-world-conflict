@@ -63,7 +63,9 @@ export const eventDeltaSchema = z.object({
 export const bookkeepingDiffSchema = z.object({
     deltas: z.array(sheetDeltaSchema).default([]),
     events: z.array(eventDeltaSchema).default([]),
-    compressNow: z.boolean().optional()
+    compressNow: z.boolean().optional(),
+    /** Set true when the party reunites at a rendezvous or shared location */
+    partyRegroup: z.boolean().optional()
 });
 
 export type BookkeepingDiff = z.infer<typeof bookkeepingDiffSchema>;

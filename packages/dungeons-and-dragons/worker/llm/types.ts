@@ -1,4 +1,4 @@
-import type { ChatMessage } from '../../src/lib/game/types';
+import type { CharacterSheet, ChatMessage } from '../../src/lib/game/types';
 
 export interface RagSnippet {
     id: string;
@@ -11,6 +11,7 @@ export interface NarrativeRequest {
     rules: RagSnippet[];
     history: ChatMessage[];
     userBatch: ChatMessage[];
+    sheets: Record<string, CharacterSheet>;
 }
 
 export interface NarrativeChunk {

@@ -1,4 +1,6 @@
 import type { CharacterSheet, DndGameState, GameRecord, Player, PlayerSetup } from './types';
+import { createUnifiedPartyLayout, MAIN_THREAD_ID } from './partyLayout';
+import { ensurePartyLayout } from './partyMigration';
 import { getScenarioById } from './scenarioBank';
 import { appendChatMessage } from './chatTail';
 import { DEFAULT_NARRATIVE_MODEL } from './modelLabel';
@@ -73,17 +75,20 @@ export function createInitialDndState(
     }
 
     const opening = scenario?.openingNarration ?? 'Your adventure begins.';
+    const memberSlots = players.filter((p) => p.name.trim()).map((p) => p.slotIndex);
 
     return {
         scenarioId,
         sheets,
         log: { compressedSummary: '', recentEvents: [] },
+        party: createUnifiedPartyLayout(memberSlots),
         chatTail: [
             {
                 id: `dm-open-${now}`,
                 t: now,
                 authorSlot: 'DM',
                 kind: 'system',
+                threadId: MAIN_THREAD_ID,
                 text: opening,
                 model: DEFAULT_NARRATIVE_MODEL
             }
@@ -112,5 +117,7 @@ export function activateGameFromLobby(game: GameRecord, now: number): void {
     if (!game.dnd.sheets || Object.keys(game.dnd.sheets).length === 0) {
         game.dnd = createInitialDndState(game.dnd.scenarioId, game.players, game.playerSetups);
         delete game.playerSetups;
+    } else {
+        ensurePartyLayout(game.dnd);
     }
 }

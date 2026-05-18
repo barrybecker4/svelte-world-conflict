@@ -1,4 +1,5 @@
 import type { LLMProvider, NarrativeChunk, NarrativeRequest, StructuredRequest } from './types';
+import { buildNarrativeUserContent } from '../buildNarrativeUserContent';
 
 const NARRATIVE_MODEL = 'gemini-1.5-pro';
 
@@ -66,10 +67,7 @@ export class GeminiProvider implements LLMProvider {
 }
 
 function buildUserContent(req: NarrativeRequest): string {
-    const rules = req.rules.map((r) => r.text).join('\n');
-    const history = req.history.map((m) => `${m.authorSlot}: ${m.text}`).join('\n');
-    const batch = req.userBatch.map((m) => `${m.authorSlot}: ${m.text}`).join('\n');
-    return `Rules:\n${rules}\n\nChat:\n${history}\n\nTurn:\n${batch}`;
+    return buildNarrativeUserContent(req);
 }
 
 function extractJson(text: string): unknown {
