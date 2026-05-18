@@ -45,7 +45,7 @@ export interface CharacterSheet {
     class: string;
     race: string;
     gender: string;
-    /** Female characters: which ability received the random +1 (DEX or CON). */
+    /** Female 1e bonus: DEX or CON received the random +1 (−1 STR applied separately). */
     genderBonusStat?: 'DEX' | 'CON';
     level: number;
     hp: { current: number; max: number };

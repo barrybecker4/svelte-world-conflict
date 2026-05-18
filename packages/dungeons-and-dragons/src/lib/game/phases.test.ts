@@ -37,6 +37,19 @@ describe('createStarterSheet', () => {
         expect(sheet.abilities.DEX).toBe(18);
     });
 
+    it('applies elf racial and female modifiers together', () => {
+        let roll = 0;
+        const rng = () => {
+            roll++;
+            return roll > 24 ? 0 : 0.999;
+        };
+        const sheet = createStarterSheet(0, 'Lyra', 'Fighter', 'Elf', 'Female', rng);
+        expect(sheet.abilities.STR).toBe(17);
+        expect(sheet.abilities.DEX).toBe(20);
+        expect(sheet.abilities.CON).toBe(17);
+        expect(sheet.genderBonusStat).toBe('DEX');
+    });
+
     it('includes loadout fields for spellcasters', () => {
         const sheet = createStarterSheet(0, 'Aldric', 'Wizard', 'Elf');
         expect(sheet.inventory.length).toBeGreaterThan(1);
