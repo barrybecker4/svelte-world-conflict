@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-    applyGenderModifiers,
     assignAbilities,
     classAbilityPriority,
     roll4d6DropLowest,
@@ -53,28 +52,6 @@ describe('rollAbilitiesForClass', () => {
         const abilities = rollAbilitiesForClass('Fighter', rngFromDieValues(...Array(24).fill(6)));
         expect(abilities.STR).toBe(18);
         expect(abilities.CHA).toBe(18);
-    });
-});
-
-describe('applyGenderModifiers', () => {
-    it('leaves male abilities unchanged', () => {
-        const base = { STR: 16, DEX: 14, CON: 13, INT: 12, WIS: 10, CHA: 8 };
-        expect(applyGenderModifiers(base, 'Male').abilities).toEqual(base);
-    });
-
-    it('applies -1 STR and random +1 to DEX or CON for females', () => {
-        const base = { STR: 16, DEX: 14, CON: 13, INT: 12, WIS: 10, CHA: 8 };
-        const dexBonus = applyGenderModifiers(base, 'Female', () => 0);
-        expect(dexBonus.abilities.STR).toBe(15);
-        expect(dexBonus.abilities.DEX).toBe(15);
-        expect(dexBonus.abilities.CON).toBe(13);
-        expect(dexBonus.genderBonusStat).toBe('DEX');
-
-        const conBonus = applyGenderModifiers(base, 'Female', () => 0.9);
-        expect(conBonus.abilities.STR).toBe(15);
-        expect(conBonus.abilities.DEX).toBe(14);
-        expect(conBonus.abilities.CON).toBe(14);
-        expect(conBonus.genderBonusStat).toBe('CON');
     });
 });
 

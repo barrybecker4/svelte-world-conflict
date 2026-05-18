@@ -2,7 +2,8 @@ import type { CharacterSheet, DndGameState, GameRecord, Player, PlayerSetup } fr
 import { getScenarioById } from './scenarioBank';
 import { appendChatMessage } from './chatTail';
 import { DEFAULT_NARRATIVE_MODEL } from './modelLabel';
-import { applyGenderModifiers, rollAbilitiesForClass } from './abilityGeneration';
+import { rollAbilitiesForClass } from './abilityGeneration';
+import { applyAdnd1eAbilityModifiers } from './adnd1eAbilityModifiers';
 import type { CharacterGender } from './characterOptions';
 import {
     startingFeatures,
@@ -23,7 +24,7 @@ export function createStarterSheet(
     rng: () => number = Math.random
 ): CharacterSheet {
     const rolled = rollAbilitiesForClass(charClass, rng);
-    const { abilities, genderBonusStat } = applyGenderModifiers(rolled, gender, rng);
+    const { abilities, genderBonusStat } = applyAdnd1eAbilityModifiers(rolled, race, gender, rng);
 
     return {
         id: `sheet-${slot}`,
