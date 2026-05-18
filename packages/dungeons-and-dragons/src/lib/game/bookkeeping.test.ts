@@ -126,6 +126,17 @@ describe('bookkeeping', () => {
         expect(game.dnd.sheets['0']?.xp).toBe(200);
     });
 
+    it('applies goldAdd for purchases', () => {
+        const game = minimalGame();
+        expect(game.dnd.sheets['0']?.gold).toBe(10);
+        const diff = parseBookkeepingDiff({
+            deltas: [{ sheetId: '0', goldAdd: -7 }],
+            events: []
+        });
+        applyBookkeepingDiff(game, diff!, Date.now());
+        expect(game.dnd.sheets['0']?.gold).toBe(3);
+    });
+
     it('applies language and feature deltas', () => {
         const game = minimalGame();
         const diff = parseBookkeepingDiff({

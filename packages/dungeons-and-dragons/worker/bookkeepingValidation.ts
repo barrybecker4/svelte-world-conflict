@@ -14,6 +14,13 @@ export function validateBookkeepingDiff(
     const hasHpDelta = diff.deltas.some((d) => d.hp?.current !== undefined || d.hp?.max !== undefined);
     const hasSpellSlotUse = diff.deltas.some((d) => d.spellSlotUse !== undefined);
     const hasXpDelta = diff.deltas.some((d) => d.xpAdd !== undefined || d.xp !== undefined);
+    const hasCurrencyDelta = diff.deltas.some(
+        (d) =>
+            d.goldAdd !== undefined ||
+            d.gold !== undefined ||
+            d.silverAdd !== undefined ||
+            d.silver !== undefined
+    );
 
     const hpMentions = /\bHP\s+\d+\s*\/\s*\d+/gi;
     if (hpMentions.test(narrative) && !hasHpDelta) {
@@ -38,6 +45,15 @@ export function validateBookkeepingDiff(
         warnings.push({
             code: 'xp_mentioned_no_delta',
             message: 'Narrative may award experience but bookkeeping has no xpAdd or xp delta'
+        });
+    }
+
+    const currencySpendPatterns =
+        /\b(?:charg(?:e|ed|es)|pay(?:s|ing)?|paid|costs?|spend(?:s|ing)?|spent|deduct(?:s|ed)?|hand(?:s|ed)?\s+over)\b[^.]{0,80}\b\d+\s*(?:gp|gold|sp|silver|cp)\b|\b\d+\s*(?:gp|gold|sp|silver|cp)\b[^.]{0,80}\b(?:for|to\s+pay|total)\b/gi;
+    if (currencySpendPatterns.test(narrative) && !hasCurrencyDelta) {
+        warnings.push({
+            code: 'currency_mentioned_no_delta',
+            message: 'Narrative may change coin but bookkeeping has no goldAdd, silverAdd, or gold/silver delta'
         });
     }
 
