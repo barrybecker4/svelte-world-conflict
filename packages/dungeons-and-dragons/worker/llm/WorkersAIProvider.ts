@@ -5,6 +5,7 @@ import { DM_NARRATIVE_MAX_TOKENS } from '../../src/lib/game/constants';
 import { DEFAULT_NARRATIVE_MODEL } from '../../src/lib/game/modelLabel';
 import { coerceToNarrativeText } from './coerceNarrativeText';
 import { extractStructuredPayload } from './extractStructuredJson';
+import { parseStructuredResponse } from './parseStructuredResponse';
 import { bookkeepingParseFailureReason } from '../../src/lib/game/bookkeeping';
 
 export { DEFAULT_NARRATIVE_MODEL };
@@ -121,21 +122,17 @@ export class WorkersAIProvider implements LLMProvider {
             ],
             max_tokens: 1024
         });
-        let json: unknown;
         try {
-            json = extractStructuredPayload(response);
+            return parseStructuredResponse(response, req.parse);
         } catch (e) {
-            const raw = coerceToNarrativeText(response).slice(0, 400);
-            const msg = e instanceof Error ? e.message : String(e);
-            throw new Error(`Failed to extract JSON from LLM: ${msg}${raw ? ` (raw: ${raw}…)` : ''}`);
+            if (e instanceof Error && e.message === 'Failed to parse structured LLM response') {
+                const json = extractStructuredPayload(response);
+                const zodDetail = bookkeepingParseFailureReason(json);
+                const suffix = zodDetail ? `: ${zodDetail}` : formatParseHint(json);
+                throw new Error(`Failed to parse structured LLM response${suffix}`);
+            }
+            throw e;
         }
-        const parsed = req.parse(json);
-        if (!parsed) {
-            const zodDetail = bookkeepingParseFailureReason(json);
-            const suffix = zodDetail ? `: ${zodDetail}` : formatParseHint(json);
-            throw new Error(`Failed to parse structured LLM response${suffix}`);
-        }
-        return parsed;
     }
 
     async embed(texts: string[]): Promise<number[][]> {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseBookkeepingDiff } from './bookkeeping';
+import { parseBookkeepingDiff, parseCompressedSummary } from './bookkeeping';
 import { applyBookkeepingDiff } from './sheetUpdates';
 import type { GameRecord } from './types';
 import { createInitialDndState } from './phases';
@@ -135,6 +135,19 @@ describe('bookkeeping', () => {
         });
         applyBookkeepingDiff(game, diff!, Date.now());
         expect(game.dnd.sheets['0']?.gold).toBe(3);
+    });
+
+    it('parses compressed summary JSON and plain prose', () => {
+        expect(parseCompressedSummary({ summary: 'The party rested.' })).toEqual({
+            summary: 'The party rested.'
+        });
+        expect(parseCompressedSummary('They fought goblins in the cellar.')).toEqual({
+            summary: 'They fought goblins in the cellar.'
+        });
+        expect(parseCompressedSummary('{"summary":"From JSON string"}')).toEqual({
+            summary: 'From JSON string'
+        });
+        expect(parseBookkeepingDiff('The party rested.')).toBeNull();
     });
 
     it('applies language and feature deltas', () => {
