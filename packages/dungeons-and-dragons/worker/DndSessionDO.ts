@@ -24,6 +24,7 @@ import {
 import { appendChatMessage } from '../src/lib/game/chatTail';
 import { notifyMultiplayerGameUpdate } from './notifyMultiplayer';
 import { dndLog, dndWarn, dndError } from './dndLog';
+import { StructuredLlmParseError } from './llm/structuredLlmDebug';
 import { consumeNarrativeStream } from './consumeNarrativeStream';
 import { validateBookkeepingDiff } from './bookkeepingValidation';
 
@@ -346,7 +347,15 @@ export class DndSessionDO {
             game.dnd.log = mergeCompressedSummary(game.dnd.log, result.summary);
         } catch (e) {
             const message = e instanceof Error ? e.message : 'Log compression failed';
-            dndWarn(gameId, 'compress_log_failed', { error: message });
+            const detail: Record<string, unknown> = {
+                error: message,
+                recentEventCount: events.length,
+                provider: provider.name
+            };
+            if (e instanceof StructuredLlmParseError) {
+                Object.assign(detail, e.debug);
+            }
+            dndWarn(gameId, 'compress_log_failed', detail);
             this.broadcastToGame(gameId, {
                 type: 'sessionWorkerWarning',
                 message: `Could not compress event log: ${message}`

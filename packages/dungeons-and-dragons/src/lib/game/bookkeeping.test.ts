@@ -147,6 +147,9 @@ describe('bookkeeping', () => {
         expect(parseCompressedSummary('{"summary":"From JSON string"}')).toEqual({
             summary: 'From JSON string'
         });
+        expect(
+            parseCompressedSummary({ response: { summary: 'Nested Workers AI shape.' } })
+        ).toEqual({ summary: 'Nested Workers AI shape.' });
         expect(parseBookkeepingDiff('The party rested.')).toBeNull();
     });
 

@@ -14,6 +14,11 @@ describe('coerceToNarrativeText', () => {
         expect(coerceToNarrativeText({ response: { name: 'India' } })).toBe('');
     });
 
+    it('unwraps result and message string fields', () => {
+        expect(coerceToNarrativeText({ result: 'from result' })).toBe('from result');
+        expect(coerceToNarrativeText({ message: 'from message' })).toBe('from message');
+    });
+
     it('joins array fragments', () => {
         expect(coerceToNarrativeText(['a', 'b'])).toBe('ab');
     });

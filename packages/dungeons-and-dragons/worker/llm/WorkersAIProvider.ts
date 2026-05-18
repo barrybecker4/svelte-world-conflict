@@ -6,6 +6,7 @@ import { DEFAULT_NARRATIVE_MODEL } from '../../src/lib/game/modelLabel';
 import { coerceToNarrativeText } from './coerceNarrativeText';
 import { extractStructuredPayload } from './extractStructuredJson';
 import { parseStructuredResponse } from './parseStructuredResponse';
+import { StructuredLlmParseError } from './structuredLlmDebug';
 import { bookkeepingParseFailureReason } from '../../src/lib/game/bookkeeping';
 
 export { DEFAULT_NARRATIVE_MODEL };
@@ -125,11 +126,14 @@ export class WorkersAIProvider implements LLMProvider {
         try {
             return parseStructuredResponse(response, req.parse);
         } catch (e) {
-            if (e instanceof Error && e.message === 'Failed to parse structured LLM response') {
+            if (e instanceof StructuredLlmParseError && e.message === 'Failed to parse structured LLM response') {
                 const json = extractStructuredPayload(response);
                 const zodDetail = bookkeepingParseFailureReason(json);
                 const suffix = zodDetail ? `: ${zodDetail}` : formatParseHint(json);
-                throw new Error(`Failed to parse structured LLM response${suffix}`);
+                throw new StructuredLlmParseError(
+                    `Failed to parse structured LLM response${suffix}`,
+                    e.debug
+                );
             }
             throw e;
         }
