@@ -7,9 +7,11 @@ import { loadGame, saveGame } from './gameStateClient';
 import {
     buildDmSystemPrompt,
     buildBookkeepingSystem,
-    buildBookkeepingUser,
     BOOKKEEPING_SCHEMA_HINT,
-    selectHistoryForPrompt
+    selectHistoryForPrompt,
+    presentSlotsForThread,
+    visibleThreadIdsForActiveThread,
+    buildBookkeepingUserFromBatch
 } from './prompts';
 import { parseImageTag, batchNarrativeTokens } from './parseImageTag';
 import { parseBookkeepingDiff, parseCompressedSummary } from '../src/lib/game/bookkeeping';
@@ -27,6 +29,10 @@ import { dndLog, dndWarn, dndError } from './dndLog';
 import { StructuredLlmParseError } from './llm/structuredLlmDebug';
 import { consumeNarrativeStream } from './consumeNarrativeStream';
 import { validateBookkeepingDiff } from './bookkeepingValidation';
+import { ensurePartyLayout } from '../src/lib/game/partyMigration';
+import { activeThreadIdForSlot } from '../src/lib/game/partyLayout';
+import { filterGameRecordForSlot } from '../src/lib/game/chatVisibility';
+import { applyImplicitPartyFromPlayerBatch } from '../src/lib/game/applyImplicitParty';
 
 interface Session {
     ws: WebSocket;
@@ -38,13 +44,18 @@ interface Session {
 interface QueuedChat {
     msg: ChatMessage;
     gameId: string;
+    threadId: string;
+}
+
+function debounceKey(gameId: string, threadId: string): string {
+    return `${gameId}:${threadId}`;
 }
 
 export class DndSessionDO {
     private sessions = new Map<string, Session>();
-    private debounceTimer: ReturnType<typeof setTimeout> | null = null;
+    private debounceTimers = new Map<string, ReturnType<typeof setTimeout>>();
     private pendingQueue: QueuedChat[] = [];
-    private llmInFlight = false;
+    private llmInFlight = new Map<string, boolean>();
     private pauseVotes = new Set<string>();
 
     constructor(
@@ -59,7 +70,7 @@ export class DndSessionDO {
         }
         if (url.pathname === '/notify' && request.method === 'POST') {
             const body = (await request.json()) as { gameId: string; message: unknown };
-            this.broadcastToGame(body.gameId, body.message);
+            this.dispatchNotify(body.gameId, body.message);
             return new Response(JSON.stringify({ ok: true }), { headers: { 'Content-Type': 'application/json' } });
         }
         if (url.pathname === '/resume' && request.method === 'POST') {
@@ -68,6 +79,15 @@ export class DndSessionDO {
             return new Response(JSON.stringify({ ok: true }), { headers: { 'Content-Type': 'application/json' } });
         }
         return new Response('Not found', { status: 404 });
+    }
+
+    private dispatchNotify(gameId: string, message: unknown): void {
+        const msg = message as Record<string, unknown>;
+        if (msg?.type === 'gameUpdate' && msg.gameState) {
+            this.broadcastGameUpdate(gameId, msg.gameState as GameRecord, msg);
+            return;
+        }
+        this.broadcastToGame(gameId, message);
     }
 
     private async handleWebSocket(request: Request): Promise<Response> {
@@ -117,24 +137,33 @@ export class DndSessionDO {
             const playerId = String(data.playerId ?? session.playerId ?? '0');
             const text = String(data.text ?? '').trim();
             if (!text || !gameId) return;
+
+            const game = await loadGame(this.env, gameId);
+            if (!game) return;
+            ensurePartyLayout(game.dnd);
+            const slot = parseInt(playerId, 10);
+            const threadId = activeThreadIdForSlot(game.dnd.party!, slot);
+
             const kind = (data.kind as ChatMessage['kind']) ?? 'speech';
             const msg: ChatMessage = {
                 id: crypto.randomUUID(),
                 t: Date.now(),
-                authorSlot: parseInt(playerId, 10),
+                authorSlot: slot,
                 kind,
-                text
+                text,
+                threadId
             };
             dndLog(gameId, 'chat_received', {
                 playerId,
+                threadId,
                 kind,
                 chars: text.length,
-                llmInFlight: this.llmInFlight,
-                queued: this.pendingQueue.filter((q) => q.gameId === gameId).length + 1
+                llmInFlight: this.llmInFlight.get(debounceKey(gameId, threadId)) ?? false,
+                queued: this.pendingQueue.filter((q) => q.gameId === gameId && q.threadId === threadId).length + 1
             });
-            this.broadcastToGame(gameId, { type: 'chatAppended', message: msg });
-            this.pendingQueue.push({ msg, gameId });
-            this.scheduleDebounce(gameId);
+            this.broadcastToThread(gameId, threadId, { type: 'chatAppended', message: msg }, game);
+            this.pendingQueue.push({ msg, gameId, threadId });
+            this.scheduleDebounce(gameId, threadId);
             return;
         }
         if (type === 'pauseRequest') {
@@ -151,78 +180,134 @@ export class DndSessionDO {
         }
     }
 
-    private scheduleDebounce(gameId: string): void {
-        if (this.debounceTimer) clearTimeout(this.debounceTimer);
-        dndLog(gameId, 'debounce_scheduled', { ms: DEBOUNCE_MS });
-        this.debounceTimer = setTimeout(() => {
-            this.debounceTimer = null;
-            void this.flushDebounce(gameId);
+    private scheduleDebounce(gameId: string, threadId: string): void {
+        const key = debounceKey(gameId, threadId);
+        const existing = this.debounceTimers.get(key);
+        if (existing) clearTimeout(existing);
+        dndLog(gameId, 'debounce_scheduled', { ms: DEBOUNCE_MS, threadId });
+        const timer = setTimeout(() => {
+            this.debounceTimers.delete(key);
+            void this.flushDebounce(gameId, threadId);
         }, DEBOUNCE_MS);
+        this.debounceTimers.set(key, timer);
     }
 
-    private async flushDebounce(gameId: string): Promise<void> {
-        if (this.llmInFlight) {
+    private async flushDebounce(gameId: string, threadId: string): Promise<void> {
+        const key = debounceKey(gameId, threadId);
+        if (this.llmInFlight.get(key)) {
             dndWarn(gameId, 'flush_skipped_llm_in_flight', {
-                queued: this.pendingQueue.filter((q) => q.gameId === gameId).length
+                threadId,
+                queued: this.pendingQueue.filter((q) => q.gameId === gameId && q.threadId === threadId).length
             });
             return;
         }
-        const batch = this.pendingQueue.filter((q) => q.gameId === gameId);
+        const batch = this.pendingQueue.filter((q) => q.gameId === gameId && q.threadId === threadId);
         if (!batch.length) return;
-        this.pendingQueue = this.pendingQueue.filter((q) => q.gameId !== gameId);
-        this.llmInFlight = true;
-        dndLog(gameId, 'dm_turn_start', { messages: batch.length });
+        this.pendingQueue = this.pendingQueue.filter(
+            (q) => !(q.gameId === gameId && q.threadId === threadId)
+        );
+        this.llmInFlight.set(key, true);
+        dndLog(gameId, 'dm_turn_start', { messages: batch.length, threadId });
         try {
-            await this.runDmTurn(gameId, batch.map((b) => b.msg));
+            await this.runDmTurnWithImplicitParty(gameId, threadId, batch.map((b) => b.msg));
         } catch (e) {
             const message = e instanceof Error ? e.message : 'DM turn failed';
             dndError(gameId, 'dm_turn_failed', e instanceof Error ? e : message);
-            this.broadcastDmError(gameId, message);
+            this.broadcastToThread(gameId, threadId, { type: 'dmNarrativeError', message });
         } finally {
-            this.llmInFlight = false;
-            dndLog(gameId, 'dm_turn_end');
-            const more = this.pendingQueue.filter((q) => q.gameId === gameId);
-            if (more.length) this.scheduleDebounce(gameId);
+            this.llmInFlight.delete(key);
+            dndLog(gameId, 'dm_turn_end', { threadId });
+            const more = this.pendingQueue.filter((q) => q.gameId === gameId && q.threadId === threadId);
+            if (more.length) this.scheduleDebounce(gameId, threadId);
         }
     }
 
-    private broadcastDmError(gameId: string, message: string): void {
-        this.broadcastToGame(gameId, { type: 'dmNarrativeError', message });
+    private async runDmTurnWithImplicitParty(
+        gameId: string,
+        threadId: string,
+        userBatch: ChatMessage[]
+    ): Promise<void> {
+        const game = await loadGame(this.env, gameId);
+        if (!game) throw new Error('Game not found');
+        if (game.status !== 'ACTIVE') {
+            throw new Error(`Game is not active (status=${game.status})`);
+        }
+        ensurePartyLayout(game.dnd);
+
+        for (const m of userBatch) {
+            if (!m.threadId) m.threadId = threadId;
+        }
+
+        const implicit = applyImplicitPartyFromPlayerBatch(game, userBatch);
+        if (implicit.changed) {
+            dndLog(gameId, 'implicit_party_change', {
+                regrouped: implicit.regrouped,
+                splitGroups: implicit.split?.groups.length ?? 0
+            });
+            await saveGame(this.env, game, game.lastUpdateAt);
+            void notifyMultiplayerGameUpdate(this.env, game);
+        }
+
+        if (implicit.split && implicit.followUpTurns.length > 0) {
+            for (const turn of implicit.followUpTurns) {
+                await this.runDmTurn(gameId, turn.threadId, turn.messages, game);
+            }
+            return;
+        }
+
+        const activeThread =
+            implicit.regrouped && game.dnd.party
+                ? game.dnd.party.groups[0]!.threadId
+                : threadId;
+        await this.runDmTurn(gameId, activeThread, userBatch, implicit.changed ? game : undefined);
     }
 
-    private async runDmTurn(gameId: string, userBatch: ChatMessage[]): Promise<void> {
+    private async runDmTurn(
+        gameId: string,
+        threadId: string,
+        userBatch: ChatMessage[],
+        preloaded?: GameRecord
+    ): Promise<void> {
         const turnStarted = Date.now();
-        const game = await loadGame(this.env, gameId);
+        const game = preloaded ?? (await loadGame(this.env, gameId));
         if (!game) {
             throw new Error('Game not found');
         }
         if (game.status !== 'ACTIVE') {
             throw new Error(`Game is not active (status=${game.status})`);
         }
+        ensurePartyLayout(game.dnd);
 
         for (const m of userBatch) {
-            appendChatMessage(game.dnd, m);
+            if (!m.threadId) m.threadId = threadId;
+            if (!game.dnd.chatTail.some((c) => c.id === m.id)) {
+                appendChatMessage(game.dnd, m);
+            }
         }
 
         const queryText = [
             ...game.dnd.log.recentEvents.slice(-3).map((e) => e.text),
             ...userBatch.map((m) => m.text)
         ].join(' ');
-        dndLog(gameId, 'rag_query_start', { queryChars: queryText.length });
+        dndLog(gameId, 'rag_query_start', { queryChars: queryText.length, threadId });
         const ragStarted = Date.now();
         const rules = await queryRules(this.env, queryText);
-        dndLog(gameId, 'rag_query_done', { ms: Date.now() - ragStarted, snippets: rules.length });
+        dndLog(gameId, 'rag_query_done', { ms: Date.now() - ragStarted, snippets: rules.length, threadId });
 
         const provider = createLLMProvider(this.env);
-        dndLog(gameId, 'llm_provider', { provider: provider.name });
-        const system = buildDmSystemPrompt(game, rules);
-        const history = selectHistoryForPrompt(game);
+        const presentSlots = presentSlotsForThread(game, threadId);
+        const historyThreadIds = visibleThreadIdsForActiveThread(game, threadId);
+        const system = buildDmSystemPrompt(game, rules, { threadId, presentSlots });
+        const history = selectHistoryForPrompt(game, historyThreadIds);
 
-        this.broadcastToGame(gameId, {
-            type: 'dmNarrativeStart',
-            model: provider.narrativeModel
-        });
+        this.broadcastToThread(
+            gameId,
+            threadId,
+            { type: 'dmNarrativeStart', model: provider.narrativeModel },
+            game
+        );
         dndLog(gameId, 'llm_stream_start', {
+            threadId,
             systemChars: system.length,
             historyMessages: history.length,
             firstTokenTimeoutMs: DM_FIRST_TOKEN_TIMEOUT_MS,
@@ -231,13 +316,24 @@ export class DndSessionDO {
 
         let narrative = await consumeNarrativeStream(
             gameId,
-            provider.streamNarrative({ system, rules, history, userBatch }),
+            provider.streamNarrative({
+                system,
+                rules,
+                history,
+                userBatch,
+                sheets: game.dnd.sheets
+            }),
             {
                 firstTokenMs: DM_FIRST_TOKEN_TIMEOUT_MS,
                 totalMs: DM_TURN_TIMEOUT_MS,
                 onText: (text) => {
                     for (const batched of batchNarrativeTokens(text, NARRATIVE_TOKEN_BATCH_WORDS)) {
-                        this.broadcastToGame(gameId, { type: 'dmNarrative', kind: 'token', text: batched });
+                        this.broadcastToThread(
+                            gameId,
+                            threadId,
+                            { type: 'dmNarrative', kind: 'token', text: batched },
+                            game
+                        );
                     }
                 }
             }
@@ -251,23 +347,24 @@ export class DndSessionDO {
             authorSlot: 'DM',
             kind: 'system',
             text: narrative,
+            threadId,
             model: provider.narrativeModel
         };
         appendChatMessage(game.dnd, dmMsg);
-        this.broadcastToGame(gameId, { type: 'dmNarrativeEnd', message: dmMsg });
+        this.broadcastToThread(gameId, threadId, { type: 'dmNarrativeEnd', message: dmMsg }, game);
         dndLog(gameId, 'narrative_broadcast_done', {
             ms: Date.now() - turnStarted,
             chars: narrative.length,
-            hasImagePrompt: Boolean(prompt)
+            hasImagePrompt: Boolean(prompt),
+            threadId
         });
 
-        const playerTurns = userBatch.map((m) => `[${m.authorSlot}] ${m.text}`).join('\n');
-        dndLog(gameId, 'bookkeeping_start');
+        dndLog(gameId, 'bookkeeping_start', { threadId });
         const bookkeepingStarted = Date.now();
         try {
             const diff = await provider.generateStructured({
                 system: buildBookkeepingSystem(),
-                user: buildBookkeepingUser(narrative, playerTurns, game),
+                user: buildBookkeepingUserFromBatch(narrative, userBatch, game),
                 schemaHint: BOOKKEEPING_SCHEMA_HINT,
                 parse: parseBookkeepingDiff
             });
@@ -275,15 +372,18 @@ export class DndSessionDO {
             dndLog(gameId, 'bookkeeping_done', {
                 ms: Date.now() - bookkeepingStarted,
                 deltas: diff.deltas.length,
-                events: diff.events.length
+                events: diff.events.length,
+                threadId
             });
             const validationWarnings = validateBookkeepingDiff(narrative, diff);
             for (const w of validationWarnings) {
                 dndWarn(gameId, 'bookkeeping_validation', { code: w.code, message: w.message });
-                this.broadcastToGame(gameId, {
-                    type: 'sessionWorkerWarning',
-                    message: `Sheet sync warning: ${w.message}`
-                });
+                this.broadcastToThread(
+                    gameId,
+                    threadId,
+                    { type: 'sessionWorkerWarning', message: `Sheet sync warning: ${w.message}` },
+                    game
+                );
             }
             if (diff.compressNow || shouldCompressLog(game.dnd.log)) {
                 await this.compressLog(gameId, game, provider, narrative);
@@ -293,12 +393,13 @@ export class DndSessionDO {
                 e instanceof Error ? e.message : 'Bookkeeping failed — character sheet was not updated';
             dndError(gameId, 'bookkeeping_failed', {
                 ms: Date.now() - bookkeepingStarted,
-                error: message
+                error: message,
+                threadId
             });
-            this.broadcastToGame(gameId, { type: 'bookkeepingError', message });
+            this.broadcastToThread(gameId, threadId, { type: 'bookkeepingError', message }, game);
         }
 
-        dndLog(gameId, 'save_start');
+        dndLog(gameId, 'save_start', { threadId });
         const saveStarted = Date.now();
         try {
             await saveGame(this.env, game, game.lastUpdateAt);
@@ -306,26 +407,35 @@ export class DndSessionDO {
             if (String(e).includes('VERSION_CONFLICT')) {
                 const fresh = await loadGame(this.env, gameId);
                 if (fresh) {
+                    ensurePartyLayout(fresh.dnd);
                     for (const m of userBatch) appendChatMessage(fresh.dnd, m);
                     appendChatMessage(fresh.dnd, dmMsg);
                     await saveGame(this.env, fresh, fresh.lastUpdateAt);
-                    this.broadcastToGame(gameId, { type: 'gameUpdate', gameState: fresh });
+                    this.broadcastGameUpdate(gameId, fresh, {
+                        type: 'gameUpdate',
+                        gameState: fresh,
+                        timestamp: Date.now()
+                    });
                     void notifyMultiplayerGameUpdate(this.env, fresh);
-                    dndLog(gameId, 'save_conflict_resolved', { ms: Date.now() - saveStarted });
+                    dndLog(gameId, 'save_conflict_resolved', { ms: Date.now() - saveStarted, threadId });
                     return;
                 }
             }
             throw e;
         }
-        dndLog(gameId, 'save_done', { ms: Date.now() - saveStarted });
+        dndLog(gameId, 'save_done', { ms: Date.now() - saveStarted, threadId });
 
-        this.broadcastToGame(gameId, { type: 'gameUpdate', gameState: game });
+        this.broadcastGameUpdate(gameId, game, {
+            type: 'gameUpdate',
+            gameState: game,
+            timestamp: Date.now()
+        });
         void notifyMultiplayerGameUpdate(this.env, game);
-        dndLog(gameId, 'dm_turn_complete', { ms: Date.now() - turnStarted });
+        dndLog(gameId, 'dm_turn_complete', { ms: Date.now() - turnStarted, threadId });
 
         if (prompt) {
-            dndLog(gameId, 'scene_image_start', { promptChars: prompt.length });
-            void this.generateSceneImage(gameId, prompt, game);
+            dndLog(gameId, 'scene_image_start', { promptChars: prompt.length, threadId });
+            void this.generateSceneImage(gameId, threadId, prompt, game);
         }
     }
 
@@ -363,19 +473,24 @@ export class DndSessionDO {
         }
     }
 
-    private async generateSceneImage(gameId: string, prompt: string, game: GameRecord): Promise<void> {
+    private async generateSceneImage(
+        gameId: string,
+        threadId: string,
+        prompt: string,
+        game: GameRecord
+    ): Promise<void> {
         if (!this.env.SCENE_IMAGES) {
             const message =
                 'Scene images are not configured (SCENE_IMAGES R2 bucket missing on session worker)';
             dndError(gameId, 'scene_image_not_configured', message);
-            this.broadcastToGame(gameId, { type: 'sceneImageError', message });
+            this.broadcastToThread(gameId, threadId, { type: 'sceneImageError', message });
             return;
         }
         if (!this.env.SESSION_PUBLIC_URL?.trim()) {
             const message =
                 'Scene images require SESSION_PUBLIC_URL on the session worker (public base URL for image links)';
             dndError(gameId, 'scene_image_no_public_url', message);
-            this.broadcastToGame(gameId, { type: 'sceneImageError', message });
+            this.broadcastToThread(gameId, threadId, { type: 'sceneImageError', message });
             return;
         }
 
@@ -394,13 +509,13 @@ export class DndSessionDO {
                     error: e instanceof Error ? e.message : String(e)
                 });
             }
-            this.broadcastToGame(gameId, { type: 'sceneImage', url, prompt });
-            dndLog(gameId, 'scene_image_done', { url });
+            this.broadcastToThread(gameId, threadId, { type: 'sceneImage', url, prompt }, game);
+            dndLog(gameId, 'scene_image_done', { url, threadId });
         } catch (e) {
             const message = e instanceof Error ? e.message : 'Scene image generation failed';
             dndError(gameId, 'scene_image_failed', message);
             game.dnd.pendingImage = { prompt, status: 'failed' };
-            this.broadcastToGame(gameId, { type: 'sceneImageError', message });
+            this.broadcastToThread(gameId, threadId, { type: 'sceneImageError', message }, game);
         }
     }
 
@@ -429,7 +544,53 @@ export class DndSessionDO {
         game.lastUpdateAt = Date.now();
         await saveGame(this.env, game, game.lastUpdateAt);
         this.pauseVotes.clear();
-        this.broadcastToGame(gameId, { type: 'gameResumed', game });
+        this.broadcastGameUpdate(gameId, game, { type: 'gameResumed', game });
+    }
+
+    private broadcastToThread(
+        gameId: string,
+        threadId: string,
+        message: unknown,
+        game?: GameRecord
+    ): void {
+        const deliver = (g: GameRecord) => {
+            ensurePartyLayout(g.dnd);
+            const payload = JSON.stringify(message);
+            for (const [, session] of this.sessions) {
+                if (session.gameId !== gameId || session.ws.readyState !== WebSocket.OPEN) continue;
+                if (!session.playerId) {
+                    session.ws.send(payload);
+                    continue;
+                }
+                const slot = parseInt(session.playerId, 10);
+                if (Number.isNaN(slot)) continue;
+                if (activeThreadIdForSlot(g.dnd.party!, slot) === threadId) {
+                    session.ws.send(payload);
+                }
+            }
+        };
+        if (game) {
+            deliver(game);
+            return;
+        }
+        void loadGame(this.env, gameId).then((g) => {
+            if (g) deliver(g);
+        });
+    }
+
+    private broadcastGameUpdate(gameId: string, game: GameRecord, envelope: Record<string, unknown>): void {
+        ensurePartyLayout(game.dnd);
+        for (const [, session] of this.sessions) {
+            if (session.gameId !== gameId || session.ws.readyState !== WebSocket.OPEN) continue;
+            if (session.playerId == null) {
+                session.ws.send(JSON.stringify(envelope));
+                continue;
+            }
+            const slot = parseInt(session.playerId, 10);
+            if (Number.isNaN(slot)) continue;
+            const filtered = filterGameRecordForSlot(game, slot);
+            session.ws.send(JSON.stringify({ ...envelope, gameState: filtered }));
+        }
     }
 
     private broadcastToGame(gameId: string, message: unknown): void {

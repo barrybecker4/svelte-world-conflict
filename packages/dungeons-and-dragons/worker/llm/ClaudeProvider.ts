@@ -1,4 +1,5 @@
 import type { LLMProvider, NarrativeChunk, NarrativeRequest, StructuredRequest } from './types';
+import { buildNarrativeUserContent } from '../buildNarrativeUserContent';
 
 const NARRATIVE_MODEL = 'claude-sonnet-4-20250514';
 const STRUCTURED_MODEL = 'claude-3-5-haiku-20241022';
@@ -89,10 +90,7 @@ export class ClaudeProvider implements LLMProvider {
 }
 
 function buildUserContent(req: NarrativeRequest): string {
-    const rules = req.rules.map((r) => `[SRD ${r.section}]\n${r.text}`).join('\n\n');
-    const history = req.history.map((m) => `[${m.authorSlot}] ${m.text}`).join('\n');
-    const batch = req.userBatch.map((m) => `[${m.authorSlot}] ${m.text}`).join('\n');
-    return `RULES:\n${rules}\n\nCHAT:\n${history}\n\nTURN:\n${batch}`;
+    return buildNarrativeUserContent(req);
 }
 
 function extractJson(text: string): unknown {

@@ -20,7 +20,32 @@ describe('WorkersAIProvider', () => {
             system: 'sys',
             rules: [],
             history: [],
-            userBatch: [{ id: '1', t: 0, authorSlot: 1, kind: 'speech', text: 'hi' }]
+            userBatch: [{ id: '1', t: 0, authorSlot: 1, kind: 'speech', text: 'hi' }],
+            sheets: {
+                '1': {
+                    id: 's1',
+                    ownerSlot: 1,
+                    name: 'Aldric',
+                    class: 'Fighter',
+                    race: 'Human',
+                    gender: 'Male',
+                    level: 1,
+                    hp: { current: 10, max: 10 },
+                    ac: 12,
+                    abilities: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
+                    savingThrows: [],
+                    skills: [],
+                    inventory: [],
+                    spells: [],
+                    spellSlots: { byLevel: {} },
+                    languages: ['Common'],
+                    features: [],
+                    conditions: [],
+                    xp: 0,
+                    gold: 0,
+                    notes: ''
+                }
+            }
         };
 
         const chunks: string[] = [];
@@ -50,7 +75,32 @@ describe('WorkersAIProvider', () => {
             system: 'sys',
             rules: [],
             history: [],
-            userBatch: [{ id: '1', t: 0, authorSlot: 1, kind: 'speech', text: 'hi' }]
+            userBatch: [{ id: '1', t: 0, authorSlot: 1, kind: 'speech', text: 'hi' }],
+            sheets: {
+                '1': {
+                    id: 's1',
+                    ownerSlot: 1,
+                    name: 'Aldric',
+                    class: 'Fighter',
+                    race: 'Human',
+                    gender: 'Male',
+                    level: 1,
+                    hp: { current: 10, max: 10 },
+                    ac: 12,
+                    abilities: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
+                    savingThrows: [],
+                    skills: [],
+                    inventory: [],
+                    spells: [],
+                    spellSlots: { byLevel: {} },
+                    languages: ['Common'],
+                    features: [],
+                    conditions: [],
+                    xp: 0,
+                    gold: 0,
+                    notes: ''
+                }
+            }
         };
         for await (const _ of provider.streamNarrative(req)) {
             /* drain */

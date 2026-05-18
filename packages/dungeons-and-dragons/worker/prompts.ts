@@ -1,17 +1,55 @@
-import type { GameRecord } from '../src/lib/game/types';
+import type { CharacterSheet, GameRecord } from '../src/lib/game/types';
 import type { RagSnippet } from './llm/types';
 import { CHAT_HISTORY_PROMPT_MAX, RECENT_EVENTS_PROMPT_MAX } from '../src/lib/game/constants';
 import { getScenarioById } from './scenarioData';
+import { ensurePartyLayout } from '../src/lib/game/partyMigration';
+import { groupLabel } from '../src/lib/game/partyLayout';
+import { formatPlayerTurnsForBookkeeping } from './formatChatForLlm';
+import type { ChatMessage } from '../src/lib/game/types';
 
-export function buildDmSystemPrompt(game: GameRecord, rules: RagSnippet[]): string {
+export interface DmPromptContext {
+    threadId: string;
+    presentSlots: number[];
+}
+
+function formatSheetLine(s: CharacterSheet): string {
+    return (
+        `${s.name} (${s.race} ${s.class} L${s.level}, HP ${s.hp.current}/${s.hp.max}, AC ${s.ac}` +
+        `${s.conditions.length ? ', ' + s.conditions.join(', ') : ''})`
+    );
+}
+
+export function buildDmSystemPrompt(
+    game: GameRecord,
+    rules: RagSnippet[],
+    ctx?: DmPromptContext
+): string {
+    ensurePartyLayout(game.dnd);
     const scenario = getScenarioById(game.dnd.scenarioId);
-    const party = Object.values(game.dnd.sheets)
-        .map(
-            (s) =>
-                `${s.name} (${s.race} ${s.class} L${s.level}, HP ${s.hp.current}/${s.hp.max}, AC ${s.ac}` +
-                `${s.conditions.length ? ', ' + s.conditions.join(', ') : ''})`
-        )
-        .join('\n');
+    const sheets = game.dnd.sheets;
+    const allSheets = Object.values(sheets);
+
+    let presentBlock: string;
+    let elsewhereBlock: string;
+
+    if (ctx && game.dnd.party!.groups.length > 1) {
+        const presentSheets = ctx.presentSlots
+            .map((slot) => sheets[String(slot)])
+            .filter(Boolean);
+        presentBlock = presentSheets.map(formatSheetLine).join('\n') || '(none)';
+
+        const elsewhereGroups = game.dnd.party!.groups.filter(
+            (g) => !g.memberSlots.some((s) => ctx.presentSlots.includes(s))
+        );
+        elsewhereBlock =
+            elsewhereGroups
+                .map((g) => `- ${groupLabel(g, sheets)} (separate scene; no knowledge of their actions)`)
+                .join('\n') || '(none)';
+    } else {
+        presentBlock = allSheets.map(formatSheetLine).join('\n') || '(forming party)';
+        elsewhereBlock = '(everyone present)';
+    }
+
     const recent = game.dnd.log.recentEvents
         .slice(-RECENT_EVENTS_PROMPT_MAX)
         .map((e) => `- [${e.kind}] ${e.text}`)
@@ -28,14 +66,23 @@ ${game.dnd.log.compressedSummary || '(none yet)'}
 RECENT EVENTS:
 ${recent || '(none)'}
 
-CURRENT PARTY:
-${party || '(forming party)'}
+PRESENT IN THIS SCENE:
+${presentBlock}
+
+ELSEWHERE (other groups — do not narrate their private scenes):
+${elsewhereBlock}
 
 RELEVANT RULES (cite sparingly; do not paste verbatim):
 ${ruleText || '(use general 5e knowledge)'}
 
 STYLE GUIDE:
-- Narrate in 2nd person plural for the party.
+- Narrate in 2nd person plural for the characters present in this scene.
+- PLAYER TURN(S) lines are authoritative: each named character performed that action this beat.
+- Never contradict a turn: do not describe a PC who just posted a combat or action line as uninvolved, idle, or unaware unless their message says so.
+- Use character names from PRESENT IN THIS SCENE; do not swap classes, races, or roles between PCs.
+- When using "you", address the present group collectively; do not describe present PCs in third person as outsiders (e.g. avoid "you see Barry…" when Barry is present — say what Barry does).
+- When players describe different destinations or tasks for different PCs (e.g. one goes east, another west), narrate each group's scene separately; the table splits into private groups automatically.
+- When split groups reunite at a rendezvous and wait for each other, narrate the reunion; bookkeeping may set partyRegroup.
 - Resolve obvious dice rolls yourself; surface dramatic rolls explicitly.
 - When the scene clearly changes (new location, dramatic combat, important NPC reveal), end with a JSON tag on its own line using exact format: <IMAGE>{"prompt":"your scene description here"}</IMAGE> (valid JSON, double quotes around prompt).
 - Never modify character sheets in prose; the system handles bookkeeping.
@@ -47,8 +94,26 @@ ECONOMY (5e SRD–style; state prices clearly when money changes hands):
 - When a PC pays, earns loot, or is charged, name the exact amount in gp/sp/cp so bookkeeping can sync the sheet.`;
 }
 
-export function selectHistoryForPrompt(game: GameRecord) {
-    return game.dnd.chatTail.slice(-CHAT_HISTORY_PROMPT_MAX);
+export function selectHistoryForPrompt(game: GameRecord, threadIds: string[]): ChatMessage[] {
+    const allowed = new Set(threadIds);
+    return game.dnd.chatTail
+        .filter((m) => allowed.has(m.threadId ?? 'main'))
+        .slice(-CHAT_HISTORY_PROMPT_MAX);
+}
+
+export function presentSlotsForThread(game: GameRecord, threadId: string): number[] {
+    ensurePartyLayout(game.dnd);
+    const group = game.dnd.party!.groups.find((g) => g.threadId === threadId);
+    if (group) return group.memberSlots;
+    return Object.keys(game.dnd.sheets)
+        .map((k) => parseInt(k, 10))
+        .filter((n) => !Number.isNaN(n));
+}
+
+export function visibleThreadIdsForActiveThread(game: GameRecord, threadId: string): string[] {
+    ensurePartyLayout(game.dnd);
+    const group = game.dnd.party!.groups.find((g) => g.threadId === threadId);
+    return group?.visibleThreadIds ?? [threadId];
 }
 
 export function buildBookkeepingSystem(): string {
@@ -59,7 +124,8 @@ Rules:
 - When the narrative awards experience (defeating monsters, treasure hauls, disarmed traps, solved puzzles, notable non-combat wins), include xpAdd on each participating sheetId (usually the whole party). Use 5e-appropriate amounts; prefer xpAdd over xp unless correcting a total.
 - When a PC pays, is charged, spends, receives payment, or loots coin, include goldAdd and/or silverAdd on that sheetId (negative for spending). Use the CURRENT SHEETS currency totals to compute the change. Prefer goldAdd/silverAdd over setting gold/silver unless correcting a total.
 - Event text must not state mechanical numbers (HP, spell slots, XP, remaining gold) unless the same change appears in deltas.
-- Only include deltas that actually changed.`;
+- Only include deltas that actually changed.
+- When the narrative has split groups reunite at a shared location (rendezvous, fork, meeting point), set partyRegroup: true.`;
 }
 
 function formatSheetSnapshot(game: GameRecord): string {
@@ -82,10 +148,23 @@ function formatSheetSnapshot(game: GameRecord): string {
     return lines.join('\n');
 }
 
-export function buildBookkeepingUser(narrative: string, playerTurns: string, game: GameRecord): string {
+export function buildBookkeepingUser(
+    narrative: string,
+    playerTurns: string,
+    game: GameRecord
+): string {
     const sheetsBlock = formatSheetSnapshot(game);
     return `Narrative:\n"""${narrative}"""\n\nPlayer turns:\n"""${playerTurns}"""\n\nCURRENT SHEETS (use sheetId as the quoted slot key, e.g. "0"):\n${sheetsBlock || '(none)'}`;
 }
 
-export const BOOKKEEPING_SCHEMA_HINT = `Schema: { "deltas": [{ "sheetId": string (player slot index, e.g. "0"), "hp"?: { "current"?: number, "max"?: number }, "inventoryAdd"?: [{ "id": string, "name": string, "quantity"?: number }], "inventoryRemove"?: [itemId], "conditionAdd"?: [string], "conditionRemove"?: [string], "xp"?: number, "xpAdd"?: number, "gold"?: number, "goldAdd"?: number, "silver"?: number, "silverAdd"?: number, "notesAppend"?: string, "spellSlotUse"?: { "level": number, "count"?: number }, "longRest"?: boolean, "spellAdd"?: [{ "id": string, "name": string, "level": number }], "spellRemove"?: [spellId], "languageAdd"?: [string], "languageRemove"?: [string], "featureAdd"?: [string], "featureRemove"?: [string] }], "events": [{ "kind": "combat"|"discovery"|"social"|"travel"|"loot", "text": string, "actors": [string] }], "compressNow"?: boolean }
+export function buildBookkeepingUserFromBatch(
+    narrative: string,
+    userBatch: ChatMessage[],
+    game: GameRecord
+): string {
+    const playerTurns = formatPlayerTurnsForBookkeeping(userBatch, game.dnd.sheets);
+    return buildBookkeepingUser(narrative, playerTurns, game);
+}
+
+export const BOOKKEEPING_SCHEMA_HINT = `Schema: { "deltas": [{ "sheetId": string (player slot index, e.g. "0"), "hp"?: { "current"?: number, "max"?: number }, "inventoryAdd"?: [{ "id": string, "name": string, "quantity"?: number }], "inventoryRemove"?: [itemId], "conditionAdd"?: [string], "conditionRemove"?: [string], "xp"?: number, "xpAdd"?: number, "gold"?: number, "goldAdd"?: number, "silver"?: number, "silverAdd"?: number, "notesAppend"?: string, "spellSlotUse"?: { "level": number, "count"?: number }, "longRest"?: boolean, "spellAdd"?: [{ "id": string, "name": string, "level": number }], "spellRemove"?: [spellId], "languageAdd"?: [string], "languageRemove"?: [string], "featureAdd"?: [string], "featureRemove"?: [string] }], "events": [{ "kind": "combat"|"discovery"|"social"|"travel"|"loot", "text": string, "actors": [string] }], "compressNow"?: boolean, "partyRegroup"?: boolean }
 Rules: Use specific inventory item ids/names when looting, buying, consuming, or losing gear. REQUIRED: every HP change in narrative -> hp delta for that sheetId. REQUIRED: every leveled spell cast -> spellSlotUse at spell level. REQUIRED: when experience is awarded (combat, treasure, traps, puzzles, etc.) -> xpAdd per participating sheetId (low-level foes ~25-50 XP each split among party; puzzles/traps ~25-100). REQUIRED: when a PC pays, is charged, spends coin, receives payment, or loots money -> goldAdd and/or silverAdd on that sheetId (negative for spending; use CURRENT SHEETS currency to get the right sign). Prefer goldAdd/silverAdd; use gold/silver only to set a corrected total. On long rest set longRest: true. Do not put HP, slot counts, XP, or remaining gold in event text unless reflected in deltas. Only include deltas that actually changed.`;

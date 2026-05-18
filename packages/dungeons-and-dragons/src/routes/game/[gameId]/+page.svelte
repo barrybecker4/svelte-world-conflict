@@ -30,6 +30,14 @@
     } from '$lib/client/dmTurnClient';
     import type { ChatMessage } from '$lib/game/types';
     import { DM_CLIENT_WATCHDOG_MS } from '$lib/game/constants';
+    import { activeThreadIdForSlot } from '$lib/game/partyLayout';
+    import { ensureGameParty } from '$lib/game/partyMigration';
+    import {
+        canSeeMessage,
+        filterGameRecordForSlot,
+        visibleChatForSlot
+    } from '$lib/game/chatVisibility';
+    import PartyGroupStatus from '$lib/components/PartyGroupStatus.svelte';
 
     const storage = createClientStorage({ prefix: 'dnd_' });
     const DISCONNECT_POLL_MS = 8000;
@@ -97,15 +105,23 @@
     );
     const ownSheet = $derived(game?.dnd.sheets[String(playerSlot)]);
 
+    const visibleMessages = $derived(
+        game ? visibleChatForSlot(game, playerSlot) : []
+    );
+
+    function filterIncomingGame(g: GameRecord): GameRecord {
+        return filterGameRecordForSlot(g, playerSlot);
+    }
+
     const session = useDndSession(() => String(playerSlot), {
         onGameUpdate: (g) => {
-            applyGameState(g);
+            applyGameState(filterIncomingGame(g));
             if (g.status === 'ACTIVE' && uiPhase === 'waiting') {
                 void enterPlayingPhase(g);
             }
         },
         onChatAppended: (m) => {
-            if (game) {
+            if (game && canSeeMessage(game, playerSlot, m)) {
                 game = {
                     ...game,
                     dnd: { ...game.dnd, chatTail: [...game.dnd.chatTail, m] }
@@ -132,7 +148,11 @@
             streamingText += t;
         },
         onDmEnd: (m) => {
-            if (game && !game.dnd.chatTail.some((x) => x.id === m.id)) {
+            if (
+                game &&
+                canSeeMessage(game, playerSlot, m) &&
+                !game.dnd.chatTail.some((x) => x.id === m.id)
+            ) {
                 game = {
                     ...game,
                     dnd: { ...game.dnd, chatTail: [...game.dnd.chatTail, m] }
@@ -164,7 +184,7 @@
             sceneImageError = null;
         },
         onResumed: (g) => {
-            applyGameState(g);
+            applyGameState(filterIncomingGame(g));
         },
         onPaused: () => {
             if (game) game = { ...game, status: 'PAUSED' };
@@ -185,38 +205,42 @@
     function applyGameState(g: GameRecord, opts?: { resetDm?: boolean }): void {
         const forceReset = opts?.resetDm === true;
         const prev = game;
+        const incoming =
+            g.status === 'ACTIVE' || g.status === 'PAUSED'
+                ? filterIncomingGame(g)
+                : g;
 
         if (
             prev?.lastUpdateAt != null &&
-            g.lastUpdateAt != null &&
-            g.lastUpdateAt < prev.lastUpdateAt &&
+            incoming.lastUpdateAt != null &&
+            incoming.lastUpdateAt < prev.lastUpdateAt &&
             !forceReset
         ) {
             return;
         }
 
         if (!forceReset && isDmTurnInProgress(dmPhase) && prev) {
-            const newDm = findNewDmSystemMessage(prev.dnd.chatTail, g.dnd.chatTail);
+            const newDm = findNewDmSystemMessage(prev.dnd.chatTail, incoming.dnd.chatTail);
             game = {
-                ...g,
+                ...incoming,
                 dnd: {
-                    ...g.dnd,
-                    chatTail: mergeChatTailDuringDmTurn(prev.dnd.chatTail, g.dnd.chatTail)
+                    ...incoming.dnd,
+                    chatTail: mergeChatTailDuringDmTurn(prev.dnd.chatTail, incoming.dnd.chatTail)
                 }
             };
             if (newDm) resetDmUi();
             return;
         }
 
-        game = g;
-        if (g.dnd.pendingImage?.url) sceneUrl = g.dnd.pendingImage.url;
+        game = incoming;
+        if (incoming.dnd.pendingImage?.url) sceneUrl = incoming.dnd.pendingImage.url;
         resetDmUi();
     }
 
     function applyWsGameState(data: unknown): void {
         if (!data || typeof data !== 'object' || !('gameId' in data)) return;
         const g = data as GameRecord;
-        applyGameState(g);
+        applyGameState(filterIncomingGame(g));
         if (g.status === 'ACTIVE' && uiPhase === 'waiting') {
             void enterPlayingPhase(g);
         }
@@ -400,12 +424,15 @@
 
     function queueLocalPlayerMessage(text: string, kind: ChatMessage['kind']): void {
         if (!game) return;
+        ensureGameParty(game);
+        const threadId = activeThreadIdForSlot(game.dnd.party!, playerSlot);
         const msg: ChatMessage = {
             id: crypto.randomUUID(),
             t: Date.now(),
             authorSlot: playerSlot,
             kind,
-            text
+            text,
+            threadId
         };
         game = {
             ...game,
@@ -439,7 +466,7 @@
 
     async function handleResume() {
         const g = await GameApiClient.resumeGame(gameId);
-        applyGameState(g);
+        applyGameState(filterIncomingGame(g));
         await connectSession();
     }
 
@@ -538,7 +565,7 @@
         >
             <div class="flex min-h-0 min-w-0 flex-col">
                 <ChatPanel
-                    messages={game.dnd.chatTail}
+                    messages={visibleMessages}
                     players={game.players}
                     {dmModel}
                     {streamingText}
@@ -551,6 +578,7 @@
                     <SceneImage url={sceneUrl ?? game.dnd.pendingImage?.url} />
                 </div>
                 <div class="min-h-0 flex-1 space-y-3 overflow-y-auto">
+                    <PartyGroupStatus {game} {playerSlot} />
                     {#if ownSheet}
                         <CharacterSheetView sheet={ownSheet} emphasized />
                     {/if}

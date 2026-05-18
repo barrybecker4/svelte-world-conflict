@@ -65,6 +65,52 @@ export class GameApiClient {
         return data.game;
     }
 
+    static async splitParty(
+        gameId: string,
+        playerSlot: number,
+        takeSlots: number[]
+    ): Promise<GameRecord> {
+        const res = await fetch(`/api/game/${gameId}/party/split`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerSlot, takeSlots })
+        });
+        if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            throw new Error((data as { error?: string }).error ?? 'Failed to split party');
+        }
+        const data = await res.json();
+        return data.game;
+    }
+
+    static async mergeParty(
+        gameId: string,
+        playerSlot: number,
+        withGroupId: string
+    ): Promise<GameRecord> {
+        const res = await fetch(`/api/game/${gameId}/party/merge`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerSlot, withGroupId })
+        });
+        if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            throw new Error((data as { error?: string }).error ?? 'Failed to merge groups');
+        }
+        const data = await res.json();
+        return data.game;
+    }
+
+    static async mergeAllParty(gameId: string): Promise<GameRecord> {
+        const res = await fetch(`/api/game/${gameId}/party/merge-all`, { method: 'POST' });
+        if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            throw new Error((data as { error?: string }).error ?? 'Failed to regroup party');
+        }
+        const data = await res.json();
+        return data.game;
+    }
+
     static async listOpenGames(): Promise<{ games: unknown[] }> {
         const res = await fetch('/api/games/open');
         if (!res.ok) return { games: [] };

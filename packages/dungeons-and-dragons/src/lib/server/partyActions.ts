@@ -1,0 +1,85 @@
+import type { ChatMessage, GameRecord } from '$lib/game/types';
+import { appendChatMessage } from '$lib/game/chatTail';
+import { ensureGameParty } from '$lib/game/partyMigration';
+import {
+    activeThreadIdForSlot,
+    groupLabel,
+    mergeAllGroups,
+    mergeGroups,
+    PartyLayoutError,
+    splitGroup,
+    validatePartyLayout
+} from '$lib/game/partyLayout';
+import { characterLabelForSlot } from '$lib/game/characterLabel';
+
+function occupiedSlots(game: GameRecord): number[] {
+    return Object.keys(game.dnd.sheets)
+        .map((k) => parseInt(k, 10))
+        .filter((n) => !Number.isNaN(n));
+}
+
+function appendPartySystemMessage(
+    game: GameRecord,
+    threadId: string,
+    text: string
+): ChatMessage {
+    const msg: ChatMessage = {
+        id: crypto.randomUUID(),
+        t: Date.now(),
+        authorSlot: 'DM',
+        kind: 'system',
+        threadId,
+        text
+    };
+    appendChatMessage(game.dnd, msg);
+    return msg;
+}
+
+export function applyPartySplit(
+    game: GameRecord,
+    playerSlot: number,
+    takeSlots: number[]
+): ChatMessage {
+    ensureGameParty(game);
+    const before = game.dnd.party!;
+    game.dnd.party = splitGroup(before, playerSlot, takeSlots);
+    validatePartyLayout(game.dnd.party, occupiedSlots(game));
+
+    const initiator = characterLabelForSlot(game.dnd.sheets, playerSlot);
+    const threadId = activeThreadIdForSlot(game.dnd.party, playerSlot);
+    const others = takeSlots.filter((s) => s !== playerSlot);
+    const names =
+        others.length === 0
+            ? initiator
+            : `${initiator} with ${others.map((s) => characterLabelForSlot(game.dnd.sheets, s)).join(', ')}`;
+
+    return appendPartySystemMessage(game, threadId, `${names} split off from the party.`);
+}
+
+export function applyPartyMerge(
+    game: GameRecord,
+    playerSlot: number,
+    withGroupId: string
+): ChatMessage {
+    ensureGameParty(game);
+    const before = game.dnd.party!;
+    const target = before.groups.find((g) => g.id === withGroupId);
+    const source = before.groups.find((g) => g.memberSlots.includes(playerSlot));
+    if (!target || !source) throw new PartyLayoutError('Invalid merge groups');
+
+    game.dnd.party = mergeGroups(before, playerSlot, withGroupId);
+    validatePartyLayout(game.dnd.party, occupiedSlots(game));
+
+    const threadId = activeThreadIdForSlot(game.dnd.party, playerSlot);
+    const text = `${groupLabel(source, game.dnd.sheets)} joins ${groupLabel(target, game.dnd.sheets)}.`;
+    return appendPartySystemMessage(game, threadId, text);
+}
+
+export function applyPartyMergeAll(game: GameRecord): ChatMessage {
+    ensureGameParty(game);
+    game.dnd.party = mergeAllGroups(game.dnd.party!, occupiedSlots(game));
+    validatePartyLayout(game.dnd.party, occupiedSlots(game));
+
+    const threadId = game.dnd.party.groups[0]!.threadId;
+    return appendPartySystemMessage(game, threadId, 'The party regroups.');
+}
