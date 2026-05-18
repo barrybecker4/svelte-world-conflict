@@ -99,5 +99,27 @@ export function parseBookkeepingDiff(raw: unknown): BookkeepingDiff | null {
 
 export function parseCompressedSummary(raw: unknown): CompressedSummaryResult | null {
     const result = compressedSummarySchema.safeParse(raw);
-    return result.success ? result.data : null;
+    if (result.success) return result.data;
+
+    if (typeof raw === 'string') {
+        const trimmed = raw.trim();
+        if (!trimmed) return null;
+        if (trimmed.startsWith('{')) {
+            try {
+                return parseCompressedSummary(JSON.parse(trimmed));
+            } catch {
+                /* use prose below */
+            }
+        }
+        return { summary: trimmed };
+    }
+
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+        const o = raw as Record<string, unknown>;
+        if (typeof o.summary === 'string' && o.summary.trim()) {
+            return { summary: o.summary.trim() };
+        }
+    }
+
+    return null;
 }
