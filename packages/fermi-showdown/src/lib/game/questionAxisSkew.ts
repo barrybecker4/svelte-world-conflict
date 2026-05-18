@@ -25,8 +25,8 @@ export function truthLogFractionFromSeed(seed: string): number {
 const MIN_LOG_SPAN = 1e-9;
 
 /**
- * Slides [axisMin, axisMax] along the log axis without changing the decade span, so calibration
- * (which uses log span) stays identical while the true answer appears left or right more often.
+ * Slides [axisMin, axisMax] along the log axis without changing the decade span, so interval
+ * scoring (log-Winkler on low/high/truth only) stays identical while the answer marker moves.
  */
 export function skewQuestionAxis(q: FermiQuestion, sessionKey: string): FermiQuestion {
     const { axisMin, axisMax, truth } = q;

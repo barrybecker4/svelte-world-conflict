@@ -11,7 +11,7 @@ import { isFermiGameRecord } from './guards';
 import { getQuestionById } from './questionBank';
 import { skewQuestionAxis } from './questionAxisSkew';
 import { ANSWERING_MS, ANSWERING_OPEN_ENDED_MS, BETWEEN_ROUNDS_MS, DISCUSSION_MS, REVEAL_DWELL_MS } from './constants';
-import { accuracyScore, calibrationScore } from './scoring';
+import { accuracyScore, intervalScore, logWinklerLoss } from './scoring';
 
 function slotKey(slot: number): string {
     return String(slot);
@@ -166,14 +166,15 @@ function applyRevealScores(game: GameRecord): void {
         const sub = f.submissions[slotKey(s)] as Submission | undefined;
         const k = slotKey(s);
         if (!sub) {
-            bySlot[k] = { accuracy: 0, calibration: 0, total: 0 };
+            bySlot[k] = { accuracy: 0, calibration: 0, intervalWinklerLoss: null, total: 0 };
             f.scores[k] = f.scores[k] ?? 0;
             continue;
         }
         const acc = accuracyScore(sub.guess, truth);
-        const cal = calibrationScore(sub.low, sub.high, truth, q.axisMin, q.axisMax);
+        const winklerLoss = logWinklerLoss(sub.low, sub.high, truth);
+        const cal = intervalScore(sub.low, sub.high, truth);
         const total = acc + cal;
-        bySlot[k] = { accuracy: acc, calibration: cal, total };
+        bySlot[k] = { accuracy: acc, calibration: cal, intervalWinklerLoss: winklerLoss, total };
         f.scores[k] = (f.scores[k] ?? 0) + total;
     }
     f.lastRoundBreakdown = { roundIndex: f.roundIndex, bySlot };
