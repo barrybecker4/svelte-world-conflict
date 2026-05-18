@@ -11,6 +11,7 @@ export function normalizeCharacterSheet(sheet: CharacterSheet): CharacterSheet {
         languages: sheet.languages?.length ? sheet.languages : ['Common'],
         features: sheet.features ?? [],
         spellSlots: sheet.spellSlots?.byLevel ? sheet.spellSlots : defaultSpellSlots(),
-        spells: sheet.spells ?? []
+        spells: sheet.spells ?? [],
+        xp: sheet.xp ?? 0
     };
 }

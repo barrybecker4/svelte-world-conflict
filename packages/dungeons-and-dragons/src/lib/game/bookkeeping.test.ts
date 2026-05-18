@@ -102,6 +102,30 @@ describe('bookkeeping', () => {
         expect(diff!.events).toEqual([]);
     });
 
+    it('parses and applies xpAdd', () => {
+        const game = minimalGame();
+        game.dnd.sheets['0']!.xp = 100;
+        const diff = parseBookkeepingDiff({
+            deltas: [{ sheetId: '0', xpAdd: 25 }],
+            events: []
+        });
+        expect(diff).not.toBeNull();
+        expect(diff!.deltas[0].xpAdd).toBe(25);
+        applyBookkeepingDiff(game, diff!, Date.now());
+        expect(game.dnd.sheets['0']?.xp).toBe(125);
+    });
+
+    it('applies xpAdd before xp override', () => {
+        const game = minimalGame();
+        game.dnd.sheets['0']!.xp = 100;
+        const diff = parseBookkeepingDiff({
+            deltas: [{ sheetId: '0', xpAdd: 25, xp: 200 }],
+            events: []
+        });
+        applyBookkeepingDiff(game, diff!, Date.now());
+        expect(game.dnd.sheets['0']?.xp).toBe(200);
+    });
+
     it('applies language and feature deltas', () => {
         const game = minimalGame();
         const diff = parseBookkeepingDiff({
