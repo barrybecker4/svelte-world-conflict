@@ -1,5 +1,6 @@
 import type { ChatMessage, GameRecord } from './types';
 import { ensurePartyLayout } from './partyMigration';
+import { isSlotConnected } from './slotClaims';
 
 function presentSlotsForThread(game: GameRecord, threadId: string): number[] {
     ensurePartyLayout(game.dnd);
@@ -19,7 +20,7 @@ function seatedHumanSlots(game: GameRecord): Set<number> {
 function messageScore(game: GameRecord, m: ChatMessage, slot: number): number {
     const sheet = game.dnd.sheets[String(slot)];
     const ownerMatches = sheet?.ownerSlot === slot ? 2 : 0;
-    const connected = game.connectedSlots?.[String(slot)] === true ? 4 : 0;
+    const connected = isSlotConnected(game, slot) ? 4 : 0;
     return connected + ownerMatches + m.t / 1e15;
 }
 

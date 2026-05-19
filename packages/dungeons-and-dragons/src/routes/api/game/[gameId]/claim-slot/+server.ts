@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { connectPlayerSlot, releaseSlotSession, validateSlotClaim } from '$lib/game/slotClaims';
+import { connectPlayerSlot, pruneStaleConnections, validateSlotClaim } from '$lib/game/slotClaims';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -21,6 +21,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'Game is not in progress' }, { status: 400 });
         }
 
+        pruneStaleConnections(game);
         const validationError = validateSlotClaim(game, slotIndex, claimId);
         if (validationError) return json({ error: validationError }, { status: 409 });
 

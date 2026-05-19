@@ -43,7 +43,7 @@ import { activeThreadIdForSlot } from '../src/lib/game/partyLayout';
 import { filterGameRecordForSlot } from '../src/lib/game/chatVisibility';
 import { applyImplicitPartyFromPlayerBatch } from '../src/lib/game/applyImplicitParty';
 import { normalizeUserBatchForDmTurn } from '../src/lib/game/normalizeUserBatch';
-import { isSlotConnected } from '../src/lib/game/slotClaims';
+import { connectPlayerSlot, getSlotClaim, setSlotConnected } from '../src/lib/game/slotClaims';
 import { stripLeakedPlayerTurnBlock } from './stripLeakedPlayerTurnBlock';
 import { trimRepetitiveNarrative } from './trimRepetitiveNarrative';
 import { buildSceneImagePrompt } from './buildSceneImagePrompt';
@@ -139,6 +139,12 @@ export class DndSessionDO {
             session.gameId = String(data.gameId ?? '');
             session.playerId = data.playerId != null ? String(data.playerId) : undefined;
             dndLog(session.gameId, 'ws_subscribe', { playerId: session.playerId, sessionId });
+            if (session.gameId && session.playerId) {
+                const slot = parseInt(session.playerId, 10);
+                if (!Number.isNaN(slot)) {
+                    void this.markPlayerPresent(session.gameId, slot);
+                }
+            }
             this.sendToSession(sessionId, { type: 'subscribed', gameId: session.gameId });
             return;
         }
@@ -162,14 +168,6 @@ export class DndSessionDO {
             const player = game.players[slot];
             if (!player?.name.trim() || player.isAI) return;
             if (!game.dnd.sheets[String(slot)]) return;
-            if (game.connectedSlots && Object.keys(game.connectedSlots).length > 0 && !isSlotConnected(game, slot)) {
-                this.sendToSession(sessionId, {
-                    type: 'chatRejected',
-                    message: 'Reconnect to the adventure before posting actions.',
-                    text
-                });
-                return;
-            }
 
             const kind = (data.kind as ChatMessage['kind']) ?? 'speech';
             const sheet = game.dnd.sheets[String(slot)];
@@ -477,22 +475,13 @@ export class DndSessionDO {
         } catch (e) {
             if (String(e).includes('VERSION_CONFLICT')) {
                 const fresh = await loadGame(this.env, gameId);
-                if (fresh) {
-                    ensurePartyLayout(fresh.dnd);
-                    for (const m of userBatch) appendChatMessage(fresh.dnd, m);
-                    appendChatMessage(fresh.dnd, dmMsg);
-                    await saveGame(this.env, fresh, fresh.lastUpdateAt);
-                    this.broadcastGameUpdate(gameId, fresh, {
-                        type: 'gameUpdate',
-                        gameState: fresh,
-                        timestamp: Date.now()
-                    });
-                    void notifyMultiplayerGameUpdate(this.env, fresh);
-                    dndLog(gameId, 'save_conflict_resolved', { ms: Date.now() - saveStarted, threadId });
-                    return;
-                }
+                if (!fresh) throw e;
+                game.lastUpdateAt = fresh.lastUpdateAt;
+                await saveGame(this.env, game, fresh.lastUpdateAt);
+                dndLog(gameId, 'save_conflict_retry_ok', { ms: Date.now() - saveStarted, threadId });
+            } else {
+                throw e;
             }
-            throw e;
         }
         dndLog(gameId, 'save_done', { ms: Date.now() - saveStarted, threadId });
 
@@ -595,6 +584,27 @@ export class DndSessionDO {
             dndError(gameId, 'scene_image_failed', message);
             game.dnd.pendingImage = { prompt, status: 'failed' };
             this.broadcastToThread(gameId, threadId, { type: 'sceneImageError', message }, game);
+        }
+    }
+
+    private async markPlayerPresent(gameId: string, slot: number): Promise<void> {
+        const game = await loadGame(this.env, gameId);
+        if (!game || (game.status !== 'ACTIVE' && game.status !== 'PAUSED')) return;
+        const player = game.players[slot];
+        if (!player?.name.trim() || player.isAI) return;
+        if (!game.dnd.sheets[String(slot)]) return;
+
+        const claimId = getSlotClaim(game, slot);
+        if (claimId) {
+            connectPlayerSlot(game, slot, claimId);
+        } else {
+            setSlotConnected(game, slot, true);
+        }
+        game.lastUpdateAt = Date.now();
+        try {
+            await saveGame(this.env, game, game.lastUpdateAt);
+        } catch {
+            /* presence refresh is best-effort */
         }
     }
 

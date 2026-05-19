@@ -32,6 +32,20 @@ describe('consumeNarrativeStream', () => {
         expect(narrative).toBe('hi');
     });
 
+    it('keeps streaming through a trailing space before the image tag', async () => {
+        const narrative = await consumeNarrativeStream(
+            'g1',
+            chunks(['The hall opens.\n\n', '<IMAGE>{"prompt":"torchlit hall"}</IMAGE>']),
+            {
+                firstTokenMs: 5000,
+                totalMs: 10_000,
+                onText: () => {}
+            }
+        );
+        expect(narrative).toContain('<IMAGE>');
+        expect(narrative).toContain('torchlit hall');
+    });
+
     it('times out when first token never arrives', async () => {
         async function* slow(): AsyncGenerator<NarrativeChunk> {
             await new Promise((r) => setTimeout(r, 200));
