@@ -4,6 +4,10 @@ import { CHAT_HISTORY_PROMPT_MAX, RECENT_EVENTS_PROMPT_MAX } from '../src/lib/ga
 import { getScenarioById } from './scenarioData';
 import { ensurePartyLayout } from '../src/lib/game/partyMigration';
 import { groupLabel } from '../src/lib/game/partyLayout';
+import {
+    buildCompressedHistoryForPrompt,
+    selectEventsForPrompt
+} from '../src/lib/game/eventLogVisibility';
 import { formatPlayerTurnsForBookkeeping } from './formatChatForLlm';
 import type { ChatMessage } from '../src/lib/game/types';
 import { formatSpellSlotForPrompt } from '../src/lib/game/spellSlots';
@@ -51,10 +55,17 @@ export function buildDmSystemPrompt(
         elsewhereBlock = '(everyone present)';
     }
 
-    const recent = game.dnd.log.recentEvents
-        .slice(-RECENT_EVENTS_PROMPT_MAX)
-        .map((e) => `- [${e.kind}] ${e.text}`)
-        .join('\n');
+    const historyThreadIds =
+        ctx != null ? visibleThreadIdsForActiveThread(game, ctx.threadId) : undefined;
+    const recentEvents =
+        historyThreadIds != null
+            ? selectEventsForPrompt(game.dnd.log, historyThreadIds)
+            : game.dnd.log.recentEvents.slice(-RECENT_EVENTS_PROMPT_MAX);
+    const recent = recentEvents.map((e) => `- [${e.kind}] ${e.text}`).join('\n');
+    const compressedHistory =
+        historyThreadIds != null
+            ? buildCompressedHistoryForPrompt(game.dnd.log, historyThreadIds)
+            : game.dnd.log.compressedSummary || '(none yet)';
     const ruleText = rules.map((r) => `[SRD §${r.section}]\n${r.text}`).join('\n\n');
 
     return `You are the Dungeon Master for an AD&D-style adventure using the D&D 5e SRD ruleset.
@@ -62,7 +73,7 @@ export function buildDmSystemPrompt(
 SCENARIO: ${scenario?.systemPromptIntro ?? 'A classic fantasy adventure.'}
 
 COMPRESSED HISTORY:
-${game.dnd.log.compressedSummary || '(none yet)'}
+${compressedHistory}
 
 RECENT EVENTS:
 ${recent || '(none)'}

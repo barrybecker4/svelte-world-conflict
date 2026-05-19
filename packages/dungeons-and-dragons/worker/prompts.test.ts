@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { buildDmSystemPrompt } from './prompts';
 import type { GameRecord } from '../src/lib/game/types';
 import { createUnifiedPartyLayout } from '../src/lib/game/partyLayout';
+import type { CharacterSheet } from '../src/lib/game/types';
 
 describe('buildDmSystemPrompt', () => {
     it('includes turn fidelity rules', () => {
@@ -48,5 +49,92 @@ describe('buildDmSystemPrompt', () => {
         const prompt = buildDmSystemPrompt(game, []);
         expect(prompt).toContain('PLAYER TURN(S) lines are authoritative');
         expect(prompt).toContain('Never contradict a turn');
+    });
+
+    it('excludes other groups events from prompt when split', () => {
+        const sheet = (slot: number, name: string): CharacterSheet => ({
+            id: `s${slot}`,
+            ownerSlot: slot,
+            name,
+            class: 'Fighter',
+            race: 'Human',
+            gender: 'Male',
+            level: 1,
+            hp: { current: 10, max: 10 },
+            ac: 12,
+            abilities: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
+            savingThrows: [],
+            skills: [],
+            inventory: [],
+            spells: [],
+            spellSlots: { byLevel: {} },
+            languages: ['Common'],
+            features: [],
+            conditions: [],
+            xp: 0,
+            gold: 0,
+            notes: ''
+        });
+
+        const game: GameRecord = {
+            gameId: 'split-prompt',
+            status: 'ACTIVE',
+            hostSlotIndex: 0,
+            maxPlayers: 4,
+            players: [
+                { slotIndex: 0, name: 'P0', color: '#f00' },
+                { slotIndex: 1, name: 'P1', color: '#0f0' }
+            ],
+            dnd: {
+                scenarioId: 'sunless-citadel',
+                sheets: { '0': sheet(0, 'Barry'), '1': sheet(1, 'Withers') },
+                log: {
+                    compressedSummary: '',
+                    threadSummaries: { west: 'Crypt cleared.' },
+                    recentEvents: [
+                        {
+                            t: 1,
+                            kind: 'combat',
+                            text: 'Barry fights wolves on the east road',
+                            actors: ['Barry'],
+                            threadId: 'east'
+                        },
+                        {
+                            t: 2,
+                            kind: 'loot',
+                            text: 'Withers loots the crypt',
+                            actors: ['Withers'],
+                            threadId: 'west'
+                        }
+                    ]
+                },
+                party: {
+                    groups: [
+                        {
+                            id: 'g-east',
+                            memberSlots: [0],
+                            threadId: 'east',
+                            visibleThreadIds: ['east']
+                        },
+                        {
+                            id: 'g-west',
+                            memberSlots: [1],
+                            threadId: 'west',
+                            visibleThreadIds: ['west']
+                        }
+                    ]
+                },
+                chatTail: []
+            },
+            createdAt: Date.now()
+        };
+
+        const prompt = buildDmSystemPrompt(game, [], {
+            threadId: 'east',
+            presentSlots: [0]
+        });
+        expect(prompt).toContain('Barry fights wolves');
+        expect(prompt).not.toContain('Withers loots the crypt');
+        expect(prompt).not.toContain('Crypt cleared.');
     });
 });

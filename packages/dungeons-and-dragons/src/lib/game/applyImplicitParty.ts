@@ -1,5 +1,6 @@
 import type { ChatMessage, GameRecord } from './types';
 import { appendChatMessage } from './chatTail';
+import { foldThreadSummariesOnRegroup } from './compressedLog';
 import { ensureGameParty } from './partyMigration';
 import {
     activeThreadIdForSlot,
@@ -63,6 +64,7 @@ export function applyImplicitPartyFromPlayerBatch(
 
     if (inferPartyRegroupFromMessages(texts, game.dnd.party!)) {
         if (game.dnd.party!.groups.length > 1) {
+            game.dnd.log = foldThreadSummariesOnRegroup(game.dnd.log);
             game.dnd.party = mergeAllGroups(game.dnd.party!, occupiedSlots(game));
             validatePartyLayout(game.dnd.party, occupiedSlots(game));
             const threadId = game.dnd.party.groups[0]!.threadId;
