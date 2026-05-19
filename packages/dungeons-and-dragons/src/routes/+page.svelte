@@ -93,7 +93,7 @@
         try {
             const game = await GameApiClient.getGameState(gameId.trim());
             if (game.status !== 'PENDING') {
-                if (game.status === 'ACTIVE') {
+                if (game.status === 'ACTIVE' || game.status === 'PAUSED') {
                     await goto(`/game/${gameId.trim()}`);
                     return;
                 }
@@ -127,11 +127,13 @@
             return;
         }
         try {
-            const result = await GameApiClient.joinGame(gameId, accountName, playerSetup, slotIndex);
+            const claimId = crypto.randomUUID();
+            const result = await GameApiClient.joinGame(gameId, accountName, playerSetup, slotIndex, claimId);
             storage.saveGameCreator(gameId, {
                 playerId: String(result.playerSlotIndex),
                 playerSlotIndex: result.playerSlotIndex,
-                playerName: playerSetup.characterName
+                playerName: playerSetup.characterName,
+                claimId: result.claimId
             });
             await goto(`/game/${gameId}`);
         } catch (e) {

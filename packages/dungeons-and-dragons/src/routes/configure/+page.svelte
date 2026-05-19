@@ -52,10 +52,12 @@
         const seats = clampPlayers(maxPlayers);
         maxPlayers = seats;
         try {
+            const claimId = crypto.randomUUID();
             const result = await GameApiClient.createGame({
                 playerName,
                 maxPlayers: seats,
                 scenarioId,
+                claimId,
                 playerSetup: {
                     characterName: characterName.trim() || playerName,
                     race: selectedRace,
@@ -66,7 +68,8 @@
             storage.saveGameCreator(result.gameId, {
                 playerId: String(result.playerSlotIndex),
                 playerSlotIndex: result.playerSlotIndex,
-                playerName: characterName.trim() || playerName
+                playerName: characterName.trim() || playerName,
+                claimId: result.claimId
             });
             await goto(`/game/${result.gameId}`);
         } catch (e) {

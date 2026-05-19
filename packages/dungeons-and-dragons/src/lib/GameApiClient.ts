@@ -6,9 +6,11 @@ export class GameApiClient {
         playerSetup: PlayerSetup;
         maxPlayers?: number;
         scenarioId?: string;
+        claimId?: string;
     }): Promise<{
         gameId: string;
         playerSlotIndex: number;
+        claimId: string;
         game: GameRecord;
     }> {
         const res = await fetch('/api/game/new', {
@@ -32,12 +34,13 @@ export class GameApiClient {
         gameId: string,
         playerName: string,
         playerSetup: PlayerSetup,
-        slotIndex?: number
-    ): Promise<{ game: GameRecord; playerSlotIndex: number }> {
+        slotIndex?: number,
+        claimId?: string
+    ): Promise<{ game: GameRecord; playerSlotIndex: number; claimId: string }> {
         const res = await fetch(`/api/game/${gameId}/join`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ playerName, playerSetup, slotIndex })
+            body: JSON.stringify({ playerName, playerSetup, slotIndex, claimId })
         });
         if (!res.ok) throw new Error((await res.json()).error ?? 'Failed to join');
         return res.json();
@@ -109,6 +112,23 @@ export class GameApiClient {
         }
         const data = await res.json();
         return data.game;
+    }
+
+    static async claimPlayerSlot(
+        gameId: string,
+        slotIndex: number,
+        claimId: string
+    ): Promise<{ game: GameRecord; playerSlotIndex: number; claimId: string }> {
+        const res = await fetch(`/api/game/${gameId}/claim-slot`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ slotIndex, claimId })
+        });
+        if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            throw new Error((data as { error?: string }).error ?? 'Failed to claim adventurer');
+        }
+        return res.json();
     }
 
     static async listOpenGames(): Promise<{ games: unknown[] }> {

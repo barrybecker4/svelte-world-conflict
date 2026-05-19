@@ -9,6 +9,7 @@ import { tryStartFromLobby } from '$lib/game/startFromLobby';
 import { defaultScenarioId } from '$lib/game/scenarioBank';
 import { setPlayerSetup } from '$lib/game/playerSetups';
 import { validatePlayerSetup } from '$lib/server/validatePlayerSetup';
+import { assignSlotClaim } from '$lib/game/slotClaims';
 import type { PlayerSetup } from '$lib/game/types';
 
 function clamp(n: number, lo: number, hi: number): number {
@@ -22,6 +23,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             maxPlayers?: number;
             scenarioId?: string;
             playerSetup?: PlayerSetup;
+            claimId?: string;
         };
         const playerName = (body.playerName ?? '').trim();
         if (!playerName) return json({ error: 'Player name is required' }, { status: 400 });
@@ -42,6 +44,8 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         const gameId = generateGameId();
         const game = createNewGameRecord(gameId, playerSetup.characterName, maxPlayers, PLAYER_COLORS, scenarioId);
         setPlayerSetup(game, 0, playerSetup);
+        const claimId = (body.claimId ?? '').trim() || crypto.randomUUID();
+        assignSlotClaim(game, 0, claimId);
         const now = Date.now();
         if (maxPlayers === 1) {
             tryStartFromLobby(game, now);
@@ -59,6 +63,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         return json({
             gameId,
             playerSlotIndex: 0,
+            claimId,
             player: game.players[0],
             game,
             message: 'Game created'

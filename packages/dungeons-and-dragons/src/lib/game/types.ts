@@ -147,6 +147,10 @@ export interface GameRecord {
     dnd: DndGameState;
     /** Slot index (string key) → character choices while the game is in the lobby */
     playerSetups?: Record<string, PlayerSetup>;
+    /** Slot index (string key) → browser claim id for reconnecting players */
+    slotClaims?: Record<string, string>;
+    /** Slot index (string key) → actively at the game table right now */
+    connectedSlots?: Record<string, true>;
     createdAt: number;
     lastUpdateAt?: number;
     activity?: { at: number; message: string }[];

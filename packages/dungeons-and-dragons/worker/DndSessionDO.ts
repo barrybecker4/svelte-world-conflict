@@ -38,6 +38,9 @@ import { ensurePartyLayout } from '../src/lib/game/partyMigration';
 import { activeThreadIdForSlot } from '../src/lib/game/partyLayout';
 import { filterGameRecordForSlot } from '../src/lib/game/chatVisibility';
 import { applyImplicitPartyFromPlayerBatch } from '../src/lib/game/applyImplicitParty';
+import { normalizeUserBatchForDmTurn } from '../src/lib/game/normalizeUserBatch';
+import { isSlotConnected } from '../src/lib/game/slotClaims';
+import { stripLeakedPlayerTurnBlock } from './stripLeakedPlayerTurnBlock';
 
 interface Session {
     ws: WebSocket;
@@ -147,7 +150,20 @@ export class DndSessionDO {
             if (!game) return;
             ensurePartyLayout(game.dnd);
             const slot = parseInt(playerId, 10);
+            if (Number.isNaN(slot)) return;
             const threadId = activeThreadIdForSlot(game.dnd.party!, slot);
+
+            const player = game.players[slot];
+            if (!player?.name.trim() || player.isAI) return;
+            if (!game.dnd.sheets[String(slot)]) return;
+            if (game.connectedSlots && Object.keys(game.connectedSlots).length > 0 && !isSlotConnected(game, slot)) {
+                this.sendToSession(sessionId, {
+                    type: 'chatRejected',
+                    message: 'Reconnect to the adventure before posting actions.',
+                    text
+                });
+                return;
+            }
 
             const kind = (data.kind as ChatMessage['kind']) ?? 'speech';
             const sheet = game.dnd.sheets[String(slot)];
@@ -252,6 +268,12 @@ export class DndSessionDO {
         }
         ensurePartyLayout(game.dnd);
 
+        userBatch = normalizeUserBatchForDmTurn(game, userBatch, threadId);
+        if (userBatch.length === 0) {
+            dndLog(gameId, 'dm_turn_skipped_empty_batch', { threadId });
+            return;
+        }
+
         for (const m of userBatch) {
             if (!m.threadId) m.threadId = threadId;
         }
@@ -295,6 +317,12 @@ export class DndSessionDO {
             throw new Error(`Game is not active (status=${game.status})`);
         }
         ensurePartyLayout(game.dnd);
+
+        userBatch = normalizeUserBatchForDmTurn(game, userBatch, threadId);
+        if (userBatch.length === 0) {
+            dndLog(gameId, 'dm_turn_skipped_empty_batch', { threadId });
+            return;
+        }
 
         for (const m of userBatch) {
             if (!m.threadId) m.threadId = threadId;
@@ -358,7 +386,7 @@ export class DndSessionDO {
         );
 
         const { clean, prompt } = parseImageTag(narrative);
-        narrative = clean;
+        narrative = stripLeakedPlayerTurnBlock(clean);
         const dmMsg: ChatMessage = {
             id: crypto.randomUUID(),
             t: Date.now(),

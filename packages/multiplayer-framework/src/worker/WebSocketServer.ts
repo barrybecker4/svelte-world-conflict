@@ -79,11 +79,12 @@ export class WebSocketServer {
 
         // Create cleanup function to avoid memory leaks from closures
         const cleanupSession = (reason: string) => {
-            const { gameId, playerId } = this.sessionManager.removeSession(sessionId);
+            const session = this.sessionManager.getSession(sessionId);
+            const gameId = session?.gameId;
+            const playerId = session?.playerId;
+            this.sessionManager.removeSession(sessionId);
 
-            // If player was identified, notify the game application about the disconnect
-            if (gameId && playerId) {
-                // Don't await - fire and forget to avoid blocking cleanup
+            if (gameId && playerId && !this.sessionManager.hasActivePlayerSession(gameId, playerId)) {
                 this.notifyPlayerDisconnect(gameId, playerId).catch(err => {
                     console.error(`[DO] Error notifying disconnect for ${playerId}:`, err);
                 });
