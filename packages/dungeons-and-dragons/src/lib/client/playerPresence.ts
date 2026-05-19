@@ -42,15 +42,15 @@ export function unregisterPlayerTab(gameId: string, playerSlot: number): boolean
     return Object.keys(tabs).length === 0;
 }
 
-export function notifyPlayerDisconnect(gameId: string, playerSlot: number): void {
+function postPlayerEvent(gameId: string, playerSlot: number, type: 'disconnect' | 'presence'): void {
     if (typeof window === 'undefined') return;
     const payload = JSON.stringify({
-        type: 'disconnect',
+        type,
         playerId: String(playerSlot),
         timestamp: Date.now()
     });
     const url = `/api/game/${gameId}/player-event`;
-    if (navigator.sendBeacon) {
+    if (type === 'disconnect' && navigator.sendBeacon) {
         navigator.sendBeacon(url, new Blob([payload], { type: 'application/json' }));
         return;
     }
@@ -58,8 +58,16 @@ export function notifyPlayerDisconnect(gameId: string, playerSlot: number): void
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: payload,
-        keepalive: true
+        keepalive: type === 'disconnect'
     });
+}
+
+export function notifyPlayerDisconnect(gameId: string, playerSlot: number): void {
+    postPlayerEvent(gameId, playerSlot, 'disconnect');
+}
+
+export function notifyPlayerPresence(gameId: string, playerSlot: number): void {
+    postPlayerEvent(gameId, playerSlot, 'presence');
 }
 
 export function releasePlayerPresenceIfAlone(gameId: string, playerSlot: number): void {

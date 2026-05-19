@@ -77,9 +77,11 @@ describe('playerReclaim', () => {
     });
 
     it('offers disconnected adventurers when reconnecting anonymously', () => {
+        const now = Date.now();
         const g = game({
             slotClaims: { '0': 'claim-a', '1': 'claim-b', '2': 'claim-c' },
-            connectedSlots: { '0': true, '1': true }
+            connectedSlots: { '0': true, '1': true },
+            connectedAt: { '0': now, '1': now }
         });
         const resolution = resolveRejoinSession(g, null, null, 'claim-new');
         expect(resolution).toEqual({
@@ -90,21 +92,43 @@ describe('playerReclaim', () => {
     });
 
     it('auto-selects the only disconnected adventurer', () => {
+        const now = Date.now();
         const g = game({
             slotClaims: { '1': 'claim-b', '2': 'claim-c' },
-            connectedSlots: { '1': true, '2': true }
+            connectedSlots: { '1': true, '2': true },
+            connectedAt: { '1': now, '2': now }
         });
         const resolution = resolveRejoinSession(g, null, null, 'claim-a');
         expect(resolution).toEqual({ type: 'ready', slotIndex: 0, claimId: 'claim-a' });
     });
 
     it('reports full only when every adventurer is actively connected', () => {
+        const now = Date.now();
+        const g = game({
+            slotClaims: { '0': 'claim-a', '1': 'claim-b', '2': 'claim-c' },
+            connectedSlots: { '0': true, '1': true, '2': true },
+            connectedAt: { '0': now, '1': now, '2': now }
+        });
+        const resolution = resolveRejoinSession(g, null, null, 'claim-late');
+        expect(resolution).toEqual({ type: 'full', claimId: 'claim-late' });
+    });
+
+    it('allows rejoin with saved slot when presence is stale but claim matches', () => {
+        const g = game({
+            slotClaims: { '1': 'claim-b' },
+            connectedSlots: { '1': true }
+        });
+        const resolution = resolveRejoinSession(g, 1, 'claim-b', 'claim-new');
+        expect(resolution).toEqual({ type: 'ready', slotIndex: 1, claimId: 'claim-b' });
+    });
+
+    it('does not report full when connected flags are stale', () => {
         const g = game({
             slotClaims: { '0': 'claim-a', '1': 'claim-b', '2': 'claim-c' },
             connectedSlots: { '0': true, '1': true, '2': true }
         });
         const resolution = resolveRejoinSession(g, null, null, 'claim-late');
-        expect(resolution).toEqual({ type: 'full', claimId: 'claim-late' });
+        expect(resolution.type).not.toBe('full');
     });
 
     it('still allows the last player when lobby claims exist but nobody is connected', () => {

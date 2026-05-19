@@ -163,6 +163,8 @@ export interface GameRecord {
     slotClaims?: Record<string, string>;
     /** Slot index (string key) → actively at the game table right now */
     connectedSlots?: Record<string, true>;
+    /** Slot index (string key) → last presence heartbeat (ms); used to expire stale connections */
+    connectedAt?: Record<string, number>;
     createdAt: number;
     lastUpdateAt?: number;
     activity?: { at: number; message: string }[];

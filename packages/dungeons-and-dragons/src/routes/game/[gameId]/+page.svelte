@@ -41,6 +41,7 @@
     import ReclaimPlayerScreen from '$lib/components/ReclaimPlayerScreen.svelte';
     import { pcLeveledCastBlockedReason } from '$lib/game/spellSlotBookkeeping';
     import {
+        notifyPlayerPresence,
         registerPlayerTab,
         releasePlayerPresenceIfAlone
     } from '$lib/client/playerPresence';
@@ -51,6 +52,7 @@
 
     const storage = createClientStorage({ prefix: 'dnd_' });
     const DISCONNECT_POLL_MS = 8000;
+    const PRESENCE_HEARTBEAT_MS = 45_000;
 
     type UiPhase = 'loading' | 'waiting' | 'pickPlayer' | 'playing' | 'error';
 
@@ -80,6 +82,7 @@
     let lobbyWsClient: WebSocketClient<GameRecord> | null = null;
     let playWsClient: WebSocketClient<GameRecord> | null = null;
     let syncPollId: ReturnType<typeof setInterval> | null = null;
+    let presenceHeartbeatId: ReturnType<typeof setInterval> | null = null;
     let dmWatchdogId: ReturnType<typeof setInterval> | null = null;
 
     function resetDmUi(): void {
@@ -264,6 +267,7 @@
                     chatTail: mergeChatTailDuringDmTurn(prev.dnd.chatTail, incoming.dnd.chatTail)
                 }
             };
+            if (incoming.dnd.pendingImage?.url) sceneUrl = incoming.dnd.pendingImage.url;
             if (newDm) resetDmUi();
             return;
         }
@@ -312,6 +316,23 @@
         }
     }
 
+    function startPresenceHeartbeat(): void {
+        stopPresenceHeartbeat();
+        if (typeof window === 'undefined') return;
+        notifyPlayerPresence(gameId, playerSlot);
+        presenceHeartbeatId = setInterval(
+            () => notifyPlayerPresence(gameId, playerSlot),
+            PRESENCE_HEARTBEAT_MS
+        );
+    }
+
+    function stopPresenceHeartbeat(): void {
+        if (presenceHeartbeatId !== null) {
+            clearInterval(presenceHeartbeatId);
+            presenceHeartbeatId = null;
+        }
+    }
+
     async function connectSession(): Promise<void> {
         sessionConnectError = null;
         session.disconnect();
@@ -334,6 +355,7 @@
         applyGameState(g, { resetDm: true });
         uiPhase = 'playing';
         registerPlayerTab(gameId, playerSlot);
+        startPresenceHeartbeat();
         connectPlayWebSocket();
         if (g.status === 'ACTIVE') {
             await connectSession();
@@ -494,7 +516,17 @@
         if (!lobbyWsClient) wsConnected = false;
     }
 
+    function handlePageExitPresence(): void {
+        if (uiPhase === 'playing') {
+            releasePlayerPresenceIfAlone(gameId, playerSlot);
+        }
+    }
+
     onMount(async () => {
+        if (typeof window !== 'undefined') {
+            window.addEventListener('pagehide', handlePageExitPresence);
+            window.addEventListener('beforeunload', handlePageExitPresence);
+        }
         await loadGame();
     });
 
@@ -504,10 +536,15 @@
     }
 
     onDestroy(() => {
+        if (typeof window !== 'undefined') {
+            window.removeEventListener('pagehide', handlePageExitPresence);
+            window.removeEventListener('beforeunload', handlePageExitPresence);
+        }
         if (uiPhase === 'playing') {
             releasePlayerPresenceIfAlone(gameId, playerSlot);
         }
         stopSyncPoll();
+        stopPresenceHeartbeat();
         stopDmWatchdog();
         disconnectLobbyWebSocket();
         disconnectPlayWebSocket();
@@ -550,7 +587,12 @@
                 return;
             }
         }
-        if (!sessionConnected) queueLocalPlayerMessage(text, kind);
+        if (!sessionConnected) {
+            await connectSession();
+        }
+        if (!sessionConnected) {
+            queueLocalPlayerMessage(text, kind);
+        }
         session.sendChat(gameId, text, kind);
     }
 
@@ -575,6 +617,7 @@
             releasePlayerPresenceIfAlone(gameId, playerSlot);
         }
         stopSyncPoll();
+        stopPresenceHeartbeat();
         stopDmWatchdog();
         disconnectLobbyWebSocket();
         disconnectPlayWebSocket();

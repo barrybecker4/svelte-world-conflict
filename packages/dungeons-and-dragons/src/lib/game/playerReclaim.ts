@@ -1,5 +1,10 @@
 import type { GameRecord } from './types';
-import { availablePlayerSlots, findSlotForClaim, isSlotConnected } from './slotClaims';
+import {
+    availablePlayerSlots,
+    findSlotForClaim,
+    getSlotClaim,
+    isSlotConnected
+} from './slotClaims';
 
 export function claimablePlayerSlots(game: GameRecord): number[] {
     return game.players
@@ -30,12 +35,11 @@ export function resolveRejoinSession(
         return { type: 'ready', slotIndex: ownedSlot, claimId };
     }
 
-    if (
-        savedSlotIndex != null &&
-        isClaimablePlayerSlot(game, savedSlotIndex) &&
-        !isSlotConnected(game, savedSlotIndex)
-    ) {
-        return { type: 'ready', slotIndex: savedSlotIndex, claimId };
+    if (savedSlotIndex != null && isClaimablePlayerSlot(game, savedSlotIndex)) {
+        const savedClaimMatches = getSlotClaim(game, savedSlotIndex) === claimId;
+        if (!isSlotConnected(game, savedSlotIndex) || savedClaimMatches) {
+            return { type: 'ready', slotIndex: savedSlotIndex, claimId };
+        }
     }
 
     const open = availablePlayerSlots(game);

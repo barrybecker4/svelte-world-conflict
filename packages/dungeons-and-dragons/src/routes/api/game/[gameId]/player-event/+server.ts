@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { releaseSlotSession } from '$lib/game/slotClaims';
+import { releaseSlotPresence, touchSlotConnection } from '$lib/game/slotClaims';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -13,7 +13,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             event?: string;
         };
         const eventType = body.type ?? body.event;
-        if (eventType !== 'disconnect') return json({ ok: true });
+        if (eventType !== 'disconnect' && eventType !== 'presence') return json({ ok: true });
 
         const storage = GameStorage.create(platform!);
         const game = await storage.getGame(params.gameId);
@@ -26,7 +26,14 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const player = game.players[slot];
         if (!player?.name.trim()) return json({ ok: true });
 
-        releaseSlotSession(game, slot);
+        if (eventType === 'presence') {
+            touchSlotConnection(game, slot);
+            game.lastUpdateAt = Date.now();
+            await storage.saveGame(game, game.lastUpdateAt);
+            return json({ ok: true });
+        }
+
+        releaseSlotPresence(game, slot);
         game.activity = [...(game.activity ?? []), { at: Date.now(), message: `${player.name} disconnected` }];
         game.lastUpdateAt = Date.now();
         await storage.saveGame(game, game.lastUpdateAt);
