@@ -434,7 +434,7 @@ export class DndSessionDO {
                     threadId
                 });
             }
-            applyBookkeepingDiff(game, filteredDiff, Date.now(), threadId);
+            applyBookkeepingDiff(game, filteredDiff, Date.now(), threadId, { narrative });
             dndLog(gameId, 'bookkeeping_done', {
                 ms: Date.now() - bookkeepingStarted,
                 deltas: filteredDiff.deltas.length,

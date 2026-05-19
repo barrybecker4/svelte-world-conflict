@@ -16,6 +16,7 @@ import {
     partitionDiffersFromGroup,
     type InferredPartySplit
 } from './partyLayoutFromText';
+import { shareExplorationOnPartyRegroup } from './sheetUpdates';
 
 function occupiedSlots(game: GameRecord): number[] {
     return Object.keys(game.dnd.sheets)
@@ -73,6 +74,7 @@ export function applyImplicitPartyFromPlayerBatch(
                 threadId,
                 'The party regroups at the rendezvous.'
             );
+            shareExplorationOnPartyRegroup(game);
             for (const m of userBatch) {
                 m.threadId = threadId;
             }

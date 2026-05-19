@@ -52,6 +52,24 @@ export const visualEntityDeltaSchema = z.object({
     appearance: z.string()
 });
 
+export const mapDiscoverSchema = z.object({
+    id: z.string(),
+    label: z.string(),
+    x: z.number().optional(),
+    y: z.number().optional(),
+    connectFrom: z.string().optional()
+});
+
+export const mapMoveSchema = z.object({
+    slot: z.union([z.string(), z.number()]).transform(String),
+    locationId: z.string()
+});
+
+export const mapUpdateSchema = z.object({
+    discover: z.array(mapDiscoverSchema).optional(),
+    move: z.array(mapMoveSchema).optional()
+});
+
 export const eventDeltaSchema = z.object({
     kind: z
         .string()
@@ -70,6 +88,7 @@ export const bookkeepingDiffSchema = z.object({
     deltas: z.array(sheetDeltaSchema).default([]),
     events: z.array(eventDeltaSchema).default([]),
     visualEntities: z.array(visualEntityDeltaSchema).optional(),
+    mapUpdate: mapUpdateSchema.optional(),
     compressNow: z.boolean().optional(),
     /** Set true when the party reunites at a rendezvous or shared location */
     partyRegroup: z.boolean().optional()
@@ -77,6 +96,7 @@ export const bookkeepingDiffSchema = z.object({
 
 export type BookkeepingDiff = z.infer<typeof bookkeepingDiffSchema>;
 export type SheetDelta = z.infer<typeof sheetDeltaSchema>;
+export type MapUpdate = z.infer<typeof mapUpdateSchema>;
 
 export const compressedSummarySchema = z.object({
     summary: z.string()
