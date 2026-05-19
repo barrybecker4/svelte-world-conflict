@@ -7,6 +7,7 @@ import { ensureGameParty } from './partyMigration';
 import { mergeAllGroups, validatePartyLayout } from './partyLayout';
 import { appendChatMessage } from './chatTail';
 import { foldThreadSummariesOnRegroup } from './compressedLog';
+import { mergeVisualEntities } from './visualRegistry';
 
 function resolveSheetKey(sheets: Record<string, CharacterSheet>, sheetId: string): string | null {
     if (sheets[sheetId]) return sheetId;
@@ -151,6 +152,14 @@ export function applyBookkeepingDiff(
             actors: ev.actors,
             threadId
         });
+    }
+
+    if (diff.visualEntities?.length) {
+        game.dnd.visualRegistry = mergeVisualEntities(
+            game.dnd.visualRegistry,
+            diff.visualEntities,
+            now
+        );
     }
 
     if (diff.partyRegroup && game.dnd.party && game.dnd.party.groups.length > 1) {

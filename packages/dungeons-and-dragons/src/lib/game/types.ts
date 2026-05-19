@@ -125,6 +125,13 @@ export interface PendingImage {
     url?: string;
 }
 
+export interface VisualEntity {
+    id: string;
+    label: string;
+    appearance: string;
+    lastSeenAt?: number;
+}
+
 export interface DndGameState {
     scenarioId: string;
     sheets: Record<string, CharacterSheet>;
@@ -132,6 +139,7 @@ export interface DndGameState {
     chatTail: ChatMessage[];
     party?: PartyLayout;
     pendingImage?: PendingImage;
+    visualRegistry?: Record<string, VisualEntity>;
     pauseVotes?: Record<string, true>;
 }
 

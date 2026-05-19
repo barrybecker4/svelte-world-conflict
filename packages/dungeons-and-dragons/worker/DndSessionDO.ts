@@ -45,6 +45,7 @@ import { applyImplicitPartyFromPlayerBatch } from '../src/lib/game/applyImplicit
 import { normalizeUserBatchForDmTurn } from '../src/lib/game/normalizeUserBatch';
 import { isSlotConnected } from '../src/lib/game/slotClaims';
 import { stripLeakedPlayerTurnBlock } from './stripLeakedPlayerTurnBlock';
+import { buildSceneImagePrompt } from './buildSceneImagePrompt';
 
 interface Session {
     ws: WebSocket;
@@ -565,8 +566,15 @@ export class DndSessionDO {
         }
 
         try {
+            const presentSlots = presentSlotsForThread(game, threadId);
+            const finalPrompt = buildSceneImagePrompt(game, prompt, presentSlots);
             const images = createImageProvider(this.env);
-            const url = await images.generate(prompt, gameId);
+            dndLog(gameId, 'scene_image_prompt', {
+                dmPromptChars: prompt.length,
+                finalPromptChars: finalPrompt.length,
+                threadId
+            });
+            const url = await images.generate(finalPrompt, gameId);
             if (!url) {
                 throw new Error('Image generation returned no URL');
             }

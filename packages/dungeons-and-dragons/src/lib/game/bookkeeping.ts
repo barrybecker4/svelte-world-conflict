@@ -46,6 +46,12 @@ export const sheetDeltaSchema = z.object({
     featureRemove: z.array(z.string()).optional()
 });
 
+export const visualEntityDeltaSchema = z.object({
+    id: z.string(),
+    label: z.string(),
+    appearance: z.string()
+});
+
 export const eventDeltaSchema = z.object({
     kind: z
         .string()
@@ -63,6 +69,7 @@ export const eventDeltaSchema = z.object({
 export const bookkeepingDiffSchema = z.object({
     deltas: z.array(sheetDeltaSchema).default([]),
     events: z.array(eventDeltaSchema).default([]),
+    visualEntities: z.array(visualEntityDeltaSchema).optional(),
     compressNow: z.boolean().optional(),
     /** Set true when the party reunites at a rendezvous or shared location */
     partyRegroup: z.boolean().optional()
