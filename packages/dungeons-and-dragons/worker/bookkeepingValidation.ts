@@ -1,14 +1,23 @@
 import type { BookkeepingDiff } from '../src/lib/game/bookkeeping';
+import { narrativeDescribesAnyPcLeveledCast } from '../src/lib/game/spellSlotBookkeeping';
+import type { CharacterSheet } from '../src/lib/game/types';
 
 export interface BookkeepingValidationWarning {
     code: string;
     message: string;
 }
 
+export interface BookkeepingValidationContext {
+    sheets?: Record<string, CharacterSheet>;
+    /** spellSlotUse was removed because transcript did not back a PC cast */
+    spellSlotUseFiltered?: boolean;
+}
+
 /** Light checks: log warnings when narrative likely changed state but deltas omit it. */
 export function validateBookkeepingDiff(
     narrative: string,
-    diff: BookkeepingDiff
+    diff: BookkeepingDiff,
+    ctx: BookkeepingValidationContext = {}
 ): BookkeepingValidationWarning[] {
     const warnings: BookkeepingValidationWarning[] = [];
     const hasHpDelta = diff.deltas.some((d) => d.hp?.current !== undefined || d.hp?.max !== undefined);
@@ -30,12 +39,17 @@ export function validateBookkeepingDiff(
         });
     }
 
-    const castPatterns =
-        /\b(casts?|cast|casting|used|uses)\s+(a\s+)?(the\s+)?[\w\s'-]+(spell|entangle|fireball|healing word|magic missile)/gi;
-    if (castPatterns.test(narrative) && !hasSpellSlotUse && !diff.deltas.some((d) => d.longRest)) {
+    const sheets = ctx.sheets ?? {};
+    const pcCastInNarrative = narrativeDescribesAnyPcLeveledCast(sheets, narrative);
+    if (
+        pcCastInNarrative &&
+        !hasSpellSlotUse &&
+        !ctx.spellSlotUseFiltered &&
+        !diff.deltas.some((d) => d.longRest)
+    ) {
         warnings.push({
             code: 'spell_cast_no_slot_delta',
-            message: 'Narrative may describe a leveled spell cast but bookkeeping has no spellSlotUse'
+            message: 'Narrative describes a PC leveled spell cast but bookkeeping has no spellSlotUse'
         });
     }
 

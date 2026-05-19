@@ -6,6 +6,7 @@ import { ensurePartyLayout } from '../src/lib/game/partyMigration';
 import { groupLabel } from '../src/lib/game/partyLayout';
 import { formatPlayerTurnsForBookkeeping } from './formatChatForLlm';
 import type { ChatMessage } from '../src/lib/game/types';
+import { formatSpellSlotForPrompt } from '../src/lib/game/spellSlots';
 
 export interface DmPromptContext {
     threadId: string;
@@ -120,7 +121,8 @@ export function buildBookkeepingSystem(): string {
     return `You extract structured game state updates from a D&D session transcript. Output only valid JSON.
 Rules:
 - Any HP change in the narrative MUST include a matching hp.current (and hp.max if changed) delta for the correct sheetId.
-- Any leveled spell cast MUST include spellSlotUse at that spell's level (count for upcasting).
+- spellSlotUse ONLY when that sheetId's player character clearly cast a leveled spell (not a cantrip) in the narrative or player turns. Never for NPCs, enemies, or flavor. Do not consume slots when spells are only listed, taught, or cast by someone else.
+- When a PC does cast a leveled spell, include spellSlotUse at that spell's level (count for upcasting).
 - When the narrative awards experience (defeating monsters, treasure hauls, disarmed traps, solved puzzles, notable non-combat wins), include xpAdd on each participating sheetId (usually the whole party). Use 5e-appropriate amounts; prefer xpAdd over xp unless correcting a total.
 - When a PC pays, is charged, spends, receives payment, or loots coin, include goldAdd and/or silverAdd on that sheetId (negative for spending). Use the CURRENT SHEETS currency totals to compute the change. Prefer goldAdd/silverAdd over setting gold/silver unless correcting a total.
 - Event text must not state mechanical numbers (HP, spell slots, XP, remaining gold) unless the same change appears in deltas.
@@ -134,7 +136,7 @@ function formatSheetSnapshot(game: GameRecord): string {
         const inv = sheet.inventory.map((i) => `${i.id}:${i.name}${(i.quantity ?? 1) > 1 ? `×${i.quantity}` : ''}`).join(', ');
         const spells = sheet.spells.map((s) => `${s.id}:${s.name}(L${s.level})`).join(', ');
         const slots = Object.entries(sheet.spellSlots?.byLevel ?? {})
-            .map(([lvl, s]) => `L${lvl} ${s.used}/${s.max}`)
+            .map(([lvl, s]) => formatSpellSlotForPrompt(lvl, s))
             .join(', ');
         lines.push(
             `- sheetId "${slotKey}" (${sheet.name}, ${sheet.race} ${sheet.class}): ` +
@@ -167,4 +169,4 @@ export function buildBookkeepingUserFromBatch(
 }
 
 export const BOOKKEEPING_SCHEMA_HINT = `Schema: { "deltas": [{ "sheetId": string (player slot index, e.g. "0"), "hp"?: { "current"?: number, "max"?: number }, "inventoryAdd"?: [{ "id": string, "name": string, "quantity"?: number }], "inventoryRemove"?: [itemId], "conditionAdd"?: [string], "conditionRemove"?: [string], "xp"?: number, "xpAdd"?: number, "gold"?: number, "goldAdd"?: number, "silver"?: number, "silverAdd"?: number, "notesAppend"?: string, "spellSlotUse"?: { "level": number, "count"?: number }, "longRest"?: boolean, "spellAdd"?: [{ "id": string, "name": string, "level": number }], "spellRemove"?: [spellId], "languageAdd"?: [string], "languageRemove"?: [string], "featureAdd"?: [string], "featureRemove"?: [string] }], "events": [{ "kind": "combat"|"discovery"|"social"|"travel"|"loot", "text": string, "actors": [string] }], "compressNow"?: boolean, "partyRegroup"?: boolean }
-Rules: Use specific inventory item ids/names when looting, buying, consuming, or losing gear. REQUIRED: every HP change in narrative -> hp delta for that sheetId. REQUIRED: every leveled spell cast -> spellSlotUse at spell level. REQUIRED: when experience is awarded (combat, treasure, traps, puzzles, etc.) -> xpAdd per participating sheetId (low-level foes ~25-50 XP each split among party; puzzles/traps ~25-100). REQUIRED: when a PC pays, is charged, spends coin, receives payment, or loots money -> goldAdd and/or silverAdd on that sheetId (negative for spending; use CURRENT SHEETS currency to get the right sign). Prefer goldAdd/silverAdd; use gold/silver only to set a corrected total. On long rest set longRest: true. Do not put HP, slot counts, XP, or remaining gold in event text unless reflected in deltas. Only include deltas that actually changed.`;
+Rules: Use specific inventory item ids/names when looting, buying, consuming, or losing gear. REQUIRED: every HP change in narrative -> hp delta for that sheetId. REQUIRED: when a PC (sheetId) casts a leveled spell in narrative or player turns -> spellSlotUse for that sheetId only (not NPCs; not cantrips). REQUIRED: when experience is awarded (combat, treasure, traps, puzzles, etc.) -> xpAdd per participating sheetId (low-level foes ~25-50 XP each split among party; puzzles/traps ~25-100). REQUIRED: when a PC pays, is charged, spends coin, receives payment, or loots money -> goldAdd and/or silverAdd on that sheetId (negative for spending; use CURRENT SHEETS currency to get the right sign). Prefer goldAdd/silverAdd; use gold/silver only to set a corrected total. On long rest set longRest: true. Do not put HP, slot counts, XP, or remaining gold in event text unless reflected in deltas. Only include deltas that actually changed.`;

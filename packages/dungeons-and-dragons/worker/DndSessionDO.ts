@@ -15,6 +15,11 @@ import {
 } from './prompts';
 import { parseImageTag, batchNarrativeTokens } from './parseImageTag';
 import { parseBookkeepingDiff, parseCompressedSummary } from '../src/lib/game/bookkeeping';
+import {
+    countSpellSlotUseDeltas,
+    filterBookkeepingSpellSlotUses,
+    pcLeveledCastBlockedReason
+} from '../src/lib/game/spellSlotBookkeeping';
 import { applyBookkeepingDiff } from '../src/lib/game/sheetUpdates';
 import { shouldCompressLog, mergeCompressedSummary } from '../src/lib/game/compressedLog';
 import {
@@ -145,6 +150,19 @@ export class DndSessionDO {
             const threadId = activeThreadIdForSlot(game.dnd.party!, slot);
 
             const kind = (data.kind as ChatMessage['kind']) ?? 'speech';
+            const sheet = game.dnd.sheets[String(slot)];
+            if (sheet && kind !== 'ooc') {
+                const blocked = pcLeveledCastBlockedReason(sheet, text);
+                if (blocked) {
+                    dndLog(gameId, 'chat_rejected_no_spell_slots', {
+                        playerId,
+                        threadId,
+                        chars: text.length
+                    });
+                    this.sendToSession(sessionId, { type: 'chatRejected', message: blocked, text });
+                    return;
+                }
+            }
             const msg: ChatMessage = {
                 id: crypto.randomUUID(),
                 t: Date.now(),
@@ -368,14 +386,31 @@ export class DndSessionDO {
                 schemaHint: BOOKKEEPING_SCHEMA_HINT,
                 parse: parseBookkeepingDiff
             });
-            applyBookkeepingDiff(game, diff, Date.now());
+            const spellSlotUsesBefore = countSpellSlotUseDeltas(diff);
+            const filteredDiff = filterBookkeepingSpellSlotUses(
+                diff,
+                game.dnd.sheets,
+                narrative,
+                userBatch
+            );
+            const spellSlotUsesAfter = countSpellSlotUseDeltas(filteredDiff);
+            if (spellSlotUsesAfter < spellSlotUsesBefore) {
+                dndWarn(gameId, 'spell_slot_use_filtered', {
+                    removed: spellSlotUsesBefore - spellSlotUsesAfter,
+                    threadId
+                });
+            }
+            applyBookkeepingDiff(game, filteredDiff, Date.now());
             dndLog(gameId, 'bookkeeping_done', {
                 ms: Date.now() - bookkeepingStarted,
-                deltas: diff.deltas.length,
-                events: diff.events.length,
+                deltas: filteredDiff.deltas.length,
+                events: filteredDiff.events.length,
                 threadId
             });
-            const validationWarnings = validateBookkeepingDiff(narrative, diff);
+            const validationWarnings = validateBookkeepingDiff(narrative, filteredDiff, {
+                sheets: game.dnd.sheets,
+                spellSlotUseFiltered: spellSlotUsesAfter < spellSlotUsesBefore
+            });
             for (const w of validationWarnings) {
                 dndWarn(gameId, 'bookkeeping_validation', { code: w.code, message: w.message });
                 this.broadcastToThread(

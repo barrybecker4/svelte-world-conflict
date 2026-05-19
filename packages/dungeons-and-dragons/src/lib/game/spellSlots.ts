@@ -32,3 +32,22 @@ export function canCastSpell(sheet: CharacterSheet, spell: Spell): boolean {
 export function spellUnavailable(sheet: CharacterSheet, spell: Spell): boolean {
     return !canCastSpell(sheet, spell);
 }
+
+export function spellSlotsRemaining(entry: { max: number; used: number }): number {
+    return Math.max(0, entry.max - entry.used);
+}
+
+/** Remaining/max — matches how players expect slot counts on a character sheet. */
+export function formatSpellSlotDisplay(lvl: string, entry: { max: number; used: number }): string {
+    return `L${lvl} ${spellSlotsRemaining(entry)}/${entry.max}`;
+}
+
+/** Snapshot line for LLM bookkeeping (avoids confusing used/max with remaining/max). */
+export function formatSpellSlotForPrompt(lvl: string, entry: { max: number; used: number }): string {
+    const remaining = spellSlotsRemaining(entry);
+    return `L${lvl} ${remaining}/${entry.max} remaining (${entry.used} used of ${entry.max})`;
+}
+
+export function clampSpellSlotEntry(entry: { max: number; used: number }): void {
+    entry.used = Math.max(0, Math.min(entry.max, entry.used));
+}

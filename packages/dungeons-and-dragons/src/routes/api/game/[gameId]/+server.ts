@@ -4,6 +4,7 @@ import { GameStorage } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
 import { filterGameRecordForSlot } from '$lib/game/chatVisibility';
 import { ensureGameParty } from '$lib/game/partyMigration';
+import { repairUntrackedSpellSlotUsage } from '$lib/game/spellSlotBookkeeping';
 
 export const GET: RequestHandler = async ({ params, platform, url }) => {
     try {
@@ -12,6 +13,9 @@ export const GET: RequestHandler = async ({ params, platform, url }) => {
         if (!game) return json({ error: 'Game not found' }, { status: 404 });
 
         ensureGameParty(game);
+        if (repairUntrackedSpellSlotUsage(game.dnd.sheets, game.dnd.chatTail)) {
+            await storage.saveGame(game);
+        }
         const forSlotRaw = url.searchParams.get('forSlot');
         const forSlot =
             forSlotRaw != null && forSlotRaw !== '' ? parseInt(forSlotRaw, 10) : undefined;

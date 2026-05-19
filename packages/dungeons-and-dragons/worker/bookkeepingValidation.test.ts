@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { validateBookkeepingDiff } from './bookkeepingValidation';
 import type { BookkeepingDiff } from '../src/lib/game/bookkeeping';
+import { createStarterSheet } from '../src/lib/game/phases';
 
 describe('validateBookkeepingDiff', () => {
     it('warns when narrative mentions HP but no hp delta', () => {
@@ -61,6 +62,48 @@ describe('validateBookkeepingDiff', () => {
             diff
         );
         expect(warnings.some((w) => w.code === 'currency_mentioned_no_delta')).toBe(false);
+    });
+
+    it('does not warn on figurative cast your eyes over spell books', () => {
+        const diff: BookkeepingDiff = { deltas: [], events: [] };
+        const warnings = validateBookkeepingDiff(
+            'You cast your eyes over the ancient spell books on the pedestals.',
+            diff,
+            { sheets: { '0': createStarterSheet(0, 'Elara', 'Wizard', 'Elf') } }
+        );
+        expect(warnings.some((w) => w.code === 'spell_cast_no_slot_delta')).toBe(false);
+    });
+
+    it('does not warn on generic NPC cast phrasing', () => {
+        const diff: BookkeepingDiff = { deltas: [], events: [] };
+        const warnings = validateBookkeepingDiff(
+            'The goblin shaman casts a spell and green light flares.',
+            diff,
+            { sheets: { '0': createStarterSheet(0, 'Elara', 'Wizard', 'Elf') } }
+        );
+        expect(warnings.some((w) => w.code === 'spell_cast_no_slot_delta')).toBe(false);
+    });
+
+    it('warns when narrative names a PC casting a known leveled spell', () => {
+        const sheet = createStarterSheet(0, 'Elara', 'Wizard', 'Elf');
+        const diff: BookkeepingDiff = { deltas: [], events: [] };
+        const warnings = validateBookkeepingDiff(
+            'Elara casts Magic Missile; three darts streak toward the goblin.',
+            diff,
+            { sheets: { '0': sheet } }
+        );
+        expect(warnings.some((w) => w.code === 'spell_cast_no_slot_delta')).toBe(true);
+    });
+
+    it('no spell warning when slot use filtered intentionally', () => {
+        const sheet = createStarterSheet(0, 'Elara', 'Wizard', 'Elf');
+        const diff: BookkeepingDiff = { deltas: [], events: [] };
+        const warnings = validateBookkeepingDiff(
+            'Elara casts Magic Missile at the goblin.',
+            diff,
+            { sheets: { '0': sheet }, spellSlotUseFiltered: true }
+        );
+        expect(warnings.some((w) => w.code === 'spell_cast_no_slot_delta')).toBe(false);
     });
 
     it('warns when event text mentions HP without delta', () => {
