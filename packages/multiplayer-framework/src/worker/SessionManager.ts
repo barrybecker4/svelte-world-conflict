@@ -114,6 +114,19 @@ export class SessionManager {
         return gameSessions;
     }
 
+    hasActivePlayerSession(gameId: string, playerId: string): boolean {
+        for (const session of this.sessions.values()) {
+            if (
+                session.gameId === gameId &&
+                session.playerId === playerId &&
+                session.webSocket.readyState === WebSocket.OPEN
+            ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * Send a typed message to a specific session
      * @template TMessage - The type of message being sent

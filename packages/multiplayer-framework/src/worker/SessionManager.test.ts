@@ -437,6 +437,34 @@ describe('SessionManager', () => {
         });
     });
 
+    describe('hasActivePlayerSession', () => {
+        it('returns true while another open session uses the same player id', () => {
+            const sessionA = sessionManager.generateSessionId();
+            const sessionB = sessionManager.generateSessionId();
+            const wsA = new MockWebSocket();
+            const wsB = new MockWebSocket();
+            wsA.readyState = MockWebSocket.OPEN;
+            wsB.readyState = MockWebSocket.OPEN;
+            sessionManager.addSession(sessionA, wsA as any);
+            sessionManager.addSession(sessionB, wsB as any);
+            sessionManager.subscribeToGame(sessionA, 'game1', '1');
+            sessionManager.subscribeToGame(sessionB, 'game1', '1');
+
+            expect(sessionManager.hasActivePlayerSession('game1', '1')).toBe(true);
+        });
+
+        it('returns false after the last matching session is removed', () => {
+            const sessionId = sessionManager.generateSessionId();
+            const ws = new MockWebSocket();
+            ws.readyState = MockWebSocket.OPEN;
+            sessionManager.addSession(sessionId, ws as any);
+            sessionManager.subscribeToGame(sessionId, 'game1', '2');
+            sessionManager.removeSession(sessionId);
+
+            expect(sessionManager.hasActivePlayerSession('game1', '2')).toBe(false);
+        });
+    });
+
     describe('checkIdleSessions', () => {
         beforeEach(() => {
             vi.useFakeTimers();

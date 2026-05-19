@@ -94,11 +94,13 @@ export class OpenGamesManager {
         }
         this.error.set(null);
         try {
-            const result = await GameApiClient.joinGame(gameId, playerName, playerSetup, slotIndex);
+            const claimId = crypto.randomUUID();
+            const result = await GameApiClient.joinGame(gameId, playerName, playerSetup, slotIndex, claimId);
             storage.saveGameCreator(gameId, {
                 playerId: String(result.playerSlotIndex),
                 playerSlotIndex: result.playerSlotIndex,
-                playerName: playerSetup.characterName
+                playerName: playerSetup.characterName,
+                claimId: result.claimId
             });
             await goto(`/game/${gameId}`);
         } catch (e) {

@@ -38,12 +38,21 @@
         visibleChatForSlot
     } from '$lib/game/chatVisibility';
     import PartyGroupStatus from '$lib/components/PartyGroupStatus.svelte';
+    import ReclaimPlayerScreen from '$lib/components/ReclaimPlayerScreen.svelte';
     import { pcLeveledCastBlockedReason } from '$lib/game/spellSlotBookkeeping';
+    import {
+        registerPlayerTab,
+        releasePlayerPresenceIfAlone
+    } from '$lib/client/playerPresence';
+    import {
+        characterLabelForSlot,
+        resolveRejoinSession
+    } from '$lib/game/playerReclaim';
 
     const storage = createClientStorage({ prefix: 'dnd_' });
     const DISCONNECT_POLL_MS = 8000;
 
-    type UiPhase = 'loading' | 'waiting' | 'playing' | 'error';
+    type UiPhase = 'loading' | 'waiting' | 'pickPlayer' | 'playing' | 'error';
 
     const gameId = $derived($page.params.gameId as string);
 
@@ -65,6 +74,8 @@
     let loadError = $state<string | null>(null);
     let wsConnected = $state(false);
     let sessionConnectError = $state<string | null>(null);
+    let availableRejoinSlots = $state<number[]>([]);
+    let pendingClaimId = $state<string | null>(null);
 
     let lobbyWsClient: WebSocketClient<GameRecord> | null = null;
     let playWsClient: WebSocketClient<GameRecord> | null = null;
@@ -322,6 +333,7 @@
         disconnectLobbyWebSocket();
         applyGameState(g, { resetDm: true });
         uiPhase = 'playing';
+        registerPlayerTab(gameId, playerSlot);
         connectPlayWebSocket();
         if (g.status === 'ACTIVE') {
             await connectSession();
@@ -341,10 +353,7 @@
                 isCurrentPlayer: false
             };
         }
-        const setup = game.playerSetups?.[String(slotIndex)];
-        const displayName = setup
-            ? `${p.name} · ${setup.race} ${setup.charClass} (${setup.gender})`
-            : p.name;
+        const displayName = characterLabelForSlot(game, slotIndex);
         return {
             type: slotIndex === game.hostSlotIndex ? ('creator' as const) : ('taken' as const),
             name: displayName,
@@ -354,15 +363,67 @@
         };
     }
 
+    async function completeSlotClaim(
+        slotIndex: number,
+        claimId: string,
+        sourceGame?: GameRecord
+    ): Promise<void> {
+        const g = sourceGame ?? game;
+        const p = g?.players.find((x) => x.slotIndex === slotIndex);
+        const result = await GameApiClient.claimPlayerSlot(gameId, slotIndex, claimId);
+        storage.saveGameCreator(gameId, {
+            playerId: String(slotIndex),
+            playerSlotIndex: slotIndex,
+            playerName: p?.name ?? '',
+            claimId: result.claimId
+        });
+        playerSlot = slotIndex;
+        pendingClaimId = null;
+        availableRejoinSlots = [];
+        await enterPlayingPhase(result.game);
+    }
+
+    async function handleStartedGameRejoin(fullGame: GameRecord): Promise<void> {
+        const saved = storage.loadGameCreator(gameId);
+        const resolution = resolveRejoinSession(
+            fullGame,
+            saved?.playerSlotIndex ?? null,
+            saved?.claimId ?? null,
+            crypto.randomUUID()
+        );
+
+        if (resolution.type === 'full') {
+            loadError = 'Every adventurer is already connected from another browser.';
+            uiPhase = 'error';
+            return;
+        }
+
+        if (resolution.type === 'ready') {
+            await completeSlotClaim(resolution.slotIndex, resolution.claimId, fullGame);
+            return;
+        }
+
+        game = fullGame;
+        availableRejoinSlots = resolution.availableSlots;
+        pendingClaimId = resolution.claimId;
+        uiPhase = 'pickPlayer';
+    }
+
     async function loadGame(opts?: { silent?: boolean }) {
         const silent = opts?.silent === true;
+        if (silent && uiPhase === 'pickPlayer') return;
         if (!silent) {
             uiPhase = 'loading';
             loadError = null;
         }
         try {
-            const g = await GameApiClient.getGameState(gameId, playerSlot);
+            const saved = storage.loadGameCreator(gameId);
+            const savedSlot = saved?.playerSlotIndex ?? null;
+            const slotForFetch =
+                silent && (uiPhase === 'playing' || uiPhase === 'waiting') ? playerSlot : undefined;
+            const g = await GameApiClient.getGameState(gameId, slotForFetch);
             if (g.status === 'PENDING') {
+                if (savedSlot != null) playerSlot = savedSlot;
                 game = g;
                 uiPhase = 'waiting';
                 connectLobbyWebSocket();
@@ -374,7 +435,9 @@
                     applyGameState(g);
                     return;
                 }
-                await enterPlayingPhase(g);
+                const fullGame =
+                    slotForFetch === undefined ? g : await GameApiClient.getGameState(gameId);
+                await handleStartedGameRejoin(fullGame);
                 return;
             }
             if (!silent) {
@@ -432,14 +495,18 @@
     }
 
     onMount(async () => {
-        const creator = storage.loadGameCreator(gameId);
-        if (creator?.playerSlotIndex != null) {
-            playerSlot = creator.playerSlotIndex;
-        }
         await loadGame();
     });
 
+    function handleReclaimSlot(slotIndex: number) {
+        if (!pendingClaimId || !availableRejoinSlots.includes(slotIndex)) return;
+        void completeSlotClaim(slotIndex, pendingClaimId);
+    }
+
     onDestroy(() => {
+        if (uiPhase === 'playing') {
+            releasePlayerPresenceIfAlone(gameId, playerSlot);
+        }
         stopSyncPoll();
         stopDmWatchdog();
         disconnectLobbyWebSocket();
@@ -504,6 +571,9 @@
     }
 
     function leaveToHome() {
+        if (uiPhase === 'playing') {
+            releasePlayerPresenceIfAlone(gameId, playerSlot);
+        }
         stopSyncPoll();
         stopDmWatchdog();
         disconnectLobbyWebSocket();
@@ -522,6 +592,15 @@
         <p class="err">{loadError}</p>
         <Button variant="secondary" onclick={() => goto('/')}>Back</Button>
     </div>
+{:else if uiPhase === 'pickPlayer' && game}
+    <ReclaimPlayerScreen
+        {game}
+        {gameId}
+        {scenarioTitle}
+        availableSlots={availableRejoinSlots}
+        onSelect={handleReclaimSlot}
+        onLeave={() => goto('/')}
+    />
 {:else if uiPhase === 'waiting' && game}
     <div class="game-page waiting">
         <GameInfoHeader

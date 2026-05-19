@@ -9,6 +9,8 @@ export interface GameCreatorInfo {
     playerId: string;
     playerSlotIndex: number;
     playerName: string;
+    /** Stable browser id used to reclaim the same seat after clearing storage */
+    claimId?: string;
 }
 
 export interface GameConfiguration {

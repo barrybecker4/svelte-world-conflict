@@ -7,6 +7,7 @@ import { validatePlayerNameNotDuplicate } from 'multiplayer-framework/shared';
 import { tryStartFromLobby } from '$lib/game/startFromLobby';
 import { setPlayerSetup } from '$lib/game/playerSetups';
 import { validatePlayerSetup } from '$lib/server/validatePlayerSetup';
+import { assignSlotClaim } from '$lib/game/slotClaims';
 import type { PlayerSetup } from '$lib/game/types';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -15,6 +16,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             playerName?: string;
             playerSetup?: PlayerSetup;
             slotIndex?: number;
+            claimId?: string;
         };
         const playerName = (body.playerName ?? '').trim();
         if (!playerName) return json({ error: 'Player name is required' }, { status: 400 });
@@ -46,6 +48,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         game.players[slot] = { ...game.players[slot]!, name: playerSetup.characterName };
         setPlayerSetup(game, slot, playerSetup);
+        const claimId = (body.claimId ?? '').trim() || crypto.randomUUID();
+        assignSlotClaim(game, slot, claimId);
         const started = tryStartFromLobby(game, Date.now());
         await storage.saveGame(game);
 
@@ -56,6 +60,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         return json({
             playerSlotIndex: slot,
+            claimId,
             player: game.players[slot],
             game,
             started

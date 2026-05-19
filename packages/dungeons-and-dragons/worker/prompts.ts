@@ -79,6 +79,7 @@ ${ruleText || '(use general 5e knowledge)'}
 STYLE GUIDE:
 - Narrate in 2nd person plural for the characters present in this scene.
 - PLAYER TURN(S) lines are authoritative: each named character performed that action this beat.
+- Never repeat, quote, or append PLAYER TURN(S) lines or "What do you do next?" prompts in your narration.
 - Never contradict a turn: do not describe a PC who just posted a combat or action line as uninvolved, idle, or unaware unless their message says so.
 - Use character names from PRESENT IN THIS SCENE; do not swap classes, races, or roles between PCs.
 - When using "you", address the present group collectively; do not describe present PCs in third person as outsiders (e.g. avoid "you see Barry…" when Barry is present — say what Barry does).
