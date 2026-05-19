@@ -34,7 +34,7 @@ describe('bookkeeping', () => {
             deltas: [{ sheetId: '0', hp: { current: 5 } }],
             events: []
         });
-        applyBookkeepingDiff(game, diff!, Date.now());
+        applyBookkeepingDiff(game, diff!, Date.now(), 'main');
         expect(game.dnd.sheets['0']?.hp.current).toBe(5);
     });
 
@@ -44,7 +44,7 @@ describe('bookkeeping', () => {
             deltas: [{ sheetId: 'sheet-0', hp: { current: 3 } }],
             events: []
         });
-        applyBookkeepingDiff(game, diff!, Date.now());
+        applyBookkeepingDiff(game, diff!, Date.now(), 'main');
         expect(game.dnd.sheets['0']?.hp.current).toBe(3);
     });
 
@@ -60,7 +60,7 @@ describe('bookkeeping', () => {
             ],
             events: []
         });
-        applyBookkeepingDiff(game, diff!, Date.now());
+        applyBookkeepingDiff(game, diff!, Date.now(), 'main');
         const sheet = game.dnd.sheets['0']!;
         expect(sheet.inventory.some((i) => i.id === 'potion')).toBe(true);
         expect(sheet.inventory.some((i) => i.id === 'dagger')).toBe(false);
@@ -72,14 +72,14 @@ describe('bookkeeping', () => {
             deltas: [{ sheetId: '0', spellSlotUse: { level: 1, count: 2 } }],
             events: []
         });
-        applyBookkeepingDiff(game, useDiff!, Date.now());
+        applyBookkeepingDiff(game, useDiff!, Date.now(), 'main');
         expect(game.dnd.sheets['0']?.spellSlots.byLevel['1']?.used).toBe(2);
 
         const restDiff = parseBookkeepingDiff({
             deltas: [{ sheetId: '0', longRest: true }],
             events: []
         });
-        applyBookkeepingDiff(game, restDiff!, Date.now());
+        applyBookkeepingDiff(game, restDiff!, Date.now(), 'main');
         expect(game.dnd.sheets['0']?.spellSlots.byLevel['1']?.used).toBe(0);
     });
 
@@ -111,7 +111,7 @@ describe('bookkeeping', () => {
         });
         expect(diff).not.toBeNull();
         expect(diff!.deltas[0].xpAdd).toBe(25);
-        applyBookkeepingDiff(game, diff!, Date.now());
+        applyBookkeepingDiff(game, diff!, Date.now(), 'main');
         expect(game.dnd.sheets['0']?.xp).toBe(125);
     });
 
@@ -122,7 +122,7 @@ describe('bookkeeping', () => {
             deltas: [{ sheetId: '0', xpAdd: 25, xp: 200 }],
             events: []
         });
-        applyBookkeepingDiff(game, diff!, Date.now());
+        applyBookkeepingDiff(game, diff!, Date.now(), 'main');
         expect(game.dnd.sheets['0']?.xp).toBe(200);
     });
 
@@ -133,7 +133,7 @@ describe('bookkeeping', () => {
             deltas: [{ sheetId: '0', goldAdd: -7 }],
             events: []
         });
-        applyBookkeepingDiff(game, diff!, Date.now());
+        applyBookkeepingDiff(game, diff!, Date.now(), 'main');
         expect(game.dnd.sheets['0']?.gold).toBe(3);
     });
 
@@ -165,7 +165,7 @@ describe('bookkeeping', () => {
             ],
             events: []
         });
-        applyBookkeepingDiff(game, diff!, Date.now());
+        applyBookkeepingDiff(game, diff!, Date.now(), 'main');
         const sheet = game.dnd.sheets['0']!;
         expect(sheet.languages).toContain('Draconic');
         expect(sheet.features).toContain('Ritual Caster');

@@ -11,6 +11,7 @@ import {
     validatePartyLayout
 } from '$lib/game/partyLayout';
 import { characterLabelForSlot } from '$lib/game/characterLabel';
+import { foldThreadSummariesOnRegroup } from '$lib/game/compressedLog';
 
 function occupiedSlots(game: GameRecord): number[] {
     return Object.keys(game.dnd.sheets)
@@ -77,6 +78,7 @@ export function applyPartyMerge(
 
 export function applyPartyMergeAll(game: GameRecord): ChatMessage {
     ensureGameParty(game);
+    game.dnd.log = foldThreadSummariesOnRegroup(game.dnd.log);
     game.dnd.party = mergeAllGroups(game.dnd.party!, occupiedSlots(game));
     validatePartyLayout(game.dnd.party, occupiedSlots(game));
 

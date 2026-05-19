@@ -6,6 +6,7 @@ import { slotLevelKey } from './spellSlots';
 import { ensureGameParty } from './partyMigration';
 import { mergeAllGroups, validatePartyLayout } from './partyLayout';
 import { appendChatMessage } from './chatTail';
+import { foldThreadSummariesOnRegroup } from './compressedLog';
 
 function resolveSheetKey(sheets: Record<string, CharacterSheet>, sheetId: string): string | null {
     if (sheets[sheetId]) return sheetId;
@@ -127,7 +128,12 @@ function applySheetDelta(sheet: CharacterSheet, delta: SheetDelta): CharacterShe
     return next;
 }
 
-export function applyBookkeepingDiff(game: GameRecord, diff: BookkeepingDiff, now: number): void {
+export function applyBookkeepingDiff(
+    game: GameRecord,
+    diff: BookkeepingDiff,
+    now: number,
+    threadId: string
+): void {
     const sheets = { ...game.dnd.sheets };
     for (const delta of diff.deltas) {
         const key = resolveSheetKey(sheets, delta.sheetId);
@@ -142,12 +148,14 @@ export function applyBookkeepingDiff(game: GameRecord, diff: BookkeepingDiff, no
             t: now,
             kind: ev.kind,
             text: ev.text,
-            actors: ev.actors
+            actors: ev.actors,
+            threadId
         });
     }
 
     if (diff.partyRegroup && game.dnd.party && game.dnd.party.groups.length > 1) {
         ensureGameParty(game);
+        game.dnd.log = foldThreadSummariesOnRegroup(game.dnd.log);
         const slots = Object.keys(game.dnd.sheets)
             .map((k) => parseInt(k, 10))
             .filter((n) => !Number.isNaN(n));

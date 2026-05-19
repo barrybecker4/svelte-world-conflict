@@ -21,7 +21,11 @@ import {
     pcLeveledCastBlockedReason
 } from '../src/lib/game/spellSlotBookkeeping';
 import { applyBookkeepingDiff } from '../src/lib/game/sheetUpdates';
-import { shouldCompressLog, mergeCompressedSummary } from '../src/lib/game/compressedLog';
+import {
+    shouldCompressLogForThread,
+    mergeThreadCompressedSummary
+} from '../src/lib/game/compressedLog';
+import { eventsForThread, selectEventsForPrompt } from '../src/lib/game/eventLogVisibility';
 import {
     DEBOUNCE_MS,
     DM_FIRST_TOKEN_TIMEOUT_MS,
@@ -331,8 +335,11 @@ export class DndSessionDO {
             }
         }
 
+        const historyThreadIds = visibleThreadIdsForActiveThread(game, threadId);
         const queryText = [
-            ...game.dnd.log.recentEvents.slice(-3).map((e) => e.text),
+            ...selectEventsForPrompt(game.dnd.log, historyThreadIds)
+                .slice(-3)
+                .map((e) => e.text),
             ...userBatch.map((m) => m.text)
         ].join(' ');
         dndLog(gameId, 'rag_query_start', { queryChars: queryText.length, threadId });
@@ -342,7 +349,6 @@ export class DndSessionDO {
 
         const provider = createLLMProvider(this.env);
         const presentSlots = presentSlotsForThread(game, threadId);
-        const historyThreadIds = visibleThreadIdsForActiveThread(game, threadId);
         const system = buildDmSystemPrompt(game, rules, { threadId, presentSlots });
         const history = selectHistoryForPrompt(game, historyThreadIds);
 
@@ -428,7 +434,7 @@ export class DndSessionDO {
                     threadId
                 });
             }
-            applyBookkeepingDiff(game, filteredDiff, Date.now());
+            applyBookkeepingDiff(game, filteredDiff, Date.now(), threadId);
             dndLog(gameId, 'bookkeeping_done', {
                 ms: Date.now() - bookkeepingStarted,
                 deltas: filteredDiff.deltas.length,
@@ -448,8 +454,8 @@ export class DndSessionDO {
                     game
                 );
             }
-            if (diff.compressNow || shouldCompressLog(game.dnd.log)) {
-                await this.compressLog(gameId, game, provider, narrative);
+            if (diff.compressNow || shouldCompressLogForThread(game.dnd.log, threadId)) {
+                await this.compressLog(gameId, game, provider, narrative, threadId);
             }
         } catch (e) {
             const message =
@@ -506,9 +512,10 @@ export class DndSessionDO {
         gameId: string,
         game: GameRecord,
         provider: ReturnType<typeof createLLMProvider>,
-        context: string
+        context: string,
+        threadId: string
     ): Promise<void> {
-        const events = game.dnd.log.recentEvents;
+        const events = eventsForThread(game.dnd.log, threadId);
         if (!events.length) return;
         try {
             const result = await provider.generateStructured({
@@ -517,7 +524,7 @@ export class DndSessionDO {
                 schemaHint: '{ "summary": string }',
                 parse: parseCompressedSummary
             });
-            game.dnd.log = mergeCompressedSummary(game.dnd.log, result.summary);
+            game.dnd.log = mergeThreadCompressedSummary(game.dnd.log, threadId, result.summary);
         } catch (e) {
             const message = e instanceof Error ? e.message : 'Log compression failed';
             const detail: Record<string, unknown> = {
