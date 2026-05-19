@@ -1,6 +1,7 @@
 import type { NarrativeChunk } from './llm/types';
 import { coerceToNarrativeText } from './llm/coerceNarrativeText';
 import { dndLog } from './dndLog';
+import { trimRepetitiveNarrative } from './trimRepetitiveNarrative';
 
 export interface ConsumeNarrativeOptions {
     firstTokenMs: number;
@@ -61,7 +62,19 @@ export async function consumeNarrativeStream(
                 firstTokenLogged = true;
                 dndLog(gameId, 'llm_first_token', { ms: Date.now() - started });
             }
-            narrative += text;
+            const candidate = narrative + text;
+            const trimmed = trimRepetitiveNarrative(candidate);
+            if (trimmed.length < candidate.length) {
+                const safe = trimmed.slice(narrative.length);
+                narrative = trimmed;
+                if (safe) options.onText(safe);
+                dndLog(gameId, 'llm_stream_stopped_repetition', {
+                    ms: Date.now() - started,
+                    chars: narrative.length
+                });
+                break;
+            }
+            narrative = candidate;
             options.onText(text);
         }
 

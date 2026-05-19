@@ -45,6 +45,7 @@ import { applyImplicitPartyFromPlayerBatch } from '../src/lib/game/applyImplicit
 import { normalizeUserBatchForDmTurn } from '../src/lib/game/normalizeUserBatch';
 import { isSlotConnected } from '../src/lib/game/slotClaims';
 import { stripLeakedPlayerTurnBlock } from './stripLeakedPlayerTurnBlock';
+import { trimRepetitiveNarrative } from './trimRepetitiveNarrative';
 import { buildSceneImagePrompt } from './buildSceneImagePrompt';
 
 interface Session {
@@ -393,7 +394,7 @@ export class DndSessionDO {
         );
 
         const { clean, prompt } = parseImageTag(narrative);
-        narrative = stripLeakedPlayerTurnBlock(clean);
+        narrative = trimRepetitiveNarrative(stripLeakedPlayerTurnBlock(clean));
         const dmMsg: ChatMessage = {
             id: crypto.randomUUID(),
             t: Date.now(),
