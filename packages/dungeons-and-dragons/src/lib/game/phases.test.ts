@@ -11,6 +11,12 @@ describe('createStarterSheet', () => {
         expect(sheet.gender).toBe('Male');
     });
 
+    it('starts with 10 gp and 10 sp', () => {
+        const sheet = createStarterSheet(0, 'Aldric', 'Fighter', 'Human');
+        expect(sheet.gold).toBe(10);
+        expect(sheet.silver).toBe(10);
+    });
+
     it('applies female ability modifiers with DEX bonus', () => {
         let roll = 0;
         const rng = () => {
