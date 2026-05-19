@@ -5,5 +5,11 @@
     "openingNarration": "A narrow ravine opens into a grove where twisted trees lean over cracked stone. A worn stair descends into darkness—the legendary Sunless Citadel lies below. Your torches flicker as a chill wind rises from the depths.",
     "suggestedClasses": ["Fighter", "Cleric", "Rogue", "Wizard"],
     "lorePackId": "sunless-citadel",
-    "recommendedPartySize": 4
+    "recommendedPartySize": 4,
+    "startingLocation": {
+        "id": "ravine-stairs",
+        "label": "Ravine Stairs",
+        "x": 0,
+        "y": 0
+    }
 }

@@ -38,6 +38,7 @@
         visibleChatForSlot
     } from '$lib/game/chatVisibility';
     import PartyGroupStatus from '$lib/components/PartyGroupStatus.svelte';
+    import ExplorationMap from '$lib/components/ExplorationMap.svelte';
     import ReclaimPlayerScreen from '$lib/components/ReclaimPlayerScreen.svelte';
     import { pcLeveledCastBlockedReason } from '$lib/game/spellSlotBookkeeping';
     import {
@@ -737,6 +738,9 @@
             <aside class="flex min-h-0 flex-col gap-3 overflow-hidden">
                 <div class="shrink-0">
                     <SceneImage url={sceneUrl ?? game.dnd.pendingImage?.url} />
+                </div>
+                <div class="shrink-0">
+                    <ExplorationMap {game} {playerSlot} />
                 </div>
                 <div class="min-h-0 flex-1 space-y-3 overflow-y-auto">
                     <PartyGroupStatus {game} {playerSlot} />

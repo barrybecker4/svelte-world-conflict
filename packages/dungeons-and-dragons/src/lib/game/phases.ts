@@ -1,7 +1,7 @@
 import type { CharacterSheet, DndGameState, GameRecord, Player, PlayerSetup } from './types';
 import { createUnifiedPartyLayout, MAIN_THREAD_ID } from './partyLayout';
 import { ensurePartyLayout } from './partyMigration';
-import { getScenarioById } from './scenarioBank';
+import { getScenarioById } from './scenarios';
 import { appendChatMessage } from './chatTail';
 import { DEFAULT_NARRATIVE_MODEL } from './modelLabel';
 import { rollAbilitiesForClass } from './abilityGeneration';
@@ -14,6 +14,7 @@ import {
     startingSpells,
     startingSpellSlots
 } from './characterLoadouts';
+import { createExplorationMap } from './explorationMap';
 
 export { appendChatMessage };
 
@@ -77,12 +78,14 @@ export function createInitialDndState(
 
     const opening = scenario?.openingNarration ?? 'Your adventure begins.';
     const memberSlots = players.filter((p) => p.name.trim()).map((p) => p.slotIndex);
+    const explorationMap = createExplorationMap(memberSlots, scenario?.startingLocation);
 
     return {
         scenarioId,
         sheets,
         log: { compressedSummary: '', recentEvents: [] },
         party: createUnifiedPartyLayout(memberSlots),
+        ...(explorationMap ? { explorationMap } : {}),
         chatTail: [
             {
                 id: `dm-open-${now}`,

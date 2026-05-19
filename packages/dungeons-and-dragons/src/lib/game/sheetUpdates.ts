@@ -8,6 +8,14 @@ import { mergeAllGroups, validatePartyLayout } from './partyLayout';
 import { appendChatMessage } from './chatTail';
 import { foldThreadSummariesOnRegroup } from './compressedLog';
 import { mergeVisualEntities } from './visualRegistry';
+import {
+    applyMapUpdate,
+    ensureExplorationMap,
+    shareExplorationAmongSlots,
+    slotsWitnessingThread
+} from './explorationMap';
+import { getScenarioById } from './scenarios';
+import { inferMapUpdate, mergeMapUpdates } from './inferMapUpdate';
 
 function resolveSheetKey(sheets: Record<string, CharacterSheet>, sheetId: string): string | null {
     if (sheets[sheetId]) return sheetId;
@@ -129,11 +137,17 @@ function applySheetDelta(sheet: CharacterSheet, delta: SheetDelta): CharacterShe
     return next;
 }
 
+export interface ApplyBookkeepingOptions {
+    /** DM narrative for this turn — used to infer mapUpdate when the LLM omits it */
+    narrative?: string;
+}
+
 export function applyBookkeepingDiff(
     game: GameRecord,
     diff: BookkeepingDiff,
     now: number,
-    threadId: string
+    threadId: string,
+    options?: ApplyBookkeepingOptions
 ): void {
     const sheets = { ...game.dnd.sheets };
     for (const delta of diff.deltas) {
@@ -162,6 +176,25 @@ export function applyBookkeepingDiff(
         );
     }
 
+    const scenario = getScenarioById(game.dnd.scenarioId);
+    ensureExplorationMap(game, scenario?.startingLocation);
+    if (game.dnd.explorationMap) {
+        const witnessingSlots = slotsWitnessingThread(game, threadId);
+        let mapUpdate = diff.mapUpdate;
+        if (options?.narrative?.trim()) {
+            const inferred = inferMapUpdate({
+                map: game.dnd.explorationMap,
+                narrative: options.narrative,
+                eventTexts: diff.events.map((e) => ({ kind: e.kind, text: e.text })),
+                witnessingSlots
+            });
+            mapUpdate = mergeMapUpdates(mapUpdate, inferred);
+        }
+        if (mapUpdate && (mapUpdate.discover?.length || mapUpdate.move?.length)) {
+            applyMapUpdate(game.dnd.explorationMap, mapUpdate, witnessingSlots);
+        }
+    }
+
     if (diff.partyRegroup && game.dnd.party && game.dnd.party.groups.length > 1) {
         ensureGameParty(game);
         game.dnd.log = foldThreadSummariesOnRegroup(game.dnd.log);
@@ -180,4 +213,14 @@ export function applyBookkeepingDiff(
             text: 'The party regroups.'
         });
     }
+
+    if (diff.partyRegroup && game.dnd.explorationMap) {
+        shareExplorationOnPartyRegroup(game);
+    }
+}
+
+export function shareExplorationOnPartyRegroup(game: GameRecord): void {
+    if (!game.dnd.explorationMap) return;
+    const slotKeys = Object.keys(game.dnd.sheets);
+    shareExplorationAmongSlots(game.dnd.explorationMap, slotKeys);
 }

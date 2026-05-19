@@ -109,6 +109,13 @@ export interface PartyLayout {
     groups: PartyGroup[];
 }
 
+export interface ScenarioStartingLocation {
+    id: string;
+    label: string;
+    x?: number;
+    y?: number;
+}
+
 export interface Scenario {
     id: string;
     title: string;
@@ -117,6 +124,28 @@ export interface Scenario {
     suggestedClasses: string[];
     lorePackId: string;
     recommendedPartySize: number;
+    startingLocation?: ScenarioStartingLocation;
+}
+
+export interface MapLocation {
+    id: string;
+    label: string;
+    x: number;
+    y: number;
+}
+
+export interface MapConnection {
+    from: string;
+    to: string;
+}
+
+export interface ExplorationMap {
+    locations: Record<string, MapLocation>;
+    connections: MapConnection[];
+    /** Slot index (string key) → current location id */
+    positions: Record<string, string>;
+    /** Slot index (string key) → location ids that player has mapped */
+    exploredBySlot: Record<string, string[]>;
 }
 
 export interface PendingImage {
@@ -138,6 +167,7 @@ export interface DndGameState {
     log: EventLog;
     chatTail: ChatMessage[];
     party?: PartyLayout;
+    explorationMap?: ExplorationMap;
     pendingImage?: PendingImage;
     visualRegistry?: Record<string, VisualEntity>;
     pauseVotes?: Record<string, true>;

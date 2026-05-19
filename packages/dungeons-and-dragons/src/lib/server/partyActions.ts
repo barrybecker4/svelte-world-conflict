@@ -12,6 +12,7 @@ import {
 } from '$lib/game/partyLayout';
 import { characterLabelForSlot } from '$lib/game/characterLabel';
 import { foldThreadSummariesOnRegroup } from '$lib/game/compressedLog';
+import { shareExplorationOnPartyRegroup } from '$lib/game/sheetUpdates';
 
 function occupiedSlots(game: GameRecord): number[] {
     return Object.keys(game.dnd.sheets)
@@ -70,6 +71,7 @@ export function applyPartyMerge(
 
     game.dnd.party = mergeGroups(before, playerSlot, withGroupId);
     validatePartyLayout(game.dnd.party, occupiedSlots(game));
+    shareExplorationOnPartyRegroup(game);
 
     const threadId = activeThreadIdForSlot(game.dnd.party, playerSlot);
     const text = `${groupLabel(source, game.dnd.sheets)} joins ${groupLabel(target, game.dnd.sheets)}.`;
@@ -81,6 +83,7 @@ export function applyPartyMergeAll(game: GameRecord): ChatMessage {
     game.dnd.log = foldThreadSummariesOnRegroup(game.dnd.log);
     game.dnd.party = mergeAllGroups(game.dnd.party!, occupiedSlots(game));
     validatePartyLayout(game.dnd.party, occupiedSlots(game));
+    shareExplorationOnPartyRegroup(game);
 
     const threadId = game.dnd.party.groups[0]!.threadId;
     return appendPartySystemMessage(game, threadId, 'The party regroups.');
