@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
+    FIGHTING_STYLES,
+    pickFightingStyle,
     startingInventory,
     startingLanguages,
     startingFeatures,
@@ -37,5 +39,28 @@ describe('characterLoadouts', () => {
 
     it('gives Warlock one pact slot', () => {
         expect(startingSpellSlots('Warlock', 1).byLevel['1']).toEqual({ max: 1, used: 0 });
+    });
+
+    it('assigns a random fighting style to fighters at creation', () => {
+        expect(pickFightingStyle(() => 0)).toBe('Archery');
+        expect(pickFightingStyle(() => 0.99)).toBe('Two-Weapon Fighting');
+
+        const feats = startingFeatures('Fighter', 'Human', () => 0);
+        expect(feats).toContain('Fighting Style: Archery');
+        expect(feats).not.toContain('Fighting Style');
+        expect(feats.some((f) => FIGHTING_STYLES.some((s) => f === `Fighting Style: ${s}`))).toBe(true);
+    });
+
+    it('resolves all choice-based starter features', () => {
+        const rng = () => 0;
+        expect(startingFeatures('Ranger', 'Human', rng)).toEqual(
+            expect.arrayContaining(['Favored Enemy: Aberrations', 'Natural Explorer: Arctic'])
+        );
+        expect(startingFeatures('Rogue', 'Human', rng).some((f) => f.startsWith('Expertise:'))).toBe(
+            true
+        );
+        expect(startingFeatures('Fighter', 'Dragonborn', rng)).toEqual(
+            expect.arrayContaining(['Draconic Ancestry: Black', 'Fighting Style: Archery'])
+        );
     });
 });
