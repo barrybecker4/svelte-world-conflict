@@ -38,6 +38,7 @@
         visibleChatForSlot
     } from '$lib/game/chatVisibility';
     import PartyGroupStatus from '$lib/components/PartyGroupStatus.svelte';
+    import { pcLeveledCastBlockedReason } from '$lib/game/spellSlotBookkeeping';
 
     const storage = createClientStorage({ prefix: 'dnd_' });
     const DISCONNECT_POLL_MS = 8000;
@@ -55,6 +56,7 @@
     let dmError = $state<string | null>(null);
     let bookkeepingError = $state<string | null>(null);
     let sessionWorkerWarning = $state<string | null>(null);
+    let castError = $state<string | null>(null);
     let sceneImageError = $state<string | null>(null);
     let dmTurnStartedAt = $state<number | null>(null);
     let sessionConnected = $state(false);
@@ -130,10 +132,33 @@
             dmError = null;
             bookkeepingError = null;
             sessionWorkerWarning = null;
+            castError = null;
             sceneImageError = null;
             dmPhase = 'queued';
             dmTurnStartedAt = Date.now();
             startDmWatchdog();
+        },
+        onChatRejected: (message, text) => {
+            castError = message;
+            if (game) {
+                game = {
+                    ...game,
+                    dnd: {
+                        ...game.dnd,
+                        chatTail: game.dnd.chatTail.filter(
+                            (m) =>
+                                !(
+                                    m.authorSlot === playerSlot &&
+                                    m.text === text &&
+                                    m.t > Date.now() - 60_000
+                                )
+                        )
+                    }
+                };
+            }
+            if (dmPhase === 'queued') {
+                resetDmUi();
+            }
         },
         onDmStart: (model) => {
             bookkeepingError = null;
@@ -450,6 +475,14 @@
 
     async function handleSend(text: string, kind: 'speech' | 'action' | 'ooc') {
         if (game?.status !== 'ACTIVE') return;
+        castError = null;
+        if (ownSheet && kind !== 'ooc') {
+            const blocked = pcLeveledCastBlockedReason(ownSheet, text);
+            if (blocked) {
+                castError = blocked;
+                return;
+            }
+        }
         if (!sessionConnected) queueLocalPlayerMessage(text, kind);
         session.sendChat(gameId, text, kind);
     }
@@ -539,6 +572,12 @@
             <p class="dm-error shrink-0" role="alert">
                 {dmError}
                 <Button variant="ghost" size="sm" onclick={() => resetDmUi()}>Dismiss</Button>
+            </p>
+        {/if}
+        {#if castError}
+            <p class="bookkeeping-error shrink-0" role="alert">
+                {castError}
+                <Button variant="ghost" size="sm" onclick={() => (castError = null)}>Dismiss</Button>
             </p>
         {/if}
         {#if bookkeepingError}

@@ -4,7 +4,7 @@
     import SheetStatLine from '$lib/components/SheetStatLine.svelte';
     import { abilityEntries } from '$lib/game/abilityLabels';
     import { formatItemLine } from '$lib/game/formatInventory';
-    import { canCastSpell, showsSpellList } from '$lib/game/spellSlots';
+    import { canCastSpell, formatSpellSlotDisplay, showsSpellList } from '$lib/game/spellSlots';
     import SpellNameTooltip from '$lib/components/SpellNameTooltip.svelte';
     import {
         AC_TOOLTIP,
@@ -110,7 +110,9 @@
                 <p class="mt-0.5 text-xs text-stone-500">
                     Slots:
                     {#each Object.entries(sheet.spellSlots.byLevel) as [lvl, slot]}
-                        <span class="mr-2">L{lvl} {slot.used}/{slot.max}</span>
+                        <span class="mr-2" title="{slot.used} used of {slot.max}">
+                            {formatSpellSlotDisplay(lvl, slot)}
+                        </span>
                     {/each}
                 </p>
             {/if}

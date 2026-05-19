@@ -9,6 +9,7 @@ import { parseStructuredResponse } from './parseStructuredResponse';
 import { StructuredLlmParseError } from './structuredLlmDebug';
 import { bookkeepingParseFailureReason } from '../../src/lib/game/bookkeeping';
 import { buildNarrativeUserContent } from '../buildNarrativeUserContent';
+import { runWorkersAi } from './workersAiErrors';
 
 export { DEFAULT_NARRATIVE_MODEL };
 export const DEFAULT_STRUCTURED_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast';
@@ -68,7 +69,7 @@ export class WorkersAIProvider implements LLMProvider {
             historyMessages: req.history.length,
             turnMessages: req.userBatch.length
         });
-        const response = await this.ai.run(this.models.narrative, {
+        const response = await runWorkersAi<Awaited<ReturnType<Ai['run']>>>(this.ai, this.models.narrative, {
             messages: [
                 { role: 'system', content: req.system },
                 { role: 'user', content: userContent }
@@ -114,7 +115,7 @@ export class WorkersAIProvider implements LLMProvider {
     }
 
     async generateStructured<T>(req: StructuredRequest<T>): Promise<T> {
-        const response = await this.ai.run(this.models.structured, {
+        const response = await runWorkersAi<Awaited<ReturnType<Ai['run']>>>(this.ai, this.models.structured, {
             messages: [
                 { role: 'system', content: req.system },
                 {
@@ -143,7 +144,9 @@ export class WorkersAIProvider implements LLMProvider {
     async embed(texts: string[]): Promise<number[][]> {
         const results: number[][] = [];
         for (const text of texts) {
-            const out = await this.ai.run(this.models.embed, { text: [text] });
+            const out = await runWorkersAi<{ data?: number[][] }>(this.ai, this.models.embed, {
+                text: [text]
+            });
             const vec = (out as { data?: number[][] })?.data?.[0];
             if (!vec) throw new Error('Embedding failed');
             results.push(vec);

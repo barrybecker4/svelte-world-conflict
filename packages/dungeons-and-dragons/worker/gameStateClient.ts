@@ -1,4 +1,5 @@
 import type { GameRecord } from '../src/lib/game/types';
+import { repairUntrackedSpellSlotUsage } from '../src/lib/game/spellSlotBookkeeping';
 import type { DndWorkerEnv } from './env';
 import { dndLog, dndWarn } from './dndLog';
 
@@ -18,8 +19,17 @@ export async function loadGame(env: DndWorkerEnv, gameId: string): Promise<GameR
         return null;
     }
     const data = (await res.json()) as { gameRecord?: GameRecord };
-    dndLog(gameId, 'loadGame_ok', { ms: Date.now() - started, status: data.gameRecord?.status });
-    return data.gameRecord ?? null;
+    const game = data.gameRecord ?? null;
+    if (game && repairUntrackedSpellSlotUsage(game.dnd.sheets, game.dnd.chatTail)) {
+        dndWarn(gameId, 'spell_slots_repaired', {});
+        try {
+            await saveGame(env, game, game.lastUpdateAt);
+        } catch {
+            /* repair is best-effort; next GET may retry */
+        }
+    }
+    dndLog(gameId, 'loadGame_ok', { ms: Date.now() - started, status: game?.status });
+    return game;
 }
 
 export async function saveGame(

@@ -1,4 +1,5 @@
 import type { ImageProvider } from './types';
+import { runWorkersAi } from '../llm/workersAiErrors';
 
 const FLUX_MODEL = '@cf/black-forest-labs/flux-1-schnell';
 
@@ -17,7 +18,7 @@ export class WorkersAIImageProvider implements ImageProvider {
             throw new Error('SESSION_PUBLIC_URL must be set on the session worker for scene image URLs');
         }
 
-        const response = (await this.ai.run(FLUX_MODEL, { prompt })) as { image?: string };
+        const response = await runWorkersAi<{ image?: string }>(this.ai, FLUX_MODEL, { prompt });
         if (!response?.image || typeof response.image !== 'string') {
             throw new Error('Workers AI Flux returned no image payload');
         }
