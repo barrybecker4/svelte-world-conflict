@@ -1,4 +1,11 @@
 import type { Item, Spell, SpellSlots } from './types';
+import { resolveStarterFeature } from './featureChoices';
+
+export {
+    FIGHTING_STYLES,
+    pickFightingStyle,
+    type FightingStyle
+} from './featureChoices';
 
 const ADVENTURING_GEAR: Item[] = [
     { id: 'backpack', name: 'Backpack', quantity: 1 },
@@ -192,9 +199,17 @@ export function startingLanguages(race: string): string[] {
     return ['Common', ...extra];
 }
 
-export function startingFeatures(charClass: string, race: string): string[] {
-    const classFeats = CLASS_FEATURES[classKey(charClass)] ?? [];
-    const raceFeats = RACE_FEATURES[classKey(race)] ?? [];
+export function startingFeatures(
+    charClass: string,
+    race: string,
+    rng: () => number = Math.random
+): string[] {
+    const classFeats = (CLASS_FEATURES[classKey(charClass)] ?? []).map((feat) =>
+        resolveStarterFeature(feat, { charClass }, rng)
+    );
+    const raceFeats = (RACE_FEATURES[classKey(race)] ?? []).map((feat) =>
+        resolveStarterFeature(feat, { race }, rng)
+    );
     return [...raceFeats, ...classFeats];
 }
 

@@ -46,7 +46,7 @@ export function createStarterSheet(
         spells: startingSpells(charClass),
         spellSlots: startingSpellSlots(charClass, 1),
         languages: startingLanguages(race),
-        features: startingFeatures(charClass, race),
+        features: startingFeatures(charClass, race, rng),
         conditions: [],
         xp: 0,
         gold: 10,

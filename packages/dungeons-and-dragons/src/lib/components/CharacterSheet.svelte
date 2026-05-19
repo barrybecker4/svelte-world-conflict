@@ -6,6 +6,7 @@
     import { formatItemLine } from '$lib/game/formatInventory';
     import { canCastSpell, formatSpellSlotDisplay, showsSpellList } from '$lib/game/spellSlots';
     import SpellNameTooltip from '$lib/components/SpellNameTooltip.svelte';
+    import FeatureNameTooltip from '$lib/components/FeatureNameTooltip.svelte';
     import {
         AC_TOOLTIP,
         CURRENCY_TOOLTIP,
@@ -153,7 +154,7 @@
             {#if sheet.features?.length}
                 <ul class="mt-0.5 list-inside list-disc space-y-0.5 text-stone-400">
                     {#each sheet.features as feat}
-                        <li>{feat}</li>
+                        <li><FeatureNameTooltip name={feat} /></li>
                     {/each}
                 </ul>
             {/if}
@@ -161,7 +162,7 @@
                 <p class="mt-1 text-xs text-stone-500">Languages</p>
                 <ul class="mt-0.5 list-inside list-disc space-y-0.5 pl-2 text-stone-400">
                     {#each nonCommonLanguages as lang}
-                        <li>{lang}</li>
+                        <li><FeatureNameTooltip name={lang} /></li>
                     {/each}
                 </ul>
             {/if}
