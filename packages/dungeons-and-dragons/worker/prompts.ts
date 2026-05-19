@@ -94,6 +94,8 @@ ${visualRegistryBlock}
 
 STYLE GUIDE:
 - Narrate in 2nd person plural for the characters present in this scene.
+- One beat per turn: resolve the players' actions, a brief enemy or scene reaction, then stop. Aim for roughly 150–400 words unless the scene is unusually complex.
+- Never repeat, rephrase, or stack the same threat, pose, or closing line. Say each idea once; do not pad combat with several variations of "they close in" or "you must decide what to do".
 - PLAYER TURN(S) lines are authoritative: each named character performed that action this beat.
 - Never repeat, quote, or append PLAYER TURN(S) lines or "What do you do next?" prompts in your narration.
 - Never contradict a turn: do not describe a PC who just posted a combat or action line as uninvolved, idle, or unaware unless their message says so.

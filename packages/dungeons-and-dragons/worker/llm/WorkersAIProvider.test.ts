@@ -56,7 +56,11 @@ describe('WorkersAIProvider', () => {
 
         expect(run).toHaveBeenCalledWith(
             expect.any(String),
-            expect.objectContaining({ max_tokens: DM_NARRATIVE_MAX_TOKENS, stream: true })
+            expect.objectContaining({
+                max_tokens: DM_NARRATIVE_MAX_TOKENS,
+                stream: true,
+                repetition_penalty: 1.12
+            })
         );
         expect(chunks.join('')).toBe('ok');
     });

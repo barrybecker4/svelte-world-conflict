@@ -49,6 +49,8 @@ describe('buildDmSystemPrompt', () => {
         const prompt = buildDmSystemPrompt(game, []);
         expect(prompt).toContain('PLAYER TURN(S) lines are authoritative');
         expect(prompt).toContain('Never contradict a turn');
+        expect(prompt).toContain('One beat per turn');
+        expect(prompt).toContain('Never repeat, rephrase, or stack');
     });
 
     it('excludes other groups events from prompt when split', () => {
