@@ -11,6 +11,7 @@ import {
 import { formatPlayerTurnsForBookkeeping } from './formatChatForLlm';
 import type { ChatMessage } from '../src/lib/game/types';
 import { formatSpellSlotForPrompt } from '../src/lib/game/spellSlots';
+import { formatVisualRegistryForPrompt } from '../src/lib/game/visualRegistry';
 
 export interface DmPromptContext {
     threadId: string;
@@ -67,6 +68,7 @@ export function buildDmSystemPrompt(
             ? buildCompressedHistoryForPrompt(game.dnd.log, historyThreadIds)
             : game.dnd.log.compressedSummary || '(none yet)';
     const ruleText = rules.map((r) => `[SRD §${r.section}]\n${r.text}`).join('\n\n');
+    const visualRegistryBlock = formatVisualRegistryForPrompt(game.dnd.visualRegistry);
 
     return `You are the Dungeon Master for an AD&D-style adventure using the D&D 5e SRD ruleset.
 
@@ -87,6 +89,9 @@ ${elsewhereBlock}
 RELEVANT RULES (cite sparingly; do not paste verbatim):
 ${ruleText || '(use general 5e knowledge)'}
 
+VISUAL REGISTRY (reuse these exact appearances in narration and IMAGE prompts; do not contradict):
+${visualRegistryBlock}
+
 STYLE GUIDE:
 - Narrate in 2nd person plural for the characters present in this scene.
 - PLAYER TURN(S) lines are authoritative: each named character performed that action this beat.
@@ -97,7 +102,7 @@ STYLE GUIDE:
 - When players describe different destinations or tasks for different PCs (e.g. one goes east, another west), narrate each group's scene separately; the table splits into private groups automatically.
 - When split groups reunite at a rendezvous and wait for each other, narrate the reunion; bookkeeping may set partyRegroup.
 - Resolve obvious dice rolls yourself; surface dramatic rolls explicitly.
-- When the scene clearly changes (new location, dramatic combat, important NPC reveal), end with a JSON tag on its own line using exact format: <IMAGE>{"prompt":"your scene description here"}</IMAGE> (valid JSON, double quotes around prompt).
+- When the scene clearly changes (new location, dramatic combat, important NPC reveal), end with a JSON tag on its own line using exact format: <IMAGE>{"prompt":"your scene description here"}</IMAGE> (valid JSON, double quotes around prompt). The IMAGE prompt should describe composition and action (pose, lighting, location)—not reinvent creature looks already in VISUAL REGISTRY. Refer to PCs by name; the system adds their race and class. On first introduction of a recurring creature or NPC, include a vivid physical description in the narrative so bookkeeping can lock their appearance.
 - Never modify character sheets in prose; the system handles bookkeeping.
 
 ECONOMY (5e SRD–style; state prices clearly when money changes hands):
@@ -139,7 +144,8 @@ Rules:
 - When a PC pays, is charged, spends, receives payment, or loots coin, include goldAdd and/or silverAdd on that sheetId (negative for spending). Use the CURRENT SHEETS currency totals to compute the change. Prefer goldAdd/silverAdd over setting gold/silver unless correcting a total.
 - Event text must not state mechanical numbers (HP, spell slots, XP, remaining gold) unless the same change appears in deltas.
 - Only include deltas that actually changed.
-- When the narrative has split groups reunite at a shared location (rendezvous, fork, meeting point), set partyRegroup: true.`;
+- When the narrative has split groups reunite at a shared location (rendezvous, fork, meeting point), set partyRegroup: true.
+- visualEntities: when a new named creature or NPC appears with physical detail, add { "id": "stable-slug", "label": "Display Name", "appearance": "1-3 sentences, visual only" }. Reuse the same id for the same type across turns (e.g. all goblin scouts share "goblin-scout" unless individuals are distinguished). Do not re-send entries already in CURRENT VISUAL REGISTRY unless their look clearly changed (injury, disguise, polymorph)—then send the same id with updated appearance.`;
 }
 
 function formatSheetSnapshot(game: GameRecord): string {
@@ -168,7 +174,8 @@ export function buildBookkeepingUser(
     game: GameRecord
 ): string {
     const sheetsBlock = formatSheetSnapshot(game);
-    return `Narrative:\n"""${narrative}"""\n\nPlayer turns:\n"""${playerTurns}"""\n\nCURRENT SHEETS (use sheetId as the quoted slot key, e.g. "0"):\n${sheetsBlock || '(none)'}`;
+    const visualBlock = formatVisualRegistryForPrompt(game.dnd.visualRegistry);
+    return `Narrative:\n"""${narrative}"""\n\nPlayer turns:\n"""${playerTurns}"""\n\nCURRENT SHEETS (use sheetId as the quoted slot key, e.g. "0"):\n${sheetsBlock || '(none)'}\n\nCURRENT VISUAL REGISTRY:\n${visualBlock}`;
 }
 
 export function buildBookkeepingUserFromBatch(
@@ -180,5 +187,5 @@ export function buildBookkeepingUserFromBatch(
     return buildBookkeepingUser(narrative, playerTurns, game);
 }
 
-export const BOOKKEEPING_SCHEMA_HINT = `Schema: { "deltas": [{ "sheetId": string (player slot index, e.g. "0"), "hp"?: { "current"?: number, "max"?: number }, "inventoryAdd"?: [{ "id": string, "name": string, "quantity"?: number }], "inventoryRemove"?: [itemId], "conditionAdd"?: [string], "conditionRemove"?: [string], "xp"?: number, "xpAdd"?: number, "gold"?: number, "goldAdd"?: number, "silver"?: number, "silverAdd"?: number, "notesAppend"?: string, "spellSlotUse"?: { "level": number, "count"?: number }, "longRest"?: boolean, "spellAdd"?: [{ "id": string, "name": string, "level": number }], "spellRemove"?: [spellId], "languageAdd"?: [string], "languageRemove"?: [string], "featureAdd"?: [string], "featureRemove"?: [string] }], "events": [{ "kind": "combat"|"discovery"|"social"|"travel"|"loot", "text": string, "actors": [string] }], "compressNow"?: boolean, "partyRegroup"?: boolean }
-Rules: Use specific inventory item ids/names when looting, buying, consuming, or losing gear. REQUIRED: every HP change in narrative -> hp delta for that sheetId. REQUIRED: when a PC (sheetId) casts a leveled spell in narrative or player turns -> spellSlotUse for that sheetId only (not NPCs; not cantrips). REQUIRED: when experience is awarded (combat, treasure, traps, puzzles, etc.) -> xpAdd per participating sheetId (low-level foes ~25-50 XP each split among party; puzzles/traps ~25-100). REQUIRED: when a PC pays, is charged, spends coin, receives payment, or loots money -> goldAdd and/or silverAdd on that sheetId (negative for spending; use CURRENT SHEETS currency to get the right sign). Prefer goldAdd/silverAdd; use gold/silver only to set a corrected total. On long rest set longRest: true. Do not put HP, slot counts, XP, or remaining gold in event text unless reflected in deltas. Only include deltas that actually changed.`;
+export const BOOKKEEPING_SCHEMA_HINT = `Schema: { "deltas": [{ "sheetId": string (player slot index, e.g. "0"), "hp"?: { "current"?: number, "max"?: number }, "inventoryAdd"?: [{ "id": string, "name": string, "quantity"?: number }], "inventoryRemove"?: [itemId], "conditionAdd"?: [string], "conditionRemove"?: [string], "xp"?: number, "xpAdd"?: number, "gold"?: number, "goldAdd"?: number, "silver"?: number, "silverAdd"?: number, "notesAppend"?: string, "spellSlotUse"?: { "level": number, "count"?: number }, "longRest"?: boolean, "spellAdd"?: [{ "id": string, "name": string, "level": number }], "spellRemove"?: [spellId], "languageAdd"?: [string], "languageRemove"?: [string], "featureAdd"?: [string], "featureRemove"?: [string] }], "events": [{ "kind": "combat"|"discovery"|"social"|"travel"|"loot", "text": string, "actors": [string] }], "visualEntities"?: [{ "id": string, "label": string, "appearance": string }], "compressNow"?: boolean, "partyRegroup"?: boolean }
+Rules: Use specific inventory item ids/names when looting, buying, consuming, or losing gear. REQUIRED: every HP change in narrative -> hp delta for that sheetId. REQUIRED: when a PC (sheetId) casts a leveled spell in narrative or player turns -> spellSlotUse for that sheetId only (not NPCs; not cantrips). REQUIRED: when experience is awarded (combat, treasure, traps, puzzles, etc.) -> xpAdd per participating sheetId (low-level foes ~25-50 XP each split among party; puzzles/traps ~25-100). REQUIRED: when a PC pays, is charged, spends coin, receives payment, or loots money -> goldAdd and/or silverAdd on that sheetId (negative for spending; use CURRENT SHEETS currency to get the right sign). Prefer goldAdd/silverAdd; use gold/silver only to set a corrected total. On long rest set longRest: true. Do not put HP, slot counts, XP, or remaining gold in event text unless reflected in deltas. Only include deltas that actually changed. visualEntities: add new creatures/NPCs with visual detail; reuse ids from CURRENT VISUAL REGISTRY; only update appearance when look clearly changed.`;

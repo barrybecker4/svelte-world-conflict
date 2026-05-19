@@ -1,0 +1,81 @@
+import { describe, it, expect } from 'vitest';
+import type { GameRecord } from '../src/lib/game/types';
+import { buildSceneImagePrompt } from './buildSceneImagePrompt';
+
+function minimalGame(): GameRecord {
+    return {
+        gameId: 'g',
+        status: 'ACTIVE',
+        hostSlotIndex: 0,
+        maxPlayers: 2,
+        players: [{ slotIndex: 0, name: 'P', color: '#f00' }],
+        dnd: {
+            scenarioId: 'sunless-citadel',
+            sheets: {
+                '0': {
+                    id: 's0',
+                    ownerSlot: 0,
+                    name: 'Barry',
+                    class: 'Fighter',
+                    race: 'Dwarf',
+                    gender: 'Male',
+                    level: 1,
+                    hp: { current: 10, max: 10 },
+                    ac: 14,
+                    abilities: { STR: 14, DEX: 10, CON: 12, INT: 10, WIS: 10, CHA: 10 },
+                    savingThrows: [],
+                    skills: [],
+                    inventory: [],
+                    spells: [],
+                    spellSlots: { byLevel: {} },
+                    languages: ['Common'],
+                    features: [],
+                    conditions: [],
+                    xp: 0,
+                    gold: 0,
+                    notes: ''
+                }
+            },
+            log: { compressedSummary: '', recentEvents: [] },
+            visualRegistry: {
+                'goblin-scout': {
+                    id: 'goblin-scout',
+                    label: 'Goblin scout',
+                    appearance: 'Small green humanoid in rusted leather armor.'
+                },
+                dragon: {
+                    id: 'dragon',
+                    label: 'Ancient red dragon',
+                    appearance: 'Massive crimson wyrm.'
+                }
+            },
+            chatTail: []
+        },
+        createdAt: Date.now()
+    };
+}
+
+describe('buildSceneImagePrompt', () => {
+    it('includes style prefix and scene', () => {
+        const prompt = buildSceneImagePrompt(minimalGame(), 'Torchlit cave entrance', [0]);
+        expect(prompt).toContain('Fantasy tabletop illustration');
+        expect(prompt).toContain('Torchlit cave entrance');
+    });
+
+    it('includes present PC race and class', () => {
+        const prompt = buildSceneImagePrompt(minimalGame(), 'Combat on the bridge', [0]);
+        expect(prompt).toContain('Barry:');
+        expect(prompt).toContain('Dwarf');
+        expect(prompt).toContain('Fighter');
+    });
+
+    it('injects matching registry entities only', () => {
+        const prompt = buildSceneImagePrompt(
+            minimalGame(),
+            'Goblin scouts ambush the party on the bridge',
+            [0]
+        );
+        expect(prompt).toContain('Small green humanoid in rusted leather armor');
+        expect(prompt).not.toContain('Massive crimson wyrm');
+    });
+});

@@ -83,6 +83,40 @@ describe('bookkeeping', () => {
         expect(game.dnd.sheets['0']?.spellSlots.byLevel['1']?.used).toBe(0);
     });
 
+    it('parses visualEntities', () => {
+        const diff = parseBookkeepingDiff({
+            deltas: [],
+            events: [],
+            visualEntities: [
+                {
+                    id: 'goblin-scout',
+                    label: 'Goblin scout',
+                    appearance: 'Small green humanoid in rusted leather.'
+                }
+            ]
+        });
+        expect(diff).not.toBeNull();
+        expect(diff!.visualEntities).toHaveLength(1);
+        expect(diff!.visualEntities![0]!.id).toBe('goblin-scout');
+    });
+
+    it('merges visualEntities into game state', () => {
+        const game = minimalGame();
+        const diff = parseBookkeepingDiff({
+            deltas: [],
+            events: [],
+            visualEntities: [
+                {
+                    id: 'kobold',
+                    label: 'Kobold',
+                    appearance: 'Small reptilian humanoid with a crude spear.'
+                }
+            ]
+        });
+        applyBookkeepingDiff(game, diff!, Date.now(), 'main');
+        expect(game.dnd.visualRegistry?.kobold?.appearance).toContain('reptilian');
+    });
+
     it('coerces numeric sheetId and string actors', () => {
         const diff = parseBookkeepingDiff({
             deltas: [{ sheetId: 0, hp: { current: '8' } }],
