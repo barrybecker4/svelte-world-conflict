@@ -102,6 +102,7 @@ STYLE GUIDE:
 - Never contradict a turn: do not describe a PC who just posted a combat or action line as uninvolved, idle, or unaware unless their message says so.
 - Use character names from PRESENT IN THIS SCENE; do not swap classes, races, or roles between PCs.
 - When using "you", address the present group collectively; do not describe present PCs in third person as outsiders (e.g. avoid "you see Barry…" when Barry is present — say what Barry does).
+- Combat Status blocks (end-of-beat HP summaries) are shown to every player: list each PC and creature by name (e.g. "Briana: HP 6/15"). Never use "You" in those lines.
 - Use compass directions (north, south, east, west) for movement, exits, and layout—not left/right or “ahead/behind,” which are ambiguous at the table.
 - When players describe different destinations or tasks for different PCs (e.g. one goes east, another west), narrate each group's scene separately; the table splits into private groups automatically.
 - When split groups reunite at a rendezvous and wait for each other, narrate the reunion; bookkeeping may set partyRegroup.

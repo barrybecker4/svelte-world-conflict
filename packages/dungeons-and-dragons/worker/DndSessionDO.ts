@@ -46,6 +46,7 @@ import { applyImplicitPartyFromPlayerBatch } from '../src/lib/game/party/applyIm
 import { normalizeUserBatchForDmTurn } from '../src/lib/game/chat/normalizeUserBatch';
 import { connectPlayerSlot, getSlotClaim, setSlotConnected } from '../src/lib/game/player/slotClaims';
 import { stripLeakedPlayerTurnBlock } from './stripLeakedPlayerTurnBlock';
+import { normalizeSharedCombatLog } from './normalizeSharedCombatLog';
 import { trimRepetitiveNarrative } from './trimRepetitiveNarrative';
 import { buildSceneImagePrompt } from './buildSceneImagePrompt';
 
@@ -393,7 +394,15 @@ export class DndSessionDO {
         );
 
         const { clean, prompt } = parseImageTag(narrative);
-        narrative = trimRepetitiveNarrative(stripLeakedPlayerTurnBlock(clean));
+        const recentPlayerSlots = userBatch
+            .filter((m) => m.authorSlot !== 'DM')
+            .map((m) => m.authorSlot);
+        narrative = normalizeSharedCombatLog(
+            trimRepetitiveNarrative(stripLeakedPlayerTurnBlock(clean)),
+            game.dnd.sheets,
+            presentSlots,
+            recentPlayerSlots
+        );
         const dmMsg: ChatMessage = {
             id: crypto.randomUUID(),
             t: Date.now(),
