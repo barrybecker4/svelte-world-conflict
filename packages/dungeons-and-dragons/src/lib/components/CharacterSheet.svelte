@@ -17,9 +17,10 @@
     interface Props {
         sheet: CharacterSheet;
         emphasized?: boolean;
+        fixedWidth?: boolean;
     }
 
-    let { sheet, emphasized = false }: Props = $props();
+    let { sheet, emphasized = false, fixedWidth = false }: Props = $props();
 
     const abilities = $derived(abilityEntries(sheet.abilities));
     const subtitle = $derived(
@@ -43,7 +44,7 @@
 <div
     class="rounded-lg border p-3 text-sm {emphasized
         ? 'border-amber-700/60 bg-amber-950/20'
-        : 'border-stone-700 bg-stone-900/60'}"
+        : 'border-stone-700 bg-stone-900/60'} {fixedWidth ? 'sheet-fixed-width' : ''}"
 >
     <div class="flex items-start gap-2">
         <div class="min-w-0 flex-1">
@@ -176,3 +177,11 @@
         <p class="mt-2 text-xs italic text-stone-500">{sheet.notes}</p>
     {/if}
 </div>
+
+<style>
+    .sheet-fixed-width {
+        width: 280px;
+        max-width: 280px;
+        box-sizing: border-box;
+    }
+</style>
