@@ -1,5 +1,8 @@
 import { xpProgressTooltip } from './xpProgress';
 
+export const LEVEL_TOOLTIP =
+    'Character level. Sets hit dice, spell slots, and features gained as you earn XP.';
+
 export const HP_TOOLTIP =
     'Hit Points (HP). Your current health versus your maximum. At 0 HP you fall unconscious and begin making death saves.';
 

@@ -11,6 +11,7 @@
         AC_TOOLTIP,
         CURRENCY_TOOLTIP,
         HP_TOOLTIP,
+        LEVEL_TOOLTIP,
         xpStatTooltip
     } from '$lib/game/sheet/sheetStatTooltips';
 
@@ -26,6 +27,7 @@
     const subtitle = $derived(
         [sheet.race, sheet.class, sheet.gender ?? 'Male'].join(' • ')
     );
+    const levelValue = $derived(String(sheet.level));
     const currencyValue = $derived(`${sheet.gold} Gp • ${sheet.silver ?? 0} Sp`);
     const hpValue = $derived(`${sheet.hp.current}/${sheet.hp.max}`);
     const xpValue = $derived(String(sheet.xp ?? 0));
@@ -62,6 +64,7 @@
 
     <div class="mt-2 grid grid-cols-2 gap-3">
         <ul class="space-y-0.5">
+            <SheetStatLine label="Level" value={levelValue} tooltip={LEVEL_TOOLTIP} />
             <SheetStatLine label="HP" value={hpValue} tooltip={HP_TOOLTIP} />
             <SheetStatLine label="AC" value={String(sheet.ac)} tooltip={AC_TOOLTIP} />
             <SheetStatLine label="XP" value={xpValue} tooltip={xpTooltip} />
