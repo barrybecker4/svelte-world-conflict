@@ -8,32 +8,140 @@
     }
 
     let { sheets, ownSlot }: Props = $props();
-    let expanded = $state(false);
 
-    const others = $derived(
-        Object.entries(sheets).filter(([slot]) => parseInt(slot, 10) !== ownSlot)
+    const sheetEntries = $derived(
+        Object.entries(sheets)
+            .map(([slot, sheet]) => ({ slot: parseInt(slot, 10), sheet }))
+            .sort((a, b) => a.slot - b.slot)
     );
+
+    let activeSlot = $state<number | null>(null);
+
+    $effect(() => {
+        activeSlot = ownSlot;
+    });
+
+    $effect(() => {
+        const entries = sheetEntries;
+        if (entries.length === 0) return;
+        if (!entries.some((e) => e.slot === activeSlot)) {
+            activeSlot = entries.some((e) => e.slot === ownSlot) ? ownSlot : entries[0].slot;
+        }
+    });
+
+    const activeSheet = $derived(sheetEntries.find((e) => e.slot === activeSlot)?.sheet ?? null);
+    const showTabs = $derived(sheetEntries.length > 1);
+
+    function tabId(slot: number): string {
+        return `party-sheet-tab-${slot}`;
+    }
+
+    function panelId(slot: number): string {
+        return `party-sheet-panel-${slot}`;
+    }
 </script>
 
-{#if others.length > 0}
-    <div class="party-sheets-toggle rounded-lg border border-stone-700">
-        <button
-            type="button"
-            class="w-full px-3 py-2 text-left text-sm font-medium text-stone-300 hover:bg-stone-800"
-            onclick={() => (expanded = !expanded)}
+{#if activeSheet}
+    <div class="party-sheets">
+        {#if showTabs}
+            <div class="tab-list" role="tablist" aria-label="Character sheets">
+                {#each sheetEntries as { slot, sheet } (sheet.id)}
+                    {@const isOwn = slot === ownSlot}
+                    {@const selected = slot === activeSlot}
+                    <button
+                        type="button"
+                        role="tab"
+                        id={tabId(slot)}
+                        aria-selected={selected}
+                        aria-controls={panelId(slot)}
+                        class="tab-btn"
+                        class:active={selected}
+                        class:own={isOwn}
+                        onclick={() => (activeSlot = slot)}
+                    >
+                        {sheet.name}
+                        {#if isOwn}
+                            <span class="sr-only"> (you)</span>
+                        {/if}
+                    </button>
+                {/each}
+            </div>
+        {/if}
+        <div
+            id={panelId(activeSlot)}
+            role="tabpanel"
+            aria-labelledby={showTabs ? tabId(activeSlot) : undefined}
+            class="tab-panel"
         >
-            Party sheets ({others.length}) {expanded ? '▼' : '▶'}
-        </button>
+            <CharacterSheetView
+                sheet={activeSheet}
+                emphasized={activeSlot === ownSlot}
+                fixedWidth
+            />
+        </div>
     </div>
-    {#if expanded}
-        {#each others as [, sheet] (sheet.id)}
-            <CharacterSheetView {sheet} fixedWidth />
-        {/each}
-    {/if}
 {/if}
 
 <style>
-    .party-sheets-toggle {
-        grid-column: 1 / -1;
+    .party-sheets {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        min-width: 0;
+    }
+
+    .tab-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+        border-bottom: 1px solid #44403c;
+        padding-bottom: 0.25rem;
+    }
+
+    .tab-btn {
+        max-width: 8rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        border-radius: 0.375rem 0.375rem 0 0;
+        border: 1px solid transparent;
+        border-bottom: none;
+        padding: 0.35rem 0.6rem;
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: #a8a29e;
+        background: transparent;
+        cursor: pointer;
+    }
+
+    .tab-btn:hover {
+        color: #e7e5e4;
+        background: rgba(41, 37, 36, 0.6);
+    }
+
+    .tab-btn.active {
+        color: #fde68a;
+        border-color: #44403c;
+        background: rgba(41, 37, 36, 0.8);
+    }
+
+    .tab-btn.own.active {
+        border-color: rgba(180, 83, 9, 0.5);
+    }
+
+    .tab-panel {
+        min-width: 0;
+    }
+
+    .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
     }
 </style>

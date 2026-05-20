@@ -228,7 +228,7 @@
 </script>
 
 {#if map && view}
-    <div class="map-panel flex min-h-0 flex-1 flex-col rounded-lg border border-stone-700 bg-stone-900/60 p-2">
+    <div class="map-panel w-full shrink-0 rounded-lg border border-stone-700 bg-stone-900/60 p-2">
         <div class="mb-1 flex flex-wrap items-center justify-between gap-1">
             <p class="text-xs font-medium text-amber-100/90">Explored map</p>
             {#if view.locations.length > 0}
@@ -244,9 +244,10 @@
         {:else}
             <div
                 bind:this={mapContainerEl}
-                class="map-viewport relative min-h-52 w-full flex-1 cursor-grab touch-none overflow-hidden rounded border border-stone-800 bg-[#0c0a09] {dragging
+                class="map-viewport relative cursor-grab touch-none overflow-hidden rounded border border-stone-800 bg-[#0c0a09] {dragging
                     ? 'cursor-grabbing'
                     : ''}"
+                style:aspect-ratio="{mapPixelW} / {mapPixelH}"
                 role="img"
                 aria-label="Exploration map"
                 onwheel={onWheel}
@@ -271,3 +272,9 @@
         {/if}
     </div>
 {/if}
+
+<style>
+    .map-viewport {
+        width: 100%;
+    }
+</style>

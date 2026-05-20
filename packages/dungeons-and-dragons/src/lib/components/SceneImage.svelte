@@ -69,10 +69,9 @@
             bind:this={imgEl}
             src={url}
             {alt}
-            class="scene-image w-full rounded-lg border border-stone-700 object-contain {canExpand
+            class="scene-image w-full rounded-lg border border-stone-700 {canExpand
                 ? 'cursor-zoom-in'
                 : ''}"
-            style:max-height="min(50vh, 640px)"
             onload={onLoad}
         />
     </div>
@@ -105,6 +104,7 @@
 <style>
     .scene-image {
         height: auto;
+        width: 100%;
         display: block;
     }
     .scene-preview-backdrop {
