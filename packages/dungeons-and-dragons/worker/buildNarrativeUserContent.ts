@@ -1,3 +1,4 @@
+import { formatResolvedRollsForPrompt } from '../src/lib/game/dice/resolveRolls';
 import type { NarrativeRequest } from './llm/types';
 import { formatChatMessageForLlm } from './formatChatForLlm';
 
@@ -6,5 +7,8 @@ export function buildNarrativeUserContent(req: NarrativeRequest): string {
     const format = (m: (typeof req.history)[0]) => formatChatMessageForLlm(m, req.sheets);
     const history = req.history.map(format).join('\n');
     const batch = req.userBatch.map(format).join('\n');
-    return `RELEVANT RULES:\n${rules}\n\nRECENT CHAT:\n${history}\n\nPLAYER TURN(S):\n${batch}`;
+    const rollsBlock = req.resolvedRolls?.length
+        ? `\n\n${formatResolvedRollsForPrompt(req.resolvedRolls)}`
+        : '';
+    return `RELEVANT RULES:\n${rules}\n\nRECENT CHAT:\n${history}\n\nPLAYER TURN(S):\n${batch}${rollsBlock}`;
 }

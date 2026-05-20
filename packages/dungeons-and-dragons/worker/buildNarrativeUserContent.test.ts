@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { buildNarrativeUserContent } from './buildNarrativeUserContent';
+import type { NarrativeRequest } from './llm/types';
+
+const baseReq: NarrativeRequest = {
+    system: '',
+    rules: [],
+    history: [],
+    userBatch: [{ id: '1', t: 0, authorSlot: 0, kind: 'action', text: 'I attack' }],
+    sheets: {}
+};
+
+describe('buildNarrativeUserContent', () => {
+    it('includes SERVER ROLLS when resolvedRolls provided', () => {
+        const content = buildNarrativeUserContent({
+            ...baseReq,
+            resolvedRolls: [
+                {
+                    id: 'r1',
+                    label: 'Briana attack',
+                    kind: 'attack',
+                    natural: 14,
+                    modifier: 5,
+                    total: 19,
+                    hit: true
+                }
+            ]
+        });
+        expect(content).toContain('SERVER ROLLS');
+        expect(content).toContain('d20 14');
+        expect(content).toContain('(hit)');
+    });
+
+    it('omits SERVER ROLLS when none resolved', () => {
+        const content = buildNarrativeUserContent(baseReq);
+        expect(content).not.toContain('SERVER ROLLS');
+    });
+});

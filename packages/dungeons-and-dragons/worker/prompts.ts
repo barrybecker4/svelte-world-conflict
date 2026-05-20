@@ -19,6 +19,8 @@ import { formatExplorationMapForPrompt } from '../src/lib/game/map/explorationMa
 export interface DmPromptContext {
     threadId: string;
     presentSlots: number[];
+    /** True when every player message this beat is OOC Ask. */
+    oocOnlyBeat?: boolean;
 }
 
 function formatSheetLine(s: CharacterSheet): string {
@@ -75,8 +77,17 @@ export function buildDmSystemPrompt(
     const ruleText = rules.map((r) => `[SRD §${r.section}]\n${r.text}`).join('\n\n');
     const visualRegistryBlock = formatVisualRegistryForPrompt(game.dnd.visualRegistry);
 
-    return `You are the Dungeon Master for an AD&D-style adventure using the D&D 5e SRD ruleset.
+    const oocBlock = ctx?.oocOnlyBeat
+        ? `
+OOC BEAT (out-of-character — not an in-fiction action beat):
+- Answer the player's rules or table question directly in one short beat. Do not narrate combat, enemy turns, or new scene action.
+- For level advancement: use each PC's XP and level from PRESENT IN THIS SCENE (5e thresholds: level 2 = 300 XP total, level 3 = 900, level 4 = 2700). If XP qualifies, confirm they may advance and summarize key gains; state the new level so bookkeeping can sync the sheet.
+- Do not invent or repeat dice results; there are no SERVER ROLLS this beat. Never post a dice list.
+`
+        : '';
 
+    return `You are the Dungeon Master for an AD&D-style adventure using the D&D 5e SRD ruleset.
+${oocBlock}
 SCENARIO: ${scenario?.systemPromptIntro ?? 'A classic fantasy adventure.'}
 
 COMPRESSED HISTORY:
@@ -112,7 +123,8 @@ STYLE GUIDE:
 - Use compass directions (north, south, east, west) for movement, exits, and layout—not left/right or “ahead/behind,” which are ambiguous at the table.
 - When players describe different destinations or tasks for different PCs (e.g. one goes east, another west), narrate each group's scene separately; the table splits into private groups automatically.
 - When split groups reunite at a rendezvous and wait for each other, narrate the reunion; bookkeeping may set partyRegroup.
-- Resolve obvious dice rolls yourself; surface dramatic rolls explicitly.
+- When SERVER ROLLS are provided (only for this beat's needed checks—usually a PC Attack that attacks), weave those exact results into the story in prose. Never invent different d20 values; never print a separate dice list, bullet list of rolls, or "Dice:" block.
+- When no SERVER ROLLS are provided, describe outcomes without stating specific d20 values. Do not resolve checks that require dice unless the fiction can stay vague; saves, skills, and NPC attacks stay narrative unless server rolls were supplied.
 - When the scene clearly changes (new location, dramatic combat, important NPC reveal), end with a JSON tag on its own line using exact format: <IMAGE>{"prompt":"your scene description here"}</IMAGE> (valid JSON, double quotes around prompt). The IMAGE prompt should describe composition, action, pose, lighting, location, and intensity (bloody fights may show blood, wounds, visceral detail)—not reinvent PC or creature looks already in VISUAL REGISTRY. Refer to PCs by name; locked pc-{slot} appearances are added automatically. On first introduction of a recurring creature or NPC, include a vivid physical description in the narrative so bookkeeping can lock their appearance.
 - Never modify character sheets in prose; the system handles bookkeeping.
 
@@ -157,6 +169,7 @@ Rules:
 - Event actors and narrative references should use PC character names, not "you".
 - Only include deltas that actually changed.
 - When the narrative has split groups reunite at a shared location (rendezvous, fork, meeting point), set partyRegroup: true.
+- When a player OOC turn asks to level up and CURRENT SHEETS shows enough XP for the next level, and the narrative confirms advancement, set level to the new value on that sheetId and increase hp.max per 5e (do not award XP again).
 - visualEntities: when a new named creature or NPC appears with physical detail, add { "id": "stable-slug", "label": "Display Name", "appearance": "1-3 sentences, visual only" }. Reuse the same id for the same type across turns (e.g. all goblin scouts share "goblin-scout" unless individuals are distinguished). Do not re-send entries already in CURRENT VISUAL REGISTRY unless their look clearly changed (injury, disguise, polymorph)—then send the same id with updated appearance.
 - mapUpdate REQUIRED when the scene location changes: if the party enters a new room, hall, corridor, passage, cave, chamber, or outdoor area, include mapUpdate.discover with stable kebab-case id, short label (e.g. "Upper Hall"), connectFrom (id of the place they left), and connectDirection ("n"|"s"|"e"|"w") matching how they exited (e.g. west door -> "w"). Omit x/y. Never send 0,0. When PCs move along a corridor or into a known mapped place, add mapUpdate.move for every witnessing sheetId to that location's id. When enemies are present in a mapped room, add mapUpdate.present with entityId, label, locationId, and count. When a door opens or closes, add mapUpdate.doorStates with from, to, and open. When the scene has a major fixed feature (ravine/chasm through the room, massive tree, pool/stream, stone stairs), add mapUpdate.landmarks with locationId, kind ("ravine"|"tree"|"water"|"stairs"), and orientation "ns"|"ew" for linear features. Reuse ids from CURRENT EXPLORATION MAP.`;
 }
@@ -201,5 +214,5 @@ export function buildBookkeepingUserFromBatch(
     return buildBookkeepingUser(narrative, playerTurns, game);
 }
 
-export const BOOKKEEPING_SCHEMA_HINT = `Schema: { "deltas": [{ "sheetId": string (player slot index, e.g. "0"), "hp"?: { "current"?: number, "max"?: number }, "inventoryAdd"?: [{ "id": string, "name": string, "quantity"?: number }], "inventoryRemove"?: [itemId], "conditionAdd"?: [string], "conditionRemove"?: [string], "xp"?: number, "xpAdd"?: number, "gold"?: number, "goldAdd"?: number, "silver"?: number, "silverAdd"?: number, "notesAppend"?: string, "spellSlotUse"?: { "level": number, "count"?: number }, "longRest"?: boolean, "spellAdd"?: [{ "id": string, "name": string, "level": number }], "spellRemove"?: [spellId], "languageAdd"?: [string], "languageRemove"?: [string], "featureAdd"?: [string], "featureRemove"?: [string] }], "events": [{ "kind": "combat"|"discovery"|"social"|"travel"|"loot", "text": string, "actors": [string] }], "visualEntities"?: [{ "id": string, "label": string, "appearance": string }], "mapUpdate"?: { "discover"?: [{ "id": string, "label": string, "x"?: number, "y"?: number, "connectFrom"?: string, "connectDirection"?: "n"|"s"|"e"|"w" }], "move"?: [{ "slot": string, "locationId": string }], "doorStates"?: [{ "from": string, "to": string, "open": boolean }], "present"?: [{ "entityId": string, "label": string, "locationId": string, "count"?: number }], "clearPresent"?: [entityId], "landmarks"?: [{ "locationId": string, "kind": "ravine"|"tree"|"water"|"stairs", "orientation"?: "ns"|"ew" }] }, "compressNow"?: boolean, "partyRegroup"?: boolean }
+export const BOOKKEEPING_SCHEMA_HINT = `Schema: { "deltas": [{ "sheetId": string (player slot index, e.g. "0"), "hp"?: { "current"?: number, "max"?: number }, "level"?: number, "inventoryAdd"?: [{ "id": string, "name": string, "quantity"?: number }], "inventoryRemove"?: [itemId], "conditionAdd"?: [string], "conditionRemove"?: [string], "xp"?: number, "xpAdd"?: number, "gold"?: number, "goldAdd"?: number, "silver"?: number, "silverAdd"?: number, "notesAppend"?: string, "spellSlotUse"?: { "level": number, "count"?: number }, "longRest"?: boolean, "spellAdd"?: [{ "id": string, "name": string, "level": number }], "spellRemove"?: [spellId], "languageAdd"?: [string], "languageRemove"?: [string], "featureAdd"?: [string], "featureRemove"?: [string] }], "events": [{ "kind": "combat"|"discovery"|"social"|"travel"|"loot", "text": string, "actors": [string] }], "visualEntities"?: [{ "id": string, "label": string, "appearance": string }], "mapUpdate"?: { "discover"?: [{ "id": string, "label": string, "x"?: number, "y"?: number, "connectFrom"?: string, "connectDirection"?: "n"|"s"|"e"|"w" }], "move"?: [{ "slot": string, "locationId": string }], "doorStates"?: [{ "from": string, "to": string, "open": boolean }], "present"?: [{ "entityId": string, "label": string, "locationId": string, "count"?: number }], "clearPresent"?: [entityId], "landmarks"?: [{ "locationId": string, "kind": "ravine"|"tree"|"water"|"stairs", "orientation"?: "ns"|"ew" }] }, "compressNow"?: boolean, "partyRegroup"?: boolean }
 Rules: Use specific inventory item ids/names when looting, buying, consuming, or losing gear. REQUIRED: every HP change in narrative -> hp delta for that sheetId. REQUIRED: when a PC (sheetId) casts a leveled spell in narrative or player turns -> spellSlotUse for that sheetId only (not NPCs; not cantrips). REQUIRED: when experience is awarded (combat, treasure, traps, puzzles, etc.) -> xpAdd per participating sheetId (low-level foes ~25-50 XP each split among party; puzzles/traps ~25-100). REQUIRED: when a PC pays, is charged, spends coin, receives payment, or loots money -> goldAdd and/or silverAdd on that sheetId (negative for spending; use CURRENT SHEETS currency to get the right sign). Prefer goldAdd/silverAdd; use gold/silver only to set a corrected total. On long rest set longRest: true. Do not put HP, slot counts, XP, or remaining gold in event text unless reflected in deltas. Only include deltas that actually changed. visualEntities: add new creatures/NPCs with visual detail; reuse ids from CURRENT VISUAL REGISTRY; only update appearance when look clearly changed. mapUpdate REQUIRED on location change: discover for each new named room/corridor/area (connectFrom + connectDirection required); move when PCs travel or enter an existing mapped id; present for creatures in a mapped room; doorStates when doors open/close; landmarks for ravines, trees, water, stairs; omit x/y (never 0,0).`;

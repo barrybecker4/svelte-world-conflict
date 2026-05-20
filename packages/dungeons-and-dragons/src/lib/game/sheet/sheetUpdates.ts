@@ -72,6 +72,7 @@ function applySheetDelta(sheet: CharacterSheet, delta: SheetDelta): CharacterShe
     if (delta.conditionRemove) {
         next.conditions = next.conditions.filter((c) => !delta.conditionRemove!.includes(c));
     }
+    if (delta.level !== undefined) next.level = delta.level;
     if (delta.xpAdd !== undefined) next.xp = (next.xp ?? 0) + delta.xpAdd;
     if (delta.xp !== undefined) next.xp = delta.xp;
     if (

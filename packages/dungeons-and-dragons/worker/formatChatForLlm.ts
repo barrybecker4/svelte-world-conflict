@@ -18,7 +18,7 @@ export function formatPlayerTurnsForBookkeeping(
     return messages
         .map((m) => {
             if (m.authorSlot === 'DM') return `[DM] ${m.text}`;
-            return `[${characterLabelForSlot(sheets, m.authorSlot)}] ${m.text}`;
+            return formatChatMessageForLlm(m, sheets);
         })
         .join('\n');
 }

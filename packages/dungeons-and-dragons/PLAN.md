@@ -66,7 +66,7 @@ v1 implementation in progress — see checkboxes below.
 
 - [ ] Image generation (Workers AI Flux) with `<IMAGE>` tag pipeline live
 - [ ] 3–5 bundled scenarios + scenario picker polish
-- [ ] Dice tool as server-resolved function call
+- [x] Dice tool as server-resolved function call
 
 ## v3 backlog
 

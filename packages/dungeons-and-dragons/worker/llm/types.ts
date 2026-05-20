@@ -1,3 +1,4 @@
+import type { ResolvedRoll } from '../../src/lib/game/dice/resolveRolls';
 import type { CharacterSheet, ChatMessage } from '../../src/lib/game/types';
 
 export interface RagSnippet {
@@ -12,6 +13,7 @@ export interface NarrativeRequest {
     history: ChatMessage[];
     userBatch: ChatMessage[];
     sheets: Record<string, CharacterSheet>;
+    resolvedRolls?: ResolvedRoll[];
 }
 
 export interface NarrativeChunk {
