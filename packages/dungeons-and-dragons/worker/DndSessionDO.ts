@@ -4,7 +4,7 @@ import { createLLMProvider } from './llm/index';
 import { queryRules } from './rag/query';
 import { createImageProvider } from './image/index';
 import { sceneImageSeed } from './image/sceneImageSeed';
-import { loadGame, saveGame } from './gameStateClient';
+import { loadGame, saveGame, saveGameWithRetry } from './gameStateClient';
 import {
     buildDmSystemPrompt,
     buildBookkeepingSystem,
@@ -281,6 +281,16 @@ export class DndSessionDO {
         userBatch = normalizeUserBatchForDmTurn(game, userBatch, threadId);
         if (userBatch.length === 0) {
             dndLog(gameId, 'dm_turn_skipped_empty_batch', { threadId });
+            this.broadcastToThread(
+                gameId,
+                threadId,
+                {
+                    type: 'sessionWorkerWarning',
+                    message:
+                        'Your message was not included in this DM turn (party sync or duplicate turn). Try sending again.'
+                },
+                game
+            );
             return;
         }
 
@@ -294,8 +304,15 @@ export class DndSessionDO {
                 regrouped: implicit.regrouped,
                 splitGroups: implicit.split?.groups.length ?? 0
             });
-            await saveGame(this.env, game, game.lastUpdateAt);
-            void notifyMultiplayerGameUpdate(this.env, game);
+            try {
+                await saveGameWithRetry(this.env, game);
+                void notifyMultiplayerGameUpdate(this.env, game);
+            } catch (e) {
+                dndWarn(gameId, 'implicit_party_save_failed', {
+                    error: e instanceof Error ? e.message : String(e),
+                    threadId
+                });
+            }
         }
 
         if (implicit.split && implicit.followUpTurns.length > 0) {
@@ -331,6 +348,16 @@ export class DndSessionDO {
         userBatch = normalizeUserBatchForDmTurn(game, userBatch, threadId);
         if (userBatch.length === 0) {
             dndLog(gameId, 'dm_turn_skipped_empty_batch', { threadId });
+            this.broadcastToThread(
+                gameId,
+                threadId,
+                {
+                    type: 'sessionWorkerWarning',
+                    message:
+                        'Your message was not included in this DM turn (party sync or duplicate turn). Try sending again.'
+                },
+                game
+            );
             return;
         }
 
@@ -497,17 +524,23 @@ export class DndSessionDO {
         dndLog(gameId, 'save_start', { threadId });
         const saveStarted = Date.now();
         try {
-            await saveGame(this.env, game, game.lastUpdateAt);
+            await saveGameWithRetry(this.env, game);
         } catch (e) {
-            if (String(e).includes('VERSION_CONFLICT')) {
-                const fresh = await loadGame(this.env, gameId);
-                if (!fresh) throw e;
-                game.lastUpdateAt = fresh.lastUpdateAt;
-                await saveGame(this.env, game, fresh.lastUpdateAt);
-                dndLog(gameId, 'save_conflict_retry_ok', { ms: Date.now() - saveStarted, threadId });
-            } else {
-                throw e;
-            }
+            dndError(gameId, 'save_failed_after_narrative', {
+                ms: Date.now() - saveStarted,
+                error: e instanceof Error ? e.message : String(e),
+                threadId
+            });
+            this.broadcastToThread(
+                gameId,
+                threadId,
+                {
+                    type: 'sessionWorkerWarning',
+                    message:
+                        'DM reply was sent but saving the game failed (version conflict). Refresh the page or send another message.'
+                },
+                game
+            );
         }
         dndLog(gameId, 'save_done', { ms: Date.now() - saveStarted, threadId });
 
@@ -598,11 +631,12 @@ export class DndSessionDO {
             }
             game.dnd.pendingImage = { prompt, status: 'ready', url };
             try {
-                await saveGame(this.env, game, game.lastUpdateAt);
+                await saveGameWithRetry(this.env, game);
                 void notifyMultiplayerGameUpdate(this.env, game);
             } catch (e) {
                 dndWarn(gameId, 'scene_image_save_failed', {
-                    error: e instanceof Error ? e.message : String(e)
+                    error: e instanceof Error ? e.message : String(e),
+                    threadId
                 });
             }
             this.broadcastToThread(gameId, threadId, { type: 'sceneImage', url, prompt }, game);
@@ -629,7 +663,7 @@ export class DndSessionDO {
             setSlotConnected(game, slot, true);
         }
         try {
-            await saveGame(this.env, game, bumpLastUpdateAt(game));
+            await saveGameWithRetry(this.env, game);
         } catch {
             /* presence refresh is best-effort */
         }
