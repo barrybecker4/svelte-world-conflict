@@ -50,6 +50,9 @@ import { stripLeakedPlayerTurnBlock } from './stripLeakedPlayerTurnBlock';
 import { normalizeSharedCombatLog } from './normalizeSharedCombatLog';
 import { trimRepetitiveNarrative } from './trimRepetitiveNarrative';
 import { buildSceneImagePrompt } from './buildSceneImagePrompt';
+import { createRng } from '../src/lib/game/dice/dice';
+import { deriveOnDemandRolls } from '../src/lib/game/dice/deriveOnDemandRolls';
+import { resolveRolls, type ResolvedRoll } from '../src/lib/game/dice/resolveRolls';
 
 interface Session {
     ws: WebSocket;
@@ -347,12 +350,23 @@ export class DndSessionDO {
         ].join(' ');
         dndLog(gameId, 'rag_query_start', { queryChars: queryText.length, threadId });
         const ragStarted = Date.now();
+        const provider = createLLMProvider(this.env);
+        const presentSlots = presentSlotsForThread(game, threadId);
+
+        const oocOnlyBeat = userBatch.every((m) => m.kind === 'ooc');
         const rules = await queryRules(this.env, queryText);
         dndLog(gameId, 'rag_query_done', { ms: Date.now() - ragStarted, snippets: rules.length, threadId });
 
-        const provider = createLLMProvider(this.env);
-        const presentSlots = presentSlotsForThread(game, threadId);
-        const system = buildDmSystemPrompt(game, rules, { threadId, presentSlots });
+        const onDemandPlan = deriveOnDemandRolls(userBatch, game.dnd.sheets);
+        const resolvedRolls: ResolvedRoll[] =
+            onDemandPlan.rolls.length > 0
+                ? resolveRolls(onDemandPlan, { sheets: game.dnd.sheets, rng: createRng() })
+                : [];
+        if (resolvedRolls.length > 0) {
+            dndLog(gameId, 'rolls_resolved', { count: resolvedRolls.length, threadId });
+        }
+
+        const system = buildDmSystemPrompt(game, rules, { threadId, presentSlots, oocOnlyBeat });
         const history = selectHistoryForPrompt(game, historyThreadIds);
 
         this.broadcastToThread(
@@ -376,7 +390,8 @@ export class DndSessionDO {
                 rules,
                 history,
                 userBatch,
-                sheets: game.dnd.sheets
+                sheets: game.dnd.sheets,
+                resolvedRolls: resolvedRolls.length > 0 ? resolvedRolls : undefined
             }),
             {
                 firstTokenMs: DM_FIRST_TOKEN_TIMEOUT_MS,

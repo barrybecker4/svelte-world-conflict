@@ -187,4 +187,46 @@ describe('buildDmSystemPrompt', () => {
         expect(prompt).not.toContain('Withers loots the crypt');
         expect(prompt).not.toContain('Crypt cleared.');
     });
+
+    it('instructs DM to use SERVER ROLLS when provided', () => {
+        const game: GameRecord = {
+            gameId: 'dnd-dice',
+            status: 'ACTIVE',
+            hostSlotIndex: 0,
+            maxPlayers: 2,
+            players: [{ slotIndex: 0, name: 'P', color: '#f00' }],
+            dnd: {
+                scenarioId: 'sunless-citadel',
+                sheets: {},
+                log: { compressedSummary: '', recentEvents: [] },
+                party: createUnifiedPartyLayout([0]),
+                chatTail: []
+            },
+            createdAt: Date.now()
+        };
+        const prompt = buildDmSystemPrompt(game, []);
+        expect(prompt).toContain('SERVER ROLLS');
+        expect(prompt).not.toContain('Resolve obvious dice rolls yourself');
+    });
+
+    it('includes OOC beat guidance when oocOnlyBeat is set', () => {
+        const game: GameRecord = {
+            gameId: 'dnd-ooc',
+            status: 'ACTIVE',
+            hostSlotIndex: 0,
+            maxPlayers: 2,
+            players: [{ slotIndex: 0, name: 'P', color: '#f00' }],
+            dnd: {
+                scenarioId: 'sunless-citadel',
+                sheets: {},
+                log: { compressedSummary: '', recentEvents: [] },
+                party: createUnifiedPartyLayout([0]),
+                chatTail: []
+            },
+            createdAt: Date.now()
+        };
+        const prompt = buildDmSystemPrompt(game, [], { threadId: 'main', presentSlots: [0], oocOnlyBeat: true });
+        expect(prompt).toContain('OOC BEAT');
+        expect(prompt).toContain('level advancement');
+    });
 });

@@ -27,6 +27,7 @@ export const sheetDeltaSchema = z.object({
     inventoryRemove: z.array(z.string()).optional(),
     conditionAdd: z.array(z.string()).optional(),
     conditionRemove: z.array(z.string()).optional(),
+    level: coerceNumber.optional(),
     xp: coerceNumber.optional(),
     xpAdd: coerceNumber.optional(),
     gold: coerceNumber.optional(),

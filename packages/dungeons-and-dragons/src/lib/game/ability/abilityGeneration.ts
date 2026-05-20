@@ -1,6 +1,9 @@
 import type { Abilities } from '../types';
+import { rollDie } from '../dice/dice';
 
 export type AbilityKey = keyof Abilities;
+
+export { rollDie } from '../dice/dice';
 
 const CLASS_PRIORITY: Record<string, AbilityKey[]> = {
     barbarian: ['STR', 'CON', 'DEX', 'WIS', 'INT', 'CHA'],
@@ -18,10 +21,6 @@ const CLASS_PRIORITY: Record<string, AbilityKey[]> = {
 };
 
 const DEFAULT_PRIORITY: AbilityKey[] = ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'];
-
-export function rollDie(sides: number, rng: () => number = Math.random): number {
-    return Math.floor(rng() * sides) + 1;
-}
 
 export function roll4d6DropLowest(rng: () => number = Math.random): number {
     const rolls = [rollDie(6, rng), rollDie(6, rng), rollDie(6, rng), rollDie(6, rng)];

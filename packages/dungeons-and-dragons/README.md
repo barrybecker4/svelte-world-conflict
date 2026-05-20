@@ -33,6 +33,10 @@ Default ports: framework worker `8787`, session worker `8788` (configure in `wor
 
 Workers AI uses the `[ai]` binding in `worker/wrangler.toml` (remote inference in local dev). No separate API key is required on your Cloudflare account beyond normal Workers AI billing/limits.
 
+## Dice rolls
+
+Fair dice are resolved **on demand** only when a player posts an in-fiction **Action** that clearly attacks (`src/lib/game/dice/deriveOnDemandRolls.ts`). The worker rolls attack (and damage on hit) with `crypto.getRandomValues` and passes results to the DM as **SERVER ROLLS** in the narrative prompt—woven into prose, not shown as a separate chat log. **OOC Ask**, speech, and non-attack actions do not trigger server rolls. There is no per-turn roll-plan LLM. Modifier accuracy uses class-based defaults until sheets track proficiency explicitly. Advantage/disadvantage, NPC-initiated rolls, and player `/roll` are not implemented yet.
+
 ## Scene images
 
 When the DM emits an `<IMAGE>` tag, the session worker builds a Flux 1 Schnell prompt (`worker/buildSceneImagePrompt.ts`) and stores the JPEG in R2 (`SCENE_IMAGES`, `SESSION_PUBLIC_URL`).
