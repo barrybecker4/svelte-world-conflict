@@ -65,7 +65,7 @@ v1 implementation in progress — see checkboxes below.
 ## v2 backlog
 
 - [ ] Image generation (Workers AI Flux) with `<IMAGE>` tag pipeline live
-- [ ] 3–5 bundled scenarios + scenario picker polish
+- [x] 3 bundled scenarios (Sunless Citadel, Crypt of the Ember King, Forge of Fury); scenario picker polish optional
 - [x] Dice tool as server-resolved function call
 
 ## v3 backlog
