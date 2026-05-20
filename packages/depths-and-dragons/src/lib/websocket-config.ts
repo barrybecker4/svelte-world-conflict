@@ -8,6 +8,6 @@ export const WEBSOCKET_CONFIG: WebSocketConfig = {
 
 /** Depths & Dragons session worker: AI game master WebSocket, resume, in-game notify */
 export const SESSION_WORKER_CONFIG: WebSocketConfig = {
-    workerUrl: 'https://depths-and-dragons-session.barrybecker4.workers.dev',
+    workerUrl: 'https://depths-and-dragons-session-production.barrybecker4.workers.dev',
     localHost: 'localhost:8788'
 };
