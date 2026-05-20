@@ -1,4 +1,4 @@
-name = "dungeons-and-dragons-session"
+name = "depths-and-dragons-session"
 main = "index.ts"
 compatibility_date = "2024-05-15"
 compatibility_flags = ["nodejs_compat"]
@@ -46,7 +46,7 @@ binding = "AI"
 # index_name = "dnd-rules-index"
 
 [env.production]
-vars = { LLM_PROVIDER = "workers-ai", EMBEDDING_PROVIDER = "workers-ai", WORKERS_AI_NARRATIVE_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast", WORKERS_AI_STRUCTURED_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast", WORKERS_AI_EMBED_MODEL = "@cf/baai/bge-m3", WORKERS_AI_NARRATIVE_MAX_TOKENS = "2048", RAG_MODE = "vectorize", LOG_LEVEL = "WARN", SESSION_PUBLIC_URL = "https://dungeons-and-dragons-session.workers.dev" }
+vars = { LLM_PROVIDER = "workers-ai", EMBEDDING_PROVIDER = "workers-ai", WORKERS_AI_NARRATIVE_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast", WORKERS_AI_STRUCTURED_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast", WORKERS_AI_EMBED_MODEL = "@cf/baai/bge-m3", WORKERS_AI_NARRATIVE_MAX_TOKENS = "2048", RAG_MODE = "vectorize", LOG_LEVEL = "WARN", SESSION_PUBLIC_URL = "https://depths-and-dragons-session.workers.dev" }
 
 [[env.production.r2_buckets]]
 binding = "SCENE_IMAGES"

@@ -86,7 +86,7 @@ OOC BEAT (out-of-character — not an in-fiction action beat):
 `
         : '';
 
-    return `You are the Dungeon Master for an AD&D-style adventure using the D&D 5e SRD ruleset.
+    return `You are the game master for a classic fantasy adventure using the D&D 5e System Reference Document (SRD) ruleset.
 ${oocBlock}
 SCENARIO: ${scenario?.systemPromptIntro ?? 'A classic fantasy adventure.'}
 
@@ -158,7 +158,7 @@ export function visibleThreadIdsForActiveThread(game: GameRecord, threadId: stri
 }
 
 export function buildBookkeepingSystem(): string {
-    return `You extract structured game state updates from a D&D session transcript. Output only valid JSON.
+    return `You extract structured game state updates from a tabletop session transcript. Output only valid JSON.
 Rules:
 - Any HP change in the narrative MUST include a matching hp.current (and hp.max if changed) delta for the correct sheetId.
 - spellSlotUse ONLY when that sheetId's player character clearly cast a leveled spell (not a cantrip) in the narrative or player turns. Never for NPCs, enemies, or flavor. Do not consume slots when spells are only listed, taught, or cast by someone else.

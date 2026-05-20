@@ -4,7 +4,7 @@
 
 ## 1. Acceptance of Terms
 
-By accessing and using the multiplayer games provided by Barry G Becker (the "Service"), including but not limited to World Conflict™, Galactic Conflict™, Galactopoly™, and Into the Singularity™ (collectively, the "Games"), you accept and agree to be bound by the terms and provision of this agreement.
+By accessing and using the multiplayer games provided by Barry G Becker (the "Service"), including but not limited to World Conflict™, Galactic Conflict™, Galactopoly™, Into the Singularity™, and Depths & Dragons™ (collectively, the "Games"), you accept and agree to be bound by the terms and provision of this agreement.
 
 If you do not agree to abide by the above, please do not use this service.
 
@@ -57,8 +57,11 @@ The following are trademarks of Barry G Becker:
 - Galactic Conflict™
 - Galactopoly™
 - Into the Singularity™
+- Depths & Dragons™
 
 You may not use these trademarks without express written permission.
+
+Depths & Dragons uses the Dungeons & Dragons 5e System Reference Document under Creative Commons; Dungeons & Dragons and related marks are trademarks of Wizards of the Coast LLC. Depths & Dragons is not affiliated with or endorsed by Wizards of the Coast or Hasbro.
 
 ### 5.3 User-Generated Content
 

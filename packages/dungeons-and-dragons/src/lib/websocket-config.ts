@@ -6,8 +6,8 @@ export const WEBSOCKET_CONFIG: WebSocketConfig = {
     localHost: 'localhost:8787'
 };
 
-/** D&D session worker: AI DM WebSocket, resume, in-game notify */
+/** Depths & Dragons session worker: AI game master WebSocket, resume, in-game notify */
 export const SESSION_WORKER_CONFIG: WebSocketConfig = {
-    workerUrl: 'https://dungeons-and-dragons-session.workers.dev',
+    workerUrl: 'https://depths-and-dragons-session.workers.dev',
     localHost: 'localhost:8788'
 };

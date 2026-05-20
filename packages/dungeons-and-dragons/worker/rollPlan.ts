@@ -78,7 +78,7 @@ function formatSheetCombatSnapshot(game: GameRecord, presentSlots: number[]): st
 }
 
 export function buildRollPlanSystem(): string {
-    return `You plan dice rolls for a D&D 5e combat/skill beat. Output only valid JSON.
+    return `You plan dice rolls for a 5e SRD combat/skill beat. Output only valid JSON.
 Rules:
 - If every player turn is OOC Ask (rules, leveling, table/meta talk), return { "rolls": [] } — never roll dice for OOC.
 - List every roll needed to resolve this beat only: PC attacks from player actions, enemy/NPC attacks, saving throws, ability checks, and damage dice on hits.

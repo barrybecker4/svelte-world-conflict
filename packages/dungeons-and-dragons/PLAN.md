@@ -1,4 +1,4 @@
-# Dungeons & Dragons (AI DM) — Living Plan
+# Depths & Dragons (AI game master) — Living Plan
 
 ## Status
 
@@ -82,9 +82,10 @@ v1 implementation in progress — see checkboxes below.
 
 ## Decision log
 
+- **2026-05-20** — Public brand **Depths & Dragons** (unofficial; not WotC). Workers/Pages deploy names `depths-and-dragons` / `depths-and-dragons-session`. Internal npm workspace + lobby id remain `dungeons-and-dragons` for KV continuity. In-app legal footer + `static/ATTRIBUTION.md`.
 - **2026-05-16** — Package name `dungeons-and-dragons`; types prefixed `Dnd`; KV binding `DND_KV`.
 - **2026-05-16** — Rules corpus: D&D 5e SRD (CC-BY 4.0), not copyrighted AD&D text.
-- **2026-05-16** — Separate session worker (`dungeons-and-dragons-session`) for WebSocket + LLM; game blob on shared framework `SharedGameStateDO`.
+- **2026-05-16** — Separate session worker for WebSocket + LLM; game blob on shared framework `SharedGameStateDO`. (Production worker renamed to `depths-and-dragons-session` in 2026-05-20 rebrand.)
 - **2026-05-16** — Default LLM: Workers AI; embeddings: Workers AI bge-m3.
 
 ## Operational notes
