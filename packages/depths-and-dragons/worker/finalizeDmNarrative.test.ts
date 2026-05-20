@@ -91,4 +91,22 @@ describe('finalizeDmNarrative', () => {
             })
         ).toBe('Oil spreads across the gears.');
     });
+
+    it('strips combat status blocks from narration', () => {
+        const userBatch: ChatMessage[] = [];
+        const raw = `Kobolds scuttle from the shadows.
+
+Combat Status:
+Barry: HP 10/10
+Druidica: HP 10/10
+Kobold 1: HP 5/5`;
+        expect(
+            finalizeDmNarrative(raw, {
+                userBatch,
+                sheets,
+                presentSlots: [1],
+                recentPlayerSlots: [1]
+            })
+        ).toBe('Kobolds scuttle from the shadows.');
+    });
 });
