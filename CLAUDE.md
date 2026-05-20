@@ -26,7 +26,7 @@ npm run dev -w dungeons-and-dragons
 # Alternative development with Cloudflare bindings
 npm run dev:wrangler -w world-conflict              # Run with KV bindings
 npm run dev:wrangler -w fermi-showdown              # Fermi Showdown with KV (port 5176)
-npm run dev:wrangler -w dungeons-and-dragons        # D&D AI DM with KV (port 5177)
+npm run dev:wrangler -w dungeons-and-dragons        # Depths & Dragons (5e SRD) with KV (port 5177)
 ```
 
 ### Building and Deployment
@@ -85,7 +85,7 @@ npm run simulate:singularity-report -w into-the-singularity -- --help
 - **galactopoly/**: Monopoly-inspired game
 - **into-the-singularity/**: AI-themed strategy game
 - **fermi-showdown/**: Fermi estimation party game (calibration scoring)
-- **dungeons-and-dragons/**: Async multiplayer D&D with AI Dungeon Master (LLM session worker + SRD RAG)
+- **dungeons-and-dragons/**: Depths & Dragons — unofficial 5e SRD multiplayer with AI game master (LLM session worker + SRD RAG)
 
 ### Framework Components
 - **client/**: WebSocket client with reconnection handling

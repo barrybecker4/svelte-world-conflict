@@ -38,7 +38,7 @@
     }
 
     function labelAuthor(m: ChatMessage): string {
-        if (m.authorSlot === 'DM') return 'Dungeon Master';
+        if (m.authorSlot === 'DM') return 'Game Master';
         return playerName(m.authorSlot);
     }
 
@@ -106,7 +106,7 @@
         {/each}
         {#if displayStreamingText}
             <div class="text-amber-200/70">
-                <span class="font-medium text-stone-400">Dungeon Master</span>
+                <span class="font-medium text-stone-400">Game Master</span>
                 {#if streamingModelLabel}
                     <span class="text-xs text-stone-500"> ({streamingModelLabel})</span>
                 {/if}

@@ -33,7 +33,7 @@ export function validatePlayerSetup(setup: unknown): { valid: boolean; error?: s
     }
 
     if (!isRaceClassAllowed(race, charClass)) {
-        return { valid: false, error: `${race} cannot be a ${charClass} under AD&D rules` };
+        return { valid: false, error: `${race} cannot be a ${charClass} for this table's race/class limits` };
     }
 
     return {

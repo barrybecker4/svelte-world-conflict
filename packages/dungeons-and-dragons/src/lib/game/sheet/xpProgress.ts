@@ -1,4 +1,4 @@
-/** Cumulative XP required to reach each level (D&D 5e SRD). Index 0 = level 1. */
+/** Cumulative XP required to reach each level (5e SRD). Index 0 = level 1. */
 export const XP_THRESHOLDS_BY_LEVEL: readonly number[] = [
     0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000,
     165000, 195000, 225000, 265000, 305000, 355000

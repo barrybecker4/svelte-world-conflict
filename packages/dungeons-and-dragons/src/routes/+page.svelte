@@ -9,6 +9,13 @@
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
     import JoinGameDialog from '$lib/components/lobby/JoinGameDialog.svelte';
     import type { PlayerSetup } from '$lib/game/types';
+    import {
+        GAME_HOME_TAGLINE,
+        GAME_IDENTIFIER,
+        GAME_INSTRUCTIONS_SUBTITLE,
+        GAME_TAGLINE,
+        GAME_TITLE
+    } from '$lib/gameBranding';
 
     const storage = createClientStorage({ prefix: 'dnd_' });
 
@@ -31,7 +38,7 @@
 
     useLobbyWebSocket({
         config: WEBSOCKET_CONFIG,
-        gameIdentifier: 'dungeons-and-dragons',
+        gameIdentifier: GAME_IDENTIFIER,
         onUpdate: () => gamesManager?.loadOpenGames(),
         enabled: () => view === 'lobby' && !!gamesManager,
         onConnectionChange: (connected) => {
@@ -153,8 +160,8 @@
 {#if showInstructionsModal}
     <GameInstructionsModal
         tutorialCards={TUTORIAL_CARDS}
-        gameTitle="Dungeons & Dragons"
-        subtitle="AI Dungeon Master · async multiplayer"
+        gameTitle={GAME_TITLE}
+        subtitle={GAME_INSTRUCTIONS_SUBTITLE}
         userName={playerName || undefined}
         oncomplete={() => (showInstructionsModal = false)}
         onclose={() => (showInstructionsModal = false)}
@@ -164,8 +171,8 @@
 {#if view === 'name'}
     <div class="home-screen-bg">
         <div class="name-screen">
-            <h1>Dungeons &amp; Dragons</h1>
-            <p class="tagline">AI Dungeon Master · async multiplayer</p>
+            <h1>{GAME_TITLE}</h1>
+            <p class="tagline">{GAME_TAGLINE}</p>
             <form
                 class="name-form"
                 onsubmit={(e) => {
@@ -183,8 +190,8 @@
     </div>
 {:else if view === 'home'}
     <Home
-        gameTitle="Dungeons & Dragons"
-        tagline="Tabletop adventure with an AI Dungeon Master"
+        gameTitle={GAME_TITLE}
+        tagline={GAME_HOME_TAGLINE}
         titleGradient={['#fbbf24', '#b45309']}
         backgroundImageSrc="/images/home-bg.png"
         backgroundGradient="linear-gradient(145deg, rgba(12, 10, 9, 0.53), rgba(28, 25, 23, 0.41))"
@@ -206,7 +213,7 @@
             <Button variant="primary" onclick={() => goto('/configure')}>Configure new game</Button>
         </div>
         <Lobby
-            gameTitle="Dungeons & Dragons"
+            gameTitle={GAME_TITLE}
             maxPlayers={6}
             {playerName}
             {showNameInput}

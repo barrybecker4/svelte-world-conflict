@@ -33,7 +33,7 @@ export default {
             return stub.fetch(request);
         }
 
-        return new Response('dungeons-and-dragons-session worker', { status: 200 });
+        return new Response('depths-and-dragons-session worker', { status: 200 });
     }
 };
 

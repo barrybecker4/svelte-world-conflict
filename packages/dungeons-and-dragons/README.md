@@ -1,6 +1,8 @@
-# Dungeons & Dragons (AI Dungeon Master)
+# Depths & Dragons (AI game master)
 
-Async multiplayer text adventures with an AI Dungeon Master, built on the monorepo `multiplayer-framework`.
+Unofficial async multiplayer fantasy adventures with an AI game master, built on the monorepo `multiplayer-framework`. Uses the **D&D 5e System Reference Document (SRD)** under CC-BY 4.0 — not affiliated with Wizards of the Coast. See [static/ATTRIBUTION.md](./static/ATTRIBUTION.md).
+
+The npm workspace package remains `dungeons-and-dragons` for path stability; production Workers are named `depths-and-dragons` and `depths-and-dragons-session`.
 
 ## Development
 
@@ -16,6 +18,17 @@ npm run dev:wrangler -w dungeons-and-dragons
 ```
 
 Default ports: framework worker `8787`, session worker `8788` (configure in `worker/wrangler.toml`), Vite `5177`.
+
+## Deployment (worker rename)
+
+After rebranding, redeploy both Workers so URLs match config:
+
+```bash
+npm run deploy:dnd-worker
+npm run deploy -w dungeons-and-dragons
+```
+
+Production session URL: `https://depths-and-dragons-session.workers.dev`. Pages project: `depths-and-dragons`. Update any custom domains or env overrides that still point at `dungeons-and-dragons-*` workers.
 
 ## Configuration
 
@@ -35,17 +48,17 @@ Workers AI uses the `[ai]` binding in `worker/wrangler.toml` (remote inference i
 
 ## Dice rolls
 
-Fair dice are resolved **on demand** only when a player posts an in-fiction **Action** that clearly attacks (`src/lib/game/dice/deriveOnDemandRolls.ts`). The worker rolls attack (and damage on hit) with `crypto.getRandomValues` and passes results to the DM as **SERVER ROLLS** in the narrative prompt—woven into prose, not shown as a separate chat log. **OOC Ask**, speech, and non-attack actions do not trigger server rolls. There is no per-turn roll-plan LLM. Modifier accuracy uses class-based defaults until sheets track proficiency explicitly. Advantage/disadvantage, NPC-initiated rolls, and player `/roll` are not implemented yet.
+Fair dice are resolved **on demand** only when a player posts an in-fiction **Action** that clearly attacks (`src/lib/game/dice/deriveOnDemandRolls.ts`). The worker rolls attack (and damage on hit) with `crypto.getRandomValues` and passes results to the game master as **SERVER ROLLS** in the narrative prompt—woven into prose, not shown as a separate chat log. **OOC Ask**, speech, and non-attack actions do not trigger server rolls. There is no per-turn roll-plan LLM. Modifier accuracy uses class-based defaults until sheets track proficiency explicitly. Advantage/disadvantage, NPC-initiated rolls, and player `/roll` are not implemented yet.
 
 ## Scene images
 
-When the DM emits an `<IMAGE>` tag, the session worker builds a Flux 1 Schnell prompt (`worker/buildSceneImagePrompt.ts`) and stores the JPEG in R2 (`SCENE_IMAGES`, `SESSION_PUBLIC_URL`).
+When the game master emits an `<IMAGE>` tag, the session worker builds a Flux 1 Schnell prompt (`worker/buildSceneImagePrompt.ts`) and stores the JPEG in R2 (`SCENE_IMAGES`, `SESSION_PUBLIC_URL`).
 
 PC appearance consistency uses **portrait slugs** (`race-class-gender`, same paths as `static/characters/{slug}/full.webp`): each PC is seeded in `visualRegistry` as `pc-{slot}` with locked appearance text at game start. Scene prompts always include present PCs and that registry text—not substring matching alone. True image-reference generation (passing `full.webp` into the model) would require Flux 2 and is not enabled today.
 
 ## SRD ingest
 
-The AI Dungeon Master grounds rulings in the **D&D 5e System Reference Document (SRD)** — the CC-BY 4.0 rules text published by Wizards of the Coast (not proprietary AD&D books). On each turn the session worker builds a short query from recent events and player messages, retrieves the most relevant SRD passages, and injects them into the DM system prompt under `RELEVANT RULES` (see `worker/rag/query.ts` and `worker/prompts.ts`).
+The AI game master grounds rulings in the **D&D 5e System Reference Document (SRD)** — CC-BY 4.0 text from Wizards of the Coast (not proprietary rulebooks outside the SRD). On each turn the session worker builds a short query from recent events and player messages, retrieves the most relevant SRD passages, and injects them into the narrative prompt under `RELEVANT RULES` (see `worker/rag/query.ts` and `worker/prompts.ts`).
 
 **What `npm run ingest:srd` does**
 

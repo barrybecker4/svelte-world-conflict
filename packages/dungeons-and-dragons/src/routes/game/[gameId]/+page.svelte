@@ -11,6 +11,7 @@
         GameInstructionsModal
     } from 'shared-ui';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
+    import { GAME_INSTRUCTIONS_SUBTITLE, GAME_TITLE } from '$lib/gameBranding';
     import { WebSocketClient } from 'multiplayer-framework/client';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
@@ -691,8 +692,8 @@
         {#if showInstructionsModal}
             <GameInstructionsModal
                 tutorialCards={TUTORIAL_CARDS}
-                gameTitle="Dungeons & Dragons"
-                subtitle="AI Dungeon Master · async multiplayer"
+                gameTitle={GAME_TITLE}
+                subtitle={GAME_INSTRUCTIONS_SUBTITLE}
                 userName={myDisplayName}
                 oncomplete={() => (showInstructionsModal = false)}
                 onclose={() => (showInstructionsModal = false)}
