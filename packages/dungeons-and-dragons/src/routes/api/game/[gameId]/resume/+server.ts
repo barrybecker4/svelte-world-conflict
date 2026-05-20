@@ -3,6 +3,7 @@ import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
+import { bumpLastUpdateAt } from '$lib/game/gameVersion';
 
 export const POST: RequestHandler = async ({ params, platform }) => {
     try {
@@ -12,8 +13,7 @@ export const POST: RequestHandler = async ({ params, platform }) => {
         if (game.status !== 'PAUSED') return json({ error: 'Game is not paused' }, { status: 400 });
 
         game.status = 'ACTIVE';
-        game.lastUpdateAt = Date.now();
-        await storage.saveGame(game, game.lastUpdateAt);
+        await storage.saveGame(game, bumpLastUpdateAt(game));
         await WebSocketNotifications.resumeSession(game.gameId);
         await WebSocketNotifications.gameUpdate(game);
 

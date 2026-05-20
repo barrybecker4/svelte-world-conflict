@@ -11,12 +11,17 @@ export function formatExplorationMapForPrompt(map: ExplorationMap | undefined): 
     const posLines = Object.entries(map.positions).map(
         ([slot, locId]) => `- slot ${slot} at ${locId}`
     );
+    const landmarkLines = Object.entries(map.landmarks ?? {}).flatMap(([locId, lms]) =>
+        lms.map((lm) => `- ${locId}: ${lm.kind}${lm.orientation ? ` (${lm.orientation})` : ''}`)
+    );
     return [
         'Locations:',
         ...locLines,
         'Connections:',
         ...(connLines.length ? connLines : ['(none)']),
         'Positions:',
-        ...posLines
+        ...posLines,
+        'Landmarks:',
+        ...(landmarkLines.length ? landmarkLines : ['(none)'])
     ].join('\n');
 }

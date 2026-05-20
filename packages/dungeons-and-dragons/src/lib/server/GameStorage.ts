@@ -5,6 +5,7 @@ import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
 import { STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
 import { isDndGameRecord } from '$lib/game/guards';
 import { getScenarioById } from '$lib/game/scenario/scenarioBank';
+import { bumpLastUpdateAt } from '$lib/game/gameVersion';
 import { isConnectionError } from './networkUtils';
 import { isKvFallbackAllowed, isLocalNodeDev } from './runtimeUtils';
 
@@ -49,6 +50,34 @@ export class GameStorage {
         if (!game) return null;
         if (!isDndGameRecord(game)) return null;
         return game;
+    }
+
+    /**
+     * Load, mutate, and save with optimistic locking; retries on version conflict.
+     */
+    async saveGameWithRetry(
+        gameId: string,
+        mutate: (game: GameRecord) => void,
+        maxAttempts = 3
+    ): Promise<GameRecord> {
+        let lastError: unknown;
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
+            const game = await this.getGame(gameId);
+            if (!game) {
+                throw new Error(`Game not found: ${gameId}`);
+            }
+            mutate(game);
+            try {
+                await this.saveGame(game, bumpLastUpdateAt(game));
+                return game;
+            } catch (error) {
+                lastError = error;
+                if (!(error instanceof VersionConflictError) || attempt === maxAttempts - 1) {
+                    throw error;
+                }
+            }
+        }
+        throw lastError;
     }
 
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {

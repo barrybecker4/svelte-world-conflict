@@ -52,12 +52,37 @@ export const visualEntityDeltaSchema = z.object({
     appearance: z.string()
 });
 
+const mapDirectionSchema = z
+    .string()
+    .transform((s) => s.toLowerCase().trim())
+    .pipe(z.enum(['n', 's', 'e', 'w', 'north', 'south', 'east', 'west']))
+    .transform((s) => {
+        if (s === 'north') return 'n';
+        if (s === 'south') return 's';
+        if (s === 'east') return 'e';
+        return 'w';
+    });
+
 export const mapDiscoverSchema = z.object({
     id: z.string(),
     label: z.string(),
     x: z.number().optional(),
     y: z.number().optional(),
-    connectFrom: z.string().optional()
+    connectFrom: z.string().optional(),
+    connectDirection: mapDirectionSchema.optional()
+});
+
+export const mapDoorStateSchema = z.object({
+    from: z.string(),
+    to: z.string(),
+    open: z.boolean()
+});
+
+export const mapPresenceSchema = z.object({
+    entityId: z.string(),
+    label: z.string(),
+    locationId: z.string(),
+    count: z.number().optional()
 });
 
 export const mapMoveSchema = z.object({
@@ -65,9 +90,21 @@ export const mapMoveSchema = z.object({
     locationId: z.string()
 });
 
+const mapLandmarkKindSchema = z.enum(['ravine', 'tree', 'water', 'stairs']);
+
+export const mapLandmarkEntrySchema = z.object({
+    locationId: z.string(),
+    kind: mapLandmarkKindSchema,
+    orientation: z.enum(['ns', 'ew']).optional()
+});
+
 export const mapUpdateSchema = z.object({
     discover: z.array(mapDiscoverSchema).optional(),
-    move: z.array(mapMoveSchema).optional()
+    move: z.array(mapMoveSchema).optional(),
+    doorStates: z.array(mapDoorStateSchema).optional(),
+    present: z.array(mapPresenceSchema).optional(),
+    clearPresent: z.array(z.string()).optional(),
+    landmarks: z.array(mapLandmarkEntrySchema).optional()
 });
 
 export const eventDeltaSchema = z.object({

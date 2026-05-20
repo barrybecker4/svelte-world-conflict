@@ -1,8 +1,9 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/GameStorage';
+import { GameStorage, VersionConflictError } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
+import { bumpLastUpdateAt } from '$lib/game/gameVersion';
 import { releaseSlotPresence, touchSlotConnection } from '$lib/game/player/slotClaims';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -28,15 +29,38 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         if (eventType === 'presence') {
             touchSlotConnection(game, slot);
-            game.lastUpdateAt = Date.now();
-            await storage.saveGame(game, game.lastUpdateAt);
+            const expected = bumpLastUpdateAt(game);
+            try {
+                await storage.saveGame(game, expected);
+            } catch (error) {
+                if (error instanceof VersionConflictError) {
+                    return json({ ok: true });
+                }
+                throw error;
+            }
             return json({ ok: true });
         }
 
         releaseSlotPresence(game, slot);
         game.activity = [...(game.activity ?? []), { at: Date.now(), message: `${player.name} disconnected` }];
-        game.lastUpdateAt = Date.now();
-        await storage.saveGame(game, game.lastUpdateAt);
+        const expected = bumpLastUpdateAt(game);
+        try {
+            await storage.saveGame(game, expected);
+        } catch (error) {
+            if (error instanceof VersionConflictError) {
+                const fresh = await storage.getGame(params.gameId);
+                if (!fresh) return json({ ok: true });
+                releaseSlotPresence(fresh, slot);
+                fresh.activity = [
+                    ...(fresh.activity ?? []),
+                    { at: Date.now(), message: `${player.name} disconnected` }
+                ];
+                await storage.saveGame(fresh, bumpLastUpdateAt(fresh));
+                await WebSocketNotifications.gameUpdate(fresh);
+                return json({ ok: true });
+            }
+            throw error;
+        }
         await WebSocketNotifications.gameUpdate(game);
 
         return json({ ok: true });

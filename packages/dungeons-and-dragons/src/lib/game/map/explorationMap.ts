@@ -1,4 +1,12 @@
-import type { ExplorationMap, GameRecord, MapConnection, MapLocation, MapRegion, Scenario } from '../types';
+import type {
+    ExplorationMap,
+    GameRecord,
+    MapConnection,
+    MapLandmark,
+    MapLocation,
+    MapRegion,
+    Scenario
+} from '../types';
 import type { MapUpdate } from '../bookkeeping/bookkeeping';
 import { ensurePartyLayout } from '../party/partyMigration';
 import {
@@ -9,16 +17,13 @@ import {
     regionCenter,
     visibleTileIndicesForSlot
 } from './explorationMapGrid';
+import { connectionKey, graphOffset, type MapDirection } from './mapDirections';
+import { landmarkMarkerPosition, mergeLandmarks } from './mapLandmarks';
 
 export const GRID_STEP = 3;
 export const MIN_NODE_DISTANCE = 1.0;
 
-const DIRECTIONS: Array<{ dx: number; dy: number }> = [
-    { dx: 0, dy: -GRID_STEP },
-    { dx: GRID_STEP, dy: 0 },
-    { dx: 0, dy: GRID_STEP },
-    { dx: -GRID_STEP, dy: 0 }
-];
+const BRANCH_DIRECTIONS: MapDirection[] = ['n', 'e', 's', 'w'];
 
 export interface MapBounds {
     minX: number;
@@ -103,16 +108,22 @@ function countConnectionsFrom(map: ExplorationMap, locationId: string): number {
     return map.connections.filter((c) => c.from === locationId || c.to === locationId).length;
 }
 
-function autoPlaceLocation(map: ExplorationMap, connectFrom?: string): { x: number; y: number } {
+function autoPlaceLocation(
+    map: ExplorationMap,
+    connectFrom?: string,
+    connectDirection?: MapDirection
+): { x: number; y: number } {
     if (!connectFrom || !map.locations[connectFrom]) {
         const xs = Object.values(map.locations).map((l) => l.x);
         const maxX = xs.length ? Math.max(...xs) : 0;
         return { x: maxX + GRID_STEP, y: 0 };
     }
     const anchor = map.locations[connectFrom]!;
-    const n = countConnectionsFrom(map, connectFrom);
-    const dir = DIRECTIONS[n % DIRECTIONS.length]!;
-    return { x: anchor.x + dir.dx, y: anchor.y + dir.dy };
+    const dir =
+        connectDirection ??
+        BRANCH_DIRECTIONS[countConnectionsFrom(map, connectFrom) % BRANCH_DIRECTIONS.length]!;
+    const offset = graphOffset(dir, GRID_STEP);
+    return { x: anchor.x + offset.dx, y: anchor.y + offset.dy };
 }
 
 function collidesWithExisting(
@@ -143,12 +154,12 @@ function isJunkExplicitCoords(
 
 function resolveDiscoverPosition(
     map: ExplorationMap,
-    entry: { x?: number; y?: number; connectFrom?: string },
+    entry: { x?: number; y?: number; connectFrom?: string; connectDirection?: MapDirection },
     locationId: string
 ): { x: number; y: number } {
     const connectFrom = entry.connectFrom?.trim();
     if (connectFrom) {
-        return autoPlaceLocation(map, connectFrom);
+        return autoPlaceLocation(map, connectFrom, entry.connectDirection);
     }
     const hasCoords = entry.x !== undefined && entry.y !== undefined;
     if (hasCoords && !isJunkExplicitCoords(map, entry.x!, entry.y!, locationId)) {
@@ -165,7 +176,8 @@ function nudgeLocationFree(
     const startX = loc.x;
     const startY = loc.y;
     for (let ring = 1; ring <= 12; ring++) {
-        for (const dir of DIRECTIONS) {
+        for (const side of BRANCH_DIRECTIONS) {
+            const dir = graphOffset(side, GRID_STEP);
             const nx = startX + dir.dx * ring;
             const ny = startY + dir.dy * ring;
             const hits = others.some(
@@ -246,6 +258,52 @@ export function applyMapUpdate(
         markExplored(map, slotKey, locationId);
     }
 
+    for (const door of update.doorStates ?? []) {
+        const from = door.from.trim();
+        const to = door.to.trim();
+        for (const conn of map.connections) {
+            if (
+                (conn.from === from && conn.to === to) ||
+                (conn.from === to && conn.to === from)
+            ) {
+                conn.doorOpen = door.open;
+            }
+        }
+    }
+
+    if (!map.presences) map.presences = {};
+    for (const id of update.clearPresent ?? []) {
+        const key = id.trim();
+        if (!key) continue;
+        for (const locId of Object.keys(map.presences)) {
+            map.presences[locId] = (map.presences[locId] ?? []).filter((p) => p.entityId !== key);
+            if (map.presences[locId]!.length === 0) delete map.presences[locId];
+        }
+    }
+    for (const entry of update.present ?? []) {
+        const locId = entry.locationId.trim();
+        const entityId = entry.entityId.trim();
+        if (!locId || !entityId || !map.locations[locId]) continue;
+        const count = Math.max(1, entry.count ?? 1);
+        const list = map.presences[locId] ?? [];
+        const idx = list.findIndex((p) => p.entityId === entityId);
+        const row = { entityId, label: entry.label.trim() || entityId, count };
+        if (idx >= 0) list[idx] = row;
+        else list.push(row);
+        map.presences[locId] = list;
+    }
+
+    if (update.landmarks?.length) {
+        if (!map.landmarks) map.landmarks = {};
+        for (const entry of update.landmarks) {
+            const locId = entry.locationId.trim();
+            if (!locId || !map.locations[locId]) continue;
+            const row: MapLandmark = { kind: entry.kind };
+            if (entry.orientation) row.orientation = entry.orientation;
+            map.landmarks[locId] = mergeLandmarks(map.landmarks[locId] ?? [], [row]);
+        }
+    }
+
     separateOverlappingLocations(map);
     applyGridAfterMapUpdate(map, update);
 }
@@ -287,6 +345,22 @@ export interface MapViewForSlot {
         name: string;
         color: string;
         isSelf: boolean;
+    }>;
+    creatureMarkers: Array<{
+        x: number;
+        y: number;
+        label: string;
+        count: number;
+    }>;
+    doorMarkers: Array<{
+        x: number;
+        y: number;
+        open: boolean;
+    }>;
+    landmarkMarkers: Array<{
+        x: number;
+        y: number;
+        kind: MapLandmark['kind'];
     }>;
 }
 
@@ -334,12 +408,55 @@ export function buildMapViewForSlot(
         });
     }
 
+    const creatureMarkers: MapViewForSlot['creatureMarkers'] = [];
+    for (const loc of locations) {
+        const presences = map.presences?.[loc.id] ?? [];
+        if (presences.length === 0) continue;
+        const region = regions[loc.id];
+        if (!region) continue;
+        const c = regionCenter(region);
+        presences.forEach((p, i) => {
+            const spread = (i - (presences.length - 1) / 2) * 0.55;
+            creatureMarkers.push({
+                x: c.x + spread,
+                y: c.y + 0.85,
+                label: p.label,
+                count: p.count
+            });
+        });
+    }
+
+    const doorMarkers: MapViewForSlot['doorMarkers'] = [];
+    const visibleConns = visibleConnectionsForSlot(map, slot);
+    for (const conn of visibleConns) {
+        const key = connectionKey(conn.from, conn.to);
+        const tile = map.doorTiles?.[key];
+        if (tile) {
+            doorMarkers.push({ x: tile.x, y: tile.y, open: conn.doorOpen === true });
+        }
+    }
+
+    const landmarkMarkers: MapViewForSlot['landmarkMarkers'] = [];
+    for (const loc of locations) {
+        const lms = map.landmarks?.[loc.id] ?? [];
+        const region = regions[loc.id];
+        if (!region || lms.length === 0) continue;
+        for (const lm of lms) {
+            if (lm.kind === 'ravine' || lm.kind === 'water') continue;
+            const pos = landmarkMarkerPosition(region, lm.kind);
+            landmarkMarkers.push({ x: pos.x, y: pos.y, kind: lm.kind });
+        }
+    }
+
     return {
         locations,
-        connections: visibleConnectionsForSlot(map, slot),
+        connections: visibleConns,
         positions,
         regions,
         visibleTiles,
-        playerTilePositions
+        playerTilePositions,
+        creatureMarkers,
+        doorMarkers,
+        landmarkMarkers
     };
 }
