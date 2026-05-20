@@ -1,15 +1,15 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
-import { createNewGameRecord } from '$lib/game/initialState';
+import { createNewGameRecord } from '$lib/game/lifecycle/initialState';
 import { handleApiError, generateGameId } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { DEFAULT_MAX_PLAYERS, MAX_PLAYERS, PLAYER_COLORS } from '$lib/game/constants';
-import { tryStartFromLobby } from '$lib/game/startFromLobby';
-import { defaultScenarioId } from '$lib/game/scenarioBank';
-import { setPlayerSetup } from '$lib/game/playerSetups';
+import { tryStartFromLobby } from '$lib/game/lifecycle/startFromLobby';
+import { defaultScenarioId } from '$lib/game/scenario/scenarioBank';
+import { setPlayerSetup } from '$lib/game/player/playerSetups';
 import { validatePlayerSetup } from '$lib/server/validatePlayerSetup';
-import { assignSlotClaim } from '$lib/game/slotClaims';
+import { assignSlotClaim } from '$lib/game/player/slotClaims';
 import type { PlayerSetup } from '$lib/game/types';
 
 function clamp(n: number, lo: number, hi: number): number {

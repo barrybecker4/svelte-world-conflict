@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildDmSystemPrompt } from './prompts';
 import type { GameRecord } from '../src/lib/game/types';
-import { createUnifiedPartyLayout } from '../src/lib/game/partyLayout';
+import { createUnifiedPartyLayout } from '../src/lib/game/party/partyLayout';
 import type { CharacterSheet } from '../src/lib/game/types';
 
 describe('buildDmSystemPrompt', () => {

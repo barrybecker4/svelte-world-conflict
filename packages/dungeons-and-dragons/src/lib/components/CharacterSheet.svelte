@@ -2,9 +2,9 @@
     import type { CharacterSheet } from '$lib/game/types';
     import CharacterPortrait from '$lib/components/CharacterPortrait.svelte';
     import SheetStatLine from '$lib/components/SheetStatLine.svelte';
-    import { abilityEntries } from '$lib/game/abilityLabels';
-    import { formatItemLine } from '$lib/game/formatInventory';
-    import { canCastSpell, formatSpellSlotDisplay, showsSpellList } from '$lib/game/spellSlots';
+    import { abilityEntries } from '$lib/game/ability/abilityLabels';
+    import { formatItemLine } from '$lib/game/sheet/formatInventory';
+    import { canCastSpell, formatSpellSlotDisplay, showsSpellList } from '$lib/game/spell/spellSlots';
     import SpellNameTooltip from '$lib/components/SpellNameTooltip.svelte';
     import FeatureNameTooltip from '$lib/components/FeatureNameTooltip.svelte';
     import {
@@ -12,7 +12,7 @@
         CURRENCY_TOOLTIP,
         HP_TOOLTIP,
         xpStatTooltip
-    } from '$lib/game/sheetStatTooltips';
+    } from '$lib/game/sheet/sheetStatTooltips';
 
     interface Props {
         sheet: CharacterSheet;

@@ -4,7 +4,7 @@ import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore
 import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
 import { STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
 import { isDndGameRecord } from '$lib/game/guards';
-import { getScenarioById } from '$lib/game/scenarioBank';
+import { getScenarioById } from '$lib/game/scenario/scenarioBank';
 import { isConnectionError } from './networkUtils';
 import { isKvFallbackAllowed, isLocalNodeDev } from './runtimeUtils';
 

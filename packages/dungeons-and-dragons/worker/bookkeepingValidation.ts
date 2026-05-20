@@ -1,5 +1,5 @@
-import type { BookkeepingDiff } from '../src/lib/game/bookkeeping';
-import { narrativeDescribesAnyPcLeveledCast } from '../src/lib/game/spellSlotBookkeeping';
+import type { BookkeepingDiff } from '../src/lib/game/bookkeeping/bookkeeping';
+import { narrativeDescribesAnyPcLeveledCast } from '../src/lib/game/bookkeeping/spellSlotBookkeeping';
 import type { CharacterSheet } from '../src/lib/game/types';
 
 export interface BookkeepingValidationWarning {

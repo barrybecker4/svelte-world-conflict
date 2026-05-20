@@ -15,8 +15,8 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { normalizeCharacterRace, type CharacterRace } from '../src/lib/game/characterOptions';
-import { allCharacterPortraitCombos } from '../src/lib/game/characterPortraits';
+import { normalizeCharacterRace, type CharacterRace } from '../src/lib/game/character/characterOptions';
+import { allCharacterPortraitCombos } from '../src/lib/game/character/characterPortraits';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = join(__dirname, '../static/characters');

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { validateBookkeepingDiff } from './bookkeepingValidation';
-import type { BookkeepingDiff } from '../src/lib/game/bookkeeping';
-import { createStarterSheet } from '../src/lib/game/phases';
+import type { BookkeepingDiff } from '../src/lib/game/bookkeeping/bookkeeping';
+import { createStarterSheet } from '../src/lib/game/lifecycle/phases';
 
 describe('validateBookkeepingDiff', () => {
     it('warns when narrative mentions HP but no hp delta', () => {

@@ -1,5 +1,5 @@
 import type { GameRecord } from '../src/lib/game/types';
-import { repairUntrackedSpellSlotUsage } from '../src/lib/game/spellSlotBookkeeping';
+import { repairUntrackedSpellSlotUsage } from '../src/lib/game/bookkeeping/spellSlotBookkeeping';
 import type { DndWorkerEnv } from './env';
 import { dndLog, dndWarn } from './dndLog';
 

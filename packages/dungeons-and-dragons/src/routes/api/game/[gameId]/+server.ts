@@ -2,10 +2,10 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
-import { filterGameRecordForSlot } from '$lib/game/chatVisibility';
-import { ensureGameParty } from '$lib/game/partyMigration';
-import { repairUntrackedSpellSlotUsage } from '$lib/game/spellSlotBookkeeping';
-import { pruneStaleConnections } from '$lib/game/slotClaims';
+import { filterGameRecordForSlot } from '$lib/game/chat/chatVisibility';
+import { ensureGameParty } from '$lib/game/party/partyMigration';
+import { repairUntrackedSpellSlotUsage } from '$lib/game/bookkeeping/spellSlotBookkeeping';
+import { pruneStaleConnections } from '$lib/game/player/slotClaims';
 
 export const GET: RequestHandler = async ({ params, platform, url }) => {
     try {

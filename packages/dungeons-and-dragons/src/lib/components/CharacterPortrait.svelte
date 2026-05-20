@@ -1,6 +1,6 @@
 <script lang="ts">
     import { portal } from '$lib/actions/portal';
-    import { characterPortraitUrlsFromSheet } from '$lib/game/characterPortraits';
+    import { characterPortraitUrlsFromSheet } from '$lib/game/character/characterPortraits';
 
     interface Props {
         race: string;
