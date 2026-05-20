@@ -6,7 +6,7 @@ import { handleApiError, generateGameId } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { DEFAULT_MAX_PLAYERS, MAX_PLAYERS, PLAYER_COLORS } from '$lib/game/constants';
 import { tryStartFromLobby } from '$lib/game/lifecycle/startFromLobby';
-import { defaultScenarioId } from '$lib/game/scenario/scenarioBank';
+import { defaultScenarioId, getScenarioById } from '$lib/game/scenario/scenarioBank';
 import { setPlayerSetup } from '$lib/game/player/playerSetups';
 import { validatePlayerSetup } from '$lib/server/validatePlayerSetup';
 import { assignSlotClaim } from '$lib/game/player/slotClaims';
@@ -40,6 +40,9 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             MAX_PLAYERS
         );
         const scenarioId = body.scenarioId?.trim() || defaultScenarioId;
+        if (!getScenarioById(scenarioId)) {
+            return json({ error: `Unknown scenario: ${scenarioId}` }, { status: 400 });
+        }
 
         const gameId = generateGameId();
         const game = createNewGameRecord(gameId, playerSetup.characterName, maxPlayers, PLAYER_COLORS, scenarioId);
