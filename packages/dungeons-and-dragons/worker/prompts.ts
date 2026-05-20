@@ -11,6 +11,8 @@ import {
 import { formatPlayerTurnsForBookkeeping } from './formatChatForLlm';
 import type { ChatMessage } from '../src/lib/game/types';
 import { formatSpellSlotForPrompt } from '../src/lib/game/spell/spellSlots';
+import { formatPronounsLabel } from '../src/lib/game/character/characterPronouns';
+import { pcVisualEntityId } from '../src/lib/game/character/characterPortraitAppearance';
 import { formatVisualRegistryForPrompt } from '../src/lib/game/visual/visualRegistry';
 import { formatExplorationMapForPrompt } from '../src/lib/game/map/explorationMapFormat';
 
@@ -20,8 +22,10 @@ export interface DmPromptContext {
 }
 
 function formatSheetLine(s: CharacterSheet): string {
+    const gender = s.gender?.trim() || 'Male';
+    const pronouns = formatPronounsLabel(gender);
     return (
-        `${s.name} (${s.race} ${s.class} L${s.level}, HP ${s.hp.current}/${s.hp.max}, AC ${s.ac}` +
+        `${s.name} (${s.race} ${s.class} L${s.level}, ${gender}, ${pronouns}, HP ${s.hp.current}/${s.hp.max}, AC ${s.ac}` +
         `${s.conditions.length ? ', ' + s.conditions.join(', ') : ''})`
     );
 }
@@ -92,22 +96,24 @@ ${ruleText || '(use general 5e knowledge)'}
 
 VISUAL REGISTRY (reuse these exact appearances in narration and IMAGE prompts; do not contradict):
 ${visualRegistryBlock}
+- Player characters use locked ids ${ctx ? ctx.presentSlots.map((s) => pcVisualEntityId(s)).join(', ') || 'pc-{slot}' : 'pc-{slot}'} in the registry; keep their face, hair, build, and outfit consistent.
 
 STYLE GUIDE:
-- Narrate in 2nd person plural for the characters present in this scene.
+- This narration is a shared log every player reads. Refer to each PC by character name from PRESENT IN THIS SCENE, not "you".
+- Use pronouns that match each PC's gender (Male: he/him; Female: she/her). Never use the wrong pronouns for a PC.
+- Reserve "you" only for rare table-wide moments (environment, unknown threats); never "you see {present PC name}"—describe what that PC does by name.
 - One beat per turn: resolve the players' actions, a brief enemy or scene reaction, then stop. Aim for roughly 150–400 words unless the scene is unusually complex.
-- Never repeat, rephrase, or stack the same threat, pose, or closing line. Say each idea once; do not pad combat with several variations of "they close in" or "you must decide what to do".
+- Never repeat, rephrase, or stack the same threat, pose, or closing line. Say each idea once; do not pad combat with several variations of "they close in".
 - PLAYER TURN(S) lines are authoritative: each named character performed that action this beat.
 - Never repeat, quote, or append PLAYER TURN(S) lines or "What do you do next?" prompts in your narration.
 - Never contradict a turn: do not describe a PC who just posted a combat or action line as uninvolved, idle, or unaware unless their message says so.
 - Use character names from PRESENT IN THIS SCENE; do not swap classes, races, or roles between PCs.
-- When using "you", address the present group collectively; do not describe present PCs in third person as outsiders (e.g. avoid "you see Barry…" when Barry is present — say what Barry does).
-- Combat Status blocks (end-of-beat HP summaries) are shown to every player: list each PC and creature by name (e.g. "Briana: HP 6/15"). Never use "You" in those lines.
+- Combat Status blocks (end-of-beat HP summaries) are shown to every player: list each PC and creature by name (e.g. "Briana: HP 6/15"). Never use "You" in combat status or HP lines.
 - Use compass directions (north, south, east, west) for movement, exits, and layout—not left/right or “ahead/behind,” which are ambiguous at the table.
 - When players describe different destinations or tasks for different PCs (e.g. one goes east, another west), narrate each group's scene separately; the table splits into private groups automatically.
 - When split groups reunite at a rendezvous and wait for each other, narrate the reunion; bookkeeping may set partyRegroup.
 - Resolve obvious dice rolls yourself; surface dramatic rolls explicitly.
-- When the scene clearly changes (new location, dramatic combat, important NPC reveal), end with a JSON tag on its own line using exact format: <IMAGE>{"prompt":"your scene description here"}</IMAGE> (valid JSON, double quotes around prompt). The IMAGE prompt should describe composition and action (pose, lighting, location)—not reinvent creature looks already in VISUAL REGISTRY. Refer to PCs by name; the system adds their race and class. On first introduction of a recurring creature or NPC, include a vivid physical description in the narrative so bookkeeping can lock their appearance.
+- When the scene clearly changes (new location, dramatic combat, important NPC reveal), end with a JSON tag on its own line using exact format: <IMAGE>{"prompt":"your scene description here"}</IMAGE> (valid JSON, double quotes around prompt). The IMAGE prompt should describe composition, action, pose, lighting, location, and intensity (bloody fights may show blood, wounds, visceral detail)—not reinvent PC or creature looks already in VISUAL REGISTRY. Refer to PCs by name; locked pc-{slot} appearances are added automatically. On first introduction of a recurring creature or NPC, include a vivid physical description in the narrative so bookkeeping can lock their appearance.
 - Never modify character sheets in prose; the system handles bookkeeping.
 
 ECONOMY (5e SRD–style; state prices clearly when money changes hands):
@@ -148,6 +154,7 @@ Rules:
 - When the narrative awards experience (defeating monsters, treasure hauls, disarmed traps, solved puzzles, notable non-combat wins), include xpAdd on each participating sheetId (usually the whole party). Use 5e-appropriate amounts; prefer xpAdd over xp unless correcting a total.
 - When a PC pays, is charged, spends, receives payment, or loots coin, include goldAdd and/or silverAdd on that sheetId (negative for spending). Use the CURRENT SHEETS currency totals to compute the change. Prefer goldAdd/silverAdd over setting gold/silver unless correcting a total.
 - Event text must not state mechanical numbers (HP, spell slots, XP, remaining gold) unless the same change appears in deltas.
+- Event actors and narrative references should use PC character names, not "you".
 - Only include deltas that actually changed.
 - When the narrative has split groups reunite at a shared location (rendezvous, fork, meeting point), set partyRegroup: true.
 - visualEntities: when a new named creature or NPC appears with physical detail, add { "id": "stable-slug", "label": "Display Name", "appearance": "1-3 sentences, visual only" }. Reuse the same id for the same type across turns (e.g. all goblin scouts share "goblin-scout" unless individuals are distinguished). Do not re-send entries already in CURRENT VISUAL REGISTRY unless their look clearly changed (injury, disguise, polymorph)—then send the same id with updated appearance.

@@ -33,6 +33,12 @@ Default ports: framework worker `8787`, session worker `8788` (configure in `wor
 
 Workers AI uses the `[ai]` binding in `worker/wrangler.toml` (remote inference in local dev). No separate API key is required on your Cloudflare account beyond normal Workers AI billing/limits.
 
+## Scene images
+
+When the DM emits an `<IMAGE>` tag, the session worker builds a Flux 1 Schnell prompt (`worker/buildSceneImagePrompt.ts`) and stores the JPEG in R2 (`SCENE_IMAGES`, `SESSION_PUBLIC_URL`).
+
+PC appearance consistency uses **portrait slugs** (`race-class-gender`, same paths as `static/characters/{slug}/full.webp`): each PC is seeded in `visualRegistry` as `pc-{slot}` with locked appearance text at game start. Scene prompts always include present PCs and that registry text—not substring matching alone. True image-reference generation (passing `full.webp` into the model) would require Flux 2 and is not enabled today.
+
 ## SRD ingest
 
 The AI Dungeon Master grounds rulings in the **D&D 5e System Reference Document (SRD)** — the CC-BY 4.0 rules text published by Wizards of the Coast (not proprietary AD&D books). On each turn the session worker builds a short query from recent events and player messages, retrieves the most relevant SRD passages, and injects them into the DM system prompt under `RELEVANT RULES` (see `worker/rag/query.ts` and `worker/prompts.ts`).

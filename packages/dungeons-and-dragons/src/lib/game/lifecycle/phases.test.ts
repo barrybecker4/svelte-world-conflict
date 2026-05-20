@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { pcVisualEntityId } from '../character/characterPortraitAppearance';
 import { createInitialDndState, createStarterSheet } from './phases';
 import type { Player, PlayerSetup } from '../types';
 
@@ -96,5 +97,18 @@ describe('createInitialDndState', () => {
         const state = createInitialDndState('sunless-citadel', players);
         expect(state.sheets['0']?.class).toBe('Fighter');
         expect(state.sheets['1']?.class).toBe('Cleric');
+    });
+
+    it('seeds pc-{slot} visual registry entries at game start', () => {
+        const setups: Record<string, PlayerSetup> = {
+            '1': { characterName: 'Brina', race: 'Dwarf', charClass: 'Cleric', gender: 'Female' }
+        };
+        const state = createInitialDndState('sunless-citadel', players, setups);
+        const id0 = pcVisualEntityId(0);
+        const id1 = pcVisualEntityId(1);
+        expect(state.visualRegistry?.[id0]?.label).toBe('Aldric');
+        expect(state.visualRegistry?.[id1]?.label).toBe('Brina');
+        expect(state.visualRegistry?.[id0]?.appearance).toContain('portrait');
+        expect(state.visualRegistry?.[id1]?.appearance.toLowerCase()).toContain('female');
     });
 });

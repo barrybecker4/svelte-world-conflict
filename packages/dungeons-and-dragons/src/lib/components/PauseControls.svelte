@@ -5,10 +5,11 @@
         status: string;
         onPause?: () => void;
         onResume?: () => void;
+        onHelp?: () => void;
         onQuit?: () => void;
     }
 
-    let { status, onPause, onResume, onQuit }: Props = $props();
+    let { status, onPause, onResume, onHelp, onQuit }: Props = $props();
 
     let showQuitConfirm = $state(false);
 
@@ -36,6 +37,9 @@
         </button>
         <span class="text-xs text-amber-400">Game paused</span>
     {/if}
+    <button type="button" class={controlClass} title="How to play (tutorial)" onclick={() => onHelp?.()}>
+        Help
+    </button>
     <button type="button" class={controlClass} onclick={() => (showQuitConfirm = true)}>
         Quit
     </button>
