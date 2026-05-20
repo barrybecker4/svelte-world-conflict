@@ -89,6 +89,7 @@
     let syncPollId: ReturnType<typeof setInterval> | null = null;
     let presenceHeartbeatId: ReturnType<typeof setInterval> | null = null;
     let dmWatchdogId: ReturnType<typeof setInterval> | null = null;
+    let presenceReleased = false;
 
     function resetDmUi(): void {
         dmPhase = 'idle';
@@ -526,16 +527,15 @@
         if (!lobbyWsClient) wsConnected = false;
     }
 
-    function handlePageExitPresence(): void {
-        if (uiPhase === 'playing') {
-            releasePlayerPresenceIfAlone(gameId, playerSlot);
-        }
+    function releasePresenceOnce(): void {
+        if (presenceReleased || uiPhase !== 'playing') return;
+        presenceReleased = true;
+        releasePlayerPresenceIfAlone(gameId, playerSlot);
     }
 
     onMount(async () => {
         if (typeof window !== 'undefined') {
-            window.addEventListener('pagehide', handlePageExitPresence);
-            window.addEventListener('beforeunload', handlePageExitPresence);
+            window.addEventListener('pagehide', releasePresenceOnce);
         }
         await loadGame();
     });
@@ -547,12 +547,9 @@
 
     onDestroy(() => {
         if (typeof window !== 'undefined') {
-            window.removeEventListener('pagehide', handlePageExitPresence);
-            window.removeEventListener('beforeunload', handlePageExitPresence);
+            window.removeEventListener('pagehide', releasePresenceOnce);
         }
-        if (uiPhase === 'playing') {
-            releasePlayerPresenceIfAlone(gameId, playerSlot);
-        }
+        releasePresenceOnce();
         stopSyncPoll();
         stopPresenceHeartbeat();
         stopDmWatchdog();
@@ -623,9 +620,7 @@
     }
 
     function leaveToHome() {
-        if (uiPhase === 'playing') {
-            releasePlayerPresenceIfAlone(gameId, playerSlot);
-        }
+        releasePresenceOnce();
         stopSyncPoll();
         stopPresenceHeartbeat();
         stopDmWatchdog();

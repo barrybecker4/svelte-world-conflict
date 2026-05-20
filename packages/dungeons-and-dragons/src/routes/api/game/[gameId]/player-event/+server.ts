@@ -4,7 +4,7 @@ import { GameStorage, VersionConflictError } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { bumpLastUpdateAt } from '$lib/game/gameVersion';
-import { releaseSlotPresence, touchSlotConnection } from '$lib/game/player/slotClaims';
+import { isSlotConnected, releaseSlotPresence, touchSlotConnection } from '$lib/game/player/slotClaims';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -41,8 +41,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ ok: true });
         }
 
+        if (!isSlotConnected(game, slot)) return json({ ok: true });
+
         releaseSlotPresence(game, slot);
-        game.activity = [...(game.activity ?? []), { at: Date.now(), message: `${player.name} disconnected` }];
         const expected = bumpLastUpdateAt(game);
         try {
             await storage.saveGame(game, expected);
@@ -50,11 +51,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             if (error instanceof VersionConflictError) {
                 const fresh = await storage.getGame(params.gameId);
                 if (!fresh) return json({ ok: true });
+                if (!isSlotConnected(fresh, slot)) return json({ ok: true });
                 releaseSlotPresence(fresh, slot);
-                fresh.activity = [
-                    ...(fresh.activity ?? []),
-                    { at: Date.now(), message: `${player.name} disconnected` }
-                ];
                 await storage.saveGame(fresh, bumpLastUpdateAt(fresh));
                 await WebSocketNotifications.gameUpdate(fresh);
                 return json({ ok: true });

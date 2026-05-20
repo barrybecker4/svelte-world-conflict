@@ -4,6 +4,7 @@ import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore
 import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
 import { STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
 import { isDndGameRecord } from '$lib/game/guards';
+import { normalizeGameRecord } from '$lib/game/normalizeGameRecord';
 import { getScenarioById } from '$lib/game/scenario/scenarioBank';
 import { bumpLastUpdateAt } from '$lib/game/gameVersion';
 import { isConnectionError } from './networkUtils';
@@ -49,7 +50,7 @@ export class GameStorage {
         const game = await this.fetchGame(gameId);
         if (!game) return null;
         if (!isDndGameRecord(game)) return null;
-        return game;
+        return normalizeGameRecord(game);
     }
 
     /**

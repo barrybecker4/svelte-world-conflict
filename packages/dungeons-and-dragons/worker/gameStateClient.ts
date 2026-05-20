@@ -1,4 +1,5 @@
 import type { ChatMessage, GameRecord } from '../src/lib/game/types';
+import { normalizeGameRecord } from '../src/lib/game/normalizeGameRecord';
 import { repairUntrackedSpellSlotUsage } from '../src/lib/game/bookkeeping/spellSlotBookkeeping';
 import type { DndWorkerEnv } from './env';
 import { dndLog, dndWarn } from './dndLog';
@@ -19,7 +20,6 @@ export function mergeWorkerStateIntoGame(fresh: GameRecord, local: GameRecord): 
         slotClaims: local.slotClaims ?? fresh.slotClaims,
         connectedSlots: local.connectedSlots ?? fresh.connectedSlots,
         connectedAt: local.connectedAt ?? fresh.connectedAt,
-        activity: local.activity ?? fresh.activity,
         dnd: {
             ...fresh.dnd,
             sheets: local.dnd.sheets,
@@ -50,7 +50,8 @@ export async function loadGame(env: DndWorkerEnv, gameId: string): Promise<GameR
         return null;
     }
     const data = (await res.json()) as { gameRecord?: GameRecord };
-    const game = data.gameRecord ?? null;
+    const raw = data.gameRecord ?? null;
+    const game = raw ? normalizeGameRecord(raw) : null;
     if (game && repairUntrackedSpellSlotUsage(game.dnd.sheets, game.dnd.chatTail)) {
         dndWarn(gameId, 'spell_slots_repaired', {});
         try {

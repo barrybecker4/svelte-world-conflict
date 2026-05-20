@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import { finalizeDmNarrative } from './finalizeDmNarrative';
+import type { ChatMessage, CharacterSheet } from '../src/lib/game/types';
+
+const sheets: Record<string, CharacterSheet> = {
+    '1': {
+        ownerSlot: 1,
+        name: 'Druidica',
+        race: 'Elf',
+        class: 'Druid',
+        gender: 'Female',
+        level: 1,
+        xp: 0,
+        hp: { current: 10, max: 10 },
+        ac: 12,
+        abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+        conditions: [],
+        inventory: [],
+        spells: [],
+        features: [],
+        gold: 0,
+        silver: 0
+    }
+};
+
+describe('finalizeDmNarrative', () => {
+    it('throws when post-processing removes all narration', () => {
+        const userBatch: ChatMessage[] = [
+            {
+                id: '1',
+                t: 1,
+                authorSlot: 1,
+                kind: 'action',
+                text: 'pour oil on the machine',
+                threadId: 'main'
+            }
+        ];
+        const raw = `PLAYER TURN(S):\n[Druidica (Elf Druid, slot 1) / action] pour oil on the machine`;
+        expect(() =>
+            finalizeDmNarrative(raw, {
+                userBatch,
+                sheets,
+                presentSlots: [1],
+                recentPlayerSlots: [1]
+            })
+        ).toThrow(/no (usable )?narration/i);
+    });
+
+    it('keeps narration after a full RELEVANT RULES / PLAYER TURN(S) echo block', () => {
+        const userBatch: ChatMessage[] = [
+            {
+                id: '1',
+                t: 1,
+                authorSlot: 1,
+                kind: 'action',
+                text: 'look for an entrance',
+                threadId: 'main'
+            }
+        ];
+        const narration =
+            'Druidica finds a seam in the wall where cold air whistles through, hinting at a hidden entrance beyond.';
+        const raw = `RELEVANT RULES:\n[SRD test]\nRule text.\n\nRECENT CHAT:\n[DM / system] The hall is quiet.\n\nPLAYER TURN(S):\n[Druidica (Elf Druid, slot 1) / action] look for an entrance\n\n${narration}`;
+        expect(
+            finalizeDmNarrative(raw, {
+                userBatch,
+                sheets,
+                presentSlots: [1],
+                recentPlayerSlots: [1]
+            })
+        ).toBe(narration);
+    });
+
+    it('keeps real narration while stripping echoed player lines', () => {
+        const userBatch: ChatMessage[] = [
+            {
+                id: '1',
+                t: 1,
+                authorSlot: 1,
+                kind: 'action',
+                text: 'pour oil on the machine',
+                threadId: 'main'
+            }
+        ];
+        const raw = `Oil spreads across the gears.\n[Druidica (Elf Druid, slot 1) / action] pour oil on the machine`;
+        expect(
+            finalizeDmNarrative(raw, {
+                userBatch,
+                sheets,
+                presentSlots: [1],
+                recentPlayerSlots: [1]
+            })
+        ).toBe('Oil spreads across the gears.');
+    });
+});

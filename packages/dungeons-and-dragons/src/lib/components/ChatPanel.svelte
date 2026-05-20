@@ -71,6 +71,12 @@
         return m.text;
     }
 
+    const visibleMessages = $derived(
+        messages.filter(
+            (m) => m.authorSlot !== 'DM' || displayMessageText(m).trim().length > 0
+        )
+    );
+
     let logEl = $state<HTMLDivElement | undefined>();
 
     $effect(() => {
@@ -88,7 +94,7 @@
         class="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-3 text-sm"
         role="log"
     >
-        {#each messages as m (m.id)}
+        {#each visibleMessages as m (m.id)}
             {@const suffix = labelSuffix(m)}
             <div class={m.authorSlot === 'DM' ? 'text-amber-200/90' : 'text-stone-200'}>
                 <span class="font-medium text-stone-400">{labelAuthor(m)}</span>

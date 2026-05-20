@@ -14,7 +14,11 @@ import {
     visibleThreadIdsForActiveThread,
     buildBookkeepingUserFromBatch
 } from './prompts';
-import { parseImageTag, batchNarrativeTokens } from './parseImageTag';
+import {
+    parseImageTag,
+    batchNarrativeTokens,
+    recoverNarrationAfterImageParse
+} from './parseImageTag';
 import { parseBookkeepingDiff, parseCompressedSummary } from '../src/lib/game/bookkeeping/bookkeeping';
 import {
     countSpellSlotUseDeltas,
@@ -46,9 +50,7 @@ import { filterGameRecordForSlot } from '../src/lib/game/chat/chatVisibility';
 import { applyImplicitPartyFromPlayerBatch } from '../src/lib/game/party/applyImplicitParty';
 import { normalizeUserBatchForDmTurn } from '../src/lib/game/chat/normalizeUserBatch';
 import { connectPlayerSlot, getSlotClaim, setSlotConnected } from '../src/lib/game/player/slotClaims';
-import { stripLeakedPlayerTurnBlock } from './stripLeakedPlayerTurnBlock';
-import { normalizeSharedCombatLog } from './normalizeSharedCombatLog';
-import { trimRepetitiveNarrative } from './trimRepetitiveNarrative';
+import { finalizeDmNarrative } from './finalizeDmNarrative';
 import { buildSceneImagePrompt } from './buildSceneImagePrompt';
 import { createRng } from '../src/lib/game/dice/dice';
 import { deriveOnDemandRolls } from '../src/lib/game/dice/deriveOnDemandRolls';
@@ -437,15 +439,34 @@ export class DndSessionDO {
         );
 
         const { clean, prompt } = parseImageTag(narrative);
+        let textForFinalize = clean;
+        if (!textForFinalize.trim() && narrative.trim().length >= 80) {
+            textForFinalize = recoverNarrationAfterImageParse(narrative);
+            dndWarn(gameId, 'narrative_recovered_after_image_parse', {
+                streamChars: narrative.trim().length,
+                recoveredChars: textForFinalize.length,
+                hasImagePrompt: Boolean(prompt),
+                threadId
+            });
+        }
         const recentPlayerSlots = userBatch
             .filter((m) => m.authorSlot !== 'DM')
             .map((m) => m.authorSlot);
-        narrative = normalizeSharedCombatLog(
-            trimRepetitiveNarrative(stripLeakedPlayerTurnBlock(clean)),
-            game.dnd.sheets,
-            presentSlots,
-            recentPlayerSlots
-        );
+        try {
+            narrative = finalizeDmNarrative(textForFinalize, {
+                userBatch,
+                sheets: game.dnd.sheets,
+                presentSlots,
+                recentPlayerSlots
+            });
+        } catch (e) {
+            if (prompt && textForFinalize.trim().length < 24) {
+                narrative = `The scene unfolds: ${prompt}`;
+                dndWarn(gameId, 'narrative_fallback_from_image_prompt', { threadId });
+            } else {
+                throw e;
+            }
+        }
         const dmMsg: ChatMessage = {
             id: crypto.randomUUID(),
             t: Date.now(),
