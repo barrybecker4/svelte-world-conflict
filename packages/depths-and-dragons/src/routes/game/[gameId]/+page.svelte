@@ -702,7 +702,7 @@
         {#if sessionConnectError && !sessionConnected}
             <p class="session-warn shrink-0">
                 Live DM connection unavailable ({sessionConnectError}). Game state still syncs via the
-                multiplayer worker. Run <code>npm run dev:dnd-session</code> from the repo root for chat and
+                multiplayer worker. Run <code>npm run dev:depths-session</code> from the repo root for chat and
                 narration, then retry.
                 <Button variant="ghost" size="sm" onclick={() => connectSession()}>Retry DM connection</Button>
             </p>

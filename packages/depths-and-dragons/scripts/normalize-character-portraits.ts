@@ -9,8 +9,8 @@
  * before writing so in-place webp works.
  *
  * Usage:
- *   npm run normalize:character-portraits -w dungeons-and-dragons
- *   npm run normalize:character-portraits -w dungeons-and-dragons -- --race=Human
+ *   npm run normalize:character-portraits -w depths-and-dragons
+ *   npm run normalize:character-portraits -w depths-and-dragons -- --race=Human
  */
 import { access, constants, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';

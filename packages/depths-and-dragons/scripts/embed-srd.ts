@@ -4,9 +4,9 @@
  * Requires CLOUDFLARE_API_TOKEN (Workers AI Read). Account id from CLOUDFLARE_ACCOUNT_ID
  * or `wrangler whoami`.
  *
- *   npm run ingest:srd -w dungeons-and-dragons
- *   CLOUDFLARE_API_TOKEN=... npm run embed:srd -w dungeons-and-dragons
- *   npx wrangler vectorize insert dnd-rules-index --file=packages/dungeons-and-dragons/scripts/srd-vectorize.ndjson
+ *   npm run ingest:srd -w depths-and-dragons
+ *   CLOUDFLARE_API_TOKEN=... npm run embed:srd -w depths-and-dragons
+ *   npx wrangler vectorize insert dnd-rules-index --file=packages/depths-and-dragons/scripts/srd-vectorize.ndjson
  */
 import { readFileSync, writeFileSync } from 'fs';
 import { join, dirname } from 'path';

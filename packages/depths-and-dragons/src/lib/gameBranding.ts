@@ -4,8 +4,8 @@ export const GAME_TAGLINE = 'AI game master · async multiplayer';
 export const GAME_HOME_TAGLINE = 'Tabletop adventure with an AI game master';
 export const GAME_INSTRUCTIONS_SUBTITLE = GAME_TAGLINE;
 
-/** Internal lobby/KV slug — unchanged for existing saved games. */
-export const GAME_IDENTIFIER = 'dungeons-and-dragons';
+/** Internal lobby/KV slug (WebSocket lobby channel id). */
+export const GAME_IDENTIFIER = 'depths-and-dragons';
 
 /** Official 5e System Reference Document (rules this game uses). */
 export const SRD_RULES_URL = 'https://www.dndbeyond.com/srd';

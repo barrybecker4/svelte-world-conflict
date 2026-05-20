@@ -1,5 +1,5 @@
 export const WORKERS_AI_AUTH_EXPIRED_MESSAGE =
-    'Workers AI session expired (local dev). Restart the session worker (`npm run dev:dnd-session`) or run `npx wrangler login`, then try your action again.';
+    'Workers AI session expired (local dev). Restart the session worker (`npm run dev:depths-session`) or run `npx wrangler login`, then try your action again.';
 
 const AUTH_EXPIRED_PATTERN = /error\s+code:\s*1031\b/i;
 
