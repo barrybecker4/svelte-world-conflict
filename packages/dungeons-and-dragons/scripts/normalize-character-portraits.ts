@@ -16,8 +16,8 @@ import { access, constants, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp, { type ResizeOptions } from 'sharp';
-import { normalizeCharacterRace } from '../src/lib/game/characterOptions';
-import { allCharacterPortraitCombos } from '../src/lib/game/characterPortraits';
+import { normalizeCharacterRace } from '../src/lib/game/character/characterOptions';
+import { allCharacterPortraitCombos } from '../src/lib/game/character/characterPortraits';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CHAR_DIR = join(__dirname, '../static/characters');

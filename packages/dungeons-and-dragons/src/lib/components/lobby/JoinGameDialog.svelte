@@ -1,9 +1,9 @@
 <script lang="ts">
     import { Modal } from 'shared-ui';
     import type { PlayerSetup } from '$lib/game/types';
-    import type { CharacterClass, CharacterGender, CharacterRace } from '$lib/game/characterOptions';
-    import { CHARACTER_GENDERS, CHARACTER_RACES } from '$lib/game/characterOptions';
-    import { allowedClassesForRace } from '$lib/game/raceClassRestrictions';
+    import type { CharacterClass, CharacterGender, CharacterRace } from '$lib/game/character/characterOptions';
+    import { CHARACTER_GENDERS, CHARACTER_RACES } from '$lib/game/character/characterOptions';
+    import { allowedClassesForRace } from '$lib/game/character/raceClassRestrictions';
     import CharacterPortrait from '$lib/components/CharacterPortrait.svelte';
 
     interface Props {

@@ -1,0 +1,442 @@
+import * as ROT from 'rot-js';
+import type { ExplorationMap, MapGrid, MapRegion } from '../types';
+import type { MapUpdate } from '../bookkeeping/bookkeeping';
+
+export const TILE_VOID = 0;
+export const TILE_FLOOR = 1;
+export const TILE_WALL = 2;
+export const TILE_DOOR = 3;
+
+export const GRID_WIDTH = 80;
+export const GRID_HEIGHT = 80;
+const GRID_CENTER_X = Math.floor(GRID_WIDTH / 2);
+const GRID_CENTER_Y = Math.floor(GRID_HEIGHT / 2);
+
+const SIDE_OFFSETS: Array<{ dx: number; dy: number; side: 'n' | 's' | 'e' | 'w' }> = [
+    { dx: 0, dy: -1, side: 'n' },
+    { dx: 0, dy: 1, side: 's' },
+    { dx: 1, dy: 0, side: 'e' },
+    { dx: -1, dy: 0, side: 'w' }
+];
+
+export function isCorridorLabel(label: string): boolean {
+    return /\b(corridor|passage|tunnel|hallway|stairs|landing|stairwell|hall)\b/i.test(label);
+}
+
+export function regionSizeForLabel(label: string): { w: number; h: number } {
+    if (isCorridorLabel(label)) {
+        return { w: 5, h: 3 };
+    }
+    return { w: 7, h: 6 };
+}
+
+export function createEmptyGrid(): MapGrid {
+    return {
+        width: GRID_WIDTH,
+        height: GRID_HEIGHT,
+        tiles: new Array(GRID_WIDTH * GRID_HEIGHT).fill(TILE_VOID)
+    };
+}
+
+export function tileIndex(grid: MapGrid, x: number, y: number): number {
+    return y * grid.width + x;
+}
+
+export function getTile(grid: MapGrid, x: number, y: number): number {
+    if (x < 0 || y < 0 || x >= grid.width || y >= grid.height) return TILE_VOID;
+    return grid.tiles[tileIndex(grid, x, y)] ?? TILE_VOID;
+}
+
+export function setTile(grid: MapGrid, x: number, y: number, tile: number): void {
+    if (x < 0 || y < 0 || x >= grid.width || y >= grid.height) return;
+    grid.tiles[tileIndex(grid, x, y)] = tile;
+}
+
+export function regionCenter(region: MapRegion): { x: number; y: number } {
+    return {
+        x: region.x + region.w / 2,
+        y: region.y + region.h / 2
+    };
+}
+
+function regionsOverlap(a: MapRegion, b: MapRegion, gap = 2): boolean {
+    return !(
+        a.x + a.w + gap <= b.x ||
+        b.x + b.w + gap <= a.x ||
+        a.y + a.h + gap <= b.y ||
+        b.y + b.h + gap <= a.y
+    );
+}
+
+function carveFloorRect(grid: MapGrid, x: number, y: number, w: number, h: number): void {
+    for (let ty = y; ty < y + h; ty++) {
+        for (let tx = x; tx < x + w; tx++) {
+            setTile(grid, tx, ty, TILE_FLOOR);
+        }
+    }
+    for (let tx = x - 1; tx <= x + w; tx++) {
+        setTile(grid, tx, y - 1, TILE_WALL);
+        setTile(grid, tx, y + h, TILE_WALL);
+    }
+    for (let ty = y; ty < y + h; ty++) {
+        setTile(grid, x - 1, ty, TILE_WALL);
+        setTile(grid, x + w, ty, TILE_WALL);
+    }
+}
+
+function pickPlacementNearParent(
+    parent: MapRegion,
+    size: { w: number; h: number },
+    existing: MapRegion[],
+    branchIndex: number
+): MapRegion {
+    const side = SIDE_OFFSETS[branchIndex % SIDE_OFFSETS.length]!;
+    const gap = 3;
+    let x = parent.x;
+    let y = parent.y;
+    if (side.side === 'n') {
+        y = parent.y - size.h - gap;
+        x = parent.x + Math.floor((parent.w - size.w) / 2);
+    } else if (side.side === 's') {
+        y = parent.y + parent.h + gap;
+        x = parent.x + Math.floor((parent.w - size.w) / 2);
+    } else if (side.side === 'e') {
+        x = parent.x + parent.w + gap;
+        y = parent.y + Math.floor((parent.h - size.h) / 2);
+    } else {
+        x = parent.x - size.w - gap;
+        y = parent.y + Math.floor((parent.h - size.h) / 2);
+    }
+    const candidate: MapRegion = { x, y, w: size.w, h: size.h };
+    if (!existing.some((r) => regionsOverlap(candidate, r))) {
+        return candidate;
+    }
+    for (let ring = 1; ring <= 8; ring++) {
+        for (const s of SIDE_OFFSETS) {
+            const nx =
+                parent.x +
+                (s.side === 'e' ? parent.w + gap + ring : s.side === 'w' ? -size.w - gap - ring : 0) +
+                (s.side === 'n' || s.side === 's' ? Math.floor((parent.w - size.w) / 2) : 0);
+            const ny =
+                parent.y +
+                (s.side === 's' ? parent.h + gap + ring : s.side === 'n' ? -size.h - gap - ring : 0) +
+                (s.side === 'e' || s.side === 'w' ? Math.floor((parent.h - size.h) / 2) : 0);
+            const c: MapRegion = { x: nx, y: ny, w: size.w, h: size.h };
+            if (
+                nx >= 1 &&
+                ny >= 1 &&
+                nx + size.w < GRID_WIDTH - 1 &&
+                ny + size.h < GRID_HEIGHT - 1 &&
+                !existing.some((r) => regionsOverlap(c, r))
+            ) {
+                return c;
+            }
+        }
+    }
+    return {
+        x: Math.max(1, Math.min(GRID_WIDTH - size.w - 2, candidate.x)),
+        y: Math.max(1, Math.min(GRID_HEIGHT - size.h - 2, candidate.y)),
+        w: size.w,
+        h: size.h
+    };
+}
+
+function carveCorridorPath(
+    grid: MapGrid,
+    from: { x: number; y: number },
+    to: { x: number; y: number }
+): void {
+    const tx = Math.round(to.x);
+    const ty = Math.round(to.y);
+    const fx = Math.round(from.x);
+    const fy = Math.round(from.y);
+    const passable = (x: number, y: number) => {
+        if (x < 0 || y < 0 || x >= grid.width || y >= grid.height) return false;
+        const t = getTile(grid, x, y);
+        return t === TILE_VOID || t === TILE_FLOOR || t === TILE_DOOR;
+    };
+    const path: Array<[number, number]> = [];
+    const astar = new ROT.Path.AStar(tx, ty, passable, { topology: 4 });
+    astar.compute(fx, fy, (x, y) => path.push([x, y]));
+    if (path.length === 0) {
+        carveManhattanCorridor(grid, from, to);
+        return;
+    }
+    for (const [x, y] of path) {
+        setTile(grid, x, y, TILE_FLOOR);
+        for (const [dx, dy] of [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1]
+        ]) {
+            const t = getTile(grid, x + dx, y + dy);
+            if (t === TILE_VOID) setTile(grid, x + dx, y + dy, TILE_WALL);
+        }
+    }
+}
+
+function carveManhattanCorridor(
+    grid: MapGrid,
+    from: { x: number; y: number },
+    to: { x: number; y: number }
+): void {
+    let x = Math.round(from.x);
+    let y = Math.round(from.y);
+    const tx = Math.round(to.x);
+    const ty = Math.round(to.y);
+    const carve = (cx: number, cy: number) => {
+        setTile(grid, cx, cy, TILE_FLOOR);
+        for (const [dx, dy] of [
+            [0, 0],
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1]
+        ]) {
+            const t = getTile(grid, cx + dx, cy + dy);
+            if (t === TILE_VOID) setTile(grid, cx + dx, cy + dy, TILE_WALL);
+        }
+    };
+    carve(x, y);
+    while (x !== tx) {
+        x += x < tx ? 1 : -1;
+        carve(x, y);
+    }
+    while (y !== ty) {
+        y += y < ty ? 1 : -1;
+        carve(x, y);
+    }
+}
+
+function countBranchesFrom(map: ExplorationMap, locationId: string): number {
+    return map.connections.filter((c) => c.from === locationId || c.to === locationId).length;
+}
+
+export function carveRegionForLocation(
+    map: ExplorationMap,
+    locationId: string,
+    connectFrom?: string
+): void {
+    if (!map.grid) map.grid = createEmptyGrid();
+    if (!map.regions) map.regions = {};
+    if (map.regions[locationId]) return;
+
+    const loc = map.locations[locationId];
+    if (!loc) return;
+
+    const size = regionSizeForLabel(loc.label);
+    const existing = Object.values(map.regions);
+    let region: MapRegion;
+
+    if (connectFrom && map.regions[connectFrom]) {
+        const parent = map.regions[connectFrom]!;
+        const branchIndex = countBranchesFrom(map, connectFrom);
+        region = pickPlacementNearParent(parent, size, existing, branchIndex);
+        const parentCenter = regionCenter(parent);
+        const childCenter = regionCenter(region);
+        carveCorridorPath(map.grid, parentCenter, childCenter);
+        setTile(
+            map.grid,
+            Math.round((parentCenter.x + childCenter.x) / 2),
+            Math.round((parentCenter.y + childCenter.y) / 2),
+            TILE_DOOR
+        );
+    } else if (existing.length === 0) {
+        region = {
+            x: GRID_CENTER_X - Math.floor(size.w / 2),
+            y: GRID_CENTER_Y - Math.floor(size.h / 2),
+            w: size.w,
+            h: size.h
+        };
+    } else {
+        region = pickPlacementNearParent(existing[0]!, size, existing, existing.length);
+    }
+
+    map.regions[locationId] = region;
+    carveFloorRect(map.grid, region.x, region.y, region.w, region.h);
+    const center = regionCenter(region);
+    loc.x = (center.x - GRID_CENTER_X) / 3;
+    loc.y = (center.y - GRID_CENTER_Y) / 3;
+}
+
+export function ensureGridForMap(map: ExplorationMap): void {
+    if (!map.grid) map.grid = createEmptyGrid();
+    if (!map.regions) map.regions = {};
+}
+
+export function syncGridToLocations(map: ExplorationMap): void {
+    ensureGridForMap(map);
+    const regions = map.regions!;
+    const sorted = Object.keys(map.locations).sort();
+    for (const id of sorted) {
+        if (regions[id]) continue;
+        const conn = map.connections.find((c) => c.to === id || c.from === id);
+        const connectFrom =
+            conn?.from === id ? conn.to : conn?.to === id ? conn.from : undefined;
+        carveRegionForLocation(map, id, connectFrom);
+    }
+    for (const conn of map.connections) {
+        if (!regions[conn.from] || !regions[conn.to]) continue;
+        const a = regionCenter(regions[conn.from]!);
+        const b = regionCenter(regions[conn.to]!);
+        carveCorridorPath(map.grid!, a, b);
+    }
+}
+
+/** Build grid/regions from graph layout for saves that predate tiles. */
+export function deriveGridFromGraph(map: ExplorationMap): void {
+    ensureGridForMap(map);
+    const ids = Object.keys(map.locations).sort();
+    if (ids.length === 0) return;
+
+    const regions = map.regions!;
+    const first = ids[0]!;
+    if (!regions[first]) {
+        carveRegionForLocation(map, first);
+    }
+
+    const placed = new Set<string>([first]);
+    let changed = true;
+    while (changed) {
+        changed = false;
+        for (const conn of map.connections) {
+            for (const [parentId, childId] of [
+                [conn.from, conn.to],
+                [conn.to, conn.from]
+            ] as const) {
+                if (!placed.has(parentId) || placed.has(childId)) continue;
+                if (!map.locations[childId]) continue;
+                carveRegionForLocation(map, childId, parentId);
+                placed.add(childId);
+                changed = true;
+            }
+        }
+        for (const id of ids) {
+            if (!placed.has(id) && regions[first]) {
+                carveRegionForLocation(map, id, first);
+                placed.add(id);
+                changed = true;
+            }
+        }
+    }
+    syncGridToLocations(map);
+}
+
+export function applyGridAfterMapUpdate(map: ExplorationMap, update: MapUpdate): void {
+    ensureGridForMap(map);
+    for (const entry of update.discover ?? []) {
+        const id = entry.id.trim();
+        if (!id || !map.locations[id]) continue;
+        carveRegionForLocation(map, id, entry.connectFrom?.trim());
+    }
+    for (const conn of map.connections) {
+        if (!map.regions![conn.from] || !map.regions![conn.to]) continue;
+        const a = regionCenter(map.regions![conn.from]!);
+        const b = regionCenter(map.regions![conn.to]!);
+        carveCorridorPath(map.grid!, a, b);
+    }
+}
+
+export function ensureMapHasGrid(map: ExplorationMap): void {
+    if (map.grid && map.regions && Object.keys(map.regions).length > 0) return;
+    if (Object.keys(map.locations).length === 0) return;
+    deriveGridFromGraph(map);
+}
+
+export function exploredLocationIdsForGrid(map: ExplorationMap, slot: number): Set<string> {
+    return new Set(map.exploredBySlot[String(slot)] ?? []);
+}
+
+function addRegionTiles(grid: MapGrid, region: MapRegion, visible: Set<number>): void {
+    for (let y = region.y - 1; y <= region.y + region.h; y++) {
+        for (let x = region.x - 1; x <= region.x + region.w; x++) {
+            const t = getTile(grid, x, y);
+            if (t !== TILE_VOID) {
+                visible.add(tileIndex(grid, x, y));
+            }
+        }
+    }
+}
+
+function addCorridorBetween(
+    grid: MapGrid,
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+    visible: Set<number>
+): void {
+    let x = Math.round(from.x);
+    let y = Math.round(from.y);
+    const tx = Math.round(to.x);
+    const ty = Math.round(to.y);
+    const mark = (cx: number, cy: number) => {
+        const t = getTile(grid, cx, cy);
+        if (t !== TILE_VOID) visible.add(tileIndex(grid, cx, cy));
+    };
+    mark(x, y);
+    while (x !== tx) {
+        x += x < tx ? 1 : -1;
+        mark(x, y);
+    }
+    while (y !== ty) {
+        y += y < ty ? 1 : -1;
+        mark(x, y);
+    }
+}
+
+/** Tile indices visible to a slot (explored rooms + corridors between explored pairs). */
+export function visibleTileIndicesForSlot(map: ExplorationMap, slot: number): Set<number> {
+    const explored = exploredLocationIdsForGrid(map, slot);
+    const visible = new Set<number>();
+    if (!map.grid || !map.regions) return visible;
+
+    for (const id of explored) {
+        const r = map.regions[id];
+        if (r) addRegionTiles(map.grid, r, visible);
+    }
+
+    for (const conn of map.connections) {
+        if (!explored.has(conn.from) || !explored.has(conn.to)) continue;
+        const a = map.regions[conn.from];
+        const b = map.regions[conn.to];
+        if (!a || !b) continue;
+        addCorridorBetween(map.grid, regionCenter(a), regionCenter(b), visible);
+    }
+
+    return visible;
+}
+
+export interface TileMapBounds {
+    minX: number;
+    maxX: number;
+    minY: number;
+    maxY: number;
+}
+
+export function computeTileBounds(
+    map: ExplorationMap,
+    visible: Set<number>
+): TileMapBounds {
+    if (!map.grid || visible.size === 0) {
+        return { minX: 0, maxX: map.grid?.width ?? GRID_WIDTH, minY: 0, maxY: map.grid?.height ?? GRID_HEIGHT };
+    }
+    let minX = map.grid.width;
+    let maxX = 0;
+    let minY = map.grid.height;
+    let maxY = 0;
+    for (const idx of visible) {
+        const x = idx % map.grid.width;
+        const y = Math.floor(idx / map.grid.width);
+        minX = Math.min(minX, x);
+        maxX = Math.max(maxX, x);
+        minY = Math.min(minY, y);
+        maxY = Math.max(maxY, y);
+    }
+    const pad = 2;
+    return {
+        minX: Math.max(0, minX - pad),
+        maxX: Math.min(map.grid.width, maxX + pad + 1),
+        minY: Math.max(0, minY - pad),
+        maxY: Math.min(map.grid.height, maxY + pad + 1)
+    };
+}

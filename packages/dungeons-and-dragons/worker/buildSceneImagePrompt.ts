@@ -1,5 +1,5 @@
 import type { CharacterSheet, GameRecord } from '../src/lib/game/types';
-import { entityMatchesPrompt } from '../src/lib/game/visualRegistry';
+import { entityMatchesPrompt } from '../src/lib/game/visual/visualRegistry';
 
 const SCENE_IMAGE_STYLE =
     'Fantasy tabletop illustration, painterly, muted earth tones, consistent character design, no text, no UI';

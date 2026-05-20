@@ -4,10 +4,10 @@ import { GameStorage } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { validatePlayerNameNotDuplicate } from 'multiplayer-framework/shared';
-import { tryStartFromLobby } from '$lib/game/startFromLobby';
-import { setPlayerSetup } from '$lib/game/playerSetups';
+import { tryStartFromLobby } from '$lib/game/lifecycle/startFromLobby';
+import { setPlayerSetup } from '$lib/game/player/playerSetups';
 import { validatePlayerSetup } from '$lib/server/validatePlayerSetup';
-import { assignSlotClaim } from '$lib/game/slotClaims';
+import { assignSlotClaim } from '$lib/game/player/slotClaims';
 import type { PlayerSetup } from '$lib/game/types';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {

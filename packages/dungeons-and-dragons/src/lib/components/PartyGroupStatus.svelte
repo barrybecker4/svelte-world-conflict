@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { GameRecord } from '$lib/game/types';
-    import { getGroupForSlot, groupLabel } from '$lib/game/partyLayout';
-    import { ensureGameParty } from '$lib/game/partyMigration';
+    import { getGroupForSlot, groupLabel } from '$lib/game/party/partyLayout';
+    import { ensureGameParty } from '$lib/game/party/partyMigration';
 
     interface Props {
         game: GameRecord;

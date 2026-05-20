@@ -2,17 +2,17 @@ import type { CharacterSheet, GameRecord } from '../src/lib/game/types';
 import type { RagSnippet } from './llm/types';
 import { CHAT_HISTORY_PROMPT_MAX, RECENT_EVENTS_PROMPT_MAX } from '../src/lib/game/constants';
 import { getScenarioById } from './scenarioData';
-import { ensurePartyLayout } from '../src/lib/game/partyMigration';
-import { groupLabel } from '../src/lib/game/partyLayout';
+import { ensurePartyLayout } from '../src/lib/game/party/partyMigration';
+import { groupLabel } from '../src/lib/game/party/partyLayout';
 import {
     buildCompressedHistoryForPrompt,
     selectEventsForPrompt
-} from '../src/lib/game/eventLogVisibility';
+} from '../src/lib/game/event/eventLogVisibility';
 import { formatPlayerTurnsForBookkeeping } from './formatChatForLlm';
 import type { ChatMessage } from '../src/lib/game/types';
-import { formatSpellSlotForPrompt } from '../src/lib/game/spellSlots';
-import { formatVisualRegistryForPrompt } from '../src/lib/game/visualRegistry';
-import { formatExplorationMapForPrompt } from '../src/lib/game/explorationMapFormat';
+import { formatSpellSlotForPrompt } from '../src/lib/game/spell/spellSlots';
+import { formatVisualRegistryForPrompt } from '../src/lib/game/visual/visualRegistry';
+import { formatExplorationMapForPrompt } from '../src/lib/game/map/explorationMapFormat';
 
 export interface DmPromptContext {
     threadId: string;
@@ -149,7 +149,7 @@ Rules:
 - Only include deltas that actually changed.
 - When the narrative has split groups reunite at a shared location (rendezvous, fork, meeting point), set partyRegroup: true.
 - visualEntities: when a new named creature or NPC appears with physical detail, add { "id": "stable-slug", "label": "Display Name", "appearance": "1-3 sentences, visual only" }. Reuse the same id for the same type across turns (e.g. all goblin scouts share "goblin-scout" unless individuals are distinguished). Do not re-send entries already in CURRENT VISUAL REGISTRY unless their look clearly changed (injury, disguise, polymorph)—then send the same id with updated appearance.
-- mapUpdate REQUIRED when the scene location changes: if the party enters a new room, hall, corridor, passage, cave, chamber, or outdoor area, include mapUpdate.discover with stable kebab-case id, short label (e.g. "Upper Hall"), and connectFrom (id of the place they left). Omit x/y. Never send 0,0. When PCs move to a known mapped place, add mapUpdate.move (slot = sheetId). Reuse ids from CURRENT EXPLORATION MAP.`;
+- mapUpdate REQUIRED when the scene location changes: if the party enters a new room, hall, corridor, passage, cave, chamber, or outdoor area, include mapUpdate.discover with stable kebab-case id, short label (e.g. "Upper Hall"), and connectFrom (id of the place they left). Omit x/y. Never send 0,0. When PCs move to a known mapped place (including returning to a previously discovered room), add mapUpdate.move for every witnessing sheetId to that location's id. Reuse ids from CURRENT EXPLORATION MAP.`;
 }
 
 function formatSheetSnapshot(game: GameRecord): string {

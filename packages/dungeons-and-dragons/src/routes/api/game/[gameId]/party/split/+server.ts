@@ -4,7 +4,7 @@ import { GameStorage } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { applyPartySplit } from '$lib/server/partyActions';
-import { PartyLayoutError } from '$lib/game/partyLayout';
+import { PartyLayoutError } from '$lib/game/party/partyLayout';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {

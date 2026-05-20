@@ -3,8 +3,8 @@ import {
     normalizeCharacterClass,
     normalizeCharacterGender,
     normalizeCharacterRace
-} from '$lib/game/characterOptions';
-import { isRaceClassAllowed } from '$lib/game/raceClassRestrictions';
+} from '$lib/game/character/characterOptions';
+import { isRaceClassAllowed } from '$lib/game/character/raceClassRestrictions';
 
 export function validatePlayerSetup(setup: unknown): { valid: boolean; error?: string; setup?: PlayerSetup } {
     if (!setup || typeof setup !== 'object') {

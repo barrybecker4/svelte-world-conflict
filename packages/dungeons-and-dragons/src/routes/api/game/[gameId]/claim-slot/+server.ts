@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { connectPlayerSlot, pruneStaleConnections, validateSlotClaim } from '$lib/game/slotClaims';
+import { connectPlayerSlot, pruneStaleConnections, validateSlotClaim } from '$lib/game/player/slotClaims';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {

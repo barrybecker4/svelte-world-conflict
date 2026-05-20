@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onDestroy } from 'svelte';
-    import { featureExplanation } from '$lib/game/featureDescriptions';
+    import { featureExplanation } from '$lib/game/character/featureDescriptions';
 
     interface Props {
         name: string;

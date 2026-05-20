@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onDestroy } from 'svelte';
     import type { Spell } from '$lib/game/types';
-    import { spellExplanation } from '$lib/game/spellDescriptions';
+    import { spellExplanation } from '$lib/game/spell/spellDescriptions';
 
     interface Props {
         spell: Spell;

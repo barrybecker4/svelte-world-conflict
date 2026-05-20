@@ -13,7 +13,7 @@
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import { getScenarioById } from '$lib/game/scenarioBank';
+    import { getScenarioById } from '$lib/game/scenario/scenarioBank';
     import { useDndSession } from '$lib/client/composables/useDndSession';
     import type { GameRecord } from '$lib/game/types';
     import ChatPanel from '$lib/components/ChatPanel.svelte';
@@ -30,17 +30,18 @@
     } from '$lib/client/dmTurnClient';
     import type { ChatMessage } from '$lib/game/types';
     import { DM_CLIENT_WATCHDOG_MS } from '$lib/game/constants';
-    import { activeThreadIdForSlot } from '$lib/game/partyLayout';
-    import { ensureGameParty } from '$lib/game/partyMigration';
+    import { activeThreadIdForSlot } from '$lib/game/party/partyLayout';
+    import { ensureGameParty } from '$lib/game/party/partyMigration';
     import {
         canSeeMessage,
         filterGameRecordForSlot,
         visibleChatForSlot
-    } from '$lib/game/chatVisibility';
+    } from '$lib/game/chat/chatVisibility';
     import PartyGroupStatus from '$lib/components/PartyGroupStatus.svelte';
     import ExplorationMap from '$lib/components/ExplorationMap.svelte';
+    import { ensureMapHasGrid } from '$lib/game/map/explorationMapGrid';
     import ReclaimPlayerScreen from '$lib/components/ReclaimPlayerScreen.svelte';
-    import { pcLeveledCastBlockedReason } from '$lib/game/spellSlotBookkeeping';
+    import { pcLeveledCastBlockedReason } from '$lib/game/bookkeeping/spellSlotBookkeeping';
     import {
         notifyPlayerPresence,
         registerPlayerTab,
@@ -49,7 +50,7 @@
     import {
         characterLabelForSlot,
         resolveRejoinSession
-    } from '$lib/game/playerReclaim';
+    } from '$lib/game/player/playerReclaim';
 
     const storage = createClientStorage({ prefix: 'dnd_' });
     const DISCONNECT_POLL_MS = 8000;
@@ -274,6 +275,9 @@
         }
 
         game = incoming;
+        if (incoming.dnd.explorationMap) {
+            ensureMapHasGrid(incoming.dnd.explorationMap);
+        }
         if (incoming.dnd.pendingImage?.url) sceneUrl = incoming.dnd.pendingImage.url;
         resetDmUi();
     }

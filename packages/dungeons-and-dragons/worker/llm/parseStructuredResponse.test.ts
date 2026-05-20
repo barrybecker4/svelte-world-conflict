@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseStructuredResponse } from './parseStructuredResponse';
 import { StructuredLlmParseError } from './structuredLlmDebug';
-import { parseCompressedSummary } from '../../src/lib/game/bookkeeping';
+import { parseCompressedSummary } from '../../src/lib/game/bookkeeping/bookkeeping';
 
 describe('parseStructuredResponse', () => {
     it('accepts plain prose for log compression', () => {

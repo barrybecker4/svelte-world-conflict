@@ -14,36 +14,36 @@ import {
     buildBookkeepingUserFromBatch
 } from './prompts';
 import { parseImageTag, batchNarrativeTokens } from './parseImageTag';
-import { parseBookkeepingDiff, parseCompressedSummary } from '../src/lib/game/bookkeeping';
+import { parseBookkeepingDiff, parseCompressedSummary } from '../src/lib/game/bookkeeping/bookkeeping';
 import {
     countSpellSlotUseDeltas,
     filterBookkeepingSpellSlotUses,
     pcLeveledCastBlockedReason
-} from '../src/lib/game/spellSlotBookkeeping';
-import { applyBookkeepingDiff } from '../src/lib/game/sheetUpdates';
+} from '../src/lib/game/bookkeeping/spellSlotBookkeeping';
+import { applyBookkeepingDiff } from '../src/lib/game/sheet/sheetUpdates';
 import {
     shouldCompressLogForThread,
     mergeThreadCompressedSummary
-} from '../src/lib/game/compressedLog';
-import { eventsForThread, selectEventsForPrompt } from '../src/lib/game/eventLogVisibility';
+} from '../src/lib/game/event/compressedLog';
+import { eventsForThread, selectEventsForPrompt } from '../src/lib/game/event/eventLogVisibility';
 import {
     DEBOUNCE_MS,
     DM_FIRST_TOKEN_TIMEOUT_MS,
     DM_TURN_TIMEOUT_MS,
     NARRATIVE_TOKEN_BATCH_WORDS
 } from '../src/lib/game/constants';
-import { appendChatMessage } from '../src/lib/game/chatTail';
+import { appendChatMessage } from '../src/lib/game/chat/chatTail';
 import { notifyMultiplayerGameUpdate } from './notifyMultiplayer';
 import { dndLog, dndWarn, dndError } from './dndLog';
 import { StructuredLlmParseError } from './llm/structuredLlmDebug';
 import { consumeNarrativeStream } from './consumeNarrativeStream';
 import { validateBookkeepingDiff } from './bookkeepingValidation';
-import { ensurePartyLayout } from '../src/lib/game/partyMigration';
-import { activeThreadIdForSlot } from '../src/lib/game/partyLayout';
-import { filterGameRecordForSlot } from '../src/lib/game/chatVisibility';
-import { applyImplicitPartyFromPlayerBatch } from '../src/lib/game/applyImplicitParty';
-import { normalizeUserBatchForDmTurn } from '../src/lib/game/normalizeUserBatch';
-import { connectPlayerSlot, getSlotClaim, setSlotConnected } from '../src/lib/game/slotClaims';
+import { ensurePartyLayout } from '../src/lib/game/party/partyMigration';
+import { activeThreadIdForSlot } from '../src/lib/game/party/partyLayout';
+import { filterGameRecordForSlot } from '../src/lib/game/chat/chatVisibility';
+import { applyImplicitPartyFromPlayerBatch } from '../src/lib/game/party/applyImplicitParty';
+import { normalizeUserBatchForDmTurn } from '../src/lib/game/chat/normalizeUserBatch';
+import { connectPlayerSlot, getSlotClaim, setSlotConnected } from '../src/lib/game/player/slotClaims';
 import { stripLeakedPlayerTurnBlock } from './stripLeakedPlayerTurnBlock';
 import { trimRepetitiveNarrative } from './trimRepetitiveNarrative';
 import { buildSceneImagePrompt } from './buildSceneImagePrompt';

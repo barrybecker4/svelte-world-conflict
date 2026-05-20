@@ -2,12 +2,12 @@ import { logger } from 'multiplayer-framework/shared';
 import type { DndWorkerEnv } from '../env';
 import type { LLMProvider, NarrativeChunk, NarrativeRequest, StructuredRequest } from './types';
 import { DM_NARRATIVE_MAX_TOKENS } from '../../src/lib/game/constants';
-import { DEFAULT_NARRATIVE_MODEL } from '../../src/lib/game/modelLabel';
+import { DEFAULT_NARRATIVE_MODEL } from '../../src/lib/game/display/modelLabel';
 import { coerceToNarrativeText } from './coerceNarrativeText';
 import { extractStructuredPayload } from './extractStructuredJson';
 import { parseStructuredResponse } from './parseStructuredResponse';
 import { StructuredLlmParseError } from './structuredLlmDebug';
-import { bookkeepingParseFailureReason } from '../../src/lib/game/bookkeeping';
+import { bookkeepingParseFailureReason } from '../../src/lib/game/bookkeeping/bookkeeping';
 import { buildNarrativeUserContent } from '../buildNarrativeUserContent';
 import { runWorkersAi } from './workersAiErrors';
 

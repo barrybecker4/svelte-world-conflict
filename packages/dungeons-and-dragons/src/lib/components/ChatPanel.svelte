@@ -1,8 +1,8 @@
 <script lang="ts">
     import { tick } from 'svelte';
     import type { ChatMessage, Player } from '$lib/game/types';
-    import { formatNarrativeModelLabel } from '$lib/game/modelLabel';
-    import { stripImageTagsForDisplay } from '$lib/game/stripImageTags';
+    import { formatNarrativeModelLabel } from '$lib/game/display/modelLabel';
+    import { stripImageTagsForDisplay } from '$lib/game/display/stripImageTags';
 
     interface Props {
         messages: ChatMessage[];

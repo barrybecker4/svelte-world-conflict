@@ -3,11 +3,11 @@
     import { Button, Panel } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
-    import { listScenarios, defaultScenarioId } from '$lib/game/scenarioBank';
+    import { listScenarios, defaultScenarioId } from '$lib/game/scenario/scenarioBank';
     import { DEFAULT_MAX_PLAYERS, MAX_PLAYERS, MIN_PLAYERS } from '$lib/game/constants';
-    import { CHARACTER_GENDERS, CHARACTER_RACES } from '$lib/game/characterOptions';
-    import type { CharacterClass, CharacterGender, CharacterRace } from '$lib/game/characterOptions';
-    import { allowedClassesForRace } from '$lib/game/raceClassRestrictions';
+    import { CHARACTER_GENDERS, CHARACTER_RACES } from '$lib/game/character/characterOptions';
+    import type { CharacterClass, CharacterGender, CharacterRace } from '$lib/game/character/characterOptions';
+    import { allowedClassesForRace } from '$lib/game/character/raceClassRestrictions';
     import CharacterPortrait from '$lib/components/CharacterPortrait.svelte';
 
     const storage = createClientStorage({ prefix: 'dnd_' });

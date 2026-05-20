@@ -1,6 +1,6 @@
 import type { ChatMessage, GameRecord } from '$lib/game/types';
-import { appendChatMessage } from '$lib/game/chatTail';
-import { ensureGameParty } from '$lib/game/partyMigration';
+import { appendChatMessage } from '$lib/game/chat/chatTail';
+import { ensureGameParty } from '$lib/game/party/partyMigration';
 import {
     activeThreadIdForSlot,
     groupLabel,
@@ -9,10 +9,10 @@ import {
     PartyLayoutError,
     splitGroup,
     validatePartyLayout
-} from '$lib/game/partyLayout';
-import { characterLabelForSlot } from '$lib/game/characterLabel';
-import { foldThreadSummariesOnRegroup } from '$lib/game/compressedLog';
-import { shareExplorationOnPartyRegroup } from '$lib/game/sheetUpdates';
+} from '$lib/game/party/partyLayout';
+import { characterLabelForSlot } from '$lib/game/character/characterLabel';
+import { foldThreadSummariesOnRegroup } from '$lib/game/event/compressedLog';
+import { shareExplorationOnPartyRegroup } from '$lib/game/sheet/sheetUpdates';
 
 function occupiedSlots(game: GameRecord): number[] {
     return Object.keys(game.dnd.sheets)

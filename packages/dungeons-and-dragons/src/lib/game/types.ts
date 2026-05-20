@@ -1,4 +1,4 @@
-import type { CharacterClass, CharacterGender, CharacterRace } from './characterOptions';
+import type { CharacterClass, CharacterGender, CharacterRace } from './character/characterOptions';
 
 export type GameStatus = 'PENDING' | 'ACTIVE' | 'PAUSED' | 'COMPLETED';
 
@@ -139,6 +139,20 @@ export interface MapConnection {
     to: string;
 }
 
+/** Row-major tile grid: 0=void, 1=floor, 2=wall, 3=door */
+export interface MapGrid {
+    width: number;
+    height: number;
+    tiles: number[];
+}
+
+export interface MapRegion {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+}
+
 export interface ExplorationMap {
     locations: Record<string, MapLocation>;
     connections: MapConnection[];
@@ -146,6 +160,8 @@ export interface ExplorationMap {
     positions: Record<string, string>;
     /** Slot index (string key) → location ids that player has mapped */
     exploredBySlot: Record<string, string[]>;
+    grid?: MapGrid;
+    regions?: Record<string, MapRegion>;
 }
 
 export interface PendingImage {
