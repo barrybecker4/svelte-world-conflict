@@ -190,7 +190,15 @@ export function applyBookkeepingDiff(
             });
             mapUpdate = mergeMapUpdates(mapUpdate, inferred);
         }
-        if (mapUpdate && (mapUpdate.discover?.length || mapUpdate.move?.length)) {
+        if (
+            mapUpdate &&
+            (mapUpdate.discover?.length ||
+                mapUpdate.move?.length ||
+                mapUpdate.doorStates?.length ||
+                mapUpdate.present?.length ||
+                mapUpdate.clearPresent?.length ||
+                mapUpdate.landmarks?.length)
+        ) {
             applyMapUpdate(game.dnd.explorationMap, mapUpdate, witnessingSlots);
         }
     }

@@ -2,13 +2,13 @@ import { describe, it, expect } from 'vitest';
 import { createExplorationMap, applyMapUpdate } from './explorationMap';
 import {
     TILE_FLOOR,
-    carveRegionForLocation,
     deriveGridFromGraph,
     ensureMapHasGrid,
     getTile,
     regionCenter,
     visibleTileIndicesForSlot
 } from './explorationMapGrid';
+import { graphOffset } from './mapDirections';
 
 describe('explorationMapGrid', () => {
     it('carves starting region on new map', () => {
@@ -96,5 +96,19 @@ describe('explorationMapGrid', () => {
         deriveGridFromGraph(map);
         expect(map.regions!.a).toBeDefined();
         expect(map.regions!.b).toBeDefined();
+    });
+
+    it('deriveGridFromGraph respects graph east offset on the tile grid', () => {
+        const map = createExplorationMap([0], { id: 'a', label: 'A', x: 0, y: 0 })!;
+        const east = graphOffset('e', 3);
+        map.locations['b'] = { id: 'b', label: 'B', x: east.dx, y: east.dy };
+        map.connections.push({ from: 'a', to: 'b' });
+        map.grid = undefined;
+        map.regions = undefined;
+        deriveGridFromGraph(map);
+        const aCenter = regionCenter(map.regions!.a!);
+        const bCenter = regionCenter(map.regions!.b!);
+        expect(bCenter.x).toBeGreaterThan(aCenter.x);
+        expect(Math.abs(bCenter.y - aCenter.y)).toBeLessThan(4);
     });
 });

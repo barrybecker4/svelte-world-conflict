@@ -20,6 +20,7 @@ import {
     filterBookkeepingSpellSlotUses,
     pcLeveledCastBlockedReason
 } from '../src/lib/game/bookkeeping/spellSlotBookkeeping';
+import { bumpLastUpdateAt } from '../src/lib/game/gameVersion';
 import { applyBookkeepingDiff } from '../src/lib/game/sheet/sheetUpdates';
 import {
     shouldCompressLogForThread,
@@ -600,9 +601,8 @@ export class DndSessionDO {
         } else {
             setSlotConnected(game, slot, true);
         }
-        game.lastUpdateAt = Date.now();
         try {
-            await saveGame(this.env, game, game.lastUpdateAt);
+            await saveGame(this.env, game, bumpLastUpdateAt(game));
         } catch {
             /* presence refresh is best-effort */
         }
@@ -619,8 +619,7 @@ export class DndSessionDO {
         const votesForGame = [...this.pauseVotes].filter((k) => k.startsWith(`${gameId}:`)).length;
         if (votesForGame < Math.max(1, activePlayers - 1)) return;
         game.status = 'PAUSED';
-        game.lastUpdateAt = Date.now();
-        await saveGame(this.env, game, game.lastUpdateAt);
+        await saveGame(this.env, game, bumpLastUpdateAt(game));
         await this.env.DND_KV.put(`dnd_game:${gameId}`, JSON.stringify(game));
         this.broadcastToGame(gameId, { type: 'gamePaused' });
         void notifyMultiplayerGameUpdate(this.env, game);
@@ -630,8 +629,7 @@ export class DndSessionDO {
         const game = await loadGame(this.env, gameId);
         if (!game) return;
         game.status = 'ACTIVE';
-        game.lastUpdateAt = Date.now();
-        await saveGame(this.env, game, game.lastUpdateAt);
+        await saveGame(this.env, game, bumpLastUpdateAt(game));
         this.pauseVotes.clear();
         this.broadcastGameUpdate(gameId, game, { type: 'gameResumed', game });
     }

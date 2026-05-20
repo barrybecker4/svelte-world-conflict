@@ -32,6 +32,7 @@ export function createNewGameRecord(
         players,
         dnd: createLobbyDndState(scenarioId),
         createdAt: now,
+        lastUpdateAt: now,
         activity: []
     };
 }

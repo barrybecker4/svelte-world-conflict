@@ -137,6 +137,22 @@ export interface MapLocation {
 export interface MapConnection {
     from: string;
     to: string;
+    /** true when the door between these areas is open */
+    doorOpen?: boolean;
+}
+
+export interface MapPresence {
+    entityId: string;
+    label: string;
+    count: number;
+}
+
+export type MapLandmarkKind = 'ravine' | 'tree' | 'water' | 'stairs';
+
+export interface MapLandmark {
+    kind: MapLandmarkKind;
+    /** For ravines, streams, etc. */
+    orientation?: 'ns' | 'ew';
 }
 
 /** Row-major tile grid: 0=void, 1=floor, 2=wall, 3=door */
@@ -162,6 +178,12 @@ export interface ExplorationMap {
     exploredBySlot: Record<string, string[]>;
     grid?: MapGrid;
     regions?: Record<string, MapRegion>;
+    /** Sorted "from|to" connection id → door tile on the grid */
+    doorTiles?: Record<string, { x: number; y: number }>;
+    /** Creatures/NPCs currently in a mapped location */
+    presences?: Record<string, MapPresence[]>;
+    /** Notable terrain or set dressing per location (ravine, tree, etc.) */
+    landmarks?: Record<string, MapLandmark[]>;
 }
 
 export interface PendingImage {

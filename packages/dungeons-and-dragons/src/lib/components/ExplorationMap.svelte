@@ -2,7 +2,17 @@
     import type { GameRecord } from '$lib/game/types';
     import { buildMapViewForSlot } from '$lib/game/map/explorationMap';
     import { computeTileBounds } from '$lib/game/map/explorationMapGrid';
-    import { paintPlayerMarkers, paintTileMap, TILE_PX } from '$lib/game/map/mapTileRender';
+    import { hitTestMapPointer } from '$lib/game/map/mapPointerHit';
+    import {
+        paintCompass,
+        paintCreatureMarkers,
+        paintDoorMarkers,
+        paintLandmarkMarkers,
+        paintPlayerMarkers,
+        paintTileMap,
+        TILE_PX
+    } from '$lib/game/map/mapTileRender';
+    import { computeMapViewportTransform, screenToTileCoords } from '$lib/game/map/mapViewport';
     import { Button } from 'shared-ui';
 
     interface Props {
@@ -24,6 +34,10 @@
     let dragging = $state(false);
     let dragStart = $state<{ x: number; y: number; panX: number; panY: number } | null>(null);
     let canvasEl: HTMLCanvasElement | undefined = $state();
+    let mapContainerEl: HTMLDivElement | undefined = $state();
+    let hoverTip = $state<string | null>(null);
+    let tipX = $state(0);
+    let tipY = $state(0);
 
     const map = $derived(game.dnd.explorationMap);
     const view = $derived(
@@ -39,11 +53,25 @@
     const mapPixelW = $derived((tileBounds.maxX - tileBounds.minX) * TILE_PX);
     const mapPixelH = $derived((tileBounds.maxY - tileBounds.minY) * TILE_PX);
 
-    const playerLocationId = $derived(map?.positions[String(playerSlot)]);
+    const locationLabels = $derived.by(() => {
+        const labels = new Map<string, string>();
+        if (!view) return labels;
+        for (const loc of view.locations) {
+            labels.set(loc.id, loc.label);
+        }
+        return labels;
+    });
 
-    function posByLocation(locationId: string) {
-        return view?.positions.filter((p) => p.locationId === locationId) ?? [];
-    }
+    const occupantsByLocation = $derived.by(() => {
+        const byLoc = new Map<string, string[]>();
+        if (!view) return byLoc;
+        for (const p of view.positions) {
+            const list = byLoc.get(p.locationId) ?? [];
+            list.push(p.name);
+            byLoc.set(p.locationId, list);
+        }
+        return byLoc;
+    });
 
     function resetViewport(): void {
         scale = 1;
@@ -72,14 +100,16 @@
     }
 
     function onPointerMove(e: PointerEvent): void {
-        if (!dragging || !dragStart) return;
-        userAdjusted = true;
-        const el = e.currentTarget as HTMLDivElement;
-        const rect = el.getBoundingClientRect();
-        const dx = ((e.clientX - dragStart.x) / rect.width) * (mapPixelW / scale);
-        const dy = ((e.clientY - dragStart.y) / rect.height) * (mapPixelH / scale);
-        panX = dragStart.panX - dx;
-        panY = dragStart.panY - dy;
+        if (dragging && dragStart) {
+            userAdjusted = true;
+            const el = e.currentTarget as HTMLDivElement;
+            const rect = el.getBoundingClientRect();
+            const dx = ((e.clientX - dragStart.x) / rect.width) * (mapPixelW / scale);
+            const dy = ((e.clientY - dragStart.y) / rect.height) * (mapPixelH / scale);
+            panX = dragStart.panX + dx;
+            panY = dragStart.panY + dy;
+        }
+        updateHoverTip(e);
     }
 
     function onPointerUp(e: PointerEvent): void {
@@ -90,6 +120,38 @@
         } catch {
             /* already released */
         }
+    }
+
+    function onPointerLeave(): void {
+        hoverTip = null;
+    }
+
+    function updateHoverTip(e: PointerEvent): void {
+        if (!mapContainerEl || !view || dragging) {
+            hoverTip = null;
+            return;
+        }
+        const rect = mapContainerEl.getBoundingClientRect();
+        const cssW = rect.width;
+        const cssH = rect.height;
+        const viewport = computeMapViewportTransform(cssW, cssH, mapPixelW, mapPixelH, scale, panX, panY);
+        const { tx, ty } = screenToTileCoords(
+            e.clientX,
+            e.clientY,
+            rect,
+            viewport,
+            TILE_PX,
+            tileBounds.minX,
+            tileBounds.minY
+        );
+        const hit = hitTestMapPointer(tx, ty, view, locationLabels, occupantsByLocation);
+        if (!hit) {
+            hoverTip = null;
+            return;
+        }
+        hoverTip = hit.text;
+        tipX = e.clientX - rect.left + 12;
+        tipY = e.clientY - rect.top + 12;
     }
 
     function drawMap(): void {
@@ -105,14 +167,11 @@
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, cssW, cssH);
 
-        const contentW = mapPixelW * scale;
-        const contentH = mapPixelH * scale;
-        const offsetX = (cssW - contentW) / 2 + panX;
-        const offsetY = (cssH - contentH) / 2 + panY;
+        const viewport = computeMapViewportTransform(cssW, cssH, mapPixelW, mapPixelH, scale, panX, panY);
 
         ctx.save();
-        ctx.translate(offsetX, offsetY);
-        ctx.scale(scale, scale);
+        ctx.translate(viewport.offsetX, viewport.offsetY);
+        ctx.scale(viewport.scale, viewport.scale);
 
         paintTileMap(ctx, map.grid, view.visibleTiles, tileBounds, TILE_PX, 0, 0);
 
@@ -132,8 +191,13 @@
             });
         }
 
+        paintDoorMarkers(ctx, view.doorMarkers, tileBounds, TILE_PX, 0, 0);
+        paintLandmarkMarkers(ctx, view.landmarkMarkers, tileBounds, TILE_PX, 0, 0);
+        paintCreatureMarkers(ctx, view.creatureMarkers, tileBounds, TILE_PX, 0, 0);
         paintPlayerMarkers(ctx, spreadMarkers, tileBounds, TILE_PX, 0, 0);
         ctx.restore();
+
+        paintCompass(ctx, cssW, cssH);
     }
 
     $effect(() => {
@@ -172,6 +236,7 @@
             <p class="text-xs text-stone-500">No areas mapped yet — explore to reveal the world.</p>
         {:else}
             <div
+                bind:this={mapContainerEl}
                 class="relative h-52 w-full cursor-grab touch-none overflow-hidden rounded border border-stone-800 bg-[#0c0a09] {dragging
                     ? 'cursor-grabbing'
                     : ''}"
@@ -182,30 +247,20 @@
                 onpointermove={onPointerMove}
                 onpointerup={onPointerUp}
                 onpointercancel={onPointerUp}
+                onpointerleave={onPointerLeave}
             >
                 <canvas bind:this={canvasEl} class="h-full w-full"></canvas>
-            </div>
-            <ul class="mt-1 max-h-24 space-y-0.5 overflow-y-auto text-xs text-stone-400" aria-label="Explored locations">
-                {#each view.locations as loc (loc.id)}
-                    {@const here = posByLocation(loc.id)}
-                    <li
-                        class="flex items-center gap-1.5 rounded px-1 py-0.5 {loc.id === playerLocationId
-                            ? 'bg-amber-950/50 text-amber-100/90'
-                            : ''}"
+                {#if hoverTip}
+                    <div
+                        class="pointer-events-none absolute z-10 max-w-[14rem] rounded border border-amber-900/50 bg-stone-950/95 px-2 py-1 text-xs leading-snug whitespace-pre-line text-amber-50 shadow-md"
+                        style:left="{tipX}px"
+                        style:top="{tipY}px"
+                        role="tooltip"
                     >
-                        <span
-                            class="h-2 w-2 shrink-0 rounded-full border border-stone-600"
-                            style:background={here[0]?.color ?? '#57534e'}
-                        ></span>
-                        <span class="min-w-0 flex-1 truncate">{loc.label}</span>
-                        {#if here.length > 0}
-                            <span class="shrink-0 text-stone-500">
-                                {here.map((p) => p.name).join(', ')}
-                            </span>
-                        {/if}
-                    </li>
-                {/each}
-            </ul>
+                        {hoverTip}
+                    </div>
+                {/if}
+            </div>
         {/if}
     </div>
 {/if}

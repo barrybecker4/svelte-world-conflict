@@ -1,6 +1,8 @@
 import * as ROT from 'rot-js';
 import type { ExplorationMap, MapGrid, MapRegion } from '../types';
 import type { MapUpdate } from '../bookkeeping/bookkeeping';
+import { connectionKey, gridSideIndex, inferConnectDirectionFromCoords, type MapDirection } from './mapDirections';
+import { carveLandmarksIntoRegion } from './mapLandmarks';
 
 export const TILE_VOID = 0;
 export const TILE_FLOOR = 1;
@@ -88,9 +90,13 @@ function pickPlacementNearParent(
     parent: MapRegion,
     size: { w: number; h: number },
     existing: MapRegion[],
-    branchIndex: number
+    branchIndex: number,
+    preferredSide?: MapDirection
 ): MapRegion {
-    const side = SIDE_OFFSETS[branchIndex % SIDE_OFFSETS.length]!;
+    const side =
+        preferredSide != null
+            ? SIDE_OFFSETS[gridSideIndex(preferredSide)]!
+            : SIDE_OFFSETS[branchIndex % SIDE_OFFSETS.length]!;
     const gap = 3;
     let x = parent.x;
     let y = parent.y;
@@ -213,10 +219,22 @@ function countBranchesFrom(map: ExplorationMap, locationId: string): number {
     return map.connections.filter((c) => c.from === locationId || c.to === locationId).length;
 }
 
+function recordDoorTile(
+    map: ExplorationMap,
+    fromId: string,
+    toId: string,
+    x: number,
+    y: number
+): void {
+    if (!map.doorTiles) map.doorTiles = {};
+    map.doorTiles[connectionKey(fromId, toId)] = { x, y };
+}
+
 export function carveRegionForLocation(
     map: ExplorationMap,
     locationId: string,
-    connectFrom?: string
+    connectFrom?: string,
+    connectDirection?: MapDirection
 ): void {
     if (!map.grid) map.grid = createEmptyGrid();
     if (!map.regions) map.regions = {};
@@ -232,16 +250,20 @@ export function carveRegionForLocation(
     if (connectFrom && map.regions[connectFrom]) {
         const parent = map.regions[connectFrom]!;
         const branchIndex = countBranchesFrom(map, connectFrom);
-        region = pickPlacementNearParent(parent, size, existing, branchIndex);
+        region = pickPlacementNearParent(
+            parent,
+            size,
+            existing,
+            branchIndex,
+            connectDirection
+        );
         const parentCenter = regionCenter(parent);
         const childCenter = regionCenter(region);
         carveCorridorPath(map.grid, parentCenter, childCenter);
-        setTile(
-            map.grid,
-            Math.round((parentCenter.x + childCenter.x) / 2),
-            Math.round((parentCenter.y + childCenter.y) / 2),
-            TILE_DOOR
-        );
+        const doorX = Math.round((parentCenter.x + childCenter.x) / 2);
+        const doorY = Math.round((parentCenter.y + childCenter.y) / 2);
+        setTile(map.grid, doorX, doorY, TILE_DOOR);
+        recordDoorTile(map, connectFrom, locationId, doorX, doorY);
     } else if (existing.length === 0) {
         region = {
             x: GRID_CENTER_X - Math.floor(size.w / 2),
@@ -274,13 +296,23 @@ export function syncGridToLocations(map: ExplorationMap): void {
         const conn = map.connections.find((c) => c.to === id || c.from === id);
         const connectFrom =
             conn?.from === id ? conn.to : conn?.to === id ? conn.from : undefined;
-        carveRegionForLocation(map, id, connectFrom);
+        const parentLoc = connectFrom ? map.locations[connectFrom] : undefined;
+        const childLoc = map.locations[id];
+        const connectDirection =
+            parentLoc && childLoc
+                ? inferConnectDirectionFromCoords(parentLoc, childLoc)
+                : undefined;
+        carveRegionForLocation(map, id, connectFrom, connectDirection);
     }
     for (const conn of map.connections) {
         if (!regions[conn.from] || !regions[conn.to]) continue;
         const a = regionCenter(regions[conn.from]!);
         const b = regionCenter(regions[conn.to]!);
         carveCorridorPath(map.grid!, a, b);
+        const doorX = Math.round((a.x + b.x) / 2);
+        const doorY = Math.round((a.y + b.y) / 2);
+        setTile(map.grid!, doorX, doorY, TILE_DOOR);
+        recordDoorTile(map, conn.from, conn.to, doorX, doorY);
     }
 }
 
@@ -307,7 +339,10 @@ export function deriveGridFromGraph(map: ExplorationMap): void {
             ] as const) {
                 if (!placed.has(parentId) || placed.has(childId)) continue;
                 if (!map.locations[childId]) continue;
-                carveRegionForLocation(map, childId, parentId);
+                const parentLoc = map.locations[parentId]!;
+                const childLoc = map.locations[childId]!;
+                const dir = inferConnectDirectionFromCoords(parentLoc, childLoc);
+                carveRegionForLocation(map, childId, parentId, dir);
                 placed.add(childId);
                 changed = true;
             }
@@ -323,25 +358,55 @@ export function deriveGridFromGraph(map: ExplorationMap): void {
     syncGridToLocations(map);
 }
 
+function applyLandmarksToGrid(map: ExplorationMap, locationIds?: string[]): void {
+    if (!map.grid || !map.regions || !map.landmarks) return;
+    const ids = locationIds ?? Object.keys(map.landmarks);
+    for (const locId of ids) {
+        const region = map.regions[locId];
+        const landmarks = map.landmarks[locId];
+        if (!region || !landmarks?.length) continue;
+        carveLandmarksIntoRegion(map.grid, region, landmarks);
+    }
+}
+
 export function applyGridAfterMapUpdate(map: ExplorationMap, update: MapUpdate): void {
     ensureGridForMap(map);
+    const touchedLocations: string[] = [];
     for (const entry of update.discover ?? []) {
         const id = entry.id.trim();
         if (!id || !map.locations[id]) continue;
-        carveRegionForLocation(map, id, entry.connectFrom?.trim());
+        carveRegionForLocation(
+            map,
+            id,
+            entry.connectFrom?.trim(),
+            entry.connectDirection
+        );
+        touchedLocations.push(id);
     }
     for (const conn of map.connections) {
         if (!map.regions![conn.from] || !map.regions![conn.to]) continue;
         const a = regionCenter(map.regions![conn.from]!);
         const b = regionCenter(map.regions![conn.to]!);
         carveCorridorPath(map.grid!, a, b);
+        const doorX = Math.round((a.x + b.x) / 2);
+        const doorY = Math.round((a.y + b.y) / 2);
+        setTile(map.grid!, doorX, doorY, TILE_DOOR);
+        recordDoorTile(map, conn.from, conn.to, doorX, doorY);
     }
+    for (const entry of update.landmarks ?? []) {
+        const locId = entry.locationId.trim();
+        if (locId) touchedLocations.push(locId);
+    }
+    applyLandmarksToGrid(map, touchedLocations.length > 0 ? [...new Set(touchedLocations)] : undefined);
 }
 
 export function ensureMapHasGrid(map: ExplorationMap): void {
-    if (map.grid && map.regions && Object.keys(map.regions).length > 0) return;
-    if (Object.keys(map.locations).length === 0) return;
-    deriveGridFromGraph(map);
+    const hadGrid = map.grid && map.regions && Object.keys(map.regions).length > 0;
+    if (!hadGrid) {
+        if (Object.keys(map.locations).length === 0) return;
+        deriveGridFromGraph(map);
+    }
+    applyLandmarksToGrid(map);
 }
 
 export function exploredLocationIdsForGrid(map: ExplorationMap, slot: number): Set<string> {
