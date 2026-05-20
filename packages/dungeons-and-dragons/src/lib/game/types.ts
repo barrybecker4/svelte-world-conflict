@@ -235,7 +235,6 @@ export interface GameRecord {
     connectedAt?: Record<string, number>;
     createdAt: number;
     lastUpdateAt?: number;
-    activity?: { at: number; message: string }[];
 }
 
 export interface OpenGameInfo {
