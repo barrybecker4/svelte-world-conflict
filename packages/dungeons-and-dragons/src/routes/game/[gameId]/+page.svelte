@@ -17,7 +17,6 @@
     import { useDndSession } from '$lib/client/composables/useDndSession';
     import type { GameRecord } from '$lib/game/types';
     import ChatPanel from '$lib/components/ChatPanel.svelte';
-    import CharacterSheetView from '$lib/components/CharacterSheet.svelte';
     import PartySheets from '$lib/components/PartySheets.svelte';
     import SceneImage from '$lib/components/SceneImage.svelte';
     import DMStatus from '$lib/components/DMStatus.svelte';
@@ -40,7 +39,6 @@
     import PartyGroupStatus from '$lib/components/PartyGroupStatus.svelte';
     import ExplorationMap from '$lib/components/ExplorationMap.svelte';
     import PlaySplitPane from '$lib/components/PlaySplitPane.svelte';
-    import CharacterSheetGrid from '$lib/components/CharacterSheetGrid.svelte';
     import { ensureMapHasGrid } from '$lib/game/map/explorationMapGrid';
     import ReclaimPlayerScreen from '$lib/components/ReclaimPlayerScreen.svelte';
     import { pcLeveledCastBlockedReason } from '$lib/game/bookkeeping/spellSlotBookkeeping';
@@ -743,22 +741,19 @@
                     </div>
                 {/snippet}
                 {#snippet right()}
-                    <aside class="flex h-full min-h-0 flex-col gap-3 overflow-hidden">
-                        <div class="flex min-h-0 flex-1 flex-col gap-3">
+                    <aside
+                        class="play-aside"
+                    >
+                        <section class="play-aside-visuals">
                             <SceneImage url={sceneUrl ?? game.dnd.pendingImage?.url} />
                             <ExplorationMap {game} {playerSlot} />
-                        </div>
-                        <div class="min-h-0 flex-1 overflow-y-auto">
+                        </section>
+                        <section class="play-aside-party">
                             <div class="mb-3">
                                 <PartyGroupStatus {game} {playerSlot} />
                             </div>
-                            <CharacterSheetGrid>
-                                {#if ownSheet}
-                                    <CharacterSheetView sheet={ownSheet} emphasized fixedWidth />
-                                {/if}
-                                <PartySheets sheets={game.dnd.sheets} ownSlot={playerSlot} />
-                            </CharacterSheetGrid>
-                        </div>
+                            <PartySheets sheets={game.dnd.sheets} ownSlot={playerSlot} />
+                        </section>
                     </aside>
                 {/snippet}
             </PlaySplitPane>
@@ -770,6 +765,23 @@
     .play-layout {
         height: 100dvh;
         max-height: 100dvh;
+    }
+    .play-aside {
+        display: flex;
+        flex: 1 1 0;
+        flex-direction: column;
+        gap: 0.75rem;
+        min-height: 0;
+        min-width: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+    .play-aside-visuals,
+    .play-aside-party {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        flex-shrink: 0;
     }
     .game-page {
         min-height: 100vh;
