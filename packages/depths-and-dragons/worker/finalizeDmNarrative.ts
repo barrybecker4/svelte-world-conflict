@@ -1,5 +1,5 @@
 import type { CharacterSheet, ChatMessage } from '../src/lib/game/types';
-import { normalizeSharedCombatLog } from './normalizeSharedCombatLog';
+import { stripCombatStatusBlock } from './normalizeSharedCombatLog';
 import {
     extractNarrationAfterPromptEcho,
     stripLeakedPlayerTurnBlock
@@ -19,12 +19,7 @@ function postProcessNarrative(
     }
 ): string {
     const stripped = stripLeakedPlayerTurnBlock(text, options.userBatch, options.sheets);
-    return normalizeSharedCombatLog(
-        trimRepetitiveNarrative(stripped),
-        options.sheets,
-        options.presentSlots,
-        options.recentPlayerSlots
-    );
+    return stripCombatStatusBlock(trimRepetitiveNarrative(stripped));
 }
 
 function looksLikePromptOnlyEcho(text: string): boolean {
