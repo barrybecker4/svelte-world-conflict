@@ -51,3 +51,7 @@ vars = { LLM_PROVIDER = "workers-ai", EMBEDDING_PROVIDER = "workers-ai", WORKERS
 [[env.production.r2_buckets]]
 binding = "SCENE_IMAGES"
 bucket_name = "dnd-scene-images"
+
+[[env.production.vectorize]]
+binding = "RULES_INDEX"
+index_name = "dnd-rules-index"
