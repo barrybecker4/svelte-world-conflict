@@ -15,6 +15,11 @@ import {
     startingSpellSlots
 } from '../character/characterLoadouts';
 import { createExplorationMap } from '../map/explorationMap';
+import {
+    appearanceForSheet,
+    pcVisualEntityId
+} from '../character/characterPortraitAppearance';
+import { mergeVisualEntities } from '../visual/visualRegistry';
 
 export { appendChatMessage };
 
@@ -80,11 +85,19 @@ export function createInitialDndState(
     const memberSlots = players.filter((p) => p.name.trim()).map((p) => p.slotIndex);
     const explorationMap = createExplorationMap(memberSlots, scenario?.startingLocation);
 
+    const pcVisualEntries = Object.values(sheets).map((sheet) => ({
+        id: pcVisualEntityId(sheet.ownerSlot),
+        label: sheet.name,
+        appearance: appearanceForSheet(sheet.race, sheet.class, sheet.gender)
+    }));
+    const visualRegistry = mergeVisualEntities(undefined, pcVisualEntries, now);
+
     return {
         scenarioId,
         sheets,
         log: { compressedSummary: '', recentEvents: [] },
         party: createUnifiedPartyLayout(memberSlots),
+        visualRegistry,
         ...(explorationMap ? { explorationMap } : {}),
         chatTail: [
             {

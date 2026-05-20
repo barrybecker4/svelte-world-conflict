@@ -3,6 +3,7 @@ import type { ChatMessage, GameRecord } from '../src/lib/game/types';
 import { createLLMProvider } from './llm/index';
 import { queryRules } from './rag/query';
 import { createImageProvider } from './image/index';
+import { sceneImageSeed } from './image/sceneImageSeed';
 import { loadGame, saveGame } from './gameStateClient';
 import {
     buildDmSystemPrompt,
@@ -574,7 +575,9 @@ export class DndSessionDO {
                 finalPromptChars: finalPrompt.length,
                 threadId
             });
-            const url = await images.generate(finalPrompt, gameId);
+            const url = await images.generate(finalPrompt, gameId, {
+                seed: sceneImageSeed(gameId, presentSlots)
+            });
             if (!url) {
                 throw new Error('Image generation returned no URL');
             }

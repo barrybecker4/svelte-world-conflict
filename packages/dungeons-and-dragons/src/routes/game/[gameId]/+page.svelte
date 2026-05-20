@@ -7,8 +7,10 @@
         Button,
         GameInfoHeader,
         PlayerSlotCard,
-        WaitingRoomStatusMessage
+        WaitingRoomStatusMessage,
+        GameInstructionsModal
     } from 'shared-ui';
+    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
     import { WebSocketClient } from 'multiplayer-framework/client';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
@@ -76,6 +78,7 @@
     let playWsConnected = $state(false);
     let sceneUrl = $state<string | null>(null);
     let loadError = $state<string | null>(null);
+    let showInstructionsModal = $state(false);
     let wsConnected = $state(false);
     let sessionConnectError = $state<string | null>(null);
     let availableRejoinSlots = $state<number[]>([]);
@@ -121,6 +124,8 @@
     const scenarioTitle = $derived(
         game ? (getScenarioById(game.dnd.scenarioId)?.title ?? 'Adventure') : ''
     );
+    const myDisplayName = $derived(game ? characterLabelForSlot(game, playerSlot) : undefined);
+
     const ownSheet = $derived(game?.dnd.sheets[String(playerSlot)]);
 
     const visibleMessages = $derived(
@@ -684,9 +689,20 @@
                 status={game.status}
                 onPause={handlePause}
                 onResume={handleResume}
+                onHelp={() => (showInstructionsModal = true)}
                 onQuit={leaveToHome}
             />
         </header>
+        {#if showInstructionsModal}
+            <GameInstructionsModal
+                tutorialCards={TUTORIAL_CARDS}
+                gameTitle="Dungeons & Dragons"
+                subtitle="AI Dungeon Master · async multiplayer"
+                userName={myDisplayName}
+                oncomplete={() => (showInstructionsModal = false)}
+                onclose={() => (showInstructionsModal = false)}
+            />
+        {/if}
         {#if sessionConnectError && !sessionConnected}
             <p class="session-warn shrink-0">
                 Live DM connection unavailable ({sessionConnectError}). Game state still syncs via the

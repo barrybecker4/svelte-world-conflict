@@ -51,6 +51,54 @@ describe('buildDmSystemPrompt', () => {
         expect(prompt).toContain('Never contradict a turn');
         expect(prompt).toContain('One beat per turn');
         expect(prompt).toContain('Never repeat, rephrase, or stack');
+        expect(prompt).toContain('shared log every player reads');
+        expect(prompt).toContain('he/him');
+        expect(prompt).toContain('Barry (Human Druid L1, Male, he/him');
+    });
+
+    it('includes she/her for female PCs in present block', () => {
+        const game: GameRecord = {
+            gameId: 'dnd-female',
+            status: 'ACTIVE',
+            hostSlotIndex: 0,
+            maxPlayers: 2,
+            players: [{ slotIndex: 0, name: 'P', color: '#f00' }],
+            dnd: {
+                scenarioId: 'sunless-citadel',
+                sheets: {
+                    '0': {
+                        id: 's',
+                        ownerSlot: 0,
+                        name: 'Brina',
+                        class: 'Cleric',
+                        race: 'Dwarf',
+                        gender: 'Female',
+                        level: 1,
+                        hp: { current: 10, max: 10 },
+                        ac: 12,
+                        abilities: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
+                        savingThrows: [],
+                        skills: [],
+                        inventory: [],
+                        spells: [],
+                        spellSlots: { byLevel: {} },
+                        languages: ['Common'],
+                        features: [],
+                        conditions: [],
+                        xp: 0,
+                        gold: 0,
+                        notes: ''
+                    }
+                },
+                log: { compressedSummary: '', recentEvents: [] },
+                party: createUnifiedPartyLayout([0]),
+                chatTail: []
+            },
+            createdAt: Date.now()
+        };
+
+        const prompt = buildDmSystemPrompt(game, []);
+        expect(prompt).toContain('Brina (Dwarf Cleric L1, Female, she/her');
     });
 
     it('excludes other groups events from prompt when split', () => {

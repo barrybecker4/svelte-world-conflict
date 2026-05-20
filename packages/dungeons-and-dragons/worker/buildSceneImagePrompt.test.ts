@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { GameRecord } from '../src/lib/game/types';
+import { pcVisualEntityId } from '../src/lib/game/character/characterPortraitAppearance';
 import { buildSceneImagePrompt } from './buildSceneImagePrompt';
 
 function minimalGame(): GameRecord {
@@ -59,6 +60,8 @@ describe('buildSceneImagePrompt', () => {
     it('includes style prefix and scene', () => {
         const prompt = buildSceneImagePrompt(minimalGame(), 'Torchlit cave entrance', [0]);
         expect(prompt).toContain('Fantasy tabletop illustration');
+        expect(prompt).toContain('blood');
+        expect(prompt).toContain('locked appearance');
         expect(prompt).toContain('Torchlit cave entrance');
     });
 
@@ -77,5 +80,22 @@ describe('buildSceneImagePrompt', () => {
         );
         expect(prompt).toContain('Small green humanoid in rusted leather armor');
         expect(prompt).not.toContain('Massive crimson wyrm');
+    });
+
+    it('always includes present PC locked appearance even when DM prompt omits PC name', () => {
+        const game = minimalGame();
+        const pcId = pcVisualEntityId(0);
+        game.dnd.visualRegistry = {
+            ...game.dnd.visualRegistry,
+            [pcId]: {
+                id: pcId,
+                label: 'Barry',
+                appearance: 'Stocky dwarf fighter in plate; red beard; fixed portrait look.',
+                lastSeenAt: 1
+            }
+        };
+        const prompt = buildSceneImagePrompt(game, 'Torchlit empty corridor', [0]);
+        expect(prompt).toContain('Stocky dwarf fighter in plate');
+        expect(prompt).not.toContain('muted earth tones');
     });
 });
