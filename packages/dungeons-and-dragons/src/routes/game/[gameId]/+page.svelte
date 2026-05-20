@@ -39,6 +39,8 @@
     } from '$lib/game/chat/chatVisibility';
     import PartyGroupStatus from '$lib/components/PartyGroupStatus.svelte';
     import ExplorationMap from '$lib/components/ExplorationMap.svelte';
+    import PlaySplitPane from '$lib/components/PlaySplitPane.svelte';
+    import CharacterSheetGrid from '$lib/components/CharacterSheetGrid.svelte';
     import { ensureMapHasGrid } from '$lib/game/map/explorationMapGrid';
     import ReclaimPlayerScreen from '$lib/components/ReclaimPlayerScreen.svelte';
     import { pcLeveledCastBlockedReason } from '$lib/game/bookkeeping/spellSlotBookkeeping';
@@ -671,7 +673,7 @@
         <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
     </div>
 {:else if uiPhase === 'playing' && game}
-    <main class="play-layout mx-auto flex max-w-6xl flex-col gap-3 overflow-hidden p-4">
+    <main class="play-layout mx-auto flex w-full max-w-none flex-col gap-3 overflow-hidden p-4 box-border">
         <header class="flex shrink-0 flex-wrap items-center justify-between gap-2">
             <h1 class="text-lg font-bold text-amber-100">{scenarioTitle} · {game.gameId}</h1>
             <DMStatus
@@ -726,41 +728,47 @@
             </p>
         {/if}
 
-        <div
-            class="grid min-h-0 flex-1 gap-3 max-md:grid-rows-[minmax(0,1fr)_minmax(0,1fr)] md:grid-cols-[1fr_280px]"
-        >
-            <div class="flex min-h-0 min-w-0 flex-col">
-                <ChatPanel
-                    messages={visibleMessages}
-                    players={game.players}
-                    {dmModel}
-                    {streamingText}
-                    disabled={game.status !== 'ACTIVE'}
-                    onSend={handleSend}
-                />
-            </div>
-            <aside class="flex min-h-0 flex-col gap-3 overflow-hidden">
-                <div class="shrink-0">
-                    <SceneImage url={sceneUrl ?? game.dnd.pendingImage?.url} />
-                </div>
-                <div class="shrink-0">
-                    <ExplorationMap {game} {playerSlot} />
-                </div>
-                <div class="min-h-0 flex-1 space-y-3 overflow-y-auto">
-                    <PartyGroupStatus {game} {playerSlot} />
-                    {#if ownSheet}
-                        <CharacterSheetView sheet={ownSheet} emphasized />
-                    {/if}
-                    <PartySheets sheets={game.dnd.sheets} ownSlot={playerSlot} />
-                </div>
-            </aside>
-        </div>
+        {#if game}
+            <PlaySplitPane>
+                {#snippet left()}
+                    <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+                        <ChatPanel
+                            messages={visibleMessages}
+                            players={game.players}
+                            {dmModel}
+                            {streamingText}
+                            disabled={game.status !== 'ACTIVE'}
+                            onSend={handleSend}
+                        />
+                    </div>
+                {/snippet}
+                {#snippet right()}
+                    <aside class="flex h-full min-h-0 flex-col gap-3 overflow-hidden">
+                        <div class="flex min-h-0 flex-1 flex-col gap-3">
+                            <SceneImage url={sceneUrl ?? game.dnd.pendingImage?.url} />
+                            <ExplorationMap {game} {playerSlot} />
+                        </div>
+                        <div class="min-h-0 flex-1 overflow-y-auto">
+                            <div class="mb-3">
+                                <PartyGroupStatus {game} {playerSlot} />
+                            </div>
+                            <CharacterSheetGrid>
+                                {#if ownSheet}
+                                    <CharacterSheetView sheet={ownSheet} emphasized fixedWidth />
+                                {/if}
+                                <PartySheets sheets={game.dnd.sheets} ownSlot={playerSlot} />
+                            </CharacterSheetGrid>
+                        </div>
+                    </aside>
+                {/snippet}
+            </PlaySplitPane>
+        {/if}
     </main>
 {/if}
 
 <style>
     .play-layout {
-        height: min(100dvh, 900px);
+        height: 100dvh;
         max-height: 100dvh;
     }
     .game-page {

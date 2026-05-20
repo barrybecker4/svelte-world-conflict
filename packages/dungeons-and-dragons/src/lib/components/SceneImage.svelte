@@ -5,14 +5,125 @@
     }
 
     let { url = null, alt = 'Scene illustration' }: Props = $props();
+
+    let imgEl = $state<HTMLImageElement | undefined>();
+    let canExpand = $state(false);
+    let showPreview = $state(false);
+    let naturalW = $state(0);
+    let naturalH = $state(0);
+
+    function updateCanExpand(): void {
+        if (!imgEl) {
+            canExpand = false;
+            return;
+        }
+        const w = imgEl.clientWidth;
+        const h = imgEl.clientHeight;
+        canExpand =
+            naturalW > w + 2 ||
+            naturalH > h + 2;
+    }
+
+    function onLoad(): void {
+        if (!imgEl) return;
+        naturalW = imgEl.naturalWidth;
+        naturalH = imgEl.naturalHeight;
+        updateCanExpand();
+    }
+
+    function onMouseEnter(): void {
+        if (canExpand) showPreview = true;
+    }
+
+    function onMouseLeave(): void {
+        showPreview = false;
+    }
+
+    function onKeyDown(e: KeyboardEvent): void {
+        if (e.key === 'Escape') showPreview = false;
+    }
+
+    $effect(() => {
+        url;
+        if (typeof window === 'undefined' || !url || !imgEl) return;
+        if (typeof ResizeObserver === 'undefined') return;
+        const ro = new ResizeObserver(() => updateCanExpand());
+        ro.observe(imgEl);
+        return () => ro.disconnect();
+    });
 </script>
 
+<svelte:window onkeydown={onKeyDown} />
+
 {#if url}
-    <img src={url} {alt} class="max-h-48 w-full rounded-lg object-cover border border-stone-700" />
+    <div
+        class="scene-image-wrap shrink-0"
+        role={canExpand ? 'button' : undefined}
+        tabindex={canExpand ? 0 : undefined}
+        onmouseenter={onMouseEnter}
+        onmouseleave={onMouseLeave}
+        onfocusin={onMouseEnter}
+        onfocusout={onMouseLeave}
+    >
+        <img
+            bind:this={imgEl}
+            src={url}
+            {alt}
+            class="scene-image w-full rounded-lg border border-stone-700 object-contain {canExpand
+                ? 'cursor-zoom-in'
+                : ''}"
+            style:max-height="min(50vh, 640px)"
+            onload={onLoad}
+        />
+    </div>
+    {#if showPreview && canExpand}
+        <div
+            class="scene-preview-backdrop"
+            role="dialog"
+            aria-label="Full size scene"
+            tabindex="-1"
+            onmouseenter={onMouseEnter}
+            onmouseleave={onMouseLeave}
+        >
+            <img
+                src={url}
+                {alt}
+                class="scene-preview-img"
+                style:max-width="min(90vw, {naturalW}px)"
+                style:max-height="90vh"
+            />
+        </div>
+    {/if}
 {:else}
     <div
-        class="flex h-24 items-center justify-center rounded-lg border border-dashed border-stone-700 text-xs text-stone-500"
+        class="flex h-24 shrink-0 items-center justify-center rounded-lg border border-dashed border-stone-700 text-xs text-stone-500"
     >
         Scene art appears when the DM paints a new vista
     </div>
 {/if}
+
+<style>
+    .scene-image {
+        height: auto;
+        display: block;
+    }
+    .scene-preview-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        background: rgba(12, 10, 9, 0.85);
+        pointer-events: auto;
+    }
+    .scene-preview-img {
+        object-fit: contain;
+        width: auto;
+        height: auto;
+        border-radius: 0.5rem;
+        border: 1px solid #44403c;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    }
+</style>
