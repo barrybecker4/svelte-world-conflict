@@ -1,6 +1,7 @@
 import { getLobbyGameId, getWorkerHttpUrl, isLocalDevelopment, logger } from 'multiplayer-framework/shared';
 import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import type { GameRecord } from '$lib/game/types';
+import { GAME_IDENTIFIER } from '$lib/gameBranding';
 import { WEBSOCKET_CONFIG, SESSION_WORKER_CONFIG } from '$lib/websocket-config';
 import { isConnectionError } from './networkUtils';
 
@@ -43,7 +44,7 @@ async function postNotify(workerUrl: string, gameId: string, message: unknown, l
 
 export const WebSocketNotifications = {
     async lobbyGameCreated(): Promise<void> {
-        const lobbyGameId = getLobbyGameId('dungeons-and-dragons');
+        const lobbyGameId = getLobbyGameId(GAME_IDENTIFIER);
         const message: LobbyUpdateMessage = {
             type: 'lobbyUpdate',
             event: 'gameCreated',

@@ -21,12 +21,12 @@ npm run dev -w galactic-conflict
 npm run dev -w galactopoly
 npm run dev -w into-the-singularity
 npm run dev -w fermi-showdown
-npm run dev -w dungeons-and-dragons
+npm run dev -w depths-and-dragons
 
 # Alternative development with Cloudflare bindings
 npm run dev:wrangler -w world-conflict              # Run with KV bindings
 npm run dev:wrangler -w fermi-showdown              # Fermi Showdown with KV (port 5176)
-npm run dev:wrangler -w dungeons-and-dragons        # Depths & Dragons (5e SRD) with KV (port 5177)
+npm run dev:wrangler -w depths-and-dragons        # Depths & Dragons (5e SRD) with KV (port 5177)
 ```
 
 ### Building and Deployment
@@ -45,8 +45,8 @@ npm run deploy:worker
 # Deploy games
 npm run deploy -w world-conflict
 npm run deploy -w fermi-showdown
-npm run deploy -w dungeons-and-dragons
-npm run deploy:dnd-worker                            # Session worker (LLM + game WebSocket)
+npm run deploy -w depths-and-dragons
+npm run deploy:depths-session                        # Session worker (LLM + game WebSocket)
 ```
 
 For **fermi-showdown** production, create a Cloudflare KV namespace and set its id in [packages/fermi-showdown/wrangler.toml](packages/fermi-showdown/wrangler.toml) under `[env.production]` for `FERMI_SHOWDOWN_KV` (the repo uses a placeholder id until you replace it).
@@ -85,7 +85,7 @@ npm run simulate:singularity-report -w into-the-singularity -- --help
 - **galactopoly/**: Monopoly-inspired game
 - **into-the-singularity/**: AI-themed strategy game
 - **fermi-showdown/**: Fermi estimation party game (calibration scoring)
-- **dungeons-and-dragons/**: Depths & Dragons — unofficial 5e SRD multiplayer with AI game master (LLM session worker + SRD RAG)
+- **depths-and-dragons/**: Depths & Dragons — unofficial 5e SRD multiplayer with AI game master (LLM session worker + SRD RAG)
 
 ### Framework Components
 - **client/**: WebSocket client with reconnection handling

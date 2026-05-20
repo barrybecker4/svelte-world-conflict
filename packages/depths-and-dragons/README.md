@@ -2,7 +2,7 @@
 
 Unofficial async multiplayer fantasy adventures with an AI game master, built on the monorepo `multiplayer-framework`. Uses the **D&D 5e System Reference Document (SRD)** under CC-BY 4.0 — not affiliated with Wizards of the Coast. See [static/ATTRIBUTION.md](./static/ATTRIBUTION.md).
 
-The npm workspace package remains `dungeons-and-dragons` for path stability; production Workers are named `depths-and-dragons` and `depths-and-dragons-session`.
+Workspace package: `depths-and-dragons` (`packages/depths-and-dragons`). Production Workers: `depths-and-dragons` (Pages) and `depths-and-dragons-session`.
 
 ## Development
 
@@ -11,24 +11,22 @@ The npm workspace package remains `dungeons-and-dragons` for path stability; pro
 npm run dev:websocket
 
 # Session worker (LLM + per-game WebSocket) — separate terminal
-npm run dev:dnd-session   # from repo root (port 8788)
+npm run dev:depths-session   # from repo root (port 8788)
 
 # Pages app with local KV
-npm run dev:wrangler -w dungeons-and-dragons
+npm run dev:wrangler -w depths-and-dragons
 ```
 
 Default ports: framework worker `8787`, session worker `8788` (configure in `worker/wrangler.toml`), Vite `5177`.
 
-## Deployment (worker rename)
-
-After rebranding, redeploy both Workers so URLs match config:
+## Deployment
 
 ```bash
-npm run deploy:dnd-worker
-npm run deploy -w dungeons-and-dragons
+npm run deploy:depths-session
+npm run deploy -w depths-and-dragons
 ```
 
-Production session URL: `https://depths-and-dragons-session.workers.dev`. Pages project: `depths-and-dragons`. Update any custom domains or env overrides that still point at `dungeons-and-dragons-*` workers.
+Production session URL: `https://depths-and-dragons-session.workers.dev`.
 
 ## Configuration
 
@@ -71,7 +69,7 @@ At runtime, `queryRules` uses **keyword search** over committed `chunks.json` wh
 **Local dev (default)**
 
 ```bash
-npm run ingest:srd -w dungeons-and-dragons
+npm run ingest:srd -w depths-and-dragons
 ```
 
 Uses the checked-in `chunks.json` / `raw/sample.md` unless you replace them.
@@ -81,8 +79,8 @@ Uses the checked-in `chunks.json` / `raw/sample.md` unless you replace them.
 ```bash
 # After ingest:srd
 npx wrangler vectorize create dnd-rules-index --dimensions=1024 --metric=cosine
-CLOUDFLARE_API_TOKEN=... npm run embed:srd -w dungeons-and-dragons
-npx wrangler vectorize insert dnd-rules-index --file=packages/dungeons-and-dragons/scripts/srd-vectorize.ndjson
+CLOUDFLARE_API_TOKEN=... npm run embed:srd -w depths-and-dragons
+npx wrangler vectorize insert dnd-rules-index --file=packages/depths-and-dragons/scripts/srd-vectorize.ndjson
 ```
 
 `ingest:srd` writes NDJSON with empty `values`; run `embed:srd` to fill 1024-dim vectors via Workers AI (`@cf/baai/bge-m3`) before `vectorize insert`. Wire the index as `RULES_INDEX` in `worker/wrangler.toml`. See `src/lib/data/srd/raw/README.md` for where to place a full SRD export.

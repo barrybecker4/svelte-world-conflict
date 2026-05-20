@@ -9,7 +9,7 @@ v1 implementation in progress — see checkboxes below.
 ### Scaffold
 
 - [x] Package scaffold (`package.json`, `wrangler.toml`, SvelteKit config, app shell)
-- [x] Root `package.json` build + `deploy:dnd-worker` script
+- [x] Root `package.json` build + `deploy:depths-session` script
 
 ### Data & Types
 
@@ -82,8 +82,8 @@ v1 implementation in progress — see checkboxes below.
 
 ## Decision log
 
-- **2026-05-20** — Public brand **Depths & Dragons** (unofficial; not WotC). Workers/Pages deploy names `depths-and-dragons` / `depths-and-dragons-session`. Internal npm workspace + lobby id remain `dungeons-and-dragons` for KV continuity. In-app legal footer + `static/ATTRIBUTION.md`.
-- **2026-05-16** — Package name `dungeons-and-dragons`; types prefixed `Dnd`; KV binding `DND_KV`.
+- **2026-05-20** — Public brand **Depths & Dragons** (unofficial; not WotC). Package/workspace `depths-and-dragons`; Workers `depths-and-dragons` / `depths-and-dragons-session`; lobby id `depths-and-dragons`. In-app legal footer + `static/ATTRIBUTION.md`.
+- **2026-05-16** — Initial scaffold (was `dungeons-and-dragons`); types prefixed `Dnd`; KV binding `DND_KV`.
 - **2026-05-16** — Rules corpus: D&D 5e SRD (CC-BY 4.0), not copyrighted AD&D text.
 - **2026-05-16** — Separate session worker for WebSocket + LLM; game blob on shared framework `SharedGameStateDO`. (Production worker renamed to `depths-and-dragons-session` in 2026-05-20 rebrand.)
 - **2026-05-16** — Default LLM: Workers AI; embeddings: Workers AI bge-m3.
@@ -100,8 +100,8 @@ v1 implementation in progress — see checkboxes below.
 | `SESSION_WORKER_URL` | This package's session worker (WebSocket) |
 
 ```bash
-npm run dev -w dungeons-and-dragons
-npm run dev:wrangler -w dungeons-and-dragons   # Pages + local KV
-npm run deploy:worker -w dungeons-and-dragons  # session worker
-npm run ingest:srd -w dungeons-and-dragons     # chunk + embed SRD
+npm run dev -w depths-and-dragons
+npm run dev:wrangler -w depths-and-dragons   # Pages + local KV
+npm run deploy:worker -w depths-and-dragons  # session worker
+npm run ingest:srd -w depths-and-dragons     # chunk + embed SRD
 ```

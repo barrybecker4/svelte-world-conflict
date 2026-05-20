@@ -3,12 +3,12 @@
  * allowed AD&D race × class × gender combo. Re-run after changing restrictions or options.
  *
  * For authored/high-res art drop full.png (or .jpg) in each slug folder, then run
- * `npm run normalize:character-portraits -w dungeons-and-dragons` to write full.webp (260×500) and
+ * `npm run normalize:character-portraits -w depths-and-dragons` to write full.webp (260×500) and
  * face.webp (32×32 crop from the full-body source; matches CharacterPortrait.svelte).
  *
  * Usage:
- *   npm run generate:character-placeholders -w dungeons-and-dragons
- *   npm run generate:human-portraits -w dungeons-and-dragons
+ *   npm run generate:character-placeholders -w depths-and-dragons
+ *   npm run generate:human-portraits -w depths-and-dragons
  *   tsx scripts/generate-character-placeholders.ts --race=Elf
  */
 import { mkdir, rm, writeFile } from 'node:fs/promises';
