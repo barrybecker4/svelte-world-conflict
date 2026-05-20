@@ -15,10 +15,10 @@ preview_id = "local-dev-dnd-kv"
 kv_namespaces = [
     { binding = "DND_KV", id = "local-dev-dnd-kv" }
 ]
-vars = { SESSION_WORKER_URL = "https://depths-and-dragons-session.workers.dev" }
+vars = { SESSION_WORKER_URL = "https://depths-and-dragons-session.barrybecker4.workers.dev" }
 
 [env.production]
 kv_namespaces = [
     { binding = "DND_KV", id = "26ec4a8d11ae4a82a16cacc54f1240ea" }
 ]
-vars = { SESSION_WORKER_URL = "https://depths-and-dragons-session.workers.dev" }
+vars = { SESSION_WORKER_URL = "https://depths-and-dragons-session.barrybecker4.workers.dev" }
