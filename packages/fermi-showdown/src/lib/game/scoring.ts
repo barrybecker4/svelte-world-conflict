@@ -1,3 +1,4 @@
+import type { RoundBreakdown } from './types';
 import { logWinklerLoss } from './logWinkler';
 import {
     ACCURACY_LOG_PENALTY,
@@ -5,6 +6,8 @@ import {
     INTERVAL_LOSS_SCALE,
     INTERVAL_MAX
 } from './scoringSpec';
+
+export type RoundScoreRow = RoundBreakdown['bySlot'][string];
 
 export { ACCURACY_MAX, ACCURACY_LOG_PENALTY, INTERVAL_MAX, INTERVAL_ALPHA, INTERVAL_LOSS_SCALE } from './scoringSpec';
 export { logWinklerLoss } from './logWinkler';
@@ -43,4 +46,37 @@ export function totalScore(
     _axisMax?: number
 ): number {
     return accuracyScore(guess, truth) + intervalScore(low, high, truth);
+}
+
+/** Positive when `a` beats `b` for round leadership (higher total, then accuracy, calibration, lower Winkler loss). */
+export function compareRoundScores(a: RoundScoreRow, b: RoundScoreRow): number {
+    if (a.total !== b.total) return a.total - b.total;
+    if (a.accuracy !== b.accuracy) return a.accuracy - b.accuracy;
+    if (a.calibration !== b.calibration) return a.calibration - b.calibration;
+    const wa =
+        a.intervalWinklerLoss != null && Number.isFinite(a.intervalWinklerLoss)
+            ? a.intervalWinklerLoss
+            : Infinity;
+    const wb =
+        b.intervalWinklerLoss != null && Number.isFinite(b.intervalWinklerLoss)
+            ? b.intervalWinklerLoss
+            : Infinity;
+    if (wa !== wb) return wb - wa;
+    return 0;
+}
+
+/** Single round winner among tied totals; lower slot index breaks remaining ties. */
+export function pickRoundLeaderSlot(
+    entries: { slotIndex: number; row: RoundScoreRow }[]
+): number | null {
+    if (entries.length === 0) return null;
+    let best = entries[0]!;
+    for (let i = 1; i < entries.length; i++) {
+        const cur = entries[i]!;
+        const cmp = compareRoundScores(cur.row, best.row);
+        if (cmp > 0 || (cmp === 0 && cur.slotIndex < best.slotIndex)) {
+            best = cur;
+        }
+    }
+    return best.slotIndex;
 }
