@@ -187,7 +187,8 @@ export function applyBookkeepingDiff(
                 map: game.dnd.explorationMap,
                 narrative: options.narrative,
                 eventTexts: diff.events.map((e) => ({ kind: e.kind, text: e.text })),
-                witnessingSlots
+                witnessingSlots,
+                bookkeepingHadMove: Boolean(diff.mapUpdate?.move?.length)
             });
             mapUpdate = mergeMapUpdates(mapUpdate, inferred);
         }
