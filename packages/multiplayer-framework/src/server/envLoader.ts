@@ -116,15 +116,10 @@ async function loadDevVars(): Promise<Record<string, string>> {
  * Get environment variables, with fallback to .dev.vars for local development
  */
 export async function getEnv(platformEnv?: Record<string, unknown>): Promise<Record<string, unknown>> {
-    console.log('[getEnv] platformEnv keys:', platformEnv ? Object.keys(platformEnv) : 'undefined');
-
-    // If platform.env is provided and has our specific variables, use it
-    if (platformEnv && (platformEnv.RESEND_API_KEY || platformEnv.EMAIL_ENDPOINT)) {
-        console.log('[getEnv] Using platformEnv (has feedback variables)');
-        return platformEnv;
+    const dev = await loadDevVars();
+    if (!platformEnv || Object.keys(platformEnv).length === 0) {
+        return dev;
     }
-
-    console.log('[getEnv] Falling back to .dev.vars loader');
-    // Fallback to .dev.vars for local development with vite dev
-    return await loadDevVars();
+    // Merge so local .dev.vars fills secrets (e.g. SESSION_SIGNING_SECRET) when platform only has bindings.
+    return { ...dev, ...platformEnv };
 }

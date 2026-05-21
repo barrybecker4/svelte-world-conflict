@@ -57,6 +57,7 @@
 
     const storage = createClientStorage({ prefix: 'dnd_' });
     const DISCONNECT_POLL_MS = 8000;
+    const WAITING_POLL_MS = 2000;
     const PRESENCE_HEARTBEAT_MS = 45_000;
 
     type UiPhase = 'loading' | 'waiting' | 'pickPlayer' | 'playing' | 'error';
@@ -140,10 +141,11 @@
 
     const session = useDndSession(() => String(playerSlot), {
         onGameUpdate: (g) => {
-            applyGameState(filterIncomingGame(g));
             if (g.status === 'ACTIVE' && uiPhase === 'waiting') {
-                void enterPlayingPhase(g);
+                transitionWaitingHostToPlay(g);
+                return;
             }
+            applyGameState(filterIncomingGame(g));
         },
         onChatAppended: (m) => {
             if (game && canSeeMessage(game, playerSlot, m)) {
@@ -289,17 +291,26 @@
         resetDmUi();
     }
 
+    function transitionWaitingHostToPlay(g: GameRecord): void {
+        const saved = storage.loadGameCreator(gameId);
+        const slot = saved?.playerSlotIndex ?? g.hostSlotIndex ?? 0;
+        const claimId = saved?.claimId?.trim() || crypto.randomUUID();
+        void completeSlotClaim(slot, claimId, g);
+    }
+
     function applyWsGameState(data: unknown): void {
         if (!data || typeof data !== 'object' || !('gameId' in data)) return;
         const g = data as GameRecord;
-        applyGameState(filterIncomingGame(g));
         if (g.status === 'ACTIVE' && uiPhase === 'waiting') {
-            void enterPlayingPhase(g);
+            transitionWaitingHostToPlay(g);
+            return;
         }
+        applyGameState(filterIncomingGame(g));
     }
 
     function needsSyncPoll(): boolean {
-        if (uiPhase === 'waiting') return !wsConnected;
+        // Always poll while in the lobby so the host sees auto-start even if a WS event is missed.
+        if (uiPhase === 'waiting') return true;
         if (uiPhase === 'playing') {
             if (!sessionConnected && !playWsConnected) return true;
             if (!sessionConnected && isDmTurnInProgress(dmPhase)) return true;
@@ -308,6 +319,7 @@
     }
 
     function syncPollIntervalMs(): number {
+        if (uiPhase === 'waiting') return WAITING_POLL_MS;
         if (uiPhase === 'playing' && !sessionConnected && isDmTurnInProgress(dmPhase)) {
             return 3000;
         }
@@ -349,7 +361,7 @@
         sessionConnectError = null;
         session.disconnect();
         try {
-            await session.connect(gameId);
+            await session.connect(gameId, game ?? undefined);
         } catch (e) {
             sessionConnectError =
                 e instanceof Error ? e.message : 'Session connection failed';
@@ -457,6 +469,9 @@
                 silent && (uiPhase === 'playing' || uiPhase === 'waiting') ? playerSlot : undefined;
             const g = await GameApiClient.getGameState(gameId, slotForFetch);
             if (g.status === 'PENDING') {
+                if (silent && (uiPhase === 'playing' || uiPhase === 'pickPlayer')) {
+                    return;
+                }
                 if (savedSlot != null) playerSlot = savedSlot;
                 game = g;
                 uiPhase = 'waiting';
@@ -467,6 +482,15 @@
             if (g.status === 'ACTIVE' || g.status === 'PAUSED') {
                 if (silent && uiPhase === 'playing') {
                     applyGameState(g);
+                    return;
+                }
+                if (silent && uiPhase === 'waiting') {
+                    const slot = saved?.playerSlotIndex ?? g.hostSlotIndex ?? 0;
+                    const claimId = saved?.claimId?.trim() || crypto.randomUUID();
+                    playerSlot = slot;
+                    const fullGame =
+                        slotForFetch === undefined ? g : await GameApiClient.getGameState(gameId);
+                    await completeSlotClaim(slot, claimId, fullGame);
                     return;
                 }
                 const fullGame =
@@ -662,7 +686,7 @@
         <WaitingRoomStatusMessage
             openSlotsCount={game.maxPlayers - joinedCount}
             {gameId}
-            waitingText="The adventure begins when every seat is filled. Share the game ID so friends can join from the lobby."
+            waitingText={`The adventure begins when every seat at your table is filled (all ${game.maxPlayers} slots). Share the game ID so friends can join from the lobby — guests do not need to sign in.`}
         />
         <div class="slots">
             {#each Array.from({ length: game.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
@@ -701,9 +725,9 @@
         {/if}
         {#if sessionConnectError && !sessionConnected}
             <p class="session-warn shrink-0">
-                Live DM connection unavailable ({sessionConnectError}). Game state still syncs via the
-                multiplayer worker. Ensure <code>depths-and-dragons-session</code> is deployed
-                (<code>npm run deploy:depths-session</code>), then retry.
+                Live DM connection unavailable ({sessionConnectError}). Chat and actions will not reach the
+                game master until this is fixed. From the repo root run
+                <code>npm run dev:depths-session</code> (port 8788), then
                 <Button variant="ghost" size="sm" onclick={() => connectSession()}>Retry DM connection</Button>
             </p>
         {/if}

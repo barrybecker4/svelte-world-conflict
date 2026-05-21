@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
+import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/WebSocketNotifier';
 import { activateGameFromLobby, isLobbyReadyToStart } from '$lib/game/lifecycle/phases';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -21,8 +21,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         activateGameFromLobby(game, Date.now());
         await storage.saveGame(game);
-        await WebSocketNotifications.gameStarted(game);
-        await WebSocketNotifications.gameUpdate(game);
+        const notifyEnv = wsNotifyEnv(platform);
+        await WebSocketNotifications.gameStarted(game, notifyEnv);
+        await WebSocketNotifications.gameUpdate(game, notifyEnv);
 
         return json({ game });
     } catch (error) {

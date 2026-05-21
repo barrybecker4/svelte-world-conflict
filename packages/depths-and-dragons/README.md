@@ -7,17 +7,36 @@ Workspace package: `depths-and-dragons` (`packages/depths-and-dragons`). Product
 ## Development
 
 ```bash
-# From repo root — WebSocket state worker (shared game blobs)
+# From repo root — run all three for full play (chat/actions need shared state + session):
+
+# 1) Shared game state (port 8787) — strongly consistent blobs for ACTIVE games
 npm run dev:websocket
 
-# Session worker (LLM + per-game WebSocket) — separate terminal
-npm run dev:depths-session   # from repo root (port 8788)
+# 2) Session worker (LLM + per-game WebSocket, port 8788)
+npm run dev:depths-session
 
-# Pages app with local KV
+# 3) Pages app (auth + lobby), Wrangler on 5177 proxies to Vite on 5176
 npm run dev:wrangler -w depths-and-dragons
+# Open http://localhost:5177 only (not 5176 — auth/KV bindings are on the Wrangler port)
 ```
 
-Default ports: framework worker `8787`, session worker `8788` (configure in `worker/wrangler.toml`), Vite `5177`.
+Default ports: framework worker `8787`, session worker `8788`, **Depths app `http://localhost:5177`**. If `dev:websocket` is not running, the Pages app still saves ACTIVE games to `DND_KV` and the session worker reads that copy (you may see `loadGame_shared_miss` once, then `loadGame_ok` with `source: kv`). Magic-link emails use the same host you signed in from on localhost.
+
+**Hosting vs joining:** Only the **host** must sign in with a **verified email** (magic link). Guests join with a display name only — no account. Phase 1 (`REQUIRE_PAID_SUBSCRIPTION=false`) treats a verified email as enough to host; Stripe is optional until you enable paid hosting.
+
+**Local sign-in:** Without `RESEND_API_KEY`, the login API returns a one-time **Complete sign-in** link on the page (no inbox). You still must enter an email and open that link; `/configure` and `POST /api/game/new` reject unauthenticated requests server-side.
+
+Wrangler reads `.dev.vars` from **this package directory** (next to `wrangler.toml`), not only the repo root. This repo uses a symlink `packages/depths-and-dragons/.dev.vars` → `../../.dev.vars`.
+
+That file must include:
+
+```bash
+SESSION_SIGNING_SECRET=your-random-secret-at-least-32-chars
+```
+
+Generate one with `openssl rand -hex 32`. Without it, “Complete sign-in” returns `SESSION_SIGNING_SECRET not configured`. See the root `.env.example` for other optional vars.
+
+A new game starts automatically when **every** player slot is filled (e.g. 2/2 if you chose 2 players, not 2/6). The host waiting room polls for that transition if WebSocket events are missed.
 
 ## Deployment
 
@@ -33,6 +52,14 @@ Production session URL: `https://depths-and-dragons-session.workers.dev`.
 | Env / binding | Purpose |
 |---------------|---------|
 | `DND_KV` | Lobby, paused games, stats |
+| `AUTH_KV` | Shared accounts (magic-link auth, entitlements); same namespace id across games that share login |
+| `SESSION_SIGNING_SECRET` | Signs session cookies (required for auth) |
+| `RESEND_API_KEY` / `AUTH_FROM_EMAIL` | Magic-link email (Resend) |
+| `AUTH_APP_BASE_URL` | Public origin for verify links (e.g. `http://localhost:5177`) |
+| `REQUIRE_PAID_SUBSCRIPTION` | `true` when Stripe billing is enabled; `false` = verified email can host (Phase 1) |
+| `STRIPE_*` | Checkout + webhook when billing is enabled |
+| `SERVICE_AUTH_SECRET` | Optional HMAC header for session worker `/notify` and `/resume` |
+| `ENTITLEMENT_ALLOWLIST_EMAILS` | Comma-separated emails with full access (founder bypass) |
 | `RAG_MODE` | `keyword` (local default; no embed) or `vectorize` (embed + `RULES_INDEX` when bound) |
 | `RULES_INDEX` | Vectorize index for SRD RAG (required for semantic RAG when `RAG_MODE=vectorize`) |
 | `LLM_PROVIDER` | `workers-ai` (default), `claude`, `openai`, `gemini` |

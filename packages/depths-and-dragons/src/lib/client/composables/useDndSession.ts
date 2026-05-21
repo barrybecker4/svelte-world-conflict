@@ -62,11 +62,12 @@ export function useDndSession(getPlayerId: () => string, callbacks: DndSessionCa
         c.onDisconnected(() => callbacks.onDisconnected?.());
     }
 
-    async function connect(gameId: string): Promise<void> {
+    async function connect(gameId: string, gameSnapshot?: GameRecord): Promise<void> {
         client?.disconnect();
         client = new GameWebSocketClient(getPlayerId());
         attachHandlers(client);
-        await client.connect(gameId);
+        const extras = gameSnapshot ? { gameSnapshot } : undefined;
+        await client.connect(gameId, extras);
     }
 
     function disconnect(): void {

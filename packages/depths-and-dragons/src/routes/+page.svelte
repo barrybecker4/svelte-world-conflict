@@ -1,7 +1,15 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
-    import { Lobby, useLobbyWebSocket, Home, GameInstructionsModal, Button, OpenGameRow } from 'shared-ui';
+    import {
+        Lobby,
+        useLobbyWebSocket,
+        Home,
+        GameInstructionsModal,
+        Button,
+        OpenGameRow,
+        HostSignInPrompt
+    } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { OpenGamesManager, type OpenGameDisplay } from '$lib/OpenGamesManager';
@@ -19,7 +27,21 @@
 
     const storage = createClientStorage({ prefix: 'dnd_' });
 
+    let { data } = $props();
+
     type View = 'name' | 'home' | 'lobby';
+
+    function goConfigureNewGame() {
+        if (!data.user?.emailVerified) {
+            void goto('/login?next=/configure');
+            return;
+        }
+        if (!data.isEntitled) {
+            void goto('/account');
+            return;
+        }
+        void goto('/configure');
+    }
 
     let view = $state<View>('name');
     let showNameInput = $state(true);
@@ -196,10 +218,20 @@
         backgroundImageSrc="/images/home-bg.png"
         backgroundGradient="linear-gradient(145deg, rgba(12, 10, 9, 0.53), rgba(28, 25, 23, 0.41))"
         onPlayLobby={goToLobby}
-        onConfigureNewGame={() => goto('/configure')}
+        onConfigureNewGame={goConfigureNewGame}
         onHowToPlay={() => (showInstructionsModal = true)}
         onJoin={handleJoinByGameId}
     />
+    {#if !data.user?.emailVerified}
+        <div class="home-auth-prompt">
+            <HostSignInPrompt loginPath="/login?next=/configure" />
+        </div>
+    {:else if data.user}
+        <p class="home-auth-status">
+            Signed in as {data.user.email}.
+            <a href="/account">Account</a>
+        </p>
+    {/if}
     {#if error}
         <p class="home-err">{error}</p>
     {/if}
@@ -210,7 +242,7 @@
             <Button variant="ghost" onclick={() => (view = 'home')}>Back</Button>
         </div>
         <div class="lobby-actions">
-            <Button variant="primary" onclick={() => goto('/configure')}>Configure new game</Button>
+            <Button variant="primary" onclick={goConfigureNewGame}>Configure new game</Button>
         </div>
         <Lobby
             gameTitle={GAME_TITLE}

@@ -1,4 +1,10 @@
-import { getLobbyGameId, getWorkerHttpUrl, isLocalDevelopment, logger } from 'multiplayer-framework/shared';
+import {
+    getLobbyGameId,
+    getWorkerHttpUrl,
+    isLocalDevelopment,
+    logger,
+    type WebSocketConfig
+} from 'multiplayer-framework/shared';
 import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import type { GameRecord } from '$lib/game/types';
 import { GAME_IDENTIFIER } from '$lib/gameBranding';
@@ -7,31 +13,77 @@ import { isConnectionError } from './networkUtils';
 
 const TIMEOUT = 3000;
 
-function getMultiplayerWorkerUrl(): string {
+export type NotifyEnv = {
+    SESSION_WORKER_URL?: string;
+    MULTIPLAYER_WORKER_URL?: string;
+    SERVICE_AUTH_SECRET?: string;
+};
+
+/** Prefer wrangler/platform bindings; Cloudflare Workers have no window or NODE_ENV. */
+export function resolveNotifyWorkerUrl(config: WebSocketConfig, platformUrl: string | undefined): string {
+    const bound = platformUrl?.trim();
+    if (bound) {
+        return bound.replace(/\/$/, '');
+    }
     const inBrowser = typeof window !== 'undefined';
-    const inDevServer = !inBrowser && typeof process !== 'undefined' && process.env?.NODE_ENV === 'development';
-    const useLocal = !!WEBSOCKET_CONFIG.localHost && (isLocalDevelopment() || inDevServer);
-    return getWorkerHttpUrl(WEBSOCKET_CONFIG, useLocal);
+    const inDevServer =
+        !inBrowser && typeof process !== 'undefined' && process.env?.NODE_ENV === 'development';
+    const useLocal = !!config.localHost && (isLocalDevelopment() || inDevServer);
+    return getWorkerHttpUrl(config, useLocal);
 }
 
-function getSessionWorkerUrl(): string {
-    const inBrowser = typeof window !== 'undefined';
-    const inDevServer = !inBrowser && typeof process !== 'undefined' && process.env?.NODE_ENV === 'development';
-    const useLocal = !!SESSION_WORKER_CONFIG.localHost && (isLocalDevelopment() || inDevServer);
-    return getWorkerHttpUrl(SESSION_WORKER_CONFIG, useLocal);
+function isLocalWorkerBinding(url: string | undefined): boolean {
+    if (!url?.trim()) return false;
+    try {
+        const host = new URL(url).hostname;
+        return host === 'localhost' || host === '127.0.0.1';
+    } catch {
+        return false;
+    }
 }
 
-async function postNotify(workerUrl: string, gameId: string, message: unknown, label: string): Promise<void> {
+function getMultiplayerWorkerUrl(env?: NotifyEnv): string {
+    if (env?.MULTIPLAYER_WORKER_URL?.trim()) {
+        return env.MULTIPLAYER_WORKER_URL.replace(/\/$/, '');
+    }
+    if (isLocalWorkerBinding(env?.SESSION_WORKER_URL)) {
+        return getWorkerHttpUrl(WEBSOCKET_CONFIG, true);
+    }
+    return resolveNotifyWorkerUrl(WEBSOCKET_CONFIG, undefined);
+}
+
+function getSessionWorkerUrl(env?: NotifyEnv): string {
+    return resolveNotifyWorkerUrl(SESSION_WORKER_CONFIG, env?.SESSION_WORKER_URL);
+}
+
+function serviceAuthHeaders(env?: Record<string, unknown>): Record<string, string> {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    const secret = env?.SERVICE_AUTH_SECRET as string | undefined;
+    if (secret) {
+        headers['X-Service-Auth'] = secret;
+    }
+    return headers;
+}
+
+async function postNotify(
+    workerUrl: string,
+    gameId: string,
+    message: unknown,
+    label: string,
+    env?: Record<string, unknown>
+): Promise<void> {
     try {
         const res = await fetch(`${workerUrl}/notify`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: serviceAuthHeaders(env),
             body: JSON.stringify({ gameId, message }),
             signal: AbortSignal.timeout(TIMEOUT)
         });
         if (!res.ok) {
             const text = await res.text().catch(() => '');
-            logger.warn(`WebSocket notify failed for ${gameId} (${label}, ${res.status}): ${text}`);
+            logger.warn(
+                `WebSocket notify failed for ${gameId} (${label}, ${workerUrl}, ${res.status}): ${text}`
+            );
         }
     } catch (error) {
         if (isConnectionError(error)) {
@@ -42,39 +94,43 @@ async function postNotify(workerUrl: string, gameId: string, message: unknown, l
     }
 }
 
+export function wsNotifyEnv(platform?: { env?: NotifyEnv }): NotifyEnv | undefined {
+    return platform?.env;
+}
+
 export const WebSocketNotifications = {
-    async lobbyGameCreated(): Promise<void> {
+    async lobbyGameCreated(env?: NotifyEnv): Promise<void> {
         const lobbyGameId = getLobbyGameId(GAME_IDENTIFIER);
         const message: LobbyUpdateMessage = {
             type: 'lobbyUpdate',
             event: 'gameCreated',
             timestamp: Date.now()
         };
-        await postNotify(getMultiplayerWorkerUrl(), lobbyGameId, message, 'lobby');
+        await postNotify(getMultiplayerWorkerUrl(env), lobbyGameId, message, 'lobby', env);
     },
 
-    async gameUpdate(game: GameRecord): Promise<void> {
+    async gameUpdate(game: GameRecord, env?: NotifyEnv): Promise<void> {
         const payload = { type: 'gameUpdate', gameState: game, timestamp: Date.now() };
         await Promise.all([
-            postNotify(getSessionWorkerUrl(), game.gameId, payload, 'session'),
-            postNotify(getMultiplayerWorkerUrl(), game.gameId, payload, 'multiplayer')
+            postNotify(getSessionWorkerUrl(env), game.gameId, payload, 'session', env),
+            postNotify(getMultiplayerWorkerUrl(env), game.gameId, payload, 'multiplayer', env)
         ]);
     },
 
-    async gameStarted(game: GameRecord): Promise<void> {
+    async gameStarted(game: GameRecord, env?: NotifyEnv): Promise<void> {
         const payload = { type: 'gameStarted', gameState: game, timestamp: Date.now() };
         await Promise.all([
-            postNotify(getSessionWorkerUrl(), game.gameId, payload, 'session'),
-            postNotify(getMultiplayerWorkerUrl(), game.gameId, payload, 'multiplayer')
+            postNotify(getSessionWorkerUrl(env), game.gameId, payload, 'session', env),
+            postNotify(getMultiplayerWorkerUrl(env), game.gameId, payload, 'multiplayer', env)
         ]);
     },
 
-    async resumeSession(gameId: string): Promise<void> {
+    async resumeSession(gameId: string, env?: NotifyEnv): Promise<void> {
         try {
-            const workerUrl = getSessionWorkerUrl();
+            const workerUrl = getSessionWorkerUrl(env);
             await fetch(`${workerUrl}/resume?gameId=${encodeURIComponent(gameId)}`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: serviceAuthHeaders(env),
                 body: JSON.stringify({ gameId }),
                 signal: AbortSignal.timeout(TIMEOUT)
             });

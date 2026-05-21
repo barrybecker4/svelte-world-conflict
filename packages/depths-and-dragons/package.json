@@ -4,8 +4,8 @@
     "version": "1.0.0",
     "type": "module",
     "scripts": {
-        "dev": "vite dev",
-        "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5177\" \"wrangler pages dev --local --kv DND_KV --proxy 5177\"",
+        "dev": "vite dev --port 5176",
+        "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5176\" \"wrangler pages dev --local --port 5177 --persist-to .wrangler/depths-state --kv DND_KV --kv AUTH_KV --proxy 5176\"",
         "prebuild": "cd ../multiplayer-framework && npm run build",
         "build": "vite build",
         "preview": "wrangler pages dev dist",

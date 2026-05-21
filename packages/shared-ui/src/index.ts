@@ -35,6 +35,12 @@ export type { StackedBarDataset } from './components/charts/StackedBarChart.svel
 // Audio
 export { default as AudioButton } from './components/audio/AudioButton.svelte';
 
+// Auth
+export { default as LoginForm } from './components/auth/LoginForm.svelte';
+export { default as AccountPanel } from './components/auth/AccountPanel.svelte';
+export type { AccountUser, AccountEntitlement } from './components/auth/AccountPanel.svelte';
+export { default as HostSignInPrompt } from './components/auth/HostSignInPrompt.svelte';
+
 // Modals
 export { default as SoundTestModal } from './components/modals/SoundTestModal.svelte';
 export { default as GameInstructionsModal } from './components/modals/GameInstructionsModal.svelte';

@@ -12,3 +12,4 @@ export * from './validation';
 export * from './notifications';
 export * from './formatTimeAgo';
 export * from './speech';
+export * from './auth/types';

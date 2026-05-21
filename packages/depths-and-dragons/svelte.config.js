@@ -9,6 +9,10 @@ const config = {
             routes: {
                 include: ['/*'],
                 exclude: ['<all>']
+            },
+            platformProxy: {
+                configPath: 'wrangler.toml',
+                persist: { path: '.wrangler/depths-state' }
             }
         }),
         alias: {

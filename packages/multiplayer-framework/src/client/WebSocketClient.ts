@@ -21,6 +21,7 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
     private enableVisibilityDisconnect: boolean = true;
     private intentionalClose: boolean = false;
     private reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
+    private subscribeExtras: Record<string, unknown> = {};
 
     constructor(config: WebSocketConfig, playerId?: string, enableVisibilityDisconnect: boolean = true) {
         this.config = config;
@@ -60,7 +61,8 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
     /**
      * Connect to WebSocket server for a specific game
      */
-    async connect(gameId: string): Promise<void> {
+    async connect(gameId: string, subscribeExtras?: Record<string, unknown>): Promise<void> {
+        this.subscribeExtras = subscribeExtras ?? {};
         // Clear any pending reconnect attempt
         this.clearReconnectTimeout();
         this.intentionalClose = false;
@@ -183,7 +185,8 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
                 // Send subscribe message with optional playerId for disconnect tracking
                 const subscribeMessage: SubscribeMessage = {
                     type: 'subscribe',
-                    gameId: this.gameId!
+                    gameId: this.gameId!,
+                    ...this.subscribeExtras
                 };
                 if (this.playerId) {
                     subscribeMessage.playerId = this.playerId;
@@ -192,6 +195,7 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
                     console.log(`⚠️ [WS] Subscribing WITHOUT playerId (observer mode)`);
                 }
                 this.sendRaw(subscribeMessage);
+                this.subscribeExtras = {};
                 this.messageHandler.triggerConnected();
 
                 resolve();

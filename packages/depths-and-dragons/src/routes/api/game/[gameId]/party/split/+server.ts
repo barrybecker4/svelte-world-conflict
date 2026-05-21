@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
+import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/WebSocketNotifier';
 import { applyPartySplit } from '$lib/server/partyActions';
 import { PartyLayoutError } from '$lib/game/party/partyLayout';
 
@@ -23,7 +23,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const systemMsg = applyPartySplit(game, playerSlot, takeSlots);
         game.lastUpdateAt = Date.now();
         await storage.saveGame(game);
-        await WebSocketNotifications.gameUpdate(game);
+        await WebSocketNotifications.gameUpdate(game, wsNotifyEnv(platform));
 
         return json({ game, systemMessage: systemMsg });
     } catch (error) {

@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
+import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/WebSocketNotifier';
 import {
     connectPlayerSlot,
     getSlotClaim,
@@ -53,7 +53,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             connectPlayerSlot(g, slotIndex, claimId);
         });
 
-        await WebSocketNotifications.gameUpdate(game);
+        await WebSocketNotifications.gameUpdate(game, wsNotifyEnv(platform));
 
         return json({ game, playerSlotIndex: slotIndex, claimId });
     } catch (error) {

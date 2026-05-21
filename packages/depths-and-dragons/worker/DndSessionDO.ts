@@ -1,10 +1,13 @@
 import type { DndWorkerEnv } from './env';
+import { getWorkerAuthConfig } from './authConfig';
+import { isHostEntitled } from './authEntitlement';
 import type { ChatMessage, GameRecord } from '../src/lib/game/types';
 import { createLLMProvider } from './llm/index';
 import { queryRules } from './rag/query';
 import { createImageProvider } from './image/index';
 import { sceneImageSeed } from './image/sceneImageSeed';
-import { loadGame, saveGame, saveGameWithRetry } from './gameStateClient';
+import { loadGame, persistGameRecord, saveGame, saveGameWithRetry } from './gameStateClient';
+import { pullGameFromPagesApp } from './pagesGameSync';
 import {
     buildDmSystemPrompt,
     buildBookkeepingSystem,
@@ -75,6 +78,8 @@ function debounceKey(gameId: string, threadId: string): string {
 
 export class DndSessionDO {
     private sessions = new Map<string, Session>();
+    /** Latest game snapshot from Pages notify (fixes local KV mismatch between wrangler + session). */
+    private gameCache = new Map<string, GameRecord>();
     private debounceTimers = new Map<string, ReturnType<typeof setTimeout>>();
     private pendingQueue: QueuedChat[] = [];
     private llmInFlight = new Map<string, boolean>();
@@ -92,6 +97,8 @@ export class DndSessionDO {
         }
         if (url.pathname === '/notify' && request.method === 'POST') {
             const body = (await request.json()) as { gameId: string; message: unknown };
+            const msg = body.message as Record<string, unknown> | undefined;
+            dndLog(body.gameId, 'notify_received', { type: msg?.type ?? 'unknown' });
             this.dispatchNotify(body.gameId, body.message);
             return new Response(JSON.stringify({ ok: true }), { headers: { 'Content-Type': 'application/json' } });
         }
@@ -105,11 +112,76 @@ export class DndSessionDO {
 
     private dispatchNotify(gameId: string, message: unknown): void {
         const msg = message as Record<string, unknown>;
-        if (msg?.type === 'gameUpdate' && msg.gameState) {
-            this.broadcastGameUpdate(gameId, msg.gameState as GameRecord, msg);
+        const state = msg?.gameState as GameRecord | undefined;
+        if ((msg?.type === 'gameUpdate' || msg?.type === 'gameStarted') && state) {
+            void this.persistNotifiedGameState(state);
+            this.broadcastGameUpdate(gameId, state, msg);
             return;
         }
         this.broadcastToGame(gameId, message);
+    }
+
+    private rememberGame(game: GameRecord): void {
+        this.gameCache.set(game.gameId, game);
+    }
+
+    private async persistNotifiedGameState(game: GameRecord): Promise<void> {
+        this.rememberGame(game);
+        try {
+            await persistGameRecord(this.env, game);
+            dndLog(game.gameId, 'notify_persisted', { status: game.status });
+        } catch (e) {
+            dndWarn(game.gameId, 'notify_persist_failed', {
+                error: e instanceof Error ? e.message : String(e)
+            });
+        }
+    }
+
+    private async loadGameForSession(gameId: string): Promise<GameRecord | null> {
+        const cached = this.gameCache.get(gameId);
+        if (cached) return cached;
+        let game = await loadGame(this.env, gameId);
+        if (!game) {
+            game = await pullGameFromPagesApp(this.env, gameId);
+            if (game) {
+                await persistGameRecord(this.env, game);
+                dndLog(gameId, 'loadGame_pages_sync', { status: game.status });
+            }
+        }
+        if (game) this.rememberGame(game);
+        return game;
+    }
+
+    /** Drop any cached/persisted snapshot so the next load re-pulls fresh state. */
+    private invalidateGame(gameId: string): void {
+        this.gameCache.delete(gameId);
+    }
+
+    private async bootstrapGameFromClient(game: GameRecord): Promise<void> {
+        const cached = this.gameCache.get(game.gameId);
+        const existing = cached ?? (await loadGame(this.env, game.gameId));
+        if (existing && (existing.lastUpdateAt ?? 0) > (game.lastUpdateAt ?? 0)) {
+            this.rememberGame(existing);
+            return;
+        }
+        await this.persistNotifiedGameState(game);
+        dndLog(game.gameId, 'bootstrap_from_client', { status: game.status });
+    }
+
+    private async bootstrapGameFromPages(gameId: string): Promise<void> {
+        if (this.gameCache.has(gameId)) return;
+        const existing = await loadGame(this.env, gameId);
+        if (existing) {
+            this.rememberGame(existing);
+            return;
+        }
+        const game = await pullGameFromPagesApp(this.env, gameId);
+        if (!game) {
+            dndWarn(gameId, 'bootstrap_pages_miss', {});
+            return;
+        }
+        await this.persistNotifiedGameState(game);
+        dndLog(gameId, 'bootstrap_from_pages', { status: game.status });
     }
 
     private async handleWebSocket(request: Request): Promise<Response> {
@@ -146,7 +218,21 @@ export class DndSessionDO {
         if (type === 'subscribe') {
             session.gameId = String(data.gameId ?? '');
             session.playerId = data.playerId != null ? String(data.playerId) : undefined;
-            dndLog(session.gameId, 'ws_subscribe', { playerId: session.playerId, sessionId });
+            dndLog(session.gameId, 'ws_subscribe', {
+                playerId: session.playerId,
+                sessionId,
+                hasSnapshot: !!data.gameSnapshot
+            });
+            const snapshot = data.gameSnapshot;
+            if (
+                snapshot &&
+                typeof snapshot === 'object' &&
+                (snapshot as GameRecord).gameId === session.gameId
+            ) {
+                void this.bootstrapGameFromClient(snapshot as GameRecord);
+            } else if (session.gameId) {
+                void this.bootstrapGameFromPages(session.gameId);
+            }
             if (session.gameId && session.playerId) {
                 const slot = parseInt(session.playerId, 10);
                 if (!Number.isNaN(slot)) {
@@ -166,8 +252,26 @@ export class DndSessionDO {
             const text = String(data.text ?? '').trim();
             if (!text || !gameId) return;
 
-            const game = await loadGame(this.env, gameId);
-            if (!game) return;
+            let game = await this.loadGameForSession(gameId);
+            if (!game) {
+                this.invalidateGame(gameId);
+                game = await pullGameFromPagesApp(this.env, gameId);
+                if (game) {
+                    await persistGameRecord(this.env, game);
+                    this.rememberGame(game);
+                    dndLog(gameId, 'chat_pages_recovered', { status: game.status });
+                }
+            }
+            if (!game) {
+                dndWarn(gameId, 'chat_ignored_no_game', { playerId });
+                this.sendToSession(sessionId, {
+                    type: 'chatRejected',
+                    message:
+                        'Game state not synced to the session worker yet. Reload the page; if it persists, restart `npm run dev:wrangler`.',
+                    text
+                });
+                return;
+            }
             ensurePartyLayout(game.dnd);
             const slot = parseInt(playerId, 10);
             if (Number.isNaN(slot)) return;
@@ -175,7 +279,15 @@ export class DndSessionDO {
 
             const player = game.players[slot];
             if (!player?.name.trim() || player.isAI) return;
-            if (!game.dnd.sheets[String(slot)]) return;
+            if (!game.dnd.sheets[String(slot)]) {
+                dndWarn(gameId, 'chat_ignored_no_sheet', { playerId, status: game.status });
+                this.sendToSession(sessionId, {
+                    type: 'chatRejected',
+                    message: 'Your character sheet is not ready yet. Refresh the page or rejoin the adventure.',
+                    text
+                });
+                return;
+            }
 
             const kind = (data.kind as ChatMessage['kind']) ?? 'speech';
             const sheet = game.dnd.sheets[String(slot)];
@@ -273,10 +385,23 @@ export class DndSessionDO {
         threadId: string,
         userBatch: ChatMessage[]
     ): Promise<void> {
-        const game = await loadGame(this.env, gameId);
+        const game = await this.loadGameForSession(gameId);
         if (!game) throw new Error('Game not found');
         if (game.status !== 'ACTIVE') {
             throw new Error(`Game is not active (status=${game.status})`);
+        }
+        if (this.env.AUTH_KV && game.hostUserId && game.hostEntitled !== true) {
+            const config = getWorkerAuthConfig(this.env as unknown as Record<string, unknown>);
+            const entitled = await isHostEntitled(this.env.AUTH_KV, game.hostUserId, config);
+            if (!entitled) {
+                this.broadcastToThread(
+                    gameId,
+                    threadId,
+                    { type: 'dmNarrativeError', message: 'Host subscription required' },
+                    game
+                );
+                return;
+            }
         }
         ensurePartyLayout(game.dnd);
 
@@ -308,6 +433,7 @@ export class DndSessionDO {
             });
             try {
                 await saveGameWithRetry(this.env, game);
+                this.rememberGame(game);
                 void notifyMultiplayerGameUpdate(this.env, game);
             } catch (e) {
                 dndWarn(gameId, 'implicit_party_save_failed', {
@@ -338,7 +464,7 @@ export class DndSessionDO {
         preloaded?: GameRecord
     ): Promise<void> {
         const turnStarted = Date.now();
-        const game = preloaded ?? (await loadGame(this.env, gameId));
+        const game = preloaded ?? (await this.loadGameForSession(gameId));
         if (!game) {
             throw new Error('Game not found');
         }
@@ -546,6 +672,7 @@ export class DndSessionDO {
         const saveStarted = Date.now();
         try {
             await saveGameWithRetry(this.env, game);
+            this.rememberGame(game);
         } catch (e) {
             dndError(gameId, 'save_failed_after_narrative', {
                 ms: Date.now() - saveStarted,
@@ -653,6 +780,7 @@ export class DndSessionDO {
             game.dnd.pendingImage = { prompt, status: 'ready', url };
             try {
                 await saveGameWithRetry(this.env, game);
+                this.rememberGame(game);
                 void notifyMultiplayerGameUpdate(this.env, game);
             } catch (e) {
                 dndWarn(gameId, 'scene_image_save_failed', {
@@ -671,7 +799,7 @@ export class DndSessionDO {
     }
 
     private async markPlayerPresent(gameId: string, slot: number): Promise<void> {
-        const game = await loadGame(this.env, gameId);
+        const game = await this.loadGameForSession(gameId);
         if (!game || (game.status !== 'ACTIVE' && game.status !== 'PAUSED')) return;
         const player = game.players[slot];
         if (!player?.name.trim() || player.isAI) return;
@@ -685,6 +813,7 @@ export class DndSessionDO {
         }
         try {
             await saveGameWithRetry(this.env, game);
+            this.rememberGame(game);
         } catch {
             /* presence refresh is best-effort */
         }
@@ -695,23 +824,24 @@ export class DndSessionDO {
     }
 
     private async tryCompletePause(gameId: string): Promise<void> {
-        const game = await loadGame(this.env, gameId);
+        const game = await this.loadGameForSession(gameId);
         if (!game) return;
         const activePlayers = game.players.filter((p) => p.name.trim() && !p.isAI).length;
         const votesForGame = [...this.pauseVotes].filter((k) => k.startsWith(`${gameId}:`)).length;
         if (votesForGame < Math.max(1, activePlayers - 1)) return;
         game.status = 'PAUSED';
         await saveGame(this.env, game, bumpLastUpdateAt(game));
-        await this.env.DND_KV.put(`dnd_game:${gameId}`, JSON.stringify(game));
+        this.rememberGame(game);
         this.broadcastToGame(gameId, { type: 'gamePaused' });
         void notifyMultiplayerGameUpdate(this.env, game);
     }
 
     private async resumeGame(gameId: string): Promise<void> {
-        const game = await loadGame(this.env, gameId);
+        const game = await this.loadGameForSession(gameId);
         if (!game) return;
         game.status = 'ACTIVE';
         await saveGame(this.env, game, bumpLastUpdateAt(game));
+        this.rememberGame(game);
         this.pauseVotes.clear();
         this.broadcastGameUpdate(gameId, game, { type: 'gameResumed', game });
     }
@@ -742,7 +872,7 @@ export class DndSessionDO {
             deliver(game);
             return;
         }
-        void loadGame(this.env, gameId).then((g) => {
+        void this.loadGameForSession(gameId).then((g) => {
             if (g) deliver(g);
         });
     }

@@ -37,13 +37,19 @@ export class GameStorage {
     }
 
     private async fetchGame(gameId: string): Promise<GameRecord | null> {
+        let remote: GameRecord | null = null;
         try {
-            const remote = await this.remote.loadGame(gameId);
-            if (remote) return remote;
+            remote = await this.remote.loadGame(gameId);
         } catch (error) {
             logger.warn(`[GameStorage] remote load failed for ${gameId}:`, error);
         }
-        return this.kv.get<GameRecord>(`${GAME_PREFIX}${gameId}`);
+        const kv = await this.kv.get<GameRecord>(`${GAME_PREFIX}${gameId}`);
+        if (remote && kv) {
+            const remoteAt = remote.lastUpdateAt ?? 0;
+            const kvAt = kv.lastUpdateAt ?? 0;
+            return remoteAt >= kvAt ? remote : kv;
+        }
+        return remote ?? kv;
     }
 
     async getGame(gameId: string): Promise<GameRecord | null> {
@@ -108,9 +114,9 @@ export class GameStorage {
             return;
         }
 
+        await this.kv.put(key, game);
         try {
             await this.remote.saveGame(game.gameId, game, expectedLastUpdateAt);
-            await this.kv.put(key, game);
         } catch (error) {
             if (error instanceof Error && error.name === 'RemoteVersionConflict') {
                 throw new VersionConflictError(game.gameId, 'Game was modified. Please retry.');
@@ -119,13 +125,12 @@ export class GameStorage {
             if (!allowFallback) throw error;
             if (isConnectionError(error)) {
                 logger.debug(
-                    `[GameStorage] worker unreachable for ${game.gameId}, saving ACTIVE game to KV. ` +
-                        'Start npm run dev:websocket for real-time sync.'
+                    `[GameStorage] worker unreachable for ${game.gameId}; game is in DND_KV. ` +
+                        'Start npm run dev:websocket for shared-state sync.'
                 );
             } else {
-                logger.warn(`[GameStorage] remote save failed for ${game.gameId}, using KV:`, error);
+                logger.warn(`[GameStorage] remote save failed for ${game.gameId}; game is in DND_KV:`, error);
             }
-            await this.kv.put(key, game);
         }
         await this.syncOpenGamesList(game);
     }

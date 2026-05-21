@@ -1,0 +1,172 @@
+/**
+ * KV-backed auth storage (auth:* key prefix)
+ */
+
+import type {
+    AuthSessionRecord,
+    Entitlement,
+    MagicLinkRecord,
+    User
+} from '../../shared/auth/types';
+
+export interface AuthKV {
+    get(key: string): Promise<string | null>;
+    put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
+    delete(key: string): Promise<void>;
+}
+
+function userKey(userId: string): string {
+    return `auth:user:${userId}`;
+}
+
+function emailKey(email: string): string {
+    return `auth:email:${email}`;
+}
+
+function sessionKey(sessionId: string): string {
+    return `auth:session:${sessionId}`;
+}
+
+function magicKey(tokenHash: string): string {
+    return `auth:magic:${tokenHash}`;
+}
+
+function entitlementKey(userId: string): string {
+    return `auth:entitlement:${userId}`;
+}
+
+function stripeEventKey(eventId: string): string {
+    return `auth:stripe_event:${eventId}`;
+}
+
+function rateLimitKey(scope: string, id: string): string {
+    return `auth:ratelimit:${scope}:${id}`;
+}
+
+export class AuthStorage {
+    constructor(private readonly kv: AuthKV) {}
+
+    async getUser(userId: string): Promise<User | null> {
+        const raw = await this.kv.get(userKey(userId));
+        if (!raw) return null;
+        return JSON.parse(raw) as User;
+    }
+
+    async getUserIdByEmail(normalizedEmail: string): Promise<string | null> {
+        return this.kv.get(emailKey(normalizedEmail));
+    }
+
+    async saveUser(user: User): Promise<void> {
+        await this.kv.put(userKey(user.id), JSON.stringify(user));
+        await this.kv.put(emailKey(normalizeEmail(user.email)), user.id);
+    }
+
+    async findOrCreateUserByEmail(email: string): Promise<User> {
+        const normalized = normalizeEmail(email);
+        const existingId = await this.getUserIdByEmail(normalized);
+        if (existingId) {
+            const user = await this.getUser(existingId);
+            if (user) return user;
+        }
+        const user: User = {
+            id: crypto.randomUUID(),
+            email: normalized,
+            emailVerifiedAt: null,
+            createdAt: Date.now()
+        };
+        await this.saveUser(user);
+        return user;
+    }
+
+    async markEmailVerified(userId: string): Promise<User | null> {
+        const user = await this.getUser(userId);
+        if (!user) return null;
+        if (user.emailVerifiedAt) return user;
+        const updated: User = { ...user, emailVerifiedAt: Date.now() };
+        await this.saveUser(updated);
+        return updated;
+    }
+
+    async getSession(sessionId: string): Promise<AuthSessionRecord | null> {
+        const raw = await this.kv.get(sessionKey(sessionId));
+        if (!raw) return null;
+        return JSON.parse(raw) as AuthSessionRecord;
+    }
+
+    async createSession(userId: string, ttlSeconds: number): Promise<{ sessionId: string; record: AuthSessionRecord }> {
+        const sessionId = crypto.randomUUID();
+        const expiresAt = Date.now() + ttlSeconds * 1000;
+        const record: AuthSessionRecord = { userId, expiresAt };
+        await this.kv.put(sessionKey(sessionId), JSON.stringify(record), { expirationTtl: ttlSeconds });
+        return { sessionId, record };
+    }
+
+    async deleteSession(sessionId: string): Promise<void> {
+        await this.kv.delete(sessionKey(sessionId));
+    }
+
+    async saveMagicLink(tokenHash: string, userId: string, ttlSeconds: number): Promise<void> {
+        const record: MagicLinkRecord = { userId };
+        await this.kv.put(magicKey(tokenHash), JSON.stringify(record), { expirationTtl: ttlSeconds });
+    }
+
+    async consumeMagicLink(tokenHash: string): Promise<string | null> {
+        const raw = await this.kv.get(magicKey(tokenHash));
+        if (!raw) return null;
+        await this.kv.delete(magicKey(tokenHash));
+        const record = JSON.parse(raw) as MagicLinkRecord;
+        return record.userId;
+    }
+
+    async getEntitlement(userId: string): Promise<Entitlement | null> {
+        const raw = await this.kv.get(entitlementKey(userId));
+        if (!raw) return null;
+        return JSON.parse(raw) as Entitlement;
+    }
+
+    async saveEntitlement(userId: string, entitlement: Entitlement): Promise<void> {
+        await this.kv.put(entitlementKey(userId), JSON.stringify(entitlement));
+    }
+
+    async setEntitlementActive(userId: string, plan?: Entitlement['plan']): Promise<Entitlement> {
+        const existing = (await this.getEntitlement(userId)) ?? { status: 'inactive' as const };
+        const entitlement: Entitlement = {
+            ...existing,
+            status: 'active',
+            ...(plan ? { plan } : {})
+        };
+        await this.saveEntitlement(userId, entitlement);
+        return entitlement;
+    }
+
+    async isStripeEventProcessed(eventId: string): Promise<boolean> {
+        const v = await this.kv.get(stripeEventKey(eventId));
+        return v === '1';
+    }
+
+    async markStripeEventProcessed(eventId: string): Promise<void> {
+        await this.kv.put(stripeEventKey(eventId), '1', { expirationTtl: 60 * 60 * 24 * 30 });
+    }
+
+    async incrementRateLimit(scope: string, id: string, windowSeconds: number, max: number): Promise<boolean> {
+        const key = rateLimitKey(scope, id);
+        const raw = await this.kv.get(key);
+        const now = Date.now();
+        let count = 0;
+        let windowStart = now;
+        if (raw) {
+            const parsed = JSON.parse(raw) as { count: number; windowStart: number };
+            if (now - parsed.windowStart < windowSeconds * 1000) {
+                count = parsed.count;
+                windowStart = parsed.windowStart;
+            }
+        }
+        count += 1;
+        await this.kv.put(key, JSON.stringify({ count, windowStart }), { expirationTtl: windowSeconds });
+        return count <= max;
+    }
+}
+
+function normalizeEmail(email: string): string {
+    return email.trim().toLowerCase();
+}
