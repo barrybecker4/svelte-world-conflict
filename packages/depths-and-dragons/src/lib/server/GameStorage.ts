@@ -1,7 +1,8 @@
 import { logger } from 'multiplayer-framework/shared';
 import { KVStorage } from './KVStorage';
 import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
-import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
+import { GameStatsService } from './storage/GameStatsService';
+import type { GameRecord, GameStatus, OpenGameInfo, OpenGamesList } from '$lib/game/types';
 import { STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
 import { isDndGameRecord } from '$lib/game/guards';
 import { normalizeGameRecord } from '$lib/game/normalizeGameRecord';
@@ -24,10 +25,12 @@ export class VersionConflictError extends Error {
 }
 
 export class GameStorage {
+    private platform: App.Platform;
     private kv: KVStorage;
     private remote: WebSocketWorkerGameRecordStore;
 
     constructor(platform: App.Platform) {
+        this.platform = platform;
         this.kv = new KVStorage(platform);
         this.remote = new WebSocketWorkerGameRecordStore();
     }
@@ -89,6 +92,8 @@ export class GameStorage {
 
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
         const key = `${GAME_PREFIX}${game.gameId}`;
+        const existing = await this.fetchGame(game.gameId);
+        const statusBefore = existing?.status;
 
         if (game.status === 'PENDING' || game.status === 'PAUSED') {
             await this.kv.put(key, game);
@@ -100,6 +105,7 @@ export class GameStorage {
                     /* ok */
                 }
             }
+            await this.recordStatsAfterSave(game, statusBefore);
             return;
         }
 
@@ -111,6 +117,7 @@ export class GameStorage {
                 /* ignore */
             }
             await this.syncOpenGamesList(game);
+            await this.recordStatsAfterSave(game, statusBefore);
             return;
         }
 
@@ -133,6 +140,24 @@ export class GameStorage {
             }
         }
         await this.syncOpenGamesList(game);
+        await this.recordStatsAfterSave(game, statusBefore);
+    }
+
+    private async recordStatsAfterSave(game: GameRecord, statusBefore?: GameStatus): Promise<void> {
+        try {
+            const stats = GameStatsService.create(this.platform);
+            if (statusBefore !== 'ACTIVE' && game.status === 'ACTIVE') {
+                await stats.recordGameSession(game);
+            }
+            if (statusBefore !== 'COMPLETED' && game.status === 'COMPLETED') {
+                await stats.recordGameCompleted(game);
+            }
+            if (statusBefore === 'ACTIVE' && game.status === 'PAUSED') {
+                await stats.recordGameAbandoned(game);
+            }
+        } catch (error) {
+            logger.warn(`[GameStorage] Failed to record stats for ${game.gameId}:`, error);
+        }
     }
 
     async getOpenGames(): Promise<OpenGameInfo[]> {
