@@ -15,6 +15,7 @@
     import { OpenGamesManager, type OpenGameDisplay } from '$lib/OpenGamesManager';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
+    import LegalFooter from '$lib/components/LegalFooter.svelte';
     import JoinGameDialog from '$lib/components/lobby/JoinGameDialog.svelte';
     import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
     import type { PlayerSetup } from '$lib/game/types';
@@ -189,7 +190,11 @@
         userName={playerName || undefined}
         oncomplete={() => (showInstructionsModal = false)}
         onclose={() => (showInstructionsModal = false)}
-    />
+    >
+        {#snippet legalFooter()}
+            <LegalFooter />
+        {/snippet}
+    </GameInstructionsModal>
 {/if}
 
 {#if view === 'name'}

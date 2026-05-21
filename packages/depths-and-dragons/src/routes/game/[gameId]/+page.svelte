@@ -23,6 +23,7 @@
     import PartySheets from '$lib/components/PartySheets.svelte';
     import SceneImage from '$lib/components/SceneImage.svelte';
     import DMStatus from '$lib/components/DMStatus.svelte';
+    import LegalFooter from '$lib/components/LegalFooter.svelte';
     import PauseControls from '$lib/components/PauseControls.svelte';
     import type { DmPhase } from '$lib/client/dmPhase';
     import {
@@ -721,7 +722,11 @@
                 userName={myDisplayName}
                 oncomplete={() => (showInstructionsModal = false)}
                 onclose={() => (showInstructionsModal = false)}
-            />
+            >
+                {#snippet legalFooter()}
+                    <LegalFooter />
+                {/snippet}
+            </GameInstructionsModal>
         {/if}
         {#if sessionConnectError && !sessionConnected}
             <p class="session-warn shrink-0">
