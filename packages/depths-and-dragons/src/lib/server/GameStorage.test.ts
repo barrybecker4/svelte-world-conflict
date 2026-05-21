@@ -15,7 +15,7 @@ function minimalGame(gameId: string, lastUpdateAt = 1000): GameRecord {
             log: { compressedSummary: '', recentEvents: [] },
             chatTail: []
         },
-        createdAt: 1,
+        createdAt: Date.now(),
         lastUpdateAt
     };
 }

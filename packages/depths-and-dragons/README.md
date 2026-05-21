@@ -38,6 +38,19 @@ Generate one with `openssl rand -hex 32`. Without it, “Complete sign-in” ret
 
 A new game starts automatically when **every** player slot is filled (e.g. 2/2 if you chose 2 players, not 2/6). The host waiting room polls for that transition if WebSocket events are missed.
 
+## Game state retention
+
+Old game data is removed from `DND_KV`, the shared game-state worker, and R2 scene images (`SCENE_IMAGES` on the session worker):
+
+| Status | Retention |
+|--------|-----------|
+| `PENDING` (lobby never started) | 24 hours from `createdAt` |
+| `ACTIVE` (not explicitly paused) | 24 hours since `lastUpdateAt` |
+| `PAUSED` (explicit pause) | 14 days since `lastUpdateAt` |
+| `COMPLETED` | removed immediately |
+
+Pruning runs when listing open games (`GET /api/games/open`), when loading a game (`GET /api/game/:id`), and via `POST /api/admin/cleanup?dryRun=true` (set `SERVICE_AUTH_SECRET` and send `X-Service-Auth` in production). Per-game session Durable Objects may remain until Cloudflare evicts idle instances; they hold no persistent game blobs.
+
 ## Deployment
 
 ```bash

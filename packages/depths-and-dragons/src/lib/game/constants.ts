@@ -1,7 +1,12 @@
 export const DEFAULT_MAX_PLAYERS = 4;
 export const MAX_PLAYERS = 6;
 export const MIN_PLAYERS = 1;
-export const STALE_GAME_TIMEOUT_MS = 24 * 60 * 60 * 1000;
+/** Abandoned lobbies (PENDING) and idle ACTIVE games without explicit pause */
+export const ABANDONED_RETENTION_MS = 24 * 60 * 60 * 1000;
+/** @deprecated Use ABANDONED_RETENTION_MS */
+export const STALE_GAME_TIMEOUT_MS = ABANDONED_RETENTION_MS;
+/** Explicitly paused games (status PAUSED) held for 2 weeks */
+export const PAUSED_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
 export const CHAT_TAIL_MAX = 50;
 export const CHAT_HISTORY_PROMPT_MAX = 12;
 export const RECENT_EVENTS_PROMPT_MAX = 8;

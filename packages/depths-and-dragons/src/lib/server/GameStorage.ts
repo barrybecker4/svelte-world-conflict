@@ -1,9 +1,11 @@
 import { logger } from 'multiplayer-framework/shared';
 import { KVStorage } from './KVStorage';
 import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
+import { SessionWorkerCleanup } from './SessionWorkerCleanup';
 import { GameStatsService } from './storage/GameStatsService';
 import type { GameRecord, GameStatus, OpenGameInfo, OpenGamesList } from '$lib/game/types';
-import { STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
+import { ABANDONED_RETENTION_MS } from '$lib/game/constants';
+import { isGameExpired, retentionReason } from '$lib/game/retention';
 import { isDndGameRecord } from '$lib/game/guards';
 import { normalizeGameRecord } from '$lib/game/normalizeGameRecord';
 import { getScenarioById } from '$lib/game/scenario/scenarioBank';
@@ -12,7 +14,15 @@ import { isConnectionError } from './networkUtils';
 import { isKvFallbackAllowed, isLocalNodeDev } from './runtimeUtils';
 
 const OPEN_GAMES_KEY = 'dnd_open_games';
-const GAME_PREFIX = 'dnd_game:';
+export const GAME_PREFIX = 'dnd_game:';
+
+export interface PruneExpiredGamesResult {
+    scanned: number;
+    deleted: number;
+    errors: number;
+    deletedGameIds: string[];
+    errorDetails: string[];
+}
 
 export class VersionConflictError extends Error {
     constructor(
@@ -22,6 +32,12 @@ export class VersionConflictError extends Error {
         super(message);
         this.name = 'VersionConflictError';
     }
+}
+
+function gameIdFromKvKey(key: string): string | null {
+    if (!key.startsWith(GAME_PREFIX)) return null;
+    const id = key.slice(GAME_PREFIX.length);
+    return id.length > 0 ? id : null;
 }
 
 export class GameStorage {
@@ -59,7 +75,12 @@ export class GameStorage {
         const game = await this.fetchGame(gameId);
         if (!game) return null;
         if (!isDndGameRecord(game)) return null;
-        return normalizeGameRecord(game);
+        const normalized = normalizeGameRecord(game);
+        if (isGameExpired(normalized)) {
+            await this.deleteGame(gameId, normalized);
+            return null;
+        }
+        return normalized;
     }
 
     /**
@@ -110,13 +131,14 @@ export class GameStorage {
         }
 
         if (game.status === 'COMPLETED') {
-            await this.kv.put(key, game);
             try {
                 await this.remote.deleteGame(game.gameId);
             } catch {
                 /* ignore */
             }
-            await this.syncOpenGamesList(game);
+            await this.kv.delete(key);
+            await this.removeFromOpenGamesList(game.gameId);
+            void SessionWorkerCleanup.deleteGameArtifacts(game.gameId, this.platform);
             await this.recordStatsAfterSave(game, statusBefore);
             return;
         }
@@ -143,6 +165,101 @@ export class GameStorage {
         await this.recordStatsAfterSave(game, statusBefore);
     }
 
+    /**
+     * Remove game from KV, shared state DO, open-games list, and session-worker R2/KV.
+     */
+    async deleteGame(gameId: string, existing?: GameRecord): Promise<boolean> {
+        const game = existing ?? (await this.fetchGame(gameId));
+        if (game && isDndGameRecord(game)) {
+            const normalized = normalizeGameRecord(game);
+            if (normalized.status === 'ACTIVE' && isGameExpired(normalized)) {
+                try {
+                    await GameStatsService.create(this.platform).recordGameAbandoned(normalized);
+                } catch (error) {
+                    logger.warn(`[GameStorage] Failed to record abandoned stats for ${gameId}:`, error);
+                }
+            }
+        }
+
+        await this.kv.delete(`${GAME_PREFIX}${gameId}`);
+        try {
+            await this.remote.deleteGame(gameId);
+        } catch (error) {
+            logger.warn(`[GameStorage] DO delete failed for ${gameId}:`, error);
+        }
+        await this.removeFromOpenGamesList(gameId);
+        await SessionWorkerCleanup.deleteGameArtifacts(gameId, this.platform);
+        const reason =
+            game && isDndGameRecord(game) ? retentionReason(normalizeGameRecord(game)) : 'missing';
+        logger.info(`[GameStorage] deleted game ${gameId}`, { reason });
+        return true;
+    }
+
+    async pruneExpiredGames(options?: { dryRun?: boolean }): Promise<PruneExpiredGamesResult> {
+        const dryRun = options?.dryRun === true;
+        const result: PruneExpiredGamesResult = {
+            scanned: 0,
+            deleted: 0,
+            errors: 0,
+            deletedGameIds: [],
+            errorDetails: []
+        };
+
+        const keys = await this.kv.listAllKeys(GAME_PREFIX);
+        result.scanned = keys.length;
+
+        for (const key of keys) {
+            const gameId = gameIdFromKvKey(key);
+            if (!gameId) continue;
+
+            try {
+                const raw = await this.kv.get<GameRecord>(key);
+                if (!raw || !isDndGameRecord(raw)) continue;
+                const game = normalizeGameRecord(raw);
+                if (!isGameExpired(game)) continue;
+
+                if (dryRun) {
+                    result.deletedGameIds.push(gameId);
+                    result.deleted++;
+                    continue;
+                }
+
+                await this.deleteGame(gameId, game);
+                result.deletedGameIds.push(gameId);
+                result.deleted++;
+            } catch (error) {
+                const msg = `Failed to prune ${gameId ?? key}: ${error}`;
+                logger.error(msg);
+                result.errors++;
+                result.errorDetails.push(msg);
+            }
+        }
+
+        if (!dryRun) {
+            await this.pruneStaleOpenGamesListEntries();
+        }
+
+        return result;
+    }
+
+    /** Drop open-list rows whose game record is gone or past lobby retention. */
+    private async pruneStaleOpenGamesListEntries(): Promise<void> {
+        const current = await this.kv.get<OpenGamesList>(OPEN_GAMES_KEY);
+        if (!current) return;
+        const now = Date.now();
+        const kept: OpenGameInfo[] = [];
+        for (const info of current.games) {
+            if (now - info.createdAt > ABANDONED_RETENTION_MS) continue;
+            const record = await this.kv.get<GameRecord>(`${GAME_PREFIX}${info.gameId}`);
+            if (!record) continue;
+            kept.push(info);
+        }
+        if (kept.length === current.games.length) return;
+        current.games = kept;
+        current.lastUpdated = Date.now();
+        await this.kv.put(OPEN_GAMES_KEY, current);
+    }
+
     private async recordStatsAfterSave(game: GameRecord, statusBefore?: GameStatus): Promise<void> {
         try {
             const stats = GameStatsService.create(this.platform);
@@ -161,11 +278,12 @@ export class GameStorage {
     }
 
     async getOpenGames(): Promise<OpenGameInfo[]> {
+        await this.pruneExpiredGames();
         const list = await this.kv.get<OpenGamesList>(OPEN_GAMES_KEY);
         if (!list) return [];
         const now = Date.now();
         return list.games
-            .filter((g) => now - g.createdAt <= STALE_GAME_TIMEOUT_MS)
+            .filter((g) => now - g.createdAt <= ABANDONED_RETENTION_MS)
             .sort((a, b) => b.createdAt - a.createdAt);
     }
 

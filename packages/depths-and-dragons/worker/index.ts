@@ -1,4 +1,5 @@
 import { DndSessionDO } from './DndSessionDO';
+import { deleteGameArtifacts } from './deleteGameArtifacts';
 import type { DndWorkerEnv } from './env';
 
 export { DndSessionDO };
@@ -34,6 +35,18 @@ export default {
             const id = env.DND_SESSION.idFromName(gameId);
             const stub = env.DND_SESSION.get(id);
             return stub.fetch(request);
+        }
+
+        const internalGameMatch = url.pathname.match(/^\/internal\/game\/([^/]+)$/);
+        if (internalGameMatch && request.method === 'DELETE') {
+            if (!verifyServiceAuth(request, env)) {
+                return new Response('Unauthorized', { status: 401 });
+            }
+            const gameId = decodeURIComponent(internalGameMatch[1]!);
+            const result = await deleteGameArtifacts(env, gameId);
+            return new Response(JSON.stringify({ ok: true, ...result }), {
+                headers: { 'Content-Type': 'application/json' }
+            });
         }
 
         return new Response('depths-and-dragons-session worker', { status: 200 });
