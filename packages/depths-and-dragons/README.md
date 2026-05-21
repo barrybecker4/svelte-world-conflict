@@ -41,8 +41,11 @@ A new game starts automatically when **every** player slot is filled (e.g. 2/2 i
 ## Deployment
 
 ```bash
-npm run deploy:depths-session
+# Pages app (auth, lobby) — from repo root:
 npm run deploy -w depths-and-dragons
+
+# Session worker (LLM + game WebSocket) — only when worker code changed:
+npm run deploy:depths-session
 ```
 
 Production session URL: `https://depths-and-dragons-session.workers.dev`.
@@ -55,7 +58,7 @@ Production session URL: `https://depths-and-dragons-session.workers.dev`.
 | `AUTH_KV` | Shared accounts (magic-link auth, entitlements); same namespace id across games that share login |
 | `SESSION_SIGNING_SECRET` | Signs session cookies (required for auth) |
 | `RESEND_API_KEY` / `AUTH_FROM_EMAIL` | Magic-link email (Resend) |
-| `AUTH_APP_BASE_URL` | Public origin for verify links (e.g. `http://localhost:5177`) |
+| `AUTH_APP_BASE_URL` | Optional canonical origin for verify links (custom domain). If unset, links use the request host; local default in code is `http://localhost:5177` only for localhost requests. |
 | `REQUIRE_PAID_SUBSCRIPTION` | `true` when Stripe billing is enabled; `false` = verified email can host (Phase 1) |
 | `STRIPE_*` | Checkout + webhook when billing is enabled |
 | `SERVICE_AUTH_SECRET` | Optional HMAC header for session worker `/notify` and `/resume` |

@@ -20,17 +20,38 @@ function getAuthKv(platform: AuthPlatform | undefined): AuthKV | undefined {
     return kv as AuthKV | undefined;
 }
 
-/** Use the request origin on localhost so magic links match wrangler pages vs vite ports. */
+function isLocalDevHostname(hostname: string): boolean {
+    return hostname === 'localhost' || hostname === '127.0.0.1';
+}
+
+function isLocalDevBaseUrl(url: string): boolean {
+    try {
+        return isLocalDevHostname(new URL(url).hostname);
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Resolve the public app origin for magic-link URLs and post-verify redirects.
+ * - Localhost requests always use the request origin (wrangler pages vs vite ports).
+ * - Production requests use AUTH_APP_BASE_URL when set to a non-localhost URL.
+ * - Otherwise production uses the request origin (avoids defaulting to localhost:5177).
+ */
 export function resolveAppBaseUrl(request: Request, config: AuthConfig): string {
     try {
         const { origin, hostname } = new URL(request.url);
-        if (hostname === 'localhost' || hostname === '127.0.0.1') {
+        if (isLocalDevHostname(hostname)) {
             return origin;
         }
+        const configured = config.appBaseUrl.replace(/\/$/, '');
+        if (!isLocalDevBaseUrl(configured)) {
+            return configured;
+        }
+        return origin;
     } catch {
-        // ignore
+        return config.appBaseUrl.replace(/\/$/, '');
     }
-    return config.appBaseUrl.replace(/\/$/, '');
 }
 
 export async function handleRequestMagicLink(
