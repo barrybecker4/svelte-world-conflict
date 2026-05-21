@@ -2,6 +2,7 @@
     import Button from '../ui/Button.svelte';
     import IconButton from '../ui/IconButton.svelte';
     import Modal from '../ui/Modal.svelte';
+    import type { Snippet } from 'svelte';
     import type { TutorialCard } from '../../types';
 
     interface Props {
@@ -13,6 +14,8 @@
         creditsLink?: string;
         /** SvelteKit `$app/paths` `base` so `/tutorial/…` resolves when the app uses a path prefix. */
         assetBase?: string;
+        /** Named `legalFooter` to avoid forwarding to nested Modal's `footer` snippet. */
+        legalFooter?: Snippet;
         oncomplete?: () => void;
         onclose?: () => void;
     }
@@ -25,6 +28,7 @@
         version,
         creditsLink,
         assetBase = '',
+        legalFooter,
         oncomplete,
         onclose
     }: Props = $props();
@@ -68,6 +72,7 @@
 </script>
 
 <Modal {isOpen} showHeader={false} width="1000px" onclose={handleClose}>
+    {#snippet children()}
     <div class="tutorial-container" data-testid="instructions-modal">
         <div class="tutorial-header">
             {#if gameTitle}
@@ -172,6 +177,11 @@
                 <div class="copyright-notice">
                     <p>Copyright (C) 2025 Barry G Becker. Licensed under AGPL-3.0-only.</p>
                 </div>
+                {#if legalFooter}
+                    <div class="instructions-legal-footer">
+                        {@render legalFooter()}
+                    </div>
+                {/if}
             </div>
         {:else}
             <div class="tutorial-content">
@@ -191,9 +201,15 @@
                 <div class="copyright-notice">
                     <p>Copyright (C) 2025 Barry G Becker. Licensed under AGPL-3.0-only.</p>
                 </div>
+                {#if legalFooter}
+                    <div class="instructions-legal-footer">
+                        {@render legalFooter()}
+                    </div>
+                {/if}
             </div>
         {/if}
     </div>
+    {/snippet}
 </Modal>
 
 <style>
@@ -478,6 +494,11 @@
 
     .copyright-notice p {
         margin: 0.25rem 0;
+    }
+
+    .instructions-legal-footer {
+        margin-top: 1rem;
+        text-align: left;
     }
 
     .slide-dots {

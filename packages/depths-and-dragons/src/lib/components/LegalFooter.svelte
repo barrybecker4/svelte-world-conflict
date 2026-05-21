@@ -1,17 +1,9 @@
 <script lang="ts">
-    import {
-        GAME_TITLE,
-        SRD_ATTRIBUTION,
-        TRADEMARK_NOTICE,
-        UNOFFICIAL_DISCLAIMER
-    } from '$lib/gameBranding';
+    import { UNOFFICIAL_DISCLAIMER } from '$lib/gameBranding';
 </script>
 
-<footer class="legal-footer" aria-label="Legal notices">
-    <p class="legal-title">{GAME_TITLE}</p>
+<footer class="legal-footer legal-footer--modal" aria-label="Legal notices">
     <p>{UNOFFICIAL_DISCLAIMER}</p>
-    <p>{TRADEMARK_NOTICE}</p>
-    <p>{SRD_ATTRIBUTION}</p>
     <p>
         <a href="/ATTRIBUTION.md">Full attribution &amp; licenses</a>
     </p>
@@ -19,22 +11,15 @@
 
 <style>
     .legal-footer {
-        margin-top: auto;
-        padding: 1.25rem 1rem 2rem;
-        max-width: 48rem;
-        margin-left: auto;
-        margin-right: auto;
         font-size: 0.7rem;
         line-height: 1.45;
-        color: rgb(120 113 108);
-        border-top: 1px solid rgb(41 37 36);
+        color: rgb(148 163 184);
     }
 
-    .legal-title {
-        font-size: 0.75rem;
-        font-weight: 600;
-        color: rgb(168 162 158);
-        margin-bottom: 0.35rem;
+    .legal-footer--modal {
+        padding: 0;
+        max-width: none;
+        border-top: none;
     }
 
     .legal-footer p {
