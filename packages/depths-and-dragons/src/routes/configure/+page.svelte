@@ -107,33 +107,6 @@
     <Panel variant="dark" size="md" customClass="configure-panel">
         <p class="hint">Pick a scenario and how many adventurers can join your table (including you).</p>
 
-        <label for="dnd-consistent-scene-images">Consistent character art</label>
-        <div class="checkbox-field">
-            <input
-                id="dnd-consistent-scene-images"
-                type="checkbox"
-                bind:checked={consistentSceneImages}
-            />
-            <p class="checkbox-hint">
-                Flux 2 + portrait references for stable PC and creature looks (slower, higher cost).
-            </p>
-        </div>
-
-        <label for="dnd-large-scene-images" class:label-muted={!consistentSceneImages}
-            >Large scene images (1024×1024)</label
-        >
-        <div class="checkbox-field" class:checkbox-field-muted={!consistentSceneImages}>
-            <input
-                id="dnd-large-scene-images"
-                type="checkbox"
-                bind:checked={largeSceneImages}
-                disabled={!consistentSceneImages}
-            />
-            <p class="checkbox-hint">
-                Default is 512×512. Only applies when consistent art is enabled (~4× output cost).
-            </p>
-        </div>
-
         <label for="dnd-scenario">Scenario</label>
         <select id="dnd-scenario" bind:value={scenarioId}>
             {#each scenarios as s (s.id)}
@@ -183,6 +156,43 @@
             min={MIN_PLAYERS}
             max={MAX_PLAYERS}
         />
+
+        <details class="art-config-section">
+            <summary class="art-config-summary">
+                <span class="art-config-chevron" aria-hidden="true">▶</span>
+                Character art config
+            </summary>
+            <div class="art-config-body">
+                <label for="dnd-consistent-scene-images">Consistent character art</label>
+                <div class="checkbox-field">
+                    <input
+                        id="dnd-consistent-scene-images"
+                        type="checkbox"
+                        bind:checked={consistentSceneImages}
+                    />
+                    <p class="checkbox-hint">
+                        Flux 2 + portrait references for stable PC and creature looks (slower, higher
+                        cost).
+                    </p>
+                </div>
+
+                <label for="dnd-large-scene-images" class:label-muted={!consistentSceneImages}
+                    >Large scene images (1024×1024)</label
+                >
+                <div class="checkbox-field" class:checkbox-field-muted={!consistentSceneImages}>
+                    <input
+                        id="dnd-large-scene-images"
+                        type="checkbox"
+                        bind:checked={largeSceneImages}
+                        disabled={!consistentSceneImages}
+                    />
+                    <p class="checkbox-hint">
+                        Default is 512×512. Only applies when consistent art is enabled (~4× output
+                        cost).
+                    </p>
+                </div>
+            </div>
+        </details>
 
         {#if error}
             <p class="err">{error}</p>
@@ -260,6 +270,45 @@
         font-size: 0.85rem;
         line-height: 1.4;
         color: #d6d3d1;
+    }
+    .art-config-section {
+        margin-top: 0.15rem;
+        border-radius: 0.375rem;
+        border: 1px solid #57534e;
+        background: #292524;
+    }
+    .art-config-summary {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.55rem 0.65rem;
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: #d6d3d1;
+        cursor: pointer;
+        list-style: none;
+        user-select: none;
+    }
+    .art-config-summary::-webkit-details-marker {
+        display: none;
+    }
+    .art-config-chevron {
+        display: inline-block;
+        width: 0.75rem;
+        flex-shrink: 0;
+        font-size: 0.65rem;
+        color: #a8a29e;
+        transition: transform 0.15s ease;
+    }
+    .art-config-section[open] .art-config-chevron {
+        transform: rotate(90deg);
+    }
+    .art-config-body {
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+        padding: 0.65rem;
+        border-top: 1px solid #44403c;
     }
     .character-grid {
         display: grid;

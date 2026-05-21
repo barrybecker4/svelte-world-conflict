@@ -90,6 +90,8 @@ v1 implementation in progress — see checkboxes below.
 
 ## Operational notes
 
+Game state retention: 24h for PENDING/ACTIVE (abandoned), 14 days for explicitly PAUSED, immediate for COMPLETED. Pruning on open-games list, game load, and `POST /api/admin/cleanup` (use `SERVICE_AUTH_SECRET` + `X-Service-Auth` in production).
+
 | Variable | Purpose |
 |----------|---------|
 | `DND_KV` | Lobby, pending games, log snapshots, stats |
