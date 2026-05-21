@@ -197,7 +197,13 @@ export interface VisualEntity {
     label: string;
     appearance: string;
     lastSeenAt?: number;
+    /** First scene image URL where this entity appeared; Flux reference after that. */
+    referenceImageUrl?: string;
 }
+
+import type { SceneImageSize } from './sceneImageConfig';
+
+export type { SceneImageSize };
 
 export interface DndGameState {
     scenarioId: string;
@@ -209,6 +215,10 @@ export interface DndGameState {
     pendingImage?: PendingImage;
     visualRegistry?: Record<string, VisualEntity>;
     pauseVotes?: Record<string, true>;
+    /** Flux 2 + portrait/scene references for consistent character art. */
+    consistentSceneImages?: boolean;
+    /** Output size for scene generation (Klein path). Default small. */
+    sceneImageSize?: SceneImageSize;
 }
 
 export interface Player {

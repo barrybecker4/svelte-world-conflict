@@ -69,6 +69,8 @@ Production session URL: `https://depths-and-dragons-session.workers.dev`.
 | `WORKERS_AI_NARRATIVE_MODEL` | Local/default: `@cf/meta/llama-3.1-8b-instruct-fast`; production deploy: `llama-3.3-70b-instruct-fp8-fast` ([catalog](https://developers.cloudflare.com/workers-ai/models/)) |
 | `WORKERS_AI_NARRATIVE_MAX_TOKENS` | Local/default: `1024`; production: `2048` |
 | `WORKERS_AI_STRUCTURED_MODEL` | `@cf/meta/llama-3.1-8b-instruct-fast` (bookkeeping JSON) |
+| `PAGES_APP_URL` | Session worker: Pages origin for PC portrait fetches (consistent scene art) |
+| `WORKERS_AI_SCENE_IMAGE_MODEL` | Session worker: Flux 2 model for consistent scene art (default `flux-2-klein-4b`) |
 | `SHARED_STATE_WORKER_URL` | Framework worker for `/state` |
 | `ANTHROPIC_API_KEY` etc. | When using non-Workers-AI providers |
 
@@ -80,9 +82,18 @@ Fair dice are resolved **on demand** only when a player posts an in-fiction **Ac
 
 ## Scene images
 
-When the game master emits an `<IMAGE>` tag, the session worker builds a Flux 1 Schnell prompt (`worker/buildSceneImagePrompt.ts`) and stores the JPEG in R2 (`SCENE_IMAGES`, `SESSION_PUBLIC_URL`).
+When the game master emits an `<IMAGE>` tag, the session worker builds a prompt (`worker/buildSceneImagePrompt.ts`) and stores the JPEG in R2 (`SCENE_IMAGES`, `SESSION_PUBLIC_URL`).
 
-PC appearance consistency uses **portrait slugs** (`race-class-gender`, same paths as `static/characters/{slug}/full.webp`): each PC is seeded in `visualRegistry` as `pc-{slot}` with locked appearance text at game start. Scene prompts always include present PCs and that registry text—not substring matching alone. True image-reference generation (passing `full.webp` into the model) would require Flux 2 and is not enabled today.
+**Host options** (configure page, fixed at game creation on `game.dnd`):
+
+| Option | Default | Behavior |
+|--------|---------|----------|
+| Consistent character art | off | **On:** `@cf/black-forest-labs/flux-2-klein-4b` with up to 4 reference images (PC `full.webp` from Pages, NPCs reuse the first scene they appeared in). **Off:** `@cf/black-forest-labs/flux-1-schnell` (text + `visualRegistry` only). |
+| Large scene images (1024×1024) | off (512×512) | Output size for the Flux 2 path only; Schnell does not expose width/height in the Workers AI API today. |
+
+Session worker env: optional `WORKERS_AI_SCENE_IMAGE_MODEL` (default `flux-2-klein-4b`). PC portraits for consistent art load from the **`CHARACTER_PORTRAITS` assets binding** (`static/characters` in the session worker) so local dev works without HTTP to the Pages app—Wrangler cannot reach `127.0.0.1:5177` from inside the worker. `PAGES_APP_URL` is a fallback for production. Restart `npm run dev:depths-session` after changing worker config.
+
+PCs are seeded in `visualRegistry` as `pc-{slot}` at game start. With consistent art enabled, present PCs use static `static/characters/{slug}/full.webp` as Flux input references; monsters get `referenceImageUrl` from the first scene image that included them (cleared when bookkeeping updates their appearance).
 
 ## SRD ingest
 

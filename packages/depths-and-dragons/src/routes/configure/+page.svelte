@@ -23,6 +23,8 @@
     let selectedGender: CharacterGender = $state('Male');
     let maxPlayers = $state(DEFAULT_MAX_PLAYERS);
     let scenarioId = $state(defaultScenarioId);
+    let consistentSceneImages = $state(false);
+    let largeSceneImages = $state(false);
     let creating = $state(false);
     let error = $state<string | null>(null);
 
@@ -31,6 +33,12 @@
     $effect(() => {
         if (!allowedClasses.includes(selectedClass)) {
             selectedClass = allowedClasses[0] ?? 'Fighter';
+        }
+    });
+
+    $effect(() => {
+        if (!consistentSceneImages) {
+            largeSceneImages = false;
         }
     });
 
@@ -64,6 +72,8 @@
                 maxPlayers: seats,
                 scenarioId,
                 claimId,
+                consistentSceneImages,
+                largeSceneImages,
                 playerSetup: {
                     characterName: characterName.trim() || playerName,
                     race: selectedRace,
@@ -88,17 +98,41 @@
 
 <main class="configure-page">
     <header class="configure-header">
-        <Button variant="ghost" onclick={() => goto('/')}>← Home</Button>
-        <div class="configure-title-block">
-            <h1>New adventure</h1>
-            {#if data.hostEmail}
-                <p class="configure-host">Hosting as {data.hostEmail}</p>
-            {/if}
-        </div>
+        <h1>New adventure</h1>
+        {#if data.hostEmail}
+            <p class="configure-host">Hosting as {data.hostEmail}</p>
+        {/if}
     </header>
 
     <Panel variant="dark" size="md" customClass="configure-panel">
         <p class="hint">Pick a scenario and how many adventurers can join your table (including you).</p>
+
+        <label for="dnd-consistent-scene-images">Consistent character art</label>
+        <div class="checkbox-field">
+            <input
+                id="dnd-consistent-scene-images"
+                type="checkbox"
+                bind:checked={consistentSceneImages}
+            />
+            <p class="checkbox-hint">
+                Flux 2 + portrait references for stable PC and creature looks (slower, higher cost).
+            </p>
+        </div>
+
+        <label for="dnd-large-scene-images" class:label-muted={!consistentSceneImages}
+            >Large scene images (1024×1024)</label
+        >
+        <div class="checkbox-field" class:checkbox-field-muted={!consistentSceneImages}>
+            <input
+                id="dnd-large-scene-images"
+                type="checkbox"
+                bind:checked={largeSceneImages}
+                disabled={!consistentSceneImages}
+            />
+            <p class="checkbox-hint">
+                Default is 512×512. Only applies when consistent art is enabled (~4× output cost).
+            </p>
+        </div>
 
         <label for="dnd-scenario">Scenario</label>
         <select id="dnd-scenario" bind:value={scenarioId}>
@@ -172,13 +206,9 @@
         color: #f5f5f4;
     }
     .configure-header {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
         margin-bottom: 1.25rem;
-        flex-wrap: wrap;
     }
-    .configure-title-block h1 {
+    .configure-header h1 {
         margin: 0;
         font-size: 1.35rem;
         color: #fde68a;
@@ -202,6 +232,34 @@
     label {
         font-size: 0.8rem;
         color: #a8a29e;
+    }
+    .label-muted {
+        color: #78716c;
+    }
+    .checkbox-field {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.55rem;
+        padding: 0.5rem 0.55rem;
+        border-radius: 0.375rem;
+        border: 1px solid #57534e;
+        background: #292524;
+    }
+    .checkbox-field-muted {
+        opacity: 0.55;
+    }
+    .checkbox-field input[type='checkbox'] {
+        margin-top: 0.15rem;
+        width: 1rem;
+        height: 1rem;
+        flex-shrink: 0;
+        accent-color: #38bdf8;
+    }
+    .checkbox-hint {
+        margin: 0;
+        font-size: 0.85rem;
+        line-height: 1.4;
+        color: #d6d3d1;
     }
     .character-grid {
         display: grid;

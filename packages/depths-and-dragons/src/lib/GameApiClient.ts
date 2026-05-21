@@ -7,6 +7,8 @@ export class GameApiClient {
         maxPlayers?: number;
         scenarioId?: string;
         claimId?: string;
+        consistentSceneImages?: boolean;
+        largeSceneImages?: boolean;
     }): Promise<{
         gameId: string;
         playerSlotIndex: number;

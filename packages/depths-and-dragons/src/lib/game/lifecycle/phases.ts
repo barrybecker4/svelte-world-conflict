@@ -64,7 +64,8 @@ export function createStarterSheet(
 export function createInitialDndState(
     scenarioId: string,
     players: Player[],
-    playerSetups?: Record<string, PlayerSetup>
+    playerSetups?: Record<string, PlayerSetup>,
+    sceneImageOptions?: Pick<DndGameState, 'consistentSceneImages' | 'sceneImageSize'>
 ): DndGameState {
     const scenario = getScenarioById(scenarioId);
     const suggested = scenario?.suggestedClasses ?? ['Fighter', 'Cleric', 'Rogue', 'Wizard'];
@@ -98,6 +99,10 @@ export function createInitialDndState(
         log: { compressedSummary: '', recentEvents: [] },
         party: createUnifiedPartyLayout(memberSlots),
         visualRegistry,
+        ...(sceneImageOptions?.consistentSceneImages
+            ? { consistentSceneImages: true }
+            : {}),
+        sceneImageSize: sceneImageOptions?.sceneImageSize,
         ...(explorationMap ? { explorationMap } : {}),
         chatTail: [
             {
@@ -119,12 +124,19 @@ export function isLobbyReadyToStart(game: GameRecord): boolean {
     return game.players.every((p) => !p.isAI && p.name.trim().length > 0);
 }
 
-export function createLobbyDndState(scenarioId: string): DndGameState {
+export function createLobbyDndState(
+    scenarioId: string,
+    sceneImageOptions?: Pick<DndGameState, 'consistentSceneImages' | 'sceneImageSize'>
+): DndGameState {
     return {
         scenarioId,
         sheets: {},
         log: { compressedSummary: '', recentEvents: [] },
-        chatTail: []
+        chatTail: [],
+        ...(sceneImageOptions?.consistentSceneImages
+            ? { consistentSceneImages: true }
+            : {}),
+        sceneImageSize: sceneImageOptions?.sceneImageSize
     };
 }
 
@@ -132,7 +144,10 @@ export function activateGameFromLobby(game: GameRecord, now: number): void {
     game.status = 'ACTIVE';
     game.lastUpdateAt = now;
     if (!game.dnd.sheets || Object.keys(game.dnd.sheets).length === 0) {
-        game.dnd = createInitialDndState(game.dnd.scenarioId, game.players, game.playerSetups);
+        game.dnd = createInitialDndState(game.dnd.scenarioId, game.players, game.playerSetups, {
+            consistentSceneImages: game.dnd.consistentSceneImages,
+            sceneImageSize: game.dnd.sceneImageSize
+        });
         delete game.playerSetups;
     } else {
         ensurePartyLayout(game.dnd);

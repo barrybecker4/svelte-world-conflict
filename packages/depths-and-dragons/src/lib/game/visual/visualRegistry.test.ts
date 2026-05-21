@@ -49,6 +49,21 @@ describe('mergeVisualEntities', () => {
         );
         expect(second['goblin-scout']?.appearance).toBe('Wounded, bandaged arm.');
     });
+
+    it('clears referenceImageUrl when appearance changes', () => {
+        const first = mergeVisualEntities(
+            undefined,
+            [{ id: 'goblin-scout', label: 'Goblin scout', appearance: 'Small green humanoid.' }],
+            1000
+        );
+        first['goblin-scout']!.referenceImageUrl = 'https://example.com/scene.jpeg';
+        const second = mergeVisualEntities(
+            first,
+            [{ id: 'goblin-scout', label: 'Goblin scout', appearance: 'Wounded, bandaged arm.' }],
+            2000
+        );
+        expect(second['goblin-scout']?.referenceImageUrl).toBeUndefined();
+    });
 });
 
 describe('entityMatchesPrompt', () => {

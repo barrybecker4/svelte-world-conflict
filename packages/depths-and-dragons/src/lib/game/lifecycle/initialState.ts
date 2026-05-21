@@ -1,6 +1,13 @@
 import type { GameRecord, Player } from '../types';
+import type { SceneImageSize } from '../sceneImageConfig';
+import { DEFAULT_SCENE_IMAGE_SIZE } from '../sceneImageConfig';
 import { createLobbyDndState } from './phases';
 import { defaultScenarioId } from '../scenario/scenarioBank';
+
+export interface SceneImageGameOptions {
+    consistentSceneImages?: boolean;
+    sceneImageSize?: SceneImageSize;
+}
 
 export function emptyPlayer(slotIndex: number, color: string): Player {
     return { slotIndex, name: '', color, isAI: false };
@@ -11,7 +18,8 @@ export function createNewGameRecord(
     hostName: string,
     maxPlayers: number,
     playerColors: string[],
-    scenarioId: string = defaultScenarioId
+    scenarioId: string = defaultScenarioId,
+    sceneImageOptions: SceneImageGameOptions = {}
 ): GameRecord {
     const now = Date.now();
     const players: Player[] = [];
@@ -30,7 +38,10 @@ export function createNewGameRecord(
         hostSlotIndex: 0,
         maxPlayers,
         players,
-        dnd: createLobbyDndState(scenarioId),
+        dnd: createLobbyDndState(scenarioId, {
+            consistentSceneImages: sceneImageOptions.consistentSceneImages === true,
+            sceneImageSize: sceneImageOptions.sceneImageSize ?? DEFAULT_SCENE_IMAGE_SIZE
+        }),
         createdAt: now,
         lastUpdateAt: now
     };

@@ -4,12 +4,19 @@ import {
     pcVisualEntityId
 } from '../src/lib/game/character/characterPortraitAppearance';
 import { entityMatchesPrompt } from '../src/lib/game/visual/visualRegistry';
+import type { SceneImageReference } from './image/sceneImageReferences';
 
 const SCENE_IMAGE_STYLE =
-    'Fantasy tabletop illustration, painterly, consistent character design, combat may show blood wounds and visceral detail when violent, no text, no UI';
+    'Fantasy tabletop illustration, consistent character design, combat may show blood wounds and visceral detail when violent, no text, no UI';
 
 const APPEARANCE_CONSISTENCY =
     'Keep each PC face body type hair and clothing identical to their locked appearance; do not redesign outfits between scenes';
+
+const REF_SCENE_STYLE =
+    'Fantasy tabletop illustration, painterly, no text, no UI';
+
+const REF_BINDING_PREFIX =
+    'Each reference image shows the exact face hair body type and clothing to preserve. Do not redesign outfits or faces.';
 
 const FLUX_PROMPT_MAX = 2048;
 
@@ -29,28 +36,63 @@ function pcAppearanceForScene(
     return appearanceForSheet(sheet.race, sheet.class, sheet.gender);
 }
 
+function buildReferencePrompt(
+    references: SceneImageReference[],
+    dmPrompt: string,
+    presentSheets: CharacterSheet[]
+): string {
+    const refLines = references.map(
+        (r, index) =>
+            `The person in image ${index} is ${r.label}; copy their exact face hair body type clothing colors and silhouette from input_image_${index}`
+    );
+    const namePlacement =
+        presentSheets.length > 0
+            ? `Present: ${presentSheets.map((s) => s.name).join(', ')}. `
+            : '';
+    const scene = dmPrompt.trim() || 'tabletop fantasy scene';
+    const core = [
+        REF_SCENE_STYLE,
+        REF_BINDING_PREFIX,
+        refLines.join('. '),
+        `${namePlacement}Scene composition only (poses lighting environment action—do not describe or change character outfits): ${scene}`
+    ].join('. ');
+    if (core.length <= FLUX_PROMPT_MAX) return core;
+    const head = [
+        REF_SCENE_STYLE,
+        REF_BINDING_PREFIX,
+        refLines.join('. ')
+    ].join('. ');
+    const budget = FLUX_PROMPT_MAX - head.length - 80;
+    const trimmedScene =
+        budget > 40 ? scene.slice(0, budget) : 'fantasy adventure scene';
+    return `${head}. ${namePlacement}Scene composition only: ${trimmedScene}`;
+}
+
 export function buildSceneImagePrompt(
     game: GameRecord,
     dmPrompt: string,
-    presentSlots?: number[]
+    presentSlots?: number[],
+    references?: SceneImageReference[]
 ): string {
-    const parts: string[] = [SCENE_IMAGE_STYLE, APPEARANCE_CONSISTENCY];
-
     const slots =
         presentSlots ??
         Object.keys(game.dnd.sheets)
             .map((k) => parseInt(k, 10))
             .filter((n) => !Number.isNaN(n));
 
-    const pcLines: string[] = [];
     const presentSheets: CharacterSheet[] = [];
     for (const slot of slots) {
         const sheet = game.dnd.sheets[String(slot)];
-        if (sheet) {
-            presentSheets.push(sheet);
-            pcLines.push(formatPcLine(sheet));
-        }
+        if (sheet) presentSheets.push(sheet);
     }
+
+    if (references?.length) {
+        return buildReferencePrompt(references, dmPrompt, presentSheets);
+    }
+
+    const parts: string[] = [SCENE_IMAGE_STYLE, APPEARANCE_CONSISTENCY];
+
+    const pcLines: string[] = presentSheets.map(formatPcLine);
     if (pcLines.length) {
         parts.push('Player characters: ' + pcLines.join('; '));
     }

@@ -77,6 +77,14 @@ export function buildDmSystemPrompt(
     const ruleText = rules.map((r) => `[SRD §${r.section}]\n${r.text}`).join('\n\n');
     const visualRegistryBlock = formatVisualRegistryForPrompt(game.dnd.visualRegistry);
 
+    const consistentImageBlock = game.dnd.consistentSceneImages
+        ? `
+CONSISTENT SCENE ART (this game uses portrait reference images for illustration):
+- In <IMAGE> prompts, describe only composition: poses, positions, lighting, environment, action, mood. Do NOT describe PC or recurring creature faces, hair, body type, armor, or clothing—the system locks looks from reference images.
+- Never put outfit changes, new gear, or redesigned costumes in IMAGE prompts unless bookkeeping explicitly changed their appearance.
+`
+        : '';
+
     const oocBlock = ctx?.oocOnlyBeat
         ? `
 OOC BEAT (out-of-character — not an in-fiction action beat):
@@ -87,7 +95,7 @@ OOC BEAT (out-of-character — not an in-fiction action beat):
         : '';
 
     return `You are the game master for a classic fantasy adventure using the D&D 5e System Reference Document (SRD) ruleset.
-${oocBlock}
+${consistentImageBlock}${oocBlock}
 SCENARIO: ${scenario?.systemPromptIntro ?? 'A classic fantasy adventure.'}
 
 COMPRESSED HISTORY:
