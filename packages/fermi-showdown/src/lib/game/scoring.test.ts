@@ -42,6 +42,13 @@ describe('scoring', () => {
             expect(intervalScore(100, 1_000_000, truth)).toBe(0);
         });
 
+        it('scores zero when the band spans the full question axis', () => {
+            const axisMin = 94;
+            const axisMax = 93_800;
+            expect(intervalScore(axisMin, axisMax, 5000, axisMin, axisMax)).toBe(0);
+            expect(intervalScore(axisMin, axisMax, 5000)).toBeGreaterThan(0);
+        });
+
         it('scores zero for large miss', () => {
             expect(intervalScore(1, 10, 100)).toBe(0);
         });
@@ -62,7 +69,7 @@ describe('scoring', () => {
         it('calibrationScore alias matches intervalScore', () => {
             expect(calibrationScore(500, 2000, truth)).toBe(intervalScore(500, 2000, truth));
             expect(calibrationScore(500, 2000, truth, 100, 1e6)).toBe(
-                intervalScore(500, 2000, truth)
+                intervalScore(500, 2000, truth, 100, 1e6)
             );
         });
 
