@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
+import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/WebSocketNotifier';
 import { validatePlayerNameNotDuplicate } from 'multiplayer-framework/shared';
@@ -51,6 +52,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const claimId = (body.claimId ?? '').trim() || crypto.randomUUID();
         assignSlotClaim(game, slot, claimId);
         const started = tryStartFromLobby(game, Date.now());
+        await GameStatsService.create(platform!).recordLobbyUpdate(game);
         await storage.saveGame(game);
 
         const notifyEnv = wsNotifyEnv(platform);

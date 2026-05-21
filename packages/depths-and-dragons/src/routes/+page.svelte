@@ -16,6 +16,7 @@
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
     import JoinGameDialog from '$lib/components/lobby/JoinGameDialog.svelte';
+    import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
     import type { PlayerSetup } from '$lib/game/types';
     import {
         GAME_HOME_TAGLINE,
@@ -52,6 +53,7 @@
     let error = $state<string | null>(null);
     let wsConnected = $state(false);
     let showInstructionsModal = $state(false);
+    let showStats = $state(false);
     let showJoinDialog = $state(false);
     let pendingJoinGameId = $state<string | null>(null);
     let pendingJoinSlotIndex = $state<number | null>(null);
@@ -221,7 +223,15 @@
         onConfigureNewGame={goConfigureNewGame}
         onHowToPlay={() => (showInstructionsModal = true)}
         onJoin={handleJoinByGameId}
-    />
+    >
+        {#snippet statsButton()}
+            <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>Historical stats</Button>
+        {/snippet}
+
+        {#snippet statsModal()}
+            <HistoricalStatsModal bind:isOpen={showStats} />
+        {/snippet}
+    </Home>
     {#if !data.user?.emailVerified}
         <div class="home-auth-prompt">
             <HostSignInPrompt loginPath="/login?next=/configure" />
