@@ -2,6 +2,8 @@ name = "depths-and-dragons-session"
 main = "index.ts"
 compatibility_date = "2024-05-15"
 compatibility_flags = ["nodejs_compat"]
+# Share local KV with Pages dev (svelte platformProxy uses ../.wrangler/depths-state)
+persist_to = "../.wrangler/depths-state"
 
 # Default vars: tuned for local dev (cheaper Workers AI). Production uses [env.production].
 [vars]
@@ -15,14 +17,22 @@ WORKERS_AI_EMBED_MODEL = "@cf/baai/bge-m3"
 # Fairly small window 2048 would be better, but more expensive
 WORKERS_AI_NARRATIVE_MAX_TOKENS = "1024"
 RAG_MODE = "keyword"
-SHARED_STATE_WORKER_URL = "http://localhost:8787"
+SHARED_STATE_WORKER_URL = "http://127.0.0.1:8787"
+PAGES_APP_URL = "http://127.0.0.1:5177"
 SESSION_PUBLIC_URL = "http://127.0.0.1:8788"
+# Phase 1 default; override in .dev.vars. Session worker reads this for DM entitlement gate.
+REQUIRE_PAID_SUBSCRIPTION = "false"
 LOG_LEVEL = "INFO"
 
 [[kv_namespaces]]
 binding = "DND_KV"
 id = "local-dev-dnd-kv"
 preview_id = "local-dev-dnd-kv"
+
+[[kv_namespaces]]
+binding = "AUTH_KV"
+id = "local-dev-auth-kv"
+preview_id = "local-dev-auth-kv"
 
 [[durable_objects.bindings]]
 name = "DND_SESSION"
@@ -65,6 +75,10 @@ binding = "AI"
 [[env.production.kv_namespaces]]
 binding = "DND_KV"
 id = "26ec4a8d11ae4a82a16cacc54f1240ea"
+
+[[env.production.kv_namespaces]]
+binding = "AUTH_KV"
+id = "f78b2e9e01e44b6880b8ec6b703193a1"
 
 [[env.production.r2_buckets]]
 binding = "SCENE_IMAGES"

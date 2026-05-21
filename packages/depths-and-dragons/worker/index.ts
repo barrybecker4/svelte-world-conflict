@@ -22,6 +22,9 @@ export default {
         }
 
         if (url.pathname === '/notify' || url.pathname === '/resume') {
+            if (!verifyServiceAuth(request, env)) {
+                return new Response('Unauthorized', { status: 401 });
+            }
             const gameId =
                 url.searchParams.get('gameId') ??
                 ((await request.clone().json().catch(() => ({}))) as { gameId?: string }).gameId;
@@ -58,4 +61,10 @@ async function serveSceneImage(request: Request, env: DndWorkerEnv): Promise<Res
         headers.set('Content-Type', 'image/jpeg');
     }
     return new Response(object.body, { headers });
+}
+
+function verifyServiceAuth(request: Request, env: DndWorkerEnv): boolean {
+    const secret = (env as unknown as Record<string, string>).SERVICE_AUTH_SECRET;
+    if (!secret) return true;
+    return request.headers.get('X-Service-Auth') === secret;
 }

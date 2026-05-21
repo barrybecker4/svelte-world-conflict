@@ -221,6 +221,10 @@ export interface Player {
 export interface GameRecord {
     gameId: string;
     status: GameStatus;
+    /** Account id of the host who created the game (for paywall / LLM entitlement) */
+    hostUserId?: string;
+    /** Set at game creation after Pages host auth; session worker trusts this when AUTH_KV is not shared. */
+    hostEntitled?: boolean;
     hostSlotIndex: number;
     maxPlayers: number;
     players: Player[];
@@ -252,7 +256,7 @@ export interface OpenGamesList {
 }
 
 export type DndOutgoingMessage =
-    | { type: 'subscribe'; gameId: string; playerId?: string }
+    | { type: 'subscribe'; gameId: string; playerId?: string; gameSnapshot?: GameRecord }
     | { type: 'unsubscribe'; gameId: string }
     | { type: 'ping' }
     | { type: 'chat'; gameId: string; playerId: string; kind: ChatKind; text: string }

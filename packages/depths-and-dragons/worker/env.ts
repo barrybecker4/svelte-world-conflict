@@ -2,6 +2,7 @@ import type { GameRecord } from '../src/lib/game/types';
 
 export interface DndWorkerEnv {
     DND_KV: KVNamespace;
+    AUTH_KV?: KVNamespace;
     DND_SESSION: DurableObjectNamespace;
     AI: Ai;
     RULES_INDEX?: VectorizeIndex;
@@ -18,6 +19,9 @@ export interface DndWorkerEnv {
     /** Max tokens for DM narrative (string in wrangler vars). Default from constants. */
     WORKERS_AI_NARRATIVE_MAX_TOKENS?: string;
     SHARED_STATE_WORKER_URL?: string;
+    /** Local Pages origin for pulling game snapshots (dev: http://127.0.0.1:5177). */
+    PAGES_APP_URL?: string;
+    SERVICE_AUTH_SECRET?: string;
     ANTHROPIC_API_KEY?: string;
     OPENAI_API_KEY?: string;
     GEMINI_API_KEY?: string;

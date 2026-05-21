@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage, VersionConflictError } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
+import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/WebSocketNotifier';
 import { bumpLastUpdateAt } from '$lib/game/gameVersion';
 import { isSlotConnected, releaseSlotPresence, touchSlotConnection } from '$lib/game/player/slotClaims';
 
@@ -54,12 +54,12 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 if (!isSlotConnected(fresh, slot)) return json({ ok: true });
                 releaseSlotPresence(fresh, slot);
                 await storage.saveGame(fresh, bumpLastUpdateAt(fresh));
-                await WebSocketNotifications.gameUpdate(fresh);
+                await WebSocketNotifications.gameUpdate(fresh, wsNotifyEnv(platform));
                 return json({ ok: true });
             }
             throw error;
         }
-        await WebSocketNotifications.gameUpdate(game);
+        await WebSocketNotifications.gameUpdate(game, wsNotifyEnv(platform));
 
         return json({ ok: true });
     } catch (error) {

@@ -1,0 +1,29 @@
+/**
+ * Load auth-related config from environment
+ */
+
+import type { AuthConfig } from '../../shared/auth/types';
+
+export function parseAuthConfigFromEnv(env: Record<string, unknown>, defaults: Partial<AuthConfig>): AuthConfig {
+    const allowlistRaw = env.ENTITLEMENT_ALLOWLIST_EMAILS as string | undefined;
+    const allowlist = allowlistRaw
+        ? allowlistRaw.split(',').map((e) => e.trim()).filter(Boolean)
+        : defaults.entitlementAllowlistEmails;
+
+    const requirePaid =
+        env.REQUIRE_PAID_SUBSCRIPTION === 'true' || env.REQUIRE_PAID_SUBSCRIPTION === true;
+
+    return {
+        cookieName: (env.AUTH_COOKIE_NAME as string) ?? defaults.cookieName ?? 'auth_session',
+        sessionTtlSeconds: Number(env.AUTH_SESSION_TTL_SECONDS ?? defaults.sessionTtlSeconds ?? 60 * 60 * 24 * 30),
+        magicLinkTtlSeconds: Number(env.AUTH_MAGIC_LINK_TTL_SECONDS ?? defaults.magicLinkTtlSeconds ?? 900),
+        appBaseUrl: (env.AUTH_APP_BASE_URL as string) ?? defaults.appBaseUrl ?? 'http://localhost:5177',
+        appName: (env.AUTH_APP_NAME as string) ?? defaults.appName ?? 'Game',
+        requirePaidSubscription: requirePaid ?? defaults.requirePaidSubscription ?? false,
+        entitlementAllowlistEmails: allowlist
+    };
+}
+
+export function isAuthDevBypass(env: Record<string, unknown>): boolean {
+    return env.AUTH_DEV_BYPASS === 'true' || env.AUTH_DEV_BYPASS === true;
+}

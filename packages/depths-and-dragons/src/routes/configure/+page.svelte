@@ -1,6 +1,8 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
     import { Button, Panel } from 'shared-ui';
+
+    let { data } = $props();
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { listScenarios, defaultScenarioId } from '$lib/game/scenario/scenarioBank';
@@ -36,6 +38,10 @@
         const name = storage.loadPlayerName()?.trim();
         if (!name) {
             goto('/');
+            return;
+        }
+        if (!data.hostEmail) {
+            goto('/login?next=/configure');
             return;
         }
         playerName = name;
@@ -83,7 +89,12 @@
 <main class="configure-page">
     <header class="configure-header">
         <Button variant="ghost" onclick={() => goto('/')}>← Home</Button>
-        <h1>New adventure</h1>
+        <div class="configure-title-block">
+            <h1>New adventure</h1>
+            {#if data.hostEmail}
+                <p class="configure-host">Hosting as {data.hostEmail}</p>
+            {/if}
+        </div>
     </header>
 
     <Panel variant="dark" size="md" customClass="configure-panel">
@@ -167,10 +178,15 @@
         margin-bottom: 1.25rem;
         flex-wrap: wrap;
     }
-    .configure-header h1 {
+    .configure-title-block h1 {
         margin: 0;
         font-size: 1.35rem;
         color: #fde68a;
+    }
+    .configure-host {
+        margin: 0.2rem 0 0;
+        font-size: 0.85rem;
+        color: #a8a29e;
     }
     :global(.configure-panel) {
         display: flex;

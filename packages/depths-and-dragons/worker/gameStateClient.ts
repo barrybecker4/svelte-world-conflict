@@ -4,6 +4,16 @@ import { repairUntrackedSpellSlotUsage } from '../src/lib/game/bookkeeping/spell
 import type { DndWorkerEnv } from './env';
 import { dndLog, dndWarn } from './dndLog';
 
+const GAME_KV_PREFIX = 'dnd_game:';
+
+function gameKvKey(gameId: string): string {
+    return `${GAME_KV_PREFIX}${gameId}`;
+}
+
+function sharedStateBase(env: DndWorkerEnv): string {
+    return env.SHARED_STATE_WORKER_URL ?? 'http://localhost:8787';
+}
+
 /** Union chat messages by id; prefer local copy when ids collide. */
 export function mergeChatTails(fresh: ChatMessage[], local: ChatMessage[]): ChatMessage[] {
     const byId = new Map<string, ChatMessage>();
@@ -34,34 +44,112 @@ export function mergeWorkerStateIntoGame(fresh: GameRecord, local: GameRecord): 
     };
 }
 
-export async function loadGame(env: DndWorkerEnv, gameId: string): Promise<GameRecord | null> {
-    const base = env.SHARED_STATE_WORKER_URL ?? 'http://localhost:8787';
-    const started = Date.now();
-    const res = await fetch(`${base}/state?gameId=${encodeURIComponent(gameId)}`, {
+/** Write the authoritative snapshot to session KV (and best-effort shared state). */
+export async function persistGameRecord(env: DndWorkerEnv, game: GameRecord): Promise<void> {
+    const normalized = normalizeGameRecord(game);
+    await mirrorGameToKv(env, normalized);
+    void tryMirrorGameToShared(env, normalized);
+}
+
+async function mirrorGameToKv(env: DndWorkerEnv, game: GameRecord): Promise<void> {
+    await env.DND_KV.put(gameKvKey(game.gameId), JSON.stringify(game));
+}
+
+async function loadGameFromKv(env: DndWorkerEnv, gameId: string): Promise<GameRecord | null> {
+    const raw = await env.DND_KV.get(gameKvKey(gameId));
+    if (!raw) return null;
+    try {
+        return normalizeGameRecord(JSON.parse(raw) as GameRecord);
+    } catch {
+        return null;
+    }
+}
+
+/** Best-effort: copy KV snapshot into shared state so dev:websocket and session stay aligned. */
+async function tryMirrorGameToShared(env: DndWorkerEnv, game: GameRecord): Promise<void> {
+    try {
+        const res = await fetch(`${sharedStateBase(env)}/state?gameId=${encodeURIComponent(game.gameId)}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ gameRecord: game, expectedLastUpdateAt: game.lastUpdateAt })
+        });
+        if (res.ok) {
+            dndLog(game.gameId, 'shared_state_synced_from_kv', {});
+        }
+    } catch {
+        /* shared worker may be offline */
+    }
+}
+
+async function loadGameFromShared(env: DndWorkerEnv, gameId: string): Promise<GameRecord | null> {
+    const res = await fetch(`${sharedStateBase(env)}/state?gameId=${encodeURIComponent(gameId)}`, {
         method: 'GET',
         headers: { 'Content-Type': 'application/json' }
     });
-    if (res.status === 404) {
-        dndWarn(gameId, 'loadGame_miss', { ms: Date.now() - started });
-        return null;
-    }
+    if (res.status === 404) return null;
     if (!res.ok) {
-        dndWarn(gameId, 'loadGame_failed', { status: res.status, ms: Date.now() - started });
+        dndWarn(gameId, 'loadGame_shared_failed', { status: res.status });
         return null;
     }
     const data = (await res.json()) as { gameRecord?: GameRecord };
     const raw = data.gameRecord ?? null;
-    const game = raw ? normalizeGameRecord(raw) : null;
-    if (game && repairUntrackedSpellSlotUsage(game.dnd.sheets, game.dnd.chatTail)) {
+    return raw ? normalizeGameRecord(raw) : null;
+}
+
+function pickNewerRecord(shared: GameRecord | null, kv: GameRecord | null): GameRecord | null {
+    if (shared && kv) {
+        const sharedAt = shared.lastUpdateAt ?? 0;
+        const kvAt = kv.lastUpdateAt ?? 0;
+        return sharedAt >= kvAt ? shared : kv;
+    }
+    return shared ?? kv;
+}
+
+async function finalizeLoadedGame(
+    env: DndWorkerEnv,
+    gameId: string,
+    game: GameRecord,
+    source: 'shared' | 'kv' | 'merged',
+    started: number
+): Promise<GameRecord> {
+    if (repairUntrackedSpellSlotUsage(game.dnd.sheets, game.dnd.chatTail)) {
         dndWarn(gameId, 'spell_slots_repaired', {});
         try {
             await saveGame(env, game, game.lastUpdateAt);
         } catch {
-            /* repair is best-effort; next GET may retry */
+            /* repair is best-effort */
         }
     }
-    dndLog(gameId, 'loadGame_ok', { ms: Date.now() - started, status: game?.status });
+    dndLog(gameId, 'loadGame_ok', {
+        ms: Date.now() - started,
+        status: game.status,
+        source
+    });
     return game;
+}
+
+export async function loadGame(env: DndWorkerEnv, gameId: string): Promise<GameRecord | null> {
+    const started = Date.now();
+    let shared: GameRecord | null = null;
+    try {
+        shared = await loadGameFromShared(env, gameId);
+    } catch {
+        dndWarn(gameId, 'loadGame_shared_unreachable', { ms: Date.now() - started });
+    }
+
+    const kv = await loadGameFromKv(env, gameId);
+    const game = pickNewerRecord(shared, kv);
+    if (!game) {
+        dndWarn(gameId, 'loadGame_miss', { ms: Date.now() - started });
+        return null;
+    }
+
+    if (!shared && kv) {
+        void tryMirrorGameToShared(env, kv);
+    }
+
+    const source: 'shared' | 'kv' | 'merged' = shared && kv ? 'merged' : shared ? 'shared' : 'kv';
+    return finalizeLoadedGame(env, gameId, game, source, started);
 }
 
 export async function saveGame(
@@ -70,25 +158,34 @@ export async function saveGame(
     expectedLastUpdateAt?: number
 ): Promise<number> {
     const started = Date.now();
-    const base = env.SHARED_STATE_WORKER_URL ?? 'http://localhost:8787';
-    const res = await fetch(`${base}/state?gameId=${encodeURIComponent(game.gameId)}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ gameRecord: game, expectedLastUpdateAt })
-    });
-    if (res.status === 409) {
-        dndWarn(game.gameId, 'saveGame_conflict', { ms: Date.now() - started });
-        throw new Error('VERSION_CONFLICT');
+    try {
+        const res = await fetch(`${sharedStateBase(env)}/state?gameId=${encodeURIComponent(game.gameId)}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ gameRecord: game, expectedLastUpdateAt })
+        });
+        if (res.status === 409) {
+            dndWarn(game.gameId, 'saveGame_conflict', { ms: Date.now() - started });
+            throw new Error('VERSION_CONFLICT');
+        }
+        if (res.ok) {
+            const data = (await res.json()) as { lastUpdateAt?: number };
+            const ts = data.lastUpdateAt ?? Date.now();
+            game.lastUpdateAt = ts;
+            await mirrorGameToKv(env, game);
+            dndLog(game.gameId, 'saveGame_ok', { ms: Date.now() - started });
+            return ts;
+        }
+        dndWarn(game.gameId, 'saveGame_shared_failed', { status: res.status, ms: Date.now() - started });
+    } catch (e) {
+        if (String(e).includes('VERSION_CONFLICT')) throw e;
+        dndWarn(game.gameId, 'saveGame_shared_unreachable', { ms: Date.now() - started });
     }
-    if (!res.ok) {
-        dndWarn(game.gameId, 'saveGame_failed', { status: res.status, ms: Date.now() - started });
-        throw new Error(`saveGame failed: ${res.status}`);
-    }
-    const data = (await res.json()) as { lastUpdateAt?: number };
-    const ts = data.lastUpdateAt ?? Date.now();
-    game.lastUpdateAt = ts;
-    dndLog(game.gameId, 'saveGame_ok', { ms: Date.now() - started });
-    return ts;
+
+    game.lastUpdateAt = Date.now();
+    await mirrorGameToKv(env, game);
+    dndLog(game.gameId, 'saveGame_kv_ok', { ms: Date.now() - started });
+    return game.lastUpdateAt;
 }
 
 /**

@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
 import { createNewGameRecord } from '$lib/game/lifecycle/initialState';
 import { handleApiError, generateGameId } from '$lib/server/api-utils';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
+import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/WebSocketNotifier';
 import { DEFAULT_MAX_PLAYERS, MAX_PLAYERS, PLAYER_COLORS } from '$lib/game/constants';
 import { tryStartFromLobby } from '$lib/game/lifecycle/startFromLobby';
 import { defaultScenarioId, getScenarioById } from '$lib/game/scenario/scenarioBank';
@@ -11,6 +11,7 @@ import { setPlayerSetup } from '$lib/game/player/playerSetups';
 import { validatePlayerSetup } from '$lib/server/validatePlayerSetup';
 import { assignSlotClaim } from '$lib/game/player/slotClaims';
 import type { PlayerSetup } from '$lib/game/types';
+import { requireVerifiedHost } from '$lib/server/hostAuth';
 
 function clamp(n: number, lo: number, hi: number): number {
     return Math.min(hi, Math.max(lo, n));
@@ -18,6 +19,11 @@ function clamp(n: number, lo: number, hi: number): number {
 
 export const POST: RequestHandler = async ({ request, platform }) => {
     try {
+        const hostAuth = await requireVerifiedHost(request, platform);
+        if (!hostAuth.ok) {
+            return json({ error: hostAuth.error }, { status: hostAuth.status });
+        }
+
         const body = (await request.json()) as {
             playerName?: string;
             maxPlayers?: number;
@@ -46,6 +52,8 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 
         const gameId = generateGameId();
         const game = createNewGameRecord(gameId, playerSetup.characterName, maxPlayers, PLAYER_COLORS, scenarioId);
+        game.hostUserId = hostAuth.user.id;
+        game.hostEntitled = hostAuth.isEntitled;
         setPlayerSetup(game, 0, playerSetup);
         const claimId = (body.claimId ?? '').trim() || crypto.randomUUID();
         assignSlotClaim(game, 0, claimId);
@@ -57,10 +65,11 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         const storage = GameStorage.create(platform!);
         await storage.saveGame(game);
 
-        WebSocketNotifications.lobbyGameCreated().catch(() => {});
+        const notifyEnv = wsNotifyEnv(platform);
+        WebSocketNotifications.lobbyGameCreated(notifyEnv).catch(() => {});
         if (game.status === 'ACTIVE') {
-            await WebSocketNotifications.gameStarted(game);
-            await WebSocketNotifications.gameUpdate(game);
+            await WebSocketNotifications.gameStarted(game, notifyEnv);
+            await WebSocketNotifications.gameUpdate(game, notifyEnv);
         }
 
         return json({

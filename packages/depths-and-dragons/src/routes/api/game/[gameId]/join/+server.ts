@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
+import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/WebSocketNotifier';
 import { validatePlayerNameNotDuplicate } from 'multiplayer-framework/shared';
 import { tryStartFromLobby } from '$lib/game/lifecycle/startFromLobby';
 import { setPlayerSetup } from '$lib/game/player/playerSetups';
@@ -53,10 +53,11 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const started = tryStartFromLobby(game, Date.now());
         await storage.saveGame(game);
 
+        const notifyEnv = wsNotifyEnv(platform);
         if (started) {
-            await WebSocketNotifications.gameStarted(game);
+            await WebSocketNotifications.gameStarted(game, notifyEnv);
         }
-        await WebSocketNotifications.gameUpdate(game);
+        await WebSocketNotifications.gameUpdate(game, notifyEnv);
 
         return json({
             playerSlotIndex: slot,

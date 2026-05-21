@@ -72,7 +72,7 @@ describe('envLoader', () => {
     });
 
     describe('getEnv', () => {
-        it('should return platformEnv when it contains RESEND_API_KEY', async () => {
+        it('should merge platformEnv over .dev.vars', async () => {
             const platformEnv = {
                 RESEND_API_KEY: 'test-key',
                 OTHER_VAR: 'other-value'
@@ -80,11 +80,11 @@ describe('envLoader', () => {
 
             const result = await getEnv(platformEnv);
 
-            expect(result).toBe(platformEnv);
             expect(result.RESEND_API_KEY).toBe('test-key');
+            expect(result.OTHER_VAR).toBe('other-value');
         });
 
-        it('should return platformEnv when it contains EMAIL_ENDPOINT', async () => {
+        it('should keep platform EMAIL_ENDPOINT when set', async () => {
             const platformEnv = {
                 EMAIL_ENDPOINT: 'https://api.example.com/email',
                 OTHER_VAR: 'other-value'
@@ -92,8 +92,8 @@ describe('envLoader', () => {
 
             const result = await getEnv(platformEnv);
 
-            expect(result).toBe(platformEnv);
             expect(result.EMAIL_ENDPOINT).toBe('https://api.example.com/email');
+            expect(result.OTHER_VAR).toBe('other-value');
         });
 
         it('should fall back to .dev.vars when platformEnv is undefined', async () => {

@@ -100,6 +100,10 @@ Cloudflare's data practices are governed by [Cloudflare's Privacy Policy](https:
 
 ## 7. Data Sharing and Disclosure
 
+### Account email (Depths & Dragons and other games using our auth)
+
+If you sign in to host a paid game, we store your email address and session data to operate magic-link login and subscriptions. Payment processing is handled by Stripe; we do not store full card numbers.
+
 We do not sell your personal information. We may share information only in the following circumstances:
 
 - **With Other Players**: Your player name and game actions are visible to other players in the same game
