@@ -17,7 +17,12 @@ import {
     regionCenter,
     visibleTileIndicesForSlot
 } from './explorationMapGrid';
-import { connectionKey, graphOffset, type MapDirection } from './mapDirections';
+import {
+    connectionKey,
+    graphOffset,
+    resolveDiscoverConnectDirection,
+    type MapDirection
+} from './mapDirections';
 import { landmarkMarkerPosition, mergeLandmarks } from './mapLandmarks';
 
 export const GRID_STEP = 3;
@@ -154,12 +159,18 @@ function isJunkExplicitCoords(
 
 function resolveDiscoverPosition(
     map: ExplorationMap,
-    entry: { x?: number; y?: number; connectFrom?: string; connectDirection?: MapDirection },
+    entry: {
+        x?: number;
+        y?: number;
+        connectFrom?: string;
+        connectDirection?: MapDirection;
+        label?: string;
+    },
     locationId: string
 ): { x: number; y: number } {
     const connectFrom = entry.connectFrom?.trim();
     if (connectFrom) {
-        return autoPlaceLocation(map, connectFrom, entry.connectDirection);
+        return autoPlaceLocation(map, connectFrom, resolveDiscoverConnectDirection(entry));
     }
     const hasCoords = entry.x !== undefined && entry.y !== undefined;
     if (hasCoords && !isJunkExplicitCoords(map, entry.x!, entry.y!, locationId)) {

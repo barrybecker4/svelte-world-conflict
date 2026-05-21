@@ -3,6 +3,7 @@ import { applyMapUpdate, createExplorationMap } from './explorationMap';
 import {
     extractLocationLabelsFromText,
     inferMapUpdate,
+    mergeMapUpdates,
     slugifyLocationLabel
 } from './inferMapUpdate';
 
@@ -66,5 +67,97 @@ describe('inferMapUpdate', () => {
         expect(update.move?.length).toBeGreaterThan(0);
         expect(update.move?.every((m) => m.locationId === 'upper-hall')).toBe(true);
         expect(update.discover?.length ?? 0).toBe(0);
+    });
+
+    it('does not move party when another room is only mentioned', () => {
+        const map = createExplorationMap([0, 1], {
+            id: 'ravine-stairs',
+            label: 'Ravine Stairs',
+            x: 0,
+            y: 0
+        })!;
+        applyMapUpdate(
+            map,
+            {
+                discover: [{ id: 'north-hall', label: 'North Hall', connectFrom: 'ravine-stairs' }]
+            },
+            [0, 1]
+        );
+        map.positions['0'] = 'ravine-stairs';
+        map.positions['1'] = 'ravine-stairs';
+
+        const update = inferMapUpdate({
+            map,
+            narrative:
+                'You hear movement in the North Hall. The corridor to the north continues into darkness.',
+            eventTexts: [],
+            witnessingSlots: [0, 1]
+        });
+
+        expect(update.move?.length ?? 0).toBe(0);
+    });
+
+    it('moves east on pass through east passage', () => {
+        const map = createExplorationMap([0], {
+            id: 'entry',
+            label: 'Entry',
+            x: 0,
+            y: 0
+        })!;
+        const update = inferMapUpdate({
+            map,
+            narrative: 'The party passes through the east passage into damp stone.',
+            eventTexts: [],
+            witnessingSlots: [0]
+        });
+        expect(update.move?.length).toBeGreaterThan(0);
+        const corridor = update.discover?.find((d) => d.id.endsWith('-e-passage'));
+        expect(corridor).toBeDefined();
+        expect(corridor?.connectDirection).toBe('e');
+    });
+
+    it('skips inferred moves when bookkeeping already moved', () => {
+        const map = createExplorationMap([0], { id: 'entry', label: 'Entry', x: 0, y: 0 })!;
+        applyMapUpdate(
+            map,
+            {
+                discover: [
+                    { id: 'east-room', label: 'East Room', connectFrom: 'entry', connectDirection: 'e' },
+                    { id: 'north-room', label: 'North Room', connectFrom: 'entry', connectDirection: 'n' }
+                ]
+            },
+            [0]
+        );
+        map.positions['0'] = 'entry';
+
+        const update = inferMapUpdate({
+            map,
+            narrative: 'You step into the North Room.',
+            eventTexts: [],
+            witnessingSlots: [0],
+            bookkeepingHadMove: true
+        });
+
+        expect(update.move?.length ?? 0).toBe(0);
+    });
+
+    it('mergeMapUpdates keeps bookkeeping move per slot over inferred', () => {
+        const merged = mergeMapUpdates(
+            { move: [{ slot: '0', locationId: 'east-room' }] },
+            { move: [{ slot: '0', locationId: 'north-room' }] }
+        );
+        expect(merged?.move).toEqual([{ slot: '0', locationId: 'east-room' }]);
+    });
+
+    it('places East Hall discover with east connectDirection from label', () => {
+        const map = createExplorationMap([0], { id: 'start', label: 'Start', x: 0, y: 0 })!;
+        const update = inferMapUpdate({
+            map,
+            narrative: 'You step into the East Hall.',
+            eventTexts: [],
+            witnessingSlots: [0]
+        });
+        const hall = update.discover?.find((d) => d.id === 'east-hall' || d.label === 'East Hall');
+        expect(hall?.connectDirection).toBe('e');
     });
 });

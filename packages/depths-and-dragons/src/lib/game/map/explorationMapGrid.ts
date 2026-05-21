@@ -1,7 +1,13 @@
 import * as ROT from 'rot-js';
 import type { ExplorationMap, MapGrid, MapRegion } from '../types';
 import type { MapUpdate } from '../bookkeeping/bookkeeping';
-import { connectionKey, gridSideIndex, inferConnectDirectionFromCoords, type MapDirection } from './mapDirections';
+import {
+    connectionKey,
+    gridSideIndex,
+    inferConnectDirectionFromCoords,
+    resolveDiscoverConnectDirection,
+    type MapDirection
+} from './mapDirections';
 import { carveLandmarksIntoRegion } from './mapLandmarks';
 
 export const TILE_VOID = 0;
@@ -379,7 +385,7 @@ export function applyGridAfterMapUpdate(map: ExplorationMap, update: MapUpdate):
             map,
             id,
             entry.connectFrom?.trim(),
-            entry.connectDirection
+            resolveDiscoverConnectDirection(entry)
         );
         touchedLocations.push(id);
     }

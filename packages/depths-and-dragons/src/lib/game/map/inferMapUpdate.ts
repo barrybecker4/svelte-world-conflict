@@ -1,6 +1,11 @@
 import type { MapUpdate } from '../bookkeeping/bookkeeping';
 import type { ExplorationMap } from '../types';
-import { inferTravelDirection, type MapDirection } from './mapDirections';
+import {
+    hasMovementLanguage,
+    inferDirectionFromLabel,
+    inferTravelDirection,
+    type MapDirection
+} from './mapDirections';
 import { inferLandmarksFromText } from './mapLandmarks';
 
 const SKIP_LABELS = new Set([
@@ -39,7 +44,7 @@ const SKIP_LABELS = new Set([
 ]);
 
 const ENTER_PATTERN =
-    /\b(?:enter(?:ing)?|reach(?:ing)?|arrive(?:s|d)? at|step(?:s|ped)? into|pass(?:es|ed)? into|head(?:s|ed)? (?:into|down)|descend(?:s|ed)? (?:into|to)|climb(?:s|ged)? (?:into|up to)|walk(?:s|ed)? into|emerge(?:s|d)? in|find(?: yourselves)? in|come to|cross(?:es|ed)? into|venture(?:s|d)? into|explore(?:s|d)?|proceed(?:s|ed)? (?:into|to)|make your way (?:into|to)|push(?:es|ed)? (?:into|through)|open(?:s|ed)? (?:into|the))\s+(?:the\s+)?([A-Za-z][A-Za-z0-9\s''-]{2,50}?)(?=[.,!?;:\n]|$|\s+and\s|\s+where\s|\s+as\s|\s+with\s)/gi;
+    /\b(?:enter(?:s|ed|ing)?|reach(?:ing|es|ed)?|arrive(?:s|d)? at|step(?:s|ped)? into|pass(?:es|ed)? into|head(?:s|ed)? (?:into|down)|descend(?:s|ed)? (?:into|to)|climb(?:s|ged)? (?:into|up to)|walk(?:s|ed)? into|emerge(?:s|d)? in|find(?: yourselves)? in|come to|cross(?:es|ed)? into|venture(?:s|d)? into|explore(?:s|d)?|proceed(?:s|ed)? (?:into|to)|make your way (?:into|to)|push(?:es|ed)? (?:into|through)|open(?:s|ed)? (?:into|the))\s+(?:the\s+)?([A-Za-z][A-Za-z0-9\s''-]{2,50}?)(?=[.,!?;:\n]|$|\s+and\s|\s+where\s|\s+as\s|\s+with\s)/gi;
 
 const NAMED_PLACE_PATTERN =
     /\b(?:the\s+)?([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,4})\s+(room|hall|corridor|passage|tunnel|cavern|cave|chamber|antechamber|landing|stairs|stairwell|alcove|gallery|vault|crypt|cellar|grotto|antechamber|foyer|nave|sanctum)\b/g;
@@ -107,14 +112,19 @@ function collectMatches(text: string, pattern: RegExp, combine?: (m: RegExpExecA
     return labels;
 }
 
-export function extractLocationLabelsFromText(text: string): string[] {
+export function extractMovementLabelsFromText(text: string): string[] {
     if (!text.trim()) return [];
-    const found: string[] = [];
-    found.push(...collectMatches(text, ENTER_PATTERN));
-    found.push(
-        ...collectMatches(text, NAMED_PLACE_PATTERN, (m) => `${m[1]} ${m[2]}`)
-    );
-    return found;
+    return collectMatches(text, ENTER_PATTERN);
+}
+
+export function extractMentionLabelsFromText(text: string): string[] {
+    if (!text.trim()) return [];
+    return collectMatches(text, NAMED_PLACE_PATTERN, (m) => `${m[1]} ${m[2]}`);
+}
+
+/** Movement + mention labels (for tests and broad extraction). */
+export function extractLocationLabelsFromText(text: string): string[] {
+    return [...extractMovementLabelsFromText(text), ...extractMentionLabelsFromText(text)];
 }
 
 function findLocationIdByLabel(map: ExplorationMap, label: string): string | undefined {
@@ -125,6 +135,13 @@ function findLocationIdByLabel(map: ExplorationMap, label: string): string | und
         if (loc.label.toLowerCase() === lower || loc.id === slug) return loc.id;
     }
     return undefined;
+}
+
+function connectDirectionForLabel(
+    label: string,
+    fallback?: MapDirection
+): MapDirection | undefined {
+    return inferDirectionFromLabel(label) ?? fallback;
 }
 
 export function anchorLocationForWitnesses(
@@ -219,62 +236,91 @@ function inferDoorStates(
     return states;
 }
 
+function collectEventMovementLabels(
+    eventTexts: Array<{ kind: string; text: string }>
+): string[] {
+    const labels: string[] = [];
+    for (const ev of eventTexts) {
+        if (ev.kind !== 'discovery' && ev.kind !== 'travel') continue;
+        const trimmed = ev.text.trim();
+        if (!hasMovementLanguage(trimmed)) continue;
+        labels.push(...extractMovementLabelsFromText(trimmed));
+        if (
+            trimmed.length >= 4 &&
+            trimmed.length <= 60 &&
+            !/^(?:moved?|head(?:ed)?|walk(?:ed)?|go(?:ne)?|travel(?:ed)?|proceed(?:ed)?)\b/i.test(trimmed)
+        ) {
+            const simple = cleanLabel(trimmed.replace(/^\[[\w]+\]\s*/, ''));
+            if (simple) labels.push(simple);
+        }
+    }
+    return labels;
+}
+
 export interface InferMapUpdateInput {
     map: ExplorationMap;
     narrative: string;
     eventTexts: Array<{ kind: string; text: string }>;
     witnessingSlots: number[];
+    /** When bookkeeping already emitted mapUpdate.move, skip inferred moves. */
+    bookkeepingHadMove?: boolean;
 }
 
 /** Heuristic mapUpdate when the bookkeeping LLM omits mapUpdate. */
 export function inferMapUpdate(input: InferMapUpdateInput): MapUpdate {
-    const { map, narrative, eventTexts, witnessingSlots } = input;
+    const { map, narrative, eventTexts, witnessingSlots, bookkeepingHadMove } = input;
     const combinedText = [narrative, ...eventTexts.map((e) => e.text)].join('\n');
-    const candidates: string[] = [];
+    const movementCandidates: string[] = [];
+    const mentionCandidates: string[] = [];
 
-    for (const ev of eventTexts) {
-        if (ev.kind === 'discovery' || ev.kind === 'travel') {
-            candidates.push(...extractLocationLabelsFromText(ev.text));
-            const trimmed = ev.text.trim();
-            if (
-                trimmed.length >= 4 &&
-                trimmed.length <= 60 &&
-                !/^(?:moved?|head(?:ed)?|walk(?:ed)?|go(?:ne)?|travel(?:ed)?|proceed(?:ed)?)\b/i.test(trimmed)
-            ) {
-                const simple = cleanLabel(trimmed.replace(/^\[[\w]+\]\s*/, ''));
-                if (simple) candidates.push(simple);
-            }
-        }
+    movementCandidates.push(...collectEventMovementLabels(eventTexts));
+    if (hasMovementLanguage(narrative)) {
+        movementCandidates.push(...extractMovementLabelsFromText(narrative));
     }
-
-    candidates.push(...extractLocationLabelsFromText(narrative));
+    mentionCandidates.push(...extractMentionLabelsFromText(narrative));
 
     const anchor = anchorLocationForWitnesses(map, witnessingSlots);
     const travelDir = inferTravelDirection(combinedText);
+    const narrativeHasMovement = hasMovementLanguage(combinedText);
     const discover: NonNullable<MapUpdate['discover']> = [];
     const seenIds = new Set<string>();
     let primaryNewLocationId: string | undefined;
     let primaryExistingLocationId: string | undefined;
 
-    for (const label of candidates) {
+    function processLabel(
+        label: string,
+        forMovement: boolean
+    ): void {
         const existingId = findLocationIdByLabel(map, label);
         const id = existingId ?? slugifyLocationLabel(label);
-        if (!id || seenIds.has(id)) continue;
+        if (!id || seenIds.has(id)) return;
         seenIds.add(id);
 
         if (!existingId) {
             discover.push({
                 id,
                 label,
-                ...(anchor ? { connectFrom: anchor, connectDirection: travelDir } : {})
+                ...(anchor
+                    ? {
+                          connectFrom: anchor,
+                          connectDirection: connectDirectionForLabel(label, travelDir)
+                      }
+                    : {})
             });
-            if (!primaryNewLocationId) primaryNewLocationId = id;
-        } else if (!primaryExistingLocationId) {
+            if (forMovement && !primaryNewLocationId) primaryNewLocationId = id;
+        } else if (forMovement && !primaryExistingLocationId) {
             primaryExistingLocationId = existingId;
         }
     }
 
-    if (!primaryNewLocationId && travelDir && anchor) {
+    for (const label of mentionCandidates) {
+        processLabel(label, false);
+    }
+    for (const label of movementCandidates) {
+        processLabel(label, true);
+    }
+
+    if (!primaryNewLocationId && narrativeHasMovement && travelDir && anchor) {
         const corridorId = `${anchor}-${travelDir}-passage`;
         if (!map.locations[corridorId]) {
             const entry = {
@@ -291,28 +337,31 @@ export function inferMapUpdate(input: InferMapUpdateInput): MapUpdate {
     }
 
     const move: NonNullable<MapUpdate['move']> = [];
-    const returnRe = new RegExp(RETURN_PATTERN.source, RETURN_PATTERN.flags);
-    let ret: RegExpExecArray | null;
-    while ((ret = returnRe.exec(narrative)) !== null) {
-        const label = cleanLabel(ret[1] ?? '');
-        if (!label) continue;
-        const locId = findLocationIdByLabel(map, label);
-        if (!locId) continue;
-        for (const slot of witnessingSlots) {
-            move.push({ slot: String(slot), locationId: locId });
-        }
-    }
 
-    if (primaryNewLocationId) {
-        for (const slot of witnessingSlots) {
-            if (map.positions[String(slot)] !== primaryNewLocationId) {
-                move.push({ slot: String(slot), locationId: primaryNewLocationId });
+    if (!bookkeepingHadMove) {
+        const returnRe = new RegExp(RETURN_PATTERN.source, RETURN_PATTERN.flags);
+        let ret: RegExpExecArray | null;
+        while ((ret = returnRe.exec(narrative)) !== null) {
+            const label = cleanLabel(ret[1] ?? '');
+            if (!label) continue;
+            const locId = findLocationIdByLabel(map, label);
+            if (!locId) continue;
+            for (const slot of witnessingSlots) {
+                move.push({ slot: String(slot), locationId: locId });
             }
         }
-    } else if (primaryExistingLocationId) {
-        for (const slot of witnessingSlots) {
-            if (map.positions[String(slot)] !== primaryExistingLocationId) {
-                move.push({ slot: String(slot), locationId: primaryExistingLocationId });
+
+        if (primaryNewLocationId) {
+            for (const slot of witnessingSlots) {
+                if (map.positions[String(slot)] !== primaryNewLocationId) {
+                    move.push({ slot: String(slot), locationId: primaryNewLocationId });
+                }
+            }
+        } else if (primaryExistingLocationId) {
+            for (const slot of witnessingSlots) {
+                if (map.positions[String(slot)] !== primaryExistingLocationId) {
+                    move.push({ slot: String(slot), locationId: primaryExistingLocationId });
+                }
             }
         }
     }
@@ -357,9 +406,25 @@ function mergeDiscoverEntries(
     return [...byId.values()];
 }
 
+function mergeMoveEntries(
+    primary: NonNullable<MapUpdate['move']>,
+    inferred: NonNullable<MapUpdate['move']>
+): NonNullable<MapUpdate['move']> {
+    const bySlot = new Map<string, NonNullable<MapUpdate['move']>[number]>();
+    for (const m of primary) {
+        bySlot.set(m.slot, m);
+    }
+    for (const m of inferred) {
+        if (!bySlot.has(m.slot)) {
+            bySlot.set(m.slot, m);
+        }
+    }
+    return [...bySlot.values()];
+}
+
 export function mergeMapUpdates(primary?: MapUpdate, inferred?: MapUpdate): MapUpdate | undefined {
     const discover = mergeDiscoverEntries(primary?.discover ?? [], inferred?.discover ?? []);
-    const move = [...(primary?.move ?? []), ...(inferred?.move ?? [])];
+    const move = mergeMoveEntries(primary?.move ?? [], inferred?.move ?? []);
     const doorStates = [...(primary?.doorStates ?? []), ...(inferred?.doorStates ?? [])];
     const present = [...(primary?.present ?? []), ...(inferred?.present ?? [])];
     const clearPresent = [...(primary?.clearPresent ?? []), ...(inferred?.clearPresent ?? [])];

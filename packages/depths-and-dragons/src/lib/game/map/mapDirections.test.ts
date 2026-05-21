@@ -2,7 +2,12 @@ import { describe, it, expect } from 'vitest';
 import { createExplorationMap, applyMapUpdate } from './explorationMap';
 import { regionCenter } from './explorationMapGrid';
 import { inferMapUpdate } from './inferMapUpdate';
-import { inferConnectDirectionFromCoords, inferTravelDirection } from './mapDirections';
+import {
+    hasMovementLanguage,
+    inferConnectDirectionFromCoords,
+    inferDirectionFromLabel,
+    inferTravelDirection
+} from './mapDirections';
 
 describe('mapDirections', () => {
     it.each([
@@ -96,5 +101,32 @@ describe('mapDirections', () => {
 
     it('does not treat northwest as north', () => {
         expect(inferTravelDirection('You scout the northwest corner of the hall.')).toBeUndefined();
+    });
+
+    it('infers east from pass through east passage', () => {
+        expect(inferTravelDirection('The party passes through the east passage.')).toBe('e');
+    });
+
+    it('infers direction from location label prefix', () => {
+        expect(inferDirectionFromLabel('East Hall')).toBe('e');
+        expect(inferDirectionFromLabel('North Passage')).toBe('n');
+    });
+
+    it('does not treat ambient north corridor as movement', () => {
+        expect(
+            hasMovementLanguage('The corridor to the north continues into darkness.')
+        ).toBe(false);
+    });
+
+    it('places East Hall east of start when connectDirection omitted', () => {
+        const map = createExplorationMap([0], { id: 'start', label: 'Start', x: 0, y: 0 })!;
+        applyMapUpdate(
+            map,
+            { discover: [{ id: 'east-hall', label: 'East Hall', connectFrom: 'start' }] },
+            [0]
+        );
+        const parent = map.locations.start!;
+        const child = map.locations['east-hall']!;
+        expect(inferConnectDirectionFromCoords(parent, child)).toBe('e');
     });
 });
