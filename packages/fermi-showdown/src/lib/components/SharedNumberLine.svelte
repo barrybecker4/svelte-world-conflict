@@ -2,6 +2,7 @@
     import type { Player, Submission } from '$lib/game/types';
     import { describeFermiNumber, formatFermiNumber } from '$lib/game/formatNumber';
     import { valueToStep } from '$lib/client/logSliderMap';
+    import { compareRoundScores, pickRoundLeaderSlot } from '$lib/game/scoring';
     import { INTERVAL_ALPHA, INTERVAL_LOSS_SCALE, INTERVAL_MAX } from '$lib/game/scoringSpec';
 
     type RoundRow = {
@@ -74,24 +75,24 @@
         const list = playersWithSubs;
         if (!hasRevealScores || roundBreakdown == null) return list;
         return [...list].sort((a, b) => {
-            const ta = roundBreakdown[String(a.slotIndex)]?.total;
-            const tb = roundBreakdown[String(b.slotIndex)]?.total;
-            const va = ta ?? -1;
-            const vb = tb ?? -1;
-            if (vb !== va) return vb - va;
+            const ra = roundBreakdown[String(a.slotIndex)];
+            const rb = roundBreakdown[String(b.slotIndex)];
+            if (!ra || !rb) return a.slotIndex - b.slotIndex;
+            const cmp = compareRoundScores(rb, ra);
+            if (cmp !== 0) return cmp;
             return a.slotIndex - b.slotIndex;
         });
     });
 
-    const roundLeaderSlots = $derived.by(() => {
-        if (!roundBreakdown) return new Set<number>();
-        let best = -1;
-        for (const p of playersWithSubs) {
-            const t = roundBreakdown[String(p.slotIndex)]?.total;
-            if (t != null && t > best) best = t;
-        }
-        if (best < 0) return new Set<number>();
-        return new Set(playersWithSubs.filter((p) => roundBreakdown[String(p.slotIndex)]?.total === best).map((p) => p.slotIndex));
+    const roundLeaderSlot = $derived.by(() => {
+        if (!roundBreakdown) return null;
+        const entries = playersWithSubs
+            .map((p) => {
+                const row = roundBreakdown[String(p.slotIndex)];
+                return row ? { slotIndex: p.slotIndex, row } : null;
+            })
+            .filter((e): e is { slotIndex: number; row: NonNullable<typeof e>['row'] } => e != null);
+        return pickRoundLeaderSlot(entries);
     });
 
     function truthInsideRange(low: number, high: number, t: number | null | undefined): boolean {
@@ -148,7 +149,7 @@
                     {@const brk = roundBreakdown?.[String(p.slotIndex)]}
                     {@const cum = cumulativeScores?.[String(p.slotIndex)]}
                     {@const tIn = showTruth && truth != null && truth > 0 ? truthInsideRange(s.low, s.high, truth) : false}
-                    {@const isRoundTop = hasRevealScores && roundLeaderSlots.has(p.slotIndex)}
+                    {@const isRoundTop = hasRevealScores && roundLeaderSlot === p.slotIndex}
                     <li
                         class="summary-item"
                         class:summary-item--round-top={isRoundTop}
@@ -161,8 +162,8 @@
                                     <span
                                         class="round-trophy"
                                         role="img"
-                                        aria-label="Highest round score among estimates shown"
-                                        title="Highest round score this round"
+                                        aria-label="Round winner"
+                                        title="Round winner"
                                     >
                                         <span class="round-trophy-emoji" aria-hidden="true">🏆</span>
                                     </span>

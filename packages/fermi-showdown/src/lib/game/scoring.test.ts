@@ -4,6 +4,7 @@ import {
     accuracyScore,
     calibrationScore,
     intervalScore,
+    pickRoundLeaderSlot,
     totalScore
 } from './scoring';
 import {
@@ -108,6 +109,35 @@ describe('scoring', () => {
             expect(intervalScore(low, high, t)).toBe(
                 Math.max(0, Math.round(INTERVAL_MAX - INTERVAL_LOSS_SCALE * loss))
             );
+        });
+    });
+
+    describe('pickRoundLeaderSlot', () => {
+        it('picks higher total', () => {
+            expect(
+                pickRoundLeaderSlot([
+                    { slotIndex: 0, row: { accuracy: 30, calibration: 4, intervalWinklerLoss: 3.61, total: 34 } },
+                    { slotIndex: 1, row: { accuracy: 20, calibration: 10, intervalWinklerLoss: 2, total: 30 } }
+                ])
+            ).toBe(0);
+        });
+
+        it('breaks tied totals by accuracy', () => {
+            expect(
+                pickRoundLeaderSlot([
+                    { slotIndex: 0, row: { accuracy: 30, calibration: 4, intervalWinklerLoss: 3.61, total: 34 } },
+                    { slotIndex: 1, row: { accuracy: 34, calibration: 0, intervalWinklerLoss: 7.61, total: 34 } }
+                ])
+            ).toBe(1);
+        });
+
+        it('breaks remaining ties by lower slot index', () => {
+            expect(
+                pickRoundLeaderSlot([
+                    { slotIndex: 1, row: { accuracy: 40, calibration: 10, intervalWinklerLoss: 1, total: 50 } },
+                    { slotIndex: 0, row: { accuracy: 40, calibration: 10, intervalWinklerLoss: 1, total: 50 } }
+                ])
+            ).toBe(0);
         });
     });
 });

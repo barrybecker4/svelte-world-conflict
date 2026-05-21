@@ -102,7 +102,7 @@
         "truth": 0.002,
         "axisMin": 0.0001,
         "axisMax": 1,
-        "unit": "g",
+        "unit": "grams",
         "image": "/questions/atoms-grain-sand.png",
         "answerExplanation": "A ~1 mm³ grain of quartz is a few milligrams (10^-3 g); rounded to ~2×10^-3 g for the slider."
     },

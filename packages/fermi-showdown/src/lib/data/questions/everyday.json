@@ -35,7 +35,7 @@
         "truth": 10,
         "axisMin": 1,
         "axisMax": 100,
-        "unit": "m",
+        "unit": "meters",
         "image": "/questions/hair-growth-m.png",
         "imageAlt": "Head with long hair strands and ruler suggesting lifetime hair length",
         "answerExplanation": "Typical scalp rate is often quoted around ~1 cm/month (~0.12 m/year). 0.12 m/year × 80 years ≈ 10 m (order 10^1 m). Faster genetics (~0.5 m/year) would still land in the tens of metres, not kilometres. “Total” across all follicles over a life (summing every growth phase) would be a different, much larger Fermi problem."
