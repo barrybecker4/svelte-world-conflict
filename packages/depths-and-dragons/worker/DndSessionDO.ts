@@ -6,6 +6,14 @@ import { createLLMProvider } from './llm/index';
 import { queryRules } from './rag/query';
 import { createImageProvider } from './image/index';
 import { sceneImageSeed } from './image/sceneImageSeed';
+import {
+    assignSceneReferenceUrlsAfterScene,
+    collectSceneReferences
+} from './image/sceneImageReferences';
+import {
+    normalizeSceneImageSize,
+    sceneImageDimensions
+} from '../src/lib/game/sceneImageConfig';
 import { loadGame, persistGameRecord, saveGame, saveGameWithRetry } from './gameStateClient';
 import { pullGameFromPagesApp } from './pagesGameSync';
 import {
@@ -764,18 +772,58 @@ export class DndSessionDO {
 
         try {
             const presentSlots = presentSlotsForThread(game, threadId);
-            const finalPrompt = buildSceneImagePrompt(game, prompt, presentSlots);
+            const useConsistent = game.dnd.consistentSceneImages === true;
+            const size = normalizeSceneImageSize(game.dnd.sceneImageSize);
+            const { width, height } = sceneImageDimensions(size);
+
+            let references: Awaited<ReturnType<typeof collectSceneReferences>> = [];
+            if (useConsistent) {
+                if (!this.env.PAGES_APP_URL?.trim()) {
+                    throw new Error(
+                        'Consistent scene images require PAGES_APP_URL on the session worker (Pages app origin for PC portraits)'
+                    );
+                }
+                references = await collectSceneReferences(
+                    this.env,
+                    gameId,
+                    game,
+                    prompt,
+                    presentSlots
+                );
+                if (references.length === 0) {
+                    throw new Error(
+                        'Consistent scene images could not load any portrait references. Restart the session worker after code changes (npm run dev:depths-session). Portraits load from bundled static/characters or PAGES_APP_URL (http://127.0.0.1:5177 in local wrangler.toml).'
+                    );
+                }
+            }
+
+            const finalPrompt = buildSceneImagePrompt(game, prompt, presentSlots, references);
             const images = createImageProvider(this.env);
             dndLog(gameId, 'scene_image_prompt', {
                 dmPromptChars: prompt.length,
                 finalPromptChars: finalPrompt.length,
-                threadId
+                threadId,
+                consistentSceneImages: useConsistent,
+                sceneImageSize: size,
+                referenceCount: references.length,
+                references: references.map((r) => ({
+                    label: r.label,
+                    source: r.source,
+                    entityId: r.entityId
+                }))
             });
             const url = await images.generate(finalPrompt, gameId, {
-                seed: sceneImageSeed(gameId, presentSlots)
+                seed: sceneImageSeed(gameId, presentSlots),
+                useConsistentImages: useConsistent,
+                width,
+                height,
+                references: references.map((r) => ({ label: r.label, blob: r.blob }))
             });
             if (!url) {
                 throw new Error('Image generation returned no URL');
+            }
+            if (useConsistent) {
+                assignSceneReferenceUrlsAfterScene(game, prompt, presentSlots, url);
             }
             game.dnd.pendingImage = { prompt, status: 'ready', url };
             try {

@@ -12,6 +12,7 @@ import { setPlayerSetup } from '$lib/game/player/playerSetups';
 import { validatePlayerSetup } from '$lib/server/validatePlayerSetup';
 import { assignSlotClaim } from '$lib/game/player/slotClaims';
 import type { PlayerSetup } from '$lib/game/types';
+import { sceneImageSizeFromLargeFlag } from '$lib/game/sceneImageConfig';
 import { requireVerifiedHost } from '$lib/server/hostAuth';
 
 function clamp(n: number, lo: number, hi: number): number {
@@ -31,6 +32,8 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             scenarioId?: string;
             playerSetup?: PlayerSetup;
             claimId?: string;
+            consistentSceneImages?: boolean;
+            largeSceneImages?: boolean;
         };
         const playerName = (body.playerName ?? '').trim();
         if (!playerName) return json({ error: 'Player name is required' }, { status: 400 });
@@ -52,7 +55,17 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         }
 
         const gameId = generateGameId();
-        const game = createNewGameRecord(gameId, playerSetup.characterName, maxPlayers, PLAYER_COLORS, scenarioId);
+        const game = createNewGameRecord(
+            gameId,
+            playerSetup.characterName,
+            maxPlayers,
+            PLAYER_COLORS,
+            scenarioId,
+            {
+                consistentSceneImages: body.consistentSceneImages === true,
+                sceneImageSize: sceneImageSizeFromLargeFlag(body.largeSceneImages === true)
+            }
+        );
         game.hostUserId = hostAuth.user.id;
         game.hostEntitled = hostAuth.isEntitled;
         setPlayerSetup(game, 0, playerSetup);

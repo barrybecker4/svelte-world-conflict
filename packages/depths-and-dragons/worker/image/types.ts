@@ -1,5 +1,14 @@
+export interface ImageReferenceInput {
+    label: string;
+    blob: Blob;
+}
+
 export interface ImageGenerateOptions {
     seed?: number;
+    useConsistentImages?: boolean;
+    width?: number;
+    height?: number;
+    references?: ImageReferenceInput[];
 }
 
 export interface ImageProvider {

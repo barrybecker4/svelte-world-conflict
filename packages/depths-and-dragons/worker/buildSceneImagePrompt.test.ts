@@ -82,6 +82,25 @@ describe('buildSceneImagePrompt', () => {
         expect(prompt).not.toContain('Massive crimson wyrm');
     });
 
+    it('uses reference index lines and omits redundant PC appearance text', () => {
+        const game = minimalGame();
+        const pcId = pcVisualEntityId(0);
+        const refs = [
+            {
+                entityId: pcId,
+                label: 'Barry',
+                blob: new Blob(),
+                source: 'portrait' as const
+            }
+        ];
+        const prompt = buildSceneImagePrompt(game, 'Combat on the bridge', [0], refs);
+        expect(prompt).toContain('The person in image 0 is Barry');
+        expect(prompt).toContain('input_image_0');
+        expect(prompt).toContain('Scene composition only');
+        expect(prompt).toContain('Combat on the bridge');
+        expect(prompt).not.toContain('Stocky dwarf');
+    });
+
     it('always includes present PC locked appearance even when DM prompt omits PC name', () => {
         const game = minimalGame();
         const pcId = pcVisualEntityId(0);

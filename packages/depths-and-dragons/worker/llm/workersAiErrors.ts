@@ -27,3 +27,26 @@ export async function runWorkersAi<T>(ai: Ai, model: string, inputs: object): Pr
         rethrowWorkersAiError(e);
     }
 }
+
+export async function runWorkersAiMultipart<T>(
+    ai: Ai,
+    model: string,
+    form: FormData
+): Promise<T> {
+    const formResponse = new Response(form);
+    const formStream = formResponse.body;
+    const formContentType = formResponse.headers.get('content-type');
+    if (!formStream || !formContentType) {
+        throw new Error('Failed to serialize multipart form for Workers AI');
+    }
+    try {
+        return (await ai.run(model, {
+            multipart: {
+                body: formStream,
+                contentType: formContentType
+            }
+        })) as T;
+    } catch (e) {
+        rethrowWorkersAiError(e);
+    }
+}

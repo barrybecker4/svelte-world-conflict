@@ -26,8 +26,12 @@ export interface DndWorkerEnv {
     OPENAI_API_KEY?: string;
     GEMINI_API_KEY?: string;
     SCENE_IMAGES?: R2Bucket;
+    /** Bundled static/characters (full.webp per slug); used for consistent scene refs when HTTP to Pages fails. */
+    CHARACTER_PORTRAITS?: Fetcher;
     /** Public HTTP origin for this session worker (no trailing slash). Required for scene image URLs. */
     SESSION_PUBLIC_URL?: string;
+    /** Flux 2 model for consistent scene images (default flux-2-klein-4b). */
+    WORKERS_AI_SCENE_IMAGE_MODEL?: string;
 }
 
 export type { GameRecord };

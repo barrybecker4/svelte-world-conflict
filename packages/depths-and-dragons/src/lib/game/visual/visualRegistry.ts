@@ -43,7 +43,8 @@ export function mergeVisualEntities(
             ...existing,
             label: entry.label.trim() || existing.label,
             appearance: appearanceChanged ? incomingAppearance : existing.appearance,
-            lastSeenAt: now
+            lastSeenAt: now,
+            ...(appearanceChanged ? { referenceImageUrl: undefined } : {})
         };
     }
     return next;
