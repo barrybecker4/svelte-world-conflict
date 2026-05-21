@@ -172,7 +172,7 @@ function applyRevealScores(game: GameRecord): void {
         }
         const acc = accuracyScore(sub.guess, truth);
         const winklerLoss = logWinklerLoss(sub.low, sub.high, truth);
-        const cal = intervalScore(sub.low, sub.high, truth);
+        const cal = intervalScore(sub.low, sub.high, truth, q.axisMin, q.axisMax);
         const total = acc + cal;
         bySlot[k] = { accuracy: acc, calibration: cal, intervalWinklerLoss: winklerLoss, total };
         f.scores[k] = (f.scores[k] ?? 0) + total;
