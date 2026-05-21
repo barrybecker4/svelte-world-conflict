@@ -21,6 +21,11 @@
     let devVerifyUrl = $state<string | null>(null);
     let error = $state<string | null>(null);
 
+    const isLocalDev = $derived(
+        typeof window !== 'undefined' &&
+            (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    );
+
     async function submit(e: Event) {
         e.preventDefault();
         if (!email.trim() || sending) return;
@@ -57,7 +62,11 @@
 
     {#if devVerifyUrl}
         <p class="login-dev-hint">
-            Email is not configured for local dev. Open the link below to verify your address and become a host.
+            {#if isLocalDev}
+                Email is not configured for local dev. Open the link below to verify your address and become a host.
+            {:else}
+                Email is not configured on this server. Open the link below to verify your address and become a host.
+            {/if}
         </p>
         <a class="login-dev-link" href={devVerifyUrl}>Complete sign-in</a>
     {:else if sent}
