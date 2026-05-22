@@ -463,6 +463,11 @@ export class DndSessionDO {
             try {
                 await saveGameWithRetry(this.env, game);
                 this.rememberGame(game);
+                this.broadcastGameUpdate(gameId, game, {
+                    type: 'gameUpdate',
+                    gameState: game,
+                    timestamp: Date.now()
+                });
                 void notifyMultiplayerGameUpdate(this.env, game);
             } catch (e) {
                 dndWarn(gameId, 'implicit_party_save_failed', {
