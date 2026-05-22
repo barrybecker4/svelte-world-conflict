@@ -64,6 +64,7 @@ import { normalizeUserBatchForDmTurn } from '../src/lib/game/chat/normalizeUserB
 import { connectPlayerSlot, getSlotClaim, setSlotConnected } from '../src/lib/game/player/slotClaims';
 import { finalizeDmNarrative } from './finalizeDmNarrative';
 import { buildSceneImagePrompt } from './buildSceneImagePrompt';
+import { setPendingSceneImage } from '../src/lib/game/sceneImageState';
 import { createRng } from '../src/lib/game/dice/dice';
 import { deriveOnDemandRolls } from '../src/lib/game/dice/deriveOnDemandRolls';
 import { resolveRolls, type ResolvedRoll } from '../src/lib/game/dice/resolveRolls';
@@ -831,10 +832,15 @@ export class DndSessionDO {
             if (useConsistent) {
                 assignSceneReferenceUrlsAfterScene(game, prompt, presentSlots, url);
             }
-            game.dnd.pendingImage = { prompt, status: 'ready', url, threadId };
+            setPendingSceneImage(game.dnd, threadId, { prompt, status: 'ready', url });
             try {
                 await saveGameWithRetry(this.env, game);
                 this.rememberGame(game);
+                this.broadcastGameUpdate(gameId, game, {
+                    type: 'gameUpdate',
+                    gameState: game,
+                    timestamp: Date.now()
+                });
                 void notifyMultiplayerGameUpdate(this.env, game);
             } catch (e) {
                 dndWarn(gameId, 'scene_image_save_failed', {
@@ -842,13 +848,18 @@ export class DndSessionDO {
                     threadId
                 });
             }
-            this.broadcastToThread(gameId, threadId, { type: 'sceneImage', url, prompt }, game);
+            this.broadcastToThread(
+                gameId,
+                threadId,
+                { type: 'sceneImage', url, prompt, threadId },
+                game
+            );
             dndLog(gameId, 'scene_image_done', { url, threadId });
         } catch (e) {
             const message = e instanceof Error ? e.message : 'Scene image generation failed';
             dndError(gameId, 'scene_image_failed', message);
-            game.dnd.pendingImage = { prompt, status: 'failed', threadId };
-            this.broadcastToThread(gameId, threadId, { type: 'sceneImageError', message }, game);
+            setPendingSceneImage(game.dnd, threadId, { prompt, status: 'failed' });
+            this.broadcastToThread(gameId, threadId, { type: 'sceneImageError', message, threadId }, game);
         }
     }
 
