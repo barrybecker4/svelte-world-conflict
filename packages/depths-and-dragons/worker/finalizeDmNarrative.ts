@@ -1,5 +1,5 @@
 import type { CharacterSheet, ChatMessage } from '../src/lib/game/types';
-import { stripCombatStatusBlock } from './normalizeSharedCombatLog';
+import { stripCombatStatusBlock } from '../src/lib/game/display/stripCombatStatus';
 import {
     extractNarrationAfterPromptEcho,
     stripLeakedPlayerTurnBlock

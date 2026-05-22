@@ -112,6 +112,12 @@ describe('displayMessageText', () => {
         expect(out).toContain('The wind picks up.');
     });
 
+    it('strips combat status blocks from DM messages', () => {
+        const text = `The kobold staggers.\n\nCombat Status:\nDruidica: HP 8/10`;
+        const out = displayMessageText(msg({ authorSlot: 'DM', text }));
+        expect(out).toBe('The kobold staggers.');
+    });
+
     it('leaves player text unchanged', () => {
         const text = 'I check the door for traps. <IMAGE>not stripped</IMAGE>';
         expect(displayMessageText(msg({ authorSlot: 0, text }))).toBe(text);

@@ -1,6 +1,6 @@
 import type { ChatMessage, Player } from '../types';
 import { formatNarrativeModelLabel } from './modelLabel';
-import { stripImageTagsForDisplay } from './stripImageTags';
+import { stripDmNarrationForDisplay } from './stripDmNarrationForDisplay';
 
 /**
  * Human-friendly label for a chat message kind:
@@ -49,9 +49,9 @@ export function chatAuthorSuffix(
     return null;
 }
 
-/** Text shown for a message: strip DM image tags so they don't leak into the UI. */
+/** Text shown for a message: strip DM image tags and combat stat blocks from chat. */
 export function displayMessageText(message: ChatMessage): string {
-    if (message.authorSlot === 'DM') return stripImageTagsForDisplay(message.text);
+    if (message.authorSlot === 'DM') return stripDmNarrationForDisplay(message.text);
     return message.text;
 }
 
