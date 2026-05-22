@@ -134,6 +134,22 @@ describe('inferPartySplitFromMessages', () => {
         expect(split!.groups).toContainEqual([0, 1]);
     });
 
+    it('splits on "Players split" with east/west headings and Karlack typo', () => {
+        const karlachBlibi: Record<string, CharacterSheet> = {
+            '0': { ...makeSheet(0, 'Karlach'), race: 'Tiefling', class: 'Barbarian', gender: 'Female' },
+            '1': { ...makeSheet(1, 'Blibi'), race: 'Gnome', class: 'Wizard', gender: 'Male' }
+        };
+        const split = inferPartySplitFromMessages(
+            ['Players split. Karlack heads west, Blibi heads east.'],
+            karlachBlibi,
+            [0, 1]
+        );
+        expect(split).not.toBeNull();
+        expect(split!.groups).toHaveLength(2);
+        expect(split!.groups).toContainEqual([0]);
+        expect(split!.groups).toContainEqual([1]);
+    });
+
     it('splits when one PC name is misspelled but split intent and other clause has movement', () => {
         const karlachBlibi: Record<string, CharacterSheet> = {
             '0': { ...makeSheet(0, 'Karlach'), race: 'Tiefling', class: 'Barbarian', gender: 'Female' },

@@ -26,7 +26,7 @@ const MOVEMENT_RE =
  * group declarations.
  */
 const SPLIT_INTENT_RE =
-    /\b(splits?\s+(?:up|apart|into|the\s+party)|splitting\s+(?:up|apart|into|the\s+party)|parts?\s+ways|parted\s+ways|divides?\s+(?:into|up|the\s+party)|dividing\s+(?:into|up|the\s+party)|go(?:es|ing)?\s+(?:our|their|separate)\s+(?:separate\s+)?ways|break(?:s|ing)?\s+(?:into|up\s+into))\b/i;
+    /\b(?:(?:the\s+)?party|players?|we|everyone)\s+split(?:s|ting)?(?:\s+(?:up|apart|into|the\s+party))?|splits?\s+(?:up|apart|into|the\s+party)|splitting\s+(?:up|apart|into|the\s+party)|parts?\s+ways|parted\s+ways|divides?\s+(?:into|up|the\s+party)|dividing\s+(?:into|up|the\s+party)|go(?:es|ing)?\s+(?:our|their|separate)\s+(?:separate\s+)?ways|break(?:s|ing)?\s+(?:into|up\s+into)\b/i;
 
 // Deliberately conservative: only match unambiguous "we reunite" phrases.
 const REGROUP_RE =
@@ -51,6 +51,55 @@ export function slotsMentionedInText(text: string, nameSlots: NameSlot[]): numbe
     const found: number[] = [];
     for (const ns of nameSlots) {
         if (ns.pattern.test(text)) found.push(ns.slot);
+    }
+    return found;
+}
+
+/** Match PC names with at most one character typo (e.g. Karlack vs Karlach). */
+function editDistanceAtMostOne(a: string, b: string): boolean {
+    if (a === b) return true;
+    const la = a.length;
+    const lb = b.length;
+    if (Math.abs(la - lb) > 1) return false;
+    if (la > lb) return editDistanceAtMostOne(b, a);
+    let i = 0;
+    let j = 0;
+    let edits = 0;
+    while (i < la && j < lb) {
+        if (a[i] === b[j]) {
+            i++;
+            j++;
+            continue;
+        }
+        edits++;
+        if (edits > 1) return false;
+        if (la === lb) {
+            i++;
+            j++;
+        } else {
+            j++;
+        }
+    }
+    return edits + (lb - j) <= 1;
+}
+
+function slotsMentionedInTextLoose(text: string, nameSlots: NameSlot[]): number[] {
+    const exact = slotsMentionedInText(text, nameSlots);
+    if (exact.length > 0) return exact;
+
+    const words = text.match(/\b[A-Za-z]{4,}\b/g) ?? [];
+    const found: number[] = [];
+    for (const ns of nameSlots) {
+        const nameLower = ns.name.toLowerCase();
+        if (nameLower.length < 4) continue;
+        for (const word of words) {
+            const w = word.toLowerCase();
+            if (w.length < 4) continue;
+            if (editDistanceAtMostOne(w, nameLower)) {
+                found.push(ns.slot);
+                break;
+            }
+        }
     }
     return found;
 }
@@ -111,10 +160,17 @@ function mergeOverlappingGroups(groups: number[][]): number[][] {
     return list;
 }
 
-function mergeUnnamedSlots(groups: number[][], currentMemberSlots: number[]): number[][] {
+function mergeUnnamedSlots(
+    groups: number[][],
+    currentMemberSlots: number[],
+    soloUnassigned = false
+): number[][] {
     const assigned = new Set(groups.flat());
     const unassigned = currentMemberSlots.filter((s) => !assigned.has(s));
     if (unassigned.length === 0) return groups;
+    if (soloUnassigned) {
+        return [...groups, ...unassigned.map((slot) => [slot])];
+    }
     return [...groups, unassigned];
 }
 
@@ -142,7 +198,7 @@ function resolveNameSlotPartitions(
         if (clauses.length >= 2) {
             for (const clause of clauses) {
                 if (!hasSplitIntent && !MOVEMENT_RE.test(clause)) continue;
-                const mentioned = slotsMentionedInText(clause, nameSlots).filter((s) =>
+                const mentioned = slotsMentionedInTextLoose(clause, nameSlots).filter((s) =>
                     currentMemberSlots.includes(s)
                 );
                 if (mentioned.length === 0) continue;
@@ -156,7 +212,7 @@ function resolveNameSlotPartitions(
                 }
             }
         } else {
-            const mentioned = slotsMentionedInText(raw, nameSlots).filter((s) =>
+            const mentioned = slotsMentionedInTextLoose(raw, nameSlots).filter((s) =>
                 currentMemberSlots.includes(s)
             );
             if (mentioned.length >= 2 && (MOVEMENT_RE.test(raw) || hasSplitIntent)) {
@@ -178,7 +234,17 @@ function resolveNameSlotPartitions(
         }
     }
 
-    if (groupSets.length < 2 && (!hasSplitIntent || groupSets.length === 0)) return null;
+    if (groupSets.length < 2) {
+        if (!hasSplitIntent || groupSets.length === 0) {
+            if (hasSplitIntent && currentMemberSlots.length >= 2) {
+                for (const slot of currentMemberSlots) {
+                    groupSets.push([slot]);
+                }
+            } else {
+                return null;
+            }
+        }
+    }
     return { groupSets, clauseBySlot };
 }
 
@@ -211,7 +277,7 @@ export function inferPartySplitFromMessages(
     if (!draft) return null;
 
     const merged = mergeOverlappingGroups(draft.groupSets);
-    const withUnassigned = mergeUnnamedSlots(merged, currentMemberSlots);
+    const withUnassigned = mergeUnnamedSlots(merged, currentMemberSlots, hasSplitIntent);
     if (withUnassigned.length < 2) return null;
     const allInCurrent = withUnassigned.every((g) =>
         g.every((s) => currentMemberSlots.includes(s))
