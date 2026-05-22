@@ -18,7 +18,11 @@ export default defineConfig({
         }
     },
     test: {
-        include: ['src/**/*.{test,spec}.{js,ts}', 'worker/**/*.{test,spec}.{js,ts}'],
+        include: [
+            'src/**/*.{test,spec}.{js,ts}',
+            'worker/**/*.{test,spec}.{js,ts}',
+            'scripts/**/*.{test,spec}.{js,ts}'
+        ],
         environment: 'node'
     }
 });

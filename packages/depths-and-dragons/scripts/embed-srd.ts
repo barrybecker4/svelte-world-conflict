@@ -25,16 +25,19 @@ interface NdjsonRow {
     metadata: { source: string; section: string; text: string };
 }
 
-function accountId(): string {
+function resolveAccountId(): string {
     const id = process.env.CLOUDFLARE_ACCOUNT_ID ?? process.env.CF_ACCOUNT_ID;
     if (id) return id;
-    const out = execSync('npx wrangler whoami', { encoding: 'utf8', cwd: join(__dirname, '../../..') });
+    const out = execSync('npx wrangler whoami', {
+        encoding: 'utf8',
+        cwd: join(__dirname, '../../..')
+    });
     const m = out.match(/[a-f0-9]{32}/);
-    if (m) return m[0];
-    throw new Error('Set CLOUDFLARE_ACCOUNT_ID or run wrangler login');
+    if (!m) throw new Error('Set CLOUDFLARE_ACCOUNT_ID or run wrangler login');
+    return m[0];
 }
 
-function apiToken(): string {
+function resolveApiToken(): string {
     const t =
         process.env.CLOUDFLARE_API_TOKEN ??
         process.env.CF_API_TOKEN ??
@@ -47,26 +50,44 @@ function apiToken(): string {
     return t;
 }
 
-async function embedBatch(texts: string[]): Promise<number[][]> {
-    const account = accountId();
-    const res = await fetch(
-        `https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/${EMBED_MODEL}`,
-        {
-            method: 'POST',
-            headers: {
-                Authorization: `Bearer ${apiToken()}`,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ text: texts })
+interface EmbedClient {
+    embed(texts: string[]): Promise<number[][]>;
+}
+
+function createEmbedClient(): EmbedClient {
+    const account = resolveAccountId();
+    const token = resolveApiToken();
+    const url = `https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/${EMBED_MODEL}`;
+    return {
+        async embed(texts) {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ text: texts })
+            });
+            if (!res.ok) {
+                const body = await res.text();
+                throw new Error(`Workers AI embed failed (${res.status}): ${body}`);
+            }
+            const json = (await res.json()) as { result?: { data?: number[][] } };
+            return validateEmbedResponse(json.result?.data, texts.length);
         }
-    );
-    if (!res.ok) {
-        const body = await res.text();
-        throw new Error(`Workers AI embed failed (${res.status}): ${body}`);
-    }
-    const json = (await res.json()) as { result?: { data?: number[][] }; success?: boolean };
-    const data = json.result?.data;
+    };
+}
+
+function validateEmbedResponse(
+    data: number[][] | undefined,
+    expectedCount: number
+): number[][] {
     if (!data?.length) throw new Error('Workers AI returned no embeddings');
+    if (data.length !== expectedCount) {
+        throw new Error(
+            `Workers AI returned ${data.length} vectors for ${expectedCount} inputs`
+        );
+    }
     for (const vec of data) {
         if (vec.length !== EXPECTED_DIMS) {
             throw new Error(`Expected ${EXPECTED_DIMS} dimensions, got ${vec.length}`);
@@ -75,29 +96,34 @@ async function embedBatch(texts: string[]): Promise<number[][]> {
     return data;
 }
 
-async function main() {
-    const rows: NdjsonRow[] = readFileSync(ndjsonPath, 'utf8')
+function readNdjsonRows(path: string): NdjsonRow[] {
+    return readFileSync(path, 'utf8')
         .trim()
         .split('\n')
         .filter(Boolean)
         .map((line) => JSON.parse(line) as NdjsonRow);
+}
 
-    console.log(`Embedding ${rows.length} chunks with ${EMBED_MODEL}...`);
+function writeNdjsonRows(path: string, rows: NdjsonRow[]): void {
+    writeFileSync(path, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
+}
 
+async function embedAllRows(rows: NdjsonRow[], client: EmbedClient): Promise<void> {
     for (let i = 0; i < rows.length; i += BATCH_SIZE) {
         const batch = rows.slice(i, i + BATCH_SIZE);
-        const texts = batch.map((r) => r.metadata.text);
-        const vectors = await embedBatch(texts);
+        const vectors = await client.embed(batch.map((r) => r.metadata.text));
         for (let j = 0; j < batch.length; j++) {
-            batch[j].values = vectors[j];
+            batch[j]!.values = vectors[j]!;
         }
         console.log(`  ${Math.min(i + BATCH_SIZE, rows.length)} / ${rows.length}`);
     }
+}
 
-    writeFileSync(
-        ndjsonPath,
-        rows.map((r) => JSON.stringify(r)).join('\n') + '\n'
-    );
+async function main() {
+    const rows = readNdjsonRows(ndjsonPath);
+    console.log(`Embedding ${rows.length} chunks with ${EMBED_MODEL}...`);
+    await embedAllRows(rows, createEmbedClient());
+    writeNdjsonRows(ndjsonPath, rows);
     console.log(`Wrote ${ndjsonPath} with ${EXPECTED_DIMS}-dim vectors`);
 }
 

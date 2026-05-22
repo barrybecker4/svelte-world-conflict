@@ -8,67 +8,43 @@
 import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { chunkText, type SrdChunk } from './lib/chunkText';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');
-const rawDir = join(root, 'src/lib/data/srd/raw');
+const samplePath = join(root, 'src/lib/data/srd/raw/sample.md');
 const chunksPath = join(root, 'src/lib/data/srd/chunks.json');
 const ndjsonPath = join(__dirname, 'srd-vectorize.ndjson');
 
-interface Chunk {
-    id: string;
-    source: string;
-    section: string;
-    text: string;
-}
-
-function loadRawText(): string {
-    const sample = join(rawDir, 'sample.md');
-    if (existsSync(sample)) return readFileSync(sample, 'utf8');
-    return readFileSync(chunksPath, 'utf8');
-}
-
-function chunkText(text: string, source: string): Chunk[] {
-    const paragraphs = text.split(/\n\n+/).filter((p) => p.trim().length > 40);
-    const chunks: Chunk[] = [];
-    let i = 0;
-    for (const p of paragraphs) {
-        chunks.push({
-            id: `srd-chunk-${i++}`,
-            source,
-            section: p.slice(0, 60).replace(/\n/g, ' '),
-            text: p.trim().slice(0, 2000)
-        });
+function loadOrBuildChunks(): SrdChunk[] {
+    if (existsSync(samplePath)) {
+        const next = chunkText(readFileSync(samplePath, 'utf8'), 'SRD');
+        writeFileSync(chunksPath, JSON.stringify(next, null, 4));
+        console.log(`Wrote ${next.length} chunks to chunks.json (from sample.md)`);
+        return next;
     }
-    return chunks;
+    if (!existsSync(chunksPath)) {
+        throw new Error(`No SRD source found: ${samplePath} or ${chunksPath} must exist`);
+    }
+    const existing = JSON.parse(readFileSync(chunksPath, 'utf8')) as SrdChunk[];
+    console.log(`Using existing ${existing.length} chunks from chunks.json`);
+    return existing;
 }
 
-function main() {
-    let chunks: Chunk[];
-    if (existsSync(chunksPath) && !existsSync(join(rawDir, 'sample.md'))) {
-        chunks = JSON.parse(readFileSync(chunksPath, 'utf8'));
-        console.log(`Using existing ${chunks.length} chunks from chunks.json`);
-    } else {
-        const raw = existsSync(join(rawDir, 'sample.md'))
-            ? readFileSync(join(rawDir, 'sample.md'), 'utf8')
-            : '';
-        chunks =
-            raw.length > 0
-                ? chunkText(raw, 'SRD')
-                : (JSON.parse(readFileSync(chunksPath, 'utf8')) as Chunk[]);
-        writeFileSync(chunksPath, JSON.stringify(chunks, null, 4));
-        console.log(`Wrote ${chunks.length} chunks to chunks.json`);
-    }
+function toNdjsonLine(c: SrdChunk): string {
+    return JSON.stringify({
+        id: c.id,
+        values: [] as number[],
+        metadata: { source: c.source, section: c.section, text: c.text }
+    });
+}
 
-    const lines = chunks.map((c) =>
-        JSON.stringify({
-            id: c.id,
-            values: [],
-            metadata: { source: c.source, section: c.section, text: c.text }
-        })
+function main(): void {
+    const chunks = loadOrBuildChunks();
+    writeFileSync(ndjsonPath, chunks.map(toNdjsonLine).join('\n'));
+    console.log(
+        `Wrote ${chunks.length} lines to srd-vectorize.ndjson (run npm run embed:srd before vectorize insert)`
     );
-    writeFileSync(ndjsonPath, lines.join('\n'));
-    console.log(`Wrote ${lines.length} lines to srd-vectorize.ndjson (run npm run embed:srd before vectorize insert)`);
 }
 
 main();
