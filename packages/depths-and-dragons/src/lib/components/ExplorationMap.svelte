@@ -12,8 +12,18 @@
         paintTileMap,
         TILE_PX
     } from '$lib/game/map/mapTileRender';
-    import { computeMapViewportTransform, screenToTileCoords } from '$lib/game/map/mapViewport';
+    import {
+        computeFitScale,
+        computeMapViewportTransform,
+        displayedMapAspectRatio,
+        screenToTileCoords
+    } from '$lib/game/map/mapViewport';
     import { Button } from 'shared-ui';
+    import {
+        buildLocationLabels,
+        buildOccupantsByLocation,
+        spreadPlayerMarkersByLocation
+    } from './explorationMapView';
 
     interface Props {
         game: GameRecord;
@@ -25,6 +35,8 @@
     const ZOOM_MIN = 0.5;
     const ZOOM_MAX = 4;
     const ZOOM_STEP = 1.25;
+    /** Cap the map viewport's height to its width so it never grows taller than the scene image. */
+    const MIN_DISPLAY_ASPECT = 1;
 
     let scale = $state(1);
     let panX = $state(0);
@@ -52,26 +64,12 @@
 
     const mapPixelW = $derived((tileBounds.maxX - tileBounds.minX) * TILE_PX);
     const mapPixelH = $derived((tileBounds.maxY - tileBounds.minY) * TILE_PX);
+    const displayAspect = $derived(displayedMapAspectRatio(mapPixelW, mapPixelH, MIN_DISPLAY_ASPECT));
 
-    const locationLabels = $derived.by(() => {
-        const labels = new Map<string, string>();
-        if (!view) return labels;
-        for (const loc of view.locations) {
-            labels.set(loc.id, loc.label);
-        }
-        return labels;
-    });
-
-    const occupantsByLocation = $derived.by(() => {
-        const byLoc = new Map<string, string[]>();
-        if (!view) return byLoc;
-        for (const p of view.positions) {
-            const list = byLoc.get(p.locationId) ?? [];
-            list.push(p.name);
-            byLoc.set(p.locationId, list);
-        }
-        return byLoc;
-    });
+    const locationLabels = $derived(view ? buildLocationLabels(view.locations) : new Map<string, string>());
+    const occupantsByLocation = $derived(
+        view ? buildOccupantsByLocation(view.positions) : new Map<string, string[]>()
+    );
 
     function resetViewport(): void {
         scale = 1;
@@ -134,7 +132,16 @@
         const rect = mapContainerEl.getBoundingClientRect();
         const cssW = rect.width;
         const cssH = rect.height;
-        const viewport = computeMapViewportTransform(cssW, cssH, mapPixelW, mapPixelH, scale, panX, panY);
+        const fit = computeFitScale(cssW, cssH, mapPixelW, mapPixelH);
+        const viewport = computeMapViewportTransform(
+            cssW,
+            cssH,
+            mapPixelW,
+            mapPixelH,
+            scale * fit,
+            panX,
+            panY
+        );
         const { tx, ty } = screenToTileCoords(
             e.clientX,
             e.clientY,
@@ -154,47 +161,55 @@
         tipY = e.clientY - rect.top + 12;
     }
 
+    function resizeCanvasForDpr(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D): {
+        cssW: number;
+        cssH: number;
+    } {
+        const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+        const cssW = canvas.clientWidth;
+        const cssH = canvas.clientHeight;
+        canvas.width = Math.floor(cssW * dpr);
+        canvas.height = Math.floor(cssH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, cssW, cssH);
+        return { cssW, cssH };
+    }
+
+    function paintWorldLayer(
+        ctx: CanvasRenderingContext2D,
+        v: NonNullable<typeof view>,
+        grid: NonNullable<typeof map>['grid']
+    ): void {
+        if (!grid) return;
+        paintTileMap(ctx, grid, v.visibleTiles, tileBounds, TILE_PX, 0, 0);
+        const spreadMarkers = spreadPlayerMarkersByLocation(v.playerTilePositions, v.positions);
+        paintDoorMarkers(ctx, v.doorMarkers, tileBounds, TILE_PX, 0, 0);
+        paintLandmarkMarkers(ctx, v.landmarkMarkers, tileBounds, TILE_PX, 0, 0);
+        paintCreatureMarkers(ctx, v.creatureMarkers, tileBounds, TILE_PX, 0, 0);
+        paintPlayerMarkers(ctx, spreadMarkers, tileBounds, TILE_PX, 0, 0);
+    }
+
     function drawMap(): void {
         if (!canvasEl || !map?.grid || !view) return;
         const ctx = canvasEl.getContext('2d');
         if (!ctx) return;
 
-        const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
-        const cssW = canvasEl.clientWidth;
-        const cssH = canvasEl.clientHeight;
-        canvasEl.width = Math.floor(cssW * dpr);
-        canvasEl.height = Math.floor(cssH * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, cssW, cssH);
-
-        const viewport = computeMapViewportTransform(cssW, cssH, mapPixelW, mapPixelH, scale, panX, panY);
+        const { cssW, cssH } = resizeCanvasForDpr(canvasEl, ctx);
+        const fit = computeFitScale(cssW, cssH, mapPixelW, mapPixelH);
+        const viewport = computeMapViewportTransform(
+            cssW,
+            cssH,
+            mapPixelW,
+            mapPixelH,
+            scale * fit,
+            panX,
+            panY
+        );
 
         ctx.save();
         ctx.translate(viewport.offsetX, viewport.offsetY);
         ctx.scale(viewport.scale, viewport.scale);
-
-        paintTileMap(ctx, map.grid, view.visibleTiles, tileBounds, TILE_PX, 0, 0);
-
-        const byLocation = new Map<string, typeof view.playerTilePositions>();
-        for (const p of view.playerTilePositions) {
-            const locId = view.positions.find((pos) => pos.slot === p.slot)?.locationId;
-            if (!locId) continue;
-            const list = byLocation.get(locId) ?? [];
-            list.push(p);
-            byLocation.set(locId, list);
-        }
-        const spreadMarkers: typeof view.playerTilePositions = [];
-        for (const [, group] of byLocation) {
-            group.forEach((p, i) => {
-                const spread = (i - (group.length - 1) / 2) * 0.4;
-                spreadMarkers.push({ ...p, x: p.x + spread, y: p.y });
-            });
-        }
-
-        paintDoorMarkers(ctx, view.doorMarkers, tileBounds, TILE_PX, 0, 0);
-        paintLandmarkMarkers(ctx, view.landmarkMarkers, tileBounds, TILE_PX, 0, 0);
-        paintCreatureMarkers(ctx, view.creatureMarkers, tileBounds, TILE_PX, 0, 0);
-        paintPlayerMarkers(ctx, spreadMarkers, tileBounds, TILE_PX, 0, 0);
+        paintWorldLayer(ctx, view, map.grid);
         ctx.restore();
 
         paintCompass(ctx, cssW, cssH);
@@ -247,7 +262,7 @@
                 class="map-viewport relative cursor-grab touch-none overflow-hidden rounded border border-stone-800 bg-[#0c0a09] {dragging
                     ? 'cursor-grabbing'
                     : ''}"
-                style:aspect-ratio="{mapPixelW} / {mapPixelH}"
+                style:aspect-ratio={displayAspect}
                 role="img"
                 aria-label="Exploration map"
                 onwheel={onWheel}

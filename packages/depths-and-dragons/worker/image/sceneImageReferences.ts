@@ -1,6 +1,9 @@
 import type { CharacterSheet, GameRecord, VisualEntity } from '../../src/lib/game/types';
 import { characterPortraitSlug } from '../../src/lib/game/character/characterPortraits';
-import { pcVisualEntityId } from '../../src/lib/game/character/characterPortraitAppearance';
+import {
+    appearanceLabelForSheet,
+    pcVisualEntityId
+} from '../../src/lib/game/character/characterPortraitAppearance';
 import { entityMatchesPrompt } from '../../src/lib/game/visual/visualRegistry';
 import type { DndWorkerEnv } from '../env';
 import { dndWarn } from '../dndLog';
@@ -16,6 +19,8 @@ export type SceneReferenceSource = 'portrait' | 'scene';
 export interface SceneImageReference {
     entityId: string;
     label: string;
+    /** Short textual description (e.g. "Male Dragonborn Fighter") to reinforce the reference image. */
+    description: string;
     blob: Blob;
     source: SceneReferenceSource;
 }
@@ -145,6 +150,7 @@ async function tryAddReferenceFromUrl(
         refs.push({
             entityId: candidate.entityId,
             label: candidate.label,
+            description: candidate.description,
             blob,
             source: candidate.source
         });
@@ -169,6 +175,7 @@ async function tryAddPcReference(
 ): Promise<boolean> {
     const slug = pcPortraitSlug(sheet);
     const entityId = pcVisualEntityId(sheet.ownerSlot);
+    const description = appearanceLabelForSheet(sheet.race, sheet.class, sheet.gender);
     if (!slug) {
         dndWarn(gameId, 'scene_ref_no_pc_slug', {
             slot: sheet.ownerSlot,
@@ -184,6 +191,7 @@ async function tryAddPcReference(
         refs.push({
             entityId,
             label: sheet.name,
+            description,
             blob,
             source: 'portrait'
         });
@@ -202,6 +210,7 @@ async function tryAddPcReference(
     return tryAddReferenceFromUrl(gameId, refs, {
         entityId,
         label: sheet.name,
+        description,
         source: 'scene',
         url: sceneUrl
     });
@@ -231,6 +240,7 @@ export async function collectSceneReferences(
         await tryAddReferenceFromUrl(gameId, refs, {
             entityId: entity.id,
             label: entity.label,
+            description: entity.appearance?.trim() || entity.label,
             source: 'scene',
             url
         });

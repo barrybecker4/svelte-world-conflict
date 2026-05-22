@@ -82,23 +82,42 @@ describe('buildSceneImagePrompt', () => {
         expect(prompt).not.toContain('Massive crimson wyrm');
     });
 
-    it('uses reference index lines and omits redundant PC appearance text', () => {
+    it('uses reference index lines and includes species/race info from description', () => {
         const game = minimalGame();
         const pcId = pcVisualEntityId(0);
         const refs = [
             {
                 entityId: pcId,
                 label: 'Barry',
+                description: 'Male Dwarf Fighter',
                 blob: new Blob(),
                 source: 'portrait' as const
             }
         ];
         const prompt = buildSceneImagePrompt(game, 'Combat on the bridge', [0], refs);
-        expect(prompt).toContain('The person in image 0 is Barry');
+        expect(prompt).toContain('Image 0');
+        expect(prompt).toContain('Barry');
+        expect(prompt).toContain('Male Dwarf Fighter');
         expect(prompt).toContain('input_image_0');
         expect(prompt).toContain('Scene composition only');
         expect(prompt).toContain('Combat on the bridge');
-        expect(prompt).not.toContain('Stocky dwarf');
+        // The dragonborn note is part of the standing reference-binding guidance.
+        expect(prompt).toContain('dragonborn');
+    });
+
+    it('falls back to the label when a reference has no description', () => {
+        const game = minimalGame();
+        const refs = [
+            {
+                entityId: 'pc-0',
+                label: 'Barry',
+                description: '',
+                blob: new Blob(),
+                source: 'portrait' as const
+            }
+        ];
+        const prompt = buildSceneImagePrompt(game, 'Combat', [0], refs);
+        expect(prompt).toContain('shows Barry;');
     });
 
     it('always includes present PC locked appearance even when DM prompt omits PC name', () => {

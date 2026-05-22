@@ -3,6 +3,12 @@
     import type { ChatMessage, Player } from '$lib/game/types';
     import { formatNarrativeModelLabel } from '$lib/game/display/modelLabel';
     import { stripImageTagsForDisplay } from '$lib/game/display/stripImageTags';
+    import {
+        chatAuthorLabel,
+        chatAuthorSuffix,
+        displayMessageText,
+        visibleChatMessages
+    } from '$lib/game/display/chatPanelDisplay';
 
     interface Props {
         messages: ChatMessage[];
@@ -32,50 +38,13 @@
         draft = '';
     }
 
-    function playerName(slot: number): string {
-        const name = players.find((p) => p.slotIndex === slot)?.name.trim();
-        return name || `Player ${slot}`;
-    }
-
-    function labelAuthor(m: ChatMessage): string {
-        if (m.authorSlot === 'DM') return 'Game Master';
-        return playerName(m.authorSlot);
-    }
-
-    function chatKindLabel(kind: ChatMessage['kind']): string {
-        if (kind === 'ooc') return 'OOC Ask';
-        return kind;
-    }
-
-    function labelSuffix(m: ChatMessage): string | null {
-        if (m.authorSlot === 'DM') {
-            if (m.kind === 'system') {
-                const model = m.model ?? dmModel;
-                return model ? formatNarrativeModelLabel(model) : null;
-            }
-            if (m.kind !== 'speech') return chatKindLabel(m.kind);
-            return null;
-        }
-        if (m.kind !== 'speech') return chatKindLabel(m.kind);
-        return null;
-    }
-
     const streamingModelLabel = $derived(
         dmModel ? formatNarrativeModelLabel(dmModel) : null
     );
 
     const displayStreamingText = $derived(stripImageTagsForDisplay(streamingText));
 
-    function displayMessageText(m: ChatMessage): string {
-        if (m.authorSlot === 'DM') return stripImageTagsForDisplay(m.text);
-        return m.text;
-    }
-
-    const visibleMessages = $derived(
-        messages.filter(
-            (m) => m.authorSlot !== 'DM' || displayMessageText(m).trim().length > 0
-        )
-    );
+    const visibleMessages = $derived(visibleChatMessages(messages));
 
     let logEl = $state<HTMLDivElement | undefined>();
 
@@ -95,9 +64,9 @@
         role="log"
     >
         {#each visibleMessages as m (m.id)}
-            {@const suffix = labelSuffix(m)}
+            {@const suffix = chatAuthorSuffix(m, dmModel)}
             <div class={m.authorSlot === 'DM' ? 'text-amber-200/90' : 'text-stone-200'}>
-                <span class="font-medium text-stone-400">{labelAuthor(m)}</span>
+                <span class="font-medium text-stone-400">{chatAuthorLabel(m, players)}</span>
                 {#if suffix}
                     <span class="text-xs text-stone-500"> ({suffix})</span>
                 {/if}

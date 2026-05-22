@@ -1,6 +1,8 @@
 <script lang="ts">
     import { portal } from '$lib/actions/portal';
     import { characterPortraitUrlsFromSheet } from '$lib/game/character/characterPortraits';
+    import { characterInitials } from '$lib/game/character/characterInitials';
+    import { positionPortraitPreview } from '$lib/game/character/portraitPreviewPosition';
 
     interface Props {
         race: string;
@@ -27,15 +29,7 @@
     const PREVIEW_HEIGHT = 500;
     const GAP = 8;
 
-    const initials = $derived(
-        characterName
-            .trim()
-            .split(/\s+/)
-            .map((w) => w[0])
-            .join('')
-            .slice(0, 2)
-            .toUpperCase() || '?'
-    );
+    const initials = $derived(characterInitials(characterName));
 
     function onFaceError() {
         faceFailed = true;
@@ -44,11 +38,13 @@
     function updatePreviewPosition() {
         if (!anchorEl) return;
         const r = anchorEl.getBoundingClientRect();
-        let left = r.left - PREVIEW_WIDTH - GAP;
-        let top = r.top + r.height / 2 - PREVIEW_HEIGHT / 2;
-        left = Math.max(GAP, left);
-        top = Math.max(GAP, Math.min(top, window.innerHeight - PREVIEW_HEIGHT - GAP));
-        previewStyle = `left:${left}px;top:${top}px`;
+        const pos = positionPortraitPreview(
+            { left: r.left, top: r.top, height: r.height },
+            { width: PREVIEW_WIDTH, height: PREVIEW_HEIGHT },
+            { height: window.innerHeight },
+            GAP
+        );
+        previewStyle = `left:${pos.left}px;top:${pos.top}px`;
     }
 
     function onPointerEnter() {
