@@ -128,6 +128,7 @@ export const eventDeltaSchema = z.object({
 export const objectiveUpdateSchema = z.object({
     primaryComplete: z.boolean().optional(),
     subquestComplete: z.string().optional(),
+    objectiveReveal: z.string().optional(),
     scenarioFailed: z.boolean().optional(),
     failureConditionId: z.string().optional()
 });

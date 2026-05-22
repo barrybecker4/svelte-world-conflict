@@ -199,6 +199,13 @@ describe('bookkeeping', () => {
         expect(diff?.objectiveUpdate?.subquestComplete).toBe('belaks-journal');
     });
 
+    it('parses objectiveReveal in objectiveUpdate', () => {
+        const diff = parseBookkeepingDiff({
+            objectiveUpdate: { objectiveReveal: 'reclaim-forge' }
+        });
+        expect(diff?.objectiveUpdate?.objectiveReveal).toBe('reclaim-forge');
+    });
+
     it('applies language and feature deltas', () => {
         const game = minimalGame();
         const diff = parseBookkeepingDiff({

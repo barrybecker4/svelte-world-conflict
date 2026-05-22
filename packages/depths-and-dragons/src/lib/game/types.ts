@@ -150,6 +150,7 @@ export interface Scenario {
 export interface ScenarioObjectiveProgress {
     primaryComplete: boolean;
     subquestsComplete: string[];
+    revealedObjectiveIds: string[];
     outcome?: 'success' | 'failure';
     epilogueDelivered?: boolean;
 }
