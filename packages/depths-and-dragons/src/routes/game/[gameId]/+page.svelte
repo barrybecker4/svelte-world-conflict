@@ -96,6 +96,7 @@
     let presenceHeartbeatId: ReturnType<typeof setInterval> | null = null;
     let dmWatchdogId: ReturnType<typeof setInterval> | null = null;
     let presenceReleased = false;
+    let slotClaimInFlight = false;
 
     function resetDmUi(): void {
         dmPhase = 'idle';
@@ -461,6 +462,20 @@
     }
 
     async function completeSlotClaim(
+        slotIndex: number,
+        claimId: string,
+        sourceGame?: GameRecord
+    ): Promise<void> {
+        if (slotClaimInFlight) return;
+        slotClaimInFlight = true;
+        try {
+            await finishSlotClaim(slotIndex, claimId, sourceGame);
+        } finally {
+            slotClaimInFlight = false;
+        }
+    }
+
+    async function finishSlotClaim(
         slotIndex: number,
         claimId: string,
         sourceGame?: GameRecord

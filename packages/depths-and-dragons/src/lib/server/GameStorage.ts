@@ -89,7 +89,7 @@ export class GameStorage {
     async saveGameWithRetry(
         gameId: string,
         mutate: (game: GameRecord) => void,
-        maxAttempts = 3
+        maxAttempts = 5
     ): Promise<GameRecord> {
         let lastError: unknown;
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
@@ -143,7 +143,7 @@ export class GameStorage {
             return;
         }
 
-        await this.kv.put(key, game);
+        // Persist to shared state before KV so a version conflict does not leave KV ahead of remote.
         try {
             await this.remote.saveGame(game.gameId, game, expectedLastUpdateAt);
         } catch (error) {
@@ -161,6 +161,7 @@ export class GameStorage {
                 logger.warn(`[GameStorage] remote save failed for ${game.gameId}; game is in DND_KV:`, error);
             }
         }
+        await this.kv.put(key, game);
         await this.syncOpenGamesList(game);
         await this.recordStatsAfterSave(game, statusBefore);
     }
