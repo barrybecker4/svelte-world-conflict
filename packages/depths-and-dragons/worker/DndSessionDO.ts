@@ -825,7 +825,7 @@ export class DndSessionDO {
             if (useConsistent) {
                 assignSceneReferenceUrlsAfterScene(game, prompt, presentSlots, url);
             }
-            game.dnd.pendingImage = { prompt, status: 'ready', url };
+            game.dnd.pendingImage = { prompt, status: 'ready', url, threadId };
             try {
                 await saveGameWithRetry(this.env, game);
                 this.rememberGame(game);
@@ -841,7 +841,7 @@ export class DndSessionDO {
         } catch (e) {
             const message = e instanceof Error ? e.message : 'Scene image generation failed';
             dndError(gameId, 'scene_image_failed', message);
-            game.dnd.pendingImage = { prompt, status: 'failed' };
+            game.dnd.pendingImage = { prompt, status: 'failed', threadId };
             this.broadcastToThread(gameId, threadId, { type: 'sceneImageError', message }, game);
         }
     }

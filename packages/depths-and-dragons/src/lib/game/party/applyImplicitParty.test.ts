@@ -3,12 +3,12 @@ import type { CharacterSheet, ChatMessage, GameRecord } from '../types';
 import { applyImplicitPartyFromPlayerBatch } from './applyImplicitParty';
 import { createUnifiedPartyLayout } from './partyLayout';
 
-const sheets: Record<string, CharacterSheet> = {
-    '0': {
-        id: 's0',
-        ownerSlot: 0,
-        name: 'Barry',
-        class: 'Druid',
+function sheet(slot: number, name: string, cls = 'Druid'): CharacterSheet {
+    return {
+        id: `s${slot}`,
+        ownerSlot: slot,
+        name,
+        class: cls,
         race: 'Human',
         gender: 'Male',
         level: 1,
@@ -26,30 +26,12 @@ const sheets: Record<string, CharacterSheet> = {
         xp: 0,
         gold: 0,
         notes: ''
-    },
-    '1': {
-        id: 's1',
-        ownerSlot: 1,
-        name: 'Withers',
-        class: 'Wizard',
-        race: 'Elf',
-        gender: 'Male',
-        level: 1,
-        hp: { current: 8, max: 8 },
-        ac: 11,
-        abilities: { STR: 8, DEX: 10, CON: 10, INT: 14, WIS: 10, CHA: 10 },
-        savingThrows: [],
-        skills: [],
-        inventory: [],
-        spells: [],
-        spellSlots: { byLevel: {} },
-        languages: ['Common'],
-        features: [],
-        conditions: [],
-        xp: 0,
-        gold: 0,
-        notes: ''
-    }
+    };
+}
+
+const sheets: Record<string, CharacterSheet> = {
+    '0': sheet(0, 'Barry', 'Druid'),
+    '1': sheet(1, 'Withers', 'Wizard')
 };
 
 function gameWithParty(): GameRecord {
@@ -67,6 +49,35 @@ function gameWithParty(): GameRecord {
             sheets,
             log: { compressedSummary: '', recentEvents: [] },
             party: createUnifiedPartyLayout([0, 1]),
+            chatTail: []
+        },
+        createdAt: Date.now()
+    };
+}
+
+function gameWithFourPlayerParty(): GameRecord {
+    const fourSheets: Record<string, CharacterSheet> = {
+        '0': sheet(0, 'Barry'),
+        '1': sheet(1, 'Svedlana'),
+        '2': sheet(2, 'Blob'),
+        '3': sheet(3, 'Fifi')
+    };
+    return {
+        gameId: 'split-test-4p',
+        status: 'ACTIVE',
+        hostSlotIndex: 0,
+        maxPlayers: 4,
+        players: [
+            { slotIndex: 0, name: 'P0', color: '#f00' },
+            { slotIndex: 1, name: 'P1', color: '#0f0' },
+            { slotIndex: 2, name: 'P2', color: '#00f' },
+            { slotIndex: 3, name: 'P3', color: '#ff0' }
+        ],
+        dnd: {
+            scenarioId: 'sunless-citadel',
+            sheets: fourSheets,
+            log: { compressedSummary: '', recentEvents: [] },
+            party: createUnifiedPartyLayout([0, 1, 2, 3]),
             chatTail: []
         },
         createdAt: Date.now()
@@ -100,6 +111,80 @@ describe('applyImplicitPartyFromPlayerBatch', () => {
             expect(g.visibleThreadIds).toEqual([g.threadId]);
         }
         expect(result.followUpTurns).toHaveLength(2);
+    });
+
+    it('splits 4-player party into two pairs from "splits up" + pair descriptions', () => {
+        const game = gameWithFourPlayerParty();
+        const batch = [
+            action(
+                0,
+                'The party splits up. Barry and Svedlana cross the bridge. Blob and fifi go back to the stone stairs that we originally descended.'
+            )
+        ];
+        const result = applyImplicitPartyFromPlayerBatch(game, batch);
+
+        expect(result.changed).toBe(true);
+        expect(result.split).not.toBeNull();
+        expect(game.dnd.party!.groups).toHaveLength(2);
+
+        const partitions = game.dnd.party!.groups
+            .map((g) => [...g.memberSlots].sort((a, b) => a - b))
+            .sort((a, b) => a[0]! - b[0]!);
+        expect(partitions).toEqual([
+            [0, 1],
+            [2, 3]
+        ]);
+
+        const threads = game.dnd.party!.groups.map((g) => g.threadId);
+        expect(new Set(threads).size).toBe(2);
+        for (const g of game.dnd.party!.groups) {
+            expect(g.visibleThreadIds).toEqual([g.threadId]);
+        }
+        expect(result.followUpTurns).toHaveLength(2);
+
+        const groupForSlot = (slot: number) =>
+            game.dnd.party!.groups.find((g) => g.memberSlots.includes(slot))!;
+        const bridgeGroupThread = groupForSlot(0).threadId;
+        const stairsGroupThread = groupForSlot(2).threadId;
+        expect(bridgeGroupThread).not.toBe(stairsGroupThread);
+
+        const bridgeTurn = result.followUpTurns.find((t) => t.threadId === bridgeGroupThread)!;
+        const stairsTurn = result.followUpTurns.find((t) => t.threadId === stairsGroupThread)!;
+        expect(bridgeTurn.messages[0]!.text).toMatch(/cross the bridge/i);
+        expect(stairsTurn.messages[0]!.text).toMatch(/stone stairs/i);
+    });
+
+    it('splits "A and B go X, leaving C and D behind" into exactly two pairs (not four solos)', () => {
+        const game = gameWithFourPlayerParty();
+        const batch = [
+            action(
+                3,
+                'Blob and fifi go deeper into the thicket, leaving Barry and Svedlana far behind'
+            )
+        ];
+        const result = applyImplicitPartyFromPlayerBatch(game, batch);
+
+        expect(result.changed).toBe(true);
+        expect(game.dnd.party!.groups).toHaveLength(2);
+
+        const partitions = game.dnd.party!.groups
+            .map((g) => [...g.memberSlots].sort((a, b) => a - b))
+            .sort((a, b) => a[0]! - b[0]!);
+        expect(partitions).toEqual([
+            [0, 1], // Barry + Svedlana
+            [2, 3]  // Blob + Fifi
+        ]);
+
+        expect(result.followUpTurns).toHaveLength(2);
+    });
+
+    it('does NOT split when all four players are described moving together in one clause', () => {
+        const game = gameWithFourPlayerParty();
+        const result = applyImplicitPartyFromPlayerBatch(game, [
+            action(0, 'Blob, Fifi, Barry, and Svedlana all head north toward the dungeon')
+        ]);
+        expect(result.changed).toBe(false);
+        expect(game.dnd.party!.groups).toHaveLength(1);
     });
 
     it('regroups and widens visibleThreadIds', () => {

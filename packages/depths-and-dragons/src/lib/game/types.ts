@@ -190,6 +190,8 @@ export interface PendingImage {
     prompt: string;
     status: 'pending' | 'ready' | 'failed';
     url?: string;
+    /** Thread that generated this image. Used to filter the image per-slot. */
+    threadId?: string;
 }
 
 export interface VisualEntity {

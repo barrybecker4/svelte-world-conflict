@@ -13,11 +13,25 @@ export interface InferredPartySplit {
     clauseBySlot: Map<number, string>;
 }
 
+// Note on "leaving": English drops the trailing 'e' before '-ing', so the correct
+// pattern is leav(?:e(?:s)?|ing) — NOT leave(?:s|ing)? which would match "leaveing".
 const MOVEMENT_RE =
-    /\b(go(?:es|ing)?|head(?:s|ing)?|walk(?:s|ing)?|run(?:s|ning)?|scout(?:s|ing)?|investigate(?:s|ing)?|check(?:s|ing)?|take(?:s|ing)?|enter(?:s|ing)?|proceed(?:s|ing)?|travel(?:s|ling)?|explore(?:s|ing)?|sneak(?:s|ing)?|move(?:s|ing)?|split(?:s|ting)?|wait(?:s|ing)?)\b/i;
+    /\b(go(?:es|ing)?|head(?:s|ing)?|walk(?:s|ing)?|run(?:s|ning)?|scout(?:s|ing)?|investigate(?:s|ing)?|check(?:s|ing)?|take(?:s|ing)?|enter(?:s|ing)?|proceed(?:s|ing)?|travel(?:s|ling)?|explore(?:s|ing)?|sneak(?:s|ing)?|move(?:s|ing)?|split(?:s|ting)?|wait(?:s|ing)?|cross(?:es|ed|ing)?|climb(?:s|ed|ing)?|descend(?:s|ed|ing)?|ascend(?:s|ed|ing)?|return(?:s|ed|ing)?|retreat(?:s|ed|ing)?|approach(?:es|ed|ing)?|follow(?:s|ed|ing)?|leav(?:e(?:s)?|ing)|left|exit(?:s|ed|ing)?|depart(?:s|ed|ing)?|jump(?:s|ed|ing)?|dash(?:es|ed|ing)?|swim(?:s|ming)?|fled|flee(?:s|ing)?)\b/i;
 
+/**
+ * Explicit signals that the player intends to split the party into groups.
+ * When present, we relax the per-clause movement-verb requirement so clauses
+ * that merely name characters (e.g. "Barry guards the door") still count as
+ * group declarations.
+ */
+const SPLIT_INTENT_RE =
+    /\b(splits?\s+(?:up|apart|into|the\s+party)|splitting\s+(?:up|apart|into|the\s+party)|parts?\s+ways|parted\s+ways|divides?\s+(?:into|up|the\s+party)|dividing\s+(?:into|up|the\s+party)|go(?:es|ing)?\s+(?:our|their|separate)\s+(?:separate\s+)?ways|break(?:s|ing)?\s+(?:into|up\s+into))\b/i;
+
+// Deliberately conservative: only match unambiguous "we reunite" phrases.
+// Removed "wait here/at/for" (too broad — "I wait for the innkeeper" would fire it)
+// and "meet up/again" (too broad — "meet up with the merchant" would fire it).
 const REGROUP_RE =
-    /\b(regroup(?:s|ed|ing)?|reunite(?:s|d|ing)?|rejoin(?:s|ed|ing)?|meet(?:s|ing)?\s+(?:back|up|again)|wait(?:s|ing)?\s+(?:here|at|for)|rendezvous|come\s+back\s+together|gather(?:s|ed|ing)?\s+(?:here|again)|return(?:s|ed|ing)?\s+to\s+(?:the\s+)?(?:split|fork|meeting))\b/i;
+    /\b(regroup(?:s|ed|ing)?|reunite(?:s|d|ing)?|rejoin(?:s|ed|ing)?|meet(?:s|ing)?\s+back|rendezvous|come\s+back\s+together|gather(?:s|ed|ing)?\s+(?:here|again)|return(?:s|ed|ing)?\s+to\s+(?:the\s+)?(?:split|fork|meeting\s+point))\b/i;
 
 function escapeRegExp(s: string): string {
     return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -50,11 +64,30 @@ function normalizeClause(s: string): string {
     return s.replace(/\s+/g, ' ').trim();
 }
 
-function splitIntoClauses(text: string): string[] {
-    const parts = text
+/**
+ * Split text into clauses. When nameSlots is provided, also splits on
+ * ", leaving " and ", Name" comma patterns (e.g. "A and B go east, leaving C and D behind"
+ * or "A and B go east, C and D go west").
+ */
+function splitIntoClauses(text: string, nameSlots?: NameSlot[]): string[] {
+    let parts = text
         .split(/\s+while\s+|\s*;\s*|\.\s+(?=[A-Z(])/i)
         .map(normalizeClause)
         .filter((p) => p.length > 0);
+
+    if (nameSlots && nameSlots.length > 0) {
+        const namePattern = nameSlots.map((ns) => escapeRegExp(ns.name)).join('|');
+        // Split on ", leaving" or ", Name" — catches "A and B go north, leaving C and D behind"
+        // and "A and B go north, C and D go south". Uses lookahead so the token stays in place.
+        const commaSplitRe = new RegExp(`,\\s+(?=leaving\\b|(?:${namePattern})\\b)`, 'i');
+        parts = parts.flatMap((p) =>
+            p
+                .split(commaSplitRe)
+                .map(normalizeClause)
+                .filter((s) => s.length > 0)
+        );
+    }
+
     return parts.length > 0 ? parts : [normalizeClause(text)];
 }
 
@@ -82,7 +115,8 @@ export function inferPartySplitFromMessages(
     if (nameSlots.length < 2) return null;
 
     const combined = texts.join(' ');
-    if (!MOVEMENT_RE.test(combined)) return null;
+    const hasSplitIntent = SPLIT_INTENT_RE.test(combined);
+    if (!MOVEMENT_RE.test(combined) && !hasSplitIntent) return null;
 
     const clauseBySlot = new Map<number, string>();
     const groupSets: number[][] = [];
@@ -91,11 +125,11 @@ export function inferPartySplitFromMessages(
         if (authorSlot != null) {
             raw = resolveIAndParenthetical(raw, authorSlot, nameSlots);
         }
-        const clauses = splitIntoClauses(raw);
+        const clauses = splitIntoClauses(raw, nameSlots);
 
         if (clauses.length >= 2) {
             for (const clause of clauses) {
-                if (!MOVEMENT_RE.test(clause)) continue;
+                if (!hasSplitIntent && !MOVEMENT_RE.test(clause)) continue;
                 const mentioned = slotsMentionedInText(clause, nameSlots).filter((s) =>
                     currentMemberSlots.includes(s)
                 );
@@ -110,16 +144,31 @@ export function inferPartySplitFromMessages(
                 }
             }
         } else {
+            // Single clause: only infer a split if there is explicit split intent.
+            // Without it, multiple names in one motion clause most likely means they
+            // are all going to the same place together — treat them as one group so
+            // we don't accidentally fragment the party.
             const mentioned = slotsMentionedInText(raw, nameSlots).filter((s) =>
                 currentMemberSlots.includes(s)
             );
-            if (mentioned.length >= 2 && MOVEMENT_RE.test(raw)) {
-                for (const slot of mentioned) {
-                    const soloClause =
-                        clauseBySlot.get(slot) ??
-                        `${nameSlots.find((n) => n.slot === slot)?.name ?? 'They'} — ${raw}`;
-                    clauseBySlot.set(slot, soloClause);
-                    groupSets.push([slot]);
+            if (mentioned.length >= 2 && (MOVEMENT_RE.test(raw) || hasSplitIntent)) {
+                if (hasSplitIntent) {
+                    // Explicit split signal — treat each mentioned person separately.
+                    for (const slot of mentioned) {
+                        const soloClause =
+                            clauseBySlot.get(slot) ??
+                            `${nameSlots.find((n) => n.slot === slot)?.name ?? 'They'} — ${raw}`;
+                        clauseBySlot.set(slot, soloClause);
+                        groupSets.push([slot]);
+                    }
+                } else {
+                    // No explicit split — group all mentioned people together.
+                    // The unassigned logic below will collect anyone not mentioned into their
+                    // own group, giving a clean 2-group split.
+                    for (const slot of mentioned) {
+                        clauseBySlot.set(slot, raw);
+                    }
+                    groupSets.push([...mentioned].sort((a, b) => a - b));
                 }
             }
         }

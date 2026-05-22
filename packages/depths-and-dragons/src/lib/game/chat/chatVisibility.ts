@@ -18,11 +18,20 @@ export function visibleChatForSlot(game: GameRecord, slot: number): ChatMessage[
 }
 
 export function filterGameRecordForSlot(game: GameRecord, slot: number): GameRecord {
+    const visibleThreadIds = new Set(visibleThreadIdsForGame(game, slot));
+    // Only expose the pending image if it belongs to a thread this slot can see.
+    // When there is no threadId on the image (pre-split game or unified party) everyone sees it.
+    const pendingImage =
+        !game.dnd.pendingImage?.threadId ||
+        visibleThreadIds.has(game.dnd.pendingImage.threadId)
+            ? game.dnd.pendingImage
+            : undefined;
     return {
         ...game,
         dnd: {
             ...game.dnd,
-            chatTail: visibleChatForSlot(game, slot)
+            chatTail: visibleChatForSlot(game, slot),
+            pendingImage
         }
     };
 }
