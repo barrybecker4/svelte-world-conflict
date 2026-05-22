@@ -12,7 +12,7 @@ export interface DndSessionCallbacks {
     onBookkeepingError?: (message: string) => void;
     onSessionWorkerWarning?: (message: string) => void;
     onSceneImageError?: (message: string) => void;
-    onSceneImage?: (url: string, prompt: string) => void;
+    onSceneImage?: (url: string, prompt: string, threadId?: string) => void;
     onPaused?: () => void;
     onResumed?: (game: GameRecord) => void;
     onConnected?: () => void;
@@ -53,8 +53,8 @@ export function useDndSession(getPlayerId: () => string, callbacks: DndSessionCa
         c.on('sceneImageError', (data: { message: string }) => {
             callbacks.onSceneImageError?.(data.message);
         });
-        c.on('sceneImage', (data: { url: string; prompt: string }) => {
-            callbacks.onSceneImage?.(data.url, data.prompt);
+        c.on('sceneImage', (data: { url: string; prompt: string; threadId?: string }) => {
+            callbacks.onSceneImage?.(data.url, data.prompt, data.threadId);
         });
         c.on('gamePaused', () => callbacks.onPaused?.());
         c.on('gameResumed', (data: { game: GameRecord }) => callbacks.onResumed?.(data.game));

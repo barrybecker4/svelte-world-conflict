@@ -1,6 +1,7 @@
 import type { ChatMessage, GameRecord } from '../src/lib/game/types';
 import { normalizeGameRecord } from '../src/lib/game/normalizeGameRecord';
 import { repairUntrackedSpellSlotUsage } from '../src/lib/game/bookkeeping/spellSlotBookkeeping';
+import { mergePendingImagesByThread } from '../src/lib/game/sceneImageState';
 import type { DndWorkerEnv } from './env';
 import { dndLog, dndWarn } from './dndLog';
 
@@ -38,7 +39,8 @@ export function mergeWorkerStateIntoGame(fresh: GameRecord, local: GameRecord): 
             chatTail: mergeChatTails(fresh.dnd.chatTail, local.dnd.chatTail),
             explorationMap: local.dnd.explorationMap ?? fresh.dnd.explorationMap,
             visualRegistry: local.dnd.visualRegistry ?? fresh.dnd.visualRegistry,
-            pendingImage: local.dnd.pendingImage ?? fresh.dnd.pendingImage
+            pendingImagesByThread: mergePendingImagesByThread(fresh.dnd, local.dnd),
+            pendingImage: undefined
         },
         lastUpdateAt: fresh.lastUpdateAt
     };

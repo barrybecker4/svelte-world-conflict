@@ -33,7 +33,7 @@
     } from '$lib/client/dmTurnClient';
     import type { ChatMessage } from '$lib/game/types';
     import { DM_CLIENT_WATCHDOG_MS } from '$lib/game/constants';
-    import { activeThreadIdForSlot } from '$lib/game/party/partyLayout';
+    import { activeThreadIdForSlot, MAIN_THREAD_ID } from '$lib/game/party/partyLayout';
     import { ensureGameParty } from '$lib/game/party/partyMigration';
     import {
         canSeeMessage,
@@ -79,7 +79,7 @@
     let dmTurnStartedAt = $state<number | null>(null);
     let sessionConnected = $state(false);
     let playWsConnected = $state(false);
-    let sceneUrl = $state<string | null>(null);
+    let sceneUrlsByThread = $state<Record<string, string>>({});
     let loadError = $state<string | null>(null);
     let showInstructionsModal = $state(false);
     let wsConnected = $state(false);
@@ -135,6 +135,34 @@
     const visibleMessages = $derived(
         game ? visibleChatForSlot(game, playerSlot) : []
     );
+
+    const activeThreadId = $derived(
+        game?.dnd.party ? activeThreadIdForSlot(game.dnd.party, playerSlot) : MAIN_THREAD_ID
+    );
+
+    const displayedSceneUrl = $derived(
+        sceneUrlsByThread[activeThreadId] ?? game?.dnd.pendingImage?.url ?? null
+    );
+
+    function rememberSceneImage(url: string, threadId: string): void {
+        sceneUrlsByThread = { ...sceneUrlsByThread, [threadId]: url };
+    }
+
+    function syncSceneUrlsFromGame(g: GameRecord): void {
+        const fromMap = g.dnd.pendingImagesByThread;
+        if (fromMap) {
+            const next = { ...sceneUrlsByThread };
+            for (const [threadId, image] of Object.entries(fromMap)) {
+                if (image.url) next[threadId] = image.url;
+            }
+            sceneUrlsByThread = next;
+            return;
+        }
+        const pending = g.dnd.pendingImage;
+        if (pending?.url) {
+            rememberSceneImage(pending.url, pending.threadId ?? MAIN_THREAD_ID);
+        }
+    }
 
     function filterIncomingGame(g: GameRecord): GameRecord {
         return filterGameRecordForSlot(g, playerSlot);
@@ -230,8 +258,10 @@
             console.warn('[DndGame] Scene image failed:', message);
             sceneImageError = message;
         },
-        onSceneImage: (url) => {
-            sceneUrl = url;
+        onSceneImage: (url, _prompt, threadId) => {
+            if (!game?.dnd.party) return;
+            const tid = threadId ?? activeThreadIdForSlot(game.dnd.party, playerSlot);
+            rememberSceneImage(url, tid);
             sceneImageError = null;
         },
         onResumed: (g) => {
@@ -279,7 +309,9 @@
                     chatTail: mergeChatTailDuringDmTurn(prev.dnd.chatTail, incoming.dnd.chatTail)
                 }
             };
-            if (incoming.dnd.pendingImage?.url) sceneUrl = incoming.dnd.pendingImage.url;
+            if (incoming.dnd.pendingImage?.url || incoming.dnd.pendingImagesByThread) {
+                syncSceneUrlsFromGame(incoming);
+            }
             if (newDm) resetDmUi();
             return;
         }
@@ -288,7 +320,7 @@
         if (incoming.dnd.explorationMap) {
             ensureMapHasGrid(incoming.dnd.explorationMap);
         }
-        if (incoming.dnd.pendingImage?.url) sceneUrl = incoming.dnd.pendingImage.url;
+        syncSceneUrlsFromGame(incoming);
         resetDmUi();
     }
 
@@ -786,7 +818,7 @@
                         class="play-aside"
                     >
                         <section class="play-aside-visuals">
-                            <SceneImage url={sceneUrl ?? game.dnd.pendingImage?.url} />
+                            <SceneImage url={displayedSceneUrl} />
                             <ExplorationMap {game} {playerSlot} />
                         </section>
                         <section class="play-aside-party">

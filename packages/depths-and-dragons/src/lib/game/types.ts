@@ -218,6 +218,9 @@ export interface DndGameState {
     chatTail: ChatMessage[];
     party?: PartyLayout;
     explorationMap?: ExplorationMap;
+    /** Latest scene image per narrative thread (split-party groups). */
+    pendingImagesByThread?: Record<string, PendingImage>;
+    /** @deprecated Use pendingImagesByThread; kept for older saves. */
     pendingImage?: PendingImage;
     visualRegistry?: Record<string, VisualEntity>;
     pauseVotes?: Record<string, true>;
