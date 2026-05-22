@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { shouldOfferExpand } from './sceneImageLogic';
+
     interface Props {
         url?: string | null;
         alt?: string;
@@ -17,11 +19,10 @@
             canExpand = false;
             return;
         }
-        const w = imgEl.clientWidth;
-        const h = imgEl.clientHeight;
-        canExpand =
-            naturalW > w + 2 ||
-            naturalH > h + 2;
+        canExpand = shouldOfferExpand(
+            { width: naturalW, height: naturalH },
+            { width: imgEl.clientWidth, height: imgEl.clientHeight }
+        );
     }
 
     function onLoad(): void {

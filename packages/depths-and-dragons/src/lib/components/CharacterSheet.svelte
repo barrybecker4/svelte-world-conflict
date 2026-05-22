@@ -2,6 +2,7 @@
     import type { CharacterSheet } from '$lib/game/types';
     import CharacterPortrait from '$lib/components/CharacterPortrait.svelte';
     import SheetStatLine from '$lib/components/SheetStatLine.svelte';
+    import CollapsibleSection from '$lib/components/CollapsibleSection.svelte';
     import { abilityEntries } from '$lib/game/ability/abilityLabels';
     import { formatItemLine } from '$lib/game/sheet/formatInventory';
     import { canCastSpell, formatSpellSlotDisplay, showsSpellList } from '$lib/game/spell/spellSlots';
@@ -14,6 +15,15 @@
         LEVEL_TOOLTIP,
         xpStatTooltip
     } from '$lib/game/sheet/sheetStatTooltips';
+    import {
+        cantrips,
+        characterSubtitle,
+        currencyDisplay,
+        hpDisplay,
+        leveledSpells,
+        nonCommonLanguages,
+        showFeaturesSection
+    } from '$lib/game/sheet/sheetDisplay';
 
     interface Props {
         sheet: CharacterSheet;
@@ -24,23 +34,17 @@
     let { sheet, emphasized = false, fixedWidth = false }: Props = $props();
 
     const abilities = $derived(abilityEntries(sheet.abilities));
-    const subtitle = $derived(
-        [sheet.race, sheet.class, sheet.gender ?? 'Male'].join(' • ')
-    );
+    const subtitle = $derived(characterSubtitle(sheet));
     const levelValue = $derived(String(sheet.level));
-    const currencyValue = $derived(`${sheet.gold} Gp • ${sheet.silver ?? 0} Sp`);
-    const hpValue = $derived(`${sheet.hp.current}/${sheet.hp.max}`);
+    const currencyValue = $derived(currencyDisplay(sheet));
+    const hpValue = $derived(hpDisplay(sheet));
     const xpValue = $derived(String(sheet.xp ?? 0));
     const xpTooltip = $derived(xpStatTooltip(sheet.xp ?? 0, sheet.level));
-    const nonCommonLanguages = $derived(
-        (sheet.languages ?? ['Common']).filter((l) => l.toLowerCase() !== 'common')
-    );
-    const cantrips = $derived(sheet.spells.filter((s) => s.level === 0));
-    const leveledSpells = $derived(sheet.spells.filter((s) => s.level > 0));
+    const languages = $derived(nonCommonLanguages(sheet));
+    const cantripSpells = $derived(cantrips(sheet));
+    const leveled = $derived(leveledSpells(sheet));
     const showSpells = $derived(showsSpellList(sheet));
-    const showFeatures = $derived(
-        (sheet.features?.length ?? 0) > 0 || nonCommonLanguages.length > 0
-    );
+    const showFeatures = $derived(showFeaturesSection(sheet));
 </script>
 
 <div
@@ -84,33 +88,17 @@
     </div>
 
     {#if sheet.inventory.length}
-        <details class="group mt-2">
-            <summary
-                class="flex cursor-pointer list-none select-none items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-stone-500 [&::-webkit-details-marker]:hidden"
-            >
-                <span
-                    class="inline-block w-3 shrink-0 text-[10px] text-stone-500 transition-transform group-open:rotate-90"
-                    aria-hidden="true">▶</span>
-                Gear
-            </summary>
+        <CollapsibleSection title="Gear">
             <ul class="mt-0.5 list-inside list-disc space-y-0.5 text-stone-400">
                 {#each sheet.inventory as item (item.id)}
                     <li>{formatItemLine(item)}</li>
                 {/each}
             </ul>
-        </details>
+        </CollapsibleSection>
     {/if}
 
     {#if showSpells}
-        <details class="group mt-2">
-            <summary
-                class="flex cursor-pointer list-none select-none items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-stone-500 [&::-webkit-details-marker]:hidden"
-            >
-                <span
-                    class="inline-block w-3 shrink-0 text-[10px] text-stone-500 transition-transform group-open:rotate-90"
-                    aria-hidden="true">▶</span>
-                Spells
-            </summary>
+        <CollapsibleSection title="Spells">
             {#if Object.keys(sheet.spellSlots?.byLevel ?? {}).length}
                 <p class="mt-0.5 text-xs text-stone-500">
                     Slots:
@@ -121,20 +109,20 @@
                     {/each}
                 </p>
             {/if}
-            {#if cantrips.length}
+            {#if cantripSpells.length}
                 <p class="mt-1 text-xs text-stone-500">Cantrips</p>
                 <ul class="mt-0.5 list-inside list-disc space-y-0.5 text-stone-400">
-                    {#each cantrips as spell (spell.id)}
+                    {#each cantripSpells as spell (spell.id)}
                         <li>
                             <SpellNameTooltip {spell} />
                         </li>
                     {/each}
                 </ul>
             {/if}
-            {#if leveledSpells.length}
+            {#if leveled.length}
                 <p class="mt-1 text-xs text-stone-500">Leveled</p>
                 <ul class="mt-0.5 list-inside list-disc space-y-0.5 text-stone-400">
-                    {#each leveledSpells as spell (spell.id)}
+                    {#each leveled as spell (spell.id)}
                         <li class={canCastSpell(sheet, spell) ? '' : 'line-through opacity-60'}>
                             <SpellNameTooltip {spell} />
                             <span class="text-stone-600"> (L{spell.level})</span>
@@ -142,19 +130,11 @@
                     {/each}
                 </ul>
             {/if}
-        </details>
+        </CollapsibleSection>
     {/if}
 
     {#if showFeatures}
-        <details class="group mt-2">
-            <summary
-                class="flex cursor-pointer list-none select-none items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-stone-500 [&::-webkit-details-marker]:hidden"
-            >
-                <span
-                    class="inline-block w-3 shrink-0 text-[10px] text-stone-500 transition-transform group-open:rotate-90"
-                    aria-hidden="true">▶</span>
-                Features
-            </summary>
+        <CollapsibleSection title="Features">
             {#if sheet.features?.length}
                 <ul class="mt-0.5 list-inside list-disc space-y-0.5 text-stone-400">
                     {#each sheet.features as feat}
@@ -162,15 +142,15 @@
                     {/each}
                 </ul>
             {/if}
-            {#if nonCommonLanguages.length}
+            {#if languages.length}
                 <p class="mt-1 text-xs text-stone-500">Languages</p>
                 <ul class="mt-0.5 list-inside list-disc space-y-0.5 pl-2 text-stone-400">
-                    {#each nonCommonLanguages as lang}
+                    {#each languages as lang}
                         <li><FeatureNameTooltip name={lang} /></li>
                     {/each}
                 </ul>
             {/if}
-        </details>
+        </CollapsibleSection>
     {/if}
 
     {#if sheet.conditions.length}

@@ -16,7 +16,9 @@ const REF_SCENE_STYLE =
     'Fantasy tabletop illustration, painterly, no text, no UI';
 
 const REF_BINDING_PREFIX =
-    'Each reference image shows the exact face hair body type and clothing to preserve. Do not redesign outfits or faces.';
+    'Each reference image shows the exact species, race, face, hair, body type, and clothing to preserve. ' +
+    'Non-human species (e.g. dragonborn scales/horns/tail, tiefling horns/tail, dwarf stature, elf ears, half-orc tusks) ' +
+    'must be reproduced faithfully — do not replace any character with a human. Do not redesign outfits or faces.';
 
 const FLUX_PROMPT_MAX = 2048;
 
@@ -36,15 +38,23 @@ function pcAppearanceForScene(
     return appearanceForSheet(sheet.race, sheet.class, sheet.gender);
 }
 
+function formatReferenceLine(reference: SceneImageReference, index: number): string {
+    const subject = reference.description?.trim()
+        ? `${reference.label}, a ${reference.description.trim()}`
+        : reference.label;
+    return (
+        `Image ${index} (input_image_${index}) shows ${subject}; ` +
+        `preserve their exact species, face, hair, body type, clothing colors, and silhouette ` +
+        `from input_image_${index}`
+    );
+}
+
 function buildReferencePrompt(
     references: SceneImageReference[],
     dmPrompt: string,
     presentSheets: CharacterSheet[]
 ): string {
-    const refLines = references.map(
-        (r, index) =>
-            `The person in image ${index} is ${r.label}; copy their exact face hair body type clothing colors and silhouette from input_image_${index}`
-    );
+    const refLines = references.map((r, i) => formatReferenceLine(r, i));
     const namePlacement =
         presentSheets.length > 0
             ? `Present: ${presentSheets.map((s) => s.name).join(', ')}. `
