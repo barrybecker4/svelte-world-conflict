@@ -1,4 +1,5 @@
 import type { CharacterSheet, PartyLayout } from '../types';
+import { escapeRegExp } from '../util/escapeRegExp';
 import { createUnifiedPartyLayout, MAIN_PARTY_GROUP_ID } from './partyLayout';
 
 export interface NameSlot {
@@ -28,14 +29,8 @@ const SPLIT_INTENT_RE =
     /\b(splits?\s+(?:up|apart|into|the\s+party)|splitting\s+(?:up|apart|into|the\s+party)|parts?\s+ways|parted\s+ways|divides?\s+(?:into|up|the\s+party)|dividing\s+(?:into|up|the\s+party)|go(?:es|ing)?\s+(?:our|their|separate)\s+(?:separate\s+)?ways|break(?:s|ing)?\s+(?:into|up\s+into))\b/i;
 
 // Deliberately conservative: only match unambiguous "we reunite" phrases.
-// Removed "wait here/at/for" (too broad — "I wait for the innkeeper" would fire it)
-// and "meet up/again" (too broad — "meet up with the merchant" would fire it).
 const REGROUP_RE =
     /\b(regroup(?:s|ed|ing)?|reunite(?:s|d|ing)?|rejoin(?:s|ed|ing)?|meet(?:s|ing)?\s+back|rendezvous|come\s+back\s+together|gather(?:s|ed|ing)?\s+(?:here|again)|return(?:s|ed|ing)?\s+to\s+(?:the\s+)?(?:split|fork|meeting\s+point))\b/i;
-
-function escapeRegExp(s: string): string {
-    return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
 
 export function buildNameSlots(sheets: Record<string, CharacterSheet>): NameSlot[] {
     const out: NameSlot[] = [];
@@ -66,8 +61,7 @@ function normalizeClause(s: string): string {
 
 /**
  * Split text into clauses. When nameSlots is provided, also splits on
- * ", leaving " and ", Name" comma patterns (e.g. "A and B go east, leaving C and D behind"
- * or "A and B go east, C and D go west").
+ * ", leaving " and ", Name" comma patterns.
  */
 function splitIntoClauses(text: string, nameSlots?: NameSlot[]): string[] {
     let parts = text
@@ -77,8 +71,6 @@ function splitIntoClauses(text: string, nameSlots?: NameSlot[]): string[] {
 
     if (nameSlots && nameSlots.length > 0) {
         const namePattern = nameSlots.map((ns) => escapeRegExp(ns.name)).join('|');
-        // Split on ", leaving" or ", Name" — catches "A and B go north, leaving C and D behind"
-        // and "A and B go north, C and D go south". Uses lookahead so the token stays in place.
         const commaSplitRe = new RegExp(`,\\s+(?=leaving\\b|(?:${namePattern})\\b)`, 'i');
         parts = parts.flatMap((p) =>
             p
@@ -99,25 +91,45 @@ function resolveIAndParenthetical(text: string, authorSlot: number, nameSlots: N
     return t;
 }
 
-/**
- * When players describe different destinations (e.g. "Barry goes east while Withers goes west"),
- * infer a partition of the current group into separate scene groups.
- */
-export function inferPartySplitFromMessages(
+function mergeOverlappingGroups(groups: number[][]): number[][] {
+    let list = groups.map((g) => [...new Set(g)].sort((a, b) => a - b));
+    let changed = true;
+    while (changed) {
+        changed = false;
+        const next: number[][] = [];
+        for (const g of list) {
+            const overlapIdx = next.findIndex((h) => g.some((s) => h.includes(s)));
+            if (overlapIdx >= 0) {
+                next[overlapIdx] = [...new Set([...next[overlapIdx]!, ...g])].sort((a, b) => a - b);
+                changed = true;
+            } else {
+                next.push(g);
+            }
+        }
+        list = next;
+    }
+    return list;
+}
+
+function mergeUnnamedSlots(groups: number[][], currentMemberSlots: number[]): number[][] {
+    const assigned = new Set(groups.flat());
+    const unassigned = currentMemberSlots.filter((s) => !assigned.has(s));
+    if (unassigned.length === 0) return groups;
+    return [...groups, unassigned];
+}
+
+interface PartitionDraft {
+    groupSets: number[][];
+    clauseBySlot: Map<number, string>;
+}
+
+function resolveNameSlotPartitions(
     texts: string[],
-    sheets: Record<string, CharacterSheet>,
+    nameSlots: NameSlot[],
     currentMemberSlots: number[],
-    authorSlot?: number
-): InferredPartySplit | null {
-    if (currentMemberSlots.length < 2) return null;
-
-    const nameSlots = buildNameSlots(sheets).filter((n) => currentMemberSlots.includes(n.slot));
-    if (nameSlots.length < 2) return null;
-
-    const combined = texts.join(' ');
-    const hasSplitIntent = SPLIT_INTENT_RE.test(combined);
-    if (!MOVEMENT_RE.test(combined) && !hasSplitIntent) return null;
-
+    authorSlot: number | undefined,
+    hasSplitIntent: boolean
+): PartitionDraft | null {
     const clauseBySlot = new Map<number, string>();
     const groupSets: number[][] = [];
 
@@ -144,16 +156,11 @@ export function inferPartySplitFromMessages(
                 }
             }
         } else {
-            // Single clause: only infer a split if there is explicit split intent.
-            // Without it, multiple names in one motion clause most likely means they
-            // are all going to the same place together — treat them as one group so
-            // we don't accidentally fragment the party.
             const mentioned = slotsMentionedInText(raw, nameSlots).filter((s) =>
                 currentMemberSlots.includes(s)
             );
             if (mentioned.length >= 2 && (MOVEMENT_RE.test(raw) || hasSplitIntent)) {
                 if (hasSplitIntent) {
-                    // Explicit split signal — treat each mentioned person separately.
                     for (const slot of mentioned) {
                         const soloClause =
                             clauseBySlot.get(slot) ??
@@ -162,9 +169,6 @@ export function inferPartySplitFromMessages(
                         groupSets.push([slot]);
                     }
                 } else {
-                    // No explicit split — group all mentioned people together.
-                    // The unassigned logic below will collect anyone not mentioned into their
-                    // own group, giving a clean 2-group split.
                     for (const slot of mentioned) {
                         clauseBySlot.set(slot, raw);
                     }
@@ -175,40 +179,50 @@ export function inferPartySplitFromMessages(
     }
 
     if (groupSets.length < 2) return null;
-
-    const merged = mergeOverlappingGroups(groupSets);
-    if (merged.length < 2) return null;
-
-    const assigned = new Set(merged.flat());
-    const unassigned = currentMemberSlots.filter((s) => !assigned.has(s));
-    if (unassigned.length > 0) {
-        merged.push(unassigned);
-    }
-
-    const allInCurrent = merged.every((g) => g.every((s) => currentMemberSlots.includes(s)));
-    if (!allInCurrent) return null;
-
-    return { groups: merged.map((g) => [...g].sort((a, b) => a - b)), clauseBySlot };
+    return { groupSets, clauseBySlot };
 }
 
-function mergeOverlappingGroups(groups: number[][]): number[][] {
-    let list = groups.map((g) => [...new Set(g)].sort((a, b) => a - b));
-    let changed = true;
-    while (changed) {
-        changed = false;
-        const next: number[][] = [];
-        for (const g of list) {
-            const overlapIdx = next.findIndex((h) => g.some((s) => h.includes(s)));
-            if (overlapIdx >= 0) {
-                next[overlapIdx] = [...new Set([...next[overlapIdx]!, ...g])].sort((a, b) => a - b);
-                changed = true;
-            } else {
-                next.push(g);
-            }
-        }
-        list = next;
-    }
-    return list;
+/**
+ * When players describe different destinations (e.g. "Barry goes east while Withers goes west"),
+ * infer a partition of the current group into separate scene groups.
+ */
+export function inferPartySplitFromMessages(
+    texts: string[],
+    sheets: Record<string, CharacterSheet>,
+    currentMemberSlots: number[],
+    authorSlot?: number
+): InferredPartySplit | null {
+    if (currentMemberSlots.length < 2) return null;
+
+    const nameSlots = buildNameSlots(sheets).filter((n) => currentMemberSlots.includes(n.slot));
+    if (nameSlots.length < 2) return null;
+
+    const combined = texts.join(' ');
+    const hasSplitIntent = SPLIT_INTENT_RE.test(combined);
+    if (!MOVEMENT_RE.test(combined) && !hasSplitIntent) return null;
+
+    const draft = resolveNameSlotPartitions(
+        texts,
+        nameSlots,
+        currentMemberSlots,
+        authorSlot,
+        hasSplitIntent
+    );
+    if (!draft) return null;
+
+    const merged = mergeOverlappingGroups(draft.groupSets);
+    if (merged.length < 2) return null;
+
+    const withUnassigned = mergeUnnamedSlots(merged, currentMemberSlots);
+    const allInCurrent = withUnassigned.every((g) =>
+        g.every((s) => currentMemberSlots.includes(s))
+    );
+    if (!allInCurrent) return null;
+
+    return {
+        groups: withUnassigned.map((g) => [...g].sort((a, b) => a - b)),
+        clauseBySlot: draft.clauseBySlot
+    };
 }
 
 export function inferPartyRegroupFromMessages(

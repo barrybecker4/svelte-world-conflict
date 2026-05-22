@@ -1,37 +1,22 @@
 import type { CharacterSheet, GameRecord } from '../types';
-import type { BookkeepingDiff, SheetDelta } from '../bookkeeping/bookkeeping';
+import type { BookkeepingDiff, MapUpdate, SheetDelta } from '../bookkeeping/bookkeeping';
 import { applyCurrencyDelta } from './currency';
 import { normalizeCharacterSheet } from './sheetDefaults';
+import { resolveSheetKey } from './sheetKeys';
 import { slotLevelKey } from '../spell/spellSlots';
-import { ensureGameParty } from '../party/partyMigration';
-import { mergeAllGroups, validatePartyLayout } from '../party/partyLayout';
-import { appendChatMessage } from '../chat/chatTail';
-import { foldThreadSummariesOnRegroup } from '../event/compressedLog';
+import { applyPartyRegroup, shareExplorationOnPartyRegroup } from '../party/partyRegroup';
 import { mergeVisualEntities } from '../visual/visualRegistry';
 import {
     applyMapUpdate,
     ensureExplorationMap,
-    shareExplorationAmongSlots,
+    hasMapUpdateContent,
     slotsWitnessingThread
 } from '../map/explorationMap';
 import { getScenarioById } from '../scenario/scenarios';
 import { inferMapUpdate, mergeMapUpdates } from '../map/inferMapUpdate';
 
-function resolveSheetKey(sheets: Record<string, CharacterSheet>, sheetId: string): string | null {
-    if (sheets[sheetId]) return sheetId;
-    const legacy = sheetId.match(/^sheet-(\d+)$/);
-    if (legacy) {
-        const slot = legacy[1]!;
-        if (sheets[slot]) return slot;
-    }
-    for (const [key, sheet] of Object.entries(sheets)) {
-        if (sheet.id === sheetId) return key;
-    }
-    return null;
-}
-
-function applySheetDelta(sheet: CharacterSheet, delta: SheetDelta): CharacterSheet {
-    const next = normalizeCharacterSheet({
+function cloneSheetForDelta(sheet: CharacterSheet): CharacterSheet {
+    return normalizeCharacterSheet({
         ...sheet,
         inventory: [...sheet.inventory],
         conditions: [...sheet.conditions],
@@ -44,34 +29,93 @@ function applySheetDelta(sheet: CharacterSheet, delta: SheetDelta): CharacterShe
             )
         }
     });
+}
 
-    if (delta.hp) {
-        next.hp = {
-            current: delta.hp.current ?? next.hp.current,
-            max: delta.hp.max ?? next.hp.max
-        };
-    }
+function applyHpDelta(sheet: CharacterSheet, delta: SheetDelta): void {
+    if (!delta.hp) return;
+    sheet.hp = {
+        current: delta.hp.current ?? sheet.hp.current,
+        max: delta.hp.max ?? sheet.hp.max
+    };
+}
+
+function applyInventoryDelta(sheet: CharacterSheet, delta: SheetDelta): void {
     if (delta.inventoryAdd) {
         for (const item of delta.inventoryAdd) {
-            const existing = next.inventory.find((i) => i.id === item.id);
+            const existing = sheet.inventory.find((i) => i.id === item.id);
             if (existing) {
                 existing.quantity = (existing.quantity ?? 1) + (item.quantity ?? 1);
             } else {
-                next.inventory.push({ ...item, quantity: item.quantity ?? 1 });
+                sheet.inventory.push({ ...item, quantity: item.quantity ?? 1 });
             }
         }
     }
     if (delta.inventoryRemove) {
-        next.inventory = next.inventory.filter((i) => !delta.inventoryRemove!.includes(i.id));
+        sheet.inventory = sheet.inventory.filter((i) => !delta.inventoryRemove!.includes(i.id));
     }
+}
+
+function applyConditionDelta(sheet: CharacterSheet, delta: SheetDelta): void {
     if (delta.conditionAdd) {
         for (const c of delta.conditionAdd) {
-            if (!next.conditions.includes(c)) next.conditions.push(c);
+            if (!sheet.conditions.includes(c)) sheet.conditions.push(c);
         }
     }
     if (delta.conditionRemove) {
-        next.conditions = next.conditions.filter((c) => !delta.conditionRemove!.includes(c));
+        sheet.conditions = sheet.conditions.filter((c) => !delta.conditionRemove!.includes(c));
     }
+}
+
+function applySpellAndSlotDelta(sheet: CharacterSheet, delta: SheetDelta): void {
+    if (delta.spellAdd) {
+        for (const spell of delta.spellAdd) {
+            if (!sheet.spells.some((s) => s.id === spell.id)) {
+                sheet.spells.push(spell);
+            }
+        }
+    }
+    if (delta.spellRemove) {
+        sheet.spells = sheet.spells.filter((s) => !delta.spellRemove!.includes(s.id));
+    }
+    if (delta.languageAdd) {
+        for (const lang of delta.languageAdd) {
+            if (!sheet.languages.includes(lang)) sheet.languages.push(lang);
+        }
+    }
+    if (delta.languageRemove) {
+        sheet.languages = sheet.languages.filter((l) => !delta.languageRemove!.includes(l));
+    }
+    if (delta.featureAdd) {
+        for (const feat of delta.featureAdd) {
+            if (!sheet.features.includes(feat)) sheet.features.push(feat);
+        }
+    }
+    if (delta.featureRemove) {
+        sheet.features = sheet.features.filter((f) => !delta.featureRemove!.includes(f));
+    }
+    if (delta.spellSlotUse) {
+        const key = slotLevelKey(delta.spellSlotUse.level);
+        const entry = sheet.spellSlots.byLevel[key];
+        if (entry) {
+            const count = delta.spellSlotUse.count ?? 1;
+            entry.used = Math.min(entry.max, entry.used + count);
+        }
+    }
+    if (delta.longRest) {
+        for (const entry of Object.values(sheet.spellSlots.byLevel)) {
+            entry.used = 0;
+        }
+    }
+}
+
+function applySheetDelta(sheet: CharacterSheet, delta: SheetDelta): CharacterSheet {
+    const next = cloneSheetForDelta(sheet);
+
+    applyHpDelta(next, delta);
+
+    applyInventoryDelta(next, delta);
+    applyConditionDelta(next, delta);
+
     if (delta.level !== undefined) next.level = delta.level;
     if (delta.xpAdd !== undefined) next.xp = (next.xp ?? 0) + delta.xpAdd;
     if (delta.xp !== undefined) next.xp = delta.xp;
@@ -95,45 +139,7 @@ function applySheetDelta(sheet: CharacterSheet, delta: SheetDelta): CharacterShe
     }
     if (delta.notesAppend) next.notes = (next.notes ? next.notes + '\n' : '') + delta.notesAppend;
 
-    if (delta.spellAdd) {
-        for (const spell of delta.spellAdd) {
-            if (!next.spells.some((s) => s.id === spell.id)) {
-                next.spells.push(spell);
-            }
-        }
-    }
-    if (delta.spellRemove) {
-        next.spells = next.spells.filter((s) => !delta.spellRemove!.includes(s.id));
-    }
-    if (delta.languageAdd) {
-        for (const lang of delta.languageAdd) {
-            if (!next.languages.includes(lang)) next.languages.push(lang);
-        }
-    }
-    if (delta.languageRemove) {
-        next.languages = next.languages.filter((l) => !delta.languageRemove!.includes(l));
-    }
-    if (delta.featureAdd) {
-        for (const feat of delta.featureAdd) {
-            if (!next.features.includes(feat)) next.features.push(feat);
-        }
-    }
-    if (delta.featureRemove) {
-        next.features = next.features.filter((f) => !delta.featureRemove!.includes(f));
-    }
-    if (delta.spellSlotUse) {
-        const key = slotLevelKey(delta.spellSlotUse.level);
-        const entry = next.spellSlots.byLevel[key];
-        if (entry) {
-            const count = delta.spellSlotUse.count ?? 1;
-            entry.used = Math.min(entry.max, entry.used + count);
-        }
-    }
-    if (delta.longRest) {
-        for (const entry of Object.values(next.spellSlots.byLevel)) {
-            entry.used = 0;
-        }
-    }
+    applySpellAndSlotDelta(next, delta);
 
     return next;
 }
@@ -141,6 +147,29 @@ function applySheetDelta(sheet: CharacterSheet, delta: SheetDelta): CharacterShe
 export interface ApplyBookkeepingOptions {
     /** DM narrative for this turn — used to infer mapUpdate when the LLM omits it */
     narrative?: string;
+}
+
+function resolveMapUpdateForBookkeeping(
+    game: GameRecord,
+    diff: BookkeepingDiff,
+    narrative: string | undefined,
+    threadId: string
+): MapUpdate | undefined {
+    if (!game.dnd.explorationMap) return diff.mapUpdate;
+
+    const witnessingSlots = slotsWitnessingThread(game, threadId);
+    let mapUpdate = diff.mapUpdate;
+    if (narrative?.trim()) {
+        const inferred = inferMapUpdate({
+            map: game.dnd.explorationMap,
+            narrative,
+            eventTexts: diff.events.map((e) => ({ kind: e.kind, text: e.text })),
+            witnessingSlots,
+            bookkeepingHadMove: Boolean(diff.mapUpdate?.move?.length)
+        });
+        mapUpdate = mergeMapUpdates(mapUpdate, inferred);
+    }
+    return mapUpdate;
 }
 
 export function applyBookkeepingDiff(
@@ -180,57 +209,21 @@ export function applyBookkeepingDiff(
     const scenario = getScenarioById(game.dnd.scenarioId);
     ensureExplorationMap(game, scenario?.startingLocation);
     if (game.dnd.explorationMap) {
-        const witnessingSlots = slotsWitnessingThread(game, threadId);
-        let mapUpdate = diff.mapUpdate;
-        if (options?.narrative?.trim()) {
-            const inferred = inferMapUpdate({
-                map: game.dnd.explorationMap,
-                narrative: options.narrative,
-                eventTexts: diff.events.map((e) => ({ kind: e.kind, text: e.text })),
-                witnessingSlots,
-                bookkeepingHadMove: Boolean(diff.mapUpdate?.move?.length)
-            });
-            mapUpdate = mergeMapUpdates(mapUpdate, inferred);
-        }
-        if (
-            mapUpdate &&
-            (mapUpdate.discover?.length ||
-                mapUpdate.move?.length ||
-                mapUpdate.doorStates?.length ||
-                mapUpdate.present?.length ||
-                mapUpdate.clearPresent?.length ||
-                mapUpdate.landmarks?.length)
-        ) {
+        const mapUpdate = resolveMapUpdateForBookkeeping(
+            game,
+            diff,
+            options?.narrative,
+            threadId
+        );
+        if (hasMapUpdateContent(mapUpdate)) {
+            const witnessingSlots = slotsWitnessingThread(game, threadId);
             applyMapUpdate(game.dnd.explorationMap, mapUpdate, witnessingSlots);
         }
     }
 
-    if (diff.partyRegroup && game.dnd.party && game.dnd.party.groups.length > 1) {
-        ensureGameParty(game);
-        game.dnd.log = foldThreadSummariesOnRegroup(game.dnd.log);
-        const slots = Object.keys(game.dnd.sheets)
-            .map((k) => parseInt(k, 10))
-            .filter((n) => !Number.isNaN(n));
-        game.dnd.party = mergeAllGroups(game.dnd.party!, slots);
-        validatePartyLayout(game.dnd.party, slots);
-        const threadId = game.dnd.party.groups[0]!.threadId;
-        appendChatMessage(game.dnd, {
-            id: crypto.randomUUID(),
-            t: now,
-            authorSlot: 'DM',
-            kind: 'system',
-            threadId,
-            text: 'The party regroups.'
-        });
-    }
-
-    if (diff.partyRegroup && game.dnd.explorationMap) {
-        shareExplorationOnPartyRegroup(game);
+    if (diff.partyRegroup) {
+        applyPartyRegroup(game, now, 'The party regroups.');
     }
 }
 
-export function shareExplorationOnPartyRegroup(game: GameRecord): void {
-    if (!game.dnd.explorationMap) return;
-    const slotKeys = Object.keys(game.dnd.sheets);
-    shareExplorationAmongSlots(game.dnd.explorationMap, slotKeys);
-}
+export { shareExplorationOnPartyRegroup };

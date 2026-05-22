@@ -1,19 +1,7 @@
 import type { ChatMessage, CharacterSheet } from '../types';
-import type { AbilityKey } from './classSavingThrows';
 import { primaryAttackAbility } from './dnd5eModifiers';
 import type { PlannedRoll, RollPlan } from './resolveRolls';
-
-const ATTACK_VERB_RE =
-    /\b(attack|attacks|attacking|swing|swings|swinging|strike|strikes|striking|stab|stabs|stabbing|shoot|shoots|shooting|fire|fires|firing|slash|slashes|slashing|hit|hits|hitting|charge|charges|charging)\b/i;
-
-function nextRollId(existing: PlannedRoll[]): string {
-    let max = 0;
-    for (const r of existing) {
-        const m = /^r(\d+)$/i.exec(r.id);
-        if (m) max = Math.max(max, Number.parseInt(m[1]!, 10));
-    }
-    return `r${max + 1}`;
-}
+import { ATTACK_VERB_RE, nextRollId } from './rollHeuristics';
 
 function hasAttackForSheet(plan: RollPlan, sheetId: string): boolean {
     return plan.rolls.some(

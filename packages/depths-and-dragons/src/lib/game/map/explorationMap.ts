@@ -236,11 +236,25 @@ export function slotsWitnessingThread(game: GameRecord, threadId: string): numbe
         .filter((n) => !Number.isNaN(n));
 }
 
+export function hasMapUpdateContent(update: MapUpdate | undefined): update is MapUpdate {
+    if (!update) return false;
+    return Boolean(
+        update.discover?.length ||
+            update.move?.length ||
+            update.doorStates?.length ||
+            update.present?.length ||
+            update.clearPresent?.length ||
+            update.landmarks?.length
+    );
+}
+
 export function applyMapUpdate(
     map: ExplorationMap,
     update: MapUpdate,
     witnessingSlots: number[]
 ): void {
+    if (!hasMapUpdateContent(update)) return;
+
     for (const entry of update.discover ?? []) {
         const id = entry.id.trim();
         if (!id) continue;

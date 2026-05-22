@@ -1,23 +1,8 @@
 import type { BookkeepingDiff, SheetDelta } from './bookkeeping';
 import { canCastSpell, normalizeSpellSlots, slotLevelKey } from '../spell/spellSlots';
+import { resolveSheetKey } from '../sheet/sheetKeys';
+import { escapeRegExp } from '../util/escapeRegExp';
 import type { CharacterSheet, ChatMessage } from '../types';
-
-function escapeRegExp(text: string): string {
-    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function resolveSheetKey(sheets: Record<string, CharacterSheet>, sheetId: string): string | null {
-    if (sheets[sheetId]) return sheetId;
-    const legacy = sheetId.match(/^sheet-(\d+)$/);
-    if (legacy) {
-        const slot = legacy[1]!;
-        if (sheets[slot]) return slot;
-    }
-    for (const [key, sheet] of Object.entries(sheets)) {
-        if (sheet.id === sheetId) return key;
-    }
-    return null;
-}
 
 const PLAYER_CAST_RE = /\b(cast|casting|casts|expend|expends|expending)\b/i;
 
