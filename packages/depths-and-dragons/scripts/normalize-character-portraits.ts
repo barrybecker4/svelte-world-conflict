@@ -16,8 +16,9 @@ import { access, constants, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp, { type ResizeOptions } from 'sharp';
-import { normalizeCharacterRace } from '../src/lib/game/character/characterOptions';
 import { allCharacterPortraitCombos } from '../src/lib/game/character/characterPortraits';
+import { parseRaceFilter } from './lib/parseRaceFilter';
+import { fleshCentroid } from './lib/fleshTone';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CHAR_DIR = join(__dirname, '../static/characters');
@@ -34,6 +35,8 @@ const FACE_ZONE = 0.44;
 const FACE_SQUARE = 0.56;
 /** Minimum skin-tone samples before trusting the centroid. */
 const FLESH_MIN = 400;
+/** Floor for the cropped face square in pixels before resizing to FACE. */
+const MIN_SIDE = 28;
 
 /** Manual face center when auto-detection fails (fractions of full portrait width/height). */
 type FaceCropAnchor = { cx: number; cy: number; side?: number };
@@ -48,23 +51,6 @@ const FACE_CROP_ANCHORS: Readonly<Record<string, FaceCropAnchor>> = {
 
 const FACE_CANDIDATES = ['face.png', 'face.jpg', 'face.jpeg', 'face.webp'] as const;
 const FULL_CANDIDATES = ['full.png', 'full.jpg', 'full.jpeg', 'full.webp'] as const;
-
-function parseRaceFilter(): ReturnType<typeof normalizeCharacterRace> | undefined {
-    const eq = process.argv.find((a) => a.startsWith('--race='));
-    if (eq) {
-        const raw = eq.slice('--race='.length);
-        return normalizeCharacterRace(raw);
-    }
-    const idx = process.argv.indexOf('--race');
-    if (idx >= 0 && process.argv[idx + 1]) {
-        return normalizeCharacterRace(process.argv[idx + 1]!);
-    }
-    const rIdx = process.argv.indexOf('-r');
-    if (rIdx >= 0 && process.argv[rIdx + 1]) {
-        return normalizeCharacterRace(process.argv[rIdx + 1]!);
-    }
-    return undefined;
-}
 
 async function findInput(dir: string, names: readonly string[]): Promise<string | undefined> {
     for (const name of names) {
@@ -83,16 +69,6 @@ function clamp(value: number, min: number, max: number): number {
     return Math.max(min, Math.min(max, value));
 }
 
-function isFleshTone(r: number, g: number, b: number): boolean {
-    const max = Math.max(r, g, b);
-    const min = Math.min(r, g, b);
-    if (max - min < 15) return false;
-    if (r < 55 || g < 35 || b < 25) return false;
-    if (r <= g || r <= b) return false;
-    if (r - g > 95 || r - b > 115) return false;
-    return true;
-}
-
 async function toSizedWebp(
     input: Buffer,
     width: number,
@@ -105,7 +81,7 @@ async function toSizedWebp(
         .toBuffer();
 }
 
-function cropSquareFromCenter(
+async function cropSquareFromCenter(
     input: Buffer,
     W: number,
     maxH: number,
@@ -122,97 +98,119 @@ function cropSquareFromCenter(
         .toBuffer();
 }
 
-/** Locate face via skin-tone centroid in the upper band, crop a tight square, resize to 48×48. */
+function clampSide(maxSide: number, ratio: number): number {
+    return Math.max(MIN_SIDE, Math.min(maxSide, Math.round(maxSide * ratio)));
+}
+
+async function faceThumbFromAnchor(
+    input: Buffer,
+    W: number,
+    H: number,
+    bandH: number,
+    anchor: FaceCropAnchor
+): Promise<Buffer> {
+    const maxSide = Math.min(W, bandH);
+    const side = clampSide(maxSide, anchor.side ?? FACE_SQUARE);
+    return cropSquareFromCenter(input, W, H, W * anchor.cx, H * anchor.cy, side);
+}
+
+async function faceThumbFromBandFallback(bandBuf: Buffer): Promise<Buffer> {
+    return sharp(bandBuf)
+        .resize(FACE, FACE, { fit: 'cover', position: 'attention' })
+        .webp({ quality: 82 })
+        .toBuffer();
+}
+
+/** Locate face via skin-tone centroid in the upper band, crop a tight square, resize. */
 async function faceThumbFromFullBody(input: Buffer, slug?: string): Promise<Buffer> {
     const meta = await sharp(input).metadata();
     const W = meta.width ?? 1;
     const H = meta.height ?? 1;
-
     const bandH = Math.max(1, Math.round(H * HEAD_BAND));
+
+    const anchor = slug ? FACE_CROP_ANCHORS[slug] : undefined;
+    if (anchor) {
+        return faceThumbFromAnchor(input, W, H, bandH, anchor);
+    }
+
     const zoneH = Math.max(1, Math.round(bandH * FACE_ZONE));
     const bandBuf = await sharp(input)
         .extract({ left: 0, top: 0, width: W, height: bandH })
         .toBuffer();
     const { data, info } = await sharp(bandBuf).raw().toBuffer({ resolveWithObject: true });
-    const ch = info.channels;
 
-    let fleshX = 0;
-    let fleshY = 0;
-    let fleshN = 0;
-    for (let y = 0; y < zoneH; y++) {
-        for (let x = 0; x < W; x++) {
-            const i = (y * W + x) * ch;
-            if (isFleshTone(data[i]!, data[i + 1]!, data[i + 2]!)) {
-                fleshX += x;
-                fleshY += y;
-                fleshN++;
-            }
-        }
+    const centroid = fleshCentroid(data, W, zoneH, info.channels);
+    if (centroid.count < FLESH_MIN) {
+        return faceThumbFromBandFallback(bandBuf);
     }
 
-    const side = Math.max(28, Math.min(W, bandH, Math.round(Math.min(W, bandH) * FACE_SQUARE)));
+    const side = clampSide(Math.min(W, bandH), FACE_SQUARE);
+    return cropSquareFromCenter(
+        input,
+        W,
+        bandH,
+        centroid.x / centroid.count,
+        centroid.y / centroid.count,
+        side
+    );
+}
 
-    const anchor = slug ? FACE_CROP_ANCHORS[slug] : undefined;
-    if (anchor) {
-        const anchorSide = Math.max(
-            28,
-            Math.min(W, bandH, Math.round(Math.min(W, bandH) * (anchor.side ?? FACE_SQUARE)))
-        );
-        return cropSquareFromCenter(input, W, H, W * anchor.cx, H * anchor.cy, anchorSide);
+interface NormalizeStats {
+    faceOut: number;
+    fullOut: number;
+    missingBoth: number;
+}
+
+async function normalizeSlug(
+    slug: string,
+    stats: NormalizeStats
+): Promise<void> {
+    const dir = join(CHAR_DIR, slug);
+    const [faceSrc, fullSrc] = await Promise.all([
+        findInput(dir, FACE_CANDIDATES),
+        findInput(dir, FULL_CANDIDATES)
+    ]);
+
+    if (!faceSrc && !fullSrc) {
+        stats.missingBoth++;
+        return;
     }
 
-    if (fleshN < FLESH_MIN) {
-        return sharp(bandBuf)
-            .resize(FACE, FACE, { fit: 'cover', position: 'attention' })
-            .webp({ quality: 82 })
-            .toBuffer();
+    if (fullSrc) {
+        const fullBuf = await readFile(fullSrc);
+        const faceOutBuf = await faceThumbFromFullBody(fullBuf, slug);
+        await writeFile(join(dir, 'face.webp'), faceOutBuf);
+        stats.faceOut++;
+        const fullOutBuf = await toSizedWebp(fullBuf, FULL_W, FULL_H, 'north');
+        await writeFile(join(dir, 'full.webp'), fullOutBuf);
+        stats.fullOut++;
+        return;
     }
 
-    return cropSquareFromCenter(input, W, bandH, fleshX / fleshN, fleshY / fleshN, side);
+    const faceBuf = await readFile(faceSrc!);
+    const faceOutBuf = await toSizedWebp(faceBuf, FACE, FACE, 'attention');
+    await writeFile(join(dir, 'face.webp'), faceOutBuf);
+    stats.faceOut++;
 }
 
 async function main(): Promise<void> {
-    const raceFilter = parseRaceFilter();
-    let combos = allCharacterPortraitCombos();
-    if (raceFilter) {
-        combos = combos.filter((c) => c.race === raceFilter);
+    const { race: raceFilter, requested } = parseRaceFilter();
+    if (requested && !raceFilter) {
+        console.error('Invalid or missing race (use --race=Human or -r Human)');
+        process.exit(1);
     }
+    const combos = raceFilter
+        ? allCharacterPortraitCombos().filter((c) => c.race === raceFilter)
+        : allCharacterPortraitCombos();
 
-    let faceOut = 0;
-    let fullOut = 0;
-    let missingBoth = 0;
-
+    const stats: NormalizeStats = { faceOut: 0, fullOut: 0, missingBoth: 0 };
     for (const { slug } of combos) {
-        const dir = join(CHAR_DIR, slug);
-        const faceSrc = await findInput(dir, FACE_CANDIDATES);
-        const fullSrc = await findInput(dir, FULL_CANDIDATES);
-
-        const faceBuf = faceSrc ? await readFile(faceSrc) : undefined;
-        const fullBuf = fullSrc ? await readFile(fullSrc) : undefined;
-
-        if (!faceBuf && !fullBuf) {
-            missingBoth++;
-            continue;
-        }
-
-        if (fullBuf) {
-            const faceOutBuf = await faceThumbFromFullBody(fullBuf, slug);
-            await writeFile(join(dir, 'face.webp'), faceOutBuf);
-            faceOut++;
-
-            const fullOutBuf = await toSizedWebp(fullBuf, FULL_W, FULL_H, 'north');
-            await writeFile(join(dir, 'full.webp'), fullOutBuf);
-            fullOut++;
-        } else if (faceBuf) {
-            const faceOutBuf = await toSizedWebp(faceBuf, FACE, FACE, 'attention');
-            await writeFile(join(dir, 'face.webp'), faceOutBuf);
-            faceOut++;
-        }
+        await normalizeSlug(slug, stats);
     }
 
     const scope = raceFilter ? ` (${raceFilter} only)` : '';
     console.log(
-        `Wrote ${faceOut} face.webp (${FACE}×${FACE}), ${fullOut} full.webp (${FULL_W}×${FULL_H}). ${missingBoth} folders had no face.* or full.* sources.${scope}`
+        `Wrote ${stats.faceOut} face.webp (${FACE}×${FACE}), ${stats.fullOut} full.webp (${FULL_W}×${FULL_H}). ${stats.missingBoth} folders had no face.* or full.* sources.${scope}`
     );
 }
 
