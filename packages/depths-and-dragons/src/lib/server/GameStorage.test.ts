@@ -61,3 +61,34 @@ describe('GameStorage.saveGameWithRetry', () => {
         expect(result.slotClaims?.['0']).toBe('claim-1');
     });
 });
+
+describe('GameStorage.saveGame ACTIVE ordering', () => {
+    beforeEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('does not write KV when remote reports a version conflict', async () => {
+        const game = minimalGame('dnd-kv-order', 1000);
+        const storage = GameStorage.create({} as App.Platform);
+        const kvStore = (storage as unknown as { kv: { put: ReturnType<typeof vi.fn> } }).kv;
+        const remoteStore = (
+            storage as unknown as { remote: { saveGame: ReturnType<typeof vi.fn> } }
+        ).remote;
+
+        vi.spyOn(storage as unknown as { fetchGame: () => Promise<GameRecord | null> }, 'fetchGame').mockResolvedValue(
+            game
+        );
+        vi.spyOn(kvStore, 'put').mockResolvedValue(undefined);
+        vi.spyOn(remoteStore, 'saveGame').mockRejectedValue(
+            Object.assign(new Error('Version conflict'), { name: 'RemoteVersionConflict' })
+        );
+        vi.spyOn(storage as unknown as { syncOpenGamesList: () => Promise<void> }, 'syncOpenGamesList').mockResolvedValue();
+        vi.spyOn(
+            storage as unknown as { recordStatsAfterSave: () => Promise<void> },
+            'recordStatsAfterSave'
+        ).mockResolvedValue();
+
+        await expect(storage.saveGame(game, 1000)).rejects.toBeInstanceOf(VersionConflictError);
+        expect(kvStore.put).not.toHaveBeenCalled();
+    });
+});

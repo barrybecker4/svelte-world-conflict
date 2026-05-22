@@ -121,16 +121,30 @@ export class GameApiClient {
         slotIndex: number,
         claimId: string
     ): Promise<{ game: GameRecord; playerSlotIndex: number; claimId: string }> {
-        const res = await fetch(`/api/game/${gameId}/claim-slot`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ slotIndex, claimId })
-        });
-        if (!res.ok) {
-            const data = await res.json().catch(() => ({}));
-            throw new Error((data as { error?: string }).error ?? 'Failed to claim adventurer');
+        const maxAttempts = 4;
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
+            const res = await fetch(`/api/game/${gameId}/claim-slot`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ slotIndex, claimId })
+            });
+            const data = (await res.json().catch(() => ({}))) as {
+                error?: string;
+                retryable?: boolean;
+                game?: GameRecord;
+                playerSlotIndex?: number;
+                claimId?: string;
+            };
+            if (res.ok) {
+                return data as { game: GameRecord; playerSlotIndex: number; claimId: string };
+            }
+            if (res.status === 409 && data.retryable && attempt < maxAttempts - 1) {
+                await new Promise((r) => setTimeout(r, 50 * (attempt + 1)));
+                continue;
+            }
+            throw new Error(data.error ?? 'Failed to claim adventurer');
         }
-        return res.json();
+        throw new Error('Failed to claim adventurer');
     }
 
     static async listOpenGames(): Promise<{ games: unknown[] }> {

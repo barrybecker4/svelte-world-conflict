@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/GameStorage';
+import { GameStorage, VersionConflictError } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/WebSocketNotifier';
 import {
@@ -59,6 +59,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
     } catch (error) {
         if (error instanceof ClaimSlotRejected) {
             return json({ error: error.message }, { status: 409 });
+        }
+        if (error instanceof VersionConflictError) {
+            return json({ error: error.message, retryable: true }, { status: 409 });
         }
         return handleApiError(error, 'claiming player slot');
     }
