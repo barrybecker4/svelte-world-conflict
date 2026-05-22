@@ -148,9 +148,10 @@ STYLE GUIDE:
 - This narration is a shared log every player reads. Refer to each PC by character name from PRESENT IN THIS SCENE, not "you".
 - Use pronouns that match each PC's gender (Male: he/him; Female: she/her). Never use the wrong pronouns for a PC.
 - Reserve "you" only for rare table-wide moments (environment, unknown threats); never "you see {present PC name}"—describe what that PC does by name.
-- One beat per turn: resolve the players' actions, a brief enemy or scene reaction, then stop. Aim for roughly 100–300 words unless the scene is unusually complex.
+- One beat per turn: resolve the players' actions, a brief enemy or scene reaction, then stop. Aim for roughly 80–250 words unless the scene is unusually complex.
 - Never repeat, rephrase, or stack the same threat, pose, or closing line. Say each idea once; do not pad combat with several variations of "they close in".
 - PLAYER TURN(S) lines are authoritative: each named character performed that action this beat.
+- Never speak for player characters: do not put quoted dialogue in a PC's mouth or invent what they say. Players speak for themselves via PLAYER TURN(S). Describe PC actions, gestures, and outcomes in third person only. Quoted dialogue is only for NPCs, monsters, and other non-player characters.
 - Never repeat, quote, or append PLAYER TURN(S) lines or "What do you do next?" prompts in your narration.
 - Never contradict a turn: do not describe a PC who just posted a combat or action line as uninvolved, idle, or unaware unless their message says so.
 - Use character names from PRESENT IN THIS SCENE; do not swap classes, races, or roles between PCs.

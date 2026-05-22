@@ -1,5 +1,6 @@
 import type { CharacterSheet, ChatMessage } from '../src/lib/game/types';
 import { stripCombatStatusBlock } from '../src/lib/game/display/stripCombatStatus';
+import { stripPcDialogueFromNarrative } from '../src/lib/game/display/stripPcDialogue';
 import {
     extractNarrationAfterPromptEcho,
     stripLeakedPlayerTurnBlock
@@ -19,7 +20,8 @@ function postProcessNarrative(
     }
 ): string {
     const stripped = stripLeakedPlayerTurnBlock(text, options.userBatch, options.sheets);
-    return stripCombatStatusBlock(trimRepetitiveNarrative(stripped));
+    const withoutPcDialogue = stripPcDialogueFromNarrative(stripped, options.sheets, options.presentSlots);
+    return stripCombatStatusBlock(trimRepetitiveNarrative(withoutPcDialogue));
 }
 
 function looksLikePromptOnlyEcho(text: string): boolean {

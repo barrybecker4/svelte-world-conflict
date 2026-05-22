@@ -20,6 +20,7 @@ RULES:
 - No dice rolls. No "what do you do next?" prompts.
 - Resolve loose threads briefly; honor what happened in the session.
 - Aim for 150–250 words. Use PC names from the party.
+- Never put quoted dialogue in a PC's mouth; players speak for themselves.
 - End with a clear sense of closure.`;
 }
 
