@@ -231,4 +231,25 @@ describe('buildDmSystemPrompt', () => {
         expect(prompt).toContain('OOC BEAT');
         expect(prompt).toContain('level advancement');
     });
+
+    it('instructs DM never to speak for player characters', () => {
+        const game: GameRecord = {
+            gameId: 'dnd-pc-voice',
+            status: 'ACTIVE',
+            hostSlotIndex: 0,
+            maxPlayers: 2,
+            players: [{ slotIndex: 0, name: 'P', color: '#f00' }],
+            dnd: {
+                scenarioId: 'sunless-citadel',
+                sheets: {},
+                log: { compressedSummary: '', recentEvents: [] },
+                party: createUnifiedPartyLayout([0]),
+                chatTail: []
+            },
+            createdAt: Date.now()
+        };
+        const prompt = buildDmSystemPrompt(game, []);
+        expect(prompt).toContain('Never speak for player characters');
+        expect(prompt).toContain('Quoted dialogue is only for NPCs');
+    });
 });

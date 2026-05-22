@@ -109,4 +109,29 @@ Kobold 1: HP 5/5`;
             })
         ).toBe('Kobolds scuttle from the shadows.');
     });
+
+    it('strips invented PC dialogue from narration', () => {
+        const userBatch: ChatMessage[] = [];
+        const barrySheet: CharacterSheet = {
+            ...sheets['1']!,
+            ownerSlot: 0,
+            name: 'Barry'
+        };
+        const teresaSheet: CharacterSheet = {
+            ...sheets['1']!,
+            ownerSlot: 1,
+            name: 'Teresa'
+        };
+        const multiSheets = { '0': barrySheet, '1': teresaSheet };
+        const raw =
+            'Teresa turns to Barry and says, "We should leave." Barry nods before responding, "Agreed."';
+        expect(
+            finalizeDmNarrative(raw, {
+                userBatch,
+                sheets: multiSheets,
+                presentSlots: [0, 1],
+                recentPlayerSlots: [0, 1]
+            })
+        ).toBe('Teresa turns to Barry. Barry nods.');
+    });
 });
