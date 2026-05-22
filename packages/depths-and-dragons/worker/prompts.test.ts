@@ -54,6 +54,8 @@ describe('buildDmSystemPrompt', () => {
         expect(prompt).toContain('shared log every player reads');
         expect(prompt).toContain('he/him');
         expect(prompt).toContain('Barry (Human Druid L1, Male, he/him');
+        expect(prompt).toContain('SPATIAL ORIENTATION');
+        expect(prompt).toContain('5 feet wide');
     });
 
     it('includes she/her for female PCs in present block', () => {

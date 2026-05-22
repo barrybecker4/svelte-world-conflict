@@ -850,8 +850,10 @@
                             <div class="mb-3">
                                 <PartyGroupStatus {game} {playerSlot} />
                             </div>
-                            <ScenarioObjectives {game} />
                             <PartySheets sheets={game.dnd.sheets} ownSlot={playerSlot} />
+                            <div class="mt-3">
+                                <ScenarioObjectives {game} />
+                            </div>
                         </section>
                     </aside>
                 {/snippet}

@@ -241,7 +241,7 @@ export function applyBookkeepingDiff(
     }
 
     if (diff.objectiveUpdate) {
-        const progress = ensureObjectiveProgress(game.dnd);
+        const progress = ensureObjectiveProgress(game.dnd, scenario);
         game.dnd.objectiveProgress = applyObjectiveUpdate(
             progress,
             scenario,

@@ -8,13 +8,80 @@ import type {
 export function createInitialObjectiveProgress(): ScenarioObjectiveProgress {
     return {
         primaryComplete: false,
-        subquestsComplete: []
+        subquestsComplete: [],
+        revealedObjectiveIds: []
     };
+}
+
+export function allScenarioObjectiveIds(scenario: Scenario): string[] {
+    return [
+        scenario.primaryObjective.id,
+        ...scenario.subquestObjectives.map((o) => o.id)
+    ];
+}
+
+export function isValidObjectiveId(scenario: Scenario, id: string): boolean {
+    return allScenarioObjectiveIds(scenario).includes(id);
+}
+
+export type ObjectiveProgressLike = Omit<ScenarioObjectiveProgress, 'revealedObjectiveIds'> & {
+    revealedObjectiveIds?: string[];
+    subquestsComplete?: string[];
+};
+
+export function migrateRevealedObjectives(
+    progress: ObjectiveProgressLike,
+    scenario: Scenario
+): ScenarioObjectiveProgress {
+    const base = normalizeObjectiveProgressFields(progress);
+    if (progress.revealedObjectiveIds !== undefined) {
+        return base;
+    }
+    return {
+        ...base,
+        revealedObjectiveIds: allScenarioObjectiveIds(scenario)
+    };
+}
+
+function normalizeObjectiveProgressFields(
+    progress: ObjectiveProgressLike
+): ScenarioObjectiveProgress {
+    return {
+        primaryComplete: progress.primaryComplete ?? false,
+        subquestsComplete: progress.subquestsComplete ?? [],
+        revealedObjectiveIds: progress.revealedObjectiveIds ?? [],
+        outcome: progress.outcome,
+        epilogueDelivered: progress.epilogueDelivered
+    };
+}
+
+export function normalizeObjectiveProgress(
+    progress: ObjectiveProgressLike | undefined,
+    scenario?: Scenario
+): ScenarioObjectiveProgress {
+    if (!progress) return createInitialObjectiveProgress();
+    if (scenario) return migrateRevealedObjectives(progress, scenario);
+    return normalizeObjectiveProgressFields(progress);
+}
+
+export function isObjectiveRevealed(progress: ObjectiveProgressLike, id: string): boolean {
+    return (progress.revealedObjectiveIds ?? []).includes(id);
+}
+
+function revealObjectiveId(
+    revealed: string[],
+    scenario: Scenario,
+    id: string | undefined
+): string[] {
+    if (!id || !isValidObjectiveId(scenario, id)) return revealed;
+    if (revealed.includes(id)) return revealed;
+    return [...revealed, id];
 }
 
 export interface ObjectiveUpdateInput {
     primaryComplete?: boolean;
     subquestComplete?: string;
+    objectiveReveal?: string;
     scenarioFailed?: boolean;
     failureConditionId?: string;
 }
@@ -29,18 +96,37 @@ export function applyObjectiveUpdate(
     const next: ScenarioObjectiveProgress = {
         primaryComplete: progress.primaryComplete,
         subquestsComplete: [...progress.subquestsComplete],
+        revealedObjectiveIds: [...(progress.revealedObjectiveIds ?? [])],
         outcome: progress.outcome,
         epilogueDelivered: progress.epilogueDelivered
     };
 
+    if (update.objectiveReveal) {
+        next.revealedObjectiveIds = revealObjectiveId(
+            next.revealedObjectiveIds,
+            scenario,
+            update.objectiveReveal
+        );
+    }
+
     if (update.primaryComplete && !next.primaryComplete) {
         next.primaryComplete = true;
+        next.revealedObjectiveIds = revealObjectiveId(
+            next.revealedObjectiveIds,
+            scenario,
+            scenario.primaryObjective.id
+        );
     }
 
     if (update.subquestComplete) {
         const valid = scenario.subquestObjectives.some((o) => o.id === update.subquestComplete);
         if (valid && !next.subquestsComplete.includes(update.subquestComplete)) {
             next.subquestsComplete.push(update.subquestComplete);
+            next.revealedObjectiveIds = revealObjectiveId(
+                next.revealedObjectiveIds,
+                scenario,
+                update.subquestComplete
+            );
         }
     }
 
@@ -56,9 +142,14 @@ export function applyObjectiveUpdate(
     return next;
 }
 
-export function ensureObjectiveProgress(dnd: DndGameState): ScenarioObjectiveProgress {
+export function ensureObjectiveProgress(
+    dnd: DndGameState,
+    scenario?: Scenario
+): ScenarioObjectiveProgress {
     if (!dnd.objectiveProgress) {
         dnd.objectiveProgress = createInitialObjectiveProgress();
+    } else {
+        dnd.objectiveProgress = normalizeObjectiveProgress(dnd.objectiveProgress, scenario);
     }
     return dnd.objectiveProgress;
 }
@@ -74,20 +165,31 @@ export function pendingOutcome(progress: ScenarioObjectiveProgress): 'success' |
     return null;
 }
 
+function objectiveVisibilityTag(
+    progress: ScenarioObjectiveProgress,
+    id: string
+): string {
+    return isObjectiveRevealed(progress, id)
+        ? ' [REVEALED TO PLAYERS]'
+        : ' [HIDDEN FROM PLAYERS]';
+}
+
 export function formatObjectivesForPrompt(
     scenario: Scenario | undefined,
-    progress: ScenarioObjectiveProgress | undefined
+    progress: ObjectiveProgressLike | undefined
 ): string {
     if (!scenario) return '(no scenario objectives)';
 
-    const prog = progress ?? createInitialObjectiveProgress();
+    const prog = normalizeObjectiveProgress(progress, scenario);
     const primaryDone = prog.primaryComplete ? ' [COMPLETE]' : '';
-    const primary = `PRIMARY (required for victory)${primaryDone}: ${scenario.primaryObjective.title} — ${scenario.primaryObjective.description}`;
+    const primaryVis = objectiveVisibilityTag(prog, scenario.primaryObjective.id);
+    const primary = `PRIMARY (required for victory)${primaryDone}${primaryVis} (id: ${scenario.primaryObjective.id}): ${scenario.primaryObjective.title} — ${scenario.primaryObjective.description}`;
 
     const subquests = scenario.subquestObjectives
         .map((o: ScenarioObjective) => {
             const done = prog.subquestsComplete.includes(o.id) ? ' [COMPLETE]' : '';
-            return `- ${o.title}${done}: ${o.description}`;
+            const vis = objectiveVisibilityTag(prog, o.id);
+            return `- ${o.title}${done}${vis} (id: ${o.id}): ${o.description}`;
         })
         .join('\n');
 
@@ -105,13 +207,22 @@ export function formatOutcomesForPrompt(scenario: Scenario | undefined): string 
 
 export function buildRagQueryBias(
     scenario: Scenario | undefined,
-    progress: ScenarioObjectiveProgress | undefined
+    progress: ObjectiveProgressLike | undefined
 ): string {
     if (!scenario) return '';
-    const prog = progress ?? createInitialObjectiveProgress();
-    const parts = [scenario.primaryObjective.title];
+    const prog = normalizeObjectiveProgress(progress, scenario);
+    const parts: string[] = [];
+    if (
+        isObjectiveRevealed(prog, scenario.primaryObjective.id) &&
+        !prog.primaryComplete
+    ) {
+        parts.push(scenario.primaryObjective.title);
+    }
     for (const sq of scenario.subquestObjectives) {
-        if (!prog.subquestsComplete.includes(sq.id)) {
+        if (
+            isObjectiveRevealed(prog, sq.id) &&
+            !prog.subquestsComplete.includes(sq.id)
+        ) {
             parts.push(sq.title);
         }
     }
