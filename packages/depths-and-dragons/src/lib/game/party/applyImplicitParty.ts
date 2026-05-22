@@ -108,9 +108,13 @@ export function applyImplicitPartyFromPlayerBatch(
         const label = groupLabel(g, game.dnd.sheets);
         appendSystemLine(game, g.threadId, `${label} split off to act separately.`);
 
-        const clauseParts = g.memberSlots
-            .map((slot) => inferred.clauseBySlot.get(slot))
-            .filter(Boolean) as string[];
+        const clauseParts = [
+            ...new Set(
+                g.memberSlots
+                    .map((slot) => inferred.clauseBySlot.get(slot))
+                    .filter(Boolean) as string[]
+            )
+        ];
         const actionText =
             clauseParts.length > 0
                 ? clauseParts.join(' ')
