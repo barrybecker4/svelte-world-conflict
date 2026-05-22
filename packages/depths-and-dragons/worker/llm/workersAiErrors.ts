@@ -2,6 +2,7 @@ export const WORKERS_AI_AUTH_EXPIRED_MESSAGE =
     'Workers AI session expired (local dev). Restart the session worker (`npm run dev:depths-session`) or run `npx wrangler login`, then try your action again.';
 
 const AUTH_EXPIRED_PATTERN = /error\s+code:\s*1031\b/i;
+const MODERATION_FLAGGED_PATTERN = /error\s+code:\s*3030\b|flagged|nsfw content/i;
 
 export function isWorkersAiAuthExpired(error: unknown): boolean {
     if (error == null) return false;
@@ -11,6 +12,16 @@ export function isWorkersAiAuthExpired(error: unknown): boolean {
     }
     const message = error instanceof Error ? error.message : String(error);
     return AUTH_EXPIRED_PATTERN.test(message);
+}
+
+export function isWorkersAiModerationFlagged(error: unknown): boolean {
+    if (error == null) return false;
+    if (typeof error === 'object') {
+        const code = (error as { code?: unknown }).code;
+        if (code === 3030 || code === '3030') return true;
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    return MODERATION_FLAGGED_PATTERN.test(message);
 }
 
 export function rethrowWorkersAiError(error: unknown): never {

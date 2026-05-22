@@ -17,7 +17,7 @@ export interface InferredPartySplit {
 // Note on "leaving": English drops the trailing 'e' before '-ing', so the correct
 // pattern is leav(?:e(?:s)?|ing) — NOT leave(?:s|ing)? which would match "leaveing".
 const MOVEMENT_RE =
-    /\b(go(?:es|ing)?|head(?:s|ing)?|walk(?:s|ing)?|run(?:s|ning)?|scout(?:s|ing)?|investigate(?:s|ing)?|check(?:s|ing)?|take(?:s|ing)?|enter(?:s|ing)?|proceed(?:s|ing)?|travel(?:s|ling)?|explore(?:s|ing)?|sneak(?:s|ing)?|move(?:s|ing)?|split(?:s|ting)?|wait(?:s|ing)?|cross(?:es|ed|ing)?|climb(?:s|ed|ing)?|descend(?:s|ed|ing)?|ascend(?:s|ed|ing)?|return(?:s|ed|ing)?|retreat(?:s|ed|ing)?|approach(?:es|ed|ing)?|follow(?:s|ed|ing)?|leav(?:e(?:s)?|ing)|left|exit(?:s|ed|ing)?|depart(?:s|ed|ing)?|jump(?:s|ed|ing)?|dash(?:es|ed|ing)?|swim(?:s|ming)?|fled|flee(?:s|ing)?)\b/i;
+    /\b(go(?:es|ing)?|head(?:s|ing)?|walk(?:s|ing)?|run(?:s|ning)?|scout(?:s|ing)?|investigate(?:s|ing)?|check(?:s|ing)?|take(?:s|ing)?|enter(?:s|ing)?|proceed(?:s|ing)?|travel(?:s|ling)?|explore(?:s|ing)?|sneak(?:s|ing)?|move(?:s|ing)?|split(?:s|ting)?|wait(?:s|ing)?|cross(?:es|ed|ing)?|climb(?:s|ed|ing)?|descend(?:s|ed|ing)?|ascend(?:s|ed|ing)?|return(?:s|ed|ing)?|retreat(?:s|ed|ing)?|approach(?:es|ed|ing)?|follow(?:s|ed|ing)?|leav(?:e(?:s)?|ing)|left|exit(?:s|ed|ing)?|depart(?:s|ed|ing)?|jump(?:s|ed|ing)?|dash(?:es|ed|ing)?|swim(?:s|ming)?|fled|flee(?:s|ing)?|continu(?:e(?:s|d)?|ing))\b/i;
 
 /**
  * Explicit signals that the player intends to split the party into groups.
@@ -178,7 +178,7 @@ function resolveNameSlotPartitions(
         }
     }
 
-    if (groupSets.length < 2) return null;
+    if (groupSets.length < 2 && (!hasSplitIntent || groupSets.length === 0)) return null;
     return { groupSets, clauseBySlot };
 }
 
@@ -211,9 +211,8 @@ export function inferPartySplitFromMessages(
     if (!draft) return null;
 
     const merged = mergeOverlappingGroups(draft.groupSets);
-    if (merged.length < 2) return null;
-
     const withUnassigned = mergeUnnamedSlots(merged, currentMemberSlots);
+    if (withUnassigned.length < 2) return null;
     const allInCurrent = withUnassigned.every((g) =>
         g.every((s) => currentMemberSlots.includes(s))
     );

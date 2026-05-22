@@ -17,6 +17,8 @@
         "deploy:worker": "cd worker && wrangler deploy --env production",
         "ingest:srd": "tsx scripts/ingest-srd.ts",
         "embed:srd": "tsx scripts/embed-srd.ts",
+        "ingest:lore": "tsx scripts/ingest-lore.ts",
+        "embed:lore": "tsx scripts/embed-lore.ts",
         "generate:character-placeholders": "tsx scripts/generate-character-placeholders.ts",
         "generate:human-portraits": "tsx scripts/generate-character-placeholders.ts --race=Human",
         "normalize:character-portraits": "tsx scripts/normalize-character-portraits.ts"

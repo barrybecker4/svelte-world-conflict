@@ -15,12 +15,17 @@ import { formatPronounsLabel } from '../src/lib/game/character/characterPronouns
 import { pcVisualEntityId } from '../src/lib/game/character/characterPortraitAppearance';
 import { formatVisualRegistryForPrompt } from '../src/lib/game/visual/visualRegistry';
 import { formatExplorationMapForPrompt } from '../src/lib/game/map/explorationMapFormat';
+import {
+    formatObjectivesForPrompt,
+    formatOutcomesForPrompt
+} from '../src/lib/game/scenario/objectiveProgress';
 
 export interface DmPromptContext {
     threadId: string;
     presentSlots: number[];
     /** True when every player message this beat is OOC Ask. */
     oocOnlyBeat?: boolean;
+    lore?: RagSnippet[];
 }
 
 function formatSheetLine(s: CharacterSheet): string {
@@ -75,6 +80,7 @@ export function buildDmSystemPrompt(
             ? buildCompressedHistoryForPrompt(game.dnd.log, historyThreadIds)
             : game.dnd.log.compressedSummary || '(none yet)';
     const ruleText = rules.map((r) => `[SRD §${r.section}]\n${r.text}`).join('\n\n');
+    const loreText = (ctx?.lore ?? []).map((r) => `[LORE ${r.section}]\n${r.text}`).join('\n\n');
     const visualRegistryBlock = formatVisualRegistryForPrompt(game.dnd.visualRegistry);
 
     const consistentImageBlock = game.dnd.consistentSceneImages
@@ -103,9 +109,18 @@ Characters listed in "ELSEWHERE" are in a completely different location — DO N
 `
             : '';
 
+    const objectivesBlock = formatObjectivesForPrompt(scenario, game.dnd.objectiveProgress);
+    const outcomesBlock = formatOutcomesForPrompt(scenario);
+
     return `You are the game master for a classic fantasy adventure using the D&D 5e System Reference Document (SRD) ruleset.
 ${consistentImageBlock}${oocBlock}${splitGroupWarning}
 SCENARIO: ${scenario?.systemPromptIntro ?? 'A classic fantasy adventure.'}
+
+SCENARIO OBJECTIVES (guide pacing; do not railroad—players may ignore subquests):
+${objectivesBlock}
+
+OUTCOMES (DM-only; when primary is clearly achieved or a failure condition is met, set up the matching epilogue in prose—but do not announce "the adventure is over" until the system confirms):
+${outcomesBlock}
 
 COMPRESSED HISTORY:
 ${compressedHistory}
@@ -121,6 +136,9 @@ ${elsewhereBlock}
 
 RELEVANT RULES (cite sparingly; do not paste verbatim):
 ${ruleText || '(use general 5e knowledge)'}
+
+RELEVANT LORE (authoritative for names, places, and plot facts; improvise only when lore is silent; never contradict retrieved lore):
+${loreText || '(no lore snippets retrieved)'}
 
 VISUAL REGISTRY (reuse these exact appearances in narration and IMAGE prompts; do not contradict):
 ${visualRegistryBlock}
@@ -191,7 +209,8 @@ Rules:
 - When the narrative explicitly describes split groups reuniting at the same shared location (rendezvous, fork, meeting point) AND waiting there together for each other, set partyRegroup: true. Do NOT set partyRegroup if groups are merely in similar locations (e.g. both groups crossing similar bridges at different times or places) or if the narrative only mentions some characters without explicitly stating they've all met back together at one location.
 - When a player OOC turn asks to level up and CURRENT SHEETS shows enough XP for the next level, and the narrative confirms advancement, set level to the new value on that sheetId and increase hp.max per 5e (do not award XP again).
 - visualEntities: when a new named creature or NPC appears with physical detail, add { "id": "stable-slug", "label": "Display Name", "appearance": "1-3 sentences, visual only" }. Reuse the same id for the same type across turns (e.g. all goblin scouts share "goblin-scout" unless individuals are distinguished). Do not re-send entries already in CURRENT VISUAL REGISTRY unless their look clearly changed (injury, disguise, polymorph)—then send the same id with updated appearance.
-- mapUpdate REQUIRED when the scene location changes: if the party enters a new room, hall, corridor, passage, cave, chamber, or outdoor area, include mapUpdate.discover with stable kebab-case id, short label (e.g. "Upper Hall"), connectFrom (id of the place they left), and connectDirection ("n"|"s"|"e"|"w") matching how they traveled—not the room name (entering "North Hall" through the east door -> "e"; player turns "go east" -> "e"; connectDirection is mandatory on every discover with connectFrom). Optional appearance on discover: "dungeon" (default), "circle" (round chamber), "cavern" (irregular natural cave), "outdoor" (field, meadow, open sky). Omit x/y. Never send 0,0. Only add mapUpdate.move when the party actually travels or enters a mapped place—not when other rooms are merely mentioned or visible. When PCs move along a corridor or into a known mapped place, add mapUpdate.move for every witnessing sheetId to that location's id. When enemies are present in a mapped room, add mapUpdate.present with entityId, label, locationId, and count. When a door opens or closes, add mapUpdate.doorStates with from, to, and open. When the scene has a major fixed feature (ravine/chasm through the room, massive tree, pool/stream, stone stairs), add mapUpdate.landmarks with locationId, kind ("ravine"|"tree"|"water"|"stairs"), and orientation "ns"|"ew" for linear features. Reuse ids from CURRENT EXPLORATION MAP.`;
+- mapUpdate REQUIRED when the scene location changes: if the party enters a new room, hall, corridor, passage, cave, chamber, or outdoor area, include mapUpdate.discover with stable kebab-case id, short label (e.g. "Upper Hall"), connectFrom (id of the place they left), and connectDirection ("n"|"s"|"e"|"w") matching how they traveled—not the room name (entering "North Hall" through the east door -> "e"; player turns "go east" -> "e"; connectDirection is mandatory on every discover with connectFrom). Optional appearance on discover: "dungeon" (default), "circle" (round chamber), "cavern" (irregular natural cave), "outdoor" (field, meadow, open sky). Omit x/y. Never send 0,0. Only add mapUpdate.move when the party actually travels or enters a mapped place—not when other rooms are merely mentioned or visible. When PCs move along a corridor or into a known mapped place, add mapUpdate.move for every witnessing sheetId to that location's id. When enemies are present in a mapped room, add mapUpdate.present with entityId, label, locationId, and count. When a door opens or closes, add mapUpdate.doorStates with from, to, and open. When the scene has a major fixed feature (ravine/chasm through the room, massive tree, pool/stream, stone stairs), add mapUpdate.landmarks with locationId, kind ("ravine"|"tree"|"water"|"stairs"), and orientation "ns"|"ew" for linear features. Reuse ids from CURRENT EXPLORATION MAP.
+- objectiveUpdate: set primaryComplete only when the narrative unambiguously satisfies the PRIMARY objective. Set subquestComplete to one subquest id when that subquest is clearly completed (max one id per turn). Set scenarioFailed true and failureConditionId when a listed failure condition is clearly met (e.g. total party defeat, permanent abandonment). Never set objectiveUpdate on OOC-only beats.`;
 }
 
 function formatSheetSnapshot(game: GameRecord): string {
@@ -234,5 +253,5 @@ export function buildBookkeepingUserFromBatch(
     return buildBookkeepingUser(narrative, playerTurns, game);
 }
 
-export const BOOKKEEPING_SCHEMA_HINT = `Schema: { "deltas": [{ "sheetId": string (player slot index, e.g. "0"), "hp"?: { "current"?: number, "max"?: number }, "level"?: number, "inventoryAdd"?: [{ "id": string, "name": string, "quantity"?: number }], "inventoryRemove"?: [itemId], "conditionAdd"?: [string], "conditionRemove"?: [string], "xp"?: number, "xpAdd"?: number, "gold"?: number, "goldAdd"?: number, "silver"?: number, "silverAdd"?: number, "notesAppend"?: string, "spellSlotUse"?: { "level": number, "count"?: number }, "longRest"?: boolean, "spellAdd"?: [{ "id": string, "name": string, "level": number }], "spellRemove"?: [spellId], "languageAdd"?: [string], "languageRemove"?: [string], "featureAdd"?: [string], "featureRemove"?: [string] }], "events": [{ "kind": "combat"|"discovery"|"social"|"travel"|"loot", "text": string, "actors": [string] }], "visualEntities"?: [{ "id": string, "label": string, "appearance": string }], "mapUpdate"?: { "discover"?: [{ "id": string, "label": string, "x"?: number, "y"?: number, "connectFrom"?: string, "connectDirection"?: "n"|"s"|"e"|"w", "appearance"?: "dungeon"|"circle"|"cavern"|"outdoor" }], "move"?: [{ "slot": string, "locationId": string }], "doorStates"?: [{ "from": string, "to": string, "open": boolean }], "present"?: [{ "entityId": string, "label": string, "locationId": string, "count"?: number }], "clearPresent"?: [entityId], "landmarks"?: [{ "locationId": string, "kind": "ravine"|"tree"|"water"|"stairs", "orientation"?: "ns"|"ew" }] }, "compressNow"?: boolean, "partyRegroup"?: boolean }
-Rules: Use specific inventory item ids/names when looting, buying, consuming, or losing gear. REQUIRED: when prose describes PC damage or healing -> hp delta for that sheetId (infer from wounds even without HP numbers in text). REQUIRED: when a PC (sheetId) casts a leveled spell in narrative or player turns -> spellSlotUse for that sheetId only (not NPCs; not cantrips). REQUIRED: when experience is awarded (combat, treasure, traps, puzzles, etc.) -> xpAdd per participating sheetId (low-level foes ~25-50 XP each split among party; puzzles/traps ~25-100). REQUIRED: when a PC pays, is charged, spends coin, receives payment, or loots money -> goldAdd and/or silverAdd on that sheetId (negative for spending; use CURRENT SHEETS currency to get the right sign). Prefer goldAdd/silverAdd; use gold/silver only to set a corrected total. On long rest set longRest: true. Do not put HP, slot counts, XP, or remaining gold in event text unless reflected in deltas. Only include deltas that actually changed. visualEntities: add new creatures/NPCs with visual detail; reuse ids from CURRENT VISUAL REGISTRY; only update appearance when look clearly changed. mapUpdate REQUIRED on location change: discover for each new named room/corridor/area (connectFrom + connectDirection = travel direction, not room name); optional appearance on discover; move only when PCs actually travel or enter an existing mapped id (not for distant rooms merely described); present for creatures in a mapped room; doorStates when doors open/close; landmarks for ravines, trees, water, stairs; omit x/y (never 0,0).`;
+export const BOOKKEEPING_SCHEMA_HINT = `Schema: { "deltas": [{ "sheetId": string (player slot index, e.g. "0"), "hp"?: { "current"?: number, "max"?: number }, "level"?: number, "inventoryAdd"?: [{ "id": string, "name": string, "quantity"?: number }], "inventoryRemove"?: [itemId], "conditionAdd"?: [string], "conditionRemove"?: [string], "xp"?: number, "xpAdd"?: number, "gold"?: number, "goldAdd"?: number, "silver"?: number, "silverAdd"?: number, "notesAppend"?: string, "spellSlotUse"?: { "level": number, "count"?: number }, "longRest"?: boolean, "spellAdd"?: [{ "id": string, "name": string, "level": number }], "spellRemove"?: [spellId], "languageAdd"?: [string], "languageRemove"?: [string], "featureAdd"?: [string], "featureRemove"?: [string] }], "events": [{ "kind": "combat"|"discovery"|"social"|"travel"|"loot", "text": string, "actors": [string] }], "visualEntities"?: [{ "id": string, "label": string, "appearance": string }], "mapUpdate"?: { "discover"?: [{ "id": string, "label": string, "x"?: number, "y"?: number, "connectFrom"?: string, "connectDirection"?: "n"|"s"|"e"|"w", "appearance"?: "dungeon"|"circle"|"cavern"|"outdoor" }], "move"?: [{ "slot": string, "locationId": string }], "doorStates"?: [{ "from": string, "to": string, "open": boolean }], "present"?: [{ "entityId": string, "label": string, "locationId": string, "count"?: number }], "clearPresent"?: [entityId], "landmarks"?: [{ "locationId": string, "kind": "ravine"|"tree"|"water"|"stairs", "orientation"?: "ns"|"ew" }] }, "compressNow"?: boolean, "partyRegroup"?: boolean, "objectiveUpdate"?: { "primaryComplete"?: boolean, "subquestComplete"?: string, "scenarioFailed"?: boolean, "failureConditionId"?: string } }
+Rules: Use specific inventory item ids/names when looting, buying, consuming, or losing gear. REQUIRED: when prose describes PC damage or healing -> hp delta for that sheetId (infer from wounds even without HP numbers in text). REQUIRED: when a PC (sheetId) casts a leveled spell in narrative or player turns -> spellSlotUse for that sheetId only (not NPCs; not cantrips). REQUIRED: when experience is awarded (combat, treasure, traps, puzzles, etc.) -> xpAdd per participating sheetId (low-level foes ~25-50 XP each split among party; puzzles/traps ~25-100). REQUIRED: when a PC pays, is charged, spends coin, receives payment, or loots money -> goldAdd and/or silverAdd on that sheetId (negative for spending; use CURRENT SHEETS currency to get the right sign). Prefer goldAdd/silverAdd; use gold/silver only to set a corrected total. On long rest set longRest: true. Do not put HP, slot counts, XP, or remaining gold in event text unless reflected in deltas. Only include deltas that actually changed. visualEntities: add new creatures/NPCs with visual detail; reuse ids from CURRENT VISUAL REGISTRY; only update appearance when look clearly changed. mapUpdate REQUIRED on location change: discover for each new named room/corridor/area (connectFrom + connectDirection = travel direction, not room name); optional appearance on discover; move only when PCs actually travel or enter an existing mapped id (not for distant rooms merely described); present for creatures in a mapped room; doorStates when doors open/close; landmarks for ravines, trees, water, stairs; omit x/y (never 0,0). objectiveUpdate: primaryComplete when PRIMARY objective clearly done; subquestComplete one id when a subquest clearly done; scenarioFailed + failureConditionId when a failure condition clearly met.`;

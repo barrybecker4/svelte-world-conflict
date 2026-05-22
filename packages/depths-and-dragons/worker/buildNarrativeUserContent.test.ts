@@ -5,6 +5,7 @@ import type { NarrativeRequest } from './llm/types';
 const baseReq: NarrativeRequest = {
     system: '',
     rules: [],
+    lore: [],
     history: [],
     userBatch: [{ id: '1', t: 0, authorSlot: 0, kind: 'action', text: 'I attack' }],
     sheets: {}

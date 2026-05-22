@@ -11,5 +11,50 @@
         "label": "Stone Tooth Pass",
         "x": 0,
         "y": 0
-    }
+    },
+    "primaryObjective": {
+        "id": "reclaim-forge",
+        "title": "Reclaim the great forge",
+        "description": "The party drives out the occupying forces and restores control of the dwarven great forge at the heart of the glacier hold."
+    },
+    "subquestObjectives": [
+        {
+            "id": "free-slaves",
+            "title": "Free the duergar slaves",
+            "description": "The party liberates captives held in the lower mines or slave pens."
+        },
+        {
+            "id": "recover-clan-seal",
+            "title": "Recover the clan seal",
+            "description": "The party finds the lost seal of the dwarf clan that once ruled the citadel."
+        },
+        {
+            "id": "scout-orc-warband",
+            "title": "Break the orc warband",
+            "description": "The party defeats or scatters the orc chieftain's warband blocking the upper halls."
+        },
+        {
+            "id": "dragon-rumor",
+            "title": "Learn the dragon's lair",
+            "description": "The party uncovers reliable intelligence about the white dragon's resting place in the depths."
+        }
+    ],
+    "outcomes": {
+        "success": "Hammer-rings echo through thawing halls. The forge fires burn again under dwarven hands—or the party's allies. Orc banners lie trampled; survivors flee into the pass. The glacier citadel has a new legend.",
+        "failure": "The cold wins. The party retreats from the pass or perishes in the dark while orcs and duergar tighten their grip. The forge stays silent; the dragon's rumor grows louder."
+    },
+    "failureConditions": [
+        {
+            "id": "tpk",
+            "description": "Every player character is reduced to 0 HP with no plausible revival before the scene ends."
+        },
+        {
+            "id": "abandon-citadel",
+            "description": "The party permanently retreats from the glacier hold and abandons reclaiming the forge."
+        },
+        {
+            "id": "forge-claimed-enemy",
+            "description": "Enemy forces definitively secure the great forge and the party cannot dislodge them."
+        }
+    ]
 }

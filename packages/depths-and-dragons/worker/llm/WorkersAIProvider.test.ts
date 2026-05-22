@@ -20,6 +20,7 @@ describe('WorkersAIProvider', () => {
         const req: NarrativeRequest = {
             system: 'sys',
             rules: [],
+            lore: [],
             history: [],
             userBatch: [{ id: '1', t: 0, authorSlot: 1, kind: 'speech', text: 'hi' }],
             sheets: {
@@ -79,6 +80,7 @@ describe('WorkersAIProvider', () => {
         const req: NarrativeRequest = {
             system: 'sys',
             rules: [],
+            lore: [],
             history: [],
             userBatch: [{ id: '1', t: 0, authorSlot: 1, kind: 'speech', text: 'hi' }],
             sheets: {
@@ -119,6 +121,7 @@ describe('WorkersAIProvider', () => {
         const req: NarrativeRequest = {
             system: 'sys',
             rules: [],
+            lore: [],
             history: [],
             userBatch: [{ id: '1', t: 0, authorSlot: 1, kind: 'speech', text: 'hi' }],
             sheets: {}

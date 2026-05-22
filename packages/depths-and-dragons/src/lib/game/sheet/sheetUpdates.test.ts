@@ -124,7 +124,10 @@ describe('applyBookkeepingDiff sheet deltas', () => {
             events: [],
             partyRegroup: true
         });
-        applyBookkeepingDiff(game, diff!, Date.now(), 'main');
+        applyBookkeepingDiff(game, diff!, Date.now(), 'main', {
+            narrative: 'Barry and Withers meet back at the fork and wait together.',
+            playerTurns: 'We regroup at the fork.'
+        });
         expect(game.dnd.party!.groups).toHaveLength(1);
         expect(game.dnd.chatTail.some((m) => m.text === 'The party regroups.')).toBe(true);
     });

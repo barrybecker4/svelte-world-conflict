@@ -125,6 +125,13 @@ export const eventDeltaSchema = z.object({
         .transform((a) => (typeof a === 'string' ? (a.trim() ? [a.trim()] : []) : a))
 });
 
+export const objectiveUpdateSchema = z.object({
+    primaryComplete: z.boolean().optional(),
+    subquestComplete: z.string().optional(),
+    scenarioFailed: z.boolean().optional(),
+    failureConditionId: z.string().optional()
+});
+
 export const bookkeepingDiffSchema = z.object({
     deltas: z.array(sheetDeltaSchema).default([]),
     events: z.array(eventDeltaSchema).default([]),
@@ -132,7 +139,8 @@ export const bookkeepingDiffSchema = z.object({
     mapUpdate: mapUpdateSchema.optional(),
     compressNow: z.boolean().optional(),
     /** Set true when the party reunites at a rendezvous or shared location */
-    partyRegroup: z.boolean().optional()
+    partyRegroup: z.boolean().optional(),
+    objectiveUpdate: objectiveUpdateSchema.optional()
 });
 
 export type BookkeepingDiff = z.infer<typeof bookkeepingDiffSchema>;

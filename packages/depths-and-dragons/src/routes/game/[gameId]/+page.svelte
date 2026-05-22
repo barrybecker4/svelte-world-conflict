@@ -41,6 +41,8 @@
         visibleChatForSlot
     } from '$lib/game/chat/chatVisibility';
     import PartyGroupStatus from '$lib/components/PartyGroupStatus.svelte';
+    import ScenarioObjectives from '$lib/components/ScenarioObjectives.svelte';
+    import GameEndOverlay from '$lib/components/GameEndOverlay.svelte';
     import ExplorationMap from '$lib/components/ExplorationMap.svelte';
     import PlaySplitPane from '$lib/components/PlaySplitPane.svelte';
     import { ensureMapHasGrid } from '$lib/game/map/explorationMapGrid';
@@ -86,6 +88,7 @@
     let sessionConnectError = $state<string | null>(null);
     let availableRejoinSlots = $state<number[]>([]);
     let pendingClaimId = $state<string | null>(null);
+    let gameOutcome = $state<'success' | 'failure' | null>(null);
 
     let lobbyWsClient: WebSocketClient<GameRecord> | null = null;
     let playWsClient: WebSocketClient<GameRecord> | null = null;
@@ -127,6 +130,14 @@
     const joinedCount = $derived(game?.players.filter((p) => p.name.trim()).length ?? 0);
     const scenarioTitle = $derived(
         game ? (getScenarioById(game.dnd.scenarioId)?.title ?? 'Adventure') : ''
+    );
+    const isGameCompleted = $derived(
+        game?.status === 'COMPLETED' || gameOutcome !== null
+    );
+    const displayOutcome = $derived(
+        gameOutcome ??
+            (game?.dnd.objectiveProgress?.outcome as 'success' | 'failure' | undefined) ??
+            null
     );
     const myDisplayName = $derived(game ? characterLabelForSlot(game, playerSlot) : undefined);
 
@@ -266,6 +277,13 @@
         },
         onResumed: (g) => {
             applyGameState(filterIncomingGame(g));
+        },
+        onGameCompleted: (outcome) => {
+            gameOutcome = outcome;
+            if (game) {
+                game = { ...game, status: 'COMPLETED' };
+            }
+            resetDmUi();
         },
         onPaused: () => {
             if (game) game = { ...game, status: 'PAUSED' };
@@ -799,6 +817,13 @@
             </p>
         {/if}
 
+        {#if isGameCompleted && displayOutcome}
+            <GameEndOverlay
+                outcome={displayOutcome}
+                {scenarioTitle}
+                onLeave={leaveToHome}
+            />
+        {/if}
         {#if game}
             <PlaySplitPane>
                 {#snippet left()}
@@ -808,7 +833,7 @@
                             players={game.players}
                             {dmModel}
                             {streamingText}
-                            disabled={game.status !== 'ACTIVE'}
+                            disabled={game.status !== 'ACTIVE' || isGameCompleted}
                             onSend={handleSend}
                         />
                     </div>
@@ -825,6 +850,7 @@
                             <div class="mb-3">
                                 <PartyGroupStatus {game} {playerSlot} />
                             </div>
+                            <ScenarioObjectives {game} />
                             <PartySheets sheets={game.dnd.sheets} ownSlot={playerSlot} />
                         </section>
                     </aside>

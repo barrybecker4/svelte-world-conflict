@@ -59,6 +59,9 @@ binding = "AI"
 # [[vectorize]]
 # binding = "RULES_INDEX"
 # index_name = "dnd-rules-index"
+# [[vectorize]]
+# binding = "LORE_INDEX"
+# index_name = "dnd-lore-index"
 
 # Without `name`, wrangler deploy --env production publishes as depths-and-dragons-session-production.* (breaks client URLs).
 [env.production]
@@ -96,3 +99,7 @@ binding = "CHARACTER_PORTRAITS"
 [[env.production.vectorize]]
 binding = "RULES_INDEX"
 index_name = "dnd-rules-index"
+
+[[env.production.vectorize]]
+binding = "LORE_INDEX"
+index_name = "dnd-lore-index"

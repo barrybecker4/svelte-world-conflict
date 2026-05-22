@@ -67,17 +67,19 @@ v1 implementation in progress — see checkboxes below.
 - [ ] Image generation (Workers AI Flux) with `<IMAGE>` tag pipeline live
 - [x] 3 bundled scenarios (Sunless Citadel, Crypt of the Ember King, Forge of Fury); scenario picker polish optional
 - [x] Dice tool as server-resolved function call
+- [x] Scenario objectives (primary + subquests), success/failure epilogues, `COMPLETED` status
+- [x] Lore pack RAG via `lorePackId` + `LORE_INDEX` (bundled markdown → Vectorize)
 
 ## v3 backlog
 
-- [ ] BYO scenario upload → Vectorize at game-create
+- [ ] BYO scenario upload → Vectorize at game-create (after bundled lore RAG)
 - [ ] Token-by-token rendering polish, typing indicators
 - [ ] Combat tracker panel
 
 ## Known issues / risks
 
 - Workers AI narrative quality below Claude Sonnet; set `LLM_PROVIDER=claude` for production DM quality.
-- Vectorize index must be created and ingested before RAG works in production.
+- Vectorize indexes (`dnd-rules-index`, `dnd-lore-index`) must be created and ingested before semantic RAG works in production.
 - Concurrent debounce: messages during in-flight LLM call queue for next batch — covered by unit tests.
 
 ## Decision log
@@ -96,6 +98,7 @@ Game state retention: 24h for PENDING/ACTIVE (abandoned), 14 days for explicitly
 |----------|---------|
 | `DND_KV` | Lobby, pending games, log snapshots, stats |
 | `RULES_INDEX` | Vectorize index for SRD RAG |
+| `LORE_INDEX` | Vectorize index for scenario lore RAG (metadata `lorePackId`) |
 | `LLM_PROVIDER` | `workers-ai` \| `claude` \| `openai` \| `gemini` |
 | `EMBEDDING_PROVIDER` | `workers-ai` (default) |
 | `SHARED_STATE_WORKER_URL` | Framework worker HTTP base for `/state` |
@@ -106,4 +109,6 @@ npm run dev -w depths-and-dragons
 npm run dev:wrangler -w depths-and-dragons   # Pages + local KV
 npm run deploy:worker -w depths-and-dragons  # session worker
 npm run ingest:srd -w depths-and-dragons     # chunk + embed SRD
+npm run ingest:lore -w depths-and-dragons    # chunk scenario lore
+npm run embed:lore -w depths-and-dragons     # embed lore (needs CLOUDFLARE_API_TOKEN)
 ```

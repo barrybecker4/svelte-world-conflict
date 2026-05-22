@@ -16,3 +16,11 @@ export function useKeywordRag(env: Pick<DndWorkerEnv, 'RAG_MODE' | 'RULES_INDEX'
     if (explicit === 'vectorize') return !env.RULES_INDEX;
     return !env.RULES_INDEX;
 }
+
+/** True when lore RAG should use keyword search over committed lore chunks.json. */
+export function useKeywordLoreRag(env: Pick<DndWorkerEnv, 'RAG_MODE' | 'LORE_INDEX'>): boolean {
+    const explicit = parseRagMode(env.RAG_MODE);
+    if (explicit === 'keyword') return true;
+    if (explicit === 'vectorize') return !env.LORE_INDEX;
+    return !env.LORE_INDEX;
+}
