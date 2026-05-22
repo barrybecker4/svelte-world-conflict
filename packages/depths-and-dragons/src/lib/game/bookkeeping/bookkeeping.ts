@@ -64,13 +64,16 @@ const mapDirectionSchema = z
         return 'w';
     });
 
+const mapRegionAppearanceSchema = z.enum(['dungeon', 'circle', 'cavern', 'outdoor']);
+
 export const mapDiscoverSchema = z.object({
     id: z.string(),
     label: z.string(),
     x: z.number().optional(),
     y: z.number().optional(),
     connectFrom: z.string().optional(),
-    connectDirection: mapDirectionSchema.optional()
+    connectDirection: mapDirectionSchema.optional(),
+    appearance: mapRegionAppearanceSchema.optional()
 });
 
 export const mapDoorStateSchema = z.object({

@@ -6,7 +6,8 @@ import {
     hasMovementLanguage,
     inferConnectDirectionFromCoords,
     inferDirectionFromLabel,
-    inferTravelDirection
+    inferTravelDirection,
+    resolveDiscoverConnectDirection
 } from './mapDirections';
 
 describe('mapDirections', () => {
@@ -116,6 +117,34 @@ describe('mapDirections', () => {
         expect(
             hasMovementLanguage('The corridor to the north continues into darkness.')
         ).toBe(false);
+    });
+
+    it('resolveDiscoverConnectDirection prefers travel over label when moving', () => {
+        expect(
+            resolveDiscoverConnectDirection({
+                label: 'North Hall',
+                travelDirection: 'e',
+                hasMovement: true
+            })
+        ).toBe('e');
+        expect(
+            resolveDiscoverConnectDirection({
+                label: 'East Hall',
+                connectDirection: 'w'
+            })
+        ).toBe('w');
+    });
+
+    it('does not infer travel direction from ambient north mention', () => {
+        expect(
+            inferTravelDirection('The corridor to the north continues into darkness.')
+        ).toBeUndefined();
+    });
+
+    it('infers east from player turns before narrative', () => {
+        expect(
+            inferTravelDirection('You step into the North Hall.', '[Briana / action] go east')
+        ).toBe('e');
     });
 
     it('places East Hall east of start when connectDirection omitted', () => {

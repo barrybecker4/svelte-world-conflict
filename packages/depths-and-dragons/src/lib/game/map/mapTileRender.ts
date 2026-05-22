@@ -1,4 +1,4 @@
-import type { MapGrid } from '../types';
+import type { MapGrid, MapRegion, MapRegionAppearance } from '../types';
 import {
     TILE_DOOR,
     TILE_FLOOR,
@@ -12,6 +12,11 @@ export const TILE_PX = 10;
 
 const FLOOR_FILL = '#3d3428';
 const FLOOR_STROKE = '#2a231c';
+const OUTDOOR_FLOOR_FILL = '#3d5c2e';
+const OUTDOOR_FLOOR_STROKE = '#2d4a22';
+const OUTDOOR_WALL_FILL = '#2a4030';
+const CAVERN_FLOOR_FILL = '#4a3f32';
+const CAVERN_FLOOR_STROKE = '#352c24';
 const WALL_FILL = '#1c1917';
 const WALL_STROKE = '#57534e';
 const DOOR_CLOSED_FILL = '#92400e';
@@ -71,6 +76,97 @@ export function paintTileMap(
             } else if (tile === TILE_DOOR) {
                 ctx.fillStyle = '#57534e';
                 ctx.fillRect(px + 1, py + 1, tilePx - 2, tilePx - 2);
+            }
+        }
+    }
+}
+
+function tileInRegion(tx: number, ty: number, region: MapRegion): boolean {
+    return tx >= region.x && tx < region.x + region.w && ty >= region.y && ty < region.y + region.h;
+}
+
+function isInsideCircle(tx: number, ty: number, region: MapRegion): boolean {
+    const cx = region.x + region.w / 2;
+    const cy = region.y + region.h / 2;
+    const rx = region.w / 2 - 0.35;
+    const ry = region.h / 2 - 0.35;
+    if (rx <= 0 || ry <= 0) return true;
+    const dx = (tx + 0.5 - cx) / rx;
+    const dy = (ty + 0.5 - cy) / ry;
+    return dx * dx + dy * dy <= 1;
+}
+
+/** Visual overlays for non-dungeon region appearances (render-time only). */
+export function paintRegionAppearanceOverlays(
+    ctx: CanvasRenderingContext2D,
+    grid: MapGrid,
+    visible: Set<number>,
+    bounds: TileMapBounds,
+    regions: Record<string, MapRegion>,
+    regionAppearance: Record<string, MapRegionAppearance>,
+    tilePx: number,
+    offsetX: number,
+    offsetY: number
+): void {
+    for (const [locId, region] of Object.entries(regions)) {
+        const appearance = regionAppearance[locId];
+        if (!appearance || appearance === 'dungeon') continue;
+
+        for (let ty = region.y - 1; ty <= region.y + region.h; ty++) {
+            for (let tx = region.x - 1; tx <= region.x + region.w; tx++) {
+                const idx = ty * grid.width + tx;
+                if (!visible.has(idx)) continue;
+                const tile = getTile(grid, tx, ty);
+                if (tile === TILE_VOID && appearance !== 'circle') continue;
+
+                const px = (tx - bounds.minX) * tilePx + offsetX;
+                const py = (ty - bounds.minY) * tilePx + offsetY;
+                const onFloor = tileInRegion(tx, ty, region) && tile === TILE_FLOOR;
+                const onWall =
+                    tile === TILE_WALL &&
+                    (tileInRegion(tx + 1, ty, region) ||
+                        tileInRegion(tx - 1, ty, region) ||
+                        tileInRegion(tx, ty + 1, region) ||
+                        tileInRegion(tx, ty - 1, region));
+
+                if (appearance === 'circle') {
+                    if (tileInRegion(tx, ty, region) && !isInsideCircle(tx, ty, region)) {
+                        ctx.fillStyle = VOID_FILL;
+                        ctx.fillRect(px, py, tilePx, tilePx);
+                    }
+                    continue;
+                }
+
+                if (appearance === 'outdoor' && onFloor) {
+                    ctx.fillStyle = OUTDOOR_FLOOR_FILL;
+                    ctx.fillRect(px + 1, py + 1, tilePx - 2, tilePx - 2);
+                    ctx.strokeStyle = OUTDOOR_FLOOR_STROKE;
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(px + 0.5, py + 0.5, tilePx - 1, tilePx - 1);
+                } else if (appearance === 'outdoor' && onWall) {
+                    ctx.fillStyle = OUTDOOR_WALL_FILL;
+                    ctx.fillRect(px, py, tilePx, tilePx);
+                    ctx.setLineDash([2, 2]);
+                    ctx.strokeStyle = OUTDOOR_FLOOR_STROKE;
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(px + 0.5, py + 0.5, tilePx - 1, tilePx - 1);
+                    ctx.setLineDash([]);
+                } else if (appearance === 'cavern' && onFloor) {
+                    ctx.fillStyle = CAVERN_FLOOR_FILL;
+                    ctx.fillRect(px + 1, py + 1, tilePx - 2, tilePx - 2);
+                    ctx.strokeStyle = CAVERN_FLOOR_STROKE;
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(px + 0.5, py + 0.5, tilePx - 1, tilePx - 1);
+                } else if (appearance === 'cavern' && onWall) {
+                    ctx.strokeStyle = '#57534e';
+                    ctx.lineWidth = 1;
+                    const jitter = ((tx + ty) % 3) * 0.4;
+                    ctx.beginPath();
+                    ctx.moveTo(px + jitter, py);
+                    ctx.lineTo(px + tilePx - jitter, py + tilePx * 0.4);
+                    ctx.lineTo(px + tilePx - jitter * 2, py + tilePx);
+                    ctx.stroke();
+                }
             }
         }
     }

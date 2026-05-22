@@ -1,5 +1,11 @@
 import type { BookkeepingDiff } from '../src/lib/game/bookkeeping/bookkeeping';
 import { narrativeDescribesAnyPcLeveledCast } from '../src/lib/game/bookkeeping/spellSlotBookkeeping';
+import {
+    hasMovementLanguage,
+    inferDirectionFromLabel,
+    inferTravelDirection,
+    resolveDiscoverConnectDirection
+} from '../src/lib/game/map/mapDirections';
 import type { CharacterSheet } from '../src/lib/game/types';
 
 export interface BookkeepingValidationWarning {
@@ -11,6 +17,8 @@ export interface BookkeepingValidationContext {
     sheets?: Record<string, CharacterSheet>;
     /** spellSlotUse was removed because transcript did not back a PC cast */
     spellSlotUseFiltered?: boolean;
+    /** Formatted player batch for map direction checks */
+    playerTurns?: string;
 }
 
 /** Light checks: log warnings when narrative likely changed state but deltas omit it. */
@@ -78,6 +86,29 @@ export function validateBookkeepingDiff(
                 message: `Event log mentions HP but no hp delta: ${ev.text.slice(0, 80)}`
             });
             break;
+        }
+    }
+
+    const playerTurns = ctx.playerTurns ?? '';
+    const movementText = [playerTurns, narrative].filter(Boolean).join('\n');
+    if (hasMovementLanguage(movementText) && diff.mapUpdate?.discover?.length) {
+        const travelDir = inferTravelDirection(movementText, playerTurns);
+        if (travelDir) {
+            for (const d of diff.mapUpdate.discover) {
+                if (!d.connectFrom) continue;
+                const stated = resolveDiscoverConnectDirection({
+                    label: d.label,
+                    connectDirection: d.connectDirection,
+                    hasMovement: false
+                });
+                const resolved = stated ?? inferDirectionFromLabel(d.label);
+                if (resolved && resolved !== travelDir) {
+                    warnings.push({
+                        code: 'map_direction_mismatch',
+                        message: `mapUpdate discover "${d.label}" connectDirection ${resolved} conflicts with travel direction ${travelDir}`
+                    });
+                }
+            }
         }
     }
 

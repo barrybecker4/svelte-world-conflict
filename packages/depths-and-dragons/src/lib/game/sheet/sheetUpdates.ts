@@ -147,24 +147,29 @@ function applySheetDelta(sheet: CharacterSheet, delta: SheetDelta): CharacterShe
 export interface ApplyBookkeepingOptions {
     /** DM narrative for this turn — used to infer mapUpdate when the LLM omits it */
     narrative?: string;
+    /** Formatted player batch — used for travel direction in map inference */
+    playerTurns?: string;
 }
 
 function resolveMapUpdateForBookkeeping(
     game: GameRecord,
     diff: BookkeepingDiff,
     narrative: string | undefined,
-    threadId: string
+    threadId: string,
+    options?: ApplyBookkeepingOptions
 ): MapUpdate | undefined {
     if (!game.dnd.explorationMap) return diff.mapUpdate;
 
     const witnessingSlots = slotsWitnessingThread(game, threadId);
     let mapUpdate = diff.mapUpdate;
-    if (narrative?.trim()) {
+    const playerTurns = options?.playerTurns;
+    if (narrative?.trim() || playerTurns?.trim()) {
         const inferred = inferMapUpdate({
             map: game.dnd.explorationMap,
-            narrative,
+            narrative: narrative ?? '',
             eventTexts: diff.events.map((e) => ({ kind: e.kind, text: e.text })),
             witnessingSlots,
+            playerTurns,
             bookkeepingHadMove: Boolean(diff.mapUpdate?.move?.length)
         });
         mapUpdate = mergeMapUpdates(mapUpdate, inferred);
@@ -213,7 +218,8 @@ export function applyBookkeepingDiff(
             game,
             diff,
             options?.narrative,
-            threadId
+            threadId,
+            options
         );
         if (hasMapUpdateContent(mapUpdate)) {
             const witnessingSlots = slotsWitnessingThread(game, threadId);

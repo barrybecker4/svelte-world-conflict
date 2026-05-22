@@ -9,6 +9,7 @@
         paintDoorMarkers,
         paintLandmarkMarkers,
         paintPlayerMarkers,
+        paintRegionAppearanceOverlays,
         paintTileMap,
         TILE_PX
     } from '$lib/game/map/mapTileRender';
@@ -182,6 +183,17 @@
     ): void {
         if (!grid) return;
         paintTileMap(ctx, grid, v.visibleTiles, tileBounds, TILE_PX, 0, 0);
+        paintRegionAppearanceOverlays(
+            ctx,
+            grid,
+            v.visibleTiles,
+            tileBounds,
+            v.regions,
+            v.regionAppearance,
+            TILE_PX,
+            0,
+            0
+        );
         const spreadMarkers = spreadPlayerMarkersByLocation(v.playerTilePositions, v.positions);
         paintDoorMarkers(ctx, v.doorMarkers, tileBounds, TILE_PX, 0, 0);
         paintLandmarkMarkers(ctx, v.landmarkMarkers, tileBounds, TILE_PX, 0, 0);

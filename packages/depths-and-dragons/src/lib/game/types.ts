@@ -147,6 +147,8 @@ export interface MapPresence {
     count: number;
 }
 
+export type MapRegionAppearance = 'dungeon' | 'circle' | 'cavern' | 'outdoor';
+
 export type MapLandmarkKind = 'ravine' | 'tree' | 'water' | 'stairs';
 
 export interface MapLandmark {
@@ -184,6 +186,8 @@ export interface ExplorationMap {
     presences?: Record<string, MapPresence[]>;
     /** Notable terrain or set dressing per location (ravine, tree, etc.) */
     landmarks?: Record<string, MapLandmark[]>;
+    /** Visual style per location on the tile map */
+    regionAppearance?: Record<string, MapRegionAppearance>;
 }
 
 export interface PendingImage {

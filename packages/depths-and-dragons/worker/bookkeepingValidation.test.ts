@@ -106,6 +106,29 @@ describe('validateBookkeepingDiff', () => {
         expect(warnings.some((w) => w.code === 'spell_cast_no_slot_delta')).toBe(false);
     });
 
+    it('warns when map discover direction conflicts with travel', () => {
+        const diff: BookkeepingDiff = {
+            deltas: [],
+            events: [],
+            mapUpdate: {
+                discover: [
+                    {
+                        id: 'north-hall',
+                        label: 'North Hall',
+                        connectFrom: 'entry',
+                        connectDirection: 'n'
+                    }
+                ]
+            }
+        };
+        const warnings = validateBookkeepingDiff(
+            'The party steps into the North Hall.',
+            diff,
+            { playerTurns: '[Briana / action] go east' }
+        );
+        expect(warnings.some((w) => w.code === 'map_direction_mismatch')).toBe(true);
+    });
+
     it('warns when event text mentions HP without delta', () => {
         const diff: BookkeepingDiff = {
             deltas: [],
