@@ -162,6 +162,7 @@ describe('bookkeeping', () => {
 
     it('applies goldAdd for purchases', () => {
         const game = minimalGame();
+        game.dnd.sheets['0']!.silver = 0;
         expect(game.dnd.sheets['0']?.gold).toBe(10);
         const diff = parseBookkeepingDiff({
             deltas: [{ sheetId: '0', goldAdd: -7 }],

@@ -1,12 +1,9 @@
 import type { ChatMessage, GameRecord } from '../types';
 import { appendChatMessage } from '../chat/chatTail';
-import { foldThreadSummariesOnRegroup } from '../event/compressedLog';
 import { ensureGameParty } from './partyMigration';
 import {
-    activeThreadIdForSlot,
     getGroupForSlot,
     groupLabel,
-    mergeAllGroups,
     validatePartyLayout
 } from './partyLayout';
 import {
@@ -16,21 +13,7 @@ import {
     partitionDiffersFromGroup,
     type InferredPartySplit
 } from './partyLayoutFromText';
-import { shareExplorationOnPartyRegroup } from '../sheet/sheetUpdates';
-
-function occupiedSlots(game: GameRecord): number[] {
-    return Object.keys(game.dnd.sheets)
-        .map((k) => parseInt(k, 10))
-        .filter((n) => !Number.isNaN(n));
-}
-
-export interface ImplicitPartyResult {
-    changed: boolean;
-    regrouped: boolean;
-    split: InferredPartySplit | null;
-    /** Per-thread DM work after a split (clause text as action for that group) */
-    followUpTurns: { threadId: string; messages: ChatMessage[] }[];
-}
+import { applyPartyRegroup, occupiedSlots } from './partyRegroup';
 
 function appendSystemLine(game: GameRecord, threadId: string, text: string): void {
     appendChatMessage(game.dnd, {
@@ -43,68 +26,48 @@ function appendSystemLine(game: GameRecord, threadId: string, text: string): voi
     });
 }
 
-/**
- * Apply regroup or split inferred from player messages before the DM narrates.
- */
-export function applyImplicitPartyFromPlayerBatch(
+export interface ImplicitPartyResult {
+    changed: boolean;
+    regrouped: boolean;
+    split: InferredPartySplit | null;
+    /** Per-thread DM work after a split (clause text as action for that group) */
+    followUpTurns: { threadId: string; messages: ChatMessage[] }[];
+}
+
+const emptyResult = (): ImplicitPartyResult => ({
+    changed: false,
+    regrouped: false,
+    split: null,
+    followUpTurns: []
+});
+
+function applyImplicitRegroup(
     game: GameRecord,
     userBatch: ChatMessage[]
-): ImplicitPartyResult {
-    ensureGameParty(game);
-    const texts = userBatch.map((m) => m.text);
-    const authorSlot = userBatch.find((m) => typeof m.authorSlot === 'number')?.authorSlot as
-        | number
-        | undefined;
+): ImplicitPartyResult | null {
+    if (!game.dnd.party || game.dnd.party.groups.length <= 1) return null;
 
-    const empty: ImplicitPartyResult = {
-        changed: false,
-        regrouped: false,
-        split: null,
-        followUpTurns: []
-    };
-
-    if (inferPartyRegroupFromMessages(texts, game.dnd.party!)) {
-        if (game.dnd.party!.groups.length > 1) {
-            game.dnd.log = foldThreadSummariesOnRegroup(game.dnd.log);
-            game.dnd.party = mergeAllGroups(game.dnd.party!, occupiedSlots(game));
-            validatePartyLayout(game.dnd.party, occupiedSlots(game));
-            const threadId = game.dnd.party.groups[0]!.threadId;
-            appendSystemLine(
-                game,
-                threadId,
-                'The party regroups at the rendezvous.'
-            );
-            shareExplorationOnPartyRegroup(game);
-            for (const m of userBatch) {
-                m.threadId = threadId;
-            }
-            return { ...empty, changed: true, regrouped: true };
-        }
-        return empty;
+    const now = Date.now();
+    if (!applyPartyRegroup(game, now, 'The party regroups at the rendezvous.')) {
+        return null;
     }
 
-    const initiatorSlot =
-        typeof authorSlot === 'number'
-            ? authorSlot
-            : (userBatch[0]?.authorSlot as number);
-    const group = getGroupForSlot(game.dnd.party!, initiatorSlot);
-    if (!group || group.memberSlots.length < 2) return empty;
-
-    const inferred = inferPartySplitFromMessages(
-        texts,
-        game.dnd.sheets,
-        group.memberSlots,
-        typeof authorSlot === 'number' ? authorSlot : undefined
-    );
-    if (!inferred || !partitionDiffersFromGroup(group.memberSlots, inferred.groups)) {
-        return empty;
+    const threadId = game.dnd.party!.groups[0]!.threadId;
+    for (const m of userBatch) {
+        m.threadId = threadId;
     }
+    return { ...emptyResult(), changed: true, regrouped: true };
+}
 
-    game.dnd.party = layoutFromPartition(occupiedSlots(game), inferred.groups);
-    validatePartyLayout(game.dnd.party, occupiedSlots(game));
-
+function buildSplitFollowUpTurns(
+    game: GameRecord,
+    inferred: InferredPartySplit,
+    texts: string[],
+    userBatch: ChatMessage[]
+): ImplicitPartyResult['followUpTurns'] {
     const followUpTurns: ImplicitPartyResult['followUpTurns'] = [];
-    for (const g of game.dnd.party.groups) {
+
+    for (const g of game.dnd.party!.groups) {
         const label = groupLabel(g, game.dnd.sheets);
         appendSystemLine(game, g.threadId, `${label} split off to act separately.`);
 
@@ -116,9 +79,7 @@ export function applyImplicitPartyFromPlayerBatch(
             )
         ];
         const actionText =
-            clauseParts.length > 0
-                ? clauseParts.join(' ')
-                : texts.join(' ');
+            clauseParts.length > 0 ? clauseParts.join(' ') : texts.join(' ');
 
         const synthetic: ChatMessage = {
             id: crypto.randomUUID(),
@@ -137,6 +98,50 @@ export function applyImplicitPartyFromPlayerBatch(
             }
         }
     }
+
+    return followUpTurns;
+}
+
+/**
+ * Apply regroup or split inferred from player messages before the DM narrates.
+ */
+export function applyImplicitPartyFromPlayerBatch(
+    game: GameRecord,
+    userBatch: ChatMessage[]
+): ImplicitPartyResult {
+    ensureGameParty(game);
+    const texts = userBatch.map((m) => m.text);
+    const authorSlot = userBatch.find((m) => typeof m.authorSlot === 'number')?.authorSlot as
+        | number
+        | undefined;
+
+    if (inferPartyRegroupFromMessages(texts, game.dnd.party!)) {
+        const regrouped = applyImplicitRegroup(game, userBatch);
+        if (regrouped) return regrouped;
+        return emptyResult();
+    }
+
+    const initiatorSlot =
+        typeof authorSlot === 'number' ? authorSlot : userBatch[0]?.authorSlot;
+    if (typeof initiatorSlot !== 'number') return emptyResult();
+
+    const group = getGroupForSlot(game.dnd.party!, initiatorSlot);
+    if (!group || group.memberSlots.length < 2) return emptyResult();
+
+    const inferred = inferPartySplitFromMessages(
+        texts,
+        game.dnd.sheets,
+        group.memberSlots,
+        typeof authorSlot === 'number' ? authorSlot : undefined
+    );
+    if (!inferred || !partitionDiffersFromGroup(group.memberSlots, inferred.groups)) {
+        return emptyResult();
+    }
+
+    game.dnd.party = layoutFromPartition(occupiedSlots(game), inferred.groups);
+    validatePartyLayout(game.dnd.party, occupiedSlots(game));
+
+    const followUpTurns = buildSplitFollowUpTurns(game, inferred, texts, userBatch);
 
     return {
         changed: true,

@@ -56,7 +56,7 @@ export function createStarterSheet(
         conditions: [],
         xp: 0,
         gold: 10,
-        silver: 20,
+        silver: 10,
         notes: ''
     };
 }

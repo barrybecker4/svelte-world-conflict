@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { pcVisualEntityId } from '../character/characterPortraitAppearance';
 import { createInitialDndState, createStarterSheet } from './phases';
+import { getScenarioById } from '../scenario/scenarios';
 import type { Player, PlayerSetup } from '../types';
 
 describe('createStarterSheet', () => {
@@ -94,9 +95,12 @@ describe('createInitialDndState', () => {
     });
 
     it('falls back to suggested classes without setups', () => {
+        const suggested =
+            getScenarioById('sunless-citadel')?.suggestedClasses ??
+            ['Fighter', 'Cleric', 'Rogue', 'Wizard'];
         const state = createInitialDndState('sunless-citadel', players);
-        expect(state.sheets['0']?.class).toBe('Fighter');
-        expect(state.sheets['1']?.class).toBe('Cleric');
+        expect(state.sheets['0']?.class).toBe(suggested[0]);
+        expect(state.sheets['1']?.class).toBe(suggested[1]);
     });
 
     it('seeds pc-{slot} visual registry entries at game start', () => {
