@@ -3,6 +3,7 @@ import type { DndWorkerEnv } from '../env';
 import type { RagSnippet } from '../llm/types';
 import { createEmbeddingProvider } from '../llm/index';
 import { useKeywordRag } from './ragMode';
+import { keywordSearchChunks } from './keywordSearch';
 import chunks from '../../src/lib/data/srd/chunks.json';
 
 interface SrdChunk {
@@ -55,25 +56,7 @@ export async function queryRules(env: DndWorkerEnv, queryText: string, topK = 5)
     return keywordSearch(queryText, topK);
 }
 
-/** Term overlap search over committed chunks.json; returns generic snippets if nothing matches. */
+/** Term overlap search over committed SRD chunks.json. */
 export function keywordSearch(queryText: string, topK: number): RagSnippet[] {
-    const terms = queryText.toLowerCase().split(/\W+/).filter((t) => t.length > 3);
-    const scored = allChunks.map((c) => {
-        const hay = `${c.section} ${c.text}`.toLowerCase();
-        let score = 0;
-        for (const t of terms) {
-            if (hay.includes(t)) score++;
-        }
-        return { chunk: c, score };
-    });
-    const ranked = scored
-        .filter((s) => s.score > 0)
-        .sort((a, b) => b.score - a.score)
-        .slice(0, topK);
-    const picks = ranked.length > 0 ? ranked : scored.slice(0, topK);
-    return picks.map((s) => ({
-        id: s.chunk.id,
-        section: s.chunk.section,
-        text: s.chunk.text
-    }));
+    return keywordSearchChunks(allChunks, queryText, topK);
 }

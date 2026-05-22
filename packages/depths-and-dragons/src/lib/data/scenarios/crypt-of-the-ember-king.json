@@ -11,5 +11,50 @@
         "label": "Barrow Approach",
         "x": 0,
         "y": 0
-    }
+    },
+    "primaryObjective": {
+        "id": "seal-ember-heart",
+        "title": "Seal the ember heart",
+        "description": "The party reaches the king's vault and permanently seals or destroys the ember heart that fuels the undead."
+    },
+    "subquestObjectives": [
+        {
+            "id": "decipher-runes",
+            "title": "Decipher the soot-black runes",
+            "description": "The party learns the cult's ritual warnings and the safe path through the barrow."
+        },
+        {
+            "id": "recover-ash-relic",
+            "title": "Recover the ash relic",
+            "description": "The party claims a sacred relic from the antechamber that can weaken the king's flame."
+        },
+        {
+            "id": "lay-restless-guardians",
+            "title": "Lay the restless guardians",
+            "description": "The party puts to rest or defeats the ember-touched undead blocking the deeper halls."
+        },
+        {
+            "id": "break-cult-altar",
+            "title": "Break the cult altar",
+            "description": "The party destroys or desecrates the ember cult altar in the ritual hall."
+        }
+    ],
+    "outcomes": {
+        "success": "The ember heart gutters out. Ash settles over cold stone. The hills cool; travelers no longer see heat-shimmer above the barrow. The party emerges singed but victorious with relics and tale-worthy spoils.",
+        "failure": "Living flame spreads through the barrow. The party retreats or falls while the ember king's influence strengthens. The doors seal behind them—or never open again for the living."
+    },
+    "failureConditions": [
+        {
+            "id": "tpk",
+            "description": "Every player character is reduced to 0 HP with no plausible revival before the scene ends."
+        },
+        {
+            "id": "ritual-completes",
+            "description": "The ember cult ritual completes and the king rises at full power while the party cannot stop it."
+        },
+        {
+            "id": "abandon-barrow",
+            "description": "The party permanently flees the barrow and abandons the quest to seal the ember heart."
+        }
+    ]
 }

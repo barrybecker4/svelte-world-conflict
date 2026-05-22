@@ -134,6 +134,22 @@ describe('inferPartySplitFromMessages', () => {
         expect(split!.groups).toContainEqual([0, 1]);
     });
 
+    it('splits when one PC name is misspelled but split intent and other clause has movement', () => {
+        const karlachBlibi: Record<string, CharacterSheet> = {
+            '0': { ...makeSheet(0, 'Karlach'), race: 'Tiefling', class: 'Barbarian', gender: 'Female' },
+            '1': { ...makeSheet(1, 'Blibi'), race: 'Gnome', class: 'Wizard', gender: 'Male' }
+        };
+        const split = inferPartySplitFromMessages(
+            ['Split up. Karlach continues north, while Bibli goes south.'],
+            karlachBlibi,
+            [0, 1]
+        );
+        expect(split).not.toBeNull();
+        expect(split!.groups).toHaveLength(2);
+        expect(split!.groups).toContainEqual([0]);
+        expect(split!.groups).toContainEqual([1]);
+    });
+
     it('does NOT split when all four are described moving together in one clause', () => {
         const split = inferPartySplitFromMessages(
             ['Blob, Fifi, Barry, and Svedlana all head north toward the dungeon'],
@@ -179,6 +195,23 @@ describe('inferPartySplitFromMessages', () => {
         expect(
             inferPartyRegroupFromMessages(
                 ['Barry goes to meet up with the merchant at the market'],
+                layout
+            )
+        ).toBe(false);
+    });
+
+    it('does NOT regroup when one PC returns to town after splitting', () => {
+        const layout = unified([0, 1]);
+        layout.groups = [
+            { id: 'a', memberSlots: [0], threadId: 't0', visibleThreadIds: ['t0'] },
+            { id: 'b', memberSlots: [1], threadId: 't1', visibleThreadIds: ['t1'] }
+        ];
+        expect(
+            inferPartyRegroupFromMessages(
+                [
+                    'Blibi goes back to town.',
+                    'As Blibi returns to the surface village, she sees the market square.'
+                ],
                 layout
             )
         ).toBe(false);

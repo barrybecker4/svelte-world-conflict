@@ -4,6 +4,9 @@ import { isHostEntitled } from './authEntitlement';
 import type { ChatMessage, GameRecord } from '../src/lib/game/types';
 import { createLLMProvider } from './llm/index';
 import { queryRules } from './rag/query';
+import { queryLore } from './rag/queryLore';
+import { getScenarioById } from './scenarioData';
+import { buildRagQueryBias } from '../src/lib/game/scenario/objectiveProgress';
 import { createImageProvider } from './image/index';
 import { sceneImageSeed } from './image/sceneImageSeed';
 import {
@@ -36,6 +39,7 @@ import {
     filterBookkeepingSpellSlotUses,
     pcLeveledCastBlockedReason
 } from '../src/lib/game/bookkeeping/spellSlotBookkeeping';
+import { filterBookkeepingPartyRegroup } from '../src/lib/game/bookkeeping/partyRegroupBookkeeping';
 import { bumpLastUpdateAt } from '../src/lib/game/gameVersion';
 import { applyBookkeepingDiff } from '../src/lib/game/sheet/sheetUpdates';
 import { formatPlayerTurnsForBookkeeping } from './formatChatForLlm';
@@ -55,6 +59,12 @@ import { notifyMultiplayerGameUpdate } from './notifyMultiplayer';
 import { dndLog, dndWarn, dndError } from './dndLog';
 import { StructuredLlmParseError } from './llm/structuredLlmDebug';
 import { consumeNarrativeStream } from './consumeNarrativeStream';
+import {
+    buildEpilogueSystemPrompt,
+    markScenarioCompleted,
+    narrativeLooksLikeEpilogue,
+    needsEpilogueBeat
+} from './epilogue';
 import { validateBookkeepingDiff } from './bookkeepingValidation';
 import { ensurePartyLayout } from '../src/lib/game/party/partyMigration';
 import { activeThreadIdForSlot } from '../src/lib/game/party/partyLayout';
@@ -65,6 +75,7 @@ import { connectPlayerSlot, getSlotClaim, setSlotConnected } from '../src/lib/ga
 import { finalizeDmNarrative } from './finalizeDmNarrative';
 import { buildSceneImagePrompt } from './buildSceneImagePrompt';
 import { setPendingSceneImage } from '../src/lib/game/sceneImageState';
+import { isWorkersAiModerationFlagged } from './llm/workersAiErrors';
 import { createRng } from '../src/lib/game/dice/dice';
 import { deriveOnDemandRolls } from '../src/lib/game/dice/deriveOnDemandRolls';
 import { resolveRolls, type ResolvedRoll } from '../src/lib/game/dice/resolveRolls';
@@ -280,6 +291,14 @@ export class DndSessionDO {
                         'Game state not synced to the session worker yet. Reload the page; if it persists, restart `npm run dev:wrangler`.',
                     text
                 });
+                return;
+            }
+            if (game.status !== 'ACTIVE') {
+                const ended =
+                    game.status === 'COMPLETED'
+                        ? 'This adventure has ended.'
+                        : `Game is not active (status=${game.status}).`;
+                this.sendToSession(sessionId, { type: 'chatRejected', message: ended, text });
                 return;
             }
             ensurePartyLayout(game.dnd);
@@ -507,20 +526,34 @@ export class DndSessionDO {
         }
 
         const historyThreadIds = visibleThreadIdsForActiveThread(game, threadId);
+        const scenario = getScenarioById(game.dnd.scenarioId);
+        const ragBias = buildRagQueryBias(scenario, game.dnd.objectiveProgress);
         const queryText = [
             ...selectEventsForPrompt(game.dnd.log, historyThreadIds)
                 .slice(-3)
                 .map((e) => e.text),
-            ...userBatch.map((m) => m.text)
-        ].join(' ');
+            ...userBatch.map((m) => m.text),
+            ragBias
+        ]
+            .filter(Boolean)
+            .join(' ');
         dndLog(gameId, 'rag_query_start', { queryChars: queryText.length, threadId });
         const ragStarted = Date.now();
         const provider = createLLMProvider(this.env);
         const presentSlots = presentSlotsForThread(game, threadId);
 
         const oocOnlyBeat = userBatch.every((m) => m.kind === 'ooc');
-        const rules = await queryRules(this.env, queryText);
-        dndLog(gameId, 'rag_query_done', { ms: Date.now() - ragStarted, snippets: rules.length, threadId });
+        const lorePackId = scenario?.lorePackId ?? '';
+        const [rules, lore] = await Promise.all([
+            queryRules(this.env, queryText),
+            queryLore(this.env, lorePackId, queryText)
+        ]);
+        dndLog(gameId, 'rag_query_done', {
+            ms: Date.now() - ragStarted,
+            ruleSnippets: rules.length,
+            loreSnippets: lore.length,
+            threadId
+        });
 
         const onDemandPlan = deriveOnDemandRolls(userBatch, game.dnd.sheets);
         const resolvedRolls: ResolvedRoll[] =
@@ -531,7 +564,12 @@ export class DndSessionDO {
             dndLog(gameId, 'rolls_resolved', { count: resolvedRolls.length, threadId });
         }
 
-        const system = buildDmSystemPrompt(game, rules, { threadId, presentSlots, oocOnlyBeat });
+        const system = buildDmSystemPrompt(game, rules, {
+            threadId,
+            presentSlots,
+            oocOnlyBeat,
+            lore
+        });
         const history = selectHistoryForPrompt(game, historyThreadIds);
 
         this.broadcastToThread(
@@ -553,6 +591,7 @@ export class DndSessionDO {
             provider.streamNarrative({
                 system,
                 rules,
+                lore,
                 history,
                 userBatch,
                 sheets: game.dnd.sheets,
@@ -645,7 +684,16 @@ export class DndSessionDO {
                 });
             }
             const playerTurns = formatPlayerTurnsForBookkeeping(userBatch, game.dnd.sheets);
-            applyBookkeepingDiff(game, filteredDiff, Date.now(), threadId, {
+            const regroupFilteredDiff = filterBookkeepingPartyRegroup(
+                filteredDiff,
+                game,
+                narrative,
+                playerTurns
+            );
+            if (filteredDiff.partyRegroup && !regroupFilteredDiff.partyRegroup) {
+                dndWarn(gameId, 'party_regroup_filtered', { threadId });
+            }
+            applyBookkeepingDiff(game, regroupFilteredDiff, Date.now(), threadId, {
                 narrative,
                 playerTurns
             });
@@ -681,6 +729,68 @@ export class DndSessionDO {
                 threadId
             });
             this.broadcastToThread(gameId, threadId, { type: 'bookkeepingError', message }, game);
+        }
+
+        const epilogueOutcome = needsEpilogueBeat(game);
+        if (epilogueOutcome) {
+            const reuseNarrative = narrativeLooksLikeEpilogue(narrative, epilogueOutcome);
+            if (!reuseNarrative) {
+                dndLog(gameId, 'epilogue_start', { outcome: epilogueOutcome, threadId });
+                const epilogueSystem = buildEpilogueSystemPrompt(game, epilogueOutcome);
+                const epilogueHistory = selectHistoryForPrompt(game, historyThreadIds).slice(-6);
+                let epilogueText = await consumeNarrativeStream(
+                    gameId,
+                    provider.streamNarrative({
+                        system: epilogueSystem,
+                        rules: [],
+                        lore: [],
+                        history: epilogueHistory,
+                        userBatch: [],
+                        sheets: game.dnd.sheets
+                    }),
+                    {
+                        firstTokenMs: DM_FIRST_TOKEN_TIMEOUT_MS,
+                        totalMs: DM_TURN_TIMEOUT_MS,
+                        onText: (text) => {
+                            for (const batched of batchNarrativeTokens(text, NARRATIVE_TOKEN_BATCH_WORDS)) {
+                                this.broadcastToThread(
+                                    gameId,
+                                    threadId,
+                                    { type: 'dmNarrative', kind: 'token', text: batched },
+                                    game
+                                );
+                            }
+                        }
+                    }
+                );
+                epilogueText = finalizeDmNarrative(epilogueText, {
+                    userBatch: [],
+                    sheets: game.dnd.sheets,
+                    presentSlots,
+                    recentPlayerSlots: []
+                });
+                const epilogueMsg: ChatMessage = {
+                    id: crypto.randomUUID(),
+                    t: Date.now(),
+                    authorSlot: 'DM',
+                    kind: 'system',
+                    text: epilogueText,
+                    threadId,
+                    model: provider.narrativeModel
+                };
+                appendChatMessage(game.dnd, epilogueMsg);
+                this.broadcastToThread(
+                    gameId,
+                    threadId,
+                    { type: 'dmNarrativeEnd', message: epilogueMsg },
+                    game
+                );
+            } else {
+                dndLog(gameId, 'epilogue_reused_narrative', { outcome: epilogueOutcome, threadId });
+            }
+            markScenarioCompleted(game, epilogueOutcome);
+            this.broadcastToGame(gameId, { type: 'gameCompleted', outcome: epilogueOutcome }, game);
+            dndLog(gameId, 'scenario_completed', { outcome: epilogueOutcome, threadId });
         }
 
         dndLog(gameId, 'save_start', { threadId });
@@ -806,6 +916,13 @@ export class DndSessionDO {
 
             const finalPrompt = buildSceneImagePrompt(game, prompt, presentSlots, references);
             const images = createImageProvider(this.env);
+            const generateOpts = {
+                seed: sceneImageSeed(gameId, presentSlots),
+                useConsistentImages: useConsistent,
+                width,
+                height,
+                references: references.map((r) => ({ label: r.label, blob: r.blob }))
+            };
             dndLog(gameId, 'scene_image_prompt', {
                 dmPromptChars: prompt.length,
                 finalPromptChars: finalPrompt.length,
@@ -819,17 +936,32 @@ export class DndSessionDO {
                     entityId: r.entityId
                 }))
             });
-            const url = await images.generate(finalPrompt, gameId, {
-                seed: sceneImageSeed(gameId, presentSlots),
-                useConsistentImages: useConsistent,
-                width,
-                height,
-                references: references.map((r) => ({ label: r.label, blob: r.blob }))
-            });
+            let url: string | null = null;
+            let usedModerationFallback = false;
+            try {
+                url = await images.generate(finalPrompt, gameId, generateOpts);
+            } catch (firstError) {
+                if (useConsistent && references.length > 0 && isWorkersAiModerationFlagged(firstError)) {
+                    dndWarn(gameId, 'scene_image_moderation_retry', {
+                        threadId,
+                        referenceCount: references.length
+                    });
+                    const fallbackPrompt = buildSceneImagePrompt(game, prompt, presentSlots);
+                    url = await images.generate(fallbackPrompt, gameId, {
+                        seed: generateOpts.seed,
+                        useConsistentImages: false,
+                        width,
+                        height
+                    });
+                    usedModerationFallback = true;
+                } else {
+                    throw firstError;
+                }
+            }
             if (!url) {
                 throw new Error('Image generation returned no URL');
             }
-            if (useConsistent) {
+            if (useConsistent && !usedModerationFallback) {
                 assignSceneReferenceUrlsAfterScene(game, prompt, presentSlots, url);
             }
             setPendingSceneImage(game.dnd, threadId, { prompt, status: 'ready', url });

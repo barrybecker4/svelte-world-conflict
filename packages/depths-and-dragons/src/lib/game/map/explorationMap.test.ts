@@ -188,7 +188,10 @@ describe('explorationMap', () => {
         );
 
         const diff = parseBookkeepingDiff({ partyRegroup: true });
-        applyBookkeepingDiff(game, diff!, Date.now(), 't0');
+        applyBookkeepingDiff(game, diff!, Date.now(), 't0', {
+            narrative: 'The party meets back at the fork and waits together.',
+            playerTurns: 'We regroup at the fork.'
+        });
 
         expect(game.dnd.party!.groups).toHaveLength(1);
         expect(game.dnd.explorationMap!.exploredBySlot['0']).toContain('west-cave');

@@ -1,0 +1,38 @@
+[
+    {
+        "id": "crypt-of-the-ember-king-chunk-0",
+        "lorePackId": "crypt-of-the-ember-king",
+        "section": "The barrow sits beneath hills burned bare long ago. Heat shi",
+        "text": "The barrow sits beneath hills burned bare long ago. Heat shimmers above sunken stairs sealed by stone doors etched with soot-black runes. Ash drifts on a wind that smells of charcoal. Travelers avoid the place after dark."
+    },
+    {
+        "id": "crypt-of-the-ember-king-chunk-1",
+        "lorePackId": "crypt-of-the-ember-king",
+        "section": "An ember cult once crowned a tyrant in living flame within t",
+        "text": "An ember cult once crowned a tyrant in living flame within these halls. Their rituals bound fire to undeath. The soot-black runes warn that opening certain doors without the proper ash offering invites furnace-traps to ignite."
+    },
+    {
+        "id": "crypt-of-the-ember-king-chunk-2",
+        "lorePackId": "crypt-of-the-ember-king",
+        "section": "A sacred ash relic rests in a side antechamber behind collap",
+        "text": "A sacred ash relic rests in a side antechamber behind collapsed pillars. It can weaken the king's flame when brought to the vault, but touching it bare-handed burns the unworthy."
+    },
+    {
+        "id": "crypt-of-the-ember-king-chunk-3",
+        "lorePackId": "crypt-of-the-ember-king",
+        "section": "Ember-touched skeletons and ash wraiths patrol the ritual ha",
+        "text": "Ember-touched skeletons and ash wraiths patrol the ritual hall. They reform slowly unless sprinkled with blessed water or the ash relic's dust. Their eyes glow like coals in cracked helms."
+    },
+    {
+        "id": "crypt-of-the-ember-king-chunk-4",
+        "lorePackId": "crypt-of-the-ember-king",
+        "section": "A black altar stands in the ritual hall where cultists fed t",
+        "text": "A black altar stands in the ritual hall where cultists fed the flame with offerings. Breaking or desecrating the altar disrupts lesser undead but may trigger a final surge of fire from the vault below."
+    },
+    {
+        "id": "crypt-of-the-ember-king-chunk-5",
+        "lorePackId": "crypt-of-the-ember-king",
+        "section": "The king's vault holds the ember heart—a fist-sized coal tha",
+        "text": "The king's vault holds the ember heart—a fist-sized coal that never cools. Sealing it with stone, holy water, or the ash relic ends the undead tide. If the ritual completes unchecked, the king rises wreathed in flame."
+    }
+]

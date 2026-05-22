@@ -116,6 +116,22 @@ export interface ScenarioStartingLocation {
     y?: number;
 }
 
+export interface ScenarioObjective {
+    id: string;
+    title: string;
+    description: string;
+}
+
+export interface ScenarioOutcomes {
+    success: string;
+    failure: string;
+}
+
+export interface ScenarioFailureCondition {
+    id: string;
+    description: string;
+}
+
 export interface Scenario {
     id: string;
     title: string;
@@ -125,6 +141,17 @@ export interface Scenario {
     lorePackId: string;
     recommendedPartySize: number;
     startingLocation?: ScenarioStartingLocation;
+    primaryObjective: ScenarioObjective;
+    subquestObjectives: ScenarioObjective[];
+    outcomes: ScenarioOutcomes;
+    failureConditions: ScenarioFailureCondition[];
+}
+
+export interface ScenarioObjectiveProgress {
+    primaryComplete: boolean;
+    subquestsComplete: string[];
+    outcome?: 'success' | 'failure';
+    epilogueDelivered?: boolean;
 }
 
 export interface MapLocation {
@@ -213,6 +240,7 @@ export type { SceneImageSize };
 
 export interface DndGameState {
     scenarioId: string;
+    objectiveProgress?: ScenarioObjectiveProgress;
     sheets: Record<string, CharacterSheet>;
     log: EventLog;
     chatTail: ChatMessage[];

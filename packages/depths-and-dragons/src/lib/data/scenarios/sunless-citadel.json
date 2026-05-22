@@ -11,5 +11,50 @@
         "label": "Ravine Stairs",
         "x": 0,
         "y": 0
-    }
+    },
+    "primaryObjective": {
+        "id": "recover-sapling",
+        "title": "Recover the stolen sapling",
+        "description": "The party secures the enchanted sapling stolen from the grove above and escapes the citadel with it alive."
+    },
+    "subquestObjectives": [
+        {
+            "id": "belaks-journal",
+            "title": "Find Belak's journal",
+            "description": "The party discovers writings that explain the druid's corruption and the citadel's history."
+        },
+        {
+            "id": "rescue-captives",
+            "title": "Rescue the captives",
+            "description": "The party frees villagers or adventurers held by kobolds or the druid's servants."
+        },
+        {
+            "id": "map-twilight-grove",
+            "title": "Map the twilight grove",
+            "description": "The party explores and charts the overgrown fungal grove deep in the citadel."
+        },
+        {
+            "id": "defeat-belak",
+            "title": "Defeat the corrupted druid",
+            "description": "The party confronts and defeats Belak the Outcast or drives him from the citadel."
+        }
+    ],
+    "outcomes": {
+        "success": "The sapling is returned to sunlight above the ravine. The grove's twisted trees begin to straighten. The party earns the gratitude of the surface village and a modest reward. Belak's curse fades from the depths.",
+        "failure": "The citadel claims another band of would-be heroes. The sapling remains lost, the grove grows darker, or the party flees broken and empty-handed while kobolds and twisted growth reclaim the stairs."
+    },
+    "failureConditions": [
+        {
+            "id": "tpk",
+            "description": "Every player character is reduced to 0 HP with no plausible revival or rescue before the scene ends."
+        },
+        {
+            "id": "abandon-citadel",
+            "description": "The party permanently flees the citadel and declares they will not return, abandoning the sapling."
+        },
+        {
+            "id": "sapling-destroyed",
+            "description": "The enchanted sapling is irrevocably destroyed or corrupted beyond recovery."
+        }
+    ]
 }

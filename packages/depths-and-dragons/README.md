@@ -76,8 +76,9 @@ Production session URL: `https://depths-and-dragons-session.workers.dev`.
 | `STRIPE_*` | Checkout + webhook when billing is enabled |
 | `SERVICE_AUTH_SECRET` | Optional HMAC header for session worker `/notify` and `/resume` |
 | `ENTITLEMENT_ALLOWLIST_EMAILS` | Comma-separated emails with full access (founder bypass) |
-| `RAG_MODE` | `keyword` (local default; no embed) or `vectorize` (embed + `RULES_INDEX` when bound) |
-| `RULES_INDEX` | Vectorize index for SRD RAG (required for semantic RAG when `RAG_MODE=vectorize`) |
+| `RAG_MODE` | `keyword` (local default; no embed) or `vectorize` (embed + Vectorize when bound) |
+| `RULES_INDEX` | Vectorize index for SRD RAG (required for semantic rules RAG when `RAG_MODE=vectorize`) |
+| `LORE_INDEX` | Vectorize index for scenario lore RAG (filtered by `lorePackId` metadata) |
 | `LLM_PROVIDER` | `workers-ai` (default), `claude`, `openai`, `gemini` |
 | `WORKERS_AI_NARRATIVE_MODEL` | Local/default: `@cf/meta/llama-3.1-8b-instruct-fast`; production deploy: `llama-3.3-70b-instruct-fp8-fast` ([catalog](https://developers.cloudflare.com/workers-ai/models/)) |
 | `WORKERS_AI_NARRATIVE_MAX_TOKENS` | Local/default: `1024`; production: `2048` |
@@ -138,6 +139,26 @@ npx wrangler vectorize insert dnd-rules-index --file=packages/depths-and-dragons
 ```
 
 `ingest:srd` writes NDJSON with empty `values`; run `embed:srd` to fill 1024-dim vectors via Workers AI (`@cf/baai/bge-m3`) before `vectorize insert`. Wire the index as `RULES_INDEX` in `worker/wrangler.toml`. See `src/lib/data/srd/raw/README.md` for where to place a full SRD export.
+
+## Scenario lore RAG
+
+Each bundled scenario has a `lorePackId` and original lore markdown under `src/lib/data/lore/{packId}/raw/`. On each DM turn the worker retrieves lore snippets (keyword search locally, Vectorize in production) and injects them as `RELEVANT LORE` alongside SRD rules. Scenario **objectives** (primary + optional subquests) guide narration; completing the primary objective or a failure condition triggers an epilogue and sets `COMPLETED`.
+
+**Local dev**
+
+```bash
+npm run ingest:lore -w depths-and-dragons
+```
+
+**Production Vectorize**
+
+```bash
+npx wrangler vectorize create dnd-lore-index --dimensions=1024 --metric=cosine
+CLOUDFLARE_API_TOKEN=... npm run embed:lore -w depths-and-dragons
+npx wrangler vectorize insert dnd-lore-index --file=packages/depths-and-dragons/scripts/lore-vectorize.ndjson
+```
+
+Wire `LORE_INDEX` in `worker/wrangler.toml` (production). Lore chunks use metadata `lorePackId` matching the scenario id.
 
 See [PLAN.md](./PLAN.md) for roadmap and checklists.
 

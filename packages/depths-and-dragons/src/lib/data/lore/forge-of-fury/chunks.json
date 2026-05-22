@@ -1,0 +1,38 @@
+[
+    {
+        "id": "forge-of-fury-chunk-0",
+        "lorePackId": "forge-of-fury",
+        "section": "Stone Tooth Pass cuts between jagged peaks where the wind ne",
+        "text": "Stone Tooth Pass cuts between jagged peaks where the wind never rests. A glacier swallowed an ancient dwarven citadel; only a blackened arch and frost-crusted stairs remain visible. Orc scouts sometimes harry caravans before retreating into the ice tunnels."
+    },
+    {
+        "id": "forge-of-fury-chunk-1",
+        "lorePackId": "forge-of-fury",
+        "section": "The Stone Tooth dwarves once ruled the forge below. Their cl",
+        "text": "The Stone Tooth dwarves once ruled the forge below. Their clan seal—a hammer over a tooth of granite—was lost when orcs drove them out. Recovering the seal grants legitimacy with any surviving clan allies in the depths."
+    },
+    {
+        "id": "forge-of-fury-chunk-2",
+        "lorePackId": "forge-of-fury",
+        "section": "An orc chieftain named Gracknuck holds the upper halls with ",
+        "text": "An orc chieftain named Gracknuck holds the upper halls with a warband of archers and berserkers. They fear the duergar below but will not yield the forge without a decisive defeat of their chief."
+    },
+    {
+        "id": "forge-of-fury-chunk-3",
+        "lorePackId": "forge-of-fury",
+        "section": "Duergar have reopened slave pens in the lower mines, shackli",
+        "text": "Duergar have reopened slave pens in the lower mines, shackling goblins and captured dwarves. Freeing the pens may provide guides who know the forge's ventilation shafts."
+    },
+    {
+        "id": "forge-of-fury-chunk-4",
+        "lorePackId": "forge-of-fury",
+        "section": "The great forge lies at the citadel's heart, its fires fed b",
+        "text": "The great forge lies at the citadel's heart, its fires fed by magma vents. Reclaiming it means clearing the anvil hall and relighting the master bellows while holding off counterattacks from both orcs and duergar."
+    },
+    {
+        "id": "forge-of-fury-chunk-5",
+        "lorePackId": "forge-of-fury",
+        "section": "Miners whisper of a white dragon sleeping in a cavern beneat",
+        "text": "Miners whisper of a white dragon sleeping in a cavern beneath the forge, drawn by heat and hoarded gems. Reliable signs include frost-rimed bones, claw marks on adamantine doors, and an unnatural chill in the deepest stair."
+    }
+]

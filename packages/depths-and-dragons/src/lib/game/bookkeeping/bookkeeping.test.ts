@@ -188,6 +188,17 @@ describe('bookkeeping', () => {
         expect(parseBookkeepingDiff('The party rested.')).toBeNull();
     });
 
+    it('parses objectiveUpdate', () => {
+        const diff = parseBookkeepingDiff({
+            objectiveUpdate: {
+                primaryComplete: true,
+                subquestComplete: 'belaks-journal'
+            }
+        });
+        expect(diff?.objectiveUpdate?.primaryComplete).toBe(true);
+        expect(diff?.objectiveUpdate?.subquestComplete).toBe('belaks-journal');
+    });
+
     it('applies language and feature deltas', () => {
         const game = minimalGame();
         const diff = parseBookkeepingDiff({

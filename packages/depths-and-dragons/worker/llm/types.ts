@@ -10,6 +10,7 @@ export interface RagSnippet {
 export interface NarrativeRequest {
     system: string;
     rules: RagSnippet[];
+    lore: RagSnippet[];
     history: ChatMessage[];
     userBatch: ChatMessage[];
     sheets: Record<string, CharacterSheet>;

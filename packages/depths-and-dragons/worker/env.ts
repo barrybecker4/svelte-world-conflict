@@ -6,6 +6,7 @@ export interface DndWorkerEnv {
     DND_SESSION: DurableObjectNamespace;
     AI: Ai;
     RULES_INDEX?: VectorizeIndex;
+    LORE_INDEX?: VectorizeIndex;
     /** `keyword` = chunks.json only (no embed). `vectorize` = embed + Vectorize when RULES_INDEX is bound. */
     RAG_MODE?: string;
     LLM_PROVIDER?: string;

@@ -20,6 +20,7 @@ import {
     pcVisualEntityId
 } from '../character/characterPortraitAppearance';
 import { mergeVisualEntities } from '../visual/visualRegistry';
+import { createInitialObjectiveProgress } from '../scenario/objectiveProgress';
 
 export { appendChatMessage };
 
@@ -95,6 +96,7 @@ export function createInitialDndState(
 
     return {
         scenarioId,
+        objectiveProgress: createInitialObjectiveProgress(),
         sheets,
         log: { compressedSummary: '', recentEvents: [] },
         party: createUnifiedPartyLayout(memberSlots),
@@ -130,6 +132,7 @@ export function createLobbyDndState(
 ): DndGameState {
     return {
         scenarioId,
+        objectiveProgress: createInitialObjectiveProgress(),
         sheets: {},
         log: { compressedSummary: '', recentEvents: [] },
         chatTail: [],

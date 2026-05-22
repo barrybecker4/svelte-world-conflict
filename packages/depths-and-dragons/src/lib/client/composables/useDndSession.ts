@@ -15,6 +15,7 @@ export interface DndSessionCallbacks {
     onSceneImage?: (url: string, prompt: string, threadId?: string) => void;
     onPaused?: () => void;
     onResumed?: (game: GameRecord) => void;
+    onGameCompleted?: (outcome: 'success' | 'failure') => void;
     onConnected?: () => void;
     onDisconnected?: () => void;
 }
@@ -58,6 +59,9 @@ export function useDndSession(getPlayerId: () => string, callbacks: DndSessionCa
         });
         c.on('gamePaused', () => callbacks.onPaused?.());
         c.on('gameResumed', (data: { game: GameRecord }) => callbacks.onResumed?.(data.game));
+        c.on('gameCompleted', (data: { outcome: 'success' | 'failure' }) =>
+            callbacks.onGameCompleted?.(data.outcome)
+        );
         c.onConnected(() => callbacks.onConnected?.());
         c.onDisconnected(() => callbacks.onDisconnected?.());
     }

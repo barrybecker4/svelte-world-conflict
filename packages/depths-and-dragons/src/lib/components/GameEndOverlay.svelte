@@ -1,0 +1,52 @@
+<script lang="ts">
+    import { Button } from 'shared-ui';
+
+    interface Props {
+        outcome: 'success' | 'failure';
+        scenarioTitle: string;
+        onLeave: () => void;
+    }
+
+    let { outcome, scenarioTitle, onLeave }: Props = $props();
+
+    const headline = $derived(
+        outcome === 'success' ? 'Adventure complete' : 'Adventure ended in defeat'
+    );
+</script>
+
+<div class="game-end-overlay" role="dialog" aria-labelledby="game-end-title">
+    <div class="game-end-card">
+        <h2 id="game-end-title" class="text-xl font-bold text-amber-100">{headline}</h2>
+        <p class="mt-2 text-stone-300">
+            {#if outcome === 'success'}
+                The party has completed the primary objective in <em>{scenarioTitle}</em>. Read the
+                epilogue in the chat log below.
+            {:else}
+                The party could not overcome the challenges of <em>{scenarioTitle}</em>. The tale
+                ends here.
+            {/if}
+        </p>
+        <Button variant="primary" class="mt-4" onclick={onLeave}>Return to lobby</Button>
+    </div>
+</div>
+
+<style>
+    .game-end-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding: 2rem 1rem;
+        background: rgb(0 0 0 / 0.65);
+        pointer-events: auto;
+    }
+    .game-end-card {
+        max-width: 28rem;
+        padding: 1.5rem;
+        border-radius: 0.5rem;
+        border: 1px solid rgb(120 53 15 / 0.5);
+        background: rgb(28 25 23);
+    }
+</style>

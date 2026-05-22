@@ -24,6 +24,13 @@ describe('scenarios', () => {
         expect(scenario!.systemPromptIntro.trim().length).toBeGreaterThan(0);
         expect(scenario!.openingNarration.trim().length).toBeGreaterThan(0);
         expect(scenario!.startingLocation?.id).toBeTruthy();
+        expect(scenario!.primaryObjective.id).toBeTruthy();
+        expect(scenario!.subquestObjectives.length).toBeGreaterThanOrEqual(3);
+        expect(scenario!.subquestObjectives.length).toBeLessThanOrEqual(4);
+        expect(scenario!.outcomes.success.length).toBeGreaterThan(0);
+        expect(scenario!.outcomes.failure.length).toBeGreaterThan(0);
+        expect(scenario!.failureConditions.length).toBeGreaterThan(0);
+        expect(scenario!.lorePackId).toBe(id);
     });
 
     it('uses crypt opening narration at game start', () => {

@@ -4,6 +4,7 @@ import { applyCurrencyDelta } from './currency';
 import { normalizeCharacterSheet } from './sheetDefaults';
 import { resolveSheetKey } from './sheetKeys';
 import { slotLevelKey } from '../spell/spellSlots';
+import { shouldApplyBookkeepingPartyRegroup } from '../bookkeeping/partyRegroupBookkeeping';
 import { applyPartyRegroup, shareExplorationOnPartyRegroup } from '../party/partyRegroup';
 import { mergeVisualEntities } from '../visual/visualRegistry';
 import {
@@ -13,6 +14,7 @@ import {
     slotsWitnessingThread
 } from '../map/explorationMap';
 import { getScenarioById } from '../scenario/scenarios';
+import { applyObjectiveUpdate, ensureObjectiveProgress } from '../scenario/objectiveProgress';
 import { inferMapUpdate, mergeMapUpdates } from '../map/inferMapUpdate';
 
 function cloneSheetForDelta(sheet: CharacterSheet): CharacterSheet {
@@ -227,8 +229,24 @@ export function applyBookkeepingDiff(
         }
     }
 
-    if (diff.partyRegroup) {
+    if (
+        diff.partyRegroup &&
+        shouldApplyBookkeepingPartyRegroup(
+            game,
+            options?.narrative ?? '',
+            options?.playerTurns ?? ''
+        )
+    ) {
         applyPartyRegroup(game, now, 'The party regroups.');
+    }
+
+    if (diff.objectiveUpdate) {
+        const progress = ensureObjectiveProgress(game.dnd);
+        game.dnd.objectiveProgress = applyObjectiveUpdate(
+            progress,
+            scenario,
+            diff.objectiveUpdate
+        );
     }
 }
 
