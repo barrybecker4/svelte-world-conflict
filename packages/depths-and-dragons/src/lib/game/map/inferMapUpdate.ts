@@ -7,6 +7,8 @@ import {
     type MapDirection
 } from './mapDirections';
 import { inferLandmarksFromText } from './mapLandmarks';
+import { regionAppearanceForDiscover } from './mapRegionAppearance';
+import type { MapRegionAppearance } from '../types';
 
 const SKIP_LABELS = new Set([
     'party',
@@ -139,9 +141,11 @@ function findLocationIdByLabel(map: ExplorationMap, label: string): string | und
 
 function connectDirectionForLabel(
     label: string,
-    fallback?: MapDirection
+    travelDir?: MapDirection,
+    hasMovement?: boolean
 ): MapDirection | undefined {
-    return inferDirectionFromLabel(label) ?? fallback;
+    if (hasMovement && travelDir) return travelDir;
+    return inferDirectionFromLabel(label) ?? travelDir;
 }
 
 export function anchorLocationForWitnesses(
@@ -262,14 +266,19 @@ export interface InferMapUpdateInput {
     narrative: string;
     eventTexts: Array<{ kind: string; text: string }>;
     witnessingSlots: number[];
+    /** Formatted player batch — checked before narrative for travel direction */
+    playerTurns?: string;
     /** When bookkeeping already emitted mapUpdate.move, skip inferred moves. */
     bookkeepingHadMove?: boolean;
 }
 
 /** Heuristic mapUpdate when the bookkeeping LLM omits mapUpdate. */
 export function inferMapUpdate(input: InferMapUpdateInput): MapUpdate {
-    const { map, narrative, eventTexts, witnessingSlots, bookkeepingHadMove } = input;
-    const combinedText = [narrative, ...eventTexts.map((e) => e.text)].join('\n');
+    const { map, narrative, eventTexts, witnessingSlots, playerTurns, bookkeepingHadMove } =
+        input;
+    const combinedText = [playerTurns, narrative, ...eventTexts.map((e) => e.text)]
+        .filter(Boolean)
+        .join('\n');
     const movementCandidates: string[] = [];
     const mentionCandidates: string[] = [];
 
@@ -280,7 +289,7 @@ export function inferMapUpdate(input: InferMapUpdateInput): MapUpdate {
     mentionCandidates.push(...extractMentionLabelsFromText(narrative));
 
     const anchor = anchorLocationForWitnesses(map, witnessingSlots);
-    const travelDir = inferTravelDirection(combinedText);
+    const travelDir = inferTravelDirection(combinedText, playerTurns);
     const narrativeHasMovement = hasMovementLanguage(combinedText);
     const discover: NonNullable<MapUpdate['discover']> = [];
     const seenIds = new Set<string>();
@@ -297,13 +306,19 @@ export function inferMapUpdate(input: InferMapUpdateInput): MapUpdate {
         seenIds.add(id);
 
         if (!existingId) {
+            const appearance = regionAppearanceForDiscover(label, combinedText) as MapRegionAppearance;
             discover.push({
                 id,
                 label,
+                ...(appearance !== 'dungeon' ? { appearance } : {}),
                 ...(anchor
                     ? {
                           connectFrom: anchor,
-                          connectDirection: connectDirectionForLabel(label, travelDir)
+                          connectDirection: connectDirectionForLabel(
+                              label,
+                              travelDir,
+                              narrativeHasMovement
+                          )
                       }
                     : {})
             });
@@ -400,7 +415,8 @@ function mergeDiscoverEntries(
             ...d,
             connectDirection: d.connectDirection ?? prev.connectDirection,
             connectFrom: d.connectFrom ?? prev.connectFrom,
-            label: d.label?.trim() ? d.label : prev.label
+            label: d.label?.trim() ? d.label : prev.label,
+            appearance: d.appearance ?? prev.appearance
         });
     }
     return [...byId.values()];

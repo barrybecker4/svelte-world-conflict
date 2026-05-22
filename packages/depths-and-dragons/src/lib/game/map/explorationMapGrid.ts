@@ -1,5 +1,5 @@
 import * as ROT from 'rot-js';
-import type { ExplorationMap, MapGrid, MapRegion } from '../types';
+import type { ExplorationMap, MapGrid, MapRegion, MapRegionAppearance } from '../types';
 import type { MapUpdate } from '../bookkeeping/bookkeeping';
 import {
     connectionKey,
@@ -31,7 +31,13 @@ export function isCorridorLabel(label: string): boolean {
     return /\b(corridor|passage|tunnel|hallway|stairs|landing|stairwell|hall)\b/i.test(label);
 }
 
-export function regionSizeForLabel(label: string): { w: number; h: number } {
+export function regionSizeForLabel(
+    label: string,
+    appearance?: MapRegionAppearance
+): { w: number; h: number } {
+    if (appearance === 'outdoor') {
+        return { w: 11, h: 9 };
+    }
     if (isCorridorLabel(label)) {
         return { w: 5, h: 3 };
     }
@@ -249,7 +255,7 @@ export function carveRegionForLocation(
     const loc = map.locations[locationId];
     if (!loc) return;
 
-    const size = regionSizeForLabel(loc.label);
+    const size = regionSizeForLabel(loc.label, map.regionAppearance?.[locationId]);
     const existing = Object.values(map.regions);
     let region: MapRegion;
 
@@ -381,6 +387,10 @@ export function applyGridAfterMapUpdate(map: ExplorationMap, update: MapUpdate):
     for (const entry of update.discover ?? []) {
         const id = entry.id.trim();
         if (!id || !map.locations[id]) continue;
+        if (entry.appearance) {
+            if (!map.regionAppearance) map.regionAppearance = {};
+            map.regionAppearance[id] = entry.appearance;
+        }
         carveRegionForLocation(
             map,
             id,

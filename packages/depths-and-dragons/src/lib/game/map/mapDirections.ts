@@ -83,8 +83,14 @@ export function inferDirectionFromLabel(label: string): MapDirection | undefined
 export function resolveDiscoverConnectDirection(entry: {
     label?: string;
     connectDirection?: MapDirection;
+    /** Travel direction from narrative/player turns when the party moved */
+    travelDirection?: MapDirection;
+    hasMovement?: boolean;
 }): MapDirection | undefined {
-    return entry.connectDirection ?? (entry.label ? inferDirectionFromLabel(entry.label) : undefined);
+    if (entry.connectDirection) return entry.connectDirection;
+    if (entry.hasMovement && entry.travelDirection) return entry.travelDirection;
+    if (entry.label) return inferDirectionFromLabel(entry.label);
+    return entry.travelDirection;
 }
 
 /** True when prose describes party travel, not ambient room description. */
@@ -101,11 +107,7 @@ export function hasMovementLanguage(text: string): boolean {
     return hits.length > 0;
 }
 
-/**
- * Best-effort travel direction from narrative: door/exit phrases beat generic
- * cardinals; later mentions beat earlier ones when weights tie.
- */
-export function inferTravelDirection(text: string): MapDirection | undefined {
+function inferTravelDirectionFromSegment(text: string): MapDirection | undefined {
     const hits: DirectionHit[] = [
         ...collectDirectionHits(text, EXIT_DIR_PATTERN, 10),
         ...collectDirectionHits(text, THROUGH_DIR_DOOR_PATTERN, 10),
@@ -115,12 +117,26 @@ export function inferTravelDirection(text: string): MapDirection | undefined {
     ];
 
     if (hits.length === 0) {
-        const fallback = parseMapDirection(text);
-        return fallback;
+        if (hasMovementLanguage(text)) {
+            return parseMapDirection(text);
+        }
+        return undefined;
     }
 
     hits.sort((a, b) => b.weight - a.weight || b.index - a.index);
     return hits[0]!.dir;
+}
+
+/**
+ * Best-effort travel direction: player turns first, then narrative/events.
+ * Door/exit phrases beat generic cardinals; later mentions beat earlier when weights tie.
+ */
+export function inferTravelDirection(text: string, playerTurns?: string): MapDirection | undefined {
+    const fromPlayer = playerTurns?.trim()
+        ? inferTravelDirectionFromSegment(playerTurns)
+        : undefined;
+    if (fromPlayer) return fromPlayer;
+    return inferTravelDirectionFromSegment(text);
 }
 
 /** Index into grid SIDE_OFFSETS (n=0, s=1, e=2, w=3). */

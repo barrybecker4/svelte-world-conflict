@@ -38,6 +38,7 @@ import {
 } from '../src/lib/game/bookkeeping/spellSlotBookkeeping';
 import { bumpLastUpdateAt } from '../src/lib/game/gameVersion';
 import { applyBookkeepingDiff } from '../src/lib/game/sheet/sheetUpdates';
+import { formatPlayerTurnsForBookkeeping } from './formatChatForLlm';
 import {
     shouldCompressLogForThread,
     mergeThreadCompressedSummary
@@ -642,7 +643,11 @@ export class DndSessionDO {
                     threadId
                 });
             }
-            applyBookkeepingDiff(game, filteredDiff, Date.now(), threadId, { narrative });
+            const playerTurns = formatPlayerTurnsForBookkeeping(userBatch, game.dnd.sheets);
+            applyBookkeepingDiff(game, filteredDiff, Date.now(), threadId, {
+                narrative,
+                playerTurns
+            });
             dndLog(gameId, 'bookkeeping_done', {
                 ms: Date.now() - bookkeepingStarted,
                 deltas: filteredDiff.deltas.length,
@@ -651,7 +656,8 @@ export class DndSessionDO {
             });
             const validationWarnings = validateBookkeepingDiff(narrative, filteredDiff, {
                 sheets: game.dnd.sheets,
-                spellSlotUseFiltered: spellSlotUsesAfter < spellSlotUsesBefore
+                spellSlotUseFiltered: spellSlotUsesAfter < spellSlotUsesBefore,
+                playerTurns
             });
             for (const w of validationWarnings) {
                 dndWarn(gameId, 'bookkeeping_validation', { code: w.code, message: w.message });

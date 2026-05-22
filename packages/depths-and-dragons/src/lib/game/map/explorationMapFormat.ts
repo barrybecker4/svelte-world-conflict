@@ -4,9 +4,11 @@ export function formatExplorationMapForPrompt(map: ExplorationMap | undefined): 
     if (!map || Object.keys(map.locations).length === 0) {
         return '(no locations mapped yet)';
     }
-    const locLines = Object.values(map.locations).map(
-        (l) => `- ${l.id}: "${l.label}" at (${l.x}, ${l.y})`
-    );
+    const locLines = Object.values(map.locations).map((l) => {
+        const app = map.regionAppearance?.[l.id];
+        const appSuffix = app && app !== 'dungeon' ? ` [${app}]` : '';
+        return `- ${l.id}: "${l.label}" at (${l.x}, ${l.y})${appSuffix}`;
+    });
     const connLines = map.connections.map((c) => `- ${c.from} <-> ${c.to}`);
     const posLines = Object.entries(map.positions).map(
         ([slot, locId]) => `- slot ${slot} at ${locId}`

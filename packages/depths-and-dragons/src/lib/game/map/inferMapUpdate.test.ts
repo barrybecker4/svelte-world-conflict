@@ -160,4 +160,30 @@ describe('inferMapUpdate', () => {
         const hall = update.discover?.find((d) => d.id === 'east-hall' || d.label === 'East Hall');
         expect(hall?.connectDirection).toBe('e');
     });
+
+    it('prefers east travel over North Hall label when player says go east', () => {
+        const map = createExplorationMap([0], { id: 'start', label: 'Start', x: 0, y: 0 })!;
+        const update = inferMapUpdate({
+            map,
+            narrative: 'You step into the North Hall, torches guttering along the walls.',
+            eventTexts: [],
+            playerTurns: '[Briana / action] go east',
+            witnessingSlots: [0]
+        });
+        const hall = update.discover?.find((d) => d.label === 'North Hall');
+        expect(hall?.connectDirection).toBe('e');
+    });
+
+    it('infers outdoor appearance from sunlit meadow prose', () => {
+        const map = createExplorationMap([0], { id: 'start', label: 'Start', x: 0, y: 0 })!;
+        const update = inferMapUpdate({
+            map,
+            narrative:
+                'You emerge into a sunlit meadow, grass swaying under open sky.',
+            eventTexts: [{ kind: 'travel', text: 'Entered meadow' }],
+            witnessingSlots: [0]
+        });
+        const place = update.discover?.find((d) => d.appearance === 'outdoor');
+        expect(place).toBeDefined();
+    });
 });

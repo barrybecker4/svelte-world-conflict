@@ -5,6 +5,7 @@ import type {
     MapLandmark,
     MapLocation,
     MapRegion,
+    MapRegionAppearance,
     Scenario
 } from '../types';
 import type { MapUpdate } from '../bookkeeping/bookkeeping';
@@ -270,6 +271,10 @@ export function applyMapUpdate(
                 markExplored(map, String(slot), entry.connectFrom);
             }
         }
+        if (entry.appearance) {
+            if (!map.regionAppearance) map.regionAppearance = {};
+            map.regionAppearance[id] = entry.appearance;
+        }
         for (const slot of witnessingSlots) {
             markExplored(map, String(slot), id);
         }
@@ -387,6 +392,7 @@ export interface MapViewForSlot {
         y: number;
         kind: MapLandmark['kind'];
     }>;
+    regionAppearance: Record<string, MapRegionAppearance>;
 }
 
 export function buildMapViewForSlot(
@@ -473,6 +479,12 @@ export function buildMapViewForSlot(
         }
     }
 
+    const regionAppearance: Record<string, MapRegionAppearance> = {};
+    for (const loc of locations) {
+        const app = map.regionAppearance?.[loc.id];
+        if (app) regionAppearance[loc.id] = app;
+    }
+
     return {
         locations,
         connections: visibleConns,
@@ -482,6 +494,7 @@ export function buildMapViewForSlot(
         playerTilePositions,
         creatureMarkers,
         doorMarkers,
-        landmarkMarkers
+        landmarkMarkers,
+        regionAppearance
     };
 }
