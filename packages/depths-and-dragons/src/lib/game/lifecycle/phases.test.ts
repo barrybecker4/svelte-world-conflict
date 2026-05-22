@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import { abilityModifier } from '../dice/dnd5eModifiers';
 import { pcVisualEntityId } from '../character/characterPortraitAppearance';
+import { startingMaxHp } from '../character/starterCombatStats';
 import { createInitialDndState, createStarterSheet } from './phases';
 import { getScenarioById } from '../scenario/scenarios';
 import type { Player, PlayerSetup } from '../types';
@@ -73,6 +75,61 @@ describe('createStarterSheet', () => {
         expect(sheet.inventory.some((i) => i.id === 'longsword')).toBe(true);
         expect(sheet.spells).toEqual([]);
         expect(Object.keys(sheet.spellSlots.byLevel)).toHaveLength(0);
+    });
+
+    it('derives HP from class hit die and CON', () => {
+        let roll = 0;
+        const rng = () => {
+            roll++;
+            return roll > 24 ? 0 : 0.999;
+        };
+        const fighter = createStarterSheet(0, 'Brina', 'Fighter', 'Human', 'Male', rng);
+        roll = 0;
+        const rng2 = () => {
+            roll++;
+            return roll > 24 ? 0 : 0.999;
+        };
+        const wizard = createStarterSheet(0, 'Aldric', 'Wizard', 'Human', 'Male', rng2);
+        expect(fighter.hp.max).toBe(
+            startingMaxHp('Fighter', fighter.abilities)
+        );
+        expect(wizard.hp.max).toBe(
+            startingMaxHp('Wizard', wizard.abilities)
+        );
+        expect(fighter.hp.max).toBeGreaterThan(wizard.hp.max);
+        expect(fighter.hp.current).toBe(fighter.hp.max);
+    });
+
+    it('derives AC from starting gear and class features', () => {
+        const fighter = createStarterSheet(0, 'Brina', 'Fighter', 'Human');
+        const wizard = createStarterSheet(0, 'Aldric', 'Wizard', 'Human');
+        const barbarian = createStarterSheet(0, 'Grok', 'Barbarian', 'Human');
+        expect(fighter.inventory.some((i) => i.id === 'chain-mail')).toBe(true);
+        expect(fighter.ac).toBeGreaterThanOrEqual(16);
+        expect(wizard.ac).toBe(10 + abilityModifier(wizard.abilities.DEX));
+        expect(barbarian.features).toContain('Unarmored Defense');
+        expect(barbarian.ac).toBe(
+            10 +
+                abilityModifier(barbarian.abilities.DEX) +
+                abilityModifier(barbarian.abilities.CON)
+        );
+    });
+
+    it('race CON adjustments affect starting HP', () => {
+        let roll = 0;
+        const rng = () => {
+            roll++;
+            return roll > 24 ? 0 : 0.999;
+        };
+        const elf = createStarterSheet(0, 'Lyra', 'Fighter', 'Elf', 'Male', rng);
+        roll = 0;
+        const rng2 = () => {
+            roll++;
+            return roll > 24 ? 0 : 0.999;
+        };
+        const dwarf = createStarterSheet(0, 'Thorin', 'Fighter', 'Dwarf', 'Male', rng2);
+        expect(dwarf.abilities.CON).toBeGreaterThan(elf.abilities.CON);
+        expect(dwarf.hp.max).toBeGreaterThan(elf.hp.max);
     });
 });
 

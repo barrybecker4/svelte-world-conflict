@@ -14,6 +14,7 @@ import {
     startingSpells,
     startingSpellSlots
 } from '../character/characterLoadouts';
+import { startingAc, startingMaxHp } from '../character/starterCombatStats';
 import { createExplorationMap } from '../map/explorationMap';
 import {
     appearanceForSheet,
@@ -34,6 +35,9 @@ export function createStarterSheet(
 ): CharacterSheet {
     const rolled = rollAbilitiesForClass(charClass, rng);
     const { abilities, genderBonusStat } = applyAdnd1eAbilityModifiers(rolled, race, gender, rng);
+    const inventory = startingInventory(charClass);
+    const features = startingFeatures(charClass, race, rng);
+    const maxHp = startingMaxHp(charClass, abilities);
 
     return {
         id: `sheet-${slot}`,
@@ -44,16 +48,16 @@ export function createStarterSheet(
         gender,
         ...(genderBonusStat ? { genderBonusStat } : {}),
         level: 1,
-        hp: { current: 10, max: 10 },
-        ac: 12,
+        hp: { current: maxHp, max: maxHp },
+        ac: startingAc({ charClass, abilities, inventory, features }),
         abilities,
         savingThrows: [],
         skills: [],
-        inventory: startingInventory(charClass),
+        inventory,
         spells: startingSpells(charClass),
         spellSlots: startingSpellSlots(charClass, 1),
         languages: startingLanguages(race),
-        features: startingFeatures(charClass, race, rng),
+        features,
         conditions: [],
         xp: 0,
         gold: 10,
