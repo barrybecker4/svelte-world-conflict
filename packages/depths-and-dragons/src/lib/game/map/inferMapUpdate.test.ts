@@ -174,6 +174,34 @@ describe('inferMapUpdate', () => {
         expect(hall?.connectDirection).toBe('e');
     });
 
+    it('does not move east when only an east door is mentioned', () => {
+        const map = createExplorationMap([0], { id: 'start', label: 'Start', x: 0, y: 0 })!;
+        const update = inferMapUpdate({
+            map,
+            narrative: 'An east door stands ajar, but the party remains in the current chamber.',
+            eventTexts: [{ kind: 'social', text: 'The group inspects the carvings by torchlight.' }],
+            playerTurns: '[Aldric / action] inspect the runes',
+            witnessingSlots: [0]
+        });
+        expect(update.move?.length ?? 0).toBe(0);
+        expect(update.discover?.some((d) => d.id.endsWith('-e-passage')) ?? false).toBe(false);
+    });
+
+    it('does not move after combat when prose only mentions east doorway', () => {
+        const map = createExplorationMap([0, 1], { id: 'blood-chamber', label: 'Blood Chamber', x: 0, y: 0 })!;
+        map.positions['0'] = 'blood-chamber';
+        map.positions['1'] = 'blood-chamber';
+        const update = inferMapUpdate({
+            map,
+            narrative:
+                'The twisted creature collapses into stillness. The vortex continues to churn above the altar, and an east doorway stands open in the far wall while the party catches their breath.',
+            eventTexts: [{ kind: 'combat', text: 'The twisted creature is defeated.' }],
+            witnessingSlots: [0, 1]
+        });
+        expect(update.move?.length ?? 0).toBe(0);
+        expect(update.discover?.some((d) => d.id.endsWith('-e-passage')) ?? false).toBe(false);
+    });
+
     it('infers outdoor appearance from sunlit meadow prose', () => {
         const map = createExplorationMap([0], { id: 'start', label: 'Start', x: 0, y: 0 })!;
         const update = inferMapUpdate({
