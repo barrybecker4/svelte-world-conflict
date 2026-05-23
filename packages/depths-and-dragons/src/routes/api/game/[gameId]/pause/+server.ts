@@ -4,13 +4,20 @@ import { GameStorage } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/WebSocketNotifier';
 import { bumpLastUpdateAt } from '$lib/game/gameVersion';
+import { requireSlotClaimAuth } from '$lib/server/gameActionAuth';
 
-export const POST: RequestHandler = async ({ params, platform }) => {
+export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
+        const body = (await request.json()) as { playerSlot?: number; claimId?: string };
         const storage = GameStorage.create(platform!);
         const game = await storage.getGame(params.gameId);
         if (!game) return json({ error: 'Game not found' }, { status: 404 });
         if (game.status !== 'ACTIVE') return json({ error: 'Game not active' }, { status: 400 });
+
+        const auth = requireSlotClaimAuth(game, body.playerSlot, body.claimId, {
+            requireConnected: true
+        });
+        if (!auth.ok) return json({ error: auth.error }, { status: auth.status });
 
         game.status = 'PAUSED';
         await storage.saveGame(game, bumpLastUpdateAt(game));

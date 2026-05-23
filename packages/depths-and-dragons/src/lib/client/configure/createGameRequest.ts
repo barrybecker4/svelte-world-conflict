@@ -1,0 +1,40 @@
+import { DEFAULT_MAX_PLAYERS, MAX_PLAYERS, MIN_PLAYERS } from '$lib/game/constants';
+import type { CharacterClass, CharacterGender, CharacterRace } from '$lib/game/character/characterOptions';
+import type { PlayerSetup } from '$lib/game/types';
+
+export function clampPlayerSeats(n: number): number {
+    return Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, Math.trunc(n)));
+}
+
+export type CreateGameFormState = {
+    playerName: string;
+    characterName: string;
+    selectedRace: CharacterRace;
+    selectedClass: CharacterClass;
+    selectedGender: CharacterGender;
+    maxPlayers: number;
+    scenarioId: string;
+    consistentSceneImages: boolean;
+    largeSceneImages: boolean;
+};
+
+export function buildCreateGameRequest(form: CreateGameFormState, claimId: string) {
+    const seats = clampPlayerSeats(form.maxPlayers);
+    const characterName = form.characterName.trim() || form.playerName;
+    const playerSetup: PlayerSetup = {
+        characterName,
+        race: form.selectedRace,
+        charClass: form.selectedClass,
+        gender: form.selectedGender
+    };
+    return {
+        playerName: form.playerName,
+        maxPlayers: seats,
+        scenarioId: form.scenarioId,
+        claimId,
+        consistentSceneImages: form.consistentSceneImages,
+        largeSceneImages: form.largeSceneImages,
+        playerSetup,
+        characterName
+    };
+}
