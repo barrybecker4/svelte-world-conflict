@@ -1,22 +1,9 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage, VersionConflictError } from '$lib/server/GameStorage';
+import { GameStorage } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/WebSocketNotifier';
-import {
-    connectPlayerSlot,
-    getSlotClaim,
-    isSlotConnected,
-    pruneStaleConnections,
-    validateSlotClaim
-} from '$lib/game/player/slotClaims';
-
-class ClaimSlotRejected extends Error {
-    constructor(message: string) {
-        super(message);
-        this.name = 'ClaimSlotRejected';
-    }
-}
+import { executeClaimPlayerSlot } from '$lib/server/claimPlayerSlot';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -34,35 +21,27 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'Game is not in progress' }, { status: 400 });
         }
 
-        pruneStaleConnections(existing);
-        const validationError = validateSlotClaim(existing, slotIndex, claimId);
-        if (validationError) return json({ error: validationError }, { status: 409 });
-
-        if (getSlotClaim(existing, slotIndex) === claimId && isSlotConnected(existing, slotIndex)) {
-            return json({
-                game: existing,
-                playerSlotIndex: slotIndex,
-                claimId
-            });
-        }
-
-        const game = await storage.saveGameWithRetry(params.gameId, (g) => {
-            pruneStaleConnections(g);
-            const err = validateSlotClaim(g, slotIndex, claimId);
-            if (err) throw new ClaimSlotRejected(err);
-            connectPlayerSlot(g, slotIndex, claimId);
+        const result = await executeClaimPlayerSlot(storage, params.gameId, existing, {
+            slotIndex,
+            claimId
         });
+        if (!result.ok) {
+            return json(
+                { error: result.error, retryable: result.retryable },
+                { status: result.status }
+            );
+        }
 
-        await WebSocketNotifications.gameUpdate(game, wsNotifyEnv(platform));
+        if (!result.idempotent) {
+            await WebSocketNotifications.gameUpdate(result.game, wsNotifyEnv(platform));
+        }
 
-        return json({ game, playerSlotIndex: slotIndex, claimId });
+        return json({
+            game: result.game,
+            playerSlotIndex: result.playerSlotIndex,
+            claimId: result.claimId
+        });
     } catch (error) {
-        if (error instanceof ClaimSlotRejected) {
-            return json({ error: error.message }, { status: 409 });
-        }
-        if (error instanceof VersionConflictError) {
-            return json({ error: error.message, retryable: true }, { status: 409 });
-        }
         return handleApiError(error, 'claiming player slot');
     }
 };

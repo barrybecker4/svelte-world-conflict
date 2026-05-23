@@ -7,11 +7,8 @@
         Button,
         GameInfoHeader,
         PlayerSlotCard,
-        WaitingRoomStatusMessage,
-        GameInstructionsModal
+        WaitingRoomStatusMessage
     } from 'shared-ui';
-    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
-    import { GAME_INSTRUCTIONS_SUBTITLE, GAME_TITLE } from '$lib/gameBranding';
     import { WebSocketClient } from 'multiplayer-framework/client';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
@@ -23,21 +20,23 @@
     import PartySheets from '$lib/components/party/PartySheets.svelte';
     import SceneImage from '$lib/components/scene/SceneImage.svelte';
     import DMStatus from '$lib/components/session/DMStatus.svelte';
-    import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
+    import DismissibleAlert from '$lib/components/shared/DismissibleAlert.svelte';
+    import DndInstructionsModal from '$lib/components/modals/DndInstructionsModal.svelte';
     import PauseControls from '$lib/components/session/PauseControls.svelte';
     import type { DmPhase } from '$lib/client/dmPhase';
     import {
-        findNewDmSystemMessage,
-        isDmTurnInProgress,
-        mergeChatTailDuringDmTurn
-    } from '$lib/client/dmTurnClient';
-    import type { ChatMessage } from '$lib/game/types';
-    import { DM_CLIENT_WATCHDOG_MS } from '$lib/game/constants';
+        applyIncomingGameState,
+        filterIncomingGame
+    } from '$lib/client/game/applyIncomingGameState';
+    import {
+        needsSyncPoll,
+        resolveLoadGamePhase,
+        syncPollIntervalMs
+    } from '$lib/client/game/gamePhaseResolver';
+    import { getSlotDisplayInfo } from '$lib/game/player/slotDisplay';
     import { activeThreadIdForSlot, MAIN_THREAD_ID } from '$lib/game/party/partyLayout';
-    import { ensureGameParty } from '$lib/game/party/partyMigration';
     import {
         canSeeMessage,
-        filterGameRecordForSlot,
         visibleChatForSlot
     } from '$lib/game/chat/chatVisibility';
     import PartyGroupStatus from '$lib/components/party/PartyGroupStatus.svelte';
@@ -45,7 +44,6 @@
     import GameEndOverlay from '$lib/components/session/GameEndOverlay.svelte';
     import ExplorationMap from '$lib/components/exploration/ExplorationMap.svelte';
     import PlaySplitPane from '$lib/components/session/PlaySplitPane.svelte';
-    import { ensureMapHasGrid } from '$lib/game/map/explorationMapGrid';
     import ReclaimPlayerScreen from '$lib/components/session/ReclaimPlayerScreen.svelte';
     import { pcLeveledCastBlockedReason } from '$lib/game/bookkeeping/spellSlotBookkeeping';
     import {
@@ -57,10 +55,9 @@
         characterLabelForSlot,
         resolveRejoinSession
     } from '$lib/game/player/playerReclaim';
+    import { DM_CLIENT_WATCHDOG_MS } from '$lib/game/constants';
 
     const storage = createClientStorage({ prefix: 'dnd_' });
-    const DISCONNECT_POLL_MS = 8000;
-    const WAITING_POLL_MS = 2000;
     const PRESENCE_HEARTBEAT_MS = 45_000;
 
     type UiPhase = 'loading' | 'waiting' | 'pickPlayer' | 'playing' | 'error';
@@ -160,24 +157,19 @@
         sceneUrlsByThread = { ...sceneUrlsByThread, [threadId]: url };
     }
 
-    function syncSceneUrlsFromGame(g: GameRecord): void {
-        const fromMap = g.dnd.pendingImagesByThread;
-        if (fromMap) {
-            const next = { ...sceneUrlsByThread };
-            for (const [threadId, image] of Object.entries(fromMap)) {
-                if (image.url) next[threadId] = image.url;
-            }
-            sceneUrlsByThread = next;
-            return;
+    function applyGameState(g: GameRecord, opts?: { resetDm?: boolean }): void {
+        const result = applyIncomingGameState({
+            prev: game,
+            incoming: g,
+            dmPhase,
+            playerSlot,
+            resetDm: opts?.resetDm
+        });
+        if (result.sceneUrlsPatch) {
+            sceneUrlsByThread = { ...sceneUrlsByThread, ...result.sceneUrlsPatch };
         }
-        const pending = g.dnd.pendingImage;
-        if (pending?.url) {
-            rememberSceneImage(pending.url, pending.threadId ?? MAIN_THREAD_ID);
-        }
-    }
-
-    function filterIncomingGame(g: GameRecord): GameRecord {
-        return filterGameRecordForSlot(g, playerSlot);
+        game = result.game;
+        if (result.resetDm) resetDmUi();
     }
 
     const session = useDndSession(() => String(playerSlot), {
@@ -186,7 +178,7 @@
                 transitionWaitingHostToPlay(g);
                 return;
             }
-            applyGameState(filterIncomingGame(g));
+            applyGameState(filterIncomingGame(g, playerSlot));
         },
         onChatAppended: (m) => {
             if (game && canSeeMessage(game, playerSlot, m)) {
@@ -277,7 +269,7 @@
             sceneImageError = null;
         },
         onResumed: (g) => {
-            applyGameState(filterIncomingGame(g));
+            applyGameState(filterIncomingGame(g, playerSlot));
         },
         onGameCompleted: (outcome) => {
             gameOutcome = outcome;
@@ -302,47 +294,6 @@
         }
     });
 
-    function applyGameState(g: GameRecord, opts?: { resetDm?: boolean }): void {
-        const forceReset = opts?.resetDm === true;
-        const prev = game;
-        const incoming =
-            g.status === 'ACTIVE' || g.status === 'PAUSED'
-                ? filterIncomingGame(g)
-                : g;
-
-        if (
-            prev?.lastUpdateAt != null &&
-            incoming.lastUpdateAt != null &&
-            incoming.lastUpdateAt < prev.lastUpdateAt &&
-            !forceReset
-        ) {
-            return;
-        }
-
-        if (!forceReset && isDmTurnInProgress(dmPhase) && prev) {
-            const newDm = findNewDmSystemMessage(prev.dnd.chatTail, incoming.dnd.chatTail);
-            game = {
-                ...incoming,
-                dnd: {
-                    ...incoming.dnd,
-                    chatTail: mergeChatTailDuringDmTurn(prev.dnd.chatTail, incoming.dnd.chatTail)
-                }
-            };
-            if (incoming.dnd.pendingImage?.url || incoming.dnd.pendingImagesByThread) {
-                syncSceneUrlsFromGame(incoming);
-            }
-            if (newDm) resetDmUi();
-            return;
-        }
-
-        game = incoming;
-        if (incoming.dnd.explorationMap) {
-            ensureMapHasGrid(incoming.dnd.explorationMap);
-        }
-        syncSceneUrlsFromGame(incoming);
-        resetDmUi();
-    }
-
     function transitionWaitingHostToPlay(g: GameRecord): void {
         const saved = storage.loadGameCreator(gameId);
         const slot = saved?.playerSlotIndex ?? g.hostSlotIndex ?? 0;
@@ -357,31 +308,18 @@
             transitionWaitingHostToPlay(g);
             return;
         }
-        applyGameState(filterIncomingGame(g));
+        applyGameState(filterIncomingGame(g, playerSlot));
     }
 
-    function needsSyncPoll(): boolean {
-        // Always poll while in the lobby so the host sees auto-start even if a WS event is missed.
-        if (uiPhase === 'waiting') return true;
-        if (uiPhase === 'playing') {
-            if (!sessionConnected && !playWsConnected) return true;
-            if (!sessionConnected && isDmTurnInProgress(dmPhase)) return true;
-        }
-        return false;
-    }
-
-    function syncPollIntervalMs(): number {
-        if (uiPhase === 'waiting') return WAITING_POLL_MS;
-        if (uiPhase === 'playing' && !sessionConnected && isDmTurnInProgress(dmPhase)) {
-            return 3000;
-        }
-        return DISCONNECT_POLL_MS;
+    function pollContext() {
+        return { uiPhase, sessionConnected, playWsConnected, dmPhase };
     }
 
     function syncPollIfNeeded(): void {
         stopSyncPoll();
-        if (typeof window === 'undefined' || !needsSyncPoll()) return;
-        const intervalMs = syncPollIntervalMs();
+        const ctx = pollContext();
+        if (typeof window === 'undefined' || !needsSyncPoll(ctx)) return;
+        const intervalMs = syncPollIntervalMs(ctx);
         syncPollId = setInterval(() => loadGame({ silent: true }).catch(() => {}), intervalMs);
     }
 
@@ -440,25 +378,7 @@
     }
 
     function getSlotInfo(slotIndex: number) {
-        if (!game) return { type: 'disabled' as const, name: '', canJoin: false, color: '#6b7280' };
-        const p = game.players.find((x) => x.slotIndex === slotIndex);
-        if (!p?.name.trim()) {
-            return {
-                type: 'open' as const,
-                name: 'Empty',
-                canJoin: false,
-                color: '#10b981',
-                isCurrentPlayer: false
-            };
-        }
-        const displayName = characterLabelForSlot(game, slotIndex);
-        return {
-            type: slotIndex === game.hostSlotIndex ? ('creator' as const) : ('taken' as const),
-            name: displayName,
-            canJoin: false,
-            color: p.color,
-            isCurrentPlayer: playerSlot === slotIndex
-        };
+        return getSlotDisplayInfo(game, slotIndex, playerSlot);
     }
 
     async function completeSlotClaim(
@@ -534,39 +454,49 @@
             const slotForFetch =
                 silent && (uiPhase === 'playing' || uiPhase === 'waiting') ? playerSlot : undefined;
             const g = await GameApiClient.getGameState(gameId, slotForFetch);
-            if (g.status === 'PENDING') {
-                if (silent && (uiPhase === 'playing' || uiPhase === 'pickPlayer')) {
+            const action = resolveLoadGamePhase(
+                g,
+                uiPhase,
+                silent,
+                savedSlot,
+                g.hostSlotIndex ?? null,
+                saved?.claimId ?? null,
+                slotForFetch
+            );
+            switch (action.type) {
+                case 'noop':
                     return;
-                }
-                if (savedSlot != null) playerSlot = savedSlot;
-                game = g;
-                uiPhase = 'waiting';
-                connectLobbyWebSocket();
-                syncPollIfNeeded();
-                return;
-            }
-            if (g.status === 'ACTIVE' || g.status === 'PAUSED') {
-                if (silent && uiPhase === 'playing') {
-                    applyGameState(g);
+                case 'pending':
+                    if (action.savedSlot != null) playerSlot = action.savedSlot;
+                    game = g;
+                    uiPhase = 'waiting';
+                    connectLobbyWebSocket();
+                    syncPollIfNeeded();
                     return;
-                }
-                if (silent && uiPhase === 'waiting') {
-                    const slot = saved?.playerSlotIndex ?? g.hostSlotIndex ?? 0;
-                    const claimId = saved?.claimId?.trim() || crypto.randomUUID();
-                    playerSlot = slot;
+                case 'applyPlaying':
+                    applyGameState(action.game);
+                    return;
+                case 'waitingToPlay': {
+                    playerSlot = action.slot;
                     const fullGame =
-                        slotForFetch === undefined ? g : await GameApiClient.getGameState(gameId);
-                    await completeSlotClaim(slot, claimId, fullGame);
+                        slotForFetch === undefined
+                            ? action.fullGame
+                            : await GameApiClient.getGameState(gameId);
+                    await completeSlotClaim(action.slot, action.claimId, fullGame);
                     return;
                 }
-                const fullGame =
-                    slotForFetch === undefined ? g : await GameApiClient.getGameState(gameId);
-                await handleStartedGameRejoin(fullGame);
-                return;
-            }
-            if (!silent) {
-                loadError = `Unexpected game status: ${g.status}`;
-                uiPhase = 'error';
+                case 'rejoin': {
+                    const fullGame =
+                        slotForFetch === undefined
+                            ? action.fullGame
+                            : await GameApiClient.getGameState(gameId);
+                    await handleStartedGameRejoin(fullGame);
+                    return;
+                }
+                case 'error':
+                    loadError = action.message;
+                    uiPhase = 'error';
+                    return;
             }
         } catch (e) {
             if (!silent) {
@@ -649,32 +579,6 @@
         session.disconnect();
     });
 
-    function queueLocalPlayerMessage(text: string, kind: ChatMessage['kind']): void {
-        if (!game) return;
-        ensureGameParty(game);
-        const threadId = activeThreadIdForSlot(game.dnd.party!, playerSlot);
-        const msg: ChatMessage = {
-            id: crypto.randomUUID(),
-            t: Date.now(),
-            authorSlot: playerSlot,
-            kind,
-            text,
-            threadId
-        };
-        game = {
-            ...game,
-            dnd: { ...game.dnd, chatTail: [...game.dnd.chatTail, msg] }
-        };
-        dmError = null;
-        bookkeepingError = null;
-        sessionWorkerWarning = null;
-        sceneImageError = null;
-        dmPhase = 'queued';
-        dmTurnStartedAt = Date.now();
-        startDmWatchdog();
-        syncPollIfNeeded();
-    }
-
     async function handleSend(text: string, kind: 'speech' | 'action' | 'ooc') {
         if (game?.status !== 'ACTIVE') return;
         castError = null;
@@ -689,15 +593,20 @@
             await connectSession();
         }
         if (!sessionConnected) {
-            queueLocalPlayerMessage(text, kind);
+            castError =
+                'Live DM connection unavailable. Retry the connection before sending messages.';
+            return;
         }
         session.sendChat(gameId, text, kind);
     }
 
     async function handlePause() {
+        const saved = storage.loadGameCreator(gameId);
+        const claimId = saved?.claimId?.trim();
+        if (!claimId) return;
         session.requestPause(gameId);
         try {
-            await GameApiClient.pauseGame(gameId);
+            await GameApiClient.pauseGame(gameId, playerSlot, claimId);
             if (game) game = { ...game, status: 'PAUSED' };
         } catch {
             await loadGame({ silent: true });
@@ -706,7 +615,7 @@
 
     async function handleResume() {
         const g = await GameApiClient.resumeGame(gameId);
-        applyGameState(filterIncomingGame(g));
+        applyGameState(filterIncomingGame(g, playerSlot));
         await connectSession();
     }
 
@@ -780,18 +689,11 @@
             />
         </header>
         {#if showInstructionsModal}
-            <GameInstructionsModal
-                tutorialCards={TUTORIAL_CARDS}
-                gameTitle={GAME_TITLE}
-                subtitle={GAME_INSTRUCTIONS_SUBTITLE}
+            <DndInstructionsModal
+                isOpen={showInstructionsModal}
                 userName={myDisplayName}
-                oncomplete={() => (showInstructionsModal = false)}
-                onclose={() => (showInstructionsModal = false)}
-            >
-                {#snippet legalFooter()}
-                    <LegalFooter />
-                {/snippet}
-            </GameInstructionsModal>
+                onClose={() => (showInstructionsModal = false)}
+            />
         {/if}
         {#if sessionConnectError && !sessionConnected}
             <p class="session-warn shrink-0">
@@ -802,34 +704,37 @@
             </p>
         {/if}
         {#if dmPhase === 'error' && dmError}
-            <p class="dm-error shrink-0" role="alert">
-                {dmError}
-                <Button variant="ghost" size="sm" onclick={() => resetDmUi()}>Dismiss</Button>
-            </p>
+            <DismissibleAlert message={dmError} variant="error" onDismiss={resetDmUi} />
         {/if}
         {#if castError}
-            <p class="bookkeeping-error shrink-0" role="alert">
-                {castError}
-                <Button variant="ghost" size="sm" onclick={() => (castError = null)}>Dismiss</Button>
-            </p>
+            <DismissibleAlert
+                message={castError}
+                variant="info"
+                onDismiss={() => (castError = null)}
+            />
         {/if}
         {#if bookkeepingError}
-            <p class="bookkeeping-error shrink-0" role="alert">
-                Character sheet was not updated: {bookkeepingError}
-                <Button variant="ghost" size="sm" onclick={() => (bookkeepingError = null)}>Dismiss</Button>
-            </p>
+            <DismissibleAlert
+                message={`Character sheet was not updated: ${bookkeepingError}`}
+                variant="info"
+                onDismiss={() => (bookkeepingError = null)}
+            />
         {/if}
         {#if sessionWorkerWarning}
-            <p class="session-warn shrink-0" role="status">
-                {sessionWorkerWarning}
-                <Button variant="ghost" size="sm" onclick={() => (sessionWorkerWarning = null)}>Dismiss</Button>
-            </p>
+            <DismissibleAlert
+                message={sessionWorkerWarning}
+                variant="warn"
+                role="status"
+                onDismiss={() => (sessionWorkerWarning = null)}
+            />
         {/if}
         {#if sceneImageError}
-            <p class="session-warn shrink-0" role="status">
-                Scene image: {sceneImageError}
-                <Button variant="ghost" size="sm" onclick={() => (sceneImageError = null)}>Dismiss</Button>
-            </p>
+            <DismissibleAlert
+                message={`Scene image: ${sceneImageError}`}
+                variant="warn"
+                role="status"
+                onDismiss={() => (sceneImageError = null)}
+            />
         {/if}
 
         {#if isGameCompleted && displayOutcome}
@@ -933,25 +838,5 @@
     }
     .session-warn code {
         font-size: 0.8em;
-    }
-    .dm-error {
-        margin: 0;
-        padding: 0.6rem 0.75rem;
-        border-radius: 0.5rem;
-        border: 1px solid #b91c1c;
-        background: rgba(185, 28, 28, 0.15);
-        color: #fecaca;
-        font-size: 0.85rem;
-        line-height: 1.45;
-    }
-    .bookkeeping-error {
-        margin: 0;
-        padding: 0.6rem 0.75rem;
-        border-radius: 0.5rem;
-        border: 1px solid #c2410c;
-        background: rgba(194, 65, 12, 0.15);
-        color: #fed7aa;
-        font-size: 0.85rem;
-        line-height: 1.45;
     }
 </style>

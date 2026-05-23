@@ -5,24 +5,25 @@
         Lobby,
         useLobbyWebSocket,
         Home,
-        GameInstructionsModal,
         Button,
-        OpenGameRow,
-        HostSignInPrompt
+        OpenGameRow
     } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { OpenGamesManager, type OpenGameDisplay } from '$lib/OpenGamesManager';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
-    import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
     import JoinGameDialog from '$lib/components/lobby/JoinGameDialog.svelte';
     import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
+    import DndInstructionsModal from '$lib/components/modals/DndInstructionsModal.svelte';
+    import HostAuthStatus from '$lib/components/lobby/HostAuthStatus.svelte';
+    import {
+        resolveHomeNewGameNavigation,
+        resolveJoinByGameIdStatus
+    } from '$lib/client/homeNavigation';
     import type { PlayerSetup } from '$lib/game/types';
     import {
         GAME_HOME_TAGLINE,
         GAME_IDENTIFIER,
-        GAME_INSTRUCTIONS_SUBTITLE,
         GAME_TAGLINE,
         GAME_TITLE
     } from '$lib/gameBranding';
@@ -34,15 +35,10 @@
     type View = 'name' | 'home' | 'lobby';
 
     function goConfigureNewGame() {
-        if (!data.user?.emailVerified) {
-            void goto('/login?next=/configure');
-            return;
-        }
-        if (!data.isEntitled) {
-            void goto('/account');
-            return;
-        }
-        void goto('/configure');
+        void goto(resolveHomeNewGameNavigation({
+            emailVerified: !!data.user?.emailVerified,
+            isEntitled: data.isEntitled
+        }));
     }
 
     let view = $state<View>('name');
@@ -124,17 +120,17 @@
         error = null;
         try {
             const game = await GameApiClient.getGameState(gameId.trim());
-            if (game.status !== 'PENDING') {
-                if (game.status === 'ACTIVE' || game.status === 'PAUSED') {
-                    await goto(`/game/${gameId.trim()}`);
-                    return;
-                }
-                throw new Error('Game is not accepting new players');
-            }
             const slot = game.players.findIndex((p) => !p.name.trim());
-            if (slot < 0) throw new Error('Game is full');
+            const result = resolveJoinByGameIdStatus(game.status, slot);
+            if (result.type === 'goToGame') {
+                await goto(`/game/${gameId.trim()}`);
+                return;
+            }
+            if (result.type === 'error') {
+                throw new Error(result.message);
+            }
             pendingJoinGameId = gameId.trim();
-            pendingJoinSlotIndex = slot;
+            pendingJoinSlotIndex = result.slotIndex;
             showJoinDialog = true;
         } catch (e) {
             error = e instanceof Error ? e.message : 'Failed to join game';
@@ -183,18 +179,11 @@
 />
 
 {#if showInstructionsModal}
-    <GameInstructionsModal
-        tutorialCards={TUTORIAL_CARDS}
-        gameTitle={GAME_TITLE}
-        subtitle={GAME_INSTRUCTIONS_SUBTITLE}
+    <DndInstructionsModal
+        isOpen={showInstructionsModal}
         userName={playerName || undefined}
-        oncomplete={() => (showInstructionsModal = false)}
-        onclose={() => (showInstructionsModal = false)}
-    >
-        {#snippet legalFooter()}
-            <LegalFooter />
-        {/snippet}
-    </GameInstructionsModal>
+        onClose={() => (showInstructionsModal = false)}
+    />
 {/if}
 
 {#if view === 'name'}
@@ -237,16 +226,7 @@
             <HistoricalStatsModal bind:isOpen={showStats} />
         {/snippet}
     </Home>
-    {#if !data.user?.emailVerified}
-        <div class="home-auth-prompt">
-            <HostSignInPrompt loginPath="/login?next=/configure" />
-        </div>
-    {:else if data.user}
-        <p class="home-auth-status">
-            Signed in as {data.user.email}.
-            <a href="/account">Account</a>
-        </p>
-    {/if}
+    <HostAuthStatus user={data.user} />
     {#if error}
         <p class="home-err">{error}</p>
     {/if}

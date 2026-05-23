@@ -1,16 +1,17 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
     import { Button, Panel } from 'shared-ui';
-
-    let { data } = $props();
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { listScenarios, defaultScenarioId } from '$lib/game/scenario/scenarioBank';
-    import { DEFAULT_MAX_PLAYERS, MAX_PLAYERS, MIN_PLAYERS } from '$lib/game/constants';
+    import { DEFAULT_MAX_PLAYERS, MIN_PLAYERS, MAX_PLAYERS } from '$lib/game/constants';
     import { CHARACTER_GENDERS, CHARACTER_RACES } from '$lib/game/character/characterOptions';
     import type { CharacterClass, CharacterGender, CharacterRace } from '$lib/game/character/characterOptions';
     import { allowedClassesForRace } from '$lib/game/character/raceClassRestrictions';
     import CharacterPortrait from '$lib/components/character/CharacterPortrait.svelte';
+    import { buildCreateGameRequest } from '$lib/client/configure/createGameRequest';
+
+    let { data } = $props();
 
     const storage = createClientStorage({ prefix: 'dnd_' });
 
@@ -56,35 +57,31 @@
         characterName = name;
     });
 
-    function clampPlayers(n: number): number {
-        return Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, Math.trunc(n)));
-    }
-
     async function createGame() {
         creating = true;
         error = null;
-        const seats = clampPlayers(maxPlayers);
-        maxPlayers = seats;
         try {
             const claimId = crypto.randomUUID();
-            const result = await GameApiClient.createGame({
-                playerName,
-                maxPlayers: seats,
-                scenarioId,
-                claimId,
-                consistentSceneImages,
-                largeSceneImages,
-                playerSetup: {
-                    characterName: characterName.trim() || playerName,
-                    race: selectedRace,
-                    charClass: selectedClass,
-                    gender: selectedGender
-                }
-            });
+            const request = buildCreateGameRequest(
+                {
+                    playerName,
+                    characterName,
+                    selectedRace,
+                    selectedClass,
+                    selectedGender,
+                    maxPlayers,
+                    scenarioId,
+                    consistentSceneImages,
+                    largeSceneImages
+                },
+                claimId
+            );
+            maxPlayers = request.maxPlayers;
+            const result = await GameApiClient.createGame(request);
             storage.saveGameCreator(result.gameId, {
                 playerId: String(result.playerSlotIndex),
                 playerSlotIndex: result.playerSlotIndex,
-                playerName: characterName.trim() || playerName,
+                playerName: request.characterName,
                 claimId: result.claimId
             });
             await goto(`/game/${result.gameId}`);

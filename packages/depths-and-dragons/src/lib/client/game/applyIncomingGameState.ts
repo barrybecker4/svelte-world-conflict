@@ -1,0 +1,98 @@
+import type { GameRecord } from '$lib/game/types';
+import type { DmPhase } from '$lib/client/dmPhase';
+import {
+    findNewDmSystemMessage,
+    isDmTurnInProgress,
+    mergeChatTailDuringDmTurn
+} from '$lib/client/dmTurnClient';
+import { filterGameRecordForSlot } from '$lib/game/chat/chatVisibility';
+import { ensureMapHasGrid } from '$lib/game/map/explorationMapGrid';
+import { MAIN_THREAD_ID } from '$lib/game/party/partyLayout';
+
+export type ApplyIncomingGameStateInput = {
+    prev: GameRecord | null;
+    incoming: GameRecord;
+    dmPhase: DmPhase;
+    playerSlot: number;
+    resetDm?: boolean;
+};
+
+export type ApplyIncomingGameStateResult = {
+    game: GameRecord;
+    resetDm: boolean;
+    sceneUrlsPatch?: Record<string, string>;
+};
+
+export function filterIncomingGame(g: GameRecord, playerSlot: number): GameRecord {
+    return filterGameRecordForSlot(g, playerSlot);
+}
+
+export function syncSceneUrlsFromGame(
+    current: Record<string, string>,
+    g: GameRecord
+): Record<string, string> {
+    const fromMap = g.dnd.pendingImagesByThread;
+    if (fromMap) {
+        const next = { ...current };
+        for (const [threadId, image] of Object.entries(fromMap)) {
+            if (image.url) next[threadId] = image.url;
+        }
+        return next;
+    }
+    const pending = g.dnd.pendingImage;
+    if (pending?.url) {
+        return {
+            ...current,
+            [pending.threadId ?? MAIN_THREAD_ID]: pending.url
+        };
+    }
+    return current;
+}
+
+export function applyIncomingGameState(
+    input: ApplyIncomingGameStateInput
+): ApplyIncomingGameStateResult {
+    const forceReset = input.resetDm === true;
+    const prev = input.prev;
+    const incoming =
+        input.incoming.status === 'ACTIVE' || input.incoming.status === 'PAUSED'
+            ? filterIncomingGame(input.incoming, input.playerSlot)
+            : input.incoming;
+
+    if (
+        prev?.lastUpdateAt != null &&
+        incoming.lastUpdateAt != null &&
+        incoming.lastUpdateAt < prev.lastUpdateAt &&
+        !forceReset
+    ) {
+        return { game: prev, resetDm: false };
+    }
+
+    if (!forceReset && isDmTurnInProgress(input.dmPhase) && prev) {
+        const newDm = findNewDmSystemMessage(prev.dnd.chatTail, incoming.dnd.chatTail);
+        const mergedGame = {
+            ...incoming,
+            dnd: {
+                ...incoming.dnd,
+                chatTail: mergeChatTailDuringDmTurn(prev.dnd.chatTail, incoming.dnd.chatTail)
+            }
+        };
+        if (incoming.dnd.explorationMap) {
+            ensureMapHasGrid(incoming.dnd.explorationMap);
+        }
+        const sceneUrlsPatch =
+            incoming.dnd.pendingImage?.url || incoming.dnd.pendingImagesByThread
+                ? syncSceneUrlsFromGame({}, incoming)
+                : undefined;
+        return { game: mergedGame, resetDm: !!newDm, sceneUrlsPatch };
+    }
+
+    if (incoming.dnd.explorationMap) {
+        ensureMapHasGrid(incoming.dnd.explorationMap);
+    }
+    return {
+        game: incoming,
+        resetDm: true,
+        sceneUrlsPatch: syncSceneUrlsFromGame({}, incoming)
+    };
+}

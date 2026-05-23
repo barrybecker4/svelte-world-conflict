@@ -1,0 +1,90 @@
+import type { GameRecord } from '$lib/game/types';
+import { bumpLastUpdateAt } from '$lib/game/gameVersion';
+import {
+    isSlotConnected,
+    releaseSlotPresence,
+    touchSlotConnection
+} from '$lib/game/player/slotClaims';
+import type { GameStorage } from '$lib/server/GameStorage';
+import { VersionConflictError } from '$lib/server/GameStorage';
+
+export type PlayerSlotEventType = 'disconnect' | 'presence';
+
+export type PlayerSlotEventRequest = {
+    type: PlayerSlotEventType;
+    slot: number;
+};
+
+export type PlayerSlotEventResult =
+    | { ok: true; notify: boolean; game?: GameRecord }
+    | { ok: false; error: unknown };
+
+function parsePlayerSlotEvent(body: {
+    playerId?: string;
+    type?: string;
+    event?: string;
+}): PlayerSlotEventRequest | null {
+    const eventType = body.type ?? body.event;
+    if (eventType !== 'disconnect' && eventType !== 'presence') return null;
+    const slot = parseInt(body.playerId ?? '', 10);
+    if (Number.isNaN(slot)) return null;
+    return { type: eventType, slot };
+}
+
+export function parsePlayerSlotEventRequest(body: {
+    playerId?: string;
+    type?: string;
+    event?: string;
+}): PlayerSlotEventRequest | null {
+    return parsePlayerSlotEvent(body);
+}
+
+export function shouldProcessPlayerSlotEvent(game: GameRecord, slot: number): boolean {
+    if (game.status !== 'ACTIVE' && game.status !== 'PAUSED') return false;
+    const player = game.players[slot];
+    return !!player?.name.trim();
+}
+
+export async function handlePlayerSlotEvent(
+    storage: GameStorage,
+    gameId: string,
+    game: GameRecord,
+    request: PlayerSlotEventRequest
+): Promise<PlayerSlotEventResult> {
+  const { type, slot } = request;
+
+    if (type === 'presence') {
+        touchSlotConnection(game, slot);
+        const expected = bumpLastUpdateAt(game);
+        try {
+            await storage.saveGame(game, expected);
+        } catch (error) {
+            if (error instanceof VersionConflictError) {
+                return { ok: true, notify: false };
+            }
+            return { ok: false, error };
+        }
+        return { ok: true, notify: false };
+    }
+
+    if (!isSlotConnected(game, slot)) {
+        return { ok: true, notify: false };
+    }
+
+    releaseSlotPresence(game, slot);
+    const expected = bumpLastUpdateAt(game);
+    try {
+        await storage.saveGame(game, expected);
+    } catch (error) {
+        if (error instanceof VersionConflictError) {
+            const fresh = await storage.getGame(gameId);
+            if (!fresh) return { ok: true, notify: false };
+            if (!isSlotConnected(fresh, slot)) return { ok: true, notify: false };
+            releaseSlotPresence(fresh, slot);
+            await storage.saveGame(fresh, bumpLastUpdateAt(fresh));
+            return { ok: true, notify: true, game: fresh };
+        }
+        return { ok: false, error };
+    }
+    return { ok: true, notify: true, game };
+}

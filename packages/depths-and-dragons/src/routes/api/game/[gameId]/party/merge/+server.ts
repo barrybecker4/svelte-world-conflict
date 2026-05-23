@@ -4,11 +4,15 @@ import { GameStorage } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/WebSocketNotifier';
 import { applyPartyMerge } from '$lib/server/partyActions';
-import { PartyLayoutError } from '$lib/game/party/partyLayout';
+import { executePartyAction } from '$lib/server/partyRouteHandler';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
-        const body = (await request.json()) as { playerSlot?: number; withGroupId?: string };
+        const body = (await request.json()) as {
+            playerSlot?: number;
+            withGroupId?: string;
+            claimId?: string;
+        };
         const playerSlot = body.playerSlot;
         const withGroupId = body.withGroupId;
         if (playerSlot == null || !withGroupId) {
@@ -20,16 +24,19 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         if (!game) return json({ error: 'Game not found' }, { status: 404 });
         if (game.status !== 'ACTIVE') return json({ error: 'Game is not active' }, { status: 400 });
 
-        const systemMsg = applyPartyMerge(game, playerSlot, withGroupId);
-        game.lastUpdateAt = Date.now();
-        await storage.saveGame(game);
-        await WebSocketNotifications.gameUpdate(game, wsNotifyEnv(platform));
-
-        return json({ game, systemMessage: systemMsg });
-    } catch (error) {
-        if (error instanceof PartyLayoutError) {
-            return json({ error: error.message }, { status: 400 });
+        const result = await executePartyAction(
+            storage,
+            game,
+            { playerSlot, claimId: body.claimId },
+            (g) => applyPartyMerge(g, playerSlot, withGroupId),
+            wsNotifyEnv(platform)
+        );
+        if (!result.ok) {
+            return json({ error: result.error }, { status: result.status });
         }
+
+        return json({ game: result.game, systemMessage: result.systemMessage });
+    } catch (error) {
         return handleApiError(error, 'merging party groups');
     }
 };
