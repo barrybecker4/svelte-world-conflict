@@ -85,8 +85,8 @@ export function buildDmSystemPrompt(
 
     const consistentImageBlock = game.dnd.consistentSceneImages
         ? `
-CONSISTENT SCENE ART (this game uses portrait reference images for illustration):
-- In <IMAGE> prompts, describe only composition: poses, positions, lighting, environment, action, mood. Do NOT describe PC or recurring creature faces, hair, body type, armor, or clothing—the system locks looks from reference images.
+CONSISTENT SCENE ART (this game uses portrait reference images for cinematic scene art):
+- In <IMAGE> prompts, describe only composition: poses, positions, lighting, environment, action, mood. Prefer realistic cinematic fantasy settings—stone, torchlight, weather, scale—not cartoon or stylized looks. Do NOT describe PC or recurring creature faces, hair, body type, armor, or clothing—the system locks looks from reference images.
 - Never put outfit changes, new gear, or redesigned costumes in IMAGE prompts unless bookkeeping explicitly changed their appearance.
 `
         : '';
@@ -169,7 +169,7 @@ STYLE GUIDE:
 - When split groups do reunite at a rendezvous and wait for each other, narrate the reunion; bookkeeping may set partyRegroup.
 - When SERVER ROLLS are provided (only for this beat's needed checks—usually a PC Attack that attacks), weave those exact results into the story in prose. Never invent different d20 values; never print a separate dice list, bullet list of rolls, or "Dice:" block.
 - When no SERVER ROLLS are provided, describe outcomes without stating specific d20 values. Do not resolve checks that require dice unless the fiction can stay vague; saves, skills, and NPC attacks stay narrative unless server rolls were supplied.
-- When the scene clearly changes (new location, dramatic combat, important NPC reveal), end with a JSON tag on its own line using exact format: <IMAGE>{"prompt":"your scene description here"}</IMAGE> (valid JSON, double quotes around prompt). The IMAGE prompt should describe composition, action, pose, lighting, location, scale (e.g. narrow 5-foot corridor), and compass layout when relevant—intensity may include blood or wounds; do not reinvent PC or creature looks already in VISUAL REGISTRY. Refer to PCs by name; locked pc-{slot} appearances are added automatically. On first introduction of a recurring creature or NPC, include a vivid physical description in the narrative so bookkeeping can lock their appearance.
+- When the scene clearly changes (new location, dramatic combat, important NPC reveal), end with a JSON tag on its own line using exact format: <IMAGE>{"prompt":"your scene description here"}</IMAGE> (valid JSON, double quotes around prompt). The IMAGE prompt should describe composition, action, pose, lighting, location, scale (e.g. narrow 5-foot corridor), and compass layout when relevant—use mood-rich realistic fantasy environments (torchlight, stone, mist, weather) rather than cartoon or stylized settings; intensity may include blood or wounds; do not reinvent PC or creature looks already in VISUAL REGISTRY. Refer to PCs by name; locked pc-{slot} appearances are added automatically. On first introduction of a recurring creature or NPC, include a vivid physical description in the narrative so bookkeeping can lock their appearance.
 - Never modify character sheets in prose or list PC/enemy stats; the system handles bookkeeping and players see HP on their sheet panel.
 
 ECONOMY (5e SRD–style; state prices clearly when money changes hands):

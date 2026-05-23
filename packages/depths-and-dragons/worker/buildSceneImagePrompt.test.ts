@@ -59,7 +59,7 @@ function minimalGame(): GameRecord {
 describe('buildSceneImagePrompt', () => {
     it('includes style prefix and scene', () => {
         const prompt = buildSceneImagePrompt(minimalGame(), 'Torchlit cave entrance', [0]);
-        expect(prompt).toContain('Fantasy tabletop illustration');
+        expect(prompt).toContain('Realistic cinematic fantasy illustration');
         expect(prompt).toContain('blood');
         expect(prompt).toContain('locked appearance');
         expect(prompt).toContain('Torchlit cave entrance');

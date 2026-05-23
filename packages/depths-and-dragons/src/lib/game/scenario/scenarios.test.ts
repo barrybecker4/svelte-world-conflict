@@ -23,6 +23,8 @@ describe('scenarios', () => {
         expect(scenario!.title.trim().length).toBeGreaterThan(0);
         expect(scenario!.systemPromptIntro.trim().length).toBeGreaterThan(0);
         expect(scenario!.openingNarration.trim().length).toBeGreaterThan(0);
+        expect(scenario!.initialSceneImageUrl.trim().length).toBeGreaterThan(0);
+        expect(scenario!.initialSceneImageUrl).toBe(`/scenarios/${id}.webp`);
         expect(scenario!.startingLocation?.id).toBeTruthy();
         expect(scenario!.primaryObjective.id).toBeTruthy();
         expect(scenario!.subquestObjectives.length).toBeGreaterThanOrEqual(3);

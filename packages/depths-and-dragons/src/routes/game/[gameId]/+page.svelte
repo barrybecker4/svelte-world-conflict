@@ -28,6 +28,8 @@
         applyIncomingGameState,
         filterIncomingGame
     } from '$lib/client/game/applyIncomingGameState';
+    import { resolveDisplayedSceneUrl } from '$lib/client/game/displayedSceneUrl';
+    import { pendingSceneImageForThread } from '$lib/game/sceneImageState';
     import {
         needsSyncPoll,
         resolveLoadGamePhase,
@@ -150,7 +152,15 @@
     );
 
     const displayedSceneUrl = $derived(
-        sceneUrlsByThread[activeThreadId] ?? game?.dnd.pendingImage?.url ?? null
+        resolveDisplayedSceneUrl({
+            threadSceneUrl: sceneUrlsByThread[activeThreadId],
+            pendingSceneUrl: game
+                ? pendingSceneImageForThread(game.dnd, activeThreadId)?.url
+                : undefined,
+            scenarioInitialSceneUrl: game
+                ? getScenarioById(game.dnd.scenarioId)?.initialSceneImageUrl
+                : undefined
+        })
     );
 
     function rememberSceneImage(url: string, threadId: string): void {

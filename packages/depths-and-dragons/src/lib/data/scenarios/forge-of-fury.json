@@ -3,6 +3,7 @@
     "title": "The Forge of Fury",
     "systemPromptIntro": "The party braves a wind-scoured mountain pass into a glacier-choked dwarven hold. Orc warbands, duergar slavers, and rumors of a white dragon haunt the frozen halls. Use the 5e System Reference Document (SRD) for combat and skill checks. Keep tension high but fair for a level 3–5 party.",
     "openingNarration": "Stone Tooth Pass cuts between jagged peaks where the wind never rests. Ahead, a glacier has swallowed an ancient citadel—only a blackened arch and frost-crusted stairs remain visible. Your breath ghosts in the cold as something stirs in the dark below.",
+    "initialSceneImageUrl": "/scenarios/forge-of-fury.webp",
     "suggestedClasses": ["Fighter", "Cleric", "Rogue", "Ranger"],
     "lorePackId": "forge-of-fury",
     "recommendedPartySize": 4,
