@@ -17,8 +17,7 @@ export const TILE_DOOR = 3;
 
 export const GRID_WIDTH = 80;
 export const GRID_HEIGHT = 80;
-const GRID_CENTER_X = Math.floor(GRID_WIDTH / 2);
-const GRID_CENTER_Y = Math.floor(GRID_HEIGHT / 2);
+const GRID_GROW_STEP = 40;
 
 const SIDE_OFFSETS: Array<{ dx: number; dy: number; side: 'n' | 's' | 'e' | 'w' }> = [
     { dx: 0, dy: -1, side: 'n' },
@@ -50,6 +49,14 @@ export function createEmptyGrid(): MapGrid {
         height: GRID_HEIGHT,
         tiles: new Array(GRID_WIDTH * GRID_HEIGHT).fill(TILE_VOID)
     };
+}
+
+function gridCenterX(grid: MapGrid): number {
+    return Math.floor(grid.width / 2);
+}
+
+function gridCenterY(grid: MapGrid): number {
+    return Math.floor(grid.height / 2);
 }
 
 export function tileIndex(grid: MapGrid, x: number, y: number): number {
@@ -103,6 +110,7 @@ function pickPlacementNearParent(
     size: { w: number; h: number },
     existing: MapRegion[],
     branchIndex: number,
+    grid: MapGrid,
     preferredSide?: MapDirection
 ): MapRegion {
     const side =
@@ -143,20 +151,102 @@ function pickPlacementNearParent(
             if (
                 nx >= 1 &&
                 ny >= 1 &&
-                nx + size.w < GRID_WIDTH - 1 &&
-                ny + size.h < GRID_HEIGHT - 1 &&
+                nx + size.w < grid.width - 1 &&
+                ny + size.h < grid.height - 1 &&
                 !existing.some((r) => regionsOverlap(c, r))
             ) {
                 return c;
             }
         }
     }
-    return {
-        x: Math.max(1, Math.min(GRID_WIDTH - size.w - 2, candidate.x)),
-        y: Math.max(1, Math.min(GRID_HEIGHT - size.h - 2, candidate.y)),
-        w: size.w,
-        h: size.h
+    return candidate;
+}
+
+function shiftRegionsAndDoors(map: ExplorationMap, shiftX: number, shiftY: number): void {
+    if (shiftX === 0 && shiftY === 0) return;
+    if (map.regions) {
+        for (const region of Object.values(map.regions)) {
+            region.x += shiftX;
+            region.y += shiftY;
+        }
+    }
+    if (map.doorTiles) {
+        for (const key of Object.keys(map.doorTiles)) {
+            const tile = map.doorTiles[key];
+            if (!tile) continue;
+            map.doorTiles[key] = { x: tile.x + shiftX, y: tile.y + shiftY };
+        }
+    }
+}
+
+function syncLocationCoordsToRegions(map: ExplorationMap): void {
+    if (!map.grid || !map.regions) return;
+    const cx = gridCenterX(map.grid);
+    const cy = gridCenterY(map.grid);
+    for (const [id, region] of Object.entries(map.regions)) {
+        const loc = map.locations[id];
+        if (!loc) continue;
+        const center = regionCenter(region);
+        loc.x = (center.x - cx) / 3;
+        loc.y = (center.y - cy) / 3;
+    }
+}
+
+function resizeGridWithShift(
+    map: ExplorationMap,
+    nextWidth: number,
+    nextHeight: number,
+    shiftX: number,
+    shiftY: number
+): void {
+    if (!map.grid) return;
+    const prev = map.grid;
+    const next: MapGrid = {
+        width: nextWidth,
+        height: nextHeight,
+        tiles: new Array(nextWidth * nextHeight).fill(TILE_VOID)
     };
+    for (let y = 0; y < prev.height; y++) {
+        for (let x = 0; x < prev.width; x++) {
+            const nx = x + shiftX;
+            const ny = y + shiftY;
+            if (nx < 0 || ny < 0 || nx >= next.width || ny >= next.height) continue;
+            next.tiles[ny * next.width + nx] = prev.tiles[y * prev.width + x] ?? TILE_VOID;
+        }
+    }
+    map.grid = next;
+    shiftRegionsAndDoors(map, shiftX, shiftY);
+    syncLocationCoordsToRegions(map);
+}
+
+function ensureRegionFitsGrid(map: ExplorationMap, region: MapRegion): MapRegion {
+    if (!map.grid) return region;
+    let current = { ...region };
+    while (
+        current.x < 1 ||
+        current.y < 1 ||
+        current.x + current.w >= map.grid.width - 1 ||
+        current.y + current.h >= map.grid.height - 1
+    ) {
+        const growLeft = current.x < 1 ? GRID_GROW_STEP : 0;
+        const growTop = current.y < 1 ? GRID_GROW_STEP : 0;
+        const growRight = current.x + current.w >= map.grid.width - 1 ? GRID_GROW_STEP : 0;
+        const growBottom = current.y + current.h >= map.grid.height - 1 ? GRID_GROW_STEP : 0;
+        resizeGridWithShift(
+            map,
+            map.grid.width + growLeft + growRight,
+            map.grid.height + growTop + growBottom,
+            growLeft,
+            growTop
+        );
+        current = {
+            x: current.x + growLeft,
+            y: current.y + growTop,
+            w: current.w,
+            h: current.h
+        };
+    }
+    return current;
 }
 
 function carveCorridorPath(
@@ -267,8 +357,10 @@ export function carveRegionForLocation(
             size,
             existing,
             branchIndex,
+            map.grid,
             connectDirection
         );
+        region = ensureRegionFitsGrid(map, region);
         const parentCenter = regionCenter(parent);
         const childCenter = regionCenter(region);
         carveCorridorPath(map.grid, parentCenter, childCenter);
@@ -278,20 +370,21 @@ export function carveRegionForLocation(
         recordDoorTile(map, connectFrom, locationId, doorX, doorY);
     } else if (existing.length === 0) {
         region = {
-            x: GRID_CENTER_X - Math.floor(size.w / 2),
-            y: GRID_CENTER_Y - Math.floor(size.h / 2),
+            x: gridCenterX(map.grid) - Math.floor(size.w / 2),
+            y: gridCenterY(map.grid) - Math.floor(size.h / 2),
             w: size.w,
             h: size.h
         };
     } else {
-        region = pickPlacementNearParent(existing[0]!, size, existing, existing.length);
+        region = pickPlacementNearParent(existing[0]!, size, existing, existing.length, map.grid);
+        region = ensureRegionFitsGrid(map, region);
     }
 
     map.regions[locationId] = region;
     carveFloorRect(map.grid, region.x, region.y, region.w, region.h);
     const center = regionCenter(region);
-    loc.x = (center.x - GRID_CENTER_X) / 3;
-    loc.y = (center.y - GRID_CENTER_Y) / 3;
+    loc.x = (center.x - gridCenterX(map.grid)) / 3;
+    loc.y = (center.y - gridCenterY(map.grid)) / 3;
 }
 
 export function ensureGridForMap(map: ExplorationMap): void {
