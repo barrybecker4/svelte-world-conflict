@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { Spell } from '$lib/game/types';
     import { spellExplanation } from '$lib/game/spell/spellDescriptions';
-    import HoverTextTooltip from './tooltips/HoverTextTooltip.svelte';
+    import HoverTextTooltip from '../tooltips/HoverTextTooltip.svelte';
 
     interface Props {
         spell: Spell;

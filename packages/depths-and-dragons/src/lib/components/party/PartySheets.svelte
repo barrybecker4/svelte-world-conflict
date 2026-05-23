@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { CharacterSheet } from '$lib/game/types';
-    import CharacterSheetView from './CharacterSheet.svelte';
+    import CharacterSheetView from '../character/CharacterSheet.svelte';
 
     interface Props {
         sheets: Record<string, CharacterSheet>;

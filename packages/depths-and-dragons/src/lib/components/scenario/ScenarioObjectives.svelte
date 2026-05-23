@@ -5,7 +5,7 @@
         isObjectiveRevealed,
         normalizeObjectiveProgress
     } from '$lib/game/scenario/objectiveProgress';
-    import CollapsibleSection from './CollapsibleSection.svelte';
+    import CollapsibleSection from '../shared/CollapsibleSection.svelte';
 
     interface Props {
         game: GameRecord;
