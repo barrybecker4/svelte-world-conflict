@@ -1,4 +1,4 @@
-export const DEFAULT_MAX_PLAYERS = 4;
+export const DEFAULT_MAX_PLAYERS = 2;
 export const MAX_PLAYERS = 6;
 export const MIN_PLAYERS = 1;
 /** Abandoned lobbies (PENDING) and idle ACTIVE games without explicit pause */
