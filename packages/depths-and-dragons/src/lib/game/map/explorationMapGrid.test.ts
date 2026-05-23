@@ -111,4 +111,36 @@ describe('explorationMapGrid', () => {
         expect(bCenter.x).toBeGreaterThan(aCenter.x);
         expect(Math.abs(bCenter.y - aCenter.y)).toBeLessThan(4);
     });
+
+    it('expands grid when exploring repeatedly west', () => {
+        const map = createExplorationMap([0], {
+            id: 'start',
+            label: 'Start',
+            x: 0,
+            y: 0
+        })!;
+        let parent = 'start';
+        for (let i = 0; i < 14; i++) {
+            const id = `west-${i}`;
+            applyMapUpdate(
+                map,
+                {
+                    discover: [
+                        {
+                            id,
+                            label: `West Room ${i}`,
+                            connectFrom: parent,
+                            connectDirection: 'w'
+                        }
+                    ]
+                },
+                [0]
+            );
+            parent = id;
+        }
+        const start = regionCenter(map.regions!.start!);
+        const farWest = regionCenter(map.regions![parent]!);
+        expect(farWest.x).toBeLessThan(start.x);
+        expect(map.grid!.width).toBeGreaterThanOrEqual(120);
+    });
 });
