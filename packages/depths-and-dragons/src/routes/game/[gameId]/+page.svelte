@@ -19,12 +19,12 @@
     import { getScenarioById } from '$lib/game/scenario/scenarioBank';
     import { useDndSession } from '$lib/client/composables/useDndSession';
     import type { GameRecord } from '$lib/game/types';
-    import ChatPanel from '$lib/components/ChatPanel.svelte';
-    import PartySheets from '$lib/components/PartySheets.svelte';
-    import SceneImage from '$lib/components/SceneImage.svelte';
-    import DMStatus from '$lib/components/DMStatus.svelte';
-    import LegalFooter from '$lib/components/LegalFooter.svelte';
-    import PauseControls from '$lib/components/PauseControls.svelte';
+    import ChatPanel from '$lib/components/chat/ChatPanel.svelte';
+    import PartySheets from '$lib/components/party/PartySheets.svelte';
+    import SceneImage from '$lib/components/scene/SceneImage.svelte';
+    import DMStatus from '$lib/components/session/DMStatus.svelte';
+    import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
+    import PauseControls from '$lib/components/session/PauseControls.svelte';
     import type { DmPhase } from '$lib/client/dmPhase';
     import {
         findNewDmSystemMessage,
@@ -40,13 +40,13 @@
         filterGameRecordForSlot,
         visibleChatForSlot
     } from '$lib/game/chat/chatVisibility';
-    import PartyGroupStatus from '$lib/components/PartyGroupStatus.svelte';
-    import ScenarioObjectives from '$lib/components/ScenarioObjectives.svelte';
-    import GameEndOverlay from '$lib/components/GameEndOverlay.svelte';
-    import ExplorationMap from '$lib/components/ExplorationMap.svelte';
-    import PlaySplitPane from '$lib/components/PlaySplitPane.svelte';
+    import PartyGroupStatus from '$lib/components/party/PartyGroupStatus.svelte';
+    import ScenarioObjectives from '$lib/components/scenario/ScenarioObjectives.svelte';
+    import GameEndOverlay from '$lib/components/session/GameEndOverlay.svelte';
+    import ExplorationMap from '$lib/components/exploration/ExplorationMap.svelte';
+    import PlaySplitPane from '$lib/components/session/PlaySplitPane.svelte';
     import { ensureMapHasGrid } from '$lib/game/map/explorationMapGrid';
-    import ReclaimPlayerScreen from '$lib/components/ReclaimPlayerScreen.svelte';
+    import ReclaimPlayerScreen from '$lib/components/session/ReclaimPlayerScreen.svelte';
     import { pcLeveledCastBlockedReason } from '$lib/game/bookkeeping/spellSlotBookkeeping';
     import {
         notifyPlayerPresence,

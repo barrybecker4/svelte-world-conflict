@@ -1,13 +1,13 @@
 <script lang="ts">
     import type { CharacterSheet } from '$lib/game/types';
-    import CharacterPortrait from '$lib/components/CharacterPortrait.svelte';
-    import SheetStatLine from '$lib/components/SheetStatLine.svelte';
-    import CollapsibleSection from '$lib/components/CollapsibleSection.svelte';
+    import CharacterPortrait from './CharacterPortrait.svelte';
+    import SheetStatLine from './SheetStatLine.svelte';
+    import CollapsibleSection from '../shared/CollapsibleSection.svelte';
     import { abilityEntries } from '$lib/game/ability/abilityLabels';
     import { formatItemLine } from '$lib/game/sheet/formatInventory';
     import { canCastSpell, formatSpellSlotDisplay, showsSpellList } from '$lib/game/spell/spellSlots';
-    import SpellNameTooltip from '$lib/components/SpellNameTooltip.svelte';
-    import FeatureNameTooltip from '$lib/components/FeatureNameTooltip.svelte';
+    import SpellNameTooltip from './SpellNameTooltip.svelte';
+    import FeatureNameTooltip from './FeatureNameTooltip.svelte';
     import {
         AC_TOOLTIP,
         CURRENCY_TOOLTIP,

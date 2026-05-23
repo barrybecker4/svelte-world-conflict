@@ -10,7 +10,7 @@
     import { CHARACTER_GENDERS, CHARACTER_RACES } from '$lib/game/character/characterOptions';
     import type { CharacterClass, CharacterGender, CharacterRace } from '$lib/game/character/characterOptions';
     import { allowedClassesForRace } from '$lib/game/character/raceClassRestrictions';
-    import CharacterPortrait from '$lib/components/CharacterPortrait.svelte';
+    import CharacterPortrait from '$lib/components/character/CharacterPortrait.svelte';
 
     const storage = createClientStorage({ prefix: 'dnd_' });
 
