@@ -172,4 +172,10 @@ describe('createInitialDndState', () => {
         expect(state.visualRegistry?.[id0]?.appearance).toContain('portrait');
         expect(state.visualRegistry?.[id1]?.appearance.toLowerCase()).toContain('female');
     });
+
+    it('seeds the scenario starter scene image at game start', () => {
+        const state = createInitialDndState('sunless-citadel', players);
+        expect(state.pendingImagesByThread?.main?.url).toBe('/scenarios/sunless-citadel.webp');
+        expect(state.pendingImagesByThread?.main?.status).toBe('ready');
+    });
 });

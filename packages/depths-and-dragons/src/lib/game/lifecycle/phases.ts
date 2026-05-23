@@ -22,6 +22,7 @@ import {
 } from '../character/characterPortraitAppearance';
 import { mergeVisualEntities } from '../visual/visualRegistry';
 import { createInitialObjectiveProgress } from '../scenario/objectiveProgress';
+import { setPendingSceneImage } from '../sceneImageState';
 
 export { appendChatMessage };
 
@@ -98,7 +99,7 @@ export function createInitialDndState(
     }));
     const visualRegistry = mergeVisualEntities(undefined, pcVisualEntries, now);
 
-    return {
+    const state: DndGameState = {
         scenarioId,
         objectiveProgress: createInitialObjectiveProgress(),
         sheets,
@@ -122,6 +123,16 @@ export function createInitialDndState(
             }
         ]
     };
+
+    if (scenario?.initialSceneImageUrl) {
+        setPendingSceneImage(state, MAIN_THREAD_ID, {
+            prompt: 'Scenario opening vista',
+            status: 'ready',
+            url: scenario.initialSceneImageUrl
+        });
+    }
+
+    return state;
 }
 
 export function isLobbyReadyToStart(game: GameRecord): boolean {

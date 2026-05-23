@@ -7,13 +7,13 @@ import { entityMatchesPrompt } from '../src/lib/game/visual/visualRegistry';
 import type { SceneImageReference } from './image/sceneImageReferences';
 
 const SCENE_IMAGE_STYLE =
-    'Fantasy tabletop illustration, consistent character design, combat may show blood wounds and visceral detail when violent, no text, no UI';
+    'Realistic cinematic fantasy illustration, mood-rich lighting, consistent character design, combat may show blood and visceral detail when violent, no text, no UI';
 
 const APPEARANCE_CONSISTENCY =
     'Keep each PC face body type hair and clothing identical to their locked appearance; do not redesign outfits between scenes';
 
 const REF_SCENE_STYLE =
-    'Fantasy tabletop illustration, painterly, no text, no UI';
+    'Realistic cinematic fantasy illustration, painterly, mood-rich lighting, no text, no UI';
 
 const REF_BINDING_PREFIX =
     'Each reference image shows the exact species, race, face, hair, body type, and clothing to preserve. ' +
@@ -59,7 +59,7 @@ function buildReferencePrompt(
         presentSheets.length > 0
             ? `Present: ${presentSheets.map((s) => s.name).join(', ')}. `
             : '';
-    const scene = dmPrompt.trim() || 'tabletop fantasy scene';
+    const scene = dmPrompt.trim() || 'cinematic fantasy scene';
     const core = [
         REF_SCENE_STYLE,
         REF_BINDING_PREFIX,
