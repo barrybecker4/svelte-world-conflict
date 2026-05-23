@@ -141,6 +141,21 @@ describe('mapDirections', () => {
         ).toBeUndefined();
     });
 
+    it('does not infer travel from ambient east door mention', () => {
+        expect(
+            hasMovementLanguage('An east door stands slightly ajar across the chamber.')
+        ).toBe(false);
+        expect(
+            inferTravelDirection('An east door stands slightly ajar across the chamber.')
+        ).toBeUndefined();
+    });
+
+    it('does not infer travel from non-movement "continues" prose', () => {
+        const text = 'The vortex continues to churn while an east doorway stands open in the far wall.';
+        expect(hasMovementLanguage(text)).toBe(false);
+        expect(inferTravelDirection(text)).toBeUndefined();
+    });
+
     it('infers east from player turns before narrative', () => {
         expect(
             inferTravelDirection('You step into the North Hall.', '[Briana / action] go east')

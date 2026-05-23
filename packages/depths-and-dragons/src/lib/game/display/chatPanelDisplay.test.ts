@@ -118,6 +118,15 @@ describe('displayMessageText', () => {
         expect(out).toBe('The kobold staggers.');
     });
 
+    it('strips leaked scene-prompt descriptor lines from DM messages', () => {
+        const text = `pc-0 (Baritha): Female human bard adventurer in iconic bard gear for a human; fixed face, skin tone, hair, body type, and full-body outfit as in the character sheet portrait; never change clothing or silhouette between scenes.
+pc-1 (Ba): Female human cleric adventurer in iconic cleric gear for a human; fixed face, skin tone, hair, body type, and full-body outfit as in the character sheet portrait; never change clothing or silhouette between scenes.
+
+Baritha strikes at the creature and forces it back a step.`;
+        const out = displayMessageText(msg({ authorSlot: 'DM', text }));
+        expect(out).toBe('Baritha strikes at the creature and forces it back a step.');
+    });
+
     it('leaves player text unchanged', () => {
         const text = 'I check the door for traps. <IMAGE>not stripped</IMAGE>';
         expect(displayMessageText(msg({ authorSlot: 0, text }))).toBe(text);

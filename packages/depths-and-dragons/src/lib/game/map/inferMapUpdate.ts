@@ -279,6 +279,14 @@ export function inferMapUpdate(input: InferMapUpdateInput): MapUpdate {
     const combinedText = [playerTurns, narrative, ...eventTexts.map((e) => e.text)]
         .filter(Boolean)
         .join('\n');
+    const movementEvidenceText = [
+        narrative,
+        ...eventTexts
+            .filter((e) => e.kind === 'travel' || e.kind === 'discovery')
+            .map((e) => e.text)
+    ]
+        .filter(Boolean)
+        .join('\n');
     const movementCandidates: string[] = [];
     const mentionCandidates: string[] = [];
 
@@ -290,7 +298,7 @@ export function inferMapUpdate(input: InferMapUpdateInput): MapUpdate {
 
     const anchor = anchorLocationForWitnesses(map, witnessingSlots);
     const travelDir = inferTravelDirection(combinedText, playerTurns);
-    const narrativeHasMovement = hasMovementLanguage(combinedText);
+    const narrativeHasMovement = hasMovementLanguage(movementEvidenceText);
     const discover: NonNullable<MapUpdate['discover']> = [];
     const seenIds = new Set<string>();
     let primaryNewLocationId: string | undefined;

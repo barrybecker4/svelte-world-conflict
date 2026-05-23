@@ -134,4 +134,22 @@ Kobold 1: HP 5/5`;
             })
         ).toBe('Teresa turns to Barry. Barry nods.');
     });
+
+    it('strips leaked scene image descriptor block before narration', () => {
+        const userBatch: ChatMessage[] = [];
+        const raw = `pc-0 (Baritha): Female human bard adventurer in iconic bard gear for a human; fixed face, skin tone, hair, body type, and full-body outfit as in the character sheet portrait; never change clothing or silhouette between scenes.
+pc-1 (Ba): Female human cleric adventurer in iconic cleric gear for a human; fixed face, skin tone, hair, body type, and full-body outfit as in the character sheet portrait; never change clothing or silhouette between scenes.
+
+Baritha lunges forward and drives her rapier into the creature's center mass as tendrils lash around the chamber.`;
+        expect(
+            finalizeDmNarrative(raw, {
+                userBatch,
+                sheets,
+                presentSlots: [1],
+                recentPlayerSlots: [1]
+            })
+        ).toBe(
+            "Baritha lunges forward and drives her rapier into the creature's center mass as tendrils lash around the chamber."
+        );
+    });
 });
