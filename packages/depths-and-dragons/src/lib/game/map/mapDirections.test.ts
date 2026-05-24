@@ -129,6 +129,14 @@ describe('mapDirections', () => {
         ).toBe('e');
         expect(
             resolveDiscoverConnectDirection({
+                label: 'North Passage',
+                connectDirection: 'w',
+                travelDirection: 'e',
+                hasMovement: true
+            })
+        ).toBe('e');
+        expect(
+            resolveDiscoverConnectDirection({
                 label: 'East Hall',
                 connectDirection: 'w'
             })
@@ -160,6 +168,19 @@ describe('mapDirections', () => {
         expect(
             inferTravelDirection('You step into the North Hall.', '[Briana / action] go east')
         ).toBe('e');
+    });
+
+    it('infers west from imperative player turn "head west"', () => {
+        expect(
+            inferTravelDirection('The corridor to the south continues into darkness.', '[Barry / action] head west')
+        ).toBe('w');
+    });
+
+    it('infers south from take the hidden southern passage', () => {
+        expect(
+            inferTravelDirection('', '[Bi / OOC Ask] take the hidden southern passage')
+        ).toBe('s');
+        expect(hasMovementLanguage('[Bi / OOC Ask] take the hidden southern passage')).toBe(true);
     });
 
     it('places East Hall east of start when connectDirection omitted', () => {

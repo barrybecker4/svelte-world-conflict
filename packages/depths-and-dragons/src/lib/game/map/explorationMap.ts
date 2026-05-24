@@ -21,10 +21,24 @@ import {
 import {
     connectionKey,
     graphOffset,
+    hasMovementLanguage,
+    inferTravelDirection,
     resolveDiscoverConnectDirection,
     type MapDirection
 } from './mapDirections';
 import { landmarkMarkerPosition, mergeLandmarks } from './mapLandmarks';
+import { regionAppearanceForDiscover, readAppearanceForLocation, isOutdoorLocation, inferIndoorFromScene } from './mapRegionAppearance';
+import {
+    backfillLocationLevels,
+    ensureLocationLevel,
+    ensureStartingMapLevel,
+    filterExploredByMapLevel,
+    inferLevelForDiscover,
+    backfillExploredBacktrack,
+    reconcileLocationLevels,
+    setLocationMapLevel
+} from './mapLevels';
+import { getScenarioById } from '../scenario/scenarios';
 
 export const GRID_STEP = 3;
 export const MIN_NODE_DISTANCE = 1.0;
@@ -58,7 +72,8 @@ function locationDistance(a: Pick<MapLocation, 'x' | 'y'>, b: Pick<MapLocation, 
 
 export function createExplorationMap(
     memberSlots: number[],
-    starting?: Scenario['startingLocation']
+    starting?: Scenario['startingLocation'],
+    seedText?: string
 ): ExplorationMap | undefined {
     if (!starting) return undefined;
     const loc: MapLocation = {
@@ -82,7 +97,14 @@ export function createExplorationMap(
         grid: createEmptyGrid(),
         regions: {}
     };
+    const appearance =
+        starting.appearance ??
+        regionAppearanceForDiscover(starting.label, seedText ?? starting.label);
+    if (appearance !== 'dungeon') {
+        map.regionAppearance = { [loc.id]: appearance };
+    }
     carveRegionForLocation(map, loc.id);
+    ensureStartingMapLevel(map, loc.id);
     return map;
 }
 
@@ -91,11 +113,27 @@ export function ensureExplorationMap(game: GameRecord, starting?: Scenario['star
         const slots = Object.keys(game.dnd.sheets)
             .map((k) => parseInt(k, 10))
             .filter((n) => !Number.isNaN(n));
-        const map = createExplorationMap(slots, starting);
+        const scenario = getScenarioById(game.dnd.scenarioId);
+        const seedText = scenario?.openingNarration;
+        const map = createExplorationMap(
+            slots,
+            starting ?? scenario?.startingLocation,
+            seedText
+        );
         if (map) game.dnd.explorationMap = map;
         return;
     }
+    backfillLocationLevels(game.dnd.explorationMap);
+    reconcileLocationLevels(game.dnd.explorationMap);
     ensureMapHasGrid(game.dnd.explorationMap);
+}
+
+/** Normalize map levels and grid once before render or persistence — not during view reads. */
+export function prepareExplorationMapForRender(map: ExplorationMap): void {
+    backfillLocationLevels(map);
+    reconcileLocationLevels(map);
+    backfillExploredBacktrack(map);
+    ensureMapHasGrid(map);
 }
 
 function connectionExists(connections: MapConnection[], a: string, b: string): boolean {
@@ -228,6 +266,49 @@ function markExplored(map: ExplorationMap, slotKey: string, locationId: string):
     }
 }
 
+function connectionNeighbors(map: ExplorationMap, locationId: string): string[] {
+    const out: string[] = [];
+    for (const conn of map.connections) {
+        if (conn.from === locationId) out.push(conn.to);
+        else if (conn.to === locationId) out.push(conn.from);
+    }
+    return out;
+}
+
+function markExploredAlongPath(
+    map: ExplorationMap,
+    slotKey: string,
+    fromId: string | undefined,
+    toId: string
+): void {
+    markExplored(map, slotKey, toId);
+    if (!fromId || fromId === toId) return;
+
+    const prev = new Map<string, string>();
+    const queue = [fromId];
+    const visited = new Set<string>([fromId]);
+    let found = false;
+    while (queue.length > 0) {
+        const cur = queue.shift()!;
+        if (cur === toId) {
+            found = true;
+            break;
+        }
+        for (const next of connectionNeighbors(map, cur)) {
+            if (visited.has(next)) continue;
+            visited.add(next);
+            prev.set(next, cur);
+            queue.push(next);
+        }
+    }
+
+    let step: string | undefined = found ? toId : fromId;
+    while (step) {
+        markExplored(map, slotKey, step);
+        step = step === fromId ? undefined : prev.get(step);
+    }
+}
+
 export function slotsWitnessingThread(game: GameRecord, threadId: string): number[] {
     ensurePartyLayout(game.dnd);
     const group = game.dnd.party!.groups.find((g) => g.threadId === threadId);
@@ -252,9 +333,35 @@ export function hasMapUpdateContent(update: MapUpdate | undefined): update is Ma
 export function applyMapUpdate(
     map: ExplorationMap,
     update: MapUpdate,
-    witnessingSlots: number[]
+    witnessingSlots: number[],
+    sceneContext = ''
 ): void {
     if (!hasMapUpdateContent(update)) return;
+
+    const moveTargets = new Set((update.move ?? []).map((m) => m.locationId.trim()).filter(Boolean));
+    const levelContext = [
+        sceneContext,
+        ...(update.discover ?? []).map((d) => d.label),
+        ...(update.landmarks ?? []).map((l) => l.kind)
+    ]
+        .filter(Boolean)
+        .join('\n');
+    const travelDirection = sceneContext ? inferTravelDirection(sceneContext) : undefined;
+    const sceneHasMovement = sceneContext ? hasMovementLanguage(sceneContext) : false;
+
+    if (update.discover && travelDirection) {
+        for (const entry of update.discover) {
+            const corrected = resolveDiscoverConnectDirection({
+                label: entry.label,
+                connectDirection: entry.connectDirection,
+                travelDirection,
+                hasMovement: sceneHasMovement
+            });
+            if (corrected && corrected !== entry.connectDirection) {
+                entry.connectDirection = corrected;
+            }
+        }
+    }
 
     for (const entry of update.discover ?? []) {
         const id = entry.id.trim();
@@ -262,21 +369,39 @@ export function applyMapUpdate(
         if (!map.locations[id]) {
             const pos = resolveDiscoverPosition(map, entry, id);
             map.locations[id] = { id, label: entry.label.trim() || id, x: pos.x, y: pos.y };
+            setLocationMapLevel(map, id, inferLevelForDiscover(map, entry, levelContext));
         } else if (entry.label.trim()) {
             map.locations[id]!.label = entry.label.trim();
+            reconcileLocationLevels(map);
         }
         if (entry.connectFrom) {
             addConnection(map, entry.connectFrom, id);
-            for (const slot of witnessingSlots) {
-                markExplored(map, String(slot), entry.connectFrom);
-            }
         }
-        if (entry.appearance) {
+        const appearance = regionAppearanceForDiscover(
+            entry.label,
+            levelContext,
+            entry.appearance,
+            {
+                parentOutdoor:
+                    entry.connectFrom &&
+                    map.locations[entry.connectFrom.trim()] &&
+                    isOutdoorLocation(map, entry.connectFrom.trim()) &&
+                    !inferIndoorFromScene(levelContext)
+            }
+        );
+        if (appearance !== 'dungeon') {
+            if (!map.regionAppearance) map.regionAppearance = {};
+            map.regionAppearance[id] = appearance;
+        } else if (entry.appearance) {
             if (!map.regionAppearance) map.regionAppearance = {};
             map.regionAppearance[id] = entry.appearance;
         }
-        for (const slot of witnessingSlots) {
-            markExplored(map, String(slot), id);
+        if (moveTargets.has(id)) {
+            for (const slot of witnessingSlots) {
+                markExplored(map, String(slot), id);
+                const parentId = entry.connectFrom?.trim();
+                if (parentId) markExplored(map, String(slot), parentId);
+            }
         }
     }
 
@@ -284,8 +409,10 @@ export function applyMapUpdate(
         const slotKey = move.slot;
         const locationId = move.locationId.trim();
         if (!map.locations[locationId]) continue;
+        const previousId = map.positions[slotKey];
+        ensureLocationLevel(map, locationId);
+        markExploredAlongPath(map, slotKey, previousId, locationId);
         map.positions[slotKey] = locationId;
-        markExplored(map, slotKey, locationId);
     }
 
     for (const door of update.doorStates ?? []) {
@@ -336,6 +463,7 @@ export function applyMapUpdate(
 
     separateOverlappingLocations(map);
     applyGridAfterMapUpdate(map, update);
+    prepareExplorationMapForRender(map);
 }
 
 /** Union explored regions across slots (e.g. when the party regroups). */
@@ -354,7 +482,8 @@ export function shareExplorationAmongSlots(map: ExplorationMap, slotKeys: string
 }
 
 export function exploredLocationIdsForSlot(map: ExplorationMap, slot: number): Set<string> {
-    return new Set(map.exploredBySlot[String(slot)] ?? []);
+    const explored = new Set(map.exploredBySlot[String(slot)] ?? []);
+    return filterExploredByMapLevel(map, slot, explored);
 }
 
 export function visibleConnectionsForSlot(map: ExplorationMap, slot: number): MapConnection[] {
@@ -421,8 +550,22 @@ export function buildMapViewForSlot(
         });
     }
 
-    ensureMapHasGrid(map);
     const regions = map.regions ?? {};
+    if (!map.grid || Object.keys(regions).length === 0) {
+        return {
+            locations,
+            connections: visibleConnectionsForSlot(map, slot),
+            positions,
+            regions,
+            visibleTiles: new Set<number>(),
+            playerTilePositions: [],
+            creatureMarkers: [],
+            doorMarkers: [],
+            landmarkMarkers: [],
+            regionAppearance: {}
+        };
+    }
+
     const visibleTiles = visibleTileIndicesForSlot(map, slot);
     const playerTilePositions: MapViewForSlot['playerTilePositions'] = [];
     for (const p of positions) {
@@ -481,7 +624,7 @@ export function buildMapViewForSlot(
 
     const regionAppearance: Record<string, MapRegionAppearance> = {};
     for (const loc of locations) {
-        const app = map.regionAppearance?.[loc.id];
+        const app = readAppearanceForLocation(map, loc.id);
         if (app) regionAppearance[loc.id] = app;
     }
 

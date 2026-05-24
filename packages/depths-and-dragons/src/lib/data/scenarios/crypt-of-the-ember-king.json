@@ -11,7 +11,8 @@
         "id": "barrow-approach",
         "label": "Barrow Approach",
         "x": 0,
-        "y": 0
+        "y": 0,
+        "appearance": "outdoor"
     },
     "primaryObjective": {
         "id": "seal-ember-heart",

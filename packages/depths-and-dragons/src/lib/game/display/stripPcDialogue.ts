@@ -89,6 +89,20 @@ export function stripPcDialogueFromNarrative(
             changed = true;
             result = colonSpeechNext;
         }
+
+        // Fallback: quote on the sentence immediately following a sentence that starts
+        // with a PC name (e.g., `Bar clears his throat. "..."`).
+        const followupSpeech = new RegExp(
+            `((?:^|[.!?]\\s+)${esc}\\b[^.!?]{0,180}[.!?])\\s*"[^"]*"`,
+            'gi'
+        );
+        const followupSpeechNext = result.replace(followupSpeech, (_match, setup: string) =>
+            setup.trim()
+        );
+        if (followupSpeechNext !== result) {
+            changed = true;
+            result = followupSpeechNext;
+        }
     }
 
     if (!changed) return narrative;

@@ -6,7 +6,7 @@ import {
     mergeChatTailDuringDmTurn
 } from '$lib/client/dmTurnClient';
 import { filterGameRecordForSlot } from '$lib/game/chat/chatVisibility';
-import { ensureMapHasGrid } from '$lib/game/map/explorationMapGrid';
+import { prepareExplorationMapForRender } from '$lib/game/map/explorationMap';
 import { MAIN_THREAD_ID } from '$lib/game/party/partyLayout';
 
 export type ApplyIncomingGameStateInput = {
@@ -78,7 +78,7 @@ export function applyIncomingGameState(
             }
         };
         if (incoming.dnd.explorationMap) {
-            ensureMapHasGrid(incoming.dnd.explorationMap);
+            prepareExplorationMapForRender(incoming.dnd.explorationMap);
         }
         const sceneUrlsPatch =
             incoming.dnd.pendingImage?.url || incoming.dnd.pendingImagesByThread
@@ -88,7 +88,7 @@ export function applyIncomingGameState(
     }
 
     if (incoming.dnd.explorationMap) {
-        ensureMapHasGrid(incoming.dnd.explorationMap);
+        prepareExplorationMapForRender(incoming.dnd.explorationMap);
     }
     return {
         game: incoming,

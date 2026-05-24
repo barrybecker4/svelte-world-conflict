@@ -135,6 +135,30 @@ Kobold 1: HP 5/5`;
         ).toBe('Teresa turns to Barry. Barry nods.');
     });
 
+    it('strips follow-up quoted player speech after a PC sentence', () => {
+        const userBatch: ChatMessage[] = [];
+        const barrySheet: CharacterSheet = {
+            ...sheets['1']!,
+            ownerSlot: 0,
+            name: 'Bar'
+        };
+        const fifiSheet: CharacterSheet = {
+            ...sheets['1']!,
+            ownerSlot: 1,
+            name: 'Fifi'
+        };
+        const raw =
+            'Bar clears his throat, breaking the silence. "Cleric, what have you got your eye on? Something does not feel right."';
+        expect(
+            finalizeDmNarrative(raw, {
+                userBatch,
+                sheets: { '0': barrySheet, '1': fifiSheet },
+                presentSlots: [0, 1],
+                recentPlayerSlots: [0, 1]
+            })
+        ).toBe('Bar clears his throat, breaking the silence.');
+    });
+
     it('strips leaked scene image descriptor block before narration', () => {
         const userBatch: ChatMessage[] = [];
         const raw = `pc-0 (Baritha): Female human bard adventurer in iconic bard gear for a human; fixed face, skin tone, hair, body type, and full-body outfit as in the character sheet portrait; never change clothing or silhouette between scenes.
@@ -151,5 +175,24 @@ Baritha lunges forward and drives her rapier into the creature's center mass as 
         ).toBe(
             "Baritha lunges forward and drives her rapier into the creature's center mass as tendrils lash around the chamber."
         );
+    });
+
+    it('strips trailing descriptors and exploration map leak after narration', () => {
+        const userBatch: ChatMessage[] = [{ id: '1', t: 0, authorSlot: 1, kind: 'action', text: 'go north' }];
+        const raw = `As Blob heads north along the ravine, the air grows colder.
+
+pc-0 (Barry): Female human fighter adventurer in iconic fighter gear for a human; fixed face, skin tone, hair, body type, and full-body outfit as in the character sheet portrait; never change clothing or silhouette between scenes.
+
+Current Exploration Map:
+ Locations:
+- ravine-stairs: "Ravine Stairs" at (0, 0)`;
+        expect(
+            finalizeDmNarrative(raw, {
+                userBatch,
+                sheets,
+                presentSlots: [0, 1],
+                recentPlayerSlots: [1]
+            })
+        ).toBe('As Blob heads north along the ravine, the air grows colder.');
     });
 });

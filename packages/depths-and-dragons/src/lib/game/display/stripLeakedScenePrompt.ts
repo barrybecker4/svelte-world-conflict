@@ -4,37 +4,73 @@ const SCENE_PROMPT_DESCRIPTOR_LINE =
 const SCENE_PROMPT_LEAK_MARKER =
     /\b(?:locked appearance|fixed face|fixed skin tone|full-body outfit|never change clothing|silhouette|iconic\s+\w+\s+gear|preserve\s+their\s+exact)\b/i;
 
+const EXPLORATION_MAP_HEADER = /^\s*Current Exploration Map\s*:?\s*$/i;
+const EXPLORATION_MAP_HEADER_UPPER = /^\s*CURRENT EXPLORATION MAP\s*:?\s*$/i;
+const VISUAL_REGISTRY_HEADER = /^\s*CURRENT VISUAL REGISTRY\s*:?\s*$/i;
+
 function splitLines(text: string): string[] {
     return text.replace(/\r\n/g, '\n').split('\n');
 }
 
-/** Remove leaked scene-image descriptor blocks accidentally emitted in DM prose. */
-export function stripLeakedScenePromptForDisplay(text: string): string {
-    if (!text.trim()) return text;
-    const lines = splitLines(text);
+function isInternalSectionHeader(line: string): boolean {
+    const trimmed = line.trim();
+    return (
+        EXPLORATION_MAP_HEADER.test(trimmed) ||
+        EXPLORATION_MAP_HEADER_UPPER.test(trimmed) ||
+        VISUAL_REGISTRY_HEADER.test(trimmed)
+    );
+}
+
+function isDescriptorLine(trimmed: string): boolean {
+    if (!SCENE_PROMPT_DESCRIPTOR_LINE.test(trimmed)) return false;
+    if (SCENE_PROMPT_LEAK_MARKER.test(trimmed)) return true;
+    if (/^pc-\d+\s*\(/i.test(trimmed)) return true;
+    return true;
+}
+
+function truncateAtInternalSection(lines: string[]): string[] {
+    const idx = lines.findIndex((line) => isInternalSectionHeader(line));
+    return idx >= 0 ? lines.slice(0, idx) : lines;
+}
+
+function stripDescriptorLines(lines: string[]): string[] {
+    return lines.filter((line) => !isDescriptorLine(line.trim()));
+}
+
+function stripTopDescriptorBlock(lines: string[]): string[] {
     let idx = 0;
     while (idx < lines.length && lines[idx]!.trim() === '') idx++;
-    if (idx >= lines.length) return text;
+    if (idx >= lines.length) return lines;
 
     const start = idx;
     let descriptorCount = 0;
     let markerHit = false;
     while (idx < lines.length) {
-        const line = lines[idx]!;
-        const trimmed = line.trim();
+        const trimmed = lines[idx]!.trim();
         if (!trimmed) break;
-        if (!SCENE_PROMPT_DESCRIPTOR_LINE.test(trimmed)) {
-            break;
-        }
+        if (!SCENE_PROMPT_DESCRIPTOR_LINE.test(trimmed)) break;
         descriptorCount++;
         if (SCENE_PROMPT_LEAK_MARKER.test(trimmed)) markerHit = true;
         idx++;
     }
 
     if (descriptorCount >= 2 && markerHit) {
-        const out = [...lines.slice(0, start), ...lines.slice(idx)];
-        return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+        return [...lines.slice(0, start), ...lines.slice(idx)];
     }
+    return lines;
+}
 
-    return text;
+/** Remove leaked scene-image descriptors and bookkeeping map blocks from DM prose. */
+export function stripLeakedScenePromptForDisplay(text: string): string {
+    if (!text.trim()) return text;
+
+    let lines = splitLines(text);
+    lines = truncateAtInternalSection(lines);
+    lines = stripDescriptorLines(lines);
+    lines = stripTopDescriptorBlock(lines);
+
+    return lines
+        .join('\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
 }

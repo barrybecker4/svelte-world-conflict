@@ -90,7 +90,11 @@ export function createInitialDndState(
 
     const opening = scenario?.openingNarration ?? 'Your adventure begins.';
     const memberSlots = players.filter((p) => p.name.trim()).map((p) => p.slotIndex);
-    const explorationMap = createExplorationMap(memberSlots, scenario?.startingLocation);
+    const explorationMap = createExplorationMap(
+        memberSlots,
+        scenario?.startingLocation,
+        opening
+    );
 
     const pcVisualEntries = Object.values(sheets).map((sheet) => ({
         id: pcVisualEntityId(sheet.ownerSlot),

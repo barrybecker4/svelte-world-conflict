@@ -109,11 +109,14 @@ export interface PartyLayout {
     groups: PartyGroup[];
 }
 
+export type MapRegionAppearance = 'dungeon' | 'circle' | 'cavern' | 'outdoor';
+
 export interface ScenarioStartingLocation {
     id: string;
     label: string;
     x?: number;
     y?: number;
+    appearance?: MapRegionAppearance;
 }
 
 export interface ScenarioObjective {
@@ -177,8 +180,6 @@ export interface MapPresence {
     count: number;
 }
 
-export type MapRegionAppearance = 'dungeon' | 'circle' | 'cavern' | 'outdoor';
-
 export type MapLandmarkKind = 'ravine' | 'tree' | 'water' | 'stairs';
 
 export interface MapLandmark {
@@ -218,6 +219,8 @@ export interface ExplorationMap {
     landmarks?: Record<string, MapLandmark[]>;
     /** Visual style per location on the tile map */
     regionAppearance?: Record<string, MapRegionAppearance>;
+    /** Vertical map layer per location (0 = surface; negative = below) */
+    locationLevels?: Record<string, number>;
 }
 
 export interface PendingImage {

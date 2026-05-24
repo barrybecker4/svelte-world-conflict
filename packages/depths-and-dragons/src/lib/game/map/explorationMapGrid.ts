@@ -9,6 +9,7 @@ import {
     type MapDirection
 } from './mapDirections';
 import { carveLandmarksIntoRegion } from './mapLandmarks';
+import { filterExploredByMapLevel } from './mapLevels';
 
 export const TILE_VOID = 0;
 export const TILE_FLOOR = 1;
@@ -105,6 +106,35 @@ function carveFloorRect(grid: MapGrid, x: number, y: number, w: number, h: numbe
     }
 }
 
+function candidateOnSide(
+    parent: MapRegion,
+    size: { w: number; h: number },
+    side: (typeof SIDE_OFFSETS)[number],
+    gap: number,
+    parallelShift = 0
+): MapRegion {
+    let x = parent.x;
+    let y = parent.y;
+    if (side.side === 'n') {
+        y = parent.y - size.h - gap;
+        x = parent.x + Math.floor((parent.w - size.w) / 2) + parallelShift;
+    } else if (side.side === 's') {
+        y = parent.y + parent.h + gap;
+        x = parent.x + Math.floor((parent.w - size.w) / 2) + parallelShift;
+    } else if (side.side === 'e') {
+        x = parent.x + parent.w + gap;
+        y = parent.y + Math.floor((parent.h - size.h) / 2) + parallelShift;
+    } else {
+        x = parent.x - size.w - gap;
+        y = parent.y + Math.floor((parent.h - size.h) / 2) + parallelShift;
+    }
+    return { x, y, w: size.w, h: size.h };
+}
+
+function fitsPlacementCandidate(candidate: MapRegion, existing: MapRegion[]): boolean {
+    return !existing.some((r) => regionsOverlap(candidate, r));
+}
+
 function pickPlacementNearParent(
     parent: MapRegion,
     size: { w: number; h: number },
@@ -113,32 +143,45 @@ function pickPlacementNearParent(
     grid: MapGrid,
     preferredSide?: MapDirection
 ): MapRegion {
+    if (preferredSide != null) {
+        const preferred = SIDE_OFFSETS[gridSideIndex(preferredSide)]!;
+        for (let gap = 3; gap <= 36; gap += 2) {
+            for (let shift = 0; shift <= 16; shift++) {
+                const shifts = shift === 0 ? [0] : [shift, -shift];
+                for (const parallelShift of shifts) {
+                    const candidate = candidateOnSide(
+                        parent,
+                        size,
+                        preferred,
+                        gap,
+                        parallelShift
+                    );
+                    if (fitsPlacementCandidate(candidate, existing)) {
+                        return candidate;
+                    }
+                }
+            }
+        }
+    }
+
     const side =
         preferredSide != null
             ? SIDE_OFFSETS[gridSideIndex(preferredSide)]!
             : SIDE_OFFSETS[branchIndex % SIDE_OFFSETS.length]!;
     const gap = 3;
-    let x = parent.x;
-    let y = parent.y;
-    if (side.side === 'n') {
-        y = parent.y - size.h - gap;
-        x = parent.x + Math.floor((parent.w - size.w) / 2);
-    } else if (side.side === 's') {
-        y = parent.y + parent.h + gap;
-        x = parent.x + Math.floor((parent.w - size.w) / 2);
-    } else if (side.side === 'e') {
-        x = parent.x + parent.w + gap;
-        y = parent.y + Math.floor((parent.h - size.h) / 2);
-    } else {
-        x = parent.x - size.w - gap;
-        y = parent.y + Math.floor((parent.h - size.h) / 2);
-    }
-    const candidate: MapRegion = { x, y, w: size.w, h: size.h };
-    if (!existing.some((r) => regionsOverlap(candidate, r))) {
+    const candidate = candidateOnSide(parent, size, side, gap);
+    if (fitsPlacementCandidate(candidate, existing)) {
         return candidate;
     }
     for (let ring = 1; ring <= 8; ring++) {
-        for (const s of SIDE_OFFSETS) {
+        const sides =
+            preferredSide != null
+                ? [
+                      SIDE_OFFSETS[gridSideIndex(preferredSide)]!,
+                      ...SIDE_OFFSETS.filter((s) => s.side !== preferredSide)
+                  ]
+                : SIDE_OFFSETS;
+        for (const s of sides) {
             const nx =
                 parent.x +
                 (s.side === 'e' ? parent.w + gap + ring : s.side === 'w' ? -size.w - gap - ring : 0) +
@@ -148,13 +191,7 @@ function pickPlacementNearParent(
                 (s.side === 's' ? parent.h + gap + ring : s.side === 'n' ? -size.h - gap - ring : 0) +
                 (s.side === 'e' || s.side === 'w' ? Math.floor((parent.h - size.h) / 2) : 0);
             const c: MapRegion = { x: nx, y: ny, w: size.w, h: size.h };
-            if (
-                nx >= 1 &&
-                ny >= 1 &&
-                nx + size.w < grid.width - 1 &&
-                ny + size.h < grid.height - 1 &&
-                !existing.some((r) => regionsOverlap(c, r))
-            ) {
+            if (fitsPlacementCandidate(c, existing)) {
                 return c;
             }
         }
@@ -247,6 +284,100 @@ function ensureRegionFitsGrid(map: ExplorationMap, region: MapRegion): MapRegion
         };
     }
     return current;
+}
+
+function oppositeDirection(dir: MapDirection): MapDirection {
+    return { n: 's', s: 'n', e: 'w', w: 'e' }[dir];
+}
+
+function openingOnWall(region: MapRegion, side: 'n' | 's' | 'e' | 'w'): { x: number; y: number } {
+    const midX = Math.round(region.x + region.w / 2 - 0.5);
+    const midY = Math.round(region.y + region.h / 2 - 0.5);
+    switch (side) {
+        case 'n':
+            return { x: midX, y: region.y - 1 };
+        case 's':
+            return { x: midX, y: region.y + region.h };
+        case 'e':
+            return { x: region.x + region.w, y: midY };
+        case 'w':
+            return { x: region.x - 1, y: midY };
+    }
+}
+
+export function inferDirectionBetweenRegions(
+    parent: MapRegion,
+    child: MapRegion
+): MapDirection {
+    const pc = regionCenter(parent);
+    const cc = regionCenter(child);
+    const dx = cc.x - pc.x;
+    const dy = cc.y - pc.y;
+    if (Math.abs(dx) >= Math.abs(dy)) return dx > 0 ? 'e' : 'w';
+    return dy < 0 ? 'n' : 's';
+}
+
+/** Carve a corridor and door on the walls that face each other between two rooms. */
+export function carveDirectedConnection(
+    grid: MapGrid,
+    parent: MapRegion,
+    child: MapRegion,
+    direction?: MapDirection
+): { x: number; y: number } {
+    const dir = direction ?? inferDirectionBetweenRegions(parent, child);
+    const parentEdge = openingOnWall(parent, dir);
+    const childEdge = openingOnWall(child, oppositeDirection(dir));
+    setTile(grid, parentEdge.x, parentEdge.y, TILE_FLOOR);
+    setTile(grid, childEdge.x, childEdge.y, TILE_FLOOR);
+    carveAxisAlignedCorridor(grid, parentEdge, childEdge, dir);
+    const doorX = Math.round((parentEdge.x + childEdge.x) / 2);
+    const doorY = Math.round((parentEdge.y + childEdge.y) / 2);
+    setTile(grid, doorX, doorY, TILE_DOOR);
+    return { x: doorX, y: doorY };
+}
+
+/** Corridor aligned with the connection direction (avoids L-shaped exits on the wrong wall). */
+function carveAxisAlignedCorridor(
+    grid: MapGrid,
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+    direction: MapDirection
+): void {
+    const carve = (cx: number, cy: number) => {
+        setTile(grid, cx, cy, TILE_FLOOR);
+        for (const [dx, dy] of [
+            [0, 0],
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1]
+        ]) {
+            const t = getTile(grid, cx + dx, cy + dy);
+            if (t === TILE_VOID) setTile(grid, cx + dx, cy + dy, TILE_WALL);
+        }
+    };
+    let x = from.x;
+    let y = from.y;
+    carve(x, y);
+    if (direction === 'n' || direction === 's') {
+        while (y !== to.y) {
+            y += y < to.y ? 1 : -1;
+            carve(x, y);
+        }
+        while (x !== to.x) {
+            x += x < to.x ? 1 : -1;
+            carve(x, y);
+        }
+    } else {
+        while (x !== to.x) {
+            x += x < to.x ? 1 : -1;
+            carve(x, y);
+        }
+        while (y !== to.y) {
+            y += y < to.y ? 1 : -1;
+            carve(x, y);
+        }
+    }
 }
 
 function carveCorridorPath(
@@ -361,13 +492,10 @@ export function carveRegionForLocation(
             connectDirection
         );
         region = ensureRegionFitsGrid(map, region);
-        const parentCenter = regionCenter(parent);
-        const childCenter = regionCenter(region);
-        carveCorridorPath(map.grid, parentCenter, childCenter);
-        const doorX = Math.round((parentCenter.x + childCenter.x) / 2);
-        const doorY = Math.round((parentCenter.y + childCenter.y) / 2);
-        setTile(map.grid, doorX, doorY, TILE_DOOR);
-        recordDoorTile(map, connectFrom, locationId, doorX, doorY);
+        const dir =
+            connectDirection ?? inferDirectionBetweenRegions(parent, region);
+        const door = carveDirectedConnection(map.grid, parent, region, dir);
+        recordDoorTile(map, connectFrom, locationId, door.x, door.y);
     } else if (existing.length === 0) {
         region = {
             x: gridCenterX(map.grid) - Math.floor(size.w / 2),
@@ -411,13 +539,11 @@ export function syncGridToLocations(map: ExplorationMap): void {
     }
     for (const conn of map.connections) {
         if (!regions[conn.from] || !regions[conn.to]) continue;
-        const a = regionCenter(regions[conn.from]!);
-        const b = regionCenter(regions[conn.to]!);
-        carveCorridorPath(map.grid!, a, b);
-        const doorX = Math.round((a.x + b.x) / 2);
-        const doorY = Math.round((a.y + b.y) / 2);
-        setTile(map.grid!, doorX, doorY, TILE_DOOR);
-        recordDoorTile(map, conn.from, conn.to, doorX, doorY);
+        const parentRegion = regions[conn.from]!;
+        const childRegion = regions[conn.to]!;
+        const dir = inferDirectionBetweenRegions(parentRegion, childRegion);
+        const door = carveDirectedConnection(map.grid!, parentRegion, childRegion, dir);
+        recordDoorTile(map, conn.from, conn.to, door.x, door.y);
     }
 }
 
@@ -494,13 +620,11 @@ export function applyGridAfterMapUpdate(map: ExplorationMap, update: MapUpdate):
     }
     for (const conn of map.connections) {
         if (!map.regions![conn.from] || !map.regions![conn.to]) continue;
-        const a = regionCenter(map.regions![conn.from]!);
-        const b = regionCenter(map.regions![conn.to]!);
-        carveCorridorPath(map.grid!, a, b);
-        const doorX = Math.round((a.x + b.x) / 2);
-        const doorY = Math.round((a.y + b.y) / 2);
-        setTile(map.grid!, doorX, doorY, TILE_DOOR);
-        recordDoorTile(map, conn.from, conn.to, doorX, doorY);
+        const parentRegion = map.regions![conn.from]!;
+        const childRegion = map.regions![conn.to]!;
+        const dir = inferDirectionBetweenRegions(parentRegion, childRegion);
+        const door = carveDirectedConnection(map.grid!, parentRegion, childRegion, dir);
+        recordDoorTile(map, conn.from, conn.to, door.x, door.y);
     }
     for (const entry of update.landmarks ?? []) {
         const locId = entry.locationId.trim();
@@ -519,7 +643,8 @@ export function ensureMapHasGrid(map: ExplorationMap): void {
 }
 
 export function exploredLocationIdsForGrid(map: ExplorationMap, slot: number): Set<string> {
-    return new Set(map.exploredBySlot[String(slot)] ?? []);
+    const explored = new Set(map.exploredBySlot[String(slot)] ?? []);
+    return filterExploredByMapLevel(map, slot, explored);
 }
 
 function addRegionTiles(grid: MapGrid, region: MapRegion, visible: Set<number>): void {

@@ -54,4 +54,12 @@ describe('stripPcDialogueFromNarrative', () => {
         const raw = 'Teresa pockets the orb. Barry keeps watch at the door.';
         expect(stripPcDialogueFromNarrative(raw, sheets, [0, 1])).toBe(raw);
     });
+
+    it('removes follow-up quoted speech after a PC-led sentence', () => {
+        const raw =
+            'Barry clears his throat, breaking the silence. "Cleric, what have you got your eye on? Something does not feel right."';
+        expect(stripPcDialogueFromNarrative(raw, sheets, [0, 1])).toBe(
+            'Barry clears his throat, breaking the silence.'
+        );
+    });
 });

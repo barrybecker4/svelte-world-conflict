@@ -44,6 +44,38 @@ const fourSheets: Record<string, CharacterSheet> = {
 const slots4 = [0, 1, 2, 3];
 
 describe('inferPartySplitFromMessages', () => {
+    it('detects split when one PC reads while another moves alone', () => {
+        const barFifi: Record<string, CharacterSheet> = {
+            '0': makeSheet(0, 'Bar'),
+            '1': makeSheet(1, 'Fifi')
+        };
+        const split = inferPartySplitFromMessages(
+            ['Fifi reads the book, while Bar continues on to the east by himself'],
+            barFifi,
+            [0, 1],
+            0
+        );
+        expect(split).not.toBeNull();
+        expect(split!.groups).toHaveLength(2);
+        expect(split!.groups).toContainEqual([0]);
+        expect(split!.groups).toContainEqual([1]);
+    });
+
+    it('detects split from solo movement phrasing', () => {
+        const barFifi: Record<string, CharacterSheet> = {
+            '0': makeSheet(0, 'Bar'),
+            '1': makeSheet(1, 'Fifi')
+        };
+        const split = inferPartySplitFromMessages(
+            ['Bar goes south on his own, ignoring the figure. He is now separate from fifi.'],
+            barFifi,
+            [0, 1],
+            0
+        );
+        expect(split).not.toBeNull();
+        expect(split!.groups).toContainEqual([0]);
+    });
+
     it('detects east/west split from while clause', () => {
         const split = inferPartySplitFromMessages(
             [

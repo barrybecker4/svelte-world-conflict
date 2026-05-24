@@ -56,6 +56,9 @@ describe('buildDmSystemPrompt', () => {
         expect(prompt).toContain('Barry (Human Druid L1, Male, he/him');
         expect(prompt).toContain('SPATIAL ORIENTATION');
         expect(prompt).toContain('5 feet wide');
+        expect(prompt).toContain('CURRENT EXPLORATION MAP');
+        expect(prompt).toContain('no locations mapped yet');
+        expect(prompt).toContain('Keep bearings/exits consistent with CURRENT EXPLORATION MAP');
     });
 
     it('includes she/her for female PCs in present block', () => {

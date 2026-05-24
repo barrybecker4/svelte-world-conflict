@@ -1,5 +1,14 @@
 import type { GameRecord, PlayerSetup } from '$lib/game/types';
 
+const API_TIMEOUT_MS = 12000;
+
+function timeoutSignal(ms: number): AbortSignal | undefined {
+    if (typeof AbortSignal === 'undefined' || typeof AbortSignal.timeout !== 'function') {
+        return undefined;
+    }
+    return AbortSignal.timeout(ms);
+}
+
 export class GameApiClient {
     static async createGame(body: {
         playerName: string;
@@ -26,7 +35,10 @@ export class GameApiClient {
 
     static async getGameState(gameId: string, forSlot?: number): Promise<GameRecord> {
         const q = forSlot != null ? `?forSlot=${forSlot}` : '';
-        const res = await fetch(`/api/game/${gameId}${q}`, { cache: 'no-store' });
+        const res = await fetch(`/api/game/${gameId}${q}`, {
+            cache: 'no-store',
+            signal: timeoutSignal(API_TIMEOUT_MS)
+        });
         if (!res.ok) throw new Error('Failed to load game');
         const data = await res.json();
         return data.game ?? data;
@@ -145,7 +157,8 @@ export class GameApiClient {
             const res = await fetch(`/api/game/${gameId}/claim-slot`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ slotIndex, claimId })
+                body: JSON.stringify({ slotIndex, claimId }),
+                signal: timeoutSignal(API_TIMEOUT_MS)
             });
             const data = (await res.json().catch(() => ({}))) as {
                 error?: string;
