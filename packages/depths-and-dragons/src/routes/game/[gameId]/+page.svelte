@@ -61,6 +61,9 @@
 
     const storage = createClientStorage({ prefix: 'dnd_' });
     const PRESENCE_HEARTBEAT_MS = 45_000;
+    const LOAD_TIMEOUT_MS = 15_000;
+    const CLAIM_TIMEOUT_MS = 12_000;
+    const SESSION_CONNECT_TIMEOUT_MS = 12_000;
 
     type UiPhase = 'loading' | 'waiting' | 'pickPlayer' | 'playing' | 'error';
 
@@ -95,7 +98,22 @@
     let presenceHeartbeatId: ReturnType<typeof setInterval> | null = null;
     let dmWatchdogId: ReturnType<typeof setInterval> | null = null;
     let presenceReleased = false;
-    let slotClaimInFlight = false;
+    let slotClaimPromise: Promise<void> | null = null;
+
+    function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+        return new Promise<T>((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error(message)), ms);
+            promise
+                .then((value) => {
+                    clearTimeout(timer);
+                    resolve(value);
+                })
+                .catch((error) => {
+                    clearTimeout(timer);
+                    reject(error);
+                });
+        });
+    }
 
     function resetDmUi(): void {
         dmPhase = 'idle';
@@ -361,7 +379,11 @@
         sessionConnectError = null;
         session.disconnect();
         try {
-            await session.connect(gameId, game ?? undefined);
+            await withTimeout(
+                session.connect(gameId, game ?? undefined),
+                SESSION_CONNECT_TIMEOUT_MS,
+                'Session connection timed out'
+            );
         } catch (e) {
             sessionConnectError =
                 e instanceof Error ? e.message : 'Session connection failed';
@@ -376,11 +398,13 @@
     async function enterPlayingPhase(g: GameRecord): Promise<void> {
         stopSyncPoll();
         disconnectLobbyWebSocket();
-        applyGameState(g, { resetDm: true });
         uiPhase = 'playing';
+        game = g;
         registerPlayerTab(gameId, playerSlot);
         startPresenceHeartbeat();
         connectPlayWebSocket();
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        applyGameState(g, { resetDm: true });
         if (g.status === 'ACTIVE') {
             await connectSession();
         }
@@ -396,13 +420,14 @@
         claimId: string,
         sourceGame?: GameRecord
     ): Promise<void> {
-        if (slotClaimInFlight) return;
-        slotClaimInFlight = true;
-        try {
-            await finishSlotClaim(slotIndex, claimId, sourceGame);
-        } finally {
-            slotClaimInFlight = false;
+        if (slotClaimPromise) {
+            await slotClaimPromise.catch(() => {});
+            if (uiPhase === 'playing' || uiPhase === 'pickPlayer') return;
         }
+        slotClaimPromise = finishSlotClaim(slotIndex, claimId, sourceGame).finally(() => {
+            slotClaimPromise = null;
+        });
+        await slotClaimPromise;
     }
 
     async function finishSlotClaim(
@@ -412,7 +437,11 @@
     ): Promise<void> {
         const g = sourceGame ?? game;
         const p = g?.players.find((x) => x.slotIndex === slotIndex);
-        const result = await GameApiClient.claimPlayerSlot(gameId, slotIndex, claimId);
+        const result = await withTimeout(
+            GameApiClient.claimPlayerSlot(gameId, slotIndex, claimId),
+            CLAIM_TIMEOUT_MS,
+            'Claiming your character timed out. Please try again.'
+        );
         storage.saveGameCreator(gameId, {
             playerId: String(slotIndex),
             playerSlotIndex: slotIndex,
@@ -454,7 +483,7 @@
     async function loadGame(opts?: { silent?: boolean }) {
         const silent = opts?.silent === true;
         if (silent && uiPhase === 'pickPlayer') return;
-        if (!silent) {
+        if (!silent && !slotClaimPromise) {
             uiPhase = 'loading';
             loadError = null;
         }
@@ -463,7 +492,11 @@
             const savedSlot = saved?.playerSlotIndex ?? null;
             const slotForFetch =
                 silent && (uiPhase === 'playing' || uiPhase === 'waiting') ? playerSlot : undefined;
-            const g = await GameApiClient.getGameState(gameId, slotForFetch);
+            const g = await withTimeout(
+                GameApiClient.getGameState(gameId, slotForFetch),
+                LOAD_TIMEOUT_MS,
+                'Loading adventure timed out. Please reload.'
+            );
             const action = resolveLoadGamePhase(
                 g,
                 uiPhase,
@@ -491,7 +524,11 @@
                     const fullGame =
                         slotForFetch === undefined
                             ? action.fullGame
-                            : await GameApiClient.getGameState(gameId);
+                            : await withTimeout(
+                                  GameApiClient.getGameState(gameId),
+                                  LOAD_TIMEOUT_MS,
+                                  'Reloading adventure timed out. Please retry.'
+                              );
                     await completeSlotClaim(action.slot, action.claimId, fullGame);
                     return;
                 }
@@ -499,7 +536,11 @@
                     const fullGame =
                         slotForFetch === undefined
                             ? action.fullGame
-                            : await GameApiClient.getGameState(gameId);
+                            : await withTimeout(
+                                  GameApiClient.getGameState(gameId),
+                                  LOAD_TIMEOUT_MS,
+                                  'Reloading adventure timed out. Please retry.'
+                              );
                     await handleStartedGameRejoin(fullGame);
                     return;
                 }

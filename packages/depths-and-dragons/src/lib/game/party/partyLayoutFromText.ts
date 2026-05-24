@@ -28,6 +28,12 @@ const MOVEMENT_RE =
 const SPLIT_INTENT_RE =
     /\b(?:(?:the\s+)?party|players?|we|everyone)\s+split(?:s|ting)?(?:\s+(?:up|apart|into|the\s+party))?|splits?\s+(?:up|apart|into|the\s+party)|splitting\s+(?:up|apart|into|the\s+party)|parts?\s+ways|parted\s+ways|divides?\s+(?:into|up|the\s+party)|dividing\s+(?:into|up|the\s+party)|go(?:es|ing)?\s+(?:our|their|separate)\s+(?:separate\s+)?ways|break(?:s|ing)?\s+(?:into|up\s+into)\b/i;
 
+const SOLO_SPLIT_RE =
+    /\b(?:by\s+(?:him|her|them)?self|on\s+(?:his|her|their)\s+own|(?:now\s+)?separate\s+from|without\s+[A-Za-z]+)\b/i;
+
+const STATIONARY_RE =
+    /\b(?:read(?:s|ing)?|stud(?:y|ies|ying)|wait(?:s|ing)?|stay(?:s|ing)?|remain(?:s|ing)?|guard(?:s|ing)?|watch(?:es|ing)?|examine(?:s|ing)?|search(?:es|ing)?|lo(?:ok|oks)(?:\s+at|\s+over)?|open(?:s|ing)?(?:\s+the\s+(?:book|scroll|tome))?)\b/i;
+
 // Deliberately conservative: only match unambiguous "we reunite" phrases.
 const REGROUP_RE =
     /\b(regroup(?:s|ed|ing)?|reunite(?:s|d|ing)?|rejoin(?:s|ed|ing)?|meet(?:s|ing)?\s+back|rendezvous|come\s+back\s+together|gather(?:s|ed|ing)?\s+(?:here|again)|return(?:s|ed|ing)?\s+to\s+(?:the\s+)?(?:split|fork|meeting\s+point))\b/i;
@@ -83,7 +89,7 @@ function editDistanceAtMostOne(a: string, b: string): boolean {
     return edits + (lb - j) <= 1;
 }
 
-function slotsMentionedInTextLoose(text: string, nameSlots: NameSlot[]): number[] {
+export function slotsMentionedInTextLoose(text: string, nameSlots: NameSlot[]): number[] {
     const exact = slotsMentionedInText(text, nameSlots);
     if (exact.length > 0) return exact;
 
@@ -197,7 +203,18 @@ function resolveNameSlotPartitions(
 
         if (clauses.length >= 2) {
             for (const clause of clauses) {
-                if (!hasSplitIntent && !MOVEMENT_RE.test(clause)) continue;
+                if (!hasSplitIntent && !MOVEMENT_RE.test(clause)) {
+                    if (STATIONARY_RE.test(clause)) {
+                        const mentioned = slotsMentionedInTextLoose(clause, nameSlots).filter((s) =>
+                            currentMemberSlots.includes(s)
+                        );
+                        if (mentioned.length === 1) {
+                            groupSets.push([mentioned[0]!]);
+                            clauseBySlot.set(mentioned[0]!, clause);
+                        }
+                    }
+                    continue;
+                }
                 const mentioned = slotsMentionedInTextLoose(clause, nameSlots).filter((s) =>
                     currentMemberSlots.includes(s)
                 );
@@ -264,7 +281,7 @@ export function inferPartySplitFromMessages(
     if (nameSlots.length < 2) return null;
 
     const combined = texts.join(' ');
-    const hasSplitIntent = SPLIT_INTENT_RE.test(combined);
+    const hasSplitIntent = SPLIT_INTENT_RE.test(combined) || SOLO_SPLIT_RE.test(combined);
     if (!MOVEMENT_RE.test(combined) && !hasSplitIntent) return null;
 
     const draft = resolveNameSlotPartitions(

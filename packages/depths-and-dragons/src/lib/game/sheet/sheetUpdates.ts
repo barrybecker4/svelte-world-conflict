@@ -15,7 +15,12 @@ import {
 } from '../map/explorationMap';
 import { getScenarioById } from '../scenario/scenarios';
 import { applyObjectiveUpdate, ensureObjectiveProgress } from '../scenario/objectiveProgress';
-import { inferMapUpdate, mergeMapUpdates } from '../map/inferMapUpdate';
+import {
+    bookkeepingHadMeaningfulMove,
+    inferMapUpdate,
+    inferMovingWitnessSlots,
+    mergeMapUpdates
+} from '../map/inferMapUpdate';
 
 function cloneSheetForDelta(sheet: CharacterSheet): CharacterSheet {
     return normalizeCharacterSheet({
@@ -172,9 +177,30 @@ function resolveMapUpdateForBookkeeping(
             eventTexts: diff.events.map((e) => ({ kind: e.kind, text: e.text })),
             witnessingSlots,
             playerTurns,
-            bookkeepingHadMove: Boolean(diff.mapUpdate?.move?.length)
+            sheets: game.dnd.sheets,
+            bookkeepingHadMove: bookkeepingHadMeaningfulMove(
+                game.dnd.explorationMap,
+                diff.mapUpdate?.move,
+                diff.mapUpdate?.discover
+            )
         });
-        mapUpdate = mergeMapUpdates(mapUpdate, inferred);
+        mapUpdate = mergeMapUpdates(mapUpdate, inferred, game.dnd.explorationMap);
+    }
+
+    if (mapUpdate?.move?.length && witnessingSlots.length > 1) {
+        const movementText = [playerTurns, narrative].filter(Boolean).join('\n');
+        const movingSlots = inferMovingWitnessSlots(
+            movementText,
+            witnessingSlots,
+            game.dnd.sheets
+        );
+        if (movingSlots.length < witnessingSlots.length) {
+            const movingKeys = new Set(movingSlots.map(String));
+            mapUpdate = {
+                ...mapUpdate,
+                move: mapUpdate.move!.filter((m) => movingKeys.has(m.slot))
+            };
+        }
     }
     return mapUpdate;
 }
@@ -225,7 +251,12 @@ export function applyBookkeepingDiff(
         );
         if (hasMapUpdateContent(mapUpdate)) {
             const witnessingSlots = slotsWitnessingThread(game, threadId);
-            applyMapUpdate(game.dnd.explorationMap, mapUpdate, witnessingSlots);
+            applyMapUpdate(game.dnd.explorationMap, mapUpdate, witnessingSlots, [
+                options?.playerTurns,
+                options?.narrative
+            ]
+                .filter(Boolean)
+                .join('\n'));
         }
     }
 

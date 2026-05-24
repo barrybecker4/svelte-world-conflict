@@ -7,13 +7,22 @@ import {
     getTile,
     type TileMapBounds
 } from './explorationMapGrid';
+import {
+    hashLocationSeed,
+    isInsideRegionSilhouette,
+    isSilhouetteBoundaryWall,
+    shouldShowRegionTile,
+    silhouetteNoise,
+    tileInRegionBounds
+} from './mapRegionSilhouette';
 
 export const TILE_PX = 10;
 
 const FLOOR_FILL = '#3d3428';
 const FLOOR_STROKE = '#2a231c';
-const OUTDOOR_FLOOR_FILL = '#3d5c2e';
-const OUTDOOR_FLOOR_STROKE = '#2d4a22';
+const OUTDOOR_FLOOR_FILL = '#4a5c32';
+const OUTDOOR_FLOOR_STROKE = '#354726';
+const OUTDOOR_FLOOR_SCORCHED = '#5c4a2e';
 const OUTDOOR_WALL_FILL = '#2a4030';
 const CAVERN_FLOOR_FILL = '#4a3f32';
 const CAVERN_FLOOR_STROKE = '#352c24';
@@ -81,19 +90,11 @@ export function paintTileMap(
     }
 }
 
-function tileInRegion(tx: number, ty: number, region: MapRegion): boolean {
-    return tx >= region.x && tx < region.x + region.w && ty >= region.y && ty < region.y + region.h;
-}
-
-function isInsideCircle(tx: number, ty: number, region: MapRegion): boolean {
-    const cx = region.x + region.w / 2;
-    const cy = region.y + region.h / 2;
-    const rx = region.w / 2 - 0.35;
-    const ry = region.h / 2 - 0.35;
-    if (rx <= 0 || ry <= 0) return true;
-    const dx = (tx + 0.5 - cx) / rx;
-    const dy = (ty + 0.5 - cy) / ry;
-    return dx * dx + dy * dy <= 1;
+function outdoorFloorFill(seed: number, tx: number, ty: number): string {
+    const n = silhouetteNoise(seed, tx, ty);
+    if (n > 0.72) return OUTDOOR_FLOOR_SCORCHED;
+    if (n > 0.55) return '#445a30';
+    return OUTDOOR_FLOOR_FILL;
 }
 
 /** Visual overlays for non-dungeon region appearances (render-time only). */
@@ -112,33 +113,40 @@ export function paintRegionAppearanceOverlays(
         const appearance = regionAppearance[locId];
         if (!appearance || appearance === 'dungeon') continue;
 
+        const seed = hashLocationSeed(locId);
+
         for (let ty = region.y - 1; ty <= region.y + region.h; ty++) {
             for (let tx = region.x - 1; tx <= region.x + region.w; tx++) {
                 const idx = ty * grid.width + tx;
                 if (!visible.has(idx)) continue;
                 const tile = getTile(grid, tx, ty);
-                if (tile === TILE_VOID && appearance !== 'circle') continue;
+                if (tile === TILE_VOID) continue;
 
                 const px = (tx - bounds.minX) * tilePx + offsetX;
                 const py = (ty - bounds.minY) * tilePx + offsetY;
-                const onFloor = tileInRegion(tx, ty, region) && tile === TILE_FLOOR;
-                const onWall =
-                    tile === TILE_WALL &&
-                    (tileInRegion(tx + 1, ty, region) ||
-                        tileInRegion(tx - 1, ty, region) ||
-                        tileInRegion(tx, ty + 1, region) ||
-                        tileInRegion(tx, ty - 1, region));
+                const showTile = shouldShowRegionTile(
+                    tx,
+                    ty,
+                    grid,
+                    region,
+                    appearance,
+                    locId
+                );
 
-                if (appearance === 'circle') {
-                    if (tileInRegion(tx, ty, region) && !isInsideCircle(tx, ty, region)) {
-                        ctx.fillStyle = VOID_FILL;
-                        ctx.fillRect(px, py, tilePx, tilePx);
-                    }
+                if (!showTile) {
+                    ctx.fillStyle = VOID_FILL;
+                    ctx.fillRect(px, py, tilePx, tilePx);
                     continue;
                 }
 
+                const insideSilhouette =
+                    tileInRegionBounds(tx, ty, region) &&
+                    isInsideRegionSilhouette(tx, ty, region, appearance, locId);
+                const onFloor = insideSilhouette && tile === TILE_FLOOR;
+                const onWall = isSilhouetteBoundaryWall(tx, ty, grid, region, appearance, locId);
+
                 if (appearance === 'outdoor' && onFloor) {
-                    ctx.fillStyle = OUTDOOR_FLOOR_FILL;
+                    ctx.fillStyle = outdoorFloorFill(seed, tx, ty);
                     ctx.fillRect(px + 1, py + 1, tilePx - 2, tilePx - 2);
                     ctx.strokeStyle = OUTDOOR_FLOOR_STROKE;
                     ctx.lineWidth = 1;
@@ -160,12 +168,24 @@ export function paintRegionAppearanceOverlays(
                 } else if (appearance === 'cavern' && onWall) {
                     ctx.strokeStyle = '#57534e';
                     ctx.lineWidth = 1;
-                    const jitter = ((tx + ty) % 3) * 0.4;
+                    const jitter = ((tx + ty + seed) % 3) * 0.4;
                     ctx.beginPath();
                     ctx.moveTo(px + jitter, py);
                     ctx.lineTo(px + tilePx - jitter, py + tilePx * 0.4);
                     ctx.lineTo(px + tilePx - jitter * 2, py + tilePx);
                     ctx.stroke();
+                } else if (appearance === 'circle' && onFloor) {
+                    ctx.fillStyle = FLOOR_FILL;
+                    ctx.fillRect(px + 1, py + 1, tilePx - 2, tilePx - 2);
+                    ctx.strokeStyle = FLOOR_STROKE;
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(px + 0.5, py + 0.5, tilePx - 1, tilePx - 1);
+                } else if (appearance === 'circle' && onWall) {
+                    ctx.fillStyle = WALL_FILL;
+                    ctx.fillRect(px, py, tilePx, tilePx);
+                    ctx.strokeStyle = WALL_STROKE;
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(px + 0.5, py + 0.5, tilePx - 1, tilePx - 1);
                 }
             }
         }

@@ -62,13 +62,19 @@ const OPEN_DIR_DOOR_PATTERN =
     /\b(?:open(?:s|ed)?|push(?:es|ed)?\s+open|pull(?:s|ed)?\s+open)\s+(?:the\s+)?(north|south|east|west|northern|southern|eastern|western)\s+door\b/gi;
 
 const TRAVEL_DIR_PATTERN =
-    /\b(?:head(?:ed|ing)?|walk(?:ed|ing)?|mov(?:e|ed|ing)|proceed(?:ed|ing)?|travel(?:ed|ing)?|go(?:ne|ing)?|went|advance(?:d|s)?|press(?:ed|ing)?|back(?:ing|ed)?|descend(?:ed|ing)?|climb(?:ed|ing)?)\s+(?:\d+\s*(?:ft|feet)\s+)?(north|south|east|west|northern|southern|eastern|western)(?:\s+(?:down|along|through|into)\s+(?:the\s+)?(?:\w+\s+)?(?:corridor|passage|hall|tunnel))?/gi;
+    /\b(?:head(?:s|ed|ing)?|walk(?:s|ed|ing)?|mov(?:e|es|ed|ing)|proceed(?:s|ed|ing)?|travel(?:s|ed|ing)?|go(?:es|ne|ing)?|went|advance(?:d|s|ing)?|press(?:es|ed|ing)?|back(?:ing|ed)?|descend(?:s|ed|ing)?|climb(?:s|ed|ing)?)\s+(?:\d+\s*(?:ft|feet)\s+)?(north|south|east|west|northern|southern|eastern|western)(?:\s+(?:down|along|through|into)\s+(?:the\s+)?(?:\w+\s+)?(?:corridor|passage|hall|tunnel))?/gi;
 
 const PASS_THROUGH_PATTERN =
     /\bpass(?:es|ed)?\s+through\s+(?:the\s+)?(north|south|east|west|northern|southern|eastern|western)(?:ern)?\s+(?:passage|corridor|hall|tunnel|door|archway)\b/gi;
 
+const TAKE_DIR_PASSAGE_PATTERN =
+    /\btake(?:s)?\s+(?:the\s+)?(?:(?:hidden|secret|narrow|rough|winding)\s+)?(?:(?:\w+[-']?\w*\s+){0,3})?(north|south|east|west|northern|southern|eastern|western)\s+passage\b/gi;
+
+const DIRECTIONAL_PASSAGE_PATTERN =
+    /\b(north|south|east|west|northern|southern|eastern|western)\s+passage\b/gi;
+
 const MOVEMENT_VERB_PATTERN =
-    /\b(?:enter(?:s|ed|ing)?|reach(?:ing|es|ed)?|arrive(?:s|d)?|step(?:s|ped)?\s+into|pass(?:es|ed)?\s+(?:into|through)|head(?:s|ed)?\s+(?:into|down|back)|descend(?:s|ed)?|climb(?:s|ged)?|walk(?:s|ed)?\s+into|emerge(?:s|d)?|cross(?:es|ed)?\s+into|venture(?:s|d)?|proceed(?:s|ed)?|make your way|push(?:es|ed)?\s+(?:into|through)|return(?:s|ed)?\s+to|back\s+to|retreat(?:s|ed)?|mov(?:e|ed|ing)|travel(?:ed|ing)?|go(?:ne|ing)?|went|advance(?:d|s)?|press(?:ed|ing))\b/i;
+    /\b(?:enter(?:s|ed|ing)?|reach(?:ing|es|ed)?|arrive(?:s|d)?|step(?:s|ped)?\s+into|pass(?:es|ed)?\s+(?:into|through)|head(?:s|ed|ing)?\s+(?:into|down|back)|descend(?:s|ed|ing)?|climb(?:s|ed|ing)?|walk(?:s|ed|ing)?\s+into|emerge(?:s|d)?|cross(?:es|ed)?\s+into|venture(?:s|d)?|proceed(?:s|ed|ing)?|make(?:s)?\s+(?:(?:her|his|their|your|my|our)\s+)?way|make your way|push(?:es|ed)?\s+(?:into|through)|return(?:s|ed)?\s+to|back\s+to|retreat(?:s|ed)?|mov(?:e|es|ed|ing)|travel(?:s|ed|ing)?|go(?:es|ne|ing)?|went|advance(?:d|s|ing)?|press(?:es|ed|ing)|take(?:s)?\s+(?:the\s+)?(?:[\w'-]+\s+){0,5}?(?:passage|corridor|tunnel|path|doorway)|lead(?:s|ing)?\s+(?:\w+\s+)?to)\b/i;
 
 /** Cardinal from location label prefix (e.g. "East Hall", "North Passage"). */
 export function inferDirectionFromLabel(label: string): MapDirection | undefined {
@@ -87,9 +93,15 @@ export function resolveDiscoverConnectDirection(entry: {
     travelDirection?: MapDirection;
     hasMovement?: boolean;
 }): MapDirection | undefined {
-    if (entry.connectDirection) return entry.connectDirection;
-    if (entry.hasMovement && entry.travelDirection) return entry.travelDirection;
-    if (entry.label) return inferDirectionFromLabel(entry.label);
+    const labelDir = entry.label ? inferDirectionFromLabel(entry.label) : undefined;
+    const travelDir = entry.hasMovement ? entry.travelDirection : undefined;
+
+    if (travelDir) return travelDir;
+
+    if (entry.connectDirection) {
+        return entry.connectDirection;
+    }
+    if (labelDir) return labelDir;
     return entry.travelDirection;
 }
 
@@ -102,7 +114,9 @@ export function hasMovementLanguage(text: string): boolean {
         ...collectDirectionHits(text, THROUGH_DIR_DOOR_PATTERN, 10),
         ...collectDirectionHits(text, OPEN_DIR_DOOR_PATTERN, 10),
         ...collectDirectionHits(text, PASS_THROUGH_PATTERN, 10),
-        ...collectDirectionHits(text, TRAVEL_DIR_PATTERN, 8)
+        ...collectDirectionHits(text, TAKE_DIR_PASSAGE_PATTERN, 10),
+        ...collectDirectionHits(text, TRAVEL_DIR_PATTERN, 8),
+        ...collectDirectionHits(text, DIRECTIONAL_PASSAGE_PATTERN, 7)
     ];
     return hits.length > 0;
 }
@@ -113,7 +127,9 @@ function inferTravelDirectionFromSegment(text: string): MapDirection | undefined
         ...collectDirectionHits(text, THROUGH_DIR_DOOR_PATTERN, 10),
         ...collectDirectionHits(text, OPEN_DIR_DOOR_PATTERN, 10),
         ...collectDirectionHits(text, PASS_THROUGH_PATTERN, 10),
-        ...collectDirectionHits(text, TRAVEL_DIR_PATTERN, 8)
+        ...collectDirectionHits(text, TAKE_DIR_PASSAGE_PATTERN, 10),
+        ...collectDirectionHits(text, TRAVEL_DIR_PATTERN, 8),
+        ...collectDirectionHits(text, DIRECTIONAL_PASSAGE_PATTERN, 7)
     ];
 
     if (hits.length === 0) return undefined;

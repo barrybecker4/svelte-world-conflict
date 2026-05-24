@@ -66,15 +66,24 @@ describe('explorationMapGrid', () => {
     it('fog hides unexplored regions for slot', () => {
         const map = createExplorationMap([0, 1], {
             id: 'start',
-            label: 'Start',
+            label: 'Starting Meadow',
             x: 0,
-            y: 0
+            y: 0,
+            appearance: 'outdoor'
         })!;
         map.exploredBySlot['1'] = ['start'];
         applyMapUpdate(
             map,
             {
-                discover: [{ id: 'east', label: 'East Hall', connectFrom: 'start' }],
+                discover: [
+                    {
+                        id: 'east',
+                        label: 'East Glade',
+                        connectFrom: 'start',
+                        connectDirection: 'e',
+                        appearance: 'outdoor'
+                    }
+                ],
                 move: [{ slot: '0', locationId: 'east' }]
             },
             [0]
@@ -110,6 +119,66 @@ describe('explorationMapGrid', () => {
         const bCenter = regionCenter(map.regions!.b!);
         expect(bCenter.x).toBeGreaterThan(aCenter.x);
         expect(Math.abs(bCenter.y - aCenter.y)).toBeLessThan(4);
+    });
+
+    it('places north room with south entrance back to parent and keeps both visible', () => {
+        const map = createExplorationMap([0], {
+            id: 'ravine-stairs',
+            label: 'Ravine Stairs',
+            x: 0,
+            y: 0
+        })!;
+        map.landmarks = { 'ravine-stairs': [{ kind: 'stairs' }] };
+        applyMapUpdate(
+            map,
+            {
+                discover: [
+                    {
+                        id: 'base-corridor',
+                        label: 'Citadel Corridor',
+                        connectFrom: 'ravine-stairs',
+                        connectDirection: 's'
+                    }
+                ],
+                move: [{ slot: '0', locationId: 'base-corridor' }]
+            },
+            [0],
+            'Bar\ndescend to the bottom\nAt the base of the stairs, Bar finds a narrow corridor.'
+        );
+        applyMapUpdate(
+            map,
+            {
+                discover: [
+                    {
+                        id: 'north-chamber',
+                        label: 'North Chamber',
+                        connectFrom: 'base-corridor',
+                        connectDirection: 'n'
+                    }
+                ],
+                move: [{ slot: '0', locationId: 'north-chamber' }]
+            },
+            [0],
+            'Bar\ngo through the door to the north\nBar steps into a larger chamber.'
+        );
+
+        const parent = map.regions!['base-corridor']!;
+        const child = map.regions!['north-chamber']!;
+        expect(child.y).toBeLessThan(parent.y);
+
+        const doorKey = ['base-corridor', 'north-chamber'].sort().join('|');
+        const door = map.doorTiles?.[doorKey];
+        expect(door).toBeDefined();
+        expect(door!.y).toBeGreaterThanOrEqual(child.y + child.h - 1);
+        expect(door!.y).toBeLessThanOrEqual(parent.y);
+
+        expect(map.exploredBySlot['0']).toEqual(
+            expect.arrayContaining(['base-corridor', 'north-chamber'])
+        );
+        const visible = visibleTileIndicesForSlot(map, 0);
+        const parentTiles = (parent.w + 2) * (parent.h + 2);
+        const childTiles = (child.w + 2) * (child.h + 2);
+        expect(visible.size).toBeGreaterThan(Math.min(parentTiles, childTiles));
     });
 
     it('expands grid when exploring repeatedly west', () => {

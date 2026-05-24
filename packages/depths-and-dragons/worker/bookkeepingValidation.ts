@@ -93,15 +93,16 @@ export function validateBookkeepingDiff(
     const movementText = [playerTurns, narrative].filter(Boolean).join('\n');
     if (hasMovementLanguage(movementText) && diff.mapUpdate?.discover?.length) {
         const travelDir = inferTravelDirection(movementText, playerTurns);
+        const movementDetected = hasMovementLanguage(movementText);
         if (travelDir) {
             for (const d of diff.mapUpdate.discover) {
                 if (!d.connectFrom) continue;
-                const stated = resolveDiscoverConnectDirection({
+                const resolved = resolveDiscoverConnectDirection({
                     label: d.label,
                     connectDirection: d.connectDirection,
-                    hasMovement: false
+                    travelDirection: travelDir,
+                    hasMovement: movementDetected
                 });
-                const resolved = stated ?? inferDirectionFromLabel(d.label);
                 if (resolved && resolved !== travelDir) {
                     warnings.push({
                         code: 'map_direction_mismatch',

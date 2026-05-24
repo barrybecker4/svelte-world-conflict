@@ -5,6 +5,7 @@ import {
     buildMapViewForSlot,
     createExplorationMap,
     MIN_NODE_DISTANCE,
+    prepareExplorationMapForRender,
     separateOverlappingLocations,
     shareExplorationAmongSlots
 } from './explorationMap';
@@ -15,9 +16,10 @@ import { applyBookkeepingDiff, shareExplorationOnPartyRegroup } from '../sheet/s
 function gameWithMap(slots: number[] = [0, 1]): GameRecord {
     const map = createExplorationMap(slots, {
         id: 'start',
-        label: 'Start',
+        label: 'Starting Grove',
         x: 0,
-        y: 0
+        y: 0,
+        appearance: 'outdoor'
     })!;
     return {
         gameId: 'g',
@@ -95,18 +97,26 @@ describe('explorationMap', () => {
         applyMapUpdate(
             map,
             {
-                discover: [{ id: 'east-hall', label: 'East Hall', connectFrom: 'start' }],
-                move: [{ slot: '0', locationId: 'east-hall' }]
+                discover: [
+                    {
+                        id: 'east-meadow',
+                        label: 'East Meadow',
+                        connectFrom: 'start',
+                        connectDirection: 'e',
+                        appearance: 'outdoor'
+                    }
+                ],
+                move: [{ slot: '0', locationId: 'east-meadow' }]
             },
             [0]
         );
 
-        expect(map.exploredBySlot['0']).toContain('east-hall');
-        expect(map.exploredBySlot['1']).not.toContain('east-hall');
+        expect(map.exploredBySlot['0']).toContain('east-meadow');
+        expect(map.exploredBySlot['1']).not.toContain('east-meadow');
 
         const view0 = buildMapViewForSlot(map, 0, game.dnd.sheets, game.players);
         const view1 = buildMapViewForSlot(map, 1, game.dnd.sheets, game.players);
-        expect(view0.locations.map((l) => l.id).sort()).toEqual(['east-hall', 'start']);
+        expect(view0.locations.map((l) => l.id).sort()).toEqual(['east-meadow', 'start']);
         expect(view1.locations.map((l) => l.id)).toEqual(['start']);
     });
 
@@ -116,12 +126,18 @@ describe('explorationMap', () => {
 
         applyMapUpdate(
             map,
-            { discover: [{ id: 'east-hall', label: 'East Hall', connectFrom: 'start' }] },
+            {
+                discover: [{ id: 'east-hall', label: 'East Hall', connectFrom: 'start' }],
+                move: [{ slot: '0', locationId: 'east-hall' }]
+            },
             [0]
         );
         applyMapUpdate(
             map,
-            { discover: [{ id: 'west-cave', label: 'West Cave', connectFrom: 'start' }] },
+            {
+                discover: [{ id: 'west-cave', label: 'West Cave', connectFrom: 'start' }],
+                move: [{ slot: '1', locationId: 'west-cave' }]
+            },
             [1]
         );
 
@@ -178,12 +194,18 @@ describe('explorationMap', () => {
         };
         applyMapUpdate(
             game.dnd.explorationMap!,
-            { discover: [{ id: 'east-hall', label: 'East Hall', connectFrom: 'start' }] },
+            {
+                discover: [{ id: 'east-hall', label: 'East Hall', connectFrom: 'start' }],
+                move: [{ slot: '0', locationId: 'east-hall' }]
+            },
             [0]
         );
         applyMapUpdate(
             game.dnd.explorationMap!,
-            { discover: [{ id: 'west-cave', label: 'West Cave', connectFrom: 'start' }] },
+            {
+                discover: [{ id: 'west-cave', label: 'West Cave', connectFrom: 'start' }],
+                move: [{ slot: '1', locationId: 'west-cave' }]
+            },
             [1]
         );
 
@@ -252,6 +274,35 @@ describe('explorationMap', () => {
         expect(locationDistance(map.locations['start']!, map.locations['b']!)).toBeGreaterThanOrEqual(
             MIN_NODE_DISTANCE
         );
+    });
+
+    it('buildMapViewForSlot is read-only after prepareExplorationMapForRender', () => {
+        const game = gameWithMap([0]);
+        const map = game.dnd.explorationMap!;
+        applyMapUpdate(
+            map,
+            {
+                discover: [
+                    {
+                        id: 'cavern',
+                        label: 'Cavern Bottom',
+                        connectFrom: 'start',
+                        connectDirection: 's'
+                    }
+                ],
+                move: [{ slot: '0', locationId: 'cavern' }]
+            },
+            [0],
+            'descend to the bottom of the ravine'
+        );
+        prepareExplorationMapForRender(map);
+        const levelsBefore = JSON.stringify(map.locationLevels ?? {});
+        const appearanceBefore = JSON.stringify(map.regionAppearance ?? {});
+        for (let i = 0; i < 20; i++) {
+            buildMapViewForSlot(map, 0, game.dnd.sheets, game.players);
+        }
+        expect(JSON.stringify(map.locationLevels ?? {})).toBe(levelsBefore);
+        expect(JSON.stringify(map.regionAppearance ?? {})).toBe(appearanceBefore);
     });
 });
 

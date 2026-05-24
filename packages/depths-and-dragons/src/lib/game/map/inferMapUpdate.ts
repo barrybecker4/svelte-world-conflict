@@ -1,5 +1,9 @@
 import type { MapUpdate } from '../bookkeeping/bookkeeping';
-import type { ExplorationMap } from '../types';
+import type { CharacterSheet, ExplorationMap } from '../types';
+import {
+    buildNameSlots,
+    slotsMentionedInTextLoose
+} from '../party/partyLayoutFromText';
 import {
     hasMovementLanguage,
     inferDirectionFromLabel,
@@ -7,7 +11,16 @@ import {
     type MapDirection
 } from './mapDirections';
 import { inferLandmarksFromText } from './mapLandmarks';
-import { regionAppearanceForDiscover } from './mapRegionAppearance';
+import { locationMapLevel } from './mapLevels';
+import {
+    inferIndoorFromScene,
+    inferRegionAppearanceFromText,
+    isOutdoorLocation,
+    isSurfaceLocation,
+    regionAppearanceForDiscover,
+    shouldTreatAsIndoorLocation
+} from './mapRegionAppearance';
+import { isCorridorLabel } from './explorationMapGrid';
 import type { MapRegionAppearance } from '../types';
 
 const SKIP_LABELS = new Set([
@@ -42,17 +55,42 @@ const SKIP_LABELS = new Set([
     'dungeon',
     'fortress',
     'grove',
-    'ravine'
+    'ravine',
+    'bottom',
+    'descend',
+    'ascend',
+    'climb',
+    'inside',
+    'outside'
 ]);
+
+const LOCATIONISH_NOUN_PATTERN =
+    /\b(?:room|hall|corridor|passage|tunnel|cavern|cave|chamber|landing|stairs?|stairwell|alcove|gallery|vault|crypt|cellar|grotto|foyer|nave|sanctum|ravine|grove|meadow|thicket|glade|ridge|path|trail|approach|entrance|door|gate|bridge)\b/i;
 
 const ENTER_PATTERN =
     /\b(?:enter(?:s|ed|ing)?|reach(?:ing|es|ed)?|arrive(?:s|d)? at|step(?:s|ped)? into|pass(?:es|ed)? into|head(?:s|ed)? (?:into|down)|descend(?:s|ed)? (?:into|to)|climb(?:s|ged)? (?:into|up to)|walk(?:s|ed)? into|emerge(?:s|d)? in|find(?: yourselves)? in|come to|cross(?:es|ed)? into|venture(?:s|d)? into|explore(?:s|d)?|proceed(?:s|ed)? (?:into|to)|make your way (?:into|to)|push(?:es|ed)? (?:into|through)|open(?:s|ed)? (?:into|the))\s+(?:the\s+)?([A-Za-z][A-Za-z0-9\s''-]{2,50}?)(?=[.,!?;:\n]|$|\s+and\s|\s+where\s|\s+as\s|\s+with\s)/gi;
+
+const LEAD_TO_PATTERN =
+    /\blead(?:s|ing)?(?:\s+[A-Za-z']+)?\s+to\s+(?:a\s+|the\s+)?([A-Za-z][A-Za-z0-9\s',-]{2,50}?)(?=[.!?;:\n]|$|\s+and\s|\s+where\s|\s+as\s|\s+with\s|\s+dominated|\s+that\b|\s+approximately\b)/gi;
+
+const GIVE_WAY_PATTERN =
+    /\bgives?\s+way\s+to\s+(?:a\s+|the\s+)?([A-Za-z][A-Za-z0-9\s',-]{2,50}?)(?=[.,!?;:\n]|$|\s+The\s+air\b|\s+A\s+faint\b)/gi;
+
+const TAKE_TARGET_PATTERN =
+    /\btake(?:s)?\s+(?:the\s+)?([A-Za-z][A-Za-z0-9\s'-]{2,50}?)(?=[.!?;:\n]|$)/gi;
+
+const DESCRIPTIVE_ROOM_PATTERN =
+    /\b(?:a|the)\s+((?:small,?\s+)?(?:circular|round|domed)\s+room)\b/gi;
 
 const NAMED_PLACE_PATTERN =
     /\b(?:the\s+)?([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,4})\s+(room|hall|corridor|passage|tunnel|cavern|cave|chamber|antechamber|landing|stairs|stairwell|alcove|gallery|vault|crypt|cellar|grotto|antechamber|foyer|nave|sanctum)\b/g;
 
 const RETURN_PATTERN =
-    /\b(?:return(?:s|ed)? to|back to|retreat(?:s|ed)? to|head(?:s|ed)? back to|make your way back to)\s+(?:the\s+)?([A-Za-z][A-Za-z0-9\s''-]{2,50}?)(?=[.,!?;:\n]|$)/gi;
+    /\b(?:return(?:s|ed|ing)? to|back to|retreat(?:s|ed)? to|head(?:s|ed)? back to|make your way back to|(?:go|lead|take|bring|escort|guide)(?:s|ed|ing)? back to)\s+(?:the\s+)?([A-Za-z][A-Za-z0-9\s''-]{2,50}?)(?=[.,!?;:\n]|$)/gi;
+
+/** Travel back to the surface, town, or village (not a named dungeon room). */
+const SURFACE_RETURN_INTENT =
+    /\b(?:(?:go|head|lead|return|retreat|travel|take|bring|escort|guide|walk|run)(?:s|ed|ing)?\s+(?:\w+\s+){0,12}?(?:all the way\s+)?back\s+(?:up\s+)?to\s+(?:the\s+)?(?:nearest\s+)?(?:surface|town|village)|(?:ascend|climb|emerge|exit|travel)(?:s|ed|ing)?\s+(?:\w+\s+){0,10}?(?:to|into|onto|back to)\s+(?:the\s+)?(?:surface|town|village|grove|daylight|(?:open\s+)?air)|(?:to|into|back to)\s+(?:the\s+)?(?:nearest\s+)?town|(?:to|into)\s+(?:the\s+)?(?:surface|market(?:\s+square)?)|back\s+up\s+to\s+(?:the\s+)?surface)\b/i;
 
 const COUNT_WORDS: Record<string, number> = {
     one: 1,
@@ -69,6 +107,50 @@ const COUNT_WORDS: Record<string, number> = {
 
 const CREATURE_PATTERN =
     /\b(\d+|one|two|three|four|five|six|seven|eight|a|an)\s+(kobolds?|goblins?|orcs?|skeletons?|zombies?|guards?|bandits?|giant\s+rats?|rats?|spiders?|bats?|wolves?|cultists?|gnolls?|hobgoblins?|bugbears?)\b/gi;
+
+function movementDestinationScore(label: string, combinedText: string): number {
+    let score = 0;
+    if (!isCorridorLabel(label)) score += 2;
+    if (regionAppearanceForDiscover(label, combinedText) !== 'dungeon') score += 1;
+    return score;
+}
+
+function anchorIsOutdoor(map: ExplorationMap, anchor: string | undefined): boolean {
+    return anchor ? isOutdoorLocation(map, anchor) : false;
+}
+
+function outdoorMovementLabel(text: string): string | null {
+    for (const label of collectMatches(text, GIVE_WAY_PATTERN)) {
+        const cleaned = cleanLabel(label);
+        if (cleaned && inferRegionAppearanceFromText(cleaned) === 'outdoor') {
+            return cleaned;
+        }
+    }
+    return null;
+}
+
+function preferMovementDestination(
+    currentId: string | undefined,
+    currentLabel: string | undefined,
+    nextId: string,
+    nextLabel: string,
+    combinedText: string
+): string {
+    if (!currentId) return nextId;
+    const currentScore = movementDestinationScore(currentLabel ?? '', combinedText);
+    const nextScore = movementDestinationScore(nextLabel, combinedText);
+    if (nextScore > currentScore) return nextId;
+    if (nextScore < currentScore) return currentId;
+    if (isCorridorLabel(currentLabel ?? '') && !isCorridorLabel(nextLabel)) return nextId;
+    return currentId;
+}
+
+function labelForDiscoverId(
+    discover: NonNullable<MapUpdate['discover']>,
+    id: string
+): string | undefined {
+    return discover.find((d) => d.id === id)?.label;
+}
 
 const DIR_LABEL: Record<MapDirection, string> = {
     n: 'North',
@@ -96,6 +178,14 @@ function cleanLabel(raw: string): string | null {
     const lower = label.toLowerCase();
     if (SKIP_LABELS.has(lower)) return null;
     if (/^(?:your|their|his|her|its)\b/i.test(label)) return null;
+    const words = label.split(/\s+/).filter(Boolean);
+    if (
+        words.length >= 4 &&
+        !LOCATIONISH_NOUN_PATTERN.test(label) &&
+        !/^(?:north|south|east|west|northern|southern|eastern|western)\b/i.test(label)
+    ) {
+        return null;
+    }
     return label
         .split(' ')
         .map((w) => (w.length <= 3 && w === w.toLowerCase() ? w : w.charAt(0).toUpperCase() + w.slice(1)))
@@ -116,7 +206,13 @@ function collectMatches(text: string, pattern: RegExp, combine?: (m: RegExpExecA
 
 export function extractMovementLabelsFromText(text: string): string[] {
     if (!text.trim()) return [];
-    return collectMatches(text, ENTER_PATTERN);
+    return [
+        ...collectMatches(text, ENTER_PATTERN),
+        ...collectMatches(text, LEAD_TO_PATTERN),
+        ...collectMatches(text, GIVE_WAY_PATTERN),
+        ...collectMatches(text, TAKE_TARGET_PATTERN),
+        ...collectMatches(text, DESCRIPTIVE_ROOM_PATTERN)
+    ];
 }
 
 export function extractMentionLabelsFromText(text: string): string[] {
@@ -137,6 +233,65 @@ function findLocationIdByLabel(map: ExplorationMap, label: string): string | und
         if (loc.label.toLowerCase() === lower || loc.id === slug) return loc.id;
     }
     return undefined;
+}
+
+export function hasSurfaceReturnIntent(text: string): boolean {
+    return SURFACE_RETURN_INTENT.test(text);
+}
+
+/** Best existing above-ground location when the party returns to town or the surface. */
+export function findBestSurfaceLocation(map: ExplorationMap, text = ''): string | undefined {
+    const candidates: Array<{ id: string; score: number }> = [];
+    const lowerText = text.toLowerCase();
+    const wantsTown = /\b(?:town|village|market(?:\s+square)?|square)\b/i.test(lowerText);
+
+    for (const id of Object.keys(map.locations)) {
+        if (locationMapLevel(map, id) < 0) continue;
+        if (shouldTreatAsIndoorLocation(map, id)) continue;
+
+        const label = `${map.locations[id]?.label ?? ''} ${id}`;
+        let score = 0;
+        if (/\b(?:town\s+square|market\s+square)\b/i.test(label)) score = 100;
+        else if (/\b(?:town|village)\b/i.test(label)) score = 90;
+        else if (/\bgrove\b/i.test(label)) score = wantsTown ? 85 : 80;
+        else if (/\b(?:ravine|surface|approach)\b/i.test(label)) score = wantsTown ? 30 : 70;
+        else if (isSurfaceLocation(map, id) || isOutdoorLocation(map, id)) score = 50;
+        else continue;
+
+        if (lowerText.includes(id.replace(/-/g, ' '))) score += 15;
+        if (lowerText.includes((map.locations[id]?.label ?? '').toLowerCase())) score += 15;
+        if (score >= 50) candidates.push({ id, score });
+    }
+
+    candidates.sort((a, b) => b.score - a.score);
+    return candidates[0]?.id;
+}
+
+function resolveSurfaceReturnLocation(
+    map: ExplorationMap,
+    text: string,
+    anchor: string | undefined
+): { existingId?: string; discover?: NonNullable<MapUpdate['discover']>[number] } {
+    const existing = findBestSurfaceLocation(map, text);
+    if (existing) return { existingId: existing };
+
+    for (const phrase of ['Town Square', 'Market Square', 'Town', 'Village', 'Grove']) {
+        const id = findLocationIdByLabel(map, phrase);
+        if (id && locationMapLevel(map, id) >= 0 && !shouldTreatAsIndoorLocation(map, id)) {
+            return { existingId: id };
+        }
+    }
+
+    if (!anchor) return {};
+    return {
+        discover: {
+            id: 'town-square',
+            label: 'Town Square',
+            connectFrom: anchor,
+            connectDirection: 'n',
+            appearance: 'outdoor'
+        }
+    };
 }
 
 function connectDirectionForLabel(
@@ -268,18 +423,112 @@ export interface InferMapUpdateInput {
     witnessingSlots: number[];
     /** Formatted player batch — checked before narrative for travel direction */
     playerTurns?: string;
-    /** When bookkeeping already emitted mapUpdate.move, skip inferred moves. */
+    /** When bookkeeping already changed a witness position, skip inferred moves. */
     bookkeepingHadMove?: boolean;
+    /** PC sheets — used to move only characters who travel in split-party scenes */
+    sheets?: Record<string, CharacterSheet>;
+}
+
+/** Infer which witnessing slots actually travel this turn (split-party aware). */
+export function inferMovingWitnessSlots(
+    text: string,
+    witnessingSlots: number[],
+    sheets?: Record<string, CharacterSheet>
+): number[] {
+    if (witnessingSlots.length <= 1 || !sheets) return witnessingSlots;
+
+    const nameSlots = buildNameSlots(sheets).filter((n) => witnessingSlots.includes(n.slot));
+    if (nameSlots.length <= 1) return witnessingSlots;
+
+    const clauses = text
+        .split(/\s+while\s+|\s*;\s*|\.\s+(?=[A-Z(])/i)
+        .map((s) => s.replace(/\s+/g, ' ').trim())
+        .filter((s) => s.length > 0);
+
+    const moving = new Set<number>();
+    const staying = new Set<number>();
+
+    const stationaryRe =
+        /\b(?:read(?:s|ing)?|stud(?:y|ies|ying)|wait(?:s|ing)?|stay(?:s|ing)?|remain(?:s|ing)?|guard(?:s|ing)?|watch(?:es|ing)?|examine(?:s|ing)?|search(?:es|ing)?|lo(?:ok|oks)(?:\s+at|\s+over)?|open(?:s|ing)?(?:\s+the\s+(?:book|scroll|tome))?)\b/i;
+
+    for (const clause of clauses) {
+        const mentioned = slotsMentionedInTextLoose(clause, nameSlots).filter((s) =>
+            witnessingSlots.includes(s)
+        );
+        if (mentioned.length === 0) continue;
+
+        const clauseMoves = hasMovementLanguage(clause);
+        const clauseStays = stationaryRe.test(clause) && !clauseMoves;
+
+        const leavingMatch = clause.match(/\bleaving\s+([^.!?]+)/i);
+        if (leavingMatch) {
+            for (const slot of slotsMentionedInTextLoose(leavingMatch[0], nameSlots)) {
+                if (witnessingSlots.includes(slot)) staying.add(slot);
+            }
+        }
+
+        if (clauseStays) {
+            for (const slot of mentioned) staying.add(slot);
+            continue;
+        }
+
+        if (clauseMoves) {
+            for (const slot of mentioned) {
+                if (!staying.has(slot)) moving.add(slot);
+            }
+        }
+    }
+
+    if (moving.size > 0 && moving.size < witnessingSlots.length) {
+        return [...moving];
+    }
+    return witnessingSlots;
+}
+
+function hasConnection(map: ExplorationMap, from: string, to: string): boolean {
+    return map.connections.some(
+        (conn) =>
+            (conn.from === from && conn.to === to) || (conn.from === to && conn.to === from)
+    );
+}
+
+/** True when bookkeeping mapUpdate.move changes position to a reachable/discovered target. */
+export function bookkeepingHadMeaningfulMove(
+    map: ExplorationMap,
+    move?: MapUpdate['move'],
+    discover?: MapUpdate['discover']
+): boolean {
+    if (!move?.length) return false;
+    const discoveredThisTurn = new Set((discover ?? []).map((d) => d.id.trim()).filter(Boolean));
+    return move.some((m) => {
+        const targetId = m.locationId.trim();
+        if (!targetId) return false;
+        const currentId = map.positions[m.slot];
+        if (!currentId || currentId === targetId) return false;
+        if (discoveredThisTurn.has(targetId)) return true;
+        if (!map.locations[targetId]) return false;
+        return hasConnection(map, currentId, targetId);
+    });
+}
+
+/** Cardinal from bare movement verbs when no direction appears in text (e.g. "descend"). */
+function inferVerbTravelDirection(text: string): MapDirection | undefined {
+    if (/\b(?:descend(?:s|ed|ing)?|climb\s+down|go\s+down|head\s+down)\b/i.test(text)) return 's';
+    if (/\b(?:ascend(?:s|ed|ing)?|climb\s+up|go\s+up|head\s+up|climb\s+the\s+stairs?)\b/i.test(text)) {
+        return 'n';
+    }
+    return undefined;
 }
 
 /** Heuristic mapUpdate when the bookkeeping LLM omits mapUpdate. */
 export function inferMapUpdate(input: InferMapUpdateInput): MapUpdate {
-    const { map, narrative, eventTexts, witnessingSlots, playerTurns, bookkeepingHadMove } =
+    const { map, narrative, eventTexts, witnessingSlots, playerTurns, bookkeepingHadMove, sheets } =
         input;
     const combinedText = [playerTurns, narrative, ...eventTexts.map((e) => e.text)]
         .filter(Boolean)
         .join('\n');
     const movementEvidenceText = [
+        playerTurns,
         narrative,
         ...eventTexts
             .filter((e) => e.kind === 'travel' || e.kind === 'discovery')
@@ -290,15 +539,19 @@ export function inferMapUpdate(input: InferMapUpdateInput): MapUpdate {
     const movementCandidates: string[] = [];
     const mentionCandidates: string[] = [];
 
-    movementCandidates.push(...collectEventMovementLabels(eventTexts));
     if (hasMovementLanguage(narrative)) {
         movementCandidates.push(...extractMovementLabelsFromText(narrative));
     }
+    if (playerTurns?.trim() && hasMovementLanguage(playerTurns)) {
+        movementCandidates.push(...extractMovementLabelsFromText(playerTurns));
+    }
+    movementCandidates.push(...collectEventMovementLabels(eventTexts));
     mentionCandidates.push(...extractMentionLabelsFromText(narrative));
 
     const anchor = anchorLocationForWitnesses(map, witnessingSlots);
-    const travelDir = inferTravelDirection(combinedText, playerTurns);
-    const narrativeHasMovement = hasMovementLanguage(movementEvidenceText);
+    const travelDir =
+        inferTravelDirection(combinedText, playerTurns) ?? inferVerbTravelDirection(combinedText);
+    const movementDetected = hasMovementLanguage(movementEvidenceText);
     const discover: NonNullable<MapUpdate['discover']> = [];
     const seenIds = new Set<string>();
     let primaryNewLocationId: string | undefined;
@@ -314,7 +567,11 @@ export function inferMapUpdate(input: InferMapUpdateInput): MapUpdate {
         seenIds.add(id);
 
         if (!existingId) {
-            const appearance = regionAppearanceForDiscover(label, combinedText) as MapRegionAppearance;
+            const parentOutdoor =
+                anchorIsOutdoor(map, anchor) && !inferIndoorFromScene(combinedText);
+            const appearance = regionAppearanceForDiscover(label, combinedText, undefined, {
+                parentOutdoor
+            }) as MapRegionAppearance;
             discover.push({
                 id,
                 label,
@@ -325,32 +582,60 @@ export function inferMapUpdate(input: InferMapUpdateInput): MapUpdate {
                           connectDirection: connectDirectionForLabel(
                               label,
                               travelDir,
-                              narrativeHasMovement
+                              movementDetected
                           )
                       }
                     : {})
             });
             if (forMovement && !primaryNewLocationId) primaryNewLocationId = id;
-        } else if (forMovement && !primaryExistingLocationId) {
-            primaryExistingLocationId = existingId;
+            else if (forMovement) {
+                primaryNewLocationId = preferMovementDestination(
+                    primaryNewLocationId,
+                    labelForDiscoverId(discover, primaryNewLocationId!),
+                    id,
+                    label,
+                    combinedText
+                );
+            }
+        } else if (forMovement) {
+            primaryExistingLocationId = preferMovementDestination(
+                primaryExistingLocationId,
+                existingId ? map.locations[existingId]?.label : undefined,
+                existingId,
+                label,
+                combinedText
+            );
         }
     }
 
-    for (const label of mentionCandidates) {
-        processLabel(label, false);
-    }
     for (const label of movementCandidates) {
         processLabel(label, true);
     }
+    for (const label of mentionCandidates) {
+        processLabel(label, false);
+    }
 
-    if (!primaryNewLocationId && narrativeHasMovement && travelDir && anchor) {
-        const corridorId = `${anchor}-${travelDir}-passage`;
+    if (!primaryNewLocationId && !primaryExistingLocationId && movementDetected && discover.length === 1) {
+        primaryNewLocationId = discover[0]!.id;
+    }
+
+    if (!primaryNewLocationId && movementDetected && travelDir && anchor && !hasSurfaceReturnIntent(combinedText)) {
+        const parentOutdoor = anchorIsOutdoor(map, anchor);
+        const outdoorLabel = parentOutdoor ? outdoorMovementLabel(combinedText) : null;
+        const passageLabel = outdoorLabel ?? `${DIR_LABEL[travelDir]} Passage`;
+        const corridorId = outdoorLabel
+            ? slugifyLocationLabel(outdoorLabel)
+            : `${anchor}-${travelDir}-passage`;
         if (!map.locations[corridorId]) {
+            const appearance = regionAppearanceForDiscover(passageLabel, combinedText, undefined, {
+                parentOutdoor
+            });
             const entry = {
                 id: corridorId,
-                label: `${DIR_LABEL[travelDir]} Passage`,
+                label: passageLabel,
                 connectFrom: anchor,
-                connectDirection: travelDir
+                connectDirection: travelDir,
+                ...(appearance !== 'dungeon' ? { appearance } : {})
             };
             discover.push(entry);
             primaryNewLocationId = corridorId;
@@ -359,7 +644,24 @@ export function inferMapUpdate(input: InferMapUpdateInput): MapUpdate {
         }
     }
 
+    if (hasSurfaceReturnIntent(combinedText)) {
+        const surfaceReturn = resolveSurfaceReturnLocation(map, combinedText, anchor);
+        if (surfaceReturn.existingId) {
+            primaryNewLocationId = undefined;
+            primaryExistingLocationId = surfaceReturn.existingId;
+        } else if (surfaceReturn.discover) {
+            const entry = surfaceReturn.discover;
+            if (!seenIds.has(entry.id)) {
+                discover.push(entry);
+                seenIds.add(entry.id);
+            }
+            primaryNewLocationId = entry.id;
+            primaryExistingLocationId = undefined;
+        }
+    }
+
     const move: NonNullable<MapUpdate['move']> = [];
+    const movingSlots = inferMovingWitnessSlots(combinedText, witnessingSlots, sheets);
 
     if (!bookkeepingHadMove) {
         const returnRe = new RegExp(RETURN_PATTERN.source, RETURN_PATTERN.flags);
@@ -369,19 +671,19 @@ export function inferMapUpdate(input: InferMapUpdateInput): MapUpdate {
             if (!label) continue;
             const locId = findLocationIdByLabel(map, label);
             if (!locId) continue;
-            for (const slot of witnessingSlots) {
+            for (const slot of movingSlots) {
                 move.push({ slot: String(slot), locationId: locId });
             }
         }
 
         if (primaryNewLocationId) {
-            for (const slot of witnessingSlots) {
+            for (const slot of movingSlots) {
                 if (map.positions[String(slot)] !== primaryNewLocationId) {
                     move.push({ slot: String(slot), locationId: primaryNewLocationId });
                 }
             }
         } else if (primaryExistingLocationId) {
-            for (const slot of witnessingSlots) {
+            for (const slot of movingSlots) {
                 if (map.positions[String(slot)] !== primaryExistingLocationId) {
                     move.push({ slot: String(slot), locationId: primaryExistingLocationId });
                 }
@@ -432,23 +734,50 @@ function mergeDiscoverEntries(
 
 function mergeMoveEntries(
     primary: NonNullable<MapUpdate['move']>,
-    inferred: NonNullable<MapUpdate['move']>
+    inferred: NonNullable<MapUpdate['move']>,
+    map?: ExplorationMap,
+    pendingDiscoverIds?: Set<string>
 ): NonNullable<MapUpdate['move']> {
     const bySlot = new Map<string, NonNullable<MapUpdate['move']>[number]>();
     for (const m of primary) {
         bySlot.set(m.slot, m);
     }
     for (const m of inferred) {
-        if (!bySlot.has(m.slot)) {
+        const existing = bySlot.get(m.slot);
+        if (!existing) {
+            bySlot.set(m.slot, m);
+            continue;
+        }
+        if (!map) continue;
+        const current = map.positions[m.slot];
+        const primaryTarget = existing.locationId.trim();
+        const inferredTarget = m.locationId.trim();
+        const primaryResolvable = Boolean(
+            primaryTarget && (map.locations[primaryTarget] || pendingDiscoverIds?.has(primaryTarget))
+        );
+        const primaryNoOp =
+            !primaryResolvable || primaryTarget === current;
+        const inferredChanges = inferredTarget && inferredTarget !== current;
+        if (primaryNoOp && inferredChanges) {
             bySlot.set(m.slot, m);
         }
     }
     return [...bySlot.values()];
 }
 
-export function mergeMapUpdates(primary?: MapUpdate, inferred?: MapUpdate): MapUpdate | undefined {
+export function mergeMapUpdates(
+    primary?: MapUpdate,
+    inferred?: MapUpdate,
+    map?: ExplorationMap
+): MapUpdate | undefined {
     const discover = mergeDiscoverEntries(primary?.discover ?? [], inferred?.discover ?? []);
-    const move = mergeMoveEntries(primary?.move ?? [], inferred?.move ?? []);
+    const pendingDiscoverIds = new Set(discover.map((d) => d.id.trim()).filter(Boolean));
+    const move = mergeMoveEntries(
+        primary?.move ?? [],
+        inferred?.move ?? [],
+        map,
+        pendingDiscoverIds
+    );
     const doorStates = [...(primary?.doorStates ?? []), ...(inferred?.doorStates ?? [])];
     const present = [...(primary?.present ?? []), ...(inferred?.present ?? [])];
     const clearPresent = [...(primary?.clearPresent ?? []), ...(inferred?.clearPresent ?? [])];

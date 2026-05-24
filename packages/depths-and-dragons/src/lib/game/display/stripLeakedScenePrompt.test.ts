@@ -12,6 +12,30 @@ Baritha presses the attack while Ba calls on divine light.`;
         );
     });
 
+    it('removes trailing descriptor lines and exploration map leak', () => {
+        const text = `As Blob heads north along the ravine, the twisted tree branches continue to loom overhead.
+
+Suddenly, a faint rustling noise echoes through the undergrowth ahead.
+
+pc-0 (Barry): Female human fighter adventurer in iconic fighter gear for a human; fixed face, skin tone, hair, body type, and full-body outfit as in the character sheet portrait; never change clothing or silhouette between scenes.
+pc-1 (Blob): Female tiefling sorcerer adventurer in iconic sorcerer gear for a tiefling; fixed face, skin tone, hair, body type, and full-body outfit as in the character sheet portrait; never change clothing or silhouette between scenes.
+tree (Twisted Tree): The twisted tree branches creak ominously above her.
+
+Current Exploration Map:
+
+ Locations:
+- ravine-stairs: "Ravine Stairs" at (0.16, 0.16) [outdoor]
+ Connections:
+- ravine-stairs <-> ravine-widening
+ Positions:
+- slot 0 at ravine-stairs-e-passage`;
+        expect(stripLeakedScenePromptForDisplay(text)).toBe(
+            `As Blob heads north along the ravine, the twisted tree branches continue to loom overhead.
+
+Suddenly, a faint rustling noise echoes through the undergrowth ahead.`
+        );
+    });
+
     it('keeps normal narration text untouched', () => {
         const text = 'A cracked altar stands in the middle of the room.';
         expect(stripLeakedScenePromptForDisplay(text)).toBe(text);

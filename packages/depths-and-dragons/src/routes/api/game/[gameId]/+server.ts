@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/GameStorage';
+import { GameStorage, VersionConflictError } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
 import {
     gamePayloadForFetch,
@@ -15,12 +15,21 @@ export const GET: RequestHandler = async ({ params, platform, url }) => {
         if (!game) return json({ error: 'Game not found' }, { status: 404 });
 
         const prepared = prepareGameForFetch(game);
+        let payloadGame = prepared.game;
         if (prepared.dirty) {
-            await storage.saveGame(prepared.game, prepared.expectedVersion);
+            try {
+                await storage.saveGame(prepared.game, prepared.expectedVersion);
+            } catch (error) {
+                if (error instanceof VersionConflictError) {
+                    payloadGame = (await storage.getGame(params.gameId)) ?? prepared.game;
+                } else {
+                    throw error;
+                }
+            }
         }
 
         const forSlot = parseForSlotParam(url.searchParams.get('forSlot'));
-        const payload = gamePayloadForFetch(prepared.game, forSlot);
+        const payload = gamePayloadForFetch(payloadGame, forSlot);
 
         return json(
             { game: payload },
