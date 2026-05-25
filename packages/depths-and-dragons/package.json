@@ -17,6 +17,7 @@
         "deploy:worker": "cd worker && wrangler deploy --env production",
         "ingest:srd": "tsx scripts/ingest-srd.ts",
         "embed:srd": "tsx scripts/embed-srd.ts",
+        "upload:srd": "tsx scripts/upload-srd-vectorize.ts",
         "ingest:lore": "tsx scripts/ingest-lore.ts",
         "embed:lore": "tsx scripts/embed-lore.ts",
         "generate:character-placeholders": "tsx scripts/generate-character-placeholders.ts",
@@ -44,7 +45,7 @@
         "multiplayer-framework": "*",
         "rot-js": "^2.2.1",
         "shared-ui": "*",
-        "wrangler": "^4.20.0",
+        "wrangler": "^4.94.0",
         "zod": "^3.24.0"
     },
     "license": "AGPL-3.0-only"

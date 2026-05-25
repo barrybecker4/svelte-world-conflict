@@ -111,34 +111,41 @@ PCs are seeded in `visualRegistry` as `pc-{slot}` at game start. With consistent
 
 ## SRD ingest
 
-The AI game master grounds rulings in the **D&D 5e System Reference Document (SRD)** — CC-BY 4.0 text from Wizards of the Coast (not proprietary rulebooks outside the SRD). On each turn the session worker builds a short query from recent events and player messages, retrieves the most relevant SRD passages, and injects them into the narrative prompt under `RELEVANT RULES` (see `worker/rag/query.ts` and `worker/prompts.ts`).
+The AI game master grounds rulings in the **D&D 5e System Reference Document (SRD 5.2)** — CC-BY 4.0 text from Wizards of the Coast (not proprietary rulebooks outside the SRD). On each turn the session worker builds a short query from recent events and player messages, retrieves the most relevant SRD passages, and injects them into the narrative prompt under `RELEVANT RULES` (see `worker/rag/query.ts` and `worker/prompts.ts`).
 
 **What `npm run ingest:srd` does**
 
-1. Reads SRD markdown from `src/lib/data/srd/raw/` (e.g. `sample.md`, or a full export you add).
-2. Splits it into paragraph-sized chunks and writes `src/lib/data/srd/chunks.json` (committed; enough for local dev).
-3. Emits `scripts/srd-vectorize.ndjson` for upload to Cloudflare **Vectorize** (`RULES_INDEX`).
+1. Reads SRD markdown from `src/lib/data/srd/raw/` — prefers `srd-5.2.md` (gitignored full export), else `srd.md`, else committed `sample.md`.
+2. Chunks by markdown headings (`chunkMarkdownSrd`) for full SRD, or by paragraph for the dev stub.
+3. Writes `chunks.full.json` (gitignored) for full ingest, or updates committed `chunks.json` for dev stub.
+4. Emits gitignored `scripts/srd-vectorize.ndjson` for Cloudflare **Vectorize** (`RULES_INDEX`).
 
-At runtime, `queryRules` uses **keyword search** over committed `chunks.json` when `RAG_MODE=keyword` (local default) or when `RULES_INDEX` is not bound. Set `RAG_MODE=vectorize` and wire `RULES_INDEX` in production for semantic retrieval (one Workers AI embed per turn).
+At runtime, production `queryRules` embeds the query and retrieves from Vectorize; snippet **text** is hydrated from Vectorize `metadata.text` (full corpus) with fallback to committed `chunks.json` (dev stub). Local default `RAG_MODE=keyword` searches the stub only.
 
 **Local dev (default)**
 
 ```bash
-npm run ingest:srd -w depths-and-dragons
+npm run ingest:srd -w depths-and-dragons -- --dev
 ```
 
-Uses the checked-in `chunks.json` / `raw/sample.md` unless you replace them.
+Uses `sample.md` → committed `chunks.json` (4 chunks). Without `--dev`, ingest uses `srd-5.2.md` when present locally.
 
 **Production Vectorize**
 
 ```bash
-# After ingest:srd
-npx wrangler vectorize create dnd-rules-index --dimensions=1024 --metric=cosine
+# Place full export at src/lib/data/srd/raw/srd-5.2.md (see raw/README.md)
+npm run ingest:srd -w depths-and-dragons
 CLOUDFLARE_API_TOKEN=... npm run embed:srd -w depths-and-dragons
-npx wrangler vectorize insert dnd-rules-index --file=packages/depths-and-dragons/scripts/srd-vectorize.ndjson
+npm run upload:srd -w depths-and-dragons
 ```
 
-`ingest:srd` writes NDJSON with empty `values`; run `embed:srd` to fill 1024-dim vectors via Workers AI (`@cf/baai/bge-m3`) before `vectorize insert`. Wire the index as `RULES_INDEX` in `worker/wrangler.toml`. See `src/lib/data/srd/raw/README.md` for where to place a full SRD export.
+Create the index once if needed:
+
+```bash
+npx wrangler vectorize create dnd-rules-index --dimensions=1024 --metric=cosine
+```
+
+`upload:srd` shards NDJSON at 5000 vectors per file (Cloudflare limit). To replace a stub-only index, delete and recreate the index before upload. Wire `RULES_INDEX` in `worker/wrangler.toml` and set `RAG_MODE=vectorize` in production.
 
 ## Scenario lore RAG
 

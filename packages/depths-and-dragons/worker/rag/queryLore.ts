@@ -4,6 +4,7 @@ import type { RagSnippet } from '../llm/types';
 import { createEmbeddingProvider } from '../llm/index';
 import { useKeywordLoreRag } from './ragMode';
 import { keywordSearchChunks } from './keywordSearch';
+import { hydrateRagSnippet, type VectorizeChunkMetadata } from './hydrateSnippet';
 import { getAllLoreChunkMaps, getLoreChunksForPack } from '../../src/lib/data/lore/loreChunks';
 
 const globalChunkMap = getAllLoreChunkMaps();
@@ -44,15 +45,12 @@ export async function queryLore(
                 .map((m) => {
                     const id = String(m.id);
                     const stored = globalChunkMap.get(id);
-                    const meta = m.metadata as { section?: string; lorePackId?: string } | undefined;
+                    const meta = m.metadata as VectorizeChunkMetadata | undefined;
                     if (meta?.lorePackId && meta.lorePackId !== lorePackId) return null;
-                    return {
-                        id,
-                        section: stored?.section ?? meta?.section ?? 'Lore',
-                        text: stored?.text ?? ''
-                    };
+                    const snippet = hydrateRagSnippet(id, stored, meta, 'Lore');
+                    return snippet.text.length > 0 ? snippet : null;
                 })
-                .filter((s): s is RagSnippet => s !== null && s.text.length > 0);
+                .filter((s): s is RagSnippet => s !== null);
             if (snippets.length > 0) return snippets;
         } catch {
             /* fall through */

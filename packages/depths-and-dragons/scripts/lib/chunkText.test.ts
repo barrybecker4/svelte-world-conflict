@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { chunkText } from './chunkText';
+import { readFileSync } from 'fs';
+import { join, dirname } from 'path';
+import { fileURLToPath } from 'url';
+import { chunkText, chunkMarkdownSrd } from './chunkText';
+
+const fixturePath = join(dirname(fileURLToPath(import.meta.url)), '../fixtures/srd-excerpt.md');
 
 describe('chunkText', () => {
     it('returns no chunks for empty input', () => {
@@ -43,5 +48,42 @@ describe('chunkText', () => {
         const text = ['a'.repeat(60), 'b'.repeat(60)].join('\n\n');
         const chunks = chunkText(text, 'PHB');
         expect(chunks.every((c) => c.source === 'PHB')).toBe(true);
+    });
+});
+
+describe('chunkMarkdownSrd', () => {
+    it('chunks fixture by heading with section labels', () => {
+        const markdown = readFileSync(fixturePath, 'utf8');
+        const chunks = chunkMarkdownSrd(markdown);
+        expect(chunks.length).toBeGreaterThanOrEqual(3);
+        expect(chunks.some((c) => c.section === 'Making an Attack')).toBe(true);
+        expect(chunks.some((c) => c.section === 'Concentration')).toBe(true);
+        expect(chunks.every((c) => c.source === 'SRD 5.2')).toBe(true);
+    });
+
+    it('assigns sequential ids', () => {
+        const markdown = readFileSync(fixturePath, 'utf8');
+        const chunks = chunkMarkdownSrd(markdown);
+        expect(chunks.map((c) => c.id)).toEqual(chunks.map((_, i) => `srd-chunk-${i}`));
+    });
+
+    it('respects max text length', () => {
+        const body = 'x'.repeat(3000);
+        const chunks = chunkMarkdownSrd(`# Long Section\n\n${body}`);
+        expect(chunks[0]!.text).toHaveLength(2000);
+    });
+
+    it('merges short paragraphs within a section', () => {
+        const markdown = [
+            '# Test',
+            '',
+            'First short paragraph that is still long enough to pass.',
+            '',
+            'Second short paragraph that is also long enough to pass filter.'
+        ].join('\n');
+        const chunks = chunkMarkdownSrd(markdown);
+        expect(chunks).toHaveLength(1);
+        expect(chunks[0]!.text).toContain('First short');
+        expect(chunks[0]!.text).toContain('Second short');
     });
 });

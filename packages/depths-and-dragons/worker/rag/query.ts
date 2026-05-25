@@ -4,6 +4,7 @@ import type { RagSnippet } from '../llm/types';
 import { createEmbeddingProvider } from '../llm/index';
 import { useKeywordRag } from './ragMode';
 import { keywordSearchChunks } from './keywordSearch';
+import { hydrateRagSnippet, type VectorizeChunkMetadata } from './hydrateSnippet';
 import chunks from '../../src/lib/data/srd/chunks.json';
 
 interface SrdChunk {
@@ -38,12 +39,8 @@ export async function queryRules(env: DndWorkerEnv, queryText: string, topK = 5)
                 .map((m) => {
                     const id = String(m.id);
                     const stored = chunkMap.get(id);
-                    const meta = m.metadata as { section?: string } | undefined;
-                    return {
-                        id,
-                        section: stored?.section ?? meta?.section ?? 'SRD',
-                        text: stored?.text ?? ''
-                    };
+                    const meta = m.metadata as VectorizeChunkMetadata | undefined;
+                    return hydrateRagSnippet(id, stored, meta, 'SRD');
                 })
                 .filter((s) => s.text.length > 0);
             if (snippets.length > 0) return snippets;

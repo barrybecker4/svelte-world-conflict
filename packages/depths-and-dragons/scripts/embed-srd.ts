@@ -6,7 +6,7 @@
  *
  *   npm run ingest:srd -w depths-and-dragons
  *   CLOUDFLARE_API_TOKEN=... npm run embed:srd -w depths-and-dragons
- *   npx wrangler vectorize insert dnd-rules-index --file=packages/depths-and-dragons/scripts/srd-vectorize.ndjson
+ *   npm run upload:srd -w depths-and-dragons
  */
 import { readFileSync, writeFileSync } from 'fs';
 import { join, dirname } from 'path';
