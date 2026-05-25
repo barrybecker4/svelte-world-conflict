@@ -19,10 +19,10 @@ preview_id = "local-dev-auth-kv"
 
 [env.preview]
 kv_namespaces = [
-    { binding = "DND_KV", id = "local-dev-dnd-kv" },
-    { binding = "AUTH_KV", id = "local-dev-auth-kv" }
+    { binding = "DND_KV", id = "8c0c36eda15549caa10205c483f3305d" },
+    { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
 ]
-vars = { SESSION_WORKER_URL = "https://depths-and-dragons-session.barrybecker4.workers.dev" }
+vars = { SESSION_WORKER_URL = "https://depths-and-dragons-session.barrybecker4.workers.dev", MULTIPLAYER_WORKER_URL = "https://multiplayer-games-websocket.barrybecker4.workers.dev" }
 
 [env.production]
 kv_namespaces = [
@@ -31,4 +31,4 @@ kv_namespaces = [
 ]
 # Set AUTH_APP_BASE_URL to your public Pages URL if it differs from the request host (custom domain).
 # Magic links use the request origin when AUTH_APP_BASE_URL is unset; verify links in email need RESEND_API_KEY + SESSION_SIGNING_SECRET in the Pages dashboard.
-vars = { SESSION_WORKER_URL = "https://depths-and-dragons-session.barrybecker4.workers.dev" }
+vars = { SESSION_WORKER_URL = "https://depths-and-dragons-session.barrybecker4.workers.dev", MULTIPLAYER_WORKER_URL = "https://multiplayer-games-websocket.barrybecker4.workers.dev" }
