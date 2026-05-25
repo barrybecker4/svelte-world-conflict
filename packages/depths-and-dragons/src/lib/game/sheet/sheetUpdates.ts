@@ -156,6 +156,8 @@ export interface ApplyBookkeepingOptions {
     narrative?: string;
     /** Formatted player batch — used for travel direction in map inference */
     playerTurns?: string;
+    /** True when every player message this beat is OOC Ask */
+    oocOnlyBeat?: boolean;
 }
 
 function resolveMapUpdateForBookkeeping(
@@ -165,6 +167,7 @@ function resolveMapUpdateForBookkeeping(
     threadId: string,
     options?: ApplyBookkeepingOptions
 ): MapUpdate | undefined {
+    if (options?.oocOnlyBeat) return undefined;
     if (!game.dnd.explorationMap) return diff.mapUpdate;
 
     const witnessingSlots = slotsWitnessingThread(game, threadId);
@@ -231,7 +234,7 @@ export function applyBookkeepingDiff(
         });
     }
 
-    if (diff.visualEntities?.length) {
+    if (diff.visualEntities?.length && !options?.oocOnlyBeat) {
         game.dnd.visualRegistry = mergeVisualEntities(
             game.dnd.visualRegistry,
             diff.visualEntities,

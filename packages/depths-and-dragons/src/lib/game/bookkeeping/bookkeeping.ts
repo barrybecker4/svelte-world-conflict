@@ -125,10 +125,18 @@ export const eventDeltaSchema = z.object({
         .transform((a) => (typeof a === 'string' ? (a.trim() ? [a.trim()] : []) : a))
 });
 
+const customObjectiveAddSchema = z.object({
+    id: z.string(),
+    title: z.string(),
+    description: z.string()
+});
+
 export const objectiveUpdateSchema = z.object({
     primaryComplete: z.boolean().optional(),
     subquestComplete: z.string().optional(),
     objectiveReveal: z.string().optional(),
+    objectiveRevealIds: z.array(z.string()).optional(),
+    customObjectivesAdd: z.array(customObjectiveAddSchema).optional(),
     scenarioFailed: z.boolean().optional(),
     failureConditionId: z.string().optional()
 });

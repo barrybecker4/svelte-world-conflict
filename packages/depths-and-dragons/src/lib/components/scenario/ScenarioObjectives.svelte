@@ -29,7 +29,16 @@
             (sq) => progress && isObjectiveRevealed(progress, sq.id)
         ) ?? []
     );
-    const hasRevealedObjectives = $derived(primaryRevealed || revealedSubquests.length > 0);
+    const revealedCustomObjectives = $derived(
+        (progress?.customObjectives ?? []).filter(
+            (objective) => progress && isObjectiveRevealed(progress, objective.id)
+        )
+    );
+    const hasRevealedObjectives = $derived(
+        primaryRevealed ||
+            revealedSubquests.length > 0 ||
+            revealedCustomObjectives.length > 0
+    );
 </script>
 
 {#if scenario}
@@ -73,6 +82,15 @@
                         <span class:objective-text-done={done}>
                             {sq.title}
                             <span class="block text-xs text-stone-500">{sq.description}</span>
+                        </span>
+                    </li>
+                {/each}
+                {#each revealedCustomObjectives as objective (objective.id)}
+                    <li class="objective-sub">
+                        <span class="objective-check" aria-hidden="true">○</span>
+                        <span>
+                            {objective.title}
+                            <span class="block text-xs text-stone-500">{objective.description}</span>
                         </span>
                     </li>
                 {/each}

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { validateBookkeepingDiff } from './bookkeepingValidation';
+import { repairMissingObjectiveReveal } from '../src/lib/game/bookkeeping/objectiveBookkeeping';
 import type { BookkeepingDiff } from '../src/lib/game/bookkeeping/bookkeeping';
 import { createStarterSheet } from '../src/lib/game/lifecycle/phases';
 
@@ -136,5 +137,111 @@ describe('validateBookkeepingDiff', () => {
         };
         const warnings = validateBookkeepingDiff('The fight continues.', diff);
         expect(warnings.some((w) => w.code === 'event_hp_without_delta')).toBe(true);
+    });
+
+    it('warns when narrative introduces a hidden objective without objectiveReveal', () => {
+        const diff: BookkeepingDiff = { deltas: [], events: [] };
+        const warnings = validateBookkeepingDiff(
+            'Aria explains the party must retrieve the stolen sapling and return it to the grove above.',
+            diff,
+            {
+                scenario: {
+                    id: 'sunless-citadel',
+                    title: 'The Sunless Citadel',
+                    systemPromptIntro: '',
+                    openingNarration: '',
+                    suggestedClasses: [],
+                    primaryObjective: {
+                        id: 'recover-sapling',
+                        title: 'Recover the stolen sapling',
+                        description:
+                            'The party secures the enchanted sapling stolen from the grove above and escapes the citadel with it alive.'
+                    },
+                    subquestObjectives: [],
+                    outcomes: { success: '', failure: '' },
+                    failureConditions: []
+                },
+                objectiveProgress: {
+                    primaryComplete: false,
+                    subquestsComplete: [],
+                    revealedObjectiveIds: []
+                }
+            }
+        );
+        expect(warnings.some((w) => w.code === 'objective_introduced_no_reveal')).toBe(true);
+    });
+
+    it('does not warn when repaired diff includes objectiveReveal', () => {
+        const narrative =
+            'Aria explains the party must retrieve the stolen sapling and return it to the grove above.';
+        const ctx = {
+            scenario: {
+                id: 'sunless-citadel',
+                title: 'The Sunless Citadel',
+                systemPromptIntro: '',
+                openingNarration: '',
+                suggestedClasses: [],
+                primaryObjective: {
+                    id: 'recover-sapling',
+                    title: 'Recover the stolen sapling',
+                    description:
+                        'The party secures the enchanted sapling stolen from the grove above and escapes the citadel with it alive.'
+                },
+                subquestObjectives: [],
+                outcomes: { success: '', failure: '' },
+                failureConditions: []
+            },
+            objectiveProgress: {
+                primaryComplete: false,
+                subquestsComplete: [],
+                revealedObjectiveIds: []
+            }
+        };
+        const rawDiff: BookkeepingDiff = { deltas: [], events: [] };
+        const repaired = repairMissingObjectiveReveal(
+            rawDiff,
+            narrative,
+            ctx.scenario,
+            ctx.objectiveProgress
+        );
+        const warnings = validateBookkeepingDiff(narrative, repaired, ctx);
+        expect(warnings.some((w) => w.code === 'objective_introduced_no_reveal')).toBe(false);
+    });
+
+    it('does not warn when OOC repair adds custom objectives', () => {
+        const playerTurns =
+            '[Bar / ooc] Add objectives like "navigate treacherous tunnels and avoid deadly traps".';
+        const repaired = repairMissingObjectiveReveal(
+            { deltas: [], events: [] },
+            'Done — that objective is on your tracker.',
+            {
+                id: 'sunless-citadel',
+                title: 'The Sunless Citadel',
+                systemPromptIntro: '',
+                openingNarration: '',
+                suggestedClasses: [],
+                primaryObjective: {
+                    id: 'recover-sapling',
+                    title: 'Recover the stolen sapling',
+                    description: 'Recover the sapling.'
+                },
+                subquestObjectives: [],
+                outcomes: { success: '', failure: '' },
+                failureConditions: []
+            },
+            {
+                primaryComplete: false,
+                subquestsComplete: [],
+                revealedObjectiveIds: []
+            },
+            { playerTurns, oocOnlyBeat: true }
+        );
+        const warnings = validateBookkeepingDiff(
+            'Done — that objective is on your tracker.',
+            repaired,
+            { playerTurns }
+        );
+        expect(repaired.objectiveUpdate?.customObjectivesAdd?.length).toBeGreaterThan(0);
+        expect(warnings.some((w) => w.code === 'objective_introduced_no_reveal')).toBe(false);
     });
 });
