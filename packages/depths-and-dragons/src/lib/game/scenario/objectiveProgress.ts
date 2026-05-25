@@ -9,7 +9,8 @@ export function createInitialObjectiveProgress(): ScenarioObjectiveProgress {
     return {
         primaryComplete: false,
         subquestsComplete: [],
-        revealedObjectiveIds: []
+        revealedObjectiveIds: [],
+        customObjectives: []
     };
 }
 
@@ -27,6 +28,7 @@ export function isValidObjectiveId(scenario: Scenario, id: string): boolean {
 export type ObjectiveProgressLike = Omit<ScenarioObjectiveProgress, 'revealedObjectiveIds'> & {
     revealedObjectiveIds?: string[];
     subquestsComplete?: string[];
+    customObjectives?: ScenarioObjective[];
 };
 
 export function migrateRevealedObjectives(
@@ -50,6 +52,7 @@ function normalizeObjectiveProgressFields(
         primaryComplete: progress.primaryComplete ?? false,
         subquestsComplete: progress.subquestsComplete ?? [],
         revealedObjectiveIds: progress.revealedObjectiveIds ?? [],
+        customObjectives: progress.customObjectives ?? [],
         outcome: progress.outcome,
         epilogueDelivered: progress.epilogueDelivered
     };
@@ -78,12 +81,47 @@ function revealObjectiveId(
     return [...revealed, id];
 }
 
+export interface CustomObjectiveInput {
+    id: string;
+    title: string;
+    description: string;
+}
+
 export interface ObjectiveUpdateInput {
     primaryComplete?: boolean;
     subquestComplete?: string;
     objectiveReveal?: string;
+    objectiveRevealIds?: string[];
+    customObjectivesAdd?: CustomObjectiveInput[];
     scenarioFailed?: boolean;
     failureConditionId?: string;
+}
+
+export function slugifyObjectiveText(text: string): string {
+    const slug = text
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 80);
+    return slug || 'custom-objective';
+}
+
+export function uniqueCustomObjectiveId(
+    baseId: string,
+    progress: ScenarioObjectiveProgress,
+    scenario?: Scenario
+): string {
+    const taken = new Set([
+        ...(scenario ? allScenarioObjectiveIds(scenario) : []),
+        ...(progress.customObjectives ?? []).map((o) => o.id),
+        ...progress.revealedObjectiveIds
+    ]);
+    if (!taken.has(baseId)) return baseId;
+    for (let i = 2; i < 100; i++) {
+        const candidate = `${baseId}-${i}`;
+        if (!taken.has(candidate)) return candidate;
+    }
+    return `${baseId}-${Date.now()}`;
 }
 
 export function applyObjectiveUpdate(
@@ -101,12 +139,29 @@ export function applyObjectiveUpdate(
         epilogueDelivered: progress.epilogueDelivered
     };
 
-    if (update.objectiveReveal) {
-        next.revealedObjectiveIds = revealObjectiveId(
-            next.revealedObjectiveIds,
-            scenario,
-            update.objectiveReveal
-        );
+    const revealIds = [
+        ...(update.objectiveRevealIds ?? []),
+        ...(update.objectiveReveal ? [update.objectiveReveal] : [])
+    ];
+    for (const id of revealIds) {
+        next.revealedObjectiveIds = revealObjectiveId(next.revealedObjectiveIds, scenario, id);
+    }
+
+    if (update.customObjectivesAdd?.length) {
+        const custom = [...(next.customObjectives ?? [])];
+        for (const entry of update.customObjectivesAdd) {
+            const title = entry.title.trim();
+            const description = entry.description.trim() || title;
+            if (!title) continue;
+            const baseId = entry.id.trim() || slugifyObjectiveText(title);
+            const id = uniqueCustomObjectiveId(baseId, next, scenario);
+            if (custom.some((o) => o.id === id)) continue;
+            custom.push({ id, title, description });
+            if (!next.revealedObjectiveIds.includes(id)) {
+                next.revealedObjectiveIds = [...next.revealedObjectiveIds, id];
+            }
+        }
+        next.customObjectives = custom;
     }
 
     if (update.primaryComplete && !next.primaryComplete) {
@@ -197,7 +252,18 @@ export function formatObjectivesForPrompt(
         .map((f) => `- ${f.id}: ${f.description}`)
         .join('\n');
 
-    return `${primary}\n\nSUBQUESTS (optional; weave in when natural; never required to win):\n${subquests}\n\nFAILURE CONDITIONS (end scenario if clearly met):\n${failures}`;
+    const custom = (prog.customObjectives ?? [])
+        .map((o) => {
+            const vis = objectiveVisibilityTag(prog, o.id);
+            return `- ${o.title}${vis} (id: ${o.id}): ${o.description}`;
+        })
+        .join('\n');
+
+    const customBlock = custom
+        ? `\n\nCUSTOM OBJECTIVES (player-added; use these ids in objectiveReveal or customObjectivesAdd):\n${custom}`
+        : '';
+
+    return `${primary}\n\nSUBQUESTS (optional; weave in when natural; never required to win):\n${subquests}\n\nFAILURE CONDITIONS (end scenario if clearly met):\n${failures}${customBlock}`;
 }
 
 export function formatOutcomesForPrompt(scenario: Scenario | undefined): string {

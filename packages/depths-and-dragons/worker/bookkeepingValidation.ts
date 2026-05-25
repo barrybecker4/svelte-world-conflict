@@ -1,12 +1,13 @@
 import type { BookkeepingDiff } from '../src/lib/game/bookkeeping/bookkeeping';
 import { narrativeDescribesAnyPcLeveledCast } from '../src/lib/game/bookkeeping/spellSlotBookkeeping';
+import { narrativeLikelyIntroducesHiddenObjective } from '../src/lib/game/bookkeeping/objectiveBookkeeping';
 import {
     hasMovementLanguage,
     inferDirectionFromLabel,
     inferTravelDirection,
     resolveDiscoverConnectDirection
 } from '../src/lib/game/map/mapDirections';
-import type { CharacterSheet } from '../src/lib/game/types';
+import type { CharacterSheet, Scenario, ScenarioObjectiveProgress } from '../src/lib/game/types';
 
 export interface BookkeepingValidationWarning {
     code: string;
@@ -19,6 +20,8 @@ export interface BookkeepingValidationContext {
     spellSlotUseFiltered?: boolean;
     /** Formatted player batch for map direction checks */
     playerTurns?: string;
+    scenario?: Scenario;
+    objectiveProgress?: ScenarioObjectiveProgress;
 }
 
 /** Light checks: log warnings when narrative likely changed state but deltas omit it. */
@@ -111,6 +114,18 @@ export function validateBookkeepingDiff(
                 }
             }
         }
+    }
+
+    if (
+        ctx.scenario &&
+        !diff.objectiveUpdate?.objectiveReveal &&
+        narrativeLikelyIntroducesHiddenObjective(narrative, ctx.scenario, ctx.objectiveProgress)
+    ) {
+        warnings.push({
+            code: 'objective_introduced_no_reveal',
+            message:
+                'Narrative appears to introduce a quest objective but bookkeeping has no objectiveReveal'
+        });
     }
 
     return warnings;

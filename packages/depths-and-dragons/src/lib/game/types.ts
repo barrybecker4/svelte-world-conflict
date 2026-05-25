@@ -156,6 +156,8 @@ export interface ScenarioObjectiveProgress {
     primaryComplete: boolean;
     subquestsComplete: string[];
     revealedObjectiveIds: string[];
+    /** Player-added objectives from OOC table requests (not in scenario JSON) */
+    customObjectives?: ScenarioObjective[];
     outcome?: 'success' | 'failure';
     epilogueDelivered?: boolean;
 }

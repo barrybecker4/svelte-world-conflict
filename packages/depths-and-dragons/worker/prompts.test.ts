@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildDmSystemPrompt } from './prompts';
+import { buildDmSystemPrompt, buildBookkeepingUser, buildBookkeepingSystem } from './prompts';
 import type { GameRecord } from '../src/lib/game/types';
 import { createUnifiedPartyLayout } from '../src/lib/game/party/partyLayout';
 import type { CharacterSheet } from '../src/lib/game/types';
@@ -233,6 +233,19 @@ describe('buildDmSystemPrompt', () => {
         const prompt = buildDmSystemPrompt(game, [], { threadId: 'main', presentSlots: [0], oocOnlyBeat: true });
         expect(prompt).toContain('OOC BEAT');
         expect(prompt).toContain('level advancement');
+        expect(prompt).toContain('add or reveal objectives');
+    });
+
+    it('includes OOC objective rules in bookkeeping system prompt', () => {
+        const prompt = buildBookkeepingSystem({ oocOnlyBeat: true });
+        expect(prompt).toContain('OOC-ONLY BEAT');
+        expect(prompt).toContain('customObjectivesAdd');
+        expect(prompt).not.toContain('Never set objectiveUpdate on OOC-only beats');
+    });
+
+    it('forbids objective updates on mixed beats in bookkeeping system prompt', () => {
+        const prompt = buildBookkeepingSystem({ oocOnlyBeat: false });
+        expect(prompt).toContain('Never set objectiveUpdate on OOC-only beats');
     });
 
     it('instructs DM never to speak for player characters', () => {
@@ -254,5 +267,32 @@ describe('buildDmSystemPrompt', () => {
         const prompt = buildDmSystemPrompt(game, []);
         expect(prompt).toContain('Never speak for player characters');
         expect(prompt).toContain('Quoted dialogue is only for NPCs');
+    });
+
+    it('includes scenario objectives in bookkeeping user prompt', () => {
+        const game: GameRecord = {
+            gameId: 'dnd-bookkeeping-objectives',
+            status: 'ACTIVE',
+            hostSlotIndex: 0,
+            maxPlayers: 2,
+            players: [{ slotIndex: 0, name: 'P', color: '#f00' }],
+            dnd: {
+                scenarioId: 'sunless-citadel',
+                sheets: {},
+                log: { compressedSummary: '', recentEvents: [] },
+                party: createUnifiedPartyLayout([0]),
+                chatTail: [],
+                objectiveProgress: {
+                    primaryComplete: false,
+                    subquestsComplete: [],
+                    revealedObjectiveIds: []
+                }
+            },
+            createdAt: Date.now()
+        };
+        const prompt = buildBookkeepingUser('Aria briefs the party.', 'Bar asks about the sapling.', game);
+        expect(prompt).toContain('SCENARIO OBJECTIVES');
+        expect(prompt).toContain('recover-sapling');
+        expect(prompt).toContain('[HIDDEN FROM PLAYERS]');
     });
 });

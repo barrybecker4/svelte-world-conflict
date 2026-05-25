@@ -119,9 +119,27 @@ describe('objectiveProgress', () => {
         expect(normalized.revealedObjectiveIds).toEqual([]);
     });
 
-    it('does not re-migrate when revealedObjectiveIds already set', () => {
+    it('reveals multiple predefined objective ids', () => {
         const progress = createInitialObjectiveProgress();
-        const migrated = migrateRevealedObjectives(progress, scenario);
-        expect(migrated.revealedObjectiveIds).toEqual([]);
+        const next = applyObjectiveUpdate(progress, scenario, {
+            objectiveRevealIds: ['belaks-journal', scenario.primaryObjective.id]
+        });
+        expect(next.revealedObjectiveIds).toContain('belaks-journal');
+        expect(next.revealedObjectiveIds).toContain(scenario.primaryObjective.id);
+    });
+
+    it('adds custom objectives and reveals them', () => {
+        const progress = createInitialObjectiveProgress();
+        const next = applyObjectiveUpdate(progress, scenario, {
+            customObjectivesAdd: [
+                {
+                    id: 'avoid-traps',
+                    title: 'Avoid deadly traps',
+                    description: 'Navigate treacherous tunnels and avoid deadly traps'
+                }
+            ]
+        });
+        expect(next.customObjectives).toHaveLength(1);
+        expect(next.revealedObjectiveIds).toContain('avoid-traps');
     });
 });

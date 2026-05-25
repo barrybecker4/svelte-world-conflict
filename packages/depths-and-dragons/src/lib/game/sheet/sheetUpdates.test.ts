@@ -4,6 +4,7 @@ import { parseBookkeepingDiff } from '../bookkeeping/bookkeeping';
 import { applyBookkeepingDiff } from './sheetUpdates';
 import { createUnifiedPartyLayout } from '../party/partyLayout';
 import { applyImplicitPartyFromPlayerBatch } from '../party/applyImplicitParty';
+import { createExplorationMap } from '../map/explorationMap';
 
 function minimalGame(): GameRecord {
     return {
@@ -130,5 +131,57 @@ describe('applyBookkeepingDiff sheet deltas', () => {
         });
         expect(game.dnd.party!.groups).toHaveLength(1);
         expect(game.dnd.chatTail.some((m) => m.text === 'The party regroups.')).toBe(true);
+    });
+});
+
+describe('applyBookkeepingDiff OOC map suppression', () => {
+    it('does not apply map updates on OOC-only beats', () => {
+        const game = minimalGame();
+        game.dnd.explorationMap = createExplorationMap([0], {
+            id: 'start',
+            label: 'Start',
+            x: 0,
+            y: 0
+        })!;
+        const diff = parseBookkeepingDiff({
+            deltas: [],
+            events: [],
+            mapUpdate: {
+                discover: [
+                    {
+                        id: 'north-passage',
+                        label: 'North Passage',
+                        connectFrom: 'start',
+                        connectDirection: 'n'
+                    }
+                ]
+            }
+        });
+        applyBookkeepingDiff(game, diff!, Date.now(), 'main', {
+            narrative: 'A baroque corridor stretches north into darkness.',
+            playerTurns: '[Bar / ooc] Add objectives like "avoid deadly traps".',
+            oocOnlyBeat: true
+        });
+        expect(game.dnd.explorationMap?.locations['north-passage']).toBeUndefined();
+    });
+
+    it('applies custom objectives from OOC bookkeeping diff', () => {
+        const game = minimalGame();
+        const diff = parseBookkeepingDiff({
+            deltas: [],
+            events: [],
+            objectiveUpdate: {
+                customObjectivesAdd: [
+                    {
+                        id: 'avoid-traps',
+                        title: 'Avoid deadly traps',
+                        description: 'Navigate treacherous tunnels and avoid deadly traps'
+                    }
+                ]
+            }
+        });
+        applyBookkeepingDiff(game, diff!, Date.now(), 'main', { oocOnlyBeat: true });
+        expect(game.dnd.objectiveProgress?.customObjectives).toHaveLength(1);
+        expect(game.dnd.objectiveProgress?.revealedObjectiveIds).toContain('avoid-traps');
     });
 });

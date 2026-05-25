@@ -40,6 +40,7 @@ import {
     pcLeveledCastBlockedReason
 } from '../src/lib/game/bookkeeping/spellSlotBookkeeping';
 import { filterBookkeepingPartyRegroup } from '../src/lib/game/bookkeeping/partyRegroupBookkeeping';
+import { repairMissingObjectiveReveal } from '../src/lib/game/bookkeeping/objectiveBookkeeping';
 import { bumpLastUpdateAt } from '../src/lib/game/gameVersion';
 import { applyBookkeepingDiff } from '../src/lib/game/sheet/sheetUpdates';
 import { formatPlayerTurnsForBookkeeping } from './formatChatForLlm';
@@ -669,7 +670,7 @@ export class DndSessionDO {
         const bookkeepingStarted = Date.now();
         try {
             const diff = await provider.generateStructured({
-                system: buildBookkeepingSystem(),
+                system: buildBookkeepingSystem({ oocOnlyBeat }),
                 user: buildBookkeepingUserFromBatch(narrative, userBatch, game),
                 schemaHint: BOOKKEEPING_SCHEMA_HINT,
                 parse: parseBookkeepingDiff
@@ -698,20 +699,46 @@ export class DndSessionDO {
             if (filteredDiff.partyRegroup && !regroupFilteredDiff.partyRegroup) {
                 dndWarn(gameId, 'party_regroup_filtered', { threadId });
             }
-            applyBookkeepingDiff(game, regroupFilteredDiff, Date.now(), threadId, {
+            const objectiveRepairedDiff = repairMissingObjectiveReveal(
+                regroupFilteredDiff,
                 narrative,
-                playerTurns
+                scenario,
+                game.dnd.objectiveProgress,
+                { playerTurns, oocOnlyBeat }
+            );
+            const appliedDiff = oocOnlyBeat
+                ? {
+                      ...objectiveRepairedDiff,
+                      mapUpdate: undefined,
+                      visualEntities: undefined
+                  }
+                : objectiveRepairedDiff;
+            if (
+                !regroupFilteredDiff.objectiveUpdate?.objectiveReveal &&
+                appliedDiff.objectiveUpdate?.objectiveReveal
+            ) {
+                dndWarn(gameId, 'objective_reveal_repaired', {
+                    objectiveId: appliedDiff.objectiveUpdate.objectiveReveal,
+                    threadId
+                });
+            }
+            const validationWarnings = validateBookkeepingDiff(narrative, appliedDiff, {
+                sheets: game.dnd.sheets,
+                spellSlotUseFiltered: spellSlotUsesAfter < spellSlotUsesBefore,
+                playerTurns,
+                scenario,
+                objectiveProgress: game.dnd.objectiveProgress
+            });
+            applyBookkeepingDiff(game, appliedDiff, Date.now(), threadId, {
+                narrative,
+                playerTurns,
+                oocOnlyBeat
             });
             dndLog(gameId, 'bookkeeping_done', {
                 ms: Date.now() - bookkeepingStarted,
                 deltas: filteredDiff.deltas.length,
                 events: filteredDiff.events.length,
                 threadId
-            });
-            const validationWarnings = validateBookkeepingDiff(narrative, filteredDiff, {
-                sheets: game.dnd.sheets,
-                spellSlotUseFiltered: spellSlotUsesAfter < spellSlotUsesBefore,
-                playerTurns
             });
             for (const w of validationWarnings) {
                 dndWarn(gameId, 'bookkeeping_validation', { code: w.code, message: w.message });
