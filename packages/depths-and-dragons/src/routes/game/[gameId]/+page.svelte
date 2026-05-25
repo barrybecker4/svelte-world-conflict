@@ -5,6 +5,8 @@
     import {
         LoadingState,
         Button,
+        FeedbackButton,
+        FeedbackDialog,
         GameInfoHeader,
         PlayerSlotCard,
         WaitingRoomStatusMessage
@@ -58,6 +60,7 @@
         resolveRejoinSession
     } from '$lib/game/player/playerReclaim';
     import { DM_CLIENT_WATCHDOG_MS } from '$lib/game/constants';
+    import { GAME_TITLE } from '$lib/gameBranding';
 
     const storage = createClientStorage({ prefix: 'dnd_' });
     const PRESENCE_HEARTBEAT_MS = 45_000;
@@ -86,6 +89,7 @@
     let sceneUrlsByThread = $state<Record<string, string>>({});
     let loadError = $state<string | null>(null);
     let showInstructionsModal = $state(false);
+    let showFeedbackDialog = $state(false);
     let wsConnected = $state(false);
     let sessionConnectError = $state<string | null>(null);
     let availableRejoinSlots = $state<number[]>([]);
@@ -158,6 +162,15 @@
             null
     );
     const myDisplayName = $derived(game ? characterLabelForSlot(game, playerSlot) : undefined);
+
+    const feedbackPlayerName = $derived.by(() => {
+        if (uiPhase === 'playing') return myDisplayName;
+        if (uiPhase === 'waiting' && game) {
+            const name = getSlotDisplayInfo(game, playerSlot, playerSlot).name;
+            return name && name !== 'Empty' ? name : undefined;
+        }
+        return undefined;
+    });
 
     const ownSheet = $derived(game?.dnd.sheets[String(playerSlot)]);
 
@@ -719,7 +732,10 @@
                 <PlayerSlotCard {slotIndex} slotInfo={getSlotInfo(slotIndex)} />
             {/each}
         </div>
-        <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
+        <div class="flex flex-wrap items-center gap-2">
+            <FeedbackButton onclick={() => (showFeedbackDialog = true)} />
+            <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
+        </div>
     </div>
 {:else if uiPhase === 'playing' && game}
     <main class="play-layout mx-auto flex w-full max-w-none flex-col gap-3 overflow-hidden p-4 box-border">
@@ -731,13 +747,16 @@
                 connected={tableConnected}
                 {sessionConnected}
             />
-            <PauseControls
-                status={game.status}
-                onPause={handlePause}
-                onResume={handleResume}
-                onHelp={() => (showInstructionsModal = true)}
-                onQuit={leaveToHome}
-            />
+            <div class="flex flex-wrap items-center gap-2">
+                <PauseControls
+                    status={game.status}
+                    onPause={handlePause}
+                    onResume={handleResume}
+                    onHelp={() => (showInstructionsModal = true)}
+                    onQuit={leaveToHome}
+                />
+                <FeedbackButton onclick={() => (showFeedbackDialog = true)} />
+            </div>
         </header>
         {#if showInstructionsModal}
             <DndInstructionsModal
@@ -831,6 +850,16 @@
             </PlaySplitPane>
         {/if}
     </main>
+{/if}
+
+{#if uiPhase === 'waiting' || uiPhase === 'playing'}
+    <FeedbackDialog
+        isOpen={showFeedbackDialog}
+        gameName={GAME_TITLE}
+        gameVersion="1.0.1"
+        playerName={feedbackPlayerName}
+        onclose={() => (showFeedbackDialog = false)}
+    />
 {/if}
 
 <style>
