@@ -49,4 +49,24 @@ describe('queryRules', () => {
         expect(embed).toHaveBeenCalledWith(['attack']);
         expect(query).toHaveBeenCalled();
     });
+
+    it('hydrates snippet text from Vectorize metadata when not in chunks.json', async () => {
+        embed.mockResolvedValue([[0.1, 0.2]]);
+        const query = vi.fn().mockResolvedValue({
+            matches: [
+                {
+                    id: 'srd-chunk-full-only',
+                    metadata: {
+                        section: 'Concentration',
+                        text: 'If you take damage while concentrating, make a Constitution save.'
+                    }
+                }
+            ]
+        });
+        const env = { RAG_MODE: 'vectorize', RULES_INDEX: { query } } as unknown as DndWorkerEnv;
+        const snippets = await queryRules(env, 'concentration damage');
+        expect(snippets).toHaveLength(1);
+        expect(snippets[0]?.section).toBe('Concentration');
+        expect(snippets[0]?.text).toMatch(/Constitution save/i);
+    });
 });

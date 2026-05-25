@@ -20,9 +20,10 @@ v1 implementation in progress — see checkboxes below.
 ### RAG
 
 - [x] `scripts/ingest-srd.ts` — chunk + embed pipeline
-- [x] `data/srd/chunks.json` — committed chunk index
-- [x] `data/srd/raw/` — SRD excerpt for deterministic builds
-- [x] `worker/rag/query.ts` — Vectorize query + hydrate
+- [x] `data/srd/chunks.json` — committed dev stub (4 chunks)
+- [x] `data/srd/raw/` — SRD excerpt + gitignored full `srd-5.2.md` export
+- [x] `worker/rag/query.ts` — Vectorize query + metadata hydration
+- [ ] Full SRD 5.2 Vectorize ingested in production (`ingest:srd` → `embed:srd` → `upload:srd`)
 
 ### LLM
 
@@ -108,7 +109,9 @@ Game state retention: 24h for PENDING/ACTIVE (abandoned), 14 days for explicitly
 npm run dev -w depths-and-dragons
 npm run dev:wrangler -w depths-and-dragons   # Pages + local KV
 npm run deploy:worker -w depths-and-dragons  # session worker
-npm run ingest:srd -w depths-and-dragons     # chunk + embed SRD
+npm run ingest:srd -w depths-and-dragons     # chunk SRD (full if raw/srd-5.2.md present)
+npm run embed:srd -w depths-and-dragons      # embed chunks (needs CLOUDFLARE_API_TOKEN)
+npm run upload:srd -w depths-and-dragons       # shard + vectorize insert dnd-rules-index
 npm run ingest:lore -w depths-and-dragons    # chunk scenario lore
 npm run embed:lore -w depths-and-dragons     # embed lore (needs CLOUDFLARE_API_TOKEN)
 ```
