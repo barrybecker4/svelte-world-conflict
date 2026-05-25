@@ -13,6 +13,8 @@
         "x": 0,
         "y": 0
     },
+    "useBlueprintLevels": true,
+    "startingLevelId": "ravine_approach",
     "primaryObjective": {
         "id": "recover-sapling",
         "title": "Recover the stolen sapling",

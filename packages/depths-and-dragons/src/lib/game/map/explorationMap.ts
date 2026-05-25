@@ -6,8 +6,13 @@ import type {
     MapLocation,
     MapRegion,
     MapRegionAppearance,
+    BlueprintEntityKind,
     Scenario
 } from '../types';
+import {
+    entityMarkerPosition,
+    visibleEntityMarkersForRoom
+} from '../level/blueprintToMap';
 import type { MapUpdate } from '../bookkeeping/bookkeeping';
 import { ensurePartyLayout } from '../party/partyMigration';
 import {
@@ -130,6 +135,11 @@ export function ensureExplorationMap(game: GameRecord, starting?: Scenario['star
 
 /** Normalize map levels and grid once before render or persistence — not during view reads. */
 export function prepareExplorationMapForRender(map: ExplorationMap): void {
+    if (map.blueprintLevelId) {
+        backfillExploredBacktrack(map);
+        ensureMapHasGrid(map);
+        return;
+    }
     backfillLocationLevels(map);
     reconcileLocationLevels(map);
     backfillExploredBacktrack(map);
@@ -322,11 +332,14 @@ export function hasMapUpdateContent(update: MapUpdate | undefined): update is Ma
     if (!update) return false;
     return Boolean(
         update.discover?.length ||
+            update.reveal?.length ||
             update.move?.length ||
             update.doorStates?.length ||
             update.present?.length ||
             update.clearPresent?.length ||
-            update.landmarks?.length
+            update.landmarks?.length ||
+            update.entityStates?.length ||
+            update.levelTransition
     );
 }
 
@@ -483,7 +496,12 @@ export function shareExplorationAmongSlots(map: ExplorationMap, slotKeys: string
 
 export function exploredLocationIdsForSlot(map: ExplorationMap, slot: number): Set<string> {
     const explored = new Set(map.exploredBySlot[String(slot)] ?? []);
-    return filterExploredByMapLevel(map, slot, explored);
+    const filtered = filterExploredByMapLevel(map, slot, explored);
+    const currentId = map.positions[String(slot)];
+    if (currentId) {
+        filtered.add(currentId);
+    }
+    return filtered;
 }
 
 export function visibleConnectionsForSlot(map: ExplorationMap, slot: number): MapConnection[] {
@@ -521,6 +539,12 @@ export interface MapViewForSlot {
         y: number;
         kind: MapLandmark['kind'];
     }>;
+    entityMarkers: Array<{
+        x: number;
+        y: number;
+        kind: BlueprintEntityKind;
+        label: string;
+    }>;
     regionAppearance: Record<string, MapRegionAppearance>;
 }
 
@@ -530,6 +554,9 @@ export function buildMapViewForSlot(
     sheets: GameRecord['dnd']['sheets'],
     players: GameRecord['players']
 ): MapViewForSlot {
+    if (!map.grid || !map.regions || Object.keys(map.regions).length === 0) {
+        prepareExplorationMapForRender(map);
+    }
     const explored = exploredLocationIdsForSlot(map, slot);
     const locations = [...explored]
         .map((id) => map.locations[id])
@@ -550,7 +577,12 @@ export function buildMapViewForSlot(
         });
     }
 
-    const regions = map.regions ?? {};
+    const allRegions = map.regions ?? {};
+    const regions: Record<string, MapRegion> = {};
+    for (const id of explored) {
+        const region = allRegions[id];
+        if (region) regions[id] = region;
+    }
     if (!map.grid || Object.keys(regions).length === 0) {
         return {
             locations,
@@ -562,6 +594,7 @@ export function buildMapViewForSlot(
             creatureMarkers: [],
             doorMarkers: [],
             landmarkMarkers: [],
+            entityMarkers: [],
             regionAppearance: {}
         };
     }
@@ -622,6 +655,22 @@ export function buildMapViewForSlot(
         }
     }
 
+    const entityMarkers: MapViewForSlot['entityMarkers'] = [];
+    for (const loc of locations) {
+        const markers = visibleEntityMarkersForRoom(map, loc.id, slot);
+        const region = regions[loc.id];
+        if (!region || markers.length === 0) continue;
+        markers.forEach((marker, index) => {
+            const pos = entityMarkerPosition(region, index, markers.length);
+            entityMarkers.push({
+                x: pos.x,
+                y: pos.y,
+                kind: marker.kind,
+                label: marker.label
+            });
+        });
+    }
+
     const regionAppearance: Record<string, MapRegionAppearance> = {};
     for (const loc of locations) {
         const app = readAppearanceForLocation(map, loc.id);
@@ -638,6 +687,7 @@ export function buildMapViewForSlot(
         creatureMarkers,
         doorMarkers,
         landmarkMarkers,
+        entityMarkers,
         regionAppearance
     };
 }

@@ -7,6 +7,7 @@
         paintCompass,
         paintCreatureMarkers,
         paintDoorMarkers,
+        paintEntityMarkers,
         paintLandmarkMarkers,
         paintPlayerMarkers,
         paintRegionAppearanceOverlays,
@@ -16,7 +17,6 @@
     import {
         computeFitScale,
         computeMapViewportTransform,
-        displayedMapAspectRatio,
         screenToTileCoords
     } from '$lib/game/map/mapViewport';
     import { Button } from 'shared-ui';
@@ -36,8 +36,6 @@
     const ZOOM_MIN = 0.5;
     const ZOOM_MAX = 4;
     const ZOOM_STEP = 1.25;
-    /** Cap the map viewport's height to its width so it never grows taller than the scene image. */
-    const MIN_DISPLAY_ASPECT = 1;
 
     let scale = $state(1);
     let panX = $state(0);
@@ -65,7 +63,7 @@
 
     const mapPixelW = $derived((tileBounds.maxX - tileBounds.minX) * TILE_PX);
     const mapPixelH = $derived((tileBounds.maxY - tileBounds.minY) * TILE_PX);
-    const displayAspect = $derived(displayedMapAspectRatio(mapPixelW, mapPixelH, MIN_DISPLAY_ASPECT));
+    const displayAspect = 1;
 
     const locationLabels = $derived(view ? buildLocationLabels(view.locations) : new Map<string, string>());
     const occupantsByLocation = $derived(
@@ -197,6 +195,7 @@
         const spreadMarkers = spreadPlayerMarkersByLocation(v.playerTilePositions, v.positions);
         paintDoorMarkers(ctx, v.doorMarkers, tileBounds, TILE_PX, 0, 0);
         paintLandmarkMarkers(ctx, v.landmarkMarkers, tileBounds, TILE_PX, 0, 0);
+        paintEntityMarkers(ctx, v.entityMarkers, tileBounds, TILE_PX, 0, 0);
         paintCreatureMarkers(ctx, v.creatureMarkers, tileBounds, TILE_PX, 0, 0);
         paintPlayerMarkers(ctx, spreadMarkers, tileBounds, TILE_PX, 0, 0);
     }

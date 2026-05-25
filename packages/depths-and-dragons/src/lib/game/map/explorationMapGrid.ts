@@ -317,6 +317,56 @@ export function inferDirectionBetweenRegions(
     return dy < 0 ? 'n' : 's';
 }
 
+/** Short open ground link between outdoor regions (floor only, no dungeon corridor walls). */
+export function carveOpenOutdoorConnection(
+    grid: MapGrid,
+    parent: MapRegion,
+    child: MapRegion,
+    direction?: MapDirection
+): { x: number; y: number } {
+    const dir = direction ?? inferDirectionBetweenRegions(parent, child);
+    const parentEdge = openingOnWall(parent, dir);
+    const childEdge = openingOnWall(child, oppositeDirection(dir));
+    setTile(grid, parentEdge.x, parentEdge.y, TILE_FLOOR);
+    setTile(grid, childEdge.x, childEdge.y, TILE_FLOOR);
+    carveOutdoorPath(grid, parentEdge, childEdge, dir);
+    const midX = Math.round((parentEdge.x + childEdge.x) / 2);
+    const midY = Math.round((parentEdge.y + childEdge.y) / 2);
+    setTile(grid, midX, midY, TILE_FLOOR);
+    return { x: midX, y: midY };
+}
+
+function carveOutdoorPath(
+    grid: MapGrid,
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+    direction: MapDirection
+): void {
+    let x = from.x;
+    let y = from.y;
+    const step = (cx: number, cy: number) => setTile(grid, cx, cy, TILE_FLOOR);
+    step(x, y);
+    if (direction === 'n' || direction === 's') {
+        while (y !== to.y) {
+            y += y < to.y ? 1 : -1;
+            step(x, y);
+        }
+        while (x !== to.x) {
+            x += x < to.x ? 1 : -1;
+            step(x, y);
+        }
+    } else {
+        while (x !== to.x) {
+            x += x < to.x ? 1 : -1;
+            step(x, y);
+        }
+        while (y !== to.y) {
+            y += y < to.y ? 1 : -1;
+            step(x, y);
+        }
+    }
+}
+
 /** Carve a corridor and door on the walls that face each other between two rooms. */
 export function carveDirectedConnection(
     grid: MapGrid,
@@ -452,7 +502,7 @@ function countBranchesFrom(map: ExplorationMap, locationId: string): number {
     return map.connections.filter((c) => c.from === locationId || c.to === locationId).length;
 }
 
-function recordDoorTile(
+export function recordDoorTile(
     map: ExplorationMap,
     fromId: string,
     toId: string,
@@ -638,13 +688,25 @@ export function ensureMapHasGrid(map: ExplorationMap): void {
     if (!hadGrid) {
         if (Object.keys(map.locations).length === 0) return;
         deriveGridFromGraph(map);
+    } else {
+        // Repair any locations that are missing regions (e.g. discover order issues
+        // or move-only updates where the destination had no region carved yet).
+        const regions = map.regions!;
+        if (Object.keys(map.locations).some((id) => !regions[id])) {
+            syncGridToLocations(map);
+        }
     }
     applyLandmarksToGrid(map);
 }
 
 export function exploredLocationIdsForGrid(map: ExplorationMap, slot: number): Set<string> {
     const explored = new Set(map.exploredBySlot[String(slot)] ?? []);
-    return filterExploredByMapLevel(map, slot, explored);
+    const filtered = filterExploredByMapLevel(map, slot, explored);
+    const currentId = map.positions[String(slot)];
+    if (currentId) {
+        filtered.add(currentId);
+    }
+    return filtered;
 }
 
 function addRegionTiles(grid: MapGrid, region: MapRegion, visible: Set<number>): void {
@@ -673,13 +735,29 @@ function addCorridorBetween(
         if (t !== TILE_VOID) visible.add(tileIndex(grid, cx, cy));
     };
     mark(x, y);
-    while (x !== tx) {
-        x += x < tx ? 1 : -1;
-        mark(x, y);
-    }
-    while (y !== ty) {
-        y += y < ty ? 1 : -1;
-        mark(x, y);
+    // Mirror the axis order used by carveAxisAlignedCorridor: vertical-first for
+    // N/S connections (larger dy), horizontal-first for E/W. Using the wrong
+    // order causes the visibility walk to diverge from the carved corridor path,
+    // leaving the corridor tiles dark even for explored connections.
+    const primaryVertical = Math.abs(ty - y) >= Math.abs(tx - x);
+    if (primaryVertical) {
+        while (y !== ty) {
+            y += y < ty ? 1 : -1;
+            mark(x, y);
+        }
+        while (x !== tx) {
+            x += x < tx ? 1 : -1;
+            mark(x, y);
+        }
+    } else {
+        while (x !== tx) {
+            x += x < tx ? 1 : -1;
+            mark(x, y);
+        }
+        while (y !== ty) {
+            y += y < ty ? 1 : -1;
+            mark(x, y);
+        }
     }
 }
 

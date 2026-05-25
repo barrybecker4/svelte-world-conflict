@@ -1,0 +1,114 @@
+{
+    "schemaVersion": 1,
+    "scenarioId": "sunless-citadel",
+    "levels": [
+        {
+            "id": "town_oakhurst",
+            "label": "Oakhurst",
+            "kind": "town",
+            "startingRoomId": "market-square",
+            "feetPerSquare": 10
+        },
+        {
+            "id": "ravine_approach",
+            "label": "Ravine Approach",
+            "kind": "outdoor",
+            "startingRoomId": "ravine-stairs",
+            "feetPerSquare": 10
+        },
+        {
+            "id": "citadel_l1",
+            "label": "Sunless Citadel — Upper Halls",
+            "kind": "dungeon",
+            "startingRoomId": "entry-chamber",
+            "feetPerSquare": 5
+        },
+        {
+            "id": "citadel_l2",
+            "label": "Sunless Citadel — Warrens",
+            "kind": "dungeon",
+            "startingRoomId": "chasm-landing",
+            "feetPerSquare": 5
+        },
+        {
+            "id": "citadel_l3",
+            "label": "Sunless Citadel — Gulthias Grove",
+            "kind": "dungeon",
+            "startingRoomId": "processional-hall",
+            "feetPerSquare": 5
+        }
+    ],
+    "requiredRooms": [
+        { "levelId": "town_oakhurst", "roomId": "market-square", "label": "Market Square", "appearance": "outdoor", "widthFt": 40, "heightFt": 40 },
+        { "levelId": "town_oakhurst", "roomId": "inn-common-room", "label": "The Rusty Dragon Inn", "appearance": "dungeon", "widthFt": 30, "heightFt": 20 },
+        { "levelId": "town_oakhurst", "roomId": "town-gate", "label": "Town Gate", "appearance": "outdoor", "widthFt": 20, "heightFt": 10 },
+        { "levelId": "town_oakhurst", "roomId": "shrine", "label": "Roadside Shrine", "appearance": "outdoor", "widthFt": 15, "heightFt": 15 },
+        { "levelId": "ravine_approach", "roomId": "ravine-stairs", "label": "Ravine Stairs", "appearance": "outdoor", "widthFt": 20, "heightFt": 30 },
+        { "levelId": "ravine_approach", "roomId": "twisted-grove", "label": "Twisted Grove", "appearance": "outdoor", "widthFt": 50, "heightFt": 40 },
+        { "levelId": "ravine_approach", "roomId": "old-road", "label": "Old Cart Track", "appearance": "outdoor", "widthFt": 10, "heightFt": 60 },
+        { "levelId": "ravine_approach", "roomId": "collapsed-courtyard", "label": "Collapsed Courtyard", "appearance": "outdoor", "widthFt": 30, "heightFt": 30 },
+        { "levelId": "citadel_l1", "roomId": "entry-chamber", "label": "Entry Chamber", "appearance": "dungeon", "widthFt": 20, "heightFt": 20 },
+        { "levelId": "citadel_l1", "roomId": "kobold-lair", "label": "Kobold Lair", "appearance": "dungeon", "widthFt": 25, "heightFt": 20 },
+        { "levelId": "citadel_l1", "roomId": "goblin-hall", "label": "Goblin Hall", "appearance": "dungeon", "widthFt": 30, "heightFt": 15 },
+        { "levelId": "citadel_l1", "roomId": "trapped-corridor", "label": "Trapped Corridor", "appearance": "dungeon", "widthFt": 10, "heightFt": 40 },
+        { "levelId": "citadel_l1", "roomId": "armory", "label": "Abandoned Armory", "appearance": "dungeon", "widthFt": 20, "heightFt": 15 },
+        { "levelId": "citadel_l1", "roomId": "descent-stairs", "label": "Stairs Down", "appearance": "dungeon", "widthFt": 10, "heightFt": 15 },
+        { "levelId": "citadel_l2", "roomId": "chasm-landing", "label": "Chasm Landing", "appearance": "cavern", "widthFt": 20, "heightFt": 20 },
+        { "levelId": "citadel_l2", "roomId": "rope-bridge", "label": "Rope Bridge", "appearance": "cavern", "widthFt": 10, "heightFt": 30 },
+        { "levelId": "citadel_l2", "roomId": "fungus-grove", "label": "Fungus Grove", "appearance": "cavern", "widthFt": 30, "heightFt": 25 },
+        { "levelId": "citadel_l2", "roomId": "beast-pens", "label": "Beast Pens", "appearance": "dungeon", "widthFt": 25, "heightFt": 20 },
+        { "levelId": "citadel_l2", "roomId": "workshop", "label": "Overseer Workshop", "appearance": "dungeon", "widthFt": 20, "heightFt": 15 },
+        { "levelId": "citadel_l2", "roomId": "lower-stairs", "label": "Stairs to Sanctum", "appearance": "dungeon", "widthFt": 10, "heightFt": 15 },
+        { "levelId": "citadel_l3", "roomId": "processional-hall", "label": "Processional Hall", "appearance": "dungeon", "widthFt": 15, "heightFt": 50 },
+        { "levelId": "citadel_l3", "roomId": "side-crypt", "label": "Side Crypt", "appearance": "dungeon", "widthFt": 15, "heightFt": 15 },
+        { "levelId": "citadel_l3", "roomId": "root-nave", "label": "Root-Choked Nave", "appearance": "cavern", "widthFt": 40, "heightFt": 30 },
+        { "levelId": "citadel_l3", "roomId": "gulthias-tree", "label": "Gulthias Tree", "appearance": "circle", "widthFt": 20, "heightFt": 20, "diameterFt": 20 },
+        { "levelId": "citadel_l3", "roomId": "altar-vault", "label": "Altar Vault", "appearance": "dungeon", "widthFt": 20, "heightFt": 20 }
+    ],
+    "requiredAdjacencies": [
+        { "levelId": "town_oakhurst", "from": "market-square", "to": "inn-common-room", "connectionType": "door", "direction": "n" },
+        { "levelId": "town_oakhurst", "from": "market-square", "to": "town-gate", "connectionType": "open", "direction": "s" },
+        { "levelId": "town_oakhurst", "from": "town-gate", "to": "shrine", "connectionType": "open", "direction": "s" },
+        { "levelId": "ravine_approach", "from": "old-road", "to": "twisted-grove", "connectionType": "open", "direction": "e" },
+        { "levelId": "ravine_approach", "from": "ravine-stairs", "to": "collapsed-courtyard", "connectionType": "open", "direction": "n" },
+        { "levelId": "ravine_approach", "from": "ravine-stairs", "to": "twisted-grove", "connectionType": "open", "direction": "e" },
+        { "levelId": "ravine_approach", "from": "ravine-stairs", "to": "old-road", "connectionType": "open", "direction": "w" },
+        { "levelId": "citadel_l1", "from": "entry-chamber", "to": "trapped-corridor", "connectionType": "door", "direction": "w" },
+        { "levelId": "citadel_l1", "from": "entry-chamber", "to": "kobold-lair", "connectionType": "door", "direction": "e" },
+        { "levelId": "citadel_l1", "from": "trapped-corridor", "to": "goblin-hall", "connectionType": "door", "direction": "n" },
+        { "levelId": "citadel_l1", "from": "goblin-hall", "to": "armory", "connectionType": "door", "direction": "e" },
+        { "levelId": "citadel_l1", "from": "armory", "to": "descent-stairs", "connectionType": "stairs", "direction": "s" },
+        { "levelId": "citadel_l2", "from": "chasm-landing", "to": "rope-bridge", "connectionType": "open", "direction": "e" },
+        { "levelId": "citadel_l2", "from": "rope-bridge", "to": "fungus-grove", "connectionType": "open", "direction": "n" },
+        { "levelId": "citadel_l2", "from": "fungus-grove", "to": "beast-pens", "connectionType": "door", "direction": "w" },
+        { "levelId": "citadel_l2", "from": "beast-pens", "to": "workshop", "connectionType": "door", "direction": "s" },
+        { "levelId": "citadel_l2", "from": "workshop", "to": "lower-stairs", "connectionType": "stairs", "direction": "s" },
+        { "levelId": "citadel_l3", "from": "processional-hall", "to": "side-crypt", "connectionType": "door", "direction": "w" },
+        { "levelId": "citadel_l3", "from": "processional-hall", "to": "root-nave", "connectionType": "door", "direction": "s" },
+        { "levelId": "citadel_l3", "from": "root-nave", "to": "gulthias-tree", "connectionType": "open", "direction": "s" },
+        { "levelId": "citadel_l3", "from": "gulthias-tree", "to": "altar-vault", "connectionType": "secret", "direction": "e" }
+    ],
+    "requiredLandmarks": [
+        { "levelId": "ravine_approach", "roomId": "ravine-stairs", "kind": "stairs" },
+        { "levelId": "ravine_approach", "roomId": "twisted-grove", "kind": "tree" },
+        { "levelId": "ravine_approach", "roomId": "collapsed-courtyard", "kind": "ravine", "orientation": "ew" },
+        { "levelId": "citadel_l1", "roomId": "descent-stairs", "kind": "stairs" },
+        { "levelId": "citadel_l2", "roomId": "lower-stairs", "kind": "stairs" },
+        { "levelId": "citadel_l3", "roomId": "gulthias-tree", "kind": "tree" }
+    ],
+    "levelTransitions": [
+        { "fromLevelId": "town_oakhurst", "fromRoomId": "shrine", "toLevelId": "ravine_approach", "toRoomId": "old-road", "direction": "exit", "label": "Road to the Ravine" },
+        { "fromLevelId": "ravine_approach", "fromRoomId": "old-road", "toLevelId": "town_oakhurst", "toRoomId": "shrine", "direction": "enter", "label": "Road to Oakhurst" },
+        { "fromLevelId": "ravine_approach", "fromRoomId": "ravine-stairs", "toLevelId": "citadel_l1", "toRoomId": "entry-chamber", "direction": "down", "label": "Stairs into the Citadel" },
+        { "fromLevelId": "citadel_l1", "fromRoomId": "entry-chamber", "toLevelId": "ravine_approach", "toRoomId": "ravine-stairs", "direction": "up", "label": "Stairs to Surface" },
+        { "fromLevelId": "citadel_l1", "fromRoomId": "descent-stairs", "toLevelId": "citadel_l2", "toRoomId": "chasm-landing", "direction": "down", "label": "Stairs to Warrens" },
+        { "fromLevelId": "citadel_l2", "fromRoomId": "chasm-landing", "toLevelId": "citadel_l1", "toRoomId": "descent-stairs", "direction": "up", "label": "Stairs to Upper Halls" },
+        { "fromLevelId": "citadel_l2", "fromRoomId": "lower-stairs", "toLevelId": "citadel_l3", "toRoomId": "processional-hall", "direction": "down", "label": "Stairs to Sanctum" },
+        { "fromLevelId": "citadel_l3", "fromRoomId": "processional-hall", "toLevelId": "citadel_l2", "toRoomId": "lower-stairs", "direction": "up", "label": "Stairs to Warrens" }
+    ],
+    "contentBudgets": {
+        "citadel_l1": { "minMonsters": 2, "maxMonsters": 5, "minTraps": 1, "maxTraps": 3, "minTreasure": 1, "maxTreasure": 3 },
+        "citadel_l2": { "minMonsters": 2, "maxMonsters": 4, "minTraps": 1, "maxTraps": 2, "minTreasure": 1, "maxTreasure": 2, "minPuzzles": 0, "maxPuzzles": 1 },
+        "citadel_l3": { "minMonsters": 1, "maxMonsters": 3, "minTraps": 1, "maxTraps": 2, "minTreasure": 1, "maxTreasure": 2, "minPuzzles": 1, "maxPuzzles": 2 }
+    }
+}

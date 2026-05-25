@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { GameRecord } from '../types';
 import { parseBookkeepingDiff } from '../bookkeeping/bookkeeping';
 import { applyBookkeepingDiff } from './sheetUpdates';
+import { ensureCampaignLevelsState } from '../level/levelState';
 import { createUnifiedPartyLayout } from '../party/partyLayout';
 import { applyImplicitPartyFromPlayerBatch } from '../party/applyImplicitParty';
 import { createExplorationMap } from '../map/explorationMap';
@@ -183,5 +184,120 @@ describe('applyBookkeepingDiff OOC map suppression', () => {
         applyBookkeepingDiff(game, diff!, Date.now(), 'main', { oocOnlyBeat: true });
         expect(game.dnd.objectiveProgress?.customObjectives).toHaveLength(1);
         expect(game.dnd.objectiveProgress?.revealedObjectiveIds).toContain('avoid-traps');
+    });
+});
+
+describe('applyBookkeepingDiff blueprint mode', () => {
+    it('updates map when traveling north from ravine-stairs', () => {
+        const game = minimalGame();
+        const scenario = {
+            id: 'sunless-citadel',
+            useBlueprintLevels: true,
+            startingLevelId: 'ravine_approach'
+        } as import('../types').Scenario;
+        ensureCampaignLevelsState(game, scenario, [0]);
+        applyBookkeepingDiff(
+            game,
+            parseBookkeepingDiff({ deltas: [], events: [] })!,
+            Date.now(),
+            'main',
+            {
+                narrative: 'The party walks north along the ravine.',
+                playerTurns: '[Barry] Head north.'
+            }
+        );
+        expect(game.dnd.explorationMap?.positions['0']).toBe('collapsed-courtyard');
+        expect(game.dnd.explorationMap?.exploredBySlot['0']).toContain('collapsed-courtyard');
+    });
+
+    it('updates map when traveling east from ravine-stairs to twisted-grove', () => {
+        const game = minimalGame();
+        const scenario = {
+            id: 'sunless-citadel',
+            useBlueprintLevels: true,
+            startingLevelId: 'ravine_approach'
+        } as import('../types').Scenario;
+        ensureCampaignLevelsState(game, scenario, [0]);
+        applyBookkeepingDiff(
+            game,
+            parseBookkeepingDiff({ deltas: [], events: [] })!,
+            Date.now(),
+            'main',
+            {
+                narrative: 'Bar walks east toward the twisted grove along the ravine rim.',
+                playerTurns: '[Barry] go east'
+            }
+        );
+        expect(game.dnd.explorationMap?.positions['0']).toBe('twisted-grove');
+        expect(game.dnd.explorationMap?.exploredBySlot['0']).toContain('twisted-grove');
+    });
+
+    it('updates map when traveling west from ravine-stairs to old-road', () => {
+        const game = minimalGame();
+        const scenario = {
+            id: 'sunless-citadel',
+            useBlueprintLevels: true,
+            startingLevelId: 'ravine_approach'
+        } as import('../types').Scenario;
+        ensureCampaignLevelsState(game, scenario, [0]);
+        applyBookkeepingDiff(
+            game,
+            parseBookkeepingDiff({ deltas: [], events: [] })!,
+            Date.now(),
+            'main',
+            {
+                narrative: 'Bar follows the old cart track west along the ravine edge.',
+                playerTurns: '[Barry] go west'
+            }
+        );
+        expect(game.dnd.explorationMap?.positions['0']).toBe('old-road');
+        expect(game.dnd.explorationMap?.exploredBySlot['0']).toContain('old-road');
+    });
+
+    it('reveals known rooms instead of discovering new ones', () => {
+        const game = minimalGame();
+        const scenario = {
+            id: 'sunless-citadel',
+            useBlueprintLevels: true,
+            startingLevelId: 'ravine_approach'
+        } as import('../types').Scenario;
+        ensureCampaignLevelsState(game, scenario, [0]);
+        const diff = parseBookkeepingDiff({
+            deltas: [],
+            events: [],
+            mapUpdate: {
+                reveal: [{ roomId: 'twisted-grove' }],
+                move: [{ slot: '0', locationId: 'twisted-grove' }]
+            }
+        });
+        applyBookkeepingDiff(game, diff!, Date.now(), 'main');
+        expect(game.dnd.explorationMap?.exploredBySlot['0']).toContain('twisted-grove');
+        expect(game.dnd.explorationMap?.positions['0']).toBe('twisted-grove');
+    });
+
+    it('rejects unknown discover ids in blueprint mode', () => {
+        const game = minimalGame();
+        const scenario = {
+            id: 'sunless-citadel',
+            useBlueprintLevels: true,
+            startingLevelId: 'ravine_approach'
+        } as import('../types').Scenario;
+        ensureCampaignLevelsState(game, scenario, [0]);
+        const diff = parseBookkeepingDiff({
+            deltas: [],
+            events: [],
+            mapUpdate: {
+                discover: [
+                    {
+                        id: 'fake-room',
+                        label: 'Fake Room',
+                        connectFrom: 'ravine-stairs',
+                        connectDirection: 'n'
+                    }
+                ]
+            }
+        });
+        applyBookkeepingDiff(game, diff!, Date.now(), 'main');
+        expect(game.dnd.explorationMap?.locations['fake-room']).toBeUndefined();
     });
 });

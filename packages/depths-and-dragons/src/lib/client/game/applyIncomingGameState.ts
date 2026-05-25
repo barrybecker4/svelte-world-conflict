@@ -7,6 +7,8 @@ import {
 } from '$lib/client/dmTurnClient';
 import { filterGameRecordForSlot } from '$lib/game/chat/chatVisibility';
 import { prepareExplorationMapForRender } from '$lib/game/map/explorationMap';
+import { hydrateCampaignLevels } from '$lib/game/level/levelState';
+import { getScenarioById } from '$lib/game/scenario/scenarios';
 import { MAIN_THREAD_ID } from '$lib/game/party/partyLayout';
 
 export type ApplyIncomingGameStateInput = {
@@ -78,6 +80,8 @@ export function applyIncomingGameState(
             }
         };
         if (incoming.dnd.explorationMap) {
+            const scenario = getScenarioById(incoming.dnd.scenarioId);
+            if (scenario) hydrateCampaignLevels(incoming, scenario);
             prepareExplorationMapForRender(incoming.dnd.explorationMap);
         }
         const sceneUrlsPatch =
@@ -88,6 +92,8 @@ export function applyIncomingGameState(
     }
 
     if (incoming.dnd.explorationMap) {
+        const scenario = getScenarioById(incoming.dnd.scenarioId);
+        if (scenario) hydrateCampaignLevels(incoming, scenario);
         prepareExplorationMapForRender(incoming.dnd.explorationMap);
     }
     return {

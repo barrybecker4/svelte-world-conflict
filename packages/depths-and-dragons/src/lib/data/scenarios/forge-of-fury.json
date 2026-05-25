@@ -13,6 +13,8 @@
         "x": 0,
         "y": 0
     },
+    "useBlueprintLevels": true,
+    "startingLevelId": "stone_tooth_pass",
     "primaryObjective": {
         "id": "reclaim-forge",
         "title": "Reclaim the great forge",
