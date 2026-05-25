@@ -113,6 +113,10 @@ describe('mapDirections', () => {
         expect(inferDirectionFromLabel('North Passage')).toBe('n');
     });
 
+    it('treats head up the stairs to the surface as movement', () => {
+        expect(hasMovementLanguage('head up the stairs to the surface')).toBe(true);
+    });
+
     it('does not treat ambient north corridor as movement', () => {
         expect(
             hasMovementLanguage('The corridor to the north continues into darkness.')
@@ -181,6 +185,12 @@ describe('mapDirections', () => {
             inferTravelDirection('', '[Bi / OOC Ask] take the hidden southern passage')
         ).toBe('s');
         expect(hasMovementLanguage('[Bi / OOC Ask] take the hidden southern passage')).toBe(true);
+    });
+
+    it('infers south from head through the passage in the south', () => {
+        const text = 'head through the passage in the south';
+        expect(hasMovementLanguage(text)).toBe(true);
+        expect(inferTravelDirection(text, '[Barry] head through the passage in the south')).toBe('s');
     });
 
     it('places East Hall east of start when connectDirection omitted', () => {

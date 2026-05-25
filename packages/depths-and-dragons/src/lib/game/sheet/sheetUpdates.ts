@@ -11,10 +11,25 @@ import {
     applyMapUpdate,
     ensureExplorationMap,
     hasMapUpdateContent,
+    prepareExplorationMapForRender,
     slotsWitnessingThread
 } from '../map/explorationMap';
 import { getScenarioById } from '../scenario/scenarios';
 import { applyObjectiveUpdate, ensureObjectiveProgress } from '../scenario/objectiveProgress';
+import {
+    applyBlueprintMapUpdate,
+    rejectUnknownDiscoverInBlueprintMode
+} from '../level/applyBlueprintMapUpdate';
+import { inferTravelDirection } from '../map/mapDirections';
+import {
+    hasBlueprintAscendIntent,
+    hasBlueprintDescendIntent,
+    hasBlueprintTownIntent,
+    hydrateCampaignLevels,
+    isBlueprintMode,
+    scenarioUsesBlueprintLevels
+} from '../level/levelState';
+import { inferBlueprintMapUpdate } from '../level/inferBlueprintMapUpdate';
 import {
     bookkeepingHadMeaningfulMove,
     inferMapUpdate,
@@ -160,6 +175,21 @@ export interface ApplyBookkeepingOptions {
     oocOnlyBeat?: boolean;
 }
 
+function shouldRejectBookkeepingLevelTransition(
+    playerTurns: string | undefined,
+    mapUpdate: MapUpdate | undefined
+): boolean {
+    if (!mapUpdate?.levelTransition || !playerTurns?.trim()) return false;
+    if (
+        hasBlueprintTownIntent(playerTurns) ||
+        hasBlueprintAscendIntent(playerTurns) ||
+        hasBlueprintDescendIntent(playerTurns)
+    ) {
+        return false;
+    }
+    return Boolean(inferTravelDirection(playerTurns));
+}
+
 function resolveMapUpdateForBookkeeping(
     game: GameRecord,
     diff: BookkeepingDiff,
@@ -173,7 +203,36 @@ function resolveMapUpdateForBookkeeping(
     const witnessingSlots = slotsWitnessingThread(game, threadId);
     let mapUpdate = diff.mapUpdate;
     const playerTurns = options?.playerTurns;
-    if (narrative?.trim() || playerTurns?.trim()) {
+    if (isBlueprintMode(game)) {
+        const blueprintInferred = inferBlueprintMapUpdate({
+            game,
+            narrative: narrative ?? '',
+            playerTurns,
+            witnessingSlots,
+            bookkeepingMapUpdate: diff.mapUpdate,
+            sheets: game.dnd.sheets
+        });
+        if (blueprintInferred) {
+            mapUpdate = {
+                ...mapUpdate,
+                reveal: [...(mapUpdate?.reveal ?? []), ...(blueprintInferred.reveal ?? [])],
+                move: blueprintInferred.levelTransition
+                    ? blueprintInferred.move
+                    : blueprintInferred.move?.length
+                      ? blueprintInferred.move
+                      : mapUpdate?.move,
+                levelTransition: blueprintInferred.levelTransition ?? mapUpdate?.levelTransition,
+                doorStates: mapUpdate?.doorStates ?? blueprintInferred.doorStates,
+                present: mapUpdate?.present ?? blueprintInferred.present,
+                clearPresent: mapUpdate?.clearPresent ?? blueprintInferred.clearPresent,
+                landmarks: mapUpdate?.landmarks ?? blueprintInferred.landmarks,
+                entityStates: mapUpdate?.entityStates ?? blueprintInferred.entityStates,
+                discover: undefined
+            };
+        } else if (narrative?.trim() || playerTurns?.trim()) {
+            mapUpdate = rejectUnknownDiscoverInBlueprintMode(game, mapUpdate);
+        }
+    } else if (narrative?.trim() || playerTurns?.trim()) {
         const inferred = inferMapUpdate({
             map: game.dnd.explorationMap,
             narrative: narrative ?? '',
@@ -205,6 +264,32 @@ function resolveMapUpdateForBookkeeping(
             };
         }
     }
+
+    if (isBlueprintMode(game) && !mapUpdate?.move?.length && mapUpdate) {
+        mapUpdate = rejectUnknownDiscoverInBlueprintMode(game, mapUpdate);
+    } else if (isBlueprintMode(game) && mapUpdate?.move?.length) {
+        mapUpdate = rejectUnknownDiscoverInBlueprintMode(game, mapUpdate);
+        const reveal = [...(mapUpdate.reveal ?? [])];
+        const known = new Set(
+            game.dnd.campaignLevels
+                ? Object.values(game.dnd.campaignLevels.levelsById).flatMap((l) =>
+                      l.blueprint.rooms.map((r) => r.id)
+                  )
+                : []
+        );
+        for (const move of mapUpdate.move) {
+            const roomId = move.locationId.trim();
+            if (roomId && known.has(roomId)) {
+                reveal.push({ roomId, slot: move.slot });
+            }
+        }
+        mapUpdate = { ...mapUpdate, reveal, discover: undefined };
+    }
+
+    if (shouldRejectBookkeepingLevelTransition(playerTurns, mapUpdate)) {
+        mapUpdate = { ...mapUpdate, levelTransition: undefined };
+    }
+
     return mapUpdate;
 }
 
@@ -243,7 +328,9 @@ export function applyBookkeepingDiff(
     }
 
     const scenario = getScenarioById(game.dnd.scenarioId);
-    ensureExplorationMap(game, scenario?.startingLocation);
+    if (!scenario || !scenarioUsesBlueprintLevels(scenario) || !game.dnd.campaignLevels) {
+        ensureExplorationMap(game, scenario?.startingLocation);
+    }
     if (game.dnd.explorationMap) {
         const mapUpdate = resolveMapUpdateForBookkeeping(
             game,
@@ -254,12 +341,23 @@ export function applyBookkeepingDiff(
         );
         if (hasMapUpdateContent(mapUpdate)) {
             const witnessingSlots = slotsWitnessingThread(game, threadId);
-            applyMapUpdate(game.dnd.explorationMap, mapUpdate, witnessingSlots, [
-                options?.playerTurns,
-                options?.narrative
-            ]
-                .filter(Boolean)
-                .join('\n'));
+            const sceneText = [options?.playerTurns, options?.narrative].filter(Boolean).join('\n');
+            if (isBlueprintMode(game)) {
+                applyBlueprintMapUpdate(
+                    game,
+                    mapUpdate,
+                    witnessingSlots.map(String),
+                    sceneText
+                );
+            } else {
+                applyMapUpdate(game.dnd.explorationMap, mapUpdate, witnessingSlots, sceneText);
+            }
+        }
+    }
+    if (scenario) {
+        hydrateCampaignLevels(game, scenario);
+        if (game.dnd.explorationMap) {
+            prepareExplorationMapForRender(game.dnd.explorationMap);
         }
     }
 

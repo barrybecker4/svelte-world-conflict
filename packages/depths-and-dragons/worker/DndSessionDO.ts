@@ -41,6 +41,7 @@ import {
 } from '../src/lib/game/bookkeeping/spellSlotBookkeeping';
 import { filterBookkeepingPartyRegroup } from '../src/lib/game/bookkeeping/partyRegroupBookkeeping';
 import { repairMissingObjectiveReveal } from '../src/lib/game/bookkeeping/objectiveBookkeeping';
+import { repairMissingSheetDeltas } from '../src/lib/game/bookkeeping/sheetBookkeeping';
 import { bumpLastUpdateAt } from '../src/lib/game/gameVersion';
 import { applyBookkeepingDiff } from '../src/lib/game/sheet/sheetUpdates';
 import { formatPlayerTurnsForBookkeeping } from './formatChatForLlm';
@@ -67,6 +68,8 @@ import {
     needsEpilogueBeat
 } from './epilogue';
 import { validateBookkeepingDiff } from './bookkeepingValidation';
+import { isBlueprintMode, scenarioUsesBlueprintLevels } from '../src/lib/game/level/levelState';
+import { prepareBlueprintLevelTransitions } from './blueprintLevelLifecycle';
 import { ensurePartyLayout } from '../src/lib/game/party/partyMigration';
 import { activeThreadIdForSlot } from '../src/lib/game/party/partyLayout';
 import { filterGameRecordForSlot } from '../src/lib/game/chat/chatVisibility';
@@ -533,6 +536,13 @@ export class DndSessionDO {
 
         const historyThreadIds = visibleThreadIdsForActiveThread(game, threadId);
         const scenario = getScenarioById(game.dnd.scenarioId);
+        if (scenario && scenarioUsesBlueprintLevels(scenario)) {
+            const { ensureCampaignLevelsState } = await import('../src/lib/game/level/levelState');
+            const memberSlots = Object.keys(game.dnd.sheets)
+                .map((k) => parseInt(k, 10))
+                .filter((n) => !Number.isNaN(n));
+            ensureCampaignLevelsState(game, scenario, memberSlots);
+        }
         const ragBias = buildRagQueryBias(scenario, game.dnd.objectiveProgress);
         const queryText = [
             ...selectEventsForPrompt(game.dnd.log, historyThreadIds)
@@ -670,7 +680,10 @@ export class DndSessionDO {
         const bookkeepingStarted = Date.now();
         try {
             const diff = await provider.generateStructured({
-                system: buildBookkeepingSystem({ oocOnlyBeat }),
+                system: buildBookkeepingSystem({
+                    oocOnlyBeat,
+                    blueprintMode: isBlueprintMode(game)
+                }),
                 user: buildBookkeepingUserFromBatch(narrative, userBatch, game),
                 schemaHint: BOOKKEEPING_SCHEMA_HINT,
                 parse: parseBookkeepingDiff
@@ -706,13 +719,25 @@ export class DndSessionDO {
                 game.dnd.objectiveProgress,
                 { playerTurns, oocOnlyBeat }
             );
-            const appliedDiff = oocOnlyBeat
+            const sheetRepairedDiff = repairMissingSheetDeltas(
+                objectiveRepairedDiff,
+                narrative,
+                game.dnd.sheets,
+                { playerTurns, oocOnlyBeat, playerMessages: userBatch }
+            );
+            if (sheetRepairedDiff.deltas.length > objectiveRepairedDiff.deltas.length) {
+                dndWarn(gameId, 'sheet_deltas_repaired', {
+                    added: sheetRepairedDiff.deltas.length - objectiveRepairedDiff.deltas.length,
+                    threadId
+                });
+            }
+            let appliedDiff = oocOnlyBeat
                 ? {
-                      ...objectiveRepairedDiff,
+                      ...sheetRepairedDiff,
                       mapUpdate: undefined,
                       visualEntities: undefined
                   }
-                : objectiveRepairedDiff;
+                : sheetRepairedDiff;
             if (
                 !regroupFilteredDiff.objectiveUpdate?.objectiveReveal &&
                 appliedDiff.objectiveUpdate?.objectiveReveal
@@ -729,6 +754,20 @@ export class DndSessionDO {
                 scenario,
                 objectiveProgress: game.dnd.objectiveProgress
             });
+            if (scenario && isBlueprintMode(game) && appliedDiff.mapUpdate?.levelTransition) {
+                await prepareBlueprintLevelTransitions(
+                    game,
+                    scenario,
+                    provider,
+                    appliedDiff.mapUpdate.levelTransition
+                );
+                appliedDiff = {
+                    ...appliedDiff,
+                    mapUpdate: appliedDiff.mapUpdate
+                        ? { ...appliedDiff.mapUpdate, levelTransition: undefined }
+                        : undefined
+                };
+            }
             applyBookkeepingDiff(game, appliedDiff, Date.now(), threadId, {
                 narrative,
                 playerTurns,

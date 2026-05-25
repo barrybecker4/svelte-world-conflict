@@ -102,13 +102,43 @@ export const mapLandmarkEntrySchema = z.object({
     orientation: z.enum(['ns', 'ew']).optional()
 });
 
+export const mapRevealSchema = z.object({
+    roomId: z.string(),
+    slot: z.union([z.string(), z.number()]).transform(String).optional()
+});
+
+const entityRuntimeStateSchema = z.enum([
+    'hidden',
+    'discovered',
+    'active',
+    'defeated',
+    'looted',
+    'disarmed',
+    'solved',
+    'opened'
+]);
+
+export const mapEntityStateSchema = z.object({
+    entityId: z.string(),
+    state: entityRuntimeStateSchema
+});
+
+export const mapLevelTransitionSchema = z.object({
+    fromRoomId: z.string(),
+    toLevelId: z.string().optional(),
+    toRoomId: z.string().optional()
+});
+
 export const mapUpdateSchema = z.object({
     discover: z.array(mapDiscoverSchema).optional(),
+    reveal: z.array(mapRevealSchema).optional(),
     move: z.array(mapMoveSchema).optional(),
     doorStates: z.array(mapDoorStateSchema).optional(),
     present: z.array(mapPresenceSchema).optional(),
     clearPresent: z.array(z.string()).optional(),
-    landmarks: z.array(mapLandmarkEntrySchema).optional()
+    landmarks: z.array(mapLandmarkEntrySchema).optional(),
+    entityStates: z.array(mapEntityStateSchema).optional(),
+    levelTransition: mapLevelTransitionSchema.optional()
 });
 
 export const eventDeltaSchema = z.object({

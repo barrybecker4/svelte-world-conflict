@@ -360,6 +360,16 @@ export function filterExploredByMapLevel(
     slot: number,
     explored: Set<string>
 ): Set<string> {
+    if (map.blueprintLevelId) {
+        const filtered = new Set<string>();
+        for (const id of explored) {
+            if (map.locations[id]) filtered.add(id);
+        }
+        const currentId = map.positions[String(slot)];
+        if (currentId) filtered.add(currentId);
+        return filtered;
+    }
+
     const level = currentMapLevelForSlot(map, slot);
     const currentId = map.positions[String(slot)];
     const currentIsIndoor =

@@ -34,6 +34,7 @@ export function validateBookkeepingDiff(
     const hasHpDelta = diff.deltas.some((d) => d.hp?.current !== undefined || d.hp?.max !== undefined);
     const hasSpellSlotUse = diff.deltas.some((d) => d.spellSlotUse !== undefined);
     const hasXpDelta = diff.deltas.some((d) => d.xpAdd !== undefined || d.xp !== undefined);
+    const hasLevelDelta = diff.deltas.some((d) => d.level !== undefined);
     const hasCurrencyDelta = diff.deltas.some(
         (d) =>
             d.goldAdd !== undefined ||
@@ -70,6 +71,15 @@ export function validateBookkeepingDiff(
         warnings.push({
             code: 'xp_mentioned_no_delta',
             message: 'Narrative may award experience but bookkeeping has no xpAdd or xp delta'
+        });
+    }
+
+    const levelConfirmPatterns =
+        /\blevel\s+has\s+been\s+updated\b|\bupdated\s+to\s+level\s+\d+\b|\bnow\s+level\s+\d+\b|\bLevel:\s*\d+\b/i;
+    if (levelConfirmPatterns.test(narrative) && !hasLevelDelta) {
+        warnings.push({
+            code: 'level_confirmed_no_delta',
+            message: 'Narrative confirms a level change but bookkeeping has no level delta'
         });
     }
 

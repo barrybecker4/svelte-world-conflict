@@ -1,4 +1,4 @@
-import type { MapGrid, MapRegion, MapRegionAppearance } from '../types';
+import type { MapGrid, MapRegion, MapRegionAppearance, BlueprintEntityKind } from '../types';
 import {
     TILE_DOOR,
     TILE_FLOOR,
@@ -97,6 +97,53 @@ function outdoorFloorFill(seed: number, tx: number, ty: number): string {
     return OUTDOOR_FLOOR_FILL;
 }
 
+/**
+ * Paint corridor (non-room) floor tiles with outdoor styling when there are
+ * any outdoor rooms in the current view. This ensures paths between outdoor
+ * clearings match the green ground colour rather than staying dungeon-brown.
+ */
+function paintOutdoorCorridorTiles(
+    ctx: CanvasRenderingContext2D,
+    grid: MapGrid,
+    visible: Set<number>,
+    bounds: TileMapBounds,
+    regions: Record<string, MapRegion>,
+    regionAppearance: Record<string, MapRegionAppearance>,
+    tilePx: number,
+    offsetX: number,
+    offsetY: number
+): void {
+    const hasOutdoor = Object.values(regionAppearance).some((a) => a === 'outdoor');
+    if (!hasOutdoor) return;
+
+    // Build a quick lookup of all room floor cells so we can exclude them.
+    const roomFloorSet = new Set<number>();
+    for (const region of Object.values(regions)) {
+        for (let ty = region.y; ty < region.y + region.h; ty++) {
+            for (let tx = region.x; tx < region.x + region.w; tx++) {
+                roomFloorSet.add(ty * grid.width + tx);
+            }
+        }
+    }
+
+    for (let ty = bounds.minY; ty < bounds.maxY; ty++) {
+        for (let tx = bounds.minX; tx < bounds.maxX; tx++) {
+            const idx = ty * grid.width + tx;
+            if (!visible.has(idx)) continue;
+            if (getTile(grid, tx, ty) !== TILE_FLOOR) continue;
+            if (roomFloorSet.has(idx)) continue;
+            // Corridor floor tile between outdoor rooms — paint as outdoor ground.
+            const px = (tx - bounds.minX) * tilePx + offsetX;
+            const py = (ty - bounds.minY) * tilePx + offsetY;
+            ctx.fillStyle = OUTDOOR_FLOOR_FILL;
+            ctx.fillRect(px + 1, py + 1, tilePx - 2, tilePx - 2);
+            ctx.strokeStyle = OUTDOOR_FLOOR_STROKE;
+            ctx.lineWidth = 1;
+            ctx.strokeRect(px + 0.5, py + 0.5, tilePx - 1, tilePx - 1);
+        }
+    }
+}
+
 /** Visual overlays for non-dungeon region appearances (render-time only). */
 export function paintRegionAppearanceOverlays(
     ctx: CanvasRenderingContext2D,
@@ -109,6 +156,8 @@ export function paintRegionAppearanceOverlays(
     offsetX: number,
     offsetY: number
 ): void {
+    paintOutdoorCorridorTiles(ctx, grid, visible, bounds, regions, regionAppearance, tilePx, offsetX, offsetY);
+
     for (const [locId, region] of Object.entries(regions)) {
         const appearance = regionAppearance[locId];
         if (!appearance || appearance === 'dungeon') continue;
@@ -249,6 +298,37 @@ export function paintCreatureMarkers(
             ctx.textBaseline = 'middle';
             ctx.fillText(String(m.count), px, py);
         }
+    }
+}
+
+const ENTITY_COLORS: Partial<Record<BlueprintEntityKind, { fill: string; stroke: string }>> = {
+    treasure: { fill: '#ca8a04', stroke: '#fef08a' },
+    trap: { fill: '#7c2d12', stroke: '#fdba74' },
+    puzzle: { fill: '#4338ca', stroke: '#c7d2fe' },
+    secretDoor: { fill: '#57534e', stroke: '#d6d3d1' },
+    structure: { fill: '#78716c', stroke: '#e7e5e4' }
+};
+
+export function paintEntityMarkers(
+    ctx: CanvasRenderingContext2D,
+    markers: Array<{ x: number; y: number; kind: BlueprintEntityKind; label: string }>,
+    bounds: TileMapBounds,
+    tilePx: number,
+    offsetX: number,
+    offsetY: number
+): void {
+    const size = Math.max(4, tilePx * 0.32);
+    for (const m of markers) {
+        const colors = ENTITY_COLORS[m.kind] ?? { fill: '#57534e', stroke: '#d6d3d1' };
+        const px = (m.x - bounds.minX) * tilePx + offsetX + tilePx / 2;
+        const py = (m.y - bounds.minY) * tilePx + offsetY + tilePx / 2;
+        ctx.beginPath();
+        ctx.rect(px - size, py - size, size * 2, size * 2);
+        ctx.fillStyle = colors.fill;
+        ctx.fill();
+        ctx.strokeStyle = colors.stroke;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
     }
 }
 

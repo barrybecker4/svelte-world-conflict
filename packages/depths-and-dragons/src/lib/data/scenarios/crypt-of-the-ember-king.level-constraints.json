@@ -1,0 +1,98 @@
+{
+    "schemaVersion": 1,
+    "scenarioId": "crypt-of-the-ember-king",
+    "levels": [
+        {
+            "id": "ember_hollow",
+            "label": "Ember Hollow",
+            "kind": "town",
+            "startingRoomId": "village-square",
+            "feetPerSquare": 10
+        },
+        {
+            "id": "barrow_approach",
+            "label": "Barrow Approach",
+            "kind": "outdoor",
+            "startingRoomId": "barrow-approach",
+            "feetPerSquare": 10
+        },
+        {
+            "id": "crypt_l1",
+            "label": "Crypt — Outer Halls",
+            "kind": "dungeon",
+            "startingRoomId": "sealed-doors",
+            "feetPerSquare": 5
+        },
+        {
+            "id": "crypt_l2",
+            "label": "Crypt — Ritual Depths",
+            "kind": "dungeon",
+            "startingRoomId": "rune-antechamber",
+            "feetPerSquare": 5
+        },
+        {
+            "id": "crypt_l3",
+            "label": "Crypt — Ember Vault",
+            "kind": "dungeon",
+            "startingRoomId": "throne-approach",
+            "feetPerSquare": 5
+        }
+    ],
+    "requiredRooms": [
+        { "levelId": "ember_hollow", "roomId": "village-square", "label": "Village Square", "appearance": "outdoor", "widthFt": 40, "heightFt": 40 },
+        { "levelId": "ember_hollow", "roomId": "healer-tent", "label": "Healer's Tent", "appearance": "dungeon", "widthFt": 15, "heightFt": 15 },
+        { "levelId": "ember_hollow", "roomId": "road-gate", "label": "Road Gate", "appearance": "outdoor", "widthFt": 20, "heightFt": 10 },
+        { "levelId": "barrow_approach", "roomId": "barrow-approach", "label": "Barrow Approach", "appearance": "outdoor", "widthFt": 30, "heightFt": 20 },
+        { "levelId": "barrow_approach", "roomId": "scorched-hills", "label": "Scorched Hills", "appearance": "outdoor", "widthFt": 50, "heightFt": 40 },
+        { "levelId": "barrow_approach", "roomId": "sealed-stair", "label": "Sealed Stair", "appearance": "outdoor", "widthFt": 10, "heightFt": 20 },
+        { "levelId": "crypt_l1", "roomId": "sealed-doors", "label": "Sealed Stone Doors", "appearance": "dungeon", "widthFt": 15, "heightFt": 10 },
+        { "levelId": "crypt_l1", "roomId": "guardian-hall", "label": "Guardian Hall", "appearance": "dungeon", "widthFt": 30, "heightFt": 20 },
+        { "levelId": "crypt_l1", "roomId": "ash-antechamber", "label": "Ash Antechamber", "appearance": "dungeon", "widthFt": 20, "heightFt": 20 },
+        { "levelId": "crypt_l1", "roomId": "fire-trap-corridor", "label": "Fire Trap Corridor", "appearance": "dungeon", "widthFt": 10, "heightFt": 40 },
+        { "levelId": "crypt_l1", "roomId": "descent-stairs", "label": "Stairs Down", "appearance": "dungeon", "widthFt": 10, "heightFt": 15 },
+        { "levelId": "crypt_l2", "roomId": "rune-antechamber", "label": "Rune Antechamber", "appearance": "dungeon", "widthFt": 25, "heightFt": 20 },
+        { "levelId": "crypt_l2", "roomId": "cult-altar", "label": "Ember Cult Altar", "appearance": "circle", "widthFt": 20, "heightFt": 20, "diameterFt": 20 },
+        { "levelId": "crypt_l2", "roomId": "undead-barracks", "label": "Undead Barracks", "appearance": "dungeon", "widthFt": 25, "heightFt": 20 },
+        { "levelId": "crypt_l2", "roomId": "relic-vault", "label": "Ash Relic Vault", "appearance": "dungeon", "widthFt": 15, "heightFt": 15 },
+        { "levelId": "crypt_l2", "roomId": "vault-stairs", "label": "Stairs to Vault", "appearance": "dungeon", "widthFt": 10, "heightFt": 15 },
+        { "levelId": "crypt_l3", "roomId": "throne-approach", "label": "Throne Approach", "appearance": "dungeon", "widthFt": 15, "heightFt": 40 },
+        { "levelId": "crypt_l3", "roomId": "ember-heart-chamber", "label": "Ember Heart Chamber", "appearance": "cavern", "widthFt": 30, "heightFt": 30 },
+        { "levelId": "crypt_l3", "roomId": "kings-throne", "label": "King's Throne", "appearance": "dungeon", "widthFt": 20, "heightFt": 20 }
+    ],
+    "requiredAdjacencies": [
+        { "levelId": "ember_hollow", "from": "village-square", "to": "healer-tent", "connectionType": "open", "direction": "n" },
+        { "levelId": "ember_hollow", "from": "village-square", "to": "road-gate", "connectionType": "open", "direction": "s" },
+        { "levelId": "barrow_approach", "from": "scorched-hills", "to": "barrow-approach", "connectionType": "open", "direction": "e" },
+        { "levelId": "barrow_approach", "from": "barrow-approach", "to": "sealed-stair", "connectionType": "open", "direction": "s" },
+        { "levelId": "crypt_l1", "from": "sealed-doors", "to": "guardian-hall", "connectionType": "door", "direction": "s" },
+        { "levelId": "crypt_l1", "from": "guardian-hall", "to": "ash-antechamber", "connectionType": "door", "direction": "w" },
+        { "levelId": "crypt_l1", "from": "guardian-hall", "to": "fire-trap-corridor", "connectionType": "door", "direction": "e" },
+        { "levelId": "crypt_l1", "from": "fire-trap-corridor", "to": "descent-stairs", "connectionType": "stairs", "direction": "s" },
+        { "levelId": "crypt_l2", "from": "rune-antechamber", "to": "cult-altar", "connectionType": "door", "direction": "s" },
+        { "levelId": "crypt_l2", "from": "rune-antechamber", "to": "undead-barracks", "connectionType": "door", "direction": "w" },
+        { "levelId": "crypt_l2", "from": "undead-barracks", "to": "relic-vault", "connectionType": "secret", "direction": "n" },
+        { "levelId": "crypt_l2", "from": "cult-altar", "to": "vault-stairs", "connectionType": "stairs", "direction": "s" },
+        { "levelId": "crypt_l3", "from": "throne-approach", "to": "ember-heart-chamber", "connectionType": "door", "direction": "s" },
+        { "levelId": "crypt_l3", "from": "ember-heart-chamber", "to": "kings-throne", "connectionType": "open", "direction": "s" }
+    ],
+    "requiredLandmarks": [
+        { "levelId": "barrow_approach", "roomId": "sealed-stair", "kind": "stairs" },
+        { "levelId": "crypt_l1", "roomId": "descent-stairs", "kind": "stairs" },
+        { "levelId": "crypt_l2", "roomId": "vault-stairs", "kind": "stairs" }
+    ],
+    "levelTransitions": [
+        { "fromLevelId": "ember_hollow", "fromRoomId": "road-gate", "toLevelId": "barrow_approach", "toRoomId": "scorched-hills", "direction": "exit", "label": "Road to the Barrow" },
+        { "fromLevelId": "barrow_approach", "fromRoomId": "scorched-hills", "toLevelId": "ember_hollow", "toRoomId": "road-gate", "direction": "enter", "label": "Road to Ember Hollow" },
+        { "fromLevelId": "barrow_approach", "fromRoomId": "sealed-stair", "toLevelId": "crypt_l1", "toRoomId": "sealed-doors", "direction": "down", "label": "Stairs into the Crypt" },
+        { "fromLevelId": "crypt_l1", "fromRoomId": "sealed-doors", "toLevelId": "barrow_approach", "toRoomId": "sealed-stair", "direction": "up", "label": "Stairs to Surface" },
+        { "fromLevelId": "crypt_l1", "fromRoomId": "descent-stairs", "toLevelId": "crypt_l2", "toRoomId": "rune-antechamber", "direction": "down", "label": "Stairs to Ritual Depths" },
+        { "fromLevelId": "crypt_l2", "fromRoomId": "rune-antechamber", "toLevelId": "crypt_l1", "toRoomId": "descent-stairs", "direction": "up", "label": "Stairs to Outer Halls" },
+        { "fromLevelId": "crypt_l2", "fromRoomId": "vault-stairs", "toLevelId": "crypt_l3", "toRoomId": "throne-approach", "direction": "down", "label": "Stairs to Ember Vault" },
+        { "fromLevelId": "crypt_l3", "fromRoomId": "throne-approach", "toLevelId": "crypt_l2", "toRoomId": "vault-stairs", "direction": "up", "label": "Stairs to Ritual Depths" }
+    ],
+    "contentBudgets": {
+        "crypt_l1": { "minMonsters": 2, "maxMonsters": 4, "minTraps": 2, "maxTraps": 4, "minTreasure": 1, "maxTreasure": 2 },
+        "crypt_l2": { "minMonsters": 2, "maxMonsters": 5, "minTraps": 1, "maxTraps": 3, "minTreasure": 1, "maxTreasure": 3, "minPuzzles": 1, "maxPuzzles": 2 },
+        "crypt_l3": { "minMonsters": 1, "maxMonsters": 3, "minTraps": 1, "maxTraps": 2, "minTreasure": 2, "maxTreasure": 4 }
+    }
+}

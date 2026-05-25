@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest';
+import type { GameRecord } from '../types';
+import { applyBookkeepingDiff } from '../sheet/sheetUpdates';
+import { applyBlueprintMapUpdate } from './applyBlueprintMapUpdate';
+import { ensureCampaignLevelsState } from './levelState';
+import { buildMapViewForSlot, prepareExplorationMapForRender, visibleConnectionsForSlot } from '../map/explorationMap';
+
+function citadelEntryGame(): GameRecord {
+    const game: GameRecord = {
+        gameId: 'test-citadel-move',
+        status: 'ACTIVE',
+        hostSlotIndex: 0,
+        maxPlayers: 4,
+        players: [{ slotIndex: 0, name: 'Bar', color: '#f00' }],
+        createdAt: Date.now(),
+        dnd: {
+            scenarioId: 'sunless-citadel',
+            sheets: {
+                '0': {
+                    id: 'sheet-0',
+                    ownerSlot: 0,
+                    name: 'Bar',
+                    class: 'Fighter',
+                    race: 'Human',
+                    gender: 'Male',
+                    level: 1,
+                    hp: { current: 10, max: 10 },
+                    ac: 16,
+                    abilities: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
+                    savingThrows: [],
+                    skills: [],
+                    inventory: [],
+                    spells: [],
+                    spellSlots: { byLevel: {} },
+                    languages: ['Common'],
+                    features: [],
+                    conditions: [],
+                    xp: 0,
+                    gold: 10,
+                    notes: ''
+                }
+            },
+            log: { compressedSummary: '', recentEvents: [] },
+            chatTail: []
+        }
+    };
+    const scenario = {
+        id: 'sunless-citadel',
+        useBlueprintLevels: true,
+        startingLevelId: 'citadel_l1'
+    } as import('../types').Scenario;
+    ensureCampaignLevelsState(game, scenario, [0]);
+    const levels = game.dnd.campaignLevels!;
+    levels.activeLevelId = 'citadel_l1';
+    game.dnd.explorationMap!.positions['0'] = 'entry-chamber';
+    game.dnd.explorationMap!.blueprintLevelId = 'citadel_l1';
+    return game;
+}
+
+describe('applyBlueprintMapUpdate', () => {
+    it('reveals kobold-lair and connecting corridor when moving east from entry', () => {
+        const game = citadelEntryGame();
+        applyBlueprintMapUpdate(
+            game,
+            {
+                reveal: [{ roomId: 'kobold-lair' }, { roomId: 'entry-chamber' }],
+                move: [{ slot: '0', locationId: 'kobold-lair' }]
+            },
+            ['0']
+        );
+
+        expect(game.dnd.explorationMap?.positions['0']).toBe('kobold-lair');
+        expect(game.dnd.explorationMap?.exploredBySlot['0']).toContain('kobold-lair');
+        expect(game.dnd.explorationMap?.exploredBySlot['0']).toContain('entry-chamber');
+
+        prepareExplorationMapForRender(game.dnd.explorationMap!);
+        const view = buildMapViewForSlot(game.dnd.explorationMap!, 0, game.dnd.sheets, game.players);
+        expect(view.locations.some((l) => l.id === 'kobold-lair')).toBe(true);
+        expect(view.playerTilePositions.some((p) => p.slot === 0)).toBe(true);
+        const visibleConns = visibleConnectionsForSlot(game.dnd.explorationMap!, 0);
+        expect(
+            visibleConns.some(
+                (c) =>
+                    (c.from === 'entry-chamber' && c.to === 'kobold-lair') ||
+                    (c.from === 'kobold-lair' && c.to === 'entry-chamber')
+            )
+        ).toBe(true);
+    });
+
+    it('reveals ravine rooms after ascending from citadel and moving west', () => {
+        const game = citadelEntryGame();
+        applyBlueprintMapUpdate(
+            game,
+            {
+                levelTransition: {
+                    fromRoomId: 'entry-chamber',
+                    toLevelId: 'ravine_approach',
+                    toRoomId: 'ravine-stairs'
+                },
+                reveal: [{ roomId: 'ravine-stairs' }],
+                move: [{ slot: '0', locationId: 'ravine-stairs' }]
+            },
+            ['0']
+        );
+        expect(game.dnd.campaignLevels?.activeLevelId).toBe('ravine_approach');
+        expect(game.dnd.explorationMap?.positions['0']).toBe('ravine-stairs');
+
+        applyBookkeepingDiff(
+            game,
+            { deltas: [], events: [] },
+            Date.now(),
+            'thread-1',
+            {
+                narrative: 'You walk north toward the collapsed courtyard.',
+                playerTurns: '[Barry] go north'
+            }
+        );
+
+        expect(game.dnd.explorationMap?.positions['0']).toBe('collapsed-courtyard');
+        expect(game.dnd.explorationMap?.exploredBySlot['0']).toContain('collapsed-courtyard');
+    });
+});

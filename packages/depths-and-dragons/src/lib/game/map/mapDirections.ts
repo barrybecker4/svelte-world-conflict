@@ -73,8 +73,30 @@ const TAKE_DIR_PASSAGE_PATTERN =
 const DIRECTIONAL_PASSAGE_PATTERN =
     /\b(north|south|east|west|northern|southern|eastern|western)\s+passage\b/gi;
 
+const PASSAGE_IN_DIR_PATTERN =
+    /\bpassage\s+in\s+the\s+(north|south|east|west|northern|southern|eastern|western)\b/gi;
+
+const HEAD_THROUGH_PASSAGE_PATTERN =
+    /\b(?:head|walk|go|proceed|move)(?:s|ed|ing)?\s+through\s+(?:the\s+)?(?:(?:\w+\s+){0,5})?passage\b/gi;
+
+const EXPLORE_DIR_PATTERN =
+    /\bexplore(?:s|d|ing)?(?:\s+(?:to\s+the|further|deeper|onward))?\s+(north|south|east|west|northern|southern|eastern|western)\b/gi;
+
+const MOVEMENT_DIRECTION_HITS = [
+    { pattern: EXIT_DIR_PATTERN, weight: 10 },
+    { pattern: THROUGH_DIR_DOOR_PATTERN, weight: 10 },
+    { pattern: OPEN_DIR_DOOR_PATTERN, weight: 10 },
+    { pattern: PASS_THROUGH_PATTERN, weight: 10 },
+    { pattern: TAKE_DIR_PASSAGE_PATTERN, weight: 10 },
+    { pattern: PASSAGE_IN_DIR_PATTERN, weight: 10 },
+    { pattern: HEAD_THROUGH_PASSAGE_PATTERN, weight: 9 },
+    { pattern: EXPLORE_DIR_PATTERN, weight: 9 },
+    { pattern: TRAVEL_DIR_PATTERN, weight: 8 },
+    { pattern: DIRECTIONAL_PASSAGE_PATTERN, weight: 7 }
+] as const;
+
 const MOVEMENT_VERB_PATTERN =
-    /\b(?:enter(?:s|ed|ing)?|reach(?:ing|es|ed)?|arrive(?:s|d)?|step(?:s|ped)?\s+into|pass(?:es|ed)?\s+(?:into|through)|head(?:s|ed|ing)?\s+(?:into|down|back)|descend(?:s|ed|ing)?|climb(?:s|ed|ing)?|walk(?:s|ed|ing)?\s+into|emerge(?:s|d)?|cross(?:es|ed)?\s+into|venture(?:s|d)?|proceed(?:s|ed|ing)?|make(?:s)?\s+(?:(?:her|his|their|your|my|our)\s+)?way|make your way|push(?:es|ed)?\s+(?:into|through)|return(?:s|ed)?\s+to|back\s+to|retreat(?:s|ed)?|mov(?:e|es|ed|ing)|travel(?:s|ed|ing)?|go(?:es|ne|ing)?|went|advance(?:d|s|ing)?|press(?:es|ed|ing)|take(?:s)?\s+(?:the\s+)?(?:[\w'-]+\s+){0,5}?(?:passage|corridor|tunnel|path|doorway)|lead(?:s|ing)?\s+(?:\w+\s+)?to)\b/i;
+    /\b(?:enter(?:s|ed|ing)?|reach(?:ing|es|ed)?|arrive(?:s|d)?|step(?:s|ped)?\s+into|pass(?:es|ed)?\s+(?:into|through)|head(?:s|ed|ing)?\s+(?:into|to|up|down|back|through)|descend(?:s|ed|ing)?|climb(?:s|ed|ing)?(?:\s+up|\s+down)?|walk(?:s|ed|ing)?\s+(?:into|through)|emerge(?:s|d)?|cross(?:es|ed)?\s+into|venture(?:s|d)?|proceed(?:s|ed|ing)?|make(?:s)?\s+(?:(?:her|his|their|your|my|our)\s+)?way|make your way|push(?:es|ed)?\s+(?:into|through)|return(?:s|ed)?\s+to|back\s+to|retreat(?:s|ed)?|mov(?:e|es|ed|ing)|travel(?:s|ed|ing)?|go(?:es|ne|ing)?|went|advance(?:d|s|ing)?|press(?:es|ed|ing)|take(?:s)?\s+(?:the\s+)?(?:[\w'-]+\s+){0,5}?(?:passage|corridor|tunnel|path|doorway)|lead(?:s|ing)?\s+(?:\w+\s+)?to|explore(?:s|d|ing)?|up\s+the\s+stairs?|down\s+the\s+stairs?)\b/i;
 
 /** Cardinal from location label prefix (e.g. "East Hall", "North Passage"). */
 export function inferDirectionFromLabel(label: string): MapDirection | undefined {
@@ -106,31 +128,22 @@ export function resolveDiscoverConnectDirection(entry: {
 }
 
 /** True when prose describes party travel, not ambient room description. */
+function collectMovementDirectionHits(text: string): DirectionHit[] {
+    const hits: DirectionHit[] = [];
+    for (const { pattern, weight } of MOVEMENT_DIRECTION_HITS) {
+        hits.push(...collectDirectionHits(text, pattern, weight));
+    }
+    return hits;
+}
+
 export function hasMovementLanguage(text: string): boolean {
     if (!text.trim()) return false;
     if (MOVEMENT_VERB_PATTERN.test(text)) return true;
-    const hits = [
-        ...collectDirectionHits(text, EXIT_DIR_PATTERN, 10),
-        ...collectDirectionHits(text, THROUGH_DIR_DOOR_PATTERN, 10),
-        ...collectDirectionHits(text, OPEN_DIR_DOOR_PATTERN, 10),
-        ...collectDirectionHits(text, PASS_THROUGH_PATTERN, 10),
-        ...collectDirectionHits(text, TAKE_DIR_PASSAGE_PATTERN, 10),
-        ...collectDirectionHits(text, TRAVEL_DIR_PATTERN, 8),
-        ...collectDirectionHits(text, DIRECTIONAL_PASSAGE_PATTERN, 7)
-    ];
-    return hits.length > 0;
+    return collectMovementDirectionHits(text).length > 0;
 }
 
 function inferTravelDirectionFromSegment(text: string): MapDirection | undefined {
-    const hits: DirectionHit[] = [
-        ...collectDirectionHits(text, EXIT_DIR_PATTERN, 10),
-        ...collectDirectionHits(text, THROUGH_DIR_DOOR_PATTERN, 10),
-        ...collectDirectionHits(text, OPEN_DIR_DOOR_PATTERN, 10),
-        ...collectDirectionHits(text, PASS_THROUGH_PATTERN, 10),
-        ...collectDirectionHits(text, TAKE_DIR_PASSAGE_PATTERN, 10),
-        ...collectDirectionHits(text, TRAVEL_DIR_PATTERN, 8),
-        ...collectDirectionHits(text, DIRECTIONAL_PASSAGE_PATTERN, 7)
-    ];
+    const hits: DirectionHit[] = collectMovementDirectionHits(text);
 
     if (hits.length === 0) return undefined;
 

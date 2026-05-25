@@ -146,10 +146,159 @@ export interface Scenario {
     lorePackId: string;
     recommendedPartySize: number;
     startingLocation?: ScenarioStartingLocation;
+    /** When true, levels are pre-generated from constraint packs and revealed selectively */
+    useBlueprintLevels?: boolean;
+    /** Logical level id where the scenario begins (defaults to startingLocation id's level) */
+    startingLevelId?: string;
     primaryObjective: ScenarioObjective;
     subquestObjectives: ScenarioObjective[];
     outcomes: ScenarioOutcomes;
     failureConditions: ScenarioFailureCondition[];
+}
+
+export type LevelKind = 'outdoor' | 'town' | 'dungeon';
+
+export interface LevelDefinition {
+    id: string;
+    label: string;
+    kind: LevelKind;
+    startingRoomId: string;
+    /** Feet per grid square (default 5 dungeon, 10 outdoor/town) */
+    feetPerSquare?: number;
+}
+
+export interface RequiredRoom {
+    levelId: string;
+    roomId: string;
+    label: string;
+    appearance: MapRegionAppearance;
+    widthFt: number;
+    heightFt?: number;
+    diameterFt?: number;
+    /** When true, room must exist but placement may vary */
+    optional?: boolean;
+}
+
+export interface RequiredAdjacency {
+    levelId: string;
+    from: string;
+    to: string;
+    connectionType?: 'door' | 'open' | 'secret' | 'stairs';
+    direction?: 'n' | 's' | 'e' | 'w';
+    /** When false, the edge exists on the map but cannot be crossed until changed. */
+    passable?: boolean;
+}
+
+export interface RequiredLandmark {
+    levelId: string;
+    roomId: string;
+    kind: MapLandmarkKind;
+    orientation?: 'ns' | 'ew';
+}
+
+export interface LevelTransition {
+    fromLevelId: string;
+    fromRoomId: string;
+    toLevelId: string;
+    toRoomId: string;
+    direction?: 'up' | 'down' | 'enter' | 'exit';
+    label?: string;
+}
+
+export interface ContentBudget {
+    minMonsters?: number;
+    maxMonsters?: number;
+    minTraps?: number;
+    maxTraps?: number;
+    minTreasure?: number;
+    maxTreasure?: number;
+    minPuzzles?: number;
+    maxPuzzles?: number;
+}
+
+export interface ScenarioLevelConstraints {
+    schemaVersion: 1;
+    scenarioId: string;
+    levels: LevelDefinition[];
+    requiredRooms: RequiredRoom[];
+    requiredAdjacencies: RequiredAdjacency[];
+    requiredLandmarks?: RequiredLandmark[];
+    levelTransitions: LevelTransition[];
+    contentBudgets?: Partial<Record<string, ContentBudget>>;
+}
+
+export interface BlueprintRoom {
+    id: string;
+    label: string;
+    appearance: MapRegionAppearance;
+    /** Graph layout coordinates */
+    x: number;
+    y: number;
+    widthFt: number;
+    heightFt: number;
+}
+
+export interface BlueprintConnection {
+    from: string;
+    to: string;
+    doorOpen?: boolean;
+    secret?: boolean;
+    direction?: 'n' | 's' | 'e' | 'w';
+}
+
+export type BlueprintEntityKind =
+    | 'monster'
+    | 'treasure'
+    | 'trap'
+    | 'puzzle'
+    | 'landmark'
+    | 'secretDoor'
+    | 'tunnel'
+    | 'structure';
+
+export interface BlueprintEntity {
+    id: string;
+    kind: BlueprintEntityKind;
+    roomId: string;
+    label: string;
+    count?: number;
+    entityId?: string;
+}
+
+export interface LevelBlueprint {
+    levelId: string;
+    generatedAt: number;
+    seed: string;
+    rooms: BlueprintRoom[];
+    connections: BlueprintConnection[];
+    entities: BlueprintEntity[];
+}
+
+export type EntityRuntimeState =
+    | 'hidden'
+    | 'discovered'
+    | 'active'
+    | 'defeated'
+    | 'looted'
+    | 'disarmed'
+    | 'solved'
+    | 'opened';
+
+export interface LevelRevealState {
+    revealedRoomIds: string[];
+    revealedBySlot: Record<string, string[]>;
+    entityStates: Record<string, EntityRuntimeState>;
+}
+
+export interface CampaignLevelState {
+    blueprint: LevelBlueprint;
+    revealState: LevelRevealState;
+}
+
+export interface CampaignLevelsState {
+    activeLevelId: string;
+    levelsById: Record<string, CampaignLevelState>;
+    mode: 'blueprint' | 'incremental';
 }
 
 export interface ScenarioObjectiveProgress {
@@ -204,6 +353,13 @@ export interface MapRegion {
     h: number;
 }
 
+export interface MapEntityMarker {
+    entityId: string;
+    kind: BlueprintEntityKind;
+    label: string;
+    state: EntityRuntimeState;
+}
+
 export interface ExplorationMap {
     locations: Record<string, MapLocation>;
     connections: MapConnection[];
@@ -223,6 +379,10 @@ export interface ExplorationMap {
     regionAppearance?: Record<string, MapRegionAppearance>;
     /** Vertical map layer per location (0 = surface; negative = below) */
     locationLevels?: Record<string, number>;
+    /** Blueprint mode: salient structures per room (rendered when discovered) */
+    entityMarkers?: Record<string, MapEntityMarker[]>;
+    /** Blueprint mode: active logical level id for this projection */
+    blueprintLevelId?: string;
 }
 
 export interface PendingImage {
@@ -253,6 +413,8 @@ export interface DndGameState {
     log: EventLog;
     chatTail: ChatMessage[];
     party?: PartyLayout;
+    /** Pre-generated level blueprints and reveal state (blueprint mode) */
+    campaignLevels?: CampaignLevelsState;
     explorationMap?: ExplorationMap;
     /** Latest scene image per narrative thread (split-party groups). */
     pendingImagesByThread?: Record<string, PendingImage>;

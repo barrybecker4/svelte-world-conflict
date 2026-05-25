@@ -16,6 +16,7 @@ import {
 } from '../character/characterLoadouts';
 import { startingAc, startingMaxHp } from '../character/starterCombatStats';
 import { createExplorationMap } from '../map/explorationMap';
+import { ensureCampaignLevelsState, scenarioUsesBlueprintLevels } from '../level/levelState';
 import {
     appearanceForSheet,
     pcVisualEntityId
@@ -71,7 +72,8 @@ export function createInitialDndState(
     scenarioId: string,
     players: Player[],
     playerSetups?: Record<string, PlayerSetup>,
-    sceneImageOptions?: Pick<DndGameState, 'consistentSceneImages' | 'sceneImageSize'>
+    sceneImageOptions?: Pick<DndGameState, 'consistentSceneImages' | 'sceneImageSize'>,
+    gameId?: string
 ): DndGameState {
     const scenario = getScenarioById(scenarioId);
     const suggested = scenario?.suggestedClasses ?? ['Fighter', 'Cleric', 'Rogue', 'Wizard'];
@@ -90,11 +92,6 @@ export function createInitialDndState(
 
     const opening = scenario?.openingNarration ?? 'Your adventure begins.';
     const memberSlots = players.filter((p) => p.name.trim()).map((p) => p.slotIndex);
-    const explorationMap = createExplorationMap(
-        memberSlots,
-        scenario?.startingLocation,
-        opening
-    );
 
     const pcVisualEntries = Object.values(sheets).map((sheet) => ({
         id: pcVisualEntityId(sheet.ownerSlot),
@@ -114,7 +111,6 @@ export function createInitialDndState(
             ? { consistentSceneImages: true }
             : {}),
         sceneImageSize: sceneImageOptions?.sceneImageSize,
-        ...(explorationMap ? { explorationMap } : {}),
         chatTail: [
             {
                 id: `dm-open-${now}`,
@@ -127,6 +123,29 @@ export function createInitialDndState(
             }
         ]
     };
+
+    if (scenario && scenarioUsesBlueprintLevels(scenario)) {
+        ensureCampaignLevelsState(
+            {
+                gameId: gameId ?? `local-${now}`,
+                status: 'ACTIVE',
+                hostSlotIndex: 0,
+                maxPlayers: 4,
+                players,
+                dnd: state,
+                createdAt: now
+            },
+            scenario,
+            memberSlots
+        );
+    } else {
+        const explorationMap = createExplorationMap(
+            memberSlots,
+            scenario?.startingLocation,
+            opening
+        );
+        if (explorationMap) state.explorationMap = explorationMap;
+    }
 
     if (scenario?.initialSceneImageUrl) {
         setPendingSceneImage(state, MAIN_THREAD_ID, {
@@ -169,7 +188,7 @@ export function activateGameFromLobby(game: GameRecord, now: number): void {
         game.dnd = createInitialDndState(game.dnd.scenarioId, game.players, game.playerSetups, {
             consistentSceneImages: game.dnd.consistentSceneImages,
             sceneImageSize: game.dnd.sceneImageSize
-        });
+        }, game.gameId);
         delete game.playerSetups;
     } else {
         ensurePartyLayout(game.dnd);
