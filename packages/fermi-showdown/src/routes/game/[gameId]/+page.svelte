@@ -103,6 +103,7 @@
         guess = mid;
         low = lo;
         high = hi;
+        reasoning = '';
     }
 
     function answeringDraftKey(data: GameRecord): string | null {
