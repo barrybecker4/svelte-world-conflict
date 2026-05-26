@@ -76,15 +76,21 @@ export function applyIncomingGameState(
             incoming.lastUpdateAt != null &&
             prev.lastUpdateAt != null &&
             incoming.lastUpdateAt > prev.lastUpdateAt;
+        const levelChanged =
+            incoming.dnd.campaignLevels?.activeLevelId !==
+                prev.dnd.campaignLevels?.activeLevelId ||
+            incoming.dnd.explorationMap?.blueprintLevelId !==
+                prev.dnd.explorationMap?.blueprintLevelId;
+        const useIncomingMap = incomingNewer || levelChanged;
         const mergedGame = {
             ...incoming,
             lastUpdateAt: Math.max(incoming.lastUpdateAt ?? 0, prev.lastUpdateAt ?? 0),
             dnd: {
                 ...incoming.dnd,
-                explorationMap: incomingNewer
+                explorationMap: useIncomingMap
                     ? incoming.dnd.explorationMap
                     : (prev.dnd.explorationMap ?? incoming.dnd.explorationMap),
-                campaignLevels: incomingNewer
+                campaignLevels: useIncomingMap
                     ? incoming.dnd.campaignLevels
                     : (prev.dnd.campaignLevels ?? incoming.dnd.campaignLevels),
                 chatTail: mergeChatTailDuringDmTurn(prev.dnd.chatTail, incoming.dnd.chatTail)

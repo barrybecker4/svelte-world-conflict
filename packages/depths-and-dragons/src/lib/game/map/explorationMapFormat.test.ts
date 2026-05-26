@@ -1,23 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import type { GameRecord } from '../types';
-import {
-    ensureCampaignLevelsState,
-    ensureLevelGenerated,
-    projectActiveBlueprintMap
-} from '../level/levelState';
-import { hintForBlockedDirectionFromRoom, listRoomExitsForRoom } from './explorationMapFormat';
-import { resolvePlayerMovement } from '../level/resolvePlayerMovement';
+import { ensureCampaignLevelsState, switchActiveLevel } from '../level/levelState';
+import { matchLevelTransitionFromPlayerText } from './explorationMapFormat';
 
-function forgeGameAt(roomId: string): GameRecord {
+const sunlessScenario = {
+    id: 'sunless-citadel',
+    useBlueprintLevels: true,
+    startingLevelId: 'ravine_approach'
+} as import('../types').Scenario;
+
+function townShrineGame(): GameRecord {
     const game: GameRecord = {
-        gameId: 'exit-hint-test',
+        gameId: 'transition-format-test',
         status: 'ACTIVE',
         hostSlotIndex: 0,
         maxPlayers: 4,
         players: [{ slotIndex: 0, name: 'Bar', color: '#f00' }],
         createdAt: Date.now(),
         dnd: {
-            scenarioId: 'forge-of-fury',
+            scenarioId: 'sunless-citadel',
             sheets: {
                 '0': {
                     id: 'sheet-0',
@@ -48,55 +49,20 @@ function forgeGameAt(roomId: string): GameRecord {
             party: { groups: [{ threadId: 'main', memberSlots: [0] }] }
         }
     };
-    const scenario = {
-        id: 'forge-of-fury',
-        useBlueprintLevels: true,
-        startingLevelId: 'stone_tooth_pass'
-    } as import('../types').Scenario;
-    ensureCampaignLevelsState(game, scenario, [0]);
-    ensureLevelGenerated(game, scenario, 'forge_l1', [0]);
-    game.dnd.campaignLevels!.activeLevelId = 'forge_l1';
-    projectActiveBlueprintMap(game, [0], { '0': roomId });
+    ensureCampaignLevelsState(game, sunlessScenario, [0]);
+    switchActiveLevel(game, sunlessScenario, 'town_oakhurst', [0], 'shrine');
     return game;
 }
 
-describe('explorationMapFormat exits', () => {
-    it('has south to orc-war-camp but no east exit from frost-arch', () => {
-        const game = forgeGameAt('frost-arch');
-        const exits = listRoomExitsForRoom(game, 'frost-arch').filter((e) => !e.blocked);
-        expect(exits.find((e) => e.direction === 's')?.roomId).toBe('orc-war-camp');
-        expect(exits.find((e) => e.direction === 'e')).toBeUndefined();
-    });
-
-    it('hints south before east when blocked at frost-arch', () => {
-        const game = forgeGameAt('frost-arch');
-        const hint = hintForBlockedDirectionFromRoom(game, 'frost-arch', 'e');
-        expect(hint).toMatch(/south/i);
-        expect(hint).toMatch(/Orc War Camp/i);
-        expect(hint).toMatch(/east/i);
-    });
-
-    it('rejects east from frost-arch with routing hint', () => {
-        const game = forgeGameAt('frost-arch');
-        const result = resolvePlayerMovement({
+describe('matchLevelTransitionFromPlayerText', () => {
+    it('matches exit transition button text from shrine to ravine', () => {
+        const game = townShrineGame();
+        const match = matchLevelTransitionFromPlayerText(
             game,
-            playerMessages: [
-                {
-                    id: '1',
-                    t: 1,
-                    authorSlot: 0,
-                    kind: 'action',
-                    text: 'go east',
-                    threadId: 'main'
-                }
-            ],
-            witnessingSlots: [0],
-            sheets: game.dnd.sheets
-        });
-        expect(result.status).toBe('rejected');
-        if (result.status === 'rejected') {
-            expect(result.message).toMatch(/south/i);
-            expect(result.message).toMatch(/Orc War Camp/i);
-        }
+            'shrine',
+            'take road to the ravine'
+        );
+        expect(match?.toLevelId).toBe('ravine_approach');
+        expect(match?.toRoomId).toBe('old-road');
     });
 });

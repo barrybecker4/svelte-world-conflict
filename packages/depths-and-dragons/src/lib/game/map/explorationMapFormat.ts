@@ -39,6 +39,24 @@ export interface LevelTransitionExitView {
     actionText: string;
 }
 
+function normalizeTransitionPhrase(text: string): string {
+    return text
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function transitionPhrasesMatch(playerText: string, phrase: string): boolean {
+    const playerNorm = normalizeTransitionPhrase(playerText);
+    const phraseNorm = normalizeTransitionPhrase(phrase);
+    if (!playerNorm || !phraseNorm) return false;
+    if (playerNorm === phraseNorm) return true;
+    if (playerNorm.includes(phraseNorm) || phraseNorm.includes(playerNorm)) return true;
+    const phraseWords = phraseNorm.split(' ').filter((w) => w.length > 2);
+    return phraseWords.length > 0 && phraseWords.every((w) => playerNorm.includes(w));
+}
+
 function transitionActionText(direction: string, transitionLabel?: string): string {
     switch (direction) {
         case 'down':
@@ -93,6 +111,31 @@ export function listLevelTransitionHints(game: GameRecord, roomId: string): stri
     return listLevelTransitionExits(game, roomId).map(
         (t) => `  ${t.actionText} → ${t.toRoomId} (${t.toLabel}) [open] — ${t.label}`
     );
+}
+
+/** Matches UI transition buttons and phrases like "take road to the ravine". */
+export function matchLevelTransitionFromPlayerText(
+    game: GameRecord,
+    roomId: string,
+    playerText: string
+): LevelTransitionExitView | undefined {
+    if (!playerText.trim() || !isBlueprintMode(game)) return undefined;
+
+    for (const exit of listLevelTransitionExits(game, roomId)) {
+        if (
+            transitionPhrasesMatch(playerText, exit.actionText) ||
+            transitionPhrasesMatch(playerText, exit.label)
+        ) {
+            return exit;
+        }
+    }
+
+    const intent = inferLevelTransitionFromPlayerText(game, roomId, playerText);
+    const activeLevelId = game.dnd.campaignLevels?.activeLevelId;
+    if (!intent || !activeLevelId || intent.toLevelId === activeLevelId) {
+        return undefined;
+    }
+    return intent;
 }
 
 export function inferLevelTransitionFromPlayerText(

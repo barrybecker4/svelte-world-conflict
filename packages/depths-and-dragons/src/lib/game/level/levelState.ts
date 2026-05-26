@@ -338,6 +338,47 @@ export function findBlueprintLevelTransition(
         }
     }
 
+    const norm = combinedText.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    for (const t of constraints.levelTransitions) {
+        if (t.fromLevelId !== activeLevelId || t.fromRoomId !== currentRoomId) continue;
+        if (t.direction !== 'enter' && t.direction !== 'exit') continue;
+        const labelNorm = t.label
+            ? t.label.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()
+            : '';
+        const actionPhrase =
+            t.direction === 'down'
+                ? 'descend the staircase'
+                : t.direction === 'up'
+                  ? 'climb back up the stairs'
+                  : t.direction === 'exit'
+                    ? t.label
+                        ? `take ${t.label.toLowerCase()}`
+                        : 'exit to the surface'
+                    : t.direction === 'enter'
+                      ? t.label
+                          ? `enter via ${t.label.toLowerCase()}`
+                          : 'enter'
+                      : 'go';
+        const actionNorm = actionPhrase
+            .toLowerCase()
+            .replace(/[^a-z0-9\s]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+        const matchesPhrase = (phrase: string): boolean => {
+            if (!phrase) return false;
+            if (norm === phrase || norm.includes(phrase) || phrase.includes(norm)) return true;
+            const words = phrase.split(' ').filter((w) => w.length > 2);
+            return words.length > 0 && words.every((w) => norm.includes(w));
+        };
+        if (matchesPhrase(labelNorm) || matchesPhrase(actionNorm)) {
+            return {
+                fromRoomId: currentRoomId,
+                toLevelId: t.toLevelId,
+                toRoomId: t.toRoomId
+            };
+        }
+    }
+
     return undefined;
 }
 
@@ -479,14 +520,27 @@ export function hydrateCampaignLevels(game: GameRecord, scenario: Scenario): voi
     if (!scenarioUsesBlueprintLevels(scenario)) return;
     if (!game.dnd.campaignLevels) return;
     const constraints = requireLevelConstraints(scenario.id);
-    const active = game.dnd.campaignLevels.levelsById[game.dnd.campaignLevels.activeLevelId];
+    const activeLevelId = game.dnd.campaignLevels.activeLevelId;
+    const active = game.dnd.campaignLevels.levelsById[activeLevelId];
     if (!active) return;
     const memberSlots = Object.keys(game.dnd.sheets).map((k) => parseInt(k, 10));
+    const validRoomIds = new Set(active.blueprint.rooms.map((r) => r.id));
+    const startingRoomId = levelDefinitionFor(constraints, activeLevelId).startingRoomId;
+    const positions: Record<string, string> = {};
+    for (const slot of memberSlots) {
+        const key = String(slot);
+        const locId = game.dnd.explorationMap?.positions[key];
+        if (locId && validRoomIds.has(locId)) {
+            positions[key] = locId;
+        } else {
+            positions[key] = startingRoomId;
+        }
+    }
     game.dnd.explorationMap = projectLevelToExplorationMap(
         active,
         constraints,
         memberSlots,
-        game.dnd.explorationMap?.positions
+        positions
     );
 }
 

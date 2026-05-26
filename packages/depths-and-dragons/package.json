@@ -24,7 +24,8 @@
         "generate:human-portraits": "tsx scripts/generate-character-placeholders.ts --race=Human",
         "normalize:character-portraits": "tsx scripts/normalize-character-portraits.ts",
         "export:maps": "tsx scripts/export-authored-tiles.ts",
-        "validate:maps": "tsx scripts/validate-maps.ts"
+        "validate:maps": "tsx scripts/validate-maps.ts",
+        "generate:map-tileset": "tsx scripts/generate-parchment-tileset.ts"
     },
     "devDependencies": {
         "@sveltejs/adapter-cloudflare": "^7.0.4",
