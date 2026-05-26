@@ -8,6 +8,7 @@ import {
     hasMovementLanguage,
     inferDirectionFromLabel,
     inferTravelDirection,
+    parseMapDirection,
     type MapDirection
 } from './mapDirections';
 import { inferLandmarksFromText } from './mapLandmarks';
@@ -358,6 +359,13 @@ const DOOR_BROKEN_OPEN =
     /\b(?:smash(?:es|ed|ing)?|break(?:s|ing)?|burst(?:s|ing)?|batter(?:s|ed|ing)?|kick(?:s|ed)?|bash(?:es|ed)?|ram(?:s|med)?|splinter(?:s|ed)?)\s+(?:through|down|open|in)?\s*(?:the\s+)?door\b|\bdoor\s+(?:creaks|groans|splinters|shatters|bursts|gives way|falls|breaks)\b|\b(?:gives way|broken down|broken open|torn down)\b.*\bdoor\b|\b(?:slip|steps?|walks?|pushes?)\s+through\s+(?:the\s+)?(?:opening|breach|gap)\b|\bon the other side of the door\b/;
 const PASSAGE_OPEN =
     /\b(?:way|passage|path|route|exit)\s+is\s+(?:now\s+)?(?:open|clear|unblocked|free)\b|\b(?:now\s+)?that\s+the\s+way\s+is\s+open\b/;
+const PASSAGE_FEATURE = /\b(?:tunnel|passage|corridor|hallway)\b/;
+const PASSAGE_TRAVEL =
+    /\b(?:down|along|into|through|head(?:s|ed|ing)?(?:\s+down|\s+along)?)\s+(?:the\s+)?(?:(?:\w+[-']?\w*\s+){0,5})?(?:tunnel|passage|corridor)\b|\b(?:tunnel|passage)\s+(?:to|leading)\s+(?:the\s+)?(?:north|south|east|west)\b/i;
+const PASSAGE_REVEALED =
+    /\breveal(?:s|ed)?\s+(?:a\s+)?(?:(?:hidden|secret|narrow)\s+)?(?:tunnel|passage)\b/i;
+const PASSAGE_DIR_HINT =
+    /\b(?:tunnel|passage)\b[^.\n]{0,48}\b(?:north|south|east|west)\b|\b(?:north|south|east|west)\b[^.\n]{0,48}\b(?:tunnel|passage)\b/i;
 const DOOR_CLOSED =
     /\b(?:slam(?:s|med)?|shut|sealed|barred|locked)\b|\bclosed\s+door\b/;
 
@@ -370,20 +378,36 @@ export function inferDoorStatesFromText(
     if (!anchor) return [];
     const lower = text.toLowerCase();
     const mentionsDoor = /\bdoor\b/.test(lower);
+    const mentionsPassage = PASSAGE_FEATURE.test(lower);
     const brokenOpen = DOOR_BROKEN_OPEN.test(lower);
     const passageOpen = PASSAGE_OPEN.test(lower);
-    if (!mentionsDoor && !passageOpen) return [];
+    const passageTravel = PASSAGE_TRAVEL.test(lower);
+    const passageRevealed = PASSAGE_REVEALED.test(lower);
+    const passageDirHint = PASSAGE_DIR_HINT.test(lower) && Boolean(parseMapDirection(text));
+    if (!mentionsDoor && !passageOpen && !mentionsPassage) return [];
 
     const openNormal =
         DOOR_OPEN_NORMAL.test(lower) && !DOOR_CLOSED.test(lower);
-    const open = brokenOpen || openNormal || passageOpen;
+    const open =
+        brokenOpen ||
+        openNormal ||
+        passageOpen ||
+        passageTravel ||
+        passageRevealed ||
+        passageDirHint ||
+        (mentionsPassage && hasMovementLanguage(lower));
     const closed =
         !brokenOpen &&
         !passageOpen &&
+        !passageTravel &&
+        !passageRevealed &&
+        !passageDirHint &&
         DOOR_CLOSED.test(lower);
     if (!open && !closed) return [];
 
-    const dir = inferTravelDirection(text);
+    const dir =
+        inferTravelDirection(text) ??
+        (PASSAGE_DIR_HINT.test(lower) ? parseMapDirection(text) : undefined);
     if (passageOpen && !dir && !mentionsDoor) return [];
 
     const states: NonNullable<MapUpdate['doorStates']> = [];

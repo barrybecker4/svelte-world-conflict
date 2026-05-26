@@ -79,6 +79,12 @@ const DIRECTIONAL_PASSAGE_PATTERN =
 const PASSAGE_IN_DIR_PATTERN =
     /\bpassage\s+in\s+the\s+(north|south|east|west|northern|southern|eastern|western)\b/gi;
 
+const TUNNEL_DIR_PATTERN =
+    /\b(?:down|along|into|through|head(?:s|ed|ing)?(?:\s+down|\s+along)?)\s+(?:the\s+)?(?:(?:\w+[-']?\w*\s+){0,5})?tunnel(?:\s+to\s+the\s+)?(north|south|east|west|northern|southern|eastern|western)\b/gi;
+
+const TUNNEL_TO_DIR_PATTERN =
+    /\btunnel\s+(?:to|leading)\s+the\s+(north|south|east|west|northern|southern|eastern|western)\b/gi;
+
 const HEAD_THROUGH_PASSAGE_PATTERN =
     /\b(?:head|walk|go|proceed|move)(?:s|ed|ing)?\s+through\s+(?:the\s+)?(?:(?:\w+\s+){0,5})?passage\b/gi;
 
@@ -92,6 +98,8 @@ const MOVEMENT_DIRECTION_HITS = [
     { pattern: PASS_THROUGH_DIR_PATTERN, weight: 10 },
     { pattern: TAKE_DIR_PASSAGE_PATTERN, weight: 10 },
     { pattern: PASSAGE_IN_DIR_PATTERN, weight: 10 },
+    { pattern: TUNNEL_DIR_PATTERN, weight: 10 },
+    { pattern: TUNNEL_TO_DIR_PATTERN, weight: 10 },
     { pattern: HEAD_THROUGH_PASSAGE_PATTERN, weight: 9 },
     { pattern: EXPLORE_DIR_PATTERN, weight: 9 },
     { pattern: TRAVEL_DIR_PATTERN, weight: 8 },
@@ -99,7 +107,7 @@ const MOVEMENT_DIRECTION_HITS = [
 ] as const;
 
 const MOVEMENT_VERB_PATTERN =
-    /\b(?:enter(?:s|ed|ing)?|reach(?:ing|es|ed)?|arrive(?:s|d)?|step(?:s|ped)?\s+into|pass(?:es|ed)?\s+(?:into|through)|head(?:s|ed|ing)?\s+(?:into|to|up|down|back|through)|descend(?:s|ed|ing)?|climb(?:s|ed|ing)?(?:\s+up|\s+down)?|walk(?:s|ed|ing)?\s+(?:into|through)|emerge(?:s|d)?|cross(?:es|ed)?\s+into|venture(?:s|d)?|proceed(?:s|ed|ing)?|make(?:s)?\s+(?:(?:her|his|their|your|my|our)\s+)?way|make your way|push(?:es|ed)?\s+(?:into|through)|return(?:s|ed)?\s+to|back\s+to|retreat(?:s|ed)?|mov(?:e|es|ed|ing)|travel(?:s|ed|ing)?|go(?:es|ne|ing)?|went|advance(?:d|s|ing)?|press(?:es|ed|ing)|take(?:s)?\s+(?:the\s+)?(?:[\w'-]+\s+){0,5}?(?:passage|corridor|tunnel|path|doorway)|lead(?:s|ing)?\s+(?:\w+\s+)?to|explore(?:s|d|ing)?|up\s+the\s+stairs?|down\s+the\s+stairs?)\b/i;
+    /\b(?:enter(?:s|ed|ing)?|reach(?:ing|es|ed)?|arrive(?:s|d)?|step(?:s|ped)?\s+into|pass(?:es|ed)?\s+(?:into|through)|head(?:s|ed|ing)?\s+(?:into|to|up|down|back|through)|descend(?:s|ed|ing)?|climb(?:s|ed|ing)?(?:\s+up|\s+down)?|walk(?:s|ed|ing)?\s+(?:into|through)|emerge(?:s|d)?|cross(?:es|ed)?\s+into|venture(?:s|d)?|proceed(?:s|ed|ing)?|make(?:s)?\s+(?:(?:her|his|their|your|my|our)\s+)?way|make your way|push(?:es|ed)?\s+(?:into|through)|return(?:s|ed)?\s+to|back\s+to|retreat(?:s|ed)?|mov(?:e|es|ed|ing)|travel(?:s|ed|ing)?|go(?:es|ne|ing)?|went|advance(?:d|s|ing)?|press(?:es|ed|ing)|take(?:s)?\s+(?:the\s+)?(?:[\w'-]+\s+){0,5}?(?:passage|corridor|tunnel|path|doorway)|lead(?:s|ing)?\s+(?:\w+\s+)?to|explore(?:s|d|ing)?|up\s+the\s+stairs?|down\s+the\s+stairs?|down\s+the\s+tunnel)\b/i;
 
 /** Cardinal from location label prefix (e.g. "East Hall", "North Passage"). */
 export function inferDirectionFromLabel(label: string): MapDirection | undefined {
