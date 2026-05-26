@@ -15,6 +15,12 @@ const sunlessScenario = {
     startingLevelId: 'ravine_approach'
 } as import('../types').Scenario;
 
+const cryptScenario = {
+    id: 'crypt-of-the-ember-king',
+    useBlueprintLevels: true,
+    startingLevelId: 'crypt_l1'
+} as import('../types').Scenario;
+
 function ravineGame(): GameRecord {
     const game: GameRecord = {
         gameId: 'resolve-move-test',
@@ -215,5 +221,25 @@ describe('resolvePlayerMovement', () => {
         const game = ravineGame();
         applyResolvedMove(game, 'go west');
         expect(game.dnd.explorationMap?.positions['0']).toBe('old-road');
+    });
+
+    it('returns to ember hollow when party asks to go back to the nearest town from the crypt', () => {
+        const game = ravineGame();
+        game.dnd.scenarioId = 'crypt-of-the-ember-king';
+        ensureCampaignLevelsState(game, cryptScenario, [0], 'a');
+        game.dnd.campaignLevels!.activeLevelId = 'crypt_l2';
+        ensureLevelGenerated(game, cryptScenario, 'crypt_l2', [0], undefined, 'a');
+        projectActiveBlueprintMap(game, [0], { '0': 'cult-altar' });
+
+        const result = applyResolvedMove(game, 'return to the nearest town');
+        expect(result.status).toBe('accepted');
+        if (result.status === 'accepted') {
+            expect(result.mapUpdate.levelTransition?.toLevelId).toBe('ember_hollow');
+            expect(result.mapUpdate.levelTransition?.toRoomId).toBe('village-square');
+        }
+        expect(game.dnd.campaignLevels?.activeLevelId).toBe('ember_hollow');
+        expect(game.dnd.explorationMap?.blueprintLevelId).toBe('ember_hollow');
+        expect(game.dnd.explorationMap?.positions['0']).toBe('village-square');
+        expect(game.dnd.explorationMap?.locations['cult-altar']).toBeUndefined();
     });
 });

@@ -308,12 +308,16 @@ export function findBlueprintLevelTransition(
     const lower = combinedText.toLowerCase();
 
     if (hasBlueprintTownIntent(lower)) {
-        const townDef = constraints.levels.find((l) => l.id === 'town_oakhurst');
+        const townDef = constraints.levels.find((l) => l.kind === 'town');
         if (townDef) {
-            const toRoomId = /\b(?:shrine|roadside)\b/i.test(lower)
-                ? 'shrine'
-                : townDef.startingRoomId;
-            return { toLevelId: 'town_oakhurst', toRoomId };
+            let toRoomId = townDef.startingRoomId;
+            if (/\b(?:shrine|roadside)\b/i.test(lower)) {
+                const shrine = constraints.requiredRooms.find(
+                    (r) => r.levelId === townDef.id && r.roomId === 'shrine'
+                );
+                if (shrine) toRoomId = shrine.roomId;
+            }
+            return { toLevelId: townDef.id, toRoomId };
         }
     }
 
