@@ -2,6 +2,7 @@ import type { BookkeepingDiff } from './bookkeeping';
 import type { CustomObjectiveInput } from '../scenario/objectiveProgress';
 import type { Scenario, ScenarioObjective, ScenarioObjectiveProgress } from '../types';
 import {
+    allScenarioObjectiveIds,
     isObjectiveRevealed,
     isValidObjectiveId,
     normalizeObjectiveProgress,
@@ -44,11 +45,23 @@ const STOP_WORDS = new Set([
 const OOC_OBJECTIVE_REQUEST =
     /\b(?:add|reveal|show|track|include|update|put)\b[^.\n]{0,120}\bobjectives?\b/i;
 
+const CHAT_LINE_PREFIX = /^\[[^\]]+\]\s*/;
+
+const GARBAGE_CUSTOM_OBJECTIVE =
+    /^\[[^\]]+\]\s|\/\s*ooc\]/i;
+
 function significantTerms(text: string): string[] {
     return text
         .toLowerCase()
         .split(/\W+/)
         .filter((word) => word.length >= 4 && !STOP_WORDS.has(word));
+}
+
+function saplingQuestBoost(text: string, objective: ScenarioObjective): number {
+    if (!objective.id.includes('sapling') || !/\bsapling\b/i.test(text)) return 0;
+    let boost = 8;
+    if (/\b(?:recover|retrieve|return|stolen|restore|balance)\b/i.test(text)) boost += 2;
+    return boost;
 }
 
 function objectiveMatchScore(text: string, objective: ScenarioObjective): number {
@@ -70,8 +83,63 @@ function objectiveMatchScore(text: string, objective: ScenarioObjective): number
         if (lower.includes(term)) descScore += 1;
     }
 
-    if (titleScore === 0) return descScore >= 5 ? descScore : 0;
-    return titleScore + descScore;
+    let score = 0;
+    if (titleScore === 0) {
+        score = descScore >= 5 ? descScore : 0;
+    } else {
+        score = titleScore + descScore;
+    }
+    return Math.max(score, saplingQuestBoost(lower, objective));
+}
+
+function stripChatPrefixes(text: string): string {
+    return text
+        .split('\n')
+        .map((line) => line.replace(CHAT_LINE_PREFIX, '').trim())
+        .filter(Boolean)
+        .join('\n');
+}
+
+function explicitHiddenObjectiveIdInText(
+    text: string,
+    scenario: Scenario,
+    progress: ScenarioObjectiveProgress
+): string | undefined {
+    for (const id of allScenarioObjectiveIds(scenario)) {
+        if (isObjectiveRevealed(progress, id)) continue;
+        if (text.includes(id)) return id;
+    }
+    return undefined;
+}
+
+function isGarbageCustomObjectiveTitle(title: string): boolean {
+    return GARBAGE_CUSTOM_OBJECTIVE.test(title.trim());
+}
+
+function filterGarbageCustomObjectives(
+    entries: CustomObjectiveInput[]
+): CustomObjectiveInput[] {
+    return entries.filter((entry) => !isGarbageCustomObjectiveTitle(entry.title));
+}
+
+function extractOocObjectiveSearchPhrases(playerTurns: string): string[] {
+    const stripped = stripChatPrefixes(playerTurns);
+    const phrases: string[] = [...extractQuotedObjectivePhrases(stripped)];
+
+    const saplingObjective = stripped.match(/\b(?:the\s+)?sapling\s+objective\b/i);
+    if (saplingObjective && !phrases.includes(saplingObjective[0])) {
+        phrases.push(saplingObjective[0]);
+    }
+
+    const saplingQuest = stripped.match(
+        /\b(?:recover|retrieve|return)\s+(?:the\s+)?(?:stolen\s+)?sapling\b/i
+    );
+    if (saplingQuest && !phrases.includes(saplingQuest[0])) {
+        phrases.push(saplingQuest[0]);
+    }
+
+    if (phrases.length > 0) return phrases;
+    return [stripped];
 }
 
 export function narrativeIntroducesObjective(
@@ -115,6 +183,9 @@ export function inferObjectiveRevealFromNarrative(
     if (!scenario) return undefined;
 
     const prog = normalizeObjectiveProgress(progress, scenario);
+    const explicit = explicitHiddenObjectiveIdInText(narrative, scenario, prog);
+    if (explicit) return explicit;
+
     const candidates: Array<{ id: string; score: number }> = [];
 
     if (
@@ -182,8 +253,13 @@ export function inferObjectiveUpdatesFromOocAsk(
     }
 
     const prog = normalizeObjectiveProgress(progress, scenario);
-    const phrases = extractQuotedObjectivePhrases(playerTurns);
-    const searchTexts = phrases.length > 0 ? phrases : [playerTurns];
+    const strippedTurns = stripChatPrefixes(playerTurns);
+    const explicit = explicitHiddenObjectiveIdInText(strippedTurns, scenario, prog);
+    if (explicit) {
+        return { objectiveRevealIds: [explicit], customObjectivesAdd: [] };
+    }
+
+    const searchTexts = extractOocObjectiveSearchPhrases(playerTurns);
 
     const objectiveRevealIds: string[] = [];
     const customObjectivesAdd: CustomObjectiveInput[] = [];
@@ -195,8 +271,8 @@ export function inferObjectiveUpdatesFromOocAsk(
             continue;
         }
 
-        const title = titleFromObjectivePhrase(text);
-        if (!title || title.length < 8) continue;
+        const title = titleFromObjectivePhrase(stripChatPrefixes(text));
+        if (!title || title.length < 8 || isGarbageCustomObjectiveTitle(title)) continue;
         const baseId = slugifyObjectiveText(title);
         const id = uniqueCustomObjectiveId(baseId, prog, scenario);
         if (
@@ -211,7 +287,7 @@ export function inferObjectiveUpdatesFromOocAsk(
     }
 
     if (objectiveRevealIds.length === 0 && customObjectivesAdd.length === 0) {
-        const fallback = bestMatchingHiddenObjective(playerTurns, scenario, prog);
+        const fallback = bestMatchingHiddenObjective(strippedTurns, scenario, prog);
         if (fallback) objectiveRevealIds.push(fallback.id);
     }
 
@@ -223,6 +299,29 @@ export interface ObjectiveRepairOptions {
     oocOnlyBeat?: boolean;
 }
 
+function validObjectiveRevealIds(
+    ids: string[],
+    scenario: Scenario | undefined
+): string[] {
+    if (!scenario) return [];
+    return ids.filter((id) => isValidObjectiveId(scenario, id));
+}
+
+export function diffIncludesObjectiveReveal(
+    diff: BookkeepingDiff,
+    scenario: Scenario
+): boolean {
+    const update = diff.objectiveUpdate;
+    if (!update) return false;
+    if (update.objectiveReveal && isValidObjectiveId(scenario, update.objectiveReveal)) {
+        return true;
+    }
+    if (validObjectiveRevealIds(update.objectiveRevealIds ?? [], scenario).length > 0) {
+        return true;
+    }
+    return filterGarbageCustomObjectives(update.customObjectivesAdd ?? []).length > 0;
+}
+
 export function repairMissingObjectiveReveal(
     diff: BookkeepingDiff,
     narrative: string,
@@ -232,13 +331,13 @@ export function repairMissingObjectiveReveal(
 ): BookkeepingDiff {
     const reveal = diff.objectiveUpdate?.objectiveReveal;
     const revealIds = diff.objectiveUpdate?.objectiveRevealIds ?? [];
-    const hasValidReveal =
-        (reveal && scenario && isValidObjectiveId(scenario, reveal)) || revealIds.length > 0;
-    const hasCustomAdds = (diff.objectiveUpdate?.customObjectivesAdd?.length ?? 0) > 0;
 
-    let objectiveReveal = reveal;
-    let objectiveRevealIds = [...revealIds];
-    let customObjectivesAdd = [...(diff.objectiveUpdate?.customObjectivesAdd ?? [])];
+    let objectiveReveal =
+        reveal && scenario && isValidObjectiveId(scenario, reveal) ? reveal : undefined;
+    let objectiveRevealIds = validObjectiveRevealIds(revealIds, scenario);
+    let customObjectivesAdd = filterGarbageCustomObjectives(
+        diff.objectiveUpdate?.customObjectivesAdd ?? []
+    );
 
     if (options?.oocOnlyBeat && options.playerTurns?.trim()) {
         const oocUpdates = inferObjectiveUpdatesFromOocAsk(
@@ -246,14 +345,17 @@ export function repairMissingObjectiveReveal(
             scenario,
             progress
         );
-        if (!hasValidReveal) {
-            objectiveRevealIds = [...new Set([...objectiveRevealIds, ...oocUpdates.objectiveRevealIds])];
+        const oocRevealIds = validObjectiveRevealIds(oocUpdates.objectiveRevealIds, scenario);
+        if (oocRevealIds.length > 0) {
+            objectiveRevealIds = [...new Set([...objectiveRevealIds, ...oocRevealIds])];
             if (!objectiveReveal && objectiveRevealIds.length === 1) {
                 objectiveReveal = objectiveRevealIds[0];
             }
+            customObjectivesAdd = filterGarbageCustomObjectives(customObjectivesAdd);
         }
-        if (!hasCustomAdds) {
-            customObjectivesAdd = [...customObjectivesAdd, ...oocUpdates.customObjectivesAdd];
+        const oocCustoms = filterGarbageCustomObjectives(oocUpdates.customObjectivesAdd);
+        if (oocRevealIds.length === 0 && oocCustoms.length > 0) {
+            customObjectivesAdd = [...customObjectivesAdd, ...oocCustoms];
         }
     }
 
@@ -264,11 +366,7 @@ export function repairMissingObjectiveReveal(
     ) {
         const inferred = inferObjectiveRevealFromNarrative(narrative, scenario, progress);
         if (inferred) objectiveReveal = inferred;
-    } else if (
-        objectiveReveal &&
-        scenario &&
-        !isValidObjectiveId(scenario, objectiveReveal)
-    ) {
+    } else if (reveal && !objectiveReveal) {
         const inferred = inferObjectiveRevealFromNarrative(narrative, scenario, progress);
         if (inferred) objectiveReveal = inferred;
     }

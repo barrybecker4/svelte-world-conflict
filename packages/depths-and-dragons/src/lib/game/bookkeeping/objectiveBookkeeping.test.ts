@@ -60,6 +60,68 @@ describe('objectiveBookkeeping', () => {
         expect(repaired.objectiveUpdate?.objectiveReveal).toBe('recover-sapling');
     });
 
+    it('detects Belak sapling briefing', () => {
+        const narrative =
+            'To undo the harm done, you must retrieve the sapling taken from the surface world. It holds the key to restoring the natural balance.';
+        expect(inferObjectiveRevealFromNarrative(narrative, scenario, createInitialObjectiveProgress())).toBe(
+            'recover-sapling'
+        );
+    });
+
+    it('OOC sapling ask reveals recover-sapling instead of a chat-line custom objective', () => {
+        const playerTurns =
+            '[Bar (Human Fighter, slot 0) / ooc] Can you add the sapling objective based on dialog with Belak?';
+        const updates = inferObjectiveUpdatesFromOocAsk(
+            playerTurns,
+            scenario,
+            createInitialObjectiveProgress()
+        );
+        expect(updates.objectiveRevealIds).toContain('recover-sapling');
+        expect(updates.customObjectivesAdd).toHaveLength(0);
+    });
+
+    it('repairs OOC beat when bookkeeping added a garbage custom objective', () => {
+        const playerTurns =
+            '[Bar (Human Fighter, slot 0) / ooc] Can you add the sapling objective based on dialog with Belak?';
+        const repaired = repairMissingObjectiveReveal(
+            {
+                deltas: [],
+                events: [],
+                objectiveUpdate: {
+                    customObjectivesAdd: [
+                        {
+                            id: 'bar-human-fighter-slot-0-ooc-can-you-add-the-sapling-objective',
+                            title: playerTurns,
+                            description: playerTurns
+                        }
+                    ]
+                }
+            },
+            'OOC: The PRIMARY objective is now "recover-sapling".',
+            scenario,
+            createInitialObjectiveProgress(),
+            { playerTurns, oocOnlyBeat: true }
+        );
+        expect(repaired.objectiveUpdate?.objectiveReveal).toBe('recover-sapling');
+        expect(repaired.objectiveUpdate?.customObjectivesAdd ?? []).toHaveLength(0);
+    });
+
+    it('repairs invalid objectiveRevealIds from bookkeeping diff', () => {
+        const narrative =
+            'Kaelith says your objective is to retrieve the sapling from the fungal grove deep in the citadel.';
+        const repaired = repairMissingObjectiveReveal(
+            {
+                deltas: [],
+                events: [],
+                objectiveUpdate: { objectiveRevealIds: ['Retrieve the sapling'] }
+            },
+            narrative,
+            scenario,
+            createInitialObjectiveProgress()
+        );
+        expect(repaired.objectiveUpdate?.objectiveReveal).toBe('recover-sapling');
+    });
+
     it('detects OOC objective requests', () => {
         expect(
             isOocObjectiveRequest(
