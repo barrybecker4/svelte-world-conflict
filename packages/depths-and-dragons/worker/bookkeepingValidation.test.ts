@@ -171,6 +171,46 @@ describe('validateBookkeepingDiff', () => {
         expect(warnings.some((w) => w.code === 'objective_introduced_no_reveal')).toBe(true);
     });
 
+    it('does not warn when repair fixes invalid objectiveRevealIds', () => {
+        const narrative =
+            'Kaelith says your objective is to retrieve the sapling from the fungal grove deep in the citadel.';
+        const ctx = {
+            scenario: {
+                id: 'sunless-citadel',
+                title: 'The Sunless Citadel',
+                systemPromptIntro: '',
+                openingNarration: '',
+                suggestedClasses: [],
+                primaryObjective: {
+                    id: 'recover-sapling',
+                    title: 'Recover the stolen sapling',
+                    description: 'Recover the sapling from the citadel.'
+                },
+                subquestObjectives: [],
+                outcomes: { success: '', failure: '' },
+                failureConditions: []
+            },
+            objectiveProgress: {
+                primaryComplete: false,
+                subquestsComplete: [],
+                revealedObjectiveIds: []
+            }
+        };
+        const repaired = repairMissingObjectiveReveal(
+            {
+                deltas: [],
+                events: [],
+                objectiveUpdate: { objectiveRevealIds: ['Retrieve the sapling'] }
+            },
+            narrative,
+            ctx.scenario,
+            ctx.objectiveProgress
+        );
+        const warnings = validateBookkeepingDiff(narrative, repaired, ctx);
+        expect(repaired.objectiveUpdate?.objectiveReveal).toBe('recover-sapling');
+        expect(warnings.some((w) => w.code === 'objective_introduced_no_reveal')).toBe(false);
+    });
+
     it('does not warn when repaired diff includes objectiveReveal', () => {
         const narrative =
             'Aria explains the party must retrieve the stolen sapling and return it to the grove above.';

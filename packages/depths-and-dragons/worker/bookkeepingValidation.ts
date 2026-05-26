@@ -1,6 +1,9 @@
 import type { BookkeepingDiff } from '../src/lib/game/bookkeeping/bookkeeping';
 import { narrativeDescribesAnyPcLeveledCast } from '../src/lib/game/bookkeeping/spellSlotBookkeeping';
-import { narrativeLikelyIntroducesHiddenObjective } from '../src/lib/game/bookkeeping/objectiveBookkeeping';
+import {
+    diffIncludesObjectiveReveal,
+    narrativeLikelyIntroducesHiddenObjective
+} from '../src/lib/game/bookkeeping/objectiveBookkeeping';
 import {
     hasMovementLanguage,
     inferDirectionFromLabel,
@@ -128,7 +131,7 @@ export function validateBookkeepingDiff(
 
     if (
         ctx.scenario &&
-        !diff.objectiveUpdate?.objectiveReveal &&
+        !diffIncludesObjectiveReveal(diff, ctx.scenario) &&
         narrativeLikelyIntroducesHiddenObjective(narrative, ctx.scenario, ctx.objectiveProgress)
     ) {
         warnings.push({
