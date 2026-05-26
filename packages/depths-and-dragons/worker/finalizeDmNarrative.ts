@@ -1,7 +1,6 @@
 import type { CharacterSheet, ChatMessage } from '../src/lib/game/types';
-import { stripCombatStatusBlock } from '../src/lib/game/display/stripCombatStatus';
+import { sanitizeDmNarrationForPlayers } from '../src/lib/game/display/sanitizeDmNarrationForPlayers';
 import { stripPcDialogueFromNarrative } from '../src/lib/game/display/stripPcDialogue';
-import { stripLeakedScenePromptForDisplay } from '../src/lib/game/display/stripLeakedScenePrompt';
 import {
     extractNarrationAfterPromptEcho,
     stripLeakedPlayerTurnBlock
@@ -22,9 +21,7 @@ function postProcessNarrative(
 ): string {
     const stripped = stripLeakedPlayerTurnBlock(text, options.userBatch, options.sheets);
     const withoutPcDialogue = stripPcDialogueFromNarrative(stripped, options.sheets, options.presentSlots);
-    return stripLeakedScenePromptForDisplay(
-        stripCombatStatusBlock(trimRepetitiveNarrative(withoutPcDialogue))
-    );
+    return sanitizeDmNarrationForPlayers(trimRepetitiveNarrative(withoutPcDialogue));
 }
 
 function looksLikePromptOnlyEcho(text: string): boolean {

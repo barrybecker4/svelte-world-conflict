@@ -110,6 +110,22 @@ Kobold 1: HP 5/5`;
         ).toBe('Kobolds scuttle from the shadows.');
     });
 
+    it('strips internal combat markers and SERVER ROLL lines from narration', () => {
+        const raw = `Fifi hesitates at the shore. <BEGIN COMBAT> Enemies: * 1x Giant Centipede
+SERVER ROLL: 14
+Fifi senses movement beneath the lilies.`;
+        expect(
+            finalizeDmNarrative(raw, {
+                userBatch: [],
+                sheets,
+                presentSlots: [1],
+                recentPlayerSlots: [1]
+            })
+        ).toBe(`Fifi hesitates at the shore.
+
+Fifi senses movement beneath the lilies.`);
+    });
+
     it('strips invented PC dialogue from narration', () => {
         const userBatch: ChatMessage[] = [];
         const barrySheet: CharacterSheet = {
