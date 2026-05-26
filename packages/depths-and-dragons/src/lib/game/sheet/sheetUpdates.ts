@@ -20,9 +20,9 @@ import { applyObjectiveUpdate, ensureObjectiveProgress } from '../scenario/objec
 import {
     applyBlueprintMapUpdate,
     hasBlueprintMapUpdateContent,
+    hasBlueprintNonMovementMapContent,
     rejectUnknownDiscoverInBlueprintMode
 } from '../level/applyBlueprintMapUpdate';
-import { inferLevelTransitionFromPlayerText } from '../map/explorationMapFormat';
 import { inferTravelDirection } from '../map/mapDirections';
 import {
     hasBlueprintAscendIntent,
@@ -171,6 +171,8 @@ export interface ApplyBookkeepingOptions {
     oocOnlyBeat?: boolean;
     /** Pre-validated player movement from resolvePlayerMovement */
     validatedMovement?: import('../level/resolvePlayerMovement').PlayerMovementResolution;
+    /** Set when applyValidatedPlayerMovement already ran earlier in the DM turn */
+    movementAlreadyApplied?: boolean;
 }
 
 function shouldRejectBookkeepingLevelTransition(
@@ -213,47 +215,6 @@ function mergeValidatedMovementMapUpdate(
     };
 }
 
-function applyInferredLevelTransition(
-    game: GameRecord,
-    mapUpdate: MapUpdate | undefined,
-    threadId: string,
-    playerTurns: string | undefined
-): MapUpdate | undefined {
-    if (!playerTurns?.trim() || !isBlueprintMode(game) || !game.dnd.explorationMap) {
-        return mapUpdate;
-    }
-    const slots = slotsWitnessingThread(game, threadId);
-    const anchorSlot = slots[0];
-    if (anchorSlot == null) return mapUpdate;
-    const fromRoomId = game.dnd.explorationMap.positions[String(anchorSlot)];
-    if (!fromRoomId) return mapUpdate;
-
-    const transition = inferLevelTransitionFromPlayerText(game, fromRoomId, playerTurns);
-    if (!transition) return mapUpdate;
-
-    if (
-        mapUpdate?.levelTransition?.toLevelId === transition.toLevelId &&
-        mapUpdate.levelTransition.toRoomId === transition.toRoomId
-    ) {
-        return mapUpdate;
-    }
-
-    const move = slots.map((slot) => ({
-        slot: String(slot),
-        locationId: transition.toRoomId
-    }));
-    return {
-        ...mapUpdate,
-        reveal: [{ roomId: transition.toRoomId }, ...(mapUpdate?.reveal ?? [])],
-        move,
-        levelTransition: {
-            fromRoomId,
-            toLevelId: transition.toLevelId,
-            toRoomId: transition.toRoomId
-        }
-    };
-}
-
 function resolveMapUpdateForBookkeeping(
     game: GameRecord,
     diff: BookkeepingDiff,
@@ -265,6 +226,13 @@ function resolveMapUpdateForBookkeeping(
     if (!game.dnd.explorationMap) return diff.mapUpdate;
 
     const validated = options?.validatedMovement;
+
+    if (isBlueprintMode(game)) {
+        let mapUpdate = stripMovementFromMapUpdate(diff.mapUpdate);
+        mapUpdate = rejectUnknownDiscoverInBlueprintMode(game, mapUpdate);
+        return mapUpdate;
+    }
+
     let mapUpdate: MapUpdate | undefined;
 
     if (validated?.status === 'accepted') {
@@ -276,15 +244,6 @@ function resolveMapUpdateForBookkeeping(
         if (options?.playerTurns?.trim() || narrative?.trim()) {
             mapUpdate = stripMovementFromMapUpdate(mapUpdate);
         }
-    }
-
-    if (isBlueprintMode(game)) {
-        if (validated?.status === 'none' || validated === undefined || narrative?.trim() || options?.playerTurns?.trim()) {
-            mapUpdate = rejectUnknownDiscoverInBlueprintMode(game, mapUpdate);
-        }
-        mapUpdate = applyInferredLevelTransition(game, mapUpdate, threadId, options?.playerTurns);
-    } else if (validated?.status === 'none' && (narrative?.trim() || options?.playerTurns?.trim())) {
-        mapUpdate = stripMovementFromMapUpdate(mapUpdate);
     }
 
     if (shouldRejectBookkeepingLevelTransition(options?.playerTurns, mapUpdate, validated)) {
@@ -367,6 +326,21 @@ export function applyBookkeepingDiff(
         ensureExplorationMap(game, scenario?.startingLocation);
     }
     if (game.dnd.explorationMap) {
+        const witnessingSlots = slotsWitnessingThread(game, threadId);
+        const sceneText = [options?.playerTurns, options?.narrative].filter(Boolean).join('\n');
+
+        if (
+            options?.validatedMovement?.status === 'accepted' &&
+            !options?.movementAlreadyApplied
+        ) {
+            applyValidatedPlayerMovement(
+                game,
+                options.validatedMovement,
+                witnessingSlots,
+                sceneText
+            );
+        }
+
         const mapUpdate = resolveMapUpdateForBookkeeping(
             game,
             diff,
@@ -374,12 +348,19 @@ export function applyBookkeepingDiff(
             threadId,
             options
         );
-        const witnessingSlots = slotsWitnessingThread(game, threadId);
-        const sceneText = [options?.playerTurns, options?.narrative].filter(Boolean).join('\n');
-        if (isBlueprintMode(game) && hasBlueprintMapUpdateContent(mapUpdate)) {
-            applyBlueprintMapUpdate(game, mapUpdate!, witnessingSlots.map(String), sceneText);
+
+        if (isBlueprintMode(game)) {
+            if (mapUpdate && hasBlueprintNonMovementMapContent(mapUpdate)) {
+                applyBlueprintMapUpdate(game, mapUpdate, witnessingSlots.map(String), sceneText);
+            }
         } else if (hasMapUpdateContent(mapUpdate)) {
-            applyMapUpdate(game.dnd.explorationMap, mapUpdate!, witnessingSlots, sceneText);
+            const toApply =
+                options?.validatedMovement?.status === 'accepted'
+                    ? stripMovementFromMapUpdate(mapUpdate)
+                    : mapUpdate;
+            if (hasMapUpdateContent(toApply)) {
+                applyMapUpdate(game.dnd.explorationMap, toApply!, witnessingSlots, sceneText);
+            }
         }
     }
     if (scenario) {

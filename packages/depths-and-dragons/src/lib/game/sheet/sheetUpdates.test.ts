@@ -275,7 +275,7 @@ describe('applyBookkeepingDiff blueprint mode', () => {
         expect(game.dnd.explorationMap?.exploredBySlot['0']).toContain('old-road');
     });
 
-    it('reveals known rooms instead of discovering new ones', () => {
+    it('does not apply movement from bookkeeping alone in blueprint mode', () => {
         const game = minimalGame();
         const scenario = {
             id: 'sunless-citadel',
@@ -292,8 +292,8 @@ describe('applyBookkeepingDiff blueprint mode', () => {
             }
         });
         applyBookkeepingDiff(game, diff!, Date.now(), 'main');
-        expect(game.dnd.explorationMap?.exploredBySlot['0']).toContain('twisted-grove');
-        expect(game.dnd.explorationMap?.positions['0']).toBe('twisted-grove');
+        expect(game.dnd.explorationMap?.exploredBySlot['0']).not.toContain('twisted-grove');
+        expect(game.dnd.explorationMap?.positions['0']).toBe('ravine-stairs');
     });
 
     it('rejects unknown discover ids in blueprint mode', () => {

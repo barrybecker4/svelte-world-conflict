@@ -13,6 +13,11 @@ import {
     resolveStartingLevelId,
     transitionsFromLevel
 } from './levelConstraints';
+import {
+    hasStaticMapBank,
+    loadStaticBlueprint,
+    selectVariantId
+} from './mapBank';
 import { generateProceduralBlueprint } from './proceduralBlueprint';
 import {
     mergeBlueprintWithConstraints,
@@ -25,6 +30,53 @@ import {
 } from './blueprintToMap';
 import { campaignLevelSeed } from './levelSeed';
 import type { LevelBlueprintLlmOutput } from './levelBlueprintSchema';
+
+interface ResolvedBlueprint {
+    blueprint: LevelBlueprint;
+    variantId?: string;
+}
+
+function resolveBlueprintForLevel(
+    game: GameRecord,
+    scenario: Scenario,
+    levelId: string,
+    prebuiltBlueprint?: LevelBlueprint | LevelBlueprintLlmOutput
+): ResolvedBlueprint {
+    const constraints = requireLevelConstraints(scenario.id);
+    const seed = campaignLevelSeed(game.gameId, levelId);
+    const now = Date.now();
+
+    if (prebuiltBlueprint && 'levelId' in prebuiltBlueprint) {
+        return {
+            blueprint: prebuiltBlueprint,
+            variantId: prebuiltBlueprint.variantId
+        };
+    }
+
+    if (prebuiltBlueprint) {
+        const blueprint = mergeBlueprintWithConstraints(
+            prebuiltBlueprint,
+            constraints,
+            levelId,
+            seed,
+            now
+        );
+        const validation = validateBlueprintAgainstConstraints(blueprint, constraints);
+        if (validation.ok) {
+            return { blueprint };
+        }
+    }
+
+    if (hasStaticMapBank(scenario.id)) {
+        const variantId = selectVariantId(game.gameId, levelId, scenario.id);
+        const blueprint = loadStaticBlueprint(scenario.id, levelId, variantId);
+        return { blueprint, variantId };
+    }
+
+    return {
+        blueprint: generateProceduralBlueprint(constraints, levelId, game.gameId, now)
+    };
+}
 
 export function scenarioUsesBlueprintLevels(scenario: Scenario | undefined): boolean {
     if (!scenario?.useBlueprintLevels) return false;
@@ -46,7 +98,11 @@ export function ensureCampaignLevelsState(
         scenario.startingLevelId
     );
     const levelDef = levelDefinitionFor(constraints, startingLevelId);
-    const blueprint = generateProceduralBlueprint(constraints, startingLevelId, game.gameId);
+    const { blueprint, variantId } = resolveBlueprintForLevel(
+        game,
+        scenario,
+        startingLevelId
+    );
     const revealState = createInitialRevealState(
         levelDef.startingRoomId,
         memberSlots,
@@ -56,7 +112,7 @@ export function ensureCampaignLevelsState(
         activeLevelId: startingLevelId,
         mode: 'blueprint',
         levelsById: {
-            [startingLevelId]: { blueprint, revealState }
+            [startingLevelId]: { blueprint, revealState, variantId }
         }
     };
     game.dnd.campaignLevels = campaignLevels;
@@ -92,21 +148,12 @@ export function ensureLevelGenerated(
     const existing = levels.levelsById[levelId];
     if (existing) return existing;
 
-    const seed = campaignLevelSeed(game.gameId, levelId);
-    const now = Date.now();
-    let blueprint: LevelBlueprint;
-
-    if (prebuiltBlueprint && 'levelId' in prebuiltBlueprint) {
-        blueprint = prebuiltBlueprint;
-    } else if (prebuiltBlueprint) {
-        blueprint = mergeBlueprintWithConstraints(prebuiltBlueprint, constraints, levelId, seed, now);
-        const validation = validateBlueprintAgainstConstraints(blueprint, constraints);
-        if (!validation.ok) {
-            blueprint = generateProceduralBlueprint(constraints, levelId, game.gameId, now);
-        }
-    } else {
-        blueprint = generateProceduralBlueprint(constraints, levelId, game.gameId, now);
-    }
+    const { blueprint, variantId } = resolveBlueprintForLevel(
+        game,
+        scenario,
+        levelId,
+        prebuiltBlueprint
+    );
 
     const levelDef = levelDefinitionFor(constraints, levelId);
     const revealState = createInitialRevealState(
@@ -114,7 +161,7 @@ export function ensureLevelGenerated(
         memberSlots,
         blueprint.entities
     );
-    const levelState: CampaignLevelState = { blueprint, revealState };
+    const levelState: CampaignLevelState = { blueprint, revealState, variantId };
     levels.levelsById[levelId] = levelState;
     return levelState;
 }

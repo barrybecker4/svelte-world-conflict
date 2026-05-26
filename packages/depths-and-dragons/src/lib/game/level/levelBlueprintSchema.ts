@@ -44,6 +44,8 @@ export const levelBlueprintSchema = z.object({
     levelId: z.string(),
     generatedAt: z.number(),
     seed: z.string(),
+    variantId: z.string().optional(),
+    mapVersion: z.number().optional(),
     rooms: z.array(blueprintRoomSchema).min(1),
     connections: z.array(blueprintConnectionSchema),
     entities: z.array(blueprintEntitySchema)
