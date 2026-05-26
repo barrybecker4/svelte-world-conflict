@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+    applyDeterministicObjectiveReveal,
     inferObjectiveRevealFromNarrative,
+    inferObjectiveRevealFromTurnContext,
     inferObjectiveUpdatesFromOocAsk,
     isOocObjectiveRequest,
     narrativeIntroducesObjective,
@@ -8,6 +10,7 @@ import {
 } from './objectiveBookkeeping';
 import { applyObjectiveUpdate, createInitialObjectiveProgress } from '../scenario/objectiveProgress';
 import { getScenarioById } from '../scenario/scenarios';
+import type { GameRecord } from '../types';
 
 describe('objectiveBookkeeping', () => {
     const scenario = getScenarioById('sunless-citadel')!;
@@ -80,9 +83,58 @@ describe('objectiveBookkeeping', () => {
         expect(updates.customObjectivesAdd).toHaveLength(0);
     });
 
+    it('reveals recover-sapling from bard + player sapling turn context', () => {
+        const priorContext =
+            'The bard says retrieving the sapling from the Sunless Citadel could restore balance to the land.';
+        const playerTurns =
+            '[Bari / speech] I heard there is a sapling in the depths that once brought to the surface would restore balance';
+        const narrative =
+            'The bard agrees that bringing the legendary sapling back to the surface could help restore balance.';
+        expect(
+            inferObjectiveRevealFromTurnContext(narrative, scenario, createInitialObjectiveProgress(), {
+                playerTurns,
+                priorContext
+            })
+        ).toBe('recover-sapling');
+    });
+
+    it('OOC add objective given dialog uses recent chat not a custom chat-line title', () => {
+        const priorContext =
+            'Bari heard about the sapling in the Sunless Citadel that would restore balance.';
+        const playerTurns = '[Bari / ooc] add objective given dialog';
+        const updates = inferObjectiveUpdatesFromOocAsk(
+            playerTurns,
+            scenario,
+            createInitialObjectiveProgress(),
+            priorContext
+        );
+        expect(updates.objectiveRevealIds).toContain('recover-sapling');
+        expect(updates.customObjectivesAdd).toHaveLength(0);
+    });
+
+    it('applyDeterministicObjectiveReveal mutates game state', () => {
+        const game = {
+            dnd: {
+                scenarioId: 'sunless-citadel',
+                objectiveProgress: createInitialObjectiveProgress(),
+                sheets: {},
+                chatTail: []
+            }
+        } as unknown as GameRecord;
+        const id = applyDeterministicObjectiveReveal(game, scenario, {
+            narrative: 'You must retrieve the sapling from the citadel depths.',
+            playerTurns: '',
+            priorContext: ''
+        });
+        expect(id).toBe('recover-sapling');
+        expect(game.dnd.objectiveProgress?.revealedObjectiveIds).toContain('recover-sapling');
+    });
+
     it('repairs OOC beat when bookkeeping added a garbage custom objective', () => {
         const playerTurns =
             '[Bar (Human Fighter, slot 0) / ooc] Can you add the sapling objective based on dialog with Belak?';
+        const priorContext =
+            'Kaelith said you must retrieve the sapling from the fungal grove.';
         const repaired = repairMissingObjectiveReveal(
             {
                 deltas: [],
@@ -100,7 +152,7 @@ describe('objectiveBookkeeping', () => {
             'OOC: The PRIMARY objective is now "recover-sapling".',
             scenario,
             createInitialObjectiveProgress(),
-            { playerTurns, oocOnlyBeat: true }
+            { playerTurns, oocOnlyBeat: true, priorContext }
         );
         expect(repaired.objectiveUpdate?.objectiveReveal).toBe('recover-sapling');
         expect(repaired.objectiveUpdate?.customObjectivesAdd ?? []).toHaveLength(0);
