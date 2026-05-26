@@ -17,6 +17,16 @@ This work includes material from the System Reference Document 5.2 ("SRD 5.2") b
 
 You are free to share and adapt the SRD with attribution.
 
+## Map tileset
+
+Exploration map tiles in `static/maps/parchment-tileset.webp` are **procedurally generated** in-repo (SVG composed via `scripts/generate-parchment-tileset.ts`). They are inspired by hand-drawn dungeon map aesthetics (e.g. Dyson Logos) but are not copies of any third-party artwork.
+
+Regenerate after editing `scripts/lib/parchmentTileSvgs.ts`:
+
+```bash
+npm run generate:map-tileset -w depths-and-dragons
+```
+
 ## Software
 
 - Game software: GNU Affero General Public License v3.0 (AGPL-3.0-only) — see repository `LICENSE`

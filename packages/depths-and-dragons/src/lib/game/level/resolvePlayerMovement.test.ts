@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { ChatMessage, GameRecord } from '../types';
 import { applyBookkeepingDiff } from '../sheet/sheetUpdates';
-import { ensureCampaignLevelsState, ensureLevelGenerated, projectActiveBlueprintMap } from './levelState';
+import {
+    ensureCampaignLevelsState,
+    ensureLevelGenerated,
+    projectActiveBlueprintMap,
+    switchActiveLevel
+} from './levelState';
 import { resolvePlayerMovement } from './resolvePlayerMovement';
 
 const sunlessScenario = {
@@ -52,6 +57,12 @@ function ravineGame(): GameRecord {
     };
     ensureCampaignLevelsState(game, sunlessScenario, [0]);
     game.dnd.explorationMap!.positions['0'] = 'ravine-stairs';
+    return game;
+}
+
+function townShrineGame(): GameRecord {
+    const game = ravineGame();
+    switchActiveLevel(game, sunlessScenario, 'town_oakhurst', [0], 'shrine');
     return game;
 }
 
@@ -153,6 +164,21 @@ describe('resolvePlayerMovement', () => {
         if (result.status === 'rejected') {
             expect(result.reason).toBe('level_edge');
         }
+    });
+
+    it('exits town to ravine when taking the road transition from shrine', () => {
+        const game = townShrineGame();
+        const result = applyResolvedMove(game, 'take road to the ravine');
+        expect(result.status).toBe('accepted');
+        if (result.status === 'accepted') {
+            expect(result.mapUpdate.levelTransition?.toLevelId).toBe('ravine_approach');
+            expect(result.mapUpdate.levelTransition?.toRoomId).toBe('old-road');
+        }
+        expect(game.dnd.campaignLevels?.activeLevelId).toBe('ravine_approach');
+        expect(game.dnd.explorationMap?.blueprintLevelId).toBe('ravine_approach');
+        expect(game.dnd.explorationMap?.positions['0']).toBe('old-road');
+        expect(game.dnd.explorationMap?.locations['old-road']).toBeDefined();
+        expect(game.dnd.explorationMap?.locations['market-square']).toBeUndefined();
     });
 
     it('does not move when player batch has no travel intent', () => {

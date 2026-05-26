@@ -9,7 +9,10 @@ import {
     type MapDirection
 } from '../map/mapDirections';
 import { inferMovingWitnessSlots } from '../map/inferMapUpdate';
-import { hintForBlockedDirectionFromRoom } from '../map/explorationMapFormat';
+import {
+    hintForBlockedDirectionFromRoom,
+    matchLevelTransitionFromPlayerText
+} from '../map/explorationMapFormat';
 import {
     findDestinationRoomInText,
     firstStepTowardDestination,
@@ -34,6 +37,7 @@ import {
     hasBlueprintAscendIntent,
     hasBlueprintDescendIntent,
     hasBlueprintTownIntent,
+    hasBlueprintTravelIntent,
     isBlueprintMode
 } from './levelState';
 
@@ -829,7 +833,7 @@ function resolveFreeformMovement(
 
 export function resolvePlayerMovement(input: ResolvePlayerMovementInput): PlayerMovementResolution {
     const playerText = playerMovementText(input.playerMessages);
-    if (!playerText.trim() || !hasMovementLanguage(playerText)) {
+    if (!playerText.trim()) {
         return { status: 'none' };
     }
 
@@ -850,7 +854,37 @@ export function resolvePlayerMovement(input: ResolvePlayerMovementInput): Player
     }
 
     if (isBlueprintMode(input.game)) {
+        const transitionExit = matchLevelTransitionFromPlayerText(
+            input.game,
+            fromRoomId,
+            playerText
+        );
+        if (transitionExit) {
+            return {
+                status: 'accepted',
+                mapUpdate: buildAcceptedUpdate(
+                    fromRoomId,
+                    transitionExit.toRoomId,
+                    movingSlots,
+                    {
+                        fromRoomId,
+                        toLevelId: transitionExit.toLevelId,
+                        toRoomId: transitionExit.toRoomId
+                    }
+                ),
+                fromRoomId,
+                toRoomId: transitionExit.toRoomId,
+                movingSlots
+            };
+        }
+        if (!hasMovementLanguage(playerText) && !hasBlueprintTravelIntent(playerText)) {
+            return { status: 'none' };
+        }
         return resolveBlueprintMovement(input.game, playerText, movingSlots, fromRoomId);
+    }
+
+    if (!hasMovementLanguage(playerText)) {
+        return { status: 'none' };
     }
     return resolveFreeformMovement(input.game, playerText, movingSlots, fromRoomId);
 }

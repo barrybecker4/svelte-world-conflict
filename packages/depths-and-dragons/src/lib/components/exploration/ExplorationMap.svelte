@@ -21,6 +21,10 @@
         TILE_PX
     } from '$lib/game/map/mapTileRender';
     import {
+        loadParchmentTileset,
+        type ParchmentTileset
+    } from '$lib/game/map/parchmentTileset';
+    import {
         computeFitScale,
         computeMapViewportTransform,
         screenToTileCoords
@@ -62,6 +66,7 @@
     let dragStart = $state<{ x: number; y: number; panX: number; panY: number } | null>(null);
     let canvasEl: HTMLCanvasElement | undefined = $state();
     let mapContainerEl: HTMLDivElement | undefined = $state();
+    let parchmentTileset = $state<ParchmentTileset | null>(null);
     let hoverTip = $state<string | null>(null);
     let tipX = $state(0);
     let tipY = $state(0);
@@ -206,7 +211,8 @@
         grid: NonNullable<typeof map>['grid']
     ): void {
         if (!grid) return;
-        paintTileMap(ctx, grid, v.visibleTiles, tileBounds, TILE_PX, 0, 0);
+        const ts = parchmentTileset;
+        paintTileMap(ctx, grid, v.visibleTiles, tileBounds, TILE_PX, 0, 0, ts);
         paintRegionAppearanceOverlays(
             ctx,
             grid,
@@ -216,11 +222,12 @@
             v.regionAppearance,
             TILE_PX,
             0,
-            0
+            0,
+            ts
         );
         const spreadMarkers = spreadPlayerMarkersByLocation(v.playerTilePositions, v.positions);
-        paintDoorMarkers(ctx, v.doorMarkers, tileBounds, TILE_PX, 0, 0);
-        paintLandmarkMarkers(ctx, v.landmarkMarkers, tileBounds, TILE_PX, 0, 0);
+        paintDoorMarkers(ctx, v.doorMarkers, tileBounds, TILE_PX, 0, 0, ts);
+        paintLandmarkMarkers(ctx, v.landmarkMarkers, tileBounds, TILE_PX, 0, 0, ts);
         paintEntityMarkers(ctx, v.entityMarkers, tileBounds, TILE_PX, 0, 0);
         paintCreatureMarkers(ctx, v.creatureMarkers, tileBounds, TILE_PX, 0, 0);
         paintPlayerMarkers(ctx, spreadMarkers, tileBounds, TILE_PX, 0, 0);
@@ -261,6 +268,20 @@
     });
 
     $effect(() => {
+        if (typeof window === 'undefined') return;
+        let cancelled = false;
+        loadParchmentTileset().then((ts) => {
+            if (!cancelled) {
+                parchmentTileset = ts;
+                drawMap();
+            }
+        });
+        return () => {
+            cancelled = true;
+        };
+    });
+
+    $effect(() => {
         map;
         view;
         tileBounds;
@@ -268,6 +289,7 @@
         panX;
         panY;
         canvasEl;
+        parchmentTileset;
         drawMap();
     });
 
@@ -351,7 +373,7 @@
                     : ''}"
                 style:aspect-ratio={displayAspect}
                 role="img"
-                aria-label="Exploration map"
+                aria-label="Exploration map — hover a room for its name"
                 onwheel={onWheel}
                 onpointerdown={onPointerDown}
                 onpointermove={onPointerMove}
