@@ -210,7 +210,6 @@
                                         (gold line through the band; tighter band → lower S).
                                     {:else}
                                         <span class="verdict-no">Answer misses your range</span>
-                                        (outside penalty adds 20× each order of magnitude beyond the band, plus band width).
                                     {/if}
                                 </p>
                             {/if}
