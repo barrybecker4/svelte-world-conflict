@@ -42,6 +42,17 @@ import {
 import { filterBookkeepingPartyRegroup } from '../src/lib/game/bookkeeping/partyRegroupBookkeeping';
 import { repairMissingObjectiveReveal } from '../src/lib/game/bookkeeping/objectiveBookkeeping';
 import { repairMissingSheetDeltas } from '../src/lib/game/bookkeeping/sheetBookkeeping';
+import {
+    countStrippedXpDeltas,
+    filterBookkeepingXp
+} from '../src/lib/game/bookkeeping/filterBookkeepingXp';
+import {
+    appendXpAwardEvent,
+    applyXpAndLevelUps,
+    captureAwardSnapshot,
+    computeAutoXpAwards
+} from '../src/lib/game/sheet/autoXpAward';
+import { appendLevelUpNarrative } from '../src/lib/game/sheet/levelUpNarrative';
 import { bumpLastUpdateAt } from '../src/lib/game/gameVersion';
 import {
     applyBookkeepingDiff,
@@ -859,12 +870,52 @@ export class DndSessionDO {
                     };
                 }
             }
-            applyBookkeepingDiff(game, appliedDiff, Date.now(), threadId, {
+            const awardSnapshot = captureAwardSnapshot(game);
+            const xpFilteredDiff = filterBookkeepingXp(appliedDiff, { oocOnlyBeat });
+            const xpStripped = countStrippedXpDeltas(appliedDiff, xpFilteredDiff);
+            if (xpStripped > 0) {
+                dndWarn(gameId, 'xp_deltas_stripped', { removed: xpStripped, threadId });
+            }
+            appliedDiff = xpFilteredDiff;
+            const bookkeepingNow = Date.now();
+            applyBookkeepingDiff(game, appliedDiff, bookkeepingNow, threadId, {
                 narrative,
                 playerTurns,
                 oocOnlyBeat,
                 validatedMovement
             });
+            if (!oocOnlyBeat) {
+                const autoAwards = computeAutoXpAwards(game, awardSnapshot, {
+                    threadId,
+                    diff: appliedDiff,
+                    scenario
+                });
+                const { levelUps, awardedKeys, totalXpBySheet } = applyXpAndLevelUps(
+                    game,
+                    autoAwards
+                );
+                if (awardedKeys.length > 0) {
+                    dndLog(gameId, 'auto_xp_awarded', {
+                        keys: awardedKeys,
+                        perSheet: totalXpBySheet,
+                        threadId
+                    });
+                    appendXpAwardEvent(game, autoAwards, bookkeepingNow, threadId);
+                }
+                const levelUpMsg = appendLevelUpNarrative(game, threadId, levelUps);
+                if (levelUpMsg) {
+                    this.broadcastToThread(
+                        gameId,
+                        threadId,
+                        { type: 'dmNarrativeEnd', message: levelUpMsg },
+                        game
+                    );
+                    dndLog(gameId, 'level_up_narrative', {
+                        count: levelUps.length,
+                        threadId
+                    });
+                }
+            }
             dndLog(gameId, 'bookkeeping_done', {
                 ms: Date.now() - bookkeepingStarted,
                 deltas: filteredDiff.deltas.length,
