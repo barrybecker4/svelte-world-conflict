@@ -154,7 +154,6 @@ export function validateVariantSetForLevel(
 }
 
 export function validateVariantSet(
-    scenarioId: string,
     constraints: ScenarioLevelConstraints,
     levels: Record<string, Record<string, LevelBlueprint>>
 ): { ok: true } | { ok: false; issues: VariantSetIssue[] } {

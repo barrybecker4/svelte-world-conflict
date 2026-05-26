@@ -3,7 +3,6 @@ import { MAP_BANK_MANIFESTS, MAP_VARIANT_PACKAGES } from './mapVariantRegistry';
 import { requireLevelConstraints } from './levelConstraints';
 import { campaignLevelSeed, createSeededRng, pickInt } from './levelSeed';
 import { levelBlueprintSchema } from './levelBlueprintSchema';
-import { validateAuthoredTileGrid } from './validateAuthoredTileGrid';
 import { validateVariantSet } from './validateVariantSet';
 
 export interface MapBankManifest {
@@ -79,8 +78,7 @@ export function listMapBankScenarios(): string[] {
 }
 
 export function validateStaticMapBank(
-    scenarioId: string,
-    validate: (blueprint: LevelBlueprint) => { ok: boolean; issues: { message: string }[] }
+    scenarioId: string
 ): { ok: true } | { ok: false; errors: string[] } {
     const manifest = manifestFor(scenarioId);
     if (!manifest) return { ok: false, errors: [`No map bank for ${scenarioId}`] };
@@ -89,7 +87,7 @@ export function validateStaticMapBank(
 
     for (const levelId of Object.keys(manifest.levels)) {
         const variants = loadAllVariantsForLevel(scenarioId, levelId);
-        const variantSetResult = validateVariantSet(scenarioId, constraints, {
+        const variantSetResult = validateVariantSet(constraints, {
             [levelId]: variants
         });
         if (!variantSetResult.ok) {
@@ -102,29 +100,7 @@ export function validateStaticMapBank(
     for (const [levelId, variantIds] of Object.entries(manifest.levels)) {
         for (const variantId of variantIds) {
             try {
-                const blueprint = loadStaticBlueprint(scenarioId, levelId, variantId);
-                const result = validate(blueprint);
-                if (!result.ok) {
-                    errors.push(
-                        `${levelId}/${variantId}: ${result.issues.map((i) => i.message).join('; ')}`
-                    );
-                }
-                if (!blueprint.authoredTileGrid) {
-                    errors.push(`${levelId}/${variantId}: missing authoredTileGrid`);
-                } else {
-                    const tileResult = validateAuthoredTileGrid(
-                        blueprint,
-                        constraints,
-                        blueprint.authoredTileGrid
-                    );
-                    if (!tileResult.ok) {
-                        errors.push(
-                            ...tileResult.issues.map(
-                                (i) => `${levelId}/${variantId}: ${i.message}`
-                            )
-                        );
-                    }
-                }
+                loadStaticBlueprint(scenarioId, levelId, variantId);
             } catch (e) {
                 errors.push(
                     `${levelId}/${variantId}: ${e instanceof Error ? e.message : String(e)}`

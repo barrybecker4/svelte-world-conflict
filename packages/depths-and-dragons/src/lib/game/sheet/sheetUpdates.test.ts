@@ -217,7 +217,7 @@ describe('applyBookkeepingDiff blueprint mode', () => {
             useBlueprintLevels: true,
             startingLevelId: 'ravine_approach'
         } as import('../types').Scenario;
-        ensureCampaignLevelsState(game, scenario, [0]);
+        ensureCampaignLevelsState(game, scenario, [0], 'a');
         applyBookkeepingDiff(
             game,
             parseBookkeepingDiff({ deltas: [], events: [] })!,
@@ -240,7 +240,7 @@ describe('applyBookkeepingDiff blueprint mode', () => {
             useBlueprintLevels: true,
             startingLevelId: 'ravine_approach'
         } as import('../types').Scenario;
-        ensureCampaignLevelsState(game, scenario, [0]);
+        ensureCampaignLevelsState(game, scenario, [0], 'a');
         applyBookkeepingDiff(
             game,
             parseBookkeepingDiff({ deltas: [], events: [] })!,
@@ -263,7 +263,7 @@ describe('applyBookkeepingDiff blueprint mode', () => {
             useBlueprintLevels: true,
             startingLevelId: 'ravine_approach'
         } as import('../types').Scenario;
-        ensureCampaignLevelsState(game, scenario, [0]);
+        ensureCampaignLevelsState(game, scenario, [0], 'a');
         applyBookkeepingDiff(
             game,
             parseBookkeepingDiff({ deltas: [], events: [] })!,
@@ -286,7 +286,7 @@ describe('applyBookkeepingDiff blueprint mode', () => {
             useBlueprintLevels: true,
             startingLevelId: 'ravine_approach'
         } as import('../types').Scenario;
-        ensureCampaignLevelsState(game, scenario, [0]);
+        ensureCampaignLevelsState(game, scenario, [0], 'a');
         const diff = parseBookkeepingDiff({
             deltas: [],
             events: [],
@@ -309,9 +309,9 @@ describe('applyBookkeepingDiff blueprint mode', () => {
             useBlueprintLevels: true,
             startingLevelId: 'crypt_l1'
         } as import('../types').Scenario;
-        ensureCampaignLevelsState(game, scenario, [0]);
+        ensureCampaignLevelsState(game, scenario, [0], 'a');
         game.dnd.campaignLevels!.activeLevelId = 'crypt_l1';
-        ensureLevelGenerated(game, scenario, 'crypt_l1', [0]);
+        ensureLevelGenerated(game, scenario, 'crypt_l1', [0], undefined, 'a');
         projectActiveBlueprintMap(game, [0], { '0': 'sealed-doors' });
         applyBookkeepingDiff(
             game,
@@ -339,9 +339,9 @@ describe('applyBookkeepingDiff blueprint mode', () => {
             useBlueprintLevels: true,
             startingLevelId: 'ravine_approach'
         } as import('../types').Scenario;
-        ensureCampaignLevelsState(game, scenario, [0]);
+        ensureCampaignLevelsState(game, scenario, [0], 'a');
         game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
-        ensureLevelGenerated(game, scenario, 'citadel_l1', [0]);
+        ensureLevelGenerated(game, scenario, 'citadel_l1', [0], undefined, 'a');
         projectActiveBlueprintMap(game, [0], { '0': 'entry-chamber' });
         applyBookkeepingDiff(
             game,
@@ -368,7 +368,7 @@ describe('applyBookkeepingDiff blueprint mode', () => {
             useBlueprintLevels: true,
             startingLevelId: 'ravine_approach'
         } as import('../types').Scenario;
-        ensureCampaignLevelsState(game, scenario, [0]);
+        ensureCampaignLevelsState(game, scenario, [0], 'a');
         const diff = parseBookkeepingDiff({
             deltas: [],
             events: [],

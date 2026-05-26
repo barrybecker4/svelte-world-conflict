@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ChatMessage, GameRecord } from '../types';
 import { applyBookkeepingDiff } from '../sheet/sheetUpdates';
 import { applyBlueprintMapUpdate } from './applyBlueprintMapUpdate';
-import { ensureCampaignLevelsState } from './levelState';
+import { ensureCampaignLevelsState, ensureLevelGenerated } from './levelState';
 import { resolvePlayerMovement } from './resolvePlayerMovement';
 import { buildMapViewForSlot, prepareExplorationMapForRender, visibleConnectionsForSlot } from '../map/explorationMap';
 
@@ -50,7 +50,7 @@ function citadelEntryGame(): GameRecord {
         useBlueprintLevels: true,
         startingLevelId: 'citadel_l1'
     } as import('../types').Scenario;
-    ensureCampaignLevelsState(game, scenario, [0]);
+    ensureCampaignLevelsState(game, scenario, [0], 'a');
     const levels = game.dnd.campaignLevels!;
     levels.activeLevelId = 'citadel_l1';
     game.dnd.explorationMap!.positions['0'] = 'entry-chamber';
@@ -90,6 +90,12 @@ describe('applyBlueprintMapUpdate', () => {
 
     it('reveals ravine rooms after ascending from citadel and moving west', () => {
         const game = citadelEntryGame();
+        const scenario = {
+            id: 'sunless-citadel',
+            useBlueprintLevels: true,
+            startingLevelId: 'citadel_l1'
+        } as import('../types').Scenario;
+        ensureLevelGenerated(game, scenario, 'ravine_approach', [0], undefined, 'a');
         applyBlueprintMapUpdate(
             game,
             {

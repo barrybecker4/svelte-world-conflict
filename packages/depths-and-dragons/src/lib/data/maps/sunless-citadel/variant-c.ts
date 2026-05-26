@@ -19,7 +19,7 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "market-square",
                     "label": "Market Square",
                     "appearance": "outdoor",
-                    "x": 0,
+                    "x": 3,
                     "y": 0,
                     "widthFt": 45,
                     "heightFt": 35
@@ -28,8 +28,8 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "inn-common-room",
                     "label": "The Rusty Dragon Inn",
                     "appearance": "dungeon",
-                    "x": 0,
-                    "y": -1,
+                    "x": 3,
+                    "y": 1,
                     "widthFt": 35,
                     "heightFt": 25
                 },
@@ -37,8 +37,8 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "town-gate",
                     "label": "Town Gate",
                     "appearance": "outdoor",
-                    "x": 0,
-                    "y": 1,
+                    "x": 3,
+                    "y": -1,
                     "widthFt": 22,
                     "heightFt": 12
                 },
@@ -46,8 +46,8 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "shrine",
                     "label": "Roadside Shrine",
                     "appearance": "outdoor",
-                    "x": 0,
-                    "y": 2,
+                    "x": 3,
+                    "y": -2,
                     "widthFt": 12,
                     "heightFt": 12
                 },
@@ -55,8 +55,8 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "oakhurst-school",
                     "label": "Oakhurst School",
                     "appearance": "dungeon",
-                    "x": 1,
-                    "y": -1,
+                    "x": 4,
+                    "y": 1,
                     "widthFt": 28,
                     "heightFt": 22
                 },
@@ -64,8 +64,8 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "oakhurst-church",
                     "label": "Oakhurst Chapel",
                     "appearance": "dungeon",
-                    "x": 2,
-                    "y": -1,
+                    "x": 5,
+                    "y": 1,
                     "widthFt": 16,
                     "heightFt": 38
                 },
@@ -73,7 +73,7 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "oakhurst-apothecary",
                     "label": "Green Vial Apothecary",
                     "appearance": "dungeon",
-                    "x": -1,
+                    "x": 1,
                     "y": 0,
                     "widthFt": 14,
                     "heightFt": 18
@@ -82,7 +82,7 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "oakhurst-barracks",
                     "label": "Town Barracks",
                     "appearance": "dungeon",
-                    "x": 1,
+                    "x": 5,
                     "y": 0,
                     "widthFt": 38,
                     "heightFt": 16
@@ -91,8 +91,8 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "oakhurst-town-hall",
                     "label": "Town Hall",
                     "appearance": "dungeon",
-                    "x": 1,
-                    "y": 1,
+                    "x": 5,
+                    "y": -1,
                     "widthFt": 30,
                     "heightFt": 28
                 },
@@ -100,8 +100,8 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "home-mill-1",
                     "label": "Cobble Lane Cottage",
                     "appearance": "dungeon",
-                    "x": -1,
-                    "y": 1,
+                    "x": 2,
+                    "y": -1,
                     "widthFt": 10,
                     "heightFt": 14
                 },
@@ -109,8 +109,8 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "home-mill-2",
                     "label": "Miller's Wide House",
                     "appearance": "dungeon",
-                    "x": -2,
-                    "y": 1,
+                    "x": 1,
+                    "y": -1,
                     "widthFt": 20,
                     "heightFt": 12
                 },
@@ -118,8 +118,8 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "home-mill-3",
                     "label": "Tall Timber Home",
                     "appearance": "dungeon",
-                    "x": -3,
-                    "y": 1,
+                    "x": 0,
+                    "y": -1,
                     "widthFt": 12,
                     "heightFt": 22
                 },
@@ -127,8 +127,8 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "home-mill-4",
                     "label": "Rosewall Cottage",
                     "appearance": "dungeon",
-                    "x": -4,
-                    "y": 1,
+                    "x": -1,
+                    "y": -1,
                     "widthFt": 16,
                     "heightFt": 16
                 },
@@ -136,8 +136,8 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "home-mill-5",
                     "label": "Garden Row House",
                     "appearance": "dungeon",
-                    "x": -5,
-                    "y": 1,
+                    "x": -2,
+                    "y": -1,
                     "widthFt": 24,
                     "heightFt": 14
                 }
@@ -237,10 +237,88 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
             ],
             "entities": [
                 {
+                    "id": "market-square-structure-market-square",
+                    "kind": "structure",
+                    "roomId": "market-square",
+                    "label": "Market Square"
+                },
+                {
+                    "id": "inn-common-room-structure-the-rusty-dragon-inn",
+                    "kind": "structure",
+                    "roomId": "inn-common-room",
+                    "label": "The Rusty Dragon Inn"
+                },
+                {
+                    "id": "oakhurst-school-structure-oakhurst-school",
+                    "kind": "structure",
+                    "roomId": "oakhurst-school",
+                    "label": "Oakhurst School"
+                },
+                {
+                    "id": "oakhurst-church-structure-oakhurst-chapel",
+                    "kind": "structure",
+                    "roomId": "oakhurst-church",
+                    "label": "Oakhurst Chapel"
+                },
+                {
+                    "id": "oakhurst-apothecary-structure-green-vial-apothecary",
+                    "kind": "structure",
+                    "roomId": "oakhurst-apothecary",
+                    "label": "Green Vial Apothecary"
+                },
+                {
+                    "id": "oakhurst-barracks-structure-town-barracks",
+                    "kind": "structure",
+                    "roomId": "oakhurst-barracks",
+                    "label": "Town Barracks"
+                },
+                {
+                    "id": "oakhurst-town-hall-structure-town-hall",
+                    "kind": "structure",
+                    "roomId": "oakhurst-town-hall",
+                    "label": "Town Hall"
+                },
+                {
+                    "id": "home-mill-1-structure-cobble-lane-cottage",
+                    "kind": "structure",
+                    "roomId": "home-mill-1",
+                    "label": "Cobble Lane Cottage"
+                },
+                {
+                    "id": "home-mill-2-structure-miller's-wide-house",
+                    "kind": "structure",
+                    "roomId": "home-mill-2",
+                    "label": "Miller's Wide House"
+                },
+                {
+                    "id": "home-mill-3-structure-tall-timber-home",
+                    "kind": "structure",
+                    "roomId": "home-mill-3",
+                    "label": "Tall Timber Home"
+                },
+                {
+                    "id": "home-mill-4-structure-rosewall-cottage",
+                    "kind": "structure",
+                    "roomId": "home-mill-4",
+                    "label": "Rosewall Cottage"
+                },
+                {
+                    "id": "home-mill-5-structure-garden-row-house",
+                    "kind": "structure",
+                    "roomId": "home-mill-5",
+                    "label": "Garden Row House"
+                },
+                {
                     "id": "town-gate-structure-town-gate",
                     "kind": "structure",
                     "roomId": "town-gate",
                     "label": "Town Gate"
+                },
+                {
+                    "id": "shrine-structure-roadside-shrine",
+                    "kind": "structure",
+                    "roomId": "shrine",
+                    "label": "Roadside Shrine"
                 }
             ]
         },
@@ -258,7 +336,7 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "ravine-stairs",
                     "label": "Ravine Stairs",
                     "appearance": "outdoor",
-                    "x": 0,
+                    "x": 3,
                     "y": 0,
                     "widthFt": 20,
                     "heightFt": 30
@@ -267,7 +345,7 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "twisted-grove",
                     "label": "Twisted Grove",
                     "appearance": "outdoor",
-                    "x": 1,
+                    "x": 4,
                     "y": 0,
                     "widthFt": 50,
                     "heightFt": 40
@@ -276,7 +354,7 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "old-road",
                     "label": "Old Cart Track",
                     "appearance": "outdoor",
-                    "x": -1,
+                    "x": 2,
                     "y": 0,
                     "widthFt": 10,
                     "heightFt": 60
@@ -285,8 +363,8 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "collapsed-courtyard",
                     "label": "Collapsed Courtyard",
                     "appearance": "outdoor",
-                    "x": 0,
-                    "y": -1,
+                    "x": 3,
+                    "y": 1,
                     "widthFt": 30,
                     "heightFt": 30
                 }
@@ -362,7 +440,7 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "entry-chamber",
                     "label": "Entry Chamber",
                     "appearance": "dungeon",
-                    "x": 0,
+                    "x": 3,
                     "y": 0,
                     "widthFt": 20,
                     "heightFt": 20
@@ -371,7 +449,7 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "kobold-lair",
                     "label": "Kobold Lair",
                     "appearance": "dungeon",
-                    "x": 2,
+                    "x": 4,
                     "y": 0,
                     "widthFt": 25,
                     "heightFt": 20
@@ -380,8 +458,8 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "goblin-hall",
                     "label": "Goblin Hall",
                     "appearance": "dungeon",
-                    "x": -2,
-                    "y": -1,
+                    "x": 2,
+                    "y": 1,
                     "widthFt": 30,
                     "heightFt": 15
                 },
@@ -389,7 +467,7 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "trapped-corridor",
                     "label": "Trapped Corridor",
                     "appearance": "dungeon",
-                    "x": -2,
+                    "x": 2,
                     "y": 0,
                     "widthFt": 10,
                     "heightFt": 40
@@ -398,8 +476,8 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "armory",
                     "label": "Abandoned Armory",
                     "appearance": "dungeon",
-                    "x": -1,
-                    "y": -1,
+                    "x": 3,
+                    "y": 1,
                     "widthFt": 20,
                     "heightFt": 15
                 },
@@ -407,8 +485,8 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "descent-stairs",
                     "label": "Stairs Down",
                     "appearance": "dungeon",
-                    "x": -1,
-                    "y": 0,
+                    "x": 3,
+                    "y": -1,
                     "widthFt": 10,
                     "heightFt": 15
                 }
@@ -458,78 +536,50 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "label": "stairs"
                 },
                 {
-                    "id": "descent-stairs-monster-0",
-                    "kind": "monster",
-                    "roomId": "descent-stairs",
-                    "label": "Kobold",
-                    "count": 4,
-                    "entityId": "kobold"
-                },
-                {
-                    "id": "trapped-corridor-monster-1",
-                    "kind": "monster",
-                    "roomId": "trapped-corridor",
-                    "label": "Goblin",
-                    "count": 3,
-                    "entityId": "goblin"
-                },
-                {
-                    "id": "kobold-lair-monster-2",
-                    "kind": "monster",
-                    "roomId": "kobold-lair",
-                    "label": "Orc",
-                    "count": 2,
-                    "entityId": "orc"
-                },
-                {
-                    "id": "armory-monster-3",
-                    "kind": "monster",
-                    "roomId": "armory",
-                    "label": "Wolf",
-                    "count": 3,
-                    "entityId": "wolf"
-                },
-                {
-                    "id": "goblin-hall-trap-spear-trap",
-                    "kind": "trap",
-                    "roomId": "goblin-hall",
-                    "label": "Spear Trap"
-                },
-                {
-                    "id": "entry-chamber-trap-spear-trap",
-                    "kind": "trap",
-                    "roomId": "entry-chamber",
-                    "label": "Spear Trap"
-                },
-                {
-                    "id": "descent-stairs-trap-poison-needle",
-                    "kind": "trap",
-                    "roomId": "descent-stairs",
-                    "label": "Poison Needle"
-                },
-                {
-                    "id": "trapped-corridor-treasure-coin-purse",
-                    "kind": "treasure",
-                    "roomId": "trapped-corridor",
-                    "label": "Coin Purse"
-                },
-                {
-                    "id": "kobold-lair-treasure-relic-coffer",
-                    "kind": "treasure",
-                    "roomId": "kobold-lair",
-                    "label": "Relic Coffer"
-                },
-                {
-                    "id": "armory-treasure-hidden-cache",
-                    "kind": "treasure",
-                    "roomId": "armory",
-                    "label": "Hidden Cache"
-                },
-                {
                     "id": "descent-stairs-structure-stairs-down",
                     "kind": "structure",
                     "roomId": "descent-stairs",
                     "label": "Stairs Down"
+                },
+                {
+                    "id": "kobold-lair-monster-0",
+                    "kind": "monster",
+                    "roomId": "kobold-lair",
+                    "label": "Kobold",
+                    "count": 3,
+                    "entityId": "kobold"
+                },
+                {
+                    "id": "goblin-hall-monster-1",
+                    "kind": "monster",
+                    "roomId": "goblin-hall",
+                    "label": "Goblin",
+                    "count": 2,
+                    "entityId": "goblin"
+                },
+                {
+                    "id": "trapped-corridor-trap-0",
+                    "kind": "trap",
+                    "roomId": "trapped-corridor",
+                    "label": "Spear Trap"
+                },
+                {
+                    "id": "armory-trap-1",
+                    "kind": "trap",
+                    "roomId": "armory",
+                    "label": "Pit Trap"
+                },
+                {
+                    "id": "armory-treasure-0",
+                    "kind": "treasure",
+                    "roomId": "armory",
+                    "label": "Locked Chest"
+                },
+                {
+                    "id": "kobold-lair-treasure-1",
+                    "kind": "treasure",
+                    "roomId": "kobold-lair",
+                    "label": "Coin Purse"
                 }
             ]
         },
@@ -547,7 +597,7 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "chasm-landing",
                     "label": "Chasm Landing",
                     "appearance": "cavern",
-                    "x": 0,
+                    "x": 3,
                     "y": 0,
                     "widthFt": 20,
                     "heightFt": 20
@@ -556,7 +606,7 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "rope-bridge",
                     "label": "Rope Bridge",
                     "appearance": "cavern",
-                    "x": 1,
+                    "x": 5,
                     "y": 0,
                     "widthFt": 10,
                     "heightFt": 30
@@ -565,8 +615,8 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "fungus-grove",
                     "label": "Fungus Grove",
                     "appearance": "cavern",
-                    "x": 1,
-                    "y": -1,
+                    "x": 5,
+                    "y": 1,
                     "widthFt": 30,
                     "heightFt": 25
                 },
@@ -574,8 +624,8 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "beast-pens",
                     "label": "Beast Pens",
                     "appearance": "dungeon",
-                    "x": 0,
-                    "y": -1,
+                    "x": 4,
+                    "y": 1,
                     "widthFt": 25,
                     "heightFt": 20
                 },
@@ -583,8 +633,8 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "workshop",
                     "label": "Overseer Workshop",
                     "appearance": "dungeon",
-                    "x": 0,
-                    "y": 1,
+                    "x": 4,
+                    "y": -1,
                     "widthFt": 20,
                     "heightFt": 15
                 },
@@ -592,8 +642,8 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "lower-stairs",
                     "label": "Stairs to Sanctum",
                     "appearance": "dungeon",
-                    "x": 0,
-                    "y": 3,
+                    "x": 4,
+                    "y": -3,
                     "widthFt": 10,
                     "heightFt": 15
                 }
@@ -643,70 +693,52 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "label": "stairs"
                 },
                 {
+                    "id": "lower-stairs-structure-stairs-to-sanctum",
+                    "kind": "structure",
+                    "roomId": "lower-stairs",
+                    "label": "Stairs to Sanctum"
+                },
+                {
                     "id": "beast-pens-monster-0",
                     "kind": "monster",
                     "roomId": "beast-pens",
-                    "label": "Zombie",
-                    "count": 3,
-                    "entityId": "zombie"
+                    "label": "Wolf",
+                    "count": 2,
+                    "entityId": "wolf"
                 },
                 {
-                    "id": "chasm-landing-monster-1",
+                    "id": "fungus-grove-monster-1",
                     "kind": "monster",
-                    "roomId": "chasm-landing",
-                    "label": "Goblin",
-                    "count": 3,
-                    "entityId": "goblin"
+                    "roomId": "fungus-grove",
+                    "label": "Zombie",
+                    "count": 2,
+                    "entityId": "zombie"
                 },
                 {
                     "id": "workshop-monster-2",
                     "kind": "monster",
                     "roomId": "workshop",
-                    "label": "Kobold",
-                    "count": 4,
-                    "entityId": "kobold"
+                    "label": "Orc",
+                    "count": 2,
+                    "entityId": "orc"
                 },
                 {
-                    "id": "rope-bridge-trap-spear-trap",
+                    "id": "rope-bridge-trap-0",
                     "kind": "trap",
                     "roomId": "rope-bridge",
-                    "label": "Spear Trap"
-                },
-                {
-                    "id": "lower-stairs-trap-collapsing-floor",
-                    "kind": "trap",
-                    "roomId": "lower-stairs",
                     "label": "Collapsing Floor"
                 },
                 {
-                    "id": "fungus-grove-treasure-coin-purse",
+                    "id": "workshop-treasure-0",
                     "kind": "treasure",
-                    "roomId": "fungus-grove",
-                    "label": "Coin Purse"
+                    "roomId": "workshop",
+                    "label": "Relic Coffer"
                 },
                 {
-                    "id": "beast-pens-treasure-coin-purse",
-                    "kind": "treasure",
-                    "roomId": "beast-pens",
-                    "label": "Coin Purse"
-                },
-                {
-                    "id": "chasm-landing-puzzle-lever-sequence",
+                    "id": "fungus-grove-puzzle-0",
                     "kind": "puzzle",
-                    "roomId": "chasm-landing",
-                    "label": "Lever Sequence"
-                },
-                {
-                    "id": "rope-bridge-structure-rope-bridge",
-                    "kind": "structure",
-                    "roomId": "rope-bridge",
-                    "label": "Rope Bridge"
-                },
-                {
-                    "id": "lower-stairs-structure-stairs-to-sanctum",
-                    "kind": "structure",
-                    "roomId": "lower-stairs",
-                    "label": "Stairs to Sanctum"
+                    "roomId": "fungus-grove",
+                    "label": "Rune Lock"
                 }
             ]
         },
@@ -724,7 +756,7 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "processional-hall",
                     "label": "Processional Hall",
                     "appearance": "dungeon",
-                    "x": 0,
+                    "x": 3,
                     "y": 0,
                     "widthFt": 15,
                     "heightFt": 50
@@ -733,7 +765,7 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "side-crypt",
                     "label": "Side Crypt",
                     "appearance": "dungeon",
-                    "x": -2,
+                    "x": 1,
                     "y": 0,
                     "widthFt": 15,
                     "heightFt": 15
@@ -742,8 +774,8 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "root-nave",
                     "label": "Root-Choked Nave",
                     "appearance": "cavern",
-                    "x": 0,
-                    "y": 1,
+                    "x": 3,
+                    "y": -1,
                     "widthFt": 40,
                     "heightFt": 30
                 },
@@ -751,8 +783,8 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "gulthias-tree",
                     "label": "Gulthias Tree",
                     "appearance": "circle",
-                    "x": 0,
-                    "y": 2,
+                    "x": 3,
+                    "y": -3,
                     "widthFt": 20,
                     "heightFt": 20
                 },
@@ -760,8 +792,8 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "altar-vault",
                     "label": "Altar Vault",
                     "appearance": "dungeon",
-                    "x": 2,
-                    "y": 2,
+                    "x": 5,
+                    "y": -3,
                     "widthFt": 20,
                     "heightFt": 20
                 }
@@ -804,60 +836,50 @@ export const SUNLESS_CITADEL_VARIANT_C: Record<string, LevelBlueprint> = {
                     "label": "tree"
                 },
                 {
-                    "id": "gulthias-tree-monster-0",
-                    "kind": "monster",
-                    "roomId": "gulthias-tree",
-                    "label": "Goblin",
-                    "count": 2,
-                    "entityId": "goblin"
-                },
-                {
-                    "id": "processional-hall-trap-spear-trap",
-                    "kind": "trap",
-                    "roomId": "processional-hall",
-                    "label": "Spear Trap"
-                },
-                {
-                    "id": "root-nave-trap-spear-trap",
-                    "kind": "trap",
-                    "roomId": "root-nave",
-                    "label": "Spear Trap"
-                },
-                {
-                    "id": "side-crypt-treasure-locked-chest",
-                    "kind": "treasure",
-                    "roomId": "side-crypt",
-                    "label": "Locked Chest"
-                },
-                {
-                    "id": "altar-vault-treasure-relic-coffer",
-                    "kind": "treasure",
-                    "roomId": "altar-vault",
-                    "label": "Relic Coffer"
-                },
-                {
-                    "id": "gulthias-tree-puzzle-water-valve",
-                    "kind": "puzzle",
-                    "roomId": "gulthias-tree",
-                    "label": "Water Valve"
-                },
-                {
-                    "id": "processional-hall-puzzle-lever-sequence",
-                    "kind": "puzzle",
-                    "roomId": "processional-hall",
-                    "label": "Lever Sequence"
-                },
-                {
                     "id": "gulthias-tree-structure-gulthias-tree",
                     "kind": "structure",
                     "roomId": "gulthias-tree",
                     "label": "Gulthias Tree"
                 },
                 {
-                    "id": "altar-vault-structure-altar-vault",
-                    "kind": "structure",
+                    "id": "side-crypt-monster-0",
+                    "kind": "monster",
+                    "roomId": "side-crypt",
+                    "label": "Skeleton",
+                    "count": 2,
+                    "entityId": "skeleton"
+                },
+                {
+                    "id": "root-nave-monster-1",
+                    "kind": "monster",
+                    "roomId": "root-nave",
+                    "label": "Zombie",
+                    "count": 2,
+                    "entityId": "zombie"
+                },
+                {
+                    "id": "processional-hall-trap-0",
+                    "kind": "trap",
+                    "roomId": "processional-hall",
+                    "label": "Poison Needle"
+                },
+                {
+                    "id": "altar-vault-treasure-0",
+                    "kind": "treasure",
                     "roomId": "altar-vault",
-                    "label": "Altar Vault"
+                    "label": "Hidden Cache"
+                },
+                {
+                    "id": "gulthias-tree-puzzle-0",
+                    "kind": "puzzle",
+                    "roomId": "gulthias-tree",
+                    "label": "Stone Dial"
+                },
+                {
+                    "id": "altar-vault-secret-0",
+                    "kind": "secretDoor",
+                    "roomId": "altar-vault",
+                    "label": "Secret Door"
                 }
             ]
         },

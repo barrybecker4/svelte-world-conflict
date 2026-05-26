@@ -55,7 +55,7 @@ function ravineGame(): GameRecord {
             party: { groups: [{ threadId: 'main', memberSlots: [0] }] }
         }
     };
-    ensureCampaignLevelsState(game, sunlessScenario, [0]);
+    ensureCampaignLevelsState(game, sunlessScenario, [0], 'a');
     game.dnd.explorationMap!.positions['0'] = 'ravine-stairs';
     return game;
 }
@@ -150,7 +150,7 @@ describe('resolvePlayerMovement', () => {
 
     it('rejects north from entry-chamber when only east/west exits exist', () => {
         const game = ravineGame();
-        ensureLevelGenerated(game, sunlessScenario, 'citadel_l1', [0]);
+        ensureLevelGenerated(game, sunlessScenario, 'citadel_l1', [0], undefined, 'a');
         game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
         projectActiveBlueprintMap(game, [0], { '0': 'entry-chamber' });
 

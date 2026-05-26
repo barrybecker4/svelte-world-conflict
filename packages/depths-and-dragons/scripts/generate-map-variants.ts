@@ -1,15 +1,18 @@
 /**
  * Generates static map variant modules (a–d) and updates the map variant registry.
- * Sunless Citadel variant-a is hand-authored and preserved.
+ * Sunless Citadel variant-a is hand-authored and preserved; its layouts seed b–d.
+ * Other scenarios: variant-a is procedural; b–d mirror that layout with authored tiles.
  *
  *   npm run generate:map-variants -w depths-and-dragons
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildAuthoredVariantFromReference } from '../src/lib/game/level/buildAuthoredVariant';
 import { buildMapVariantFromSeed } from '../src/lib/game/level/buildMapVariant';
 import { requireLevelConstraints } from '../src/lib/game/level/levelConstraints';
 import type { LevelBlueprint } from '../src/lib/game/types';
+import { SUNLESS_CITADEL_VARIANT_A } from '../src/lib/data/maps/sunless-citadel/variant-a';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const mapsRoot = join(__dirname, '../src/lib/data/maps');
@@ -74,14 +77,50 @@ function writeVariantModule(
     writeFileSync(outPath, lines.join('\n'));
 }
 
+function buildLevelBlueprint(
+    scenarioId: string,
+    levelId: string,
+    variantId: string,
+    constraints: ReturnType<typeof requireLevelConstraints>,
+    referenceByLevel: Record<string, LevelBlueprint>
+): LevelBlueprint {
+    if (scenarioId === 'sunless-citadel') {
+        const reference = SUNLESS_CITADEL_VARIANT_A[levelId];
+        if (!reference) {
+            throw new Error(`Missing Sunless variant-a blueprint for ${levelId}`);
+        }
+        return buildAuthoredVariantFromReference(
+            constraints,
+            scenarioId,
+            levelId,
+            variantId,
+            reference
+        ).blueprint;
+    }
+
+    const reference = referenceByLevel[levelId];
+    if (!reference) {
+        return buildMapVariantFromSeed(constraints, scenarioId, levelId, variantId).blueprint;
+    }
+    return buildAuthoredVariantFromReference(
+        constraints,
+        scenarioId,
+        levelId,
+        variantId,
+        reference
+    ).blueprint;
+}
+
 function main(): void {
     const registryImports: string[] = [
         `import type { LevelBlueprint } from '../types';`,
         `import type { MapBankManifest } from './mapBank';`,
+        `import sunlessCitadelManifest from '../../data/maps/sunless-citadel/manifest.json';`,
+        `import forgeOfFuryManifest from '../../data/maps/forge-of-fury/manifest.json';`,
+        `import cryptOfTheEmberKingManifest from '../../data/maps/crypt-of-the-ember-king/manifest.json';`,
         ''
     ];
     const registryBody: string[] = [];
-    const manifests: MapBankManifest[] = [];
 
     for (const scenario of SCENARIOS) {
         const constraints = requireLevelConstraints(scenario.id);
@@ -90,9 +129,14 @@ function main(): void {
         for (const levelId of levelIds) {
             manifestLevels[levelId] = [...VARIANT_IDS];
         }
-        manifests.push({ scenarioId: scenario.id, levels: manifestLevels });
+
+        writeFileSync(
+            join(mapsRoot, scenario.id, 'manifest.json'),
+            `${JSON.stringify({ scenarioId: scenario.id, levels: manifestLevels }, null, 4)}\n`
+        );
 
         const variantEntries: string[] = [];
+        let variantAByLevel: Record<string, LevelBlueprint> = {};
 
         for (const variantId of VARIANT_IDS) {
             const preserve = scenario.preserveVariants?.includes(variantId);
@@ -103,6 +147,9 @@ function main(): void {
                     `import { ${exportName} } from '../../data/maps/${scenario.id}/variant-${variantId}';`
                 );
                 variantEntries.push(`        '${variantId}': ${exportName}`);
+                if (variantId === 'a' && scenario.id === 'sunless-citadel') {
+                    variantAByLevel = { ...SUNLESS_CITADEL_VARIANT_A };
+                }
                 continue;
             }
 
@@ -111,18 +158,23 @@ function main(): void {
             const blueprints: Record<string, LevelBlueprint> = {};
 
             for (const levelId of levelIds) {
-                const built = buildMapVariantFromSeed(
-                    constraints,
+                const built = buildLevelBlueprint(
                     scenario.id,
                     levelId,
-                    variantId
+                    variantId,
+                    constraints,
+                    variantAByLevel
                 );
-                blueprints[levelId] = built.blueprint;
+                blueprints[levelId] = built;
                 writeFileSync(
                     join(tilesDir, `${levelId}.json`),
-                    `${JSON.stringify(built.baked, null, 2)}\n`
+                    `${JSON.stringify(built.authoredTileGrid, null, 2)}\n`
                 );
                 console.log(`Wrote ${scenario.id}/variant-${variantId}/${levelId}`);
+            }
+
+            if (variantId === 'a') {
+                variantAByLevel = blueprints;
             }
 
             writeVariantModule(scenario.id, variantId, levelIds, blueprints);
@@ -133,10 +185,6 @@ function main(): void {
         }
 
         registryBody.push(`    '${scenario.id}': {\n${variantEntries.join(',\n')}\n    }`);
-        writeFileSync(
-            join(mapsRoot, scenario.id, 'manifest.json'),
-            `${JSON.stringify({ scenarioId: scenario.id, levels: manifestLevels }, null, 4)}\n`
-        );
     }
 
     const registryPath = join(
@@ -153,7 +201,11 @@ function main(): void {
             registryBody.join(',\n'),
             '};',
             '',
-            `export const MAP_BANK_MANIFESTS: MapBankManifest[] = ${JSON.stringify(manifests, null, 4)};`,
+            'export const MAP_BANK_MANIFESTS: MapBankManifest[] = [',
+            '    sunlessCitadelManifest as MapBankManifest,',
+            '    forgeOfFuryManifest as MapBankManifest,',
+            '    cryptOfTheEmberKingManifest as MapBankManifest',
+            '];',
             ''
         ].join('\n')
     );

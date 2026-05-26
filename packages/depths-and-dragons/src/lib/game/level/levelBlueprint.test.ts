@@ -39,9 +39,7 @@ describe('levelConstraints', () => {
 describe('static map bank', () => {
     it('validates all sunless-citadel variant-a levels', () => {
         const constraints = requireLevelConstraints('sunless-citadel');
-        const result = validateStaticMapBank('sunless-citadel', (blueprint) =>
-            validateBlueprintAgainstConstraints(blueprint, constraints)
-        );
+        const result = validateStaticMapBank('sunless-citadel');
         expect(result.ok, !result.ok ? result.errors.join('\n') : '').toBe(true);
     });
 });

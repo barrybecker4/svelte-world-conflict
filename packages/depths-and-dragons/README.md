@@ -168,6 +168,21 @@ npx wrangler vectorize insert dnd-lore-index --file=packages/depths-and-dragons/
 
 Wire `LORE_INDEX` in `worker/wrangler.toml` (production). Lore chunks use metadata `lorePackId` matching the scenario id.
 
+## Static map bank (blueprint scenarios)
+
+Blueprint scenarios load pre-authored maps from `src/lib/data/maps/<scenario-id>/`. Each level has variants `a`–`d` listed in **`manifest.json`** (source of truth for which variants exist). Runtime code imports tile blueprints from `variant-{a-d}.ts` via the generated `mapVariantRegistry.ts`.
+
+| Command | Purpose |
+|---------|---------|
+| `npm run validate:maps -w depths-and-dragons` | CI check: constraints, variant pools, tile grids (also runs before `npm test`) |
+| `npm run generate:map-variants -w depths-and-dragons` | Regenerate procedural/derived variants and refresh the registry |
+| `npm run export:maps -w depths-and-dragons` | Re-bake **Sunless Citadel variant-a** tiles after editing hand-authored `variant-a.ts` (fails fast on layout errors) |
+| `npm run generate:map-tileset -w depths-and-dragons` | Regenerate parchment WebP tile sprites |
+
+**Sunless Citadel** variant-a is hand-curated (`variant-a.ts` + `export:maps`). Variants b–d reuse variant-a room geometry and entities with mirrored layouts, then bake tiles. **Forge** and **Crypt** variant-a are generated once; b–d derive from that layout the same way.
+
+Do not edit `mapVariantRegistry.ts` or generated `variant-b.ts`…`variant-d.ts` by hand—change constraints or run the generator. Production requires a static bank (`ALLOW_PROCEDURAL_MAP_FALLBACK` is for tests only).
+
 See [PLAN.md](./PLAN.md) for roadmap and checklists.
 
 ## License
