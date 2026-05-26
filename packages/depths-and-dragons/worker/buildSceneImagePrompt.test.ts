@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { GameRecord } from '../src/lib/game/types';
 import { pcVisualEntityId } from '../src/lib/game/character/characterPortraitAppearance';
-import { buildSceneImagePrompt } from './buildSceneImagePrompt';
+import { buildSceneImagePrompt, softenSceneImagePrompt } from './buildSceneImagePrompt';
 
 function minimalGame(): GameRecord {
     return {
@@ -99,6 +99,7 @@ describe('buildSceneImagePrompt', () => {
         expect(prompt).toContain('Barry');
         expect(prompt).toContain('Male Dwarf Fighter');
         expect(prompt).toContain('input_image_0');
+        expect(prompt).toContain('Place the subject from input_image_0 in the scene');
         expect(prompt).toContain('Scene composition only');
         expect(prompt).toContain('Combat on the bridge');
         // The dragonborn note is part of the standing reference-binding guidance.
@@ -135,5 +136,13 @@ describe('buildSceneImagePrompt', () => {
         const prompt = buildSceneImagePrompt(game, 'Torchlit empty corridor', [0]);
         expect(prompt).toContain('Stocky dwarf fighter in plate');
         expect(prompt).not.toContain('muted earth tones');
+    });
+});
+
+describe('softenSceneImagePrompt', () => {
+    it('replaces moderation-sensitive terms', () => {
+        const softened = softenSceneImagePrompt('A bloody visceral combat with gore');
+        expect(softened).not.toMatch(/\bblood\b/i);
+        expect(softened).toContain('injury');
     });
 });

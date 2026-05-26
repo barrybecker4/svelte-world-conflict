@@ -1,7 +1,14 @@
 import type { DndWorkerEnv } from '../env';
 import type { ImageProvider } from './types';
 import { StubImageProvider } from './StubImageProvider';
-import { WorkersAIImageProvider } from './WorkersAIImage';
+import { DEFAULT_KLEIN_GUIDANCE, WorkersAIImageProvider } from './WorkersAIImage';
+
+function parseSceneImageGuidance(env: DndWorkerEnv): number {
+    const raw = env.WORKERS_AI_SCENE_IMAGE_GUIDANCE?.trim();
+    if (!raw) return DEFAULT_KLEIN_GUIDANCE;
+    const parsed = Number.parseFloat(raw);
+    return Number.isFinite(parsed) ? parsed : DEFAULT_KLEIN_GUIDANCE;
+}
 
 export function createImageProvider(env: DndWorkerEnv): ImageProvider {
     if (!env.SCENE_IMAGES) {
@@ -13,7 +20,8 @@ export function createImageProvider(env: DndWorkerEnv): ImageProvider {
         env.AI,
         env.SCENE_IMAGES,
         env.SESSION_PUBLIC_URL,
-        kleinModel
+        kleinModel,
+        parseSceneImageGuidance(env)
     );
 }
 

@@ -9,10 +9,12 @@ import { getScenarioById } from './scenarioData';
 import { buildRagQueryBias } from '../src/lib/game/scenario/objectiveProgress';
 import { createImageProvider } from './image/index';
 import { sceneImageSeed } from './image/sceneImageSeed';
+import { collectSceneReferences } from './image/sceneImageReferences';
 import {
-    assignSceneReferenceUrlsAfterScene,
-    collectSceneReferences
-} from './image/sceneImageReferences';
+    collectInvalidatedEntityReferenceIds,
+    deleteEntityReferenceImages,
+    ensureEntityReferenceImages
+} from './image/entityReferenceImage';
 import {
     normalizeSceneImageSize,
     sceneImageDimensions
@@ -93,7 +95,7 @@ import { applyImplicitPartyFromPlayerBatch } from '../src/lib/game/party/applyIm
 import { normalizeUserBatchForDmTurn } from '../src/lib/game/chat/normalizeUserBatch';
 import { connectPlayerSlot, getSlotClaim, setSlotConnected } from '../src/lib/game/player/slotClaims';
 import { finalizeDmNarrative } from './finalizeDmNarrative';
-import { buildSceneImagePrompt } from './buildSceneImagePrompt';
+import { buildSceneImagePrompt, softenSceneImagePrompt } from './buildSceneImagePrompt';
 import { setPendingSceneImage } from '../src/lib/game/sceneImageState';
 import { isWorkersAiModerationFlagged } from './llm/workersAiErrors';
 import { createRng } from '../src/lib/game/dice/dice';
@@ -878,12 +880,22 @@ export class DndSessionDO {
             }
             appliedDiff = xpFilteredDiff;
             const bookkeepingNow = Date.now();
+            const visualRegistryBefore = game.dnd.visualRegistry
+                ? { ...game.dnd.visualRegistry }
+                : undefined;
             applyBookkeepingDiff(game, appliedDiff, bookkeepingNow, threadId, {
                 narrative,
                 playerTurns,
                 oocOnlyBeat,
                 validatedMovement
             });
+            const invalidatedRefIds = collectInvalidatedEntityReferenceIds(
+                visualRegistryBefore,
+                game.dnd.visualRegistry
+            );
+            if (invalidatedRefIds.length > 0) {
+                void deleteEntityReferenceImages(this.env, gameId, invalidatedRefIds);
+            }
             if (!oocOnlyBeat) {
                 const autoAwards = computeAutoXpAwards(game, awardSnapshot, {
                     threadId,
@@ -1108,12 +1120,34 @@ export class DndSessionDO {
             const { width, height } = sceneImageDimensions(size);
 
             let references: Awaited<ReturnType<typeof collectSceneReferences>> = [];
+            const images = createImageProvider(this.env);
             if (useConsistent) {
                 if (!this.env.PAGES_APP_URL?.trim()) {
                     throw new Error(
                         'Consistent scene images require PAGES_APP_URL on the session worker (Pages app origin for PC portraits)'
                     );
                 }
+
+                const refsChanged = await ensureEntityReferenceImages(
+                    this.env,
+                    gameId,
+                    game,
+                    prompt,
+                    presentSlots,
+                    images
+                );
+                if (refsChanged) {
+                    try {
+                        await saveGameWithRetry(this.env, game);
+                        this.rememberGame(game);
+                    } catch (e) {
+                        dndWarn(gameId, 'entity_ref_save_failed', {
+                            error: e instanceof Error ? e.message : String(e),
+                            threadId
+                        });
+                    }
+                }
+
                 references = await collectSceneReferences(
                     this.env,
                     gameId,
@@ -1129,7 +1163,6 @@ export class DndSessionDO {
             }
 
             const finalPrompt = buildSceneImagePrompt(game, prompt, presentSlots, references);
-            const images = createImageProvider(this.env);
             const generateOpts = {
                 seed: sceneImageSeed(gameId, presentSlots),
                 useConsistentImages: useConsistent,
@@ -1160,14 +1193,28 @@ export class DndSessionDO {
                         threadId,
                         referenceCount: references.length
                     });
-                    const fallbackPrompt = buildSceneImagePrompt(game, prompt, presentSlots);
-                    url = await images.generate(fallbackPrompt, gameId, {
-                        seed: generateOpts.seed,
-                        useConsistentImages: false,
-                        width,
-                        height
-                    });
-                    usedModerationFallback = true;
+                    const softenedPrompt = softenSceneImagePrompt(
+                        buildSceneImagePrompt(game, prompt, presentSlots, references)
+                    );
+                    try {
+                        url = await images.generate(softenedPrompt, gameId, generateOpts);
+                    } catch (secondError) {
+                        if (!isWorkersAiModerationFlagged(secondError)) {
+                            throw secondError;
+                        }
+                        dndWarn(gameId, 'scene_image_moderation_schnell_fallback', { threadId });
+                        url = await images.generate(
+                            softenSceneImagePrompt(buildSceneImagePrompt(game, prompt, presentSlots)),
+                            gameId,
+                            {
+                                seed: generateOpts.seed,
+                                useConsistentImages: false,
+                                width,
+                                height
+                            }
+                        );
+                        usedModerationFallback = true;
+                    }
                 } else {
                     throw firstError;
                 }
@@ -1175,8 +1222,18 @@ export class DndSessionDO {
             if (!url) {
                 throw new Error('Image generation returned no URL');
             }
-            if (useConsistent && !usedModerationFallback) {
-                assignSceneReferenceUrlsAfterScene(game, prompt, presentSlots, url);
+            if (usedModerationFallback) {
+                dndWarn(gameId, 'scene_image_consistency_broken', { threadId });
+                this.broadcastToThread(
+                    gameId,
+                    threadId,
+                    {
+                        type: 'sessionWorkerWarning',
+                        message:
+                            'Scene image moderation fallback used; character consistency may differ for this beat.'
+                    },
+                    game
+                );
             }
             setPendingSceneImage(game.dnd, threadId, { prompt, status: 'ready', url });
             try {

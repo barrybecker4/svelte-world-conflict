@@ -168,8 +168,9 @@
                         bind:checked={consistentSceneImages}
                     />
                     <p class="checkbox-hint">
-                        Flux 2 + portrait references for stable PC and creature looks (slower, higher
-                        cost).
+                        Flux 2 + dedicated reference sheets for stable PC and creature looks. First
+                        appearance of each character or creature adds an extra image generation step
+                        (slower, higher cost).
                     </p>
                 </div>
 

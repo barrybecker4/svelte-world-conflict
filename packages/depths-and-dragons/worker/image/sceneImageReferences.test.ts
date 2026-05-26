@@ -1,9 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { GameRecord } from '../../src/lib/game/types';
-import {
-    assignSceneReferenceUrlsAfterScene,
-    resolvePcPortraitUrl
-} from './sceneImageReferences';
+import { assignSceneReferenceUrlsAfterScene, resolvePcPortraitUrl } from './sceneImageReferences';
 import { pcVisualEntityId } from '../../src/lib/game/character/characterPortraitAppearance';
 
 function gameWithGoblin(): GameRecord {
@@ -67,20 +64,7 @@ describe('resolvePcPortraitUrl', () => {
 });
 
 describe('assignSceneReferenceUrlsAfterScene', () => {
-    it('sets referenceImageUrl for matched NPCs without one', () => {
-        const game = gameWithGoblin();
-        const sceneUrl = 'https://session.example/scene.jpeg';
-        const changed = assignSceneReferenceUrlsAfterScene(
-            game,
-            'Goblin scouts attack',
-            [0],
-            sceneUrl
-        );
-        expect(changed).toBe(true);
-        expect(game.dnd.visualRegistry!['goblin-scout']?.referenceImageUrl).toBe(sceneUrl);
-    });
-
-    it('sets referenceImageUrl for present PCs without one', () => {
+    it('no longer assigns full scene URLs as entity references', () => {
         const game = gameWithGoblin();
         const pcId = pcVisualEntityId(0);
         game.dnd.visualRegistry = {
@@ -91,24 +75,14 @@ describe('assignSceneReferenceUrlsAfterScene', () => {
                 appearance: 'Dwarf fighter portrait look.'
             }
         };
-        const sceneUrl = 'https://session.example/scene.jpeg';
-        const changed = assignSceneReferenceUrlsAfterScene(game, 'Barry guards the door', [0], sceneUrl);
-        expect(changed).toBe(true);
-        expect(game.dnd.visualRegistry![pcId]?.referenceImageUrl).toBe(sceneUrl);
-    });
-
-    it('does not overwrite existing referenceImageUrl', () => {
-        const game = gameWithGoblin();
-        game.dnd.visualRegistry!['goblin-scout']!.referenceImageUrl = 'https://old.example/a.jpeg';
         const changed = assignSceneReferenceUrlsAfterScene(
             game,
             'Goblin scouts attack',
             [0],
-            'https://new.example/b.jpeg'
+            'https://session.example/scene.jpeg'
         );
         expect(changed).toBe(false);
-        expect(game.dnd.visualRegistry!['goblin-scout']?.referenceImageUrl).toBe(
-            'https://old.example/a.jpeg'
-        );
+        expect(game.dnd.visualRegistry!['goblin-scout']?.referenceImageUrl).toBeUndefined();
+        expect(game.dnd.visualRegistry![pcId]?.referenceImageUrl).toBeUndefined();
     });
 });

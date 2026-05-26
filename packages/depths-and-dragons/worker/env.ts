@@ -33,6 +33,8 @@ export interface DndWorkerEnv {
     SESSION_PUBLIC_URL?: string;
     /** Flux 2 model for consistent scene images (default flux-2-klein-4b). */
     WORKERS_AI_SCENE_IMAGE_MODEL?: string;
+    /** Flux Klein guidance scale (default 3.5). */
+    WORKERS_AI_SCENE_IMAGE_GUIDANCE?: string;
 }
 
 export type { GameRecord };

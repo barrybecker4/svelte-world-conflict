@@ -5,6 +5,7 @@ export interface ImageReferenceInput {
 
 export interface ImageGenerateOptions {
     seed?: number;
+    guidance?: number;
     useConsistentImages?: boolean;
     width?: number;
     height?: number;
@@ -14,4 +15,10 @@ export interface ImageGenerateOptions {
 export interface ImageProvider {
     name: string;
     generate(prompt: string, gameId: string, options?: ImageGenerateOptions): Promise<string | null>;
+    generateEntityReference?(
+        prompt: string,
+        gameId: string,
+        entityId: string,
+        options?: ImageGenerateOptions
+    ): Promise<string | null>;
 }
