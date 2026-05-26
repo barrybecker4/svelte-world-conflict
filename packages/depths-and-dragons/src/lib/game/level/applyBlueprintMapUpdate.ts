@@ -11,6 +11,7 @@ import {
     hasBlueprintDescendIntent,
     hasBlueprintTownIntent,
     isBlueprintMode,
+    persistBlueprintDoorStates,
     projectActiveBlueprintMap,
     updateEntityStateInActiveLevel
 } from './levelState';
@@ -187,6 +188,7 @@ export function applyBlueprintMapUpdate(
             landmarks: update.landmarks
         };
         applyMapUpdate(game.dnd.explorationMap, doorAndPresence, witnessingSlots, sceneText);
+        persistBlueprintDoorStates(game, update.doorStates);
     }
 
     for (const entry of update.entityStates ?? []) {

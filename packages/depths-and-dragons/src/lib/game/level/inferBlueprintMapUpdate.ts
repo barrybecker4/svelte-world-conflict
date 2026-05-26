@@ -5,7 +5,7 @@ import {
     inferTravelDirection,
     type MapDirection
 } from '../map/mapDirections';
-import { inferMovingWitnessSlots } from '../map/inferMapUpdate';
+import { inferDoorStatesFromText, inferMovingWitnessSlots } from '../map/inferMapUpdate';
 import { levelDefinitionFor, requireLevelConstraints, roomLevelId } from './levelConstraints';
 import {
     blueprintNeighbors,
@@ -374,6 +374,13 @@ export function inferBlueprintMapUpdate(input: InferBlueprintMapUpdateInput): Ma
     const currentRoomId = map.positions[String(anchorSlot)];
     if (!currentRoomId) return undefined;
 
+    const inferredDoors = inferDoorStatesFromText(combinedText, map, currentRoomId);
+    const bk = input.bookkeepingMapUpdate;
+    const mergedDoorStates = (): MapUpdate['doorStates'] | undefined => {
+        const all = [...(bk?.doorStates ?? []), ...inferredDoors];
+        return all.length ? all : undefined;
+    };
+
     const travelDir = inferTravelDirection(combinedText, input.playerTurns);
     let targetRoomId: string | undefined;
     let levelTransition: MapUpdate['levelTransition'];
@@ -398,7 +405,6 @@ export function inferBlueprintMapUpdate(input: InferBlueprintMapUpdateInput): Ma
                 slot: String(slot),
                 locationId: crossLevel.toRoomId
             }));
-            const bk = input.bookkeepingMapUpdate;
             return {
                 reveal: dedupeReveal(reveal),
                 move,
@@ -407,7 +413,7 @@ export function inferBlueprintMapUpdate(input: InferBlueprintMapUpdateInput): Ma
                     toLevelId: crossLevel.toLevelId,
                     toRoomId: crossLevel.toRoomId
                 },
-                doorStates: bk?.doorStates,
+                doorStates: mergedDoorStates(),
                 present: bk?.present,
                 clearPresent: bk?.clearPresent,
                 landmarks: bk?.landmarks,
@@ -416,7 +422,6 @@ export function inferBlueprintMapUpdate(input: InferBlueprintMapUpdateInput): Ma
         }
     }
 
-    const bk = input.bookkeepingMapUpdate;
     if (bk?.move?.length) {
         for (const m of bk.move) {
             const resolved = resolveBookkeepingMoveTarget(
@@ -520,7 +525,7 @@ export function inferBlueprintMapUpdate(input: InferBlueprintMapUpdateInput): Ma
         reveal: dedupeReveal(reveal),
         move: targetRoomId !== currentRoomId ? move : undefined,
         ...(levelTransition ? { levelTransition } : {}),
-        doorStates: bk?.doorStates,
+        doorStates: mergedDoorStates(),
         present: bk?.present,
         clearPresent: bk?.clearPresent,
         landmarks: bk?.landmarks,

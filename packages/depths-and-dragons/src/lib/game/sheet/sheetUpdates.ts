@@ -14,6 +14,7 @@ import {
     prepareExplorationMapForRender,
     slotsWitnessingThread
 } from '../map/explorationMap';
+import { anchorLocationForWitnesses, inferDoorStatesFromText } from '../map/inferMapUpdate';
 import type { PlayerMovementResolutionAccepted } from '../level/resolvePlayerMovement';
 import { getScenarioById } from '../scenario/scenarios';
 import { applyObjectiveUpdate, ensureObjectiveProgress } from '../scenario/objectiveProgress';
@@ -230,6 +231,18 @@ function resolveMapUpdateForBookkeeping(
     if (isBlueprintMode(game)) {
         let mapUpdate = stripMovementFromMapUpdate(diff.mapUpdate);
         mapUpdate = rejectUnknownDiscoverInBlueprintMode(game, mapUpdate);
+        const combined = [options?.playerTurns, narrative].filter(Boolean).join('\n');
+        if (combined.trim() && game.dnd.explorationMap) {
+            const witnessingSlots = slotsWitnessingThread(game, threadId);
+            const anchor = anchorLocationForWitnesses(game.dnd.explorationMap, witnessingSlots);
+            const inferred = inferDoorStatesFromText(combined, game.dnd.explorationMap, anchor);
+            if (inferred.length) {
+                mapUpdate = {
+                    ...(mapUpdate ?? {}),
+                    doorStates: [...(mapUpdate?.doorStates ?? []), ...inferred]
+                };
+            }
+        }
         return mapUpdate;
     }
 

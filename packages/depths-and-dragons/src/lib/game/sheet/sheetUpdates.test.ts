@@ -2,7 +2,11 @@ import { describe, it, expect } from 'vitest';
 import type { ChatMessage, GameRecord } from '../types';
 import { parseBookkeepingDiff } from '../bookkeeping/bookkeeping';
 import { applyBookkeepingDiff } from './sheetUpdates';
-import { ensureCampaignLevelsState } from '../level/levelState';
+import {
+    ensureCampaignLevelsState,
+    ensureLevelGenerated,
+    projectActiveBlueprintMap
+} from '../level/levelState';
 import { resolvePlayerMovement } from '../level/resolvePlayerMovement';
 import { createUnifiedPartyLayout } from '../party/partyLayout';
 import { applyImplicitPartyFromPlayerBatch } from '../party/applyImplicitParty';
@@ -294,6 +298,35 @@ describe('applyBookkeepingDiff blueprint mode', () => {
         applyBookkeepingDiff(game, diff!, Date.now(), 'main');
         expect(game.dnd.explorationMap?.exploredBySlot['0']).not.toContain('twisted-grove');
         expect(game.dnd.explorationMap?.positions['0']).toBe('ravine-stairs');
+    });
+
+    it('opens west door from DM narrative when bookkeeping omits doorStates', () => {
+        const game = minimalGame();
+        const scenario = {
+            id: 'sunless-citadel',
+            useBlueprintLevels: true,
+            startingLevelId: 'ravine_approach'
+        } as import('../types').Scenario;
+        ensureCampaignLevelsState(game, scenario, [0]);
+        game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
+        ensureLevelGenerated(game, scenario, 'citadel_l1', [0]);
+        projectActiveBlueprintMap(game, [0], { '0': 'entry-chamber' });
+        applyBookkeepingDiff(
+            game,
+            parseBookkeepingDiff({ deltas: [], events: [] })!,
+            Date.now(),
+            'main',
+            {
+                narrative:
+                    'Bari smashes through the door on the west; it gives way and she slips through the opening.'
+            }
+        );
+        const westConn = game.dnd.explorationMap!.connections.find(
+            (c) =>
+                (c.from === 'entry-chamber' && c.to === 'trapped-corridor') ||
+                (c.from === 'trapped-corridor' && c.to === 'entry-chamber')
+        );
+        expect(westConn?.doorOpen).toBe(true);
     });
 
     it('rejects unknown discover ids in blueprint mode', () => {

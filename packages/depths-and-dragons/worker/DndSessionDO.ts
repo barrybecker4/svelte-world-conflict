@@ -581,6 +581,24 @@ export class DndSessionDO {
         const presentSlots = presentSlotsForThread(game, threadId);
 
         const oocOnlyBeat = userBatch.every((m) => m.kind === 'ooc');
+        if (!oocOnlyBeat && game.dnd.explorationMap) {
+            const playerText = userBatch
+                .filter((m) => m.authorSlot !== 'DM')
+                .map((m) => m.text)
+                .join('\n');
+            const recentNarrative = game.dnd.log.recentEvents
+                .slice(-8)
+                .map((e) => e.text)
+                .join('\n');
+            const doorContext = [recentNarrative, playerText].filter(Boolean).join('\n');
+            if (doorContext.trim()) {
+                const { applyInferredDoorStatesFromText } = await import(
+                    '../src/lib/game/map/inferMapUpdate'
+                );
+                const anchor = game.dnd.explorationMap.positions[String(presentSlots[0])];
+                applyInferredDoorStatesFromText(game, doorContext, anchor, presentSlots);
+            }
+        }
         const { resolvePlayerMovement } = await import(
             '../src/lib/game/level/resolvePlayerMovement'
         );
