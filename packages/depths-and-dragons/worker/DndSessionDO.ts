@@ -42,7 +42,11 @@ import {
     pcLeveledCastBlockedReason
 } from '../src/lib/game/bookkeeping/spellSlotBookkeeping';
 import { filterBookkeepingPartyRegroup } from '../src/lib/game/bookkeeping/partyRegroupBookkeeping';
-import { repairMissingObjectiveReveal } from '../src/lib/game/bookkeeping/objectiveBookkeeping';
+import {
+    applyDeterministicObjectiveReveal,
+    getRecentObjectiveContext,
+    repairMissingObjectiveReveal
+} from '../src/lib/game/bookkeeping/objectiveBookkeeping';
 import { repairMissingSheetDeltas } from '../src/lib/game/bookkeeping/sheetBookkeeping';
 import {
     countStrippedXpDeltas,
@@ -774,6 +778,12 @@ export class DndSessionDO {
             threadId
         });
 
+        const playerTurnsForObjectives = formatPlayerTurnsForBookkeeping(
+            userBatch,
+            game.dnd.sheets
+        );
+        const priorObjectiveContext = getRecentObjectiveContext(game.dnd, threadId);
+
         dndLog(gameId, 'bookkeeping_start', { threadId });
         const bookkeepingStarted = Date.now();
         try {
@@ -800,7 +810,7 @@ export class DndSessionDO {
                     threadId
                 });
             }
-            const playerTurns = formatPlayerTurnsForBookkeeping(userBatch, game.dnd.sheets);
+            const playerTurns = playerTurnsForObjectives;
             const regroupFilteredDiff = filterBookkeepingPartyRegroup(
                 filteredDiff,
                 game,
@@ -815,7 +825,7 @@ export class DndSessionDO {
                 narrative,
                 scenario,
                 game.dnd.objectiveProgress,
-                { playerTurns, oocOnlyBeat }
+                { playerTurns, oocOnlyBeat, priorContext: priorObjectiveContext }
             );
             const sheetRepairedDiff = repairMissingSheetDeltas(
                 objectiveRepairedDiff,
@@ -849,6 +859,7 @@ export class DndSessionDO {
                 sheets: game.dnd.sheets,
                 spellSlotUseFiltered: spellSlotUsesAfter < spellSlotUsesBefore,
                 playerTurns,
+                priorObjectiveContext,
                 scenario,
                 objectiveProgress: game.dnd.objectiveProgress
             });
@@ -958,6 +969,18 @@ export class DndSessionDO {
                 threadId
             });
             this.broadcastToThread(gameId, threadId, { type: 'bookkeepingError', message }, game);
+        }
+
+        const deterministicObjectiveId = applyDeterministicObjectiveReveal(game, scenario, {
+            narrative,
+            playerTurns: playerTurnsForObjectives,
+            priorContext: priorObjectiveContext
+        });
+        if (deterministicObjectiveId) {
+            dndLog(gameId, 'objective_reveal_deterministic', {
+                objectiveId: deterministicObjectiveId,
+                threadId
+            });
         }
 
         const epilogueOutcome = needsEpilogueBeat(game);

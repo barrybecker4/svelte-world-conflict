@@ -1,7 +1,8 @@
 import type { BookkeepingDiff } from './bookkeeping';
 import type { CustomObjectiveInput } from '../scenario/objectiveProgress';
-import type { Scenario, ScenarioObjective, ScenarioObjectiveProgress } from '../types';
 import {
+    applyObjectiveUpdate,
+    ensureObjectiveProgress,
     allScenarioObjectiveIds,
     isObjectiveRevealed,
     isValidObjectiveId,
@@ -9,6 +10,7 @@ import {
     slugifyObjectiveText,
     uniqueCustomObjectiveId
 } from '../scenario/objectiveProgress';
+import type { DndGameState, GameRecord, Scenario, ScenarioObjective, ScenarioObjectiveProgress } from '../types';
 
 const STOP_WORDS = new Set([
     'about',
@@ -43,7 +45,10 @@ const STOP_WORDS = new Set([
 ]);
 
 const OOC_OBJECTIVE_REQUEST =
-    /\b(?:add|reveal|show|track|include|update|put)\b[^.\n]{0,120}\bobjectives?\b/i;
+    /\b(?:add|reveal|show|track|include|update|put|sync)\b[^.\n]{0,120}\bobjectives?\b/i;
+
+const OOC_OBJECTIVE_SHORT =
+    /\b(?:add|sync|reveal|track)\b[^.\n]{0,80}\bobjective\b/i;
 
 const CHAT_LINE_PREFIX = /^\[[^\]]+\]\s*/;
 
@@ -90,6 +95,19 @@ function objectiveMatchScore(text: string, objective: ScenarioObjective): number
         score = titleScore + descScore;
     }
     return Math.max(score, saplingQuestBoost(lower, objective));
+}
+
+function stripInferenceNoise(text: string): string {
+    return text
+        .replace(/<BEGIN>[\s\S]*?(?:<\/BEGIN>|(?=<BEGIN>)|$)/gi, ' ')
+        .replace(/<\/?(?:BEGIN|END)[^>]*>/gi, ' ')
+        .replace(/\{[\s\S]*?"prompt"\s*:[\s\S]*?\}/g, ' ')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+}
+
+function combineObjectiveInferenceText(...parts: (string | undefined)[]): string {
+    return stripInferenceNoise(parts.filter(Boolean).join('\n\n'));
 }
 
 function stripChatPrefixes(text: string): string {
@@ -180,30 +198,46 @@ export function inferObjectiveRevealFromNarrative(
     scenario: Scenario | undefined,
     progress: ScenarioObjectiveProgress | undefined
 ): string | undefined {
+    return inferObjectiveRevealFromTurnContext(narrative, scenario, progress);
+}
+
+export function inferObjectiveRevealFromTurnContext(
+    narrative: string,
+    scenario: Scenario | undefined,
+    progress: ScenarioObjectiveProgress | undefined,
+    options?: { playerTurns?: string; priorContext?: string }
+): string | undefined {
     if (!scenario) return undefined;
 
+    const combined = combineObjectiveInferenceText(
+        options?.priorContext,
+        options?.playerTurns,
+        narrative
+    );
+    if (!combined) return undefined;
+
     const prog = normalizeObjectiveProgress(progress, scenario);
-    const explicit = explicitHiddenObjectiveIdInText(narrative, scenario, prog);
+    const explicit = explicitHiddenObjectiveIdInText(combined, scenario, prog);
     if (explicit) return explicit;
 
     const candidates: Array<{ id: string; score: number }> = [];
 
     if (
         !isObjectiveRevealed(prog, scenario.primaryObjective.id) &&
-        narrativeIntroducesObjective(narrative, scenario.primaryObjective)
+        narrativeIntroducesObjective(combined, scenario.primaryObjective)
     ) {
         candidates.push({
             id: scenario.primaryObjective.id,
-            score: objectiveMatchScore(narrative, scenario.primaryObjective) + 10
+            score: objectiveMatchScore(combined, scenario.primaryObjective) + 10
         });
     }
 
     for (const subquest of scenario.subquestObjectives) {
         if (isObjectiveRevealed(prog, subquest.id)) continue;
-        if (!narrativeIntroducesObjective(narrative, subquest)) continue;
+        if (!narrativeIntroducesObjective(combined, subquest)) continue;
         candidates.push({
             id: subquest.id,
-            score: objectiveMatchScore(narrative, subquest)
+            score: objectiveMatchScore(combined, subquest)
         });
     }
 
@@ -212,8 +246,45 @@ export function inferObjectiveRevealFromNarrative(
     return candidates[0]?.id;
 }
 
+export function getRecentObjectiveContext(
+    dnd: DndGameState,
+    threadId: string,
+    maxMessages = 12
+): string {
+    const tail = dnd.chatTail ?? [];
+    return tail
+        .filter((m) => m.threadId === threadId && m.text?.trim())
+        .slice(-maxMessages)
+        .map((m) => m.text.trim())
+        .join('\n\n');
+}
+
+export function applyDeterministicObjectiveReveal(
+    game: GameRecord,
+    scenario: Scenario | undefined,
+    context: { narrative: string; playerTurns?: string; priorContext?: string }
+): string | undefined {
+    if (!scenario) return undefined;
+
+    const inferred = inferObjectiveRevealFromTurnContext(
+        context.narrative,
+        scenario,
+        game.dnd.objectiveProgress,
+        { playerTurns: context.playerTurns, priorContext: context.priorContext }
+    );
+    if (!inferred) return undefined;
+
+    const progress = ensureObjectiveProgress(game.dnd, scenario);
+    if (isObjectiveRevealed(progress, inferred)) return undefined;
+
+    game.dnd.objectiveProgress = applyObjectiveUpdate(progress, scenario, {
+        objectiveReveal: inferred
+    });
+    return inferred;
+}
+
 export function isOocObjectiveRequest(playerTurns: string): boolean {
-    return OOC_OBJECTIVE_REQUEST.test(playerTurns);
+    return OOC_OBJECTIVE_REQUEST.test(playerTurns) || OOC_OBJECTIVE_SHORT.test(playerTurns);
 }
 
 function extractQuotedObjectivePhrases(text: string): string[] {
@@ -246,7 +317,8 @@ function titleFromObjectivePhrase(phrase: string): string {
 export function inferObjectiveUpdatesFromOocAsk(
     playerTurns: string,
     scenario: Scenario | undefined,
-    progress: ScenarioObjectiveProgress | undefined
+    progress: ScenarioObjectiveProgress | undefined,
+    priorContext?: string
 ): { objectiveRevealIds: string[]; customObjectivesAdd: CustomObjectiveInput[] } {
     if (!scenario || !isOocObjectiveRequest(playerTurns)) {
         return { objectiveRevealIds: [], customObjectivesAdd: [] };
@@ -257,6 +329,14 @@ export function inferObjectiveUpdatesFromOocAsk(
     const explicit = explicitHiddenObjectiveIdInText(strippedTurns, scenario, prog);
     if (explicit) {
         return { objectiveRevealIds: [explicit], customObjectivesAdd: [] };
+    }
+
+    const fromDialog = inferObjectiveRevealFromTurnContext('', scenario, prog, {
+        playerTurns: strippedTurns,
+        priorContext
+    });
+    if (fromDialog) {
+        return { objectiveRevealIds: [fromDialog], customObjectivesAdd: [] };
     }
 
     const searchTexts = extractOocObjectiveSearchPhrases(playerTurns);
@@ -296,6 +376,7 @@ export function inferObjectiveUpdatesFromOocAsk(
 
 export interface ObjectiveRepairOptions {
     playerTurns?: string;
+    priorContext?: string;
     oocOnlyBeat?: boolean;
 }
 
@@ -343,7 +424,8 @@ export function repairMissingObjectiveReveal(
         const oocUpdates = inferObjectiveUpdatesFromOocAsk(
             options.playerTurns,
             scenario,
-            progress
+            progress,
+            options.priorContext
         );
         const oocRevealIds = validObjectiveRevealIds(oocUpdates.objectiveRevealIds, scenario);
         if (oocRevealIds.length > 0) {
@@ -359,16 +441,21 @@ export function repairMissingObjectiveReveal(
         }
     }
 
-    if (
-        !objectiveReveal &&
-        objectiveRevealIds.length === 0 &&
-        customObjectivesAdd.length === 0
-    ) {
-        const inferred = inferObjectiveRevealFromNarrative(narrative, scenario, progress);
-        if (inferred) objectiveReveal = inferred;
-    } else if (reveal && !objectiveReveal) {
-        const inferred = inferObjectiveRevealFromNarrative(narrative, scenario, progress);
-        if (inferred) objectiveReveal = inferred;
+    const contextInferred = inferObjectiveRevealFromTurnContext(
+        narrative,
+        scenario,
+        progress,
+        { playerTurns: options?.playerTurns, priorContext: options?.priorContext }
+    );
+
+    if (contextInferred) {
+        if (!objectiveReveal) objectiveReveal = contextInferred;
+        if (!objectiveRevealIds.includes(contextInferred)) {
+            objectiveRevealIds = [...objectiveRevealIds, contextInferred];
+        }
+        customObjectivesAdd = customObjectivesAdd.filter(
+            (entry) => !isGarbageCustomObjectiveTitle(entry.title)
+        );
     }
 
     if (
@@ -394,7 +481,8 @@ export function repairMissingObjectiveReveal(
 export function narrativeLikelyIntroducesHiddenObjective(
     narrative: string,
     scenario: Scenario | undefined,
-    progress: ScenarioObjectiveProgress | undefined
+    progress: ScenarioObjectiveProgress | undefined,
+    options?: { playerTurns?: string; priorContext?: string }
 ): boolean {
-    return inferObjectiveRevealFromNarrative(narrative, scenario, progress) !== undefined;
+    return inferObjectiveRevealFromTurnContext(narrative, scenario, progress, options) !== undefined;
 }

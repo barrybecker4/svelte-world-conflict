@@ -23,6 +23,8 @@ export interface BookkeepingValidationContext {
     spellSlotUseFiltered?: boolean;
     /** Formatted player batch for map direction checks */
     playerTurns?: string;
+    /** Recent chat on the thread for objective inference */
+    priorObjectiveContext?: string;
     scenario?: Scenario;
     objectiveProgress?: ScenarioObjectiveProgress;
 }
@@ -132,7 +134,10 @@ export function validateBookkeepingDiff(
     if (
         ctx.scenario &&
         !diffIncludesObjectiveReveal(diff, ctx.scenario) &&
-        narrativeLikelyIntroducesHiddenObjective(narrative, ctx.scenario, ctx.objectiveProgress)
+        narrativeLikelyIntroducesHiddenObjective(narrative, ctx.scenario, ctx.objectiveProgress, {
+            playerTurns: ctx.playerTurns,
+            priorContext: ctx.priorObjectiveContext
+        })
     ) {
         warnings.push({
             code: 'objective_introduced_no_reveal',
