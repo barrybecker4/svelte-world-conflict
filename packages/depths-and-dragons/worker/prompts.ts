@@ -14,7 +14,11 @@ import { formatSpellSlotForPrompt } from '../src/lib/game/spell/spellSlots';
 import { formatPronounsLabel } from '../src/lib/game/character/characterPronouns';
 import { pcVisualEntityId } from '../src/lib/game/character/characterPortraitAppearance';
 import { formatVisualRegistryForPrompt } from '../src/lib/game/visual/visualRegistry';
-import { formatExplorationMapForPrompt } from '../src/lib/game/map/explorationMapFormat';
+import { formatExplorationMapForPrompt, formatExitsForPrompt } from '../src/lib/game/map/explorationMapFormat';
+import {
+    formatMovementResolutionForPrompt,
+    type PlayerMovementResolution
+} from '../src/lib/game/level/resolvePlayerMovement';
 import {
     formatObjectivesForPrompt,
     formatOutcomesForPrompt
@@ -26,6 +30,8 @@ export interface DmPromptContext {
     /** True when every player message this beat is OOC Ask. */
     oocOnlyBeat?: boolean;
     lore?: RagSnippet[];
+    /** Pre-validated player movement for this beat */
+    validatedMovement?: PlayerMovementResolution;
 }
 
 function formatSheetLine(s: CharacterSheet): string {
@@ -83,6 +89,12 @@ export function buildDmSystemPrompt(
     const loreText = (ctx?.lore ?? []).map((r) => `[LORE ${r.section}]\n${r.text}`).join('\n\n');
     const visualRegistryBlock = formatVisualRegistryForPrompt(game.dnd.visualRegistry);
     const mapBlock = formatExplorationMapForPrompt(game.dnd.explorationMap);
+    const anchorSlot = ctx?.presentSlots[0];
+    const exitsBlock =
+        anchorSlot != null ? formatExitsForPrompt(game, anchorSlot) : '(unknown)';
+    const movementBlock = ctx?.validatedMovement
+        ? formatMovementResolutionForPrompt(ctx.validatedMovement)
+        : 'VALIDATED MOVE: (none — do not move the party unless player action messages include explicit travel.)';
 
     const consistentImageBlock = game.dnd.consistentSceneImages
         ? `
@@ -149,6 +161,11 @@ ${visualRegistryBlock}
 CURRENT EXPLORATION MAP (authoritative spatial truth for discovered areas and party positions):
 ${mapBlock}
 
+ROOM EXITS FROM PARTY POSITION (authoritative — never describe travel into a direction not listed as passable):
+${exitsBlock}
+
+${movementBlock}
+
 STYLE GUIDE:
 - This narration is a shared log every player reads. Refer to each PC by character name from PRESENT IN THIS SCENE, not "you".
 - Use pronouns that match each PC's gender (Male: he/him; Female: she/her). Never use the wrong pronouns for a PC.
@@ -164,7 +181,9 @@ STYLE GUIDE:
 - Never reveal enemy or NPC mechanical stats (HP, AC, attack bonuses, save DCs). Describe how hurt or dangerous they look, not numbers.
 - SPATIAL ORIENTATION (concrete layout every beat where the party moves or explores—helps players orient and syncs the exploration map):
   - Use compass directions (north, south, east, west) for movement, passages, exits, and doors—not vague "ahead/behind/forward" alone. If something lies ahead, name the bearing: e.g. "the corridor stretches north into the darkness," not only "stretches into the darkness."
-  - Keep bearings/exits consistent with CURRENT EXPLORATION MAP and known party positions. Do not invent a north/east/west/south exit that contradicts mapped connections.
+  - Keep bearings/exits consistent with CURRENT EXPLORATION MAP and ROOM EXITS FROM PARTY POSITION. Do not invent a north/east/west/south exit that contradicts mapped connections.
+  - Directions listed under "NO OPEN PASSAGE" in ROOM EXITS are not enterable from the current room—do not describe them as open doorways, beckoning passages, or routes the party could take this beat (you may mention distant sounds or sealed walls instead).
+  - Never describe the party entering a direction that is not listed as a passable exit unless VALIDATED MOVE authorizes that transition.
   - Give 5e-scale dimensions when describing spaces: a typical dungeon corridor is about 5 feet wide (single-file) or 10 feet (two abreast); a small chamber might be 15×15 feet; a grand hall might be 20 feet wide; note ceiling height when it matters (low ~8 feet, vaulted ~20 feet).
   - Use feet for distance traveled or visible reach when the party moves ("thirty feet down the passage," "a ledge ten feet above").
   - State where each obvious exit or branch lies: "a wooden door set in the east wall," "stairs descending to the south," "a side passage opening west."

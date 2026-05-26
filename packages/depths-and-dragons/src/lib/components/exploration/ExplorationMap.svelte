@@ -2,6 +2,12 @@
     import type { GameRecord } from '$lib/game/types';
     import { buildMapViewForSlot } from '$lib/game/map/explorationMap';
     import { computeTileBounds } from '$lib/game/map/explorationMapGrid';
+    import {
+        activeBlueprintLevelLabel,
+        listLevelTransitionExits,
+        listRoomExitsForSlot
+    } from '$lib/game/map/explorationMapFormat';
+    import type { MapDirection } from '$lib/game/map/mapDirections';
     import { hitTestMapPointer } from '$lib/game/map/mapPointerHit';
     import {
         paintCompass,
@@ -29,9 +35,19 @@
     interface Props {
         game: GameRecord;
         playerSlot: number;
+        onExit?: (direction: MapDirection, label: string) => void;
+        onTransition?: (actionText: string, label: string) => void;
     }
 
-    let { game, playerSlot }: Props = $props();
+    let { game, playerSlot, onExit, onTransition }: Props = $props();
+
+    const DIR_LABEL: Record<MapDirection, string> = {
+        n: 'North',
+        s: 'South',
+        e: 'East',
+        w: 'West'
+    };
+    const DIR_ORDER: MapDirection[] = ['n', 's', 'e', 'w'];
 
     const ZOOM_MIN = 0.5;
     const ZOOM_MAX = 4;
@@ -69,6 +85,16 @@
     const occupantsByLocation = $derived(
         view ? buildOccupantsByLocation(view.positions) : new Map<string, string[]>()
     );
+    const roomExits = $derived(listRoomExitsForSlot(game, playerSlot));
+    const levelLabel = $derived(activeBlueprintLevelLabel(game));
+    const levelTransitions = $derived.by(() => {
+        const roomId = map?.positions[String(playerSlot)];
+        return roomId ? listLevelTransitionExits(game, roomId) : [];
+    });
+    function handleExitClick(exit: (typeof roomExits)[number]): void {
+        if (!exit.direction || exit.blocked || !onExit) return;
+        onExit(exit.direction, exit.label);
+    }
 
     function resetViewport(): void {
         scale = 1;
@@ -256,7 +282,9 @@
 {#if map && view}
     <div class="map-panel w-full shrink-0 rounded-lg border border-stone-700 bg-stone-900/60 p-2">
         <div class="mb-1 flex flex-wrap items-center justify-between gap-1">
-            <p class="text-xs font-medium text-amber-100/90">Explored map</p>
+            <p class="text-xs font-medium text-amber-100/90">
+                Explored map{levelLabel ? ` — ${levelLabel}` : ''}
+            </p>
             {#if view.locations.length > 0}
                 <div class="flex flex-wrap items-center gap-0.5">
                     <Button variant="ghost" size="sm" title="Zoom in" onclick={() => zoomBy(ZOOM_STEP)}>+</Button>
@@ -265,6 +293,54 @@
                 </div>
             {/if}
         </div>
+        {#if onTransition && view.locations.length > 0 && levelTransitions.length > 0}
+            {@const hereId = map?.positions[String(playerSlot)]}
+            {@const hereLabel = hereId ? (locationLabels.get(hereId) ?? hereId) : ''}
+            <div class="mb-2 flex flex-wrap items-center gap-1" aria-label="Level transitions">
+                {#if hereLabel}
+                    <span class="text-[10px] text-stone-400">At {hereLabel}</span>
+                {/if}
+                {#each levelTransitions as transition (transition.toRoomId)}
+                    <button
+                        type="button"
+                        class="exit-btn rounded border border-amber-700/80 px-2 py-0.5 text-xs text-amber-100 hover:border-amber-500 hover:bg-amber-950/50"
+                        title={transition.label}
+                        onclick={() => onTransition?.(transition.actionText, transition.toLabel)}
+                    >
+                        {transition.actionText}
+                    </button>
+                {/each}
+            </div>
+        {/if}
+        {#if onExit && view.locations.length > 0 && roomExits.some((e) => e.direction)}
+            <div class="mb-2 flex flex-col gap-1">
+                <div class="flex flex-wrap gap-1" aria-label="Room exits">
+                    {#each roomExits as exit (exit.roomId)}
+                        {#if exit.direction}
+                            <button
+                                type="button"
+                                class="exit-btn rounded border px-2 py-0.5 text-xs {exit.blocked
+                                    ? 'border-stone-700 text-stone-500'
+                                    : 'border-amber-800/60 text-amber-100 hover:border-amber-600 hover:bg-amber-950/40'}"
+                                disabled={exit.blocked}
+                                title={exit.blocked
+                                    ? `${DIR_LABEL[exit.direction]} blocked (${exit.blockReason ?? 'blocked'})`
+                                    : `${DIR_LABEL[exit.direction]} to ${exit.label}`}
+                                onclick={() => handleExitClick(exit)}
+                            >
+                                {DIR_LABEL[exit.direction]}{exit.blocked ? ' (blocked)' : ''}
+                            </button>
+                        {/if}
+                    {/each}
+                </div>
+                {#if levelTransitions.length === 0}
+                    <p class="text-[10px] text-stone-500">
+                        Compass shows connected passages here. Other directions are not open from this
+                        spot.
+                    </p>
+                {/if}
+            </div>
+        {/if}
         {#if view.locations.length === 0}
             <p class="text-xs text-stone-500">No areas mapped yet — explore to reveal the world.</p>
         {:else}

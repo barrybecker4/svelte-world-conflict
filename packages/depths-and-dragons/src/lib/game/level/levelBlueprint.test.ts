@@ -75,6 +75,17 @@ describe('proceduralBlueprint layout', () => {
         expect(grove).toBeDefined();
         expect(grove!.x).toBeGreaterThan(stairs!.x);
     });
+
+    it('keeps adjacent forge_l1 rooms close on the grid', () => {
+        const constraints = requireLevelConstraints('forge-of-fury');
+        const blueprint = generateProceduralBlueprint(constraints, 'forge_l1', 'compact-forge', 99);
+        const arch = blueprint.rooms.find((r) => r.id === 'frost-arch');
+        const camp = blueprint.rooms.find((r) => r.id === 'orc-war-camp');
+        expect(arch).toBeDefined();
+        expect(camp).toBeDefined();
+        const graphDist = Math.abs(arch!.x - camp!.x) + Math.abs(arch!.y - camp!.y);
+        expect(graphDist).toBeLessThanOrEqual(3);
+    });
 });
 
 describe('blueprintToMap', () => {

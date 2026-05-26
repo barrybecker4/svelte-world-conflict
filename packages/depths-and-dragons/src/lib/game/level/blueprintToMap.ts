@@ -76,7 +76,7 @@ export function createInitialRevealState(
 
 function blueprintTileScale(kind: LevelDefinition['kind']): { x: number; y: number } {
     if (kind === 'outdoor' || kind === 'town') return { x: 6, y: 5 };
-    return { x: 12, y: 10 };
+    return { x: 6, y: 5 };
 }
 
 /**
@@ -343,6 +343,14 @@ export function projectLevelToExplorationMap(
         for (const [slot, locId] of Object.entries(positions)) {
             if (map.locations[locId]) {
                 map.positions[slot] = locId;
+                continue;
+            }
+            const revealedOnLevel = (levelState.revealState.revealedBySlot[slot] ?? []).filter(
+                (id) => map.locations[id]
+            );
+            const fallback = revealedOnLevel[revealedOnLevel.length - 1];
+            if (fallback) {
+                map.positions[slot] = fallback;
             }
         }
     }

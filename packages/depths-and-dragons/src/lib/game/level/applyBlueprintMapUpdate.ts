@@ -48,8 +48,32 @@ export function applyBlueprintMapUpdate(
     const levelState = getActiveLevelState(game);
     const constraints = levelState ? requireLevelConstraints(scenario.id) : undefined;
 
-    const transition = update.levelTransition;
+    let transition = update.levelTransition;
     let moves = update.move;
+    const activeLevelIdBefore = game.dnd.campaignLevels?.activeLevelId;
+    if (
+        !transition?.toLevelId &&
+        constraints &&
+        activeLevelIdBefore &&
+        moves?.length
+    ) {
+        for (const move of moves) {
+            const toRoomId = move.locationId.trim();
+            const toLevelId = roomLevelId(constraints, toRoomId);
+            if (!toLevelId || toLevelId === activeLevelIdBefore) continue;
+            const match = constraints.levelTransitions.find(
+                (t) => t.toLevelId === toLevelId && t.toRoomId === toRoomId
+            );
+            if (match) {
+                transition = {
+                    fromRoomId: match.fromRoomId,
+                    toLevelId: match.toLevelId,
+                    toRoomId: match.toRoomId
+                };
+                break;
+            }
+        }
+    }
     if (transition?.toLevelId && transition.toRoomId) {
         applyBlueprintLevelTransition(
             game,
@@ -114,7 +138,12 @@ export function applyBlueprintMapUpdate(
             addRoomsToRevealState(activeAfterTransition, [...roomsToReveal], witnessingSlots);
         }
 
-        const nextPositions = { ...(game.dnd.explorationMap?.positions ?? {}) };
+        const nextPositions: Record<string, string> = {};
+        for (const [slot, roomId] of Object.entries(game.dnd.explorationMap?.positions ?? {})) {
+            if (roomId && game.dnd.explorationMap?.locations[roomId]) {
+                nextPositions[slot] = roomId;
+            }
+        }
         for (const move of moves ?? []) {
             const toRoomId = move.locationId.trim();
             if (toRoomId && game.dnd.explorationMap?.locations[toRoomId]) {
@@ -186,7 +215,7 @@ function syncRevealStateFromExplorationMap(game: GameRecord): void {
     if (!state) return;
 
     for (const [slot, roomIds] of Object.entries(map.exploredBySlot)) {
-        state.revealState.revealedBySlot[slot] = [...roomIds];
+        state.revealState.revealedBySlot[slot] = roomIds.filter((id) => Boolean(map.locations[id]));
     }
     const union = new Set<string>();
     for (const ids of Object.values(state.revealState.revealedBySlot)) {

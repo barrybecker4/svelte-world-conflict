@@ -1,11 +1,29 @@
 import { describe, it, expect } from 'vitest';
-import type { GameRecord } from '../types';
+import type { ChatMessage, GameRecord } from '../types';
 import { parseBookkeepingDiff } from '../bookkeeping/bookkeeping';
 import { applyBookkeepingDiff } from './sheetUpdates';
 import { ensureCampaignLevelsState } from '../level/levelState';
+import { resolvePlayerMovement } from '../level/resolvePlayerMovement';
 import { createUnifiedPartyLayout } from '../party/partyLayout';
 import { applyImplicitPartyFromPlayerBatch } from '../party/applyImplicitParty';
 import { createExplorationMap } from '../map/explorationMap';
+
+function validatedMovementForAction(game: GameRecord, actionText: string) {
+    const message: ChatMessage = {
+        id: 'test-action',
+        t: Date.now(),
+        authorSlot: 0,
+        kind: 'action',
+        text: actionText,
+        threadId: 'main'
+    };
+    return resolvePlayerMovement({
+        game,
+        playerMessages: [message],
+        witnessingSlots: [0],
+        sheets: game.dnd.sheets
+    });
+}
 
 function minimalGame(): GameRecord {
     return {
@@ -203,7 +221,8 @@ describe('applyBookkeepingDiff blueprint mode', () => {
             'main',
             {
                 narrative: 'The party walks north along the ravine.',
-                playerTurns: '[Barry] Head north.'
+                playerTurns: '[Barry] Head north.',
+                validatedMovement: validatedMovementForAction(game, 'Head north.')
             }
         );
         expect(game.dnd.explorationMap?.positions['0']).toBe('collapsed-courtyard');
@@ -225,7 +244,8 @@ describe('applyBookkeepingDiff blueprint mode', () => {
             'main',
             {
                 narrative: 'Bar walks east toward the twisted grove along the ravine rim.',
-                playerTurns: '[Barry] go east'
+                playerTurns: '[Barry] go east',
+                validatedMovement: validatedMovementForAction(game, 'go east')
             }
         );
         expect(game.dnd.explorationMap?.positions['0']).toBe('twisted-grove');
@@ -247,7 +267,8 @@ describe('applyBookkeepingDiff blueprint mode', () => {
             'main',
             {
                 narrative: 'Bar follows the old cart track west along the ravine edge.',
-                playerTurns: '[Barry] go west'
+                playerTurns: '[Barry] go west',
+                validatedMovement: validatedMovementForAction(game, 'go west')
             }
         );
         expect(game.dnd.explorationMap?.positions['0']).toBe('old-road');

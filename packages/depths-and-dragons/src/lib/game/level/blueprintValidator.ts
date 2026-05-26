@@ -244,7 +244,7 @@ export function mergeBlueprintWithConstraints(
             connections.push({
                 from: adj.from,
                 to: adj.to,
-                doorOpen: adj.connectionType === 'open',
+                doorOpen: adj.connectionType === 'open' || adj.connectionType === 'stairs',
                 secret: adj.connectionType === 'secret',
                 direction: adj.direction
             });

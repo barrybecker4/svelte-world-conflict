@@ -63,6 +63,34 @@ export function blueprintNeighbors(
     return out;
 }
 
+/** Constraint adjacencies plus any extra edges from the generated blueprint graph. */
+export function blueprintGraphNeighbors(
+    blueprint: LevelBlueprint,
+    constraints: ScenarioLevelConstraints,
+    levelId: string,
+    fromRoomId: string
+): BlueprintNeighbor[] {
+    const byRoom = new Map<string, BlueprintNeighbor>();
+    for (const n of blueprintNeighbors(constraints, levelId, fromRoomId)) {
+        byRoom.set(n.roomId, n);
+    }
+    for (const conn of blueprint.connections) {
+        const other =
+            conn.from === fromRoomId ? conn.to : conn.to === fromRoomId ? conn.from : undefined;
+        if (!other || byRoom.has(other)) continue;
+        const adj = requiredAdjacency(constraints, levelId, fromRoomId, other);
+        const direction =
+            conn.direction ??
+            (adj?.from === fromRoomId
+                ? adj.direction
+                : adj?.to === fromRoomId && adj.direction
+                  ? OPPOSITE[adj.direction]
+                  : undefined);
+        byRoom.set(other, { roomId: other, direction });
+    }
+    return [...byRoom.values()];
+}
+
 function findBlueprintConnection(
     blueprint: LevelBlueprint,
     fromRoomId: string,
@@ -145,6 +173,10 @@ export function movementBlockReason(
     const bpConn = findBlueprintConnection(blueprint, fromRoomId, toRoomId);
     if (!bpConn) return 'level_edge';
 
+    if (adj?.connectionType === 'stairs') {
+        return undefined;
+    }
+
     if (secretPassageBlocks(blueprint, levelState.revealState, fromRoomId, toRoomId)) {
         return 'secret_passage';
     }
@@ -176,7 +208,7 @@ function layoutDisplacementAligned(
     return true;
 }
 
-/** Pick the linked room that lies in the requested compass direction on the blueprint layout. */
+/** Nearest linked room in the requested compass direction on the blueprint layout. */
 export function roomInDirectionByLayout(
     rooms: BlueprintRoom[],
     fromRoomId: string,
@@ -187,7 +219,7 @@ export function roomInDirectionByLayout(
     if (!from) return undefined;
     const vec = DIR_VECTOR[direction];
     let bestId: string | undefined;
-    let bestDot = 0;
+    let bestDist = Infinity;
     for (const id of candidateIds) {
         const room = rooms.find((r) => r.id === id);
         if (!room) continue;
@@ -195,19 +227,25 @@ export function roomInDirectionByLayout(
         const dy = room.y - from.y;
         if (!layoutDisplacementAligned(dx, dy, direction)) continue;
         const dot = dx * vec.dx + dy * vec.dy;
-        if (dot > bestDot) {
-            bestDot = dot;
+        if (dot <= 0) continue;
+        const dist = dx * dx + dy * dy;
+        if (dist < bestDist) {
+            bestDist = dist;
             bestId = id;
         }
     }
     return bestId;
 }
 
-function neighborByCompassMetadata(
+function neighborInCompassDirection(
     neighbors: BlueprintNeighbor[],
+    rooms: BlueprintRoom[],
+    fromRoomId: string,
     direction: MapDirection
 ): string | undefined {
-    return neighbors.find((n) => n.direction === direction)?.roomId;
+    const matching = neighbors.filter((n) => n.direction === direction).map((n) => n.roomId);
+    if (matching.length === 0) return undefined;
+    return roomInDirectionByLayout(rooms, fromRoomId, direction, matching);
 }
 
 function layoutScoreToward(dx: number, dy: number, direction: MapDirection): number {
@@ -301,20 +339,21 @@ export function resolveConnectedRoomInDirection(
     direction: MapDirection,
     options?: { allowTraversal?: boolean }
 ): DirectionalMoveResult {
-    const neighbors = blueprintNeighbors(constraints, levelId, fromRoomId);
+    const neighbors = blueprintGraphNeighbors(
+        levelState.blueprint,
+        constraints,
+        levelId,
+        fromRoomId
+    );
     if (neighbors.length === 0) {
         return { blocked: 'level_edge' };
     }
 
+    const rooms = levelState.blueprint.rooms;
     const directIds = neighbors.map((n) => n.roomId);
     const targetId =
-        neighborByCompassMetadata(neighbors, direction) ??
-        roomInDirectionByLayout(
-            levelState.blueprint.rooms,
-            fromRoomId,
-            direction,
-            directIds
-        );
+        neighborInCompassDirection(neighbors, rooms, fromRoomId, direction) ??
+        roomInDirectionByLayout(rooms, fromRoomId, direction, directIds);
 
     if (!targetId) {
         return { blocked: 'level_edge' };
@@ -336,7 +375,7 @@ export function resolveConnectedRoomInDirection(
     return { roomId: targetId };
 }
 
-/** All graph exits from a room with passability for map UI or prompts. */
+/** One compass exit per direction — the adjacent room a single step would enter. */
 export function listBlueprintExits(
     game: GameRecord,
     levelState: CampaignLevelState,
@@ -344,30 +383,23 @@ export function listBlueprintExits(
     levelId: string,
     fromRoomId: string
 ): BlueprintExit[] {
-    const neighbors = blueprintNeighbors(constraints, levelId, fromRoomId);
-    const rooms = levelState.blueprint.rooms;
-    const byLayout = (['n', 's', 'e', 'w'] as const).map((dir) => ({
-        dir,
-        id: roomInDirectionByLayout(
-            rooms,
+    const exits: BlueprintExit[] = [];
+    for (const direction of ['n', 's', 'e', 'w'] as const) {
+        const step = resolveConnectedRoomInDirection(
+            game,
+            levelState,
+            constraints,
+            levelId,
             fromRoomId,
-            dir,
-            neighbors.map((n) => n.roomId)
-        )
-    }));
-
-    return neighbors.map((n) => {
-        let direction = n.direction;
-        if (!direction) {
-            const match = byLayout.find((b) => b.id === n.roomId);
-            direction = match?.dir;
-        }
-        const block = movementBlockReason(game, levelState, constraints, levelId, fromRoomId, n.roomId);
-        return {
-            roomId: n.roomId,
+            direction
+        );
+        if (!step.roomId) continue;
+        exits.push({
+            roomId: step.roomId,
             direction,
-            blocked: block !== undefined,
-            blockReason: block
-        };
-    });
+            blocked: step.blocked !== undefined,
+            blockReason: step.blocked
+        });
+    }
+    return exits;
 }

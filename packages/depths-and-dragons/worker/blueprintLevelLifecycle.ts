@@ -68,7 +68,8 @@ export async function prepareBlueprintLevelTransitions(
     }
 
     const memberSlots = memberSlotsFromGame(game);
-    await ensureBlueprintLevelForEntry(game, scenario, toLevelId, provider, memberSlots);
+    ensureLevelGenerated(game, scenario, toLevelId, memberSlots);
+    hydrateCampaignLevels(game, scenario);
 }
 
 export function memberSlotsFromGame(game: GameRecord): number[] {

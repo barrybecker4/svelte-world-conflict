@@ -91,7 +91,7 @@ function layoutRooms(
             const dir = adj.from === currentId ? rawDir : OPPOSITE_DIRECTION[rawDir];
             const offset = DIRECTION_OFFSETS[dir];
             const step =
-                levelKind === 'outdoor' || levelKind === 'town' ? 1 : 3 + pickInt(rng, 0, 1);
+                levelKind === 'outdoor' || levelKind === 'town' ? 1 : 1 + pickInt(rng, 0, 1);
             positions.set(otherId, {
                 x: currentPos.x + offset.dx * step,
                 y: currentPos.y + offset.dy * step
@@ -132,7 +132,7 @@ function buildConnections(
         .map((a) => ({
             from: a.from,
             to: a.to,
-            doorOpen: a.connectionType === 'open',
+            doorOpen: a.connectionType === 'open' || a.connectionType === 'stairs',
             secret: a.connectionType === 'secret',
             direction: a.direction
         }));

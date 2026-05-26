@@ -7,6 +7,7 @@ import {
     inferConnectDirectionFromCoords,
     inferDirectionFromLabel,
     inferTravelDirection,
+    parseTravelDirectionSequence,
     resolveDiscoverConnectDirection
 } from './mapDirections';
 
@@ -203,5 +204,10 @@ describe('mapDirections', () => {
         const parent = map.locations.start!;
         const child = map.locations['east-hall']!;
         expect(inferConnectDirectionFromCoords(parent, child)).toBe('e');
+    });
+
+    it('parses compound travel directions in order', () => {
+        expect(parseTravelDirectionSequence('go south then west')).toEqual(['s', 'w']);
+        expect(parseTravelDirectionSequence('head north, then go east')).toEqual(['n', 'e']);
     });
 });
