@@ -1,36 +1,25 @@
 import type { LevelBlueprint } from '../types';
-import { SUNLESS_CITADEL_VARIANT_A } from '../../data/maps/sunless-citadel/variant-a';
+import { MAP_BANK_MANIFESTS, MAP_VARIANT_PACKAGES } from './mapVariantRegistry';
 import { requireLevelConstraints } from './levelConstraints';
 import { campaignLevelSeed, createSeededRng, pickInt } from './levelSeed';
 import { levelBlueprintSchema } from './levelBlueprintSchema';
 import { validateAuthoredTileGrid } from './validateAuthoredTileGrid';
+import { validateVariantSet } from './validateVariantSet';
 
 export interface MapBankManifest {
     scenarioId: string;
     levels: Record<string, string[]>;
 }
 
-const MAP_BANKS: MapBankManifest[] = [
-    {
-        scenarioId: 'sunless-citadel',
-        levels: {
-            town_oakhurst: ['a'],
-            ravine_approach: ['a'],
-            citadel_l1: ['a'],
-            citadel_l2: ['a'],
-            citadel_l3: ['a']
-        }
-    }
-];
-
-const VARIANT_LOADERS: Record<string, Record<string, Record<string, LevelBlueprint>>> = {
-    'sunless-citadel': {
-        a: SUNLESS_CITADEL_VARIANT_A
-    }
-};
+export function allowProceduralMapFallback(): boolean {
+    return (
+        process.env.ALLOW_PROCEDURAL_MAP_FALLBACK === 'true' ||
+        process.env.NODE_ENV === 'test'
+    );
+}
 
 function manifestFor(scenarioId: string): MapBankManifest | undefined {
-    return MAP_BANKS.find((m) => m.scenarioId === scenarioId);
+    return MAP_BANK_MANIFESTS.find((m) => m.scenarioId === scenarioId);
 }
 
 export function hasStaticMapBank(scenarioId: string): boolean {
@@ -58,7 +47,7 @@ export function loadStaticBlueprint(
     levelId: string,
     variantId: string
 ): LevelBlueprint {
-    const blueprint = VARIANT_LOADERS[scenarioId]?.[variantId]?.[levelId];
+    const blueprint = MAP_VARIANT_PACKAGES[scenarioId]?.[variantId]?.[levelId];
     if (!blueprint) {
         throw new Error(
             `Missing static blueprint ${scenarioId}/${levelId} variant "${variantId}"`
@@ -73,8 +62,20 @@ export function loadStaticBlueprint(
     return { ...parsed.data };
 }
 
+export function loadAllVariantsForLevel(
+    scenarioId: string,
+    levelId: string
+): Record<string, LevelBlueprint> {
+    const variants = listVariants(scenarioId, levelId);
+    const out: Record<string, LevelBlueprint> = {};
+    for (const variantId of variants) {
+        out[variantId] = loadStaticBlueprint(scenarioId, levelId, variantId);
+    }
+    return out;
+}
+
 export function listMapBankScenarios(): string[] {
-    return MAP_BANKS.map((m) => m.scenarioId);
+    return MAP_BANK_MANIFESTS.map((m) => m.scenarioId);
 }
 
 export function validateStaticMapBank(
@@ -85,8 +86,21 @@ export function validateStaticMapBank(
     if (!manifest) return { ok: false, errors: [`No map bank for ${scenarioId}`] };
     const constraints = requireLevelConstraints(scenarioId);
     const errors: string[] = [];
-    for (const [levelId, variants] of Object.entries(manifest.levels)) {
-        for (const variantId of variants) {
+
+    for (const levelId of Object.keys(manifest.levels)) {
+        const variants = loadAllVariantsForLevel(scenarioId, levelId);
+        const variantSetResult = validateVariantSet(scenarioId, constraints, {
+            [levelId]: variants
+        });
+        if (!variantSetResult.ok) {
+            errors.push(
+                ...variantSetResult.issues.map((i) => `${i.levelId}: ${i.message}`)
+            );
+        }
+    }
+
+    for (const [levelId, variantIds] of Object.entries(manifest.levels)) {
+        for (const variantId of variantIds) {
             try {
                 const blueprint = loadStaticBlueprint(scenarioId, levelId, variantId);
                 const result = validate(blueprint);

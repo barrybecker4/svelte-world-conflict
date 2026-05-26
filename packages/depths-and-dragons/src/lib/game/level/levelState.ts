@@ -14,6 +14,7 @@ import {
     transitionsFromLevel
 } from './levelConstraints';
 import {
+    allowProceduralMapFallback,
     hasStaticMapBank,
     loadStaticBlueprint,
     selectVariantId
@@ -73,9 +74,15 @@ function resolveBlueprintForLevel(
         return { blueprint, variantId };
     }
 
-    return {
-        blueprint: generateProceduralBlueprint(constraints, levelId, game.gameId, now)
-    };
+    if (allowProceduralMapFallback()) {
+        return {
+            blueprint: generateProceduralBlueprint(constraints, levelId, game.gameId, now)
+        };
+    }
+
+    throw new Error(
+        `No static map bank for scenario "${scenario.id}" (level ${levelId}). Run generate:map-variants or set ALLOW_PROCEDURAL_MAP_FALLBACK=true.`
+    );
 }
 
 export function scenarioUsesBlueprintLevels(scenario: Scenario | undefined): boolean {
@@ -514,6 +521,26 @@ export function updateEntityStateInActiveLevel(
         game.dnd.explorationMap?.positions
     );
     return true;
+}
+
+export function persistBlueprintDoorStates(
+    game: GameRecord,
+    doorStates: Array<{ from: string; to: string; open: boolean }> | undefined
+): void {
+    const levelState = getActiveLevelState(game);
+    if (!levelState || !doorStates?.length) return;
+    for (const door of doorStates) {
+        const from = door.from.trim();
+        const to = door.to.trim();
+        for (const conn of levelState.blueprint.connections) {
+            if (
+                (conn.from === from && conn.to === to) ||
+                (conn.from === to && conn.to === from)
+            ) {
+                conn.doorOpen = door.open;
+            }
+        }
+    }
 }
 
 export function hydrateCampaignLevels(game: GameRecord, scenario: Scenario): void {

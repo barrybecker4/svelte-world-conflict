@@ -6,6 +6,7 @@ import {
     extractMovementLabelsFromText,
     findBestSurfaceLocation,
     hasSurfaceReturnIntent,
+    inferDoorStatesFromText,
     inferMapUpdate,
     mergeMapUpdates,
     slugifyLocationLabel
@@ -494,5 +495,53 @@ describe('inferMapUpdate', () => {
         });
         expect(update.move?.some((m) => m.locationId === 'town-square')).toBe(true);
         expect(update.discover?.some((d) => d.id === 'town-square')).toBe(true);
+    });
+
+    it('opens west door when narrative smashes through it', () => {
+        const map = createExplorationMap([0], {
+            id: 'entry-chamber',
+            label: 'Entry Chamber',
+            x: 0,
+            y: 0
+        })!;
+        map.locations['trapped-corridor'] = { label: 'Trapped Corridor', x: -1, y: 0 };
+        map.connections.push({
+            from: 'entry-chamber',
+            to: 'trapped-corridor',
+            doorOpen: false
+        });
+        const states = inferDoorStatesFromText(
+            'Bari smashes through the door on the west and slips through the opening.',
+            map,
+            'entry-chamber'
+        );
+        expect(states).toHaveLength(1);
+        expect(states[0]).toMatchObject({
+            from: 'entry-chamber',
+            to: 'trapped-corridor',
+            open: true
+        });
+    });
+
+    it('opens passage west when player says the way is open', () => {
+        const map = createExplorationMap([0], {
+            id: 'entry-chamber',
+            label: 'Entry Chamber',
+            x: 0,
+            y: 0
+        })!;
+        map.locations['trapped-corridor'] = { label: 'Trapped Corridor', x: -1, y: 0 };
+        map.connections.push({
+            from: 'entry-chamber',
+            to: 'trapped-corridor',
+            doorOpen: false
+        });
+        const states = inferDoorStatesFromText(
+            'go west now that the way is open',
+            map,
+            'entry-chamber'
+        );
+        expect(states).toHaveLength(1);
+        expect(states[0]?.open).toBe(true);
     });
 });

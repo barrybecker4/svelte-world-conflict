@@ -21,7 +21,9 @@ import {
     shouldTreatAsIndoorLocation
 } from './mapRegionAppearance';
 import { isCorridorLabel } from './explorationMapGrid';
-import type { MapRegionAppearance } from '../types';
+import { applyMapUpdate } from './explorationMap';
+import { persistBlueprintDoorStates } from '../level/levelState';
+import type { GameRecord, MapRegionAppearance } from '../types';
 
 const SKIP_LABELS = new Set([
     'party',
@@ -350,7 +352,17 @@ function inferCreaturesPresent(
     return present;
 }
 
-function inferDoorStates(
+const DOOR_OPEN_NORMAL =
+    /\b(?:open(?:s|ed|ing)?|swings?\s+open|ajar|unlocked|push(?:es|ed)?\s+open)\b/;
+const DOOR_BROKEN_OPEN =
+    /\b(?:smash(?:es|ed|ing)?|break(?:s|ing)?|burst(?:s|ing)?|batter(?:s|ed|ing)?|kick(?:s|ed)?|bash(?:es|ed)?|ram(?:s|med)?|splinter(?:s|ed)?)\s+(?:through|down|open|in)?\s*(?:the\s+)?door\b|\bdoor\s+(?:creaks|groans|splinters|shatters|bursts|gives way|falls|breaks)\b|\b(?:gives way|broken down|broken open|torn down)\b.*\bdoor\b|\b(?:slip|steps?|walks?|pushes?)\s+through\s+(?:the\s+)?(?:opening|breach|gap)\b|\bon the other side of the door\b/;
+const PASSAGE_OPEN =
+    /\b(?:way|passage|path|route|exit)\s+is\s+(?:now\s+)?(?:open|clear|unblocked|free)\b|\b(?:now\s+)?that\s+the\s+way\s+is\s+open\b/;
+const DOOR_CLOSED =
+    /\b(?:slam(?:s|med)?|shut|sealed|barred|locked)\b|\bclosed\s+door\b/;
+
+/** Infer door open/close along connections from the current room anchor. */
+export function inferDoorStatesFromText(
     text: string,
     map: ExplorationMap,
     anchor: string | undefined
@@ -358,14 +370,22 @@ function inferDoorStates(
     if (!anchor) return [];
     const lower = text.toLowerCase();
     const mentionsDoor = /\bdoor\b/.test(lower);
-    if (!mentionsDoor) return [];
-    const open =
-        /\b(?:open(?:s|ed)?|swings?\s+open|ajar|unlocked|push(?:es|ed)?\s+open)\b/.test(lower) &&
-        !/\b(?:slam|shut|closed|sealed|barred|locked)\b/.test(lower);
-    const closed = /\b(?:slam|shut|closed|sealed|barred|locked)\b/.test(lower);
+    const brokenOpen = DOOR_BROKEN_OPEN.test(lower);
+    const passageOpen = PASSAGE_OPEN.test(lower);
+    if (!mentionsDoor && !passageOpen) return [];
+
+    const openNormal =
+        DOOR_OPEN_NORMAL.test(lower) && !DOOR_CLOSED.test(lower);
+    const open = brokenOpen || openNormal || passageOpen;
+    const closed =
+        !brokenOpen &&
+        !passageOpen &&
+        DOOR_CLOSED.test(lower);
     if (!open && !closed) return [];
 
     const dir = inferTravelDirection(text);
+    if (passageOpen && !dir && !mentionsDoor) return [];
+
     const states: NonNullable<MapUpdate['doorStates']> = [];
     for (const conn of map.connections) {
         if (conn.from !== anchor && conn.to !== anchor) continue;
@@ -393,6 +413,21 @@ function inferDoorStates(
         });
     }
     return states;
+}
+
+export function applyInferredDoorStatesFromText(
+    game: GameRecord,
+    text: string,
+    anchor: string | undefined,
+    witnessingSlots: number[]
+): boolean {
+    const map = game.dnd.explorationMap;
+    if (!map || !anchor) return false;
+    const doorStates = inferDoorStatesFromText(text, map, anchor);
+    if (doorStates.length === 0) return false;
+    applyMapUpdate(map, { doorStates }, witnessingSlots);
+    persistBlueprintDoorStates(game, doorStates);
+    return true;
 }
 
 function collectEventMovementLabels(
@@ -693,7 +728,7 @@ export function inferMapUpdate(input: InferMapUpdateInput): MapUpdate {
 
     const sceneLocationId = primaryNewLocationId ?? primaryExistingLocationId ?? anchor;
     const present = inferCreaturesPresent(combinedText, sceneLocationId);
-    const doorStates = inferDoorStates(combinedText, map, anchor);
+    const doorStates = inferDoorStatesFromText(combinedText, map, anchor);
     const inferredLandmarks = inferLandmarksFromText(combinedText);
     const landmarks =
         sceneLocationId && inferredLandmarks.length > 0

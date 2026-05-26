@@ -177,9 +177,10 @@ describe('levelState', () => {
         const second = game.dnd.campaignLevels!.levelsById.ravine_approach!.blueprint;
         expect(first).toBe(second);
         expect(isBlueprintMode(game)).toBe(true);
-        expect(game.dnd.campaignLevels!.levelsById.ravine_approach!.variantId).toBe('a');
-        expect(first.variantId).toBe('a');
-        expect(first.seed).toBe('sunless-citadel:ravine_approach:a');
+        const variantId = game.dnd.campaignLevels!.levelsById.ravine_approach!.variantId;
+        expect(['a', 'b', 'c', 'd']).toContain(variantId);
+        expect(first.variantId).toBe(variantId);
+        expect(first.seed).toBe(`sunless-citadel:ravine_approach:${variantId}`);
     });
 
     it('reveals rooms without changing topology', () => {

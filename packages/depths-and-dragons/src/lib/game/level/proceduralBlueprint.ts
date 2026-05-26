@@ -222,14 +222,26 @@ function populateEntities(
     return entities;
 }
 
+export function variantBlueprintSeed(
+    scenarioId: string,
+    levelId: string,
+    variantId: string
+): string {
+    return `${scenarioId}:${levelId}:${variantId}`;
+}
+
 export function generateProceduralBlueprint(
     constraints: ScenarioLevelConstraints,
     levelId: string,
     gameId: string,
-    now = Date.now()
+    now = Date.now(),
+    options?: { scenarioId?: string; variantId?: string }
 ): LevelBlueprint {
     const levelDef = levelDefinitionFor(constraints, levelId);
-    const seed = campaignLevelSeed(gameId, levelId);
+    const seed =
+        options?.scenarioId && options?.variantId
+            ? variantBlueprintSeed(options.scenarioId, levelId, options.variantId)
+            : campaignLevelSeed(gameId, levelId);
     const rng = createSeededRng(seed);
     const required = roomsForLevel(constraints, levelId);
     const rooms = layoutRooms(
@@ -248,6 +260,8 @@ export function generateProceduralBlueprint(
         levelId,
         generatedAt: now,
         seed,
+        variantId: options?.variantId,
+        mapVersion: options?.variantId ? 1 : undefined,
         rooms,
         connections,
         entities

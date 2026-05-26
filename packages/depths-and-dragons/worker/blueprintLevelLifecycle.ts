@@ -9,6 +9,7 @@ import {
     isBlueprintMode,
     scenarioUsesBlueprintLevels
 } from '../src/lib/game/level/levelState';
+import { hasStaticMapBank } from '../src/lib/game/level/mapBank';
 import { generateLevelBlueprint } from './generateLevelBlueprint';
 
 export async function ensureBlueprintLevelForEntry(
@@ -21,6 +22,12 @@ export async function ensureBlueprintLevelForEntry(
     if (!scenarioUsesBlueprintLevels(scenario)) return;
     const existing = game.dnd.campaignLevels?.levelsById[levelId];
     if (existing) return;
+
+    if (hasStaticMapBank(scenario.id)) {
+        ensureLevelGenerated(game, scenario, levelId, memberSlots);
+        hydrateCampaignLevels(game, scenario);
+        return;
+    }
 
     const constraints = requireLevelConstraints(scenario.id);
     const blueprint = await generateLevelBlueprint(
