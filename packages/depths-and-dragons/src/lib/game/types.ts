@@ -265,14 +265,28 @@ export interface BlueprintEntity {
     entityId?: string;
 }
 
+/** Pre-baked tile geometry for a level variant (skips procedural carving). */
+export interface AuthoredTileGrid {
+    width: number;
+    height: number;
+    tiles: number[];
+    regions: Record<string, MapRegion>;
+    /** Sorted "from|to" connection id → door tile */
+    doorTiles?: Record<string, { x: number; y: number }>;
+    /** entity id → marker tile position */
+    entityTiles?: Record<string, { x: number; y: number }>;
+}
+
 export interface LevelBlueprint {
     levelId: string;
     generatedAt: number;
     seed: string;
     /** Static map bank variant id (e.g. "a") when authored */
     variantId?: string;
-    /** Authored map schema version for tile grids (Phase 2+) */
+    /** Authored map schema version for tile grids */
     mapVersion?: number;
+    /** When set, exploration map uses this grid instead of procedural carving */
+    authoredTileGrid?: AuthoredTileGrid;
     rooms: BlueprintRoom[];
     connections: BlueprintConnection[];
     entities: BlueprintEntity[];

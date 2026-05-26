@@ -40,12 +40,34 @@ export const blueprintEntitySchema = z.object({
     entityId: z.string().optional()
 });
 
+const mapRegionSchema = z.object({
+    x: z.number(),
+    y: z.number(),
+    w: z.number(),
+    h: z.number()
+});
+
+const tileCoordSchema = z.object({
+    x: z.number(),
+    y: z.number()
+});
+
+export const authoredTileGridSchema = z.object({
+    width: z.number().int().positive(),
+    height: z.number().int().positive(),
+    tiles: z.array(z.number().int().min(0).max(3)),
+    regions: z.record(mapRegionSchema),
+    doorTiles: z.record(tileCoordSchema).optional(),
+    entityTiles: z.record(tileCoordSchema).optional()
+});
+
 export const levelBlueprintSchema = z.object({
     levelId: z.string(),
     generatedAt: z.number(),
     seed: z.string(),
     variantId: z.string().optional(),
     mapVersion: z.number().optional(),
+    authoredTileGrid: authoredTileGridSchema.optional(),
     rooms: z.array(blueprintRoomSchema).min(1),
     connections: z.array(blueprintConnectionSchema),
     entities: z.array(blueprintEntitySchema)

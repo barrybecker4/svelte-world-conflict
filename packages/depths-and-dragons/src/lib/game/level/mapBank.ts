@@ -1,7 +1,9 @@
 import type { LevelBlueprint } from '../types';
 import { SUNLESS_CITADEL_VARIANT_A } from '../../data/maps/sunless-citadel/variant-a';
+import { requireLevelConstraints } from './levelConstraints';
 import { campaignLevelSeed, createSeededRng, pickInt } from './levelSeed';
 import { levelBlueprintSchema } from './levelBlueprintSchema';
+import { validateAuthoredTileGrid } from './validateAuthoredTileGrid';
 
 export interface MapBankManifest {
     scenarioId: string;
@@ -81,6 +83,7 @@ export function validateStaticMapBank(
 ): { ok: true } | { ok: false; errors: string[] } {
     const manifest = manifestFor(scenarioId);
     if (!manifest) return { ok: false, errors: [`No map bank for ${scenarioId}`] };
+    const constraints = requireLevelConstraints(scenarioId);
     const errors: string[] = [];
     for (const [levelId, variants] of Object.entries(manifest.levels)) {
         for (const variantId of variants) {
@@ -91,6 +94,22 @@ export function validateStaticMapBank(
                     errors.push(
                         `${levelId}/${variantId}: ${result.issues.map((i) => i.message).join('; ')}`
                     );
+                }
+                if (!blueprint.authoredTileGrid) {
+                    errors.push(`${levelId}/${variantId}: missing authoredTileGrid`);
+                } else {
+                    const tileResult = validateAuthoredTileGrid(
+                        blueprint,
+                        constraints,
+                        blueprint.authoredTileGrid
+                    );
+                    if (!tileResult.ok) {
+                        errors.push(
+                            ...tileResult.issues.map(
+                                (i) => `${levelId}/${variantId}: ${i.message}`
+                            )
+                        );
+                    }
                 }
             } catch (e) {
                 errors.push(
