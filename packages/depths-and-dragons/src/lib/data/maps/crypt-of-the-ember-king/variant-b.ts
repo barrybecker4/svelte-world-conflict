@@ -91,7 +91,7 @@ export const CRYPT_OF_THE_EMBER_KING_VARIANT_B: Record<string, LevelBlueprint> =
                     "id": "scorched-hills",
                     "label": "Scorched Hills",
                     "appearance": "outdoor",
-                    "x": -1,
+                    "x": 1,
                     "y": 0,
                     "widthFt": 50,
                     "heightFt": 40
@@ -161,7 +161,7 @@ export const CRYPT_OF_THE_EMBER_KING_VARIANT_B: Record<string, LevelBlueprint> =
                     "label": "Guardian Hall",
                     "appearance": "dungeon",
                     "x": 0,
-                    "y": 1,
+                    "y": 2,
                     "widthFt": 30,
                     "heightFt": 20
                 },
@@ -169,8 +169,8 @@ export const CRYPT_OF_THE_EMBER_KING_VARIANT_B: Record<string, LevelBlueprint> =
                     "id": "ash-antechamber",
                     "label": "Ash Antechamber",
                     "appearance": "dungeon",
-                    "x": -1,
-                    "y": 1,
+                    "x": 2,
+                    "y": 2,
                     "widthFt": 20,
                     "heightFt": 20
                 },
@@ -178,8 +178,8 @@ export const CRYPT_OF_THE_EMBER_KING_VARIANT_B: Record<string, LevelBlueprint> =
                     "id": "fire-trap-corridor",
                     "label": "Fire Trap Corridor",
                     "appearance": "dungeon",
-                    "x": 2,
-                    "y": 1,
+                    "x": -2,
+                    "y": 2,
                     "widthFt": 10,
                     "heightFt": 40
                 },
@@ -187,8 +187,8 @@ export const CRYPT_OF_THE_EMBER_KING_VARIANT_B: Record<string, LevelBlueprint> =
                     "id": "descent-stairs",
                     "label": "Stairs Down",
                     "appearance": "dungeon",
-                    "x": 2,
-                    "y": 3,
+                    "x": -2,
+                    "y": 4,
                     "widthFt": 10,
                     "heightFt": 15
                 }
@@ -231,26 +231,42 @@ export const CRYPT_OF_THE_EMBER_KING_VARIANT_B: Record<string, LevelBlueprint> =
                     "label": "stairs"
                 },
                 {
-                    "id": "guardian-hall-monster-0",
+                    "id": "fire-trap-corridor-monster-0",
                     "kind": "monster",
-                    "roomId": "guardian-hall",
-                    "label": "Zombie",
-                    "count": 3,
-                    "entityId": "zombie"
+                    "roomId": "fire-trap-corridor",
+                    "label": "Skeleton",
+                    "count": 1,
+                    "entityId": "skeleton"
                 },
                 {
-                    "id": "descent-stairs-monster-1",
+                    "id": "ash-antechamber-monster-1",
+                    "kind": "monster",
+                    "roomId": "ash-antechamber",
+                    "label": "Wolf",
+                    "count": 2,
+                    "entityId": "wolf"
+                },
+                {
+                    "id": "descent-stairs-monster-2",
                     "kind": "monster",
                     "roomId": "descent-stairs",
                     "label": "Goblin",
-                    "count": 3,
+                    "count": 1,
                     "entityId": "goblin"
                 },
                 {
-                    "id": "sealed-doors-trap-poison-needle",
+                    "id": "guardian-hall-monster-3",
+                    "kind": "monster",
+                    "roomId": "guardian-hall",
+                    "label": "Wolf",
+                    "count": 2,
+                    "entityId": "wolf"
+                },
+                {
+                    "id": "sealed-doors-trap-collapsing-floor",
                     "kind": "trap",
                     "roomId": "sealed-doors",
-                    "label": "Poison Needle"
+                    "label": "Collapsing Floor"
                 },
                 {
                     "id": "fire-trap-corridor-trap-fire-jet",
@@ -259,22 +275,10 @@ export const CRYPT_OF_THE_EMBER_KING_VARIANT_B: Record<string, LevelBlueprint> =
                     "label": "Fire Jet"
                 },
                 {
-                    "id": "ash-antechamber-trap-pit-trap",
-                    "kind": "trap",
-                    "roomId": "ash-antechamber",
-                    "label": "Pit Trap"
-                },
-                {
-                    "id": "guardian-hall-trap-poison-needle",
-                    "kind": "trap",
-                    "roomId": "guardian-hall",
-                    "label": "Poison Needle"
-                },
-                {
-                    "id": "descent-stairs-treasure-coin-purse",
+                    "id": "ash-antechamber-treasure-relic-coffer",
                     "kind": "treasure",
-                    "roomId": "descent-stairs",
-                    "label": "Coin Purse"
+                    "roomId": "ash-antechamber",
+                    "label": "Relic Coffer"
                 },
                 {
                     "id": "descent-stairs-structure-stairs-down",
@@ -316,7 +320,7 @@ export const CRYPT_OF_THE_EMBER_KING_VARIANT_B: Record<string, LevelBlueprint> =
                     "id": "undead-barracks",
                     "label": "Undead Barracks",
                     "appearance": "dungeon",
-                    "x": -2,
+                    "x": 1,
                     "y": 0,
                     "widthFt": 25,
                     "heightFt": 20
@@ -325,8 +329,8 @@ export const CRYPT_OF_THE_EMBER_KING_VARIANT_B: Record<string, LevelBlueprint> =
                     "id": "relic-vault",
                     "label": "Ash Relic Vault",
                     "appearance": "dungeon",
-                    "x": -2,
-                    "y": -2,
+                    "x": 1,
+                    "y": -1,
                     "widthFt": 15,
                     "heightFt": 15
                 },
@@ -335,7 +339,7 @@ export const CRYPT_OF_THE_EMBER_KING_VARIANT_B: Record<string, LevelBlueprint> =
                     "label": "Stairs to Vault",
                     "appearance": "dungeon",
                     "x": 0,
-                    "y": 3,
+                    "y": 2,
                     "widthFt": 10,
                     "heightFt": 15
                 }
@@ -378,44 +382,64 @@ export const CRYPT_OF_THE_EMBER_KING_VARIANT_B: Record<string, LevelBlueprint> =
                     "label": "stairs"
                 },
                 {
-                    "id": "undead-barracks-monster-0",
+                    "id": "vault-stairs-monster-0",
                     "kind": "monster",
-                    "roomId": "undead-barracks",
+                    "roomId": "vault-stairs",
+                    "label": "Orc",
+                    "count": 1,
+                    "entityId": "orc"
+                },
+                {
+                    "id": "relic-vault-monster-1",
+                    "kind": "monster",
+                    "roomId": "relic-vault",
                     "label": "Skeleton",
-                    "count": 2,
+                    "count": 1,
                     "entityId": "skeleton"
                 },
                 {
-                    "id": "cult-altar-monster-1",
+                    "id": "rune-antechamber-monster-2",
                     "kind": "monster",
-                    "roomId": "cult-altar",
-                    "label": "Zombie",
-                    "count": 1,
-                    "entityId": "zombie"
-                },
-                {
-                    "id": "vault-stairs-trap-collapsing-floor",
-                    "kind": "trap",
-                    "roomId": "vault-stairs",
-                    "label": "Collapsing Floor"
-                },
-                {
-                    "id": "rune-antechamber-trap-spear-trap",
-                    "kind": "trap",
                     "roomId": "rune-antechamber",
+                    "label": "Skeleton",
+                    "count": 3,
+                    "entityId": "skeleton"
+                },
+                {
+                    "id": "undead-barracks-trap-spear-trap",
+                    "kind": "trap",
+                    "roomId": "undead-barracks",
                     "label": "Spear Trap"
                 },
                 {
-                    "id": "relic-vault-treasure-locked-chest",
-                    "kind": "treasure",
-                    "roomId": "relic-vault",
-                    "label": "Locked Chest"
+                    "id": "cult-altar-trap-fire-jet",
+                    "kind": "trap",
+                    "roomId": "cult-altar",
+                    "label": "Fire Jet"
                 },
                 {
-                    "id": "undead-barracks-puzzle-rune-lock",
+                    "id": "vault-stairs-treasure-relic-coffer",
+                    "kind": "treasure",
+                    "roomId": "vault-stairs",
+                    "label": "Relic Coffer"
+                },
+                {
+                    "id": "relic-vault-treasure-relic-coffer",
+                    "kind": "treasure",
+                    "roomId": "relic-vault",
+                    "label": "Relic Coffer"
+                },
+                {
+                    "id": "rune-antechamber-treasure-coin-purse",
+                    "kind": "treasure",
+                    "roomId": "rune-antechamber",
+                    "label": "Coin Purse"
+                },
+                {
+                    "id": "undead-barracks-puzzle-stone-dial",
                     "kind": "puzzle",
                     "roomId": "undead-barracks",
-                    "label": "Rune Lock"
+                    "label": "Stone Dial"
                 },
                 {
                     "id": "cult-altar-puzzle-water-valve",
@@ -470,7 +494,7 @@ export const CRYPT_OF_THE_EMBER_KING_VARIANT_B: Record<string, LevelBlueprint> =
                     "label": "King's Throne",
                     "appearance": "dungeon",
                     "x": 0,
-                    "y": 2,
+                    "y": 3,
                     "widthFt": 20,
                     "heightFt": 20
                 }
@@ -493,48 +517,50 @@ export const CRYPT_OF_THE_EMBER_KING_VARIANT_B: Record<string, LevelBlueprint> =
             ],
             "entities": [
                 {
-                    "id": "throne-approach-monster-0",
+                    "id": "kings-throne-monster-0",
                     "kind": "monster",
-                    "roomId": "throne-approach",
+                    "roomId": "kings-throne",
+                    "label": "Zombie",
+                    "count": 3,
+                    "entityId": "zombie"
+                },
+                {
+                    "id": "ember-heart-chamber-monster-1",
+                    "kind": "monster",
+                    "roomId": "ember-heart-chamber",
                     "label": "Goblin",
                     "count": 3,
                     "entityId": "goblin"
                 },
                 {
-                    "id": "ember-heart-chamber-trap-collapsing-floor",
+                    "id": "throne-approach-trap-fire-jet",
                     "kind": "trap",
-                    "roomId": "ember-heart-chamber",
-                    "label": "Collapsing Floor"
-                },
-                {
-                    "id": "kings-throne-trap-spear-trap",
-                    "kind": "trap",
-                    "roomId": "kings-throne",
-                    "label": "Spear Trap"
-                },
-                {
-                    "id": "throne-approach-treasure-hidden-cache",
-                    "kind": "treasure",
                     "roomId": "throne-approach",
-                    "label": "Hidden Cache"
+                    "label": "Fire Jet"
                 },
                 {
-                    "id": "ember-heart-chamber-treasure-locked-chest",
+                    "id": "kings-throne-trap-pit-trap",
+                    "kind": "trap",
+                    "roomId": "kings-throne",
+                    "label": "Pit Trap"
+                },
+                {
+                    "id": "ember-heart-chamber-treasure-coin-purse",
                     "kind": "treasure",
                     "roomId": "ember-heart-chamber",
-                    "label": "Locked Chest"
-                },
-                {
-                    "id": "kings-throne-treasure-coin-purse",
-                    "kind": "treasure",
-                    "roomId": "kings-throne",
                     "label": "Coin Purse"
                 },
                 {
-                    "id": "throne-approach-treasure-locked-chest",
+                    "id": "throne-approach-treasure-relic-coffer",
                     "kind": "treasure",
                     "roomId": "throne-approach",
-                    "label": "Locked Chest"
+                    "label": "Relic Coffer"
+                },
+                {
+                    "id": "kings-throne-treasure-relic-coffer",
+                    "kind": "treasure",
+                    "roomId": "kings-throne",
+                    "label": "Relic Coffer"
                 },
                 {
                     "id": "throne-approach-structure-throne-approach",

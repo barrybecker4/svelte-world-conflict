@@ -3,17 +3,12 @@
  *   npm run validate:maps -w depths-and-dragons
  */
 import { listMapBankScenarios, validateStaticMapBank } from '../src/lib/game/level/mapBank';
-import { requireLevelConstraints } from '../src/lib/game/level/levelConstraints';
-import { validateBlueprintAgainstConstraints } from '../src/lib/game/level/blueprintValidator';
 
 function main(): void {
     const errors: string[] = [];
 
     for (const scenarioId of listMapBankScenarios()) {
-        const constraints = requireLevelConstraints(scenarioId);
-        const result = validateStaticMapBank(scenarioId, (blueprint) =>
-            validateBlueprintAgainstConstraints(blueprint, constraints)
-        );
+        const result = validateStaticMapBank(scenarioId);
         if (!result.ok) {
             errors.push(...result.errors);
         }

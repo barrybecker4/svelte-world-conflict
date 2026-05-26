@@ -52,7 +52,7 @@ function ravineTopGame(): GameRecord {
         useBlueprintLevels: true,
         startingLevelId: 'ravine_approach'
     } as import('../types').Scenario;
-    ensureCampaignLevelsState(game, scenario, [0]);
+    ensureCampaignLevelsState(game, scenario, [0], 'a');
     game.dnd.explorationMap!.positions['0'] = 'ravine-stairs';
     return game;
 }

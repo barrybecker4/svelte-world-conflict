@@ -41,7 +41,8 @@ function resolveBlueprintForLevel(
     game: GameRecord,
     scenario: Scenario,
     levelId: string,
-    prebuiltBlueprint?: LevelBlueprint | LevelBlueprintLlmOutput
+    prebuiltBlueprint?: LevelBlueprint | LevelBlueprintLlmOutput,
+    preferredVariantId?: string
 ): ResolvedBlueprint {
     const constraints = requireLevelConstraints(scenario.id);
     const seed = campaignLevelSeed(game.gameId, levelId);
@@ -69,7 +70,8 @@ function resolveBlueprintForLevel(
     }
 
     if (hasStaticMapBank(scenario.id)) {
-        const variantId = selectVariantId(game.gameId, levelId, scenario.id);
+        const variantId =
+            preferredVariantId ?? selectVariantId(game.gameId, levelId, scenario.id);
         const blueprint = loadStaticBlueprint(scenario.id, levelId, variantId);
         return { blueprint, variantId };
     }
@@ -93,7 +95,8 @@ export function scenarioUsesBlueprintLevels(scenario: Scenario | undefined): boo
 export function ensureCampaignLevelsState(
     game: GameRecord,
     scenario: Scenario,
-    memberSlots: number[]
+    memberSlots: number[],
+    preferredVariantId?: string
 ): CampaignLevelsState {
     if (game.dnd.campaignLevels?.mode === 'blueprint') {
         return game.dnd.campaignLevels;
@@ -108,7 +111,9 @@ export function ensureCampaignLevelsState(
     const { blueprint, variantId } = resolveBlueprintForLevel(
         game,
         scenario,
-        startingLevelId
+        startingLevelId,
+        undefined,
+        preferredVariantId
     );
     const revealState = createInitialRevealState(
         levelDef.startingRoomId,
@@ -142,7 +147,8 @@ export function ensureLevelGenerated(
     scenario: Scenario,
     levelId: string,
     memberSlots: number[],
-    prebuiltBlueprint?: LevelBlueprint | LevelBlueprintLlmOutput
+    prebuiltBlueprint?: LevelBlueprint | LevelBlueprintLlmOutput,
+    preferredVariantId?: string
 ): CampaignLevelState {
     const constraints = requireLevelConstraints(scenario.id);
     const levels = game.dnd.campaignLevels ?? {
@@ -159,7 +165,8 @@ export function ensureLevelGenerated(
         game,
         scenario,
         levelId,
-        prebuiltBlueprint
+        prebuiltBlueprint,
+        preferredVariantId
     );
 
     const levelDef = levelDefinitionFor(constraints, levelId);

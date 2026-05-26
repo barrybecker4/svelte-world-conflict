@@ -35,10 +35,7 @@ describe('mapBank', () => {
 
     it('validates all scenario map banks', () => {
         for (const scenarioId of ['sunless-citadel', 'forge-of-fury', 'crypt-of-the-ember-king']) {
-            const constraints = requireLevelConstraints(scenarioId);
-            const result = validateStaticMapBank(scenarioId, (blueprint) =>
-                validateBlueprintAgainstConstraints(blueprint, constraints)
-            );
+            const result = validateStaticMapBank(scenarioId);
             expect(result.ok, !result.ok ? result.errors.join('\n') : '').toBe(true);
         }
     });

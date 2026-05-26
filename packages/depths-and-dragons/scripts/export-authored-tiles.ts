@@ -8,7 +8,6 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bakeAuthoredTileGrid } from '../src/lib/game/level/blueprintToMap';
 import { requireLevelConstraints } from '../src/lib/game/level/levelConstraints';
-import { generateProceduralBlueprint } from '../src/lib/game/level/proceduralBlueprint';
 import { validateAuthoredTileGrid } from '../src/lib/game/level/validateAuthoredTileGrid';
 import { validateBlueprintAgainstConstraints } from '../src/lib/game/level/blueprintValidator';
 import { SUNLESS_CITADEL_VARIANT_A } from '../src/lib/data/maps/sunless-citadel/variant-a';
@@ -45,21 +44,9 @@ function main(): void {
             throw new Error(`Missing blueprint for ${levelId}`);
         }
         const { authoredTileGrid: _ignored, ...withoutTiles } = staticBlueprint;
-        let blueprint: LevelBlueprint = withoutTiles;
-        let baked = bakeAuthoredTileGrid(blueprint, constraints);
-        let tileValidation = validateAuthoredTileGrid(blueprint, constraints, baked);
-
-        if (!tileValidation.ok) {
-            const layoutBlueprint = generateProceduralBlueprint(
-                constraints,
-                levelId,
-                SCENARIO_ID,
-                1
-            );
-            blueprint = { ...withoutTiles, rooms: layoutBlueprint.rooms };
-            baked = bakeAuthoredTileGrid(blueprint, constraints);
-            tileValidation = validateAuthoredTileGrid(blueprint, constraints, baked);
-        }
+        const blueprint: LevelBlueprint = withoutTiles;
+        const baked = bakeAuthoredTileGrid(blueprint, constraints);
+        const tileValidation = validateAuthoredTileGrid(blueprint, constraints, baked);
 
         layoutPositions[levelId] = Object.fromEntries(
             blueprint.rooms.map((r) => [r.id, { x: r.x, y: r.y }])
@@ -73,7 +60,7 @@ function main(): void {
         }
         if (!tileValidation.ok) {
             throw new Error(
-                `${levelId} tiles invalid: ${tileValidation.issues.map((i) => i.message).join('; ')}`
+                `${levelId} tiles invalid (fix room positions in variant-a.ts, do not auto-fallback): ${tileValidation.issues.map((i) => i.message).join('; ')}`
             );
         }
         const path = join(outDir, `${levelId}.json`);
