@@ -60,18 +60,43 @@ export class GameStorage {
             return null;
         }
         if (game.status === 'ACTIVE') {
-            const now = Date.now();
-            const prev = game.lastUpdateAt;
-            if (advanceFermiPhases(game, now)) {
-                try {
-                    await this.saveGame(game, prev);
-                    WebSocketNotifications.gameUpdate(game).catch(() => {});
-                } catch (e) {
-                    logger.warn(`[GameStorage] auto-save after phase advance failed for ${gameId}:`, e);
-                }
-            }
+            return this.syncActivePhases(game);
         }
         return game;
+    }
+
+    /**
+     * Time-based phase transitions on read. Concurrent polls often race; reload once on version conflict
+     * and return authoritative state instead of a locally advanced copy that never persisted.
+     */
+    private async syncActivePhases(game: GameRecord): Promise<GameRecord> {
+        const gameId = game.gameId;
+        for (let attempt = 0; attempt < 2; attempt++) {
+            const now = Date.now();
+            const prev = game.lastUpdateAt;
+            if (!advanceFermiPhases(game, now)) {
+                return game;
+            }
+            try {
+                await this.saveGame(game, prev);
+                WebSocketNotifications.gameUpdate(game).catch(() => {});
+                return game;
+            } catch (e) {
+                if (e instanceof VersionConflictError) {
+                    const fresh = await this.fetchGame(gameId);
+                    if (fresh && isFermiGameRecord(fresh)) {
+                        game = fresh;
+                        continue;
+                    }
+                }
+                logger.warn(`[GameStorage] auto-save after phase advance failed for ${gameId}:`, e);
+                const fresh = await this.fetchGame(gameId);
+                if (fresh && isFermiGameRecord(fresh)) return fresh;
+                return game;
+            }
+        }
+        const fresh = await this.fetchGame(gameId);
+        return fresh && isFermiGameRecord(fresh) ? fresh : game;
     }
 
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
