@@ -43,7 +43,12 @@ import { filterBookkeepingPartyRegroup } from '../src/lib/game/bookkeeping/party
 import { repairMissingObjectiveReveal } from '../src/lib/game/bookkeeping/objectiveBookkeeping';
 import { repairMissingSheetDeltas } from '../src/lib/game/bookkeeping/sheetBookkeeping';
 import { bumpLastUpdateAt } from '../src/lib/game/gameVersion';
-import { applyBookkeepingDiff } from '../src/lib/game/sheet/sheetUpdates';
+import {
+    applyBookkeepingDiff,
+    applyValidatedPlayerMovement
+} from '../src/lib/game/sheet/sheetUpdates';
+import { hasBlueprintMapUpdateContent } from '../src/lib/game/level/applyBlueprintMapUpdate';
+import { hasMapUpdateContent } from '../src/lib/game/map/explorationMap';
 import { formatPlayerTurnsForBookkeeping } from './formatChatForLlm';
 import {
     shouldCompressLogForThread,
@@ -559,6 +564,83 @@ export class DndSessionDO {
         const presentSlots = presentSlotsForThread(game, threadId);
 
         const oocOnlyBeat = userBatch.every((m) => m.kind === 'ooc');
+        const { resolvePlayerMovement } = await import(
+            '../src/lib/game/level/resolvePlayerMovement'
+        );
+        const validatedMovement = oocOnlyBeat
+            ? ({ status: 'none' } as const)
+            : resolvePlayerMovement({
+                  game,
+                  playerMessages: userBatch,
+                  witnessingSlots: presentSlots,
+                  sheets: game.dnd.sheets
+              });
+        if (validatedMovement.status === 'rejected') {
+            const playerText = userBatch
+                .filter((m) => m.authorSlot !== 'DM')
+                .map((m) => m.text)
+                .join('\n');
+            dndWarn(gameId, 'movement_blocked', {
+                reason: validatedMovement.reason,
+                direction: validatedMovement.direction,
+                threadId
+            });
+            this.broadcastToThread(
+                gameId,
+                threadId,
+                {
+                    type: 'movementBlocked',
+                    message: validatedMovement.message,
+                    text: playerText
+                },
+                game
+            );
+        } else if (
+            validatedMovement.status === 'accepted' &&
+            game.dnd.explorationMap &&
+            (hasBlueprintMapUpdateContent(validatedMovement.mapUpdate) ||
+                hasMapUpdateContent(validatedMovement.mapUpdate))
+        ) {
+            const playerTurns = formatPlayerTurnsForBookkeeping(userBatch, game.dnd.sheets);
+            if (
+                scenario &&
+                isBlueprintMode(game) &&
+                validatedMovement.mapUpdate.levelTransition
+            ) {
+                await prepareBlueprintLevelTransitions(
+                    game,
+                    scenario,
+                    provider,
+                    validatedMovement.mapUpdate.levelTransition
+                );
+            }
+            applyValidatedPlayerMovement(
+                game,
+                validatedMovement,
+                presentSlots,
+                playerTurns
+            );
+            bumpLastUpdateAt(game);
+            try {
+                await saveGameWithRetry(this.env, game);
+                this.rememberGame(game);
+            } catch (e) {
+                dndWarn(gameId, 'movement_save_failed', {
+                    error: e instanceof Error ? e.message : String(e),
+                    threadId
+                });
+            }
+            this.broadcastGameUpdate(gameId, game, {
+                type: 'gameUpdate',
+                gameState: game,
+                timestamp: Date.now()
+            });
+            dndLog(gameId, 'movement_applied_early', {
+                toRoomId: validatedMovement.toRoomId,
+                levelTransition: validatedMovement.mapUpdate.levelTransition?.toLevelId,
+                threadId
+            });
+        }
         const lorePackId = scenario?.lorePackId ?? '';
         const [rules, lore] = await Promise.all([
             queryRules(this.env, queryText),
@@ -584,7 +666,8 @@ export class DndSessionDO {
             threadId,
             presentSlots,
             oocOnlyBeat,
-            lore
+            lore,
+            validatedMovement
         });
         const history = selectHistoryForPrompt(game, historyThreadIds);
 
@@ -754,24 +837,33 @@ export class DndSessionDO {
                 scenario,
                 objectiveProgress: game.dnd.objectiveProgress
             });
-            if (scenario && isBlueprintMode(game) && appliedDiff.mapUpdate?.levelTransition) {
+            const validatedLevelTransition =
+                validatedMovement.status === 'accepted'
+                    ? validatedMovement.mapUpdate.levelTransition
+                    : undefined;
+            const bookkeepingLevelTransition = appliedDiff.mapUpdate?.levelTransition;
+            const levelTransitionForPrep = validatedLevelTransition ?? bookkeepingLevelTransition;
+            if (scenario && isBlueprintMode(game) && levelTransitionForPrep) {
                 await prepareBlueprintLevelTransitions(
                     game,
                     scenario,
                     provider,
-                    appliedDiff.mapUpdate.levelTransition
+                    levelTransitionForPrep
                 );
-                appliedDiff = {
-                    ...appliedDiff,
-                    mapUpdate: appliedDiff.mapUpdate
-                        ? { ...appliedDiff.mapUpdate, levelTransition: undefined }
-                        : undefined
-                };
+                if (bookkeepingLevelTransition && !validatedLevelTransition) {
+                    appliedDiff = {
+                        ...appliedDiff,
+                        mapUpdate: appliedDiff.mapUpdate
+                            ? { ...appliedDiff.mapUpdate, levelTransition: undefined }
+                            : undefined
+                    };
+                }
             }
             applyBookkeepingDiff(game, appliedDiff, Date.now(), threadId, {
                 narrative,
                 playerTurns,
-                oocOnlyBeat
+                oocOnlyBeat,
+                validatedMovement
             });
             dndLog(gameId, 'bookkeeping_done', {
                 ms: Date.now() - bookkeepingStarted,

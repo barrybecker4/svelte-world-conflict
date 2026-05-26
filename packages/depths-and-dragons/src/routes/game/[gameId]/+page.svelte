@@ -259,6 +259,9 @@
                 resetDmUi();
             }
         },
+        onMovementBlocked: (message) => {
+            castError = message;
+        },
         onDmStart: (model) => {
             bookkeepingError = null;
             sessionWorkerWarning = null;
@@ -834,7 +837,13 @@
                     >
                         <section class="play-aside-visuals">
                             <SceneImage url={displayedSceneUrl} />
-                            <ExplorationMap {game} {playerSlot} />
+                            <ExplorationMap
+                                {game}
+                                {playerSlot}
+                                onExit={(direction, label) =>
+                                    handleSend(`go toward ${label}`, 'action')}
+                                onTransition={(actionText) => void handleSend(actionText, 'action')}
+                            />
                         </section>
                         <section class="play-aside-party">
                             <div class="mb-3">

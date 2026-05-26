@@ -219,7 +219,21 @@ export function hasBlueprintDescendIntent(text: string): boolean {
     ) {
         return false;
     }
-    return /\b(?:descend(?:s|ed|ing)?|climb(?:s|ed|ing)?\s+down|go(?:es|ne|ing)?\s+down|head(?:s|ed|ing)?\s+down|down\s+the\s+stairs?|into\s+the\s+(?:citadel|dungeon|depths|dark))\b/i.test(
+    if (
+        /\b(?:descend(?:s|ed|ing)?|climb(?:s|ed|ing)?\s+down|go(?:es|ne|ing)?\s+down|head(?:s|ed|ing)?\s+down|down\s+the\s+stairs?)\b/i.test(
+            lower
+        )
+    ) {
+        return true;
+    }
+    if (/\binto\s+the\s+(?:dungeon|depths|dark)\b/i.test(lower)) return true;
+    if (
+        /\binto\s+the\s+citadel\b/i.test(lower) &&
+        /\b(?:go|head|walk|step|pass|enter)\w*\s+through\b/i.test(lower)
+    ) {
+        return false;
+    }
+    return /\b(?:descend|climb\s+down|go\s+down|head\s+down).*\binto\s+the\s+citadel\b/i.test(
         lower
     );
 }
@@ -252,18 +266,27 @@ export function findBlueprintLevelTransition(
     }
 
     if (hasBlueprintDescendIntent(lower)) {
-        const down =
-            constraints.levelTransitions.find(
-                (t) => t.fromRoomId === currentRoomId && t.direction === 'down'
-            ) ??
-            constraints.levelTransitions.find(
-                (t) => t.fromLevelId === activeLevelId && t.direction === 'down'
-            );
-        if (down) {
+        const fromCurrent = constraints.levelTransitions.find(
+            (t) => t.fromRoomId === currentRoomId && t.direction === 'down'
+        );
+        if (fromCurrent) {
             return {
-                fromRoomId: down.fromRoomId,
-                toLevelId: down.toLevelId,
-                toRoomId: down.toRoomId
+                fromRoomId: fromCurrent.fromRoomId,
+                toLevelId: fromCurrent.toLevelId,
+                toRoomId: fromCurrent.toRoomId
+            };
+        }
+        const levelDown = constraints.levelTransitions.find(
+            (t) => t.fromLevelId === activeLevelId && t.direction === 'down'
+        );
+        if (levelDown) {
+            if (levelDown.fromRoomId !== currentRoomId) {
+                return { toLevelId: activeLevelId, toRoomId: levelDown.fromRoomId };
+            }
+            return {
+                fromRoomId: levelDown.fromRoomId,
+                toLevelId: levelDown.toLevelId,
+                toRoomId: levelDown.toRoomId
             };
         }
     }

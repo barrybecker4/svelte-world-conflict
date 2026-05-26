@@ -1,0 +1,193 @@
+import { describe, expect, it } from 'vitest';
+import type { ChatMessage, GameRecord } from '../types';
+import { applyBookkeepingDiff } from '../sheet/sheetUpdates';
+import { ensureCampaignLevelsState, ensureLevelGenerated, projectActiveBlueprintMap } from './levelState';
+import { resolvePlayerMovement } from './resolvePlayerMovement';
+
+const sunlessScenario = {
+    id: 'sunless-citadel',
+    useBlueprintLevels: true,
+    startingLevelId: 'ravine_approach'
+} as import('../types').Scenario;
+
+function ravineGame(): GameRecord {
+    const game: GameRecord = {
+        gameId: 'resolve-move-test',
+        status: 'ACTIVE',
+        hostSlotIndex: 0,
+        maxPlayers: 4,
+        players: [{ slotIndex: 0, name: 'Bar', color: '#f00' }],
+        createdAt: Date.now(),
+        dnd: {
+            scenarioId: 'sunless-citadel',
+            sheets: {
+                '0': {
+                    id: 'sheet-0',
+                    ownerSlot: 0,
+                    name: 'Bar',
+                    class: 'Fighter',
+                    race: 'Human',
+                    gender: 'Male',
+                    level: 1,
+                    hp: { current: 10, max: 10 },
+                    ac: 16,
+                    abilities: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
+                    savingThrows: [],
+                    skills: [],
+                    inventory: [],
+                    spells: [],
+                    spellSlots: { byLevel: {} },
+                    languages: ['Common'],
+                    features: [],
+                    conditions: [],
+                    xp: 0,
+                    gold: 10,
+                    notes: ''
+                }
+            },
+            log: { compressedSummary: '', recentEvents: [] },
+            chatTail: [],
+            party: { groups: [{ threadId: 'main', memberSlots: [0] }] }
+        }
+    };
+    ensureCampaignLevelsState(game, sunlessScenario, [0]);
+    game.dnd.explorationMap!.positions['0'] = 'ravine-stairs';
+    return game;
+}
+
+function actionMessage(text: string): ChatMessage {
+    return {
+        id: `msg-${text}`,
+        t: Date.now(),
+        authorSlot: 0,
+        kind: 'action',
+        text,
+        threadId: 'main'
+    };
+}
+
+function applyResolvedMove(game: GameRecord, text: string, narrative = ''): ReturnType<typeof resolvePlayerMovement> {
+    const validatedMovement = resolvePlayerMovement({
+        game,
+        playerMessages: [actionMessage(text)],
+        witnessingSlots: [0],
+        sheets: game.dnd.sheets
+    });
+    applyBookkeepingDiff(
+        game,
+        { deltas: [], events: [] },
+        Date.now(),
+        'main',
+        {
+            narrative,
+            playerTurns: `[Bar / action] ${text}`,
+            validatedMovement
+        }
+    );
+    return validatedMovement;
+}
+
+describe('resolvePlayerMovement', () => {
+    it('accepts east from ravine-stairs to twisted-grove', () => {
+        const game = ravineGame();
+        const result = applyResolvedMove(game, 'go east');
+        expect(result.status).toBe('accepted');
+        if (result.status === 'accepted') {
+            expect(result.toRoomId).toBe('twisted-grove');
+        }
+        expect(game.dnd.explorationMap?.positions['0']).toBe('twisted-grove');
+    });
+
+    it('rejects south from ravine-stairs (no south exit)', () => {
+        const game = ravineGame();
+        const result = resolvePlayerMovement({
+            game,
+            playerMessages: [actionMessage('go south')],
+            witnessingSlots: [0],
+            sheets: game.dnd.sheets
+        });
+        expect(result.status).toBe('rejected');
+        if (result.status === 'rejected') {
+            expect(result.reason).toBe('level_edge');
+            expect(result.direction).toBe('s');
+        }
+        applyBookkeepingDiff(
+            game,
+            {
+                deltas: [],
+                events: [],
+                mapUpdate: {
+                    levelTransition: {
+                        fromRoomId: 'ravine-stairs',
+                        toLevelId: 'citadel_l1',
+                        toRoomId: 'entry-chamber'
+                    },
+                    move: [{ slot: '0', locationId: 'entry-chamber' }]
+                }
+            },
+            Date.now(),
+            'main',
+            {
+                narrative: 'You descend into the citadel.',
+                playerTurns: '[Bar / action] go south',
+                validatedMovement: result
+            }
+        );
+        expect(game.dnd.explorationMap?.positions['0']).toBe('ravine-stairs');
+        expect(game.dnd.campaignLevels?.activeLevelId).toBe('ravine_approach');
+    });
+
+    it('rejects north from entry-chamber when only east/west exits exist', () => {
+        const game = ravineGame();
+        ensureLevelGenerated(game, sunlessScenario, 'citadel_l1', [0]);
+        game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
+        projectActiveBlueprintMap(game, [0], { '0': 'entry-chamber' });
+
+        const result = resolvePlayerMovement({
+            game,
+            playerMessages: [actionMessage('go north')],
+            witnessingSlots: [0],
+            sheets: game.dnd.sheets
+        });
+        expect(result.status).toBe('rejected');
+        if (result.status === 'rejected') {
+            expect(result.reason).toBe('level_edge');
+        }
+    });
+
+    it('does not move when player batch has no travel intent', () => {
+        const game = ravineGame();
+        const result = applyResolvedMove(game, 'I attack the kobold with my sword.');
+        expect(result.status).toBe('none');
+        expect(game.dnd.explorationMap?.positions['0']).toBe('ravine-stairs');
+    });
+
+    it('does not move from narrative-only travel without validated movement', () => {
+        const game = ravineGame();
+        applyBookkeepingDiff(
+            game,
+            { deltas: [], events: [] },
+            Date.now(),
+            'main',
+            {
+                narrative: 'The party heads east into the grove without warning.',
+                playerTurns: '[Bar / action] examine the ground',
+                validatedMovement: { status: 'none' }
+            }
+        );
+        expect(game.dnd.explorationMap?.positions['0']).toBe('ravine-stairs');
+    });
+
+    it('accepts north from ravine-stairs to collapsed-courtyard', () => {
+        const game = ravineGame();
+        const result = applyResolvedMove(game, 'explore north');
+        expect(result.status).toBe('accepted');
+        expect(game.dnd.explorationMap?.positions['0']).toBe('collapsed-courtyard');
+    });
+
+    it('accepts west from ravine-stairs to old-road', () => {
+        const game = ravineGame();
+        applyResolvedMove(game, 'go west');
+        expect(game.dnd.explorationMap?.positions['0']).toBe('old-road');
+    });
+});

@@ -64,8 +64,11 @@ const OPEN_DIR_DOOR_PATTERN =
 const TRAVEL_DIR_PATTERN =
     /\b(?:head(?:s|ed|ing)?|walk(?:s|ed|ing)?|mov(?:e|es|ed|ing)|proceed(?:s|ed|ing)?|travel(?:s|ed|ing)?|go(?:es|ne|ing)?|went|advance(?:d|s|ing)?|press(?:es|ed|ing)?|back(?:ing|ed)?|descend(?:s|ed|ing)?|climb(?:s|ed|ing)?)\s+(?:\d+\s*(?:ft|feet)\s+)?(north|south|east|west|northern|southern|eastern|western)(?:\s+(?:down|along|through|into)\s+(?:the\s+)?(?:\w+\s+)?(?:corridor|passage|hall|tunnel))?/gi;
 
-const PASS_THROUGH_PATTERN =
+const PASS_THROUGH_DIR_PATTERN =
     /\bpass(?:es|ed)?\s+through\s+(?:the\s+)?(north|south|east|west|northern|southern|eastern|western)(?:ern)?\s+(?:passage|corridor|hall|tunnel|door|archway)\b/gi;
+
+export const PASS_THROUGH_MOVEMENT_PATTERN =
+    /\b(?:go(?:es|ne|ing)?|head(?:s|ed|ing)?|walk(?:s|ed|ing)?|step(?:s|ped|ping)?|pass(?:es|ed|ing)?|enter(?:s|ed|ing)?)\s+through\b/i;
 
 const TAKE_DIR_PASSAGE_PATTERN =
     /\btake(?:s)?\s+(?:the\s+)?(?:(?:hidden|secret|narrow|rough|winding)\s+)?(?:(?:\w+[-']?\w*\s+){0,3})?(north|south|east|west|northern|southern|eastern|western)\s+passage\b/gi;
@@ -86,7 +89,7 @@ const MOVEMENT_DIRECTION_HITS = [
     { pattern: EXIT_DIR_PATTERN, weight: 10 },
     { pattern: THROUGH_DIR_DOOR_PATTERN, weight: 10 },
     { pattern: OPEN_DIR_DOOR_PATTERN, weight: 10 },
-    { pattern: PASS_THROUGH_PATTERN, weight: 10 },
+    { pattern: PASS_THROUGH_DIR_PATTERN, weight: 10 },
     { pattern: TAKE_DIR_PASSAGE_PATTERN, weight: 10 },
     { pattern: PASSAGE_IN_DIR_PATTERN, weight: 10 },
     { pattern: HEAD_THROUGH_PASSAGE_PATTERN, weight: 9 },
@@ -161,6 +164,22 @@ export function inferTravelDirection(text: string, playerTurns?: string): MapDir
         : undefined;
     if (fromPlayer) return fromPlayer;
     return inferTravelDirectionFromSegment(text);
+}
+
+/** Ordered compass steps from compound player movement ("go south then west"). */
+export function parseTravelDirectionSequence(text: string): MapDirection[] {
+    if (!text.trim()) return [];
+    const segments = text
+        .split(/\s+then\s+|\s*,\s*(?=[^,]*\b(?:go|head|walk|move|explore|take|return|back|north|south|east|west)\b)/i)
+        .map((s) => s.trim())
+        .filter(Boolean);
+    const dirs: MapDirection[] = [];
+    for (const segment of segments.length > 0 ? segments : [text]) {
+        if (!hasMovementLanguage(segment) && !parseMapDirection(segment)) continue;
+        const dir = inferTravelDirectionFromSegment(segment) ?? parseMapDirection(segment);
+        if (dir) dirs.push(dir);
+    }
+    return dirs;
 }
 
 /** Index into grid SIDE_OFFSETS (n=0, s=1, e=2, w=3). */

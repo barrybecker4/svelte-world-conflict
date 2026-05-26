@@ -72,17 +72,29 @@ export function applyIncomingGameState(
 
     if (!forceReset && isDmTurnInProgress(input.dmPhase) && prev) {
         const newDm = findNewDmSystemMessage(prev.dnd.chatTail, incoming.dnd.chatTail);
+        const incomingNewer =
+            incoming.lastUpdateAt != null &&
+            prev.lastUpdateAt != null &&
+            incoming.lastUpdateAt > prev.lastUpdateAt;
         const mergedGame = {
             ...incoming,
+            lastUpdateAt: Math.max(incoming.lastUpdateAt ?? 0, prev.lastUpdateAt ?? 0),
             dnd: {
                 ...incoming.dnd,
+                explorationMap: incomingNewer
+                    ? incoming.dnd.explorationMap
+                    : (prev.dnd.explorationMap ?? incoming.dnd.explorationMap),
+                campaignLevels: incomingNewer
+                    ? incoming.dnd.campaignLevels
+                    : (prev.dnd.campaignLevels ?? incoming.dnd.campaignLevels),
                 chatTail: mergeChatTailDuringDmTurn(prev.dnd.chatTail, incoming.dnd.chatTail)
             }
         };
-        if (incoming.dnd.explorationMap) {
-            const scenario = getScenarioById(incoming.dnd.scenarioId);
-            if (scenario) hydrateCampaignLevels(incoming, scenario);
-            prepareExplorationMapForRender(incoming.dnd.explorationMap);
+        const map = mergedGame.dnd.explorationMap;
+        if (map) {
+            const scenario = getScenarioById(mergedGame.dnd.scenarioId);
+            if (scenario) hydrateCampaignLevels(mergedGame, scenario);
+            prepareExplorationMapForRender(map);
         }
         const sceneUrlsPatch =
             incoming.dnd.pendingImage?.url || incoming.dnd.pendingImagesByThread

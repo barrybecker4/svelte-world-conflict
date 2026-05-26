@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { GameRecord } from '../types';
+import type { ChatMessage, GameRecord } from '../types';
 import { buildMapViewForSlot } from '../map/explorationMap';
 import { applyBookkeepingDiff } from '../sheet/sheetUpdates';
-import { inferBlueprintMapUpdate } from './inferBlueprintMapUpdate';
 import { ensureCampaignLevelsState } from './levelState';
+import { resolvePlayerMovement } from './resolvePlayerMovement';
 
 function ravineTopGame(): GameRecord {
     const game: GameRecord = {
@@ -57,6 +57,38 @@ function ravineTopGame(): GameRecord {
     return game;
 }
 
+function actionMessage(text: string): ChatMessage {
+    return {
+        id: `msg-${text}`,
+        t: Date.now(),
+        authorSlot: 0,
+        kind: 'action',
+        text,
+        threadId: 'main'
+    };
+}
+
+function applyValidatedMove(
+    game: GameRecord,
+    playerText: string,
+    narrative: string,
+    playerTurns: string
+): void {
+    const validatedMovement = resolvePlayerMovement({
+        game,
+        playerMessages: [actionMessage(playerText)],
+        witnessingSlots: [0],
+        sheets: game.dnd.sheets
+    });
+    applyBookkeepingDiff(
+        game,
+        { deltas: [], events: [] },
+        Date.now(),
+        'main',
+        { narrative, playerTurns, validatedMovement }
+    );
+}
+
 function mapView(game: GameRecord) {
     return buildMapViewForSlot(
         game.dnd.explorationMap!,
@@ -69,16 +101,11 @@ function mapView(game: GameRecord) {
 describe('ravine south exploration', () => {
     it('shows ravine-stairs to the south after exploring north from the start', () => {
         const game = ravineTopGame();
-        applyBookkeepingDiff(
+        applyValidatedMove(
             game,
-            { deltas: [], events: [] },
-            Date.now(),
-            'main',
-            {
-                narrative:
-                    'Bari ventures north along the ravine, twisted trees looming closer ahead.',
-                playerTurns: 'explore north'
-            }
+            'explore north',
+            'Bari ventures north along the ravine, twisted trees looming closer ahead.',
+            'explore north'
         );
         const view = mapView(game);
         expect(game.dnd.explorationMap?.positions['0']).toBe('collapsed-courtyard');
@@ -97,16 +124,11 @@ describe('ravine south exploration', () => {
 
     it('reveals twisted-grove when heading east from ravine-stairs', () => {
         const game = ravineTopGame();
-        applyBookkeepingDiff(
+        applyValidatedMove(
             game,
-            { deltas: [], events: [] },
-            Date.now(),
-            'main',
-            {
-                narrative:
-                    'As Bar heads east, the twisted branches of the ancient grove part to allow her passage.',
-                playerTurns: '[Bar] go east'
-            }
+            'go east',
+            'As Bar heads east, the twisted branches of the ancient grove part to allow her passage.',
+            '[Bar] go east'
         );
         const view = mapView(game);
         expect(game.dnd.explorationMap?.positions['0']).toBe('twisted-grove');
@@ -116,16 +138,11 @@ describe('ravine south exploration', () => {
 
     it('moves east from ravine-stairs into twisted-grove and expands the map', () => {
         const game = ravineTopGame();
-        applyBookkeepingDiff(
+        applyValidatedMove(
             game,
-            { deltas: [], events: [] },
-            Date.now(),
-            'main',
-            {
-                narrative:
-                    'You pick your way east along the ravine rim toward the twisted grove.',
-                playerTurns: '[Barry] go east'
-            }
+            'go east',
+            'You pick your way east along the ravine rim toward the twisted grove.',
+            '[Barry] go east'
         );
         const view = mapView(game);
         expect(game.dnd.campaignLevels?.activeLevelId).toBe('ravine_approach');
@@ -137,15 +154,11 @@ describe('ravine south exploration', () => {
 
     it('moves west from ravine-stairs toward old-road and reveals the cart track', () => {
         const game = ravineTopGame();
-        applyBookkeepingDiff(
+        applyValidatedMove(
             game,
-            { deltas: [], events: [] },
-            Date.now(),
-            'main',
-            {
-                narrative: 'Bar follows the old cart track west along the ravine edge.',
-                playerTurns: '[Barry] go west'
-            }
+            'go west',
+            'Bar follows the old cart track west along the ravine edge.',
+            '[Barry] go west'
         );
         const view = mapView(game);
         expect(game.dnd.explorationMap?.positions['0']).toBe('old-road');
@@ -153,18 +166,18 @@ describe('ravine south exploration', () => {
         expect(view.locations.map((l) => l.id)).toContain('ravine-stairs');
     });
 
-    it('does not descend into citadel when player heads south', () => {
+    it('rejects south from ravine-stairs instead of descending into citadel', () => {
         const game = ravineTopGame();
-        const update = inferBlueprintMapUpdate({
+        const validatedMovement = resolvePlayerMovement({
             game,
-            narrative:
-                'You head down the worn slope, south along the ravine wall toward the twisted trees below.',
-            playerTurns: '[Barry] head south',
+            playerMessages: [actionMessage('head south')],
             witnessingSlots: [0],
             sheets: game.dnd.sheets
         });
-        expect(update?.levelTransition).toBeUndefined();
-        expect(update?.move?.[0]?.locationId).not.toBe('entry-chamber');
+        expect(validatedMovement.status).toBe('rejected');
+        if (validatedMovement.status === 'rejected') {
+            expect(validatedMovement.reason).toBe('level_edge');
+        }
     });
 
     it('recovers visible tiles when grid data is missing', () => {
@@ -178,6 +191,12 @@ describe('ravine south exploration', () => {
 
     it('ignores bookkeeping citadel transition when player goes south', () => {
         const game = ravineTopGame();
+        const validatedMovement = resolvePlayerMovement({
+            game,
+            playerMessages: [actionMessage('go south')],
+            witnessingSlots: [0],
+            sheets: game.dnd.sheets
+        });
         applyBookkeepingDiff(
             game,
             {
@@ -196,10 +215,12 @@ describe('ravine south exploration', () => {
             'main',
             {
                 narrative: 'You descend the worn stairs into the citadel below.',
-                playerTurns: '[Barry] go south'
+                playerTurns: '[Barry] go south',
+                validatedMovement
             }
         );
         expect(game.dnd.campaignLevels?.activeLevelId).toBe('ravine_approach');
+        expect(game.dnd.explorationMap?.positions['0']).toBe('ravine-stairs');
         const view = mapView(game);
         expect(view.visibleTiles.size).toBeGreaterThan(0);
     });

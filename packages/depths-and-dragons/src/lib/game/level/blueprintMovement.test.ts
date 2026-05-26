@@ -7,6 +7,7 @@ import {
     roomInDirectionByLayout
 } from './blueprintMovement';
 import { generateProceduralBlueprint } from './proceduralBlueprint';
+import { projectLevelToExplorationMap } from './blueprintToMap';
 import { ensureCampaignLevelsState, ensureLevelGenerated, projectActiveBlueprintMap } from './levelState';
 import { requireLevelConstraints } from './levelConstraints';
 
@@ -74,7 +75,23 @@ describe('blueprintMovement', () => {
         expect(result.blocked).toBeUndefined();
     });
 
-    it('allows west from ravine-stairs toward old-road via the grove', () => {
+    it('steps west from twisted-grove to ravine-stairs not old-road', () => {
+        const game = ravineGame();
+        const levelState = game.dnd.campaignLevels!.levelsById.ravine_approach!;
+        const constraints = requireLevelConstraints('sunless-citadel');
+        const result = resolveConnectedRoomInDirection(
+            game,
+            levelState,
+            constraints,
+            'ravine_approach',
+            'twisted-grove',
+            'w'
+        );
+        expect(result.roomId).toBe('ravine-stairs');
+        expect(result.blocked).toBeUndefined();
+    });
+
+    it('allows west from ravine-stairs toward old-road', () => {
         const game = ravineGame();
         const levelState = game.dnd.campaignLevels!.levelsById.ravine_approach!;
         const constraints = requireLevelConstraints('sunless-citadel');
@@ -188,6 +205,45 @@ describe('blueprintMovement', () => {
         expect(roomInDirectionByLayout(blueprint.rooms, 'entry-chamber', 'e', neighbors)).toBe(
             'kobold-lair'
         );
+    });
+
+    it('treats stairs connections as passable exits', () => {
+        const constraints = requireLevelConstraints('forge-of-fury');
+        const blueprint = generateProceduralBlueprint(constraints, 'forge_l2', 'stairs-exit-test');
+        const levelState = {
+            blueprint,
+            revealState: {
+                revealedRoomIds: ['forge-stairs', 'duergar-workshop'],
+                revealedBySlot: { '0': ['forge-stairs', 'duergar-workshop'] },
+                entityStates: {}
+            }
+        };
+        const game: GameRecord = {
+            gameId: 'stairs-exit',
+            status: 'ACTIVE',
+            hostSlotIndex: 0,
+            maxPlayers: 4,
+            players: [],
+            createdAt: 0,
+            dnd: {
+                scenarioId: 'forge-of-fury',
+                sheets: {},
+                log: { compressedSummary: '', recentEvents: [] },
+                chatTail: [],
+                campaignLevels: {
+                    activeLevelId: 'forge_l2',
+                    mode: 'blueprint',
+                    levelsById: { forge_l2: levelState }
+                },
+                explorationMap: projectLevelToExplorationMap(levelState, constraints, [0], {
+                    '0': 'forge-stairs'
+                })
+            }
+        };
+        const exits = listBlueprintExits(game, levelState, constraints, 'forge_l2', 'forge-stairs');
+        const north = exits.find((e) => e.direction === 'n');
+        expect(north?.roomId).toBe('duergar-workshop');
+        expect(north?.blocked).toBe(false);
     });
 
     it('lists exits with blocked flags', () => {
