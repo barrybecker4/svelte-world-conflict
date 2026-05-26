@@ -426,6 +426,8 @@ export interface DndGameState {
     consistentSceneImages?: boolean;
     /** Output size for scene generation (Klein path). Default small. */
     sceneImageSize?: SceneImageSize;
+    /** Idempotent keys for server-awarded XP (monster:, trap:, subquest:, etc.) */
+    xpAwardedKeys?: string[];
 }
 
 export interface Player {
