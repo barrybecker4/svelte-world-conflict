@@ -523,6 +523,54 @@ describe('inferMapUpdate', () => {
         });
     });
 
+    it('opens south passage for tunnel travel prose', () => {
+        const map = createExplorationMap([0], {
+            id: 'sealed-doors',
+            label: 'Sealed Stone Doors',
+            x: 0,
+            y: 0
+        })!;
+        map.locations['guardian-hall'] = { label: 'Guardian Hall', x: 0, y: 2 };
+        map.connections.push({
+            from: 'sealed-doors',
+            to: 'guardian-hall',
+            doorOpen: false
+        });
+        const states = inferDoorStatesFromText(
+            'go down the tunnel to the south',
+            map,
+            'sealed-doors'
+        );
+        expect(states).toHaveLength(1);
+        expect(states[0]).toMatchObject({
+            from: 'sealed-doors',
+            to: 'guardian-hall',
+            open: true
+        });
+    });
+
+    it('opens south passage when OOC reveals a tunnel to the south', () => {
+        const map = createExplorationMap([0], {
+            id: 'sealed-doors',
+            label: 'Sealed Stone Doors',
+            x: 0,
+            y: 0
+        })!;
+        map.locations['guardian-hall'] = { label: 'Guardian Hall', x: 0, y: 2 };
+        map.connections.push({
+            from: 'sealed-doors',
+            to: 'guardian-hall',
+            doorOpen: false
+        });
+        const states = inferDoorStatesFromText(
+            'You notice a narrow tunnel leading south from this chamber.',
+            map,
+            'sealed-doors'
+        );
+        expect(states).toHaveLength(1);
+        expect(states[0]?.open).toBe(true);
+    });
+
     it('opens passage west when player says the way is open', () => {
         const map = createExplorationMap([0], {
             id: 'entry-chamber',

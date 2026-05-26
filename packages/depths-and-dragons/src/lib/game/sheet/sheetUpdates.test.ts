@@ -300,6 +300,38 @@ describe('applyBookkeepingDiff blueprint mode', () => {
         expect(game.dnd.explorationMap?.positions['0']).toBe('ravine-stairs');
     });
 
+    it('opens south tunnel from OOC prose in blueprint mode', () => {
+        const game = minimalGame();
+        game.dnd.scenarioId = 'crypt-of-the-ember-king';
+        game.dnd.campaignLevels = undefined;
+        const scenario = {
+            id: 'crypt-of-the-ember-king',
+            useBlueprintLevels: true,
+            startingLevelId: 'crypt_l1'
+        } as import('../types').Scenario;
+        ensureCampaignLevelsState(game, scenario, [0]);
+        game.dnd.campaignLevels!.activeLevelId = 'crypt_l1';
+        ensureLevelGenerated(game, scenario, 'crypt_l1', [0]);
+        projectActiveBlueprintMap(game, [0], { '0': 'sealed-doors' });
+        applyBookkeepingDiff(
+            game,
+            parseBookkeepingDiff({ deltas: [], events: [] })!,
+            Date.now(),
+            'main',
+            {
+                narrative: 'A narrow tunnel leads south from the sealed doors.',
+                playerTurns: '[Bar] OOC: Is there a tunnel south?',
+                oocOnlyBeat: true
+            }
+        );
+        const southConn = game.dnd.explorationMap!.connections.find(
+            (c) =>
+                (c.from === 'sealed-doors' && c.to === 'guardian-hall') ||
+                (c.from === 'guardian-hall' && c.to === 'sealed-doors')
+        );
+        expect(southConn?.doorOpen).toBe(true);
+    });
+
     it('opens west door from DM narrative when bookkeeping omits doorStates', () => {
         const game = minimalGame();
         const scenario = {

@@ -14,7 +14,11 @@ import {
     prepareExplorationMapForRender,
     slotsWitnessingThread
 } from '../map/explorationMap';
-import { anchorLocationForWitnesses, inferDoorStatesFromText } from '../map/inferMapUpdate';
+import {
+    anchorLocationForWitnesses,
+    applyInferredDoorStatesFromText,
+    inferDoorStatesFromText
+} from '../map/inferMapUpdate';
 import type { PlayerMovementResolutionAccepted } from '../level/resolvePlayerMovement';
 import { getScenarioById } from '../scenario/scenarios';
 import { applyObjectiveUpdate, ensureObjectiveProgress } from '../scenario/objectiveProgress';
@@ -373,6 +377,14 @@ export function applyBookkeepingDiff(
                     : mapUpdate;
             if (hasMapUpdateContent(toApply)) {
                 applyMapUpdate(game.dnd.explorationMap, toApply!, witnessingSlots, sceneText);
+            }
+        }
+
+        if (options?.oocOnlyBeat) {
+            const oocText = [options?.playerTurns, options?.narrative].filter(Boolean).join('\n');
+            if (oocText.trim()) {
+                const anchor = anchorLocationForWitnesses(game.dnd.explorationMap, witnessingSlots);
+                applyInferredDoorStatesFromText(game, oocText, anchor, witnessingSlots);
             }
         }
     }
