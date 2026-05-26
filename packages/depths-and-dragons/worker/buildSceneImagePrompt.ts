@@ -55,6 +55,12 @@ function buildReferencePrompt(
     presentSheets: CharacterSheet[]
 ): string {
     const refLines = references.map((r, i) => formatReferenceLine(r, i));
+    const subjectPlacement =
+        references.length > 1
+            ? `Place the subjects from ${references.map((_, i) => `input_image_${i}`).join(' and ')} in the scene. `
+            : references.length === 1
+              ? 'Place the subject from input_image_0 in the scene. '
+              : '';
     const namePlacement =
         presentSheets.length > 0
             ? `Present: ${presentSheets.map((s) => s.name).join(', ')}. `
@@ -64,7 +70,7 @@ function buildReferencePrompt(
         REF_SCENE_STYLE,
         REF_BINDING_PREFIX,
         refLines.join('. '),
-        `${namePlacement}Scene composition only (poses lighting environment action—do not describe or change character outfits): ${scene}`
+        `${subjectPlacement}${namePlacement}Scene composition only (poses lighting environment action—do not describe or change character outfits): ${scene}`
     ].join('. ');
     if (core.length <= FLUX_PROMPT_MAX) return core;
     const head = [
@@ -130,4 +136,12 @@ export function buildSceneImagePrompt(
         prompt = prompt.slice(0, FLUX_PROMPT_MAX);
     }
     return prompt;
+}
+
+const MODERATION_SOFTEN_RE =
+    /\b(blood(?:y|ied|shed)?|gore|visceral|guts|entrails|decapitat\w*|dismember\w*|mutilat\w*|eviscerat\w*)\b/gi;
+
+/** Strip terms that often trigger Workers AI moderation while keeping scene intent. */
+export function softenSceneImagePrompt(prompt: string): string {
+    return prompt.replace(MODERATION_SOFTEN_RE, 'injury').replace(/\s{2,}/g, ' ').trim();
 }

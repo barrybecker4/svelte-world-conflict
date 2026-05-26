@@ -14,7 +14,7 @@ const REFERENCE_MAX_EDGE = 512;
 const PORTRAIT_FULL_W = 260;
 const PORTRAIT_FULL_H = 500;
 
-export type SceneReferenceSource = 'portrait' | 'scene';
+export type SceneReferenceSource = 'entity-ref' | 'portrait';
 
 export interface SceneImageReference {
     entityId: string;
@@ -91,7 +91,7 @@ async function resizeToMaxEdge(bytes: ArrayBuffer, maxEdge: number): Promise<Blo
     return canvas.convertToBlob({ type: 'image/png' });
 }
 
-async function portraitReferenceBlob(env: DndWorkerEnv, slug: string): Promise<Blob> {
+export async function portraitReferenceBlob(env: DndWorkerEnv, slug: string): Promise<Blob> {
     const bytes = await fetchPortraitBytes(env, slug);
     if (PORTRAIT_FULL_W <= REFERENCE_MAX_EDGE && PORTRAIT_FULL_H <= REFERENCE_MAX_EDGE) {
         return new Blob([bytes], { type: 'image/webp' });
@@ -110,7 +110,7 @@ export async function fetchSceneReferenceBlob(url: string): Promise<Blob> {
     return new Blob([bytes], { type: 'image/jpeg' });
 }
 
-function presentSheets(game: GameRecord, presentSlots: number[]): CharacterSheet[] {
+export function presentSheets(game: GameRecord, presentSlots: number[]): CharacterSheet[] {
     const sheets: CharacterSheet[] = [];
     for (const slot of presentSlots) {
         const sheet = game.dnd.sheets[String(slot)];
@@ -128,16 +128,11 @@ function matchedNpcEntities(
     if (!registry) return [];
     return Object.values(registry)
         .filter((e) => !presentPcIds.has(e.id) && entityMatchesPrompt(e, dmPrompt))
-        .sort((a, b) => (b.lastSeenAt ?? 0) - (a.lastSeenAt ?? 0));
+        .sort((a, b) => (a.lastSeenAt ?? 0) - (b.lastSeenAt ?? 0));
 }
 
-function pcPortraitSlug(sheet: CharacterSheet): string | undefined {
+export function pcPortraitSlug(sheet: CharacterSheet): string | undefined {
     return characterPortraitSlug(sheet.race, sheet.class, sheet.gender);
-}
-
-function pcSceneReferenceUrl(game: GameRecord, sheet: CharacterSheet): string | undefined {
-    const registryId = pcVisualEntityId(sheet.ownerSlot);
-    return game.dnd.visualRegistry?.[registryId]?.referenceImageUrl?.trim();
 }
 
 async function tryAddReferenceFromUrl(
@@ -173,9 +168,22 @@ async function tryAddPcReference(
     refs: SceneImageReference[],
     sheet: CharacterSheet
 ): Promise<boolean> {
-    const slug = pcPortraitSlug(sheet);
     const entityId = pcVisualEntityId(sheet.ownerSlot);
     const description = appearanceLabelForSheet(sheet.race, sheet.class, sheet.gender);
+    const registryUrl = game.dnd.visualRegistry?.[entityId]?.referenceImageUrl?.trim();
+
+    if (registryUrl) {
+        const added = await tryAddReferenceFromUrl(gameId, refs, {
+            entityId,
+            label: sheet.name,
+            description,
+            source: 'entity-ref',
+            url: registryUrl
+        });
+        if (added) return true;
+    }
+
+    const slug = pcPortraitSlug(sheet);
     if (!slug) {
         dndWarn(gameId, 'scene_ref_no_pc_slug', {
             slot: sheet.ownerSlot,
@@ -203,17 +211,8 @@ async function tryAddPcReference(
             slug,
             error: e instanceof Error ? e.message : String(e)
         });
+        return false;
     }
-
-    const sceneUrl = pcSceneReferenceUrl(game, sheet);
-    if (!sceneUrl) return false;
-    return tryAddReferenceFromUrl(gameId, refs, {
-        entityId,
-        label: sheet.name,
-        description,
-        source: 'scene',
-        url: sceneUrl
-    });
 }
 
 export async function collectSceneReferences(
@@ -241,7 +240,7 @@ export async function collectSceneReferences(
             entityId: entity.id,
             label: entity.label,
             description: entity.appearance?.trim() || entity.label,
-            source: 'scene',
+            source: 'entity-ref',
             url
         });
     }
@@ -249,32 +248,12 @@ export async function collectSceneReferences(
     return refs;
 }
 
+/** @deprecated Entity reference sheets are generated before scenes; scene URLs are no longer stored as refs. */
 export function assignSceneReferenceUrlsAfterScene(
-    game: GameRecord,
-    dmPrompt: string,
-    presentSlots: number[],
-    sceneUrl: string
+    _game: GameRecord,
+    _dmPrompt: string,
+    _presentSlots: number[],
+    _sceneUrl: string
 ): boolean {
-    const registry = game.dnd.visualRegistry;
-    if (!registry) return false;
-
-    const present = presentSheets(game, presentSlots);
-    const presentPcIds = new Set(present.map((s) => pcVisualEntityId(s.ownerSlot)));
-    const npcs = matchedNpcEntities(game, dmPrompt, presentPcIds);
-
-    let changed = false;
-    for (const sheet of present) {
-        const id = pcVisualEntityId(sheet.ownerSlot);
-        const entry = registry[id];
-        if (!entry || entry.referenceImageUrl) continue;
-        entry.referenceImageUrl = sceneUrl;
-        changed = true;
-    }
-    for (const entity of npcs) {
-        const entry = registry[entity.id];
-        if (!entry || entry.referenceImageUrl) continue;
-        entry.referenceImageUrl = sceneUrl;
-        changed = true;
-    }
-    return changed;
+    return false;
 }
