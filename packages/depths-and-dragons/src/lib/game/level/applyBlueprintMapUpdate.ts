@@ -30,6 +30,18 @@ export function hasBlueprintMapUpdateContent(update: MapUpdate | undefined): boo
     );
 }
 
+/** Blueprint map fields the bookkeeping LLM may still update (not position). */
+export function hasBlueprintNonMovementMapContent(update: MapUpdate | undefined): boolean {
+    if (!update) return false;
+    return Boolean(
+        update.doorStates?.length ||
+            update.present?.length ||
+            update.clearPresent?.length ||
+            update.landmarks?.length ||
+            update.entityStates?.length
+    );
+}
+
 export function applyBlueprintMapUpdate(
     game: GameRecord,
     update: MapUpdate,

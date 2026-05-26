@@ -142,7 +142,7 @@ describe('forge glacier arch movement', () => {
         expect(game.dnd.explorationMap?.positions['0']).toBe('frost-arch');
     });
 
-    it('bookkeeping switches to glacier hold when validation is none but player descends', () => {
+    it('does not switch levels from bookkeeping alone when validation is none', () => {
         const game = forgeGameAt('frost-stairs');
         const diff = parseBookkeepingDiff({ deltas: [], events: [] });
         applyBookkeepingDiff(game, diff!, Date.now(), 'main', {
@@ -150,8 +150,7 @@ describe('forge glacier arch movement', () => {
             playerTurns: '[Barry] descend the staircase',
             validatedMovement: { status: 'none' }
         });
-        expect(game.dnd.campaignLevels?.activeLevelId).toBe('forge_l1');
-        expect(game.dnd.explorationMap?.positions['0']).toBe('frost-arch');
-        expect(game.dnd.explorationMap?.locations['glacier-arch']).toBeUndefined();
+        expect(game.dnd.campaignLevels?.activeLevelId).toBe('stone_tooth_pass');
+        expect(game.dnd.explorationMap?.positions['0']).toBe('frost-stairs');
     });
 });

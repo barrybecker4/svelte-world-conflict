@@ -269,6 +269,10 @@ export interface LevelBlueprint {
     levelId: string;
     generatedAt: number;
     seed: string;
+    /** Static map bank variant id (e.g. "a") when authored */
+    variantId?: string;
+    /** Authored map schema version for tile grids (Phase 2+) */
+    mapVersion?: number;
     rooms: BlueprintRoom[];
     connections: BlueprintConnection[];
     entities: BlueprintEntity[];
@@ -293,6 +297,8 @@ export interface LevelRevealState {
 export interface CampaignLevelState {
     blueprint: LevelBlueprint;
     revealState: LevelRevealState;
+    /** Selected static map variant when level was first generated */
+    variantId?: string;
 }
 
 export interface CampaignLevelsState {

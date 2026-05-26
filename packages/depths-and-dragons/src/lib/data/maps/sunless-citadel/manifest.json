@@ -1,0 +1,10 @@
+{
+    "scenarioId": "sunless-citadel",
+    "levels": {
+        "town_oakhurst": ["a"],
+        "ravine_approach": ["a"],
+        "citadel_l1": ["a"],
+        "citadel_l2": ["a"],
+        "citadel_l3": ["a"]
+    }
+}

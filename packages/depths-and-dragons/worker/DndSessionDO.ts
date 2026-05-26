@@ -588,6 +588,7 @@ export class DndSessionDO {
                   witnessingSlots: presentSlots,
                   sheets: game.dnd.sheets
               });
+        let movementAlreadyApplied = false;
         if (validatedMovement.status === 'rejected') {
             const playerText = userBatch
                 .filter((m) => m.authorSlot !== 'DM')
@@ -633,6 +634,7 @@ export class DndSessionDO {
                 presentSlots,
                 playerTurns
             );
+            movementAlreadyApplied = true;
             bumpLastUpdateAt(game);
             try {
                 await saveGameWithRetry(this.env, game);
@@ -887,7 +889,8 @@ export class DndSessionDO {
                 narrative,
                 playerTurns,
                 oocOnlyBeat,
-                validatedMovement
+                validatedMovement,
+                movementAlreadyApplied
             });
             const invalidatedRefIds = collectInvalidatedEntityReferenceIds(
                 visualRegistryBefore,

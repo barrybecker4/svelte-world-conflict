@@ -280,10 +280,17 @@ export function formatExitsForPrompt(game: GameRecord, playerSlot: number): stri
     return lines.join('\n');
 }
 
-export function formatExplorationMapForPrompt(map: ExplorationMap | undefined): string {
+export function formatExplorationMapForPrompt(
+    map: ExplorationMap | undefined,
+    options?: { blueprintMode?: boolean }
+): string {
     if (!map || Object.keys(map.locations).length === 0) {
         return '(no locations mapped yet)';
     }
+    const header =
+        options?.blueprintMode && map.blueprintLevelId
+            ? `Fixed blueprint level "${map.blueprintLevelId}" (canonical room ids and connections; do not invent geography):`
+            : undefined;
     const locLines = Object.values(map.locations).map((l) => {
         const app = map.regionAppearance?.[l.id];
         const appSuffix = app && app !== 'dungeon' ? ` [${app}]` : '';
@@ -297,6 +304,7 @@ export function formatExplorationMapForPrompt(map: ExplorationMap | undefined): 
         lms.map((lm) => `- ${locId}: ${lm.kind}${lm.orientation ? ` (${lm.orientation})` : ''}`)
     );
     return [
+        ...(header ? [header] : []),
         'Locations:',
         ...locLines,
         'Connections:',

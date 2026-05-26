@@ -6,6 +6,7 @@ import {
     resolveStartingLevelId,
     validateAllScenarioConstraints
 } from './levelConstraints';
+import { validateStaticMapBank } from './mapBank';
 import { generateProceduralBlueprint } from './proceduralBlueprint';
 import { validateBlueprintAgainstConstraints } from './blueprintValidator';
 import { createExplorationMapFromBlueprint, createInitialRevealState } from './blueprintToMap';
@@ -32,6 +33,16 @@ describe('levelConstraints', () => {
         expect(resolveStartingLevelId('crypt-of-the-ember-king', 'barrow-approach')).toBe(
             'barrow_approach'
         );
+    });
+});
+
+describe('static map bank', () => {
+    it('validates all sunless-citadel variant-a levels', () => {
+        const constraints = requireLevelConstraints('sunless-citadel');
+        const result = validateStaticMapBank('sunless-citadel', (blueprint) =>
+            validateBlueprintAgainstConstraints(blueprint, constraints)
+        );
+        expect(result.ok, !result.ok ? result.errors.join('\n') : '').toBe(true);
     });
 });
 
@@ -166,6 +177,9 @@ describe('levelState', () => {
         const second = game.dnd.campaignLevels!.levelsById.ravine_approach!.blueprint;
         expect(first).toBe(second);
         expect(isBlueprintMode(game)).toBe(true);
+        expect(game.dnd.campaignLevels!.levelsById.ravine_approach!.variantId).toBe('a');
+        expect(first.variantId).toBe('a');
+        expect(first.seed).toBe('sunless-citadel:ravine_approach:a');
     });
 
     it('reveals rooms without changing topology', () => {
