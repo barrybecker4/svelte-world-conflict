@@ -203,6 +203,10 @@ describe('town vs ravine separation', () => {
         const townRooms = constraints.requiredRooms.filter((r) => r.levelId === 'town_oakhurst');
         const ravineRooms = constraints.requiredRooms.filter((r) => r.levelId === 'ravine_approach');
         expect(townRooms.some((r) => r.roomId === 'market-square')).toBe(true);
+        expect(townRooms.some((r) => r.roomId === 'oakhurst-church')).toBe(true);
+        expect(townRooms.some((r) => r.roomId === 'home-mill-1')).toBe(true);
+        expect(townRooms.some((r) => r.roomId === 'home-mill-5')).toBe(true);
+        expect(townRooms.length).toBe(14);
         expect(ravineRooms.some((r) => r.roomId === 'ravine-stairs')).toBe(true);
         expect(
             constraints.levelTransitions.some(

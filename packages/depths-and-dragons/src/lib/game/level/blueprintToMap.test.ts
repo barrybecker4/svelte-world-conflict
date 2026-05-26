@@ -1,8 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { createExplorationMapFromBlueprint, createInitialRevealState } from './blueprintToMap';
+import { loadStaticBlueprint } from './mapBank';
 import { generateProceduralBlueprint } from './proceduralBlueprint';
 import { requireLevelConstraints } from './levelConstraints';
 import { regionCenter } from '../map/explorationMapGrid';
+
+describe('authored blueprintToMap', () => {
+    it('places collapsed-courtyard north of ravine-stairs on tile grid', () => {
+        const constraints = requireLevelConstraints('sunless-citadel');
+        const blueprint = loadStaticBlueprint('sunless-citadel', 'ravine_approach', 'a');
+        const reveal = createInitialRevealState('ravine-stairs', [0], blueprint.entities);
+        reveal.revealedRoomIds = ['ravine-stairs', 'collapsed-courtyard'];
+        reveal.revealedBySlot['0'] = ['ravine-stairs', 'collapsed-courtyard'];
+        const map = createExplorationMapFromBlueprint(blueprint, constraints, reveal, [0]);
+        const stairs = map.regions!['ravine-stairs']!;
+        const collapsed = map.regions!['collapsed-courtyard']!;
+        expect(collapsed.y + collapsed.h).toBeLessThanOrEqual(stairs.y);
+    });
+});
 
 describe('blueprintToMap spacing', () => {
     it('carves a short corridor between frost-arch and orc-war-camp', () => {

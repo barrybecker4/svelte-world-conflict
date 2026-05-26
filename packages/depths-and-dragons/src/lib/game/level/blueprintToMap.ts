@@ -1,4 +1,5 @@
 import type {
+    AuthoredTileGrid,
     BlueprintEntity,
     CampaignLevelState,
     EntityRuntimeState,
@@ -179,68 +180,49 @@ function entityToMarker(entity: BlueprintEntity, state: EntityRuntimeState): Map
     };
 }
 
-export function createExplorationMapFromBlueprint(
+function fullRevealForBake(
+    blueprint: LevelBlueprint,
+    memberSlots: number[]
+): LevelRevealState {
+    const roomIds = blueprint.rooms.map((r) => r.id);
+    const start = roomIds[0] ?? 'start';
+    const reveal = createInitialRevealState(start, memberSlots, blueprint.entities);
+    reveal.revealedRoomIds = [...roomIds];
+    for (const slot of memberSlots) {
+        reveal.revealedBySlot[String(slot)] = [...roomIds];
+    }
+    return reveal;
+}
+
+function applyAuthoredTileGrid(map: ExplorationMap, authored: AuthoredTileGrid): void {
+    map.grid = {
+        width: authored.width,
+        height: authored.height,
+        tiles: [...authored.tiles]
+    };
+    map.regions = { ...authored.regions };
+    map.doorTiles = authored.doorTiles ? { ...authored.doorTiles } : {};
+}
+
+function carveProceduralTileLayer(
+    map: ExplorationMap,
     blueprint: LevelBlueprint,
     constraints: ScenarioLevelConstraints,
-    revealState: LevelRevealState,
-    memberSlots: number[],
-    options?: { levelDepth?: number }
-): ExplorationMap {
+    revealState: LevelRevealState
+): void {
     const levelDef = levelDefinitionFor(constraints, blueprint.levelId);
     const feetPerSquare = feetPerSquareForLevel(levelDef);
     const tileScale = blueprintTileScale(levelDef.kind);
     const { width: gridWidth, height: gridHeight, center: gridCenter } =
         computeBlueprintGridLayout(blueprint.rooms, feetPerSquare, tileScale);
 
-    const locations: Record<string, MapLocation> = {};
-    const regionAppearance: Record<string, MapRegionAppearance> = {};
-    const locationLevels: Record<string, number> = {};
-    const depth = options?.levelDepth ?? depthForLevelKind(levelDef.kind);
-
-    for (const room of blueprint.rooms) {
-        locations[room.id] = {
-            id: room.id,
-            label: room.label,
-            x: room.x,
-            y: room.y
-        };
-        regionAppearance[room.id] = room.appearance;
-        locationLevels[room.id] = depth;
-    }
-
-    const connections: MapConnection[] = blueprint.connections.map((c) => ({
-        from: c.from,
-        to: c.to,
-        doorOpen: c.doorOpen
-    }));
-
-    const positions: Record<string, string> = {};
-    const exploredBySlot: Record<string, string[]> = {};
-    for (const slot of memberSlots) {
-        const key = String(slot);
-        positions[key] = levelDef.startingRoomId;
-        exploredBySlot[key] = [...(revealState.revealedBySlot[key] ?? revealState.revealedRoomIds)];
-    }
-
-    const map: ExplorationMap = {
-        locations,
-        connections,
-        positions,
-        exploredBySlot,
-        grid: {
-            width: gridWidth,
-            height: gridHeight,
-            tiles: new Array(gridWidth * gridHeight).fill(TILE_VOID)
-        },
-        regions: {},
-        doorTiles: {},
-        presences: {},
-        landmarks: {},
-        regionAppearance,
-        locationLevels,
-        entityMarkers: {},
-        blueprintLevelId: blueprint.levelId
+    map.grid = {
+        width: gridWidth,
+        height: gridHeight,
+        tiles: new Array(gridWidth * gridHeight).fill(TILE_VOID)
     };
+    map.regions = {};
+    map.doorTiles = {};
 
     for (const room of blueprint.rooms) {
         const size = roomToGridSize(room.widthFt, room.heightFt, feetPerSquare);
@@ -248,6 +230,7 @@ export function createExplorationMapFromBlueprint(
     }
 
     const outdoorLevel = levelDef.kind === 'outdoor' || levelDef.kind === 'town';
+    const regionAppearance = map.regionAppearance ?? {};
     if (map.grid && map.regions) {
         for (const conn of blueprint.connections) {
             const parentRegion = map.regions[conn.from];
@@ -281,6 +264,119 @@ export function createExplorationMapFromBlueprint(
     }
 
     for (const entity of blueprint.entities) {
+        const landmark = entityToLandmark(entity);
+        if (!landmark) continue;
+        map.landmarks![entity.roomId] = [...(map.landmarks![entity.roomId] ?? []), landmark];
+        const region = map.regions?.[entity.roomId];
+        if (region && map.grid) {
+            carveLandmarksIntoRegion(map.grid, region, [landmark]);
+        }
+    }
+}
+
+/** Bake procedural carving into a static tile grid (for map authoring pipeline). */
+export function bakeAuthoredTileGrid(
+    blueprint: LevelBlueprint,
+    constraints: ScenarioLevelConstraints
+): AuthoredTileGrid {
+    const revealState = fullRevealForBake(blueprint, [0]);
+    const levelDef = levelDefinitionFor(constraints, blueprint.levelId);
+    const locations: Record<string, MapLocation> = {};
+    const regionAppearance: Record<string, MapRegionAppearance> = {};
+    for (const room of blueprint.rooms) {
+        locations[room.id] = { id: room.id, label: room.label, x: room.x, y: room.y };
+        regionAppearance[room.id] = room.appearance;
+    }
+    const map: ExplorationMap = {
+        locations,
+        connections: blueprint.connections.map((c) => ({
+            from: c.from,
+            to: c.to,
+            doorOpen: c.doorOpen
+        })),
+        positions: {},
+        exploredBySlot: {},
+        grid: createEmptyGrid(),
+        regions: {},
+        doorTiles: {},
+        presences: {},
+        landmarks: {},
+        regionAppearance,
+        entityMarkers: {},
+        blueprintLevelId: blueprint.levelId
+    };
+    carveProceduralTileLayer(map, blueprint, constraints, revealState);
+    return {
+        width: map.grid!.width,
+        height: map.grid!.height,
+        tiles: [...map.grid!.tiles],
+        regions: { ...map.regions! },
+        doorTiles: map.doorTiles && Object.keys(map.doorTiles).length > 0 ? { ...map.doorTiles } : undefined
+    };
+}
+
+export function createExplorationMapFromBlueprint(
+    blueprint: LevelBlueprint,
+    constraints: ScenarioLevelConstraints,
+    revealState: LevelRevealState,
+    memberSlots: number[],
+    options?: { levelDepth?: number }
+): ExplorationMap {
+    const levelDef = levelDefinitionFor(constraints, blueprint.levelId);
+    const depth = options?.levelDepth ?? depthForLevelKind(levelDef.kind);
+
+    const locations: Record<string, MapLocation> = {};
+    const regionAppearance: Record<string, MapRegionAppearance> = {};
+    const locationLevels: Record<string, number> = {};
+
+    for (const room of blueprint.rooms) {
+        locations[room.id] = {
+            id: room.id,
+            label: room.label,
+            x: room.x,
+            y: room.y
+        };
+        regionAppearance[room.id] = room.appearance;
+        locationLevels[room.id] = depth;
+    }
+
+    const connections: MapConnection[] = blueprint.connections.map((c) => ({
+        from: c.from,
+        to: c.to,
+        doorOpen: c.doorOpen
+    }));
+
+    const positions: Record<string, string> = {};
+    const exploredBySlot: Record<string, string[]> = {};
+    for (const slot of memberSlots) {
+        const key = String(slot);
+        positions[key] = levelDef.startingRoomId;
+        exploredBySlot[key] = [...(revealState.revealedBySlot[key] ?? revealState.revealedRoomIds)];
+    }
+
+    const map: ExplorationMap = {
+        locations,
+        connections,
+        positions,
+        exploredBySlot,
+        grid: createEmptyGrid(),
+        regions: {},
+        doorTiles: {},
+        presences: {},
+        landmarks: {},
+        regionAppearance,
+        locationLevels,
+        entityMarkers: {},
+        blueprintLevelId: blueprint.levelId
+    };
+
+    if (blueprint.authoredTileGrid) {
+        applyAuthoredTileGrid(map, blueprint.authoredTileGrid);
+    } else {
+        carveProceduralTileLayer(map, blueprint, constraints, revealState);
+    }
+
+    for (const entity of blueprint.entities) {
         const state = revealState.entityStates[entity.id] ?? initialEntityState(entity.kind);
         const roomRevealed = revealState.revealedRoomIds.includes(entity.roomId);
         if (!roomRevealed && state === 'hidden') continue;
@@ -288,9 +384,11 @@ export function createExplorationMapFromBlueprint(
         const landmark = entityToLandmark(entity);
         if (landmark) {
             map.landmarks![entity.roomId] = [...(map.landmarks![entity.roomId] ?? []), landmark];
-            const region = map.regions?.[entity.roomId];
-            if (region && map.grid) {
-                carveLandmarksIntoRegion(map.grid, region, [landmark]);
+            if (!blueprint.authoredTileGrid) {
+                const region = map.regions?.[entity.roomId];
+                if (region && map.grid) {
+                    carveLandmarksIntoRegion(map.grid, region, [landmark]);
+                }
             }
         }
 
