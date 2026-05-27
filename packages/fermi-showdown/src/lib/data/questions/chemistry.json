@@ -1,16 +1,31 @@
 [
     {
-        "id": "molecules-one-mole-water",
+        "id": "molecules-drop-water",
+        "variantGroup": "water-molecules",
         "category": "Chemistry",
         "difficulty": "easy",
-        "prompt": "How many water molecules are in one mole of water?",
-        "truth": 6.02214076e+23,
-        "axisMin": 1e+21,
-        "axisMax": 1e+26,
+        "prompt": "How many water molecules are in one drop of water? (one drop ≈ 0.05 mL)",
+        "truth": 1.67e+21,
+        "axisMin": 1e+18,
+        "axisMax": 1e+24,
         "unit": "molecules",
-        "image": "/questions/molecules-one-mole-water.png",
+        "image": "/questions/molecules-liter-water.png",
+        "imageAlt": "Single water drop with tiny molecular pairs sketched inside",
+        "answerExplanation": "A 0.05 mL drop is about 0.05 g of water. H₂O weighs ~18 g per mole, so that is ~0.003 mol; each mole has ~6×10²³ molecules → about 1.7×10²¹ molecules in one drop."
+    },
+    {
+        "id": "molecules-liter-water",
+        "variantGroup": "water-molecules",
+        "category": "Chemistry",
+        "difficulty": "medium",
+        "prompt": "How many water molecules are in one liter of water?",
+        "truth": 3.34e+25,
+        "axisMin": 1e+22,
+        "axisMax": 1e+28,
+        "unit": "molecules",
+        "image": "/questions/molecules-liter-water.png",
         "imageAlt": "Beaker of water with countless molecular pairs sketched above it",
-        "answerExplanation": "By definition, one mole contains Avogadro’s number of entities (~6.022×10^23); for H₂O that is molecular count, not oxygen atoms."
+        "answerExplanation": "1 L of water is about 1000 g. At ~18 g per mole of H₂O, that is ~56 moles; each mole has ~6×10²³ molecules → about 3×10²⁵ total."
     },
     {
         "id": "moles-co2-atmosphere",

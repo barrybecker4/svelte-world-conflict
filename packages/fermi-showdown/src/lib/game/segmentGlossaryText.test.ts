@@ -9,16 +9,14 @@ describe('segmentGlossaryText', () => {
     });
 
     it('marks mole and IPv4 without matching inside molecules', () => {
-        const segments = segmentGlossaryText(
-            'How many water molecules are in one mole of water? How many possible IPv4 internet addresses are there?'
-        );
+        const prompt =
+            'How many water molecules fit in a drop? Compare to one mole of gas. How many possible IPv4 internet addresses are there?';
+        const segments = segmentGlossaryText(prompt);
         expect(segments.some((s) => s.kind === 'term' && s.text.toLowerCase() === 'mole')).toBe(true);
         expect(segments.some((s) => s.kind === 'term' && s.text.toLowerCase() === 'ipv4')).toBe(true);
         expect(segments.some((s) => s.kind === 'term' && /molecules?/i.test(s.text))).toBe(true);
         const joined = segments.map((s) => (s.kind === 'text' ? s.text : s.text)).join('');
-        expect(joined).toBe(
-            'How many water molecules are in one mole of water? How many possible IPv4 internet addresses are there?'
-        );
+        expect(joined).toBe(prompt);
     });
 
     it('prefers SHA-256 over hash', () => {
