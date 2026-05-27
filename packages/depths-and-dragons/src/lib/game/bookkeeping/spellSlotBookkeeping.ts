@@ -1,6 +1,5 @@
-import type { BookkeepingDiff, SheetDelta } from './bookkeeping';
+import type { BookkeepingDiff } from './bookkeeping';
 import { canCastSpell, normalizeSpellSlots, slotLevelKey } from '../spell/spellSlots';
-import { resolveSheetKey } from '../sheet/sheetKeys';
 import { escapeRegExp } from '../util/escapeRegExp';
 import type { CharacterSheet, ChatMessage } from '../types';
 
@@ -134,28 +133,6 @@ export function pcLeveledCastBlockedReason(
         return 'No spell slots remaining for a leveled spell.';
     }
     return null;
-}
-
-/** Drop spellSlotUse deltas that are not backed by a PC cast in the transcript. */
-export function filterBookkeepingSpellSlotUses(
-    diff: BookkeepingDiff,
-    sheets: Record<string, CharacterSheet>,
-    narrative: string,
-    playerMessages: ChatMessage[]
-): BookkeepingDiff {
-    let stripped = 0;
-    const deltas: SheetDelta[] = diff.deltas.map((delta) => {
-        if (!delta.spellSlotUse) return delta;
-        const key = resolveSheetKey(sheets, delta.sheetId);
-        const sheet = key ? sheets[key] : undefined;
-        if (!sheet || !shouldApplySpellSlotUse(sheet, narrative, playerMessages)) {
-            stripped += 1;
-            const { spellSlotUse: _removed, ...rest } = delta;
-            return rest as SheetDelta;
-        }
-        return delta;
-    });
-    return stripped > 0 ? { ...diff, deltas } : diff;
 }
 
 export function countSpellSlotUseDeltas(diff: BookkeepingDiff): number {

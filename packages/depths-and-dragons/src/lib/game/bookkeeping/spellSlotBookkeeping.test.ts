@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import {
-    filterBookkeepingSpellSlotUses,
     narrativeDescribesPcLeveledCast,
     pcLeveledCastBlockedReason,
     playerMessageDescribesPcLeveledCast,
@@ -8,7 +7,6 @@ import {
     shouldApplySpellSlotUse
 } from './spellSlotBookkeeping';
 import { createStarterSheet } from '../lifecycle/phases';
-import type { BookkeepingDiff } from './bookkeeping';
 import type { ChatMessage } from '../types';
 
 describe('spellSlotBookkeeping', () => {
@@ -43,46 +41,6 @@ describe('spellSlotBookkeeping', () => {
         const sheet = wizardSheet();
         const narrative = 'Elara casts Shield as the arrow flies toward her.';
         expect(narrativeDescribesPcLeveledCast(sheet, narrative)).toBe(true);
-    });
-
-    it('filters spellSlotUse when transcript has no pc cast', () => {
-        const sheet = wizardSheet();
-        const diff: BookkeepingDiff = {
-            deltas: [{ sheetId: '0', spellSlotUse: { level: 1, count: 2 } }],
-            events: []
-        };
-        const filtered = filterBookkeepingSpellSlotUses(
-            diff,
-            { '0': sheet },
-            'The goblin shaman casts Magic Missile.',
-            []
-        );
-        expect(filtered.deltas[0]?.spellSlotUse).toBeUndefined();
-    });
-
-    it('keeps spellSlotUse when player cast in batch', () => {
-        const sheet = wizardSheet();
-        const diff: BookkeepingDiff = {
-            deltas: [{ sheetId: '0', spellSlotUse: { level: 1, count: 1 } }],
-            events: []
-        };
-        const messages: ChatMessage[] = [
-            {
-                id: '1',
-                t: 1,
-                authorSlot: 0,
-                kind: 'chat',
-                text: 'I cast Shield!',
-                threadId: 'main'
-            }
-        ];
-        const filtered = filterBookkeepingSpellSlotUses(
-            diff,
-            { '0': sheet },
-            'The arrow whistles toward you.',
-            messages
-        );
-        expect(filtered.deltas[0]?.spellSlotUse).toEqual({ level: 1, count: 1 });
     });
 
     it('repairs slots used without any pc cast in chat', () => {

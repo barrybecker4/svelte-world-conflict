@@ -1,4 +1,5 @@
 import type { CharacterClass, CharacterGender, CharacterRace } from './character/characterOptions';
+import type { MovementIntent } from './turn/playerBeatPlan';
 
 export type GameStatus = 'PENDING' | 'ACTIVE' | 'PAUSED' | 'COMPLETED';
 
@@ -93,6 +94,8 @@ export interface ChatMessage {
     text: string;
     /** Chat/DM thread when the message was sent (party group visibility). */
     threadId?: string;
+    /** Structured map travel from the exploration UI (server applies before NL fallback). */
+    movementIntent?: MovementIntent;
     /** Narrative LLM id for DM system messages (shown in the log). */
     model?: string;
     streaming?: boolean;
@@ -498,6 +501,13 @@ export type DndOutgoingMessage =
     | { type: 'subscribe'; gameId: string; playerId?: string; gameSnapshot?: GameRecord }
     | { type: 'unsubscribe'; gameId: string }
     | { type: 'ping' }
-    | { type: 'chat'; gameId: string; playerId: string; kind: ChatKind; text: string }
+    | {
+          type: 'chat';
+          gameId: string;
+          playerId: string;
+          kind: ChatKind;
+          text: string;
+          movementIntent?: MovementIntent;
+      }
     | { type: 'pauseRequest'; gameId: string; playerId: string }
     | { type: 'pauseAck'; gameId: string; playerId: string };

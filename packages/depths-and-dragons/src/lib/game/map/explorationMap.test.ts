@@ -212,7 +212,12 @@ describe('explorationMap', () => {
         const diff = parseBookkeepingDiff({ partyRegroup: true });
         applyBookkeepingDiff(game, diff!, Date.now(), 't0', {
             narrative: 'The party meets back at the fork and waits together.',
-            playerTurns: 'We regroup at the fork.'
+            playerTurns: 'We regroup at the fork.',
+            beatPlan: {
+                movement: { status: 'none' },
+                rolls: [],
+                partyLayout: { regroup: true }
+            }
         });
 
         expect(game.dnd.party!.groups).toHaveLength(1);

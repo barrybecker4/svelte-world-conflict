@@ -1,6 +1,11 @@
 import type { MapUpdate } from '../bookkeeping/bookkeeping';
 import type { ChatMessage, CharacterSheet, GameRecord } from '../types';
 import {
+    isMovementNone,
+    type MovementIntent,
+    type PlayerBeatPlanMovement
+} from '../turn/playerBeatPlan';
+import {
     hasMovementLanguage,
     inferConnectDirectionFromCoords,
     inferTravelDirection,
@@ -8,7 +13,7 @@ import {
     parseTravelDirectionSequence,
     type MapDirection
 } from '../map/mapDirections';
-import { inferMovingWitnessSlots } from '../map/inferMapUpdate';
+import { inferMovingWitnessSlots } from '../map/mapWitnesses';
 import {
     hintForBlockedDirectionFromRoom,
     matchLevelTransitionFromPlayerText
@@ -416,7 +421,10 @@ function resolveBlueprintNamedDestination(
         };
     }
 
-    let targetRoomId = roomIdFromLabel(constraints, levelId, destinationLabel);
+    const trimmed = destinationLabel.trim();
+    let targetRoomId = levelState.blueprint.rooms.some((r) => r.id === trimmed)
+        ? trimmed
+        : roomIdFromLabel(constraints, levelId, destinationLabel);
     let levelTransition: MapUpdate['levelTransition'];
 
     if (!targetRoomId) {
@@ -887,6 +895,138 @@ export function resolvePlayerMovement(input: ResolvePlayerMovementInput): Player
         return { status: 'none' };
     }
     return resolveFreeformMovement(input.game, playerText, movingSlots, fromRoomId);
+}
+
+function movingSlotsFromBeatPlan(
+    movement: MovementIntent,
+    witnessingSlots: number[]
+): number[] {
+    if (movement.slots?.length) {
+        const want = new Set(movement.slots);
+        const filtered = witnessingSlots.filter((s) => want.has(String(s)));
+        if (filtered.length > 0) return filtered;
+    }
+    return witnessingSlots;
+}
+
+function resolveBlueprintMovementFromIntent(
+    game: GameRecord,
+    movement: MovementIntent,
+    movingSlots: number[],
+    fromRoomId: string
+): PlayerMovementResolution {
+    const levels = game.dnd.campaignLevels;
+    if (!levels) return { status: 'none' };
+
+    const levelId = levels.activeLevelId;
+
+    if (movement.levelTransition?.toRoomId) {
+        const lt = movement.levelTransition;
+        return {
+            status: 'accepted',
+            mapUpdate: buildAcceptedUpdate(fromRoomId, lt.toRoomId!, movingSlots, {
+                fromRoomId,
+                toLevelId: lt.toLevelId,
+                toRoomId: lt.toRoomId
+            }),
+            fromRoomId,
+            toRoomId: lt.toRoomId!,
+            movingSlots
+        };
+    }
+
+    const steps = movement.steps ?? [];
+    if (steps.length > 0) {
+        const stepped = resolveBlueprintCompassSteps(game, levelId, fromRoomId, steps);
+        if ('status' in stepped) return stepped;
+        return {
+            status: 'accepted',
+            mapUpdate: buildAcceptedUpdate(fromRoomId, stepped.roomId, movingSlots),
+            fromRoomId,
+            toRoomId: stepped.roomId,
+            direction: steps[steps.length - 1],
+            movingSlots
+        };
+    }
+
+    if (movement.destinationRoomId) {
+        const resolved = resolveBlueprintNamedDestination(
+            game,
+            levelId,
+            fromRoomId,
+            movement.destinationRoomId
+        );
+        if ('status' in resolved) return resolved;
+        return {
+            status: 'accepted',
+            mapUpdate: buildAcceptedUpdate(
+                fromRoomId,
+                resolved.roomId,
+                movingSlots,
+                resolved.levelTransition
+            ),
+            fromRoomId,
+            toRoomId: resolved.roomId,
+            movingSlots
+        };
+    }
+
+    return { status: 'none' };
+}
+
+function resolveFreeformMovementFromIntent(
+    game: GameRecord,
+    movement: MovementIntent,
+    movingSlots: number[],
+    fromRoomId: string
+): PlayerMovementResolution {
+    const steps = movement.steps ?? [];
+    if (steps.length === 0) return { status: 'none' };
+
+    let current = fromRoomId;
+    for (const direction of steps) {
+        const step = resolveFreeformCompassStep(game, current, direction);
+        if ('status' in step) return step;
+        current = step.roomId;
+    }
+
+    return {
+        status: 'accepted',
+        mapUpdate: buildAcceptedUpdate(fromRoomId, current, movingSlots),
+        fromRoomId,
+        toRoomId: current,
+        direction: steps[steps.length - 1],
+        movingSlots
+    };
+}
+
+/** Resolve movement from structured PlayerBeatPlan (no natural-language parsing). */
+export function resolveMovementFromBeatPlan(
+    game: GameRecord,
+    movement: PlayerBeatPlanMovement,
+    witnessingSlots: number[],
+    _sheets: Record<string, CharacterSheet>
+): PlayerMovementResolution {
+    if (isMovementNone(movement)) {
+        return { status: 'none' };
+    }
+
+    const movingSlots = movingSlotsFromBeatPlan(movement, witnessingSlots);
+    if (movingSlots.length === 0) {
+        return { status: 'none' };
+    }
+
+    const map = game.dnd.explorationMap;
+    const fromRoomId = map?.positions[String(movingSlots[0]!)];
+    if (!fromRoomId) {
+        return { status: 'none' };
+    }
+
+    if (isBlueprintMode(game)) {
+        return resolveBlueprintMovementFromIntent(game, movement, movingSlots, fromRoomId);
+    }
+
+    return resolveFreeformMovementFromIntent(game, movement, movingSlots, fromRoomId);
 }
 
 export function formatMovementResolutionForPrompt(resolution: PlayerMovementResolution): string {

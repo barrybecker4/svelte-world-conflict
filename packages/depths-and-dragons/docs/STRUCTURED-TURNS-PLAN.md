@@ -1,0 +1,122 @@
+# Structured turns — implementation plan
+
+Replace natural-language interpretation in TypeScript with **LLM-produced, Zod-validated JSON**. The server applies mechanics deterministically (pathfinding, dice, spell-slot caps, XP policy) and does not “repair” DM prose with regex.
+
+**Status:** Complete (phases 1–5, 2026-05-27)  
+**Code:** `worker/DndSessionDO.ts`, `src/lib/game/turn/`, `src/lib/game/bookkeeping/bookkeepingPolicy.ts`
+
+---
+
+## Turn pipeline (three LLM calls per beat)
+
+```mermaid
+sequenceDiagram
+    participant P as Players
+    participant DO as DndSessionDO
+    participant BP as PlayerBeatPlan LLM
+    participant N as Narrative LLM
+    participant BK as Bookkeeping LLM
+
+    P->>DO: chat batch (debounced)
+    DO->>BP: structured JSON
+    BP-->>DO: movement, rolls, partyLayout, spellCasts
+    Note over DO: validate movement, resolve rolls, apply party split/regroup
+    DO->>N: stream GM prose (+ SERVER ROLLS, map context)
+    N-->>DO: narrative
+    DO->>BK: structured BookkeepingDiff
+    BK-->>DO: deltas, mapUpdate, events
+    Note over DO: enforceBookkeepingPolicy, apply diff
+```
+
+| Phase | Call | Output | Server apply |
+|-------|------|--------|--------------|
+| 1 | **PlayerBeatPlan** | `PlayerBeatPlan` | Movement (`validateAndResolveMovement`), rolls (`resolveRollsFromPlan`), party (`applyPartyLayoutFromPlan`) |
+| 2 | **Narrative** | Prose (+ optional `<IMAGE>`) | Chat tail; early map apply when movement accepted |
+| 3 | **Bookkeeping** | `BookkeepingDiff` | `enforceBookkeepingPolicy` → `applyBookkeepingDiff`; objectives via `objectiveUpdate` in diff |
+
+**OOC-only beats** skip beat-plan and on-map bookkeeping (`mapUpdate` / `visualEntities` stripped).
+
+**Emergency dev flag:** `DND_SKIP_BEAT_PLAN=true` skips the beat-plan LLM (empty plan). Movement may still use `resolvePlayerMovement` text fallback when the plan has `movement.status: "none"`.
+
+---
+
+## Phases (done)
+
+### Phase 1 — Beat plan
+
+- `playerBeatPlan.ts`, `applyPlayerBeatPlan.ts`, `playerBeatPlanPrompts.ts`
+- Wired in `DndSessionDO` before RAG/narrative
+- Removed pre-DM: `deriveOnDemandRolls`, implicit party NL, inferred doors from player batch
+
+### Phase 2 — Bookkeeping policy
+
+- `bookkeepingPolicy.ts` replaces narrative cross-check filters/repair passes
+- Bookkeeping prompts include **AUTHORITATIVE PLAYER BEAT PLAN**
+- `bookkeepingValidation.ts` warns on beat-plan vs diff mismatch only
+
+### Phase 3 — Delete NL parsers
+
+Removed (among others): `inferMapUpdate.ts`, `deriveOnDemandRolls.ts`, `hpBookkeeping` / `sheetBookkeeping` repair, `applyImplicitParty.ts`, deprecated `filterBookkeeping*` helpers.
+
+**Kept intentionally:**
+
+- `resolvePlayerMovement` — fallback when beat plan omits movement (`movement_beat_plan_fallback` log)
+- `mapWitnesses.ts` — split-party witness slots for movement fallback
+- `partyLayoutFromText.ts` — partition helpers for structured splits
+- `pcLeveledCastBlockedReason` — client/worker pre-send spell-slot guard
+
+### Phase 4 — Docs and observability
+
+- This doc, `PLAN.md` decision log, README turn/dice sections
+- Session worker log phases below (`LOG_LEVEL=INFO` locally, `WARN` in production)
+
+### Phase 5 — Client map movement metadata
+
+- `ChatMessage.movementIntent` and WebSocket `chat.movementIntent` carry structured compass steps or level transitions from the exploration map UI
+- Map exit / level-transition buttons send intent via `mapClientMovement.ts`; chat text stays human-readable for the log and LLM
+- Server applies client intent after beat plan, before NL fallback (`movement_client_intent` log)
+- Beat-plan prompt includes `CLIENT MAP MOVEMENT` when present
+
+---
+
+## Observability (`[DndSession:{gameId}]`)
+
+Filter worker logs by `gameId` and `phase`. Warnings usually mean the LLM output was trimmed to match policy or beat plan.
+
+| Phase | Level | When |
+|-------|-------|------|
+| `beat_plan_done` | info | Beat plan finished; fields: `ms`, `rolls`, `skipped`, `threadId` |
+| `beat_plan_failed` | warn | Beat-plan LLM/parse failed; empty plan used |
+| `beat_plan_party_change` | info | Split or regroup from plan |
+| `movement_client_intent` | info | Map UI sent `movementIntent`; applied without NL parsing |
+| `movement_beat_plan_fallback` | info | Plan had no movement; `resolvePlayerMovement` used player text |
+| `movement_blocked` | warn | Validated movement rejected |
+| `movement_applied_early` | info | Map updated before narrative |
+| `rolls_resolved` | info | Server dice from `beatPlan.rolls` |
+| `spell_slot_use_stripped` | warn | Bookkeeping `spellSlotUse` not authorized by beat plan / slots |
+| `party_regroup_stripped` | warn | `partyRegroup` without `partyLayout.regroup` |
+| `blueprint_movement_stripped` | warn | Bookkeeping tried map movement in blueprint mode after beat plan moved party |
+| `bookkeeping_done` | info | Includes `policyStripped` when any policy strip ran |
+| `bookkeeping_validation` | warn | Beat-plan vs diff mismatch (also WS warning to clients) |
+| `objective_reveal_deterministic` | info | Hidden objective revealed without bookkeeping field |
+
+---
+
+## Key modules
+
+| Path | Role |
+|------|------|
+| `src/lib/game/turn/playerBeatPlan.ts` | Zod schema + parse |
+| `src/lib/game/turn/applyPlayerBeatPlan.ts` | Apply plan server-side |
+| `worker/playerBeatPlanPrompts.ts` | Beat-plan LLM prompts |
+| `src/lib/game/bookkeeping/bookkeepingPolicy.ts` | Post-bookkeeping enforcement |
+| `src/lib/game/level/resolvePlayerMovement.ts` | Beat-plan movement + NL fallback |
+| `src/lib/game/map/mapClientMovement.ts` | Build `movementIntent` from map buttons |
+| `src/lib/game/turn/clientMovementIntent.ts` | Parse batch intents for server + prompts |
+
+---
+
+## Follow-ups (not blocking)
+
+- Reduce reliance on movement NL fallback once beat-plan and map-intent coverage are stable in production.
+- Advantage/disadvantage, NPC-initiated rolls, player `/roll` (see README).

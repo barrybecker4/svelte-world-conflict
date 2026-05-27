@@ -36,7 +36,7 @@ v1 implementation in progress — see checkboxes below.
 
 ### Durable Object & Worker
 
-- [x] `worker/DndSessionDO.ts` — WS, debounce, two-call pattern, pause/resume
+- [x] `worker/DndSessionDO.ts` — WS, debounce, three-call turn pipeline (beat plan → narrative → bookkeeping), pause/resume
 - [x] `worker/index.ts` — routes `/websocket`, `/notify`
 - [x] `worker/wrangler.toml` — DndSessionDO, DND_KV, RULES_INDEX, AI binding
 
@@ -77,14 +77,21 @@ v1 implementation in progress — see checkboxes below.
 - [ ] Token-by-token rendering polish, typing indicators
 - [ ] Combat tracker panel
 
+## Structured turns
+
+Completed (2026-05-27). LLM `PlayerBeatPlan` + narrative + `BookkeepingDiff`; server validation via Zod and `bookkeepingPolicy`. Architecture and log phases: [docs/STRUCTURED-TURNS-PLAN.md](docs/STRUCTURED-TURNS-PLAN.md).
+
 ## Known issues / risks
 
 - Workers AI narrative quality below Claude Sonnet; set `LLM_PROVIDER=claude` for production DM quality.
+- Beat-plan movement sometimes omits `movement.steps`; server falls back to `resolvePlayerMovement` on player text (`movement_beat_plan_fallback` in session logs).
 - Vectorize indexes (`dnd-rules-index`, `dnd-lore-index`) must be created and ingested before semantic RAG works in production.
 - Concurrent debounce: messages during in-flight LLM call queue for next batch — covered by unit tests.
 
 ## Decision log
 
+- **2026-05-27** — **Structured turns shipped:** three LLM calls per beat (`PlayerBeatPlan` → narrative → `BookkeepingDiff`). Mechanics from validated JSON; removed NL repair/infer layers (`inferMapUpdate`, `deriveOnDemandRolls`, bookkeeping repair passes). `enforceBookkeepingPolicy` is the sole post-bookkeeping gate. Movement NL fallback retained until beat-plan movement is reliable. `DND_SKIP_BEAT_PLAN=true` skips beat-plan LLM for emergencies only.
+- **2026-05-27** — **Map UI movement metadata:** exploration compass / level-transition buttons attach `movementIntent` on chat messages so the server applies travel without parsing “go toward …” prose.
 - **2026-05-20** — Public brand **Depths & Dragons** (unofficial; not WotC). Package/workspace `depths-and-dragons`; Workers `depths-and-dragons` / `depths-and-dragons-session`; lobby id `depths-and-dragons`. In-app legal footer + `static/ATTRIBUTION.md`.
 - **2026-05-16** — Initial scaffold (was `dungeons-and-dragons`); types prefixed `Dnd`; KV binding `DND_KV`.
 - **2026-05-16** — Rules corpus: D&D 5e SRD (CC-BY 4.0), not copyrighted AD&D text.
@@ -101,6 +108,7 @@ Game state retention: 24h for PENDING/ACTIVE (abandoned), 14 days for explicitly
 | `RULES_INDEX` | Vectorize index for SRD RAG |
 | `LORE_INDEX` | Vectorize index for scenario lore RAG (metadata `lorePackId`) |
 | `LLM_PROVIDER` | `workers-ai` \| `claude` \| `openai` \| `gemini` |
+| `DND_SKIP_BEAT_PLAN` | Session worker: `"true"` skips pre-turn PlayerBeatPlan LLM (empty plan; dev emergency only) |
 | `EMBEDDING_PROVIDER` | `workers-ai` (default) |
 | `SHARED_STATE_WORKER_URL` | Framework worker HTTP base for `/state` |
 | `SESSION_WORKER_URL` | This package's session worker (WebSocket) |

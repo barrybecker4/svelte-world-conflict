@@ -1,0 +1,213 @@
+import type { ChatMessage, GameRecord } from '../types';
+import { appendChatMessage } from '../chat/chatTail';
+import { resolveRolls, type ResolvedRoll, type ResolveRollsContext } from '../dice/resolveRolls';
+import {
+    resolveMovementFromBeatPlan,
+    resolvePlayerMovement,
+    type PlayerMovementResolution
+} from '../level/resolvePlayerMovement';
+import { ensureGameParty } from '../party/partyMigration';
+import { getGroupForSlot, groupLabel, validatePartyLayout } from '../party/partyLayout';
+import { layoutFromPartition, partitionDiffersFromGroup } from '../party/partyLayoutFromText';
+import { applyPartyRegroup, occupiedSlots } from '../party/partyRegroup';
+import { movementIntentFromBatch } from './clientMovementIntent';
+import type { PlayerBeatPlan } from './playerBeatPlan';
+
+export interface BeatPlanPartyResult {
+    changed: boolean;
+    regrouped: boolean;
+    split: { groups: number[][] } | null;
+    followUpTurns: { threadId: string; messages: ChatMessage[] }[];
+}
+
+const emptyPartyResult = (): BeatPlanPartyResult => ({
+    changed: false,
+    regrouped: false,
+    split: null,
+    followUpTurns: []
+});
+
+function appendSystemLine(game: GameRecord, threadId: string, text: string): void {
+    appendChatMessage(game.dnd, {
+        id: crypto.randomUUID(),
+        t: Date.now(),
+        authorSlot: 'DM',
+        kind: 'system',
+        threadId,
+        text
+    });
+}
+
+function slotIdsToNumbers(sheetIds: string[]): number[] {
+    return sheetIds
+        .map((id) => Number.parseInt(id, 10))
+        .filter((n) => !Number.isNaN(n));
+}
+
+function buildSplitFollowUpTurns(
+    game: GameRecord,
+    groups: number[][],
+    actionBySlot: Map<number, string>,
+    userBatch: ChatMessage[]
+): BeatPlanPartyResult['followUpTurns'] {
+    const followUpTurns: BeatPlanPartyResult['followUpTurns'] = [];
+
+    for (const g of game.dnd.party!.groups) {
+        const label = groupLabel(g, game.dnd.sheets);
+        appendSystemLine(game, g.threadId, `${label} split off to act separately.`);
+
+        const clauseParts = [
+            ...new Set(
+                g.memberSlots
+                    .map((slot) => actionBySlot.get(slot))
+                    .filter(Boolean) as string[]
+            )
+        ];
+        const fallback = userBatch.map((m) => m.text).join(' ');
+        const actionText = clauseParts.length > 0 ? clauseParts.join(' ') : fallback;
+
+        const synthetic: ChatMessage = {
+            id: crypto.randomUUID(),
+            t: Date.now(),
+            authorSlot: g.memberSlots[0]!,
+            kind: 'action',
+            text: actionText,
+            threadId: g.threadId
+        };
+        appendChatMessage(game.dnd, synthetic);
+        followUpTurns.push({ threadId: g.threadId, messages: [synthetic] });
+
+        for (const m of userBatch) {
+            if (typeof m.authorSlot === 'number' && g.memberSlots.includes(m.authorSlot)) {
+                m.threadId = g.threadId;
+            }
+        }
+    }
+
+    return followUpTurns;
+}
+
+export type MovementResolutionSource = 'beatPlan' | 'clientMovementIntent' | 'playerTextFallback';
+
+export interface MovementResolutionResult {
+    resolution: PlayerMovementResolution;
+    source: MovementResolutionSource;
+}
+
+export function validateAndResolveMovement(
+    game: GameRecord,
+    plan: PlayerBeatPlan,
+    witnessingSlots: number[],
+    playerMessages: ChatMessage[] = []
+): MovementResolutionResult {
+    const clientIntent = movementIntentFromBatch(playerMessages);
+    if (clientIntent) {
+        const fromClient = resolveMovementFromBeatPlan(
+            game,
+            clientIntent,
+            witnessingSlots,
+            game.dnd.sheets
+        );
+        if (fromClient.status !== 'none') {
+            return { resolution: fromClient, source: 'clientMovementIntent' };
+        }
+    }
+
+    const fromPlan = resolveMovementFromBeatPlan(
+        game,
+        plan.movement,
+        witnessingSlots,
+        game.dnd.sheets
+    );
+    if (fromPlan.status !== 'none') {
+        return { resolution: fromPlan, source: 'beatPlan' };
+    }
+
+    if (playerMessages.length === 0) {
+        return { resolution: fromPlan, source: 'beatPlan' };
+    }
+
+    const fallback = resolvePlayerMovement({
+        game,
+        playerMessages,
+        witnessingSlots,
+        sheets: game.dnd.sheets
+    });
+    if (fallback.status === 'none') {
+        return { resolution: fromPlan, source: 'beatPlan' };
+    }
+    return { resolution: fallback, source: 'playerTextFallback' };
+}
+
+export function resolveRollsFromPlan(
+    plan: PlayerBeatPlan,
+    ctx: ResolveRollsContext
+): ResolvedRoll[] {
+    if (plan.rolls.length === 0) return [];
+    return resolveRolls({ rolls: plan.rolls }, ctx);
+}
+
+export function applyPartyLayoutFromPlan(
+    game: GameRecord,
+    plan: PlayerBeatPlan,
+    userBatch: ChatMessage[]
+): BeatPlanPartyResult {
+    ensureGameParty(game);
+    const layout = plan.partyLayout;
+    if (!layout) return emptyPartyResult();
+
+    if (layout.regroup && game.dnd.party && game.dnd.party.groups.length > 1) {
+        const now = Date.now();
+        if (applyPartyRegroup(game, now, 'The party regroups at the rendezvous.')) {
+            const threadId = game.dnd.party!.groups[0]!.threadId;
+            for (const m of userBatch) {
+                m.threadId = threadId;
+            }
+            return { ...emptyPartyResult(), changed: true, regrouped: true };
+        }
+        return emptyPartyResult();
+    }
+
+    const split = layout.split;
+    if (!split || split.groups.length < 2) return emptyPartyResult();
+
+    const authorSlot = userBatch.find((m) => typeof m.authorSlot === 'number')?.authorSlot as
+        | number
+        | undefined;
+    const initiatorSlot =
+        typeof authorSlot === 'number' ? authorSlot : userBatch[0]?.authorSlot;
+    if (typeof initiatorSlot !== 'number') return emptyPartyResult();
+
+    const group = getGroupForSlot(game.dnd.party!, initiatorSlot);
+    if (!group || group.memberSlots.length < 2) return emptyPartyResult();
+
+    const groups = split.groups.map((g) => slotIdsToNumbers(g.sheetIds)).filter((g) => g.length > 0);
+    if (groups.length < 2) return emptyPartyResult();
+
+    if (!partitionDiffersFromGroup(group.memberSlots, groups)) {
+        return emptyPartyResult();
+    }
+
+    const actionBySlot = new Map<number, string>();
+    for (const g of split.groups) {
+        const text = g.actionText?.trim();
+        if (!text) continue;
+        for (const id of g.sheetIds) {
+            const slot = Number.parseInt(id, 10);
+            if (!Number.isNaN(slot)) actionBySlot.set(slot, text);
+        }
+    }
+
+    const newLayout = layoutFromPartition(occupiedSlots(game), groups);
+    game.dnd.party = newLayout;
+    validatePartyLayout(newLayout, occupiedSlots(game));
+
+    const followUpTurns = buildSplitFollowUpTurns(game, groups, actionBySlot, userBatch);
+
+    return {
+        changed: true,
+        regrouped: false,
+        split: { groups },
+        followUpTurns
+    };
+}

@@ -9,6 +9,7 @@ import {
     selectEventsForPrompt
 } from '../src/lib/game/event/eventLogVisibility';
 import { formatPlayerTurnsForBookkeeping } from './formatChatForLlm';
+import { formatBeatPlanForPrompt, type PlayerBeatPlan } from '../src/lib/game/turn/playerBeatPlan';
 import type { ChatMessage } from '../src/lib/game/types';
 import { formatSpellSlotForPrompt } from '../src/lib/game/spell/spellSlots';
 import { formatPronounsLabel } from '../src/lib/game/character/characterPronouns';
@@ -243,13 +244,14 @@ export function buildBookkeepingSystem(ctx?: BookkeepingPromptContext): string {
         : `- objectiveUpdate REQUIRED when the narrative first introduces a quest hook to the party (NPC briefing, discovered clue, obvious goal): set objectiveReveal to one objective id (max one id per turn; use ids from SCENARIO OBJECTIVES in the user prompt). Set primaryComplete only when the narrative unambiguously satisfies the PRIMARY objective. Set subquestComplete to one subquest id when that subquest is clearly completed (max one id per turn). Set scenarioFailed true and failureConditionId when a listed failure condition is clearly met (e.g. total party defeat, permanent abandonment). Never set objectiveUpdate on OOC-only beats.`;
 
     const mapRules = ctx?.blueprintMode
-        ? `- BLUEPRINT MAP MODE: Level geometry is fixed and pre-authored. The server applies party movement from player actions—do NOT emit mapUpdate.move, mapUpdate.reveal, mapUpdate.discover, or mapUpdate.levelTransition. Use mapUpdate.doorStates when doors open or close. Use mapUpdate.entityStates when traps are discovered/disarmed, treasure looted, puzzles solved, secret doors opened, or monsters defeated. Use mapUpdate.present only for transient creatures not in the blueprint. Use mapUpdate.landmarks only for new fixed features tied to a known room id. Reuse ids from CURRENT EXPLORATION MAP only. Narrate travel that matches VALIDATED MOVE and ROOM EXITS; never invent rooms or compass exits.`
-        : `- mapUpdate REQUIRED when the scene location changes: if the party enters a new room, hall, corridor, passage, cave, chamber, or outdoor area, include mapUpdate.discover with stable kebab-case id, short label (e.g. "Upper Hall"), connectFrom (id of the place they left), and connectDirection ("n"|"s"|"e"|"w") matching how they traveled—not the room name (entering "North Hall" through the east door -> "e"; player turns "go east" -> "e"; connectDirection is mandatory on every discover with connectFrom). Prefer explicit compass movement and door placement from the narrative over inferring from labels alone. Optional appearance on discover: "dungeon" (default), "circle" (round chamber), "cavern" (irregular natural cave), "outdoor" (field, meadow, thicket, grove, brambles, open sky—use for any above-ground wilderness, not only meadows). Omit x/y. Never send 0,0. Only add mapUpdate.move when the party actually travels or enters a mapped place—not when other rooms are merely mentioned or visible. Do not discover rooms the party has not entered yet (visible exits or branches they did not take). When the party descends stairs from an outdoor area into the citadel, discover only the landing or room they enter and include mapUpdate.move. When PCs move along a corridor or into a known mapped place, add mapUpdate.move for every witnessing sheetId to that location's id. When enemies are present in a mapped room, add mapUpdate.present with entityId, label, locationId, and count. When a door opens or closes, add mapUpdate.doorStates with from, to, and open. When the scene has a major fixed feature (ravine/chasm through the room, massive tree, pool/stream, stone stairs), add mapUpdate.landmarks with locationId, kind ("ravine"|"tree"|"water"|"stairs"), and orientation "ns"|"ew" for linear features. Reuse ids from CURRENT EXPLORATION MAP.`;
+        ? `- BLUEPRINT MAP MODE: Party position was already applied from AUTHORITATIVE PLAYER BEAT PLAN—do NOT emit mapUpdate.move, mapUpdate.reveal, mapUpdate.discover, or mapUpdate.levelTransition. Use mapUpdate.doorStates when doors open or close. Use mapUpdate.entityStates when traps are discovered/disarmed, treasure looted, puzzles solved, secret doors opened, or monsters defeated. Use mapUpdate.present only for transient creatures not in the blueprint. Use mapUpdate.landmarks only for new fixed features tied to a known room id. Reuse ids from CURRENT EXPLORATION MAP only.`
+        : `- FREEFORM MAP: If the beat plan already moved the party, do not emit mapUpdate.move, mapUpdate.reveal, or mapUpdate.levelTransition unless the narrative places them somewhere the beat plan did not. When the scene enters a new area, include mapUpdate.discover with stable kebab-case id, label, connectFrom, and connectDirection ("n"|"s"|"e"|"w"). Add mapUpdate.move for witnessing sheetIds when they enter a mapped place. Use mapUpdate.doorStates, present, and landmarks when the narrative establishes them. Reuse ids from CURRENT EXPLORATION MAP.`;
 
     return `You extract structured game state updates from a tabletop session transcript. Output only valid JSON.
 Rules:
+- Align with AUTHORITATIVE PLAYER BEAT PLAN when present: match spellCasts with spellSlotUse; only set partyRegroup when the beat plan has partyLayout.regroup or the narrative clearly reunites split groups at one location.
 - When prose describes damage, healing, or other HP changes to a player character, include a matching hp.current (and hp.max if changed) delta for that sheetId. Infer HP from wounds and recovery even when narration does not state HP numbers. Ignore Combat Status stat blocks if present.
-- spellSlotUse ONLY when that sheetId's player character clearly cast a leveled spell (not a cantrip) in the narrative or player turns. Never for NPCs, enemies, or flavor. Do not consume slots when spells are only listed, taught, or cast by someone else.
+- spellSlotUse ONLY for sheetIds listed in spellCasts on the beat plan, or when narrative and player turns clearly show that same PC cast a leveled spell (not a cantrip) this beat. Never for NPCs, enemies, or flavor.
 - When a PC does cast a leveled spell, include spellSlotUse at that spell's level (count for upcasting).
 - Do NOT emit xpAdd, xp, or level deltas — the server awards experience and applies level advancement automatically from combat outcomes, traps, puzzles, and objectives.
 - When a PC pays, is charged, spends, receives payment, or loots coin, include goldAdd and/or silverAdd on that sheetId (negative for spending). Use the CURRENT SHEETS currency totals to compute the change. Prefer goldAdd/silverAdd over setting gold/silver unless correcting a total.
@@ -286,7 +288,8 @@ function formatSheetSnapshot(game: GameRecord): string {
 export function buildBookkeepingUser(
     narrative: string,
     playerTurns: string,
-    game: GameRecord
+    game: GameRecord,
+    beatPlan?: PlayerBeatPlan
 ): string {
     const sheetsBlock = formatSheetSnapshot(game);
     const visualBlock = formatVisualRegistryForPrompt(game.dnd.visualRegistry);
@@ -295,17 +298,21 @@ export function buildBookkeepingUser(
     });
     const scenario = getScenarioById(game.dnd.scenarioId);
     const objectivesBlock = formatObjectivesForPrompt(scenario, game.dnd.objectiveProgress);
-    return `Narrative:\n"""${narrative}"""\n\nPlayer turns:\n"""${playerTurns}"""\n\nCURRENT SHEETS (use sheetId as the quoted slot key, e.g. "0"):\n${sheetsBlock || '(none)'}\n\nCURRENT VISUAL REGISTRY:\n${visualBlock}\n\nCURRENT EXPLORATION MAP:\n${mapBlock}\n\nSCENARIO OBJECTIVES (use these ids in objectiveUpdate.objectiveReveal):\n${objectivesBlock}`;
+    const beatPlanBlock = beatPlan
+        ? `\n\nAUTHORITATIVE PLAYER BEAT PLAN (server-validated intent; align bookkeeping with this):\n${formatBeatPlanForPrompt(beatPlan)}`
+        : '';
+    return `Narrative:\n"""${narrative}"""\n\nPlayer turns:\n"""${playerTurns}"""\n\nCURRENT SHEETS (use sheetId as the quoted slot key, e.g. "0"):\n${sheetsBlock || '(none)'}\n\nCURRENT VISUAL REGISTRY:\n${visualBlock}\n\nCURRENT EXPLORATION MAP:\n${mapBlock}\n\nSCENARIO OBJECTIVES (use these ids in objectiveUpdate.objectiveReveal):\n${objectivesBlock}${beatPlanBlock}`;
 }
 
 export function buildBookkeepingUserFromBatch(
     narrative: string,
     userBatch: ChatMessage[],
-    game: GameRecord
+    game: GameRecord,
+    beatPlan?: PlayerBeatPlan
 ): string {
     const playerTurns = formatPlayerTurnsForBookkeeping(userBatch, game.dnd.sheets);
-    return buildBookkeepingUser(narrative, playerTurns, game);
+    return buildBookkeepingUser(narrative, playerTurns, game, beatPlan);
 }
 
 export const BOOKKEEPING_SCHEMA_HINT = `Schema: { "deltas": [...], "events": [...], "visualEntities"?: [...], "mapUpdate"?: { "discover"?: [...], "reveal"?: [{ "roomId": string, "slot"?: string }], "move"?: [{ "slot": string, "locationId": string }], "doorStates"?: [...], "present"?: [...], "clearPresent"?: [entityId], "landmarks"?: [...], "entityStates"?: [{ "entityId": string, "state": "hidden"|"discovered"|"active"|"defeated"|"looted"|"disarmed"|"solved"|"opened" }], "levelTransition"?: { "fromRoomId": string, "toLevelId"?: string, "toRoomId"?: string } }, "compressNow"?: boolean, "partyRegroup"?: boolean, "objectiveUpdate"?: {...} }
-Rules: Use specific inventory item ids/names when looting, buying, consuming, or losing gear. REQUIRED: when prose describes PC damage or healing -> hp delta for that sheetId (infer from wounds even without HP numbers in text). REQUIRED: when a PC (sheetId) casts a leveled spell in narrative or player turns -> spellSlotUse for that sheetId only (not NPCs; not cantrips). Do NOT emit xpAdd, xp, or level — the server awards XP and levels automatically. REQUIRED: when a PC pays, is charged, spends coin, receives payment, or loots money -> goldAdd and/or silverAdd on that sheetId (negative for spending; use CURRENT SHEETS currency to get the right sign). Prefer goldAdd/silverAdd; use gold/silver only to set a corrected total. On long rest set longRest: true. Do not put HP, slot counts, XP, or remaining gold in event text unless reflected in deltas. Only include deltas that actually changed. visualEntities: add new creatures/NPCs with visual detail; reuse ids from CURRENT VISUAL REGISTRY; only update appearance when look clearly changed. mapUpdate: in blueprint mode omit move/reveal/discover/levelTransition (server handles position); use entityStates and doorStates for state changes; otherwise use discover for new rooms. objectiveUpdate: objectiveReveal one id when a quest hook is first introduced to the party; objectiveRevealIds for multiple reveals on OOC objective requests; customObjectivesAdd for new player-added objectives; primaryComplete when PRIMARY objective clearly done; subquestComplete one id when a subquest clearly done; scenarioFailed + failureConditionId when a failure condition clearly met. On OOC-only beats omit mapUpdate entirely.`;
+Rules: Match AUTHORITATIVE PLAYER BEAT PLAN spellCasts with spellSlotUse. Use specific inventory item ids/names when looting, buying, consuming, or losing gear. REQUIRED: when prose describes PC damage or healing -> hp delta for that sheetId (infer from wounds even without HP numbers in text). Do NOT emit xpAdd, xp, or level — the server awards XP and levels automatically. REQUIRED: when a PC pays, is charged, spends coin, receives payment, or loots money -> goldAdd and/or silverAdd on that sheetId (negative for spending; use CURRENT SHEETS currency to get the right sign). Prefer goldAdd/silverAdd; use gold/silver only to set a corrected total. On long rest set longRest: true. Do not put HP, slot counts, XP, or remaining gold in event text unless reflected in deltas. Only include deltas that actually changed. visualEntities: add new creatures/NPCs with visual detail; reuse ids from CURRENT VISUAL REGISTRY; only update appearance when look clearly changed. mapUpdate: in blueprint mode omit move/reveal/discover/levelTransition; use entityStates and doorStates for state changes; in freeform mode use discover/move only when the beat plan did not already move the party. objectiveUpdate: use scenario ids only for objectiveReveal and objectiveRevealIds. On OOC-only beats omit mapUpdate entirely.`;

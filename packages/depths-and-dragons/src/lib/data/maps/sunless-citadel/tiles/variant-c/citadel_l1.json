@@ -6450,6 +6450,14 @@
       "x": 61,
       "y": 40
     },
+    "armory|entry-chamber": {
+      "x": 58,
+      "y": 42
+    },
+    "descent-stairs|entry-chamber": {
+      "x": 58,
+      "y": 38
+    },
     "goblin-hall|trapped-corridor": {
       "x": 52,
       "y": 41

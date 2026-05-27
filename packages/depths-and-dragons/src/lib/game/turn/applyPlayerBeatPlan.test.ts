@@ -1,0 +1,215 @@
+import { describe, expect, it } from 'vitest';
+import type { ChatMessage, GameRecord } from '../types';
+import { ensureCampaignLevelsState } from '../level/levelState';
+import { applyPartyLayoutFromPlan, validateAndResolveMovement } from './applyPlayerBeatPlan';
+import { createUnifiedPartyLayout } from '../party/partyLayout';
+import { layoutFromPartition } from '../party/partyLayoutFromText';
+import type { PlayerBeatPlan } from './playerBeatPlan';
+
+const sunlessScenario = {
+    id: 'sunless-citadel',
+    useBlueprintLevels: true,
+    startingLevelId: 'ravine_approach'
+} as import('../types').Scenario;
+
+function ravineGame(): GameRecord {
+    const game: GameRecord = {
+        gameId: 'beat-plan-move-test',
+        status: 'ACTIVE',
+        hostSlotIndex: 0,
+        maxPlayers: 4,
+        players: [{ slotIndex: 0, name: 'Bar', color: '#f00' }],
+        createdAt: Date.now(),
+        dnd: {
+            scenarioId: 'sunless-citadel',
+            sheets: {
+                '0': {
+                    id: 'sheet-0',
+                    ownerSlot: 0,
+                    name: 'Bar',
+                    class: 'Fighter',
+                    race: 'Human',
+                    gender: 'Male',
+                    level: 1,
+                    hp: { current: 10, max: 10 },
+                    ac: 16,
+                    abilities: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
+                    savingThrows: [],
+                    skills: [],
+                    inventory: [],
+                    spells: [],
+                    spellSlots: { byLevel: {} },
+                    languages: ['Common'],
+                    features: [],
+                    conditions: [],
+                    xp: 0,
+                    gold: 10,
+                    notes: ''
+                }
+            },
+            log: { compressedSummary: '', recentEvents: [] },
+            chatTail: [],
+            party: { groups: [{ threadId: 'main', memberSlots: [0] }] }
+        }
+    };
+    ensureCampaignLevelsState(game, sunlessScenario, [0], 'a');
+    game.dnd.explorationMap!.positions['0'] = 'ravine-stairs';
+    return game;
+}
+
+function actionMessage(text: string): ChatMessage {
+    return {
+        id: 'msg-1',
+        t: Date.now(),
+        authorSlot: 0,
+        kind: 'action',
+        text,
+        threadId: 'main'
+    };
+}
+
+describe('validateAndResolveMovement', () => {
+    it('accepts structured east step from ravine-stairs', () => {
+        const game = ravineGame();
+        const plan: PlayerBeatPlan = {
+            movement: { steps: ['e'] },
+            rolls: []
+        };
+        const { resolution, source } = validateAndResolveMovement(game, plan, [0]);
+        expect(source).toBe('beatPlan');
+        expect(resolution.status).toBe('accepted');
+        if (resolution.status === 'accepted') {
+            expect(resolution.toRoomId).toBe('twisted-grove');
+        }
+    });
+
+    it('returns none when movement status is none', () => {
+        const game = ravineGame();
+        const { resolution } = validateAndResolveMovement(
+            game,
+            { movement: { status: 'none' }, rolls: [] },
+            [0]
+        );
+        expect(resolution.status).toBe('none');
+    });
+
+    it('uses client movementIntent when beat plan omits movement', () => {
+        const game = ravineGame();
+        const { resolution, source } = validateAndResolveMovement(
+            game,
+            { movement: { status: 'none' }, rolls: [] },
+            [0],
+            [
+                {
+                    ...actionMessage('Head west.'),
+                    movementIntent: { steps: ['w'] }
+                }
+            ]
+        );
+        expect(source).toBe('clientMovementIntent');
+        expect(resolution.status).toBe('accepted');
+        if (resolution.status === 'accepted') {
+            expect(resolution.toRoomId).toBe('old-road');
+        }
+    });
+
+    it('falls back to player text when beat plan omits movement', () => {
+        const game = ravineGame();
+        const { resolution, source } = validateAndResolveMovement(
+            game,
+            { movement: { status: 'none' }, rolls: [] },
+            [0],
+            [actionMessage('go west')]
+        );
+        expect(source).toBe('playerTextFallback');
+        expect(resolution.status).toBe('accepted');
+        if (resolution.status === 'accepted') {
+            expect(resolution.toRoomId).toBe('old-road');
+        }
+    });
+
+    it('rejects invalid south step from ravine-stairs', () => {
+        const game = ravineGame();
+        const { resolution } = validateAndResolveMovement(
+            game,
+            { movement: { steps: ['s'] }, rolls: [] },
+            [0]
+        );
+        expect(resolution.status).toBe('rejected');
+    });
+
+    it('splits party when beat plan lists two groups', () => {
+        const game = ravineGame();
+        game.dnd.sheets['1'] = {
+            ...game.dnd.sheets['0']!,
+            id: 'sheet-1',
+            ownerSlot: 1,
+            name: 'Withers'
+        };
+        game.dnd.party = createUnifiedPartyLayout([0, 1]);
+        const batch = [actionMessage('Bar goes east while Withers goes west')];
+        const result = applyPartyLayoutFromPlan(
+            game,
+            {
+                movement: { status: 'none' },
+                rolls: [],
+                partyLayout: {
+                    split: {
+                        groups: [
+                            { sheetIds: ['0'], actionText: 'Bar goes east' },
+                            { sheetIds: ['1'], actionText: 'Withers goes west' }
+                        ]
+                    }
+                }
+            },
+            batch
+        );
+        expect(result.changed).toBe(true);
+        expect(result.split?.groups).toHaveLength(2);
+        expect(game.dnd.party!.groups).toHaveLength(2);
+        expect(result.followUpTurns).toHaveLength(2);
+    });
+
+    it('regroups when beat plan sets regroup on a split party', () => {
+        const game = ravineGame();
+        game.dnd.sheets['1'] = {
+            ...game.dnd.sheets['0']!,
+            id: 'sheet-1',
+            ownerSlot: 1,
+            name: 'Withers'
+        };
+        game.dnd.party = layoutFromPartition([0, 1], [[0], [1]]);
+        const regroup = applyPartyLayoutFromPlan(
+            game,
+            {
+                movement: { status: 'none' },
+                rolls: [],
+                partyLayout: { regroup: true }
+            },
+            [actionMessage('regroup')]
+        );
+        expect(regroup.regrouped).toBe(true);
+        expect(game.dnd.party!.groups).toHaveLength(1);
+    });
+
+    it('uses client destinationRoomId when two neighbors share a compass tag', () => {
+        const game = ravineGame();
+        game.dnd.explorationMap!.positions['0'] = 'old-road';
+        const { resolution, source } = validateAndResolveMovement(
+            game,
+            { movement: { status: 'none' }, rolls: [] },
+            [0],
+            [
+                {
+                    ...actionMessage('Head to Twisted Grove.'),
+                    movementIntent: { destinationRoomId: 'twisted-grove' }
+                }
+            ]
+        );
+        expect(source).toBe('clientMovementIntent');
+        expect(resolution.status).toBe('accepted');
+        if (resolution.status === 'accepted') {
+            expect(resolution.toRoomId).toBe('twisted-grove');
+        }
+    });
+});

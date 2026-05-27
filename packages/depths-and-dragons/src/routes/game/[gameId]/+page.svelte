@@ -51,6 +51,13 @@
     import ReclaimPlayerScreen from '$lib/components/session/ReclaimPlayerScreen.svelte';
     import { pcLeveledCastBlockedReason } from '$lib/game/bookkeeping/spellSlotBookkeeping';
     import {
+        actionTextForRoomExit,
+        movementIntentForLevelTransition,
+        movementIntentForRoomExit
+    } from '$lib/game/map/mapClientMovement';
+    import type { MovementIntent } from '$lib/game/turn/playerBeatPlan';
+    import type { LevelTransitionExitView, RoomExitView } from '$lib/game/map/explorationMapFormat';
+    import {
         notifyPlayerPresence,
         registerPlayerTab,
         releasePlayerPresenceIfAlone
@@ -646,7 +653,7 @@
         session.disconnect();
     });
 
-    async function handleSend(text: string, kind: 'speech' | 'action' | 'ooc') {
+    async function handleSend(text: string, kind: 'speech' | 'action' | 'ooc', movementIntent?: MovementIntent) {
         if (game?.status !== 'ACTIVE') return;
         castError = null;
         if (ownSheet && kind !== 'ooc') {
@@ -664,7 +671,7 @@
                 'Live DM connection unavailable. Retry the connection before sending messages.';
             return;
         }
-        session.sendChat(gameId, text, kind);
+        session.sendChat(gameId, text, kind, movementIntent);
     }
 
     async function handlePause() {
@@ -840,9 +847,22 @@
                             <ExplorationMap
                                 {game}
                                 {playerSlot}
-                                onExit={(direction, label) =>
-                                    handleSend(`go toward ${label}`, 'action')}
-                                onTransition={(actionText) => void handleSend(actionText, 'action')}
+                                onExit={(exit: RoomExitView) => {
+                                    const intent = movementIntentForRoomExit(exit);
+                                    if (!intent || !exit.direction) return;
+                                    void handleSend(
+                                        actionTextForRoomExit(exit.direction, exit.label),
+                                        'action',
+                                        intent
+                                    );
+                                }}
+                                onTransition={(transition: LevelTransitionExitView) => {
+                                    void handleSend(
+                                        transition.actionText,
+                                        'action',
+                                        movementIntentForLevelTransition(transition)
+                                    );
+                                }}
                             />
                         </section>
                         <section class="play-aside-party">

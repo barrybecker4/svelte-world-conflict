@@ -37,6 +37,36 @@ function stripLeadingCombatStatusBlock(narrative: string): string {
     return lines.slice(i).join('\n').trimStart();
 }
 
+function isTrailingStatLine(line: string): boolean {
+    const trimmed = line.trim();
+    if (!trimmed) return false;
+    if (/^\s*<IMAGE>/i.test(line)) return true;
+    if (/defeated|unconscious|bloodied|dead/i.test(trimmed) && !/[.!?]$/.test(trimmed)) return true;
+    if (/^[-*•]\s+\S/.test(trimmed) && /\b(?:HP|AC|XP)\b|\d+\s*\/\s*\d+/.test(trimmed)) return true;
+    if (/^(?:You|[A-Za-z][^\n:]{0,40})\s*:\s*(?:HP\s+)?\d+\s*\/\s*\d+/i.test(trimmed)) return true;
+    if (/^(?:You|[A-Za-z][^\n:]{0,40})\s*:\s*\d+\s*\/\s*\d+\s+HP/i.test(trimmed)) return true;
+    return false;
+}
+
+function stripTrailingStatSummaryLines(narrative: string): string {
+    const lines = narrative.split('\n');
+    let end = lines.length;
+    while (end > 0) {
+        const line = lines[end - 1]!;
+        if (line.trim() === '') {
+            end--;
+            continue;
+        }
+        if (isTrailingStatLine(line)) {
+            end--;
+            continue;
+        }
+        break;
+    }
+    if (end === lines.length) return narrative;
+    return lines.slice(0, end).join('\n').trimEnd();
+}
+
 /** Remove Combat Status HP summary blocks from DM narration shown in chat. */
 export function stripCombatStatusBlock(narrative: string): string {
     if (!narrative) return narrative;
@@ -46,5 +76,7 @@ export function stripCombatStatusBlock(narrative: string): string {
         return trailing.replace(/\n{3,}/g, '\n\n').trimEnd();
     }
 
-    return stripLeadingCombatStatusBlock(narrative).replace(/\n{3,}/g, '\n\n').trimEnd();
+    const withoutLeading = stripLeadingCombatStatusBlock(narrative);
+    const withoutTrailingStats = stripTrailingStatSummaryLines(withoutLeading);
+    return withoutTrailingStats.replace(/\n{3,}/g, '\n\n').trimEnd();
 }

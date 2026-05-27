@@ -1,7 +1,7 @@
 import type { ExplorationMap, GameRecord } from '../types';
 import type { MapDirection } from './mapDirections';
 import { inferConnectDirectionFromCoords } from './mapDirections';
-import { listBlueprintExits } from '../level/blueprintMovement';
+import { listBlueprintNavigationExits } from '../level/blueprintMovement';
 import {
     findBlueprintLevelTransition,
     getActiveLevelState,
@@ -19,6 +19,19 @@ const DIR_LABEL: Record<MapDirection, string> = {
     e: 'east',
     w: 'west'
 };
+
+const DIR_BUTTON_LABEL: Record<MapDirection, string> = {
+    n: 'North',
+    s: 'South',
+    e: 'East',
+    w: 'West'
+};
+
+/** Map nav button text: compass bearing only (navigation lists at most one exit per direction). */
+export function exitButtonLabel(exit: RoomExitView, _exits: RoomExitView[]): string {
+    if (!exit.direction) return exit.label;
+    return DIR_BUTTON_LABEL[exit.direction];
+}
 
 const ALL_DIRECTIONS: MapDirection[] = ['n', 's', 'e', 'w'];
 
@@ -186,6 +199,15 @@ function exitLabelForRoom(
     return fromBlueprint ?? roomId;
 }
 
+function sortExitsByDirection(exits: RoomExitView[]): RoomExitView[] {
+    return [...exits].sort((a, b) => {
+        const ai = a.direction ? ALL_DIRECTIONS.indexOf(a.direction) : ALL_DIRECTIONS.length;
+        const bi = b.direction ? ALL_DIRECTIONS.indexOf(b.direction) : ALL_DIRECTIONS.length;
+        if (ai !== bi) return ai - bi;
+        return a.label.localeCompare(b.label);
+    });
+}
+
 export function listRoomExitsForRoom(game: GameRecord, roomId: string): RoomExitView[] {
     const map = game.dnd.explorationMap;
     if (!map || !roomId) return [];
@@ -195,20 +217,22 @@ export function listRoomExitsForRoom(game: GameRecord, roomId: string): RoomExit
         const levels = game.dnd.campaignLevels;
         if (!levelState || !levels) return [];
         const constraints = requireLevelConstraints(game.dnd.scenarioId);
-        const exits = listBlueprintExits(
+        const exits = listBlueprintNavigationExits(
             game,
             levelState,
             constraints,
             levels.activeLevelId,
             roomId
         );
-        return exits.map((e) => ({
-            direction: e.direction,
-            roomId: e.roomId,
-            label: exitLabelForRoom(map, levelState, e.roomId),
-            blocked: e.blocked,
-            blockReason: e.blockReason
-        }));
+        return sortExitsByDirection(
+            exits.map((e) => ({
+                direction: e.direction,
+                roomId: e.roomId,
+                label: exitLabelForRoom(map, levelState, e.roomId),
+                blocked: e.blocked,
+                blockReason: e.blockReason
+            }))
+        );
     }
 
     const fromLoc = map.locations[roomId];
@@ -283,28 +307,22 @@ export function formatExitsForPrompt(game: GameRecord, playerSlot: number): stri
     if (!roomId) return '(party position unknown)';
     const label = map.locations[roomId]?.label ?? roomId;
     const exits = listRoomExitsForSlot(game, playerSlot);
-    const byDir = new Map<MapDirection, RoomExitView>();
-    for (const exit of exits) {
-        if (exit.direction) byDir.set(exit.direction, exit);
-    }
-
     const levelState = getActiveLevelState(game);
     const passableLines: string[] = [];
     const blockedLines: string[] = [];
-    const missingDirs: string[] = [];
+    const listedDirs = new Set<MapDirection>();
 
-    for (const dir of ALL_DIRECTIONS) {
-        const exit = byDir.get(dir);
-        if (!exit) {
-            missingDirs.push(DIR_LABEL[dir]);
-            continue;
-        }
+    for (const exit of exits) {
+        if (!exit.direction) continue;
+        listedDirs.add(exit.direction);
         const destLabel = exitLabelForRoom(map, levelState, exit.roomId);
         const connType = exit.blocked ? `[blocked: ${exit.blockReason ?? 'blocked'}]` : '[open]';
-        const line = `  ${DIR_LABEL[dir]} → ${exit.roomId} (${destLabel}) ${connType}`;
+        const line = `  ${DIR_LABEL[exit.direction]} → ${exit.roomId} (${destLabel}) ${connType}`;
         if (exit.blocked) blockedLines.push(line);
         else passableLines.push(line);
     }
+
+    const missingDirs = ALL_DIRECTIONS.filter((dir) => !listedDirs.has(dir)).map((dir) => DIR_LABEL[dir]);
 
     const transitionLines = listLevelTransitionHints(game, roomId);
 

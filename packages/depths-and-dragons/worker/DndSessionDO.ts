@@ -36,22 +36,8 @@ import {
     recoverNarrationAfterImageParse
 } from './parseImageTag';
 import { parseBookkeepingDiff, parseCompressedSummary } from '../src/lib/game/bookkeeping/bookkeeping';
-import {
-    countSpellSlotUseDeltas,
-    filterBookkeepingSpellSlotUses,
-    pcLeveledCastBlockedReason
-} from '../src/lib/game/bookkeeping/spellSlotBookkeeping';
-import { filterBookkeepingPartyRegroup } from '../src/lib/game/bookkeeping/partyRegroupBookkeeping';
-import {
-    applyDeterministicObjectiveReveal,
-    getRecentObjectiveContext,
-    repairMissingObjectiveReveal
-} from '../src/lib/game/bookkeeping/objectiveBookkeeping';
-import { repairMissingSheetDeltas } from '../src/lib/game/bookkeeping/sheetBookkeeping';
-import {
-    countStrippedXpDeltas,
-    filterBookkeepingXp
-} from '../src/lib/game/bookkeeping/filterBookkeepingXp';
+import { pcLeveledCastBlockedReason } from '../src/lib/game/bookkeeping/spellSlotBookkeeping';
+import { enforceBookkeepingPolicy } from '../src/lib/game/bookkeeping/bookkeepingPolicy';
 import {
     appendXpAwardEvent,
     applyXpAndLevelUps,
@@ -95,16 +81,29 @@ import { prepareBlueprintLevelTransitions } from './blueprintLevelLifecycle';
 import { ensurePartyLayout } from '../src/lib/game/party/partyMigration';
 import { activeThreadIdForSlot } from '../src/lib/game/party/partyLayout';
 import { filterGameRecordForSlot } from '../src/lib/game/chat/chatVisibility';
-import { applyImplicitPartyFromPlayerBatch } from '../src/lib/game/party/applyImplicitParty';
 import { normalizeUserBatchForDmTurn } from '../src/lib/game/chat/normalizeUserBatch';
+import {
+    emptyBeatPlan,
+    parsePlayerBeatPlan
+} from '../src/lib/game/turn/playerBeatPlan';
+import {
+    applyPartyLayoutFromPlan,
+    resolveRollsFromPlan,
+    validateAndResolveMovement
+} from '../src/lib/game/turn/applyPlayerBeatPlan';
+import { parseClientMovementIntent } from '../src/lib/game/turn/clientMovementIntent';
+import {
+    buildPlayerBeatPlanSystem,
+    buildPlayerBeatPlanUser,
+    PLAYER_BEAT_PLAN_SCHEMA_HINT
+} from './playerBeatPlanPrompts';
 import { connectPlayerSlot, getSlotClaim, setSlotConnected } from '../src/lib/game/player/slotClaims';
 import { finalizeDmNarrative } from './finalizeDmNarrative';
 import { buildSceneImagePrompt, softenSceneImagePrompt } from './buildSceneImagePrompt';
 import { setPendingSceneImage } from '../src/lib/game/sceneImageState';
 import { isWorkersAiModerationFlagged } from './llm/workersAiErrors';
 import { createRng } from '../src/lib/game/dice/dice';
-import { deriveOnDemandRolls } from '../src/lib/game/dice/deriveOnDemandRolls';
-import { resolveRolls, type ResolvedRoll } from '../src/lib/game/dice/resolveRolls';
+import { type ResolvedRoll } from '../src/lib/game/dice/resolveRolls';
 
 interface Session {
     ws: WebSocket;
@@ -358,19 +357,22 @@ export class DndSessionDO {
                     return;
                 }
             }
+            const movementIntent = parseClientMovementIntent(data.movementIntent);
             const msg: ChatMessage = {
                 id: crypto.randomUUID(),
                 t: Date.now(),
                 authorSlot: slot,
                 kind,
                 text,
-                threadId
+                threadId,
+                ...(movementIntent ? { movementIntent } : {})
             };
             dndLog(gameId, 'chat_received', {
                 playerId,
                 threadId,
                 kind,
                 chars: text.length,
+                hasMovementIntent: Boolean(movementIntent),
                 llmInFlight: this.llmInFlight.get(debounceKey(gameId, threadId)) ?? false,
                 queued: this.pendingQueue.filter((q) => q.gameId === gameId && q.threadId === threadId).length + 1
             });
@@ -480,41 +482,7 @@ export class DndSessionDO {
             if (!m.threadId) m.threadId = threadId;
         }
 
-        const implicit = applyImplicitPartyFromPlayerBatch(game, userBatch);
-        if (implicit.changed) {
-            dndLog(gameId, 'implicit_party_change', {
-                regrouped: implicit.regrouped,
-                splitGroups: implicit.split?.groups.length ?? 0
-            });
-            try {
-                await saveGameWithRetry(this.env, game);
-                this.rememberGame(game);
-                this.broadcastGameUpdate(gameId, game, {
-                    type: 'gameUpdate',
-                    gameState: game,
-                    timestamp: Date.now()
-                });
-                void notifyMultiplayerGameUpdate(this.env, game);
-            } catch (e) {
-                dndWarn(gameId, 'implicit_party_save_failed', {
-                    error: e instanceof Error ? e.message : String(e),
-                    threadId
-                });
-            }
-        }
-
-        if (implicit.split && implicit.followUpTurns.length > 0) {
-            for (const turn of implicit.followUpTurns) {
-                await this.runDmTurn(gameId, turn.threadId, turn.messages, game);
-            }
-            return;
-        }
-
-        const activeThread =
-            implicit.regrouped && game.dnd.party
-                ? game.dnd.party.groups[0]!.threadId
-                : threadId;
-        await this.runDmTurn(gameId, activeThread, userBatch, implicit.changed ? game : undefined);
+        await this.runDmTurn(gameId, threadId, userBatch);
     }
 
     private async runDmTurn(
@@ -565,6 +533,99 @@ export class DndSessionDO {
                 .filter((n) => !Number.isNaN(n));
             ensureCampaignLevelsState(game, scenario, memberSlots);
         }
+        const provider = createLLMProvider(this.env);
+        const presentSlots = presentSlotsForThread(game, threadId);
+        const oocOnlyBeat = userBatch.every((m) => m.kind === 'ooc');
+        const blueprintMode = isBlueprintMode(game);
+
+        let beatPlan = emptyBeatPlan();
+        const beatStarted = Date.now();
+        if (!oocOnlyBeat && this.env.DND_SKIP_BEAT_PLAN !== 'true') {
+            try {
+                const parsed = await provider.generateStructured({
+                    system: buildPlayerBeatPlanSystem({ blueprintMode, oocOnlyBeat }),
+                    user: buildPlayerBeatPlanUser(game, userBatch, presentSlots, threadId),
+                    schemaHint: PLAYER_BEAT_PLAN_SCHEMA_HINT,
+                    parse: parsePlayerBeatPlan
+                });
+                beatPlan = parsed ?? emptyBeatPlan();
+            } catch (e) {
+                const message = e instanceof Error ? e.message : 'Player beat plan failed';
+                dndWarn(gameId, 'beat_plan_failed', {
+                    error: message,
+                    threadId,
+                    provider: provider.name
+                });
+            }
+        }
+        dndLog(gameId, 'beat_plan_done', {
+            ms: Date.now() - beatStarted,
+            rolls: beatPlan.rolls.length,
+            skipped: oocOnlyBeat || this.env.DND_SKIP_BEAT_PLAN === 'true',
+            threadId
+        });
+
+        const partyResult = applyPartyLayoutFromPlan(game, beatPlan, userBatch);
+        if (partyResult.changed) {
+            dndLog(gameId, 'beat_plan_party_change', {
+                regrouped: partyResult.regrouped,
+                splitGroups: partyResult.split?.groups.length ?? 0,
+                threadId
+            });
+            try {
+                await saveGameWithRetry(this.env, game);
+                this.rememberGame(game);
+                this.broadcastGameUpdate(gameId, game, {
+                    type: 'gameUpdate',
+                    gameState: game,
+                    timestamp: Date.now()
+                });
+                void notifyMultiplayerGameUpdate(this.env, game);
+            } catch (e) {
+                dndWarn(gameId, 'beat_plan_party_save_failed', {
+                    error: e instanceof Error ? e.message : String(e),
+                    threadId
+                });
+            }
+        }
+
+        if (partyResult.followUpTurns.length > 0) {
+            for (const turn of partyResult.followUpTurns) {
+                await this.runDmTurn(gameId, turn.threadId, turn.messages, game);
+            }
+            return;
+        }
+
+        if (partyResult.regrouped && game.dnd.party) {
+            threadId = game.dnd.party.groups[0]!.threadId;
+        }
+
+        const movementResolution = oocOnlyBeat
+            ? ({ resolution: { status: 'none' as const }, source: 'beatPlan' as const })
+            : validateAndResolveMovement(game, beatPlan, presentSlots, userBatch);
+        const validatedMovement = movementResolution.resolution;
+        if (movementResolution.source === 'clientMovementIntent') {
+            dndLog(gameId, 'movement_client_intent', {
+                status: validatedMovement.status,
+                threadId,
+                ...(validatedMovement.status === 'accepted'
+                    ? { toRoomId: validatedMovement.toRoomId }
+                    : validatedMovement.status === 'rejected'
+                      ? { reason: validatedMovement.reason }
+                      : {})
+            });
+        } else if (movementResolution.source === 'playerTextFallback') {
+            dndLog(gameId, 'movement_beat_plan_fallback', {
+                status: validatedMovement.status,
+                threadId,
+                ...(validatedMovement.status === 'accepted'
+                    ? { toRoomId: validatedMovement.toRoomId }
+                    : validatedMovement.status === 'rejected'
+                      ? { reason: validatedMovement.reason }
+                      : {})
+            });
+        }
+
         const ragBias = buildRagQueryBias(scenario, game.dnd.objectiveProgress);
         const queryText = [
             ...selectEventsForPrompt(game.dnd.log, historyThreadIds)
@@ -577,39 +638,6 @@ export class DndSessionDO {
             .join(' ');
         dndLog(gameId, 'rag_query_start', { queryChars: queryText.length, threadId });
         const ragStarted = Date.now();
-        const provider = createLLMProvider(this.env);
-        const presentSlots = presentSlotsForThread(game, threadId);
-
-        const oocOnlyBeat = userBatch.every((m) => m.kind === 'ooc');
-        if (!oocOnlyBeat && game.dnd.explorationMap) {
-            const playerText = userBatch
-                .filter((m) => m.authorSlot !== 'DM')
-                .map((m) => m.text)
-                .join('\n');
-            const recentNarrative = game.dnd.log.recentEvents
-                .slice(-8)
-                .map((e) => e.text)
-                .join('\n');
-            const doorContext = [recentNarrative, playerText].filter(Boolean).join('\n');
-            if (doorContext.trim()) {
-                const { applyInferredDoorStatesFromText } = await import(
-                    '../src/lib/game/map/inferMapUpdate'
-                );
-                const anchor = game.dnd.explorationMap.positions[String(presentSlots[0])];
-                applyInferredDoorStatesFromText(game, doorContext, anchor, presentSlots);
-            }
-        }
-        const { resolvePlayerMovement } = await import(
-            '../src/lib/game/level/resolvePlayerMovement'
-        );
-        const validatedMovement = oocOnlyBeat
-            ? ({ status: 'none' } as const)
-            : resolvePlayerMovement({
-                  game,
-                  playerMessages: userBatch,
-                  witnessingSlots: presentSlots,
-                  sheets: game.dnd.sheets
-              });
         let movementAlreadyApplied = false;
         if (validatedMovement.status === 'rejected') {
             const playerText = userBatch
@@ -690,11 +718,10 @@ export class DndSessionDO {
             threadId
         });
 
-        const onDemandPlan = deriveOnDemandRolls(userBatch, game.dnd.sheets);
-        const resolvedRolls: ResolvedRoll[] =
-            onDemandPlan.rolls.length > 0
-                ? resolveRolls(onDemandPlan, { sheets: game.dnd.sheets, rng: createRng() })
-                : [];
+        const resolvedRolls: ResolvedRoll[] = resolveRollsFromPlan(beatPlan, {
+            sheets: game.dnd.sheets,
+            rng: createRng()
+        });
         if (resolvedRolls.length > 0) {
             dndLog(gameId, 'rolls_resolved', { count: resolvedRolls.length, threadId });
         }
@@ -800,8 +827,6 @@ export class DndSessionDO {
             userBatch,
             game.dnd.sheets
         );
-        const priorObjectiveContext = getRecentObjectiveContext(game.dnd, threadId);
-
         dndLog(gameId, 'bookkeeping_start', { threadId });
         const bookkeepingStarted = Date.now();
         try {
@@ -810,76 +835,39 @@ export class DndSessionDO {
                     oocOnlyBeat,
                     blueprintMode: isBlueprintMode(game)
                 }),
-                user: buildBookkeepingUserFromBatch(narrative, userBatch, game),
+                user: buildBookkeepingUserFromBatch(narrative, userBatch, game, beatPlan),
                 schemaHint: BOOKKEEPING_SCHEMA_HINT,
                 parse: parseBookkeepingDiff
             });
-            const spellSlotUsesBefore = countSpellSlotUseDeltas(diff);
-            const filteredDiff = filterBookkeepingSpellSlotUses(
-                diff,
-                game.dnd.sheets,
-                narrative,
-                userBatch
-            );
-            const spellSlotUsesAfter = countSpellSlotUseDeltas(filteredDiff);
-            if (spellSlotUsesAfter < spellSlotUsesBefore) {
-                dndWarn(gameId, 'spell_slot_use_filtered', {
-                    removed: spellSlotUsesBefore - spellSlotUsesAfter,
-                    threadId
-                });
-            }
             const playerTurns = playerTurnsForObjectives;
-            const regroupFilteredDiff = filterBookkeepingPartyRegroup(
-                filteredDiff,
+            const { diff: policyDiff, stats: policyStats } = enforceBookkeepingPolicy(
+                diff,
                 game,
-                narrative,
-                playerTurns
+                beatPlan,
+                { oocOnlyBeat }
             );
-            if (filteredDiff.partyRegroup && !regroupFilteredDiff.partyRegroup) {
-                dndWarn(gameId, 'party_regroup_filtered', { threadId });
-            }
-            const objectiveRepairedDiff = repairMissingObjectiveReveal(
-                regroupFilteredDiff,
-                narrative,
-                scenario,
-                game.dnd.objectiveProgress,
-                { playerTurns, oocOnlyBeat, priorContext: priorObjectiveContext }
-            );
-            const sheetRepairedDiff = repairMissingSheetDeltas(
-                objectiveRepairedDiff,
-                narrative,
-                game.dnd.sheets,
-                { playerTurns, oocOnlyBeat, playerMessages: userBatch }
-            );
-            if (sheetRepairedDiff.deltas.length > objectiveRepairedDiff.deltas.length) {
-                dndWarn(gameId, 'sheet_deltas_repaired', {
-                    added: sheetRepairedDiff.deltas.length - objectiveRepairedDiff.deltas.length,
+            if (policyStats.strippedSpellSlotUses > 0) {
+                dndWarn(gameId, 'spell_slot_use_stripped', {
+                    removed: policyStats.strippedSpellSlotUses,
                     threadId
                 });
+            }
+            if (policyStats.strippedPartyRegroup) {
+                dndWarn(gameId, 'party_regroup_stripped', { threadId });
+            }
+            if (policyStats.strippedBlueprintMovement) {
+                dndWarn(gameId, 'blueprint_movement_stripped', { threadId });
             }
             let appliedDiff = oocOnlyBeat
                 ? {
-                      ...sheetRepairedDiff,
+                      ...policyDiff,
                       mapUpdate: undefined,
                       visualEntities: undefined
                   }
-                : sheetRepairedDiff;
-            if (
-                !regroupFilteredDiff.objectiveUpdate?.objectiveReveal &&
-                appliedDiff.objectiveUpdate?.objectiveReveal
-            ) {
-                dndWarn(gameId, 'objective_reveal_repaired', {
-                    objectiveId: appliedDiff.objectiveUpdate.objectiveReveal,
-                    threadId
-                });
-            }
+                : policyDiff;
             const validationWarnings = validateBookkeepingDiff(narrative, appliedDiff, {
                 sheets: game.dnd.sheets,
-                spellSlotUseFiltered: spellSlotUsesAfter < spellSlotUsesBefore,
-                playerTurns,
-                priorObjectiveContext,
-                scenario,
-                objectiveProgress: game.dnd.objectiveProgress
+                beatPlan
             });
             const validatedLevelTransition =
                 validatedMovement.status === 'accepted'
@@ -904,12 +892,6 @@ export class DndSessionDO {
                 }
             }
             const awardSnapshot = captureAwardSnapshot(game);
-            const xpFilteredDiff = filterBookkeepingXp(appliedDiff, { oocOnlyBeat });
-            const xpStripped = countStrippedXpDeltas(appliedDiff, xpFilteredDiff);
-            if (xpStripped > 0) {
-                dndWarn(gameId, 'xp_deltas_stripped', { removed: xpStripped, threadId });
-            }
-            appliedDiff = xpFilteredDiff;
             const bookkeepingNow = Date.now();
             const visualRegistryBefore = game.dnd.visualRegistry
                 ? { ...game.dnd.visualRegistry }
@@ -919,7 +901,8 @@ export class DndSessionDO {
                 playerTurns,
                 oocOnlyBeat,
                 validatedMovement,
-                movementAlreadyApplied
+                movementAlreadyApplied,
+                beatPlan
             });
             const invalidatedRefIds = collectInvalidatedEntityReferenceIds(
                 visualRegistryBefore,
@@ -960,11 +943,26 @@ export class DndSessionDO {
                     });
                 }
             }
+            const policyStripped =
+                policyStats.strippedSpellSlotUses > 0 ||
+                policyStats.strippedPartyRegroup ||
+                policyStats.strippedBlueprintMovement ||
+                policyStats.sanitizedObjective;
             dndLog(gameId, 'bookkeeping_done', {
                 ms: Date.now() - bookkeepingStarted,
-                deltas: filteredDiff.deltas.length,
-                events: filteredDiff.events.length,
-                threadId
+                deltas: appliedDiff.deltas.length,
+                events: appliedDiff.events.length,
+                threadId,
+                ...(policyStripped
+                    ? {
+                          policyStripped: {
+                              spellSlotUses: policyStats.strippedSpellSlotUses,
+                              partyRegroup: policyStats.strippedPartyRegroup,
+                              blueprintMovement: policyStats.strippedBlueprintMovement,
+                              objective: policyStats.sanitizedObjective
+                          }
+                      }
+                    : {})
             });
             for (const w of validationWarnings) {
                 dndWarn(gameId, 'bookkeeping_validation', { code: w.code, message: w.message });
@@ -987,18 +985,6 @@ export class DndSessionDO {
                 threadId
             });
             this.broadcastToThread(gameId, threadId, { type: 'bookkeepingError', message }, game);
-        }
-
-        const deterministicObjectiveId = applyDeterministicObjectiveReveal(game, scenario, {
-            narrative,
-            playerTurns: playerTurnsForObjectives,
-            priorContext: priorObjectiveContext
-        });
-        if (deterministicObjectiveId) {
-            dndLog(gameId, 'objective_reveal_deterministic', {
-                objectiveId: deterministicObjectiveId,
-                threadId
-            });
         }
 
         const epilogueOutcome = needsEpilogueBeat(game);
