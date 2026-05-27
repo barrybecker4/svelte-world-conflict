@@ -22,6 +22,7 @@
     import TruthLaneStrip from '$lib/components/TruthLaneStrip.svelte';
     import FermiPointsLeaderboard from '$lib/components/FermiPointsLeaderboard.svelte';
     import GlossaryText from '$lib/components/GlossaryText.svelte';
+    import ImageHoverPreview from '$lib/components/ImageHoverPreview.svelte';
     import { describeFermiNumber, formatFermiNumber } from '$lib/game/formatNumber';
     import { shouldShowQuestionUnit } from '$lib/game/shouldShowQuestionUnit';
     import { countOccupiedPendingSubmissions, countReadyToRevealUnacked, countRevealDwellUnacked, isFermiCountdownArmed } from '$lib/game/phases';
@@ -568,14 +569,19 @@
                         bind:this={questionLayoutEl}
                     >
                         <figure class="question-figure">
-                            <img
-                                bind:this={questionImgEl}
-                                src={cq.image}
+                            <ImageHoverPreview
+                                imageUrl={cq.image}
                                 alt={cq.imageAlt ?? cq.prompt}
-                                loading="lazy"
-                                class="question-image"
-                                onload={() => measureQuestionLayoutWide()}
-                            />
+                            >
+                                <img
+                                    bind:this={questionImgEl}
+                                    src={cq.image}
+                                    alt={cq.imageAlt ?? cq.prompt}
+                                    loading="lazy"
+                                    class="question-image"
+                                    onload={() => measureQuestionLayoutWide()}
+                                />
+                            </ImageHoverPreview>
                         </figure>
                         <div class="question-text">
                             <h2 class="prompt"><GlossaryText text={cq.prompt} /></h2>
