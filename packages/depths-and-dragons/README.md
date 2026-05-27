@@ -53,15 +53,47 @@ Pruning runs when listing open games (`GET /api/games/open`), when loading a gam
 
 ## Deployment
 
+Depths & Dragons is **two production deployables**, unlike most monorepo games (which are only a Pages app plus the shared multiplayer worker).
+
+| Deployable | Cloudflare product | What it runs |
+|------------|-------------------|--------------|
+| **Pages client** | `depths-and-dragons` (Pages) | SvelteKit app: auth, lobby, game UI |
+| **Session worker** | `depths-and-dragons-session` (Worker) | LLM DM turns, per-game WebSocket, scene images, RAG |
+
+If your Pages project is connected to Git (like World Conflict), a **git push only updates the client**. The session worker is **never** deployed by the Pages build — you must deploy it separately when its code changes.
+
+### Prerequisites
+
+1. `npx wrangler login` (OAuth). For deploy, **do not** leave `CLOUDFLARE_API_TOKEN` set in the shell unless it has full Workers permissions — it overrides login and often causes auth errors. See `.env` comment in this package.
+2. Vectorize indexes `dnd-rules-index` and `dnd-lore-index` must exist before the session worker deploy (create with `npx wrangler vectorize create …`; see [SRD ingest](#srd-ingest) and [Scenario lore RAG](#scenario-lore-rag)).
+
+### Commands (from monorepo root)
+
 ```bash
-# Pages app (auth, lobby) — from repo root:
+# Pages client (auth, lobby, UI)
 npm run deploy -w depths-and-dragons
 
-# Session worker (LLM + game WebSocket) — only when worker code changed:
+# Session worker (LLM + game WebSocket + scene images)
 npm run deploy:depths-session
 ```
 
-Production session URL: `https://depths-and-dragons-session.workers.dev`.
+`deploy:depths-session` uses `packages/depths-and-dragons/worker/wrangler.toml`. Do **not** run `wrangler deploy` from `packages/depths-and-dragons/` — that directory is the **Pages** project and will fail with “Missing entry-point”.
+
+### What to deploy when
+
+| You changed… | Deploy |
+|--------------|--------|
+| Svelte UI, routes, client-only code | **Pages** only (or git push if Pages CI is connected) |
+| `worker/` (`DndSessionDO`, prompts, RAG, images) | **Session worker** |
+| `src/lib/game/` (map, movement, bookkeeping, types) | **Both** — the session worker imports shared game logic from `src/lib` |
+| `packages/multiplayer-framework` worker | **`npm run deploy:worker`** from repo root (shared by all games; rare) |
+
+### Production URLs
+
+- Pages: `https://depths-and-dragons.pages.dev` (or your custom domain)
+- Session worker: `https://depths-and-dragons-session.barrybecker4.workers.dev` (see `SESSION_WORKER_URL` in `wrangler.toml`)
+
+After deploy, hard-refresh the browser so the new client bundle loads.
 
 ## Configuration
 
