@@ -1,8 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { applyIncomingGameState } from './applyIncomingGameState';
-import type { GameRecord } from '$lib/game/types';
+import {
+    applyIncomingGameState,
+    explorationMapLayoutChanged
+} from './applyIncomingGameState';
+import type { ExplorationMap, GameRecord } from '$lib/game/types';
 
-function game(lastUpdateAt: number): GameRecord {
+function mapAt(roomId: string): ExplorationMap {
+    return {
+        locations: { [roomId]: { id: roomId, label: roomId } },
+        connections: [],
+        positions: { '0': roomId },
+        exploredBySlot: { '0': [roomId] }
+    };
+}
+
+function game(lastUpdateAt: number, explorationMap?: ExplorationMap): GameRecord {
     return {
         gameId: 'dnd-test',
         status: 'ACTIVE',
@@ -14,7 +26,8 @@ function game(lastUpdateAt: number): GameRecord {
             scenarioId: 'test',
             sheets: {},
             log: { compressedSummary: '', recentEvents: [] },
-            chatTail: []
+            chatTail: [],
+            explorationMap
         },
         createdAt: Date.now()
     };
@@ -45,5 +58,24 @@ describe('applyIncomingGameState', () => {
         });
         expect(result.game.lastUpdateAt).toBe(2000);
         expect(result.resetDm).toBe(true);
+    });
+
+    it('detects exploration map position changes', () => {
+        expect(explorationMapLayoutChanged(mapAt('hall'), mapAt('hall'))).toBe(false);
+        expect(explorationMapLayoutChanged(mapAt('hall'), mapAt('corridor'))).toBe(true);
+    });
+
+    it('applies map position changes during an in-progress DM turn even when lastUpdateAt is unchanged', () => {
+        const ts = 5000;
+        const prev = game(ts, mapAt('hall'));
+        const incoming = game(ts, mapAt('corridor'));
+        const result = applyIncomingGameState({
+            prev,
+            incoming,
+            dmPhase: 'writing',
+            playerSlot: 0
+        });
+        expect(result.game.dnd.explorationMap?.positions['0']).toBe('corridor');
+        expect(result.resetDm).toBe(false);
     });
 });

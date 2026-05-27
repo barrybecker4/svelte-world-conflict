@@ -108,6 +108,7 @@
     let syncPollId: ReturnType<typeof setInterval> | null = null;
     let presenceHeartbeatId: ReturnType<typeof setInterval> | null = null;
     let dmWatchdogId: ReturnType<typeof setInterval> | null = null;
+    let postDmSyncTimer: ReturnType<typeof setTimeout> | null = null;
     let presenceReleased = false;
     let slotClaimPromise: Promise<void> | null = null;
 
@@ -154,6 +155,24 @@
             clearInterval(dmWatchdogId);
             dmWatchdogId = null;
         }
+    }
+
+    function cancelPostDmStateSync(): void {
+        if (postDmSyncTimer !== null) {
+            clearTimeout(postDmSyncTimer);
+            postDmSyncTimer = null;
+        }
+    }
+
+    /** Fetch authoritative map/scene after a turn (covers missed cross-socket gameUpdate). */
+    function schedulePostDmStateSync(): void {
+        cancelPostDmStateSync();
+        postDmSyncTimer = setTimeout(() => {
+            postDmSyncTimer = null;
+            if (uiPhase === 'playing' && dmPhase === 'idle') {
+                void loadGame({ silent: true }).catch(() => {});
+            }
+        }, 2500);
     }
 
     const joinedCount = $derived(game?.players.filter((p) => p.name.trim()).length ?? 0);
@@ -229,6 +248,7 @@
             applyGameState(filterIncomingGame(g, playerSlot));
         },
         onChatAppended: (m) => {
+            cancelPostDmStateSync();
             if (game && canSeeMessage(game, playerSlot, m)) {
                 game = {
                     ...game,
@@ -293,6 +313,7 @@
                 };
             }
             resetDmUi();
+            schedulePostDmStateSync();
         },
         onDmError: (message) => {
             console.warn('[DndGame] DM error from session worker:', message);
@@ -648,6 +669,7 @@
         stopSyncPoll();
         stopPresenceHeartbeat();
         stopDmWatchdog();
+        cancelPostDmStateSync();
         disconnectLobbyWebSocket();
         disconnectPlayWebSocket();
         session.disconnect();
@@ -698,6 +720,7 @@
         stopSyncPoll();
         stopPresenceHeartbeat();
         stopDmWatchdog();
+        cancelPostDmStateSync();
         disconnectLobbyWebSocket();
         disconnectPlayWebSocket();
         session.disconnect();

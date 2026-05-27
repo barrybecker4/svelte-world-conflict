@@ -1,4 +1,4 @@
-import type { GameRecord } from '$lib/game/types';
+import type { ExplorationMap, GameRecord } from '$lib/game/types';
 import type { DmPhase } from '$lib/client/dmPhase';
 import {
     findNewDmSystemMessage,
@@ -27,6 +27,24 @@ export type ApplyIncomingGameStateResult = {
 
 export function filterIncomingGame(g: GameRecord, playerSlot: number): GameRecord {
     return filterGameRecordForSlot(g, playerSlot);
+}
+
+/** True when party positions or level identity differ (same lastUpdateAt can still mean a new move). */
+export function explorationMapLayoutChanged(
+    prev: ExplorationMap | undefined,
+    incoming: ExplorationMap | undefined
+): boolean {
+    if (prev === incoming) return false;
+    if (!prev || !incoming) return prev !== incoming;
+    if (prev.blueprintLevelId !== incoming.blueprintLevelId) return true;
+    const slotKeys = new Set([
+        ...Object.keys(prev.positions ?? {}),
+        ...Object.keys(incoming.positions ?? {})
+    ]);
+    for (const key of slotKeys) {
+        if ((prev.positions[key] ?? '') !== (incoming.positions[key] ?? '')) return true;
+    }
+    return false;
 }
 
 export function syncSceneUrlsFromGame(
@@ -81,7 +99,11 @@ export function applyIncomingGameState(
                 prev.dnd.campaignLevels?.activeLevelId ||
             incoming.dnd.explorationMap?.blueprintLevelId !==
                 prev.dnd.explorationMap?.blueprintLevelId;
-        const useIncomingMap = incomingNewer || levelChanged;
+        const mapLayoutChanged = explorationMapLayoutChanged(
+            prev.dnd.explorationMap,
+            incoming.dnd.explorationMap
+        );
+        const useIncomingMap = incomingNewer || levelChanged || mapLayoutChanged;
         const mergedGame = {
             ...incoming,
             lastUpdateAt: Math.max(incoming.lastUpdateAt ?? 0, prev.lastUpdateAt ?? 0),

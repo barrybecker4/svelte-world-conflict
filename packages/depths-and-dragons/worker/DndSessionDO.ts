@@ -1049,6 +1049,7 @@ export class DndSessionDO {
             dndLog(gameId, 'scenario_completed', { outcome: epilogueOutcome, threadId });
         }
 
+        bumpLastUpdateAt(game);
         dndLog(gameId, 'save_start', { threadId });
         const saveStarted = Date.now();
         try {
