@@ -10,7 +10,7 @@
     "postinstall": "node scripts/patch-svelte-types.cjs",
     "prebuild": "npm install --include=optional",
     "build": "npm run build -w multiplayer-framework && npm run build -w world-conflict && npm run build -w fermi-showdown && npm run build -w depths-and-dragons",
-    "deploy:depths-session": "cd packages/depths-and-dragons/worker && wrangler deploy --env production",
+    "deploy:depths-session": "wrangler deploy --env production -c packages/depths-and-dragons/worker/wrangler.toml",
     "dev:depths-session": "wrangler dev -c packages/depths-and-dragons/worker/wrangler.toml --port 8788",
     "dev:full": "concurrently \"npm run dev:websocket\" \"npm run dev -w world-conflict\"",
     "dev:websocket": "cd packages/multiplayer-framework/src/worker && wrangler dev",
