@@ -70,6 +70,15 @@ export function countReadyToRevealUnacked(game: GameRecord): number {
     return n;
 }
 
+/** True when the UI shows a seconds countdown (not the open-ended "waiting on others" state). */
+export function isFermiCountdownArmed(game: GameRecord): boolean {
+    const f = game.fermi;
+    if (f.phase === 'ANSWERING' && countOccupiedPendingSubmissions(game) > 1) return false;
+    if (f.phase === 'DISCUSSION' && countReadyToRevealUnacked(game) > 1) return false;
+    if (f.phase === 'REVEAL' && countRevealDwellUnacked(game) > 1) return false;
+    return f.phase === 'ANSWERING' || f.phase === 'DISCUSSION' || f.phase === 'REVEAL' || f.phase === 'BETWEEN_ROUNDS';
+}
+
 /**
  * Arms DISCUSSION `phaseEndsAt`: no countdown while 2+ players still owe ready ack; final timeout when exactly one remains.
  * When everyone has acknowledged, sets deadline to `now` so {@link advanceFermiPhases} advances on the same tick.

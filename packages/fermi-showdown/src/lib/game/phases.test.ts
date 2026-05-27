@@ -10,7 +10,8 @@ import {
     countOccupiedPendingSubmissions,
     countReadyToRevealUnacked,
     countRevealDwellUnacked,
-    createInitialFermiState
+    createInitialFermiState,
+    isFermiCountdownArmed
 } from './phases';
 import { getQuestionById } from './questionBank';
 import { ANSWERING_MS, ANSWERING_OPEN_ENDED_MS, DISCUSSION_MS, REVEAL_DWELL_MS } from './constants';
@@ -229,5 +230,31 @@ describe('reveal dwell', () => {
         expect(acknowledgeRevealDwell(g, 1, t0)).toBe(true);
         expect(g.fermi.phase).toBe('ANSWERING');
         expect(g.fermi.roundIndex).toBe(1);
+    });
+});
+
+describe('isFermiCountdownArmed', () => {
+    it('is false while multiple players still owe estimates', () => {
+        const g = baseGame();
+        g.fermi.phase = 'ANSWERING';
+        expect(isFermiCountdownArmed(g)).toBe(false);
+    });
+
+    it('is true when only one player still owes an estimate', () => {
+        const g = baseGame();
+        g.fermi.phase = 'ANSWERING';
+        g.fermi.submissions = { '0': { guess: 100, low: 10, high: 1000, submittedAt: 1_000_000 } };
+        expect(isFermiCountdownArmed(g)).toBe(true);
+    });
+
+    it('is false while multiple players still owe ready acknowledgement', () => {
+        const g = gameInDiscussion({}, 2);
+        expect(isFermiCountdownArmed(g)).toBe(false);
+    });
+
+    it('is true when only one player still owes ready acknowledgement', () => {
+        const g = gameInDiscussion({}, 2);
+        acknowledgeReadyToReveal(g, 0, 7_000_000);
+        expect(isFermiCountdownArmed(g)).toBe(true);
     });
 });
