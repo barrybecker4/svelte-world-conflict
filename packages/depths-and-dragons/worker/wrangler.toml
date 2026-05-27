@@ -67,7 +67,7 @@ binding = "AI"
 # Without `name`, wrangler deploy --env production publishes as depths-and-dragons-session-production.* (breaks client URLs).
 [env.production]
 name = "depths-and-dragons-session"
-vars = { LLM_PROVIDER = "workers-ai", EMBEDDING_PROVIDER = "workers-ai", WORKERS_AI_NARRATIVE_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast", WORKERS_AI_STRUCTURED_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast", WORKERS_AI_EMBED_MODEL = "@cf/baai/bge-m3", WORKERS_AI_NARRATIVE_MAX_TOKENS = "2048", RAG_MODE = "vectorize", LOG_LEVEL = "WARN", SHARED_STATE_WORKER_URL = "https://multiplayer-games-websocket.barrybecker4.workers.dev", SESSION_PUBLIC_URL = "https://depths-and-dragons-session.barrybecker4.workers.dev", PAGES_APP_URL = "https://depths-and-dragons.pages.dev" }
+vars = { LLM_PROVIDER = "workers-ai", EMBEDDING_PROVIDER = "workers-ai", WORKERS_AI_NARRATIVE_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast", WORKERS_AI_STRUCTURED_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast", WORKERS_AI_EMBED_MODEL = "@cf/baai/bge-m3", WORKERS_AI_NARRATIVE_MAX_TOKENS = "2048", RAG_MODE = "vectorize", LOG_LEVEL = "WARN", REQUIRE_PAID_SUBSCRIPTION = "false", SHARED_STATE_WORKER_URL = "https://multiplayer-games-websocket.barrybecker4.workers.dev", SESSION_PUBLIC_URL = "https://depths-and-dragons-session.barrybecker4.workers.dev", PAGES_APP_URL = "https://depths-and-dragons.pages.dev" }
 
 [[env.production.durable_objects.bindings]]
 name = "DND_SESSION"
@@ -93,7 +93,7 @@ id = "f78b2e9e01e44b6880b8ec6b703193a1"
 binding = "SCENE_IMAGES"
 bucket_name = "dnd-scene-images"
 
-[[env.production.assets]]
+[env.production.assets]
 directory = "../static/characters"
 binding = "CHARACTER_PORTRAITS"
 
