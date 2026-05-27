@@ -7,6 +7,11 @@ import { getScenarioById } from '../scenario/scenarios';
 import type { GameRecord, Scenario } from '../types';
 import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
 import { isBlueprintMode } from '../level/levelState';
+import { connectionKey } from '../map/mapDirections';
+import {
+    mergeDoorStates,
+    normalizeBeatPlanDoorStates
+} from '../turn/applyDoorStatesFromBeatPlan';
 
 const GARBAGE_CUSTOM_OBJECTIVE = /^(?:objective|quest|goal|mission|task)s?$/i;
 
@@ -19,6 +24,35 @@ export interface BookkeepingPolicyStats {
     strippedPartyRegroup: boolean;
     strippedBlueprintMovement: boolean;
     sanitizedObjective: boolean;
+    mergedBeatPlanDoorStates: number;
+}
+
+function mergeBeatPlanDoorStatesIntoDiff(
+    diff: BookkeepingDiff,
+    game: GameRecord,
+    beatPlan: PlayerBeatPlan
+): { diff: BookkeepingDiff; merged: number } {
+    const planned = normalizeBeatPlanDoorStates(game, beatPlan.doorStates);
+    if (planned.length === 0) return { diff, merged: 0 };
+
+    const existing = diff.mapUpdate?.doorStates ?? [];
+    const existingKeys = new Set(
+        existing.map((d) => connectionKey(d.from.trim(), d.to.trim()))
+    );
+    const injected = planned.filter(
+        (d) => !existingKeys.has(connectionKey(d.from, d.to))
+    ).length;
+    const merged = mergeDoorStates(planned, existing);
+    return {
+        diff: {
+            ...diff,
+            mapUpdate: {
+                ...(diff.mapUpdate ?? {}),
+                doorStates: merged
+            }
+        },
+        merged: injected
+    };
 }
 
 function stripMovementFieldsFromMapUpdate(
@@ -172,7 +206,8 @@ export function enforceBookkeepingPolicy(
         strippedSpellSlotUses: 0,
         strippedPartyRegroup: false,
         strippedBlueprintMovement: false,
-        sanitizedObjective: false
+        sanitizedObjective: false,
+        mergedBeatPlanDoorStates: 0
     };
 
     const spell = stripUnauthorizedSpellSlotUses(next, game.dnd.sheets, beatPlan);
@@ -186,6 +221,10 @@ export function enforceBookkeepingPolicy(
     const blueprint = stripBlueprintMovementFields(next, game);
     next = blueprint.diff;
     stats.strippedBlueprintMovement = blueprint.stripped;
+
+    const doorMerge = mergeBeatPlanDoorStatesIntoDiff(next, game, beatPlan);
+    next = doorMerge.diff;
+    stats.mergedBeatPlanDoorStates = doorMerge.merged;
 
     const beforeObjective = JSON.stringify(next.objectiveUpdate);
     next = sanitizeObjectiveUpdate(next, scenario);

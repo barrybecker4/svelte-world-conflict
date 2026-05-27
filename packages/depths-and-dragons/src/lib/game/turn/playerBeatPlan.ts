@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { rollPlanSchema } from '../dice/rollPlanSchema';
+import { mapDoorStateSchema } from '../bookkeeping/bookkeeping';
 import type { MapDirection } from '../map/mapDirections';
 
 const coerceNumber = z.union([z.number(), z.string()]).transform((v) => {
@@ -66,7 +67,8 @@ export const playerBeatPlanSchema = z.object({
     movement: movementSchema.default({ status: 'none' }),
     rolls: rollPlanSchema.shape.rolls.default([]),
     partyLayout: partyLayoutSchema.optional(),
-    spellCasts: z.array(spellCastSchema).optional()
+    spellCasts: z.array(spellCastSchema).optional(),
+    doorStates: z.array(mapDoorStateSchema).optional()
 });
 
 export type MovementNone = z.infer<typeof movementNoneSchema>;

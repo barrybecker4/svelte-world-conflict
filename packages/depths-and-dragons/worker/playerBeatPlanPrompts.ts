@@ -21,9 +21,10 @@ export const PLAYER_BEAT_PLAN_SCHEMA_HINT = `Schema: {
   },
   "rolls": [{ "id": "r1", "label": string, "kind": "attack"|"save"|"check"|"damage", "sheetId"?: string, "ability"?: "STR"|..., "modifier"?: number, "vsAc"?: number, "dc"?: number, "expression"?: string, "onlyIfRollId"?: string }],
   "partyLayout"?: { "regroup"?: boolean, "split"?: { "groups": [{ "sheetIds": string[], "actionText"?: string }] } },
-  "spellCasts"?: [{ "sheetId": string, "spellLevel": number }]
+  "spellCasts"?: [{ "sheetId": string, "spellLevel": number }],
+  "doorStates"?: [{ "from": string, "to": string, "open": boolean }]
 }
-Rules: Output only valid JSON. Use room ids from the map, never invent rooms. OOC-only beats: movement { status: "none" }, rolls []. Plan rolls only for actions this beat. partyLayout.regroup only when players explicitly reunite. partyLayout.split only when players explicitly split the party into groups. spellCasts for PC leveled spells (not cantrips) the players attempt this beat. Max ${MAX_ROLLS_PER_TURN} rolls.`;
+Rules: Output only valid JSON. Use room ids from the map, never invent rooms. OOC-only beats: movement { status: "none" }, rolls []. Plan rolls only for actions this beat. partyLayout.regroup only when players explicitly reunite. partyLayout.split only when players explicitly split the party into groups. spellCasts for PC leveled spells (not cantrips) the players attempt this beat. doorStates when players unlock, open, close, break through, or clear a blocked exit this beat: use from/to room ids from CURRENT EXPLORATION MAP and ROOM EXITS (match a blocked exit to open: true). Max ${MAX_ROLLS_PER_TURN} rolls.`;
 
 export function buildPlayerBeatPlanSystem(ctx?: PlayerBeatPlanPromptContext): string {
     const movementRules = ctx?.blueprintMode
@@ -40,6 +41,7 @@ Rules:
 - REQUIRED: When a player action or speech requests travel (go/walk/head/move north|south|east|west, enter a room, descend stairs, return to town), movement MUST NOT be { "status": "none" }. Emit movement.steps as a compass sequence (e.g. ["w"] for west) using ROOM EXITS, and/or destinationRoomId / levelTransition as appropriate.
 - When no travel is requested, set movement to { "status": "none" }.
 - When no dice are needed, set rolls to [].
+- REQUIRED: When players pick a lock, force open a door, break down a door, clear rubble from a passage, or otherwise open/close a connection listed under Blocked exits in ROOM EXITS, emit doorStates with the matching from/to room ids and open: true or false. Omit doorStates when no door or passage state changes this beat.
 ${movementRules}
 ${oocRules}
 - For PC attack rolls include sheetId, vsAc, and a damage roll with onlyIfRollId.

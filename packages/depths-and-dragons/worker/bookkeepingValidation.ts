@@ -1,5 +1,6 @@
 import type { BookkeepingDiff } from '../src/lib/game/bookkeeping/bookkeeping';
 import type { PlayerBeatPlan } from '../src/lib/game/turn/playerBeatPlan';
+import { connectionKey } from '../src/lib/game/map/mapDirections';
 import type { CharacterSheet } from '../src/lib/game/types';
 
 export interface BookkeepingValidationWarning {
@@ -51,6 +52,23 @@ export function validateBookkeepingDiff(
             code: 'regroup_planned_not_in_diff',
             message: 'Player beat plan requested party regroup but bookkeeping omitted partyRegroup'
         });
+    }
+
+    const plannedDoors = beatPlan.doorStates ?? [];
+    if (plannedDoors.length > 0) {
+        const bookkeepingDoors = diff.mapUpdate?.doorStates ?? [];
+        for (const planned of plannedDoors) {
+            const key = connectionKey(planned.from.trim(), planned.to.trim());
+            const matched = bookkeepingDoors.some(
+                (d) => connectionKey(d.from.trim(), d.to.trim()) === key
+            );
+            if (!matched) {
+                warnings.push({
+                    code: 'door_state_planned_not_in_diff',
+                    message: `Beat plan doorStates ${planned.from}<->${planned.to} open=${planned.open} missing from bookkeeping mapUpdate.doorStates`
+                });
+            }
+        }
     }
 
     return warnings;

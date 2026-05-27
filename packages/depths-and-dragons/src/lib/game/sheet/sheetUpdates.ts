@@ -156,9 +156,7 @@ function applySheetDelta(sheet: CharacterSheet, delta: SheetDelta): CharacterShe
 }
 
 export interface ApplyBookkeepingOptions {
-    /** DM narrative for this turn — used to infer mapUpdate when the LLM omits it */
     narrative?: string;
-    /** Formatted player batch — used for travel direction in map inference */
     playerTurns?: string;
     /** True when every player message this beat is OOC Ask */
     oocOnlyBeat?: boolean;
