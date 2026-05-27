@@ -52,6 +52,7 @@ import {
 } from '../src/lib/game/sheet/sheetUpdates';
 import { hasBlueprintMapUpdateContent } from '../src/lib/game/level/applyBlueprintMapUpdate';
 import { hasMapUpdateContent } from '../src/lib/game/map/explorationMap';
+import { applyDoorStatesFromBeatPlan } from '../src/lib/game/turn/applyDoorStatesFromBeatPlan';
 import { formatPlayerTurnsForBookkeeping } from './formatChatForLlm';
 import {
     shouldCompressLogForThread,
@@ -598,6 +599,28 @@ export class DndSessionDO {
 
         if (partyResult.regrouped && game.dnd.party) {
             threadId = game.dnd.party.groups[0]!.threadId;
+        }
+
+        if (!oocOnlyBeat && applyDoorStatesFromBeatPlan(game, beatPlan, presentSlots)) {
+            dndLog(gameId, 'door_states_applied_from_beat_plan', {
+                threadId,
+                count: beatPlan.doorStates?.length ?? 0
+            });
+            bumpLastUpdateAt(game);
+            try {
+                await saveGameWithRetry(this.env, game);
+                this.rememberGame(game);
+                this.broadcastGameUpdate(gameId, game, {
+                    type: 'gameUpdate',
+                    gameState: game,
+                    timestamp: Date.now()
+                });
+            } catch (e) {
+                dndWarn(gameId, 'door_states_beat_plan_save_failed', {
+                    error: e instanceof Error ? e.message : String(e),
+                    threadId
+                });
+            }
         }
 
         const movementResolution = oocOnlyBeat

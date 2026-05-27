@@ -19,7 +19,7 @@ sequenceDiagram
 
     P->>DO: chat batch (debounced)
     DO->>BP: structured JSON
-    BP-->>DO: movement, rolls, partyLayout, spellCasts
+    BP-->>DO: doorStates, movement, rolls, partyLayout, spellCasts
     Note over DO: validate movement, resolve rolls, apply party split/regroup
     DO->>N: stream GM prose (+ SERVER ROLLS, map context)
     N-->>DO: narrative
@@ -30,7 +30,7 @@ sequenceDiagram
 
 | Phase | Call | Output | Server apply |
 |-------|------|--------|--------------|
-| 1 | **PlayerBeatPlan** | `PlayerBeatPlan` | Movement (`validateAndResolveMovement`), rolls (`resolveRollsFromPlan`), party (`applyPartyLayoutFromPlan`) |
+| 1 | **PlayerBeatPlan** | `PlayerBeatPlan` | Door states (`applyDoorStatesFromBeatPlan`), movement (`validateAndResolveMovement`), rolls (`resolveRollsFromPlan`), party (`applyPartyLayoutFromPlan`) |
 | 2 | **Narrative** | Prose (+ optional `<IMAGE>`) | Chat tail; early map apply when movement accepted |
 | 3 | **Bookkeeping** | `BookkeepingDiff` | `enforceBookkeepingPolicy` → `applyBookkeepingDiff`; objectives via `objectiveUpdate` in diff |
 
