@@ -24,7 +24,8 @@
     import GlossaryText from '$lib/components/GlossaryText.svelte';
     import { describeFermiNumber, formatFermiNumber } from '$lib/game/formatNumber';
     import { shouldShowQuestionUnit } from '$lib/game/shouldShowQuestionUnit';
-    import { countOccupiedPendingSubmissions, countReadyToRevealUnacked, countRevealDwellUnacked } from '$lib/game/phases';
+    import { countOccupiedPendingSubmissions, countReadyToRevealUnacked, countRevealDwellUnacked, isFermiCountdownArmed } from '$lib/game/phases';
+    import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
 
     const storage = createClientStorage({ prefix: 'fermi_' });
     const WAITING_POLL_MS = 2000;
@@ -48,6 +49,9 @@
     let waitingPollId: ReturnType<typeof setInterval> | null = null;
     let playingPollId: ReturnType<typeof setInterval> | null = null;
     let tickId: ReturnType<typeof setInterval> | null = null;
+    let countdownSoundSessionKey = '';
+    let countdownSoundLastTick = -1;
+    let countdownSoundPrevSecs: number | null = null;
     let showQuitConfirm = $state(false);
     let showInstructionsModal = $state(false);
     /** Guards against re-applying axis defaults on every poll while answering (would reset sliders). */
@@ -255,17 +259,65 @@
     function phaseMetaTimerLabel(): string {
         void tick;
         if (!game) return '';
-        if (game.fermi.phase === 'ANSWERING' && countOccupiedPendingSubmissions(game) > 1) {
-            return 'no time limit until one player is left';
-        }
-        if (game.fermi.phase === 'DISCUSSION' && countReadyToRevealUnacked(game) > 1) {
-            return 'no countdown until one player is left';
-        }
-        if (game.fermi.phase === 'REVEAL' && countRevealDwellUnacked(game) > 1) {
-            return 'no countdown until one player is left';
+        if (!isFermiCountdownArmed(game)) {
+            if (game.fermi.phase === 'ANSWERING' && countOccupiedPendingSubmissions(game) > 1) {
+                return 'no time limit until one player is left';
+            }
+            if (game.fermi.phase === 'DISCUSSION' && countReadyToRevealUnacked(game) > 1) {
+                return 'no countdown until one player is left';
+            }
+            if (game.fermi.phase === 'REVEAL' && countRevealDwellUnacked(game) > 1) {
+                return 'no countdown until one player is left';
+            }
+            return '';
         }
         return `${secsLeft()}s`;
     }
+
+    function fermiCountdownSessionKey(g: GameRecord): string {
+        return `${g.fermi.phase}:${g.fermi.roundIndex}:${g.fermi.phaseEndsAt}`;
+    }
+
+    function fermiCountdownSecsLeft(g: GameRecord): number {
+        return Math.max(0, Math.ceil((g.fermi.phaseEndsAt - Date.now()) / 1000));
+    }
+
+    $effect(() => {
+        const currentTick = tick;
+        const g = game;
+        if (typeof window === 'undefined' || uiPhase !== 'playing' || !g || g.status !== 'ACTIVE') {
+            countdownSoundSessionKey = '';
+            countdownSoundLastTick = -1;
+            countdownSoundPrevSecs = null;
+            return;
+        }
+        if (!isFermiCountdownArmed(g)) {
+            countdownSoundSessionKey = '';
+            countdownSoundLastTick = -1;
+            countdownSoundPrevSecs = null;
+            return;
+        }
+
+        const sessionKey = fermiCountdownSessionKey(g);
+        const sessionChanged = sessionKey !== countdownSoundSessionKey;
+        if (sessionChanged) {
+            countdownSoundSessionKey = sessionKey;
+            countdownSoundPrevSecs = null;
+        }
+        if (!sessionChanged && currentTick === countdownSoundLastTick) return;
+
+        countdownSoundLastTick = currentTick;
+        const secs = fermiCountdownSecsLeft(g);
+        if (secs > 0) {
+            playSoundSafe(audioSystem, SOUNDS.COUNTDOWN_TICK);
+            countdownSoundPrevSecs = secs;
+            return;
+        }
+        if (countdownSoundPrevSecs !== null && countdownSoundPrevSecs > 0) {
+            playSoundSafe(audioSystem, SOUNDS.TIME_UP);
+        }
+        countdownSoundPrevSecs = 0;
+    });
 
     async function handleRevealDwellDone() {
         if (mySlotIndex === null || !game) return;
@@ -410,6 +462,7 @@
     });
 
     onMount(() => {
+        audioSystem.initializeAudio();
         loadGame();
         tickId = setInterval(() => tick++, 1000);
     });
