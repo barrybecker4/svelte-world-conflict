@@ -80,9 +80,10 @@ Production session URL: `https://depths-and-dragons-session.workers.dev`.
 | `RULES_INDEX` | Vectorize index for SRD RAG (required for semantic rules RAG when `RAG_MODE=vectorize`) |
 | `LORE_INDEX` | Vectorize index for scenario lore RAG (filtered by `lorePackId` metadata) |
 | `LLM_PROVIDER` | `workers-ai` (default), `claude`, `openai`, `gemini` |
+| `DND_SKIP_BEAT_PLAN` | Session worker only: set to `true` to skip the pre-turn **PlayerBeatPlan** LLM (empty plan). Use for debugging only; movement/dice/party then rely on fallbacks or bookkeeping. |
 | `WORKERS_AI_NARRATIVE_MODEL` | Local/default: `@cf/meta/llama-3.1-8b-instruct-fast`; production deploy: `llama-3.3-70b-instruct-fp8-fast` ([catalog](https://developers.cloudflare.com/workers-ai/models/)) |
 | `WORKERS_AI_NARRATIVE_MAX_TOKENS` | Local/default: `1024`; production: `2048` |
-| `WORKERS_AI_STRUCTURED_MODEL` | `@cf/meta/llama-3.1-8b-instruct-fast` (bookkeeping JSON) |
+| `WORKERS_AI_STRUCTURED_MODEL` | `@cf/meta/llama-3.1-8b-instruct-fast` (PlayerBeatPlan + bookkeeping JSON) |
 | `PAGES_APP_URL` | Session worker: Pages origin for PC portrait fetches (consistent scene art) |
 | `WORKERS_AI_SCENE_IMAGE_MODEL` | Session worker: Flux 2 model for consistent scene art (default `flux-2-klein-4b`) |
 | `WORKERS_AI_SCENE_IMAGE_GUIDANCE` | Session worker: Flux Klein guidance scale (default `3.5`) |
@@ -91,9 +92,19 @@ Production session URL: `https://depths-and-dragons-session.workers.dev`.
 
 Workers AI uses the `[ai]` binding in `worker/wrangler.toml` (remote inference in local dev). No separate API key is required on your Cloudflare account beyond normal Workers AI billing/limits.
 
-## Dice rolls
+## Turn pipeline and dice
 
-Fair dice are resolved **on demand** only when a player posts an in-fiction **Action** that clearly attacks (`src/lib/game/dice/deriveOnDemandRolls.ts`). The worker rolls attack (and damage on hit) with `crypto.getRandomValues` and passes results to the game master as **SERVER ROLLS** in the narrative prompt—woven into prose, not shown as a separate chat log. **OOC Ask**, speech, and non-attack actions do not trigger server rolls. There is no per-turn roll-plan LLM. Modifier accuracy uses class-based defaults until sheets track proficiency explicitly. Advantage/disadvantage, NPC-initiated rolls, and player `/roll` are not implemented yet.
+Each debounced player batch runs **three LLM calls** on the session worker (see [docs/STRUCTURED-TURNS-PLAN.md](./docs/STRUCTURED-TURNS-PLAN.md)):
+
+1. **PlayerBeatPlan** (structured) — movement steps, roll plan, party split/regroup, spell casts
+2. **Narrative** (streamed) — GM prose; receives validated movement and **SERVER ROLLS**
+3. **Bookkeeping** (structured) — sheet/map/events deltas; filtered by `bookkeepingPolicy` against the beat plan
+
+**Dice:** The beat-plan LLM lists rolls in `plan.rolls`; the server resolves them with `crypto.getRandomValues` (`resolveRollsFromPlan`) before narrative generation. Results are injected as **SERVER ROLLS** in the narrative prompt (not a separate player-visible roll log). **OOC-only** beats skip the beat-plan call and typically emit no rolls. Modifier accuracy uses class-based defaults until sheets track proficiency explicitly. Advantage/disadvantage, NPC-initiated rolls, and player `/roll` are not implemented yet.
+
+**Map travel:** Compass and level-transition buttons on the exploration map send structured `movementIntent` with the action message (no need to type directions). Free-form chat still works; the server may fall back to text parsing when no intent is attached.
+
+Session logs (`LOG_LEVEL=INFO` locally): `beat_plan_done`, `rolls_resolved`, `movement_client_intent`, `movement_beat_plan_fallback`, `spell_slot_use_stripped`, `party_regroup_stripped`, `blueprint_movement_stripped`.
 
 ## Scene images
 

@@ -424,6 +424,24 @@ export function depthForLevelId(
     return index >= 0 ? -(index + 1) : -1;
 }
 
+function openDoorConnectionsBetweenRevealedRooms(
+    map: ExplorationMap,
+    blueprint: LevelBlueprint,
+    revealedRoomIds: string[]
+): void {
+    const revealed = new Set(revealedRoomIds);
+    for (const conn of map.connections) {
+        if (!revealed.has(conn.from) || !revealed.has(conn.to)) continue;
+        const bpConn = blueprint.connections.find(
+            (c) =>
+                (c.from === conn.from && c.to === conn.to) ||
+                (c.from === conn.to && c.to === conn.from)
+        );
+        if (bpConn?.secret) continue;
+        conn.doorOpen = true;
+    }
+}
+
 export function projectLevelToExplorationMap(
     levelState: CampaignLevelState,
     constraints: ScenarioLevelConstraints,
@@ -436,6 +454,11 @@ export function projectLevelToExplorationMap(
         levelState.revealState,
         memberSlots,
         { levelDepth: depthForLevelId(constraints, levelState.blueprint.levelId) }
+    );
+    openDoorConnectionsBetweenRevealedRooms(
+        map,
+        levelState.blueprint,
+        levelState.revealState.revealedRoomIds
     );
     if (positions) {
         for (const [slot, locId] of Object.entries(positions)) {

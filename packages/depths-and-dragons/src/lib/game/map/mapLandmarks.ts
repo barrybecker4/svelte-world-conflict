@@ -1,51 +1,6 @@
 import type { MapGrid, MapLandmark, MapLandmarkKind, MapRegion } from '../types';
 import { TILE_FLOOR, TILE_VOID, getTile, setTile } from './explorationMapGrid';
 
-const RAVINE_PATTERN = /\bravine\b|\bchasm\b|\bcrevasse\b/i;
-const TREE_PATTERN =
-    /\b(?:twisted|massive|ancient|gnarled|huge|great)\s+tree\b|\btree\s+dominat|\bdominated\s+by\s+(?:a\s+)?(?:massive|twisted|ancient)?\s*tree\b|\bmassive,?\s+twisted\s+tree\b/i;
-const WATER_PATTERN = /\b(?:pool|stream|river|brook|creek|underground\s+lake)\b/i;
-const STAIRS_PATTERN = /\b(?:stairs|stairwell|staircase)\b/i;
-
-export function inferLandmarksFromText(text: string): MapLandmark[] {
-    const lower = text.toLowerCase();
-    const landmarks: MapLandmark[] = [];
-    const seen = new Set<MapLandmarkKind>();
-
-    if (RAVINE_PATTERN.test(lower) && !seen.has('ravine')) {
-        seen.add('ravine');
-        let orientation: 'ns' | 'ew' = 'ns';
-        if (/\b(?:runs?|stretch(?:es|ing)?|span(?:s|ning)?)\s+(?:from\s+)?east\s+to\s+west\b/.test(lower)) {
-            orientation = 'ew';
-        } else if (/\b(?:runs?|stretch(?:es|ing)?|span(?:s|ning)?)\s+(?:from\s+)?west\s+to\s+east\b/.test(lower)) {
-            orientation = 'ew';
-        } else if (/\b(?:runs?|stretch(?:es|ing)?|span(?:s|ning)?)\s+(?:from\s+)?north\s+to\s+south\b/.test(lower)) {
-            orientation = 'ns';
-        }
-        landmarks.push({ kind: 'ravine', orientation });
-    }
-
-    if (TREE_PATTERN.test(text) && !seen.has('tree')) {
-        seen.add('tree');
-        landmarks.push({ kind: 'tree' });
-    }
-
-    if (WATER_PATTERN.test(lower) && !seen.has('water')) {
-        seen.add('water');
-        let orientation: 'ns' | 'ew' | undefined;
-        if (/\b(?:runs?|flows?)\s+(?:north|south)\b/.test(lower)) orientation = 'ns';
-        if (/\b(?:runs?|flows?)\s+(?:east|west)\b/.test(lower)) orientation = 'ew';
-        landmarks.push({ kind: 'water', orientation });
-    }
-
-    if (STAIRS_PATTERN.test(lower) && !seen.has('stairs') && /\b(?:worn|stone|spiral|narrow)\b/i.test(text)) {
-        seen.add('stairs');
-        landmarks.push({ kind: 'stairs' });
-    }
-
-    return landmarks;
-}
-
 export function mergeLandmarks(existing: MapLandmark[], add: MapLandmark[]): MapLandmark[] {
     const out = [...existing];
     for (const lm of add) {

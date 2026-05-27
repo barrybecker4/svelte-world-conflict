@@ -54,4 +54,14 @@ Kobold: Defeated`;
 Combat Status:`;
         expect(stripCombatStatusBlock(narrative)).toBe('Torches flicker in the hall.');
     });
+
+    it('removes trailing stat summary lines without a combat status header', () => {
+        const narrative = `The kobold's attack misses Bari by a narrow margin.
+
+Bari: HP 9/9
+Kobold: HP 5/5`;
+        expect(stripCombatStatusBlock(narrative)).toBe(
+            "The kobold's attack misses Bari by a narrow margin."
+        );
+    });
 });

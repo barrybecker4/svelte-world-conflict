@@ -83,8 +83,13 @@ export function useDndSession(getPlayerId: () => string, callbacks: DndSessionCa
         client = null;
     }
 
-    function sendChat(gameId: string, text: string, kind: 'speech' | 'action' | 'ooc' = 'speech'): void {
-        client?.sendChat(gameId, getPlayerId(), text, kind);
+    function sendChat(
+        gameId: string,
+        text: string,
+        kind: 'speech' | 'action' | 'ooc' = 'speech',
+        movementIntent?: import('$lib/game/turn/playerBeatPlan').MovementIntent
+    ): void {
+        client?.sendChat(gameId, getPlayerId(), text, kind, movementIntent);
     }
 
     function requestPause(gameId: string): void {

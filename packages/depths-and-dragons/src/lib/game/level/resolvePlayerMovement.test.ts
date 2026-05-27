@@ -154,11 +154,20 @@ describe('resolvePlayerMovement', () => {
         expect(game.dnd.campaignLevels?.activeLevelId).toBe('ravine_approach');
     });
 
-    it('rejects north from entry-chamber when only east/west exits exist', () => {
+    it('accepts north from entry-chamber into armory', () => {
         const game = ravineGame();
         ensureLevelGenerated(game, sunlessScenario, 'citadel_l1', [0], undefined, 'a');
         game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
         projectActiveBlueprintMap(game, [0], { '0': 'entry-chamber' });
+        const map = game.dnd.explorationMap!;
+        for (const conn of map.connections) {
+            if (
+                (conn.from === 'entry-chamber' && conn.to === 'armory') ||
+                (conn.from === 'armory' && conn.to === 'entry-chamber')
+            ) {
+                conn.doorOpen = true;
+            }
+        }
 
         const result = resolvePlayerMovement({
             game,
@@ -166,9 +175,9 @@ describe('resolvePlayerMovement', () => {
             witnessingSlots: [0],
             sheets: game.dnd.sheets
         });
-        expect(result.status).toBe('rejected');
-        if (result.status === 'rejected') {
-            expect(result.reason).toBe('level_edge');
+        expect(result.status).toBe('accepted');
+        if (result.status === 'accepted') {
+            expect(result.toRoomId).toBe('armory');
         }
     });
 

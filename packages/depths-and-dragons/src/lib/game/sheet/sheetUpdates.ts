@@ -4,7 +4,8 @@ import { applyCurrencyDelta } from './currency';
 import { normalizeCharacterSheet } from './sheetDefaults';
 import { resolveSheetKey } from './sheetKeys';
 import { slotLevelKey } from '../spell/spellSlots';
-import { shouldApplyBookkeepingPartyRegroup } from '../bookkeeping/partyRegroupBookkeeping';
+import { shouldApplyPartyRegroupFromBookkeeping } from '../bookkeeping/partyRegroupBookkeeping';
+import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
 import { applyPartyRegroup, shareExplorationOnPartyRegroup } from '../party/partyRegroup';
 import { mergeVisualEntities } from '../visual/visualRegistry';
 import {
@@ -14,11 +15,6 @@ import {
     prepareExplorationMapForRender,
     slotsWitnessingThread
 } from '../map/explorationMap';
-import {
-    anchorLocationForWitnesses,
-    applyInferredDoorStatesFromText,
-    inferDoorStatesFromText
-} from '../map/inferMapUpdate';
 import type { PlayerMovementResolutionAccepted } from '../level/resolvePlayerMovement';
 import { getScenarioById } from '../scenario/scenarios';
 import { applyObjectiveUpdate, ensureObjectiveProgress } from '../scenario/objectiveProgress';
@@ -28,15 +24,7 @@ import {
     hasBlueprintNonMovementMapContent,
     rejectUnknownDiscoverInBlueprintMode
 } from '../level/applyBlueprintMapUpdate';
-import { inferTravelDirection } from '../map/mapDirections';
-import {
-    hasBlueprintAscendIntent,
-    hasBlueprintDescendIntent,
-    hasBlueprintTownIntent,
-    hydrateCampaignLevels,
-    isBlueprintMode,
-    scenarioUsesBlueprintLevels
-} from '../level/levelState';
+import { hydrateCampaignLevels, isBlueprintMode, scenarioUsesBlueprintLevels } from '../level/levelState';
 
 function cloneSheetForDelta(sheet: CharacterSheet): CharacterSheet {
     return normalizeCharacterSheet({
@@ -178,29 +166,7 @@ export interface ApplyBookkeepingOptions {
     validatedMovement?: import('../level/resolvePlayerMovement').PlayerMovementResolution;
     /** Set when applyValidatedPlayerMovement already ran earlier in the DM turn */
     movementAlreadyApplied?: boolean;
-}
-
-function shouldRejectBookkeepingLevelTransition(
-    playerTurns: string | undefined,
-    mapUpdate: MapUpdate | undefined,
-    validated?: ApplyBookkeepingOptions['validatedMovement']
-): boolean {
-    if (!mapUpdate?.levelTransition || !playerTurns?.trim()) return false;
-    if (
-        validated?.status === 'accepted' &&
-        validated.mapUpdate.levelTransition?.toLevelId === mapUpdate.levelTransition.toLevelId &&
-        validated.mapUpdate.levelTransition.toRoomId === mapUpdate.levelTransition.toRoomId
-    ) {
-        return false;
-    }
-    if (
-        hasBlueprintTownIntent(playerTurns) ||
-        hasBlueprintAscendIntent(playerTurns) ||
-        hasBlueprintDescendIntent(playerTurns)
-    ) {
-        return false;
-    }
-    return Boolean(inferTravelDirection(playerTurns));
+    beatPlan?: PlayerBeatPlan;
 }
 
 function mergeValidatedMovementMapUpdate(
@@ -234,40 +200,16 @@ function resolveMapUpdateForBookkeeping(
 
     if (isBlueprintMode(game)) {
         let mapUpdate = stripMovementFromMapUpdate(diff.mapUpdate);
-        mapUpdate = rejectUnknownDiscoverInBlueprintMode(game, mapUpdate);
-        const combined = [options?.playerTurns, narrative].filter(Boolean).join('\n');
-        if (combined.trim() && game.dnd.explorationMap) {
-            const witnessingSlots = slotsWitnessingThread(game, threadId);
-            const anchor = anchorLocationForWitnesses(game.dnd.explorationMap, witnessingSlots);
-            const inferred = inferDoorStatesFromText(combined, game.dnd.explorationMap, anchor);
-            if (inferred.length) {
-                mapUpdate = {
-                    ...(mapUpdate ?? {}),
-                    doorStates: [...(mapUpdate?.doorStates ?? []), ...inferred]
-                };
-            }
-        }
-        return mapUpdate;
+        return rejectUnknownDiscoverInBlueprintMode(game, mapUpdate);
     }
-
-    let mapUpdate: MapUpdate | undefined;
 
     if (validated?.status === 'accepted') {
-        mapUpdate = mergeValidatedMovementMapUpdate(validated, diff.mapUpdate);
-    } else if (validated?.status === 'rejected') {
-        mapUpdate = stripMovementFromMapUpdate(diff.mapUpdate);
-    } else {
-        mapUpdate = diff.mapUpdate;
-        if (options?.playerTurns?.trim() || narrative?.trim()) {
-            mapUpdate = stripMovementFromMapUpdate(mapUpdate);
-        }
+        return mergeValidatedMovementMapUpdate(validated, diff.mapUpdate);
     }
-
-    if (shouldRejectBookkeepingLevelTransition(options?.playerTurns, mapUpdate, validated)) {
-        mapUpdate = { ...mapUpdate, levelTransition: undefined };
+    if (validated?.status === 'rejected') {
+        return stripMovementFromMapUpdate(diff.mapUpdate);
     }
-
-    return mapUpdate;
+    return diff.mapUpdate;
 }
 
 function stripMovementFromMapUpdate(mapUpdate: MapUpdate | undefined): MapUpdate | undefined {
@@ -380,13 +322,6 @@ export function applyBookkeepingDiff(
             }
         }
 
-        if (options?.oocOnlyBeat) {
-            const oocText = [options?.playerTurns, options?.narrative].filter(Boolean).join('\n');
-            if (oocText.trim()) {
-                const anchor = anchorLocationForWitnesses(game.dnd.explorationMap, witnessingSlots);
-                applyInferredDoorStatesFromText(game, oocText, anchor, witnessingSlots);
-            }
-        }
     }
     if (scenario) {
         hydrateCampaignLevels(game, scenario);
@@ -395,14 +330,7 @@ export function applyBookkeepingDiff(
         }
     }
 
-    if (
-        diff.partyRegroup &&
-        shouldApplyBookkeepingPartyRegroup(
-            game,
-            options?.narrative ?? '',
-            options?.playerTurns ?? ''
-        )
-    ) {
+    if (shouldApplyPartyRegroupFromBookkeeping(diff, options?.beatPlan, game)) {
         applyPartyRegroup(game, now, 'The party regroups.');
     }
 

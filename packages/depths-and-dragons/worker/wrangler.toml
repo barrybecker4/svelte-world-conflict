@@ -13,6 +13,7 @@ WORKERS_AI_NARRATIVE_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast"
 # This 70B model is better, but more expensive
 # WORKERS_AI_NARRATIVE_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 WORKERS_AI_STRUCTURED_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast"
+# Optional in .dev.vars: DND_SKIP_BEAT_PLAN = "true"  # skip PlayerBeatPlan LLM (emergency dev only)
 WORKERS_AI_EMBED_MODEL = "@cf/baai/bge-m3"
 # Fairly small window 2048 would be better, but more expensive
 WORKERS_AI_NARRATIVE_MAX_TOKENS = "1024"

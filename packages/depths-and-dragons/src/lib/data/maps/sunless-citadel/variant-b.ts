@@ -507,6 +507,20 @@ export const SUNLESS_CITADEL_VARIANT_B: Record<string, LevelBlueprint> = {
                     "direction": "e"
                 },
                 {
+                    "from": "entry-chamber",
+                    "to": "armory",
+                    "doorOpen": true,
+                    "secret": false,
+                    "direction": "n"
+                },
+                {
+                    "from": "entry-chamber",
+                    "to": "descent-stairs",
+                    "doorOpen": true,
+                    "secret": false,
+                    "direction": "s"
+                },
+                {
                     "from": "trapped-corridor",
                     "to": "goblin-hall",
                     "doorOpen": false,

@@ -1,67 +1,17 @@
-import { z } from 'zod';
 import type { ChatMessage, GameRecord } from '../src/lib/game/types';
 import { MAX_ROLLS_PER_TURN } from '../src/lib/game/dice/dice';
-import type { RollPlan } from '../src/lib/game/dice/resolveRolls';
 import { selectEventsForPrompt } from '../src/lib/game/event/eventLogVisibility';
 import { formatChatMessageForLlm } from './formatChatForLlm';
 
-const ABILITY_KEYS = ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'] as const;
-
-const coerceNumber = z.union([z.number(), z.string()]).transform((v) => {
-    if (typeof v === 'number') return v;
-    const n = Number.parseInt(String(v).trim(), 10);
-    return Number.isFinite(n) ? n : 0;
-});
-
-const plannedRollSchema = z.object({
-    id: z.string(),
-    label: z.string(),
-    kind: z.enum(['attack', 'save', 'check', 'damage']),
-    sheetId: z.union([z.string(), z.number()]).transform(String).optional(),
-    ability: z
-        .string()
-        .optional()
-        .transform((s) => {
-            if (!s) return undefined;
-            const key = s.trim().toUpperCase();
-            return (ABILITY_KEYS as readonly string[]).includes(key)
-                ? (key as (typeof ABILITY_KEYS)[number])
-                : undefined;
-        }),
-    modifier: coerceNumber.optional(),
-    vsAc: coerceNumber.optional(),
-    dc: coerceNumber.optional(),
-    expression: z.string().optional(),
-    onlyIfRollId: z.string().optional()
-});
-
-export const rollPlanSchema = z.object({
-    rolls: z.array(plannedRollSchema).max(MAX_ROLLS_PER_TURN)
-});
+export {
+    parseRollPlan,
+    rollPlanParseFailureReason,
+    rollPlanSchema,
+    unwrapRollPlanRoot
+} from '../src/lib/game/dice/rollPlanSchema';
 
 export const ROLL_PLAN_SCHEMA_HINT = `Schema: { "rolls": [{ "id": "r1", "label": string, "kind": "attack"|"save"|"check"|"damage", "sheetId"?: string (PC slot, e.g. "0"), "ability"?: "STR"|"DEX"|"CON"|"INT"|"WIS"|"CHA", "modifier"?: number (NPC/enemy only), "vsAc"?: number, "dc"?: number, "expression"?: string (damage, e.g. "1d8+3"), "onlyIfRollId"?: string (damage after hit) }] }
 Rules: List every contested roll this beat only. Include PC attacks from player actions, enemy attacks (use modifier, no sheetId), saves, and damage tied to attacks via onlyIfRollId. Do not output d20 results. Max ${MAX_ROLLS_PER_TURN} rolls.`;
-
-function unwrapRollPlanRoot(raw: unknown): unknown {
-    if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) return raw;
-    const o = raw as Record<string, unknown>;
-    if (Array.isArray(o.rolls)) return raw;
-    for (const key of ['response', 'result', 'output', 'data', 'message', 'text', 'content'] as const) {
-        if (o[key] != null) return unwrapRollPlanRoot(o[key]);
-    }
-    return raw;
-}
-
-export function rollPlanParseFailureReason(raw: unknown): string {
-    const result = rollPlanSchema.safeParse(unwrapRollPlanRoot(raw));
-    if (result.success) return '';
-    return result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
-}
-
-export function parseRollPlan(raw: unknown): RollPlan | null {
-    const result = rollPlanSchema.safeParse(unwrapRollPlanRoot(raw));
-    return result.success ? result.data : null;
-}
 
 function formatSheetCombatSnapshot(game: GameRecord, presentSlots: number[]): string {
     const lines: string[] = [];

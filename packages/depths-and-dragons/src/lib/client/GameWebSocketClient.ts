@@ -1,4 +1,5 @@
 import { WebSocketClient } from 'multiplayer-framework/client';
+import type { MovementIntent } from '$lib/game/turn/playerBeatPlan';
 import type { DndGameState, DndOutgoingMessage, GameRecord } from '$lib/game/types';
 import { SESSION_WORKER_CONFIG } from '$lib/websocket-config';
 
@@ -7,8 +8,14 @@ export class GameWebSocketClient extends WebSocketClient<GameRecord, DndOutgoing
         super(SESSION_WORKER_CONFIG, playerId);
     }
 
-    sendChat(gameId: string, playerId: string, text: string, kind: 'speech' | 'action' | 'ooc' = 'speech'): void {
-        this.send({ type: 'chat', gameId, playerId, kind, text });
+    sendChat(
+        gameId: string,
+        playerId: string,
+        text: string,
+        kind: 'speech' | 'action' | 'ooc' = 'speech',
+        movementIntent?: MovementIntent
+    ): void {
+        this.send({ type: 'chat', gameId, playerId, kind, text, movementIntent });
     }
 
     requestPause(gameId: string, playerId: string): void {

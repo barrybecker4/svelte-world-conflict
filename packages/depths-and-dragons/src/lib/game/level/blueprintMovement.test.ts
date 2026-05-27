@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameRecord } from '../types';
 import {
     listBlueprintExits,
+    listBlueprintNavigationExits,
     movementBlockReason,
     resolveConnectedRoomInDirection,
     roomInDirectionByLayout
@@ -89,6 +90,77 @@ describe('blueprintMovement', () => {
         );
         expect(result.roomId).toBe('ravine-stairs');
         expect(result.blocked).toBeUndefined();
+    });
+
+    it('does not invent an east exit from twisted-grove when only west passages exist', () => {
+        const game = ravineGame();
+        const levelState = game.dnd.campaignLevels!.levelsById.ravine_approach!;
+        const grove = levelState.blueprint.rooms.find((r) => r.id === 'twisted-grove')!;
+        const road = levelState.blueprint.rooms.find((r) => r.id === 'old-road')!;
+        grove.x = -1;
+        road.x = 1;
+
+        const constraints = requireLevelConstraints('sunless-citadel');
+        const east = resolveConnectedRoomInDirection(
+            game,
+            levelState,
+            constraints,
+            'ravine_approach',
+            'twisted-grove',
+            'e'
+        );
+        expect(east.roomId).toBeUndefined();
+        expect(east.blocked).toBe('level_edge');
+
+        const exits = listBlueprintExits(
+            game,
+            levelState,
+            constraints,
+            'ravine_approach',
+            'twisted-grove'
+        );
+        expect(exits.some((e) => e.direction === 'e')).toBe(false);
+
+        const west = resolveConnectedRoomInDirection(
+            game,
+            levelState,
+            constraints,
+            'ravine_approach',
+            'twisted-grove',
+            'w'
+        );
+        expect(west.roomId).toBeDefined();
+        expect(['ravine-stairs', 'old-road']).toContain(west.roomId);
+    });
+
+    it('east from ravine-stairs uses constraint exit when layout x is mirrored', () => {
+        const game = ravineGame();
+        const levelState = game.dnd.campaignLevels!.levelsById.ravine_approach!;
+        const grove = levelState.blueprint.rooms.find((r) => r.id === 'twisted-grove')!;
+        const road = levelState.blueprint.rooms.find((r) => r.id === 'old-road')!;
+        grove.x = -1;
+        road.x = 1;
+
+        const constraints = requireLevelConstraints('sunless-citadel');
+        const east = resolveConnectedRoomInDirection(
+            game,
+            levelState,
+            constraints,
+            'ravine_approach',
+            'ravine-stairs',
+            'e'
+        );
+        expect(east.roomId).toBe('twisted-grove');
+
+        const exits = listBlueprintExits(
+            game,
+            levelState,
+            constraints,
+            'ravine_approach',
+            'ravine-stairs'
+        );
+        const eastExit = exits.find((e) => e.direction === 'e');
+        expect(eastExit?.roomId).toBe('twisted-grove');
     });
 
     it('allows west from ravine-stairs toward old-road', () => {
@@ -191,14 +263,16 @@ describe('blueprintMovement', () => {
         expect(traversing.blocked).toBeUndefined();
     });
 
-    it('does not treat east-west neighbors as north/south on citadel entry', () => {
+    it('places citadel entry neighbors on the expected layout axes', () => {
         const constraints = requireLevelConstraints('sunless-citadel');
         const blueprint = generateProceduralBlueprint(constraints, 'citadel_l1', 'layout-axis-test');
         const neighbors = blueprint.connections
             .filter((c) => c.from === 'entry-chamber' || c.to === 'entry-chamber')
             .map((c) => (c.from === 'entry-chamber' ? c.to : c.from));
-        expect(roomInDirectionByLayout(blueprint.rooms, 'entry-chamber', 'n', neighbors)).toBeUndefined();
-        expect(roomInDirectionByLayout(blueprint.rooms, 'entry-chamber', 's', neighbors)).toBeUndefined();
+        expect(roomInDirectionByLayout(blueprint.rooms, 'entry-chamber', 'n', neighbors)).toBe('armory');
+        expect(roomInDirectionByLayout(blueprint.rooms, 'entry-chamber', 's', neighbors)).toBe(
+            'descent-stairs'
+        );
         expect(roomInDirectionByLayout(blueprint.rooms, 'entry-chamber', 'w', neighbors)).toBe(
             'trapped-corridor'
         );
@@ -258,5 +332,37 @@ describe('blueprintMovement', () => {
             'ravine-stairs'
         );
         expect(exits.some((e) => e.roomId === 'collapsed-courtyard' && !e.blocked)).toBe(true);
+    });
+
+    it('lists every graph neighbor at old-road', () => {
+        const game = ravineGame();
+        const levelState = game.dnd.campaignLevels!.levelsById.ravine_approach!;
+        const constraints = requireLevelConstraints('sunless-citadel');
+        const exits = listBlueprintExits(
+            game,
+            levelState,
+            constraints,
+            'ravine_approach',
+            'old-road'
+        );
+        const roomIds = exits.map((e) => e.roomId);
+        expect(roomIds).toContain('twisted-grove');
+        expect(roomIds).toContain('ravine-stairs');
+    });
+
+    it('shows one west exit at twisted-grove toward the nearest neighbor', () => {
+        const game = ravineGame();
+        const levelState = game.dnd.campaignLevels!.levelsById.ravine_approach!;
+        const constraints = requireLevelConstraints('sunless-citadel');
+        const exits = listBlueprintNavigationExits(
+            game,
+            levelState,
+            constraints,
+            'ravine_approach',
+            'twisted-grove'
+        );
+        const west = exits.filter((e) => e.direction === 'w');
+        expect(west).toHaveLength(1);
+        expect(west[0]?.roomId).toBe('ravine-stairs');
     });
 });

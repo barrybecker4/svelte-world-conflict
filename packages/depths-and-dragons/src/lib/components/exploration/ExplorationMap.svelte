@@ -4,8 +4,11 @@
     import { computeTileBounds } from '$lib/game/map/explorationMapGrid';
     import {
         activeBlueprintLevelLabel,
+        exitButtonLabel,
         listLevelTransitionExits,
-        listRoomExitsForSlot
+        listRoomExitsForSlot,
+        type LevelTransitionExitView,
+        type RoomExitView
     } from '$lib/game/map/explorationMapFormat';
     import type { MapDirection } from '$lib/game/map/mapDirections';
     import { hitTestMapPointer } from '$lib/game/map/mapPointerHit';
@@ -39,8 +42,8 @@
     interface Props {
         game: GameRecord;
         playerSlot: number;
-        onExit?: (direction: MapDirection, label: string) => void;
-        onTransition?: (actionText: string, label: string) => void;
+        onExit?: (exit: RoomExitView) => void;
+        onTransition?: (transition: LevelTransitionExitView) => void;
     }
 
     let { game, playerSlot, onExit, onTransition }: Props = $props();
@@ -96,9 +99,9 @@
         const roomId = map?.positions[String(playerSlot)];
         return roomId ? listLevelTransitionExits(game, roomId) : [];
     });
-    function handleExitClick(exit: (typeof roomExits)[number]): void {
+    function handleExitClick(exit: RoomExitView): void {
         if (!exit.direction || exit.blocked || !onExit) return;
-        onExit(exit.direction, exit.label);
+        onExit(exit);
     }
 
     function resetViewport(): void {
@@ -327,7 +330,7 @@
                         type="button"
                         class="exit-btn rounded border border-amber-700/80 px-2 py-0.5 text-xs text-amber-100 hover:border-amber-500 hover:bg-amber-950/50"
                         title={transition.label}
-                        onclick={() => onTransition?.(transition.actionText, transition.toLabel)}
+                        onclick={() => onTransition?.(transition)}
                     >
                         {transition.actionText}
                     </button>
@@ -350,7 +353,9 @@
                                     : `${DIR_LABEL[exit.direction]} to ${exit.label}`}
                                 onclick={() => handleExitClick(exit)}
                             >
-                                {DIR_LABEL[exit.direction]}{exit.blocked ? ' (blocked)' : ''}
+                                {exitButtonLabel(exit, roomExits)}{exit.blocked
+                                    ? ' (blocked)'
+                                    : ''}
                             </button>
                         {/if}
                     {/each}

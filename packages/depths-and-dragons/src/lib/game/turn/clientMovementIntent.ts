@@ -1,0 +1,35 @@
+import type { ChatMessage } from '../types';
+import { movementIntentSchema, type MovementIntent } from './playerBeatPlan';
+
+export function parseClientMovementIntent(raw: unknown): MovementIntent | undefined {
+    const parsed = movementIntentSchema.safeParse(raw);
+    if (!parsed.success) return undefined;
+    const intent = parsed.data;
+    if (intent.steps?.length || intent.destinationRoomId || intent.levelTransition) {
+        return intent;
+    }
+    return undefined;
+}
+
+/** First structured movement intent attached to the player batch (map UI). */
+export function movementIntentFromBatch(playerMessages: ChatMessage[]): MovementIntent | undefined {
+    for (const message of playerMessages) {
+        if (!message.movementIntent) continue;
+        const intent = parseClientMovementIntent(message.movementIntent);
+        if (intent) return intent;
+    }
+    return undefined;
+}
+
+export function formatClientMovementIntentsForPrompt(messages: ChatMessage[]): string | undefined {
+    const lines: string[] = [];
+    for (const message of messages) {
+        const intent = message.movementIntent
+            ? parseClientMovementIntent(message.movementIntent)
+            : undefined;
+        if (!intent) continue;
+        lines.push(`- slot ${String(message.authorSlot)}: ${JSON.stringify(intent)}`);
+    }
+    if (lines.length === 0) return undefined;
+    return lines.join('\n');
+}

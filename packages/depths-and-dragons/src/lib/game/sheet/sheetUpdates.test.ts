@@ -9,7 +9,7 @@ import {
 } from '../level/levelState';
 import { resolvePlayerMovement } from '../level/resolvePlayerMovement';
 import { createUnifiedPartyLayout } from '../party/partyLayout';
-import { applyImplicitPartyFromPlayerBatch } from '../party/applyImplicitParty';
+import { applyPartyLayoutFromPlan } from '../turn/applyPlayerBeatPlan';
 import { createExplorationMap } from '../map/explorationMap';
 
 function validatedMovementForAction(game: GameRecord, actionText: string) {
@@ -131,16 +131,31 @@ describe('applyBookkeepingDiff sheet deltas', () => {
             name: 'Withers'
         };
         game.dnd.party = createUnifiedPartyLayout([0, 1]);
-        applyImplicitPartyFromPlayerBatch(game, [
+        applyPartyLayoutFromPlan(
+            game,
             {
-                id: 'a',
-                t: 1,
-                authorSlot: 0,
-                kind: 'action',
-                text: 'Barry goes east while Withers goes west',
-                threadId: 'main'
-            }
-        ]);
+                movement: { status: 'none' },
+                rolls: [],
+                partyLayout: {
+                    split: {
+                        groups: [
+                            { sheetIds: ['0'], actionText: 'Barry goes east' },
+                            { sheetIds: ['1'], actionText: 'Withers goes west' }
+                        ]
+                    }
+                }
+            },
+            [
+                {
+                    id: 'a',
+                    t: 1,
+                    authorSlot: 0,
+                    kind: 'action',
+                    text: 'Barry goes east while Withers goes west',
+                    threadId: 'main'
+                }
+            ]
+        );
         expect(game.dnd.party!.groups).toHaveLength(2);
 
         const diff = parseBookkeepingDiff({
@@ -150,7 +165,12 @@ describe('applyBookkeepingDiff sheet deltas', () => {
         });
         applyBookkeepingDiff(game, diff!, Date.now(), 'main', {
             narrative: 'Barry and Withers meet back at the fork and wait together.',
-            playerTurns: 'We regroup at the fork.'
+            playerTurns: 'We regroup at the fork.',
+            beatPlan: {
+                movement: { status: 'none' },
+                rolls: [],
+                partyLayout: { regroup: true }
+            }
         });
         expect(game.dnd.party!.groups).toHaveLength(1);
         expect(game.dnd.chatTail.some((m) => m.text === 'The party regroups.')).toBe(true);
@@ -300,7 +320,7 @@ describe('applyBookkeepingDiff blueprint mode', () => {
         expect(game.dnd.explorationMap?.positions['0']).toBe('ravine-stairs');
     });
 
-    it('opens south tunnel from OOC prose in blueprint mode', () => {
+    it('opens south tunnel from bookkeeping doorStates in blueprint mode', () => {
         const game = minimalGame();
         game.dnd.scenarioId = 'crypt-of-the-ember-king';
         game.dnd.campaignLevels = undefined;
@@ -315,13 +335,18 @@ describe('applyBookkeepingDiff blueprint mode', () => {
         projectActiveBlueprintMap(game, [0], { '0': 'sealed-doors' });
         applyBookkeepingDiff(
             game,
-            parseBookkeepingDiff({ deltas: [], events: [] })!,
+            parseBookkeepingDiff({
+                deltas: [],
+                events: [],
+                mapUpdate: {
+                    doorStates: [{ from: 'sealed-doors', to: 'guardian-hall', open: true }]
+                }
+            })!,
             Date.now(),
             'main',
             {
                 narrative: 'A narrow tunnel leads south from the sealed doors.',
-                playerTurns: '[Bar] OOC: Is there a tunnel south?',
-                oocOnlyBeat: true
+                playerTurns: '[Bar] OOC: Is there a tunnel south?'
             }
         );
         const southConn = game.dnd.explorationMap!.connections.find(
@@ -332,7 +357,7 @@ describe('applyBookkeepingDiff blueprint mode', () => {
         expect(southConn?.doorOpen).toBe(true);
     });
 
-    it('opens west door from DM narrative when bookkeeping omits doorStates', () => {
+    it('opens west door from bookkeeping doorStates', () => {
         const game = minimalGame();
         const scenario = {
             id: 'sunless-citadel',
@@ -345,7 +370,13 @@ describe('applyBookkeepingDiff blueprint mode', () => {
         projectActiveBlueprintMap(game, [0], { '0': 'entry-chamber' });
         applyBookkeepingDiff(
             game,
-            parseBookkeepingDiff({ deltas: [], events: [] })!,
+            parseBookkeepingDiff({
+                deltas: [],
+                events: [],
+                mapUpdate: {
+                    doorStates: [{ from: 'entry-chamber', to: 'trapped-corridor', open: true }]
+                }
+            })!,
             Date.now(),
             'main',
             {

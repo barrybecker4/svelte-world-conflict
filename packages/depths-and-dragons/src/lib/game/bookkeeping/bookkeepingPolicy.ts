@@ -1,0 +1,197 @@
+import type { BookkeepingDiff, SheetDelta } from './bookkeeping';
+import { filterBookkeepingXp } from './filterBookkeepingXp';
+import { isValidObjectiveId } from '../scenario/objectiveProgress';
+import { resolveSheetKey } from '../sheet/sheetKeys';
+import { normalizeSpellSlots, slotLevelKey } from '../spell/spellSlots';
+import { getScenarioById } from '../scenario/scenarios';
+import type { GameRecord, Scenario } from '../types';
+import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
+import { isBlueprintMode } from '../level/levelState';
+
+const GARBAGE_CUSTOM_OBJECTIVE = /^(?:objective|quest|goal|mission|task)s?$/i;
+
+export interface EnforceBookkeepingPolicyOptions {
+    oocOnlyBeat?: boolean;
+}
+
+export interface BookkeepingPolicyStats {
+    strippedSpellSlotUses: number;
+    strippedPartyRegroup: boolean;
+    strippedBlueprintMovement: boolean;
+    sanitizedObjective: boolean;
+}
+
+function stripMovementFieldsFromMapUpdate(
+    mapUpdate: BookkeepingDiff['mapUpdate']
+): BookkeepingDiff['mapUpdate'] {
+    if (!mapUpdate) return undefined;
+    return {
+        ...mapUpdate,
+        move: undefined,
+        reveal: undefined,
+        discover: undefined,
+        levelTransition: undefined
+    };
+}
+
+function beatPlanAuthorizesSpellSlot(
+    beatPlan: PlayerBeatPlan,
+    sheetId: string,
+    slotLevel: number | undefined
+): boolean {
+    const casts = beatPlan.spellCasts ?? [];
+    if (casts.length === 0) return false;
+    return casts.some((c) => {
+        if (c.sheetId !== sheetId) return false;
+        if (slotLevel === undefined) return true;
+        return c.spellLevel === slotLevel;
+    });
+}
+
+function stripUnauthorizedSpellSlotUses(
+    diff: BookkeepingDiff,
+    sheets: Record<string, import('../types').CharacterSheet>,
+    beatPlan: PlayerBeatPlan
+): { diff: BookkeepingDiff; stripped: number } {
+    let stripped = 0;
+    const deltas: SheetDelta[] = diff.deltas.map((delta) => {
+        if (!delta.spellSlotUse) return delta;
+        if (delta.longRest) return delta;
+
+        const key = resolveSheetKey(sheets, delta.sheetId);
+        const sheet = key ? sheets[key] : undefined;
+        const level = delta.spellSlotUse.level;
+
+        if (beatPlanAuthorizesSpellSlot(beatPlan, String(delta.sheetId), level)) {
+            if (sheet) {
+                const entry =
+                    normalizeSpellSlots(sheet.spellSlots).byLevel[slotLevelKey(level)];
+                if (!entry || entry.max <= 0 || entry.used >= entry.max) {
+                    stripped += 1;
+                    const { spellSlotUse: _removed, ...rest } = delta;
+                    return rest as SheetDelta;
+                }
+            }
+            return delta;
+        }
+
+        stripped += 1;
+        const { spellSlotUse: _removed, ...rest } = delta;
+        return rest as SheetDelta;
+    });
+    return {
+        diff: stripped > 0 ? { ...diff, deltas } : diff,
+        stripped
+    };
+}
+
+function sanitizeObjectiveUpdate(
+    diff: BookkeepingDiff,
+    scenario: Scenario | undefined
+): BookkeepingDiff {
+    const update = diff.objectiveUpdate;
+    if (!update || !scenario) return diff;
+
+    let changed = false;
+    const next = { ...update };
+
+    if (update.objectiveReveal && !isValidObjectiveId(scenario, update.objectiveReveal)) {
+        next.objectiveReveal = undefined;
+        changed = true;
+    }
+
+    const revealIds = (update.objectiveRevealIds ?? []).filter((id) =>
+        isValidObjectiveId(scenario, id)
+    );
+    if (revealIds.length !== (update.objectiveRevealIds ?? []).length) {
+        next.objectiveRevealIds = revealIds.length > 0 ? revealIds : undefined;
+        changed = true;
+    }
+
+    const customs = (update.customObjectivesAdd ?? []).filter(
+        (entry) => !GARBAGE_CUSTOM_OBJECTIVE.test(entry.title.trim())
+    );
+    if (customs.length !== (update.customObjectivesAdd ?? []).length) {
+        next.customObjectivesAdd = customs.length > 0 ? customs : undefined;
+        changed = true;
+    }
+
+    if (!changed) return diff;
+    const hasContent =
+        next.objectiveReveal ||
+        (next.objectiveRevealIds?.length ?? 0) > 0 ||
+        (next.customObjectivesAdd?.length ?? 0) > 0 ||
+        next.primaryComplete ||
+        next.subquestComplete ||
+        next.scenarioFailed;
+    return {
+        ...diff,
+        objectiveUpdate: hasContent ? next : undefined
+    };
+}
+
+function stripPartyRegroupUnlessAuthorized(
+    diff: BookkeepingDiff,
+    beatPlan: PlayerBeatPlan
+): { diff: BookkeepingDiff; stripped: boolean } {
+    if (!diff.partyRegroup) return { diff, stripped: false };
+    if (beatPlan.partyLayout?.regroup) return { diff, stripped: false };
+    const { partyRegroup: _removed, ...rest } = diff;
+    return { diff: rest, stripped: true };
+}
+
+function stripBlueprintMovementFields(
+    diff: BookkeepingDiff,
+    game: GameRecord
+): { diff: BookkeepingDiff; stripped: boolean } {
+    if (!isBlueprintMode(game) || !diff.mapUpdate) return { diff, stripped: false };
+    const mu = diff.mapUpdate;
+    const hadMovement =
+        (mu.move?.length ?? 0) > 0 ||
+        (mu.discover?.length ?? 0) > 0 ||
+        (mu.reveal?.length ?? 0) > 0 ||
+        mu.levelTransition !== undefined;
+    if (!hadMovement) return { diff, stripped: false };
+    return {
+        diff: { ...diff, mapUpdate: stripMovementFieldsFromMapUpdate(mu) },
+        stripped: true
+    };
+}
+
+/** Validate and normalize bookkeeping JSON; no narrative regex repair. */
+export function enforceBookkeepingPolicy(
+    diff: BookkeepingDiff,
+    game: GameRecord,
+    beatPlan: PlayerBeatPlan,
+    options: EnforceBookkeepingPolicyOptions = {}
+): { diff: BookkeepingDiff; stats: BookkeepingPolicyStats } {
+    const scenario = getScenarioById(game.dnd.scenarioId);
+
+    let next = diff;
+    const stats: BookkeepingPolicyStats = {
+        strippedSpellSlotUses: 0,
+        strippedPartyRegroup: false,
+        strippedBlueprintMovement: false,
+        sanitizedObjective: false
+    };
+
+    const spell = stripUnauthorizedSpellSlotUses(next, game.dnd.sheets, beatPlan);
+    next = spell.diff;
+    stats.strippedSpellSlotUses = spell.stripped;
+
+    const regroup = stripPartyRegroupUnlessAuthorized(next, beatPlan);
+    next = regroup.diff;
+    stats.strippedPartyRegroup = regroup.stripped;
+
+    const blueprint = stripBlueprintMovementFields(next, game);
+    next = blueprint.diff;
+    stats.strippedBlueprintMovement = blueprint.stripped;
+
+    const beforeObjective = JSON.stringify(next.objectiveUpdate);
+    next = sanitizeObjectiveUpdate(next, scenario);
+    stats.sanitizedObjective = JSON.stringify(next.objectiveUpdate) !== beforeObjective;
+
+    next = filterBookkeepingXp(next, { oocOnlyBeat: options.oocOnlyBeat });
+
+    return { diff: next, stats };
+}
