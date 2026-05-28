@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { deserializeMacroState } from '../gameStateDeserializerMacro';
+import { getResolvedPolicyOutcome } from '../../policy/policyOutcomeLedger';
 import { TECH_CATEGORIES } from '../../techTree/techTree';
 
 function minimalMacro(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -41,6 +42,29 @@ describe('deserializeMacroState', () => {
         });
         const result = deserializeMacroState(raw as any);
         expect(result.resolvedPolicyQuestionIds?.has('historic_q')).toBe(true);
+    });
+
+    it('migrates btc_self_custody_tax_regime to wealth_taxes', () => {
+        const raw = minimalMacro({
+            policyDecisions: {
+                btc_self_custody_tax_regime: {
+                    questionId: 'btc_self_custody_tax_regime',
+                    outcome: 'yes',
+                    effectiveProbability: 0.5,
+                    resolvedAt: '2030-01-01T00:00:00.000Z',
+                    votes: {}
+                }
+            },
+            policyOutcomeLedger: { btc_self_custody_tax_regime: 'yes' },
+            resolvedPolicyQuestionIds: ['btc_self_custody_tax_regime']
+        });
+        const result = deserializeMacroState(raw as any);
+        expect(result.policyDecisions.has('btc_self_custody_tax_regime')).toBe(false);
+        expect(result.policyDecisions.get('wealth_taxes')?.outcome).toBe('yes');
+        expect(result.policyDecisions.get('wealth_taxes')?.questionId).toBe('wealth_taxes');
+        expect(getResolvedPolicyOutcome(result, 'wealth_taxes')).toBe('yes');
+        expect(result.resolvedPolicyQuestionIds?.has('wealth_taxes')).toBe(true);
+        expect(result.resolvedPolicyQuestionIds?.has('btc_self_custody_tax_regime')).toBe(false);
     });
 
     it('preserves achievedMilestoneDates and strips legacy effectiveUnlockYears', () => {
