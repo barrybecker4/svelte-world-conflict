@@ -1,16 +1,11 @@
-/** @type {import('@sveltejs/vite-plugin-svelte').Options} */
+/** @type {import('@sveltejs/kit').Config} */
 const config = {
     compilerOptions: {
         runes: true
     },
     vitePlugin: {
-        // Storybook ships Svelte 4 internals in node_modules; app components use runes.
-        dynamicCompileOptions({ filename }) {
-            if (filename.includes('node_modules')) {
-                return { runes: false };
-            }
-            return { runes: true };
-        }
+        // Avoid prebundling @storybook/svelte with wrong compile options (breaks PreviewRender).
+        prebundleSvelteLibraries: false
     }
 };
 

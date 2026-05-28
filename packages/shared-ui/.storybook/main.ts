@@ -1,24 +1,51 @@
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
+import type { Plugin } from "vite";
 import type { StorybookConfig } from '@storybook/svelte-vite';
+
+const storybookDir = dirname(fileURLToPath(import.meta.url));
+const svelteConfigFile = resolve(storybookDir, '../svelte.config.js');
+
+/** Storybook's PreviewRender uses Svelte 5 runes; legacy compile causes "Cannot access 'props' before initialization". */
+function forceStorybookSvelteRunes(): Plugin {
+    return {
+        name: 'storybook-force-svelte-runes',
+        configResolved(resolved) {
+            for (const plugin of resolved.plugins) {
+                if (!plugin || typeof plugin !== 'object' || plugin.name !== 'vite-plugin-svelte') {
+                    continue;
+                }
+                const api = plugin.api as { options?: Record<string, unknown> } | undefined;
+                if (!api?.options) {
+                    continue;
+                }
+                api.options.configFile = svelteConfigFile;
+                api.options.prebundleSvelteLibraries = false;
+                api.options.compilerOptions = {
+                    ...(api.options.compilerOptions as Record<string, unknown>),
+                    runes: true
+                };
+                api.options.dynamicCompileOptions = () => ({ runes: true });
+            }
+        }
+    };
+}
 
 const config: StorybookConfig = {
     stories: ['../src/**/*.stories.@(js|jsx|ts|tsx|svelte)'],
-    addons: ['@storybook/addon-essentials', '@storybook/addon-interactions', '@storybook/addon-links'],
+    addons: [getAbsolutePath("@storybook/addon-links"), getAbsolutePath("@storybook/addon-docs")],
+
     framework: {
-        name: '@storybook/svelte-vite',
+        name: getAbsolutePath("@storybook/svelte-vite"),
         options: {}
-    },
-    docs: {
-        autodocs: 'tag'
     },
 
     async viteFinal(config) {
-        // Ensure proper module resolution in monorepo
         config.resolve = {
             ...config.resolve,
             dedupe: ['svelte']
         };
 
-        // Allow file system access for monorepo
         config.server = {
             ...config.server,
             fs: {
@@ -27,58 +54,13 @@ const config: StorybookConfig = {
             }
         };
 
-        // Fix for Vite 6 compatibility with Storybook virtual modules and HMR
-        // Exclude Storybook's builder from optimization to prevent import analysis errors
+        // Compile Storybook's Svelte 5 renderer on demand (not via optimizeDeps prebundle).
         config.optimizeDeps = {
             ...config.optimizeDeps,
-            exclude: ['@storybook/builder-vite']
+            exclude: [...(config.optimizeDeps?.exclude ?? []), '@storybook/svelte']
         };
 
-        // Configure build to handle virtual modules in HMR
-        // This helps Vite properly process Storybook's virtual module paths
-        config.build = {
-            ...config.build,
-            commonjsOptions: {
-                ...config.build?.commonjsOptions,
-                include: [/node_modules/]
-            }
-        };
-
-        const existingPlugins = config.plugins || [];
-
-        // Find the index of the first Storybook plugin to insert our fix before it
-        const storybookPluginIndex = existingPlugins.findIndex(
-            (p: any) => p?.name?.includes('storybook') || (p?.name?.includes('vite:') && !p?.name?.includes('svelte'))
-        );
-
-        const virtualModuleFixPlugin = {
-            name: 'storybook-virtual-module-fix',
-            enforce: 'pre' as const,
-            resolveId(id: string) {
-                // Handle Storybook's virtual module paths that Vite 6's import analysis doesn't recognize
-                // These are used in HMR code (import.meta.hot.accept('/virtual:/@storybook/builder-vite/storybook-stories.js'))
-                // Vite 6's import analysis tries to statically resolve these string literals
-                // By returning the id, we mark it as resolved for import analysis, but don't provide a load function
-                // so Storybook's own plugins can handle the actual module loading
-                if (id.startsWith('/virtual:/@storybook/builder-vite/')) {
-                    // Return the id to mark it as resolved - this prevents the import analysis warning
-                    // Storybook's plugins will handle the actual loading
-                    return id;
-                }
-                return null;
-            }
-            // Intentionally no load function - let Storybook's plugins handle the actual module loading
-        };
-
-        if (storybookPluginIndex >= 0) {
-            config.plugins = [
-                ...existingPlugins.slice(0, storybookPluginIndex),
-                virtualModuleFixPlugin,
-                ...existingPlugins.slice(storybookPluginIndex)
-            ];
-        } else {
-            config.plugins = [virtualModuleFixPlugin, ...existingPlugins];
-        }
+        config.plugins = [...(config.plugins ?? []), forceStorybookSvelteRunes()];
 
         return config;
     },
@@ -89,3 +71,7 @@ const config: StorybookConfig = {
 };
 
 export default config;
+
+function getAbsolutePath(value: string): any {
+    return dirname(fileURLToPath(import.meta.resolve(`${value}/package.json`)));
+}
