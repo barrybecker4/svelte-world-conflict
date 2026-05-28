@@ -95,7 +95,16 @@ describe('quantum tic-tac-toe logic', () => {
         it('throws when a move id appears on fewer than two cells', () => {
             const cells = freshCells();
             cells[0].spooky.push({ player: 'X', moveId: 9 });
-            expect(() => activeMoveEndpoints(cells)).toThrow(/Invalid spooky move 9/);
+            cells[1].spooky.push({ player: 'X', moveId: 9 });
+            cells[2].spooky.push({ player: 'X', moveId: 9 });
+            expect(() => activeMoveEndpoints(cells)).toThrow(/expected 2 cells, got 3/);
+        });
+
+        it('accepts a move pinned to one cell after its locked partner was cleared', () => {
+            const cells = freshCells();
+            cells[8].classical = { player: 'X', moveId: 3 };
+            cells[6].spooky.push({ player: 'O', moveId: 2 });
+            expect(activeMoveEndpoints(cells).get(2)).toEqual([6, 6]);
         });
 
         it('throws when a move id appears on more than two cells', () => {
@@ -215,6 +224,13 @@ describe('quantum tic-tac-toe logic', () => {
             expect(() => applySpookyMove(createInitialState('x'), 4, 4)).toThrow(/Invalid cells/);
         });
 
+        it('rejects duplicate linked pair on the same two squares for the same player', () => {
+            let s = createInitialState('dupe-pair');
+            s = applySpookyMove(s, 0, 8); // X
+            s = applySpookyMove(s, 1, 7); // O
+            expect(() => applySpookyMove(s, 0, 8)).toThrow(/duplicate linked pair/i); // X repeats same pair
+        });
+
         it('rejects placement when not in playing phase', () => {
             let s = createInitialState('x');
             s = applySpookyMove(s, 0, 8);
@@ -298,13 +314,13 @@ describe('quantum tic-tac-toe logic', () => {
 
         it('drops older stacked parallels on the last open pair so collapse stays a 2-edge cycle', () => {
             const cells = lockAllButSixSeven();
-            cells[6].spooky.push({ player: 'X', moveId: 1 }, { player: 'O', moveId: 2 });
-            cells[7].spooky.push({ player: 'X', moveId: 1 }, { player: 'O', moveId: 2 });
+            cells[6].spooky.push({ player: 'X', moveId: 1 }, { player: 'X', moveId: 2 });
+            cells[7].spooky.push({ player: 'X', moveId: 1 }, { player: 'X', moveId: 2 });
             const s0: QuantumTTTState = {
                 gameId: 't',
                 cells,
                 nextMoveId: 3,
-                currentPlayer: 0,
+                currentPlayer: 1,
                 phase: 'playing',
                 winner: null,
                 outcomeDetail: null
@@ -324,16 +340,15 @@ describe('quantum tic-tac-toe logic', () => {
                 cells[i].classical = { player: i % 2 === 0 ? 'X' : 'O', moveId: mid++ };
             }
             for (let m = 1; m <= 8; m++) {
-                const pl: 'X' | 'O' = m % 2 === 1 ? 'X' : 'O';
-                cells[3].spooky.push({ player: pl, moveId: m });
-                cells[7].spooky.push({ player: pl, moveId: m });
+                cells[3].spooky.push({ player: 'X', moveId: m });
+                cells[7].spooky.push({ player: 'X', moveId: m });
             }
             cells[8].classical = { player: 'X', moveId: mid };
             const s0: QuantumTTTState = {
                 gameId: 'triple-open-stack',
                 cells,
                 nextMoveId: 9,
-                currentPlayer: 0,
+                currentPlayer: 1,
                 phase: 'playing',
                 winner: null,
                 outcomeDetail: null
@@ -557,7 +572,7 @@ describe('quantum tic-tac-toe logic', () => {
             expect(res!.cells.every(c => c.spooky.length === 0)).toBe(true);
         });
 
-        it('an incomplete restrict set leaves unresolved spookies whose ids are outside the set', () => {
+        it('an incomplete restrict set leaves disconnected spookies outside the set', () => {
             let s = createInitialState('test');
             s = applySpookyMove(s, 0, 8);
             s = applySpookyMove(s, 0, 4);
@@ -565,7 +580,7 @@ describe('quantum tic-tac-toe logic', () => {
             s = applySpookyMove(s, 8, 4);
             const res = propagateFullCollapse(s.cells, 1, 0, new Set([1, 2]));
             expect(res).not.toBeNull();
-            expect(res!.cells.some(c => c.spooky.some(x => x.moveId === 4))).toBe(true);
+            expect(res!.cells.some(c => c.spooky.some(x => x.moveId === 3))).toBe(true);
         });
     });
 
@@ -635,28 +650,24 @@ describe('quantum tic-tac-toe logic', () => {
     });
 
     describe('regression: parallel spookies on same cell pair inside collapse component', () => {
-        it('loop collapse resolves only the cycle; parallel (2,5) marks 7 and 8 stay spooky', () => {
+        it('cascade locks a hanging mark when loop collapse blocks its other endpoint', () => {
             const cells = freshCells();
-            cells[0].classical = { player: 'O', moveId: 2 };
-            cells[1].classical = { player: 'O', moveId: 4 };
-            cells[3].classical = { player: 'X', moveId: 3 };
-            cells[4].classical = { player: 'X', moveId: 1 };
-            cells[2].spooky.push(
-                { player: 'X', moveId: 5 },
-                { player: 'O', moveId: 6 },
-                { player: 'X', moveId: 7 },
-                { player: 'O', moveId: 8 }
-            );
-            cells[5].spooky.push({ player: 'X', moveId: 7 }, { player: 'O', moveId: 8 });
+            cells[2].spooky.push({ player: 'X', moveId: 5 }, { player: 'O', moveId: 6 });
             cells[6].spooky.push({ player: 'X', moveId: 5 }, { player: 'X', moveId: 9 });
             cells[7].spooky.push({ player: 'O', moveId: 6 }, { player: 'X', moveId: 9 });
+            cells[1].spooky.push({ player: 'X', moveId: 10 });
+            cells[8].classical = { player: 'X', moveId: 99 };
+            cells[8].spooky.push({ player: 'X', moveId: 10 });
             const cycle = new Set([5, 6, 9]);
-            const r = propagateFullCollapse(cells, 5, 2, cycle)!;
-            const spookyLeft = r.cells.flatMap(c => c.spooky.map(s => s.moveId));
-            expect(new Set(spookyLeft)).toEqual(new Set([7, 8]));
+            const r = propagateFullCollapse(cells, 5, 6, cycle)!;
+            expect(r.cells[8].spooky).toEqual([]);
+            expect(r.cells[1].classical).toEqual({ player: 'X', moveId: 10 });
+            expect(r.cells.every(c => c.classical === null || c.spooky.every(s => s.moveId === c.classical!.moveId))).toBe(
+                true
+            );
         });
 
-        it('closing 6-7 with X9 does not throw when moves 7 and 8 share (2,5)', () => {
+        it('loop close is illegal when parallel marks on the same pair cannot both cascade', () => {
             const cells = freshCells();
             cells[0].classical = { player: 'O', moveId: 2 };
             cells[1].classical = { player: 'O', moveId: 4 };
@@ -680,7 +691,7 @@ describe('quantum tic-tac-toe logic', () => {
                 winner: null,
                 outcomeDetail: null
             };
-            expect(() => applySpookyMove(s, 6, 7)).not.toThrow();
+            expect(() => applySpookyMove(s, 6, 7)).toThrow(IllegalSpookyMoveError);
         });
     });
 
@@ -770,12 +781,14 @@ describe('quantum tic-tac-toe logic', () => {
         it('applySpookyMove rejects a corrupted spooky graph (orphan half-edge)', () => {
             const cells = freshCells();
             cells[0].spooky.push({ player: 'X', moveId: 1 });
+            cells[1].spooky.push({ player: 'X', moveId: 1 });
+            cells[2].spooky.push({ player: 'X', moveId: 1 });
             const s: QuantumTTTState = {
                 ...createInitialState('bad-graph'),
                 cells,
                 nextMoveId: 2
             };
-            expect(() => applySpookyMove(s, 2, 3)).toThrow(/expected 2 cells, got 1/);
+            expect(() => applySpookyMove(s, 2, 3)).toThrow(/expected 2 cells, got 3/);
         });
 
         it('propagateFullCollapse returns null when restricted cycle hits double-blocked edge', () => {
@@ -806,13 +819,13 @@ describe('quantum tic-tac-toe logic', () => {
             for (const { i, mark, mid } of locks) {
                 cells[i].classical = { player: mark, moveId: mid };
             }
-            cells[6].spooky.push({ player: 'X', moveId: 1 }, { player: 'O', moveId: 2 });
-            cells[7].spooky.push({ player: 'X', moveId: 1 }, { player: 'O', moveId: 2 });
+            cells[6].spooky.push({ player: 'X', moveId: 1 }, { player: 'X', moveId: 2 });
+            cells[7].spooky.push({ player: 'X', moveId: 1 }, { player: 'X', moveId: 2 });
             const s0: QuantumTTTState = {
                 gameId: 'parallel-strip',
                 cells,
                 nextMoveId: 3,
-                currentPlayer: 0,
+                currentPlayer: 1,
                 phase: 'playing',
                 winner: null,
                 outcomeDetail: null
@@ -835,7 +848,7 @@ describe('quantum tic-tac-toe logic', () => {
             }
         });
 
-        it('detour cycle using parallel pair edges produces collapse_choice (move 6 closes 0–8 loop)', () => {
+        it('detour cycle using parallel pair edges is detected via alternate path (move 6 closes 0–8 loop)', () => {
             const cells = freshCells();
             cells[0].spooky.push({ player: 'X', moveId: 1 });
             cells[8].spooky.push({ player: 'X', moveId: 1 });
@@ -845,19 +858,27 @@ describe('quantum tic-tac-toe logic', () => {
             cells[4].spooky.push({ player: 'O', moveId: 2 });
             cells[4].spooky.push({ player: 'O', moveId: 3 });
             cells[8].spooky.push({ player: 'O', moveId: 3 });
-            const s: QuantumTTTState = {
-                gameId: 'detour',
-                cells,
-                nextMoveId: 6,
-                currentPlayer: 1,
-                phase: 'playing',
-                winner: null,
-                outcomeDetail: null
-            };
-            const s1 = applySpookyMove(s, 0, 8);
-            expect(s1.phase).toBe('collapse_choice');
-            expect(new Set(collapseCycleMoveIds(s1)!)).toEqual(new Set([2, 3, 6]));
-            expect(s1.collapseOptions).toHaveLength(2);
+            const before = activeMoveEndpoints(cells);
+            const cycle = findCycleClosingNewEdge(before, 6, 0, 8);
+            expect(cycle).not.toBeNull();
+            expect(new Set(cycle!.cycleMoveIds)).toEqual(new Set([2, 3, 6]));
+        });
+
+        it('collapse previews never leave foreign spooks on locked squares', () => {
+            const cells = freshCells();
+            cells[2].spooky.push({ player: 'X', moveId: 5 }, { player: 'O', moveId: 6 });
+            cells[6].spooky.push({ player: 'X', moveId: 5 }, { player: 'X', moveId: 9 });
+            cells[7].spooky.push({ player: 'O', moveId: 6 }, { player: 'X', moveId: 9 });
+            cells[1].spooky.push({ player: 'X', moveId: 10 });
+            cells[8].classical = { player: 'X', moveId: 99 };
+            cells[8].spooky.push({ player: 'X', moveId: 10 });
+            const cycle = new Set([5, 6, 9]);
+            const r = propagateFullCollapse(cells, 5, 6, cycle)!;
+            expect(r.cells[8].spooky).toEqual([]);
+            expect(r.cells[1].classical).toEqual({ player: 'X', moveId: 10 });
+            expect(r.cells.every(c => c.classical === null || c.spooky.every(s => s.moveId === c.classical!.moveId))).toBe(
+                true
+            );
         });
     });
 

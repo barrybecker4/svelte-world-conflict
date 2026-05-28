@@ -20,6 +20,66 @@ function resolveMove(
     return true;
 }
 
+/** Locked squares may only show their own mark (Goff); other spooks occupy the paired square only. */
+function stripForeignSpookyFromLockedCells(work: CellState[]): void {
+    for (const c of work) {
+        if (c.classical === null) continue;
+        const lockedId = c.classical.moveId;
+        c.spooky = c.spooky.filter(s => s.moveId === lockedId);
+    }
+}
+
+/**
+ * When a spooky move cannot occupy one endpoint (locked by another classical mark), force it
+ * classical on the other endpoint; repeat until fixpoint (Goff hanging-chain collapse).
+ */
+function cascadeHangingEntanglements(
+    work: CellState[],
+    movePlayers: Map<number, PlayerMark>,
+    resolved: Set<number>
+): boolean {
+    let guard = 0;
+    while (guard++ < 200) {
+        let progressed = false;
+        let endpoints: Map<number, [number, number]>;
+        try {
+            endpoints = activeMoveEndpoints(work);
+        } catch {
+            return false;
+        }
+        for (const [moveId, [a, b]] of endpoints) {
+            if (resolved.has(moveId)) continue;
+            if (!movePlayers.has(moveId)) {
+                movePlayers.set(moveId, playerForMoveId(work, moveId));
+            }
+            const player = movePlayers.get(moveId)!;
+            const blockedA = cellBlocksMove(work, a, moveId);
+            const blockedB = cellBlocksMove(work, b, moveId);
+
+            if (a === b) {
+                if (blockedA) return false;
+                if (!resolveMove(work, endpoints, moveId, a, player)) return false;
+                resolved.add(moveId);
+                progressed = true;
+                continue;
+            }
+            if (blockedA && blockedB) return false;
+            if (!blockedA && blockedB) {
+                if (!resolveMove(work, endpoints, moveId, a, player)) return false;
+                resolved.add(moveId);
+                progressed = true;
+            } else if (blockedA && !blockedB) {
+                if (!resolveMove(work, endpoints, moveId, b, player)) return false;
+                resolved.add(moveId);
+                progressed = true;
+            }
+        }
+        if (!progressed) break;
+    }
+    stripForeignSpookyFromLockedCells(work);
+    return !work.some(c => c.classical !== null && c.spooky.some(s => s.moveId !== c.classical!.moveId));
+}
+
 /**
  * Forced propagation + same-pair disambiguation (two spookies on one edge must split the two cells).
  */
@@ -141,6 +201,10 @@ function propagateCascade(
         }
     }
 
+    if (!cascadeHangingEntanglements(work, movePlayers, resolved)) {
+        return null;
+    }
+
     return { cells: work };
 }
 
@@ -159,6 +223,11 @@ export function propagateFullCollapse(
     const movePlayers = new Map<number, PlayerMark>();
     for (const mid of allMoveIds) {
         movePlayers.set(mid, playerForMoveId(cells, mid));
+    }
+    for (const mid of endpoints.keys()) {
+        if (!movePlayers.has(mid)) {
+            movePlayers.set(mid, playerForMoveId(cells, mid));
+        }
     }
 
     const resolved = new Set<number>();
