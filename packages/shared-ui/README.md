@@ -139,6 +139,29 @@ The package includes `ambient.d.ts` for proper TypeScript support with `.svelte`
 
 ## 🔧 Development
 
+### Storybook
+
+Component stories live next to source files as `*.stories.ts` under `src/`. Storybook runs on port **6006**.
+
+From the monorepo root (after `npm install`):
+
+```bash
+npm run storybook -w shared-ui
+```
+
+Or from this package:
+
+```bash
+cd packages/shared-ui
+npm run storybook
+```
+
+Build a static Storybook site (output in `storybook-static/`):
+
+```bash
+npm run build-storybook -w shared-ui
+```
+
 ### Type Checking
 
 Run type checking for the shared-ui package:
