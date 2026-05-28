@@ -71,7 +71,8 @@ dist
 # Storybook build outputs
 .out
 .storybook-out
-storybook-static/
+**/storybook-static/
+debug-storybook.log
 
 # Temporary folders
 tmp/

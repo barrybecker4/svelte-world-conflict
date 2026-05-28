@@ -29,8 +29,6 @@
     "wrangler": "^4.94.0"
   },
   "overrides": {
-    "@storybook/svelte": "^8.6.15",
-    "storybook": "^8.6.15",
     "rimraf": "^5.0.0",
     "glob": "^10.4.0",
     "eslint": "^9.18.0"
