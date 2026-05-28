@@ -309,7 +309,7 @@
 {:else if phase === 'error'}
     <div class="game-page">
         <p class="error">{error}</p>
-        <Button variant="secondary" onclick={() => goto('/')}>Back to lobby</Button>
+        <Button variant="secondary" onclick={() => goto('/')}>Back to home</Button>
     </div>
 {:else if phase === 'waiting' && game}
     <div class="game-page">
@@ -350,7 +350,9 @@
             onCollapse={handleCollapse}
         >
             {#snippet footer()}
-                <Button variant="secondary" onclick={() => goto('/')}>Back to lobby</Button>
+                <Button variant="secondary" onclick={() => goto('/')}>
+                    {phase === 'completed' ? 'Play again' : 'Back to home'}
+                </Button>
             {/snippet}
         </QuantumBoard>
     </div>
