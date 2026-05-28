@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/svelte-vite';
+import { compactModalStoryParameters } from '../../../.storybook/modalStoryParameters';
 import ConfirmationModal from './ConfirmationModal.svelte';
 
 const meta = {
     title: 'Modals/ConfirmationModal',
     component: ConfirmationModal,
     tags: ['autodocs'],
+    parameters: compactModalStoryParameters,
     argTypes: {
         isOpen: {
             control: { type: 'boolean' }

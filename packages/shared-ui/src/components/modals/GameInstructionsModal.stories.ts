@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/svelte-vite';
+import { extraLargeModalStoryParameters } from '../../../.storybook/modalStoryParameters';
 import GameInstructionsModal from './GameInstructionsModal.svelte';
 import type { TutorialCard } from '../../types';
 
@@ -6,6 +7,7 @@ const meta = {
     title: 'Modals/GameInstructionsModal',
     component: GameInstructionsModal,
     tags: ['autodocs'],
+    parameters: extraLargeModalStoryParameters,
     argTypes: {
         tutorialCards: {
             control: { type: 'object' }

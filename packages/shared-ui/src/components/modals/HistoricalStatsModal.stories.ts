@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/svelte-vite';
+import { largeModalStoryParameters } from '../../../.storybook/modalStoryParameters';
 import HistoricalStatsModal from './HistoricalStatsModal.svelte';
 import LineChart from '../charts/LineChart.svelte';
 
@@ -6,6 +7,7 @@ const meta = {
     title: 'Modals/HistoricalStatsModal',
     component: HistoricalStatsModal,
     tags: ['autodocs'],
+    parameters: largeModalStoryParameters,
     argTypes: {
         isOpen: {
             control: { type: 'boolean' }
