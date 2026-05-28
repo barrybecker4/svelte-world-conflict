@@ -37,9 +37,8 @@
 
     let joinError = $state<string | null>(null);
 
-    async function handleJoin(event: CustomEvent<{ gameId: string }>) {
+    async function handleJoin({ gameId: id }: { gameId: string }) {
         joinError = null;
-        const id = event.detail.gameId;
         if (!id) {
             joinError = 'Enter a game ID to join.';
             return;
@@ -84,7 +83,7 @@
             {#if customJoinSection}
                 {@render customJoinSection()}
             {:else}
-                <HomeQuickJoin error={joinError} on:join={handleJoin}>
+                <HomeQuickJoin error={joinError} onjoin={handleJoin}>
                     {#snippet headerActions()}
                         {#if statsButton}
                             {@render statsButton()}

@@ -118,8 +118,8 @@
         isInitialLoad = false;
     });
 
-    function handleNameSubmit(event: CustomEvent<{ name: string }>) {
-        const name = event.detail.name.trim();
+    function handleNameSubmit({ name: submittedName }: { name: string }) {
+        const name = submittedName.trim();
         savePlayerName(name);
         playerSlots = playerSlots.map(slot =>
             slot.slotIndex === 0 && slot.type === 'Set' ? { ...slot, name } : slot
@@ -266,7 +266,7 @@
                     title="Your Name"
                     placeholder="Your name"
                     buttonText="Continue"
-                    on:submit={handleNameSubmit}
+                    onsubmit={handleNameSubmit}
                 />
             </div>
             <footer>

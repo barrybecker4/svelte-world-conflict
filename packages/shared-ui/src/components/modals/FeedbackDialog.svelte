@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Modal, Button } from 'shared-ui';
+  import Modal from '../ui/Modal.svelte';
+  import Button from '../ui/Button.svelte';
   import { getBrowserString, getDeviceString } from '../../utils/browserDetection';
   import { getGameName, getGameVersion } from '../../utils/gameInfo';
 

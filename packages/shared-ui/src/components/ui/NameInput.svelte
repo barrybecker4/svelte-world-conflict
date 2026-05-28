@@ -1,6 +1,5 @@
 <script lang="ts">
-    import { createEventDispatcher } from 'svelte';
-    import { Button } from 'shared-ui';
+    import Button from './Button.svelte';
 
     interface Props {
         initialName?: string;
@@ -12,6 +11,7 @@
         maxlength?: number;
         title?: string;
         buttonText?: string;
+        onsubmit?: (detail: { name: string }) => void;
     }
 
     let {
@@ -23,24 +23,18 @@
         placeholder = 'Your name',
         maxlength = 20,
         title = 'Enter Your Name',
-        buttonText = 'Continue'
+        buttonText = 'Continue',
+        onsubmit
     }: Props = $props();
 
-    const dispatch = createEventDispatcher<{
-        submit: { name: string };
-    }>();
-
-    // Use value if provided (two-way binding), otherwise use initialName
-    // Capture initialName in a closure to avoid the warning about capturing initial value
     const getInitialName = (() => {
         const name = initialName;
         return () => name;
     })();
     let playerName = $state(value !== undefined ? value : getInitialName());
-    
+
     let inputElement: HTMLInputElement;
 
-    // Sync with value prop if using two-way binding
     $effect(() => {
         if (value !== undefined) {
             playerName = value;
@@ -53,7 +47,6 @@
         }
     });
 
-    // Handle autofocus programmatically to avoid a11y warning
     $effect(() => {
         if (autofocus && inputElement) {
             inputElement.focus();
@@ -67,7 +60,7 @@
         if (value !== undefined) {
             value = trimmedName;
         }
-        dispatch('submit', { name: trimmedName });
+        onsubmit?.({ name: trimmedName });
     }
 
     function handleKeydown(event: KeyboardEvent) {
@@ -81,7 +74,7 @@
     {#if title}
         <h2>{title}</h2>
     {/if}
-    
+
     <input
         type="text"
         bind:this={inputElement}
@@ -93,7 +86,7 @@
         class="name-input"
         data-testid="player-name-input"
     />
-    
+
     <Button
         variant="primary"
         size="lg"
@@ -105,7 +98,7 @@
     >
         {buttonText}
     </Button>
-    
+
     {#if error}
         <p class="error">{error}</p>
     {/if}
@@ -154,4 +147,3 @@
         font-size: 14px;
     }
 </style>
-
