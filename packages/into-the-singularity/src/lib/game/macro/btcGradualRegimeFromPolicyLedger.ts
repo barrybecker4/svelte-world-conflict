@@ -3,7 +3,7 @@ import { getResolvedPolicyOutcome } from '../policy/policyOutcomeLedger';
 
 export const BTC_POLICY_PUBLIC_OBLIGATIONS_BTC = 'btc_public_obligations_btc';
 export const BTC_POLICY_PUBLIC_SECTOR_HOLDINGS = 'btc_public_sector_holdings';
-export const BTC_POLICY_SELF_CUSTODY_TAX_REGIME = 'btc_self_custody_tax_regime';
+export const BTC_POLICY_WEALTH_TAXES = 'wealth_taxes';
 export const BTC_POLICY_UBI_BTC_LEVY = 'ubi_btc_levy_vs_fiat_tax';
 
 const STRICT_CRYPTO = 'strict_crypto_regulation';
@@ -31,9 +31,9 @@ export function hybridAnchorScoreFromPolicyLedger(macro: LedgerMacro): number {
     if (sector === 'no') s += 1.05;
     if (sector === 'yes') s -= 0.95;
 
-    const tax = outcome(macro, BTC_POLICY_SELF_CUSTODY_TAX_REGIME);
-    if (tax === 'yes') s += 0.55;
-    if (tax === 'no') s -= 0.2;
+    const tax = outcome(macro, BTC_POLICY_WEALTH_TAXES);
+    if (tax === 'yes') s += 0.35;
+    if (tax === 'no') s -= 0.12;
 
     const ubi = outcome(macro, BTC_POLICY_UBI_BTC_LEVY);
     if (ubi === 'no') s += 0.65;

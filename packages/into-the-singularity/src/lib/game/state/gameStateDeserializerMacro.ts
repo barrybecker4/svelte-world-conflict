@@ -18,7 +18,10 @@ import {
     DEFAULT_BITCOIN_VOLATILITY_ADOPTION_REDUCTION
 } from '$lib/game/constants/config/defaultGameConfig';
 import { deserializeMacroPolicyState } from '$lib/game/state/macroPolicyDeserializer';
-import { mergePolicyOutcomeLedger } from '$lib/game/policy/policyOutcomeLedger';
+import {
+    mergePolicyOutcomeLedger,
+    migrateRenamedPolicyQuestionIds
+} from '$lib/game/policy/policyOutcomeLedger';
 import { normalizeMacroWholeUnitFields } from '$lib/game/utils/moneyRounding';
 
 function normalizePostBtcDriftRegime(raw: unknown): MacroState['postBtcDriftRegime'] {
@@ -164,6 +167,12 @@ export function deserializeMacroState(macro: SerializedMacro | null | undefined)
     const occurredEventIds = Array.isArray(raw.occurredEventIds) ? (raw.occurredEventIds as string[]) : [];
 
     const resolvedPolicyQuestionIds = mergeResolvedPolicyQuestionIds(raw.resolvedPolicyQuestionIds, policyDecisions);
+    migrateRenamedPolicyQuestionIds({
+        policyDecisions,
+        policyOutcomeLedger,
+        resolvedPolicyQuestionIds,
+        pendingPolicyQuestions
+    });
 
     const rawSansLegacy = { ...(raw as Record<string, unknown>) };
     delete rawSansLegacy.effectiveUnlockYears;

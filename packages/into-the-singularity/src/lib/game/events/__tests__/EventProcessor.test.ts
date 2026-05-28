@@ -521,7 +521,7 @@ describe('processBlackSwanEvents', () => {
                 policyOutcomeLedger: new Map<string, 'yes' | 'no'>([
                     ['btc_public_obligations_btc', 'no'],
                     ['btc_public_sector_holdings', 'no'],
-                    ['btc_self_custody_tax_regime', 'yes'],
+                    ['wealth_taxes', 'yes'],
                     ['strict_crypto_regulation', 'yes']
                 ])
             } as unknown as MacroState

@@ -7,7 +7,7 @@ export const POLICY_QUESTIONS_BTC_MONETARY_FRAMEWORK: PolicyQuestion[] = [
         questionText:
             'Should governments accept Bitcoin on par with fiat for tax settlement and for quoting public-sector wages, while national budgets and accounts remain primarily denominated in fiat?',
         baseProbability: 0.38,
-        requirements: ['advanced_llms'],
+        requirements: [],
         effectsYes: [
             {
                 macroField: 'bitcoinAdoption',
@@ -62,7 +62,7 @@ export const POLICY_QUESTIONS_BTC_MONETARY_FRAMEWORK: PolicyQuestion[] = [
         questionText:
             'Should sovereign wealth funds and public pensions be required to hold a statutory minimum allocation in Bitcoin?',
         baseProbability: 0.36,
-        requirements: ['advanced_llms'],
+        requirements: [],
         effectsYes: [
             {
                 macroField: 'bitcoinAdoption',
@@ -112,10 +112,9 @@ export const POLICY_QUESTIONS_BTC_MONETARY_FRAMEWORK: PolicyQuestion[] = [
         scenarioAxes: { hybridAnchorOutcome: 'no' }
     },
     {
-        id: 'btc_self_custody_tax_regime',
+        id: 'wealth_taxes',
         milestoneId: 'advanced_llms',
-        questionText:
-            'Should large crypto wealth face aggressive mark-to-market and self-custody reporting taxes, rather than taxing mainly at regulated on-ramps on realization?',
+        questionText: 'Should there be wealth taxes?',
         baseProbability: 0.34,
         requirements: [],
         effectsYes: [
@@ -123,47 +122,47 @@ export const POLICY_QUESTIONS_BTC_MONETARY_FRAMEWORK: PolicyQuestion[] = [
                 macroField: 'politicalStability',
                 type: 'macro_delta',
                 value: 0.018,
-                description: 'Offshore gaps narrow; perceived fairness improves for non-holders'
+                description: 'Offshore gaps narrow; perceived fairness improves for non-wealthy voters'
             },
             {
                 macroField: 'bitcoinAdoption',
                 type: 'macro_delta',
-                value: -3.5,
-                description: 'Holding frictions and valuation disputes slow accumulation'
+                value: -1.0,
+                description: 'Hard-to-value and mobile assets face heavier holding frictions'
             },
             {
                 macroField: 'fearIndex',
                 type: 'macro_delta',
                 value: 0.03,
-                description: 'Enforcement uncertainty keeps risk-off sentiment elevated'
+                description: 'Valuation fights and enforcement uncertainty lift risk-off sentiment'
             }
         ],
         effectsNo: [
             {
                 macroField: 'bitcoinAdoption',
                 type: 'macro_delta',
-                value: 2,
-                description: 'Self-custody and long holding stay comparatively lighter-touch'
+                value: 1,
+                description: 'Unrealized fortunes in liquid and digital stores of value stay lighter-touch'
             },
             {
                 macroField: 'politicalStability',
                 type: 'macro_delta',
                 value: -0.01,
-                description: 'Wealth concentration in early holders stays politically salient'
+                description: 'Concentrated wealth stays a salient political grievance'
             },
             {
                 macroField: 'regulatoryEnvironment',
                 type: 'macro_delta',
                 value: -0.02,
-                description: 'Less harmonized surveillance of cold storage'
+                description: 'Less cross-border asset reporting and enforcement coordination'
             }
         ],
         consequenceYes:
-            'Tax authorities treat large cold-wallet balances like mark-to-market portfolios, with heavy reporting and periodic charges.',
+            'Governments levy recurring taxes on large net worth, with broad reporting and periodic charges on unrealized gains.',
         consequenceNo:
-            'Revenue authorities lean on exchanges and banks; self-custodied stacks face lighter routine taxation.',
+            'Tax systems lean mainly on income, sales, and capital gains at sale; large accumulated fortunes face lighter routine levies.',
         helpText:
-            'Mark-to-market regimes raise revenue and legitimacy among non-holders but are technically brittle and can depress adoption. On-ramp-only taxation is easier operationally but leaves perceived inequity.\n\nModel: Yes raises stability, cuts adoption, and lifts fear; No supports adoption and loosens cross-industry regulatory pressure slightly while trimming stability.\n\nDownstream: Feeds the hybrid-vs-full Bitcoin transition ledger.',
+            'Wealth taxes are recurring levies on net worth above a threshold—not only on wages or realized capital gains. Yes broadens who pays on paper wealth each year; No keeps the main bite on flows and cash-outs.\n\nHard-to-hide assets are easier to enforce; mobile stores of value (including large crypto balances) are where valuation and exit disputes show up first.\n\nModel: Yes raises stability, cuts Bitcoin adoption, and lifts fear; No supports adoption and loosens cross-industry regulatory pressure slightly while trimming stability.\n\nDownstream: Feeds the hybrid-vs-full Bitcoin transition ledger.',
         scenarioAxes: { hybridAnchorOutcome: 'yes' }
     },
     {
