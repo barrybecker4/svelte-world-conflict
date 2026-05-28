@@ -116,12 +116,11 @@
         display: grid;
         grid-template-columns: repeat(3, 1fr);
         grid-template-rows: repeat(3, auto);
+        align-content: start;
         --board-gap: clamp(3px, 1%, 8px);
         gap: var(--board-gap);
         width: 100%;
         min-height: 0;
-        container-type: inline-size;
-        container-name: quantum-board;
     }
     .cell {
         position: relative;
@@ -131,8 +130,9 @@
         justify-content: center;
         gap: 1px;
         width: 100%;
-        min-height: calc((100cqi - 2 * var(--board-gap)) / 3);
-        align-self: stretch;
+        min-width: 0;
+        aspect-ratio: 1;
+        height: auto;
         box-sizing: border-box;
         font-weight: 700;
         border: 2px solid #475569;
