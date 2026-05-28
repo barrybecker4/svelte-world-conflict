@@ -74,6 +74,14 @@ export function applySpookyMove(
     }
 
     const mark = slotToMark(state.currentPlayer);
+    const samePlayerMoveIdsAtA = new Set(state.cells[a].spooky.filter(s => s.player === mark).map(s => s.moveId));
+    const hasSamePlayerLinkOnSamePair = state.cells[b].spooky.some(
+        s => s.player === mark && samePlayerMoveIdsAtA.has(s.moveId)
+    );
+    if (hasSamePlayerLinkOnSamePair) {
+        throw new Error('Cannot place duplicate linked pair for the same player on the same two squares');
+    }
+
     const moveId = state.nextMoveId;
     const cells = cloneCells(state.cells);
     stripExcessParallelsLastOpenPair(cells);

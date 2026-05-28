@@ -74,7 +74,7 @@
             />
         {/each}
     {/if}
-    {#each links as [moveId, [a, b]] (moveId)}
+    {#each links.filter(([, [a, b]]) => a !== b) as [moveId, [a, b]] (moveId)}
         {@const player = cellsForPlayerLookup[a].spooky.find((s) => s.moveId === moveId)?.player ??
             cellsForPlayerLookup[b].spooky.find((s) => s.moveId === moveId)?.player ??
             'X'}

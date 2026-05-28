@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { QuantumTTTState } from '$lib/game/types';
+    import { slotToMark } from '$lib/game/logic/cellState';
 
     interface PlayerInfo {
         slotIndex: number;
@@ -34,6 +35,8 @@
             quantumState.winner !== 'draw' &&
             quantumState.winner !== mySlotIndex
     );
+    const myMark = $derived(mySlotIndex === 0 || mySlotIndex === 1 ? slotToMark(mySlotIndex) : null);
+    const activeMark = $derived(slotToMark(quantumState.currentPlayer));
 </script>
 
 <div class="g-status">
@@ -74,11 +77,33 @@
                 Opponent is resolving the loop…
             {/if}
         </p>
+    {:else if myMark}
+        <p class="turn">
+            You are
+            {#if myMark === 'X'}
+                <strong class="mark-x">X</strong>
+            {:else}
+                <strong class="mark-o">O</strong>
+            {/if}
+            {#if canPickSpooky}
+                — Select two empty squares to make a linked pair.
+            {:else}
+                — waiting for
+                {#if activeMark === 'X'}
+                    <span class="mark-x">X</span>
+                {:else}
+                    <span class="mark-o">O</span>
+                {/if}
+                to move.
+            {/if}
+        </p>
     {:else}
         <p class="turn">
-            Turn: {quantumState.currentPlayer === 0 ? 'X' : 'O'}
-            {#if canPickSpooky}
-                — Select <strong>two</strong> empty squares to make a linked pair.
+            Turn:
+            {#if activeMark === 'X'}
+                <span class="mark-x">X</span>
+            {:else}
+                <span class="mark-o">O</span>
             {/if}
         </p>
     {/if}
@@ -120,5 +145,15 @@
     }
     .points {
         margin: 0.5rem 0 0;
+    }
+    .mark-x {
+        color: #dc2626;
+    }
+    .mark-o {
+        color: #2563eb;
+    }
+    strong.mark-x,
+    strong.mark-o {
+        font-weight: 700;
     }
 </style>

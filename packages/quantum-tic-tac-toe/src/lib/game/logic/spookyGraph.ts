@@ -13,6 +13,11 @@ export function activeMoveEndpoints(cells: CellState[]): Map<number, [number, nu
     }
     const out = new Map<number, [number, number]>();
     for (const [moveId, idxs] of m) {
+        if (idxs.length === 1) {
+            const only = idxs[0];
+            out.set(moveId, [only, only]);
+            continue;
+        }
         if (idxs.length !== 2) {
             throw new Error(`Invalid spooky move ${moveId}: expected 2 cells, got ${idxs.length}`);
         }
