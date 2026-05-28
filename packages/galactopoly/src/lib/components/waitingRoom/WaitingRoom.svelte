@@ -153,8 +153,7 @@
         }
     }
 
-    function handleNameSubmit(event: CustomEvent<{ name: string }>) {
-        const { name } = event.detail;
+    function handleNameSubmit({ name }: { name: string }) {
         playerName = name;
         savePlayerName(name);
         attemptJoin(name);
@@ -215,7 +214,7 @@
                     loading={joinLoading}
                     error={joinError}
                     autofocus={true}
-                    on:submit={handleNameSubmit}
+                    onsubmit={handleNameSubmit}
                 />
             </div>
         {/if}

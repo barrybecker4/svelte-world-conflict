@@ -37,8 +37,8 @@
     $: activePlayerCount = playerSlots.filter(s => s.type === 'Set' || s.type === 'AI' || s.type === 'Open').length;
     $: canCreateGame = activePlayerCount >= GALACTOPOLY_CONSTANTS.MIN_PLAYERS && playerName.trim().length > 0;
 
-    function handleNameSubmitted(event: CustomEvent<{ name: string }>) {
-        playerName = event.detail.name;
+    function handleNameSubmitted({ name }: { name: string }) {
+        playerName = name;
         savePlayerName(playerName);
         showNameInput = false;
         initializeSlots();
@@ -145,7 +145,7 @@
 
 {#if showNameInput}
     <div class="name-input-container">
-        <NameInput initialName={playerName} on:submit={handleNameSubmitted} />
+        <NameInput initialName={playerName} onsubmit={handleNameSubmitted} />
     </div>
 {:else}
     <div class="config-overlay">

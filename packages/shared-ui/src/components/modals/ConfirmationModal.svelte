@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { createEventDispatcher } from 'svelte';
     import Button from '../ui/Button.svelte';
 
     interface Props {
@@ -26,15 +25,11 @@
         oncancel
     }: Props = $props();
 
-    const dispatch = createEventDispatcher();
-
     function handleConfirm() {
-        dispatch('confirm');
         onconfirm?.();
     }
 
     function handleCancel() {
-        dispatch('cancel');
         oncancel?.();
     }
 

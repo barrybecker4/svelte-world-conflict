@@ -51,7 +51,7 @@ import type { Dataset, AudioSystem, SoundItem } from 'shared-ui';
   import { Button } from 'shared-ui';
 </script>
 
-<Button variant="primary" size="md" on:click={() => console.log('Clicked!')}>
+<Button variant="primary" size="md" onclick={() => console.log('Clicked!')}>
   Click Me
 </Button>
 ```
@@ -64,14 +64,14 @@ import type { Dataset, AudioSystem, SoundItem } from 'shared-ui';
   let isOpen = $state(false);
 </script>
 
-<Modal {isOpen} title="My Modal" on:close={() => isOpen = false}>
+<Modal {isOpen} title="My Modal" onclose={() => (isOpen = false)}>
   <p>Modal content here</p>
 
-  <svelte:fragment slot="footer">
-    <Button variant="primary" on:click={() => isOpen = false}>
+  {#snippet footer()}
+    <Button variant="primary" onclick={() => (isOpen = false)}>
       Close
     </Button>
-  </svelte:fragment>
+  {/snippet}
 </Modal>
 ```
 

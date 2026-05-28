@@ -1,7 +1,6 @@
 <script lang="ts">
-    import { createEventDispatcher } from 'svelte';
     import type { Snippet } from 'svelte';
-    import { Button } from 'shared-ui';
+    import Button from '../ui/Button.svelte';
 
     interface Props {
         placeholder?: string;
@@ -10,6 +9,7 @@
         loading?: boolean;
         showHeader?: boolean;
         headerActions?: Snippet;
+        onjoin?: (detail: { gameId: string }) => void;
     }
 
     let {
@@ -18,24 +18,16 @@
         error = null,
         loading = false,
         showHeader = true,
-        headerActions
+        headerActions,
+        onjoin
     }: Props = $props();
-
-    const dispatch = createEventDispatcher<{
-        join: { gameId: string };
-    }>();
 
     let joinGameId = $state('');
 
-    /**
-     * Normalize game ID from various input formats
-     * Handles full URLs, /game/{id} paths, or just the ID
-     */
     function normalizeGameId(input: string): string {
         const trimmed = input.trim();
         if (!trimmed) return '';
 
-        // Allow pasting a full URL or a /game/{id} path.
         const afterGame = trimmed.split('/game/').pop() ?? trimmed;
         const lastSegment = afterGame.split('/').filter(Boolean).pop() ?? afterGame;
         return lastSegment.trim();
@@ -43,11 +35,7 @@
 
     function handleJoin() {
         const id = normalizeGameId(joinGameId);
-        if (!id) {
-            dispatch('join', { gameId: '' });
-            return;
-        }
-        dispatch('join', { gameId: id });
+        onjoin?.({ gameId: id });
     }
 
     function handleJoinKeydown(event: KeyboardEvent) {

@@ -1,7 +1,8 @@
 <script lang="ts">
-    import { createEventDispatcher } from 'svelte';
-    import { NameInput, EditablePlayerName, OpenGameRow } from 'shared-ui';
     import type { Snippet } from 'svelte';
+    import NameInput from '../ui/NameInput.svelte';
+    import EditablePlayerName from './EditablePlayerName.svelte';
+    import OpenGameRow from './OpenGameRow.svelte';
 
     interface OpenGame {
         gameId: string;
@@ -72,28 +73,12 @@
         slotLabel
     }: Props = $props();
 
-    const dispatch = createEventDispatcher();
-
-    function handleNameSubmit(event: CustomEvent<{ name: string }>) {
-        onNameSubmit(event.detail.name);
-    }
-
     function handleBackHome() {
-        onbackHome?.() || dispatch('backHome');
+        onbackHome?.();
     }
 
     function handleHowToPlay() {
-        onhowToPlay?.() || dispatch('howToPlay');
-    }
-
-    function handleRetry() {
-        onRetry?.() || gamesManager?.loadOpenGames?.();
-    }
-
-    async function handleGameJoin(event: CustomEvent<{ gameId: string; slotIndex: number }>) {
-        if (onJoinGame) {
-            await onJoinGame(event.detail.gameId, event.detail.slotIndex);
-        }
+        onhowToPlay?.();
     }
 </script>
 
@@ -101,7 +86,7 @@
     {#if showNameInput}
         <NameInput
             value={playerName}
-            on:submit={handleNameSubmit}
+            onsubmit={({ name }) => onNameSubmit(name)}
             autofocus={true}
             placeholder="Player name..."
         />

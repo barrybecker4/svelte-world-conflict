@@ -117,17 +117,14 @@ export const WithNameInput: Story = {
         games: [],
         loading: false,
         error: null,
-        wsConnected: false
-    },
-    render: args => ({
-        Component: Lobby,
-        props: args,
-        on: {
-            nameSubmit: (event: CustomEvent<{ name: string }>) => {
-                console.log('Name submitted:', event.detail.name);
-            }
+        wsConnected: false,
+        onNameSubmit: (name: string) => {
+            console.log('Name submitted:', name);
+        },
+        onNameChange: (name: string) => {
+            console.log('Name changed:', name);
         }
-    })
+    }
 };
 
 export const WithGames: Story = {
@@ -155,29 +152,23 @@ export const WithGames: Story = {
         loading: false,
         error: null,
         wsConnected: true,
-        gamesManager: mockGamesManager
-    },
-    render: args => ({
-        Component: Lobby,
-        props: args,
-        on: {
-            nameChange: (name: string) => {
-                console.log('Name changed:', name);
-            },
-            joinGame: async (gameId: string, slotIndex: number) => {
-                console.log('Joining game:', gameId, 'slot:', slotIndex);
-            },
-            newGame: () => {
-                console.log('New game clicked');
-            },
-            backHome: () => {
-                console.log('Back home clicked');
-            },
-            howToPlay: () => {
-                console.log('How to play clicked');
-            }
+        gamesManager: mockGamesManager,
+        onNameSubmit: (name: string) => {
+            console.log('Name submitted:', name);
+        },
+        onNameChange: (name: string) => {
+            console.log('Name changed:', name);
+        },
+        onJoinGame: async (gameId: string, slotIndex: number) => {
+            console.log('Joining game:', gameId, 'slot:', slotIndex);
+        },
+        onbackHome: () => {
+            console.log('Back home clicked');
+        },
+        onhowToPlay: () => {
+            console.log('How to play clicked');
         }
-    })
+    }
 };
 
 export const Loading: Story = {
@@ -189,7 +180,9 @@ export const Loading: Story = {
         games: [],
         loading: true,
         error: null,
-        wsConnected: true
+        wsConnected: true,
+        onNameSubmit: () => {},
+        onNameChange: () => {}
     }
 };
 
@@ -202,17 +195,13 @@ export const WithError: Story = {
         games: [],
         loading: false,
         error: 'Failed to load games. Please try again.',
-        wsConnected: false
-    },
-    render: args => ({
-        Component: Lobby,
-        props: args,
-        on: {
-            retry: () => {
-                console.log('Retry clicked');
-            }
+        wsConnected: false,
+        onNameSubmit: () => {},
+        onNameChange: () => {},
+        onRetry: () => {
+            console.log('Retry clicked');
         }
-    })
+    }
 };
 
 export const NoGames: Story = {
@@ -224,6 +213,8 @@ export const NoGames: Story = {
         games: [],
         loading: false,
         error: null,
-        wsConnected: true
+        wsConnected: true,
+        onNameSubmit: () => {},
+        onNameChange: () => {}
     }
 };
