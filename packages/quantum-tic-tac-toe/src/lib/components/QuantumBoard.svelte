@@ -488,6 +488,9 @@
             height: 100%;
             min-height: 0;
         }
+        .layout-main:not(.layout-main--solo) .g-board {
+            align-self: start;
+        }
         .layout-main:not(.layout-main--solo) .rail-collapse-wrap :global(.collapse-options) {
             grid-template-columns: 1fr;
         }
