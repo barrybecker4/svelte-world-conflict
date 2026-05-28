@@ -1,17 +1,25 @@
 <script lang="ts">
-    import type { CollapseOptionPreview } from '$lib/game/types';
+    import type { CollapseOptionPreview, PlayerMark } from '$lib/game/types';
     import QuantumMarkGraphic from '$lib/components/QuantumMarkGraphic.svelte';
 
     interface Props {
         options: CollapseOptionPreview[];
+        decidingMark: PlayerMark;
         onCollapse: (optionIndex: 0 | 1) => void;
     }
 
-    let { options, onCollapse }: Props = $props();
+    let { options, decidingMark, onCollapse }: Props = $props();
 </script>
 
 <div class="collapse-pick">
-    <p class="collapse-title">Pick one outcome:</p>
+    <p class="collapse-title">
+        {#if decidingMark === 'X'}
+            <strong class="mark-x">X</strong>,
+        {:else}
+            <strong class="mark-o">O</strong>,
+        {/if}
+        pick one outcome:
+    </p>
     <div class="collapse-options">
         {#each options as opt}
             <div class="collapse-card">
@@ -54,6 +62,12 @@
     .collapse-title {
         margin: 0 0 0.5rem;
         font-size: 1rem;
+    }
+    .mark-x {
+        color: #dc2626;
+    }
+    .mark-o {
+        color: #2563eb;
     }
     .collapse-options {
         display: grid;

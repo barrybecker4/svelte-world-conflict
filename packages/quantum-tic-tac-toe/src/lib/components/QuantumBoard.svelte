@@ -3,6 +3,7 @@
     import { onDestroy } from 'svelte';
     import { Spinner } from 'shared-ui';
     import { activeMoveEndpoints, listLoopClosingSecondCells, collapseCycleMoveIds, listLegalSpookyMoves } from '$lib/game/logic';
+    import { slotToMark } from '$lib/game/logic/cellState';
     import type { CellState, QuantumTTTState } from '$lib/game/types';
     import { computeCollapseMarkMotion, type CollapseMarkMotion } from '$lib/game/collapseAnimDiff';
     import { COLLAPSE_ANIM_HOLD_MS, COLLAPSE_POPIN_SUPPRESS_MS } from '$lib/game/collapseAnimTiming';
@@ -283,7 +284,11 @@
             <aside class="g-rail" aria-label="Rules and loop resolution">
                 {#if showCollapsePick && quantumState.collapseOptions}
                     <div class="rail-collapse-wrap">
-                        <CollapseChoicePanel options={quantumState.collapseOptions} {onCollapse} />
+                        <CollapseChoicePanel
+                            options={quantumState.collapseOptions}
+                            decidingMark={slotToMark(quantumState.chooserSlot!)}
+                            {onCollapse}
+                        />
                     </div>
                 {:else if collapseAnim !== null || (chooserRailLatch && !showCollapsePick)}
                     <div class="rail-collapse-settling" role="status" aria-live="polite" aria-busy="true">
