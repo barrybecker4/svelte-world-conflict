@@ -34,7 +34,7 @@
     }
 
     function handleKeydown(e: KeyboardEvent) {
-        if (e.key === 'Escape') {
+        if (e.key === 'Escape' && isOpen) {
             handleCancel();
         }
     }
@@ -44,6 +44,20 @@
             handleCancel();
         }
     }
+
+    let dialogElement = $state<HTMLDivElement | undefined>(undefined);
+    let previouslyFocused: HTMLElement | null = null;
+
+    $effect(() => {
+        if (isOpen) {
+            previouslyFocused =
+                document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            queueMicrotask(() => dialogElement?.focus());
+        } else if (previouslyFocused) {
+            previouslyFocused.focus();
+            previouslyFocused = null;
+        }
+    });
 
     const variantStyles = {
         danger: {
@@ -63,15 +77,12 @@
     const currentVariant = $derived(variantStyles[variant]);
 </script>
 
+<svelte:window onkeydown={handleKeydown} />
+
 {#if isOpen}
-    <div
-        class="modal-overlay"
-        onclick={handleOverlayClick}
-        onkeydown={handleKeydown}
-        role="button"
-        tabindex="0"
-    >
+    <div class="modal-overlay" onclick={handleOverlayClick} role="presentation">
         <div
+            bind:this={dialogElement}
             class="confirmation-modal"
             onclick={(e) => e.stopPropagation()}
             onkeydown={(e) => e.stopPropagation()}

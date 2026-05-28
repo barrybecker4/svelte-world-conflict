@@ -30,42 +30,36 @@
     footer
   }: Props = $props();
 
-  // Debug: Log when isOpen changes
+  let dialogElement = $state<HTMLDivElement | undefined>(undefined);
+  let previouslyFocused: HTMLElement | null = null;
+
   $effect(() => {
-    console.log('[Modal] isOpen changed to:', isOpen);
+    if (isOpen) {
+      previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      queueMicrotask(() => dialogElement?.focus());
+    } else if (previouslyFocused) {
+      previouslyFocused.focus();
+      previouslyFocused = null;
+    }
   });
 
   function handleClose() {
-    console.log('[Modal] handleClose called, isOpen:', isOpen);
     onclose?.();
   }
 
   function handleKeydown(event: KeyboardEvent) {
-    if (event.key === 'Escape') {
-      console.log('[Modal] ESC key pressed, closing modal');
+    if (event.key === 'Escape' && isOpen) {
       handleClose();
     }
   }
 
   function handleBackdropClick(event: MouseEvent) {
-    // Only close if the backdrop itself was clicked, not its children
     if (event.target === event.currentTarget) {
-      console.log('[Modal] Backdrop clicked directly, closing modal');
-      handleClose();
-    } else {
-      console.log('[Modal] Click inside modal content, not closing');
-    }
-  }
-
-  function handleBackdropKeydown(event: KeyboardEvent) {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
       handleClose();
     }
   }
 
   function stopPropagation(event: Event) {
-    console.log('[Modal] stopPropagation called for event:', event.type);
     event.stopPropagation();
   }
 </script>
@@ -73,22 +67,16 @@
 <svelte:window onkeydown={handleKeydown} />
 
 {#if isOpen}
-  <div
-    class="modal-backdrop"
-    onclick={handleBackdropClick}
-    onkeydown={handleBackdropKeydown}
-    role="button"
-    aria-label="Close modal"
-    tabindex="0"
-  >
+  <div class="modal-backdrop" onclick={handleBackdropClick} role="presentation">
     <div
+      bind:this={dialogElement}
       class="modal-wrapper"
       style="width: {width}; max-height: {height}"
       onclick={stopPropagation}
       onkeydown={stopPropagation}
       role="dialog"
       tabindex="-1"
-      aria-labelledby={showHeader ? "modal-title" : undefined}
+      aria-labelledby={showHeader && title ? 'modal-title' : undefined}
       aria-modal="true"
     >
       <Panel
@@ -98,7 +86,13 @@
       >
 
         {#if showHeader}
-          <Section title={title} borderBottom={true} padding="8px 16px" customClass="modal-header-section">
+          <Section
+            title={title}
+            titleId="modal-title"
+            borderBottom={true}
+            padding="8px 16px"
+            customClass="modal-header-section"
+          >
             {#snippet actions()}
               {#if showCloseButton}
                 <IconButton variant="default" size="sm" title="Close" onclick={handleClose}>

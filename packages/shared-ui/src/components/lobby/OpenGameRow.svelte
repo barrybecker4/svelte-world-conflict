@@ -5,18 +5,14 @@
 
     interface OpenGame {
         gameId: string;
-        creator: string;
+        creator?: string;
         playerCount: number;
         maxPlayers: number;
         createdAt: number;
     }
 
-    interface GameSlotInfo extends BaseSlotInfo {
-        canJoin: boolean;
-    }
-
     interface OpenGamesManager {
-        getSlotInfo(game: OpenGame, slotIndex: number): GameSlotInfo;
+        getSlotInfo(game: OpenGame, slotIndex: number): BaseSlotInfo;
         joinGameInSlot(gameId: string, slotIndex: number): void;
     }
 
@@ -50,7 +46,7 @@
             .filter(({ slotInfo }) => slotInfo.type !== 'disabled')
     );
 
-    function handleSlotClick(slotIndex: number, slotInfo: GameSlotInfo) {
+    function handleSlotClick(slotIndex: number, slotInfo: BaseSlotInfo) {
         if (slotInfo.canJoin) {
             gamesManager.joinGameInSlot(game.gameId, slotIndex);
         }
