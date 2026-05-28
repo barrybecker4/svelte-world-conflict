@@ -49,6 +49,10 @@
 
     const highlightActive = $derived(highlightedMoveIds.length > 0);
     const collapseMotionActive = $derived(collapseMarkMotion !== null && collapseMarkMotion.size > 0);
+
+    function cellMarkCount(cell: CellState): number {
+        return (cell.classical ? 1 : 0) + cell.spooky.length;
+    }
 </script>
 
 <div
@@ -77,6 +81,7 @@
                 !loopClosingSecondCells.includes(i)}
             class:cell-classical-x={cell.classical?.player === 'X'}
             class:cell-classical-o={cell.classical?.player === 'O'}
+            class:marks-grid={cellMarkCount(cell) > 2}
             disabled={!canPickSpooky || classicalBlocked(cell)}
             title={cellLinkTooltip(cell, i, links)}
             onclick={() => onCellClick(i)}
@@ -158,6 +163,24 @@
     }
     .cell.no-anim {
         transition: none;
+    }
+    .cell.marks-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-auto-flow: row;
+        align-content: center;
+        justify-items: center;
+        gap: 1px 2px;
+    }
+    .cell.marks-grid :global(.mark-root) {
+        width: 100%;
+        max-height: none;
+    }
+    .cell.marks-grid :global(.mark-root .mark-svg) {
+        max-width: min(3.25rem, 92%);
+    }
+    .cell.marks-grid :global(.mark-root.spooky .mark-svg) {
+        max-width: min(2.75rem, 88%);
     }
     .cell.playable {
         cursor: pointer;
