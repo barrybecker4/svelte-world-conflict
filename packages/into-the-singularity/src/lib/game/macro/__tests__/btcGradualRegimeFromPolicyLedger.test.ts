@@ -18,7 +18,7 @@ describe('hybridAnchorScoreFromPolicyLedger', () => {
             withLedger({
                 btc_public_obligations_btc: 'no',
                 btc_public_sector_holdings: 'no',
-                btc_self_custody_tax_regime: 'yes'
+                wealth_taxes: 'yes'
             })
         );
         expect(s).toBeGreaterThan(2);
@@ -41,7 +41,7 @@ describe('resolveBtcGradualRegimeFromPolicyLedger', () => {
         const leanHybrid = withLedger({
             btc_public_obligations_btc: 'no',
             btc_public_sector_holdings: 'no',
-            btc_self_custody_tax_regime: 'yes',
+            wealth_taxes: 'yes',
             strict_crypto_regulation: 'yes'
         });
         expect(resolveBtcGradualRegimeFromPolicyLedger(leanHybrid, () => 1)).toBe('hybrid_permanent');

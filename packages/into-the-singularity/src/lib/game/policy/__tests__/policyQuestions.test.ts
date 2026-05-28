@@ -78,7 +78,7 @@ describe('getPolicyQuestionsForMilestone', () => {
         const decisions = new Map<string, PolicyDecision>();
         const result = getPolicyQuestionsForMilestone('advanced_llms', decisions);
         expect(result.some(q => q.id === 'btc_public_obligations_btc')).toBe(true);
-        expect(result.some(q => q.id === 'btc_self_custody_tax_regime')).toBe(true);
+        expect(result.some(q => q.id === 'wealth_taxes')).toBe(true);
     });
 
     it('excludes ubi_btc_levy_vs_fiat_tax until robot_value_distribution_method is no (UBI path)', () => {
