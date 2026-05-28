@@ -29,6 +29,7 @@
     "wrangler": "^4.94.0"
   },
   "overrides": {
+    "svelte": "^5.55.10",
     "rimraf": "^5.0.0",
     "glob": "^10.4.0",
     "eslint": "^9.18.0"

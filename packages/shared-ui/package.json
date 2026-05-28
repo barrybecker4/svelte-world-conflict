@@ -15,7 +15,7 @@
     },
     "peerDependencies": {
         "multiplayer-framework": "*",
-        "svelte": "^5.46.0"
+        "svelte": "^5.55.10"
     },
     "license": "AGPL-3.0-only",
     "dependencies": {
@@ -30,8 +30,8 @@
         "@sveltejs/kit": "^2.16.0",
         "@sveltejs/vite-plugin-svelte": "^5.0.0",
         "storybook": "^10.4.1",
-        "svelte": "^5.46.0",
-        "svelte-check": "^4.0.0",
+        "svelte": "^5.55.10",
+        "svelte-check": "^4.4.8",
         "typescript": "^5.0.0",
         "vite": "^6.2.6"
     }
