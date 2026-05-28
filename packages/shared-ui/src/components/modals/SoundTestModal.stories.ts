@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/svelte-vite';
+import { mediumModalStoryParameters } from '../../../.storybook/modalStoryParameters';
 import SoundTestModal from './SoundTestModal.svelte';
 import type { SoundItem } from '../../types';
 
@@ -6,6 +7,7 @@ const meta = {
     title: 'Modals/SoundTestModal',
     component: SoundTestModal,
     tags: ['autodocs'],
+    parameters: mediumModalStoryParameters,
     argTypes: {
         isOpen: {
             control: { type: 'boolean' }

@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/svelte-vite';
+import { mediumModalStoryParameters } from '../../../.storybook/modalStoryParameters';
 import Modal from './Modal.svelte';
 
 const meta = {
     title: 'UI/Modal',
     component: Modal,
     tags: ['autodocs'],
+    parameters: mediumModalStoryParameters,
     argTypes: {
         isOpen: {
             control: { type: 'boolean' }

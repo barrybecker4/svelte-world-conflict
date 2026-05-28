@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/svelte-vite';
+import { defaultModalStoryParameters } from '../../../.storybook/modalStoryParameters';
 import FeedbackDialog from './FeedbackDialog.svelte';
 
 const meta = {
     title: 'Modals/FeedbackDialog',
     component: FeedbackDialog,
     tags: ['autodocs'],
+    parameters: defaultModalStoryParameters,
     argTypes: {
         isOpen: {
             control: { type: 'boolean' }
