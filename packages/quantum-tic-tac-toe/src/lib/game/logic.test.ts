@@ -914,6 +914,42 @@ describe('quantum tic-tac-toe logic', () => {
             expect(r.outcomeDetail?.kind).toBe('draw');
         });
 
+        it('ends in stalemate draw with no classical marks after parallel pairs exhaust legal moves', () => {
+            /** 16-move game: parallel same-pair links only (no detour loops), then stalemate draw. */
+            const moves: [number, number][] = [
+                [4, 8],
+                [2, 5],
+                [4, 5],
+                [4, 8],
+                [2, 3],
+                [4, 5],
+                [4, 6],
+                [2, 3],
+                [0, 3],
+                [4, 6],
+                [1, 4],
+                [7, 8],
+                [2, 5],
+                [1, 4],
+                [7, 8],
+                [0, 3]
+            ];
+
+            let s = createInitialState('parallel-stalemate');
+            for (const [a, b] of moves) {
+                s = applySpookyMove(s, a, b);
+                expect(s.phase).not.toBe('collapse_choice');
+            }
+
+            expect(s.phase).toBe('completed');
+            expect(s.winner).toBe('draw');
+            expect(s.nextMoveId).toBe(17);
+            expect(s.cells.every(c => c.classical === null)).toBe(true);
+            expect(s.outcomeDetail?.kind).toBe('draw');
+            expect(s.outcomeDetail?.explanation).toMatch(/stalemate draw/i);
+            expect(listLegalSpookyMoves(s)).toEqual([]);
+        });
+
         it('declares a classical winner when no spooky placement is possible but a row exists', () => {
             const cells = freshCells();
             cells[0].classical = { player: 'X', moveId: 1 };
