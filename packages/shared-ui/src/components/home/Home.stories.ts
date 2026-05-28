@@ -24,31 +24,20 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const storyActions = {
+    onPlayLobby: () => console.log('Play Lobby clicked'),
+    onConfigureNewGame: () => console.log('Configure New Game clicked'),
+    onHowToPlay: () => console.log('How to Play clicked')
+};
+
 export const Default: Story = {
     args: {
         gameTitle: 'World Conflict',
         tagline: 'Conquer the world in this strategic multiplayer game',
         titleGradient: ['#60a5fa', '#a855f7'],
-        backgroundGradient: 'linear-gradient(135deg, rgba(2, 6, 23, 0.67), rgba(15, 23, 42, 0.40))'
-    },
-    render: args => ({
-        Component: Home,
-        props: args,
-        on: {
-            playLobby: () => {
-                console.log('Play Lobby clicked');
-            },
-            configureNewGame: () => {
-                console.log('Configure New Game clicked');
-            },
-            howToPlay: () => {
-                console.log('How to Play clicked');
-            },
-            join: async (gameId: string) => {
-                console.log('Join game:', gameId);
-            }
-        }
-    })
+        backgroundGradient: 'linear-gradient(135deg, rgba(2, 6, 23, 0.67), rgba(15, 23, 42, 0.40))',
+        ...storyActions
+    }
 };
 
 export const GalacticConflict: Story = {
@@ -56,26 +45,9 @@ export const GalacticConflict: Story = {
         gameTitle: 'Galactic Conflict',
         tagline: 'Battle for control of the galaxy',
         titleGradient: ['#3b82f6', '#8b5cf6', '#ec4899'],
-        backgroundGradient: 'linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(30, 41, 59, 0.7))'
-    },
-    render: args => ({
-        Component: Home,
-        props: args,
-        on: {
-            playLobby: () => {
-                console.log('Play Lobby clicked');
-            },
-            configureNewGame: () => {
-                console.log('Configure New Game clicked');
-            },
-            howToPlay: () => {
-                console.log('How to Play clicked');
-            },
-            join: async (gameId: string) => {
-                console.log('Join game:', gameId);
-            }
-        }
-    })
+        backgroundGradient: 'linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(30, 41, 59, 0.7))',
+        ...storyActions
+    }
 };
 
 export const CustomGradient: Story = {
@@ -83,24 +55,7 @@ export const CustomGradient: Story = {
         gameTitle: 'Custom Game',
         tagline: 'A game with custom styling',
         titleGradient: ['#10b981', '#3b82f6'],
-        backgroundGradient: 'linear-gradient(135deg, rgba(2, 6, 23, 0.95), rgba(15, 23, 42, 0.8))'
-    },
-    render: args => ({
-        Component: Home,
-        props: args,
-        on: {
-            playLobby: () => {
-                console.log('Play Lobby clicked');
-            },
-            configureNewGame: () => {
-                console.log('Configure New Game clicked');
-            },
-            howToPlay: () => {
-                console.log('How to Play clicked');
-            },
-            join: async (gameId: string) => {
-                console.log('Join game:', gameId);
-            }
-        }
-    })
+        backgroundGradient: 'linear-gradient(135deg, rgba(2, 6, 23, 0.95), rgba(15, 23, 42, 0.8))',
+        ...storyActions
+    }
 };

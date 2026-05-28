@@ -3,6 +3,8 @@
 
   interface Props {
     title?: string;
+    /** Sets `id` on the title heading for `aria-labelledby` on dialogs. */
+    titleId?: string;
     subtitle?: string;
     padding?: string;
     borderBottom?: boolean;
@@ -16,6 +18,7 @@
 
   let {
     title = '',
+    titleId = undefined,
     subtitle = '',
     padding = '16px',
     borderBottom = true,
@@ -43,7 +46,7 @@
 <section class={classes} style={sectionStyle}>
   {#if title}
     <div class="section-header">
-      <h3 class="section-title">{title}</h3>
+      <h3 class="section-title" id={titleId}>{title}</h3>
       {#if subtitle}
         <p class="section-subtitle">{subtitle}</p>
       {/if}

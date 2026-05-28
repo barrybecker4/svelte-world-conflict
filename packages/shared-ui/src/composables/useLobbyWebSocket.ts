@@ -59,13 +59,10 @@ export function useLobbyWebSocket(options: UseLobbyWebSocketOptions) {
 
             // Listen for lobby updates
             wsClient.on<LobbyUpdateMessage>('lobbyUpdate', message => {
-                console.log('[LobbyWebSocket] Received lobby update:', message);
                 onUpdate(message);
             });
 
-            // Handle connection errors
             wsClient.onError(error => {
-                console.error('[LobbyWebSocket] Error:', error);
                 updateConnectionStatus(false);
                 if (onError) {
                     const err: Error =
@@ -76,24 +73,18 @@ export function useLobbyWebSocket(options: UseLobbyWebSocketOptions) {
 
             // Connect and subscribe to lobby channel
             await wsClient.connect(lobbyGameId);
+
             updateConnectionStatus(true);
-            console.log('[LobbyWebSocket] Connected to lobby channel:', lobbyGameId);
 
             // Load current games immediately when connecting
             // This ensures new players see existing games that were created before they joined
             onUpdate(undefined);
         } catch (error) {
             const err = error instanceof Error ? error : new Error(String(error));
-            console.error('[LobbyWebSocket] Failed to connect:', err);
             updateConnectionStatus(false);
 
-            // If onError callback is provided, surface the error instead of silently catching it
-            // This allows callers to fail fast and show errors to users
             if (onError) {
                 onError(err);
-            } else {
-                // Only silently catch if no error handler - for backward compatibility
-                console.warn('[LobbyWebSocket] Connection failed but no error handler provided');
             }
         }
     }

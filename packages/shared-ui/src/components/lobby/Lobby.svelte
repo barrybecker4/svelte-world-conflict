@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
+    import type { BaseSlotInfo } from '../../utils/slotUtils';
     import NameInput from '../ui/NameInput.svelte';
     import EditablePlayerName from './EditablePlayerName.svelte';
     import OpenGameRow from './OpenGameRow.svelte';
@@ -12,11 +13,11 @@
         createdAt: number;
         players?: Array<{ slotIndex: number; name: string }>;
         playerSlots?: Array<{ type: string; slotIndex: number }>;
-        settings?: any;
-        pendingConfiguration?: any;
+        settings?: Record<string, unknown>;
+        pendingConfiguration?: Record<string, unknown>;
         gameType?: string;
         timeRemaining?: number;
-        [key: string]: any; // Allow additional properties
+        [key: string]: unknown;
     }
 
     interface OpenGamesManager {
@@ -24,7 +25,7 @@
         loading: { subscribe: (callback: (value: boolean) => void) => () => void };
         error: { subscribe: (callback: (value: string | null) => void) => () => void };
         wsConnected?: { subscribe: (callback: (value: boolean) => void) => () => void };
-        getSlotInfo: (game: any, slotIndex: number) => any;
+        getSlotInfo: (game: OpenGame, slotIndex: number) => BaseSlotInfo;
         joinGameInSlot: (gameId: string, slotIndex: number) => void | Promise<void>;
         loadOpenGames?: () => void | Promise<void>;
         destroy?: () => void;
@@ -119,8 +120,8 @@
                         {:else if gamesManager}
                             {#each games as game (game.gameId)}
                                 <OpenGameRow
-                                    game={game as any}
-                                    gamesManager={gamesManager as any}
+                                    game={game}
+                                    gamesManager={gamesManager}
                                     {maxPlayers}
                                     {slotLabel}
                                 />
