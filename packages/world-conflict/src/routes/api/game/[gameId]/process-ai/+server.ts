@@ -82,7 +82,7 @@ export const POST: RequestHandler = async ({ params, platform }) => {
         }
     } catch (error) {
         const gameStorageForCleanup = GameStorage.create(platform!);
-        const finalGame = await gameStorageForCleanup.getGame(gameId);
+        const finalGame = await gameStorageForCleanup.getGame(params.gameId);
         if (finalGame) {
             finalGame.aiProcessingStartedAt = undefined;
             await gameStorageForCleanup.saveGame(finalGame);

@@ -9,11 +9,11 @@ const { mockKV, remoteDelete, sessionDelete } = vi.hoisted(() => ({
 }));
 
 vi.mock('./WebSocketWorkerGameRecordStore', () => ({
-    WebSocketWorkerGameRecordStore: vi.fn().mockImplementation(() => ({
-        loadGame: vi.fn().mockResolvedValue(null),
-        saveGame: vi.fn(),
-        deleteGame: remoteDelete
-    }))
+    WebSocketWorkerGameRecordStore: class {
+        loadGame = vi.fn().mockResolvedValue(null);
+        saveGame = vi.fn();
+        deleteGame = remoteDelete;
+    }
 }));
 
 vi.mock('./SessionWorkerCleanup', () => ({
@@ -33,19 +33,19 @@ vi.mock('./storage/GameStatsService', () => ({
 }));
 
 vi.mock('./KVStorage', () => ({
-    KVStorage: vi.fn().mockImplementation(() => ({
-        get: vi.fn(async (key: string) => mockKV.get(key) ?? null),
-        put: vi.fn(async (key: string, value: unknown) => {
+    KVStorage: class {
+        get = vi.fn(async (key: string) => mockKV.get(key) ?? null);
+        put = vi.fn(async (key: string, value: unknown) => {
             mockKV.set(key, value);
-        }),
-        delete: vi.fn(async (key: string) => {
+        });
+        delete = vi.fn(async (key: string) => {
             mockKV.delete(key);
-        }),
-        list: vi.fn(async () => ({ keys: [] })),
-        listAllKeys: vi.fn(async (prefix: string) =>
+        });
+        list = vi.fn(async () => ({ keys: [] }));
+        listAllKeys = vi.fn(async (prefix: string) =>
             [...mockKV.keys()].filter((k) => k.startsWith(prefix))
-        )
-    }))
+        );
+    }
 }));
 
 vi.mock('multiplayer-framework/shared', () => ({

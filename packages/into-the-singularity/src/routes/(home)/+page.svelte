@@ -118,7 +118,7 @@
             gameTitle="Into the Singularity™"
             {playerName}
             showNameInput={false}
-            games={lobbyGames}
+            games={lobbyGames as never}
             {loading}
             {error}
             useGameCard={true}

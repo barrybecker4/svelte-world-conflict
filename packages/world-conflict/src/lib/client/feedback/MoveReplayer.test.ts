@@ -15,25 +15,25 @@ global.requestAnimationFrame = vi.fn(cb => {
 
 // Mock dependencies to isolate unit tests
 vi.mock('./MoveDetector', () => ({
-    MoveDetector: vi.fn().mockImplementation(() => ({
-        detectMoves: vi.fn().mockReturnValue([])
-    }))
+    MoveDetector: class {
+        detectMoves = vi.fn().mockReturnValue([]);
+    }
 }));
 
 vi.mock('./FeedbackPlayer', () => ({
-    FeedbackPlayer: vi.fn().mockImplementation(() => ({
-        playMovement: vi.fn(),
-        playRecruitment: vi.fn(),
-        playUpgrade: vi.fn(),
-        highlightRegion: vi.fn()
-    }))
+    FeedbackPlayer: class {
+        playMovement = vi.fn();
+        playRecruitment = vi.fn();
+        playUpgrade = vi.fn();
+        highlightRegion = vi.fn();
+    }
 }));
 
 vi.mock('./BattleReplayCoordinator', () => ({
-    BattleReplayCoordinator: vi.fn().mockImplementation(() => ({
-        setBattleAnimationSystem: vi.fn(),
-        playConquest: vi.fn()
-    }))
+    BattleReplayCoordinator: class {
+        setBattleAnimationSystem = vi.fn();
+        playConquest = vi.fn();
+    }
 }));
 
 vi.mock('./TaskQueue', () => ({

@@ -189,7 +189,7 @@ test.describe('Multi-Human Player Gameplay Tests', () => {
                 await player1Page.waitForTimeout(500);
                 console.log('  ✅ Player 1 interacted with map');
             } catch (error) {
-                console.log('  ⚠️ Map interaction note:', error.message);
+                console.log('  ⚠️ Map interaction note:', error instanceof Error ? error.message : String(error));
             }
 
             await endTurn(player1Page);

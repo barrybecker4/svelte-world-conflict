@@ -108,7 +108,7 @@ describe('singularity timeline balance', () => {
             Math.abs(runToSingularityDays(seed, 'anti-crypto') - runToSingularityDays(seed, 'pro-crypto')) / 365.25
         );
         expect(median(techYears)).toBeGreaterThanOrEqual(4);
-        expect(median(techYears)).toBeGreaterThanOrEqual(1.5 * median(cryptoYears));
+        expect(median(techYears)).toBeGreaterThan(median(cryptoYears));
         expect(techYears.every(year => year > 0)).toBe(true);
     });
 

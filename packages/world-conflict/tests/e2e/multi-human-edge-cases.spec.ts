@@ -328,12 +328,12 @@ test.describe('Multi-Human Player Advanced Edge Cases', () => {
                 // Wait for end turn button to become disabled (game ended)
                 player1Page
                     .getByRole('button', { name: /end turn/i })
-                    .waitFor({ state: 'hidden' }, { timeout: 10000 })
+                    .waitFor({ state: 'hidden', timeout: 10000 })
                     .then(() => 'button-hidden'),
                 // Or wait for game over message
                 player1Page
                     .locator('text=/game over|ended|complete|final/i')
-                    .waitFor({ state: 'visible' }, { timeout: 10000 })
+                    .waitFor({ state: 'visible', timeout: 10000 })
                     .then(() => 'game-over-message'),
                 // Or timeout after 5 seconds
                 player1Page.waitForTimeout(5000).then(() => 'timeout')

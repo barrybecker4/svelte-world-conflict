@@ -9,6 +9,8 @@
         "skipLibCheck": true,
         "sourceMap": true,
         "strict": true,
-        "moduleResolution": "bundler"
-    }
+        "moduleResolution": "bundler",
+        "types": ["@cloudflare/workers-types", "svelte"]
+    },
+    "exclude": ["vite.config.js"]
 }

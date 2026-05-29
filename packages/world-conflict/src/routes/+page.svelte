@@ -194,7 +194,7 @@
                 maxPlayers={4}
                 {playerName}
                 {showNameInput}
-                {games}
+                games={games as never}
                 {loading}
                 {error}
                 {wsConnected}

@@ -1,3 +1,4 @@
+/// <reference path="../../shared-ui/src/svelte-runes.d.ts" />
 // See https://svelte.dev/docs/kit/types#app.d.ts
 
 interface ImportMetaEnv {

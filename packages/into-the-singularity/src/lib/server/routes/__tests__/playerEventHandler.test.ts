@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handleReconnect, handleDisconnect } from '../playerEventHandler';
 import { createInitialGameState } from '$lib/game/state/gameStateFactory';
 import type { GameConfiguration, GameRecord, PlayerSetup } from '$lib/game/types';
@@ -70,6 +70,10 @@ function platform(): App.Platform {
         caches: {} as App.Platform['caches']
     };
 }
+
+afterEach(() => {
+    vi.restoreAllMocks();
+});
 
 describe('handleReconnect', () => {
     beforeEach(() => {

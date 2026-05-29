@@ -1,3 +1,4 @@
+import type { StandardMessage } from 'multiplayer-framework/shared';
 import type { GameWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
 import type { GameStateData, PlayerRecord } from '$lib/game/types';
 import {
@@ -38,12 +39,13 @@ export function registerGameUpdateHandler(
     onGameUpdate: GameUpdateCallback,
     stopPolling: () => void
 ): void {
-    client.onGameUpdate((data: GameStateData, message?: GameUpdateSocketMessage) => {
+    client.onGameUpdate((data: GameStateData, message?: StandardMessage<GameStateData>) => {
         if (!data) return;
 
-        const record = extractRecordFromMessage(message);
-        const lastUpdateAt = message?.lastUpdateAt;
-        const players = message?.players;
+        const socketMessage = message as GameUpdateSocketMessage | undefined;
+        const record = extractRecordFromMessage(socketMessage);
+        const lastUpdateAt = socketMessage?.lastUpdateAt;
+        const players = socketMessage?.players;
         const syncMeta =
             lastUpdateAt !== undefined || players?.length
                 ? {

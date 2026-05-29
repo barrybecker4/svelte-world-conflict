@@ -5,16 +5,16 @@ import type { GameRecord } from '$lib/game/types';
 const mockKVData = new Map<string, unknown>();
 
 vi.mock('../../KVStorage', () => ({
-    KVStorage: vi.fn().mockImplementation(() => ({
-        get: vi.fn(async (key: string) => mockKVData.get(key) ?? null),
-        put: vi.fn(async (key: string, value: unknown) => {
+    KVStorage: class {
+        get = vi.fn(async (key: string) => mockKVData.get(key) ?? null);
+        put = vi.fn(async (key: string, value: unknown) => {
             mockKVData.set(key, value);
-        }),
-        delete: vi.fn(async (key: string) => {
+        });
+        delete = vi.fn(async (key: string) => {
             mockKVData.delete(key);
-        }),
-        list: vi.fn(async () => [])
-    }))
+        });
+        list = vi.fn(async () => []);
+    }
 }));
 
 vi.mock('multiplayer-framework/shared', () => ({
