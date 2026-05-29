@@ -105,6 +105,34 @@ describe('autoXpAward', () => {
         }
     });
 
+    it('backfills XP for defeated monsters that never received an award key', () => {
+        const game = fourPcGame();
+        const levelState = game.dnd.campaignLevels!.levelsById[game.dnd.campaignLevels!.activeLevelId]!;
+        const monsterId = 'side-crypt-monster-0';
+        levelState.blueprint.entities.push({
+            id: monsterId,
+            kind: 'monster',
+            roomId: levelState.blueprint.rooms[0]!.id,
+            label: 'Skeleton',
+            count: 2,
+            entityId: 'skeleton'
+        });
+        levelState.revealState.entityStates[monsterId] = 'defeated';
+
+        const snapshot = captureAwardSnapshot(game);
+        snapshot.entityStates[monsterId] = 'defeated';
+
+        const awards = computeAutoXpAwards(game, snapshot, {
+            threadId: 'main',
+            diff: { deltas: [], events: [] }
+        });
+
+        expect(awards).toHaveLength(4);
+        for (const award of awards) {
+            expect(award.xpAdd).toBe(25);
+        }
+    });
+
     it('does not re-award the same monster key', () => {
         const game = fourPcGame();
         const levelState = game.dnd.campaignLevels!.levelsById[game.dnd.campaignLevels!.activeLevelId]!;

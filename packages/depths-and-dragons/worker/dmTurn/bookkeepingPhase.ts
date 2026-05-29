@@ -25,6 +25,7 @@ import { movementIntentFromBatch } from '../../src/lib/game/turn/clientMovementI
 import { prepareBlueprintLevelTransitions } from '../blueprintLevelLifecycle';
 import { compressThreadLog } from '../compressThreadLog';
 import { dndLog, dndWarn, dndError } from '../dndLog';
+import { mergeCombatDefeatsIntoBookkeepingDiff } from '../../src/lib/game/sheet/combatDefeatSync';
 import type { DmTurnState } from './types';
 
 export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
@@ -41,7 +42,8 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
         validatedMovement,
         movementAlreadyApplied,
         oocOnlyBeat,
-        scenario
+        scenario,
+        resolvedRolls
     } = state;
 
     const playerTurnsForObjectives = formatPlayerTurnsForBookkeeping(userBatch, game.dnd.sheets);
@@ -85,6 +87,21 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
                   visualEntities: undefined
               }
             : policyDiff;
+        const combatDefeatMerge = mergeCombatDefeatsIntoBookkeepingDiff(
+            appliedDiff,
+            game,
+            beatPlan,
+            resolvedRolls,
+            threadId,
+            { oocOnlyBeat }
+        );
+        appliedDiff = combatDefeatMerge.diff;
+        if (combatDefeatMerge.entityIds.length > 0) {
+            dndLog(gameId, 'combat_defeat_sync', {
+                entityIds: combatDefeatMerge.entityIds,
+                threadId
+            });
+        }
         const validationWarnings = validateBookkeepingDiff(narrative, appliedDiff, {
             sheets: game.dnd.sheets,
             beatPlan,

@@ -167,6 +167,30 @@ function detectEntityTransitions(
     });
 }
 
+/** Award XP for blueprint monsters already marked defeated but never granted an award key. */
+function detectUnawardedDefeatedMonsters(game: GameRecord): { key: string; totalXp: number; reason: string }[] {
+    if (!isBlueprintMode(game)) return [];
+
+    const levelState = getActiveLevelState(game);
+    if (!levelState) return [];
+
+    const pending: { key: string; totalXp: number; reason: string }[] = [];
+    for (const entity of levelState.blueprint.entities) {
+        if (entity.kind !== 'monster') continue;
+        const state = levelState.revealState.entityStates[entity.id];
+        if (state !== 'defeated') continue;
+
+        const key = `monster:${entity.id}`;
+        if (hasAwardKey(game, key)) continue;
+
+        const totalXp = encounterXp(entity);
+        if (totalXp <= 0) continue;
+
+        pending.push({ key, totalXp, reason: 'combat' });
+    }
+    return pending;
+}
+
 function detectObjectiveAwards(
     game: GameRecord,
     snapshot: AwardSnapshot,
@@ -224,6 +248,7 @@ export function computeAutoXpAwards(
 
     const rawPools = [
         ...detectEntityTransitions(game, snapshot, ctx),
+        ...detectUnawardedDefeatedMonsters(game),
         ...detectObjectiveAwards(game, snapshot, ctx)
     ];
     if (rawPools.length === 0) return [];
