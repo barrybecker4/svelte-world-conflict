@@ -1,11 +1,12 @@
 import { bumpLastUpdateAt } from '../../src/lib/game/gameVersion';
 import { scenarioUsesBlueprintLevels } from '../../src/lib/game/level/levelState';
 import { applyDoorStatesFromBeatPlan } from '../../src/lib/game/turn/applyDoorStatesFromBeatPlan';
+import { applyPartyLayoutFromPlan } from '../../src/lib/game/turn/applyPlayerBeatPlan';
+import { mergeClientMovementIntoBeatPlan } from '../../src/lib/game/turn/clientMovementIntent';
 import {
     emptyBeatPlan,
     parsePlayerBeatPlan
 } from '../../src/lib/game/turn/playerBeatPlan';
-import { applyPartyLayoutFromPlan } from '../../src/lib/game/turn/applyPlayerBeatPlan';
 import { saveGameWithRetry } from '../gameStateClient';
 import { notifyMultiplayerGameUpdate } from '../notifyMultiplayer';
 import {
@@ -51,6 +52,13 @@ export async function runBeatPlanPhase(state: DmTurnState): Promise<BeatPlanPhas
                 threadId,
                 provider: provider.name
             });
+        }
+    }
+    if (!oocOnlyBeat) {
+        const beforeMovement = beatPlan.movement;
+        beatPlan = mergeClientMovementIntoBeatPlan(beatPlan, userBatch);
+        if (beforeMovement !== beatPlan.movement) {
+            dndLog(gameId, 'beat_plan_movement_backfilled', { threadId });
         }
     }
     dndLog(gameId, 'beat_plan_done', {

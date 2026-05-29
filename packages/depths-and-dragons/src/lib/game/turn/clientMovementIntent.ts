@@ -1,5 +1,10 @@
 import type { ChatMessage } from '../types';
-import { movementIntentSchema, type MovementIntent } from './playerBeatPlan';
+import {
+    isMovementNone,
+    movementIntentSchema,
+    type MovementIntent,
+    type PlayerBeatPlan
+} from './playerBeatPlan';
 
 export function parseClientMovementIntent(raw: unknown): MovementIntent | undefined {
     const parsed = movementIntentSchema.safeParse(raw);
@@ -19,6 +24,17 @@ export function movementIntentFromBatch(playerMessages: ChatMessage[]): Movement
         if (intent) return intent;
     }
     return undefined;
+}
+
+/** When the beat-plan LLM omits movement, copy authoritative map UI intent. */
+export function mergeClientMovementIntoBeatPlan(
+    plan: PlayerBeatPlan,
+    playerMessages: ChatMessage[]
+): PlayerBeatPlan {
+    if (!isMovementNone(plan.movement)) return plan;
+    const clientIntent = movementIntentFromBatch(playerMessages);
+    if (!clientIntent) return plan;
+    return { ...plan, movement: clientIntent };
 }
 
 export function formatClientMovementIntentsForPrompt(messages: ChatMessage[]): string | undefined {
