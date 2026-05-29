@@ -190,6 +190,8 @@ export interface RequiredAdjacency {
     direction?: 'n' | 's' | 'e' | 'w';
     /** When false, the edge exists on the map but cannot be crossed until changed. */
     passable?: boolean;
+    /** Initial door/gate state; defaults from connectionType when omitted. */
+    doorOpen?: boolean;
 }
 
 export interface RequiredLandmark {

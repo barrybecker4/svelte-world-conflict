@@ -350,7 +350,7 @@ describe('blueprintMovement', () => {
         expect(roomIds).toContain('ravine-stairs');
     });
 
-    it('shows one west exit at twisted-grove toward the nearest neighbor', () => {
+    it('lists every west exit at twisted-grove', () => {
         const game = ravineGame();
         const levelState = game.dnd.campaignLevels!.levelsById.ravine_approach!;
         const constraints = requireLevelConstraints('sunless-citadel');
@@ -362,7 +362,7 @@ describe('blueprintMovement', () => {
             'twisted-grove'
         );
         const west = exits.filter((e) => e.direction === 'w');
-        expect(west).toHaveLength(1);
-        expect(west[0]?.roomId).toBe('ravine-stairs');
+        expect(west).toHaveLength(2);
+        expect(west.map((e) => e.roomId).sort()).toEqual(['old-road', 'ravine-stairs']);
     });
 });

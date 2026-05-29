@@ -132,7 +132,8 @@ function buildConnections(
         .map((a) => ({
             from: a.from,
             to: a.to,
-            doorOpen: a.connectionType === 'open' || a.connectionType === 'stairs',
+            doorOpen:
+                a.doorOpen ?? (a.connectionType === 'open' || a.connectionType === 'stairs'),
             secret: a.connectionType === 'secret',
             direction: a.direction
         }));

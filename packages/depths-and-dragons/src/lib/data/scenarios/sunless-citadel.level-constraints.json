@@ -99,7 +99,7 @@
         { "levelId": "citadel_l1", "from": "entry-chamber", "to": "descent-stairs", "connectionType": "stairs", "direction": "s" },
         { "levelId": "citadel_l1", "from": "trapped-corridor", "to": "goblin-hall", "connectionType": "door", "direction": "n" },
         { "levelId": "citadel_l1", "from": "goblin-hall", "to": "armory", "connectionType": "door", "direction": "e" },
-        { "levelId": "citadel_l1", "from": "armory", "to": "descent-stairs", "connectionType": "stairs", "direction": "s" },
+        { "levelId": "citadel_l1", "from": "armory", "to": "descent-stairs", "connectionType": "stairs", "direction": "s", "doorOpen": false },
         { "levelId": "citadel_l2", "from": "chasm-landing", "to": "rope-bridge", "connectionType": "open", "direction": "e" },
         { "levelId": "citadel_l2", "from": "rope-bridge", "to": "fungus-grove", "connectionType": "open", "direction": "n" },
         { "levelId": "citadel_l2", "from": "fungus-grove", "to": "beast-pens", "connectionType": "door", "direction": "w" },

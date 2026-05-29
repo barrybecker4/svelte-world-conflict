@@ -13,7 +13,9 @@ export function connectionsFromConstraints(
     return adjacenciesForLevel(constraints, levelId).map((adj) => ({
         from: adj.from,
         to: adj.to,
-        doorOpen: adj.connectionType === 'open' || adj.connectionType === 'stairs',
+        doorOpen:
+            adj.doorOpen ??
+            (adj.connectionType === 'open' || adj.connectionType === 'stairs'),
         secret: adj.connectionType === 'secret',
         direction: adj.direction
     }));

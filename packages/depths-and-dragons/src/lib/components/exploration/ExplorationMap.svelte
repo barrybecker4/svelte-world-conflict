@@ -340,7 +340,7 @@
         {#if onExit && view.locations.length > 0 && roomExits.some((e) => e.direction)}
             <div class="mb-2 flex flex-col gap-1">
                 <div class="flex flex-wrap gap-1" aria-label="Room exits">
-                    {#each roomExits as exit (exit.roomId)}
+                    {#each roomExits as exit (`${exit.direction ?? 'x'}-${exit.roomId}`)}
                         {#if exit.direction}
                             <button
                                 type="button"

@@ -32,7 +32,8 @@ export const requiredAdjacencySchema = z.object({
     to: z.string(),
     connectionType: connectionTypeSchema.optional(),
     direction: mapDirectionSchema.optional(),
-    passable: z.boolean().optional()
+    passable: z.boolean().optional(),
+    doorOpen: z.boolean().optional()
 });
 
 export const requiredLandmarkSchema = z.object({
