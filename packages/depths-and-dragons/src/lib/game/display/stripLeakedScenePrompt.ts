@@ -6,7 +6,12 @@ const SCENE_PROMPT_LEAK_MARKER =
 
 const EXPLORATION_MAP_HEADER = /^\s*Current Exploration Map\s*:?\s*$/i;
 const EXPLORATION_MAP_HEADER_UPPER = /^\s*CURRENT EXPLORATION MAP\s*:?\s*$/i;
+const EXPLORATION_MAP_EXPOSITION = /^\s*Current Exposition Map\s*:?\s*$/i;
 const VISUAL_REGISTRY_HEADER = /^\s*CURRENT VISUAL REGISTRY\s*:?\s*$/i;
+const ROOM_EXITS_HEADER = /^\s*ROOM EXITS FROM PARTY POSITION\b/i;
+const PC_JSON_STAT_LINE = /^pc-\d+\s*:\s*\{/i;
+const MAP_DUMP_LINE =
+    /^-\s+(?:slot \d+ at |[a-z0-9][a-z0-9-]*(?:\s*<->\s*[a-z0-9][a-z0-9-]*)?\s*:|\w[\w-]*\s*->\s*\w)/i;
 
 function splitLines(text: string): string[] {
     return text.replace(/\r\n/g, '\n').split('\n');
@@ -17,8 +22,18 @@ function isInternalSectionHeader(line: string): boolean {
     return (
         EXPLORATION_MAP_HEADER.test(trimmed) ||
         EXPLORATION_MAP_HEADER_UPPER.test(trimmed) ||
-        VISUAL_REGISTRY_HEADER.test(trimmed)
+        EXPLORATION_MAP_EXPOSITION.test(trimmed) ||
+        VISUAL_REGISTRY_HEADER.test(trimmed) ||
+        ROOM_EXITS_HEADER.test(trimmed)
     );
+}
+
+function isInternalLeakLine(trimmed: string): boolean {
+    if (PC_JSON_STAT_LINE.test(trimmed)) return true;
+    if (/^Passable exits:\s*$/i.test(trimmed)) return true;
+    if (/^(?:Locations|Connections|Positions|Landmarks):\s*$/i.test(trimmed)) return true;
+    if (MAP_DUMP_LINE.test(trimmed)) return true;
+    return false;
 }
 
 function isDescriptorLine(trimmed: string): boolean {
@@ -34,7 +49,10 @@ function truncateAtInternalSection(lines: string[]): string[] {
 }
 
 function stripDescriptorLines(lines: string[]): string[] {
-    return lines.filter((line) => !isDescriptorLine(line.trim()));
+    return lines.filter((line) => {
+        const trimmed = line.trim();
+        return !isDescriptorLine(trimmed) && !isInternalLeakLine(trimmed);
+    });
 }
 
 function stripTopDescriptorBlock(lines: string[]): string[] {
