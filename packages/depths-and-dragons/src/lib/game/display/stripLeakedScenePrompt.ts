@@ -9,6 +9,9 @@ const EXPLORATION_MAP_HEADER_UPPER = /^\s*CURRENT EXPLORATION MAP\s*:?\s*$/i;
 const EXPLORATION_MAP_EXPOSITION = /^\s*Current Exposition Map\s*:?\s*$/i;
 const VISUAL_REGISTRY_HEADER = /^\s*CURRENT VISUAL REGISTRY\s*:?\s*$/i;
 const ROOM_EXITS_HEADER = /^\s*ROOM EXITS FROM PARTY POSITION\b/i;
+const CURRENT_ROOM_HEADER = /^\s*Current Room:\s/i;
+const COMPASS_EXIT_LINE =
+    /^\s*(?:north|south|east|west)\s*->\s*[\w-]+\s*\([^)]+\)\s*\[(?:open|blocked[^\]]*)\]\s*$/i;
 const PC_JSON_STAT_LINE = /^pc-\d+\s*:\s*\{/i;
 const MAP_DUMP_LINE =
     /^-\s+(?:slot \d+ at |[a-z0-9][a-z0-9-]*(?:\s*<->\s*[a-z0-9][a-z0-9-]*)?\s*:|\w[\w-]*\s*->\s*\w)/i;
@@ -24,14 +27,16 @@ function isInternalSectionHeader(line: string): boolean {
         EXPLORATION_MAP_HEADER_UPPER.test(trimmed) ||
         EXPLORATION_MAP_EXPOSITION.test(trimmed) ||
         VISUAL_REGISTRY_HEADER.test(trimmed) ||
-        ROOM_EXITS_HEADER.test(trimmed)
+        ROOM_EXITS_HEADER.test(trimmed) ||
+        CURRENT_ROOM_HEADER.test(trimmed)
     );
 }
 
 function isInternalLeakLine(trimmed: string): boolean {
     if (PC_JSON_STAT_LINE.test(trimmed)) return true;
     if (/^Passable exits:\s*$/i.test(trimmed)) return true;
-    if (/^(?:Locations|Connections|Positions|Landmarks):\s*$/i.test(trimmed)) return true;
+    if (/^(?:Locations|Connections|Positions|Landmarks|Blocked exits):\s*$/i.test(trimmed)) return true;
+    if (COMPASS_EXIT_LINE.test(trimmed)) return true;
     if (MAP_DUMP_LINE.test(trimmed)) return true;
     return false;
 }

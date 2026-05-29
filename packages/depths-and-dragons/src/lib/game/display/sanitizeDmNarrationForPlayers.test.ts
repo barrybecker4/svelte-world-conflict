@@ -44,4 +44,17 @@ Positions:
 
 Fifi's eyes widen in alarm as skeletal figures emerge from the shadows.`);
     });
+
+    it('strips leaked Current Room compass exit blocks', () => {
+        const text = `Bar steps backward into the Guardian Hall.
+
+Current Room: guardian-hall (Guardian Hall)
+ north -> sealed-doors (Sealed Stone Doors) [open]
+ east -> ash-antechamber (Ash Antechamber) [open]
+ west -> fire-trap-corridor (Fire Trap Corridor) [open]`;
+
+        expect(sanitizeDmNarrationForPlayers(text)).toBe(
+            'Bar steps backward into the Guardian Hall.'
+        );
+    });
 });
