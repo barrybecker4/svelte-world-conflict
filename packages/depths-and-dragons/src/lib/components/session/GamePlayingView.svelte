@@ -1,0 +1,287 @@
+<script lang="ts">
+    import { Button, FeedbackButton } from 'shared-ui';
+    import ChatPanel from '$lib/components/chat/ChatPanel.svelte';
+    import PartySheets from '$lib/components/party/PartySheets.svelte';
+    import SceneImage from '$lib/components/scene/SceneImage.svelte';
+    import DMStatus from '$lib/components/session/DMStatus.svelte';
+    import DismissibleAlert from '$lib/components/shared/DismissibleAlert.svelte';
+    import DndInstructionsModal from '$lib/components/modals/DndInstructionsModal.svelte';
+    import PauseControls from '$lib/components/session/PauseControls.svelte';
+    import PartyGroupStatus from '$lib/components/party/PartyGroupStatus.svelte';
+    import ScenarioObjectives from '$lib/components/scenario/ScenarioObjectives.svelte';
+    import GameEndOverlay from '$lib/components/session/GameEndOverlay.svelte';
+    import ExplorationMap from '$lib/components/exploration/ExplorationMap.svelte';
+    import PlaySplitPane from '$lib/components/session/PlaySplitPane.svelte';
+    import {
+        actionTextForRoomExit,
+        movementIntentForLevelTransition,
+        movementIntentForRoomExit
+    } from '$lib/game/map/mapClientMovement';
+    import type { MovementIntent } from '$lib/game/turn/playerBeatPlan';
+    import type { LevelTransitionExitView, RoomExitView } from '$lib/game/map/explorationMapFormat';
+    import type { ChatMessage, GameRecord } from '$lib/game/types';
+    import type { DmPhase } from '$lib/client/dmPhase';
+
+    interface PlayAlert {
+        id: string;
+        message: string;
+        variant: 'error' | 'info' | 'warn';
+        role?: 'status';
+        onDismiss: () => void;
+    }
+
+    interface Props {
+        game: GameRecord;
+        scenarioTitle: string;
+        dmPhase: DmPhase;
+        dmError: string | null;
+        tableConnected: boolean;
+        sessionConnected: boolean;
+        sessionConnectError: string | null;
+        castError: string | null;
+        bookkeepingError: string | null;
+        sessionWorkerWarning: string | null;
+        sceneImageError: string | null;
+        isGameCompleted: boolean;
+        displayOutcome: 'success' | 'failure' | null;
+        showInstructionsModal: boolean;
+        myDisplayName: string | undefined;
+        visibleMessages: ChatMessage[];
+        dmModel: string;
+        streamingText: string;
+        displayedSceneUrl: string | null | undefined;
+        playerSlot: number;
+        onShowInstructions: () => void;
+        onCloseInstructions: () => void;
+        onConnectSession: () => void;
+        onResetDmUi: () => void;
+        onDismissCastError: () => void;
+        onDismissBookkeepingError: () => void;
+        onDismissSessionWorkerWarning: () => void;
+        onDismissSceneImageError: () => void;
+        onPause: () => void;
+        onResume: () => void;
+        onLeave: () => void;
+        onFeedback: () => void;
+        onSend: (text: string, kind: 'speech' | 'action' | 'ooc', movementIntent?: MovementIntent) => void;
+    }
+
+    let {
+        game,
+        scenarioTitle,
+        dmPhase,
+        dmError,
+        tableConnected,
+        sessionConnected,
+        sessionConnectError,
+        castError,
+        bookkeepingError,
+        sessionWorkerWarning,
+        sceneImageError,
+        isGameCompleted,
+        displayOutcome,
+        showInstructionsModal,
+        myDisplayName,
+        visibleMessages,
+        dmModel,
+        streamingText,
+        displayedSceneUrl,
+        playerSlot,
+        onShowInstructions,
+        onCloseInstructions,
+        onConnectSession,
+        onResetDmUi,
+        onDismissCastError,
+        onDismissBookkeepingError,
+        onDismissSessionWorkerWarning,
+        onDismissSceneImageError,
+        onPause,
+        onResume,
+        onLeave,
+        onFeedback,
+        onSend
+    }: Props = $props();
+
+    const alerts = $derived.by((): PlayAlert[] => {
+        const items: PlayAlert[] = [];
+        if (dmPhase === 'error' && dmError) {
+            items.push({
+                id: 'dm',
+                message: dmError,
+                variant: 'error',
+                onDismiss: onResetDmUi
+            });
+        }
+        if (castError) {
+            items.push({
+                id: 'cast',
+                message: castError,
+                variant: 'info',
+                onDismiss: onDismissCastError
+            });
+        }
+        if (bookkeepingError) {
+            items.push({
+                id: 'bookkeeping',
+                message: `Character sheet was not updated: ${bookkeepingError}`,
+                variant: 'info',
+                onDismiss: onDismissBookkeepingError
+            });
+        }
+        if (sessionWorkerWarning) {
+            items.push({
+                id: 'session-worker',
+                message: sessionWorkerWarning,
+                variant: 'warn',
+                role: 'status',
+                onDismiss: onDismissSessionWorkerWarning
+            });
+        }
+        if (sceneImageError) {
+            items.push({
+                id: 'scene-image',
+                message: `Scene image: ${sceneImageError}`,
+                variant: 'warn',
+                role: 'status',
+                onDismiss: onDismissSceneImageError
+            });
+        }
+        return items;
+    });
+</script>
+
+<main class="play-layout mx-auto flex w-full max-w-none flex-col gap-3 overflow-hidden p-4 box-border">
+    <header class="flex shrink-0 flex-wrap items-center justify-between gap-2">
+        <h1 class="text-lg font-bold text-amber-100">{scenarioTitle} · {game.gameId}</h1>
+        <DMStatus
+            phase={dmPhase}
+            {dmError}
+            connected={tableConnected}
+            {sessionConnected}
+        />
+        <div class="flex flex-wrap items-center gap-2">
+            <PauseControls
+                status={game.status}
+                onPause={onPause}
+                onResume={onResume}
+                onHelp={onShowInstructions}
+                onQuit={onLeave}
+            />
+            <FeedbackButton onclick={onFeedback} />
+        </div>
+    </header>
+    {#if showInstructionsModal}
+        <DndInstructionsModal
+            isOpen={showInstructionsModal}
+            userName={myDisplayName}
+            onClose={onCloseInstructions}
+        />
+    {/if}
+    {#if sessionConnectError && !sessionConnected}
+        <p class="session-warn shrink-0">
+            Live DM connection unavailable ({sessionConnectError}). Chat and actions will not reach the
+            game master until this is fixed. From the repo root run
+            <code>npm run dev:depths-session</code> (port 8788), then
+            <Button variant="ghost" size="sm" onclick={onConnectSession}>Retry DM connection</Button>
+        </p>
+    {/if}
+    {#each alerts as alert (alert.id)}
+        <DismissibleAlert
+            message={alert.message}
+            variant={alert.variant}
+            role={alert.role}
+            onDismiss={alert.onDismiss}
+        />
+    {/each}
+
+    {#if isGameCompleted && displayOutcome}
+        <GameEndOverlay outcome={displayOutcome} {scenarioTitle} onLeave={onLeave} />
+    {/if}
+    <PlaySplitPane>
+        {#snippet left()}
+            <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+                <ChatPanel
+                    messages={visibleMessages}
+                    players={game.players}
+                    {dmModel}
+                    {streamingText}
+                    disabled={game.status !== 'ACTIVE' || isGameCompleted}
+                    onSend={onSend}
+                />
+            </div>
+        {/snippet}
+        {#snippet right()}
+            <aside class="play-aside">
+                <section class="play-aside-visuals">
+                    <SceneImage url={displayedSceneUrl} />
+                    <ExplorationMap
+                        {game}
+                        {playerSlot}
+                        onExit={(exit: RoomExitView) => {
+                            const intent = movementIntentForRoomExit(exit);
+                            if (!intent || !exit.direction) return;
+                            void onSend(
+                                actionTextForRoomExit(exit.direction, exit.label),
+                                'action',
+                                intent
+                            );
+                        }}
+                        onTransition={(transition: LevelTransitionExitView) => {
+                            void onSend(
+                                transition.actionText,
+                                'action',
+                                movementIntentForLevelTransition(transition)
+                            );
+                        }}
+                    />
+                </section>
+                <section class="play-aside-party">
+                    <div class="mb-3">
+                        <PartyGroupStatus {game} {playerSlot} />
+                    </div>
+                    <PartySheets sheets={game.dnd.sheets} ownSlot={playerSlot} />
+                    <div class="mt-3">
+                        <ScenarioObjectives {game} />
+                    </div>
+                </section>
+            </aside>
+        {/snippet}
+    </PlaySplitPane>
+</main>
+
+<style>
+    .play-layout {
+        height: 100dvh;
+        max-height: 100dvh;
+    }
+    .play-aside {
+        display: flex;
+        flex: 1 1 0;
+        flex-direction: column;
+        gap: 0.75rem;
+        min-height: 0;
+        min-width: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+    .play-aside-visuals,
+    .play-aside-party {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        flex-shrink: 0;
+    }
+    .session-warn {
+        margin: 0;
+        padding: 0.6rem 0.75rem;
+        border-radius: 0.5rem;
+        border: 1px solid #b45309;
+        background: rgba(180, 83, 9, 0.15);
+        color: #fcd34d;
+        font-size: 0.85rem;
+        line-height: 1.45;
+    }
+    .session-warn code {
+        font-size: 0.8em;
+    }
+</style>
