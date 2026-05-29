@@ -3,6 +3,7 @@ import type { GameRecord } from '../types';
 import { ensureCampaignLevelsState, switchActiveLevel } from '../level/levelState';
 import {
     exitButtonLabel,
+    formatExitsForPrompt,
     listRoomExitsForRoom,
     matchLevelTransitionFromPlayerText,
     type RoomExitView
@@ -165,6 +166,19 @@ describe('listRoomExitsForRoom', () => {
         const dirs = exits.map((e) => e.direction).filter(Boolean);
         expect(new Set(dirs).size).toBe(dirs.length);
         expect(exits.length).toBeGreaterThanOrEqual(3);
+    });
+});
+
+describe('formatExitsForPrompt', () => {
+    it('includes doorStates hints on blocked exits for beat plan and bookkeeping', () => {
+        const game = ravineStairsGame();
+        ensureLevelGenerated(game, sunlessScenario, 'citadel_l1', [0], undefined, 'a');
+        game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
+        projectActiveBlueprintMap(game, [0], { '0': 'armory' });
+        const block = formatExitsForPrompt(game, 0);
+        expect(block).toContain(
+            'doorStates [{ "from": "armory", "to": "goblin-hall", "open": true }]'
+        );
     });
 });
 

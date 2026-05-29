@@ -78,4 +78,30 @@ describe('applyIncomingGameState', () => {
         expect(result.game.dnd.explorationMap?.positions['0']).toBe('corridor');
         expect(result.resetDm).toBe(false);
     });
+
+    it('applies door state changes during an in-progress DM turn when lastUpdateAt is unchanged', () => {
+        const ts = 5000;
+        const closedMap: ExplorationMap = {
+            locations: {
+                armory: { id: 'armory', label: 'Armory' },
+                'goblin-hall': { id: 'goblin-hall', label: 'Goblin Hall' }
+            },
+            connections: [{ from: 'armory', to: 'goblin-hall', doorOpen: false }],
+            positions: { '0': 'armory' },
+            exploredBySlot: { '0': ['armory'] }
+        };
+        const openMap: ExplorationMap = {
+            ...closedMap,
+            connections: [{ from: 'armory', to: 'goblin-hall', doorOpen: true }]
+        };
+        const prev = game(ts, closedMap);
+        const incoming = game(ts, openMap);
+        const result = applyIncomingGameState({
+            prev,
+            incoming,
+            dmPhase: 'writing',
+            playerSlot: 0
+        });
+        expect(result.game.dnd.explorationMap?.connections[0]?.doorOpen).toBe(true);
+    });
 });

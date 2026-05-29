@@ -51,6 +51,19 @@ function mapConnectionOpen(
     return conn?.doorOpen;
 }
 
+function connectionIsClosed(
+    map: ExplorationMap | undefined,
+    blueprint: LevelBlueprint,
+    fromRoomId: string,
+    toRoomId: string
+): boolean {
+    const mapOpen = mapConnectionOpen(map, fromRoomId, toRoomId);
+    if (mapOpen === true) return false;
+    if (mapOpen === false) return true;
+    const bpOpen = findBlueprintConnection(blueprint, fromRoomId, toRoomId)?.doorOpen;
+    return bpOpen === false;
+}
+
 function connectionHasDoorGate(
     map: ExplorationMap | undefined,
     fromRoomId: string,
@@ -106,7 +119,7 @@ export function movementBlockReason(
     if (adj?.connectionType === 'stairs') {
         if (
             connectionHasDoorGate(map, fromRoomId, toRoomId) &&
-            mapConnectionOpen(map, fromRoomId, toRoomId) === false &&
+            connectionIsClosed(map, blueprint, fromRoomId, toRoomId) &&
             !options?.allowTraversal
         ) {
             return 'closed_door';
@@ -118,7 +131,7 @@ export function movementBlockReason(
         return 'secret_passage';
     }
 
-    if (mapConnectionOpen(map, fromRoomId, toRoomId) === false && !options?.allowTraversal) {
+    if (connectionIsClosed(map, blueprint, fromRoomId, toRoomId) && !options?.allowTraversal) {
         return 'closed_door';
     }
 
