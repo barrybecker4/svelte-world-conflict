@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import type { GameRecord } from '../src/lib/game/types';
+import type { ExplorationMap, GameRecord } from '../src/lib/game/types';
 import { pcVisualEntityId } from '../src/lib/game/character/characterPortraitAppearance';
-import { buildSceneImagePrompt, softenSceneImagePrompt } from './buildSceneImagePrompt';
+import {
+    buildSceneImagePrompt,
+    FLUX_PROMPT_MAX,
+    softenSceneImagePrompt
+} from './buildSceneImagePrompt';
 
 function minimalGame(): GameRecord {
     return {
@@ -53,6 +57,13 @@ function minimalGame(): GameRecord {
             chatTail: []
         },
         createdAt: Date.now()
+    };
+}
+
+function gameWithMap(map: ExplorationMap, base = minimalGame()): GameRecord {
+    return {
+        ...base,
+        dnd: { ...base.dnd, explorationMap: map }
     };
 }
 
@@ -119,6 +130,88 @@ describe('buildSceneImagePrompt', () => {
         ];
         const prompt = buildSceneImagePrompt(game, 'Combat', [0], refs);
         expect(prompt).toContain('shows Barry;');
+    });
+
+    it('injects underground environment constraints from the map', () => {
+        const game = gameWithMap({
+            locations: {
+                'kobold-lair': { id: 'kobold-lair', label: 'Kobold Lair', x: 0, y: 0 }
+            },
+            connections: [],
+            positions: { '0': 'kobold-lair' },
+            exploredBySlot: { '0': ['kobold-lair'] },
+            regionAppearance: { 'kobold-lair': 'dungeon' },
+            locationLevels: { 'kobold-lair': -2 }
+        });
+        const prompt = buildSceneImagePrompt(game, 'Moonlit battle', [0]);
+        expect(prompt).toContain('Scene setting (authoritative)');
+        expect(prompt).toContain('No visible sky');
+        expect(prompt).toContain('Moonlit battle');
+    });
+
+    it('injects outdoor environment and omits underground sky ban', () => {
+        const game = gameWithMap({
+            locations: {
+                grove: { id: 'grove', label: 'Twisted Grove', x: 0, y: 0 }
+            },
+            connections: [],
+            positions: { '0': 'grove' },
+            exploredBySlot: { '0': ['grove'] },
+            regionAppearance: { grove: 'outdoor' },
+            locationLevels: { grove: 0 }
+        });
+        const prompt = buildSceneImagePrompt(game, 'Wind in the trees', [0]);
+        expect(prompt).toContain('Open sky');
+        expect(prompt).not.toContain('No visible sky');
+    });
+
+    it('includes prior room note on revisit', () => {
+        const game = gameWithMap({
+            locations: { hall: { id: 'hall', label: 'Entry Hall', x: 0, y: 0 } },
+            connections: [],
+            positions: { '0': 'hall' },
+            exploredBySlot: { '0': ['hall'] },
+            regionAppearance: { hall: 'dungeon' },
+            locationLevels: { hall: -1 }
+        });
+        game.dnd.locationSceneNotes = {
+            hall: 'Scene setting (authoritative): "Entry Hall" — dungeon. Torchlit stone.'
+        };
+        const prompt = buildSceneImagePrompt(game, 'Another fight', [0]);
+        expect(prompt).toContain('Return to this place');
+        expect(prompt).toContain('match prior established look');
+    });
+
+    it('reference path includes environment block', () => {
+        const game = gameWithMap({
+            locations: { hall: { id: 'hall', label: 'Entry Hall', x: 0, y: 0 } },
+            connections: [],
+            positions: { '0': 'hall' },
+            exploredBySlot: { '0': ['hall'] },
+            regionAppearance: { hall: 'dungeon' },
+            locationLevels: { hall: -1 }
+        });
+        const refs = [
+            {
+                entityId: 'pc-0',
+                label: 'Barry',
+                description: 'Male Dwarf Fighter',
+                blob: new Blob(),
+                source: 'portrait' as const
+            }
+        ];
+        const prompt = buildSceneImagePrompt(game, 'Standoff', [0], refs);
+        expect(prompt).toContain('Scene setting (authoritative)');
+        expect(prompt).toContain('No visible sky');
+        expect(prompt).toContain('Scene composition only');
+    });
+
+    it('stays within FLUX_PROMPT_MAX when content is long', () => {
+        const game = minimalGame();
+        const longScene = 'z'.repeat(3000);
+        const prompt = buildSceneImagePrompt(game, longScene, [0]);
+        expect(prompt.length).toBeLessThanOrEqual(FLUX_PROMPT_MAX);
+        expect(prompt).toContain('Realistic cinematic fantasy illustration');
     });
 
     it('always includes present PC locked appearance even when DM prompt omits PC name', () => {

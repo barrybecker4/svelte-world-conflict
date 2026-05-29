@@ -140,7 +140,7 @@ Session logs (`LOG_LEVEL=INFO` locally): `beat_plan_done`, `rolls_resolved`, `mo
 
 ## Scene images
 
-When the game master emits an `<IMAGE>` tag, the session worker builds a prompt (`worker/buildSceneImagePrompt.ts`) and stores the JPEG in R2 (`SCENE_IMAGES`, `SESSION_PUBLIC_URL`).
+When the game master emits an `<IMAGE>` tag, the session worker builds a prompt (`worker/buildSceneImagePrompt.ts`) and stores the JPEG in R2 (`SCENE_IMAGES`, `SESSION_PUBLIC_URL`). Final Flux prompts include authoritative location and lighting from the exploration map (so underground rooms do not get open sky or moon), per-room visual notes when the party returns to a mapped room, and a room-aware deterministic seed. The DM system prompt instructs narration and `<IMAGE>` tags to stay aligned with the same map context.
 
 **Host options** (configure page, fixed at game creation on `game.dnd`):
 

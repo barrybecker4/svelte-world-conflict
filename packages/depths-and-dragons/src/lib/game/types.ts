@@ -453,6 +453,8 @@ export interface DndGameState {
     sceneImageSize?: SceneImageSize;
     /** Idempotent keys for server-awarded XP (monster:, trap:, subquest:, etc.) */
     xpAwardedKeys?: string[];
+    /** Last established visual look per canonical room id (server-written on scene image success). */
+    locationSceneNotes?: Record<string, string>;
 }
 
 export interface Player {

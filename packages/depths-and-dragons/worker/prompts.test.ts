@@ -59,6 +59,8 @@ describe('buildDmSystemPrompt', () => {
         expect(prompt).toContain('CURRENT EXPLORATION MAP');
         expect(prompt).toContain('no locations mapped yet');
         expect(prompt).toContain('Keep bearings/exits consistent with CURRENT EXPLORATION MAP');
+        expect(prompt).toContain('SCENE CONSISTENCY');
+        expect(prompt).toContain('Do not describe open sky, moon');
     });
 
     it('includes she/her for female PCs in present block', () => {
