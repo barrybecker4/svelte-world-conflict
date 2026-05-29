@@ -191,7 +191,11 @@ function resolveMapUpdateForBookkeeping(
     threadId: string,
     options?: ApplyBookkeepingOptions
 ): MapUpdate | undefined {
-    if (options?.oocOnlyBeat) return undefined;
+    if (options?.oocOnlyBeat) {
+        const entityStates = diff.mapUpdate?.entityStates;
+        if (entityStates?.length) return { entityStates };
+        return undefined;
+    }
     if (!game.dnd.explorationMap) return diff.mapUpdate;
 
     const validated = options?.validatedMovement;

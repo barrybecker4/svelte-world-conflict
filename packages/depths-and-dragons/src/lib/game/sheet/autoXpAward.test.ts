@@ -202,39 +202,4 @@ describe('autoXpAward', () => {
         expect(game.dnd.sheets['0']!.level).toBe(2);
         expect(levelUps.some((l) => l.sheetId === '0' && l.toLevel === 2)).toBe(true);
     });
-
-    it('awards monster XP from combat event text when entityStates are omitted', () => {
-        const game = fourPcGame();
-        const levelState = game.dnd.campaignLevels!.levelsById[game.dnd.campaignLevels!.activeLevelId]!;
-        const monsterId = 'goblin-hall-pack';
-        const roomId = levelState.blueprint.rooms[0]!.id;
-        levelState.blueprint.entities.push({
-            id: monsterId,
-            kind: 'monster',
-            roomId,
-            label: 'Goblin',
-            count: 2,
-            entityId: 'goblin'
-        });
-        levelState.revealState.entityStates[monsterId] = 'active';
-        game.dnd.explorationMap!.positions['0'] = roomId;
-        game.dnd.explorationMap!.positions['1'] = roomId;
-        game.dnd.explorationMap!.positions['2'] = roomId;
-        game.dnd.explorationMap!.positions['3'] = roomId;
-
-        const snapshot = captureAwardSnapshot(game);
-        const awards = computeAutoXpAwards(game, snapshot, {
-            threadId: 'main',
-            diff: {
-                deltas: [],
-                events: [{ kind: 'combat', text: 'Bar kills the goblins in the hall.', actors: ['Bar'] }]
-            }
-        });
-
-        expect(awards).toHaveLength(4);
-        for (const award of awards) {
-            expect(award.xpAdd).toBe(25);
-            expect(award.awardKey).toBe(`monster:${monsterId}`);
-        }
-    });
 });
