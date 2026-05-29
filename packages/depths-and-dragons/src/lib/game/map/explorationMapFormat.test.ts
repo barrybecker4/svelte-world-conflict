@@ -104,16 +104,34 @@ function ravineStairsGame(): GameRecord {
 }
 
 describe('listRoomExitsForRoom', () => {
-    it('lists at most one exit per direction at armory', () => {
+    it('lists every distinct exit at armory including the gated stairs', () => {
         const game = ravineStairsGame();
         ensureLevelGenerated(game, sunlessScenario, 'citadel_l1', [0], undefined, 'a');
         game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
         projectActiveBlueprintMap(game, [0], { '0': 'armory' });
         const exits = listRoomExitsForRoom(game, 'armory');
         const dirs = exits.map((e) => e.direction).filter(Boolean);
-        expect(new Set(dirs).size).toBe(dirs.length);
-        expect(exits.find((e) => e.direction === 's')?.roomId).toBe('entry-chamber');
-        expect(exits.find((e) => e.direction === 'w')?.roomId).toBe('goblin-hall');
+        expect(new Set(dirs).size).toBeLessThan(dirs.length);
+        expect(exits.find((e) => e.roomId === 'entry-chamber')?.blocked).toBe(false);
+        expect(exits.find((e) => e.roomId === 'descent-stairs')?.blocked).toBe(true);
+        expect(exits.find((e) => e.roomId === 'goblin-hall')?.blocked).toBe(true);
+    });
+
+    it('shows descent-stairs as passable after the armory gate opens', () => {
+        const game = ravineStairsGame();
+        ensureLevelGenerated(game, sunlessScenario, 'citadel_l1', [0], undefined, 'a');
+        game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
+        projectActiveBlueprintMap(game, [0], { '0': 'armory' });
+        const level = game.dnd.campaignLevels!.levelsById.citadel_l1!;
+        const conn = level.blueprint.connections.find(
+            (c) =>
+                (c.from === 'armory' && c.to === 'descent-stairs') ||
+                (c.from === 'descent-stairs' && c.to === 'armory')
+        );
+        conn!.doorOpen = true;
+        projectActiveBlueprintMap(game, [0], { '0': 'armory' });
+        const stairs = listRoomExitsForRoom(game, 'armory').find((e) => e.roomId === 'descent-stairs');
+        expect(stairs?.blocked).toBe(false);
     });
 
     it('picks the nearest northern exit at descent-stairs', () => {
@@ -123,8 +141,8 @@ describe('listRoomExitsForRoom', () => {
         projectActiveBlueprintMap(game, [0], { '0': 'descent-stairs' });
         const exits = listRoomExitsForRoom(game, 'descent-stairs');
         const north = exits.filter((e) => e.direction === 'n');
-        expect(north).toHaveLength(1);
-        expect(north[0]?.roomId).toBe('entry-chamber');
+        expect(north.length).toBeGreaterThanOrEqual(1);
+        expect(north.some((e) => e.roomId === 'entry-chamber')).toBe(true);
     });
 
     it('lists north and south exits at entry-chamber on the tile map', () => {
@@ -156,6 +174,15 @@ describe('exitButtonLabel', () => {
             { direction: 'w', roomId: 'old-road', label: 'Old Cart Track', blocked: false }
         ];
         expect(exitButtonLabel(exits[0]!, exits)).toBe('West');
+    });
+
+    it('disambiguates when multiple exits share a direction', () => {
+        const exits: RoomExitView[] = [
+            { direction: 's', roomId: 'entry-chamber', label: 'Entry Chamber', blocked: false },
+            { direction: 's', roomId: 'descent-stairs', label: 'Stairs Down', blocked: false }
+        ];
+        expect(exitButtonLabel(exits[0]!, exits)).toBe('South (Entry Chamber)');
+        expect(exitButtonLabel(exits[1]!, exits)).toBe('South (Stairs Down)');
     });
 });
 

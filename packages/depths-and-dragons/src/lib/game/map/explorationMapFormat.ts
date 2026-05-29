@@ -27,9 +27,13 @@ const DIR_BUTTON_LABEL: Record<MapDirection, string> = {
     w: 'West'
 };
 
-/** Map nav button text: compass bearing only (navigation lists at most one exit per direction). */
-export function exitButtonLabel(exit: RoomExitView, _exits: RoomExitView[]): string {
+/** Map nav button text; disambiguate when multiple exits share a compass bearing. */
+export function exitButtonLabel(exit: RoomExitView, exits: RoomExitView[]): string {
     if (!exit.direction) return exit.label;
+    const sameDir = exits.filter((e) => e.direction === exit.direction);
+    if (sameDir.length > 1) {
+        return `${DIR_BUTTON_LABEL[exit.direction]} (${exit.label})`;
+    }
     return DIR_BUTTON_LABEL[exit.direction];
 }
 

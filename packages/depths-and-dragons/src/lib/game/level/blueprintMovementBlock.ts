@@ -1,4 +1,4 @@
-import type { MapDirection } from '../map/mapDirections';
+import { connectionKey, type MapDirection } from '../map/mapDirections';
 import type {
     BlueprintConnection,
     CampaignLevelState,
@@ -51,6 +51,15 @@ function mapConnectionOpen(
     return conn?.doorOpen;
 }
 
+function connectionHasDoorGate(
+    map: ExplorationMap | undefined,
+    fromRoomId: string,
+    toRoomId: string
+): boolean {
+    if (!map?.doorTiles) return false;
+    return connectionKey(fromRoomId, toRoomId) in map.doorTiles;
+}
+
 function secretPassageBlocks(
     blueprint: LevelBlueprint,
     revealState: CampaignLevelState['revealState'],
@@ -95,6 +104,13 @@ export function movementBlockReason(
     if (!bpConn) return 'level_edge';
 
     if (adj?.connectionType === 'stairs') {
+        if (
+            connectionHasDoorGate(map, fromRoomId, toRoomId) &&
+            mapConnectionOpen(map, fromRoomId, toRoomId) === false &&
+            !options?.allowTraversal
+        ) {
+            return 'closed_door';
+        }
         return undefined;
     }
 

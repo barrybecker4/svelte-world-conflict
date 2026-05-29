@@ -9,11 +9,8 @@ import type {
 } from '../types';
 import { blueprintGraphNeighbors } from './blueprintMovementGraph';
 import { pathMovementBlockReason, type MovementBlockReason } from './blueprintMovementBlock';
-import {
-    DIR_VECTOR,
-    layoutDisplacementAligned,
-    roomInDirectionByLayout
-} from './blueprintDirection';
+
+const DIR_ORDER: MapDirection[] = ['n', 's', 'e', 'w'];
 
 export interface BlueprintExit {
     roomId: string;
@@ -51,66 +48,24 @@ function exitDisplayDirection(
     return tagged;
 }
 
-function pickNavigationExitInDirection(
-    group: BlueprintExit[],
-    map: ExplorationMap | undefined,
-    rooms: BlueprintRoom[],
-    fromRoomId: string,
-    direction: MapDirection
-): BlueprintExit {
-    const passable = group.filter((e) => !e.blocked);
-    const pool = passable.length > 0 ? passable : group;
-    if (pool.length === 1) return pool[0]!;
-    const fromPoint = layoutPointForRoom(map, rooms, fromRoomId);
-    if (fromPoint) {
-        const vec = DIR_VECTOR[direction];
-        let best: BlueprintExit | undefined;
-        let bestDist = Infinity;
-        for (const exit of pool) {
-            const toPoint = layoutPointForRoom(map, rooms, exit.roomId);
-            if (!toPoint) continue;
-            const dx = toPoint.x - fromPoint.x;
-            const dy = toPoint.y - fromPoint.y;
-            if (!layoutDisplacementAligned(dx, dy, direction)) continue;
-            const dot = dx * vec.dx + dy * vec.dy;
-            if (dot <= 0) continue;
-            const dist = dx * dx + dy * dy;
-            if (dist < bestDist) {
-                bestDist = dist;
-                best = exit;
-            }
-        }
-        if (best) return best;
-    }
-    const byLayout = roomInDirectionByLayout(
-        rooms,
-        fromRoomId,
-        direction,
-        pool.map((e) => e.roomId)
-    );
-    return pool.find((e) => e.roomId === byLayout) ?? pool[0]!;
-}
-
-function collapseNavigationExitsByDirection(
-    exits: BlueprintExit[],
-    map: ExplorationMap | undefined,
-    rooms: BlueprintRoom[],
-    fromRoomId: string
-): BlueprintExit[] {
-    const byDir = new Map<MapDirection, BlueprintExit[]>();
+/** Keep every distinct destination; rooms sharing a compass bearing stay visible. */
+function dedupeNavigationExits(exits: BlueprintExit[]): BlueprintExit[] {
+    const seen = new Set<string>();
+    const out: BlueprintExit[] = [];
     for (const exit of exits) {
         if (!exit.direction) continue;
-        const group = byDir.get(exit.direction) ?? [];
-        group.push(exit);
-        byDir.set(exit.direction, group);
+        const key = `${exit.direction}:${exit.roomId}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push(exit);
     }
-    const order: MapDirection[] = ['n', 's', 'e', 'w'];
-    const out: BlueprintExit[] = [];
-    for (const dir of order) {
-        const group = byDir.get(dir);
-        if (!group?.length) continue;
-        out.push(pickNavigationExitInDirection(group, map, rooms, fromRoomId, dir));
-    }
+    out.sort((a, b) => {
+        if (a.blocked !== b.blocked) return a.blocked ? 1 : -1;
+        const ai = a.direction ? DIR_ORDER.indexOf(a.direction) : 4;
+        const bi = b.direction ? DIR_ORDER.indexOf(b.direction) : 4;
+        if (ai !== bi) return ai - bi;
+        return a.roomId.localeCompare(b.roomId);
+    });
     return out;
 }
 
@@ -150,7 +105,7 @@ export function listBlueprintExits(
     return exits;
 }
 
-/** Map nav / ROOM EXITS: at most one exit per compass direction (tile layout when known). */
+/** Map nav / ROOM EXITS: tile layout bearings; all distinct destinations stay listed. */
 export function listBlueprintNavigationExits(
     game: GameRecord,
     levelState: CampaignLevelState,
@@ -195,13 +150,5 @@ export function listBlueprintNavigationExits(
         });
     }
 
-    const collapsed = collapseNavigationExitsByDirection(exits, map, rooms, fromRoomId);
-    collapsed.sort((a, b) => {
-        if (a.blocked !== b.blocked) return a.blocked ? 1 : -1;
-        const ai = a.direction ? ['n', 's', 'e', 'w'].indexOf(a.direction) : 4;
-        const bi = b.direction ? ['n', 's', 'e', 'w'].indexOf(b.direction) : 4;
-        if (ai !== bi) return ai - bi;
-        return a.roomId.localeCompare(b.roomId);
-    });
-    return collapsed;
+    return dedupeNavigationExits(exits);
 }
