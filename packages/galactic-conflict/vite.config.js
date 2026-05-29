@@ -25,7 +25,7 @@ export default defineConfig({
         }
     },
     build: {
-        rollupOptions: {
+        rolldownOptions: {
             external: ['node:async_hooks']
         }
     },

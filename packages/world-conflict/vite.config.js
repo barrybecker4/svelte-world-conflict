@@ -25,7 +25,7 @@ export default defineConfig({
         }
     },
     build: {
-        rollupOptions: {
+        rolldownOptions: {
             external: ['node:async_hooks']
         }
     },
@@ -35,8 +35,6 @@ export default defineConfig({
         globals: true,
         fileParallelism: false,
         pool: 'forks',
-        poolOptions: {
-            forks: { execArgv: ['--max-old-space-size=16384'] }
-        }
+        execArgv: ['--max-old-space-size=16384']
     }
 });
