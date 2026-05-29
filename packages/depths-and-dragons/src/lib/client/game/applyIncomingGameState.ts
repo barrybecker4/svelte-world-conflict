@@ -1,4 +1,5 @@
 import type { ExplorationMap, GameRecord } from '$lib/game/types';
+import { connectionKey } from '$lib/game/map/mapDirections';
 import type { DmPhase } from '$lib/client/dmPhase';
 import {
     findNewDmSystemMessage,
@@ -29,7 +30,15 @@ export function filterIncomingGame(g: GameRecord, playerSlot: number): GameRecor
     return filterGameRecordForSlot(g, playerSlot);
 }
 
-/** True when party positions or level identity differ (same lastUpdateAt can still mean a new move). */
+function connectionDoorStates(map: ExplorationMap): Map<string, boolean | undefined> {
+    const out = new Map<string, boolean | undefined>();
+    for (const conn of map.connections) {
+        out.set(connectionKey(conn.from, conn.to), conn.doorOpen);
+    }
+    return out;
+}
+
+/** True when party positions, door states, or level identity differ (same lastUpdateAt can still mean a new move). */
 export function explorationMapLayoutChanged(
     prev: ExplorationMap | undefined,
     incoming: ExplorationMap | undefined
@@ -43,6 +52,14 @@ export function explorationMapLayoutChanged(
     ]);
     for (const key of slotKeys) {
         if ((prev.positions[key] ?? '') !== (incoming.positions[key] ?? '')) return true;
+    }
+    const prevDoors = connectionDoorStates(prev);
+    const incomingDoors = connectionDoorStates(incoming);
+    for (const [key, open] of incomingDoors) {
+        if (prevDoors.get(key) !== open) return true;
+    }
+    for (const key of prevDoors.keys()) {
+        if (!incomingDoors.has(key)) return true;
     }
     return false;
 }
