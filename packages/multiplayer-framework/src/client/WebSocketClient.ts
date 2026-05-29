@@ -1,6 +1,6 @@
 import { MessageHandler } from './MessageHandler';
 import type { WebSocketConfig } from '../shared';
-import { buildWebSocketUrl } from '../shared';
+import { buildWebSocketUrl, logger } from '../shared';
 import type { BaseMessage, SubscribeMessage, PingMessage, StandardMessage } from '../shared';
 
 /**
@@ -22,6 +22,9 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
     private intentionalClose: boolean = false;
     private reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
     private subscribeExtras: Record<string, unknown> = {};
+    private connectPromise: Promise<void> | null = null;
+    private reconnectAttempt = 0;
+    private readonly maxReconnectAttempts = 5;
 
     constructor(config: WebSocketConfig, playerId?: string, enableVisibilityDisconnect: boolean = true) {
         this.config = config;
@@ -44,7 +47,6 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
      */
     onConnectionChange(callback: (connected: boolean) => void): () => void {
         this.connectionChangeCallbacks.add(callback);
-        // Immediately call with current state
         callback(this._connected);
         return () => {
             this.connectionChangeCallbacks.delete(callback);
@@ -62,15 +64,22 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
      * Connect to WebSocket server for a specific game
      */
     async connect(gameId: string, subscribeExtras?: Record<string, unknown>): Promise<void> {
+        if (this.connectPromise) {
+            return this.connectPromise;
+        }
+        this.connectPromise = this.doConnect(gameId, subscribeExtras).finally(() => {
+            this.connectPromise = null;
+        });
+        return this.connectPromise;
+    }
+
+    private async doConnect(gameId: string, subscribeExtras?: Record<string, unknown>): Promise<void> {
         this.subscribeExtras = subscribeExtras ?? {};
-        // Clear any pending reconnect attempt
         this.clearReconnectTimeout();
         this.intentionalClose = false;
 
-        // Disconnect existing connection if any
         if (this.ws) {
-            console.log('Disconnecting existing WebSocket before reconnecting');
-            // Detach handlers to prevent stale callbacks from old WebSocket
+            logger.debug('Disconnecting existing WebSocket before reconnecting');
             this.ws.onopen = null;
             this.ws.onclose = null;
             this.ws.onerror = null;
@@ -87,21 +96,13 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
 
         try {
             const wsUrl = buildWebSocketUrl(gameId, this.config);
-            console.log('Connecting to WebSocket:', wsUrl);
+            logger.debug('Connecting to WebSocket:', wsUrl);
 
             this.ws = new WebSocket(wsUrl);
-
-            // Set up message handler early (messages shouldn't arrive before OPEN, but be safe)
             this.setupMessageHandler();
-
-            // Wait for connection to establish (one-time)
-            // Note: operational onclose handler will be set up after successful connection
             await this.waitForConnection();
-
-            // Auto-start keepalive to prevent idle connection drops
+            this.reconnectAttempt = 0;
             this.startKeepAlive();
-
-            // Set up visibility change handler after successful connection
             this.setupVisibilityHandler();
         } catch (error) {
             this.clearConnectionTimeout();
@@ -115,18 +116,17 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
     private setupMessageHandler(): void {
         if (!this.ws) return;
 
-        // Handle incoming messages (persists for lifetime of connection)
         this.ws.onmessage = event => {
             try {
                 const message = JSON.parse(event.data) as StandardMessage<TGameState>;
-                console.log('📨 WebSocket message received:', {
+                logger.debug('WebSocket message received:', {
                     type: message.type,
                     gameId: 'gameId' in message ? message.gameId : undefined,
                     hasGameState: 'gameState' in message
                 });
                 this.messageHandler.handleMessage(message);
             } catch (error) {
-                console.error('❌ Error parsing WebSocket message:', error);
+                logger.error('Error parsing WebSocket message:', error);
                 this.messageHandler.triggerError('Failed to parse message');
             }
         };
@@ -138,17 +138,14 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
     private setupOperationalHandlers(): void {
         if (!this.ws) return;
 
-        // Set up message handler if not already set
         this.setupMessageHandler();
 
-        // Handle disconnection (after successful connection)
         this.ws.onclose = event => {
-            console.log(`🔌 WebSocket closed: code=${event.code}, reason=${event.reason || 'none'}`);
+            logger.debug(`WebSocket closed: code=${event.code}, reason=${event.reason || 'none'}`);
             this.setConnected(false);
             this.stopKeepAlive();
             this.messageHandler.triggerDisconnected();
 
-            // Auto-reconnect on unexpected close (not from disconnect() or tab-hide)
             if (!this.intentionalClose && this.gameId) {
                 this.scheduleReconnect();
             }
@@ -158,31 +155,24 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
 
     /**
      * Wait for connection to establish, fail, or timeout
-     * Uses Promise.race to handle all outcomes
      */
     private waitForConnection(): Promise<void> {
         return Promise.race([this.waitForOpen(), this.waitForFailure(), this.waitForTimeout(10000)]);
     }
 
-    /**
-     * Resolves when WebSocket opens successfully
-     */
     private waitForOpen(): Promise<void> {
-        return new Promise(resolve => {
+        return new Promise((resolve, reject) => {
             if (!this.ws) {
-                resolve();
+                reject(new Error('WebSocket not initialized'));
                 return;
             }
 
             this.ws.onopen = () => {
-                console.log('WebSocket connected');
+                logger.debug('WebSocket connected');
                 this.clearConnectionTimeout();
                 this.setConnected(true);
-
-                // Restore operational handlers (waitForFailure may have overwritten onclose)
                 this.setupOperationalHandlers();
 
-                // Send subscribe message with optional playerId for disconnect tracking
                 const subscribeMessage: SubscribeMessage = {
                     type: 'subscribe',
                     gameId: this.gameId!,
@@ -190,9 +180,9 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
                 };
                 if (this.playerId) {
                     subscribeMessage.playerId = this.playerId;
-                    console.log(`🆔 [WS] Subscribing with playerId: ${this.playerId}`);
+                    logger.debug(`Subscribing with playerId: ${this.playerId}`);
                 } else {
-                    console.log(`⚠️ [WS] Subscribing WITHOUT playerId (observer mode)`);
+                    logger.debug('Subscribing without playerId (observer mode)');
                 }
                 this.sendRaw(subscribeMessage);
                 this.subscribeExtras = {};
@@ -203,9 +193,6 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
         });
     }
 
-    /**
-     * Rejects when WebSocket fails or closes before connecting
-     */
     private waitForFailure(): Promise<void> {
         return new Promise((_, reject) => {
             if (!this.ws) {
@@ -213,17 +200,15 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
                 return;
             }
 
-            // Temporarily override error handler for initial connection
             this.ws.onerror = error => {
-                console.error('❌ WebSocket error:', error);
+                logger.error('WebSocket error:', error);
                 this.clearConnectionTimeout();
                 this.messageHandler.triggerError('WebSocket connection failed');
                 reject(new Error('WebSocket connection failed'));
             };
 
-            // Temporarily override close handler for initial connection
             this.ws.onclose = event => {
-                console.log(`WebSocket closed: code=${event.code}`);
+                logger.debug(`WebSocket closed: code=${event.code}`);
                 this.clearConnectionTimeout();
                 this.setConnected(false);
                 this.messageHandler.triggerDisconnected();
@@ -232,14 +217,11 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
         });
     }
 
-    /**
-     * Rejects after timeout period
-     */
     private waitForTimeout(ms: number): Promise<void> {
         return new Promise((_, reject) => {
             this.connectionTimeout = setTimeout(() => {
                 if (this.ws?.readyState !== WebSocket.OPEN) {
-                    console.error('❌ WebSocket connection timeout');
+                    logger.error('WebSocket connection timeout');
                     this.cleanup();
                     reject(new Error('WebSocket connection timeout'));
                 }
@@ -274,8 +256,9 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
     }
 
     disconnect(): void {
-        console.log('Disconnecting WebSocket');
+        logger.debug('Disconnecting WebSocket');
         this.intentionalClose = true;
+        this.reconnectAttempt = 0;
         this.stopKeepAlive();
         this.setConnected(false);
         this.cleanup();
@@ -287,27 +270,20 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
         return this.ws?.readyState === WebSocket.OPEN;
     }
 
-    /**
-     * Send a typed message to the server
-     * @param message - The message to send (must match TOutgoingMessage type)
-     */
     send(message: TOutgoingMessage): void {
         this.sendRaw(message);
     }
 
-    /**
-     * Send a raw message (internal use for framework messages)
-     */
     private sendRaw(message: BaseMessage): void {
         if (this.isConnected()) {
             try {
                 this.ws!.send(JSON.stringify(message));
-                console.log('📤 Sent WebSocket message:', message.type);
+                logger.debug('Sent WebSocket message:', message.type);
             } catch (error) {
-                console.error('❌ Error sending WebSocket message:', error);
+                logger.error('Error sending WebSocket message:', error);
             }
         } else {
-            console.warn('⚠️ Cannot send message: WebSocket not connected (state:', this.ws?.readyState, ')');
+            logger.warn('Cannot send message: WebSocket not connected (state:', this.ws?.readyState, ')');
         }
     }
 
@@ -344,25 +320,29 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
         }
     }
 
-    /**
-     * Schedule a reconnection attempt after an unexpected disconnect.
-     * Simple single retry after a short delay.
-     */
     private scheduleReconnect(): void {
-        if (this.reconnectTimeout) return; // already scheduled
+        if (this.reconnectTimeout) return;
         const gameId = this.gameId;
         if (!gameId) return;
 
-        console.log('Scheduling reconnect in 2s...');
+        if (this.reconnectAttempt >= this.maxReconnectAttempts) {
+            logger.warn('Max auto-reconnect attempts reached');
+            return;
+        }
+
+        const delay = Math.min(2000 * Math.pow(2, this.reconnectAttempt), 30000);
+        this.reconnectAttempt++;
+        logger.debug(`Scheduling reconnect attempt ${this.reconnectAttempt}/${this.maxReconnectAttempts} in ${delay}ms`);
+
         this.reconnectTimeout = setTimeout(() => {
             this.reconnectTimeout = null;
             if (!this.isConnected() && this.gameId === gameId) {
-                console.log('Attempting auto-reconnect...');
+                logger.debug('Attempting auto-reconnect');
                 this.connect(gameId).catch(error => {
-                    console.error('Auto-reconnect failed:', error);
+                    logger.error('Auto-reconnect failed:', error);
                 });
             }
-        }, 2000);
+        }, delay);
     }
 
     private clearReconnectTimeout(): void {
@@ -372,33 +352,30 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
         }
     }
 
-    /**
-     * Try to reconnect (e.g. after tab visible), with retries on failure so transient
-     * failures recover without user action.
-     */
     private tryReconnectWithRetries(): void {
         const gameId = this.gameId;
         if (!gameId || this.isConnected()) return;
 
-        const delays = [0, 2000, 6000]; // immediate, then 2s, then 6s
+        const delays = [0, 2000, 6000];
         let attempt = 0;
 
         const tryOnce = (): void => {
             if (this.gameId !== gameId || this.isConnected()) return;
 
-            console.log(
+            logger.debug(
                 attempt === 0
-                    ? '👁️ Tab visible - reconnecting WebSocket'
+                    ? 'Tab visible - reconnecting WebSocket'
                     : `Reconnect retry ${attempt + 1}/${delays.length}`
             );
             this.connect(gameId)
                 .then(() => {
-                    if (this.isConnected()) console.log('Reconnected after tab visible');
+                    if (this.isConnected()) logger.debug('Reconnected after tab visible');
                 })
                 .catch(error => {
-                    console.error('Reconnect attempt failed:', error);
+                    logger.error('Reconnect attempt failed:', error);
                     attempt++;
                     if (attempt < delays.length) {
+                        this.clearReconnectTimeout();
                         this.reconnectTimeout = setTimeout(tryOnce, delays[attempt]);
                     }
                 });
@@ -407,8 +384,7 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
         tryOnce();
     }
 
-    // Delegate callback registration to MessageHandler with proper types
-    onGameUpdate(callback: (data: TGameState, message?: any) => void): void {
+    onGameUpdate(callback: (data: TGameState, message?: StandardMessage<TGameState>) => void): void {
         this.messageHandler.onGameUpdate(callback);
     }
 
@@ -436,55 +412,35 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
         this.messageHandler.onDisconnected(callback);
     }
 
-    /**
-     * Register a custom message type handler with typed payload
-     * Allows extending the client with game-specific message types
-     * @template TPayload - The expected type of the message payload
-     * @param messageType - The message type to handle
-     * @param callback - The callback function with typed payload
-     */
     on<TPayload = unknown>(messageType: string, callback: (data: TPayload) => void): void {
         this.messageHandler.on<TPayload>(messageType, callback);
     }
 
-    /**
-     * Set up Page Visibility API handler to disconnect when tab is hidden
-     * This reduces Cloudflare usage costs by disconnecting idle tabs
-     */
     private setupVisibilityHandler(): void {
-        // Only set up in browser environment
         if (typeof document === 'undefined' || !this.enableVisibilityDisconnect) {
             return;
         }
 
-        // Remove existing handler if any
         this.removeVisibilityHandler();
 
         this.visibilityChangeHandler = () => {
             if (document.hidden) {
-                // Tab is hidden - soft close to save resources (preserve gameId and callbacks for reconnection)
                 if (this.isConnected()) {
-                    console.log('👁️ Tab hidden - disconnecting WebSocket to save resources');
+                    logger.debug('Tab hidden - disconnecting WebSocket to save resources');
                     this.intentionalClose = true;
                     this.stopKeepAlive();
                     if (this.ws) {
                         this.ws.close(1000, 'Tab hidden');
                     }
                 }
-            } else {
-                // Tab is visible again - reconnect if we have a gameId, with retries on failure
-                if (!this.isConnected() && this.gameId) {
-                    this.tryReconnectWithRetries();
-                }
+            } else if (!this.isConnected() && this.gameId) {
+                this.tryReconnectWithRetries();
             }
         };
 
         document.addEventListener('visibilitychange', this.visibilityChangeHandler);
     }
 
-    /**
-     * Remove the visibility change handler
-     */
     private removeVisibilityHandler(): void {
         if (this.visibilityChangeHandler && typeof document !== 'undefined') {
             document.removeEventListener('visibilitychange', this.visibilityChangeHandler);

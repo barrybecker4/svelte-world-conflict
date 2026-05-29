@@ -474,6 +474,10 @@ curl -X POST http://localhost:8787/notify \
   -d '{"gameId":"test","message":{"type":"gameUpdate","gameState":{}}}'
 ```
 
+## Production security (follow-up)
+
+The worker HTTP endpoints (`/state`, `/notify`) are **not authenticated** in the framework today. Anyone who knows the worker URL can read or write game state or broadcast WebSocket messages. For production deployments, plan to add a shared secret (for example `WORKER_NOTIFY_SECRET`) validated on `/notify` and `/state`, configured only on your game servers and in wrangler secrets—not in client bundles. WebSocket upgrades from browsers remain public by design; protect state changes through your SvelteKit API and signed server-to-worker calls.
+
 ## License
 
 This project is licensed under the GNU Affero General Public License v3.0 - see the [LICENSE](../../LICENSE) file for details.

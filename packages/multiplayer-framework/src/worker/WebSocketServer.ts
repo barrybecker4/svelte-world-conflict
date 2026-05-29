@@ -72,26 +72,10 @@ export class WebSocketServer {
         // Extract request metadata for debugging cross-region issues
         const url = new URL(request.url);
         const gameId = url.searchParams.get('gameId') || 'unknown';
-        const cfInfo = (request as Request & { cf?: Record<string, unknown> }).cf || {};
 
         // Reduced logging to prevent memory accumulation - only log essential info
         console.log(`[DO] Connect: ${sessionId.substring(0, 8)} game=${gameId.substring(0, 12)}`);
 
-        // Create cleanup function to avoid memory leaks from closures
-        const cleanupSession = (reason: string) => {
-            const session = this.sessionManager.getSession(sessionId);
-            const gameId = session?.gameId;
-            const playerId = session?.playerId;
-            this.sessionManager.removeSession(sessionId);
-
-            if (gameId && playerId && !this.sessionManager.hasActivePlayerSession(gameId, playerId)) {
-                this.notifyPlayerDisconnect(gameId, playerId).catch(err => {
-                    console.error(`[DO] Error notifying disconnect for ${playerId}:`, err);
-                });
-            }
-        };
-
-        // Handle incoming messages
         const messageHandler = (event: MessageEvent) => {
             try {
                 const message = JSON.parse(event.data as string) as BaseMessage;
@@ -114,11 +98,25 @@ export class WebSocketServer {
             }
         };
 
+        const cleanupSession = () => {
+            server.removeEventListener('message', messageHandler);
+            const session = this.sessionManager.getSession(sessionId);
+            const sessionGameId = session?.gameId;
+            const playerId = session?.playerId;
+            this.sessionManager.removeSession(sessionId);
+
+            if (sessionGameId && playerId && !this.sessionManager.hasActivePlayerSession(sessionGameId, playerId)) {
+                this.notifyPlayerDisconnect(sessionGameId, playerId).catch(err => {
+                    console.error(`[DO] Error notifying disconnect for ${playerId}:`, err);
+                });
+            }
+        };
+
         server.addEventListener('message', messageHandler);
 
         server.addEventListener('close', event => {
             console.log(`[DO] Close ${sessionId.substring(0, 8)}: code=${event.code}`);
-            cleanupSession('close');
+            cleanupSession();
         });
 
         server.addEventListener('error', event => {
@@ -126,7 +124,7 @@ export class WebSocketServer {
                 `[DO] Error ${sessionId.substring(0, 8)}:`,
                 event instanceof Error ? event.message : 'Unknown error'
             );
-            cleanupSession('error');
+            cleanupSession();
         });
 
         // Return the client side of the WebSocket pair
@@ -148,8 +146,8 @@ export class WebSocketServer {
                 const buffer = await request.arrayBuffer();
                 const stream = new DecompressionStream('gzip');
                 const writer = stream.writable.getWriter();
-                writer.write(buffer);
-                writer.close();
+                await writer.write(buffer);
+                await writer.close();
                 bodyText = await new Response(stream.readable).text();
             } else {
                 bodyText = await request.text();

@@ -8,6 +8,7 @@ import type {
     MagicLinkRecord,
     User
 } from '../../shared/auth/types';
+import { normalizeEmail } from './crypto';
 
 export interface AuthKV {
     get(key: string): Promise<string | null>;
@@ -165,8 +166,4 @@ export class AuthStorage {
         await this.kv.put(key, JSON.stringify({ count, windowStart }), { expirationTtl: windowSeconds });
         return count <= max;
     }
-}
-
-function normalizeEmail(email: string): string {
-    return email.trim().toLowerCase();
 }

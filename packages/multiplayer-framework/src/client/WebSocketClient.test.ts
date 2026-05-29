@@ -788,15 +788,11 @@ describe('WebSocketClient', () => {
             });
         });
 
-        it('should handle null WebSocket in waitForOpen', async () => {
+        it('should reject when WebSocket is null in waitForOpen', async () => {
             const client = new WebSocketClient(mockConfig);
-            // This tests the edge case where ws becomes null
             (client as any).ws = null;
 
-            // Should not throw
-            const promise = (client as any).waitForOpen();
-            vi.advanceTimersByTime(10);
-            await promise;
+            await expect((client as any).waitForOpen()).rejects.toThrow('WebSocket not initialized');
         });
     });
 
