@@ -1,0 +1,136 @@
+import type { ChatMessage } from '../../src/lib/game/types';
+import { appendChatMessage } from '../../src/lib/game/chat/chatTail';
+import {
+    DM_FIRST_TOKEN_TIMEOUT_MS,
+    DM_TURN_TIMEOUT_MS,
+    NARRATIVE_TOKEN_BATCH_WORDS
+} from '../../src/lib/game/constants';
+import { buildDmSystemPrompt, selectHistoryForPrompt } from '../prompts';
+import {
+    parseImageTag,
+    batchNarrativeTokens,
+    recoverNarrationAfterImageParse
+} from '../parseImageTag';
+import { consumeNarrativeStream } from '../consumeNarrativeStream';
+import { finalizeDmNarrative } from '../finalizeDmNarrative';
+import { dndLog, dndWarn } from '../dndLog';
+import type { DmTurnState } from './types';
+
+export async function runNarrativePhase(state: DmTurnState): Promise<void> {
+    const {
+        gameId,
+        host,
+        game,
+        userBatch,
+        threadId,
+        provider,
+        presentSlots,
+        oocOnlyBeat,
+        rules,
+        lore,
+        resolvedRolls,
+        validatedMovement,
+        historyThreadIds,
+        turnStarted
+    } = state;
+
+    const system = buildDmSystemPrompt(game, rules, {
+        threadId,
+        presentSlots,
+        oocOnlyBeat,
+        lore,
+        validatedMovement
+    });
+    const history = selectHistoryForPrompt(game, historyThreadIds);
+
+    host.broadcastToThread(
+        gameId,
+        threadId,
+        { type: 'dmNarrativeStart', model: provider.narrativeModel },
+        game
+    );
+    dndLog(gameId, 'llm_stream_start', {
+        threadId,
+        systemChars: system.length,
+        historyMessages: history.length,
+        firstTokenTimeoutMs: DM_FIRST_TOKEN_TIMEOUT_MS,
+        totalTimeoutMs: DM_TURN_TIMEOUT_MS
+    });
+
+    let narrative = await consumeNarrativeStream(
+        gameId,
+        provider.streamNarrative({
+            system,
+            rules,
+            lore,
+            history,
+            userBatch,
+            sheets: game.dnd.sheets,
+            resolvedRolls: resolvedRolls.length > 0 ? resolvedRolls : undefined
+        }),
+        {
+            firstTokenMs: DM_FIRST_TOKEN_TIMEOUT_MS,
+            totalMs: DM_TURN_TIMEOUT_MS,
+            onText: (text) => {
+                for (const batched of batchNarrativeTokens(text, NARRATIVE_TOKEN_BATCH_WORDS)) {
+                    host.broadcastToThread(
+                        gameId,
+                        threadId,
+                        { type: 'dmNarrative', kind: 'token', text: batched },
+                        game
+                    );
+                }
+            }
+        }
+    );
+
+    const { clean, prompt } = parseImageTag(narrative);
+    let textForFinalize = clean;
+    if (!textForFinalize.trim() && narrative.trim().length >= 80) {
+        textForFinalize = recoverNarrationAfterImageParse(narrative);
+        dndWarn(gameId, 'narrative_recovered_after_image_parse', {
+            streamChars: narrative.trim().length,
+            recoveredChars: textForFinalize.length,
+            hasImagePrompt: Boolean(prompt),
+            threadId
+        });
+    }
+    const recentPlayerSlots = userBatch
+        .filter((m): m is ChatMessage & { authorSlot: number } => m.authorSlot !== 'DM')
+        .map((m) => m.authorSlot);
+    try {
+        narrative = finalizeDmNarrative(textForFinalize, {
+            userBatch,
+            sheets: game.dnd.sheets,
+            presentSlots,
+            recentPlayerSlots
+        });
+    } catch (e) {
+        if (prompt && textForFinalize.trim().length < 24) {
+            narrative = `The scene unfolds: ${prompt}`;
+            dndWarn(gameId, 'narrative_fallback_from_image_prompt', { threadId });
+        } else {
+            throw e;
+        }
+    }
+    const dmMsg: ChatMessage = {
+        id: crypto.randomUUID(),
+        t: Date.now(),
+        authorSlot: 'DM',
+        kind: 'system',
+        text: narrative,
+        threadId,
+        model: provider.narrativeModel
+    };
+    appendChatMessage(game.dnd, dmMsg);
+    host.broadcastToThread(gameId, threadId, { type: 'dmNarrativeEnd', message: dmMsg }, game);
+    dndLog(gameId, 'narrative_broadcast_done', {
+        ms: Date.now() - turnStarted,
+        chars: narrative.length,
+        hasImagePrompt: Boolean(prompt),
+        threadId
+    });
+
+    state.narrative = narrative;
+    state.imagePrompt = prompt;
+}

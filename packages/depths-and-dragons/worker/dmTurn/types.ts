@@ -1,0 +1,60 @@
+import type { ChatMessage, GameRecord, Scenario } from '../../src/lib/game/types';
+import type { PlayerBeatPlan } from '../../src/lib/game/turn/playerBeatPlan';
+import type { ResolvedRoll } from '../../src/lib/game/dice/resolveRolls';
+import type { LLMProvider, RagSnippet } from '../llm/index';
+import type { DndWorkerEnv } from '../env';
+import type {
+    applyPartyLayoutFromPlan,
+    validateAndResolveMovement
+} from '../../src/lib/game/turn/applyPlayerBeatPlan';
+
+export type DmTurnHost = {
+    env: DndWorkerEnv;
+    broadcastToThread: (
+        gameId: string,
+        threadId: string,
+        message: unknown,
+        game?: GameRecord
+    ) => void;
+    broadcastGameUpdate: (
+        gameId: string,
+        game: GameRecord,
+        envelope: Record<string, unknown>
+    ) => void;
+    broadcastToGame: (gameId: string, message: unknown, game?: GameRecord) => void;
+    rememberGame: (game: GameRecord) => void;
+    runDmTurn: (
+        gameId: string,
+        threadId: string,
+        userBatch: ChatMessage[],
+        preloaded?: GameRecord
+    ) => Promise<void>;
+};
+
+export type MovementResolution = ReturnType<typeof validateAndResolveMovement>;
+export type PartyLayoutResult = ReturnType<typeof applyPartyLayoutFromPlan>;
+
+export type DmTurnState = {
+    gameId: string;
+    threadId: string;
+    game: GameRecord;
+    userBatch: ChatMessage[];
+    host: DmTurnHost;
+    turnStarted: number;
+    historyThreadIds: string[];
+    scenario: Scenario | undefined;
+    provider: LLMProvider;
+    presentSlots: number[];
+    oocOnlyBeat: boolean;
+    blueprintMode: boolean;
+    beatPlan: PlayerBeatPlan;
+    partyResult: PartyLayoutResult;
+    movementResolution: MovementResolution;
+    validatedMovement: MovementResolution['resolution'];
+    movementAlreadyApplied: boolean;
+    rules: RagSnippet[];
+    lore: RagSnippet[];
+    resolvedRolls: ResolvedRoll[];
+    narrative: string;
+    imagePrompt: string | null;
+};
