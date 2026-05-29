@@ -62,7 +62,7 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
             diff,
             game,
             beatPlan,
-            { oocOnlyBeat }
+            { oocOnlyBeat, userBatch }
         );
         if (policyStats.strippedSpellSlotUses > 0) {
             dndWarn(gameId, 'spell_slot_use_stripped', {
@@ -125,7 +125,8 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
             oocOnlyBeat,
             validatedMovement,
             movementAlreadyApplied,
-            beatPlan
+            beatPlan,
+            userBatch
         });
         const invalidatedRefIds = collectInvalidatedEntityReferenceIds(
             visualRegistryBefore,
