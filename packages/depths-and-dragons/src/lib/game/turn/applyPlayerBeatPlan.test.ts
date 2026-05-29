@@ -170,6 +170,42 @@ describe('validateAndResolveMovement', () => {
         expect(result.followUpTurns).toHaveLength(2);
     });
 
+    it('ignores beat plan split when a group lacks actionText', () => {
+        const game = ravineGame();
+        game.dnd.sheets['0']!.name = 'Bari';
+        game.dnd.sheets['1'] = {
+            ...game.dnd.sheets['0']!,
+            id: 'sheet-1',
+            ownerSlot: 1,
+            name: 'Withers'
+        };
+        game.dnd.party = createUnifiedPartyLayout([0, 1]);
+        const batch = [
+            {
+                ...actionMessage('together we kill the leader and any remaining kobolds'),
+                authorSlot: 0
+            }
+        ];
+        const result = applyPartyLayoutFromPlan(
+            game,
+            {
+                movement: { status: 'none' },
+                rolls: [],
+                partyLayout: {
+                    split: {
+                        groups: [
+                            { sheetIds: ['0'], actionText: 'kill the leader' },
+                            { sheetIds: ['1'] }
+                        ]
+                    }
+                }
+            },
+            batch
+        );
+        expect(result.changed).toBe(false);
+        expect(game.dnd.party!.groups).toHaveLength(1);
+    });
+
     it('regroups when beat plan sets regroup on a split party', () => {
         const game = ravineGame();
         game.dnd.sheets['1'] = {

@@ -20,11 +20,11 @@ export const PLAYER_BEAT_PLAN_SCHEMA_HINT = `Schema: {
     "levelTransition"?: { "kind"?: "ascend"|"descend"|"town"|"custom", "toLevelId"?: string, "toRoomId"?: string }
   },
   "rolls": [{ "id": "r1", "label": string, "kind": "attack"|"save"|"check"|"damage", "sheetId"?: string, "ability"?: "STR"|..., "modifier"?: number, "vsAc"?: number, "dc"?: number, "expression"?: string, "onlyIfRollId"?: string }],
-  "partyLayout"?: { "regroup"?: boolean, "split"?: { "groups": [{ "sheetIds": string[], "actionText"?: string }] } },
+  "partyLayout"?: { "regroup"?: boolean, "split"?: { "groups": [{ "sheetIds": string[], "actionText": string }] } },
   "spellCasts"?: [{ "sheetId": string, "spellLevel": number }],
   "doorStates"?: [{ "from": string, "to": string, "open": boolean }]
 }
-Rules: Output only valid JSON. Use room ids from the map, never invent rooms. OOC-only beats: movement { status: "none" }, rolls []. Plan rolls only for actions this beat. partyLayout.regroup only when players explicitly reunite. partyLayout.split only when players explicitly split the party into groups. spellCasts for PC leveled spells (not cantrips) the players attempt this beat. doorStates when players unlock, open, close, break through, or clear a blocked exit this beat: use from/to room ids from CURRENT EXPLORATION MAP and ROOM EXITS (match a blocked exit to open: true). Max ${MAX_ROLLS_PER_TURN} rolls.`;
+Rules: Output only valid JSON. Use room ids from the map, never invent rooms. OOC-only beats: movement { status: "none" }, rolls []. Plan rolls only for actions this beat. partyLayout.regroup only when players explicitly reunite. partyLayout.split only when players explicitly divide into groups with different actions/locations; omit partyLayout entirely when the party stays together (cooperative combat, "we/together/all of us"). Each split group MUST include actionText describing that group's distinct action. spellCasts for PC leveled spells (not cantrips) the players attempt this beat. doorStates when players unlock, open, close, break through, or clear a blocked exit this beat: use from/to room ids from CURRENT EXPLORATION MAP and ROOM EXITS (match a blocked exit to open: true). Max ${MAX_ROLLS_PER_TURN} rolls.`;
 
 export function buildPlayerBeatPlanSystem(ctx?: PlayerBeatPlanPromptContext): string {
     const movementRules = ctx?.blueprintMode
@@ -46,7 +46,9 @@ ${movementRules}
 ${oocRules}
 - For PC attack rolls include sheetId, vsAc, and a damage roll with onlyIfRollId.
 - For enemy attacks use modifier, omit sheetId.
-- partyLayout.split.groups must list every sheetId in exactly one group when the party explicitly splits.`;
+- partyLayout.split: only when players clearly divide (different locations or tasks). Omit when they act as one unit. Every group needs sheetIds plus actionText for that group's action.
+- Example — omit split: player says "together we kill the leader" -> no partyLayout field.
+- Example — use split: "Barry goes east while Withers goes west" -> split with two groups, each with sheetIds and actionText.`;
 }
 
 function formatPresentPcs(game: GameRecord, presentSlots: number[]): string {

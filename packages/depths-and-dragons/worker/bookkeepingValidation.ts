@@ -11,6 +11,10 @@ export interface BookkeepingValidationWarning {
 export interface BookkeepingValidationContext {
     sheets?: Record<string, CharacterSheet>;
     beatPlan?: PlayerBeatPlan;
+    /** Beat plan already merged split groups before bookkeeping ran. */
+    regroupAlreadyApplied?: boolean;
+    /** Party groups at bookkeeping time; regroup is a no-op when <= 1. */
+    partyGroupCount?: number;
 }
 
 /** Structured checks only — compare beat plan to bookkeeping JSON. */
@@ -48,10 +52,14 @@ export function validateBookkeepingDiff(
     }
 
     if (beatPlan.partyLayout?.regroup && !diff.partyRegroup) {
-        warnings.push({
-            code: 'regroup_planned_not_in_diff',
-            message: 'Player beat plan requested party regroup but bookkeeping omitted partyRegroup'
-        });
+        const groupCount = ctx.partyGroupCount ?? 1;
+        const regroupAlreadyHandled = ctx.regroupAlreadyApplied === true || groupCount <= 1;
+        if (!regroupAlreadyHandled) {
+            warnings.push({
+                code: 'regroup_planned_not_in_diff',
+                message: 'Player beat plan requested party regroup but bookkeeping omitted partyRegroup'
+            });
+        }
     }
 
     const plannedDoors = beatPlan.doorStates ?? [];
