@@ -14,6 +14,10 @@ import {
     buildPlayerBeatPlanUser,
     PLAYER_BEAT_PLAN_SCHEMA_HINT
 } from '../playerBeatPlanPrompts';
+import {
+    formatBeatPlanCorrectionBlock,
+    validateBeatPlan
+} from '../../src/lib/game/turn/beatPlanValidation';
 import { dndLog, dndWarn } from '../dndLog';
 import type { DmTurnState } from './types';
 
@@ -37,14 +41,33 @@ export async function runBeatPlanPhase(state: DmTurnState): Promise<BeatPlanPhas
     let beatPlan = emptyBeatPlan();
     const beatStarted = Date.now();
     if (!oocOnlyBeat && host.env.DND_SKIP_BEAT_PLAN !== 'true') {
+        const beatPlanSystem = buildPlayerBeatPlanSystem({ blueprintMode, oocOnlyBeat });
+        const beatPlanUser = buildPlayerBeatPlanUser(game, userBatch, presentSlots, threadId);
         try {
             const parsed = await provider.generateStructured({
-                system: buildPlayerBeatPlanSystem({ blueprintMode, oocOnlyBeat }),
-                user: buildPlayerBeatPlanUser(game, userBatch, presentSlots, threadId),
+                system: beatPlanSystem,
+                user: beatPlanUser,
                 schemaHint: PLAYER_BEAT_PLAN_SCHEMA_HINT,
                 parse: parsePlayerBeatPlan
             });
             beatPlan = parsed ?? emptyBeatPlan();
+            const anchorSlot = presentSlots[0];
+            if (anchorSlot != null) {
+                const warnings = validateBeatPlan(game, beatPlan, anchorSlot);
+                if (warnings.length > 0) {
+                    dndWarn(gameId, 'beat_plan_validation', {
+                        codes: warnings.map((w) => w.code),
+                        threadId
+                    });
+                    const corrected = await provider.generateStructured({
+                        system: beatPlanSystem,
+                        user: beatPlanUser + formatBeatPlanCorrectionBlock(warnings),
+                        schemaHint: PLAYER_BEAT_PLAN_SCHEMA_HINT,
+                        parse: parsePlayerBeatPlan
+                    });
+                    if (corrected) beatPlan = corrected;
+                }
+            }
         } catch (e) {
             const message = e instanceof Error ? e.message : 'Player beat plan failed';
             dndWarn(gameId, 'beat_plan_failed', {

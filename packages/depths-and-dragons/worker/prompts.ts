@@ -35,6 +35,8 @@ export interface DmPromptContext {
     validatedMovement?: PlayerMovementResolution;
     /** Client map button sent movementIntent but beat plan/resolution did not move. */
     movementClientIntentIgnored?: boolean;
+    /** Server-validated beat plan (doorStates, movement, rolls) for this beat. */
+    beatPlan?: PlayerBeatPlan;
 }
 
 function formatSheetLine(s: CharacterSheet): string {
@@ -175,7 +177,7 @@ ROOM EXITS FROM PARTY POSITION (authoritative — never describe travel into a d
 ${exitsBlock}
 
 ${movementBlock}
-
+${ctx?.beatPlan && !ctx.oocOnlyBeat ? `\nAUTHORITATIVE PLAYER BEAT PLAN (server-validated — narration must match; doors listed here open/close on the map when applied):\n${formatBeatPlanForPrompt(ctx.beatPlan)}\n` : ''}
 STYLE GUIDE:
 - This narration is a shared log every player reads. Refer to each PC by character name from PRESENT IN THIS SCENE, not "you".
 - Use pronouns that match each PC's gender (Male: he/him; Female: she/her). Never use the wrong pronouns for a PC.
@@ -194,6 +196,7 @@ STYLE GUIDE:
   - Use compass directions (north, south, east, west) for movement, passages, exits, and doors—not vague "ahead/behind/forward" alone. If something lies ahead, name the bearing: e.g. "the corridor stretches north into the darkness," not only "stretches into the darkness."
   - Keep bearings/exits consistent with CURRENT EXPLORATION MAP and ROOM EXITS FROM PARTY POSITION. Do not invent a north/east/west/south exit that contradicts mapped connections.
   - Directions listed under "NO OPEN PASSAGE" or "Blocked exits" in ROOM EXITS are not enterable from the current room—do not describe them as open doorways, beckoning passages, or routes the party could take this beat (you may mention distant sounds, sealed walls, or closed doors instead). Never claim an exit is [open] unless ROOM EXITS lists it under passable exits.
+  - When AUTHORITATIVE PLAYER BEAT PLAN includes doorStates with "open": true, narrate that passage as opened/unlocked; the map compass updates from that JSON. Do not describe walking through a direction that remains [blocked] in ROOM EXITS unless the beat plan doorStates opened it.
   - Never describe the party entering a direction that is not listed as a passable exit unless VALIDATED MOVE authorizes that transition.
   - Give 5e-scale dimensions when describing spaces: a typical dungeon corridor is about 5 feet wide (single-file) or 10 feet (two abreast); a small chamber might be 15×15 feet; a grand hall might be 20 feet wide; note ceiling height when it matters (low ~8 feet, vaulted ~20 feet).
   - Use feet for distance traveled or visible reach when the party moves ("thirty feet down the passage," "a ledge ten feet above").
