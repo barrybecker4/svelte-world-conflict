@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { layoutFromPartition, partitionDiffersFromGroup } from './partyLayoutFromText';
+import {
+    layoutFromPartition,
+    partitionDiffersFromGroup,
+    splitPlanHasDistinctGroupTasks
+} from './partyLayoutFromText';
+import type { CharacterSheet } from '../types';
 
 describe('partyLayoutFromText partition helpers', () => {
     it('layoutFromPartition assigns distinct thread ids per group', () => {
@@ -14,5 +19,47 @@ describe('partyLayoutFromText partition helpers', () => {
 
     it('partitionDiffersFromGroup is false for a single group covering everyone', () => {
         expect(partitionDiffersFromGroup([0, 1], [[0, 1]])).toBe(false);
+    });
+
+    it('splitPlanHasDistinctGroupTasks rejects duplicate cooperative combat', () => {
+        const sheets: Record<string, CharacterSheet> = {
+            '0': { ownerSlot: 0, name: 'Bar' } as CharacterSheet,
+            '1': { ownerSlot: 1, name: 'Withers' } as CharacterSheet
+        };
+        const split = {
+            groups: [
+                { sheetIds: ['0'], actionText: 'fight the skeletons' },
+                { sheetIds: ['1'], actionText: 'fight the skeletons' }
+            ]
+        };
+        expect(splitPlanHasDistinctGroupTasks(split, sheets)).toBe(false);
+    });
+
+    it('splitPlanHasDistinctGroupTasks rejects per-PC paraphrase of same fight', () => {
+        const sheets: Record<string, CharacterSheet> = {
+            '0': { ownerSlot: 0, name: 'Bar' } as CharacterSheet,
+            '1': { ownerSlot: 1, name: 'Withers' } as CharacterSheet
+        };
+        const split = {
+            groups: [
+                { sheetIds: ['0'], actionText: 'Bar fights the skeletons' },
+                { sheetIds: ['1'], actionText: 'Withers fights the skeletons' }
+            ]
+        };
+        expect(splitPlanHasDistinctGroupTasks(split, sheets)).toBe(false);
+    });
+
+    it('splitPlanHasDistinctGroupTasks accepts divergent directions', () => {
+        const sheets: Record<string, CharacterSheet> = {
+            '0': { ownerSlot: 0, name: 'Bar' } as CharacterSheet,
+            '1': { ownerSlot: 1, name: 'Withers' } as CharacterSheet
+        };
+        const split = {
+            groups: [
+                { sheetIds: ['0'], actionText: 'Bar goes east' },
+                { sheetIds: ['1'], actionText: 'Withers goes west' }
+            ]
+        };
+        expect(splitPlanHasDistinctGroupTasks(split, sheets)).toBe(true);
     });
 });

@@ -168,6 +168,36 @@ describe('validateAndResolveMovement', () => {
         expect(result.followUpTurns).toHaveLength(2);
     });
 
+    it('ignores beat plan split when groups share the same cooperative action', () => {
+        const game = ravineGame();
+        game.dnd.sheets['1'] = {
+            ...game.dnd.sheets['0']!,
+            id: 'sheet-1',
+            ownerSlot: 1,
+            name: 'Withers'
+        };
+        game.dnd.party = createUnifiedPartyLayout([0, 1]);
+        const batch = [actionMessage('fight the skeletons')];
+        const result = applyPartyLayoutFromPlan(
+            game,
+            {
+                movement: { status: 'none' },
+                rolls: [],
+                partyLayout: {
+                    split: {
+                        groups: [
+                            { sheetIds: ['0'], actionText: 'fight the skeletons' },
+                            { sheetIds: ['1'], actionText: 'fight the skeletons' }
+                        ]
+                    }
+                }
+            },
+            batch
+        );
+        expect(result.changed).toBe(false);
+        expect(game.dnd.party!.groups).toHaveLength(1);
+    });
+
     it('ignores beat plan split when a group lacks actionText', () => {
         const game = ravineGame();
         game.dnd.sheets['0']!.name = 'Bari';
@@ -201,6 +231,31 @@ describe('validateAndResolveMovement', () => {
             batch
         );
         expect(result.changed).toBe(false);
+        expect(game.dnd.party!.groups).toHaveLength(1);
+    });
+
+    it('regroups when a split player asks to help fight together', () => {
+        const game = ravineGame();
+        game.dnd.sheets['1'] = {
+            ...game.dnd.sheets['0']!,
+            id: 'sheet-1',
+            ownerSlot: 1,
+            name: 'Fifi'
+        };
+        game.dnd.party = layoutFromPartition([0, 1], [[0], [1]]);
+        const batch = [
+            {
+                ...actionMessage('Help fight the skeletons'),
+                authorSlot: 1,
+                threadId: game.dnd.party!.groups[1]!.threadId
+            }
+        ];
+        const result = applyPartyLayoutFromPlan(
+            game,
+            { movement: { status: 'none' }, rolls: [] },
+            batch
+        );
+        expect(result.regrouped).toBe(true);
         expect(game.dnd.party!.groups).toHaveLength(1);
     });
 

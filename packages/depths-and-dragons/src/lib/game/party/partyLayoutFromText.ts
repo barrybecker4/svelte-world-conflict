@@ -1,4 +1,5 @@
 import type { CharacterSheet, PartyLayout } from '../types';
+import type { PartyLayoutIntent } from '../turn/playerBeatPlan';
 import { escapeRegExp } from '../util/escapeRegExp';
 import { MAIN_PARTY_GROUP_ID } from './partyLayout';
 
@@ -98,6 +99,39 @@ export function layoutFromPartition(
             };
         })
     };
+}
+
+function normalizeSplitActionText(text: string): string {
+    return text
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function stripCharacterNamesFromAction(text: string, nameSlots: NameSlot[]): string {
+    let stripped = text;
+    for (const ns of nameSlots) {
+        stripped = stripped.replace(ns.pattern, ' ');
+    }
+    return normalizeSplitActionText(stripped);
+}
+
+/**
+ * True when beat-plan split groups describe different tasks/locations, not the same
+ * cooperative action copied per PC (e.g. everyone "fight the skeletons").
+ */
+export function splitPlanHasDistinctGroupTasks(
+    split: NonNullable<PartyLayoutIntent['split']>,
+    sheets: Record<string, CharacterSheet>
+): boolean {
+    const nameSlots = buildNameSlots(sheets);
+    const cores = split.groups
+        .map((g) => stripCharacterNamesFromAction(g.actionText?.trim() ?? '', nameSlots))
+        .filter((t) => t.length > 0);
+    if (cores.length < 2) return false;
+    const unique = new Set(cores);
+    return unique.size >= 2;
 }
 
 export function partitionDiffersFromGroup(

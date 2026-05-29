@@ -7,8 +7,13 @@ import {
 } from '../level/resolvePlayerMovement';
 import { ensureGameParty } from '../party/partyMigration';
 import { getGroupForSlot, groupLabel, validatePartyLayout } from '../party/partyLayout';
-import { layoutFromPartition, partitionDiffersFromGroup } from '../party/partyLayoutFromText';
+import {
+    layoutFromPartition,
+    partitionDiffersFromGroup,
+    splitPlanHasDistinctGroupTasks
+} from '../party/partyLayoutFromText';
 import { applyPartyRegroup, occupiedSlots } from '../party/partyRegroup';
+import { playerBatchImpliesPartyRegroup } from '../party/partyRegroupIntent';
 import { movementIntentFromBatch } from './clientMovementIntent';
 import type { PlayerBeatPlan, PartyLayoutIntent } from './playerBeatPlan';
 
@@ -172,9 +177,10 @@ export function applyPartyLayoutFromPlan(
 ): BeatPlanPartyResult {
     ensureGameParty(game);
     const layout = plan.partyLayout;
-    if (!layout) return emptyPartyResult();
 
-    if (layout.regroup && game.dnd.party && game.dnd.party.groups.length > 1) {
+    const regroupRequested =
+        layout?.regroup === true || playerBatchImpliesPartyRegroup(game, userBatch);
+    if (regroupRequested && game.dnd.party && game.dnd.party.groups.length > 1) {
         const now = Date.now();
         if (applyPartyRegroup(game, now, 'The party regroups at the rendezvous.')) {
             const threadId = game.dnd.party!.groups[0]!.threadId;
@@ -185,6 +191,8 @@ export function applyPartyLayoutFromPlan(
         }
         return emptyPartyResult();
     }
+
+    if (!layout) return emptyPartyResult();
 
     const split = layout.split;
     if (!split || split.groups.length < 2) return emptyPartyResult();
@@ -199,7 +207,11 @@ export function applyPartyLayoutFromPlan(
     const group = getGroupForSlot(game.dnd.party!, initiatorSlot);
     if (!group || group.memberSlots.length < 2) return emptyPartyResult();
 
-    if (!splitPlanIsComplete(split) || !splitPlanCoversGroup(split, group.memberSlots)) {
+    if (
+        !splitPlanIsComplete(split) ||
+        !splitPlanCoversGroup(split, group.memberSlots) ||
+        !splitPlanHasDistinctGroupTasks(split, game.dnd.sheets)
+    ) {
         return emptyPartyResult();
     }
 

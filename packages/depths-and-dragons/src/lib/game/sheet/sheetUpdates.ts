@@ -1,4 +1,4 @@
-import type { CharacterSheet, GameRecord } from '../types';
+import type { CharacterSheet, ChatMessage, GameRecord } from '../types';
 import type { BookkeepingDiff, MapUpdate, SheetDelta } from '../bookkeeping/bookkeeping';
 import { applyCurrencyDelta } from './currency';
 import { normalizeCharacterSheet } from './sheetDefaults';
@@ -165,6 +165,7 @@ export interface ApplyBookkeepingOptions {
     /** Set when applyValidatedPlayerMovement already ran earlier in the DM turn */
     movementAlreadyApplied?: boolean;
     beatPlan?: PlayerBeatPlan;
+    userBatch?: ChatMessage[];
 }
 
 function mergeValidatedMovementMapUpdate(
@@ -332,7 +333,7 @@ export function applyBookkeepingDiff(
         }
     }
 
-    if (shouldApplyPartyRegroupFromBookkeeping(diff, options?.beatPlan, game)) {
+    if (shouldApplyPartyRegroupFromBookkeeping(diff, options?.beatPlan, game, options?.userBatch)) {
         applyPartyRegroup(game, now, 'The party regroups.');
     }
 

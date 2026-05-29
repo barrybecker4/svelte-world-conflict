@@ -24,7 +24,7 @@ export const PLAYER_BEAT_PLAN_SCHEMA_HINT = `Schema: {
   "spellCasts"?: [{ "sheetId": string, "spellLevel": number }],
   "doorStates"?: [{ "from": string, "to": string, "open": boolean }]
 }
-Rules: Output only valid JSON. Use room ids from the map, never invent rooms. OOC-only beats: movement { status: "none" }, rolls []. Plan rolls only for actions this beat. partyLayout.regroup only when players explicitly reunite. partyLayout.split only when players explicitly divide into groups with different actions/locations; omit partyLayout entirely when the party stays together (cooperative combat, "we/together/all of us"). Each split group MUST include actionText describing that group's distinct action. spellCasts for PC leveled spells (not cantrips) the players attempt this beat. REQUIRED doorStates when players open, unlock, press a switch/lever, pick a lock, break through, or follow instructions to open a passage: copy the exact from/to room ids from the "to open" hint on the matching Blocked exit line in ROOM EXITS (open: true). When several exits share a compass direction, match by destination room id or label, not direction alone. Omit doorStates only when no door or gated passage changes this beat. REQUIRED movement when CLIENT MAP MOVEMENT is present or player text requests travel: copy movement JSON from ROOM EXITS hints (steps, destinationRoomId, or levelTransition); never { "status": "none" } when CLIENT MAP MOVEMENT is shown. Max ${MAX_ROLLS_PER_TURN} rolls.`;
+Rules: Output only valid JSON. Use room ids from the map, never invent rooms. OOC-only beats: movement { status: "none" }, rolls []. Plan rolls only for actions this beat. partyLayout.regroup when players reunite or join the same fight (e.g. "help fight the skeletons", "rejoin Bar", "regroup at the fork"). partyLayout.split only when players explicitly divide into groups with different actions/locations; omit partyLayout entirely when the party stays together (cooperative combat, "fight the skeletons", "we/together/all of us"). Never assign one PC per group with the same action. Each split group MUST include actionText describing that group's distinct action. spellCasts for PC leveled spells (not cantrips) the players attempt this beat. REQUIRED doorStates when players open, unlock, press a switch/lever, pick a lock, break through, or follow instructions to open a passage: copy the exact from/to room ids from the "to open" hint on the matching Blocked exit line in ROOM EXITS (open: true). When several exits share a compass direction, match by destination room id or label, not direction alone. Omit doorStates only when no door or gated passage changes this beat. REQUIRED movement when CLIENT MAP MOVEMENT is present or player text requests travel: copy movement JSON from ROOM EXITS hints (steps, destinationRoomId, or levelTransition); never { "status": "none" } when CLIENT MAP MOVEMENT is shown. Max ${MAX_ROLLS_PER_TURN} rolls.`;
 
 export function buildPlayerBeatPlanSystem(ctx?: PlayerBeatPlanPromptContext): string {
     const movementRules = ctx?.blueprintMode
@@ -47,9 +47,10 @@ ${movementRules}
 ${oocRules}
 - For PC attack rolls include sheetId, vsAc, and a damage roll with onlyIfRollId.
 - For enemy attacks use modifier, omit sheetId.
-- partyLayout.split: only when players clearly divide (different locations or tasks). Omit when they act as one unit. Every group needs sheetIds plus actionText for that group's action.
-- Example — omit split: player says "together we kill the leader" -> no partyLayout field.
-- Example — use split: "Barry goes east while Withers goes west" -> split with two groups, each with sheetIds and actionText.`;
+- partyLayout.split: only when players clearly divide (different locations or tasks). Omit when they act as one unit — one PC saying "fight the skeletons", "attack the boss", or "we charge in" means the whole party stays together; do NOT put each PC in their own group with the same action. Every group needs sheetIds plus actionText for that group's distinct action.
+- Example — omit split: "fight the skeletons" or "together we kill the leader" -> no partyLayout field.
+- Example — use split: "Barry goes east while Withers goes west" -> split with two groups, each with sheetIds and distinct actionText.
+- Example — use regroup: party is split and a player says "help fight the skeletons" or "I rejoin Bar" -> partyLayout.regroup true.`;
 }
 
 function formatPresentPcs(game: GameRecord, presentSlots: number[]): string {

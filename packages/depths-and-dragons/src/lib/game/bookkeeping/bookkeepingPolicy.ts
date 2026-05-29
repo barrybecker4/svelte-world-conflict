@@ -4,8 +4,9 @@ import { isValidObjectiveId } from '../scenario/objectiveProgress';
 import { resolveSheetKey } from '../sheet/sheetKeys';
 import { normalizeSpellSlots, slotLevelKey } from '../spell/spellSlots';
 import { getScenarioById } from '../scenario/scenarios';
-import type { GameRecord, Scenario } from '../types';
+import type { ChatMessage, GameRecord, Scenario } from '../types';
 import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
+import { isPartyRegroupAuthorized } from './partyRegroupBookkeeping';
 import { isBlueprintMode } from '../level/levelState';
 import { connectionKey } from '../map/mapDirections';
 import {
@@ -17,6 +18,7 @@ const GARBAGE_CUSTOM_OBJECTIVE = /^(?:objective|quest|goal|mission|task)s?$/i;
 
 export interface EnforceBookkeepingPolicyOptions {
     oocOnlyBeat?: boolean;
+    userBatch?: ChatMessage[];
 }
 
 export interface BookkeepingPolicyStats {
@@ -166,10 +168,12 @@ function sanitizeObjectiveUpdate(
 
 function stripPartyRegroupUnlessAuthorized(
     diff: BookkeepingDiff,
-    beatPlan: PlayerBeatPlan
+    beatPlan: PlayerBeatPlan,
+    game: GameRecord,
+    userBatch?: ChatMessage[]
 ): { diff: BookkeepingDiff; stripped: boolean } {
     if (!diff.partyRegroup) return { diff, stripped: false };
-    if (beatPlan.partyLayout?.regroup) return { diff, stripped: false };
+    if (isPartyRegroupAuthorized(beatPlan, game, userBatch)) return { diff, stripped: false };
     const { partyRegroup: _removed, ...rest } = diff;
     return { diff: rest, stripped: true };
 }
@@ -214,7 +218,7 @@ export function enforceBookkeepingPolicy(
     next = spell.diff;
     stats.strippedSpellSlotUses = spell.stripped;
 
-    const regroup = stripPartyRegroupUnlessAuthorized(next, beatPlan);
+    const regroup = stripPartyRegroupUnlessAuthorized(next, beatPlan, game, options.userBatch);
     next = regroup.diff;
     stats.strippedPartyRegroup = regroup.stripped;
 

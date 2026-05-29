@@ -90,6 +90,47 @@ function splitBeatPlan() {
 }
 
 describe('partyRegroupBookkeeping', () => {
+    it('regroups from bookkeeping when player help-fight authorizes reunion', () => {
+        const game = minimalGame();
+        const batch: ChatMessage[] = [
+            {
+                id: 'a',
+                t: 1,
+                authorSlot: 1,
+                kind: 'action',
+                text: 'Help fight the skeletons',
+                threadId: 'split-b'
+            }
+        ];
+        applyPartyLayoutFromPlan(game, splitBeatPlan(), [
+            {
+                id: 'split',
+                t: 0,
+                authorSlot: 0,
+                kind: 'action',
+                text: 'Karlach goes east while Blibi goes west',
+                threadId: 'main'
+            }
+        ]);
+        expect(game.dnd.party!.groups).toHaveLength(2);
+
+        const diff = parseBookkeepingDiff({
+            deltas: [],
+            events: [],
+            partyRegroup: true
+        })!;
+        expect(shouldApplyPartyRegroupFromBookkeeping(diff, { movement: { status: 'none' }, rolls: [] }, game, batch)).toBe(
+            true
+        );
+
+        applyBookkeepingDiff(game, diff, Date.now(), game.dnd.party!.groups[0]!.threadId, {
+            narrative: 'Fifi strides back to Karlach.',
+            playerTurns: 'Help fight the skeletons',
+            userBatch: batch
+        });
+        expect(game.dnd.party!.groups).toHaveLength(1);
+    });
+
     it('does not regroup without beat-plan authorization', () => {
         const game = minimalGame();
         const batch: ChatMessage[] = [
