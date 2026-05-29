@@ -18,4 +18,30 @@ Current Exploration Map:
 
 Fifi hears something stir.`);
     });
+
+    it('strips malformed image prompt JSON, pc stat JSON, and leaked map blocks', () => {
+        const text = `Bar steps through the doorway together.
+
+Fifi's eyes widen in alarm as skeletal figures emerge from the shadows.
+
+{"prompt:A grand stone throne sits atop a raised dais, surrounded by a halo of flickering torches. Skeletal figures emerge from the shadows, their empty eye sockets fixed on the pair."}
+pc-0: {"name": "Bar", "class": "cleric", "hp": 9, "ac": 15}
+pc-1: {"name": "Fifi", "class": "sorcerer", "hp": 8, "ac": 12}
+
+ROOM EXITS FROM PARTY POSITION (current room: sealed-doors):
+Passable exits:
+ none
+
+Current Exposition Map:
+Locations:
+- barrow-approach: "Barrow Approach"
+Connections:
+- scorched-hills -> barrow-approach
+Positions:
+- slot 0 at sealed-doors`;
+
+        expect(sanitizeDmNarrationForPlayers(text)).toBe(`Bar steps through the doorway together.
+
+Fifi's eyes widen in alarm as skeletal figures emerge from the shadows.`);
+    });
 });
