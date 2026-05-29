@@ -3,7 +3,7 @@ import type { ChatMessage, GameRecord } from '../types';
 import { applyBookkeepingDiff } from '../sheet/sheetUpdates';
 import { applyBlueprintMapUpdate } from './applyBlueprintMapUpdate';
 import { ensureCampaignLevelsState, ensureLevelGenerated } from './levelState';
-import { resolvePlayerMovement } from './resolvePlayerMovement';
+import { resolveMovementFromBeatPlan } from './movement/beatPlanMovementResolver';
 import { buildMapViewForSlot, prepareExplorationMapForRender, visibleConnectionsForSlot } from '../map/explorationMap';
 
 function citadelEntryGame(): GameRecord {
@@ -120,21 +120,12 @@ describe('applyBlueprintMapUpdate', () => {
             {
                 narrative: 'You walk north toward the collapsed courtyard.',
                 playerTurns: '[Barry] go north',
-                validatedMovement: resolvePlayerMovement({
+                validatedMovement: resolveMovementFromBeatPlan(
                     game,
-                    playerMessages: [
-                        {
-                            id: 'north',
-                            t: Date.now(),
-                            authorSlot: 0,
-                            kind: 'action',
-                            text: 'go north',
-                            threadId: 'thread-1'
-                        } satisfies ChatMessage
-                    ],
-                    witnessingSlots: [0],
-                    sheets: game.dnd.sheets
-                })
+                    { steps: ['n'] },
+                    [0],
+                    game.dnd.sheets
+                )
             }
         );
 

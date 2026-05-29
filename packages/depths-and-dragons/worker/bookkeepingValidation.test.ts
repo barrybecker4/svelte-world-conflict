@@ -70,6 +70,21 @@ describe('validateBookkeepingDiff', () => {
         expect(warnings.some((w) => w.code === 'regroup_planned_not_in_diff')).toBe(false);
     });
 
+    it('warns when client movementIntent present but beat plan movement is none', () => {
+        const diff: BookkeepingDiff = { deltas: [], events: [] };
+        const beatPlan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: []
+        };
+        const warnings = validateBookkeepingDiff('', diff, {
+            beatPlan,
+            clientMovementIntent: { steps: ['w'] }
+        });
+        expect(warnings.some((w) => w.code === 'client_movement_intent_beat_plan_mismatch')).toBe(
+            true
+        );
+    });
+
     it('returns no warnings without beat plan context', () => {
         const diff: BookkeepingDiff = {
             deltas: [],

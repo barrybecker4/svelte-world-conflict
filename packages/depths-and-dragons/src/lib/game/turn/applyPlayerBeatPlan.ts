@@ -3,7 +3,6 @@ import { appendChatMessage } from '../chat/chatTail';
 import { resolveRolls, type ResolvedRoll, type ResolveRollsContext } from '../dice/resolveRolls';
 import {
     resolveMovementFromBeatPlan,
-    resolvePlayerMovement,
     type PlayerMovementResolution
 } from '../level/resolvePlayerMovement';
 import { ensureGameParty } from '../party/partyMigration';
@@ -109,11 +108,13 @@ function buildSplitFollowUpTurns(
     return followUpTurns;
 }
 
-export type MovementResolutionSource = 'beatPlan' | 'clientMovementIntent' | 'playerTextFallback';
+export type MovementResolutionSource = 'beatPlan' | 'clientMovementIntent';
 
 export interface MovementResolutionResult {
     resolution: PlayerMovementResolution;
     source: MovementResolutionSource;
+    /** Client sent movementIntent but resolution failed (beat plan should mirror intent). */
+    clientIntentIgnored?: boolean;
 }
 
 export function validateAndResolveMovement(
@@ -128,7 +129,9 @@ export function validateAndResolveMovement(
             game,
             clientIntent,
             witnessingSlots,
-            game.dnd.sheets
+            game.dnd.sheets,
+            plan,
+            playerMessages
         );
         if (fromClient.status !== 'none') {
             return { resolution: fromClient, source: 'clientMovementIntent' };
@@ -139,26 +142,19 @@ export function validateAndResolveMovement(
         game,
         plan.movement,
         witnessingSlots,
-        game.dnd.sheets
+        game.dnd.sheets,
+        plan,
+        playerMessages
     );
     if (fromPlan.status !== 'none') {
         return { resolution: fromPlan, source: 'beatPlan' };
     }
 
-    if (playerMessages.length === 0) {
-        return { resolution: fromPlan, source: 'beatPlan' };
-    }
-
-    const fallback = resolvePlayerMovement({
-        game,
-        playerMessages,
-        witnessingSlots,
-        sheets: game.dnd.sheets
-    });
-    if (fallback.status === 'none') {
-        return { resolution: fromPlan, source: 'beatPlan' };
-    }
-    return { resolution: fallback, source: 'playerTextFallback' };
+    return {
+        resolution: fromPlan,
+        source: 'beatPlan',
+        ...(clientIntent !== undefined ? { clientIntentIgnored: true } : {})
+    };
 }
 
 export function resolveRollsFromPlan(

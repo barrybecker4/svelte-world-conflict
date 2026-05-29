@@ -1,10 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
-    narrativeDescribesPcLeveledCast,
     pcLeveledCastBlockedReason,
-    playerMessageDescribesPcLeveledCast,
-    repairUntrackedSpellSlotUsage,
-    shouldApplySpellSlotUse
+    playerMessageDescribesPcLeveledCast
 } from './spellSlotBookkeeping';
 import { createStarterSheet } from '../lifecycle/phases';
 import type { ChatMessage } from '../types';
@@ -27,28 +24,6 @@ describe('spellSlotBookkeeping', () => {
             }
         ];
         expect(playerMessageDescribesPcLeveledCast(sheet, messages)).toBe(true);
-        expect(shouldApplySpellSlotUse(sheet, '', messages)).toBe(true);
-    });
-
-    it('npc cast in narrative does not qualify', () => {
-        const sheet = wizardSheet();
-        const narrative = 'The goblin shaman casts Magic Missile at Elara.';
-        expect(narrativeDescribesPcLeveledCast(sheet, narrative)).toBe(false);
-        expect(shouldApplySpellSlotUse(sheet, narrative, [])).toBe(false);
-    });
-
-    it('pc cast in narrative qualifies', () => {
-        const sheet = wizardSheet();
-        const narrative = 'Elara casts Shield as the arrow flies toward her.';
-        expect(narrativeDescribesPcLeveledCast(sheet, narrative)).toBe(true);
-    });
-
-    it('repairs slots used without any pc cast in chat', () => {
-        const sheet = wizardSheet();
-        sheet.spellSlots.byLevel['1']!.used = 2;
-        const changed = repairUntrackedSpellSlotUsage({ '0': sheet }, []);
-        expect(changed).toBe(true);
-        expect(sheet.spellSlots.byLevel['1']!.used).toBe(0);
     });
 
     it('blocks leveled cast when named spell has no slots', () => {
@@ -69,23 +44,5 @@ describe('spellSlotBookkeeping', () => {
     it('allows leveled cast when slots remain', () => {
         const sheet = wizardSheet();
         expect(pcLeveledCastBlockedReason(sheet, 'I cast Shield!')).toBeNull();
-    });
-
-    it('does not repair when chat shows a pc cast', () => {
-        const sheet = wizardSheet();
-        sheet.spellSlots.byLevel['1']!.used = 1;
-        const chatTail: ChatMessage[] = [
-            {
-                id: '1',
-                t: 1,
-                authorSlot: 0,
-                kind: 'chat',
-                text: 'I cast Shield.',
-                threadId: 'main'
-            }
-        ];
-        const changed = repairUntrackedSpellSlotUsage({ '0': sheet }, chatTail);
-        expect(changed).toBe(false);
-        expect(sheet.spellSlots.byLevel['1']!.used).toBe(1);
     });
 });

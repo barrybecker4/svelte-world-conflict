@@ -1,6 +1,5 @@
 import type { ChatMessage, GameRecord } from '../src/lib/game/types';
 import { normalizeGameRecord } from '../src/lib/game/normalizeGameRecord';
-import { repairUntrackedSpellSlotUsage } from '../src/lib/game/bookkeeping/spellSlotBookkeeping';
 import { mergePendingImagesByThread } from '../src/lib/game/sceneImageState';
 import type { DndWorkerEnv } from './env';
 import { dndLog, dndWarn } from './dndLog';
@@ -114,14 +113,6 @@ async function finalizeLoadedGame(
     source: 'shared' | 'kv' | 'merged',
     started: number
 ): Promise<GameRecord> {
-    if (repairUntrackedSpellSlotUsage(game.dnd.sheets, game.dnd.chatTail)) {
-        dndWarn(gameId, 'spell_slots_repaired', {});
-        try {
-            await saveGame(env, game, game.lastUpdateAt);
-        } catch {
-            /* repair is best-effort */
-        }
-    }
     dndLog(gameId, 'loadGame_ok', {
         ms: Date.now() - started,
         status: game.status,

@@ -6,7 +6,7 @@ import {
     projectActiveBlueprintMap
 } from './levelState';
 import { applyBookkeepingDiff } from '../sheet/sheetUpdates';
-import { resolvePlayerMovement } from './resolvePlayerMovement';
+import { resolveMovementFromBeatPlan } from './movement/beatPlanMovementResolver';
 import { routeHintBetweenRooms } from './blueprintRouteHint';
 
 function forgeGameAt(roomId: string, levelId: string): GameRecord {
@@ -75,21 +75,12 @@ describe('blueprintRouteHint', () => {
 
     it('accepts first step descend when going east toward chieftain hall from frost-stairs', () => {
         const game = forgeGameAt('frost-stairs', 'stone_tooth_pass');
-        const result = resolvePlayerMovement({
+        const result = resolveMovementFromBeatPlan(
             game,
-            playerMessages: [
-                {
-                    id: '1',
-                    t: 1,
-                    authorSlot: 0,
-                    kind: 'action',
-                    text: 'go east toward chieftain Hall',
-                    threadId: 'main'
-                }
-            ],
-            witnessingSlots: [0],
-            sheets: game.dnd.sheets
-        });
+            { destinationRoomId: 'chieftain-hall' },
+            [0],
+            game.dnd.sheets
+        );
         applyBookkeepingDiff(
             game,
             { deltas: [], events: [] },
@@ -102,7 +93,7 @@ describe('blueprintRouteHint', () => {
         );
         expect(result.status).toBe('accepted');
         if (result.status === 'accepted') {
-            expect(result.toRoomId).toBe('frost-arch');
+            expect(result.toRoomId).toBe('chieftain-hall');
             expect(result.mapUpdate.levelTransition?.toLevelId).toBe('forge_l1');
         }
         expect(game.dnd.campaignLevels?.activeLevelId).toBe('forge_l1');

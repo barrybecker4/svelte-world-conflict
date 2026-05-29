@@ -7,26 +7,14 @@ import {
     ensureLevelGenerated,
     projectActiveBlueprintMap
 } from '../level/levelState';
-import { resolvePlayerMovement } from '../level/resolvePlayerMovement';
+import type { MapDirection } from '../map/mapDirections';
+import { validateAndResolveMovement } from '../turn/applyPlayerBeatPlan';
 import { createUnifiedPartyLayout } from '../party/partyLayout';
 import { applyPartyLayoutFromPlan } from '../turn/applyPlayerBeatPlan';
 import { createExplorationMap } from '../map/explorationMap';
 
-function validatedMovementForAction(game: GameRecord, actionText: string) {
-    const message: ChatMessage = {
-        id: 'test-action',
-        t: Date.now(),
-        authorSlot: 0,
-        kind: 'action',
-        text: actionText,
-        threadId: 'main'
-    };
-    return resolvePlayerMovement({
-        game,
-        playerMessages: [message],
-        witnessingSlots: [0],
-        sheets: game.dnd.sheets
-    });
+function validatedMovementForSteps(game: GameRecord, steps: MapDirection[]) {
+    return validateAndResolveMovement(game, { movement: { steps }, rolls: [] }, [0]).resolution;
 }
 
 function minimalGame(): GameRecord {
@@ -246,7 +234,7 @@ describe('applyBookkeepingDiff blueprint mode', () => {
             {
                 narrative: 'The party walks north along the ravine.',
                 playerTurns: '[Barry] Head north.',
-                validatedMovement: validatedMovementForAction(game, 'Head north.')
+                validatedMovement: validatedMovementForSteps(game, ['n'])
             }
         );
         expect(game.dnd.explorationMap?.positions['0']).toBe('collapsed-courtyard');
@@ -269,7 +257,7 @@ describe('applyBookkeepingDiff blueprint mode', () => {
             {
                 narrative: 'Bar walks east toward the twisted grove along the ravine rim.',
                 playerTurns: '[Barry] go east',
-                validatedMovement: validatedMovementForAction(game, 'go east')
+                validatedMovement: validatedMovementForSteps(game, ['e'])
             }
         );
         expect(game.dnd.explorationMap?.positions['0']).toBe('twisted-grove');
@@ -292,7 +280,7 @@ describe('applyBookkeepingDiff blueprint mode', () => {
             {
                 narrative: 'Bar follows the old cart track west along the ravine edge.',
                 playerTurns: '[Barry] go west',
-                validatedMovement: validatedMovementForAction(game, 'go west')
+                validatedMovement: validatedMovementForSteps(game, ['w'])
             }
         );
         expect(game.dnd.explorationMap?.positions['0']).toBe('old-road');

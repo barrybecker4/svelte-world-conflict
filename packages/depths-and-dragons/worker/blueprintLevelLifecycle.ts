@@ -4,7 +4,6 @@ import { requireLevelConstraints, transitionsFromLevel } from '../src/lib/game/l
 import type { BlueprintLevelTransitionTarget } from '../src/lib/game/level/levelState';
 import {
     ensureLevelGenerated,
-    findBlueprintLevelTransition,
     hydrateCampaignLevels,
     isBlueprintMode,
     scenarioUsesBlueprintLevels
@@ -50,25 +49,13 @@ export async function prepareBlueprintLevelTransitions(
     if (!isBlueprintMode(game) || !transition) return;
     const constraints = requireLevelConstraints(scenario.id);
     const levels = game.dnd.campaignLevels!;
-    const currentRoomId =
-        game.dnd.explorationMap?.positions['0'] ??
-        Object.values(game.dnd.explorationMap?.positions ?? {})[0] ??
-        transition.fromRoomId ??
-        '';
 
     let toLevelId = transition.toLevelId;
     let toRoomId = transition.toRoomId;
     if (!toLevelId || !toRoomId) {
-        const match =
-            transitionsFromLevel(constraints, levels.activeLevelId).find(
-                (t) => t.fromRoomId === transition.fromRoomId
-            ) ??
-            findBlueprintLevelTransition(
-                constraints,
-                levels.activeLevelId,
-                currentRoomId,
-                'return to surface'
-            );
+        const match = transitionsFromLevel(constraints, levels.activeLevelId).find(
+            (t) => t.fromRoomId === transition.fromRoomId
+        );
         if (!match) return;
         toLevelId = match.toLevelId;
         toRoomId = match.toRoomId;

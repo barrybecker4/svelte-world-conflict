@@ -7,7 +7,8 @@ import {
     projectActiveBlueprintMap,
     switchActiveLevel
 } from './levelState';
-import { resolvePlayerMovement } from './resolvePlayerMovement';
+import { resolveMovementFromBeatPlan } from './movement/beatPlanMovementResolver';
+import type { PlayerBeatPlanMovement } from '../turn/playerBeatPlan';
 
 const sunlessScenario = {
     id: 'sunless-citadel',
@@ -83,13 +84,17 @@ function actionMessage(text: string): ChatMessage {
     };
 }
 
-function applyResolvedMove(game: GameRecord, text: string, narrative = ''): ReturnType<typeof resolvePlayerMovement> {
-    const validatedMovement = resolvePlayerMovement({
+function applyResolvedMove(
+    game: GameRecord,
+    movement: PlayerBeatPlanMovement,
+    narrative = ''
+): ReturnType<typeof resolveMovementFromBeatPlan> {
+    const validatedMovement = resolveMovementFromBeatPlan(
         game,
-        playerMessages: [actionMessage(text)],
-        witnessingSlots: [0],
-        sheets: game.dnd.sheets
-    });
+        movement,
+        [0],
+        game.dnd.sheets
+    );
     applyBookkeepingDiff(
         game,
         { deltas: [], events: [] },
@@ -97,17 +102,17 @@ function applyResolvedMove(game: GameRecord, text: string, narrative = ''): Retu
         'main',
         {
             narrative,
-            playerTurns: `[Bar / action] ${text}`,
+            playerTurns: '[Bar / action] (structured movement)',
             validatedMovement
         }
     );
     return validatedMovement;
 }
 
-describe('resolvePlayerMovement', () => {
+describe('structured movement resolution', () => {
     it('accepts east from ravine-stairs to twisted-grove', () => {
         const game = ravineGame();
-        const result = applyResolvedMove(game, 'go east');
+        const result = applyResolvedMove(game, { steps: ['e'] });
         expect(result.status).toBe('accepted');
         if (result.status === 'accepted') {
             expect(result.toRoomId).toBe('twisted-grove');
@@ -117,12 +122,12 @@ describe('resolvePlayerMovement', () => {
 
     it('rejects south from ravine-stairs (no south exit)', () => {
         const game = ravineGame();
-        const result = resolvePlayerMovement({
+        const result = resolveMovementFromBeatPlan(
             game,
-            playerMessages: [actionMessage('go south')],
-            witnessingSlots: [0],
-            sheets: game.dnd.sheets
-        });
+            { steps: ['s'] },
+            [0],
+            game.dnd.sheets
+        );
         expect(result.status).toBe('rejected');
         if (result.status === 'rejected') {
             expect(result.reason).toBe('level_edge');
@@ -169,12 +174,12 @@ describe('resolvePlayerMovement', () => {
             }
         }
 
-        const result = resolvePlayerMovement({
+        const result = resolveMovementFromBeatPlan(
             game,
-            playerMessages: [actionMessage('go north')],
-            witnessingSlots: [0],
-            sheets: game.dnd.sheets
-        });
+            { steps: ['n'] },
+            [0],
+            game.dnd.sheets
+        );
         expect(result.status).toBe('accepted');
         if (result.status === 'accepted') {
             expect(result.toRoomId).toBe('armory');
@@ -183,7 +188,9 @@ describe('resolvePlayerMovement', () => {
 
     it('exits town to ravine when taking the road transition from shrine', () => {
         const game = townShrineGame();
-        const result = applyResolvedMove(game, 'take road to the ravine');
+        const result = applyResolvedMove(game, {
+            levelTransition: { toLevelId: 'ravine_approach', toRoomId: 'old-road' }
+        });
         expect(result.status).toBe('accepted');
         if (result.status === 'accepted') {
             expect(result.mapUpdate.levelTransition?.toLevelId).toBe('ravine_approach');
@@ -196,9 +203,9 @@ describe('resolvePlayerMovement', () => {
         expect(game.dnd.explorationMap?.locations['market-square']).toBeUndefined();
     });
 
-    it('does not move when player batch has no travel intent', () => {
+    it('does not move when beat plan has movement none', () => {
         const game = ravineGame();
-        const result = applyResolvedMove(game, 'I attack the kobold with my sword.');
+        const result = applyResolvedMove(game, { status: 'none' });
         expect(result.status).toBe('none');
         expect(game.dnd.explorationMap?.positions['0']).toBe('ravine-stairs');
     });
@@ -221,14 +228,14 @@ describe('resolvePlayerMovement', () => {
 
     it('accepts north from ravine-stairs to collapsed-courtyard', () => {
         const game = ravineGame();
-        const result = applyResolvedMove(game, 'explore north');
+        const result = applyResolvedMove(game, { steps: ['n'] });
         expect(result.status).toBe('accepted');
         expect(game.dnd.explorationMap?.positions['0']).toBe('collapsed-courtyard');
     });
 
     it('accepts west from ravine-stairs to old-road', () => {
         const game = ravineGame();
-        applyResolvedMove(game, 'go west');
+        applyResolvedMove(game, { steps: ['w'] });
         expect(game.dnd.explorationMap?.positions['0']).toBe('old-road');
     });
 
@@ -240,7 +247,9 @@ describe('resolvePlayerMovement', () => {
         ensureLevelGenerated(game, cryptScenario, 'crypt_l2', [0], undefined, 'a');
         projectActiveBlueprintMap(game, [0], { '0': 'cult-altar' });
 
-        const result = applyResolvedMove(game, 'return to the nearest town');
+        const result = applyResolvedMove(game, {
+            levelTransition: { toLevelId: 'ember_hollow', toRoomId: 'village-square' }
+        });
         expect(result.status).toBe('accepted');
         if (result.status === 'accepted') {
             expect(result.mapUpdate.levelTransition?.toLevelId).toBe('ember_hollow');

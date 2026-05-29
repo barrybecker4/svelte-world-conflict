@@ -113,19 +113,17 @@ describe('validateAndResolveMovement', () => {
         }
     });
 
-    it('falls back to player text when beat plan omits movement', () => {
+    it('does not move from typed chat when beat plan omits movement', () => {
         const game = ravineGame();
-        const { resolution, source } = validateAndResolveMovement(
+        const { resolution, source, clientIntentIgnored } = validateAndResolveMovement(
             game,
             { movement: { status: 'none' }, rolls: [] },
             [0],
             [actionMessage('go west')]
         );
-        expect(source).toBe('playerTextFallback');
-        expect(resolution.status).toBe('accepted');
-        if (resolution.status === 'accepted') {
-            expect(resolution.toRoomId).toBe('old-road');
-        }
+        expect(source).toBe('beatPlan');
+        expect(clientIntentIgnored).toBeUndefined();
+        expect(resolution.status).toBe('none');
     });
 
     it('rejects invalid south step from ravine-stairs', () => {

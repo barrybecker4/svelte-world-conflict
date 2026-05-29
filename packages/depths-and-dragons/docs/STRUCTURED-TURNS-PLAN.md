@@ -38,7 +38,7 @@ sequenceDiagram
 
 **OOC-only beats** skip beat-plan and strip most on-map bookkeeping (`visualEntities` and travel/discovery `mapUpdate` fields). Bookkeeping may still emit `mapUpdate.entityStates` when an OOC ask corrects missed monster defeats (see bookkeeping OOC rules).
 
-**Emergency dev flag:** `DND_SKIP_BEAT_PLAN=true` skips the beat-plan LLM (empty plan). Movement may still use `resolvePlayerMovement` text fallback when the plan has `movement.status: "none"`.
+**Emergency dev flag:** `DND_SKIP_BEAT_PLAN=true` skips the beat-plan LLM (empty plan). Movement is **not** inferred from player chat — use map UI `movementIntent` or fix beat-plan prompts when `movement_beat_plan_missing` appears in logs.
 
 ---
 
@@ -62,8 +62,6 @@ Removed (among others): `inferMapUpdate.ts`, `deriveOnDemandRolls.ts`, `hpBookke
 
 **Kept intentionally:**
 
-- `resolvePlayerMovement` — fallback when beat plan omits movement (`movement_beat_plan_fallback` log)
-- `mapWitnesses.ts` — split-party witness slots for movement fallback
 - `partyLayoutFromText.ts` — partition helpers for structured splits
 - `pcLeveledCastBlockedReason` — client/worker pre-send spell-slot guard
 
@@ -76,7 +74,7 @@ Removed (among others): `inferMapUpdate.ts`, `deriveOnDemandRolls.ts`, `hpBookke
 
 - `ChatMessage.movementIntent` and WebSocket `chat.movementIntent` carry structured compass steps or level transitions from the exploration map UI
 - Map exit / level-transition buttons send intent via `mapClientMovement.ts`; chat text stays human-readable for the log and LLM
-- Server applies client intent after beat plan, before NL fallback (`movement_client_intent` log)
+- Server applies client intent first, then beat-plan movement (`movement_client_intent` log); no NL fallback after plan is `none`
 - Beat-plan prompt includes `CLIENT MAP MOVEMENT` when present
 
 ---
@@ -90,8 +88,9 @@ Filter worker logs by `gameId` and `phase`. Warnings usually mean the LLM output
 | `beat_plan_done` | info | Beat plan finished; fields: `ms`, `rolls`, `skipped`, `threadId` |
 | `beat_plan_failed` | warn | Beat-plan LLM/parse failed; empty plan used |
 | `beat_plan_party_change` | info | Split or regroup from plan |
-| `movement_client_intent` | info | Map UI sent `movementIntent`; applied without NL parsing |
-| `movement_beat_plan_fallback` | info | Plan had no movement; `resolvePlayerMovement` used player text |
+| `movement_client_intent` | info | Map UI sent `movementIntent`; structured resolution applied |
+| `movement_client_intent_ignored` | warn | Client intent present but beat plan/resolution did not move |
+| `movement_beat_plan_missing` | info | No structured movement this beat (non-OOC) |
 | `movement_blocked` | warn | Validated movement rejected |
 | `movement_applied_early` | info | Map updated before narrative |
 | `rolls_resolved` | info | Server dice from `beatPlan.rolls` |
@@ -112,7 +111,8 @@ Filter worker logs by `gameId` and `phase`. Warnings usually mean the LLM output
 | `src/lib/game/turn/applyPlayerBeatPlan.ts` | Apply plan server-side |
 | `worker/playerBeatPlanPrompts.ts` | Beat-plan LLM prompts |
 | `src/lib/game/bookkeeping/bookkeepingPolicy.ts` | Post-bookkeeping enforcement |
-| `src/lib/game/level/resolvePlayerMovement.ts` | Beat-plan movement + NL fallback |
+| `src/lib/game/level/resolvePlayerMovement.ts` | Re-exports movement types + `resolveMovementFromBeatPlan` |
+| `src/lib/game/level/movement/beatPlanMovementResolver.ts` | Structured beat-plan / client-intent movement |
 | `src/lib/game/map/mapClientMovement.ts` | Build `movementIntent` from map buttons |
 | `src/lib/game/turn/clientMovementIntent.ts` | Parse batch intents for server + prompts |
 
@@ -120,5 +120,4 @@ Filter worker logs by `gameId` and `phase`. Warnings usually mean the LLM output
 
 ## Follow-ups (not blocking)
 
-- Reduce reliance on movement NL fallback once beat-plan and map-intent coverage are stable in production.
 - Advantage/disadvantage, NPC-initiated rolls, player `/roll` (see README).

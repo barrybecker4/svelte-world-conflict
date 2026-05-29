@@ -21,6 +21,7 @@ import {
     buildBookkeepingUserFromBatch
 } from '../prompts';
 import { validateBookkeepingDiff } from '../bookkeepingValidation';
+import { movementIntentFromBatch } from '../../src/lib/game/turn/clientMovementIntent';
 import { prepareBlueprintLevelTransitions } from '../blueprintLevelLifecycle';
 import { compressThreadLog } from '../compressThreadLog';
 import { dndLog, dndWarn, dndError } from '../dndLog';
@@ -87,6 +88,7 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
         const validationWarnings = validateBookkeepingDiff(narrative, appliedDiff, {
             sheets: game.dnd.sheets,
             beatPlan,
+            clientMovementIntent: movementIntentFromBatch(userBatch),
             regroupAlreadyApplied: partyResult.regrouped,
             partyGroupCount: game.dnd.party?.groups.length ?? 1
         });

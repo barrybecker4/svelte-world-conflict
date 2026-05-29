@@ -33,6 +33,8 @@ export interface DmPromptContext {
     lore?: RagSnippet[];
     /** Pre-validated player movement for this beat */
     validatedMovement?: PlayerMovementResolution;
+    /** Client map button sent movementIntent but beat plan/resolution did not move. */
+    movementClientIntentIgnored?: boolean;
 }
 
 function formatSheetLine(s: CharacterSheet): string {
@@ -96,8 +98,12 @@ export function buildDmSystemPrompt(
     const exitsBlock =
         anchorSlot != null ? formatExitsForPrompt(game, anchorSlot) : '(unknown)';
     const movementBlock = ctx?.validatedMovement
-        ? formatMovementResolutionForPrompt(ctx.validatedMovement)
-        : 'VALIDATED MOVE: (none — do not move the party unless player action messages include explicit travel.)';
+        ? formatMovementResolutionForPrompt(ctx.validatedMovement, {
+              clientIntentIgnored: ctx.movementClientIntentIgnored
+          })
+        : ctx?.movementClientIntentIgnored
+          ? 'VALIDATED MOVE: blocked — client map movement was not applied; party did not move. Narrate that they remain where they are unless bookkeeping later confirms a move.'
+          : 'VALIDATED MOVE: (none this beat — do not move the party on the map unless a future beat includes explicit structured travel in the beat plan.)';
 
     const consistentImageBlock = game.dnd.consistentSceneImages
         ? `
