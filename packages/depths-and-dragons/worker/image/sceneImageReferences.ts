@@ -4,6 +4,10 @@ import {
     appearanceLabelForSheet,
     pcVisualEntityId
 } from '../../src/lib/game/character/characterPortraitAppearance';
+import {
+    matchedNpcEntitiesForRoom,
+    roomHasStructuredCreatures
+} from '../../src/lib/game/map/sceneImageRoomCreatures';
 import { entityMatchesPrompt } from '../../src/lib/game/visual/visualRegistry';
 import type { DndWorkerEnv } from '../env';
 import { dndWarn } from '../dndLog';
@@ -122,8 +126,12 @@ export function presentSheets(game: GameRecord, presentSlots: number[]): Charact
 function matchedNpcEntities(
     game: GameRecord,
     dmPrompt: string,
-    presentPcIds: Set<string>
+    presentPcIds: Set<string>,
+    anchorSlot: number
 ): VisualEntity[] {
+    if (roomHasStructuredCreatures(game, anchorSlot)) {
+        return matchedNpcEntitiesForRoom(game, anchorSlot, presentPcIds);
+    }
     const registry = game.dnd.visualRegistry;
     if (!registry) return [];
     return Object.values(registry)
@@ -231,7 +239,8 @@ export async function collectSceneReferences(
         await tryAddPcReference(gameId, env, game, refs, sheet);
     }
 
-    const npcs = matchedNpcEntities(game, dmPrompt, presentPcIds);
+    const anchorSlot = presentSlots[0] ?? 0;
+    const npcs = matchedNpcEntities(game, dmPrompt, presentPcIds, anchorSlot);
     for (const entity of npcs) {
         if (refs.length >= MAX_REFERENCE_IMAGES) break;
         const url = entity.referenceImageUrl?.trim();

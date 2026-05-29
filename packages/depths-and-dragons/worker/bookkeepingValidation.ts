@@ -3,6 +3,7 @@ import type { MovementIntent, PlayerBeatPlan } from '../src/lib/game/turn/player
 import { isMovementNone } from '../src/lib/game/turn/playerBeatPlan';
 import { connectionKey } from '../src/lib/game/map/mapDirections';
 import type { CharacterSheet } from '../src/lib/game/types';
+import { resolveSheetKey } from '../src/lib/game/sheet/sheetKeys';
 
 export interface BookkeepingValidationWarning {
     code: string;
@@ -48,12 +49,15 @@ export function validateBookkeepingDiff(
         });
     }
 
+    const sheets = ctx.sheets;
     for (const cast of plannedCasts) {
-        const matched = diff.deltas.some(
-            (d) =>
-                String(d.sheetId) === cast.sheetId &&
-                d.spellSlotUse?.level === cast.spellLevel
-        );
+        const castKey = sheets ? resolveSheetKey(sheets, cast.sheetId) : String(cast.sheetId);
+        const matched = diff.deltas.some((d) => {
+            if (d.spellSlotUse?.level !== cast.spellLevel) return false;
+            if (!sheets) return String(d.sheetId) === cast.sheetId;
+            const deltaKey = resolveSheetKey(sheets, d.sheetId);
+            return deltaKey === castKey;
+        });
         if (!matched) {
             warnings.push({
                 code: 'spell_cast_plan_mismatch',

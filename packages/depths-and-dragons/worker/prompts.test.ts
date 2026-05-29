@@ -236,6 +236,8 @@ describe('buildDmSystemPrompt', () => {
         expect(prompt).toContain('OOC BEAT');
         expect(prompt).toContain('level advancement');
         expect(prompt).toContain('add or reveal objectives');
+        expect(prompt).toContain('MAP CREATURE TOKENS');
+        expect(prompt).toContain('never deny tokens');
     });
 
     it('includes OOC objective rules in bookkeeping system prompt', () => {

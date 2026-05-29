@@ -316,6 +316,63 @@ export function formatBlueprintEntitiesForPrompt(game: GameRecord): string {
         .join('\n');
 }
 
+/** Creature/NPC tokens drawn on the player exploration map (from structured map.presences / entityMarkers). */
+export function formatMapCreatureTokensForPrompt(map: ExplorationMap | undefined): string {
+    if (!map) return '(none)';
+
+    const roomIds = new Set([
+        ...Object.keys(map.presences ?? {}),
+        ...Object.keys(map.entityMarkers ?? {})
+    ]);
+    if (roomIds.size === 0) {
+        return '(none — only party position markers are shown)';
+    }
+
+    const lines: string[] = [];
+    for (const roomId of [...roomIds].sort()) {
+        const locLabel = map.locations[roomId]?.label ?? roomId;
+        const presenceIds = new Set((map.presences?.[roomId] ?? []).map((p) => p.entityId));
+
+        for (const p of map.presences?.[roomId] ?? []) {
+            const count = Math.max(1, p.count ?? 1);
+            const countSuffix = count > 1 ? ` ×${count}` : '';
+            lines.push(
+                `- ${roomId} ("${locLabel}"): ${p.label}${countSuffix} (entityId: ${p.entityId})`
+            );
+        }
+
+        for (const m of map.entityMarkers?.[roomId] ?? []) {
+            if (m.state === 'defeated' || m.state === 'hidden') continue;
+            if (m.kind === 'monster' && presenceIds.has(m.entityId)) continue;
+            lines.push(
+                `- ${roomId} ("${locLabel}"): ${m.label} [${m.kind}, ${m.state}] (entityId: ${m.entityId})`
+            );
+        }
+    }
+
+    return lines.length ? lines.join('\n') : '(none — only party position markers are shown)';
+}
+
+export function formatMapCreatureTokensAtRoom(
+    map: ExplorationMap | undefined,
+    roomId: string | undefined
+): string {
+    if (!map || !roomId?.trim()) return '(unknown room)';
+    const id = roomId.trim();
+    if (!map.locations[id]) return `(unknown room id: ${id})`;
+
+    const sub: ExplorationMap = {
+        ...map,
+        presences: map.presences?.[id] ? { [id]: map.presences[id]! } : {},
+        entityMarkers: map.entityMarkers?.[id] ? { [id]: map.entityMarkers[id]! } : {}
+    };
+    const block = formatMapCreatureTokensForPrompt(sub);
+    if (block.startsWith('(none')) {
+        return `(none at ${id} — only party PCs are shown here)`;
+    }
+    return block;
+}
+
 export function formatExplorationMapForPrompt(
     map: ExplorationMap | undefined,
     options?: { blueprintMode?: boolean }
@@ -339,6 +396,7 @@ export function formatExplorationMapForPrompt(
     const landmarkLines = Object.entries(map.landmarks ?? {}).flatMap(([locId, lms]) =>
         lms.map((lm) => `- ${locId}: ${lm.kind}${lm.orientation ? ` (${lm.orientation})` : ''}`)
     );
+    const creatureTokenLines = formatMapCreatureTokensForPrompt(map);
     return [
         ...(header ? [header] : []),
         'Locations:',
@@ -347,6 +405,8 @@ export function formatExplorationMapForPrompt(
         ...(connLines.length ? connLines : ['(none)']),
         'Positions:',
         ...posLines,
+        'Map creature tokens (icons on the player map):',
+        creatureTokenLines,
         'Landmarks:',
         ...(landmarkLines.length ? landmarkLines : ['(none)'])
     ].join('\n');

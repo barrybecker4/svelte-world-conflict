@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { validateBookkeepingDiff } from './bookkeepingValidation';
 import type { BookkeepingDiff } from '../src/lib/game/bookkeeping/bookkeeping';
+import { enforceBookkeepingPolicy } from '../src/lib/game/bookkeeping/bookkeepingPolicy';
+import { createStarterSheet } from '../src/lib/game/lifecycle/phases';
+import type { GameRecord } from '../src/lib/game/types';
 import type { PlayerBeatPlan } from '../src/lib/game/turn/playerBeatPlan';
 
 describe('validateBookkeepingDiff', () => {
@@ -83,6 +86,37 @@ describe('validateBookkeepingDiff', () => {
         expect(warnings.some((w) => w.code === 'client_movement_intent_beat_plan_mismatch')).toBe(
             true
         );
+    });
+
+    it('no spell warning after policy merges beat plan spellCast into empty bookkeeping', () => {
+        const sheet = createStarterSheet(1, 'Fifi', 'Wizard', 'Human');
+        sheet.spellSlots = { byLevel: { '1': { max: 2, used: 0 } } };
+        const game: GameRecord = {
+            gameId: 'spell-merge-val',
+            status: 'ACTIVE',
+            hostSlotIndex: 0,
+            maxPlayers: 4,
+            players: [],
+            createdAt: Date.now(),
+            dnd: {
+                scenarioId: 'sunless-citadel',
+                sheets: { '1': sheet },
+                log: { compressedSummary: '', recentEvents: [] },
+                chatTail: []
+            }
+        };
+        const beatPlan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [],
+            spellCasts: [{ sheetId: '1', spellLevel: 1 }]
+        };
+        const { diff } = enforceBookkeepingPolicy({ deltas: [], events: [] }, game, beatPlan);
+        const warnings = validateBookkeepingDiff('', diff, {
+            beatPlan,
+            sheets: game.dnd.sheets
+        });
+        expect(warnings.filter((w) => w.code.startsWith('spell_cast'))).toEqual([]);
+        expect(diff.deltas[0]?.spellSlotUse).toEqual({ level: 1, count: 1 });
     });
 
     it('returns no warnings without beat plan context', () => {

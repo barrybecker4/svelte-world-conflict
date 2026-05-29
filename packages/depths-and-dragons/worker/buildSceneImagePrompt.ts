@@ -9,6 +9,11 @@ import {
     formatSceneEnvironmentForImage,
     resolveAnchorRoomId
 } from '../src/lib/game/map/sceneImageEnvironmentContext';
+import {
+    formatRoomCreaturesForSceneImage,
+    matchedNpcEntitiesForRoom,
+    roomHasStructuredCreatures
+} from '../src/lib/game/map/sceneImageRoomCreatures';
 import type { SceneImageReference } from './image/sceneImageReferences';
 
 const SCENE_IMAGE_STYLE =
@@ -63,6 +68,8 @@ function locationContextParts(game: GameRecord, anchorSlot: number): string[] {
     }
     const env = formatSceneEnvironmentForImage(game, anchorSlot);
     if (env) parts.push(env);
+    const creatures = formatRoomCreaturesForSceneImage(game, anchorSlot);
+    if (creatures) parts.push(creatures);
     return parts;
 }
 
@@ -173,9 +180,11 @@ export function buildSceneImagePrompt(
     const registry = game.dnd.visualRegistry;
     if (registry) {
         const presentPcIds = new Set(presentSheets.map((s) => pcVisualEntityId(s.ownerSlot)));
-        const npcMatched = Object.values(registry).filter(
-            (e) => !presentPcIds.has(e.id) && entityMatchesPrompt(e, dmPrompt)
-        );
+        const npcMatched = roomHasStructuredCreatures(game, anchorSlot)
+            ? matchedNpcEntitiesForRoom(game, anchorSlot, presentPcIds)
+            : Object.values(registry).filter(
+                  (e) => !presentPcIds.has(e.id) && entityMatchesPrompt(e, dmPrompt)
+              );
         npcMatched.sort((a, b) => (a.lastSeenAt ?? 0) - (b.lastSeenAt ?? 0));
         for (const entity of npcMatched) {
             trimmable.push(`${entity.label}: ${entity.appearance}`);

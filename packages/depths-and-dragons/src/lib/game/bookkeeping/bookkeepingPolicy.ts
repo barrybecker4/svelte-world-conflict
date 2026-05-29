@@ -27,6 +27,7 @@ export interface BookkeepingPolicyStats {
     strippedBlueprintMovement: boolean;
     sanitizedObjective: boolean;
     mergedBeatPlanDoorStates: number;
+    mergedBeatPlanSpellSlotUses: number;
 }
 
 function mergeBeatPlanDoorStatesIntoDiff(
@@ -70,18 +71,82 @@ function stripMovementFieldsFromMapUpdate(
     };
 }
 
+function sheetKeysMatch(
+    sheets: Record<string, CharacterSheet>,
+    a: string,
+    b: string
+): boolean {
+    const keyA = resolveSheetKey(sheets, a) ?? a;
+    const keyB = resolveSheetKey(sheets, b) ?? b;
+    return keyA === keyB;
+}
+
 function beatPlanAuthorizesSpellSlot(
     beatPlan: PlayerBeatPlan,
+    sheets: Record<string, CharacterSheet>,
     sheetId: string,
     slotLevel: number | undefined
 ): boolean {
     const casts = beatPlan.spellCasts ?? [];
     if (casts.length === 0) return false;
     return casts.some((c) => {
-        if (c.sheetId !== sheetId) return false;
+        if (!sheetKeysMatch(sheets, c.sheetId, sheetId)) return false;
         if (slotLevel === undefined) return true;
         return c.spellLevel === slotLevel;
     });
+}
+
+function deltaHasSpellSlotUse(
+    sheets: Record<string, CharacterSheet>,
+    delta: SheetDelta,
+    sheetKey: string,
+    spellLevel: number
+): boolean {
+    const deltaKey = resolveSheetKey(sheets, delta.sheetId);
+    if (deltaKey !== sheetKey || !delta.spellSlotUse) return false;
+    return delta.spellSlotUse.level === spellLevel;
+}
+
+/** Inject spellSlotUse from beat plan when bookkeeping omitted it (structured JSON only). */
+function mergeBeatPlanSpellCastsIntoDiff(
+    diff: BookkeepingDiff,
+    game: GameRecord,
+    beatPlan: PlayerBeatPlan
+): { diff: BookkeepingDiff; merged: number } {
+    const casts = beatPlan.spellCasts ?? [];
+    if (casts.length === 0) return { diff, merged: 0 };
+
+    const sheets = game.dnd.sheets;
+    const deltas = [...diff.deltas];
+    let merged = 0;
+
+    for (const cast of casts) {
+        const sheetKey = resolveSheetKey(sheets, cast.sheetId);
+        if (!sheetKey) continue;
+
+        if (deltas.some((d) => deltaHasSpellSlotUse(sheets, d, sheetKey, cast.spellLevel))) {
+            continue;
+        }
+
+        const sheet = sheets[sheetKey]!;
+        const entry =
+            normalizeSpellSlots(sheet.spellSlots).byLevel[slotLevelKey(cast.spellLevel)];
+        if (!entry || entry.max <= 0 || entry.used >= entry.max) continue;
+
+        const spellSlotUse = { level: cast.spellLevel, count: 1 as const };
+        const idx = deltas.findIndex(
+            (d) => resolveSheetKey(sheets, d.sheetId) === sheetKey
+        );
+        if (idx >= 0) {
+            deltas[idx] = { ...deltas[idx]!, spellSlotUse };
+        } else {
+            deltas.push({ sheetId: sheetKey, spellSlotUse });
+        }
+        merged += 1;
+    }
+
+    if (merged === 0) return { diff, merged: 0 };
+    return { diff: { ...diff, deltas }, merged };
 }
 
 function stripUnauthorizedSpellSlotUses(
@@ -98,7 +163,7 @@ function stripUnauthorizedSpellSlotUses(
         const sheet = key ? sheets[key] : undefined;
         const level = delta.spellSlotUse.level;
 
-        if (beatPlanAuthorizesSpellSlot(beatPlan, String(delta.sheetId), level)) {
+        if (beatPlanAuthorizesSpellSlot(beatPlan, sheets, String(delta.sheetId), level)) {
             if (sheet) {
                 const entry =
                     normalizeSpellSlots(sheet.spellSlots).byLevel[slotLevelKey(level)];
@@ -211,12 +276,17 @@ export function enforceBookkeepingPolicy(
         strippedPartyRegroup: false,
         strippedBlueprintMovement: false,
         sanitizedObjective: false,
-        mergedBeatPlanDoorStates: 0
+        mergedBeatPlanDoorStates: 0,
+        mergedBeatPlanSpellSlotUses: 0
     };
 
     const spell = stripUnauthorizedSpellSlotUses(next, game.dnd.sheets, beatPlan);
     next = spell.diff;
     stats.strippedSpellSlotUses = spell.stripped;
+
+    const spellMerge = mergeBeatPlanSpellCastsIntoDiff(next, game, beatPlan);
+    next = spellMerge.diff;
+    stats.mergedBeatPlanSpellSlotUses = spellMerge.merged;
 
     const regroup = stripPartyRegroupUnlessAuthorized(next, beatPlan, game, options.userBatch);
     next = regroup.diff;
