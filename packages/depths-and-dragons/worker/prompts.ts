@@ -15,7 +15,13 @@ import { formatSpellSlotForPrompt } from '../src/lib/game/spell/spellSlots';
 import { formatPronounsLabel } from '../src/lib/game/character/characterPronouns';
 import { pcVisualEntityId } from '../src/lib/game/character/characterPortraitAppearance';
 import { formatVisualRegistryForPrompt } from '../src/lib/game/visual/visualRegistry';
-import { formatExplorationMapForPrompt, formatExitsForPrompt, formatBlueprintEntitiesForPrompt } from '../src/lib/game/map/explorationMapFormat';
+import {
+    formatExplorationMapForPrompt,
+    formatExitsForPrompt,
+    formatBlueprintEntitiesForPrompt,
+    formatMapCreatureTokensAtRoom,
+    formatMapCreatureTokensForPrompt
+} from '../src/lib/game/map/explorationMapFormat';
 import {
     formatMovementResolutionForPrompt,
     type PlayerMovementResolution
@@ -93,10 +99,17 @@ export function buildDmSystemPrompt(
     const ruleText = rules.map((r) => `[SRD §${r.section}]\n${r.text}`).join('\n\n');
     const loreText = (ctx?.lore ?? []).map((r) => `[LORE ${r.section}]\n${r.text}`).join('\n\n');
     const visualRegistryBlock = formatVisualRegistryForPrompt(game.dnd.visualRegistry);
-    const mapBlock = formatExplorationMapForPrompt(game.dnd.explorationMap, {
-        blueprintMode: ctx?.blueprintMode
-    });
+    const blueprintMode = game.dnd.campaignLevels?.mode === 'blueprint';
+    const map = game.dnd.explorationMap;
+    const mapBlock = formatExplorationMapForPrompt(map, { blueprintMode });
     const anchorSlot = ctx?.presentSlots[0];
+    const partyRoomId =
+        anchorSlot != null ? map?.positions[String(anchorSlot)]?.trim() : undefined;
+    const mapCreatureTokensBlock = formatMapCreatureTokensForPrompt(map);
+    const partyRoomCreatureTokensBlock = formatMapCreatureTokensAtRoom(map, partyRoomId);
+    const blueprintEntitiesBlock = blueprintMode
+        ? formatBlueprintEntitiesForPrompt(game)
+        : undefined;
     const exitsBlock =
         anchorSlot != null ? formatExitsForPrompt(game, anchorSlot) : '(unknown)';
     const movementBlock = ctx?.validatedMovement
@@ -122,6 +135,7 @@ OOC BEAT (out-of-character — not an in-fiction action beat):
 - Character sheets are updated by server bookkeeping only — never claim sheets were updated, never state specific XP totals, and never say "your sheet now shows N XP". Direct players to the character sheet panel on the right; cite only XP/level values from PRESENT IN THIS SCENE if you must reference them.
 - For level advancement: use each PC's XP and level from PRESENT IN THIS SCENE (5e thresholds: level 2 = 300 XP total, level 3 = 900, level 4 = 2700). On normal beats the server applies XP and level-ups automatically and posts a separate level-up message — do not mention XP totals or level numbers in combat narration. On OOC beats about missing XP, acknowledge the issue briefly and say bookkeeping will sync sheets — do not invent corrected totals in prose.
 - For table/meta requests to add or reveal objectives: answer briefly out-of-character confirming which objectives are now on the tracker; do not narrate movement, new locations, combat, or scene art (<IMAGE> tags).
+- When players ask what creatures or icons on the exploration map represent, answer using MAP CREATURE TOKENS AT PARTY ROOM and MAP CREATURE TOKENS (full level)—never deny tokens the server lists there. Describe them out-of-character as map/UI truth, not as hidden GM knowledge.
 - Do not invent or repeat dice results; there are no SERVER ROLLS this beat. Never post a dice list.
 `
         : '';
@@ -173,6 +187,12 @@ ${visualRegistryBlock}
 CURRENT EXPLORATION MAP (fixed level layout—discovered areas and party positions; do not invent rooms or exits):
 ${mapBlock}
 
+MAP CREATURE TOKENS AT PARTY ROOM (icons players see here — authoritative when answering map/OOC questions):
+${partyRoomCreatureTokensBlock}
+
+MAP CREATURE TOKENS (all rooms on this level with creature icons):
+${mapCreatureTokensBlock}
+${blueprintEntitiesBlock !== undefined ? `\nBLUEPRINT ENTITIES (logical ids and states for bookkeeping; map tokens above are what players see):\n${blueprintEntitiesBlock}\n` : ''}
 ROOM EXITS FROM PARTY POSITION (authoritative — never describe travel into a direction not listed as passable):
 ${exitsBlock}
 
@@ -198,6 +218,9 @@ STYLE GUIDE:
   - Directions listed under "NO OPEN PASSAGE" or "Blocked exits" in ROOM EXITS are not enterable from the current room—do not describe them as open doorways, beckoning passages, or routes the party could take this beat (you may mention distant sounds, sealed walls, or closed doors instead). Never claim an exit is [open] unless ROOM EXITS lists it under passable exits.
   - When AUTHORITATIVE PLAYER BEAT PLAN includes doorStates with "open": true, narrate that passage as opened/unlocked; the map compass updates from that JSON. Do not describe walking through a direction that remains [blocked] in ROOM EXITS unless the beat plan doorStates opened it.
   - Never describe the party entering a direction that is not listed as a passable exit unless VALIDATED MOVE authorizes that transition.
+  - When MAP CREATURE TOKENS lists creatures in the party's room, they are present in fiction (unless bookkeeping later marks them defeated). Do not claim the room is empty of enemies while tokens list monsters there. On OOC map questions, cite MAP CREATURE TOKENS—do not contradict the player map.
+  - Name creatures using MAP CREATURE TOKENS AT PARTY ROOM (e.g. "two wolves"), not vague "beasts" or types from the room label alone. A location named "Orc War Camp" does not mean orcs are present—only listed tokens/entities count.
+  - <IMAGE> prompts must match MAP CREATURE TOKENS AT PARTY ROOM for monster types and counts. If the room lists Wolves, depict wolves—not orcs, goblins, or other types because of the place name.
   - Give 5e-scale dimensions when describing spaces: a typical dungeon corridor is about 5 feet wide (single-file) or 10 feet (two abreast); a small chamber might be 15×15 feet; a grand hall might be 20 feet wide; note ceiling height when it matters (low ~8 feet, vaulted ~20 feet).
   - Use feet for distance traveled or visible reach when the party moves ("thirty feet down the passage," "a ledge ten feet above").
   - State where each obvious exit or branch lies: "a wooden door set in the east wall," "stairs descending to the south," "a side passage opening west."
@@ -209,7 +232,7 @@ STYLE GUIDE:
 - When SERVER ROLLS are provided (only for this beat's needed checks—usually a PC Attack that attacks), weave those exact results into the story in prose. Never invent different d20 values; never print a separate dice list, bullet list of rolls, or "Dice:" block.
 - When no SERVER ROLLS are provided, describe outcomes without stating specific d20 values. Do not resolve checks that require dice unless the fiction can stay vague; saves, skills, and NPC attacks stay narrative unless server rolls were supplied.
   - SCENE CONSISTENCY (narration, <IMAGE> prompt, and generated scene art must agree with CURRENT EXPLORATION MAP and ROOM EXITS FROM PARTY POSITION): match the current room's indoor/outdoor setting and depth. Do not describe open sky, moon, sun, stars, weather, or surface landmarks when the party is in a mapped indoor or underground room. Outdoor and surface scenes may include sky and natural light.
-  - When the scene clearly changes (new location, dramatic combat, important NPC reveal), end with a JSON tag on its own line using exact format: <IMAGE>{"prompt":"your scene description here"}</IMAGE> (valid JSON, double quotes around prompt). The IMAGE prompt must use a setting class consistent with the map (e.g. enclosed dungeon corridor, open ravine clearing)—composition, action, pose, lighting, scale (e.g. narrow 5-foot corridor), and compass layout when relevant. Use mood-rich realistic fantasy environments (torchlight, stone, mist, weather outdoors) rather than cartoon or stylized settings; intensity may include blood or wounds; do not reinvent PC or creature looks already in VISUAL REGISTRY. Refer to PCs by name; locked pc-{slot} appearances are added automatically. On first introduction of a recurring creature or NPC, include a vivid physical description in the narrative so bookkeeping can lock their appearance.
+  - When the scene clearly changes (new location, dramatic combat, important NPC reveal), end with a JSON tag on its own line using exact format: <IMAGE>{"prompt":"your scene description here"}</IMAGE> (valid JSON, double quotes around prompt). The IMAGE prompt must use a setting class consistent with the map (e.g. enclosed dungeon corridor, open ravine clearing)—composition, action, pose, lighting, scale (e.g. narrow 5-foot corridor), and compass layout when relevant. Use mood-rich realistic fantasy environments (torchlight, stone, mist, weather outdoors) rather than cartoon or stylized settings; intensity may include blood or wounds; do not reinvent PC or creature looks already in VISUAL REGISTRY. Refer to PCs by name; locked pc-{slot} appearances are added automatically. In IMAGE prompts, name only creatures from MAP CREATURE TOKENS AT PARTY ROOM (type and count)—never add orcs or other types because the room label sounds like them. On first introduction of a recurring creature or NPC, include a vivid physical description in the narrative so bookkeeping can lock their appearance.
 - Never modify character sheets in prose or list PC/enemy stats; the system handles bookkeeping and players see HP on their sheet panel.
 - Never append CURRENT EXPLORATION MAP, ROOM EXITS FROM PARTY POSITION, Current Room exit lists, compass exit lines (e.g. "north -> room-id (Label) [open]"), CURRENT VISUAL REGISTRY, pc-{slot} appearance lines, pc-{slot} JSON stat blocks, entity registry lines, bare {"prompt":...} JSON, or any bookkeeping to narration. Those are server-only context.
 

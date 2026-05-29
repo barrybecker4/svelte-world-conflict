@@ -58,6 +58,35 @@ describe('enforceBookkeepingPolicy', () => {
         expect(stats.strippedSpellSlotUses).toBe(0);
     });
 
+    it('injects spellSlotUse when beat plan lists spellCast but bookkeeping omitted it', () => {
+        const diff: BookkeepingDiff = { deltas: [], events: [] };
+        const beatPlan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [],
+            spellCasts: [{ sheetId: '0', spellLevel: 1 }]
+        };
+        const { diff: out, stats } = enforceBookkeepingPolicy(diff, minimalGame(), beatPlan);
+        expect(out.deltas).toEqual([{ sheetId: '0', spellSlotUse: { level: 1, count: 1 } }]);
+        expect(stats.mergedBeatPlanSpellSlotUses).toBe(1);
+    });
+
+    it('injects spellSlotUse for sheet id 1 using resolved sheet key', () => {
+        const game = minimalGame();
+        const sheet = createStarterSheet(1, 'Fifi', 'Wizard', 'Human');
+        sheet.spellSlots = { byLevel: { '1': { max: 2, used: 0 } } };
+        sheet.spells = [{ id: 'magic-missile', name: 'Magic Missile', level: 1, prepared: true }];
+        game.dnd.sheets = { '1': sheet };
+        const diff: BookkeepingDiff = { deltas: [], events: [] };
+        const beatPlan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [],
+            spellCasts: [{ sheetId: '1', spellLevel: 1 }]
+        };
+        const { diff: out } = enforceBookkeepingPolicy(diff, game, beatPlan);
+        expect(out.deltas[0]?.sheetId).toBe('1');
+        expect(out.deltas[0]?.spellSlotUse).toEqual({ level: 1, count: 1 });
+    });
+
     it('strips partyRegroup without beat plan authorization', () => {
         const diff: BookkeepingDiff = {
             deltas: [],

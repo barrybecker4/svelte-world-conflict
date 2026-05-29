@@ -72,6 +72,12 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
                 threadId
             });
         }
+        if (policyStats.mergedBeatPlanSpellSlotUses > 0) {
+            dndLog(gameId, 'spell_slot_use_merged_from_beat_plan', {
+                merged: policyStats.mergedBeatPlanSpellSlotUses,
+                threadId
+            });
+        }
         if (policyStats.strippedPartyRegroup) {
             dndWarn(gameId, 'party_regroup_stripped', { threadId });
         }

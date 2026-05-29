@@ -132,6 +132,42 @@ describe('buildSceneImagePrompt', () => {
         expect(prompt).toContain('shows Barry;');
     });
 
+    it('uses map presences for creatures in a named orc camp with wolves', () => {
+        const game = gameWithMap({
+            locations: {
+                'orc-war-camp': { id: 'orc-war-camp', label: 'Orc War Camp', x: 0, y: 0 }
+            },
+            connections: [],
+            positions: { '0': 'orc-war-camp' },
+            exploredBySlot: { '0': ['orc-war-camp'] },
+            regionAppearance: { 'orc-war-camp': 'cavern' },
+            locationLevels: { 'orc-war-camp': -1 },
+            presences: {
+                'orc-war-camp': [{ entityId: 'wolf', label: 'Wolf', count: 2 }]
+            }
+        });
+        game.dnd.visualRegistry = {
+            wolf: {
+                id: 'wolf',
+                label: 'Wolf',
+                appearance: 'Grey wolves with yellow eyes.'
+            },
+            'orc-brute': {
+                id: 'orc-brute',
+                label: 'Orc brute',
+                appearance: 'Large green orc.'
+            }
+        };
+        const prompt = buildSceneImagePrompt(
+            game,
+            'Bar enters Orc War Camp with clashing steel',
+            [0]
+        );
+        expect(prompt).toContain('Wolf ×2');
+        expect(prompt).toContain('authoritative');
+        expect(prompt).not.toContain('Orc brute');
+    });
+
     it('injects underground environment constraints from the map', () => {
         const game = gameWithMap({
             locations: {

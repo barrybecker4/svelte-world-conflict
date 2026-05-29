@@ -3,6 +3,9 @@ import type { GameRecord } from '../types';
 import { ensureCampaignLevelsState, switchActiveLevel } from '../level/levelState';
 import {
     exitButtonLabel,
+    formatExplorationMapForPrompt,
+    formatMapCreatureTokensAtRoom,
+    formatMapCreatureTokensForPrompt,
     formatExitsForPrompt,
     listRoomExitsForRoom,
     matchLevelTransitionFromPlayerText,
@@ -197,6 +200,62 @@ describe('exitButtonLabel', () => {
         ];
         expect(exitButtonLabel(exits[0]!, exits)).toBe('South (Entry Chamber)');
         expect(exitButtonLabel(exits[1]!, exits)).toBe('South (Stairs Down)');
+    });
+});
+
+describe('formatMapCreatureTokensForPrompt', () => {
+    it('lists presences shown on the player map', () => {
+        const block = formatMapCreatureTokensForPrompt({
+            locations: {
+                'entry-chamber': { id: 'entry-chamber', label: 'Entry Chamber', x: 0, y: 0 }
+            },
+            connections: [],
+            positions: { '0': 'entry-chamber' },
+            exploredBySlot: { '0': ['entry-chamber'] },
+            presences: {
+                'entry-chamber': [{ entityId: 'zombie-1', label: 'Zombie', count: 3 }]
+            }
+        });
+        expect(block).toContain('Zombie');
+        expect(block).toContain('×3');
+        expect(block).toContain('entry-chamber');
+    });
+
+    it('includes creature tokens in exploration map prompt block', () => {
+        const map = {
+            locations: {
+                hall: { id: 'hall', label: 'Hall', x: 0, y: 0 }
+            },
+            connections: [],
+            positions: { '0': 'hall' },
+            exploredBySlot: { '0': ['hall'] },
+            presences: {
+                hall: [{ entityId: 'skel-1', label: 'Skeleton', count: 2 }]
+            }
+        };
+        const block = formatExplorationMapForPrompt(map);
+        expect(block).toContain('Map creature tokens');
+        expect(block).toContain('Skeleton');
+        expect(block).toContain('×2');
+    });
+
+    it('filters tokens to the party room', () => {
+        const map = {
+            locations: {
+                hall: { id: 'hall', label: 'Hall', x: 0, y: 0 },
+                vault: { id: 'vault', label: 'Vault', x: 1, y: 0 }
+            },
+            connections: [],
+            positions: { '0': 'hall' },
+            exploredBySlot: { '0': ['hall', 'vault'] },
+            presences: {
+                hall: [{ entityId: 'z-1', label: 'Zombie', count: 3 }],
+                vault: [{ entityId: 'g-1', label: 'Goblin', count: 1 }]
+            }
+        };
+        const hallOnly = formatMapCreatureTokensAtRoom(map, 'hall');
+        expect(hallOnly).toContain('Zombie');
+        expect(hallOnly).not.toContain('Goblin');
     });
 });
 
