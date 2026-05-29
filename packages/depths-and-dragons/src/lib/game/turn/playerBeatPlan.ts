@@ -68,7 +68,8 @@ export const playerBeatPlanSchema = z.object({
     rolls: rollPlanSchema.shape.rolls.default([]),
     partyLayout: partyLayoutSchema.optional(),
     spellCasts: z.array(spellCastSchema).optional(),
-    doorStates: z.array(mapDoorStateSchema).optional()
+    doorStates: z.array(mapDoorStateSchema).optional(),
+    defeatedEntities: z.array(z.string()).optional()
 });
 
 export type MovementNone = z.infer<typeof movementNoneSchema>;

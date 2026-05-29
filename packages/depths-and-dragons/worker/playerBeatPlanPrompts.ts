@@ -1,7 +1,7 @@
 import type { ChatMessage, GameRecord } from '../src/lib/game/types';
 import { MAX_ROLLS_PER_TURN } from '../src/lib/game/dice/dice';
 import { formatPlayerTurnsForBookkeeping } from './formatChatForLlm';
-import { formatExplorationMapForPrompt, formatExitsForPrompt } from '../src/lib/game/map/explorationMapFormat';
+import { formatExplorationMapForPrompt, formatExitsForPrompt, formatBlueprintEntitiesForPrompt } from '../src/lib/game/map/explorationMapFormat';
 import { getScenarioById } from './scenarioData';
 import { formatObjectivesForPrompt } from '../src/lib/game/scenario/objectiveProgress';
 import { formatSpellSlotForPrompt } from '../src/lib/game/spell/spellSlots';
@@ -22,9 +22,10 @@ export const PLAYER_BEAT_PLAN_SCHEMA_HINT = `Schema: {
   "rolls": [{ "id": "r1", "label": string, "kind": "attack"|"save"|"check"|"damage", "sheetId"?: string, "ability"?: "STR"|..., "modifier"?: number, "vsAc"?: number, "dc"?: number, "expression"?: string, "onlyIfRollId"?: string }],
   "partyLayout"?: { "regroup"?: boolean, "split"?: { "groups": [{ "sheetIds": string[], "actionText": string }] } },
   "spellCasts"?: [{ "sheetId": string, "spellLevel": number }],
-  "doorStates"?: [{ "from": string, "to": string, "open": boolean }]
+  "doorStates"?: [{ "from": string, "to": string, "open": boolean }],
+  "defeatedEntities"?: string[] (blueprint monster ids from BLUEPRINT ENTITIES killed/defeated this beat)
 }
-Rules: Output only valid JSON. Use room ids from the map, never invent rooms. OOC-only beats: movement { status: "none" }, rolls []. Plan rolls only for actions this beat. partyLayout.regroup when players reunite or join the same fight (e.g. "help fight the skeletons", "rejoin Bar", "regroup at the fork"). partyLayout.split only when players explicitly divide into groups with different actions/locations; omit partyLayout entirely when the party stays together (cooperative combat, "fight the skeletons", "we/together/all of us"). Never assign one PC per group with the same action. Each split group MUST include actionText describing that group's distinct action. spellCasts for PC leveled spells (not cantrips) the players attempt this beat. REQUIRED doorStates when players open, unlock, press a switch/lever, pick a lock, break through, or follow instructions to open a passage: copy the exact from/to room ids from the "to open" hint on the matching Blocked exit line in ROOM EXITS (open: true). When several exits share a compass direction, match by destination room id or label, not direction alone. Omit doorStates only when no door or gated passage changes this beat. REQUIRED movement when CLIENT MAP MOVEMENT is present or player text requests travel: copy movement JSON from ROOM EXITS hints (steps, destinationRoomId, or levelTransition); never { "status": "none" } when CLIENT MAP MOVEMENT is shown. Max ${MAX_ROLLS_PER_TURN} rolls.`;
+Rules: Output only valid JSON. Use room ids from the map, never invent rooms. OOC-only beats: movement { status: "none" }, rolls []. Plan rolls only for actions this beat. partyLayout.regroup when players reunite or join the same fight (e.g. "help fight the skeletons", "rejoin Bar", "regroup at the fork"). partyLayout.split only when players explicitly divide into groups with different actions/locations; omit partyLayout entirely when the party stays together (cooperative combat, "fight the skeletons", "we/together/all of us"). Never assign one PC per group with the same action. Each split group MUST include actionText describing that group's distinct action. spellCasts for PC leveled spells (not cantrips) the players attempt this beat. REQUIRED doorStates when players open, unlock, press a switch/lever, pick a lock, break through, or follow instructions to open a passage: copy the exact from/to room ids from the "to open" hint on the matching Blocked exit line in ROOM EXITS (open: true). When several exits share a compass direction, match by destination room id or label, not direction alone. Omit doorStates only when no door or gated passage changes this beat. REQUIRED defeatedEntities when combat this beat kills or destroys blueprint monsters — list every matching entity id from BLUEPRINT ENTITIES (exact id strings). REQUIRED movement when CLIENT MAP MOVEMENT is present or player text requests travel: copy movement JSON from ROOM EXITS hints (steps, destinationRoomId, or levelTransition); never { "status": "none" } when CLIENT MAP MOVEMENT is shown. Max ${MAX_ROLLS_PER_TURN} rolls.`;
 
 export function buildPlayerBeatPlanSystem(ctx?: PlayerBeatPlanPromptContext): string {
     const movementRules = ctx?.blueprintMode
@@ -43,6 +44,7 @@ Rules:
 - When no travel is requested, set movement to { "status": "none" }.
 - When no dice are needed, set rolls to [].
 - REQUIRED: When players pick a lock, press a switch or lever, follow NPC instructions to open a sealed door, force open a door, break down a door, clear rubble from a passage, or otherwise change a connection listed under Blocked exits in ROOM EXITS, emit doorStates using the exact from/to room ids shown on that blocked exit's "to open" hint (open: true to unblock, open: false to close). This is mandatory even when the player describes the action vaguely ("open the door", "follow the instructions") — pick the blocked exit they are interacting with from ROOM EXITS context. Omit doorStates only when no door or passage state changes this beat.
+- REQUIRED: When players attack and defeat blueprint monsters this beat, emit defeatedEntities with every matching entity id from BLUEPRINT ENTITIES (exact id strings). Include all monsters slain even when several share a room. Omit defeatedEntities only when no blueprint monsters were killed this beat.
 ${movementRules}
 ${oocRules}
 - For PC attack rolls include sheetId, vsAc, and a damage roll with onlyIfRollId.
@@ -85,6 +87,10 @@ export function buildPlayerBeatPlanUser(
     const pcs = formatPresentPcs(game, presentSlots);
     const scenario = getScenarioById(game.dnd.scenarioId);
     const objectivesBlock = formatObjectivesForPrompt(scenario, game.dnd.objectiveProgress);
+    const entitiesBlock =
+        game.dnd.campaignLevels?.mode === 'blueprint'
+            ? formatBlueprintEntitiesForPrompt(game)
+            : undefined;
     const clientMovement = formatClientMovementIntentsForPrompt(userBatch);
     const clientMovementBlock = clientMovement
         ? `CLIENT MAP MOVEMENT (authoritative — copy into movement, do not contradict):\n${clientMovement}\n\n`
@@ -95,6 +101,7 @@ export function buildPlayerBeatPlanUser(
         clientMovementBlock +
         `PRESENT PCS (use sheetId in rolls and spellCasts):\n${pcs}\n\n` +
         `CURRENT EXPLORATION MAP:\n${mapBlock}\n\n` +
+        `${entitiesBlock !== undefined ? `BLUEPRINT ENTITIES (use these ids in defeatedEntities):\n${entitiesBlock}\n\n` : ''}` +
         `ROOM EXITS (from anchor PC):\n${exitsBlock}\n\n` +
         `SCENARIO OBJECTIVES (ids for reference only):\n${objectivesBlock}\n\n` +
         `Active thread: ${threadId}`
