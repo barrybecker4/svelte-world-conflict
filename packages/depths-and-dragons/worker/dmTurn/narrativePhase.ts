@@ -32,7 +32,8 @@ export async function runNarrativePhase(state: DmTurnState): Promise<void> {
         validatedMovement,
         movementResolution,
         historyThreadIds,
-        turnStarted
+        turnStarted,
+        beatPlan
     } = state;
 
     const system = buildDmSystemPrompt(game, rules, {
@@ -41,7 +42,8 @@ export async function runNarrativePhase(state: DmTurnState): Promise<void> {
         oocOnlyBeat,
         lore,
         validatedMovement,
-        movementClientIntentIgnored: movementResolution.clientIntentIgnored
+        movementClientIntentIgnored: movementResolution.clientIntentIgnored,
+        beatPlan
     });
     const history = selectHistoryForPrompt(game, historyThreadIds);
 
