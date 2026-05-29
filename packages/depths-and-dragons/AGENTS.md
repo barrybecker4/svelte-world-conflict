@@ -1,0 +1,23 @@
+# Depths & Dragons — agent coding hints
+
+## LLM-only game state updates
+
+**Do not infer or repair game state from DM prose, player chat, or event text using regular expressions, keyword lists, or other string heuristics.**
+
+Structured turns use three LLM calls per beat (PlayerBeatPlan → Narrative → Bookkeeping). Bookkeeping returns Zod-validated `BookkeepingDiff` JSON; the server applies it deterministically.
+
+| OK in TypeScript | Not OK in TypeScript |
+|------------------|----------------------|
+| Apply validated JSON (`entityStates`, `deltas`, `objectiveUpdate`, …) | Regex or keyword matching on narrative to set HP, XP, map, or entity state |
+| Deterministic mechanics (pathfinding, dice, spell-slot caps, XP split from entity transitions) | “Repair” missing bookkeeping fields by parsing narration |
+| Policy guards (strip unauthorized spell slots, merge beat-plan door states already in JSON) | New fallbacks that guess intent from free text when the LLM omitted a field |
+
+If bookkeeping omits a change, fix the **prompt**, **schema hint**, or **validation warnings** — not TypeScript prose parsers.
+
+See [docs/STRUCTURED-TURNS-PLAN.md](./docs/STRUCTURED-TURNS-PLAN.md) for the turn pipeline.
+
+## Examples
+
+- **XP after combat:** bookkeeping must emit `mapUpdate.entityStates` with `state: "defeated"` for blueprint monster ids; `computeAutoXpAwards` only reacts to those transitions and `objectiveUpdate`.
+- **OOC sheet corrections:** bookkeeping emits explicit `deltas` / `entityStates`; server does not scrape OOC asks for numbers.
+- **Display-only stripping** (e.g. removing leaked “Combat Status” blocks from chat) is fine; that does not mutate saved game state.

@@ -1,6 +1,8 @@
 # Structured turns — implementation plan
 
-Replace natural-language interpretation in TypeScript with **LLM-produced, Zod-validated JSON**. The server applies mechanics deterministically (pathfinding, dice, spell-slot caps, XP policy) and does not “repair” DM prose with regex.
+Replace natural-language interpretation in TypeScript with **LLM-produced, Zod-validated JSON**. The server applies mechanics deterministically (pathfinding, dice, spell-slot caps, XP policy) and does not “repair” DM prose with regex or other string heuristics.
+
+**Agent rule:** See [../AGENTS.md](../AGENTS.md) — bookkeeping JSON is the only source of truth for HP, inventory, map entity state, objectives, and XP triggers. TypeScript may *react* to structured fields (e.g. award XP when `entityStates` becomes `defeated`); it must not *derive* those fields from narration.
 
 **Status:** Complete (phases 1–5, 2026-05-27)  
 **Code:** `worker/DndSessionDO.ts`, `src/lib/game/turn/`, `src/lib/game/bookkeeping/bookkeepingPolicy.ts`
@@ -34,7 +36,7 @@ sequenceDiagram
 | 2 | **Narrative** | Prose (+ optional `<IMAGE>`) | Chat tail; early map apply when movement accepted |
 | 3 | **Bookkeeping** | `BookkeepingDiff` | `enforceBookkeepingPolicy` → `applyBookkeepingDiff`; objectives via `objectiveUpdate` in diff |
 
-**OOC-only beats** skip beat-plan and on-map bookkeeping (`mapUpdate` / `visualEntities` stripped).
+**OOC-only beats** skip beat-plan and strip most on-map bookkeeping (`visualEntities` and travel/discovery `mapUpdate` fields). Bookkeeping may still emit `mapUpdate.entityStates` when an OOC ask corrects missed monster defeats (see bookkeeping OOC rules).
 
 **Emergency dev flag:** `DND_SKIP_BEAT_PLAN=true` skips the beat-plan LLM (empty plan). Movement may still use `resolvePlayerMovement` text fallback when the plan has `movement.status: "none"`.
 

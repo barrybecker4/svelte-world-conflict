@@ -341,6 +341,19 @@ export function formatExitsForPrompt(game: GameRecord, playerSlot: number): stri
     return lines.join('\n');
 }
 
+/** Blueprint entities with stable ids for bookkeeping entityStates (monsters, traps, treasure, etc.). */
+export function formatBlueprintEntitiesForPrompt(game: GameRecord): string {
+    const levelState = getActiveLevelState(game);
+    if (!levelState?.blueprint.entities.length) return '(none)';
+    return levelState.blueprint.entities
+        .map((entity) => {
+            const state = levelState.revealState.entityStates[entity.id] ?? 'hidden';
+            const count = entity.count && entity.count > 1 ? ` ×${entity.count}` : '';
+            return `- ${entity.id}: ${entity.kind} "${entity.label}"${count} in ${entity.roomId} [${state}]`;
+        })
+        .join('\n');
+}
+
 export function formatExplorationMapForPrompt(
     map: ExplorationMap | undefined,
     options?: { blueprintMode?: boolean }

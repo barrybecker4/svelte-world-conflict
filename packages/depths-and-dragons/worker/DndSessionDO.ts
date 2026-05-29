@@ -884,7 +884,9 @@ export class DndSessionDO {
             let appliedDiff = oocOnlyBeat
                 ? {
                       ...policyDiff,
-                      mapUpdate: undefined,
+                      mapUpdate: policyDiff.mapUpdate?.entityStates?.length
+                          ? { entityStates: policyDiff.mapUpdate.entityStates }
+                          : undefined,
                       visualEntities: undefined
                   }
                 : policyDiff;
@@ -936,37 +938,35 @@ export class DndSessionDO {
             if (invalidatedRefIds.length > 0) {
                 void deleteEntityReferenceImages(this.env, gameId, invalidatedRefIds);
             }
-            if (!oocOnlyBeat) {
-                const autoAwards = computeAutoXpAwards(game, awardSnapshot, {
-                    threadId,
-                    diff: appliedDiff,
-                    scenario
+            const autoAwards = computeAutoXpAwards(game, awardSnapshot, {
+                threadId,
+                diff: appliedDiff,
+                scenario
+            });
+            const { levelUps, awardedKeys, totalXpBySheet } = applyXpAndLevelUps(
+                game,
+                autoAwards
+            );
+            if (awardedKeys.length > 0) {
+                dndLog(gameId, 'auto_xp_awarded', {
+                    keys: awardedKeys,
+                    perSheet: totalXpBySheet,
+                    threadId
                 });
-                const { levelUps, awardedKeys, totalXpBySheet } = applyXpAndLevelUps(
-                    game,
-                    autoAwards
+                appendXpAwardEvent(game, autoAwards, bookkeepingNow, threadId);
+            }
+            const levelUpMsg = appendLevelUpNarrative(game, threadId, levelUps);
+            if (levelUpMsg) {
+                this.broadcastToThread(
+                    gameId,
+                    threadId,
+                    { type: 'dmNarrativeEnd', message: levelUpMsg },
+                    game
                 );
-                if (awardedKeys.length > 0) {
-                    dndLog(gameId, 'auto_xp_awarded', {
-                        keys: awardedKeys,
-                        perSheet: totalXpBySheet,
-                        threadId
-                    });
-                    appendXpAwardEvent(game, autoAwards, bookkeepingNow, threadId);
-                }
-                const levelUpMsg = appendLevelUpNarrative(game, threadId, levelUps);
-                if (levelUpMsg) {
-                    this.broadcastToThread(
-                        gameId,
-                        threadId,
-                        { type: 'dmNarrativeEnd', message: levelUpMsg },
-                        game
-                    );
-                    dndLog(gameId, 'level_up_narrative', {
-                        count: levelUps.length,
-                        threadId
-                    });
-                }
+                dndLog(gameId, 'level_up_narrative', {
+                    count: levelUps.length,
+                    threadId
+                });
             }
             const policyStripped =
                 policyStats.strippedSpellSlotUses > 0 ||

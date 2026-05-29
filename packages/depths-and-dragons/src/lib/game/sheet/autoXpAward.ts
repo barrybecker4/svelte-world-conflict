@@ -1,4 +1,3 @@
-import type { BookkeepingDiff } from '../bookkeeping/bookkeeping';
 import { getActiveLevelState, isBlueprintMode } from '../level/levelState';
 import { slotsWitnessingThread } from '../map/explorationMap';
 import type {
@@ -7,6 +6,7 @@ import type {
     GameRecord,
     Scenario
 } from '../types';
+import type { BookkeepingDiff } from '../bookkeeping/bookkeeping';
 import { levelUpSheetFromXp, type LevelUpChange } from './levelAdvancement';
 import { encounterXp } from './monsterXp';
 import { xpToReachLevel } from './xpProgress';
@@ -208,66 +208,6 @@ function detectObjectiveAwards(
     return pending;
 }
 
-function collectMonsterTerms(entity: BlueprintEntity): string[] {
-    const terms = new Set<string>();
-    const normalizedEntityId = (entity.entityId ?? '').toLowerCase().replace(/[_-]+/g, ' ').trim();
-    const normalizedLabel = entity.label.toLowerCase().replace(/[^a-z0-9\s]+/g, ' ');
-    for (const source of [normalizedEntityId, normalizedLabel]) {
-        if (!source) continue;
-        for (const token of source.split(/\s+/)) {
-            if (token.length >= 4) terms.add(token);
-        }
-    }
-    return [...terms];
-}
-
-function detectCombatNarrativeMonsterAwards(
-    game: GameRecord,
-    snapshot: AwardSnapshot,
-    ctx: AutoXpAwardContext
-): { key: string; totalXp: number; reason: string }[] {
-    if (!isBlueprintMode(game)) return [];
-    const levelState = getActiveLevelState(game);
-    const map = game.dnd.explorationMap;
-    if (!levelState || !map) return [];
-
-    const witnessingSlots = slotsWitnessingThread(game, ctx.threadId).map(String);
-    const witnessingRooms = new Set(
-        witnessingSlots
-            .map((slot) => map.positions[slot])
-            .filter((roomId): roomId is string => Boolean(roomId))
-    );
-    if (witnessingRooms.size === 0) return [];
-
-    const combatText = ctx.diff.events
-        .filter((ev) => ev.kind === 'combat')
-        .map((ev) => ev.text.toLowerCase())
-        .join('\n');
-    if (!combatText.trim()) return [];
-
-    const pending: { key: string; totalXp: number; reason: string }[] = [];
-    for (const entity of levelState.blueprint.entities) {
-        if (entity.kind !== 'monster') continue;
-        if (!witnessingRooms.has(entity.roomId)) continue;
-        if ((snapshot.entityStates[entity.id] ?? 'hidden') === 'defeated') continue;
-        if (levelState.revealState.entityStates[entity.id] === 'defeated') continue;
-
-        const key = `monster:${entity.id}`;
-        if (hasAwardKey(game, key)) continue;
-
-        const terms = collectMonsterTerms(entity);
-        if (terms.length === 0) continue;
-        if (!terms.some((term) => combatText.includes(term))) continue;
-
-        pending.push({
-            key,
-            totalXp: encounterXp(entity),
-            reason: 'combat'
-        });
-    }
-    return pending;
-}
-
 function perTurnXpCap(sheet: { level: number; xp?: number }): number {
     const toNext = xpToReachLevel(sheet.level);
     const roomToNext = toNext !== null ? toNext - (sheet.xp ?? 0) : LOW_LEVEL_XP_CAP;
@@ -284,7 +224,6 @@ export function computeAutoXpAwards(
 
     const rawPools = [
         ...detectEntityTransitions(game, snapshot, ctx),
-        ...detectCombatNarrativeMonsterAwards(game, snapshot, ctx),
         ...detectObjectiveAwards(game, snapshot, ctx)
     ];
     if (rawPools.length === 0) return [];
