@@ -30,15 +30,44 @@ describe('validateBookkeepingDiff', () => {
         expect(warnings.some((w) => w.code === 'spell_cast_plan_mismatch')).toBe(false);
     });
 
-    it('warns when beat plan requests regroup but diff omits partyRegroup', () => {
+    it('warns when beat plan requests regroup but diff omits partyRegroup and party is still split', () => {
         const diff: BookkeepingDiff = { deltas: [], events: [] };
         const beatPlan: PlayerBeatPlan = {
             movement: { status: 'none' },
             rolls: [],
             partyLayout: { regroup: true }
         };
-        const warnings = validateBookkeepingDiff('', diff, { beatPlan });
+        const warnings = validateBookkeepingDiff('', diff, {
+            beatPlan,
+            partyGroupCount: 2
+        });
         expect(warnings.some((w) => w.code === 'regroup_planned_not_in_diff')).toBe(true);
+    });
+
+    it('no regroup warning when beat plan regroup was already applied', () => {
+        const diff: BookkeepingDiff = { deltas: [], events: [] };
+        const beatPlan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [],
+            partyLayout: { regroup: true }
+        };
+        const warnings = validateBookkeepingDiff('', diff, {
+            beatPlan,
+            regroupAlreadyApplied: true,
+            partyGroupCount: 1
+        });
+        expect(warnings.some((w) => w.code === 'regroup_planned_not_in_diff')).toBe(false);
+    });
+
+    it('no regroup warning when party was never split', () => {
+        const diff: BookkeepingDiff = { deltas: [], events: [] };
+        const beatPlan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [],
+            partyLayout: { regroup: true }
+        };
+        const warnings = validateBookkeepingDiff('', diff, { beatPlan, partyGroupCount: 1 });
+        expect(warnings.some((w) => w.code === 'regroup_planned_not_in_diff')).toBe(false);
     });
 
     it('returns no warnings without beat plan context', () => {

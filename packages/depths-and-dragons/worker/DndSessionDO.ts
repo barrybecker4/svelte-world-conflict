@@ -890,7 +890,9 @@ export class DndSessionDO {
                 : policyDiff;
             const validationWarnings = validateBookkeepingDiff(narrative, appliedDiff, {
                 sheets: game.dnd.sheets,
-                beatPlan
+                beatPlan,
+                regroupAlreadyApplied: partyResult.regrouped,
+                partyGroupCount: game.dnd.party?.groups.length ?? 1
             });
             const validatedLevelTransition =
                 validatedMovement.status === 'accepted'

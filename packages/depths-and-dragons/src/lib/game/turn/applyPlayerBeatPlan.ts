@@ -11,7 +11,7 @@ import { getGroupForSlot, groupLabel, validatePartyLayout } from '../party/party
 import { layoutFromPartition, partitionDiffersFromGroup } from '../party/partyLayoutFromText';
 import { applyPartyRegroup, occupiedSlots } from '../party/partyRegroup';
 import { movementIntentFromBatch } from './clientMovementIntent';
-import type { PlayerBeatPlan } from './playerBeatPlan';
+import type { PlayerBeatPlan, PartyLayoutIntent } from './playerBeatPlan';
 
 export interface BeatPlanPartyResult {
     changed: boolean;
@@ -44,6 +44,22 @@ function slotIdsToNumbers(sheetIds: string[]): number[] {
         .filter((n) => !Number.isNaN(n));
 }
 
+function splitPlanIsComplete(split: NonNullable<PartyLayoutIntent['split']>): boolean {
+    return split.groups.every((g) => Boolean(g.actionText?.trim()));
+}
+
+function splitPlanCoversGroup(
+    split: NonNullable<PartyLayoutIntent['split']>,
+    memberSlots: number[]
+): boolean {
+    const planned = split.groups
+        .flatMap((g) => slotIdsToNumbers(g.sheetIds))
+        .sort((a, b) => a - b);
+    const current = [...memberSlots].sort((a, b) => a - b);
+    if (planned.length !== current.length) return false;
+    return planned.every((slot, i) => slot === current[i]);
+}
+
 function buildSplitFollowUpTurns(
     game: GameRecord,
     groups: number[][],
@@ -51,10 +67,16 @@ function buildSplitFollowUpTurns(
     userBatch: ChatMessage[]
 ): BeatPlanPartyResult['followUpTurns'] {
     const followUpTurns: BeatPlanPartyResult['followUpTurns'] = [];
+    const partyGroups = game.dnd.party!.groups;
+    const sizes = partyGroups.map((g) => g.memberSlots.length);
+    const maxSize = Math.max(...sizes);
+    const allSameSize = sizes.every((s) => s === maxSize);
 
-    for (const g of game.dnd.party!.groups) {
+    for (const g of partyGroups) {
         const label = groupLabel(g, game.dnd.sheets);
-        appendSystemLine(game, g.threadId, `${label} split off to act separately.`);
+        if (allSameSize || g.memberSlots.length < maxSize) {
+            appendSystemLine(game, g.threadId, `${label} split off to act separately.`);
+        }
 
         const clauseParts = [
             ...new Set(
@@ -180,6 +202,10 @@ export function applyPartyLayoutFromPlan(
 
     const group = getGroupForSlot(game.dnd.party!, initiatorSlot);
     if (!group || group.memberSlots.length < 2) return emptyPartyResult();
+
+    if (!splitPlanIsComplete(split) || !splitPlanCoversGroup(split, group.memberSlots)) {
+        return emptyPartyResult();
+    }
 
     const groups = split.groups.map((g) => slotIdsToNumbers(g.sheetIds)).filter((g) => g.length > 0);
     if (groups.length < 2) return emptyPartyResult();
