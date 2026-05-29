@@ -8,11 +8,7 @@ import type { AuthConfig, HandlerResult, PaywallPlan } from '../../shared/auth/t
 import type { AuthKV } from '../auth/AuthStorage';
 import { AuthStorage } from '../auth/AuthStorage';
 import { requireAuthUser } from '../auth/sessionHandler';
-import type { AuthPlatform } from '../auth/magicLinkHandler';
-
-function getAuthKv(platform: AuthPlatform | undefined): AuthKV | undefined {
-    return platform?.env?.AUTH_KV as AuthKV | undefined;
-}
+import { type AuthPlatform, getAuthKv } from '../auth/authPlatform';
 
 async function stripeRequest(
     secretKey: string,
@@ -130,6 +126,11 @@ async function verifyStripeSignature(
     const timestamp = parts.t;
     const v1 = parts.v1;
     if (!timestamp || !v1) return false;
+
+    const timestampSec = parseInt(timestamp, 10);
+    if (!Number.isFinite(timestampSec)) return false;
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (Math.abs(nowSec - timestampSec) > 300) return false;
 
     const signedPayload = `${timestamp}.${payload}`;
     const key = await crypto.subtle.importKey(

@@ -1,4 +1,5 @@
 import type { StandardMessage } from '../shared';
+import { logger } from '../shared';
 
 /**
  * Callback types for message handling
@@ -34,12 +35,12 @@ export class MessageHandler<TGameState = unknown> {
      * Process incoming WebSocket message
      */
     handleMessage(message: StandardMessage<TGameState>): void {
-        console.log('📨 Received WebSocket message:', message.type);
+        logger.debug(`WebSocket message received: ${message.type}`);
 
         try {
             switch (message.type) {
                 case 'subscribed':
-                    console.log(`✅ Subscribed to game ${message.gameId}`);
+                    logger.debug(`Subscribed to game ${message.gameId}`);
                     this.callbacks.subscribed?.(message.gameId);
                     break;
 
@@ -65,13 +66,13 @@ export class MessageHandler<TGameState = unknown> {
 
                 case 'error': {
                     const errorText = message.error || message.gameState?.error || 'Unknown server error';
-                    console.error('❌ Server error:', errorText);
+                    logger.error('Server error:', errorText);
                     this.callbacks.error?.(errorText);
                     break;
                 }
 
                 case 'unsubscribed':
-                    console.log(`Unsubscribed from game ${message.gameId}`);
+                    logger.debug(`Unsubscribed from game ${message.gameId}`);
                     this.callbacks.unsubscribed?.(message.gameId);
                     break;
 
@@ -84,20 +85,18 @@ export class MessageHandler<TGameState = unknown> {
                 }
 
                 default: {
-                    // Support custom message types (falls through for subscribe, unsubscribe, ping)
                     const customHandler = this.customHandlers.get(message.type);
                     if (customHandler) {
-                        // For custom handlers, pass the gameState if available, otherwise the whole message
                         const payload = 'gameState' in message ? message.gameState : message;
                         customHandler(payload);
                     } else if (!['subscribe', 'unsubscribe', 'ping'].includes(message.type)) {
-                        console.warn(`❓ Unknown message type: ${message.type}`);
+                        logger.warn(`Unknown message type: ${message.type}`);
                         this.callbacks.error?.(`Unknown message type: ${message.type}`);
                     }
                 }
             }
         } catch (error) {
-            console.error('Error processing WebSocket message:', error);
+            logger.error('Error processing WebSocket message:', error);
             this.callbacks.error?.('Error processing message');
         }
     }

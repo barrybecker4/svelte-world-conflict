@@ -170,51 +170,56 @@ describe('Worker index', () => {
             expect(mockDurableObjectNamespace.idFromName).toHaveBeenCalledWith('query-game');
         });
 
-        it('should use default gameId when not provided', async () => {
+        it('should return 400 when gameId is not provided', async () => {
             const request = new Request('https://example.com/websocket', {
                 method: 'GET'
             });
 
-            await worker.fetch(request, env, {} as ExecutionContext);
+            const response = await worker.fetch(request, env, {} as ExecutionContext);
+            const data = await response.json();
 
-            expect(mockDurableObjectNamespace.idFromName).toHaveBeenCalledWith('default');
+            expect(response.status).toBe(400);
+            expect(data.error).toContain('gameId');
+            expect(mockDurableObjectNamespace.idFromName).not.toHaveBeenCalled();
         });
 
-        it('should use default gameId when POST body has no gameId', async () => {
+        it('should return 400 when POST body has no gameId', async () => {
             const request = new Request('https://example.com/notify', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ message: { type: 'test' } })
             });
 
-            await worker.fetch(request, env, {} as ExecutionContext);
+            const response = await worker.fetch(request, env, {} as ExecutionContext);
 
-            expect(mockDurableObjectNamespace.idFromName).toHaveBeenCalledWith('default');
+            expect(response.status).toBe(400);
+            expect(mockDurableObjectNamespace.idFromName).not.toHaveBeenCalled();
         });
 
-        it('should handle invalid JSON in POST body gracefully', async () => {
+        it('should return 400 when POST body has invalid JSON and no query gameId', async () => {
             const request = new Request('https://example.com/notify', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: 'invalid json'
             });
 
-            await worker.fetch(request, env, {} as ExecutionContext);
+            const response = await worker.fetch(request, env, {} as ExecutionContext);
 
-            // Should fall back to default
-            expect(mockDurableObjectNamespace.idFromName).toHaveBeenCalledWith('default');
+            expect(response.status).toBe(400);
+            expect(mockDurableObjectNamespace.idFromName).not.toHaveBeenCalled();
         });
 
-        it('should use default when POST /notify has gzip body and no query gameId', async () => {
+        it('should return 400 when POST /notify has gzip body and no query gameId', async () => {
             const request = new Request('https://example.com/notify', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' },
-                body: new Uint8Array([0x1f, 0x8b]) // gzip magic bytes, not valid JSON
+                body: new Uint8Array([0x1f, 0x8b])
             });
 
-            await worker.fetch(request, env, {} as ExecutionContext);
+            const response = await worker.fetch(request, env, {} as ExecutionContext);
 
-            expect(mockDurableObjectNamespace.idFromName).toHaveBeenCalledWith('default');
+            expect(response.status).toBe(400);
+            expect(mockDurableObjectNamespace.idFromName).not.toHaveBeenCalled();
         });
     });
 

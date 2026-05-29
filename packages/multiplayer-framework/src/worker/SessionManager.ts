@@ -67,7 +67,7 @@ export class SessionManager {
 
     isSessionConnected(sessionId: string): boolean {
         const session = this.sessions.get(sessionId);
-        return session !== undefined && session.webSocket.readyState === 1;
+        return session !== undefined && session.webSocket.readyState === WebSocket.OPEN;
     }
 
     subscribeToGame(sessionId: string, gameId: string, playerId?: string): void {
@@ -134,8 +134,7 @@ export class SessionManager {
     sendToSession<TMessage extends BaseMessage>(sessionId: string, message: TMessage): boolean {
         // Fast path: serialize once here, but avoid verbose logging (large messages can be frequent).
         const session = this.sessions.get(sessionId);
-        // Use numeric constant 1 for OPEN state
-        if (session && session.webSocket.readyState === 1) {
+        if (session && session.webSocket.readyState === WebSocket.OPEN) {
             try {
                 const serialized = JSON.stringify(message);
                 session.webSocket.send(serialized);
@@ -159,7 +158,7 @@ export class SessionManager {
      */
     private sendSerializedToSession(sessionId: string, serialized: string): boolean {
         const session = this.sessions.get(sessionId);
-        if (session && session.webSocket.readyState === 1) {
+        if (session && session.webSocket.readyState === WebSocket.OPEN) {
             try {
                 session.webSocket.send(serialized);
                 return true;
@@ -205,7 +204,7 @@ export class SessionManager {
         let cleanedCount = 0;
 
         for (const [sessionId, session] of this.sessions.entries()) {
-            if (session.webSocket.readyState !== 1) {
+            if (session.webSocket.readyState !== WebSocket.OPEN) {
                 this.removeSession(sessionId);
                 cleanedCount++;
             }

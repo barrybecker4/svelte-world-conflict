@@ -4,25 +4,20 @@
 
 import { createEmailService } from '../email/emailService';
 import { getEnv } from '../envLoader';
+import { escapeHtml } from '../htmlUtils';
 import { logger } from '../../shared';
 import type { AuthConfig, HandlerResult } from '../../shared/auth/types';
-import type { AuthKV } from './AuthStorage';
 import { AuthStorage } from './AuthStorage';
 import { randomToken, sha256Hex, isValidEmail, normalizeEmail } from './crypto';
 import { createSignedSession, buildClearSessionCookie } from './sessionHandler';
+import {
+    type AuthPlatform,
+    getAuthKv,
+    isLocalDevHostname,
+    isLocalDevRequest
+} from './authPlatform';
 
-export interface AuthPlatform {
-    env?: Record<string, unknown> & { AUTH_KV?: AuthKV };
-}
-
-function getAuthKv(platform: AuthPlatform | undefined): AuthKV | undefined {
-    const kv = platform?.env?.AUTH_KV;
-    return kv as AuthKV | undefined;
-}
-
-function isLocalDevHostname(hostname: string): boolean {
-    return hostname === 'localhost' || hostname === '127.0.0.1';
-}
+export type { AuthPlatform };
 
 function isLocalDevBaseUrl(url: string): boolean {
     try {
@@ -30,6 +25,18 @@ function isLocalDevBaseUrl(url: string): boolean {
     } catch {
         return false;
     }
+}
+
+function formatExpiryLabel(ttlSeconds: number): string {
+    const minutes = Math.max(1, Math.round(ttlSeconds / 60));
+    return minutes === 1 ? '1 minute' : `${minutes} minutes`;
+}
+
+function safeRedirectPath(next: string | null, fallback: string): string {
+    if (next && /^\/[^/]/.test(next)) {
+        return next;
+    }
+    return fallback;
 }
 
 /**
@@ -88,6 +95,7 @@ export async function handleRequestMagicLink(
 
         const baseUrl = resolveAppBaseUrl(request, config);
         const verifyUrl = `${baseUrl}/auth/verify?token=${encodeURIComponent(token)}`;
+        const expiryLabel = formatExpiryLabel(config.magicLinkTtlSeconds);
         const emailService = createEmailService({
             ...env,
             FEEDBACK_FROM_EMAIL: (env.AUTH_FROM_EMAIL as string) ?? (env.FEEDBACK_FROM_EMAIL as string)
@@ -97,11 +105,13 @@ export async function handleRequestMagicLink(
             await emailService.sendEmail({
                 to: email,
                 subject: `Sign in to ${config.appName}`,
-                text: `Click to sign in to ${config.appName}:\n\n${verifyUrl}\n\nThis link expires in 15 minutes.`,
-                html: `<p>Click to sign in to <strong>${escapeHtml(config.appName)}</strong>:</p><p><a href="${escapeHtml(verifyUrl)}">Sign in</a></p><p>This link expires in 15 minutes.</p>`
+                text: `Click to sign in to ${config.appName}:\n\n${verifyUrl}\n\nThis link expires in ${expiryLabel}.`,
+                html: `<p>Click to sign in to <strong>${escapeHtml(config.appName)}</strong>:</p><p><a href="${escapeHtml(verifyUrl)}">Sign in</a></p><p>This link expires in ${expiryLabel}.</p>`
             });
+        } else if (isLocalDevRequest(request)) {
+            logger.warn('[Auth] Email service not configured; magic link not sent (local dev only)');
         } else {
-            logger.warn('[Auth] Email service not configured; magic link not sent', { verifyUrl });
+            logger.warn('[Auth] Email service not configured; magic link not sent');
         }
 
         const responseBody: Record<string, unknown> = {
@@ -110,7 +120,7 @@ export async function handleRequestMagicLink(
                 ? 'If that email is registered, we sent a sign-in link.'
                 : 'Email is not configured. Use the sign-in link below (local dev only).'
         };
-        if (!emailService) {
+        if (!emailService && isLocalDevRequest(request)) {
             responseBody.verifyUrl = verifyUrl;
         }
 
@@ -168,7 +178,7 @@ export async function handleVerifyMagicLink(
     }
 
     const { cookie } = await createSignedSession(kv, userId, config, secret);
-    const redirectTo = url.searchParams.get('next')?.startsWith('/') ? url.searchParams.get('next')! : redirectPath;
+    const redirectTo = safeRedirectPath(url.searchParams.get('next'), redirectPath);
     const baseUrl = resolveAppBaseUrl(request, config);
     const location = `${baseUrl}${redirectTo}`;
 
@@ -180,12 +190,4 @@ export async function handleVerifyMagicLink(
             'Set-Cookie': cookie
         }
     };
-}
-
-function escapeHtml(text: string): string {
-    return text
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
 }

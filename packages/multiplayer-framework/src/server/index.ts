@@ -25,11 +25,11 @@ export {
     buildSessionCookie,
     buildClearSessionCookie
 } from './auth/sessionHandler';
+export { type AuthPlatform } from './auth/authPlatform';
 export {
     handleRequestMagicLink,
     handleVerifyMagicLink,
-    resolveAppBaseUrl,
-    type AuthPlatform
+    resolveAppBaseUrl
 } from './auth/magicLinkHandler';
 export { parseAuthConfigFromEnv, isAuthDevBypass } from './auth/authEnv';
 export { handleCheckout, handleStripeWebhook, handleBillingPortal } from './billing/stripeHandlers';

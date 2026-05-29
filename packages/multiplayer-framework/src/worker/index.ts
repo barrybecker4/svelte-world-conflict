@@ -104,6 +104,18 @@ async function handleSharedStateRequest(request: Request, env: WorkerEnv): Promi
 async function handleDurableObjectRequest(request: Request, env: WorkerEnv): Promise<Response> {
     try {
         const gameId = await getGameIdFromRequest(request);
+        if (!gameId) {
+            return new Response(
+                JSON.stringify({ error: 'Missing gameId query parameter or request body field' }),
+                {
+                    status: 400,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...CORS_HEADERS
+                    }
+                }
+            );
+        }
         const url = new URL(request.url);
 
         // Use location hint to ensure consistent global routing
@@ -114,11 +126,6 @@ async function handleDurableObjectRequest(request: Request, env: WorkerEnv): Pro
         // Detect local dev using shared utility function
         // This is more reliable than env variables which may not be set correctly
         const isLocalDev = isLocalDevelopment(url);
-
-        // Get Cloudflare datacenter information if available (only in production)
-        const cfInfo = (request as Request & { cf?: Record<string, unknown> }).cf || {};
-        const cfDatacenter = cfInfo.colo || 'unknown';
-        const cfCountry = cfInfo.country || 'unknown';
 
         const proc = (globalThis as Record<string, unknown>).process as
             | { env?: Record<string, string | undefined> }
@@ -170,9 +177,9 @@ interface NotificationBody {
 }
 
 /**
- * Extract gameId from request (query param or body)
+ * Extract gameId from request (query param or body). Returns null if missing.
  */
-async function getGameIdFromRequest(request: Request): Promise<string> {
+async function getGameIdFromRequest(request: Request): Promise<string | null> {
     const url = new URL(request.url);
     let gameId = url.searchParams.get('gameId');
 
@@ -188,14 +195,9 @@ async function getGameIdFromRequest(request: Request): Promise<string> {
                     gameId = body.gameId ?? null;
                 }
             } catch {
-                // Invalid JSON or empty body; fall back to default below
+                // Invalid JSON or empty body
             }
         }
-    }
-
-    if (!gameId) {
-        console.warn('[Worker] No gameId found, using default');
-        gameId = 'default';
     }
 
     return gameId;

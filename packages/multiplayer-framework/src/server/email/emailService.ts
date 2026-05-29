@@ -3,6 +3,8 @@
  * Supports multiple email providers (Resend, SendGrid, Mailgun, etc.)
  */
 
+import { escapeHtml } from '../htmlUtils';
+
 export interface EmailOptions {
     to: string;
     subject: string;
@@ -198,13 +200,3 @@ export function formatFeedbackEmail(data: {
     return { subject, text, html };
 }
 
-function escapeHtml(text: string): string {
-    // Escape HTML special characters
-    // Must escape & first to avoid double-escaping
-    return text
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-}
