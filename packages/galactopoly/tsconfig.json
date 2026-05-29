@@ -20,7 +20,7 @@
         "moduleResolution": "bundler",
         "allowImportingTsExtensions": true,
         "noEmit": true,
-        "types": ["@cloudflare/workers-types"],
+        "types": ["@cloudflare/workers-types", "svelte"],
 
         "noImplicitReturns": true,
         "noFallthroughCasesInSwitch": true,
@@ -37,7 +37,6 @@
         ".svelte-kit/ambient.d.ts",
         ".svelte-kit/non-ambient.d.ts",
         ".svelte-kit/types/**/$types.d.ts",
-        "vite.config.js",
         "vite.config.ts",
         "src/**/*.js",
         "src/**/*.ts",

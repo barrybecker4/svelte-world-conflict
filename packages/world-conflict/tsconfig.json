@@ -11,7 +11,7 @@
         "moduleResolution": "bundler",
         "allowImportingTsExtensions": true,
         "noEmit": true,
-        "types": ["@cloudflare/workers-types"],
+        "types": ["@cloudflare/workers-types", "svelte"],
 
         // Enable important strict checks but relax others
         "noImplicitReturns": true,
@@ -24,5 +24,6 @@
         "noImplicitAny": false,
         "strictPropertyInitialization": false,
         "noImplicitThis": false
-    }
+    },
+    "exclude": ["vite.config.js"]
 }

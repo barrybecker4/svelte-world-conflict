@@ -1,3 +1,4 @@
+/// <reference path="../../shared-ui/src/svelte-runes.d.ts" />
 declare global {
     function $state<T>(initial?: T): T;
     function $derived<T>(expression: T): T;

@@ -7,7 +7,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { writable, get } from 'svelte/store';
 import { GameStateUpdater } from './GameStateUpdater';
 import type { GameStateData, Player, Region } from '$lib/game/entities/gameTypes';
-import type { ITurnManager } from '$lib/game/mechanics/TurnManager';
+import type { ITurnManager, TurnState } from '$lib/game/mechanics/TurnManager';
 import { MoveReplayer } from '$lib/client/feedback/MoveReplayer';
 
 function createPlayer(slotIndex: number, name: string, isAI = false): Player {
@@ -47,7 +47,16 @@ function createGameState(options: {
 function createMockTurnManager(): ITurnManager {
     const noop = vi.fn();
     const asyncNoop = vi.fn().mockResolvedValue(undefined);
-    const store = writable<unknown>(null);
+    const stateStore = writable<TurnState>({
+        currentPlayerIndex: 0,
+        previousPlayerIndex: null,
+        showBanner: false,
+        bannerComplete: true,
+        turnStartTime: 0,
+        isTransitioning: false
+    });
+    const playerStore = writable<Player | null>(null);
+    const gameDataStore = writable<GameStateData | null>(null);
     const boolStore = writable(false);
     const numberStore = writable<number | null>(null);
     return {
@@ -65,13 +74,13 @@ function createMockTurnManager(): ITurnManager {
         clearReplayBannerTracking: noop,
         reset: noop,
         transitionToPlayer: asyncNoop,
-        state: { subscribe: store.subscribe },
-        currentPlayer: { subscribe: store.subscribe },
+        state: { subscribe: stateStore.subscribe },
+        currentPlayer: { subscribe: playerStore.subscribe },
         shouldShowBanner: { subscribe: boolStore.subscribe },
         shouldHighlightRegions: { subscribe: boolStore.subscribe },
-        gameData: { subscribe: store.subscribe },
+        gameData: { subscribe: gameDataStore.subscribe },
         shouldShowReplayBanner: { subscribe: boolStore.subscribe },
-        replayPlayer: { subscribe: store.subscribe },
+        replayPlayer: { subscribe: playerStore.subscribe },
         replayingPlayerSlot: { subscribe: numberStore.subscribe }
     };
 }
@@ -83,7 +92,7 @@ describe('GameStateUpdater', () => {
     let eliminationBannersStore: ReturnType<typeof writable<number[]>>;
     let turnManager: ITurnManager;
     let moveReplayer: MoveReplayer;
-    let showEliminationBanner: ReturnType<typeof vi.fn>;
+    let showEliminationBanner: (playerSlotIndex: number) => void;
     let updater: GameStateUpdater;
 
     beforeEach(() => {

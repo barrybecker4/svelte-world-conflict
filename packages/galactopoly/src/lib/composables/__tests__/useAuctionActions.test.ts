@@ -38,7 +38,9 @@ describe('useAuctionActions', () => {
         onGameStateUpdate = vi.fn();
         onError = vi.fn();
         refreshIfOutOfDate = vi.fn().mockResolvedValue(false);
-        vi.mocked(GameApiClient).mockImplementation(() => createMockApiClient() as any);
+        vi.mocked(GameApiClient).mockImplementation(function () {
+            return createMockApiClient() as InstanceType<typeof GameApiClient>;
+        });
     });
 
     function getActions() {
@@ -81,13 +83,12 @@ describe('useAuctionActions', () => {
     });
 
     it('handleAuctionBid calls onError and rethrows on failure', async () => {
-        vi.mocked(GameApiClient).mockImplementation(
-            () =>
-                ({
-                    ...createMockApiClient(),
-                    placeAuctionBid: vi.fn().mockRejectedValue(new Error('Network error'))
-                }) as any
-        );
+        vi.mocked(GameApiClient).mockImplementation(function () {
+            return {
+                ...createMockApiClient(),
+                placeAuctionBid: vi.fn().mockRejectedValue(new Error('Network error'))
+            } as InstanceType<typeof GameApiClient>;
+        });
         const actions = getActions();
 
         await expect(actions.handleAuctionBid(50)).rejects.toThrow('Network error');
@@ -97,13 +98,12 @@ describe('useAuctionActions', () => {
 
     it('handleAuctionBid refreshes on version conflict and does not show error', async () => {
         refreshIfOutOfDate.mockResolvedValue(true);
-        vi.mocked(GameApiClient).mockImplementation(
-            () =>
-                ({
-                    ...createMockApiClient(),
-                    placeAuctionBid: vi.fn().mockRejectedValue(new Error('Version conflict'))
-                }) as any
-        );
+        vi.mocked(GameApiClient).mockImplementation(function () {
+            return {
+                ...createMockApiClient(),
+                placeAuctionBid: vi.fn().mockRejectedValue(new Error('Version conflict'))
+            } as InstanceType<typeof GameApiClient>;
+        });
         const actions = getActions();
 
         await actions.handleAuctionBid(50);
@@ -114,13 +114,12 @@ describe('useAuctionActions', () => {
     });
 
     it('handleAuctionPass calls onError and rethrows on failure', async () => {
-        vi.mocked(GameApiClient).mockImplementation(
-            () =>
-                ({
-                    ...createMockApiClient(),
-                    passOnAuction: vi.fn().mockRejectedValue(new Error('Server error'))
-                }) as any
-        );
+        vi.mocked(GameApiClient).mockImplementation(function () {
+            return {
+                ...createMockApiClient(),
+                passOnAuction: vi.fn().mockRejectedValue(new Error('Server error'))
+            } as InstanceType<typeof GameApiClient>;
+        });
         const actions = getActions();
 
         await expect(actions.handleAuctionPass()).rejects.toThrow('Server error');
@@ -128,13 +127,12 @@ describe('useAuctionActions', () => {
     });
 
     it('handleEndAuction calls onError and does not rethrow on failure', async () => {
-        vi.mocked(GameApiClient).mockImplementation(
-            () =>
-                ({
-                    ...createMockApiClient(),
-                    endAuction: vi.fn().mockRejectedValue(new Error('End failed'))
-                }) as any
-        );
+        vi.mocked(GameApiClient).mockImplementation(function () {
+            return {
+                ...createMockApiClient(),
+                endAuction: vi.fn().mockRejectedValue(new Error('End failed'))
+            } as InstanceType<typeof GameApiClient>;
+        });
         const actions = getActions();
 
         await actions.handleEndAuction();
@@ -147,13 +145,12 @@ describe('useAuctionActions', () => {
 
     it('handleEndAuction refreshes on version conflict and does not show error', async () => {
         refreshIfOutOfDate.mockResolvedValue(true);
-        vi.mocked(GameApiClient).mockImplementation(
-            () =>
-                ({
-                    ...createMockApiClient(),
-                    endAuction: vi.fn().mockRejectedValue(new Error('Version conflict'))
-                }) as any
-        );
+        vi.mocked(GameApiClient).mockImplementation(function () {
+            return {
+                ...createMockApiClient(),
+                endAuction: vi.fn().mockRejectedValue(new Error('Version conflict'))
+            } as InstanceType<typeof GameApiClient>;
+        });
         const actions = getActions();
 
         await actions.handleEndAuction();

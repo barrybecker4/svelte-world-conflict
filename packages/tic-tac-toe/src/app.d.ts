@@ -1,3 +1,4 @@
+/// <reference path="../../shared-ui/src/svelte-runes.d.ts" />
 declare global {
     namespace App {
         interface Error {}

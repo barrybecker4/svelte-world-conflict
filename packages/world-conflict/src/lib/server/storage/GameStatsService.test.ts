@@ -12,16 +12,16 @@ import type { Player, GameStateData } from '$lib/game/state/GameState';
 const mockKVData = new Map<string, any>();
 
 vi.mock('./KVStorage', () => ({
-    KVStorage: vi.fn().mockImplementation(() => ({
-        get: vi.fn(async (key: string) => mockKVData.get(key) || null),
-        put: vi.fn(async (key: string, value: any) => {
+    KVStorage: class {
+        get = vi.fn(async (key: string) => mockKVData.get(key) || null);
+        put = vi.fn(async (key: string, value: any) => {
             mockKVData.set(key, value);
-        }),
-        delete: vi.fn(async (key: string) => {
+        });
+        delete = vi.fn(async (key: string) => {
             mockKVData.delete(key);
-        }),
-        list: vi.fn(async () => ({ keys: [] }))
-    }))
+        });
+        list = vi.fn(async () => ({ keys: [] }));
+    }
 }));
 
 // Mock logger

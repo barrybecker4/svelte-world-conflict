@@ -22,5 +22,6 @@
         "noImplicitAny": false,
         "strictPropertyInitialization": false,
         "noImplicitThis": false
-    }
+    },
+    "exclude": ["vite.config.js"]
 }
