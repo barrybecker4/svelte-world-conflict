@@ -5,11 +5,7 @@ import {
     addRoomsToRevealState,
     allKnownRoomIds,
     applyBlueprintLevelTransition,
-    findBlueprintLevelTransition,
     getActiveLevelState,
-    hasBlueprintAscendIntent,
-    hasBlueprintDescendIntent,
-    hasBlueprintTownIntent,
     isBlueprintMode,
     persistBlueprintDoorStates,
     projectActiveBlueprintMap,
@@ -46,8 +42,7 @@ export function hasBlueprintNonMovementMapContent(update: MapUpdate | undefined)
 export function applyBlueprintMapUpdate(
     game: GameRecord,
     update: MapUpdate,
-    witnessingSlots: string[],
-    sceneText?: string
+    witnessingSlots: string[]
 ): void {
     const memberSlots = witnessingSlots
         .map((s) => parseInt(s, 10))
@@ -102,17 +97,6 @@ export function applyBlueprintMapUpdate(
             moves = moves.filter(
                 (m) => roomLevelId(constraints, m.locationId.trim()) === transition.toLevelId
             );
-        }
-    } else if (transition?.fromRoomId) {
-        const levels = game.dnd.campaignLevels!;
-        const match = findBlueprintLevelTransition(
-            constraints!,
-            levels.activeLevelId,
-            transition.fromRoomId,
-            sceneText ?? ''
-        );
-        if (match) {
-            applyBlueprintLevelTransition(game, scenario, match, memberSlots);
         }
     }
 
@@ -174,8 +158,7 @@ export function applyBlueprintMapUpdate(
             applyMapUpdate(
                 game.dnd.explorationMap,
                 { move: validMoves },
-                memberSlots,
-                sceneText
+                memberSlots
             );
         }
     }
@@ -187,7 +170,7 @@ export function applyBlueprintMapUpdate(
             clearPresent: update.clearPresent,
             landmarks: update.landmarks
         };
-        applyMapUpdate(game.dnd.explorationMap, doorAndPresence, witnessingSlots, sceneText);
+        applyMapUpdate(game.dnd.explorationMap, doorAndPresence, witnessingSlots);
         persistBlueprintDoorStates(game, update.doorStates);
     }
 

@@ -3,7 +3,8 @@ import type { ChatMessage, GameRecord } from '../types';
 import { buildMapViewForSlot } from '../map/explorationMap';
 import { applyBookkeepingDiff } from '../sheet/sheetUpdates';
 import { ensureCampaignLevelsState } from './levelState';
-import { resolvePlayerMovement } from './resolvePlayerMovement';
+import { resolveMovementFromBeatPlan } from './movement/beatPlanMovementResolver';
+import type { PlayerBeatPlanMovement } from '../turn/playerBeatPlan';
 
 function ravineTopGame(): GameRecord {
     const game: GameRecord = {
@@ -70,16 +71,16 @@ function actionMessage(text: string): ChatMessage {
 
 function applyValidatedMove(
     game: GameRecord,
-    playerText: string,
+    movement: PlayerBeatPlanMovement,
     narrative: string,
     playerTurns: string
 ): void {
-    const validatedMovement = resolvePlayerMovement({
+    const validatedMovement = resolveMovementFromBeatPlan(
         game,
-        playerMessages: [actionMessage(playerText)],
-        witnessingSlots: [0],
-        sheets: game.dnd.sheets
-    });
+        movement,
+        [0],
+        game.dnd.sheets
+    );
     applyBookkeepingDiff(
         game,
         { deltas: [], events: [] },
@@ -103,7 +104,7 @@ describe('ravine south exploration', () => {
         const game = ravineTopGame();
         applyValidatedMove(
             game,
-            'explore north',
+            { steps: ['n'] },
             'Bari ventures north along the ravine, twisted trees looming closer ahead.',
             'explore north'
         );
@@ -126,7 +127,7 @@ describe('ravine south exploration', () => {
         const game = ravineTopGame();
         applyValidatedMove(
             game,
-            'go east',
+            { steps: ['e'] },
             'As Bar heads east, the twisted branches of the ancient grove part to allow her passage.',
             '[Bar] go east'
         );
@@ -140,7 +141,7 @@ describe('ravine south exploration', () => {
         const game = ravineTopGame();
         applyValidatedMove(
             game,
-            'go east',
+            { steps: ['e'] },
             'You pick your way east along the ravine rim toward the twisted grove.',
             '[Barry] go east'
         );
@@ -156,7 +157,7 @@ describe('ravine south exploration', () => {
         const game = ravineTopGame();
         applyValidatedMove(
             game,
-            'go west',
+            { steps: ['w'] },
             'Bar follows the old cart track west along the ravine edge.',
             '[Barry] go west'
         );
@@ -168,12 +169,12 @@ describe('ravine south exploration', () => {
 
     it('rejects south from ravine-stairs instead of descending into citadel', () => {
         const game = ravineTopGame();
-        const validatedMovement = resolvePlayerMovement({
+        const validatedMovement = resolveMovementFromBeatPlan(
             game,
-            playerMessages: [actionMessage('head south')],
-            witnessingSlots: [0],
-            sheets: game.dnd.sheets
-        });
+            { steps: ['s'] },
+            [0],
+            game.dnd.sheets
+        );
         expect(validatedMovement.status).toBe('rejected');
         if (validatedMovement.status === 'rejected') {
             expect(validatedMovement.reason).toBe('level_edge');
@@ -191,12 +192,12 @@ describe('ravine south exploration', () => {
 
     it('ignores bookkeeping citadel transition when player goes south', () => {
         const game = ravineTopGame();
-        const validatedMovement = resolvePlayerMovement({
+        const validatedMovement = resolveMovementFromBeatPlan(
             game,
-            playerMessages: [actionMessage('go south')],
-            witnessingSlots: [0],
-            sheets: game.dnd.sheets
-        });
+            { steps: ['s'] },
+            [0],
+            game.dnd.sheets
+        );
         applyBookkeepingDiff(
             game,
             {

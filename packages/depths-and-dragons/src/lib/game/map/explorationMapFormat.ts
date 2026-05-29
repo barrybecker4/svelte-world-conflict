@@ -3,11 +3,7 @@ import type { MapDirection } from './mapDirections';
 import { inferConnectDirectionFromCoords } from './mapDirections';
 import { listBlueprintNavigationExits } from '../level/blueprintMovement';
 import {
-    findBlueprintLevelTransition,
     getActiveLevelState,
-    hasBlueprintAscendIntent,
-    hasBlueprintDescendIntent,
-    hasBlueprintTownIntent,
     isBlueprintMode
 } from '../level/levelState';
 import type { CampaignLevelState } from '../types';
@@ -126,11 +122,12 @@ export function listLevelTransitionExits(game: GameRecord, roomId: string): Leve
 
 export function listLevelTransitionHints(game: GameRecord, roomId: string): string[] {
     return listLevelTransitionExits(game, roomId).map(
-        (t) => `  ${t.actionText} → ${t.toRoomId} (${t.toLabel}) [open] — ${t.label}`
+        (t) =>
+            `  ${t.actionText} → ${t.toRoomId} (${t.toLabel}) [open] — ${t.label} — to move: movement { "levelTransition": { "toLevelId": "${t.toLevelId}", "toRoomId": "${t.toRoomId}" } }`
     );
 }
 
-/** Matches UI transition buttons and phrases like "take road to the ravine". */
+/** Matches UI transition buttons when player text equals structured exit actionText/label. */
 export function matchLevelTransitionFromPlayerText(
     game: GameRecord,
     roomId: string,
@@ -147,49 +144,7 @@ export function matchLevelTransitionFromPlayerText(
         }
     }
 
-    const intent = inferLevelTransitionFromPlayerText(game, roomId, playerText);
-    const activeLevelId = game.dnd.campaignLevels?.activeLevelId;
-    if (!intent || !activeLevelId || intent.toLevelId === activeLevelId) {
-        return undefined;
-    }
-    return intent;
-}
-
-export function inferLevelTransitionFromPlayerText(
-    game: GameRecord,
-    roomId: string,
-    playerText: string
-): LevelTransitionExitView | undefined {
-    if (!playerText.trim() || !isBlueprintMode(game)) return undefined;
-    const levels = game.dnd.campaignLevels;
-    if (!levels) return undefined;
-    const constraints = requireLevelConstraints(game.dnd.scenarioId);
-    const levelId = levels.activeLevelId;
-
-    const intent =
-        hasBlueprintDescendIntent(playerText) ||
-        hasBlueprintAscendIntent(playerText) ||
-        hasBlueprintTownIntent(playerText);
-    if (!intent) return undefined;
-
-    const cross = findBlueprintLevelTransition(constraints, levelId, roomId, playerText);
-    if (!cross) return undefined;
-
-    const map = game.dnd.explorationMap;
-    const toLabel = map?.locations[cross.toRoomId]?.label ?? cross.toRoomId;
-    const direction =
-        constraints.levelTransitions.find(
-            (t) => t.fromRoomId === roomId && t.toLevelId === cross.toLevelId && t.toRoomId === cross.toRoomId
-        )?.direction ?? (hasBlueprintDescendIntent(playerText) ? 'down' : 'up');
-
-    return {
-        direction,
-        toLevelId: cross.toLevelId,
-        toRoomId: cross.toRoomId,
-        toLabel,
-        label: `Transition to ${toLabel}`,
-        actionText: transitionActionText(direction)
-    };
+    return undefined;
 }
 
 function exitLabelForRoom(
@@ -323,7 +278,7 @@ export function formatExitsForPrompt(game: GameRecord, playerSlot: number): stri
         const connType = exit.blocked ? `[blocked: ${exit.blockReason ?? 'blocked'}]` : '[open]';
         const openHint = exit.blocked
             ? ` — to open: doorStates [{ "from": "${roomId}", "to": "${exit.roomId}", "open": true }]`
-            : '';
+            : ` — to move: movement { "steps": ["${exit.direction}"] }`;
         const line = `  ${DIR_LABEL[exit.direction]} → ${exit.roomId} (${destLabel}) ${connType}${openHint}`;
         if (exit.blocked) blockedLines.push(line);
         else passableLines.push(line);

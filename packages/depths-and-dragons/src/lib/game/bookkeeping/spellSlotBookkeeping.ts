@@ -1,6 +1,5 @@
 import type { BookkeepingDiff } from './bookkeeping';
 import { canCastSpell, normalizeSpellSlots, slotLevelKey } from '../spell/spellSlots';
-import { escapeRegExp } from '../util/escapeRegExp';
 import type { CharacterSheet, ChatMessage } from '../types';
 
 const PLAYER_CAST_RE = /\b(cast|casting|casts|expend|expends|expending)\b/i;
@@ -29,55 +28,6 @@ export function playerMessageDescribesPcLeveledCast(
     return false;
 }
 
-/** DM narrative names this PC casting a leveled spell they know (not an NPC). */
-export function narrativeDescribesPcLeveledCast(sheet: CharacterSheet, narrative: string): boolean {
-    const leveled = sheet.spells.filter((s) => s.level > 0);
-    if (leveled.length === 0) return false;
-
-    const name = sheet.name.trim();
-    const firstName = name.split(/\s+/)[0] ?? name;
-    const subjects = [...new Set([name, firstName].filter((s) => s.length >= 2))];
-    if (subjects.length === 0) return false;
-
-    const castRe = '(?:casts?|casting|cast|expends?|expending)';
-    for (const spell of leveled) {
-        const spellRe = escapeRegExp(spell.name);
-        for (const subj of subjects) {
-            const subjRe = escapeRegExp(subj);
-            const patterns = [
-                new RegExp(
-                    `\\b${subjRe}\\b[^.]{0,160}\\b${castRe}\\b[^.]{0,120}\\b${spellRe}\\b`,
-                    'i'
-                ),
-                new RegExp(
-                    `\\b${subjRe}\\b[^.]{0,160}\\b${spellRe}\\b[^.]{0,80}\\b${castRe}\\b`,
-                    'i'
-                )
-            ];
-            if (patterns.some((p) => p.test(narrative))) return true;
-        }
-    }
-    return false;
-}
-
-export function narrativeDescribesAnyPcLeveledCast(
-    sheets: Record<string, CharacterSheet>,
-    narrative: string
-): boolean {
-    return Object.values(sheets).some((sheet) => narrativeDescribesPcLeveledCast(sheet, narrative));
-}
-
-export function shouldApplySpellSlotUse(
-    sheet: CharacterSheet,
-    narrative: string,
-    playerMessages: ChatMessage[]
-): boolean {
-    return (
-        playerMessageDescribesPcLeveledCast(sheet, playerMessages) ||
-        narrativeDescribesPcLeveledCast(sheet, narrative)
-    );
-}
-
 function parseMentionedSlotLevel(text: string): number | null {
     const levelWord = text.match(/\blevel\s+([1-9])\b/i);
     if (levelWord) return parseInt(levelWord[1]!, 10);
@@ -93,7 +43,7 @@ function hasAnyLeveledSpellSlotRemaining(sheet: CharacterSheet): boolean {
 
 /**
  * When the message describes spending a leveled spell slot, returns a user-facing
- * reason the cast cannot proceed; otherwise null.
+ * reason the cast cannot proceed; otherwise null. Pre-send guard only — does not mutate state.
  */
 export function pcLeveledCastBlockedReason(
     sheet: CharacterSheet,
@@ -137,43 +87,4 @@ export function pcLeveledCastBlockedReason(
 
 export function countSpellSlotUseDeltas(diff: BookkeepingDiff): number {
     return diff.deltas.filter((d) => d.spellSlotUse !== undefined).length;
-}
-
-/** True if chat history shows this PC casting a leveled spell (player or DM message). */
-export function chatHistoryDescribesPcLeveledCast(
-    sheet: CharacterSheet,
-    chatTail: ChatMessage[]
-): boolean {
-    for (const msg of chatTail) {
-        if (msg.authorSlot === 'DM') {
-            if (narrativeDescribesPcLeveledCast(sheet, msg.text)) return true;
-        } else if (playerMessageDescribesPcLeveledCast(sheet, [msg])) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/**
- * Reset spell slots that were marked used without any PC leveled cast in chat
- * (usually bad bookkeeping). Returns true if any sheet was repaired.
- */
-export function repairUntrackedSpellSlotUsage(
-    sheets: Record<string, CharacterSheet>,
-    chatTail: ChatMessage[]
-): boolean {
-    let changed = false;
-    for (const sheet of Object.values(sheets)) {
-        const byLevel = sheet.spellSlots?.byLevel ?? {};
-        const anyUsed = Object.values(byLevel).some((e) => e.used > 0);
-        if (!anyUsed) continue;
-        if (chatHistoryDescribesPcLeveledCast(sheet, chatTail)) continue;
-        for (const entry of Object.values(byLevel)) {
-            if (entry.used !== 0) {
-                entry.used = 0;
-                changed = true;
-            }
-        }
-    }
-    return changed;
 }

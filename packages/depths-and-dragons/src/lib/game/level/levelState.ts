@@ -1,13 +1,5 @@
 export {
-    hasBlueprintTownIntent,
-    hasBlueprintAscendIntent,
-    hasBlueprintTravelIntent,
-    hasBlueprintDescendIntent
-} from './blueprintIntent';
-
-export {
     type BlueprintLevelTransitionTarget,
-    findBlueprintLevelTransition,
     applyBlueprintLevelTransition,
     resolveLevelTransition
 } from './blueprintLevelTransition';

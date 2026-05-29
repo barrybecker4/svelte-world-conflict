@@ -2,7 +2,8 @@ import type {
     ExplorationMap,
     GameRecord,
     MapConnection,
-    MapLandmark
+    MapLandmark,
+    MapPresence
 } from '../types';
 import type { MapUpdate } from '../bookkeeping/bookkeeping';
 import { ensurePartyLayout } from '../party/partyMigration';
@@ -11,14 +12,9 @@ import {
     carveRegionForLocation,
     ensureMapHasGrid
 } from './explorationMapGrid';
-import {
-    hasMovementLanguage,
-    inferTravelDirection,
-    resolveDiscoverConnectDirection,
-    type MapDirection
-} from './mapDirections';
+import { resolveDiscoverConnectDirection, type MapDirection } from './mapDirections';
 import { mergeLandmarks } from './mapLandmarks';
-import { regionAppearanceForDiscover, isOutdoorLocation, inferIndoorFromScene } from './mapRegionAppearance';
+import { regionAppearanceForDiscover, isOutdoorLocation } from './mapRegionAppearance';
 import {
     ensureLocationLevel,
     filterExploredByMapLevel,
@@ -155,38 +151,16 @@ export function hasMapUpdateContent(update: MapUpdate | undefined): update is Ma
     );
 }
 
+/** Freeform map updates — trusts bookkeeping JSON only (no narrative sceneContext inference). */
 export function applyMapUpdate(
     map: ExplorationMap,
     update: MapUpdate,
     witnessingSlots: number[],
-    sceneContext = ''
+    _sceneContext = ''
 ): void {
     if (!hasMapUpdateContent(update)) return;
 
     const moveTargets = new Set((update.move ?? []).map((m) => m.locationId.trim()).filter(Boolean));
-    const levelContext = [
-        sceneContext,
-        ...(update.discover ?? []).map((d) => d.label),
-        ...(update.landmarks ?? []).map((l) => l.kind)
-    ]
-        .filter(Boolean)
-        .join('\n');
-    const travelDirection = sceneContext ? inferTravelDirection(sceneContext) : undefined;
-    const sceneHasMovement = sceneContext ? hasMovementLanguage(sceneContext) : false;
-
-    if (update.discover && travelDirection) {
-        for (const entry of update.discover) {
-            const corrected = resolveDiscoverConnectDirection({
-                label: entry.label,
-                connectDirection: entry.connectDirection,
-                travelDirection,
-                hasMovement: sceneHasMovement
-            });
-            if (corrected && corrected !== entry.connectDirection) {
-                entry.connectDirection = corrected;
-            }
-        }
-    }
 
     for (const entry of update.discover ?? []) {
         const id = entry.id.trim();
@@ -194,7 +168,7 @@ export function applyMapUpdate(
         if (!map.locations[id]) {
             const pos = resolveDiscoverPosition(map, entry, id);
             map.locations[id] = { id, label: entry.label.trim() || id, x: pos.x, y: pos.y };
-            setLocationMapLevel(map, id, inferLevelForDiscover(map, entry, levelContext));
+            setLocationMapLevel(map, id, inferLevelForDiscover(map, entry));
         } else if (entry.label.trim()) {
             map.locations[id]!.label = entry.label.trim();
             reconcileLocationLevels(map);
@@ -202,18 +176,13 @@ export function applyMapUpdate(
         if (entry.connectFrom) {
             addConnection(map, entry.connectFrom, id);
         }
-        const appearance = regionAppearanceForDiscover(
-            entry.label,
-            levelContext,
-            entry.appearance,
-            {
-                parentOutdoor:
-                    entry.connectFrom &&
+        const appearance = regionAppearanceForDiscover(entry.label, '', entry.appearance, {
+            parentOutdoor: Boolean(
+                entry.connectFrom &&
                     map.locations[entry.connectFrom.trim()] &&
-                    isOutdoorLocation(map, entry.connectFrom.trim()) &&
-                    !inferIndoorFromScene(levelContext)
-            }
-        );
+                    isOutdoorLocation(map, entry.connectFrom.trim())
+            )
+        });
         if (appearance !== 'dungeon') {
             if (!map.regionAppearance) map.regionAppearance = {};
             map.regionAppearance[id] = appearance;
@@ -267,7 +236,7 @@ export function applyMapUpdate(
         const entityId = entry.entityId.trim();
         if (!locId || !entityId || !map.locations[locId]) continue;
         const count = Math.max(1, entry.count ?? 1);
-        const list = map.presences[locId] ?? [];
+        const list: MapPresence[] = [...(map.presences[locId] ?? [])];
         const idx = list.findIndex((p) => p.entityId === entityId);
         const row = { entityId, label: entry.label.trim() || entityId, count };
         if (idx >= 0) list[idx] = row;

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { ChatMessage, GameRecord } from '../types';
+import type { GameRecord } from '../types';
 import { parseBookkeepingDiff } from '../bookkeeping/bookkeeping';
 import { applyBookkeepingDiff } from '../sheet/sheetUpdates';
 import { applyBlueprintMapUpdate } from './applyBlueprintMapUpdate';
 import { ensureCampaignLevelsState } from './levelState';
-import { resolvePlayerMovement } from './resolvePlayerMovement';
+import { resolveMovementFromBeatPlan } from './movement/beatPlanMovementResolver';
+import type { PlayerBeatPlanMovement } from '../turn/playerBeatPlan';
 
 function forgeGameAt(roomId: string): GameRecord {
     const game: GameRecord = {
@@ -56,30 +57,19 @@ function forgeGameAt(roomId: string): GameRecord {
     return game;
 }
 
-function actionMessage(text: string): ChatMessage {
-    return {
-        id: `msg-${text}`,
-        t: Date.now(),
-        authorSlot: 0,
-        kind: 'action',
-        text,
-        threadId: 'main'
-    };
-}
-
-function applyMove(game: GameRecord, text: string) {
-    const validatedMovement = resolvePlayerMovement({
+function applyMove(game: GameRecord, movement: PlayerBeatPlanMovement) {
+    const validatedMovement = resolveMovementFromBeatPlan(
         game,
-        playerMessages: [actionMessage(text)],
-        witnessingSlots: [0],
-        sheets: game.dnd.sheets
-    });
+        movement,
+        [0],
+        game.dnd.sheets
+    );
     applyBookkeepingDiff(
         game,
         { deltas: [], events: [] },
         Date.now(),
         'main',
-        { narrative: 'GM prose', playerTurns: `[Bar / action] ${text}`, validatedMovement }
+        { narrative: 'GM prose', playerTurns: '[Bar / action] (structured movement)', validatedMovement }
     );
     return validatedMovement;
 }
@@ -87,7 +77,7 @@ function applyMove(game: GameRecord, text: string) {
 describe('forge glacier arch movement', () => {
     it('moves south through arch into citadel from glacier-arch', () => {
         const game = forgeGameAt('glacier-arch');
-        const result = applyMove(game, 'go through the arch into the citadel');
+        const result = applyMove(game, { destinationRoomId: 'frost-stairs' });
         expect(result.status).toBe('accepted');
         if (result.status === 'accepted') {
             expect(result.toRoomId).toBe('frost-stairs');
@@ -99,7 +89,7 @@ describe('forge glacier arch movement', () => {
 
     it('steps to frost-stairs before descending from glacier-arch', () => {
         const game = forgeGameAt('glacier-arch');
-        const result = applyMove(game, 'descend the staircase');
+        const result = applyMove(game, { destinationRoomId: 'frost-stairs' });
         expect(result.status).toBe('accepted');
         if (result.status === 'accepted') {
             expect(result.toRoomId).toBe('frost-stairs');
@@ -110,7 +100,9 @@ describe('forge glacier arch movement', () => {
 
     it('descends stairs from frost-stairs into glacier hold', () => {
         const game = forgeGameAt('frost-stairs');
-        const result = applyMove(game, 'descend the staircase');
+        const result = applyMove(game, {
+            levelTransition: { toLevelId: 'forge_l1', toRoomId: 'frost-arch' }
+        });
         expect(result.status).toBe('accepted');
         if (result.status === 'accepted') {
             expect(result.toRoomId).toBe('frost-arch');
@@ -122,8 +114,10 @@ describe('forge glacier arch movement', () => {
 
     it('arch then descend updates map through both rooms', () => {
         const game = forgeGameAt('glacier-arch');
-        applyMove(game, 'go through the arch into the citadel');
-        applyMove(game, 'descend the staircase');
+        applyMove(game, { destinationRoomId: 'frost-stairs' });
+        applyMove(game, {
+            levelTransition: { toLevelId: 'forge_l1', toRoomId: 'frost-arch' }
+        });
         expect(game.dnd.campaignLevels?.activeLevelId).toBe('forge_l1');
         expect(game.dnd.explorationMap?.positions['0']).toBe('frost-arch');
     });

@@ -48,15 +48,14 @@ export async function runMovementPhase(state: DmTurnState): Promise<void> {
                   ? { reason: validatedMovement.reason }
                   : {})
         });
-    } else if (movementResolution.source === 'playerTextFallback') {
-        dndLog(gameId, 'movement_beat_plan_fallback', {
+    } else if (movementResolution.clientIntentIgnored) {
+        dndWarn(gameId, 'movement_client_intent_ignored', {
             status: validatedMovement.status,
-            threadId,
-            ...(validatedMovement.status === 'accepted'
-                ? { toRoomId: validatedMovement.toRoomId }
-                : validatedMovement.status === 'rejected'
-                  ? { reason: validatedMovement.reason }
-                  : {})
+            threadId
+        });
+    } else if (validatedMovement.status === 'none' && !oocOnlyBeat) {
+        dndLog(gameId, 'movement_beat_plan_missing', {
+            threadId
         });
     }
 

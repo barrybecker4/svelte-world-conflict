@@ -1,5 +1,6 @@
 import type { BookkeepingDiff } from '../src/lib/game/bookkeeping/bookkeeping';
-import type { PlayerBeatPlan } from '../src/lib/game/turn/playerBeatPlan';
+import type { MovementIntent, PlayerBeatPlan } from '../src/lib/game/turn/playerBeatPlan';
+import { isMovementNone } from '../src/lib/game/turn/playerBeatPlan';
 import { connectionKey } from '../src/lib/game/map/mapDirections';
 import type { CharacterSheet } from '../src/lib/game/types';
 
@@ -11,6 +12,8 @@ export interface BookkeepingValidationWarning {
 export interface BookkeepingValidationContext {
     sheets?: Record<string, CharacterSheet>;
     beatPlan?: PlayerBeatPlan;
+    /** Parsed movementIntent from client map UI in this batch. */
+    clientMovementIntent?: MovementIntent;
     /** Beat plan already merged split groups before bookkeeping ran. */
     regroupAlreadyApplied?: boolean;
     /** Party groups at bookkeeping time; regroup is a no-op when <= 1. */
@@ -26,6 +29,14 @@ export function validateBookkeepingDiff(
     const warnings: BookkeepingValidationWarning[] = [];
     const beatPlan = ctx.beatPlan;
     if (!beatPlan) return warnings;
+
+    if (ctx.clientMovementIntent && isMovementNone(beatPlan.movement)) {
+        warnings.push({
+            code: 'client_movement_intent_beat_plan_mismatch',
+            message:
+                'Client map movementIntent present but beat plan movement is { status: "none" }'
+        });
+    }
 
     const plannedCasts = beatPlan.spellCasts ?? [];
     const hasSpellSlotUse = diff.deltas.some((d) => d.spellSlotUse !== undefined);

@@ -59,8 +59,14 @@ export function movementBlockMessage(
     }
 }
 
-export function formatMovementResolutionForPrompt(resolution: PlayerMovementResolution): string {
+export function formatMovementResolutionForPrompt(
+    resolution: PlayerMovementResolution,
+    opts?: { clientIntentIgnored?: boolean }
+): string {
     if (resolution.status === 'none') {
+        if (opts?.clientIntentIgnored) {
+            return 'VALIDATED MOVE: blocked — client map movement was not applied; party did not move. Narrate that they remain where they are.';
+        }
         return 'VALIDATED MOVE: (none this beat — do not move the party on the map unless a future beat includes explicit player travel.)';
     }
     if (resolution.status === 'rejected') {

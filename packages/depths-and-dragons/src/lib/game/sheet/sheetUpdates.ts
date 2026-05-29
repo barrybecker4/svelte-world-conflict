@@ -160,7 +160,7 @@ export interface ApplyBookkeepingOptions {
     playerTurns?: string;
     /** True when every player message this beat is OOC Ask */
     oocOnlyBeat?: boolean;
-    /** Pre-validated player movement from resolvePlayerMovement */
+    /** Pre-validated player movement from beat plan / client intent */
     validatedMovement?: import('../level/resolvePlayerMovement').PlayerMovementResolution;
     /** Set when applyValidatedPlayerMovement already ran earlier in the DM turn */
     movementAlreadyApplied?: boolean;
@@ -236,7 +236,7 @@ export function applyValidatedPlayerMovement(
 
     const slotKeys = witnessingSlots.map(String);
     if (isBlueprintMode(game) && hasBlueprintMapUpdateContent(validated.mapUpdate)) {
-        applyBlueprintMapUpdate(game, validated.mapUpdate, slotKeys, sceneText);
+        applyBlueprintMapUpdate(game, validated.mapUpdate, slotKeys);
     } else if (hasMapUpdateContent(validated.mapUpdate)) {
         applyMapUpdate(game.dnd.explorationMap, validated.mapUpdate, witnessingSlots, sceneText);
     }
@@ -312,7 +312,7 @@ export function applyBookkeepingDiff(
 
         if (isBlueprintMode(game)) {
             if (mapUpdate && hasBlueprintNonMovementMapContent(mapUpdate)) {
-                applyBlueprintMapUpdate(game, mapUpdate, witnessingSlots.map(String), sceneText);
+                applyBlueprintMapUpdate(game, mapUpdate, witnessingSlots.map(String));
             }
         } else if (hasMapUpdateContent(mapUpdate)) {
             const toApply =
