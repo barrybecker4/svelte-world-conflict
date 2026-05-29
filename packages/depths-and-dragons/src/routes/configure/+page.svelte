@@ -1,6 +1,6 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
-    import { Button, Panel } from 'shared-ui';
+    import { Button, MetricTooltip, Panel } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { listScenarios, defaultScenarioId } from '$lib/game/scenario/scenarioBank';
@@ -9,6 +9,7 @@
     import type { CharacterClass, CharacterGender, CharacterRace } from '$lib/game/character/characterOptions';
     import { allowedClassesForRace } from '$lib/game/character/raceClassRestrictions';
     import CharacterPortrait from '$lib/components/character/CharacterPortrait.svelte';
+    import CharacterImagesModal from '$lib/components/configure/CharacterImagesModal.svelte';
     import { buildCreateGameRequest } from '$lib/client/configure/createGameRequest';
 
     let { data } = $props();
@@ -28,6 +29,7 @@
     let largeSceneImages = $state(false);
     let creating = $state(false);
     let error = $state<string | null>(null);
+    let showCharacterImagesModal = $state(false);
 
     const allowedClasses = $derived(allowedClassesForRace(selectedRace));
 
@@ -192,6 +194,21 @@
             </div>
         </details>
 
+        <section class="media-section">
+            <h2>Media</h2>
+            <div class="media-buttons">
+                <MetricTooltip text="Preview all race/class/gender portrait sheets">
+                    <button
+                        type="button"
+                        class="media-btn"
+                        onclick={() => (showCharacterImagesModal = true)}
+                    >
+                        Character images
+                    </button>
+                </MetricTooltip>
+            </div>
+        </section>
+
         {#if error}
             <p class="err">{error}</p>
         {/if}
@@ -204,6 +221,13 @@
         </div>
     </Panel>
 </main>
+
+{#if showCharacterImagesModal}
+    <CharacterImagesModal
+        isOpen={showCharacterImagesModal}
+        onclose={() => (showCharacterImagesModal = false)}
+    />
+{/if}
 
 <style>
     .configure-page {
@@ -357,5 +381,33 @@
         gap: 0.5rem;
         flex-wrap: wrap;
         margin-top: 0.35rem;
+    }
+    .media-section {
+        margin-top: 0.15rem;
+    }
+    .media-section h2 {
+        margin: 0 0 0.5rem;
+        font-size: 0.85rem;
+        color: #a8a29e;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    .media-buttons {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .media-btn {
+        padding: 0.35rem 0.6rem;
+        font-size: 0.8rem;
+        background: #44403c;
+        border: 1px solid #57534e;
+        border-radius: 0.375rem;
+        color: #d6d3d1;
+        cursor: pointer;
+    }
+    .media-btn:hover {
+        background: #57534e;
     }
 </style>
