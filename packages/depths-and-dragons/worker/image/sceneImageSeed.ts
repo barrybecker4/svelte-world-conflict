@@ -6,9 +6,15 @@ function hashSeedKey(key: string): number {
     return Math.abs(hash) % 2147483647 || 1;
 }
 
-/** Deterministic Flux seed from game id and present party slots (0–2^31-1). */
-export function sceneImageSeed(gameId: string, presentSlots: number[]): number {
-    const key = `${gameId}:${[...presentSlots].sort((a, b) => a - b).join(',')}`;
+/** Deterministic Flux seed from game id, present party slots, and room when known (0–2^31-1). */
+export function sceneImageSeed(
+    gameId: string,
+    presentSlots: number[],
+    roomId?: string
+): number {
+    const slots = [...presentSlots].sort((a, b) => a - b).join(',');
+    const room = roomId?.trim();
+    const key = room ? `${gameId}:${slots}:${room}` : `${gameId}:${slots}`;
     return hashSeedKey(key);
 }
 

@@ -38,6 +38,8 @@ export function mergeWorkerStateIntoGame(fresh: GameRecord, local: GameRecord): 
             chatTail: mergeChatTails(fresh.dnd.chatTail, local.dnd.chatTail),
             explorationMap: local.dnd.explorationMap ?? fresh.dnd.explorationMap,
             visualRegistry: local.dnd.visualRegistry ?? fresh.dnd.visualRegistry,
+            locationSceneNotes:
+                local.dnd.locationSceneNotes ?? fresh.dnd.locationSceneNotes,
             pendingImagesByThread: mergePendingImagesByThread(fresh.dnd, local.dnd),
             pendingImage: undefined
         },

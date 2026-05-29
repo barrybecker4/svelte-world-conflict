@@ -4,6 +4,11 @@ import {
     pcVisualEntityId
 } from '../src/lib/game/character/characterPortraitAppearance';
 import { entityMatchesPrompt } from '../src/lib/game/visual/visualRegistry';
+import {
+    formatPriorLocationSceneNote,
+    formatSceneEnvironmentForImage,
+    resolveAnchorRoomId
+} from '../src/lib/game/map/sceneImageEnvironmentContext';
 import type { SceneImageReference } from './image/sceneImageReferences';
 
 const SCENE_IMAGE_STYLE =
@@ -20,7 +25,7 @@ const REF_BINDING_PREFIX =
     'Non-human species (e.g. dragonborn scales/horns/tail, tiefling horns/tail, dwarf stature, elf ears, half-orc tusks) ' +
     'must be reproduced faithfully — do not replace any character with a human. Do not redesign outfits or faces.';
 
-const FLUX_PROMPT_MAX = 2048;
+export const FLUX_PROMPT_MAX = 2048;
 
 function formatPcLine(sheet: CharacterSheet): string {
     const gender = sheet.gender?.trim();
@@ -49,7 +54,55 @@ function formatReferenceLine(reference: SceneImageReference, index: number): str
     );
 }
 
+function locationContextParts(game: GameRecord, anchorSlot: number): string[] {
+    const parts: string[] = [];
+    const roomId = resolveAnchorRoomId(game, anchorSlot);
+    if (roomId) {
+        const prior = formatPriorLocationSceneNote(game, roomId);
+        if (prior) parts.push(prior);
+    }
+    const env = formatSceneEnvironmentForImage(game, anchorSlot);
+    if (env) parts.push(env);
+    return parts;
+}
+
+function joinWithinMax(parts: string[], max: number): string {
+    const kept: string[] = [];
+    let len = 0;
+    for (const part of parts) {
+        const trimmed = part.trim();
+        if (!trimmed) continue;
+        const extra = kept.length ? 2 : 0;
+        if (len + extra + trimmed.length > max) break;
+        kept.push(trimmed);
+        len += extra + trimmed.length;
+    }
+    return kept.join('. ');
+}
+
+/** Trim trimmable segments first; fixed prefixes (style, environment, room memory) stay intact. */
+export function fitSceneImagePrompt(fixed: string[], trimmable: string[], max = FLUX_PROMPT_MAX): string {
+    const fixedJoined = joinWithinMax(fixed, max);
+    let budget = max - (fixedJoined.length ? fixedJoined.length + 2 : 0);
+    const trimmedParts: string[] = [];
+    for (let i = trimmable.length - 1; i >= 0; i--) {
+        const part = trimmable[i]!.trim();
+        if (!part) continue;
+        if (part.length + 2 <= budget) {
+            trimmedParts.unshift(part);
+            budget -= part.length + 2;
+        } else if (budget > 40) {
+            trimmedParts.unshift(part.slice(0, budget - 2));
+            budget = 0;
+            break;
+        }
+    }
+    return joinWithinMax([...fixed, ...trimmedParts], max);
+}
+
 function buildReferencePrompt(
+    game: GameRecord,
+    anchorSlot: number,
     references: SceneImageReference[],
     dmPrompt: string,
     presentSheets: CharacterSheet[]
@@ -66,22 +119,15 @@ function buildReferencePrompt(
             ? `Present: ${presentSheets.map((s) => s.name).join(', ')}. `
             : '';
     const scene = dmPrompt.trim() || 'cinematic fantasy scene';
-    const core = [
+    const locationParts = locationContextParts(game, anchorSlot);
+    const fixed = [
         REF_SCENE_STYLE,
         REF_BINDING_PREFIX,
-        refLines.join('. '),
-        `${subjectPlacement}${namePlacement}Scene composition only (poses lighting environment action—do not describe or change character outfits): ${scene}`
-    ].join('. ');
-    if (core.length <= FLUX_PROMPT_MAX) return core;
-    const head = [
-        REF_SCENE_STYLE,
-        REF_BINDING_PREFIX,
+        ...locationParts,
         refLines.join('. ')
-    ].join('. ');
-    const budget = FLUX_PROMPT_MAX - head.length - 80;
-    const trimmedScene =
-        budget > 40 ? scene.slice(0, budget) : 'fantasy adventure scene';
-    return `${head}. ${namePlacement}Scene composition only: ${trimmedScene}`;
+    ];
+    const composition = `${subjectPlacement}${namePlacement}Scene composition only (poses lighting environment action—do not describe or change character outfits): ${scene}`;
+    return fitSceneImagePrompt(fixed, [composition]);
 }
 
 export function buildSceneImagePrompt(
@@ -102,19 +148,26 @@ export function buildSceneImagePrompt(
         if (sheet) presentSheets.push(sheet);
     }
 
+    const anchorSlot = slots[0] ?? 0;
+
     if (references?.length) {
-        return buildReferencePrompt(references, dmPrompt, presentSheets);
+        return buildReferencePrompt(game, anchorSlot, references, dmPrompt, presentSheets);
     }
 
-    const parts: string[] = [SCENE_IMAGE_STYLE, APPEARANCE_CONSISTENCY];
+    const fixed: string[] = [
+        SCENE_IMAGE_STYLE,
+        APPEARANCE_CONSISTENCY,
+        ...locationContextParts(game, anchorSlot)
+    ];
+    const trimmable: string[] = [];
 
     const pcLines: string[] = presentSheets.map(formatPcLine);
     if (pcLines.length) {
-        parts.push('Player characters: ' + pcLines.join('; '));
+        trimmable.push('Player characters: ' + pcLines.join('; '));
     }
 
     for (const sheet of presentSheets) {
-        parts.push(`${sheet.name}: ${pcAppearanceForScene(game, sheet)}`);
+        trimmable.push(`${sheet.name}: ${pcAppearanceForScene(game, sheet)}`);
     }
 
     const registry = game.dnd.visualRegistry;
@@ -125,17 +178,14 @@ export function buildSceneImagePrompt(
         );
         npcMatched.sort((a, b) => (a.lastSeenAt ?? 0) - (b.lastSeenAt ?? 0));
         for (const entity of npcMatched) {
-            parts.push(`${entity.label}: ${entity.appearance}`);
+            trimmable.push(`${entity.label}: ${entity.appearance}`);
         }
     }
 
-    parts.push(dmPrompt.trim());
+    const sceneText = dmPrompt.trim();
+    if (sceneText) trimmable.push(sceneText);
 
-    let prompt = parts.join('. ');
-    if (prompt.length > FLUX_PROMPT_MAX) {
-        prompt = prompt.slice(0, FLUX_PROMPT_MAX);
-    }
-    return prompt;
+    return fitSceneImagePrompt(fixed, trimmable);
 }
 
 const MODERATION_SOFTEN_RE =

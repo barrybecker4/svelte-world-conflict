@@ -9,6 +9,10 @@ import { sceneImageSeed } from './image/sceneImageSeed';
 import { collectSceneReferences } from './image/sceneImageReferences';
 import { ensureEntityReferenceImages } from './image/entityReferenceImage';
 import { buildSceneImagePrompt, softenSceneImagePrompt } from './buildSceneImagePrompt';
+import {
+    recordLocationSceneNote,
+    resolveAnchorRoomId
+} from '../src/lib/game/map/sceneImageEnvironmentContext';
 import { presentSlotsForThread } from './prompts';
 import { saveGameWithRetry } from './gameStateClient';
 import { notifyMultiplayerGameUpdate } from './notifyMultiplayer';
@@ -81,9 +85,11 @@ export async function generateSceneImage(
             }
         }
 
+        const anchorSlot = presentSlots[0] ?? 0;
+        const roomId = resolveAnchorRoomId(game, anchorSlot);
         const finalPrompt = buildSceneImagePrompt(game, prompt, presentSlots, references);
         const generateOpts = {
-            seed: sceneImageSeed(gameId, presentSlots),
+            seed: sceneImageSeed(gameId, presentSlots, roomId),
             useConsistentImages: useConsistent,
             width,
             height,
@@ -154,6 +160,7 @@ export async function generateSceneImage(
                 game
             );
         }
+        recordLocationSceneNote(game, anchorSlot, prompt);
         setPendingSceneImage(game.dnd, threadId, { prompt, status: 'ready', url });
         try {
             await saveGameWithRetry(host.env, game);
