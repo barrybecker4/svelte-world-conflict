@@ -36,6 +36,24 @@ Suddenly, a faint rustling noise echoes through the undergrowth ahead.`
         );
     });
 
+    it('removes paraphrased exploration map header and creature token dump', () => {
+        const text = `Reaching the bottom of the staircase, Bar finds himself at the threshold of a narrow, dimly lit corridor.
+
+The current exploration map shows the following:
+
+- entry-chamber <-> kobold-lair
+- entry-chamber <-> goblin-hall
+- descent-stairs <-> goblin-hall
+
+Map creature tokens (icons on the player map):
+
+- entry-chamber ("Entry Chamber"): chamber [room, discovered] (entityId: entry-chamber-room-entry-chamber)
+- kobold-lair ("Kobold Lair"): Kobold ×3 (entityId: kobold)`;
+        expect(stripLeakedScenePromptForDisplay(text)).toBe(
+            `Reaching the bottom of the staircase, Bar finds himself at the threshold of a narrow, dimly lit corridor.`
+        );
+    });
+
     it('keeps normal narration text untouched', () => {
         const text = 'A cracked altar stands in the middle of the room.';
         expect(stripLeakedScenePromptForDisplay(text)).toBe(text);

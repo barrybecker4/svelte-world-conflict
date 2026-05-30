@@ -4,7 +4,6 @@ Replace natural-language interpretation in TypeScript with **LLM-produced, Zod-v
 
 **Agent rule:** See [../AGENTS.md](../AGENTS.md) — bookkeeping JSON is the only source of truth for HP, inventory, map entity state, objectives, and XP triggers. TypeScript may *react* to structured fields (e.g. award XP when `entityStates` becomes `defeated`); it must not *derive* those fields from narration.
 
-**Status:** Complete (phases 1–5, 2026-05-27)  
 **Code:** `worker/DndSessionDO.ts`, `src/lib/game/turn/`, `src/lib/game/bookkeeping/bookkeepingPolicy.ts`
 
 ---
