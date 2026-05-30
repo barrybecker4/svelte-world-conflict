@@ -8,6 +8,7 @@ import type { ChatMessage, GameRecord, Scenario } from '../types';
 import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
 import { isPartyRegroupAuthorized } from './partyRegroupBookkeeping';
 import { isBlueprintMode } from '../level/levelState';
+import { pcAttackRollCount } from '../turn/combatBeatPlanUtils';
 import { connectionKey } from '../map/mapDirections';
 import {
     mergeDoorStates,
@@ -30,6 +31,7 @@ export interface BookkeepingPolicyStats {
     sanitizedObjective: boolean;
     mergedBeatPlanDoorStates: number;
     mergedBeatPlanSpellSlotUses: number;
+    strippedUnauthorizedDefeats: number;
 }
 
 function mergeBeatPlanDoorStatesIntoDiff(
@@ -271,6 +273,48 @@ function stripBlueprintMovementFields(
     };
 }
 
+function stripUnauthorizedDefeatedEntities(
+    diff: BookkeepingDiff,
+    beatPlan: PlayerBeatPlan
+): { diff: BookkeepingDiff; stripped: number } {
+    const entityStates = diff.mapUpdate?.entityStates;
+    if (!entityStates?.length) return { diff, stripped: 0 };
+
+    const authorized = new Set((beatPlan.defeatedEntities ?? []).map((id) => id.trim()));
+    const allowDefeatsFromBookkeeping =
+        authorized.size > 0 || pcAttackRollCount(beatPlan) > 0;
+    if (allowDefeatsFromBookkeeping) {
+        if (authorized.size === 0) return { diff, stripped: 0 };
+        const kept = entityStates.filter(
+            (entry) => entry.state !== 'defeated' || authorized.has(entry.entityId.trim())
+        );
+        if (kept.length === entityStates.length) return { diff, stripped: 0 };
+        return {
+            diff: {
+                ...diff,
+                mapUpdate: {
+                    ...(diff.mapUpdate ?? {}),
+                    entityStates: kept.length > 0 ? kept : undefined
+                }
+            },
+            stripped: entityStates.length - kept.length
+        };
+    }
+
+    const kept = entityStates.filter((entry) => entry.state !== 'defeated');
+    if (kept.length === entityStates.length) return { diff, stripped: 0 };
+    return {
+        diff: {
+            ...diff,
+            mapUpdate: {
+                ...(diff.mapUpdate ?? {}),
+                entityStates: kept.length > 0 ? kept : undefined
+            }
+        },
+        stripped: entityStates.length - kept.length
+    };
+}
+
 /** Validate and normalize bookkeeping JSON; no narrative regex repair. */
 export function enforceBookkeepingPolicy(
     diff: BookkeepingDiff,
@@ -287,7 +331,8 @@ export function enforceBookkeepingPolicy(
         strippedBlueprintMovement: false,
         sanitizedObjective: false,
         mergedBeatPlanDoorStates: 0,
-        mergedBeatPlanSpellSlotUses: 0
+        mergedBeatPlanSpellSlotUses: 0,
+        strippedUnauthorizedDefeats: 0
     };
 
     const spell = stripUnauthorizedSpellSlotUses(next, game.dnd.sheets, beatPlan);
@@ -315,6 +360,10 @@ export function enforceBookkeepingPolicy(
     stats.sanitizedObjective = JSON.stringify(next.objectiveUpdate) !== beforeObjective;
 
     next = filterBookkeepingXp(next, { oocOnlyBeat: options.oocOnlyBeat });
+
+    const defeatStrip = stripUnauthorizedDefeatedEntities(next, beatPlan);
+    next = defeatStrip.diff;
+    stats.strippedUnauthorizedDefeats = defeatStrip.stripped;
 
     return { diff: next, stats };
 }

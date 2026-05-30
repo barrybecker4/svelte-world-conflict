@@ -52,6 +52,13 @@ function activeMonsterIdsInRooms(game: GameRecord, rooms: Set<string>): string[]
     return out;
 }
 
+/** Active blueprint monster ids in the anchor PC's current room. */
+export function activeMonsterIdsForAnchorSlot(game: GameRecord, anchorSlot: number): string[] {
+    const roomId = game.dnd.explorationMap?.positions[String(anchorSlot)]?.trim();
+    if (!roomId) return [];
+    return activeMonsterIdsInRooms(game, new Set([roomId]));
+}
+
 function pcAttackHitWithDamage(
     beatPlan: PlayerBeatPlan,
     resolvedRolls: ResolvedRoll[]

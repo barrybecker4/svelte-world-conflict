@@ -10,6 +10,7 @@ import {
 } from '../src/lib/game/event/eventLogVisibility';
 import { formatPlayerTurnsForBookkeeping } from './formatChatForLlm';
 import { formatBeatPlanForPrompt, type PlayerBeatPlan } from '../src/lib/game/turn/playerBeatPlan';
+import { pcAttackRollCount, enemyAttackDamagePairs } from '../src/lib/game/turn/combatBeatPlanUtils';
 import type { ChatMessage } from '../src/lib/game/types';
 import { formatSpellSlotForPrompt } from '../src/lib/game/spell/spellSlots';
 import { formatPronounsLabel } from '../src/lib/game/character/characterPronouns';
@@ -49,6 +50,8 @@ export interface DmPromptContext {
     movementClientIntentIgnored?: boolean;
     /** Server-validated beat plan (doorStates, movement, rolls) for this beat. */
     beatPlan?: PlayerBeatPlan;
+    /** True when player messages request offensive PC actions this beat. */
+    playerRequestedPcAttacks?: boolean;
 }
 
 function formatSheetLine(s: CharacterSheet): string {
@@ -167,10 +170,33 @@ Characters listed in "ELSEWHERE" are in a completely different location — DO N
     const outcomesBlock = formatOutcomesForPrompt(scenario);
     const difficultyBlock = formatDifficultyNarrativeBlock(resolveDifficulty(game.dnd));
 
+    const combatMandateBlock =
+        ctx?.beatPlan &&
+        !ctx.oocOnlyBeat &&
+        enemyAttackDamagePairs(ctx.beatPlan) > 0 &&
+        pcAttackRollCount(ctx.beatPlan) === 0
+            ? `
+COMBAT MANDATE (server-enforced this beat):
+- Hostile monsters attack the party. SERVER ROLLS in the user message are authoritative — narrate every enemy hit and every point of PC damage exactly as rolled.
+- The PC chose a non-offensive action this beat. Do NOT narrate the PC attacking, counter-attacking, springing up to fight, or defeating any monster.
+- Do NOT invent dice, initiative, "Rolling for damage", or stat blocks in prose.
+- End the beat after narrating enemy actions and their results — the PC does not turn the fight around unless a future player turn requests an attack.
+`
+            : ctx?.beatPlan &&
+                !ctx.oocOnlyBeat &&
+                pcAttackRollCount(ctx.beatPlan) === 0 &&
+                ctx.playerRequestedPcAttacks === false
+              ? `
+COMBAT MANDATE:
+- Do NOT narrate PC attacks or monster defeats unless AUTHORITATIVE PLAYER BEAT PLAN lists PC attack rolls or defeatedEntities.
+- Do NOT invent dice rolls in prose — use SERVER ROLLS only when provided.
+`
+              : '';
+
     return `You are the game master for a classic fantasy adventure using the D&D 5e System Reference Document (SRD) ruleset.
 ${consistentImageBlock}${soloSceneImageBlock}${oocBlock}${splitGroupWarning}
 SCENARIO: ${scenario?.systemPromptIntro ?? 'A classic fantasy adventure.'}
-${difficultyBlock}
+${difficultyBlock}${combatMandateBlock}
 
 SCENARIO OBJECTIVES (guide pacing; do not railroad—players may ignore subquests):
 ${objectivesBlock}
@@ -221,6 +247,7 @@ STYLE GUIDE:
 - One beat per turn: resolve the players' actions, a brief enemy or scene reaction, then stop. Aim for roughly 80–250 words unless the scene is unusually complex.
 - Never repeat, rephrase, or stack the same threat, pose, or closing line. Say each idea once; do not pad combat with several variations of "they close in".
 - PLAYER TURN(S) lines are authoritative: each named character performed that action this beat.
+- PLAYER CONSTRAINTS: When a PLAYER TURN states a voluntary handicap (hands behind back, bound, blindfolded, no weapons, unarmed only, etc.), narrate the entire beat within that limit — do not have that PC draw weapons, use their hands, or abandon the handicap unless their message explicitly changes it.
 - Never speak for player characters: do not put quoted dialogue in a PC's mouth or invent what they say. Players speak for themselves via PLAYER TURN(S). Describe PC actions, gestures, and outcomes in third person only. Quoted dialogue is only for NPCs, monsters, and other non-player characters.
 - Never repeat, quote, or append PLAYER TURN(S) lines or "What do you do next?" prompts in your narration.
 - Never end with suggested courses of action, option lists, example player turns, or formatted [Name / action] or [Name / speech] lines—the players decide what to do next without prompts from you.
@@ -246,8 +273,8 @@ STYLE GUIDE:
 - CRITICAL: When the party is split (ELSEWHERE section has groups), you are narrating for ONLY the characters in PRESENT IN THIS SCENE. NEVER describe, mention, reference, or include characters from ELSEWHERE — they are in a completely different location and cannot be seen or interact with this group. Only narrate what the present characters experience.
 - When split groups are in different locations, they remain separate until they explicitly reunite at the same place and wait for each other. Do not assume they meet back up unless the player actions clearly state they return to a rendezvous.
 - When split groups do reunite at a rendezvous and wait for each other, narrate the reunion; bookkeeping may set partyRegroup.
-- When SERVER ROLLS are provided (only for this beat's needed checks—usually a PC Attack that attacks), weave those exact results into the story in prose. Never invent different d20 values; never print a separate dice list, bullet list of rolls, or "Dice:" block.
-- When no SERVER ROLLS are provided, describe outcomes without stating specific d20 values. Do not resolve checks that require dice unless the fiction can stay vague; saves, skills, and NPC attacks stay narrative unless server rolls were supplied.
+- When SERVER ROLLS are provided, weave those exact results into the story in prose — including enemy attacks and PC damage. Never invent different d20 values; never print a separate dice list, bullet list of rolls, or "Dice:" block. Never narrate initiative order, attack rolls, or damage totals that contradict SERVER ROLLS.
+- When no SERVER ROLLS are provided, describe outcomes without stating specific d20 values. Do not resolve checks that require dice unless the fiction can stay vague; saves, skills, and NPC attacks stay narrative unless server rolls were supplied. Never invent initiative rolls, attack rolls, or hit/miss outcomes in prose — the server supplies rolls when mechanics apply.
   - SCENE CONSISTENCY (narration, <IMAGE> prompt, and generated scene art must agree with CURRENT EXPLORATION MAP and ROOM EXITS FROM PARTY POSITION): match the current room's indoor/outdoor setting and depth. Do not describe open sky, moon, sun, stars, weather, or surface landmarks when the party is in a mapped indoor or underground room. Outdoor and surface scenes may include sky and natural light.
   - When the scene clearly changes (new location, dramatic combat, important NPC reveal), end with a JSON tag on its own line using exact format: <IMAGE>{"prompt":"your scene description here"}</IMAGE> (valid JSON, double quotes around prompt). The IMAGE prompt must use a setting class consistent with the map (e.g. enclosed dungeon corridor, open ravine clearing)—composition, action, pose, lighting, scale (e.g. narrow 5-foot corridor), and compass layout when relevant. Use mood-rich realistic fantasy environments (torchlight, stone, mist, weather outdoors) rather than cartoon or stylized settings; intensity may include blood or wounds; do not reinvent PC or creature looks already in VISUAL REGISTRY. Refer to PCs by name; locked pc-{slot} appearances are added automatically. In IMAGE prompts, name only creatures from MAP CREATURE TOKENS AT PARTY ROOM (type and count)—never add orcs or other types because the room label sounds like them. On first introduction of a recurring creature or NPC, include a vivid physical description in the narrative so bookkeeping can lock their appearance.
 - Never modify character sheets in prose or list PC/enemy stats; the system handles bookkeeping and players see HP on their sheet panel.
