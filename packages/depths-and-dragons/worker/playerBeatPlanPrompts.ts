@@ -6,10 +6,13 @@ import { getScenarioById } from './scenarioData';
 import { formatObjectivesForPrompt } from '../src/lib/game/scenario/objectiveProgress';
 import { formatSpellSlotForPrompt } from '../src/lib/game/spell/spellSlots';
 import { formatClientMovementIntentsForPrompt } from '../src/lib/game/turn/clientMovementIntent';
+import type { GameDifficulty } from '../src/lib/game/difficulty';
+import { formatDifficultyBeatPlanBlock } from './difficultyPrompts';
 
 export interface PlayerBeatPlanPromptContext {
     blueprintMode?: boolean;
     oocOnlyBeat?: boolean;
+    difficulty?: GameDifficulty;
 }
 
 export const PLAYER_BEAT_PLAN_SCHEMA_HINT = `Schema: {
@@ -35,6 +38,7 @@ export function buildPlayerBeatPlanSystem(ctx?: PlayerBeatPlanPromptContext): st
     const oocRules = ctx?.oocOnlyBeat
         ? `- OOC-ONLY BEAT: movement must be { "status": "none" }, rolls must be [], omit partyLayout and spellCasts unless the ask is purely meta.`
         : '';
+    const difficultyRules = formatDifficultyBeatPlanBlock(ctx?.difficulty ?? 'easy');
 
     return `You interpret player turns into structured mechanics for a 5e tabletop session. Output only valid JSON.
 Rules:
@@ -52,7 +56,7 @@ ${oocRules}
 - partyLayout.split: only when players clearly divide (different locations or tasks). Omit when they act as one unit — one PC saying "fight the skeletons", "attack the boss", "fight the orcs until they are defeated", or "we charge in" means the whole party stays together; do NOT put each PC in their own group with the same action. Never split at combat start unless players explicitly go different ways. Every group needs sheetIds plus actionText for that group's distinct action.
 - Example — omit split: "fight the skeletons" or "together we kill the leader" -> no partyLayout field.
 - Example — use split: "Barry goes east while Withers goes west" -> split with two groups, each with sheetIds and distinct actionText.
-- Example — use regroup: party is split and a player says "help fight the skeletons" or "I rejoin Bar" -> partyLayout.regroup true.`;
+- Example — use regroup: party is split and a player says "help fight the skeletons" or "I rejoin Bar" -> partyLayout.regroup true.${difficultyRules}`;
 }
 
 function formatPresentPcs(game: GameRecord, presentSlots: number[]): string {

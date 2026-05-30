@@ -7,7 +7,7 @@ import {
     validateAllScenarioConstraints
 } from './levelConstraints';
 import { validateStaticMapBank } from './mapBank';
-import { generateProceduralBlueprint } from './proceduralBlueprint';
+import { generateProceduralBlueprint, scaleContentBudget } from './proceduralBlueprint';
 import { validateBlueprintAgainstConstraints } from './blueprintValidator';
 import { createExplorationMapFromBlueprint, createInitialRevealState } from './blueprintToMap';
 import {
@@ -61,6 +61,24 @@ describe('proceduralBlueprint', () => {
         const b = generateProceduralBlueprint(constraints, 'citadel_l1', 'game-b', 1000);
         expect(a.seed).not.toBe(b.seed);
         expect(JSON.stringify(a.entities)).not.toBe(JSON.stringify(b.entities));
+    });
+
+    it('hard difficulty increases monster budget and favors tougher types', () => {
+        const constraints = requireLevelConstraints('sunless-citadel');
+        const easy = generateProceduralBlueprint(constraints, 'citadel_l1', 'diff-easy', 1000, {
+            difficulty: 'easy'
+        });
+        const hard = generateProceduralBlueprint(constraints, 'citadel_l1', 'diff-hard', 1000, {
+            difficulty: 'hard'
+        });
+        const easyMonsters = easy.entities.filter((e) => e.kind === 'monster');
+        const hardMonsters = hard.entities.filter((e) => e.kind === 'monster');
+        expect(hardMonsters.length).toBeGreaterThanOrEqual(easyMonsters.length);
+        const hardOrcs = hardMonsters.filter((m) => m.entityId === 'orc').length;
+        const easyOrcs = easyMonsters.filter((m) => m.entityId === 'orc').length;
+        expect(hardOrcs).toBeGreaterThanOrEqual(easyOrcs);
+        const scaled = scaleContentBudget(constraints.contentBudgets?.citadel_l1, 'hard');
+        expect(scaled?.maxMonsters).toBeGreaterThan(constraints.contentBudgets!.citadel_l1!.maxMonsters!);
     });
 });
 

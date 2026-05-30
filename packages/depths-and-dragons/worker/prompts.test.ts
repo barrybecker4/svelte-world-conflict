@@ -63,6 +63,27 @@ describe('buildDmSystemPrompt', () => {
         expect(prompt).toContain('Do not describe open sky, moon');
     });
 
+    it('includes medium difficulty block when game difficulty is medium', () => {
+        const game: GameRecord = {
+            gameId: 'dnd-medium',
+            status: 'ACTIVE',
+            hostSlotIndex: 0,
+            maxPlayers: 1,
+            players: [{ slotIndex: 0, name: 'P', color: '#f00' }],
+            dnd: {
+                scenarioId: 'sunless-citadel',
+                difficulty: 'medium',
+                sheets: {},
+                log: { compressedSummary: '', recentEvents: [] },
+                chatTail: []
+            },
+            createdAt: Date.now()
+        };
+        const prompt = buildDmSystemPrompt(game, []);
+        expect(prompt).toContain('DIFFICULTY (Medium)');
+        expect(prompt).toContain('no miraculous ledges');
+    });
+
     it('includes she/her for female PCs in present block', () => {
         const game: GameRecord = {
             gameId: 'dnd-female',

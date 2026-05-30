@@ -1,4 +1,4 @@
-import type { GameRecord, PlayerSetup } from '$lib/game/types';
+import type { GameRecord, PlayerSetup, GameDifficulty } from '$lib/game/types';
 
 const API_TIMEOUT_MS = 12000;
 
@@ -18,6 +18,7 @@ export class GameApiClient {
         claimId?: string;
         consistentSceneImages?: boolean;
         largeSceneImages?: boolean;
+        difficulty?: GameDifficulty;
     }): Promise<{
         gameId: string;
         playerSlotIndex: number;

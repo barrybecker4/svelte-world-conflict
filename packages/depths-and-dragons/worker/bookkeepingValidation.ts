@@ -3,6 +3,8 @@ import type { MovementIntent, PlayerBeatPlan } from '../src/lib/game/turn/player
 import { isMovementNone } from '../src/lib/game/turn/playerBeatPlan';
 import { connectionKey } from '../src/lib/game/map/mapDirections';
 import type { CharacterSheet } from '../src/lib/game/types';
+import type { GameDifficulty } from '../src/lib/game/difficulty';
+import type { ResolvedRoll } from '../src/lib/game/dice/resolveRolls';
 import { resolveSheetKey } from '../src/lib/game/sheet/sheetKeys';
 
 export interface BookkeepingValidationWarning {
@@ -19,6 +21,8 @@ export interface BookkeepingValidationContext {
     regroupAlreadyApplied?: boolean;
     /** Party groups at bookkeeping time; regroup is a no-op when <= 1. */
     partyGroupCount?: number;
+    difficulty?: GameDifficulty;
+    resolvedRolls?: ResolvedRoll[];
 }
 
 /** Structured checks only — compare beat plan to bookkeeping JSON. */
@@ -89,6 +93,33 @@ export function validateBookkeepingDiff(
                 warnings.push({
                     code: 'door_state_planned_not_in_diff',
                     message: `Beat plan doorStates ${planned.from}<->${planned.to} open=${planned.open} missing from bookkeeping mapUpdate.doorStates`
+                });
+            }
+        }
+    }
+
+    if (
+        ctx.difficulty &&
+        ctx.difficulty !== 'easy' &&
+        ctx.sheets &&
+        ctx.beatPlan &&
+        ctx.resolvedRolls?.length
+    ) {
+        const plannedById = new Map(ctx.beatPlan.rolls.map((r) => [r.id, r]));
+        for (const resolved of ctx.resolvedRolls) {
+            if (resolved.kind !== 'damage' || resolved.skipped || resolved.total <= 0) continue;
+            const planned = plannedById.get(resolved.id);
+            if (!planned?.sheetId) continue;
+            const sheetKey = resolveSheetKey(ctx.sheets, planned.sheetId);
+            if (!sheetKey) continue;
+            const hasHpDelta = diff.deltas.some((d) => {
+                if (resolveSheetKey(ctx.sheets!, d.sheetId) !== sheetKey) return false;
+                return d.hp?.current !== undefined;
+            });
+            if (!hasHpDelta) {
+                warnings.push({
+                    code: 'pc_damage_roll_no_hp_delta',
+                    message: `Resolved PC damage roll ${resolved.id} for sheet ${sheetKey} has no matching hp delta`
                 });
             }
         }

@@ -1,6 +1,6 @@
 import { DEFAULT_MAX_PLAYERS, MAX_PLAYERS, MIN_PLAYERS } from '$lib/game/constants';
 import type { CharacterClass, CharacterGender, CharacterRace } from '$lib/game/character/characterOptions';
-import type { PlayerSetup } from '$lib/game/types';
+import type { PlayerSetup, GameDifficulty } from '$lib/game/types';
 
 export function clampPlayerSeats(n: number): number {
     return Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, Math.trunc(n)));
@@ -14,6 +14,7 @@ export type CreateGameFormState = {
     selectedGender: CharacterGender;
     maxPlayers: number;
     scenarioId: string;
+    difficulty: GameDifficulty;
     consistentSceneImages: boolean;
     largeSceneImages: boolean;
 };
@@ -31,6 +32,7 @@ export function buildCreateGameRequest(form: CreateGameFormState, claimId: strin
         playerName: form.playerName,
         maxPlayers: seats,
         scenarioId: form.scenarioId,
+        difficulty: form.difficulty,
         claimId,
         consistentSceneImages: form.consistentSceneImages,
         largeSceneImages: form.largeSceneImages,

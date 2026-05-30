@@ -72,7 +72,7 @@ export function createInitialDndState(
     scenarioId: string,
     players: Player[],
     playerSetups?: Record<string, PlayerSetup>,
-    sceneImageOptions?: Pick<DndGameState, 'consistentSceneImages' | 'sceneImageSize'>,
+    sceneImageOptions?: Pick<DndGameState, 'consistentSceneImages' | 'sceneImageSize' | 'difficulty'>,
     gameId?: string
 ): DndGameState {
     const scenario = getScenarioById(scenarioId);
@@ -102,6 +102,7 @@ export function createInitialDndState(
 
     const state: DndGameState = {
         scenarioId,
+        ...(sceneImageOptions?.difficulty ? { difficulty: sceneImageOptions.difficulty } : {}),
         objectiveProgress: createInitialObjectiveProgress(),
         sheets,
         log: { compressedSummary: '', recentEvents: [] },
@@ -166,10 +167,11 @@ export function isLobbyReadyToStart(game: GameRecord): boolean {
 
 export function createLobbyDndState(
     scenarioId: string,
-    sceneImageOptions?: Pick<DndGameState, 'consistentSceneImages' | 'sceneImageSize'>
+    sceneImageOptions?: Pick<DndGameState, 'consistentSceneImages' | 'sceneImageSize' | 'difficulty'>
 ): DndGameState {
     return {
         scenarioId,
+        ...(sceneImageOptions?.difficulty ? { difficulty: sceneImageOptions.difficulty } : {}),
         objectiveProgress: createInitialObjectiveProgress(),
         sheets: {},
         log: { compressedSummary: '', recentEvents: [] },
@@ -187,7 +189,8 @@ export function activateGameFromLobby(game: GameRecord, now: number): void {
     if (!game.dnd.sheets || Object.keys(game.dnd.sheets).length === 0) {
         game.dnd = createInitialDndState(game.dnd.scenarioId, game.players, game.playerSetups, {
             consistentSceneImages: game.dnd.consistentSceneImages,
-            sceneImageSize: game.dnd.sceneImageSize
+            sceneImageSize: game.dnd.sceneImageSize,
+            difficulty: game.dnd.difficulty
         }, game.gameId);
         delete game.playerSetups;
     } else {

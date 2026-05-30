@@ -18,6 +18,7 @@ import {
     selectVariantId
 } from './mapBank';
 import { generateProceduralBlueprint } from './proceduralBlueprint';
+import { resolveDifficulty } from '../difficulty';
 import {
     mergeBlueprintWithConstraints,
     validateBlueprintAgainstConstraints
@@ -75,7 +76,9 @@ function resolveBlueprintForLevel(
 
     if (allowProceduralMapFallback()) {
         return {
-            blueprint: generateProceduralBlueprint(constraints, levelId, game.gameId, now)
+            blueprint: generateProceduralBlueprint(constraints, levelId, game.gameId, now, {
+                difficulty: resolveDifficulty(game.dnd)
+            })
         };
     }
 

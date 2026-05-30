@@ -1,12 +1,14 @@
 import type { GameRecord, Player } from '../types';
 import type { SceneImageSize } from '../sceneImageConfig';
 import { DEFAULT_SCENE_IMAGE_SIZE } from '../sceneImageConfig';
+import { DEFAULT_GAME_DIFFICULTY, type GameDifficulty } from '../difficulty';
 import { createLobbyDndState } from './phases';
 import { defaultScenarioId } from '../scenario/scenarioBank';
 
 export interface SceneImageGameOptions {
     consistentSceneImages?: boolean;
     sceneImageSize?: SceneImageSize;
+    difficulty?: GameDifficulty;
 }
 
 export function emptyPlayer(slotIndex: number, color: string): Player {
@@ -40,7 +42,8 @@ export function createNewGameRecord(
         players,
         dnd: createLobbyDndState(scenarioId, {
             consistentSceneImages: sceneImageOptions.consistentSceneImages === true,
-            sceneImageSize: sceneImageOptions.sceneImageSize ?? DEFAULT_SCENE_IMAGE_SIZE
+            sceneImageSize: sceneImageOptions.sceneImageSize ?? DEFAULT_SCENE_IMAGE_SIZE,
+            difficulty: sceneImageOptions.difficulty ?? DEFAULT_GAME_DIFFICULTY
         }),
         createdAt: now,
         lastUpdateAt: now

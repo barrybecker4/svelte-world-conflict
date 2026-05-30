@@ -19,6 +19,7 @@ import {
     validateBeatPlan
 } from '../../src/lib/game/turn/beatPlanValidation';
 import { dndLog, dndWarn } from '../dndLog';
+import { resolveDifficulty } from '../../src/lib/game/difficulty';
 import type { DmTurnState } from './types';
 
 export type BeatPlanPhaseResult =
@@ -41,7 +42,8 @@ export async function runBeatPlanPhase(state: DmTurnState): Promise<BeatPlanPhas
     let beatPlan = emptyBeatPlan();
     const beatStarted = Date.now();
     if (!oocOnlyBeat && host.env.DND_SKIP_BEAT_PLAN !== 'true') {
-        const beatPlanSystem = buildPlayerBeatPlanSystem({ blueprintMode, oocOnlyBeat });
+        const difficulty = resolveDifficulty(game.dnd);
+        const beatPlanSystem = buildPlayerBeatPlanSystem({ blueprintMode, oocOnlyBeat, difficulty });
         const beatPlanUser = buildPlayerBeatPlanUser(game, userBatch, presentSlots, threadId);
         try {
             const parsed = await provider.generateStructured({

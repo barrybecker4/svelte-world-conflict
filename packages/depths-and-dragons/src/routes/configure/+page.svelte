@@ -11,6 +11,8 @@
     import CharacterPortrait from '$lib/components/character/CharacterPortrait.svelte';
     import CharacterImagesModal from '$lib/components/configure/CharacterImagesModal.svelte';
     import { buildCreateGameRequest } from '$lib/client/configure/createGameRequest';
+import { DEFAULT_GAME_DIFFICULTY, GAME_DIFFICULTIES, difficultyLabel } from '$lib/game/difficulty';
+import type { GameDifficulty } from '$lib/game/types';
 
     let { data } = $props();
 
@@ -25,6 +27,7 @@
     let selectedGender: CharacterGender = $state('Male');
     let maxPlayers = $state(DEFAULT_MAX_PLAYERS);
     let scenarioId = $state(defaultScenarioId);
+    let difficulty: GameDifficulty = $state(DEFAULT_GAME_DIFFICULTY);
     let consistentSceneImages = $state(false);
     let largeSceneImages = $state(false);
     let creating = $state(false);
@@ -73,6 +76,7 @@
                     selectedGender,
                     maxPlayers,
                     scenarioId,
+                    difficulty,
                     consistentSceneImages,
                     largeSceneImages
                 },
@@ -155,6 +159,25 @@
             min={MIN_PLAYERS}
             max={MAX_PLAYERS}
         />
+
+        <fieldset class="difficulty-fieldset">
+            <legend>Difficulty</legend>
+            {#each GAME_DIFFICULTIES as level}
+                <label class="difficulty-option">
+                    <input type="radio" name="dnd-difficulty" value={level} bind:group={difficulty} />
+                    <span class="difficulty-name">{difficultyLabel(level)}</span>
+                    <span class="difficulty-hint">
+                        {#if level === 'easy'}
+                            Forgiving — outcomes may favor survival when plausible.
+                        {:else if level === 'medium'}
+                            Standard — falls, traps, and combat can cost real HP.
+                        {:else}
+                            Lethal — tougher foes, harder hits, party wipe ends the adventure.
+                        {/if}
+                    </span>
+                </label>
+            {/each}
+        </fieldset>
 
         <details class="art-config-section">
             <summary class="art-config-summary">
@@ -381,6 +404,43 @@
         gap: 0.5rem;
         flex-wrap: wrap;
         margin-top: 0.35rem;
+    }
+    .difficulty-fieldset {
+        margin: 0;
+        padding: 0.65rem 0.75rem;
+        border: 1px solid #44403c;
+        border-radius: 0.375rem;
+    }
+    .difficulty-fieldset legend {
+        padding: 0 0.25rem;
+        font-size: 0.85rem;
+        color: #d6d3d1;
+    }
+    .difficulty-option {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        grid-template-rows: auto auto;
+        column-gap: 0.5rem;
+        row-gap: 0.15rem;
+        align-items: start;
+        margin-top: 0.5rem;
+        cursor: pointer;
+    }
+    .difficulty-option:first-of-type {
+        margin-top: 0.35rem;
+    }
+    .difficulty-option input {
+        margin-top: 0.15rem;
+    }
+    .difficulty-name {
+        font-weight: 600;
+        color: #fafaf9;
+    }
+    .difficulty-hint {
+        grid-column: 2;
+        font-size: 0.8rem;
+        color: #a8a29e;
+        line-height: 1.35;
     }
     .media-section {
         margin-top: 0.15rem;

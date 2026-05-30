@@ -430,11 +430,14 @@ export interface VisualEntity {
 }
 
 import type { SceneImageSize } from './sceneImageConfig';
+import type { GameDifficulty } from './difficulty';
 
-export type { SceneImageSize };
+export type { SceneImageSize, GameDifficulty };
 
 export interface DndGameState {
     scenarioId: string;
+    /** easy = legacy soft play; medium/hard enforce real HP loss and death. */
+    difficulty?: GameDifficulty;
     objectiveProgress?: ScenarioObjectiveProgress;
     sheets: Record<string, CharacterSheet>;
     log: EventLog;
@@ -496,6 +499,7 @@ export interface OpenGameInfo {
     playerCount: number;
     maxPlayers: number;
     scenarioTitle?: string;
+    difficulty?: GameDifficulty;
     players?: Player[];
 }
 
