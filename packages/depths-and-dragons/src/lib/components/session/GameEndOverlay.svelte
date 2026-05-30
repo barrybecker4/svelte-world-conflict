@@ -26,7 +26,7 @@
                 ends here.
             {/if}
         </p>
-        <Button variant="primary" class="mt-4" onclick={onLeave}>Return to lobby</Button>
+        <Button variant="primary" class="mt-4" onclick={onLeave}>Play again</Button>
     </div>
 </div>
 
