@@ -77,4 +77,23 @@ describe('validateBeatPlan', () => {
         };
         expect(validateBeatPlan(game, plan, 0)).toEqual([]);
     });
+
+    it('warns when blocked exits remain and beat plan has no doorStates or movement', () => {
+        const game = entryChamberGame();
+        const plan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: []
+        };
+        const warnings = validateBeatPlan(game, plan, 0);
+        expect(warnings.some((w) => w.code === 'door_states_missing_with_blocked_exits')).toBe(true);
+    });
+
+    it('does not warn when movement steps will auto-open closed doors', () => {
+        const game = entryChamberGame();
+        const plan: PlayerBeatPlan = {
+            movement: { steps: ['w'] },
+            rolls: []
+        };
+        expect(validateBeatPlan(game, plan, 0)).toEqual([]);
+    });
 });

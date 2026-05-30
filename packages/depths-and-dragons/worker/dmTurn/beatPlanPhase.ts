@@ -1,11 +1,13 @@
 import { bumpLastUpdateAt } from '../../src/lib/game/gameVersion';
 import { scenarioUsesBlueprintLevels } from '../../src/lib/game/level/levelState';
 import { applyDoorStatesFromBeatPlan } from '../../src/lib/game/turn/applyDoorStatesFromBeatPlan';
+import { enrichBeatPlanWithInferredDoorStates } from '../../src/lib/game/turn/inferDoorStatesForBeatPlanMovement';
 import { applyPartyLayoutFromPlan } from '../../src/lib/game/turn/applyPlayerBeatPlan';
 import { mergeClientMovementIntoBeatPlan } from '../../src/lib/game/turn/clientMovementIntent';
 import {
     emptyBeatPlan,
-    parsePlayerBeatPlan
+    parsePlayerBeatPlan,
+    type PlayerBeatPlan
 } from '../../src/lib/game/turn/playerBeatPlan';
 import { saveGameWithRetry } from '../gameStateClient';
 import { notifyMultiplayerGameUpdate } from '../notifyMultiplayer';
@@ -41,6 +43,17 @@ export async function runBeatPlanPhase(state: DmTurnState): Promise<BeatPlanPhas
 
     let beatPlan = emptyBeatPlan();
     const beatStarted = Date.now();
+    const anchorSlot = presentSlots[0];
+
+    function finalizeBeatPlan(plan: PlayerBeatPlan): PlayerBeatPlan {
+        if (oocOnlyBeat) return plan;
+        let next = mergeClientMovementIntoBeatPlan(plan, userBatch, game, anchorSlot);
+        if (anchorSlot != null) {
+            next = enrichBeatPlanWithInferredDoorStates(game, next, anchorSlot);
+        }
+        return next;
+    }
+
     if (!oocOnlyBeat && host.env.DND_SKIP_BEAT_PLAN !== 'true') {
         const difficulty = resolveDifficulty(game.dnd);
         const beatPlanSystem = buildPlayerBeatPlanSystem({ blueprintMode, oocOnlyBeat, difficulty });
@@ -52,8 +65,7 @@ export async function runBeatPlanPhase(state: DmTurnState): Promise<BeatPlanPhas
                 schemaHint: PLAYER_BEAT_PLAN_SCHEMA_HINT,
                 parse: parsePlayerBeatPlan
             });
-            beatPlan = parsed ?? emptyBeatPlan();
-            const anchorSlot = presentSlots[0];
+            beatPlan = finalizeBeatPlan(parsed ?? emptyBeatPlan());
             if (anchorSlot != null) {
                 const warnings = validateBeatPlan(game, beatPlan, anchorSlot);
                 if (warnings.length > 0) {
@@ -67,7 +79,7 @@ export async function runBeatPlanPhase(state: DmTurnState): Promise<BeatPlanPhas
                         schemaHint: PLAYER_BEAT_PLAN_SCHEMA_HINT,
                         parse: parsePlayerBeatPlan
                     });
-                    if (corrected) beatPlan = corrected;
+                    if (corrected) beatPlan = finalizeBeatPlan(corrected);
                 }
             }
         } catch (e) {
@@ -77,20 +89,10 @@ export async function runBeatPlanPhase(state: DmTurnState): Promise<BeatPlanPhas
                 threadId,
                 provider: provider.name
             });
+            beatPlan = finalizeBeatPlan(beatPlan);
         }
-    }
-    if (!oocOnlyBeat) {
-        const beforeMovement = beatPlan.movement;
-        const anchorSlot = presentSlots[0];
-        beatPlan = mergeClientMovementIntoBeatPlan(
-            beatPlan,
-            userBatch,
-            game,
-            anchorSlot
-        );
-        if (beforeMovement !== beatPlan.movement) {
-            dndLog(gameId, 'beat_plan_movement_backfilled', { threadId });
-        }
+    } else if (!oocOnlyBeat) {
+        beatPlan = finalizeBeatPlan(beatPlan);
     }
     dndLog(gameId, 'beat_plan_done', {
         ms: Date.now() - beatStarted,

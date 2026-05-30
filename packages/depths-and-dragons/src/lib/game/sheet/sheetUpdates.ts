@@ -168,6 +168,18 @@ export interface ApplyBookkeepingOptions {
     userBatch?: ChatMessage[];
 }
 
+/** Map fields allowed on OOC-only beats (corrections, not travel/discovery). */
+export function pickOocAllowedMapUpdate(mapUpdate: MapUpdate | undefined): MapUpdate | undefined {
+    if (!mapUpdate) return undefined;
+    const entityStates = mapUpdate.entityStates;
+    const doorStates = mapUpdate.doorStates;
+    if (!entityStates?.length && !doorStates?.length) return undefined;
+    return {
+        ...(entityStates?.length ? { entityStates } : {}),
+        ...(doorStates?.length ? { doorStates } : {})
+    };
+}
+
 function mergeValidatedMovementMapUpdate(
     validated: import('../level/resolvePlayerMovement').PlayerMovementResolutionAccepted,
     bookkeeping?: MapUpdate
@@ -193,9 +205,7 @@ function resolveMapUpdateForBookkeeping(
     options?: ApplyBookkeepingOptions
 ): MapUpdate | undefined {
     if (options?.oocOnlyBeat) {
-        const entityStates = diff.mapUpdate?.entityStates;
-        if (entityStates?.length) return { entityStates };
-        return undefined;
+        return pickOocAllowedMapUpdate(diff.mapUpdate);
     }
     if (!game.dnd.explorationMap) return diff.mapUpdate;
 

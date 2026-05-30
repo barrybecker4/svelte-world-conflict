@@ -88,6 +88,22 @@ describe('validateBookkeepingDiff', () => {
         );
     });
 
+    it('does not warn when movement was resolved from client map intent', () => {
+        const diff: BookkeepingDiff = { deltas: [], events: [] };
+        const beatPlan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: []
+        };
+        const warnings = validateBookkeepingDiff('', diff, {
+            beatPlan,
+            clientMovementIntent: { steps: ['w'] },
+            movementSource: 'clientMovementIntent'
+        });
+        expect(warnings.some((w) => w.code === 'client_movement_intent_beat_plan_mismatch')).toBe(
+            false
+        );
+    });
+
     it('no spell warning after policy merges beat plan spellCast into empty bookkeeping', () => {
         const sheet = createStarterSheet(1, 'Fifi', 'Wizard', 'Human');
         sheet.spellSlots = { byLevel: { '1': { max: 2, used: 0 } } };

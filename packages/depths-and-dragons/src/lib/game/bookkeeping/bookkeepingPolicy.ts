@@ -13,12 +13,14 @@ import {
     mergeDoorStates,
     normalizeBeatPlanDoorStates
 } from '../turn/applyDoorStatesFromBeatPlan';
+import { inferDoorStatesForBeatPlanMovement } from '../turn/inferDoorStatesForBeatPlanMovement';
 
 const GARBAGE_CUSTOM_OBJECTIVE = /^(?:objective|quest|goal|mission|task)s?$/i;
 
 export interface EnforceBookkeepingPolicyOptions {
     oocOnlyBeat?: boolean;
     userBatch?: ChatMessage[];
+    anchorSlot?: number;
 }
 
 export interface BookkeepingPolicyStats {
@@ -33,9 +35,17 @@ export interface BookkeepingPolicyStats {
 function mergeBeatPlanDoorStatesIntoDiff(
     diff: BookkeepingDiff,
     game: GameRecord,
-    beatPlan: PlayerBeatPlan
+    beatPlan: PlayerBeatPlan,
+    anchorSlot?: number
 ): { diff: BookkeepingDiff; merged: number } {
-    const planned = normalizeBeatPlanDoorStates(game, beatPlan.doorStates);
+    const inferred =
+        anchorSlot != null
+            ? inferDoorStatesForBeatPlanMovement(game, beatPlan.movement, anchorSlot)
+            : [];
+    const planned = mergeDoorStates(
+        inferred,
+        normalizeBeatPlanDoorStates(game, beatPlan.doorStates)
+    );
     if (planned.length === 0) return { diff, merged: 0 };
 
     const existing = diff.mapUpdate?.doorStates ?? [];
@@ -296,7 +306,7 @@ export function enforceBookkeepingPolicy(
     next = blueprint.diff;
     stats.strippedBlueprintMovement = blueprint.stripped;
 
-    const doorMerge = mergeBeatPlanDoorStatesIntoDiff(next, game, beatPlan);
+    const doorMerge = mergeBeatPlanDoorStatesIntoDiff(next, game, beatPlan, options.anchorSlot);
     next = doorMerge.diff;
     stats.mergedBeatPlanDoorStates = doorMerge.merged;
 

@@ -1,11 +1,13 @@
 import type { BookkeepingDiff } from '../src/lib/game/bookkeeping/bookkeeping';
 import type { MovementIntent, PlayerBeatPlan } from '../src/lib/game/turn/playerBeatPlan';
-import { isMovementNone } from '../src/lib/game/turn/playerBeatPlan';
+import { isEffectivelyNoMovement } from '../src/lib/game/turn/playerBeatPlan';
+import type { MovementResolutionSource } from '../src/lib/game/turn/applyPlayerBeatPlan';
 import { connectionKey } from '../src/lib/game/map/mapDirections';
 import type { CharacterSheet } from '../src/lib/game/types';
 import type { GameDifficulty } from '../src/lib/game/difficulty';
 import type { ResolvedRoll } from '../src/lib/game/dice/resolveRolls';
 import { resolveSheetKey } from '../src/lib/game/sheet/sheetKeys';
+import { resolvePcDamageTargetSheetKey } from '../src/lib/game/sheet/pcDamageSync';
 
 export interface BookkeepingValidationWarning {
     code: string;
@@ -17,6 +19,8 @@ export interface BookkeepingValidationContext {
     beatPlan?: PlayerBeatPlan;
     /** Parsed movementIntent from client map UI in this batch. */
     clientMovementIntent?: MovementIntent;
+    /** How movement was resolved this beat (client map is an expected fallback). */
+    movementSource?: MovementResolutionSource;
     /** Beat plan already merged split groups before bookkeeping ran. */
     regroupAlreadyApplied?: boolean;
     /** Party groups at bookkeeping time; regroup is a no-op when <= 1. */
@@ -35,7 +39,11 @@ export function validateBookkeepingDiff(
     const beatPlan = ctx.beatPlan;
     if (!beatPlan) return warnings;
 
-    if (ctx.clientMovementIntent && isMovementNone(beatPlan.movement)) {
+    if (
+        ctx.clientMovementIntent &&
+        isEffectivelyNoMovement(beatPlan.movement) &&
+        ctx.movementSource !== 'clientMovementIntent'
+    ) {
         warnings.push({
             code: 'client_movement_intent_beat_plan_mismatch',
             message:
@@ -109,8 +117,8 @@ export function validateBookkeepingDiff(
         for (const resolved of ctx.resolvedRolls) {
             if (resolved.kind !== 'damage' || resolved.skipped || resolved.total <= 0) continue;
             const planned = plannedById.get(resolved.id);
-            if (!planned?.sheetId) continue;
-            const sheetKey = resolveSheetKey(ctx.sheets, planned.sheetId);
+            if (!planned) continue;
+            const sheetKey = resolvePcDamageTargetSheetKey(ctx.sheets, planned, plannedById);
             if (!sheetKey) continue;
             const hasHpDelta = diff.deltas.some((d) => {
                 if (resolveSheetKey(ctx.sheets!, d.sheetId) !== sheetKey) return false;

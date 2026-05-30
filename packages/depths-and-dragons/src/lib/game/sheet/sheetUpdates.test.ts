@@ -215,6 +215,43 @@ describe('applyBookkeepingDiff OOC map suppression', () => {
         expect(game.dnd.objectiveProgress?.customObjectives).toHaveLength(1);
         expect(game.dnd.objectiveProgress?.revealedObjectiveIds).toContain('avoid-traps');
     });
+
+    it('applies doorStates from OOC bookkeeping diff', () => {
+        const game = minimalGame();
+        const scenario = {
+            id: 'sunless-citadel',
+            useBlueprintLevels: true,
+            startingLevelId: 'ravine_approach'
+        } as import('../types').Scenario;
+        ensureCampaignLevelsState(game, scenario, [0], 'a');
+        game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
+        ensureLevelGenerated(game, scenario, 'citadel_l1', [0], undefined, 'a');
+        projectActiveBlueprintMap(game, [0], { '0': 'entry-chamber' });
+        applyBookkeepingDiff(
+            game,
+            parseBookkeepingDiff({
+                deltas: [],
+                events: [],
+                mapUpdate: {
+                    doorStates: [{ from: 'entry-chamber', to: 'trapped-corridor', open: true }]
+                }
+            })!,
+            Date.now(),
+            'main',
+            {
+                narrative:
+                    'The west door is partially open, making it a viable entry point.',
+                playerTurns: '[Fifi / ooc] since the west door is ajar, it should show as unblocked',
+                oocOnlyBeat: true
+            }
+        );
+        const westConn = game.dnd.explorationMap!.connections.find(
+            (c) =>
+                (c.from === 'entry-chamber' && c.to === 'trapped-corridor') ||
+                (c.from === 'trapped-corridor' && c.to === 'entry-chamber')
+        );
+        expect(westConn?.doorOpen).toBe(true);
+    });
 });
 
 describe('applyBookkeepingDiff blueprint mode', () => {

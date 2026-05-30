@@ -1,5 +1,5 @@
 import type { BookkeepingDiff } from '../bookkeeping/bookkeeping';
-import type { ResolvedRoll } from '../dice/resolveRolls';
+import type { PlannedRoll, ResolvedRoll } from '../dice/resolveRolls';
 import type { GameDifficulty } from '../difficulty';
 import type { GameRecord } from '../types';
 import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
@@ -7,6 +7,32 @@ import { resolveSheetKey } from './sheetKeys';
 
 export interface PcDamageSyncOptions {
     difficulty: GameDifficulty;
+}
+
+/**
+ * PC taking damage: explicit sheetId on the damage roll, or a unique PC whose AC matches
+ * the enemy attack's vsAc when damage is gated by onlyIfRollId.
+ */
+export function resolvePcDamageTargetSheetKey(
+    sheets: GameRecord['dnd']['sheets'],
+    planned: PlannedRoll,
+    plannedById: Map<string, PlannedRoll>
+): string | null {
+    if (planned.sheetId) {
+        return resolveSheetKey(sheets, planned.sheetId) ?? null;
+    }
+    if (!planned.onlyIfRollId) return null;
+    const prereq = plannedById.get(planned.onlyIfRollId);
+    if (!prereq || prereq.kind !== 'attack' || prereq.sheetId != null) return null;
+    const vsAc = prereq.vsAc;
+    if (vsAc === undefined) return null;
+    const matches: string[] = [];
+    for (const [key, sheet] of Object.entries(sheets)) {
+        if (sheet.ac !== vsAc) continue;
+        const resolved = resolveSheetKey(sheets, key) ?? key;
+        if (!matches.includes(resolved)) matches.push(resolved);
+    }
+    return matches.length === 1 ? matches[0]! : null;
 }
 
 function damagePrereqAllows(
@@ -55,7 +81,7 @@ export function mergePcDamageIntoBookkeepingDiff(
     resolvedRolls: ResolvedRoll[],
     options: PcDamageSyncOptions
 ): { diff: BookkeepingDiff; appliedSheetIds: string[] } {
-    if (options.difficulty === 'easy' || beatPlan.rolls.length === 0 || resolvedRolls.length === 0) {
+    if (beatPlan.rolls.length === 0 || resolvedRolls.length === 0) {
         return { diff, appliedSheetIds: [] };
     }
 
@@ -67,10 +93,10 @@ export function mergePcDamageIntoBookkeepingDiff(
     for (const resolved of resolvedRolls) {
         if (resolved.kind !== 'damage' || resolved.skipped || resolved.total <= 0) continue;
         const planned = plannedById.get(resolved.id);
-        if (!planned?.sheetId) continue;
+        if (!planned) continue;
         if (!damagePrereqAllows(plannedById, resolvedById, resolved.id)) continue;
 
-        const sheetKey = resolveSheetKey(sheets, planned.sheetId);
+        const sheetKey = resolvePcDamageTargetSheetKey(sheets, planned, plannedById);
         if (!sheetKey) continue;
         damageBySheet.set(sheetKey, (damageBySheet.get(sheetKey) ?? 0) + resolved.total);
     }

@@ -265,6 +265,7 @@ describe('buildDmSystemPrompt', () => {
         const prompt = buildBookkeepingSystem({ oocOnlyBeat: true });
         expect(prompt).toContain('OOC-ONLY BEAT');
         expect(prompt).toContain('customObjectivesAdd');
+        expect(prompt).toContain('mapUpdate.doorStates');
         expect(prompt).not.toContain('Never set objectiveUpdate on OOC-only beats');
     });
 

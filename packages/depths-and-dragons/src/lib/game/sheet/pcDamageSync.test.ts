@@ -58,7 +58,7 @@ describe('mergePcDamageIntoBookkeepingDiff', () => {
         { id: 'r1', label: 'Fall damage', kind: 'damage', modifier: 0, total: 7, expression: '2d6' }
     ];
 
-    it('skips on easy difficulty', () => {
+    it('applies hp delta on easy when damage targets a PC', () => {
         const game = gameWithHp(10);
         game.dnd.difficulty = 'easy';
         const { diff, appliedSheetIds } = mergePcDamageIntoBookkeepingDiff(
@@ -68,8 +68,60 @@ describe('mergePcDamageIntoBookkeepingDiff', () => {
             resolvedRolls,
             { difficulty: 'easy' }
         );
-        expect(appliedSheetIds).toEqual([]);
-        expect(diff.deltas).toEqual([]);
+        expect(appliedSheetIds).toEqual(['0']);
+        expect(diff.deltas[0]?.hp?.current).toBe(3);
+    });
+
+    it('infers PC target from enemy attack vsAc when damage omits sheetId', () => {
+        const game = gameWithHp(12);
+        game.dnd.sheets['0']!.ac = 16;
+        const enemyBeatPlan: PlayerBeatPlan = {
+            ...emptyBeatPlan(),
+            rolls: [
+                {
+                    id: 'r1',
+                    label: 'Zombie attack',
+                    kind: 'attack',
+                    modifier: 3,
+                    vsAc: 16
+                },
+                {
+                    id: 'r2',
+                    label: 'Zombie damage',
+                    kind: 'damage',
+                    expression: '1d4+1',
+                    onlyIfRollId: 'r1'
+                }
+            ]
+        };
+        const rolls: ResolvedRoll[] = [
+            {
+                id: 'r1',
+                label: 'Zombie attack',
+                kind: 'attack',
+                natural: 12,
+                modifier: 3,
+                total: 15,
+                hit: true
+            },
+            {
+                id: 'r2',
+                label: 'Zombie damage',
+                kind: 'damage',
+                modifier: 0,
+                total: 2,
+                expression: '1d4+1'
+            }
+        ];
+        const { diff, appliedSheetIds } = mergePcDamageIntoBookkeepingDiff(
+            { deltas: [], events: [] },
+            game,
+            enemyBeatPlan,
+            rolls,
+            { difficulty: 'medium' }
+        );
+        expect(appliedSheetIds).toEqual(['0']);
+        expect(diff.deltas[0]?.hp?.current).toBe(10);
     });
 
     it('applies hp delta from PC damage roll on medium', () => {

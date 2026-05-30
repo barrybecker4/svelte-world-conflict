@@ -82,6 +82,16 @@ export function isMovementNone(m: PlayerBeatPlanMovement): m is MovementNone {
     return 'status' in m && m.status === 'none';
 }
 
+/** True when beat plan movement has no steps, destination, or level transition. */
+export function isEffectivelyNoMovement(m: PlayerBeatPlanMovement): boolean {
+    if (isMovementNone(m)) return true;
+    if ('steps' in m && (m.steps?.length ?? 0) > 0) return false;
+    if (m.destinationRoomId?.trim()) return false;
+    const lt = m.levelTransition;
+    if (lt?.toRoomId?.trim() || lt?.toLevelId?.trim()) return false;
+    return true;
+}
+
 export function emptyBeatPlan(): PlayerBeatPlan {
     return { movement: { status: 'none' }, rolls: [] };
 }

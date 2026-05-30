@@ -52,7 +52,7 @@ Rules:
 ${movementRules}
 ${oocRules}
 - For PC attack rolls include sheetId, vsAc, and a damage roll with onlyIfRollId.
-- For enemy attacks use modifier, omit sheetId.
+- For enemy/NPC attacks: attack roll uses modifier + vsAc (target PC AC from PRESENT PCS), omit sheetId on the attack. The follow-up damage roll MUST set sheetId to the target PC's sheetId (or omit sheetId only when vsAc uniquely identifies one present PC).
 - partyLayout.split: only when players clearly divide (different locations or tasks). Omit when they act as one unit — one PC saying "fight the skeletons", "attack the boss", "fight the orcs until they are defeated", or "we charge in" means the whole party stays together; do NOT put each PC in their own group with the same action. Never split at combat start unless players explicitly go different ways. Every group needs sheetIds plus actionText for that group's distinct action.
 - Example — omit split: "fight the skeletons" or "together we kill the leader" -> no partyLayout field.
 - Example — use split: "Barry goes east while Withers goes west" -> split with two groups, each with sheetIds and distinct actionText.
