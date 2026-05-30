@@ -60,6 +60,23 @@ describe('stripLeakedPlayerTurnBlock', () => {
         expect(stripLeakedPlayerTurnBlock(narrative)).toBe('The party advances.');
     });
 
+    it('removes course of action blocks with suggested turns', () => {
+        const narrative =
+            "Zha'thik studies the Heartstone.\n\ncourse of action:\n" +
+            '[Bar (Human Fighter, slot 0) / action] ask Zha\'thik how to access the knowledge\n' +
+            '[Bar (Human Fighter, slot 0) / action] propose a plan to retrieve the sapling\n' +
+            '[Bar (Human Fighter, slot 0) / speech] how do i unlock the heartstones secret knowledge';
+        expect(stripLeakedPlayerTurnBlock(narrative)).toBe("Zha'thik studies the Heartstone.");
+    });
+
+    it('removes trailing suggested turn lines without a header', () => {
+        const narrative =
+            'The druid speaks of the curse.\n' +
+            '[Bar (Human Fighter, slot 0) / action] propose a plan to retrieve the sapling\n' +
+            '[Bar (Human Fighter, slot 0) / action] request more information about the curse';
+        expect(stripLeakedPlayerTurnBlock(narrative)).toBe('The druid speaks of the curse.');
+    });
+
     it('keeps narration after RELEVANT RULES block instead of truncating to rules text', () => {
         const userBatch: ChatMessage[] = [
             {

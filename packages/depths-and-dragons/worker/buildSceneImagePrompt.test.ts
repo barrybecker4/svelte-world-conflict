@@ -83,6 +83,12 @@ describe('buildSceneImagePrompt', () => {
         expect(prompt).toContain('Fighter');
     });
 
+    it('constrains solo scenes to exactly one player character', () => {
+        const prompt = buildSceneImagePrompt(minimalGame(), 'Torchlit tunnel entrance', [0]);
+        expect(prompt).toContain('Exactly one player character in the scene (Barry)');
+        expect(prompt).toContain('no other party members');
+    });
+
     it('injects matching registry entities only', () => {
         const prompt = buildSceneImagePrompt(
             minimalGame(),
@@ -110,7 +116,9 @@ describe('buildSceneImagePrompt', () => {
         expect(prompt).toContain('Barry');
         expect(prompt).toContain('Male Dwarf Fighter');
         expect(prompt).toContain('input_image_0');
-        expect(prompt).toContain('Place the subject from input_image_0 in the scene');
+        expect(prompt).toContain('Place only the subject from input_image_0 in the scene');
+        expect(prompt).toContain('no additional human adventurers');
+        expect(prompt).toContain('Exactly one player character in the scene (Barry)');
         expect(prompt).toContain('Scene composition only');
         expect(prompt).toContain('Combat on the bridge');
         // The dragonborn note is part of the standing reference-binding guidance.

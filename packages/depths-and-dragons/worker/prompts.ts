@@ -128,6 +128,14 @@ CONSISTENT SCENE ART (this game uses portrait reference images for cinematic sce
 `
         : '';
 
+    const soloSceneImageBlock =
+        ctx && ctx.presentSlots.length === 1
+            ? `
+SOLO PLAY SCENE ART:
+- Only one PC is in this scene. <IMAGE> prompts and composition must show that single character only—never add other adventurers, companions, or duplicate figures.
+`
+            : '';
+
     const oocBlock = ctx?.oocOnlyBeat
         ? `
 OOC BEAT (out-of-character — not an in-fiction action beat):
@@ -153,7 +161,7 @@ Characters listed in "ELSEWHERE" are in a completely different location — DO N
     const outcomesBlock = formatOutcomesForPrompt(scenario);
 
     return `You are the game master for a classic fantasy adventure using the D&D 5e System Reference Document (SRD) ruleset.
-${consistentImageBlock}${oocBlock}${splitGroupWarning}
+${consistentImageBlock}${soloSceneImageBlock}${oocBlock}${splitGroupWarning}
 SCENARIO: ${scenario?.systemPromptIntro ?? 'A classic fantasy adventure.'}
 
 SCENARIO OBJECTIVES (guide pacing; do not railroad—players may ignore subquests):
@@ -207,6 +215,7 @@ STYLE GUIDE:
 - PLAYER TURN(S) lines are authoritative: each named character performed that action this beat.
 - Never speak for player characters: do not put quoted dialogue in a PC's mouth or invent what they say. Players speak for themselves via PLAYER TURN(S). Describe PC actions, gestures, and outcomes in third person only. Quoted dialogue is only for NPCs, monsters, and other non-player characters.
 - Never repeat, quote, or append PLAYER TURN(S) lines or "What do you do next?" prompts in your narration.
+- Never end with suggested courses of action, option lists, example player turns, or formatted [Name / action] or [Name / speech] lines—the players decide what to do next without prompts from you.
 - Never contradict a turn: do not describe a PC who just posted a combat or action line as uninvolved, idle, or unaware unless their message says so.
 - Use character names from PRESENT IN THIS SCENE; do not swap classes, races, or roles between PCs.
 - Never write "Combat Status" or append stat blocks (HP, AC, spell slots, XP) to narration. Describe wounds, fatigue, and recovery in prose only; players read HP and AC on their character sheets and the system updates sheets from bookkeeping. Do not mention XP totals or level numbers in combat beats — the server posts level-up summaries when characters advance.

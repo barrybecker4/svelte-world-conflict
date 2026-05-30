@@ -38,6 +38,21 @@ function formatPcLine(sheet: CharacterSheet): string {
     return `${sheet.name}: ${genderPart}${sheet.race} ${sheet.class}`;
 }
 
+/** Flux often invents extra adventurers; lock the headcount to present PCs only. */
+function formatPartySizeConstraint(sheets: CharacterSheet[]): string | undefined {
+    if (sheets.length === 0) return undefined;
+    if (sheets.length === 1) {
+        const name = sheets[0]!.name;
+        return (
+            `Exactly one player character in the scene (${name}); no other party members, companions, duplicate figures, or unnamed adventurers`
+        );
+    }
+    const names = sheets.map((s) => s.name).join(', ');
+    return (
+        `Exactly ${sheets.length} player characters in the scene (${names}); do not add extra adventurers beyond those listed`
+    );
+}
+
 function pcAppearanceForScene(
     game: GameRecord,
     sheet: CharacterSheet
@@ -115,11 +130,12 @@ function buildReferencePrompt(
     presentSheets: CharacterSheet[]
 ): string {
     const refLines = references.map((r, i) => formatReferenceLine(r, i));
+    const partySize = formatPartySizeConstraint(presentSheets);
     const subjectPlacement =
         references.length > 1
             ? `Place the subjects from ${references.map((_, i) => `input_image_${i}`).join(' and ')} in the scene. `
             : references.length === 1
-              ? 'Place the subject from input_image_0 in the scene. '
+              ? 'Place only the subject from input_image_0 in the scene—no additional human adventurers. '
               : '';
     const namePlacement =
         presentSheets.length > 0
@@ -131,6 +147,7 @@ function buildReferencePrompt(
         REF_SCENE_STYLE,
         REF_BINDING_PREFIX,
         ...locationParts,
+        ...(partySize ? [partySize] : []),
         refLines.join('. ')
     ];
     const composition = `${subjectPlacement}${namePlacement}Scene composition only (poses lighting environment action—do not describe or change character outfits): ${scene}`;
@@ -161,10 +178,12 @@ export function buildSceneImagePrompt(
         return buildReferencePrompt(game, anchorSlot, references, dmPrompt, presentSheets);
     }
 
+    const partySize = formatPartySizeConstraint(presentSheets);
     const fixed: string[] = [
         SCENE_IMAGE_STYLE,
         APPEARANCE_CONSISTENCY,
-        ...locationContextParts(game, anchorSlot)
+        ...locationContextParts(game, anchorSlot),
+        ...(partySize ? [partySize] : [])
     ];
     const trimmable: string[] = [];
 
