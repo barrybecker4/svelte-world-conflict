@@ -1,4 +1,3 @@
-import { appendChatMessage } from '../chat/chatTail';
 import type { BookkeepingDiff, SheetDelta } from './bookkeeping';
 
 export interface FilterBookkeepingXpOptions {
@@ -26,17 +25,4 @@ export function filterBookkeepingXp(
     });
 
     return stripped > 0 ? { ...diff, deltas } : diff;
-}
-
-export function countStrippedXpDeltas(
-    before: BookkeepingDiff,
-    after: BookkeepingDiff
-): number {
-    const beforeCount = before.deltas.filter(
-        (d) => d.xpAdd !== undefined || d.xp !== undefined || d.level !== undefined
-    ).length;
-    const afterCount = after.deltas.filter(
-        (d) => d.xpAdd !== undefined || d.xp !== undefined || d.level !== undefined
-    ).length;
-    return Math.max(0, beforeCount - afterCount);
 }

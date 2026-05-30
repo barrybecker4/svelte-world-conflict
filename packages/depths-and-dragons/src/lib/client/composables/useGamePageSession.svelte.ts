@@ -25,7 +25,6 @@ import { pendingSceneImageForThread } from '$lib/game/sceneImageState';
 import { getSlotDisplayInfo } from '$lib/game/player/slotDisplay';
 import { activeThreadIdForSlot, MAIN_THREAD_ID } from '$lib/game/party/partyLayout';
 import { visibleChatForSlot } from '$lib/game/chat/chatVisibility';
-import { pcLeveledCastBlockedReason } from '$lib/game/bookkeeping/spellSlotBookkeeping';
 import {
     notifyPlayerPresence,
     registerPlayerTab,
@@ -506,13 +505,6 @@ export function useGamePageSession(getGameId: () => string) {
     ) {
         if (game?.status !== 'ACTIVE') return;
         castError = null;
-        if (ownSheet && kind !== 'ooc') {
-            const blocked = pcLeveledCastBlockedReason(ownSheet, text);
-            if (blocked) {
-                castError = blocked;
-                return;
-            }
-        }
         if (!sessionConnected) {
             await connectSession();
         }

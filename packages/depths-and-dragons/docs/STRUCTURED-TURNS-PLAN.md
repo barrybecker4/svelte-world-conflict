@@ -57,12 +57,13 @@ sequenceDiagram
 
 ### Phase 3 — Delete NL parsers
 
-Removed (among others): `inferMapUpdate.ts`, `deriveOnDemandRolls.ts`, `hpBookkeeping` / `sheetBookkeeping` repair, `applyImplicitParty.ts`, deprecated `filterBookkeeping*` helpers.
+Removed (among others): `inferMapUpdate.ts`, `deriveOnDemandRolls.ts`, `hpBookkeeping` / `sheetBookkeeping` repair, `applyImplicitParty.ts`, NL movement parsers (`inferTravelDirection`, level-transition text match), `partyRegroupIntent`, `playerCombatIntent`, spell-slot message regex guard.
 
 **Kept intentionally:**
 
-- `partyLayoutFromText.ts` — partition helpers for structured splits
-- `pcLeveledCastBlockedReason` — client/worker pre-send spell-slot guard
+- `partyLayoutFromText.ts` — partition helpers for structured splits (validates beat-plan JSON strings)
+- `filterBookkeepingXp.ts` — strips XP/level from bookkeeping JSON on normal beats (inside `enforceBookkeepingPolicy`)
+- Structured roll merges after policy: `combatDefeatSync`, `pcDamageSync`, `tpkPolicy`
 
 ### Phase 4 — Docs and observability
 
@@ -98,7 +99,7 @@ Filter worker logs by `gameId` and `phase`. Warnings usually mean the LLM output
 | `blueprint_movement_stripped` | warn | Bookkeeping tried map movement in blueprint mode after beat plan moved party |
 | `bookkeeping_done` | info | Includes `policyStripped` when any policy strip ran |
 | `bookkeeping_validation` | warn | Beat-plan vs diff mismatch (also WS warning to clients) |
-| `objective_reveal_deterministic` | info | Hidden objective revealed without bookkeeping field |
+| `beat_plan_validation` | warn | Beat-plan JSON incomplete after LLM retry (also `sessionWorkerWarning` to clients) |
 
 ---
 

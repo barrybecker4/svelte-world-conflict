@@ -90,8 +90,9 @@ Completed (2026-05-27). LLM `PlayerBeatPlan` + narrative + `BookkeepingDiff`; se
 
 ## Decision log
 
+- **2026-05-30** — **Structured turns migration completed:** removed NL fallbacks (level-transition text match, party regroup regex, combat intent regex, spell-slot message guard, dead compass movement code). Fail-closed: only beat-plan JSON + map UI `movementIntent`. Beat-plan validation retries once then broadcasts `sessionWorkerWarning` with codes.
 - **2026-05-29** — **AGENTS.md fail-fast cleanup:** removed movement NL fallback, spell-slot repair on load, sceneText level-transition repair, and freeform map sceneContext inference. Movement only via beat-plan JSON or client `movementIntent`; fix prompts/validation when LLM omits fields.
-- **2026-05-27** — **Structured turns shipped:** three LLM calls per beat (`PlayerBeatPlan` → narrative → `BookkeepingDiff`). Mechanics from validated JSON; removed NL repair/infer layers (`inferMapUpdate`, `deriveOnDemandRolls`, bookkeeping repair passes). `enforceBookkeepingPolicy` is the sole post-bookkeeping gate. `DND_SKIP_BEAT_PLAN=true` skips beat-plan LLM for emergencies only.
+- **2026-05-27** — **Structured turns shipped:** three LLM calls per beat (`PlayerBeatPlan` → narrative → `BookkeepingDiff`). Mechanics from validated JSON; removed NL repair/infer layers (`inferMapUpdate`, `deriveOnDemandRolls`, bookkeeping repair passes). `enforceBookkeepingPolicy` is the primary post-bookkeeping gate; structured roll merges (`combatDefeatSync`, `pcDamageSync`) run after policy. `DND_SKIP_BEAT_PLAN=true` skips beat-plan LLM for emergencies only.
 - **2026-05-27** — **Map UI movement metadata:** exploration compass / level-transition buttons attach `movementIntent` on chat messages so the server applies travel without parsing “go toward …” prose.
 - **2026-05-20** — Public brand **Depths & Dragons** (unofficial; not WotC). Package/workspace `depths-and-dragons`; Workers `depths-and-dragons` / `depths-and-dragons-session`; lobby id `depths-and-dragons`. In-app legal footer + `static/ATTRIBUTION.md`.
 - **2026-05-16** — Initial scaffold (was `dungeons-and-dragons`); types prefixed `Dnd`; KV binding `DND_KV`.

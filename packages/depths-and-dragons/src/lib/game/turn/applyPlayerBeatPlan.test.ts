@@ -126,23 +126,6 @@ describe('validateAndResolveMovement', () => {
         expect(resolution.status).toBe('none');
     });
 
-    it('applies level transition when beat plan omits movement but player typed destination level', () => {
-        const game = ravineGame();
-        game.dnd.explorationMap!.positions['0'] = 'old-road';
-        const { resolution, source } = validateAndResolveMovement(
-            game,
-            { movement: { status: 'none' }, rolls: [] },
-            [0],
-            [actionMessage('enter the town of oakhurst')]
-        );
-        expect(source).toBe('beatPlan');
-        expect(resolution.status).toBe('accepted');
-        if (resolution.status === 'accepted') {
-            expect(resolution.mapUpdate.levelTransition?.toLevelId).toBe('town_oakhurst');
-            expect(resolution.mapUpdate.levelTransition?.toRoomId).toBe('shrine');
-        }
-    });
-
     it('rejects invalid south step from ravine-stairs', () => {
         const game = ravineGame();
         const { resolution } = validateAndResolveMovement(
@@ -318,7 +301,7 @@ describe('validateAndResolveMovement', () => {
         expect(game.dnd.party!.groups).toHaveLength(1);
     });
 
-    it('regroups when a split player asks to help fight together', () => {
+    it('does not regroup from chat text without beat plan regroup flag', () => {
         const game = ravineGame();
         game.dnd.sheets['1'] = {
             ...game.dnd.sheets['0']!,
@@ -339,8 +322,8 @@ describe('validateAndResolveMovement', () => {
             { movement: { status: 'none' }, rolls: [] },
             batch
         );
-        expect(result.regrouped).toBe(true);
-        expect(game.dnd.party!.groups).toHaveLength(1);
+        expect(result.regrouped).toBe(false);
+        expect(game.dnd.party!.groups).toHaveLength(2);
     });
 
     it('regroups when beat plan sets regroup on a split party', () => {

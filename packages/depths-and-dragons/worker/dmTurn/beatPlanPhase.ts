@@ -18,7 +18,9 @@ import {
 } from '../playerBeatPlanPrompts';
 import {
     formatBeatPlanCorrectionBlock,
-    validateBeatPlan
+    formatBeatPlanWarningMessage,
+    validateBeatPlan,
+    type BeatPlanValidationWarning
 } from '../../src/lib/game/turn/beatPlanValidation';
 import { ensureCombatMechanicsInBeatPlan } from '../../src/lib/game/turn/ensureCombatMechanicsInBeatPlan';
 import { dndLog, dndWarn } from '../dndLog';
@@ -48,7 +50,7 @@ export async function runBeatPlanPhase(state: DmTurnState): Promise<BeatPlanPhas
 
     function finalizeBeatPlan(plan: PlayerBeatPlan): PlayerBeatPlan {
         if (oocOnlyBeat) return plan;
-        let next = mergeClientMovementIntoBeatPlan(plan, userBatch, game, anchorSlot);
+        let next = mergeClientMovementIntoBeatPlan(plan, userBatch);
         if (anchorSlot != null) {
             next = enrichBeatPlanWithInferredDoorStates(game, next, anchorSlot);
         }
@@ -63,22 +65,27 @@ export async function runBeatPlanPhase(state: DmTurnState): Promise<BeatPlanPhas
             plan,
             anchorSlot,
             difficulty,
-            presentSlots,
-            userBatch
+            presentSlots
         );
-        if (
-            result.injectedEnemyAttacks > 0 ||
-            result.strippedPcAttacks > 0 ||
-            result.strippedDefeatedEntities > 0
-        ) {
+        if (result.injectedEnemyAttacks > 0) {
             dndLog(gameId, 'combat_mechanics_ensured', {
                 injectedEnemyAttacks: result.injectedEnemyAttacks,
-                strippedPcAttacks: result.strippedPcAttacks,
-                strippedDefeatedEntities: result.strippedDefeatedEntities,
                 threadId
             });
         }
         return result.plan;
+    }
+
+    function broadcastBeatPlanWarnings(warnings: BeatPlanValidationWarning[]): void {
+        for (const w of warnings) {
+            dndWarn(gameId, 'beat_plan_validation', { code: w.code, threadId });
+            host.broadcastToThread(
+                gameId,
+                threadId,
+                { type: 'sessionWorkerWarning', message: formatBeatPlanWarningMessage(w) },
+                game
+            );
+        }
     }
 
     if (!oocOnlyBeat && host.env.DND_SKIP_BEAT_PLAN !== 'true') {
@@ -92,9 +99,12 @@ export async function runBeatPlanPhase(state: DmTurnState): Promise<BeatPlanPhas
                 schemaHint: PLAYER_BEAT_PLAN_SCHEMA_HINT,
                 parse: parsePlayerBeatPlan
             });
-            beatPlan = finalizeBeatPlan(parsed ?? emptyBeatPlan());
+            let rawPlan = parsed ?? emptyBeatPlan();
             if (anchorSlot != null) {
-                const warnings = validateBeatPlan(game, beatPlan, anchorSlot, { difficulty });
+                let warnings = validateBeatPlan(game, rawPlan, anchorSlot, {
+                    difficulty,
+                    userBatch
+                });
                 if (warnings.length > 0) {
                     dndWarn(gameId, 'beat_plan_validation', {
                         codes: warnings.map((w) => w.code),
@@ -106,9 +116,17 @@ export async function runBeatPlanPhase(state: DmTurnState): Promise<BeatPlanPhas
                         schemaHint: PLAYER_BEAT_PLAN_SCHEMA_HINT,
                         parse: parsePlayerBeatPlan
                     });
-                    if (corrected) beatPlan = finalizeBeatPlan(corrected);
+                    if (corrected) rawPlan = corrected;
+                    warnings = validateBeatPlan(game, rawPlan, anchorSlot, {
+                        difficulty,
+                        userBatch
+                    });
+                    if (warnings.length > 0) {
+                        broadcastBeatPlanWarnings(warnings);
+                    }
                 }
             }
+            beatPlan = finalizeBeatPlan(rawPlan);
         } catch (e) {
             const message = e instanceof Error ? e.message : 'Player beat plan failed';
             dndWarn(gameId, 'beat_plan_failed', {

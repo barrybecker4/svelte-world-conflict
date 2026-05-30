@@ -155,8 +155,7 @@ export function hasMapUpdateContent(update: MapUpdate | undefined): update is Ma
 export function applyMapUpdate(
     map: ExplorationMap,
     update: MapUpdate,
-    witnessingSlots: number[],
-    _sceneContext = ''
+    witnessingSlots: number[]
 ): void {
     if (!hasMapUpdateContent(update)) return;
 

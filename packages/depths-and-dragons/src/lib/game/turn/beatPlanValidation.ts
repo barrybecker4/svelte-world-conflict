@@ -1,5 +1,5 @@
 import type { GameDifficulty } from '../difficulty';
-import type { GameRecord } from '../types';
+import type { ChatMessage, GameRecord } from '../types';
 import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
 import { isMovementNone } from '../turn/playerBeatPlan';
 import { activeMonsterIdsForAnchorSlot } from '../sheet/combatDefeatSync';
@@ -10,8 +10,13 @@ import {
     requiredEnemyAttackPairs
 } from './combatBeatPlanUtils';
 import { inferDoorStatesForBeatPlanMovement } from '../turn/inferDoorStatesForBeatPlanMovement';
-import { listRoomExitsForSlot, type RoomExitView } from '../map/explorationMapFormat';
+import {
+    listRoomExitsForSlot,
+    type RoomExitView
+} from '../map/explorationMapFormat';
 import { normalizeBeatPlanDoorStates } from './applyDoorStatesFromBeatPlan';
+import { movementIntentFromBatch } from './clientMovementIntent';
+import { getGroupForSlot } from '../party/partyLayout';
 
 export interface BeatPlanValidationWarning {
     code: string;
@@ -20,6 +25,7 @@ export interface BeatPlanValidationWarning {
 
 export interface BeatPlanValidationOptions {
     difficulty?: GameDifficulty;
+    userBatch?: ChatMessage[];
 }
 
 function blockedClosedDoorExits(game: GameRecord, anchorSlot: number): RoomExitView[] {
@@ -39,6 +45,66 @@ function formatBlockedExitHints(game: GameRecord, anchorSlot: number): string {
                 `doorStates [{ "from": "${roomId}", "to": "${e.roomId}", "open": true }] (${e.direction ?? '?'})`
         )
         .join('\n');
+}
+
+function movementTargetRoomId(beatPlan: PlayerBeatPlan): string | undefined {
+    const movement = beatPlan.movement;
+    if (isMovementNone(movement)) return undefined;
+    if ('levelTransition' in movement && movement.levelTransition?.toRoomId) {
+        return movement.levelTransition.toRoomId;
+    }
+    if ('destinationRoomId' in movement && movement.destinationRoomId) {
+        return movement.destinationRoomId;
+    }
+    return undefined;
+}
+
+function validateMovementAndParty(
+    game: GameRecord,
+    beatPlan: PlayerBeatPlan,
+    anchorSlot: number,
+    userBatch?: ChatMessage[]
+): BeatPlanValidationWarning[] {
+    const warnings: BeatPlanValidationWarning[] = [];
+    const clientIntent = userBatch ? movementIntentFromBatch(userBatch) : undefined;
+    const movementNone = isMovementNone(beatPlan.movement);
+
+    if (clientIntent && movementNone) {
+        warnings.push({
+            code: 'movement_missing_with_client_intent',
+            message:
+                `CLIENT MAP MOVEMENT was attached but movement is { "status": "none" }. Copy the client intent JSON into movement exactly: ${JSON.stringify(clientIntent)}`
+        });
+    }
+
+    const map = game.dnd.explorationMap;
+    const party = game.dnd.party;
+    const targetRoom = movementTargetRoomId(beatPlan);
+    if (
+        party &&
+        party.groups.length > 1 &&
+        !beatPlan.partyLayout?.regroup &&
+        targetRoom &&
+        map
+    ) {
+        const anchorGroup = getGroupForSlot(party, anchorSlot);
+        if (anchorGroup) {
+            for (const group of party.groups) {
+                if (group.id === anchorGroup.id) continue;
+                const otherRoom = map.positions[String(group.memberSlots[0]!)]?.trim();
+                if (otherRoom && otherRoom === targetRoom) {
+                    warnings.push({
+                        code: 'party_regroup_missing',
+                        message:
+                            `Movement targets room "${targetRoom}" where another split group is located, but partyLayout.regroup is missing. Emit partyLayout: { "regroup": true } when reuniting the party.`
+                    });
+                    break;
+                }
+            }
+        }
+    }
+
+    return warnings;
 }
 
 function validateCombatRolls(
@@ -87,6 +153,19 @@ function validateCombatRolls(
         });
     }
 
+    const spellCastCount = beatPlan.spellCasts?.length ?? 0;
+    const spellCheckRolls = beatPlan.rolls.filter(
+        (r) => r.kind === 'check' && /spell|cast|magic/i.test(r.label)
+    );
+    if (spellCheckRolls.length > 0 && spellCastCount === 0) {
+        warnings.push({
+            code: 'spell_casts_missing',
+            message:
+                `This beat plans ${spellCheckRolls.length} spell-related check roll(s) but spellCasts is missing. ` +
+                `Emit spellCasts: [{ "sheetId": "...", "spellLevel": N }] for each leveled spell slot spent (omit cantrips).`
+        });
+    }
+
     return warnings;
 }
 
@@ -103,6 +182,7 @@ export function validateBeatPlan(
     const difficulty = options.difficulty ?? 'easy';
 
     warnings.push(...validateCombatRolls(game, beatPlan, anchorSlot, difficulty));
+    warnings.push(...validateMovementAndParty(game, beatPlan, anchorSlot, options.userBatch));
 
     if (normalizeBeatPlanDoorStates(game, beatPlan.doorStates).length > 0) {
         return warnings;
@@ -153,4 +233,8 @@ export function formatBeatPlanCorrectionBlock(warnings: BeatPlanValidationWarnin
         '\n\nCORRECTION REQUIRED (fix your JSON; output only valid JSON):\n' +
         warnings.map((w) => `- ${w.message}`).join('\n')
     );
+}
+
+export function formatBeatPlanWarningMessage(w: BeatPlanValidationWarning): string {
+    return `Beat plan: ${w.code} — ${w.message}`;
 }

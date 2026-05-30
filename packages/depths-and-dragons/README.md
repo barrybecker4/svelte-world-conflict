@@ -134,9 +134,9 @@ Each debounced player batch runs **three LLM calls** on the session worker (see 
 
 **Dice:** The beat-plan LLM lists rolls in `plan.rolls`; the server resolves them with `crypto.getRandomValues` (`resolveRollsFromPlan`) before narrative generation. Results are injected as **SERVER ROLLS** in the narrative prompt (not a separate player-visible roll log). **OOC-only** beats skip the beat-plan call and typically emit no rolls. Modifier accuracy uses class-based defaults until sheets track proficiency explicitly. Advantage/disadvantage, NPC-initiated rolls, and player `/roll` are not implemented yet.
 
-**Map travel:** Compass and level-transition buttons on the exploration map send structured `movementIntent` with the action message (no need to type directions). Free-form chat still works; the server may fall back to text parsing when no intent is attached.
+**Map travel:** Compass and level-transition buttons on the exploration map send structured `movementIntent` with the action message. Typed chat alone does not move the party — the beat-plan LLM must emit `movement` JSON, or the map UI must attach `movementIntent`. When movement is missing, clients receive a `sessionWorkerWarning`.
 
-Session logs (`LOG_LEVEL=INFO` locally): `beat_plan_done`, `rolls_resolved`, `movement_client_intent`, `movement_beat_plan_fallback`, `spell_slot_use_stripped`, `party_regroup_stripped`, `blueprint_movement_stripped`.
+Session logs (`LOG_LEVEL=INFO` locally): `beat_plan_done`, `beat_plan_validation`, `rolls_resolved`, `movement_client_intent`, `movement_beat_plan_missing`, `movement_client_intent_ignored`, `spell_slot_use_stripped`, `party_regroup_stripped`, `blueprint_movement_stripped`.
 
 ## Scene images
 
