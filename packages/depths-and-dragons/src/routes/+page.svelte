@@ -11,6 +11,7 @@
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { OpenGamesManager, type OpenGameDisplay } from '$lib/OpenGamesManager';
+    import { difficultyLabel } from '$lib/game/difficulty';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import JoinGameDialog from '$lib/components/lobby/JoinGameDialog.svelte';
     import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
@@ -267,6 +268,9 @@
         {#if g.scenarioTitle}
             <p class="scenario-line">{g.scenarioTitle}</p>
         {/if}
+        {#if g.difficulty}
+            <p class="difficulty-line">{difficultyLabel(g.difficulty)}</p>
+        {/if}
         {#if gamesManager}
             <OpenGameRow game={g} {gamesManager} maxPlayers={6} slotLabel={() => 'Adventurer'} />
         {/if}
@@ -351,5 +355,10 @@
         font-size: 0.95rem;
         font-weight: 600;
         color: #fde68a;
+    }
+    .difficulty-line {
+        margin: 0 0 0.35rem 0.15rem;
+        font-size: 0.8rem;
+        color: #a8a29e;
     }
 </style>

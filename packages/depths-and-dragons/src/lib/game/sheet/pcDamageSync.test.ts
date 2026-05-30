@@ -1,0 +1,163 @@
+import { describe, it, expect } from 'vitest';
+import { mergePcDamageIntoBookkeepingDiff } from './pcDamageSync';
+import type { GameRecord } from '../types';
+import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
+import type { ResolvedRoll } from '../dice/resolveRolls';
+import { emptyBeatPlan } from '../turn/playerBeatPlan';
+
+function gameWithHp(current: number): GameRecord {
+    return {
+        gameId: 'g1',
+        status: 'ACTIVE',
+        hostSlotIndex: 0,
+        maxPlayers: 1,
+        players: [{ slotIndex: 0, name: 'Hero', color: '#f00' }],
+        dnd: {
+            scenarioId: 'sunless-citadel',
+            difficulty: 'medium',
+            sheets: {
+                '0': {
+                    id: 'sheet-0',
+                    ownerSlot: 0,
+                    name: 'Hero',
+                    class: 'Fighter',
+                    race: 'Human',
+                    gender: 'Male',
+                    level: 1,
+                    hp: { current, max: 10 },
+                    ac: 16,
+                    abilities: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
+                    savingThrows: [],
+                    skills: [],
+                    inventory: [],
+                    spells: [],
+                    spellSlots: { byLevel: {} },
+                    languages: ['Common'],
+                    features: [],
+                    conditions: [],
+                    xp: 0,
+                    gold: 0,
+                    notes: ''
+                }
+            },
+            log: { compressedSummary: '', recentEvents: [] },
+            chatTail: []
+        },
+        createdAt: Date.now()
+    };
+}
+
+describe('mergePcDamageIntoBookkeepingDiff', () => {
+    const beatPlan: PlayerBeatPlan = {
+        ...emptyBeatPlan(),
+        rolls: [
+            { id: 'r1', label: 'Fall damage', kind: 'damage', sheetId: '0', expression: '2d6' }
+        ]
+    };
+    const resolvedRolls: ResolvedRoll[] = [
+        { id: 'r1', label: 'Fall damage', kind: 'damage', modifier: 0, total: 7, expression: '2d6' }
+    ];
+
+    it('skips on easy difficulty', () => {
+        const game = gameWithHp(10);
+        game.dnd.difficulty = 'easy';
+        const { diff, appliedSheetIds } = mergePcDamageIntoBookkeepingDiff(
+            { deltas: [], events: [] },
+            game,
+            beatPlan,
+            resolvedRolls,
+            { difficulty: 'easy' }
+        );
+        expect(appliedSheetIds).toEqual([]);
+        expect(diff.deltas).toEqual([]);
+    });
+
+    it('applies hp delta from PC damage roll on medium', () => {
+        const game = gameWithHp(10);
+        const { diff, appliedSheetIds } = mergePcDamageIntoBookkeepingDiff(
+            { deltas: [], events: [] },
+            game,
+            beatPlan,
+            resolvedRolls,
+            { difficulty: 'medium' }
+        );
+        expect(appliedSheetIds).toEqual(['0']);
+        expect(diff.deltas[0]?.hp?.current).toBe(3);
+    });
+
+    it('skips damage gated by successful save', () => {
+        const saveBeatPlan: PlayerBeatPlan = {
+            ...emptyBeatPlan(),
+            rolls: [
+                { id: 's1', label: 'Dex save', kind: 'save', sheetId: '0', ability: 'DEX', dc: 12 },
+                {
+                    id: 'd1',
+                    label: 'Trap damage',
+                    kind: 'damage',
+                    sheetId: '0',
+                    expression: '1d6',
+                    onlyIfRollId: 's1'
+                }
+            ]
+        };
+        const rolls: ResolvedRoll[] = [
+            {
+                id: 's1',
+                label: 'Dex save',
+                kind: 'save',
+                natural: 15,
+                modifier: 0,
+                total: 15,
+                success: true
+            },
+            { id: 'd1', label: 'Trap damage', kind: 'damage', modifier: 0, total: 4, expression: '1d6' }
+        ];
+        const game = gameWithHp(10);
+        const { appliedSheetIds } = mergePcDamageIntoBookkeepingDiff(
+            { deltas: [], events: [] },
+            game,
+            saveBeatPlan,
+            rolls,
+            { difficulty: 'hard' }
+        );
+        expect(appliedSheetIds).toEqual([]);
+    });
+
+    it('applies damage when save fails', () => {
+        const saveBeatPlan: PlayerBeatPlan = {
+            ...emptyBeatPlan(),
+            rolls: [
+                { id: 's1', label: 'Dex save', kind: 'save', sheetId: '0', ability: 'DEX', dc: 12 },
+                {
+                    id: 'd1',
+                    label: 'Trap damage',
+                    kind: 'damage',
+                    sheetId: '0',
+                    expression: '1d6',
+                    onlyIfRollId: 's1'
+                }
+            ]
+        };
+        const rolls: ResolvedRoll[] = [
+            {
+                id: 's1',
+                label: 'Dex save',
+                kind: 'save',
+                natural: 5,
+                modifier: 0,
+                total: 5,
+                success: false
+            },
+            { id: 'd1', label: 'Trap damage', kind: 'damage', modifier: 0, total: 4, expression: '1d6' }
+        ];
+        const game = gameWithHp(10);
+        const { diff } = mergePcDamageIntoBookkeepingDiff(
+            { deltas: [], events: [] },
+            game,
+            saveBeatPlan,
+            rolls,
+            { difficulty: 'medium' }
+        );
+        expect(diff.deltas[0]?.hp?.current).toBe(6);
+    });
+});

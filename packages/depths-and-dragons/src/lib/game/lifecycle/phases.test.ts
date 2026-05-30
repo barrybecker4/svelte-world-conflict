@@ -178,4 +178,11 @@ describe('createInitialDndState', () => {
         expect(state.pendingImagesByThread?.main?.url).toBe('/scenarios/sunless-citadel.webp');
         expect(state.pendingImagesByThread?.main?.status).toBe('ready');
     });
+
+    it('preserves difficulty from lobby options', () => {
+        const state = createInitialDndState('sunless-citadel', players, undefined, {
+            difficulty: 'hard'
+        });
+        expect(state.difficulty).toBe('hard');
+    });
 });

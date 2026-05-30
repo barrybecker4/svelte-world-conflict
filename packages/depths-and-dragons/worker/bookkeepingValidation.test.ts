@@ -127,4 +127,24 @@ describe('validateBookkeepingDiff', () => {
         };
         expect(validateBookkeepingDiff('Bari takes damage.', diff)).toEqual([]);
     });
+
+    it('warns when medium difficulty PC damage roll lacks hp delta', () => {
+        const diff: BookkeepingDiff = { deltas: [], events: [] };
+        const beatPlan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [
+                { id: 'd1', label: 'Fall', kind: 'damage', sheetId: '0', expression: '2d6' }
+            ]
+        };
+        const sheet = createStarterSheet(0, 'Bari', 'Fighter');
+        const warnings = validateBookkeepingDiff('', diff, {
+            beatPlan,
+            sheets: { '0': sheet },
+            difficulty: 'medium',
+            resolvedRolls: [
+                { id: 'd1', label: 'Fall', kind: 'damage', modifier: 0, total: 8, expression: '2d6' }
+            ]
+        });
+        expect(warnings.some((w) => w.code === 'pc_damage_roll_no_hp_delta')).toBe(true);
+    });
 });

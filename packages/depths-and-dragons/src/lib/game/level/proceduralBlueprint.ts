@@ -9,6 +9,7 @@ import type {
     RequiredRoom,
     ScenarioLevelConstraints
 } from '../types';
+import type { GameDifficulty } from '../difficulty';
 import {
     adjacenciesForLevel,
     landmarksForLevel,
@@ -32,13 +33,62 @@ const OPPOSITE_DIRECTION: Record<'n' | 's' | 'e' | 'w', 'n' | 's' | 'e' | 'w'> =
 };
 
 const DEFAULT_MONSTERS = [
-    { entityId: 'goblin', label: 'Goblin', count: 2 },
-    { entityId: 'kobold', label: 'Kobold', count: 3 },
-    { entityId: 'skeleton', label: 'Skeleton', count: 2 },
-    { entityId: 'zombie', label: 'Zombie', count: 2 },
-    { entityId: 'orc', label: 'Orc', count: 2 },
-    { entityId: 'wolf', label: 'Wolf', count: 2 }
+    { entityId: 'goblin', label: 'Goblin', count: 2, tier: 'weak' as const },
+    { entityId: 'kobold', label: 'Kobold', count: 3, tier: 'weak' as const },
+    { entityId: 'wolf', label: 'Wolf', count: 2, tier: 'weak' as const },
+    { entityId: 'skeleton', label: 'Skeleton', count: 2, tier: 'medium' as const },
+    { entityId: 'zombie', label: 'Zombie', count: 2, tier: 'medium' as const },
+    { entityId: 'orc', label: 'Orc', count: 2, tier: 'tough' as const }
 ];
+
+type MonsterTemplate = (typeof DEFAULT_MONSTERS)[number];
+
+const MONSTERS_BY_TIER: Record<'weak' | 'medium' | 'tough', MonsterTemplate[]> = {
+    weak: DEFAULT_MONSTERS.filter((m) => m.tier === 'weak'),
+    medium: DEFAULT_MONSTERS.filter((m) => m.tier === 'medium'),
+    tough: DEFAULT_MONSTERS.filter((m) => m.tier === 'tough')
+};
+
+export function scaleContentBudget(
+    budget: ContentBudget | undefined,
+    difficulty: GameDifficulty
+): ContentBudget | undefined {
+    if (!budget || difficulty === 'easy') return budget;
+    const scaled = { ...budget };
+    if (difficulty === 'medium') {
+        scaled.maxMonsters = (scaled.maxMonsters ?? 0) + 1;
+        scaled.minTraps = (scaled.minTraps ?? 0) + 1;
+    } else {
+        scaled.minMonsters = (scaled.minMonsters ?? 0) + 1;
+        scaled.maxMonsters = (scaled.maxMonsters ?? 0) + 2;
+        scaled.minTraps = (scaled.minTraps ?? 0) + 1;
+        scaled.maxTraps = (scaled.maxTraps ?? 0) + 1;
+    }
+    return scaled;
+}
+
+function pickMonsterTemplate(rng: () => number, difficulty: GameDifficulty): MonsterTemplate {
+    if (difficulty === 'easy') {
+        const pool = [...MONSTERS_BY_TIER.weak, ...MONSTERS_BY_TIER.medium];
+        return pool[pickInt(rng, 0, pool.length - 1)]!;
+    }
+    if (difficulty === 'medium') {
+        const roll = pickInt(rng, 0, 9);
+        if (roll <= 3) return MONSTERS_BY_TIER.weak[pickInt(rng, 0, MONSTERS_BY_TIER.weak.length - 1)]!;
+        if (roll <= 7) return MONSTERS_BY_TIER.medium[pickInt(rng, 0, MONSTERS_BY_TIER.medium.length - 1)]!;
+        return MONSTERS_BY_TIER.tough[pickInt(rng, 0, MONSTERS_BY_TIER.tough.length - 1)]!;
+    }
+    const roll = pickInt(rng, 0, 9);
+    if (roll <= 2) return MONSTERS_BY_TIER.medium[pickInt(rng, 0, MONSTERS_BY_TIER.medium.length - 1)]!;
+    return MONSTERS_BY_TIER.tough[pickInt(rng, 0, MONSTERS_BY_TIER.tough.length - 1)]!;
+}
+
+function monsterGroupCount(template: MonsterTemplate, rng: () => number, difficulty: GameDifficulty): number {
+    const base = template.count + pickInt(rng, -1, 1);
+    if (difficulty === 'medium') return Math.max(1, base + pickInt(rng, 0, 1));
+    if (difficulty === 'hard') return Math.max(1, base + pickInt(rng, 1, 2));
+    return Math.max(1, base);
+}
 
 const DEFAULT_TRAPS = [
     'Pit Trap',
@@ -153,7 +203,8 @@ function populateEntities(
     budget: ContentBudget | undefined,
     landmarks: ScenarioLevelConstraints['requiredLandmarks'],
     levelId: string,
-    rng: () => number
+    rng: () => number,
+    difficulty: GameDifficulty = 'easy'
 ): BlueprintEntity[] {
     const entities: BlueprintEntity[] = [];
     const shuffledRooms = shuffleWithRng(rooms.filter((r) => r.appearance !== 'outdoor'), rng);
@@ -185,13 +236,13 @@ function populateEntities(
     let roomIdx = 0;
     for (let i = 0; i < monsterCount; i++) {
         const room = shuffledRooms[roomIdx++ % shuffledRooms.length] ?? rooms[0]!;
-        const template = DEFAULT_MONSTERS[pickInt(rng, 0, DEFAULT_MONSTERS.length - 1)]!;
+        const template = pickMonsterTemplate(rng, difficulty);
         entities.push({
             id: `${room.id}-monster-${i}`,
             kind: 'monster',
             roomId: room.id,
             label: template.label,
-            count: template.count + pickInt(rng, -1, 1),
+            count: monsterGroupCount(template, rng, difficulty),
             entityId: template.entityId
         });
     }
@@ -236,7 +287,7 @@ export function generateProceduralBlueprint(
     levelId: string,
     gameId: string,
     now = Date.now(),
-    options?: { scenarioId?: string; variantId?: string }
+    options?: { scenarioId?: string; variantId?: string; difficulty?: GameDifficulty }
 ): LevelBlueprint {
     const levelDef = levelDefinitionFor(constraints, levelId);
     const seed =
@@ -253,9 +304,10 @@ export function generateProceduralBlueprint(
         levelDef.kind
     );
     const connections = buildConnections(constraints.requiredAdjacencies, levelId);
-    const budget = constraints.contentBudgets?.[levelId];
+    const difficulty = options?.difficulty ?? 'easy';
+    const budget = scaleContentBudget(constraints.contentBudgets?.[levelId], difficulty);
     const landmarks = landmarksForLevel(constraints, levelId);
-    const entities = populateEntities(rooms, budget, landmarks, levelId, rng);
+    const entities = populateEntities(rooms, budget, landmarks, levelId, rng, difficulty);
 
     return {
         levelId,

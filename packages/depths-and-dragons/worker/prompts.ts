@@ -30,6 +30,12 @@ import {
     formatObjectivesForPrompt,
     formatOutcomesForPrompt
 } from '../src/lib/game/scenario/objectiveProgress';
+import { resolveDifficulty } from '../src/lib/game/difficulty';
+import {
+    formatDifficultyBookkeepingBlock,
+    formatDifficultyBookkeepingSchemaHint,
+    formatDifficultyNarrativeBlock
+} from './difficultyPrompts';
 
 export interface DmPromptContext {
     threadId: string;
@@ -159,10 +165,12 @@ Characters listed in "ELSEWHERE" are in a completely different location — DO N
 
     const objectivesBlock = formatObjectivesForPrompt(scenario, game.dnd.objectiveProgress);
     const outcomesBlock = formatOutcomesForPrompt(scenario);
+    const difficultyBlock = formatDifficultyNarrativeBlock(resolveDifficulty(game.dnd));
 
     return `You are the game master for a classic fantasy adventure using the D&D 5e System Reference Document (SRD) ruleset.
 ${consistentImageBlock}${soloSceneImageBlock}${oocBlock}${splitGroupWarning}
 SCENARIO: ${scenario?.systemPromptIntro ?? 'A classic fantasy adventure.'}
+${difficultyBlock}
 
 SCENARIO OBJECTIVES (guide pacing; do not railroad—players may ignore subquests):
 ${objectivesBlock}
@@ -279,9 +287,12 @@ export interface BookkeepingPromptContext {
     oocOnlyBeat?: boolean;
     /** True when the scenario uses pre-generated level blueprints */
     blueprintMode?: boolean;
+    difficulty?: import('../src/lib/game/difficulty').GameDifficulty;
 }
 
 export function buildBookkeepingSystem(ctx?: BookkeepingPromptContext): string {
+    const difficulty = ctx?.difficulty ?? 'easy';
+    const difficultyRules = formatDifficultyBookkeepingBlock(difficulty);
     const objectiveRules = ctx?.oocOnlyBeat
         ? `- OOC-ONLY BEAT: When player turns are all [ / ooc] and the player asks to add, reveal, show, or track objectives, set objectiveUpdate.objectiveReveal and/or objectiveUpdate.objectiveRevealIds for matching hidden ids from SCENARIO OBJECTIVES, and/or objectiveUpdate.customObjectivesAdd for new objectives described in the ask (id: kebab-case slug, title, description). When a player asks to update/sync the character sheet or level up and the narrative confirms level, XP, or HP changes, REQUIRED: emit matching deltas (level, xp/xpAdd, hp.max and hp.current) for that sheetId—do not rely on prose alone. When a player asks about missing XP or confirms monsters were killed in a prior scene and the narrative agrees, REQUIRED: emit mapUpdate.entityStates with state "defeated" for every matching monster id from BLUEPRINT ENTITIES that is not already [defeated] (omit other mapUpdate fields)—the server auto-awards XP from those entityStates. Do NOT emit visualEntities or travel/discovery mapUpdate on OOC-only beats.`
         : `- objectiveUpdate REQUIRED when the narrative first introduces a quest hook to the party (NPC briefing, discovered clue, obvious goal): set objectiveReveal to one objective id (max one id per turn; use ids from SCENARIO OBJECTIVES in the user prompt). Set primaryComplete only when the narrative unambiguously satisfies the PRIMARY objective. Set subquestComplete to one subquest id when that subquest is clearly completed (max one id per turn). Set scenarioFailed true and failureConditionId when a listed failure condition is clearly met (e.g. total party defeat, permanent abandonment). Never set objectiveUpdate on OOC-only beats.`;
@@ -305,8 +316,19 @@ Rules:
 - When a player OOC turn asks to level up or update the character sheet and the narrative confirms advancement, REQUIRED on OOC-only beats: emit matching deltas (level, xp/xpAdd, hp.max and hp.current) for feature choices or manual corrections — normal play awards XP and levels on the server automatically.
 - visualEntities: when a new named creature or NPC appears with physical detail, add { "id": "stable-slug", "label": "Display Name", "appearance": "1-3 sentences, visual only" }. Reuse the same id for the same type across turns (e.g. all goblin scouts share "goblin-scout" unless individuals are distinguished). Do not re-send entries already in CURRENT VISUAL REGISTRY unless their look clearly changed (injury, disguise, polymorph)—then send the same id with updated appearance.
 ${mapRules}
-${objectiveRules}`;
+${objectiveRules}${difficultyRules}`;
 }
+
+export function buildBookkeepingSchemaHint(ctx?: BookkeepingPromptContext): string {
+    const difficultyHint = formatDifficultyBookkeepingSchemaHint(ctx?.difficulty ?? 'easy');
+    return BOOKKEEPING_SCHEMA_HINT_BASE + difficultyHint;
+}
+
+const BOOKKEEPING_SCHEMA_HINT_BASE = `Schema: { "deltas": [...], "events": [...], "visualEntities"?: [...], "mapUpdate"?: { "discover"?: [...], "reveal"?: [{ "roomId": string, "slot"?: string }], "move"?: [{ "slot": string, "locationId": string }], "doorStates"?: [...], "present"?: [...], "clearPresent"?: [entityId], "landmarks"?: [...], "entityStates"?: [{ "entityId": string, "state": "hidden"|"discovered"|"active"|"defeated"|"looted"|"disarmed"|"solved"|"opened" }], "levelTransition"?: { "fromRoomId": string, "toLevelId"?: string, "toRoomId"?: string } }, "compressNow"?: boolean, "partyRegroup"?: boolean, "objectiveUpdate"?: {...} }
+Rules: REQUIRED when prose confirms a door or blocked passage change from AUTHORITATIVE PLAYER BEAT PLAN doorStates: emit matching mapUpdate.doorStates (from/to room ids, open boolean). If beat plan already lists doorStates, repeat them here. Match AUTHORITATIVE PLAYER BEAT PLAN spellCasts with spellSlotUse. Use specific inventory item ids/names when looting, buying, consuming, or losing gear. REQUIRED: when prose describes PC damage or healing -> hp delta for that sheetId (infer from wounds even without HP numbers in text). Do NOT emit xpAdd, xp, or level on normal beats — the server awards XP and levels automatically from entityStates and objectives. REQUIRED: when prose describes monsters killed, slain, or defeated -> mapUpdate.entityStates with state "defeated" using ids from BLUEPRINT ENTITIES (check each entity's current [state] in that list). REQUIRED: when a PC pays, is charged, spends coin, receives payment, or loots money -> goldAdd and/or silverAdd on that sheetId (negative for spending; use CURRENT SHEETS currency to get the right sign). Prefer goldAdd/silverAdd; use gold/silver only to set a corrected total. On long rest set longRest: true. Do not put HP, slot counts, XP, or remaining gold in event text unless reflected in deltas. Only include deltas that actually changed. visualEntities: add new creatures/NPCs with visual detail; reuse ids from CURRENT VISUAL REGISTRY; only update appearance when look clearly changed. mapUpdate: in blueprint mode omit move/reveal/discover/levelTransition; use entityStates and doorStates for state changes; in freeform mode use discover/move only when the beat plan did not already move the party. objectiveUpdate: use scenario ids only for objectiveReveal and objectiveRevealIds. On OOC-only beats omit mapUpdate except entityStates when correcting missed monster defeats per OOC rules (emit defeated for monsters not yet [defeated] in BLUEPRINT ENTITIES).`;
+
+/** @deprecated Use buildBookkeepingSchemaHint(ctx) for difficulty-aware hints. */
+export const BOOKKEEPING_SCHEMA_HINT = BOOKKEEPING_SCHEMA_HINT_BASE;
 
 function formatSheetSnapshot(game: GameRecord): string {
     const lines: string[] = [];
@@ -367,6 +389,3 @@ export function buildBookkeepingUserFromBatch(
     const playerTurns = formatPlayerTurnsForBookkeeping(userBatch, game.dnd.sheets);
     return buildBookkeepingUser(narrative, playerTurns, game, beatPlan);
 }
-
-export const BOOKKEEPING_SCHEMA_HINT = `Schema: { "deltas": [...], "events": [...], "visualEntities"?: [...], "mapUpdate"?: { "discover"?: [...], "reveal"?: [{ "roomId": string, "slot"?: string }], "move"?: [{ "slot": string, "locationId": string }], "doorStates"?: [...], "present"?: [...], "clearPresent"?: [entityId], "landmarks"?: [...], "entityStates"?: [{ "entityId": string, "state": "hidden"|"discovered"|"active"|"defeated"|"looted"|"disarmed"|"solved"|"opened" }], "levelTransition"?: { "fromRoomId": string, "toLevelId"?: string, "toRoomId"?: string } }, "compressNow"?: boolean, "partyRegroup"?: boolean, "objectiveUpdate"?: {...} }
-Rules: REQUIRED when prose confirms a door or blocked passage change from AUTHORITATIVE PLAYER BEAT PLAN doorStates: emit matching mapUpdate.doorStates (from/to room ids, open boolean). If beat plan already lists doorStates, repeat them here. Match AUTHORITATIVE PLAYER BEAT PLAN spellCasts with spellSlotUse. Use specific inventory item ids/names when looting, buying, consuming, or losing gear. REQUIRED: when prose describes PC damage or healing -> hp delta for that sheetId (infer from wounds even without HP numbers in text). Do NOT emit xpAdd, xp, or level on normal beats — the server awards XP and levels automatically from entityStates and objectives. REQUIRED: when prose describes monsters killed, slain, or defeated -> mapUpdate.entityStates with state "defeated" using ids from BLUEPRINT ENTITIES (check each entity's current [state] in that list). REQUIRED: when a PC pays, is charged, spends coin, receives payment, or loots money -> goldAdd and/or silverAdd on that sheetId (negative for spending; use CURRENT SHEETS currency to get the right sign). Prefer goldAdd/silverAdd; use gold/silver only to set a corrected total. On long rest set longRest: true. Do not put HP, slot counts, XP, or remaining gold in event text unless reflected in deltas. Only include deltas that actually changed. visualEntities: add new creatures/NPCs with visual detail; reuse ids from CURRENT VISUAL REGISTRY; only update appearance when look clearly changed. mapUpdate: in blueprint mode omit move/reveal/discover/levelTransition; use entityStates and doorStates for state changes; in freeform mode use discover/move only when the beat plan did not already move the party. objectiveUpdate: use scenario ids only for objectiveReveal and objectiveRevealIds. On OOC-only beats omit mapUpdate except entityStates when correcting missed monster defeats per OOC rules (emit defeated for monsters not yet [defeated] in BLUEPRINT ENTITIES).`;

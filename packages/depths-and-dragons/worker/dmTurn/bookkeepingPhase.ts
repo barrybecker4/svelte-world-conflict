@@ -17,10 +17,13 @@ import {
 import { formatPlayerTurnsForBookkeeping } from '../formatChatForLlm';
 import {
     buildBookkeepingSystem,
-    BOOKKEEPING_SCHEMA_HINT,
+    buildBookkeepingSchemaHint,
     buildBookkeepingUserFromBatch
 } from '../prompts';
 import { validateBookkeepingDiff } from '../bookkeepingValidation';
+import { resolveDifficulty } from '../../src/lib/game/difficulty';
+import { mergePcDamageIntoBookkeepingDiff } from '../../src/lib/game/sheet/pcDamageSync';
+import { mergeTpkObjectiveIfNeeded } from '../../src/lib/game/scenario/tpkPolicy';
 import { movementIntentFromBatch } from '../../src/lib/game/turn/clientMovementIntent';
 import { prepareBlueprintLevelTransitions } from '../blueprintLevelLifecycle';
 import { compressThreadLog } from '../compressThreadLog';
@@ -50,13 +53,15 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
     dndLog(gameId, 'bookkeeping_start', { threadId });
     const bookkeepingStarted = Date.now();
     try {
+        const difficulty = resolveDifficulty(game.dnd);
         const diff = await provider.generateStructured({
             system: buildBookkeepingSystem({
                 oocOnlyBeat,
-                blueprintMode: isBlueprintMode(game)
+                blueprintMode: isBlueprintMode(game),
+                difficulty
             }),
             user: buildBookkeepingUserFromBatch(narrative, userBatch, game, beatPlan),
-            schemaHint: BOOKKEEPING_SCHEMA_HINT,
+            schemaHint: buildBookkeepingSchemaHint({ difficulty }),
             parse: parseBookkeepingDiff
         });
         const playerTurns = playerTurnsForObjectives;
@@ -108,12 +113,29 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
                 threadId
             });
         }
+        const pcDamageMerge = mergePcDamageIntoBookkeepingDiff(
+            appliedDiff,
+            game,
+            beatPlan,
+            resolvedRolls,
+            { difficulty }
+        );
+        appliedDiff = pcDamageMerge.diff;
+        if (pcDamageMerge.appliedSheetIds.length > 0) {
+            dndLog(gameId, 'pc_damage_sync', {
+                sheetIds: pcDamageMerge.appliedSheetIds,
+                threadId
+            });
+        }
+        appliedDiff = mergeTpkObjectiveIfNeeded(appliedDiff, game, scenario, { difficulty });
         const validationWarnings = validateBookkeepingDiff(narrative, appliedDiff, {
             sheets: game.dnd.sheets,
             beatPlan,
             clientMovementIntent: movementIntentFromBatch(userBatch),
             regroupAlreadyApplied: partyResult.regrouped,
-            partyGroupCount: game.dnd.party?.groups.length ?? 1
+            partyGroupCount: game.dnd.party?.groups.length ?? 1,
+            difficulty,
+            resolvedRolls
         });
         const validatedLevelTransition =
             validatedMovement.status === 'accepted'

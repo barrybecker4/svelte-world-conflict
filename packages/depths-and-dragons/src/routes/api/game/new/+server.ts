@@ -13,6 +13,7 @@ import { validatePlayerSetup } from '$lib/server/validatePlayerSetup';
 import { assignSlotClaim } from '$lib/game/player/slotClaims';
 import type { PlayerSetup } from '$lib/game/types';
 import { sceneImageSizeFromLargeFlag } from '$lib/game/sceneImageConfig';
+import { DEFAULT_GAME_DIFFICULTY, parseGameDifficulty } from '$lib/game/difficulty';
 import { requireVerifiedHost } from '$lib/server/hostAuth';
 
 function clamp(n: number, lo: number, hi: number): number {
@@ -34,6 +35,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             claimId?: string;
             consistentSceneImages?: boolean;
             largeSceneImages?: boolean;
+            difficulty?: string;
         };
         const playerName = (body.playerName ?? '').trim();
         if (!playerName) return json({ error: 'Player name is required' }, { status: 400 });
@@ -54,6 +56,9 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             return json({ error: `Unknown scenario: ${scenarioId}` }, { status: 400 });
         }
 
+        const difficulty =
+            parseGameDifficulty(body.difficulty) ?? DEFAULT_GAME_DIFFICULTY;
+
         const gameId = generateGameId();
         const game = createNewGameRecord(
             gameId,
@@ -63,7 +68,8 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             scenarioId,
             {
                 consistentSceneImages: body.consistentSceneImages === true,
-                sceneImageSize: sceneImageSizeFromLargeFlag(body.largeSceneImages === true)
+                sceneImageSize: sceneImageSizeFromLargeFlag(body.largeSceneImages === true),
+                difficulty
             }
         );
         game.hostUserId = hostAuth.user.id;

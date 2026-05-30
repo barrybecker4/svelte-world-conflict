@@ -309,6 +309,7 @@ export class GameStorage {
             playerCount: game.players.filter((p) => p.name).length,
             maxPlayers: game.maxPlayers,
             scenarioTitle: scenario?.title,
+            difficulty: game.dnd.difficulty,
             players: game.players
         };
         const idx = current.games.findIndex((g) => g.gameId === game.gameId);

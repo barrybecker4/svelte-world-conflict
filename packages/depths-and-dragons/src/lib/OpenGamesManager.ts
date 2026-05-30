@@ -3,7 +3,8 @@ import { getSlotInfoFromGame, type BaseSlotInfo } from 'shared-ui';
 import { GameApiClient } from '$lib/GameApiClient';
 import { createClientStorage } from 'multiplayer-framework/shared';
 import { goto } from '$app/navigation';
-import type { PlayerSetup } from '$lib/game/types';
+import type { PlayerSetup, GameDifficulty } from '$lib/game/types';
+import { difficultyLabel } from '$lib/game/difficulty';
 
 export interface OpenGameDisplay {
     gameId: string;
@@ -12,6 +13,7 @@ export interface OpenGameDisplay {
     maxPlayers: number;
     createdAt: number;
     scenarioTitle?: string;
+    difficulty?: GameDifficulty;
     players?: Array<{ slotIndex: number; name: string }>;
 }
 
@@ -44,6 +46,7 @@ export class OpenGamesManager {
                     maxPlayers: Number(g.maxPlayers ?? 4),
                     createdAt: Number(g.createdAt ?? 0),
                     scenarioTitle: g.scenarioTitle as string | undefined,
+                    difficulty: g.difficulty as GameDifficulty | undefined,
                     players: (g.players as { name?: string; slotIndex?: number }[])?.map((p, i) => ({
                         slotIndex: p.slotIndex ?? i,
                         name: p.name ?? ''
