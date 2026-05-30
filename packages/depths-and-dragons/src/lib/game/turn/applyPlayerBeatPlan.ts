@@ -98,9 +98,9 @@ function buildSplitFollowUpTurns(
             authorSlot: g.memberSlots[0]!,
             kind: 'action',
             text: actionText,
-            threadId: g.threadId
+            threadId: g.threadId,
+            internal: true
         };
-        appendChatMessage(game.dnd, synthetic);
         followUpTurns.push({ threadId: g.threadId, messages: [synthetic] });
 
         for (const m of userBatch) {

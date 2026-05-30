@@ -117,6 +117,46 @@ function stripCharacterNamesFromAction(text: string, nameSlots: NameSlot[]): str
     return normalizeSplitActionText(stripped);
 }
 
+const COMBAT_ACTION_VERBS = new Set([
+    'fight',
+    'attack',
+    'charge',
+    'kill',
+    'defeat',
+    'battle',
+    'strike',
+    'engage',
+    'slay'
+]);
+
+/** True when two split action texts describe the same cooperative task (combat paraphrases, elaborations). */
+export function splitActionCoresEquivalent(a: string, b: string): boolean {
+    if (a === b) return true;
+    if (!a || !b) return false;
+    if (a.includes(b) || b.includes(a)) return true;
+
+    const tokensA = a.split(' ').filter((w) => w.length > 2);
+    const tokensB = b.split(' ').filter((w) => w.length > 2);
+    const setB = new Set(tokensB);
+    const shared = tokensA.filter((t) => setB.has(t));
+    const hasCombatA = tokensA.some((t) => COMBAT_ACTION_VERBS.has(t));
+    const hasCombatB = tokensB.some((t) => COMBAT_ACTION_VERBS.has(t));
+    if (hasCombatA && hasCombatB) {
+        const sharedTargets = shared.filter((t) => !COMBAT_ACTION_VERBS.has(t));
+        if (sharedTargets.length >= 1) return true;
+    }
+    return false;
+}
+
+function allSplitActionCoresEquivalent(cores: string[]): boolean {
+    for (let i = 0; i < cores.length; i++) {
+        for (let j = i + 1; j < cores.length; j++) {
+            if (!splitActionCoresEquivalent(cores[i]!, cores[j]!)) return false;
+        }
+    }
+    return true;
+}
+
 /**
  * True when beat-plan split groups describe different tasks/locations, not the same
  * cooperative action copied per PC (e.g. everyone "fight the skeletons").
@@ -130,8 +170,7 @@ export function splitPlanHasDistinctGroupTasks(
         .map((g) => stripCharacterNamesFromAction(g.actionText?.trim() ?? '', nameSlots))
         .filter((t) => t.length > 0);
     if (cores.length < 2) return false;
-    const unique = new Set(cores);
-    return unique.size >= 2;
+    return !allSplitActionCoresEquivalent(cores);
 }
 
 export function partitionDiffersFromGroup(
