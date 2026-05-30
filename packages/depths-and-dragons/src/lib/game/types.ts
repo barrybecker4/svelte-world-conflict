@@ -99,6 +99,8 @@ export interface ChatMessage {
     /** Narrative LLM id for DM system messages (shown in the log). */
     model?: string;
     streaming?: boolean;
+    /** Split-party routing only — drives a DM turn, never shown in the chat log. */
+    internal?: boolean;
 }
 
 export interface PartyGroup {

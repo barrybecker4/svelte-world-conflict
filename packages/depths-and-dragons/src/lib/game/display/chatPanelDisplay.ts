@@ -61,6 +61,8 @@ export function displayMessageText(message: ChatMessage): string {
  */
 export function visibleChatMessages(messages: ChatMessage[]): ChatMessage[] {
     return messages.filter(
-        (m) => m.authorSlot !== 'DM' || displayMessageText(m).trim().length > 0
+        (m) =>
+            !m.internal &&
+            (m.authorSlot !== 'DM' || displayMessageText(m).trim().length > 0)
     );
 }

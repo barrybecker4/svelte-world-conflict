@@ -198,6 +198,73 @@ describe('validateAndResolveMovement', () => {
         expect(game.dnd.party!.groups).toHaveLength(1);
     });
 
+    it('ignores beat plan split when groups paraphrase the same combat action', () => {
+        const game = ravineGame();
+        game.dnd.sheets['1'] = {
+            ...game.dnd.sheets['0']!,
+            id: 'sheet-1',
+            ownerSlot: 1,
+            name: 'Withers'
+        };
+        game.dnd.party = createUnifiedPartyLayout([0, 1]);
+        const batch = [actionMessage('Fight the orcs until they are defeated.')];
+        const result = applyPartyLayoutFromPlan(
+            game,
+            {
+                movement: { status: 'none' },
+                rolls: [],
+                partyLayout: {
+                    split: {
+                        groups: [
+                            {
+                                sheetIds: ['0'],
+                                actionText: 'Fight the orcs until they are defeated'
+                            },
+                            { sheetIds: ['1'], actionText: 'Fight the orcs' }
+                        ]
+                    }
+                }
+            },
+            batch
+        );
+        expect(result.changed).toBe(false);
+        expect(game.dnd.party!.groups).toHaveLength(1);
+    });
+
+    it('does not append synthetic split routing messages to chatTail', () => {
+        const game = ravineGame();
+        game.dnd.sheets['1'] = {
+            ...game.dnd.sheets['0']!,
+            id: 'sheet-1',
+            ownerSlot: 1,
+            name: 'Withers'
+        };
+        game.dnd.party = createUnifiedPartyLayout([0, 1]);
+        const batch = [actionMessage('Bar goes east while Withers goes west')];
+        const before = game.dnd.chatTail.length;
+        const result = applyPartyLayoutFromPlan(
+            game,
+            {
+                movement: { status: 'none' },
+                rolls: [],
+                partyLayout: {
+                    split: {
+                        groups: [
+                            { sheetIds: ['0'], actionText: 'Bar goes east' },
+                            { sheetIds: ['1'], actionText: 'Withers goes west' }
+                        ]
+                    }
+                }
+            },
+            batch
+        );
+        expect(result.changed).toBe(true);
+        expect(result.followUpTurns).toHaveLength(2);
+        expect(result.followUpTurns.every((t) => t.messages.every((m) => m.internal))).toBe(true);
+        expect(game.dnd.chatTail.length).toBe(before + 2);
+        expect(game.dnd.chatTail.some((m) => m.kind === 'action' && !m.internal)).toBe(false);
+    });
+
     it('ignores beat plan split when a group lacks actionText', () => {
         const game = ravineGame();
         game.dnd.sheets['0']!.name = 'Bari';

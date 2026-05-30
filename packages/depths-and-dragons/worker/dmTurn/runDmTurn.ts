@@ -56,7 +56,7 @@ export async function executeDmTurn(
 
     for (const m of userBatch) {
         if (!m.threadId) m.threadId = threadId;
-        if (!game.dnd.chatTail.some((c) => c.id === m.id)) {
+        if (!m.internal && !game.dnd.chatTail.some((c) => c.id === m.id)) {
             appendChatMessage(game.dnd, m);
         }
     }

@@ -49,6 +49,34 @@ describe('partyLayoutFromText partition helpers', () => {
         expect(splitPlanHasDistinctGroupTasks(split, sheets)).toBe(false);
     });
 
+    it('splitPlanHasDistinctGroupTasks rejects elaborated vs short combat paraphrase', () => {
+        const sheets: Record<string, CharacterSheet> = {
+            '0': { ownerSlot: 0, name: 'Bar' } as CharacterSheet,
+            '1': { ownerSlot: 1, name: 'Withers' } as CharacterSheet
+        };
+        const split = {
+            groups: [
+                { sheetIds: ['0'], actionText: 'Fight the orcs until they are defeated' },
+                { sheetIds: ['1'], actionText: 'Fight the orcs' }
+            ]
+        };
+        expect(splitPlanHasDistinctGroupTasks(split, sheets)).toBe(false);
+    });
+
+    it('splitPlanHasDistinctGroupTasks rejects attack vs fight same target', () => {
+        const sheets: Record<string, CharacterSheet> = {
+            '0': { ownerSlot: 0, name: 'Bar' } as CharacterSheet,
+            '1': { ownerSlot: 1, name: 'Withers' } as CharacterSheet
+        };
+        const split = {
+            groups: [
+                { sheetIds: ['0'], actionText: 'attack the orcs' },
+                { sheetIds: ['1'], actionText: 'fight the orcs' }
+            ]
+        };
+        expect(splitPlanHasDistinctGroupTasks(split, sheets)).toBe(false);
+    });
+
     it('splitPlanHasDistinctGroupTasks accepts divergent directions', () => {
         const sheets: Record<string, CharacterSheet> = {
             '0': { ownerSlot: 0, name: 'Bar' } as CharacterSheet,
