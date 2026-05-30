@@ -8,7 +8,6 @@ import {
     formatMapCreatureTokensForPrompt,
     formatExitsForPrompt,
     listRoomExitsForRoom,
-    matchLevelTransitionFromPlayerText,
     type RoomExitView
 } from './explorationMapFormat';
 import { ensureLevelGenerated, projectActiveBlueprintMap } from '../level/levelState';
@@ -256,30 +255,5 @@ describe('formatMapCreatureTokensForPrompt', () => {
         const hallOnly = formatMapCreatureTokensAtRoom(map, 'hall');
         expect(hallOnly).toContain('Zombie');
         expect(hallOnly).not.toContain('Goblin');
-    });
-});
-
-describe('matchLevelTransitionFromPlayerText', () => {
-    it('matches exit transition button text from shrine to ravine', () => {
-        const game = townShrineGame();
-        const match = matchLevelTransitionFromPlayerText(
-            game,
-            'shrine',
-            'take road to the ravine'
-        );
-        expect(match?.toLevelId).toBe('ravine_approach');
-        expect(match?.toRoomId).toBe('old-road');
-    });
-
-    it('matches typed travel to destination level label from old-road', () => {
-        const game = ravineStairsGame();
-        game.dnd.explorationMap!.positions['0'] = 'old-road';
-        const match = matchLevelTransitionFromPlayerText(
-            game,
-            'old-road',
-            'enter the town of oakhurst'
-        );
-        expect(match?.toLevelId).toBe('town_oakhurst');
-        expect(match?.toRoomId).toBe('shrine');
     });
 });

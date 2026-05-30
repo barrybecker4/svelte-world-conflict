@@ -24,62 +24,6 @@ export function buildNameSlots(sheets: Record<string, CharacterSheet>): NameSlot
     return out.sort((a, b) => b.name.length - a.name.length);
 }
 
-export function slotsMentionedInText(text: string, nameSlots: NameSlot[]): number[] {
-    const found: number[] = [];
-    for (const ns of nameSlots) {
-        if (ns.pattern.test(text)) found.push(ns.slot);
-    }
-    return found;
-}
-
-function editDistanceAtMostOne(a: string, b: string): boolean {
-    if (a === b) return true;
-    const la = a.length;
-    const lb = b.length;
-    if (Math.abs(la - lb) > 1) return false;
-    if (la > lb) return editDistanceAtMostOne(b, a);
-    let i = 0;
-    let j = 0;
-    let edits = 0;
-    while (i < la && j < lb) {
-        if (a[i] === b[j]) {
-            i++;
-            j++;
-            continue;
-        }
-        edits++;
-        if (edits > 1) return false;
-        if (la === lb) {
-            i++;
-            j++;
-        } else {
-            j++;
-        }
-    }
-    return edits + (lb - j) <= 1;
-}
-
-export function slotsMentionedInTextLoose(text: string, nameSlots: NameSlot[]): number[] {
-    const exact = slotsMentionedInText(text, nameSlots);
-    if (exact.length > 0) return exact;
-
-    const words = text.match(/\b[A-Za-z]{4,}\b/g) ?? [];
-    const found: number[] = [];
-    for (const ns of nameSlots) {
-        const nameLower = ns.name.toLowerCase();
-        if (nameLower.length < 4) continue;
-        for (const word of words) {
-            const w = word.toLowerCase();
-            if (w.length < 4) continue;
-            if (editDistanceAtMostOne(w, nameLower)) {
-                found.push(ns.slot);
-                break;
-            }
-        }
-    }
-    return found;
-}
-
 export function layoutFromPartition(
     allSlots: number[],
     groups: number[][]

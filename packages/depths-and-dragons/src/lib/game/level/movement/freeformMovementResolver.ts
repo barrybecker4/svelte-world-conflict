@@ -1,11 +1,6 @@
 import type { MovementIntent } from '../../turn/playerBeatPlan';
 import type { GameRecord } from '../../types';
-import {
-    inferConnectDirectionFromCoords,
-    inferTravelDirection,
-    parseTravelDirectionSequence,
-    type MapDirection
-} from '../../map/mapDirections';
+import { inferConnectDirectionFromCoords, type MapDirection } from '../../map/mapDirections';
 import { hintForBlockedDirectionFromRoom } from '../../map/explorationMapFormat';
 import { buildAcceptedUpdate } from './movementResolutionHelpers';
 import {
@@ -76,37 +71,6 @@ export function resolveFreeformCompassStep(
         };
     }
     return { roomId: bestId };
-}
-
-export function resolveFreeformMovement(
-    game: GameRecord,
-    playerText: string,
-    movingSlots: number[],
-    fromRoomId: string
-): PlayerMovementResolution {
-    const directionSequence = parseTravelDirectionSequence(playerText);
-    const compassDir = inferTravelDirection('', playerText);
-    const directions = directionSequence.length > 0 ? directionSequence : compassDir ? [compassDir] : [];
-
-    if (directions.length === 0) {
-        return { status: 'none' };
-    }
-
-    let current = fromRoomId;
-    for (const direction of directions) {
-        const step = resolveFreeformCompassStep(game, current, direction);
-        if ('status' in step) return step;
-        current = step.roomId;
-    }
-
-    return {
-        status: 'accepted',
-        mapUpdate: buildAcceptedUpdate(fromRoomId, current, movingSlots),
-        fromRoomId,
-        toRoomId: current,
-        direction: directions[directions.length - 1],
-        movingSlots
-    };
 }
 
 export function resolveFreeformMovementFromIntent(

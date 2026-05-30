@@ -1,6 +1,4 @@
-import type { ChatMessage, GameRecord } from '../types';
-import { hasMovementLanguage } from '../map/mapDirections';
-import { matchLevelTransitionFromPlayerText } from '../map/explorationMapFormat';
+import type { ChatMessage } from '../types';
 import {
     isEffectivelyNoMovement,
     movementIntentSchema,
@@ -28,52 +26,14 @@ export function movementIntentFromBatch(playerMessages: ChatMessage[]): Movement
     return undefined;
 }
 
-function movementIntentFromTransitionMatch(
-    game: GameRecord,
-    roomId: string,
-    playerMessages: ChatMessage[]
-): MovementIntent | undefined {
-    for (const message of playerMessages) {
-        if (message.authorSlot === 'DM') continue;
-        if (message.kind !== 'action' && message.kind !== 'speech') continue;
-        if (message.kind === 'speech' && !hasMovementLanguage(message.text)) continue;
-        const match = matchLevelTransitionFromPlayerText(game, roomId, message.text);
-        if (!match) continue;
-        return {
-            levelTransition: {
-                kind:
-                    match.direction === 'enter'
-                        ? 'town'
-                        : match.direction === 'down' || match.direction === 'up'
-                          ? match.direction
-                          : 'custom',
-                toLevelId: match.toLevelId,
-                toRoomId: match.toRoomId
-            }
-        };
-    }
-    return undefined;
-}
-
-/** When the beat-plan LLM omits movement, copy map UI intent or a matching level transition. */
+/** When the beat-plan LLM omits movement, copy structured map UI intent only. */
 export function mergeClientMovementIntoBeatPlan(
     plan: PlayerBeatPlan,
-    playerMessages: ChatMessage[],
-    game?: GameRecord,
-    anchorSlot?: number
+    playerMessages: ChatMessage[]
 ): PlayerBeatPlan {
     if (!isEffectivelyNoMovement(plan.movement)) return plan;
     const clientIntent = movementIntentFromBatch(playerMessages);
     if (clientIntent) return { ...plan, movement: clientIntent };
-
-    if (game && anchorSlot != null) {
-        const roomId = game.dnd.explorationMap?.positions[String(anchorSlot)]?.trim();
-        if (roomId) {
-            const textIntent = movementIntentFromTransitionMatch(game, roomId, playerMessages);
-            if (textIntent) return { ...plan, movement: textIntent };
-        }
-    }
-
     return plan;
 }
 

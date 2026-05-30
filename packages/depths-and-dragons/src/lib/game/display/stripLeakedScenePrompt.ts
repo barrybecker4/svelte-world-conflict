@@ -7,16 +7,27 @@ const SCENE_PROMPT_LEAK_MARKER =
 const EXPLORATION_MAP_HEADER =
     /^\s*(?:the\s+)?(?:current\s+)?exploration\s+map\b/i;
 const EXPLORATION_MAP_EXPOSITION = /^\s*(?:the\s+)?(?:current\s+)?exposition\s+map\b/i;
-const MAP_CREATURE_TOKENS_HEADER = /^\s*Map creature tokens\b/i;
+const MAP_CREATURE_TOKENS_HEADER = /^\s*MAP CREATURE TOKENS(?:\s+AT\s+PARTY\s+ROOM)?\b/i;
 const VISUAL_REGISTRY_HEADER = /^\s*CURRENT VISUAL REGISTRY\s*:?\s*$/i;
 const ROOM_EXITS_HEADER = /^\s*ROOM EXITS FROM PARTY POSITION\b/i;
+const VALIDATED_MOVE_HEADER = /^\s*VALIDATED\s+MOVE\s*:/i;
+const BLOCKED_MOVE_HEADER = /^\s*BLOCKED\s+MOVE\s*:/i;
+const AUTHORITATIVE_BEAT_PLAN_HEADER = /^\s*AUTHORITATIVE\s+PLAYER\s+BEAT\s+PLAN\b/i;
 const CURRENT_ROOM_HEADER = /^\s*Current Room:\s/i;
+const BEAT_PLAN_JSON_LINE =
+    /^\s*["']?(?:movement|rolls|doorStates|spellCasts|partyLayout|defeatedEntities|attacks|damage|status)["']?\s*:/i;
+const LEAKED_KIND_LABEL_LINE = /^(?:Action|Speech|Ooc)\s*$/i;
 const COMPASS_EXIT_LINE =
-    /^\s*(?:north|south|east|west)\s*->\s*[\w-]+\s*\([^)]+\)\s*\[(?:open|blocked[^\]]*)\]\s*$/i;
+    /^\s*(?:north|south|east|west)\s*(?:->|→)\s*[\w-]+\s*\([^)]+\)\s*\[(?:open|blocked[^\]]*)\]/i;
 const PC_JSON_STAT_LINE = /^pc-\d+\s*:\s*\{/i;
 const MAP_DUMP_LINE =
     /^-\s+(?:slot \d+ at |[a-z0-9][a-z0-9-]*(?:\s*<->\s*[a-z0-9][a-z0-9-]*)?(?:\s*:|\s*$)|\w[\w-]*\s*->\s*\w)/i;
-const MAP_ENTITY_TOKEN_LINE = /^\s*-\s+[a-z0-9][\w-]*\s*\("[^"]+"\):.*\(entityId:\s/i;
+const MAP_ENTITY_TOKEN_LINE = /^\s*-\s+.+\(entityId:\s/i;
+const MOVEMENT_JSON_LEAK = /\bto move:\s*movement\s*\{/i;
+
+/** DM echoed server prompt blocks inline after prose (same line, no newline). */
+const INLINE_INTERNAL_LEAK =
+    /\s*(?:<\s*[^<>\n]{1,120}\s*>\s*)?(?:MAP CREATURE TOKENS(?:\s+AT\s+PARTY\s+ROOM)?|ROOM EXITS FROM PARTY POSITION|VALIDATED\s+MOVE\s*:|BLOCKED\s+MOVE\s*:|AUTHORITATIVE\s+PLAYER\s+BEAT\s+PLAN\b)\s*:?\b[\s\S]*/i;
 
 function splitLines(text: string): string[] {
     return text.replace(/\r\n/g, '\n').split('\n');
@@ -30,18 +41,50 @@ function isInternalSectionHeader(line: string): boolean {
         MAP_CREATURE_TOKENS_HEADER.test(trimmed) ||
         VISUAL_REGISTRY_HEADER.test(trimmed) ||
         ROOM_EXITS_HEADER.test(trimmed) ||
+        VALIDATED_MOVE_HEADER.test(trimmed) ||
+        BLOCKED_MOVE_HEADER.test(trimmed) ||
+        AUTHORITATIVE_BEAT_PLAN_HEADER.test(trimmed) ||
         CURRENT_ROOM_HEADER.test(trimmed)
     );
 }
 
 function isInternalLeakLine(trimmed: string): boolean {
     if (PC_JSON_STAT_LINE.test(trimmed)) return true;
-    if (/^Passable exits:\s*$/i.test(trimmed)) return true;
+    if (/^Passable exits:\s/i.test(trimmed)) return true;
+    if (/^Current room:\s/i.test(trimmed)) return true;
+    if (MOVEMENT_JSON_LEAK.test(trimmed)) return true;
     if (/^(?:Locations|Connections|Positions|Landmarks|Blocked exits):\s*$/i.test(trimmed)) return true;
     if (COMPASS_EXIT_LINE.test(trimmed)) return true;
     if (MAP_DUMP_LINE.test(trimmed)) return true;
     if (MAP_ENTITY_TOKEN_LINE.test(trimmed)) return true;
+    if (BEAT_PLAN_JSON_LINE.test(trimmed)) return true;
+    if (/^[\s{}[\],":]*$/.test(trimmed) && /["']?(?:movement|rolls|status)["']?/.test(trimmed)) {
+        return true;
+    }
     return false;
+}
+
+function stripTrailingLeakedLabels(lines: string[]): string[] {
+    const out = [...lines];
+    while (out.length > 0) {
+        const trimmed = out[out.length - 1]!.trim();
+        if (!trimmed) {
+            out.pop();
+            continue;
+        }
+        if (LEAKED_KIND_LABEL_LINE.test(trimmed)) {
+            out.pop();
+            continue;
+        }
+        break;
+    }
+    return out;
+}
+
+function stripInlineInternalLeak(text: string): string {
+    const match = INLINE_INTERNAL_LEAK.exec(text);
+    if (!match || match.index === undefined) return text;
+    return text.slice(0, match.index).trimEnd();
 }
 
 function isDescriptorLine(trimmed: string): boolean {
@@ -90,10 +133,12 @@ function stripTopDescriptorBlock(lines: string[]): string[] {
 export function stripLeakedScenePromptForDisplay(text: string): string {
     if (!text.trim()) return text;
 
-    let lines = splitLines(text);
+    let working = stripInlineInternalLeak(text);
+    let lines = splitLines(working);
     lines = truncateAtInternalSection(lines);
     lines = stripDescriptorLines(lines);
     lines = stripTopDescriptorBlock(lines);
+    lines = stripTrailingLeakedLabels(lines);
 
     return lines
         .join('\n')

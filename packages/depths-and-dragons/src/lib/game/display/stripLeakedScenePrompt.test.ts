@@ -58,4 +58,33 @@ Map creature tokens (icons on the player map):
         const text = 'A cracked altar stands in the middle of the room.';
         expect(stripLeakedScenePromptForDisplay(text)).toBe(text);
     });
+
+    it('removes inline map prompt leak appended to narration on the same line', () => {
+        const text = `The room is dominated by a massive fungal growth, its tendrils stretching up towards the ceiling like ghostly fingers. The air is thick with the smell of decay, and the sound of scuttling creatures echoes up from the depths. <Fungus Grove> MAP CREATURE TOKENS AT PARTY ROOM: - None MAP CREATURE TOKENS: - Fungus Grove: Zombie ×2 (entityId: zombie)
+- Fungus Grove: Zombie [monster, active] (entityId: fungus-grove-monster-1)
+ROOM EXITS FROM PARTY POSITION: Current room: fungus-grove (Fungus Grove)
+Passable exits: south → beast-pens (Beast Pens) [open] — to move: movement { "steps": ["s"] }`;
+        expect(stripLeakedScenePromptForDisplay(text)).toBe(
+            'The room is dominated by a massive fungal growth, its tendrils stretching up towards the ceiling like ghostly fingers. The air is thick with the smell of decay, and the sound of scuttling creatures echoes up from the depths.'
+        );
+    });
+
+    it('removes validated move and authoritative beat plan leak', () => {
+        const text = `As the combat rages on, the mysterious figure watches from the shadows, its twisted form seeming to shift and writhe like a living thing. The air around it seems to ripple and distort, as if reality itself is being warped by its presence. The party can feel a malevolent energy emanating from it, and they know that they need to eliminate it if they hope to survive.
+
+Validated Move: None
+
+Authoritative Player Beat Plan:
+{
+ "movement": {
+ "status": "none"
+ },
+ "rolls":}
+
+
+Action`;
+        expect(stripLeakedScenePromptForDisplay(text)).toBe(
+            'As the combat rages on, the mysterious figure watches from the shadows, its twisted form seeming to shift and writhe like a living thing. The air around it seems to ripple and distort, as if reality itself is being warped by its presence. The party can feel a malevolent energy emanating from it, and they know that they need to eliminate it if they hope to survive.'
+        );
+    });
 });

@@ -130,12 +130,7 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
         appliedDiff = mergeTpkObjectiveIfNeeded(appliedDiff, game, scenario, { difficulty });
         const validationWarnings = validateBookkeepingDiff(narrative, appliedDiff, {
             sheets: game.dnd.sheets,
-            beatPlan: mergeClientMovementIntoBeatPlan(
-                beatPlan,
-                userBatch,
-                game,
-                presentSlots[0]
-            ),
+            beatPlan: mergeClientMovementIntoBeatPlan(beatPlan, userBatch),
             clientMovementIntent: movementIntentFromBatch(userBatch),
             movementSource: movementResolution.source,
             regroupAlreadyApplied: partyResult.regrouped,

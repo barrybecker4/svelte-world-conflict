@@ -90,18 +90,8 @@ function splitBeatPlan() {
 }
 
 describe('partyRegroupBookkeeping', () => {
-    it('regroups from bookkeeping when player help-fight authorizes reunion', () => {
+    it('regroups only when beat plan authorized partyRegroup', () => {
         const game = minimalGame();
-        const batch: ChatMessage[] = [
-            {
-                id: 'a',
-                t: 1,
-                authorSlot: 1,
-                kind: 'action',
-                text: 'Help fight the skeletons',
-                threadId: 'split-b'
-            }
-        ];
         applyPartyLayoutFromPlan(game, splitBeatPlan(), [
             {
                 id: 'split',
@@ -114,19 +104,22 @@ describe('partyRegroupBookkeeping', () => {
         ]);
         expect(game.dnd.party!.groups).toHaveLength(2);
 
+        const beatPlan = {
+            movement: { status: 'none' as const },
+            rolls: [],
+            partyLayout: { regroup: true }
+        };
         const diff = parseBookkeepingDiff({
             deltas: [],
             events: [],
             partyRegroup: true
         })!;
-        expect(shouldApplyPartyRegroupFromBookkeeping(diff, { movement: { status: 'none' }, rolls: [] }, game, batch)).toBe(
-            true
-        );
+        expect(shouldApplyPartyRegroupFromBookkeeping(diff, beatPlan, game)).toBe(true);
 
         applyBookkeepingDiff(game, diff, Date.now(), game.dnd.party!.groups[0]!.threadId, {
             narrative: 'Fifi strides back to Karlach.',
             playerTurns: 'Help fight the skeletons',
-            userBatch: batch
+            beatPlan
         });
         expect(game.dnd.party!.groups).toHaveLength(1);
     });
@@ -160,39 +153,5 @@ describe('partyRegroupBookkeeping', () => {
             playerTurns: 'We regroup at the fork.'
         });
         expect(game.dnd.party!.groups).toHaveLength(2);
-    });
-
-    it('regroups when beat plan authorized partyRegroup', () => {
-        const game = minimalGame();
-        applyPartyLayoutFromPlan(game, splitBeatPlan(), [
-            {
-                id: 'a',
-                t: 1,
-                authorSlot: 0,
-                kind: 'action',
-                text: 'Karlach goes east while Blibi goes west',
-                threadId: 'main'
-            }
-        ]);
-        expect(game.dnd.party!.groups).toHaveLength(2);
-
-        const beatPlan = {
-            movement: { status: 'none' as const },
-            rolls: [],
-            partyLayout: { regroup: true }
-        };
-        const diff = parseBookkeepingDiff({
-            deltas: [],
-            events: [],
-            partyRegroup: true
-        })!;
-        expect(shouldApplyPartyRegroupFromBookkeeping(diff, beatPlan, game)).toBe(true);
-
-        applyBookkeepingDiff(game, diff, Date.now(), 'main', {
-            narrative: 'Karlach and Blibi meet back at the fork.',
-            playerTurns: 'We regroup at the fork.',
-            beatPlan
-        });
-        expect(game.dnd.party!.groups).toHaveLength(1);
     });
 });

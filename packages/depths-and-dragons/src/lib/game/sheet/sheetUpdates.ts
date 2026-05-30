@@ -239,8 +239,7 @@ function stripMovementFromMapUpdate(mapUpdate: MapUpdate | undefined): MapUpdate
 export function applyValidatedPlayerMovement(
     game: GameRecord,
     validated: PlayerMovementResolutionAccepted,
-    witnessingSlots: number[],
-    sceneText?: string
+    witnessingSlots: number[]
 ): void {
     const scenario = getScenarioById(game.dnd.scenarioId);
     if (!game.dnd.explorationMap) return;
@@ -249,7 +248,7 @@ export function applyValidatedPlayerMovement(
     if (isBlueprintMode(game) && hasBlueprintMapUpdateContent(validated.mapUpdate)) {
         applyBlueprintMapUpdate(game, validated.mapUpdate, slotKeys);
     } else if (hasMapUpdateContent(validated.mapUpdate)) {
-        applyMapUpdate(game.dnd.explorationMap, validated.mapUpdate, witnessingSlots, sceneText);
+        applyMapUpdate(game.dnd.explorationMap, validated.mapUpdate, witnessingSlots);
     }
     if (scenario) {
         hydrateCampaignLevels(game, scenario);
@@ -299,8 +298,6 @@ export function applyBookkeepingDiff(
     }
     if (game.dnd.explorationMap) {
         const witnessingSlots = slotsWitnessingThread(game, threadId);
-        const sceneText = [options?.playerTurns, options?.narrative].filter(Boolean).join('\n');
-
         if (
             options?.validatedMovement?.status === 'accepted' &&
             !options?.movementAlreadyApplied
@@ -308,8 +305,7 @@ export function applyBookkeepingDiff(
             applyValidatedPlayerMovement(
                 game,
                 options.validatedMovement,
-                witnessingSlots,
-                sceneText
+                witnessingSlots
             );
         }
 
@@ -331,7 +327,7 @@ export function applyBookkeepingDiff(
                     ? stripMovementFromMapUpdate(mapUpdate)
                     : mapUpdate;
             if (hasMapUpdateContent(toApply)) {
-                applyMapUpdate(game.dnd.explorationMap, toApply!, witnessingSlots, sceneText);
+                applyMapUpdate(game.dnd.explorationMap, toApply!, witnessingSlots);
             }
         }
 
@@ -343,7 +339,7 @@ export function applyBookkeepingDiff(
         }
     }
 
-    if (shouldApplyPartyRegroupFromBookkeeping(diff, options?.beatPlan, game, options?.userBatch)) {
+    if (shouldApplyPartyRegroupFromBookkeeping(diff, options?.beatPlan, game)) {
         applyPartyRegroup(game, now, 'The party regroups.');
     }
 

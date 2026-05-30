@@ -13,7 +13,6 @@ import {
     splitPlanHasDistinctGroupTasks
 } from '../party/partyLayoutFromText';
 import { applyPartyRegroup, occupiedSlots } from '../party/partyRegroup';
-import { playerBatchImpliesPartyRegroup } from '../party/partyRegroupIntent';
 import { movementIntentFromBatch, mergeClientMovementIntoBeatPlan } from './clientMovementIntent';
 import type { PlayerBeatPlan, PartyLayoutIntent } from './playerBeatPlan';
 
@@ -128,12 +127,7 @@ export function validateAndResolveMovement(
     witnessingSlots: number[],
     playerMessages: ChatMessage[] = []
 ): MovementResolutionResult {
-    const effectivePlan = mergeClientMovementIntoBeatPlan(
-        plan,
-        playerMessages,
-        game,
-        witnessingSlots[0]
-    );
+    const effectivePlan = mergeClientMovementIntoBeatPlan(plan, playerMessages);
 
     const clientIntent = movementIntentFromBatch(playerMessages);
     if (clientIntent) {
@@ -185,8 +179,7 @@ export function applyPartyLayoutFromPlan(
     ensureGameParty(game);
     const layout = plan.partyLayout;
 
-    const regroupRequested =
-        layout?.regroup === true || playerBatchImpliesPartyRegroup(game, userBatch);
+    const regroupRequested = layout?.regroup === true;
     if (regroupRequested && game.dnd.party && game.dnd.party.groups.length > 1) {
         const now = Date.now();
         if (applyPartyRegroup(game, now, 'The party regroups at the rendezvous.')) {

@@ -94,7 +94,7 @@ export interface ChatMessage {
     text: string;
     /** Chat/DM thread when the message was sent (party group visibility). */
     threadId?: string;
-    /** Structured map travel from the exploration UI (server applies before NL fallback). */
+    /** Structured map travel from the exploration UI (merged into beat plan when LLM omits movement). */
     movementIntent?: MovementIntent;
     /** Narrative LLM id for DM system messages (shown in the log). */
     model?: string;

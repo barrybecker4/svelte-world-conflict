@@ -8,7 +8,6 @@ import { validateAndResolveMovement } from '../../src/lib/game/turn/applyPlayerB
 import { selectEventsForPrompt } from '../../src/lib/game/event/eventLogVisibility';
 import { createRng } from '../../src/lib/game/dice/dice';
 import { resolveRollsFromPlan } from '../../src/lib/game/turn/applyPlayerBeatPlan';
-import { formatPlayerTurnsForBookkeeping } from '../formatChatForLlm';
 import { prepareBlueprintLevelTransitions } from '../blueprintLevelLifecycle';
 import { queryRules } from '../rag/query';
 import { queryLore } from '../rag/queryLore';
@@ -53,10 +52,30 @@ export async function runMovementPhase(state: DmTurnState): Promise<void> {
             status: validatedMovement.status,
             threadId
         });
+        host.broadcastToThread(
+            gameId,
+            threadId,
+            {
+                type: 'sessionWorkerWarning',
+                message:
+                    'Map movement intent was ignored — beat plan did not resolve travel. Use map compass/exit buttons and ensure the beat plan copies CLIENT MAP MOVEMENT.'
+            },
+            game
+        );
     } else if (validatedMovement.status === 'none' && !oocOnlyBeat) {
         dndLog(gameId, 'movement_beat_plan_missing', {
             threadId
         });
+        host.broadcastToThread(
+            gameId,
+            threadId,
+            {
+                type: 'sessionWorkerWarning',
+                message:
+                    'No movement in beat plan this beat. Use map compass or level-transition buttons (structured movementIntent), or ensure the beat plan emits movement JSON — typed directions alone do not move the party.'
+            },
+            game
+        );
     }
 
     const ragBias = buildRagQueryBias(scenario, game.dnd.objectiveProgress);
@@ -99,7 +118,6 @@ export async function runMovementPhase(state: DmTurnState): Promise<void> {
         (hasBlueprintMapUpdateContent(validatedMovement.mapUpdate) ||
             hasMapUpdateContent(validatedMovement.mapUpdate))
     ) {
-        const playerTurns = formatPlayerTurnsForBookkeeping(userBatch, game.dnd.sheets);
         if (
             scenario &&
             isBlueprintMode(game) &&
@@ -112,7 +130,7 @@ export async function runMovementPhase(state: DmTurnState): Promise<void> {
                 validatedMovement.mapUpdate.levelTransition!
             );
         }
-        applyValidatedPlayerMovement(game, validatedMovement, presentSlots, playerTurns);
+        applyValidatedPlayerMovement(game, validatedMovement, presentSlots);
         movementAlreadyApplied = true;
         bumpLastUpdateAt(game);
         try {

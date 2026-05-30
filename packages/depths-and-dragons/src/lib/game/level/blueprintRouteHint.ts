@@ -20,14 +20,6 @@ interface RouteStep {
     toLabel: string;
 }
 
-function normalizeLabel(text: string): string {
-    return text
-        .toLowerCase()
-        .replace(/[^a-z0-9\s]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-}
-
 function roomLabel(constraints: ScenarioLevelConstraints, roomId: string): string {
     const room = constraints.requiredRooms.find((r) => r.roomId === roomId);
     return room?.label ?? roomId;
@@ -122,31 +114,6 @@ function findRouteSteps(
     return undefined;
 }
 
-export function findDestinationRoomInText(
-    constraints: ScenarioLevelConstraints,
-    text: string
-): string | undefined {
-    const lower = text.toLowerCase();
-    let best: { roomId: string; score: number } | undefined;
-    for (const room of constraints.requiredRooms) {
-        const labelNorm = normalizeLabel(room.label);
-        const idNorm = normalizeLabel(room.roomId.replace(/-/g, ' '));
-        const words = labelNorm.split(' ').filter((w) => w.length >= 4);
-        let score = 0;
-        if (lower.includes(labelNorm) || lower.includes(idNorm)) score += 5;
-        for (const word of words) {
-            if (lower.includes(word)) score += 2;
-        }
-        if (/\bchieftain\b/i.test(lower) && room.roomId === 'chieftain-hall') score += 6;
-        if (/\borc\s+war\b/i.test(lower) && room.roomId === 'orc-war-camp') score += 6;
-        if (/\bglacier\s+hold\b/i.test(lower) && room.roomId === 'frost-arch') score += 4;
-        if (!best || score > best.score) {
-            if (score >= 4) best = { roomId: room.roomId, score };
-        }
-    }
-    return best?.roomId;
-}
-
 export function routeHintBetweenRooms(
     game: GameRecord,
     fromRoomId: string,
@@ -176,45 +143,4 @@ export function routeHintBetweenRooms(
         return `${s.verb} to ${s.toLabel}`;
     });
     return `There is no direct route from ${here} to ${target}. To get there: ${parts.join(', then ')}.`;
-}
-
-export function hintForMovementWithDestination(
-    game: GameRecord,
-    fromRoomId: string,
-    playerText: string,
-    blockedDirection?: MapDirection
-): string | undefined {
-    const constraints = requireLevelConstraints(game.dnd.scenarioId);
-    const destRoom = findDestinationRoomInText(constraints, playerText);
-    if (destRoom && destRoom !== fromRoomId) {
-        const route = routeHintBetweenRooms(game, fromRoomId, destRoom);
-        if (route) {
-            if (blockedDirection) {
-                const dir = DIR_LABEL[blockedDirection];
-                return route.replace(
-                    'There is no direct route',
-                    `There is no passage ${dir}`
-                );
-            }
-            return route;
-        }
-    }
-    return undefined;
-}
-
-export function firstStepTowardDestination(
-    game: GameRecord,
-    fromRoomId: string,
-    targetRoomId: string
-): RouteStep | undefined {
-    const levels = game.dnd.campaignLevels;
-    if (!levels) return undefined;
-    const constraints = requireLevelConstraints(game.dnd.scenarioId);
-    const fromLevel = roomLevelId(constraints, fromRoomId);
-    if (!fromLevel) return undefined;
-    return findRouteSteps(
-        constraints,
-        { levelId: fromLevel, roomId: fromRoomId },
-        targetRoomId
-    )?.[0];
 }

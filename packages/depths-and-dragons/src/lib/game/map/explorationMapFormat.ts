@@ -52,33 +52,6 @@ export interface LevelTransitionExitView {
     actionText: string;
 }
 
-function normalizeTransitionPhrase(text: string): string {
-    return text
-        .toLowerCase()
-        .replace(/[^a-z0-9\s]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-}
-
-function transitionPhrasesMatch(playerText: string, phrase: string): boolean {
-    const playerNorm = normalizeTransitionPhrase(playerText);
-    const phraseNorm = normalizeTransitionPhrase(phrase);
-    if (!playerNorm || !phraseNorm) return false;
-    if (playerNorm === phraseNorm) return true;
-    if (playerNorm.includes(phraseNorm) || phraseNorm.includes(playerNorm)) return true;
-    const phraseWords = phraseNorm.split(' ').filter((w) => w.length > 2);
-    return phraseWords.length > 0 && phraseWords.every((w) => playerNorm.includes(w));
-}
-
-function playerTextMatchesLevelLabel(playerText: string, levelLabel: string): boolean {
-    const playerNorm = normalizeTransitionPhrase(playerText);
-    const labelNorm = normalizeTransitionPhrase(levelLabel);
-    if (!playerNorm || !labelNorm) return false;
-    if (playerNorm.includes(labelNorm)) return true;
-    const labelWords = labelNorm.split(' ').filter((w) => w.length > 3);
-    return labelWords.length > 0 && labelWords.every((w) => playerNorm.includes(w));
-}
-
 function transitionActionText(direction: string, transitionLabel?: string): string {
     switch (direction) {
         case 'down':
@@ -134,33 +107,6 @@ export function listLevelTransitionHints(game: GameRecord, roomId: string): stri
         (t) =>
             `  ${t.actionText} → ${t.toRoomId} (${t.toLabel}) [open] — ${t.label} — to move: movement { "levelTransition": { "toLevelId": "${t.toLevelId}", "toRoomId": "${t.toRoomId}" } }`
     );
-}
-
-/** Matches level-transition exits when player text equals UI actionText/label or destination level name. */
-export function matchLevelTransitionFromPlayerText(
-    game: GameRecord,
-    roomId: string,
-    playerText: string
-): LevelTransitionExitView | undefined {
-    if (!playerText.trim() || !isBlueprintMode(game)) return undefined;
-
-    const constraints = requireLevelConstraints(game.dnd.scenarioId);
-
-    for (const exit of listLevelTransitionExits(game, roomId)) {
-        if (
-            transitionPhrasesMatch(playerText, exit.actionText) ||
-            transitionPhrasesMatch(playerText, exit.label) ||
-            transitionPhrasesMatch(playerText, exit.toLabel)
-        ) {
-            return exit;
-        }
-        const level = constraints.levels.find((l) => l.id === exit.toLevelId);
-        if (level && playerTextMatchesLevelLabel(playerText, level.label)) {
-            return exit;
-        }
-    }
-
-    return undefined;
 }
 
 function exitLabelForRoom(

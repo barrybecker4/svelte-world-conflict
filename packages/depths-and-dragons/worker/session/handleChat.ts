@@ -2,7 +2,6 @@ import type { ChatMessage, GameRecord } from '../../src/lib/game/types';
 import type { DndWorkerEnv } from '../env';
 import { persistGameRecord } from '../gameStateClient';
 import { pullGameFromPagesApp } from '../pagesGameSync';
-import { pcLeveledCastBlockedReason } from '../../src/lib/game/bookkeeping/spellSlotBookkeeping';
 import { ensurePartyLayout } from '../../src/lib/game/party/partyMigration';
 import { activeThreadIdForSlot } from '../../src/lib/game/party/partyLayout';
 import { parseClientMovementIntent } from '../../src/lib/game/turn/clientMovementIntent';
@@ -71,18 +70,6 @@ export async function handleChatMessage(
     }
 
     const kind = (data.kind as ChatMessage['kind']) ?? 'speech';
-    const sheet = game.dnd.sheets[String(slot)];
-    if (sheet && kind !== 'ooc') {
-        const blocked = pcLeveledCastBlockedReason(sheet, text);
-        if (blocked) {
-            dndLog(gameId, 'chat_rejected_no_spell_slots', {
-                playerId,
-                threadId,
-                chars: text.length
-            });
-            return { kind: 'rejected', message: blocked, text };
-        }
-    }
     const movementIntent = parseClientMovementIntent(data.movementIntent);
     const msg: ChatMessage = {
         id: crypto.randomUUID(),

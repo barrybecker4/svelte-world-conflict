@@ -250,7 +250,7 @@ function stripPartyRegroupUnlessAuthorized(
     userBatch?: ChatMessage[]
 ): { diff: BookkeepingDiff; stripped: boolean } {
     if (!diff.partyRegroup) return { diff, stripped: false };
-    if (isPartyRegroupAuthorized(beatPlan, game, userBatch)) return { diff, stripped: false };
+    if (isPartyRegroupAuthorized(beatPlan, game)) return { diff, stripped: false };
     const { partyRegroup: _removed, ...rest } = diff;
     return { diff: rest, stripped: true };
 }

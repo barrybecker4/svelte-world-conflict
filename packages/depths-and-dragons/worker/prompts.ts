@@ -50,8 +50,6 @@ export interface DmPromptContext {
     movementClientIntentIgnored?: boolean;
     /** Server-validated beat plan (doorStates, movement, rolls) for this beat. */
     beatPlan?: PlayerBeatPlan;
-    /** True when player messages request offensive PC actions this beat. */
-    playerRequestedPcAttacks?: boolean;
 }
 
 function formatSheetLine(s: CharacterSheet): string {
@@ -184,8 +182,7 @@ COMBAT MANDATE (server-enforced this beat):
 `
             : ctx?.beatPlan &&
                 !ctx.oocOnlyBeat &&
-                pcAttackRollCount(ctx.beatPlan) === 0 &&
-                ctx.playerRequestedPcAttacks === false
+                pcAttackRollCount(ctx.beatPlan) === 0
               ? `
 COMBAT MANDATE:
 - Do NOT narrate PC attacks or monster defeats unless AUTHORITATIVE PLAYER BEAT PLAN lists PC attack rolls or defeatedEntities.
@@ -353,9 +350,6 @@ export function buildBookkeepingSchemaHint(ctx?: BookkeepingPromptContext): stri
 
 const BOOKKEEPING_SCHEMA_HINT_BASE = `Schema: { "deltas": [...], "events": [...], "visualEntities"?: [...], "mapUpdate"?: { "discover"?: [...], "reveal"?: [{ "roomId": string, "slot"?: string }], "move"?: [{ "slot": string, "locationId": string }], "doorStates"?: [...], "present"?: [...], "clearPresent"?: [entityId], "landmarks"?: [...], "entityStates"?: [{ "entityId": string, "state": "hidden"|"discovered"|"active"|"defeated"|"looted"|"disarmed"|"solved"|"opened" }], "levelTransition"?: { "fromRoomId": string, "toLevelId"?: string, "toRoomId"?: string } }, "compressNow"?: boolean, "partyRegroup"?: boolean, "objectiveUpdate"?: {...} }
 Rules: REQUIRED when prose confirms a door or blocked passage change from AUTHORITATIVE PLAYER BEAT PLAN doorStates: emit matching mapUpdate.doorStates (from/to room ids, open boolean). If beat plan already lists doorStates, repeat them here. REQUIRED when prose describes a door or gated passage opening, being pushed open, or becoming passable (even if the party has not moved on the map yet): emit mapUpdate.doorStates with from/to room ids from ROOM EXITS "to open" hints. Match AUTHORITATIVE PLAYER BEAT PLAN spellCasts with spellSlotUse. Use specific inventory item ids/names when looting, buying, consuming, or losing gear. REQUIRED: when prose describes PC damage or healing -> hp delta for that sheetId (infer from wounds even without HP numbers in text). Do NOT emit xpAdd, xp, or level on normal beats — the server awards XP and levels automatically from entityStates and objectives. REQUIRED: when prose describes monsters killed, slain, or defeated -> mapUpdate.entityStates with state "defeated" using ids from BLUEPRINT ENTITIES (check each entity's current [state] in that list). REQUIRED: when a PC pays, is charged, spends coin, receives payment, or loots money -> goldAdd and/or silverAdd on that sheetId (negative for spending; use CURRENT SHEETS currency to get the right sign). Prefer goldAdd/silverAdd; use gold/silver only to set a corrected total. On long rest set longRest: true. Do not put HP, slot counts, XP, or remaining gold in event text unless reflected in deltas. Only include deltas that actually changed. visualEntities: add new creatures/NPCs with visual detail; reuse ids from CURRENT VISUAL REGISTRY; only update appearance when look clearly changed. mapUpdate: in blueprint mode omit move/reveal/discover/levelTransition; use entityStates and doorStates for state changes; in freeform mode use discover/move only when the beat plan did not already move the party. objectiveUpdate: use scenario ids only for objectiveReveal and objectiveRevealIds. On OOC-only beats omit mapUpdate except entityStates (missed monster defeats) and doorStates (blocked exit corrections per OOC rules—use ROOM EXITS "to open" hints).`;
-
-/** @deprecated Use buildBookkeepingSchemaHint(ctx) for difficulty-aware hints. */
-export const BOOKKEEPING_SCHEMA_HINT = BOOKKEEPING_SCHEMA_HINT_BASE;
 
 function formatSheetSnapshot(game: GameRecord): string {
     const lines: string[] = [];

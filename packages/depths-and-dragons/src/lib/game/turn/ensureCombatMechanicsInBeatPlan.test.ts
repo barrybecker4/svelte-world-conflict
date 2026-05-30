@@ -7,7 +7,6 @@ import {
     ensureLevelGenerated,
     projectActiveBlueprintMap
 } from '../level/levelState';
-import type { ChatMessage } from '../types';
 
 function zombieRoomGame(): GameRecord {
     const game: GameRecord = {
@@ -56,63 +55,47 @@ function zombieRoomGame(): GameRecord {
     return game;
 }
 
-function actionMessage(text: string): ChatMessage {
-    return {
-        id: 'm1',
-        t: Date.now(),
-        authorSlot: 0,
-        kind: 'action',
-        text,
-        threadId: 'main'
-    };
-}
-
 describe('ensureCombatMechanicsInBeatPlan', () => {
-    it('injects enemy attacks when player plays dead with empty beat plan', () => {
+    it('injects enemy attacks when beat plan has no rolls in combat', () => {
         const game = zombieRoomGame();
-        const { plan, injectedEnemyAttacks, strippedPcAttacks } = ensureCombatMechanicsInBeatPlan(
+        const { plan, injectedEnemyAttacks } = ensureCombatMechanicsInBeatPlan(
             game,
             { movement: { status: 'none' }, rolls: [] },
             0,
             'hard',
-            [0],
-            [actionMessage('lie down and play dead')]
+            [0]
         );
         expect(injectedEnemyAttacks).toBeGreaterThanOrEqual(1);
-        expect(strippedPcAttacks).toBe(0);
         expect(plan.rolls.some((r) => r.kind === 'attack' && !r.sheetId)).toBe(true);
         expect(
             plan.rolls.some((r) => r.kind === 'damage' && r.sheetId === '0' && r.onlyIfRollId)
         ).toBe(true);
     });
 
-    it('strips LLM-planned PC attacks when player is passive', () => {
+    it('does not strip PC attacks from beat plan — beat plan is authoritative', () => {
         const game = zombieRoomGame();
-        const { plan, strippedPcAttacks, strippedDefeatedEntities } =
-            ensureCombatMechanicsInBeatPlan(
-                game,
-                {
-                    movement: { status: 'none' },
-                    rolls: [
-                        { id: 'a1', label: 'Punch', kind: 'attack', sheetId: '0', vsAc: 8 },
-                        { id: 'd1', label: 'Damage', kind: 'damage', expression: '1d4', onlyIfRollId: 'a1' }
-                    ],
-                    defeatedEntities: ['zombie-0', 'zombie-1']
-                },
-                0,
-                'hard',
-                [0],
-                [actionMessage('stand there and take it')]
-            );
-        expect(strippedPcAttacks).toBe(1);
-        expect(strippedDefeatedEntities).toBe(2);
-        expect(plan.rolls.every((r) => r.sheetId !== '0' || r.kind === 'damage')).toBe(true);
-        expect(plan.defeatedEntities).toBeUndefined();
+        const { plan, injectedEnemyAttacks } = ensureCombatMechanicsInBeatPlan(
+            game,
+            {
+                movement: { status: 'none' },
+                rolls: [
+                    { id: 'a1', label: 'Punch', kind: 'attack', sheetId: '0', vsAc: 8 },
+                    { id: 'd1', label: 'Damage', kind: 'damage', expression: '1d4', onlyIfRollId: 'a1' }
+                ],
+                defeatedEntities: ['zombie-0', 'zombie-1']
+            },
+            0,
+            'hard',
+            [0]
+        );
+        expect(injectedEnemyAttacks).toBeGreaterThanOrEqual(0);
+        expect(plan.rolls.some((r) => r.id === 'a1')).toBe(true);
+        expect(plan.defeatedEntities).toEqual(['zombie-0', 'zombie-1']);
     });
 
-    it('keeps PC attacks when player requests offense', () => {
+    it('keeps PC attacks from beat plan unchanged', () => {
         const game = zombieRoomGame();
-        const { plan, strippedPcAttacks } = ensureCombatMechanicsInBeatPlan(
+        const { plan } = ensureCombatMechanicsInBeatPlan(
             game,
             {
                 movement: { status: 'none' },
@@ -120,10 +103,8 @@ describe('ensureCombatMechanicsInBeatPlan', () => {
             },
             0,
             'hard',
-            [0],
-            [actionMessage('stab the nearest zombie')]
+            [0]
         );
-        expect(strippedPcAttacks).toBe(0);
         expect(plan.rolls.some((r) => r.id === 'a1')).toBe(true);
     });
 });

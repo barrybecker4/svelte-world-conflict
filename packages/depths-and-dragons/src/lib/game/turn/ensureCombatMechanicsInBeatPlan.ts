@@ -6,47 +6,15 @@ import type { GameRecord } from '../types';
 import {
     enemyAttackDamagePairs,
     isLikelyFleeingBeat,
-    pcAttackRollIds,
     requiredEnemyAttackPairs
 } from './combatBeatPlanUtils';
 import { monsterCombatProfileForEntityId } from './monsterCombatProfile';
-import { playerRequestedPcAttacks } from './playerCombatIntent';
 import type { PlayerBeatPlan } from './playerBeatPlan';
 import { MAX_ROLLS_PER_TURN } from '../dice/dice';
 
 export interface EnsureCombatMechanicsResult {
     plan: PlayerBeatPlan;
     injectedEnemyAttacks: number;
-    strippedPcAttacks: number;
-    strippedDefeatedEntities: number;
-}
-
-function stripUnauthorizedPcCombat(
-    beatPlan: PlayerBeatPlan,
-    allowPcAttacks: boolean
-): { plan: PlayerBeatPlan; strippedPcAttacks: number; strippedDefeatedEntities: number } {
-    if (allowPcAttacks) {
-        return { plan: beatPlan, strippedPcAttacks: 0, strippedDefeatedEntities: 0 };
-    }
-
-    const pcAttacks = pcAttackRollIds(beatPlan);
-    const strippedPcAttacks = pcAttacks.size;
-    const rolls = beatPlan.rolls.filter((roll) => {
-        if (roll.kind === 'attack' && pcAttacks.has(roll.id)) return false;
-        if (roll.onlyIfRollId && pcAttacks.has(roll.onlyIfRollId)) return false;
-        return true;
-    });
-
-    const defeatedCount = beatPlan.defeatedEntities?.length ?? 0;
-    return {
-        plan: {
-            ...beatPlan,
-            rolls,
-            defeatedEntities: undefined
-        },
-        strippedPcAttacks,
-        strippedDefeatedEntities: defeatedCount
-    };
 }
 
 function monsterEntityMeta(
@@ -126,22 +94,16 @@ function injectEnemyAttackPairs(
 
 /**
  * Server-authoritative combat mechanics when medium/hard and hostile monsters share the room.
- * Injects missing enemy attacks and strips PC attacks/defeats the player did not request.
+ * Injects missing enemy attack+damage pairs; beat plan is authoritative for PC attacks.
  */
 export function ensureCombatMechanicsInBeatPlan(
     game: GameRecord,
     beatPlan: PlayerBeatPlan,
     anchorSlot: number,
     difficulty: GameDifficulty,
-    presentSlots: number[],
-    userBatch: { authorSlot: number | 'DM'; text: string }[]
+    presentSlots: number[]
 ): EnsureCombatMechanicsResult {
-    const empty = {
-        plan: beatPlan,
-        injectedEnemyAttacks: 0,
-        strippedPcAttacks: 0,
-        strippedDefeatedEntities: 0
-    };
+    const empty = { plan: beatPlan, injectedEnemyAttacks: 0 };
 
     if (difficulty === 'easy' || anchorSlot == null) return empty;
     if (isLikelyFleeingBeat(game, beatPlan, anchorSlot)) return empty;
@@ -149,27 +111,20 @@ export function ensureCombatMechanicsInBeatPlan(
     const activeMonsters = activeMonsterIdsForAnchorSlot(game, anchorSlot);
     if (activeMonsters.length === 0) return empty;
 
-    const allowPcAttacks = playerRequestedPcAttacks(userBatch as import('../types').ChatMessage[]);
-    const stripped = stripUnauthorizedPcCombat(beatPlan, allowPcAttacks);
-    let plan = stripped.plan;
-
     const pairsNeeded =
         requiredEnemyAttackPairs(activeMonsters.length, difficulty) -
-        enemyAttackDamagePairs(plan);
+        enemyAttackDamagePairs(beatPlan);
     const injected = injectEnemyAttackPairs(
-        plan,
+        beatPlan,
         game,
         anchorSlot,
         presentSlots,
         difficulty,
         Math.max(0, pairsNeeded)
     );
-    plan = injected.plan;
 
     return {
-        plan,
-        injectedEnemyAttacks: injected.injected,
-        strippedPcAttacks: stripped.strippedPcAttacks,
-        strippedDefeatedEntities: stripped.strippedDefeatedEntities
+        plan: injected.plan,
+        injectedEnemyAttacks: injected.injected
     };
 }
