@@ -36,6 +36,24 @@ function entryChamberGame(): GameRecord {
     return game;
 }
 
+function gameWithActiveOrcs(): GameRecord {
+    const game = entryChamberGame();
+    const levelState = game.dnd.campaignLevels!.levelsById[game.dnd.campaignLevels!.activeLevelId]!;
+    for (let i = 0; i < 4; i++) {
+        const id = `orc-${i}`;
+        levelState.blueprint.entities.push({
+            id,
+            kind: 'monster',
+            roomId: 'entry-chamber',
+            label: 'Orc',
+            count: 1,
+            entityId: 'orc'
+        });
+        levelState.revealState.entityStates[id] = 'active';
+    }
+    return game;
+}
+
 describe('validateBeatPlan', () => {
     it('warns when check rolls are planned with blocked doors but no doorStates', () => {
         const game = entryChamberGame();
@@ -95,5 +113,102 @@ describe('validateBeatPlan', () => {
             rolls: []
         };
         expect(validateBeatPlan(game, plan, 0)).toEqual([]);
+    });
+
+    it('warns on medium when PC attacks with active monsters but no enemy attacks', () => {
+        const game = gameWithActiveOrcs();
+        const plan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [
+                { id: 'a1', label: 'Sword', kind: 'attack', sheetId: '0', vsAc: 13 },
+                { id: 'd1', label: 'Damage', kind: 'damage', expression: '1d8+3', onlyIfRollId: 'a1' }
+            ]
+        };
+        const warnings = validateBeatPlan(game, plan, 0, { difficulty: 'medium' });
+        expect(warnings.some((w) => w.code === 'enemy_attacks_missing_in_combat')).toBe(true);
+    });
+
+    it('warns on hard when passive PC with active monsters plans no rolls', () => {
+        const game = gameWithActiveOrcs();
+        const plan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: []
+        };
+        const warnings = validateBeatPlan(game, plan, 0, { difficulty: 'hard' });
+        expect(warnings.some((w) => w.code === 'enemy_attacks_missing_in_combat')).toBe(true);
+    });
+
+    it('does not warn on medium when fleeing to another room', () => {
+        const game = gameWithActiveOrcs();
+        const plan: PlayerBeatPlan = {
+            movement: { destinationRoomId: 'trapped-corridor' },
+            rolls: []
+        };
+        const warnings = validateBeatPlan(game, plan, 0, { difficulty: 'medium' });
+        expect(warnings.some((w) => w.code === 'enemy_attacks_missing_in_combat')).toBe(false);
+    });
+
+    it('warns when defeatedEntities are planned without PC attacks', () => {
+        const game = gameWithActiveOrcs();
+        const plan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [],
+            defeatedEntities: ['orc-0']
+        };
+        const warnings = validateBeatPlan(game, plan, 0, { difficulty: 'hard' });
+        expect(warnings.some((w) => w.code === 'defeats_without_pc_attacks')).toBe(true);
+    });
+
+    it('does not warn on medium combat when enemy attack+damage pairs are planned', () => {
+        const game = gameWithActiveOrcs();
+        const plan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [
+                { id: 'a1', label: 'Unarmed', kind: 'attack', sheetId: '0', modifier: -2, vsAc: 13 },
+                { id: 'd1', label: 'Damage', kind: 'damage', expression: '1d4', onlyIfRollId: 'a1' },
+                { id: 'e1', label: 'Orc club', kind: 'attack', modifier: 0, vsAc: 15 },
+                {
+                    id: 'e1d',
+                    label: 'Orc damage',
+                    kind: 'damage',
+                    expression: '1d8+3',
+                    sheetId: '0',
+                    onlyIfRollId: 'e1'
+                },
+                { id: 'e2', label: 'Orc javelin', kind: 'attack', modifier: 0, vsAc: 15 },
+                {
+                    id: 'e2d',
+                    label: 'Orc damage 2',
+                    kind: 'damage',
+                    expression: '1d6+3',
+                    sheetId: '0',
+                    onlyIfRollId: 'e2'
+                }
+            ]
+        };
+        const warnings = validateBeatPlan(game, plan, 0, { difficulty: 'medium' });
+        expect(warnings.some((w) => w.code === 'enemy_attacks_missing_in_combat')).toBe(false);
+    });
+
+    it('warns when mass defeatedEntities outpace planned rolls on medium', () => {
+        const game = gameWithActiveOrcs();
+        const plan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [
+                { id: 'a1', label: 'Attack', kind: 'attack', sheetId: '0', vsAc: 13 },
+                { id: 'e1', label: 'Orc club', kind: 'attack', modifier: 0, vsAc: 15 },
+                {
+                    id: 'e1d',
+                    label: 'Orc damage',
+                    kind: 'damage',
+                    expression: '1d8+3',
+                    sheetId: '0',
+                    onlyIfRollId: 'e1'
+                }
+            ],
+            defeatedEntities: ['orc-0', 'orc-1', 'orc-2', 'orc-3']
+        };
+        const warnings = validateBeatPlan(game, plan, 0, { difficulty: 'medium' });
+        expect(warnings.some((w) => w.code === 'mass_defeat_unsupported_by_rolls')).toBe(true);
     });
 });

@@ -20,6 +20,7 @@ import {
     formatBeatPlanCorrectionBlock,
     validateBeatPlan
 } from '../../src/lib/game/turn/beatPlanValidation';
+import { ensureCombatMechanicsInBeatPlan } from '../../src/lib/game/turn/ensureCombatMechanicsInBeatPlan';
 import { dndLog, dndWarn } from '../dndLog';
 import { resolveDifficulty } from '../../src/lib/game/difficulty';
 import type { DmTurnState } from './types';
@@ -54,6 +55,32 @@ export async function runBeatPlanPhase(state: DmTurnState): Promise<BeatPlanPhas
         return next;
     }
 
+    function applyCombatMechanics(plan: PlayerBeatPlan): PlayerBeatPlan {
+        if (oocOnlyBeat || anchorSlot == null) return plan;
+        const difficulty = resolveDifficulty(game.dnd);
+        const result = ensureCombatMechanicsInBeatPlan(
+            game,
+            plan,
+            anchorSlot,
+            difficulty,
+            presentSlots,
+            userBatch
+        );
+        if (
+            result.injectedEnemyAttacks > 0 ||
+            result.strippedPcAttacks > 0 ||
+            result.strippedDefeatedEntities > 0
+        ) {
+            dndLog(gameId, 'combat_mechanics_ensured', {
+                injectedEnemyAttacks: result.injectedEnemyAttacks,
+                strippedPcAttacks: result.strippedPcAttacks,
+                strippedDefeatedEntities: result.strippedDefeatedEntities,
+                threadId
+            });
+        }
+        return result.plan;
+    }
+
     if (!oocOnlyBeat && host.env.DND_SKIP_BEAT_PLAN !== 'true') {
         const difficulty = resolveDifficulty(game.dnd);
         const beatPlanSystem = buildPlayerBeatPlanSystem({ blueprintMode, oocOnlyBeat, difficulty });
@@ -67,7 +94,7 @@ export async function runBeatPlanPhase(state: DmTurnState): Promise<BeatPlanPhas
             });
             beatPlan = finalizeBeatPlan(parsed ?? emptyBeatPlan());
             if (anchorSlot != null) {
-                const warnings = validateBeatPlan(game, beatPlan, anchorSlot);
+                const warnings = validateBeatPlan(game, beatPlan, anchorSlot, { difficulty });
                 if (warnings.length > 0) {
                     dndWarn(gameId, 'beat_plan_validation', {
                         codes: warnings.map((w) => w.code),
@@ -94,6 +121,11 @@ export async function runBeatPlanPhase(state: DmTurnState): Promise<BeatPlanPhas
     } else if (!oocOnlyBeat) {
         beatPlan = finalizeBeatPlan(beatPlan);
     }
+
+    if (!oocOnlyBeat) {
+        beatPlan = applyCombatMechanics(beatPlan);
+    }
+
     dndLog(gameId, 'beat_plan_done', {
         ms: Date.now() - beatStarted,
         rolls: beatPlan.rolls.length,

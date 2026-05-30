@@ -114,4 +114,18 @@ describe('enforceBookkeepingPolicy', () => {
         expect(out.mapUpdate?.discover).toBeUndefined();
         expect(stats.strippedBlueprintMovement).toBe(true);
     });
+
+    it('strips defeated entityStates when beat plan has no PC attacks or defeatedEntities', () => {
+        const diff: BookkeepingDiff = {
+            deltas: [],
+            events: [],
+            mapUpdate: {
+                entityStates: [{ entityId: 'zombie-0', state: 'defeated' }]
+            }
+        };
+        const beatPlan: PlayerBeatPlan = { movement: { status: 'none' }, rolls: [] };
+        const { diff: out, stats } = enforceBookkeepingPolicy(diff, minimalGame(), beatPlan);
+        expect(out.mapUpdate?.entityStates).toBeUndefined();
+        expect(stats.strippedUnauthorizedDefeats).toBe(1);
+    });
 });

@@ -6,6 +6,7 @@ import {
     NARRATIVE_TOKEN_BATCH_WORDS
 } from '../../src/lib/game/constants';
 import { buildDmSystemPrompt, selectHistoryForPrompt } from '../prompts';
+import { playerRequestedPcAttacks } from '../../src/lib/game/turn/playerCombatIntent';
 import {
     parseImageTag,
     batchNarrativeTokens,
@@ -43,7 +44,8 @@ export async function runNarrativePhase(state: DmTurnState): Promise<void> {
         lore,
         validatedMovement,
         movementClientIntentIgnored: movementResolution.clientIntentIgnored,
-        beatPlan
+        beatPlan,
+        playerRequestedPcAttacks: playerRequestedPcAttacks(userBatch)
     });
     const history = selectHistoryForPrompt(game, historyThreadIds);
 

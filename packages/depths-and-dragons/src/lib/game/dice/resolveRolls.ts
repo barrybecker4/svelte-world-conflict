@@ -183,9 +183,16 @@ export function formatResolvedRollLine(r: ResolvedRoll): string {
 
 export function formatResolvedRollsForPrompt(rolls: ResolvedRoll[]): string {
     if (rolls.length === 0) return '';
+    const hasPcDamage = rolls.some(
+        (r) => r.kind === 'damage' && !r.skipped && r.total > 0
+    );
+    const mandate = hasPcDamage
+        ? '\nMANDATORY: Narrate every PC damage result above as a real wound — do not soften, stall, or skip injury.'
+        : '';
     return (
-        'SERVER ROLLS (authoritative — use these exact results; do not change naturals or totals):\n' +
-        rolls.map(formatResolvedRollLine).join('\n')
+        'SERVER ROLLS (authoritative — use these exact results; do not change naturals or totals; do not invent other rolls):\n' +
+        rolls.map(formatResolvedRollLine).join('\n') +
+        mandate
     );
 }
 
