@@ -33,9 +33,9 @@ Rules:
 - If every player turn is OOC Ask (rules, leveling, table/meta talk), return { "rolls": [] } — never roll dice for OOC.
 - List every roll needed to resolve this beat only: PC attacks from player actions, enemy/NPC attacks, saving throws, ability checks, and damage dice on hits.
 - Do not plan rolls for prior beats, recent event history alone, or fiction the players did not attempt this beat.
-- For PC rolls use sheetId from PRESENT PCS. For enemies use modifier (typical +3 to +5) and omit sheetId.
+- For PC rolls use sheetId from PRESENT PCS. For enemies use modifier (typical +3 to +5) and omit sheetId on the attack.
 - attack rolls need vsAc (target AC). save/check rolls need dc when applicable.
-- damage rolls use expression like "1d8+3" and onlyIfRollId pointing to the attack roll id that must hit first.
+- damage rolls use expression like "1d8+3" and onlyIfRollId pointing to the attack roll id that must hit first. When damage is to a PC (enemy attack, trap, fall), set sheetId to that PC's sheetId.
 - Use stable ids r1, r2, r3 in order. Do not include final d20 values or rolled totals.
 - If nothing needs dice this beat, return { "rolls": [] }.`;
 }

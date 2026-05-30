@@ -8,7 +8,7 @@ import {
     computeAutoXpAwards
 } from '../../src/lib/game/sheet/autoXpAward';
 import { appendLevelUpNarrative } from '../../src/lib/game/sheet/levelUpNarrative';
-import { applyBookkeepingDiff } from '../../src/lib/game/sheet/sheetUpdates';
+import { applyBookkeepingDiff, pickOocAllowedMapUpdate } from '../../src/lib/game/sheet/sheetUpdates';
 import { shouldCompressLogForThread } from '../../src/lib/game/event/compressedLog';
 import {
     collectInvalidatedEntityReferenceIds,
@@ -24,7 +24,7 @@ import { validateBookkeepingDiff } from '../bookkeepingValidation';
 import { resolveDifficulty } from '../../src/lib/game/difficulty';
 import { mergePcDamageIntoBookkeepingDiff } from '../../src/lib/game/sheet/pcDamageSync';
 import { mergeTpkObjectiveIfNeeded } from '../../src/lib/game/scenario/tpkPolicy';
-import { movementIntentFromBatch } from '../../src/lib/game/turn/clientMovementIntent';
+import { movementIntentFromBatch, mergeClientMovementIntoBeatPlan } from '../../src/lib/game/turn/clientMovementIntent';
 import { prepareBlueprintLevelTransitions } from '../blueprintLevelLifecycle';
 import { compressThreadLog } from '../compressThreadLog';
 import { dndLog, dndWarn, dndError } from '../dndLog';
@@ -46,7 +46,9 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
         movementAlreadyApplied,
         oocOnlyBeat,
         scenario,
-        resolvedRolls
+        resolvedRolls,
+        presentSlots,
+        movementResolution
     } = state;
 
     const playerTurnsForObjectives = formatPlayerTurnsForBookkeeping(userBatch, game.dnd.sheets);
@@ -69,7 +71,7 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
             diff,
             game,
             beatPlan,
-            { oocOnlyBeat, userBatch }
+            { oocOnlyBeat, userBatch, anchorSlot: presentSlots[0] }
         );
         if (policyStats.strippedSpellSlotUses > 0) {
             dndWarn(gameId, 'spell_slot_use_stripped', {
@@ -92,9 +94,7 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
         let appliedDiff = oocOnlyBeat
             ? {
                   ...policyDiff,
-                  mapUpdate: policyDiff.mapUpdate?.entityStates?.length
-                      ? { entityStates: policyDiff.mapUpdate.entityStates }
-                      : undefined,
+                  mapUpdate: pickOocAllowedMapUpdate(policyDiff.mapUpdate),
                   visualEntities: undefined
               }
             : policyDiff;
@@ -130,8 +130,14 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
         appliedDiff = mergeTpkObjectiveIfNeeded(appliedDiff, game, scenario, { difficulty });
         const validationWarnings = validateBookkeepingDiff(narrative, appliedDiff, {
             sheets: game.dnd.sheets,
-            beatPlan,
+            beatPlan: mergeClientMovementIntoBeatPlan(
+                beatPlan,
+                userBatch,
+                game,
+                presentSlots[0]
+            ),
             clientMovementIntent: movementIntentFromBatch(userBatch),
+            movementSource: movementResolution.source,
             regroupAlreadyApplied: partyResult.regrouped,
             partyGroupCount: game.dnd.party?.groups.length ?? 1,
             difficulty,

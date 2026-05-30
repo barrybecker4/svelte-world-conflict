@@ -102,4 +102,30 @@ describe('enforceBookkeepingPolicy doorStates', () => {
             { from: 'entry-chamber', to: 'trapped-corridor', open: true }
         ]);
     });
+
+    it('injects inferred doorStates from beat plan movement when bookkeeping omits them', () => {
+        const game = minimalGame();
+        const scenario = {
+            id: 'sunless-citadel',
+            useBlueprintLevels: true,
+            startingLevelId: 'ravine_approach'
+        } as import('../types').Scenario;
+        ensureCampaignLevelsState(game, scenario, [0], 'a');
+        game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
+        ensureLevelGenerated(game, scenario, 'citadel_l1', [0], undefined, 'a');
+        projectActiveBlueprintMap(game, [0], { '0': 'entry-chamber' });
+
+        const beatPlan: PlayerBeatPlan = {
+            movement: { steps: ['w'] },
+            rolls: []
+        };
+        const diff = parseBookkeepingDiff({ deltas: [], events: [] })!;
+        const { diff: next, stats } = enforceBookkeepingPolicy(diff, game, beatPlan, {
+            anchorSlot: 0
+        });
+        expect(stats.mergedBeatPlanDoorStates).toBe(1);
+        expect(next.mapUpdate?.doorStates).toEqual([
+            { from: 'entry-chamber', to: 'trapped-corridor', open: true }
+        ]);
+    });
 });

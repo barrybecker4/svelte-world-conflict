@@ -2,7 +2,7 @@ import type { ChatMessage, GameRecord } from '../types';
 import { hasMovementLanguage } from '../map/mapDirections';
 import { matchLevelTransitionFromPlayerText } from '../map/explorationMapFormat';
 import {
-    isMovementNone,
+    isEffectivelyNoMovement,
     movementIntentSchema,
     type MovementIntent,
     type PlayerBeatPlan
@@ -62,7 +62,7 @@ export function mergeClientMovementIntoBeatPlan(
     game?: GameRecord,
     anchorSlot?: number
 ): PlayerBeatPlan {
-    if (!isMovementNone(plan.movement)) return plan;
+    if (!isEffectivelyNoMovement(plan.movement)) return plan;
     const clientIntent = movementIntentFromBatch(playerMessages);
     if (clientIntent) return { ...plan, movement: clientIntent };
 
