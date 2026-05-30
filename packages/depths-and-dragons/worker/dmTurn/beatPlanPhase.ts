@@ -79,7 +79,13 @@ export async function runBeatPlanPhase(state: DmTurnState): Promise<BeatPlanPhas
     }
     if (!oocOnlyBeat) {
         const beforeMovement = beatPlan.movement;
-        beatPlan = mergeClientMovementIntoBeatPlan(beatPlan, userBatch);
+        const anchorSlot = presentSlots[0];
+        beatPlan = mergeClientMovementIntoBeatPlan(
+            beatPlan,
+            userBatch,
+            game,
+            anchorSlot
+        );
         if (beforeMovement !== beatPlan.movement) {
             dndLog(gameId, 'beat_plan_movement_backfilled', { threadId });
         }

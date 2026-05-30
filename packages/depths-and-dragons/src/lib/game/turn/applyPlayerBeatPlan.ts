@@ -14,7 +14,7 @@ import {
 } from '../party/partyLayoutFromText';
 import { applyPartyRegroup, occupiedSlots } from '../party/partyRegroup';
 import { playerBatchImpliesPartyRegroup } from '../party/partyRegroupIntent';
-import { movementIntentFromBatch } from './clientMovementIntent';
+import { movementIntentFromBatch, mergeClientMovementIntoBeatPlan } from './clientMovementIntent';
 import type { PlayerBeatPlan, PartyLayoutIntent } from './playerBeatPlan';
 
 export interface BeatPlanPartyResult {
@@ -128,6 +128,13 @@ export function validateAndResolveMovement(
     witnessingSlots: number[],
     playerMessages: ChatMessage[] = []
 ): MovementResolutionResult {
+    const effectivePlan = mergeClientMovementIntoBeatPlan(
+        plan,
+        playerMessages,
+        game,
+        witnessingSlots[0]
+    );
+
     const clientIntent = movementIntentFromBatch(playerMessages);
     if (clientIntent) {
         const fromClient = resolveMovementFromBeatPlan(
@@ -135,7 +142,7 @@ export function validateAndResolveMovement(
             clientIntent,
             witnessingSlots,
             game.dnd.sheets,
-            plan,
+            effectivePlan,
             playerMessages
         );
         if (fromClient.status !== 'none') {
@@ -145,10 +152,10 @@ export function validateAndResolveMovement(
 
     const fromPlan = resolveMovementFromBeatPlan(
         game,
-        plan.movement,
+        effectivePlan.movement,
         witnessingSlots,
         game.dnd.sheets,
-        plan,
+        effectivePlan,
         playerMessages
     );
     if (fromPlan.status !== 'none') {
