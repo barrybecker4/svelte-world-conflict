@@ -1,4 +1,5 @@
 import type { CharacterSheet, ChatMessage } from '../src/lib/game/types';
+import { stripSuggestedCourseOfAction } from '../src/lib/game/display/stripSuggestedCourseOfAction';
 import { formatChatMessageForLlm } from './formatChatForLlm';
 
 const TURN_PROMPT_LINE = /^\[[^\]]+\/\s*action\]\s*What do you do next\?\s*$/gm;
@@ -170,5 +171,6 @@ export function stripLeakedPlayerTurnBlock(
     while (cleaned.endsWith('\n\n\n')) {
         cleaned = cleaned.slice(0, -1);
     }
+    cleaned = stripSuggestedCourseOfAction(cleaned, echoLines);
     return cleaned.trim();
 }
