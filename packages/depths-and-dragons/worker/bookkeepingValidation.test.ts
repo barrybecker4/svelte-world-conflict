@@ -214,4 +214,62 @@ describe('validateBookkeepingDiff', () => {
         });
         expect(warnings.some((w) => w.code === 'pc_damage_roll_no_hp_delta')).toBe(true);
     });
+
+    it('warns when beat plan defeatedEntities missing from bookkeeping diff', () => {
+        const diff: BookkeepingDiff = { deltas: [], events: [] };
+        const beatPlan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [],
+            defeatedEntities: ['vine-snake', 'root-creature']
+        };
+        const warnings = validateBookkeepingDiff('', diff, { beatPlan });
+        expect(warnings.some((w) => w.code === 'defeated_entities_planned_not_in_diff')).toBe(true);
+        expect(warnings.filter((w) => w.code === 'defeated_entities_planned_not_in_diff')).toHaveLength(
+            2
+        );
+    });
+
+    it('no defeat warning when bookkeeping matches beat plan defeatedEntities', () => {
+        const diff: BookkeepingDiff = {
+            deltas: [],
+            events: [],
+            mapUpdate: {
+                entityStates: [{ entityId: 'vine-snake', state: 'defeated' }]
+            }
+        };
+        const beatPlan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [],
+            defeatedEntities: ['vine-snake']
+        };
+        const warnings = validateBookkeepingDiff('', diff, { beatPlan });
+        expect(warnings.some((w) => w.code === 'defeated_entities_planned_not_in_diff')).toBe(false);
+    });
+
+    it('warns when combat rolls hit but bookkeeping omits defeated entityStates', () => {
+        const diff: BookkeepingDiff = { deltas: [], events: [] };
+        const beatPlan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [
+                { id: 'a1', label: 'Bar attacks', kind: 'attack', sheetId: '0', vsAc: 13 },
+                { id: 'd1', label: 'damage', kind: 'damage', expression: '1d8+3', onlyIfRollId: 'a1' }
+            ]
+        };
+        const warnings = validateBookkeepingDiff('', diff, {
+            beatPlan,
+            resolvedRolls: [
+                {
+                    id: 'a1',
+                    label: 'Bar attacks',
+                    kind: 'attack',
+                    natural: 15,
+                    modifier: 3,
+                    total: 18,
+                    hit: true
+                },
+                { id: 'd1', label: 'damage', kind: 'damage', modifier: 0, total: 7, expression: '1d8+3' }
+            ]
+        });
+        expect(warnings.some((w) => w.code === 'defeated_entities_missing_after_combat')).toBe(true);
+    });
 });

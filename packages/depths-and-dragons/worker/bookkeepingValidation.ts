@@ -10,6 +10,7 @@ import { resolveSheetKey } from '../src/lib/game/sheet/sheetKeys';
 import { resolvePcDamageTargetSheetKey } from '../src/lib/game/sheet/pcDamageSync';
 import { normalizeBeatPlanDoorStates } from '../src/lib/game/turn/applyDoorStatesFromBeatPlan';
 import { mergeDoorStatesIntoBeatPlan } from '../src/lib/game/turn/doorStateSync';
+import { pcAttackRollCount } from '../src/lib/game/turn/combatBeatPlanUtils';
 
 export interface BookkeepingValidationWarning {
     code: string;
@@ -164,6 +165,50 @@ export function validateBookkeepingDiff(
                     message: `Resolved PC damage roll ${resolved.id} for sheet ${sheetKey} has no matching hp delta`
                 });
             }
+        }
+    }
+
+    const plannedDefeats = beatPlan.defeatedEntities ?? [];
+    if (plannedDefeats.length > 0) {
+        const bookkeepingDefeats = new Set(
+            (diff.mapUpdate?.entityStates ?? [])
+                .filter((e) => e.state === 'defeated')
+                .map((e) => e.entityId.trim())
+        );
+        for (const entityId of plannedDefeats) {
+            const id = entityId.trim();
+            if (!id) continue;
+            if (!bookkeepingDefeats.has(id)) {
+                warnings.push({
+                    code: 'defeated_entities_planned_not_in_diff',
+                    message: `Beat plan defeatedEntities includes "${id}" but bookkeeping mapUpdate.entityStates is missing state "defeated" for that id`
+                });
+            }
+        }
+    }
+
+    if (
+        ctx.resolvedRolls?.length &&
+        pcAttackRollCount(beatPlan) > 0 &&
+        plannedDefeats.length === 0
+    ) {
+        const plannedById = new Map(beatPlan.rolls.map((r) => [r.id, r]));
+        const pcAttackHit = ctx.resolvedRolls.some((r) => {
+            if (r.kind !== 'attack' || !r.hit) return false;
+            return plannedById.get(r.id)?.sheetId != null;
+        });
+        const pcDamageCount = ctx.resolvedRolls.filter(
+            (r) => r.kind === 'damage' && !r.skipped && r.total > 0
+        ).length;
+        const hasDefeatedInDiff = (diff.mapUpdate?.entityStates ?? []).some(
+            (e) => e.state === 'defeated'
+        );
+        if (pcAttackHit && pcDamageCount > 0 && !hasDefeatedInDiff) {
+            warnings.push({
+                code: 'defeated_entities_missing_after_combat',
+                message:
+                    'PC attack and damage rolls resolved this beat but bookkeeping mapUpdate.entityStates has no defeated monsters — emit state "defeated" for each slain blueprint monster id'
+            });
         }
     }
 
