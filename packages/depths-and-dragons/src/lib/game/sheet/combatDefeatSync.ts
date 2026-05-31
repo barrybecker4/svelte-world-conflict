@@ -120,6 +120,39 @@ export function mergeDefeatedEntityStates(
     return [...byId.values()];
 }
 
+/**
+ * When bookkeeping marks some but not all active room monsters defeated after PC hits,
+ * infer the remaining active monsters in that room were also slain this beat.
+ */
+export function inferPartialRoomDefeatsFromBookkeeping(
+    game: GameRecord,
+    diff: BookkeepingDiff,
+    beatPlan: PlayerBeatPlan,
+    resolvedRolls: ResolvedRoll[],
+    witnessingSlots: number[]
+): string[] {
+    if (!isBlueprintMode(game) || beatPlan.rolls.length === 0 || resolvedRolls.length === 0) {
+        return [];
+    }
+
+    const { hit, damageCount } = pcAttackHitWithDamage(beatPlan, resolvedRolls);
+    if (!hit || damageCount === 0) return [];
+
+    const rooms = roomsForWitnessingSlots(game, witnessingSlots);
+    const activeInRooms = activeMonsterIdsInRooms(game, rooms);
+    if (activeInRooms.length <= 1) return [];
+
+    const bookkeepingDefeated = new Set(
+        (diff.mapUpdate?.entityStates ?? [])
+            .filter((entry) => entry.state === 'defeated')
+            .map((entry) => entry.entityId.trim())
+    );
+    const hasPartial = activeInRooms.some((id) => bookkeepingDefeated.has(id));
+    if (!hasPartial) return [];
+
+    return activeInRooms;
+}
+
 export function mergeCombatDefeatsIntoBookkeepingDiff(
     diff: BookkeepingDiff,
     game: GameRecord,
@@ -140,7 +173,14 @@ export function mergeCombatDefeatsIntoBookkeepingDiff(
         resolvedRolls,
         witnessingSlots
     );
-    const entityIds = [...new Set([...fromBeatPlan, ...fromRolls])];
+    const fromPartial = inferPartialRoomDefeatsFromBookkeeping(
+        game,
+        diff,
+        beatPlan,
+        resolvedRolls,
+        witnessingSlots
+    );
+    const entityIds = [...new Set([...fromBeatPlan, ...fromRolls, ...fromPartial])];
     if (entityIds.length === 0) return { diff, entityIds: [] };
 
     const merged = mergeDefeatedEntityStates(diff.mapUpdate?.entityStates, entityIds);

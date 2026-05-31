@@ -4,6 +4,7 @@ import { enforceBookkeepingPolicy } from './bookkeepingPolicy';
 import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
 import type { GameRecord } from '../types';
 import { createStarterSheet } from '../lifecycle/phases';
+import { ensureCampaignLevelsState } from '../level/levelState';
 
 function minimalGame(): GameRecord {
     const sheet = createStarterSheet(0, 'Bari', 'Fighter', 'Human');
@@ -125,6 +126,66 @@ describe('enforceBookkeepingPolicy', () => {
         };
         const beatPlan: PlayerBeatPlan = { movement: { status: 'none' }, rolls: [] };
         const { diff: out, stats } = enforceBookkeepingPolicy(diff, minimalGame(), beatPlan);
+        expect(out.mapUpdate?.entityStates).toBeUndefined();
+        expect(stats.strippedUnauthorizedDefeats).toBe(1);
+    });
+
+    it('keeps blueprint monster defeats on OOC-only beats', () => {
+        const game = minimalGame();
+        delete game.dnd.campaignLevels;
+        const scenario = {
+            id: 'sunless-citadel',
+            useBlueprintLevels: true,
+            startingLevelId: 'citadel_l1'
+        } as import('../types').Scenario;
+        ensureCampaignLevelsState(game, scenario, [0]);
+        const levelState =
+            game.dnd.campaignLevels!.levelsById[game.dnd.campaignLevels!.activeLevelId]!;
+        const monsterId = 'vine-snake';
+        levelState.blueprint.entities.push({
+            id: monsterId,
+            kind: 'monster',
+            roomId: levelState.blueprint.rooms[0]!.id,
+            label: 'Vine Snake',
+            count: 1,
+            entityId: 'snake'
+        });
+
+        const diff: BookkeepingDiff = {
+            deltas: [],
+            events: [],
+            mapUpdate: {
+                entityStates: [{ entityId: monsterId, state: 'defeated' }]
+            }
+        };
+        const beatPlan: PlayerBeatPlan = { movement: { status: 'none' }, rolls: [] };
+        const { diff: out, stats } = enforceBookkeepingPolicy(diff, game, beatPlan, {
+            oocOnlyBeat: true
+        });
+        expect(out.mapUpdate?.entityStates).toEqual([{ entityId: monsterId, state: 'defeated' }]);
+        expect(stats.strippedUnauthorizedDefeats).toBe(0);
+    });
+
+    it('strips invented monster defeats on OOC-only beats', () => {
+        const game = minimalGame();
+        delete game.dnd.campaignLevels;
+        const scenario = {
+            id: 'sunless-citadel',
+            useBlueprintLevels: true,
+            startingLevelId: 'citadel_l1'
+        } as import('../types').Scenario;
+        ensureCampaignLevelsState(game, scenario, [0]);
+        const diff: BookkeepingDiff = {
+            deltas: [],
+            events: [],
+            mapUpdate: {
+                entityStates: [{ entityId: 'fake-monster', state: 'defeated' }]
+            }
+        };
+        const beatPlan: PlayerBeatPlan = { movement: { status: 'none' }, rolls: [] };
+        const { diff: out, stats } = enforceBookkeepingPolicy(diff, game, beatPlan, {
+            oocOnlyBeat: true
+        });
         expect(out.mapUpdate?.entityStates).toBeUndefined();
         expect(stats.strippedUnauthorizedDefeats).toBe(1);
     });

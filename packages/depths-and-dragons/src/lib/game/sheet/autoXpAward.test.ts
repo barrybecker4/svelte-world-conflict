@@ -8,6 +8,8 @@ import {
     computeAutoXpAwards
 } from './autoXpAward';
 import { applyBookkeepingDiff } from './sheetUpdates';
+import { enforceBookkeepingPolicy } from '../bookkeeping/bookkeepingPolicy';
+import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
 
 function makeSheet(slot: number, name: string) {
     return {
@@ -229,5 +231,51 @@ describe('autoXpAward', () => {
         expect(game.dnd.sheets['0']!.xp).toBe(300);
         expect(game.dnd.sheets['0']!.level).toBe(2);
         expect(levelUps.some((l) => l.sheetId === '0' && l.toLevel === 2)).toBe(true);
+    });
+
+    it('awards XP through OOC policy path when bookkeeping marks missed defeats', () => {
+        const game = fourPcGame();
+        const levelState = game.dnd.campaignLevels!.levelsById[game.dnd.campaignLevels!.activeLevelId]!;
+        const snakeId = 'vine-snake';
+        const rootId = 'root-creature';
+        const roomId = levelState.blueprint.rooms[0]!.id;
+        for (const [id, label, entityId] of [
+            [snakeId, 'Vine Snake', 'snake'],
+            [rootId, 'Root Creature', 'shambling-mound']
+        ] as const) {
+            levelState.blueprint.entities.push({
+                id,
+                kind: 'monster',
+                roomId,
+                label,
+                count: 1,
+                entityId
+            });
+            levelState.revealState.entityStates[id] = 'active';
+        }
+
+        const rawDiff = {
+            deltas: [],
+            events: [],
+            mapUpdate: {
+                entityStates: [
+                    { entityId: snakeId, state: 'defeated' as const },
+                    { entityId: rootId, state: 'defeated' as const }
+                ]
+            }
+        };
+        const beatPlan: PlayerBeatPlan = { movement: { status: 'none' }, rolls: [] };
+        const { diff: policyDiff } = enforceBookkeepingPolicy(rawDiff, game, beatPlan, {
+            oocOnlyBeat: true
+        });
+
+        const snapshot = captureAwardSnapshot(game);
+        applyBookkeepingDiff(game, policyDiff, Date.now(), 'main', { oocOnlyBeat: true });
+        const awards = computeAutoXpAwards(game, snapshot, { threadId: 'main', diff: policyDiff });
+        applyXpAndLevelUps(game, awards);
+
+        expect(game.dnd.sheets['0']!.xp).toBeGreaterThan(0);
+        expect(levelState.revealState.entityStates[snakeId]).toBe('defeated');
+        expect(levelState.revealState.entityStates[rootId]).toBe('defeated');
     });
 });

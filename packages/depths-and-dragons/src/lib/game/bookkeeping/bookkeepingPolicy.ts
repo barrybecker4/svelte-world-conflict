@@ -8,6 +8,7 @@ import type { ChatMessage, GameRecord, Scenario } from '../types';
 import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
 import { isPartyRegroupAuthorized } from './partyRegroupBookkeeping';
 import { isBlueprintMode } from '../level/levelState';
+import { normalizeBeatPlanDefeatedEntities } from '../sheet/combatDefeatSync';
 import { pcAttackRollCount } from '../turn/combatBeatPlanUtils';
 import { connectionKey } from '../map/mapDirections';
 import {
@@ -283,10 +284,33 @@ function stripBlueprintMovementFields(
 
 function stripUnauthorizedDefeatedEntities(
     diff: BookkeepingDiff,
-    beatPlan: PlayerBeatPlan
+    beatPlan: PlayerBeatPlan,
+    game: GameRecord,
+    oocOnlyBeat?: boolean
 ): { diff: BookkeepingDiff; stripped: number } {
     const entityStates = diff.mapUpdate?.entityStates;
     if (!entityStates?.length) return { diff, stripped: 0 };
+
+    if (oocOnlyBeat) {
+        const defeatedIds = entityStates
+            .filter((entry) => entry.state === 'defeated')
+            .map((entry) => entry.entityId);
+        const allowed = new Set(normalizeBeatPlanDefeatedEntities(game, defeatedIds));
+        const kept = entityStates.filter(
+            (entry) => entry.state !== 'defeated' || allowed.has(entry.entityId.trim())
+        );
+        if (kept.length === entityStates.length) return { diff, stripped: 0 };
+        return {
+            diff: {
+                ...diff,
+                mapUpdate: {
+                    ...(diff.mapUpdate ?? {}),
+                    entityStates: kept.length > 0 ? kept : undefined
+                }
+            },
+            stripped: entityStates.length - kept.length
+        };
+    }
 
     const authorized = new Set((beatPlan.defeatedEntities ?? []).map((id) => id.trim()));
     const allowDefeatsFromBookkeeping =
@@ -375,7 +399,12 @@ export function enforceBookkeepingPolicy(
 
     next = filterBookkeepingXp(next, { oocOnlyBeat: options.oocOnlyBeat });
 
-    const defeatStrip = stripUnauthorizedDefeatedEntities(next, beatPlan);
+    const defeatStrip = stripUnauthorizedDefeatedEntities(
+        next,
+        beatPlan,
+        game,
+        options.oocOnlyBeat
+    );
     next = defeatStrip.diff;
     stats.strippedUnauthorizedDefeats = defeatStrip.stripped;
 

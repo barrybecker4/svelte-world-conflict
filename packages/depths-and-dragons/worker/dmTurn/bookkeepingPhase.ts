@@ -8,6 +8,8 @@ import {
     computeAutoXpAwards
 } from '../../src/lib/game/sheet/autoXpAward';
 import { appendLevelUpNarrative } from '../../src/lib/game/sheet/levelUpNarrative';
+import { levelUpSheetFromXp, type LevelUpChange } from '../../src/lib/game/sheet/levelAdvancement';
+import { resolveSheetKey } from '../../src/lib/game/sheet/sheetKeys';
 import { applyBookkeepingDiff, pickOocAllowedMapUpdate } from '../../src/lib/game/sheet/sheetUpdates';
 import { shouldCompressLogForThread } from '../../src/lib/game/event/compressedLog';
 import {
@@ -94,15 +96,19 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
         const doorWarnings = validationWarnings.filter((w) =>
             w.code.startsWith('door_state')
         );
-        if (doorWarnings.length > 0) {
+        const defeatWarnings = validationWarnings.filter((w) =>
+            w.code.startsWith('defeated_entities')
+        );
+        const correctionWarnings = [...doorWarnings, ...defeatWarnings];
+        if (correctionWarnings.length > 0) {
             dndWarn(gameId, 'bookkeeping_validation', {
-                codes: doorWarnings.map((w) => w.code),
+                codes: correctionWarnings.map((w) => w.code),
                 threadId,
                 attempt: 0
             });
             const corrected = await provider.generateStructured({
                 system: bookkeepingSystem,
-                user: bookkeepingUser + formatBookkeepingCorrectionBlock(doorWarnings),
+                user: bookkeepingUser + formatBookkeepingCorrectionBlock(correctionWarnings),
                 schemaHint,
                 parse: parseBookkeepingDiff
             });
@@ -145,6 +151,12 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
         }
         if (policyStats.strippedBlueprintMovement) {
             dndWarn(gameId, 'blueprint_movement_stripped', { threadId });
+        }
+        if (policyStats.strippedUnauthorizedDefeats > 0) {
+            dndWarn(gameId, 'unauthorized_defeats_stripped', {
+                removed: policyStats.strippedUnauthorizedDefeats,
+                threadId
+            });
         }
         let appliedDiff = oocOnlyBeat
             ? {
@@ -196,9 +208,15 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
             resolvedRolls
         };
         const warningsAfterPolicy = validateBookkeepingDiff(narrative, policyDiff, validationCtx);
+        const warningsAfterMerge = validateBookkeepingDiff(narrative, appliedDiff, validationCtx);
         const warningsToBroadcast = validationWarnings.filter((w) => {
-            if (!w.code.startsWith('door_state')) return true;
-            return warningsAfterPolicy.some((remaining) => remaining.code === w.code);
+            if (w.code.startsWith('door_state')) {
+                return warningsAfterPolicy.some((remaining) => remaining.code === w.code);
+            }
+            if (w.code.startsWith('defeated_entities')) {
+                return warningsAfterMerge.some((remaining) => remaining.code === w.code);
+            }
+            return true;
         });
         for (const w of warningsToBroadcast) {
             dndWarn(gameId, 'bookkeeping_validation', { code: w.code, message: w.message });
@@ -258,6 +276,17 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
             scenario
         });
         const { levelUps, awardedKeys, totalXpBySheet } = applyXpAndLevelUps(game, autoAwards);
+        const deltaLevelUps: LevelUpChange[] = [];
+        for (const delta of appliedDiff.deltas) {
+            if (delta.xpAdd === undefined && delta.xp === undefined) continue;
+            const sheetKey =
+                resolveSheetKey(game.dnd.sheets, delta.sheetId) ?? String(delta.sheetId);
+            const sheet = game.dnd.sheets[sheetKey];
+            if (!sheet) continue;
+            const change = levelUpSheetFromXp(sheet);
+            if (change) deltaLevelUps.push(change);
+        }
+        const allLevelUps = [...levelUps, ...deltaLevelUps];
         if (awardedKeys.length > 0) {
             dndLog(gameId, 'auto_xp_awarded', {
                 keys: awardedKeys,
@@ -266,7 +295,7 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
             });
             appendXpAwardEvent(game, autoAwards, bookkeepingNow, threadId);
         }
-        const levelUpMsg = appendLevelUpNarrative(game, threadId, levelUps);
+        const levelUpMsg = appendLevelUpNarrative(game, threadId, allLevelUps);
         if (levelUpMsg) {
             host.broadcastToThread(
                 gameId,
@@ -275,7 +304,7 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
                 game
             );
             dndLog(gameId, 'level_up_narrative', {
-                count: levelUps.length,
+                count: allLevelUps.length,
                 threadId
             });
         }
@@ -283,7 +312,8 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
             policyStats.strippedSpellSlotUses > 0 ||
             policyStats.strippedPartyRegroup ||
             policyStats.strippedBlueprintMovement ||
-            policyStats.sanitizedObjective;
+            policyStats.sanitizedObjective ||
+            policyStats.strippedUnauthorizedDefeats > 0;
         dndLog(gameId, 'bookkeeping_done', {
             ms: Date.now() - bookkeepingStarted,
             deltas: appliedDiff.deltas.length,
@@ -295,7 +325,8 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
                           spellSlotUses: policyStats.strippedSpellSlotUses,
                           partyRegroup: policyStats.strippedPartyRegroup,
                           blueprintMovement: policyStats.strippedBlueprintMovement,
-                          objective: policyStats.sanitizedObjective
+                          objective: policyStats.sanitizedObjective,
+                          unauthorizedDefeats: policyStats.strippedUnauthorizedDefeats
                       }
                   }
                 : {})

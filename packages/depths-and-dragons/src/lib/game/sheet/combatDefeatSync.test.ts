@@ -6,6 +6,7 @@ import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
 import type { ResolvedRoll } from '../dice/resolveRolls';
 import {
     inferDefeatedEntitiesFromCombatRolls,
+    inferPartialRoomDefeatsFromBookkeeping,
     mergeCombatDefeatsIntoBookkeepingDiff,
     normalizeBeatPlanDefeatedEntities
 } from './combatDefeatSync';
@@ -252,5 +253,58 @@ describe('combatDefeatSync', () => {
             'main'
         );
         expect(diff.mapUpdate?.entityStates).toEqual([{ entityId: monsterId, state: 'defeated' }]);
+    });
+
+    it('infers remaining room monsters when bookkeeping marks one defeat in a multi-monster room', () => {
+        const game = twoPcGame();
+        const levelState = game.dnd.campaignLevels!.levelsById[game.dnd.campaignLevels!.activeLevelId]!;
+        const roomId = levelState.blueprint.rooms[0]!.id;
+        const snakeId = 'vine-snake';
+        const rootId = 'root-creature';
+        for (const [id, label] of [
+            [snakeId, 'Vine Snake'],
+            [rootId, 'Root Creature']
+        ] as const) {
+            levelState.blueprint.entities.push({
+                id,
+                kind: 'monster',
+                roomId,
+                label,
+                count: 1,
+                entityId: 'beast'
+            });
+            levelState.revealState.entityStates[id] = 'active';
+        }
+        game.dnd.explorationMap!.positions['0'] = roomId;
+
+        const beatPlan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [
+                { id: 'a1', label: 'Bar attacks', kind: 'attack', sheetId: '0', vsAc: 13 },
+                { id: 'd1', label: 'damage', kind: 'damage', expression: '1d8+3', onlyIfRollId: 'a1' }
+            ]
+        };
+        const resolvedRolls: ResolvedRoll[] = [
+            { id: 'a1', label: 'Bar attacks', kind: 'attack', natural: 15, modifier: 3, total: 18, hit: true },
+            { id: 'd1', label: 'damage', kind: 'damage', modifier: 0, total: 7, expression: '1d8+3' }
+        ];
+        const diff = {
+            deltas: [],
+            events: [],
+            mapUpdate: { entityStates: [{ entityId: snakeId, state: 'defeated' as const }] }
+        };
+
+        expect(
+            inferPartialRoomDefeatsFromBookkeeping(game, diff, beatPlan, resolvedRolls, [0])
+        ).toEqual([snakeId, rootId]);
+
+        const merged = mergeCombatDefeatsIntoBookkeepingDiff(
+            diff,
+            game,
+            beatPlan,
+            resolvedRolls,
+            'main'
+        );
+        expect(merged.entityIds.sort()).toEqual([rootId, snakeId].sort());
     });
 });
