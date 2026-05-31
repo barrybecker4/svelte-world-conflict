@@ -39,6 +39,9 @@
     let error = $state<string | null>(null);
     let showCharacterImagesModal = $state(false);
     let activeTab = $state<'basic' | 'advanced'>('basic');
+    let difficultyOpen = $state(false);
+    let characterArtOpen = $state(false);
+    let apiModelOpen = $state(false);
 
     const allowedClasses = $derived(allowedClassesForRace(selectedRace));
 
@@ -210,57 +213,61 @@
                 aria-labelledby="configure-tab-advanced"
                 class="tab-panel"
             >
-                <fieldset class="radio-fieldset">
-                    <legend>Difficulty</legend>
-                    {#each GAME_DIFFICULTIES as level}
-                        <label class="radio-option">
-                            <input type="radio" name="dnd-difficulty" value={level} bind:group={difficulty} />
-                            <span class="radio-name">{difficultyLabel(level)}</span>
-                            <span class="radio-hint">
-                                {#if level === 'easy'}
-                                    Forgiving — outcomes may favor survival when plausible.
-                                {:else if level === 'medium'}
-                                    Standard — falls, traps, and combat can cost real HP.
-                                {:else}
-                                    Lethal — tougher foes, harder hits, party wipe ends the adventure.
-                                {/if}
-                            </span>
-                        </label>
-                    {/each}
-                </fieldset>
+                <details class="expandable-section" bind:open={difficultyOpen}>
+                    <summary class="expandable-summary">Difficulty</summary>
+                    <fieldset class="radio-fieldset expandable-body" aria-label="Difficulty">
+                        {#each GAME_DIFFICULTIES as level}
+                            <label class="radio-option">
+                                <input type="radio" name="dnd-difficulty" value={level} bind:group={difficulty} />
+                                <span class="radio-name">{difficultyLabel(level)}</span>
+                                <span class="radio-hint">
+                                    {#if level === 'easy'}
+                                        Forgiving — outcomes may favor survival when plausible.
+                                    {:else if level === 'medium'}
+                                        Standard — falls, traps, and combat can cost real HP.
+                                    {:else}
+                                        Lethal — tougher foes, harder hits, party wipe ends the adventure.
+                                    {/if}
+                                </span>
+                            </label>
+                        {/each}
+                    </fieldset>
+                </details>
 
-                <section class="subsection">
-                    <h2 class="subsection-title">Character art config</h2>
-                    <label for="dnd-consistent-scene-images">Consistent character art</label>
-                    <div class="checkbox-field">
-                        <input
-                            id="dnd-consistent-scene-images"
-                            type="checkbox"
-                            bind:checked={consistentSceneImages}
-                        />
-                        <p class="checkbox-hint">
-                            Flux 2 + dedicated reference sheets for stable PC and creature looks. First
-                            appearance of each character or creature adds an extra image generation step
-                            (slower, higher cost).
-                        </p>
-                    </div>
+                <details class="expandable-section" bind:open={characterArtOpen}>
+                    <summary class="expandable-summary">Character art config</summary>
+                    <div class="subsection expandable-body">
+                        <label for="dnd-consistent-scene-images">Consistent character art</label>
+                        <div class="checkbox-field">
+                            <input
+                                id="dnd-consistent-scene-images"
+                                type="checkbox"
+                                bind:checked={consistentSceneImages}
+                            />
+                            <p class="checkbox-hint">
+                                Flux 2 + dedicated reference sheets for stable PC and creature looks. First
+                                appearance of each character or creature adds an extra image generation step
+                                (slower, higher cost).
+                            </p>
+                        </div>
 
-                    <label for="dnd-large-scene-images" class:label-muted={!consistentSceneImages}
-                        >Large scene images (1024×1024)</label
-                    >
-                    <div class="checkbox-field" class:checkbox-field-muted={!consistentSceneImages}>
-                        <input
-                            id="dnd-large-scene-images"
-                            type="checkbox"
-                            bind:checked={largeSceneImages}
-                            disabled={!consistentSceneImages}
-                        />
-                        <p class="checkbox-hint">
-                            Default is 512×512. Only applies when consistent art is enabled (~4× output
-                            cost).
-                        </p>
+                        <label for="dnd-large-scene-images" class:label-muted={!consistentSceneImages}
+                            >Large scene images (1024×1024)</label
+                        >
+                        <div class="checkbox-field" class:checkbox-field-muted={!consistentSceneImages}>
+                            <input
+                                id="dnd-large-scene-images"
+                                type="checkbox"
+                                bind:checked={largeSceneImages}
+                                disabled={!consistentSceneImages}
+                            />
+                            <p class="checkbox-hint">
+                                Default is 512×512. Only applies when consistent art is enabled (~4× output
+                                cost).
+                            </p>
+                        </div>
                     </div>
-                </section>
+                </details>
 
                 <section class="media-section">
                     <h2 class="subsection-title">Media</h2>
@@ -277,21 +284,23 @@
                     </div>
                 </section>
 
-                <fieldset class="radio-fieldset">
-                    <legend>API model</legend>
-                    {#each CONFIGURABLE_NARRATIVE_MODELS as model (model.id)}
-                        <label class="radio-option">
-                            <input
-                                type="radio"
-                                name="dnd-narrative-model"
-                                value={model.id}
-                                bind:group={narrativeModel}
-                            />
-                            <span class="radio-name">{model.label}</span>
-                            <span class="radio-hint">DM narrative generation (Workers AI).</span>
-                        </label>
-                    {/each}
-                </fieldset>
+                <details class="expandable-section" bind:open={apiModelOpen}>
+                    <summary class="expandable-summary">API model</summary>
+                    <fieldset class="radio-fieldset expandable-body" aria-label="API model">
+                        {#each CONFIGURABLE_NARRATIVE_MODELS as model (model.id)}
+                            <label class="radio-option">
+                                <input
+                                    type="radio"
+                                    name="dnd-narrative-model"
+                                    value={model.id}
+                                    bind:group={narrativeModel}
+                                />
+                                <span class="radio-name">{model.label}</span>
+                                <span class="radio-hint">DM narrative generation (Workers AI).</span>
+                            </label>
+                        {/each}
+                    </fieldset>
+                </details>
             </div>
         {/if}
 
@@ -473,16 +482,57 @@
         flex-wrap: wrap;
         margin-top: 0.35rem;
     }
+    .expandable-section {
+        margin: 0;
+        border: 1px solid #44403c;
+        border-radius: 0.375rem;
+    }
+    .expandable-summary {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.65rem 0.75rem;
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: #d6d3d1;
+        cursor: pointer;
+        list-style: none;
+        user-select: none;
+    }
+    .expandable-summary::-webkit-details-marker {
+        display: none;
+    }
+    .expandable-summary::before {
+        content: '▶';
+        display: inline-block;
+        width: 0.75rem;
+        flex-shrink: 0;
+        font-size: 0.65rem;
+        color: #a8a29e;
+        transition: transform 0.15s ease;
+    }
+    .expandable-section[open] .expandable-summary::before {
+        transform: rotate(90deg);
+    }
+    .expandable-summary:focus-visible {
+        outline: 2px solid #38bdf8;
+        outline-offset: 2px;
+        border-radius: 0.25rem;
+    }
+    .expandable-body {
+        padding: 0 0.75rem 0.65rem;
+    }
+    .expandable-body.radio-fieldset {
+        margin: 0;
+        padding: 0 0 0.65rem;
+        border: none;
+        border-radius: 0;
+    }
     .radio-fieldset {
         margin: 0;
         padding: 0.65rem 0.75rem;
         border: 1px solid #44403c;
         border-radius: 0.375rem;
-    }
-    .radio-fieldset legend {
-        padding: 0 0.25rem;
-        font-size: 0.85rem;
-        color: #d6d3d1;
     }
     .radio-option {
         display: grid;

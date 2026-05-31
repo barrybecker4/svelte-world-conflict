@@ -2,7 +2,7 @@ import type { ResolvedRoll } from '../dice/resolveRolls';
 import { listRoomExitsForSlot, type RoomExitView } from '../map/explorationMapFormat';
 import { connectionKey } from '../map/mapDirections';
 import type { GameRecord } from '../types';
-import type { PlayerBeatPlan } from './playerBeatPlan';
+import { isMovementNone, type PlayerBeatPlan } from './playerBeatPlan';
 import {
     mergeDoorStates,
     normalizeBeatPlanDoorStates,
@@ -56,6 +56,7 @@ function inferDoorStatesFromSuccessfulCheck(
     resolvedRolls: ResolvedRoll[],
     anchorSlot: number
 ): BeatPlanDoorState[] {
+    if (!isMovementNone(beatPlan.movement)) return [];
     if (normalizeBeatPlanDoorStates(game, beatPlan.doorStates).length > 0) return [];
     if (!checkRollsAllowDoorApply(beatPlan, resolvedRolls)) return [];
 
