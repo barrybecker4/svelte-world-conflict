@@ -91,7 +91,9 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
             regroupAlreadyApplied: partyResult.regrouped,
             partyGroupCount: game.dnd.party?.groups.length ?? 1,
             difficulty,
-            resolvedRolls
+            resolvedRolls,
+            oocOnlyBeat,
+            playerTurns: playerTurnsForObjectives
         });
         const doorWarnings = validationWarnings.filter((w) =>
             w.code.startsWith('door_state')
@@ -99,7 +101,10 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
         const defeatWarnings = validationWarnings.filter((w) =>
             w.code.startsWith('defeated_entities')
         );
-        const correctionWarnings = [...doorWarnings, ...defeatWarnings];
+        const objectiveWarnings = validationWarnings.filter((w) =>
+            w.code.startsWith('ooc_objective')
+        );
+        const correctionWarnings = [...doorWarnings, ...defeatWarnings, ...objectiveWarnings];
         if (correctionWarnings.length > 0) {
             dndWarn(gameId, 'bookkeeping_validation', {
                 codes: correctionWarnings.map((w) => w.code),
@@ -123,7 +128,9 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
                 regroupAlreadyApplied: partyResult.regrouped,
                 partyGroupCount: game.dnd.party?.groups.length ?? 1,
                 difficulty,
-                resolvedRolls
+                resolvedRolls,
+                oocOnlyBeat,
+                playerTurns: playerTurnsForObjectives
             });
         }
 
@@ -132,7 +139,14 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
             diff,
             game,
             beatPlan,
-            { oocOnlyBeat, userBatch, anchorSlot, resolvedRolls }
+            {
+                oocOnlyBeat,
+                userBatch,
+                anchorSlot,
+                resolvedRolls,
+                narrative,
+                playerTurns: playerTurnsForObjectives
+            }
         );
         if (policyStats.strippedSpellSlotUses > 0) {
             dndWarn(gameId, 'spell_slot_use_stripped', {
@@ -151,6 +165,12 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
         }
         if (policyStats.strippedBlueprintMovement) {
             dndWarn(gameId, 'blueprint_movement_stripped', { threadId });
+        }
+        if (policyStats.mergedOocObjectiveReveals > 0) {
+            dndLog(gameId, 'ooc_objective_reveal_merged', {
+                ids: policyDiff.objectiveUpdate?.objectiveRevealIds,
+                threadId
+            });
         }
         if (policyStats.strippedUnauthorizedDefeats > 0) {
             dndWarn(gameId, 'unauthorized_defeats_stripped', {
@@ -205,7 +225,9 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
             regroupAlreadyApplied: partyResult.regrouped,
             partyGroupCount: game.dnd.party?.groups.length ?? 1,
             difficulty,
-            resolvedRolls
+            resolvedRolls,
+            oocOnlyBeat,
+            playerTurns: playerTurnsForObjectives
         };
         const warningsAfterPolicy = validateBookkeepingDiff(narrative, policyDiff, validationCtx);
         const warningsAfterMerge = validateBookkeepingDiff(narrative, appliedDiff, validationCtx);
@@ -215,6 +237,9 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
             }
             if (w.code.startsWith('defeated_entities')) {
                 return warningsAfterMerge.some((remaining) => remaining.code === w.code);
+            }
+            if (w.code.startsWith('ooc_objective')) {
+                return warningsAfterPolicy.some((remaining) => remaining.code === w.code);
             }
             return true;
         });
@@ -313,6 +338,7 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
             policyStats.strippedPartyRegroup ||
             policyStats.strippedBlueprintMovement ||
             policyStats.sanitizedObjective ||
+            policyStats.mergedOocObjectiveReveals > 0 ||
             policyStats.strippedUnauthorizedDefeats > 0;
         dndLog(gameId, 'bookkeeping_done', {
             ms: Date.now() - bookkeepingStarted,
@@ -326,6 +352,7 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
                           partyRegroup: policyStats.strippedPartyRegroup,
                           blueprintMovement: policyStats.strippedBlueprintMovement,
                           objective: policyStats.sanitizedObjective,
+                          oocObjectiveReveals: policyStats.mergedOocObjectiveReveals,
                           unauthorizedDefeats: policyStats.strippedUnauthorizedDefeats
                       }
                   }
