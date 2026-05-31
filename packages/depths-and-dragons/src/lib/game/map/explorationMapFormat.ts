@@ -239,8 +239,10 @@ export function formatExitsForPrompt(game: GameRecord, playerSlot: number): stri
         const destLabel = exitLabelForRoom(map, levelState, exit.roomId);
         const connType = exit.blocked ? `[blocked: ${exit.blockReason ?? 'blocked'}]` : '[open]';
         const openHint = exit.blocked
-            ? ` — to open: doorStates [{ "from": "${roomId}", "to": "${exit.roomId}", "open": true }]`
-            : ` — to move: movement { "steps": ["${exit.direction}"] }`;
+            ? ` — to open: doorStates [{ "from": "${roomId}", "to": "${exit.roomId}", "open": true }]` +
+              ` — after open: movement { "destinationRoomId": "${exit.roomId}" }`
+            : ` — to move: movement { "steps": ["${exit.direction}"] }` +
+              ` or movement { "destinationRoomId": "${exit.roomId}" }`;
         const line = `  ${DIR_LABEL[exit.direction]} → ${exit.roomId} (${destLabel}) ${connType}${openHint}`;
         if (exit.blocked) blockedLines.push(line);
         else passableLines.push(line);

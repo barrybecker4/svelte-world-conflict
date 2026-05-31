@@ -5,6 +5,15 @@ import { isBlueprintMode } from '../../src/lib/game/level/levelState';
 import { hasMapUpdateContent } from '../../src/lib/game/map/explorationMap';
 import { applyValidatedPlayerMovement } from '../../src/lib/game/sheet/sheetUpdates';
 import { validateAndResolveMovement } from '../../src/lib/game/turn/applyPlayerBeatPlan';
+import {
+    applyDoorStatesFromBeatPlan,
+    normalizeBeatPlanDoorStates
+} from '../../src/lib/game/turn/applyDoorStatesFromBeatPlan';
+import {
+    checkRollsAllowDoorApply,
+    mergeDoorStatesIntoBeatPlan,
+    shouldDeferDoorApplyToMovementPhase
+} from '../../src/lib/game/turn/doorStateSync';
 import { selectEventsForPrompt } from '../../src/lib/game/event/eventLogVisibility';
 import { createRng } from '../../src/lib/game/dice/dice';
 import { resolveRollsFromPlan } from '../../src/lib/game/turn/applyPlayerBeatPlan';
@@ -21,7 +30,6 @@ export async function runMovementPhase(state: DmTurnState): Promise<void> {
         host,
         game,
         userBatch,
-        beatPlan,
         presentSlots,
         oocOnlyBeat,
         historyThreadIds,
@@ -29,6 +37,74 @@ export async function runMovementPhase(state: DmTurnState): Promise<void> {
         provider
     } = state;
     const threadId = state.threadId;
+    const anchorSlot = presentSlots[0];
+    let beatPlan = state.beatPlan;
+
+    const resolvedRolls = oocOnlyBeat
+        ? []
+        : resolveRollsFromPlan(beatPlan, {
+              sheets: game.dnd.sheets,
+              rng: createRng()
+          });
+    if (resolvedRolls.length > 0) {
+        dndLog(gameId, 'rolls_resolved', { count: resolvedRolls.length, threadId });
+    }
+    state.resolvedRolls = resolvedRolls;
+
+    if (!oocOnlyBeat && anchorSlot != null) {
+        const mergeResult = mergeDoorStatesIntoBeatPlan(
+            game,
+            beatPlan,
+            anchorSlot,
+            resolvedRolls
+        );
+        if (mergeResult.injected.length > 0) {
+            dndLog(gameId, 'door_states_merged_from_checks', {
+                threadId,
+                count: mergeResult.injected.length,
+                connections: mergeResult.injected.map((d) => `${d.from}|${d.to}`)
+            });
+            beatPlan = mergeResult.plan;
+            state.beatPlan = beatPlan;
+        }
+
+        const defer = shouldDeferDoorApplyToMovementPhase(game, beatPlan, anchorSlot);
+        const hasDoors = normalizeBeatPlanDoorStates(game, beatPlan.doorStates).length > 0;
+        const allowDoors = checkRollsAllowDoorApply(beatPlan, resolvedRolls);
+        if (
+            hasDoors &&
+            allowDoors &&
+            (defer || mergeResult.injected.length > 0) &&
+            applyDoorStatesFromBeatPlan(game, beatPlan, presentSlots)
+        ) {
+            if (defer) {
+                dndLog(gameId, 'door_states_gated_on_roll', {
+                    threadId,
+                    count: beatPlan.doorStates?.length ?? 0
+                });
+            }
+            dndLog(gameId, 'door_states_applied_from_beat_plan', {
+                threadId,
+                count: beatPlan.doorStates?.length ?? 0,
+                phase: 'movement'
+            });
+            bumpLastUpdateAt(game);
+            try {
+                await saveGameWithRetry(host.env, game);
+                host.rememberGame(game);
+                host.broadcastGameUpdate(gameId, game, {
+                    type: 'gameUpdate',
+                    gameState: game,
+                    timestamp: Date.now()
+                });
+            } catch (e) {
+                dndWarn(gameId, 'door_states_beat_plan_save_failed', {
+                    error: e instanceof Error ? e.message : String(e),
+                    threadId
+                });
+            }
+        }
+    }
 
     const movementResolution = oocOnlyBeat
         ? ({ resolution: { status: 'none' as const }, source: 'beatPlan' as const })
@@ -168,13 +244,4 @@ export async function runMovementPhase(state: DmTurnState): Promise<void> {
     });
     state.rules = rules;
     state.lore = lore;
-
-    const resolvedRolls = resolveRollsFromPlan(beatPlan, {
-        sheets: game.dnd.sheets,
-        rng: createRng()
-    });
-    if (resolvedRolls.length > 0) {
-        dndLog(gameId, 'rolls_resolved', { count: resolvedRolls.length, threadId });
-    }
-    state.resolvedRolls = resolvedRolls;
 }

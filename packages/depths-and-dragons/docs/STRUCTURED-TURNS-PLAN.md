@@ -100,6 +100,10 @@ Filter worker logs by `gameId` and `phase`. Warnings usually mean the LLM output
 | `bookkeeping_done` | info | Includes `policyStripped` when any policy strip ran |
 | `bookkeeping_validation` | warn | Beat-plan vs diff mismatch (also WS warning to clients) |
 | `beat_plan_validation` | warn | Beat-plan JSON incomplete after LLM retry (also `sessionWorkerWarning` to clients) |
+| `beat_plan_validation_final` | warn | Finalized beat plan still missing door/movement fields after enrichment |
+| `door_states_applied_from_beat_plan` | info | Door states applied from beat plan (beat-plan or movement phase) |
+| `door_states_merged_from_checks` | info | Server injected doorStates from successful check + single blocked exit |
+| `door_states_gated_on_roll` | info | Deferred doorStates applied after roll resolution |
 
 ---
 

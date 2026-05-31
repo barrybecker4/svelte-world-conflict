@@ -20,7 +20,7 @@ import {
     buildBookkeepingSchemaHint,
     buildBookkeepingUserFromBatch
 } from '../prompts';
-import { validateBookkeepingDiff } from '../bookkeepingValidation';
+import { validateBookkeepingDiff, formatBookkeepingCorrectionBlock } from '../bookkeepingValidation';
 import { resolveDifficulty } from '../../src/lib/game/difficulty';
 import { mergePcDamageIntoBookkeepingDiff } from '../../src/lib/game/sheet/pcDamageSync';
 import { mergeTpkObjectiveIfNeeded } from '../../src/lib/game/scenario/tpkPolicy';
@@ -56,22 +56,77 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
     const bookkeepingStarted = Date.now();
     try {
         const difficulty = resolveDifficulty(game.dnd);
-        const diff = await provider.generateStructured({
-            system: buildBookkeepingSystem({
-                oocOnlyBeat,
-                blueprintMode: isBlueprintMode(game),
-                difficulty
-            }),
-            user: buildBookkeepingUserFromBatch(narrative, userBatch, game, beatPlan),
-            schemaHint: buildBookkeepingSchemaHint({ difficulty }),
+        const bookkeepingSystem = buildBookkeepingSystem({
+            oocOnlyBeat,
+            blueprintMode: isBlueprintMode(game),
+            difficulty
+        });
+        const bookkeepingUser = buildBookkeepingUserFromBatch(
+            narrative,
+            userBatch,
+            game,
+            beatPlan
+        );
+        const schemaHint = buildBookkeepingSchemaHint({ difficulty });
+        let diff = await provider.generateStructured({
+            system: bookkeepingSystem,
+            user: bookkeepingUser,
+            schemaHint,
             parse: parseBookkeepingDiff
         });
+        if (!diff) {
+            diff = { deltas: [], events: [] };
+        }
+
+        const anchorSlot = presentSlots[0];
+        let validationWarnings = validateBookkeepingDiff(narrative, diff, {
+            sheets: game.dnd.sheets,
+            beatPlan: mergeClientMovementIntoBeatPlan(beatPlan, userBatch),
+            game,
+            anchorSlot,
+            clientMovementIntent: movementIntentFromBatch(userBatch),
+            movementSource: movementResolution.source,
+            regroupAlreadyApplied: partyResult.regrouped,
+            partyGroupCount: game.dnd.party?.groups.length ?? 1,
+            difficulty,
+            resolvedRolls
+        });
+        const doorWarnings = validationWarnings.filter((w) =>
+            w.code.startsWith('door_state')
+        );
+        if (doorWarnings.length > 0) {
+            dndWarn(gameId, 'bookkeeping_validation', {
+                codes: doorWarnings.map((w) => w.code),
+                threadId,
+                attempt: 0
+            });
+            const corrected = await provider.generateStructured({
+                system: bookkeepingSystem,
+                user: bookkeepingUser + formatBookkeepingCorrectionBlock(doorWarnings),
+                schemaHint,
+                parse: parseBookkeepingDiff
+            });
+            if (corrected) diff = corrected;
+            validationWarnings = validateBookkeepingDiff(narrative, diff, {
+                sheets: game.dnd.sheets,
+                beatPlan: mergeClientMovementIntoBeatPlan(beatPlan, userBatch),
+                game,
+                anchorSlot,
+                clientMovementIntent: movementIntentFromBatch(userBatch),
+                movementSource: movementResolution.source,
+                regroupAlreadyApplied: partyResult.regrouped,
+                partyGroupCount: game.dnd.party?.groups.length ?? 1,
+                difficulty,
+                resolvedRolls
+            });
+        }
+
         const playerTurns = playerTurnsForObjectives;
         const { diff: policyDiff, stats: policyStats } = enforceBookkeepingPolicy(
             diff,
             game,
             beatPlan,
-            { oocOnlyBeat, userBatch, anchorSlot: presentSlots[0] }
+            { oocOnlyBeat, userBatch, anchorSlot, resolvedRolls }
         );
         if (policyStats.strippedSpellSlotUses > 0) {
             dndWarn(gameId, 'spell_slot_use_stripped', {
@@ -128,16 +183,15 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
             });
         }
         appliedDiff = mergeTpkObjectiveIfNeeded(appliedDiff, game, scenario, { difficulty });
-        const validationWarnings = validateBookkeepingDiff(narrative, appliedDiff, {
-            sheets: game.dnd.sheets,
-            beatPlan: mergeClientMovementIntoBeatPlan(beatPlan, userBatch),
-            clientMovementIntent: movementIntentFromBatch(userBatch),
-            movementSource: movementResolution.source,
-            regroupAlreadyApplied: partyResult.regrouped,
-            partyGroupCount: game.dnd.party?.groups.length ?? 1,
-            difficulty,
-            resolvedRolls
-        });
+        for (const w of validationWarnings) {
+            dndWarn(gameId, 'bookkeeping_validation', { code: w.code, message: w.message });
+            host.broadcastToThread(
+                gameId,
+                threadId,
+                { type: 'sessionWorkerWarning', message: `Sheet sync warning: ${w.message}` },
+                game
+            );
+        }
         const validatedLevelTransition =
             validatedMovement.status === 'accepted'
                 ? validatedMovement.mapUpdate.levelTransition
@@ -229,15 +283,6 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
                   }
                 : {})
         });
-        for (const w of validationWarnings) {
-            dndWarn(gameId, 'bookkeeping_validation', { code: w.code, message: w.message });
-            host.broadcastToThread(
-                gameId,
-                threadId,
-                { type: 'sessionWorkerWarning', message: `Sheet sync warning: ${w.message}` },
-                game
-            );
-        }
         if (diff.compressNow || shouldCompressLogForThread(game.dnd.log, threadId)) {
             await compressThreadLog(
                 gameId,

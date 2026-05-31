@@ -15,6 +15,8 @@ import {
     normalizeBeatPlanDoorStates
 } from '../turn/applyDoorStatesFromBeatPlan';
 import { inferDoorStatesForBeatPlanMovement } from '../turn/inferDoorStatesForBeatPlanMovement';
+import { mergeDoorStatesIntoBeatPlan } from '../turn/doorStateSync';
+import type { ResolvedRoll } from '../dice/resolveRolls';
 
 const GARBAGE_CUSTOM_OBJECTIVE = /^(?:objective|quest|goal|mission|task)s?$/i;
 
@@ -22,6 +24,7 @@ export interface EnforceBookkeepingPolicyOptions {
     oocOnlyBeat?: boolean;
     userBatch?: ChatMessage[];
     anchorSlot?: number;
+    resolvedRolls?: ResolvedRoll[];
 }
 
 export interface BookkeepingPolicyStats {
@@ -38,15 +41,20 @@ function mergeBeatPlanDoorStatesIntoDiff(
     diff: BookkeepingDiff,
     game: GameRecord,
     beatPlan: PlayerBeatPlan,
-    anchorSlot?: number
+    anchorSlot?: number,
+    resolvedRolls?: ResolvedRoll[]
 ): { diff: BookkeepingDiff; merged: number } {
+    const mergedPlan =
+        anchorSlot != null
+            ? mergeDoorStatesIntoBeatPlan(game, beatPlan, anchorSlot, resolvedRolls).plan
+            : beatPlan;
     const inferred =
         anchorSlot != null
-            ? inferDoorStatesForBeatPlanMovement(game, beatPlan.movement, anchorSlot)
+            ? inferDoorStatesForBeatPlanMovement(game, mergedPlan.movement, anchorSlot)
             : [];
     const planned = mergeDoorStates(
         inferred,
-        normalizeBeatPlanDoorStates(game, beatPlan.doorStates)
+        normalizeBeatPlanDoorStates(game, mergedPlan.doorStates)
     );
     if (planned.length === 0) return { diff, merged: 0 };
 
@@ -351,7 +359,13 @@ export function enforceBookkeepingPolicy(
     next = blueprint.diff;
     stats.strippedBlueprintMovement = blueprint.stripped;
 
-    const doorMerge = mergeBeatPlanDoorStatesIntoDiff(next, game, beatPlan, options.anchorSlot);
+    const doorMerge = mergeBeatPlanDoorStatesIntoDiff(
+        next,
+        game,
+        beatPlan,
+        options.anchorSlot,
+        options.resolvedRolls
+    );
     next = doorMerge.diff;
     stats.mergedBeatPlanDoorStates = doorMerge.merged;
 

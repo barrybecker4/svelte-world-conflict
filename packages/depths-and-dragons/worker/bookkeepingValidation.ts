@@ -3,11 +3,13 @@ import type { MovementIntent, PlayerBeatPlan } from '../src/lib/game/turn/player
 import { isEffectivelyNoMovement } from '../src/lib/game/turn/playerBeatPlan';
 import type { MovementResolutionSource } from '../src/lib/game/turn/applyPlayerBeatPlan';
 import { connectionKey } from '../src/lib/game/map/mapDirections';
-import type { CharacterSheet } from '../src/lib/game/types';
+import type { CharacterSheet, GameRecord } from '../src/lib/game/types';
 import type { GameDifficulty } from '../src/lib/game/difficulty';
 import type { ResolvedRoll } from '../src/lib/game/dice/resolveRolls';
 import { resolveSheetKey } from '../src/lib/game/sheet/sheetKeys';
 import { resolvePcDamageTargetSheetKey } from '../src/lib/game/sheet/pcDamageSync';
+import { normalizeBeatPlanDoorStates } from '../src/lib/game/turn/applyDoorStatesFromBeatPlan';
+import { mergeDoorStatesIntoBeatPlan } from '../src/lib/game/turn/doorStateSync';
 
 export interface BookkeepingValidationWarning {
     code: string;
@@ -17,6 +19,8 @@ export interface BookkeepingValidationWarning {
 export interface BookkeepingValidationContext {
     sheets?: Record<string, CharacterSheet>;
     beatPlan?: PlayerBeatPlan;
+    game?: GameRecord;
+    anchorSlot?: number;
     /** Parsed movementIntent from client map UI in this batch. */
     clientMovementIntent?: MovementIntent;
     /** How movement was resolved this beat (client map is an expected fallback). */
@@ -106,6 +110,36 @@ export function validateBookkeepingDiff(
         }
     }
 
+    if (ctx.game && ctx.beatPlan && ctx.anchorSlot != null && ctx.resolvedRolls) {
+        const expected = mergeDoorStatesIntoBeatPlan(
+            ctx.game,
+            ctx.beatPlan,
+            ctx.anchorSlot,
+            ctx.resolvedRolls
+        ).plan;
+        const expectedDoors = normalizeBeatPlanDoorStates(ctx.game, expected.doorStates).filter(
+            (d) => d.open
+        );
+        if (expectedDoors.length > 0) {
+            const bookkeepingDoors = diff.mapUpdate?.doorStates ?? [];
+            for (const planned of expectedDoors) {
+                const key = connectionKey(planned.from.trim(), planned.to.trim());
+                const matched = bookkeepingDoors.some(
+                    (d) =>
+                        connectionKey(d.from.trim(), d.to.trim()) === key && d.open === planned.open
+                );
+                if (!matched) {
+                    warnings.push({
+                        code: 'door_states_missing_after_door_open_beat',
+                        message:
+                            `Beat plan or resolved checks opened ${planned.from}<->${planned.to} but bookkeeping mapUpdate.doorStates is missing ` +
+                            `[{ "from": "${planned.from}", "to": "${planned.to}", "open": true }]`
+                    });
+                }
+            }
+        }
+    }
+
     if (
         ctx.difficulty &&
         ctx.difficulty !== 'easy' &&
@@ -134,4 +168,14 @@ export function validateBookkeepingDiff(
     }
 
     return warnings;
+}
+
+export function formatBookkeepingCorrectionBlock(
+    warnings: BookkeepingValidationWarning[]
+): string {
+    if (warnings.length === 0) return '';
+    return (
+        '\n\nCORRECTION REQUIRED (fix your JSON; output only valid JSON):\n' +
+        warnings.map((w) => `- ${w.message}`).join('\n')
+    );
 }

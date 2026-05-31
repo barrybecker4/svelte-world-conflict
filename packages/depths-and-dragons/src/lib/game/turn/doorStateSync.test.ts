@@ -1,0 +1,172 @@
+import { describe, it, expect } from 'vitest';
+import type { GameRecord } from '../types';
+import { createStarterSheet } from '../lifecycle/phases';
+import {
+    ensureCampaignLevelsState,
+    ensureLevelGenerated,
+    projectActiveBlueprintMap
+} from '../level/levelState';
+import { applyDoorStatesFromBeatPlan } from './applyDoorStatesFromBeatPlan';
+import {
+    checkRollsAllowDoorApply,
+    mergeDoorStatesIntoBeatPlan,
+    shouldDeferDoorApplyToMovementPhase
+} from './doorStateSync';
+import { validateAndResolveMovement } from './applyPlayerBeatPlan';
+import { listRoomExitsForSlot } from '../map/explorationMapFormat';
+import type { PlayerBeatPlan } from './playerBeatPlan';
+import type { ResolvedRoll } from '../dice/resolveRolls';
+
+function cryptGameAtSealedDoors(): GameRecord {
+    const game: GameRecord = {
+        gameId: 'crypt-door-sync',
+        status: 'ACTIVE',
+        hostSlotIndex: 0,
+        maxPlayers: 4,
+        players: [],
+        createdAt: Date.now(),
+        dnd: {
+            scenarioId: 'crypt-of-the-ember-king',
+            sheets: { '0': createStarterSheet(0, 'Barry', 'Rogue', 'Human') },
+            log: { compressedSummary: '', recentEvents: [] },
+            chatTail: []
+        }
+    };
+    const scenario = {
+        id: 'crypt-of-the-ember-king',
+        useBlueprintLevels: true,
+        startingLevelId: 'crypt_l1'
+    } as import('../types').Scenario;
+    ensureCampaignLevelsState(game, scenario, [0], 'a');
+    game.dnd.campaignLevels!.activeLevelId = 'crypt_l1';
+    ensureLevelGenerated(game, scenario, 'crypt_l1', [0], undefined, 'a');
+    projectActiveBlueprintMap(game, [0], { '0': 'sealed-doors' });
+    return game;
+}
+
+function guardianHallConnectionOpen(game: GameRecord): boolean | undefined {
+    return game.dnd.explorationMap!.connections.find(
+        (c) =>
+            (c.from === 'sealed-doors' && c.to === 'guardian-hall') ||
+            (c.from === 'guardian-hall' && c.to === 'sealed-doors')
+    )?.doorOpen;
+}
+
+describe('mergeDoorStatesIntoBeatPlan', () => {
+    it('injects doorStates after a successful check with one blocked exit', () => {
+        const game = cryptGameAtSealedDoors();
+        const plan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [{ id: 'lock', label: 'Pick lock', kind: 'check', sheetId: '0', dc: 10 }]
+        };
+        const resolved: ResolvedRoll[] = [
+            {
+                id: 'lock',
+                label: 'Pick lock',
+                kind: 'check',
+                modifier: 5,
+                total: 18,
+                success: true
+            }
+        ];
+        const { plan: merged, injected } = mergeDoorStatesIntoBeatPlan(game, plan, 0, resolved);
+        expect(injected).toEqual([
+            { from: 'sealed-doors', to: 'guardian-hall', open: true }
+        ]);
+        expect(merged.doorStates).toEqual(injected);
+    });
+
+    it('does not inject doorStates when the check fails', () => {
+        const game = cryptGameAtSealedDoors();
+        const plan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [{ id: 'lock', label: 'Pick lock', kind: 'check', sheetId: '0', dc: 10 }]
+        };
+        const resolved: ResolvedRoll[] = [
+            {
+                id: 'lock',
+                label: 'Pick lock',
+                kind: 'check',
+                modifier: 5,
+                total: 8,
+                success: false
+            }
+        ];
+        const { injected } = mergeDoorStatesIntoBeatPlan(game, plan, 0, resolved);
+        expect(injected).toEqual([]);
+    });
+});
+
+describe('roll-gated door apply', () => {
+    it('defers beat-plan door apply when check rolls are planned', () => {
+        const game = cryptGameAtSealedDoors();
+        const plan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [{ id: 'lock', label: 'Pick lock', kind: 'check', sheetId: '0', dc: 10 }],
+            doorStates: [{ from: 'sealed-doors', to: 'guardian-hall', open: true }]
+        };
+        expect(shouldDeferDoorApplyToMovementPhase(game, plan, 0)).toBe(true);
+    });
+
+    it('opens sealed-doors after successful check in movement phase flow', () => {
+        const game = cryptGameAtSealedDoors();
+        let plan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [{ id: 'lock', label: 'Pick lock', kind: 'check', sheetId: '0', dc: 10 }]
+        };
+        const resolved: ResolvedRoll[] = [
+            {
+                id: 'lock',
+                label: 'Pick lock',
+                kind: 'check',
+                modifier: 5,
+                total: 18,
+                success: true
+            }
+        ];
+        const mergeResult = mergeDoorStatesIntoBeatPlan(game, plan, 0, resolved);
+        plan = mergeResult.plan;
+        expect(checkRollsAllowDoorApply(plan, resolved)).toBe(true);
+        expect(applyDoorStatesFromBeatPlan(game, plan, [0])).toBe(true);
+        expect(guardianHallConnectionOpen(game)).toBe(true);
+        expect(game.dnd.explorationMap!.positions['0']).toBe('sealed-doors');
+
+        const southExit = listRoomExitsForSlot(game, 0).find((e) => e.roomId === 'guardian-hall');
+        expect(southExit?.blocked).toBe(false);
+    });
+});
+
+describe('crypt two-beat travel flow', () => {
+    it('lock pick opens exit then destinationRoomId moves party to guardian-hall', () => {
+        const game = cryptGameAtSealedDoors();
+
+        const lockPlan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [{ id: 'lock', label: 'Pick lock', kind: 'check', sheetId: '0', dc: 10 }]
+        };
+        const lockResolved: ResolvedRoll[] = [
+            {
+                id: 'lock',
+                label: 'Pick lock',
+                kind: 'check',
+                modifier: 5,
+                total: 15,
+                success: true
+            }
+        ];
+        const lockMerge = mergeDoorStatesIntoBeatPlan(game, lockPlan, 0, lockResolved);
+        applyDoorStatesFromBeatPlan(game, lockMerge.plan, [0]);
+        expect(guardianHallConnectionOpen(game)).toBe(true);
+        expect(game.dnd.explorationMap!.positions['0']).toBe('sealed-doors');
+
+        const travelPlan: PlayerBeatPlan = {
+            movement: { destinationRoomId: 'guardian-hall' },
+            rolls: []
+        };
+        const travel = validateAndResolveMovement(game, travelPlan, [0]);
+        expect(travel.resolution.status).toBe('accepted');
+        if (travel.resolution.status === 'accepted') {
+            expect(travel.resolution.toRoomId).toBe('guardian-hall');
+        }
+    });
+});

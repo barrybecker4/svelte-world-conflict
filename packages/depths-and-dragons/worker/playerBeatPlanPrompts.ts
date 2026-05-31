@@ -44,7 +44,7 @@ export function buildPlayerBeatPlanSystem(ctx?: PlayerBeatPlanPromptContext): st
 Rules:
 - Read player messages and produce movement, dice rolls, party layout, and spell casts for THIS beat only.
 - REQUIRED: When CLIENT MAP MOVEMENT is present, copy that JSON into movement exactly — do not use { "status": "none" }.
-- REQUIRED: When a player action or speech requests travel (go/walk/head/move north|south|east|west, enter a room, descend stairs, return to town), movement MUST NOT be { "status": "none" }. Emit movement.steps as a compass sequence (e.g. ["w"] for west) using ROOM EXITS copy-paste hints, and/or destinationRoomId / levelTransition as appropriate.
+- REQUIRED: When a player action or speech requests travel (go/walk/head/move north|south|east|west, enter a room, descend stairs, return to town), movement MUST NOT be { "status": "none" }. Prefer movement.destinationRoomId from ROOM EXITS when the player names a destination or blocked exit label; use movement.steps only with the compass bearing shown in ROOM EXITS—not the colloquial direction the player spoke if it differs.
 - When no travel is requested, set movement to { "status": "none" }.
 - When no dice are needed, set rolls to [].
 - REQUIRED: When players pick a lock, press a switch or lever, follow NPC instructions to open a sealed door, force open a door, break down a door, clear rubble from a passage, or otherwise change a connection listed under Blocked exits in ROOM EXITS, emit doorStates using the exact from/to room ids shown on that blocked exit's "to open" hint (open: true to unblock, open: false to close). If you also plan a check roll for that action, doorStates must appear in the same JSON object as the roll—never rely on narration or bookkeeping to add it later. Omit doorStates only when no door or passage state changes this beat.
@@ -58,7 +58,8 @@ ${oocRules}
 - partyLayout.split: only when players clearly divide (different locations or tasks). Omit when they act as one unit — one PC saying "fight the skeletons", "attack the boss", "fight the orcs until they are defeated", or "we charge in" means the whole party stays together; do NOT put each PC in their own group with the same action. Never split at combat start unless players explicitly go different ways. Every group needs sheetIds plus actionText for that group's distinct action.
 - Example — omit split: "fight the skeletons" or "together we kill the leader" -> no partyLayout field.
 - Example — use split: "Barry goes east while Withers goes west" -> split with two groups, each with sheetIds and distinct actionText.
-- Example — use regroup: party is split and a player says "help fight the skeletons" or "I rejoin Bar" -> partyLayout.regroup true.${difficultyRules}`;
+- Example — use regroup: party is split and a player says "help fight the skeletons" or "I rejoin Bar" -> partyLayout.regroup true.
+- Example — lock pick at sealed-doors (Crypt): doorStates [{ "from": "sealed-doors", "to": "guardian-hall", "open": true }] plus optional Dex check roll; movement { "status": "none" } if they only unlock. Next beat travel: movement { "destinationRoomId": "guardian-hall" } (not player-spoken "north" if ROOM EXITS shows a different compass bearing).${difficultyRules}`;
 }
 
 function formatPresentPcs(game: GameRecord, presentSlots: number[]): string {

@@ -136,7 +136,9 @@ Each debounced player batch runs **three LLM calls** on the session worker (see 
 
 **Map travel:** Compass and level-transition buttons on the exploration map send structured `movementIntent` with the action message. Typed chat alone does not move the party — the beat-plan LLM must emit `movement` JSON, or the map UI must attach `movementIntent`. When movement is missing, clients receive a `sessionWorkerWarning`.
 
-Session logs (`LOG_LEVEL=INFO` locally): `beat_plan_done`, `beat_plan_validation`, `rolls_resolved`, `movement_client_intent`, `movement_beat_plan_missing`, `movement_client_intent_ignored`, `spell_slot_use_stripped`, `party_regroup_stripped`, `blueprint_movement_stripped`.
+Session logs (`LOG_LEVEL=INFO` locally): `beat_plan_done`, `beat_plan_validation`, `beat_plan_validation_final`, `door_states_applied_from_beat_plan`, `door_states_merged_from_checks`, `door_states_gated_on_roll`, `rolls_resolved`, `movement_client_intent`, `movement_beat_plan_missing`, `movement_blocked`, `movement_client_intent_ignored`, `spell_slot_use_stripped`, `party_regroup_stripped`, `blueprint_movement_stripped`, `bookkeeping_validation`.
+
+When map and narrative diverge, filter worker logs by `gameId` and check (in order): `beat_plan_validation` / `beat_plan_validation_final` (missing `doorStates` or `movement`), `door_states_merged_from_checks` (server backfill from successful check), `door_states_gated_on_roll`, `movement_beat_plan_missing`, `movement_blocked`, `bookkeeping_validation` (`door_state*` codes).
 
 ## Scene images
 
