@@ -14,6 +14,7 @@ import { assignSlotClaim } from '$lib/game/player/slotClaims';
 import type { PlayerSetup } from '$lib/game/types';
 import { sceneImageSizeFromLargeFlag } from '$lib/game/sceneImageConfig';
 import { DEFAULT_GAME_DIFFICULTY, parseGameDifficulty } from '$lib/game/difficulty';
+import { parseConfigurableNarrativeModel } from '$lib/game/configureNarrativeModels';
 import { requireVerifiedHost } from '$lib/server/hostAuth';
 
 function clamp(n: number, lo: number, hi: number): number {
@@ -36,6 +37,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             consistentSceneImages?: boolean;
             largeSceneImages?: boolean;
             difficulty?: string;
+            narrativeModel?: string;
         };
         const playerName = (body.playerName ?? '').trim();
         if (!playerName) return json({ error: 'Player name is required' }, { status: 400 });
@@ -59,6 +61,16 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         const difficulty =
             parseGameDifficulty(body.difficulty) ?? DEFAULT_GAME_DIFFICULTY;
 
+        const rawNarrativeModel = body.narrativeModel;
+        const hasNarrativeModel =
+            typeof rawNarrativeModel === 'string' && rawNarrativeModel.trim().length > 0;
+        const narrativeModel = hasNarrativeModel
+            ? parseConfigurableNarrativeModel(rawNarrativeModel)
+            : undefined;
+        if (hasNarrativeModel && !narrativeModel) {
+            return json({ error: 'Invalid narrative model' }, { status: 400 });
+        }
+
         const gameId = generateGameId();
         const game = createNewGameRecord(
             gameId,
@@ -69,7 +81,8 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             {
                 consistentSceneImages: body.consistentSceneImages === true,
                 sceneImageSize: sceneImageSizeFromLargeFlag(body.largeSceneImages === true),
-                difficulty
+                difficulty,
+                narrativeModel
             }
         );
         game.hostUserId = hostAuth.user.id;

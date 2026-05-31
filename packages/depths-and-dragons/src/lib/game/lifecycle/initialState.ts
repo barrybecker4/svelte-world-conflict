@@ -9,6 +9,7 @@ export interface SceneImageGameOptions {
     consistentSceneImages?: boolean;
     sceneImageSize?: SceneImageSize;
     difficulty?: GameDifficulty;
+    narrativeModel?: string;
 }
 
 export function emptyPlayer(slotIndex: number, color: string): Player {
@@ -43,7 +44,8 @@ export function createNewGameRecord(
         dnd: createLobbyDndState(scenarioId, {
             consistentSceneImages: sceneImageOptions.consistentSceneImages === true,
             sceneImageSize: sceneImageOptions.sceneImageSize ?? DEFAULT_SCENE_IMAGE_SIZE,
-            difficulty: sceneImageOptions.difficulty ?? DEFAULT_GAME_DIFFICULTY
+            difficulty: sceneImageOptions.difficulty ?? DEFAULT_GAME_DIFFICULTY,
+            narrativeModel: sceneImageOptions.narrativeModel
         }),
         createdAt: now,
         lastUpdateAt: now

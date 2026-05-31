@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { abilityModifier } from '../dice/dnd5eModifiers';
 import { pcVisualEntityId } from '../character/characterPortraitAppearance';
 import { startingMaxHp } from '../character/starterCombatStats';
-import { createInitialDndState, createStarterSheet } from './phases';
+import { createInitialDndState, createLobbyDndState, createStarterSheet } from './phases';
 import { getScenarioById } from '../scenario/scenarios';
 import type { Player, PlayerSetup } from '../types';
 
@@ -184,5 +184,21 @@ describe('createInitialDndState', () => {
             difficulty: 'hard'
         });
         expect(state.difficulty).toBe('hard');
+    });
+
+    it('uses narrativeModel on opening DM chat when provided', () => {
+        const model = '@cf/meta/llama-3.1-8b-instruct-fast';
+        const state = createInitialDndState('sunless-citadel', players, undefined, {
+            narrativeModel: model
+        });
+        expect(state.chatTail[0]?.model).toBe(model);
+    });
+});
+
+describe('createLobbyDndState', () => {
+    it('stores narrativeModel when provided', () => {
+        const model = '@cf/meta/llama-3.1-8b-instruct-fast';
+        const state = createLobbyDndState('sunless-citadel', { narrativeModel: model });
+        expect(state.narrativeModel).toBe(model);
     });
 });

@@ -19,6 +19,7 @@ export class GameApiClient {
         consistentSceneImages?: boolean;
         largeSceneImages?: boolean;
         difficulty?: GameDifficulty;
+        narrativeModel?: string;
     }): Promise<{
         gameId: string;
         playerSlotIndex: number;

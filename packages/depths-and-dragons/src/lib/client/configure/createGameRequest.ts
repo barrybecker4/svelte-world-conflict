@@ -17,6 +17,7 @@ export type CreateGameFormState = {
     difficulty: GameDifficulty;
     consistentSceneImages: boolean;
     largeSceneImages: boolean;
+    narrativeModel: string;
 };
 
 export function buildCreateGameRequest(form: CreateGameFormState, claimId: string) {
@@ -36,6 +37,7 @@ export function buildCreateGameRequest(form: CreateGameFormState, claimId: strin
         claimId,
         consistentSceneImages: form.consistentSceneImages,
         largeSceneImages: form.largeSceneImages,
+        narrativeModel: form.narrativeModel,
         playerSetup,
         characterName
     };

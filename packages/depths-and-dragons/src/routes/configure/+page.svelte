@@ -11,8 +11,12 @@
     import CharacterPortrait from '$lib/components/character/CharacterPortrait.svelte';
     import CharacterImagesModal from '$lib/components/configure/CharacterImagesModal.svelte';
     import { buildCreateGameRequest } from '$lib/client/configure/createGameRequest';
-import { DEFAULT_GAME_DIFFICULTY, GAME_DIFFICULTIES, difficultyLabel } from '$lib/game/difficulty';
-import type { GameDifficulty } from '$lib/game/types';
+    import { DEFAULT_GAME_DIFFICULTY, GAME_DIFFICULTIES, difficultyLabel } from '$lib/game/difficulty';
+    import type { GameDifficulty } from '$lib/game/types';
+    import {
+        CONFIGURABLE_NARRATIVE_MODELS,
+        DEFAULT_CONFIGURABLE_NARRATIVE_MODEL
+    } from '$lib/game/configureNarrativeModels';
 
     let { data } = $props();
 
@@ -28,11 +32,13 @@ import type { GameDifficulty } from '$lib/game/types';
     let maxPlayers = $state(DEFAULT_MAX_PLAYERS);
     let scenarioId = $state(defaultScenarioId);
     let difficulty: GameDifficulty = $state(DEFAULT_GAME_DIFFICULTY);
+    let narrativeModel = $state(DEFAULT_CONFIGURABLE_NARRATIVE_MODEL);
     let consistentSceneImages = $state(false);
     let largeSceneImages = $state(false);
     let creating = $state(false);
     let error = $state<string | null>(null);
     let showCharacterImagesModal = $state(false);
+    let activeTab = $state<'basic' | 'advanced'>('basic');
 
     const allowedClasses = $derived(allowedClassesForRace(selectedRace));
 
@@ -78,7 +84,8 @@ import type { GameDifficulty } from '$lib/game/types';
                     scenarioId,
                     difficulty,
                     consistentSceneImages,
-                    largeSceneImages
+                    largeSceneImages,
+                    narrativeModel
                 },
                 claimId
             );
@@ -108,129 +115,185 @@ import type { GameDifficulty } from '$lib/game/types';
     </header>
 
     <Panel variant="dark" size="md" customClass="configure-panel">
-        <p class="hint">Pick a scenario and how many adventurers can join your table (including you).</p>
-
-        <label for="dnd-scenario">Scenario</label>
-        <select id="dnd-scenario" bind:value={scenarioId}>
-            {#each scenarios as s (s.id)}
-                <option value={s.id}>{s.title}</option>
-            {/each}
-        </select>
-
-        <label for="dnd-character-name">Character name</label>
-        <input id="dnd-character-name" type="text" bind:value={characterName} />
-
-        <div class="character-grid">
-            <label for="dnd-race" class="character-field-label">Race</label>
-            <label for="dnd-class" class="character-field-label">Class</label>
-            <label for="dnd-gender" class="character-field-label">Gender</label>
-            <span class="character-portrait-gap" aria-hidden="true"></span>
-
-            <select id="dnd-race" bind:value={selectedRace}>
-                {#each CHARACTER_RACES as race}
-                    <option value={race}>{race}</option>
-                {/each}
-            </select>
-            <select id="dnd-class" bind:value={selectedClass}>
-                {#each allowedClasses as charClass}
-                    <option value={charClass}>{charClass}</option>
-                {/each}
-            </select>
-            <select id="dnd-gender" bind:value={selectedGender}>
-                {#each CHARACTER_GENDERS as gender}
-                    <option value={gender}>{gender}</option>
-                {/each}
-            </select>
-            <div class="character-portrait-slot">
-                <CharacterPortrait
-                    race={selectedRace}
-                    charClass={selectedClass}
-                    gender={selectedGender}
-                    characterName={characterName}
-                />
-            </div>
+        <div class="tab-list" role="tablist" aria-label="Game configuration">
+            <button
+                type="button"
+                role="tab"
+                id="configure-tab-basic"
+                aria-selected={activeTab === 'basic'}
+                aria-controls="configure-panel-basic"
+                class="tab-btn"
+                class:active={activeTab === 'basic'}
+                onclick={() => (activeTab = 'basic')}
+            >
+                Basic
+            </button>
+            <button
+                type="button"
+                role="tab"
+                id="configure-tab-advanced"
+                aria-selected={activeTab === 'advanced'}
+                aria-controls="configure-panel-advanced"
+                class="tab-btn"
+                class:active={activeTab === 'advanced'}
+                onclick={() => (activeTab = 'advanced')}
+            >
+                Advanced
+            </button>
         </div>
 
-        <label for="dnd-max-players">Player seats</label>
-        <input
-            id="dnd-max-players"
-            type="number"
-            bind:value={maxPlayers}
-            min={MIN_PLAYERS}
-            max={MAX_PLAYERS}
-        />
+        {#if activeTab === 'basic'}
+            <div
+                id="configure-panel-basic"
+                role="tabpanel"
+                aria-labelledby="configure-tab-basic"
+                class="tab-panel"
+            >
+                <p class="hint">
+                    Pick a scenario and how many adventurers can join your table (including you).
+                </p>
 
-        <fieldset class="difficulty-fieldset">
-            <legend>Difficulty</legend>
-            {#each GAME_DIFFICULTIES as level}
-                <label class="difficulty-option">
-                    <input type="radio" name="dnd-difficulty" value={level} bind:group={difficulty} />
-                    <span class="difficulty-name">{difficultyLabel(level)}</span>
-                    <span class="difficulty-hint">
-                        {#if level === 'easy'}
-                            Forgiving — outcomes may favor survival when plausible.
-                        {:else if level === 'medium'}
-                            Standard — falls, traps, and combat can cost real HP.
-                        {:else}
-                            Lethal — tougher foes, harder hits, party wipe ends the adventure.
-                        {/if}
-                    </span>
-                </label>
-            {/each}
-        </fieldset>
+                <label for="dnd-scenario">Scenario</label>
+                <select id="dnd-scenario" bind:value={scenarioId}>
+                    {#each scenarios as s (s.id)}
+                        <option value={s.id}>{s.title}</option>
+                    {/each}
+                </select>
 
-        <details class="art-config-section">
-            <summary class="art-config-summary">
-                <span class="art-config-chevron" aria-hidden="true">▶</span>
-                Character art config
-            </summary>
-            <div class="art-config-body">
-                <label for="dnd-consistent-scene-images">Consistent character art</label>
-                <div class="checkbox-field">
-                    <input
-                        id="dnd-consistent-scene-images"
-                        type="checkbox"
-                        bind:checked={consistentSceneImages}
-                    />
-                    <p class="checkbox-hint">
-                        Flux 2 + dedicated reference sheets for stable PC and creature looks. First
-                        appearance of each character or creature adds an extra image generation step
-                        (slower, higher cost).
-                    </p>
+                <label for="dnd-character-name">Character name</label>
+                <input id="dnd-character-name" type="text" bind:value={characterName} />
+
+                <div class="character-grid">
+                    <label for="dnd-race" class="character-field-label">Race</label>
+                    <label for="dnd-class" class="character-field-label">Class</label>
+                    <label for="dnd-gender" class="character-field-label">Gender</label>
+                    <span class="character-portrait-gap" aria-hidden="true"></span>
+
+                    <select id="dnd-race" bind:value={selectedRace}>
+                        {#each CHARACTER_RACES as race}
+                            <option value={race}>{race}</option>
+                        {/each}
+                    </select>
+                    <select id="dnd-class" bind:value={selectedClass}>
+                        {#each allowedClasses as charClass}
+                            <option value={charClass}>{charClass}</option>
+                        {/each}
+                    </select>
+                    <select id="dnd-gender" bind:value={selectedGender}>
+                        {#each CHARACTER_GENDERS as gender}
+                            <option value={gender}>{gender}</option>
+                        {/each}
+                    </select>
+                    <div class="character-portrait-slot">
+                        <CharacterPortrait
+                            race={selectedRace}
+                            charClass={selectedClass}
+                            gender={selectedGender}
+                            characterName={characterName}
+                        />
+                    </div>
                 </div>
 
-                <label for="dnd-large-scene-images" class:label-muted={!consistentSceneImages}
-                    >Large scene images (1024×1024)</label
-                >
-                <div class="checkbox-field" class:checkbox-field-muted={!consistentSceneImages}>
-                    <input
-                        id="dnd-large-scene-images"
-                        type="checkbox"
-                        bind:checked={largeSceneImages}
-                        disabled={!consistentSceneImages}
-                    />
-                    <p class="checkbox-hint">
-                        Default is 512×512. Only applies when consistent art is enabled (~4× output
-                        cost).
-                    </p>
-                </div>
+                <label for="dnd-max-players">Player seats</label>
+                <input
+                    id="dnd-max-players"
+                    type="number"
+                    bind:value={maxPlayers}
+                    min={MIN_PLAYERS}
+                    max={MAX_PLAYERS}
+                />
             </div>
-        </details>
+        {:else}
+            <div
+                id="configure-panel-advanced"
+                role="tabpanel"
+                aria-labelledby="configure-tab-advanced"
+                class="tab-panel"
+            >
+                <fieldset class="radio-fieldset">
+                    <legend>Difficulty</legend>
+                    {#each GAME_DIFFICULTIES as level}
+                        <label class="radio-option">
+                            <input type="radio" name="dnd-difficulty" value={level} bind:group={difficulty} />
+                            <span class="radio-name">{difficultyLabel(level)}</span>
+                            <span class="radio-hint">
+                                {#if level === 'easy'}
+                                    Forgiving — outcomes may favor survival when plausible.
+                                {:else if level === 'medium'}
+                                    Standard — falls, traps, and combat can cost real HP.
+                                {:else}
+                                    Lethal — tougher foes, harder hits, party wipe ends the adventure.
+                                {/if}
+                            </span>
+                        </label>
+                    {/each}
+                </fieldset>
 
-        <section class="media-section">
-            <h2>Media</h2>
-            <div class="media-buttons">
-                <MetricTooltip text="Preview all race/class/gender portrait sheets">
-                    <button
-                        type="button"
-                        class="media-btn"
-                        onclick={() => (showCharacterImagesModal = true)}
+                <section class="subsection">
+                    <h2 class="subsection-title">Character art config</h2>
+                    <label for="dnd-consistent-scene-images">Consistent character art</label>
+                    <div class="checkbox-field">
+                        <input
+                            id="dnd-consistent-scene-images"
+                            type="checkbox"
+                            bind:checked={consistentSceneImages}
+                        />
+                        <p class="checkbox-hint">
+                            Flux 2 + dedicated reference sheets for stable PC and creature looks. First
+                            appearance of each character or creature adds an extra image generation step
+                            (slower, higher cost).
+                        </p>
+                    </div>
+
+                    <label for="dnd-large-scene-images" class:label-muted={!consistentSceneImages}
+                        >Large scene images (1024×1024)</label
                     >
-                        Character images
-                    </button>
-                </MetricTooltip>
+                    <div class="checkbox-field" class:checkbox-field-muted={!consistentSceneImages}>
+                        <input
+                            id="dnd-large-scene-images"
+                            type="checkbox"
+                            bind:checked={largeSceneImages}
+                            disabled={!consistentSceneImages}
+                        />
+                        <p class="checkbox-hint">
+                            Default is 512×512. Only applies when consistent art is enabled (~4× output
+                            cost).
+                        </p>
+                    </div>
+                </section>
+
+                <section class="media-section">
+                    <h2 class="subsection-title">Media</h2>
+                    <div class="media-buttons">
+                        <MetricTooltip text="Preview all race/class/gender portrait sheets">
+                            <button
+                                type="button"
+                                class="media-btn"
+                                onclick={() => (showCharacterImagesModal = true)}
+                            >
+                                Character images
+                            </button>
+                        </MetricTooltip>
+                    </div>
+                </section>
+
+                <fieldset class="radio-fieldset">
+                    <legend>API model</legend>
+                    {#each CONFIGURABLE_NARRATIVE_MODELS as model (model.id)}
+                        <label class="radio-option">
+                            <input
+                                type="radio"
+                                name="dnd-narrative-model"
+                                value={model.id}
+                                bind:group={narrativeModel}
+                            />
+                            <span class="radio-name">{model.label}</span>
+                            <span class="radio-hint">DM narrative generation (Workers AI).</span>
+                        </label>
+                    {/each}
+                </fieldset>
             </div>
-        </section>
+        {/if}
 
         {#if error}
             <p class="err">{error}</p>
@@ -278,6 +341,38 @@ import type { GameDifficulty } from '$lib/game/types';
         flex-direction: column;
         gap: 0.65rem;
     }
+    .tab-list {
+        display: flex;
+        gap: 0.35rem;
+        border-bottom: 1px solid #44403c;
+        padding-bottom: 0.25rem;
+    }
+    .tab-btn {
+        flex: 1;
+        padding: 0.4rem 0.55rem;
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: #a8a29e;
+        border: 1px solid transparent;
+        border-bottom: none;
+        border-radius: 0.375rem 0.375rem 0 0;
+        background: transparent;
+        cursor: pointer;
+    }
+    .tab-btn:hover {
+        color: #e7e5e4;
+        background: rgba(41, 37, 36, 0.6);
+    }
+    .tab-btn.active {
+        color: #fde68a;
+        border-color: #44403c;
+        background: #292524;
+    }
+    .tab-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+    }
     .hint {
         margin: 0;
         font-size: 0.85rem;
@@ -316,44 +411,17 @@ import type { GameDifficulty } from '$lib/game/types';
         line-height: 1.4;
         color: #d6d3d1;
     }
-    .art-config-section {
-        margin-top: 0.15rem;
-        border-radius: 0.375rem;
-        border: 1px solid #57534e;
-        background: #292524;
-    }
-    .art-config-summary {
-        display: flex;
-        align-items: center;
-        gap: 0.45rem;
-        padding: 0.55rem 0.65rem;
-        font-size: 0.85rem;
-        font-weight: 500;
-        color: #d6d3d1;
-        cursor: pointer;
-        list-style: none;
-        user-select: none;
-    }
-    .art-config-summary::-webkit-details-marker {
-        display: none;
-    }
-    .art-config-chevron {
-        display: inline-block;
-        width: 0.75rem;
-        flex-shrink: 0;
-        font-size: 0.65rem;
-        color: #a8a29e;
-        transition: transform 0.15s ease;
-    }
-    .art-config-section[open] .art-config-chevron {
-        transform: rotate(90deg);
-    }
-    .art-config-body {
+    .subsection {
         display: flex;
         flex-direction: column;
         gap: 0.65rem;
-        padding: 0.65rem;
-        border-top: 1px solid #44403c;
+    }
+    .subsection-title,
+    .media-section .subsection-title {
+        margin: 0;
+        font-size: 0.85rem;
+        color: #d6d3d1;
+        font-weight: 500;
     }
     .character-grid {
         display: grid;
@@ -405,18 +473,18 @@ import type { GameDifficulty } from '$lib/game/types';
         flex-wrap: wrap;
         margin-top: 0.35rem;
     }
-    .difficulty-fieldset {
+    .radio-fieldset {
         margin: 0;
         padding: 0.65rem 0.75rem;
         border: 1px solid #44403c;
         border-radius: 0.375rem;
     }
-    .difficulty-fieldset legend {
+    .radio-fieldset legend {
         padding: 0 0.25rem;
         font-size: 0.85rem;
         color: #d6d3d1;
     }
-    .difficulty-option {
+    .radio-option {
         display: grid;
         grid-template-columns: auto 1fr;
         grid-template-rows: auto auto;
@@ -426,31 +494,24 @@ import type { GameDifficulty } from '$lib/game/types';
         margin-top: 0.5rem;
         cursor: pointer;
     }
-    .difficulty-option:first-of-type {
+    .radio-option:first-of-type {
         margin-top: 0.35rem;
     }
-    .difficulty-option input {
+    .radio-option input {
         margin-top: 0.15rem;
     }
-    .difficulty-name {
+    .radio-name {
         font-weight: 600;
         color: #fafaf9;
     }
-    .difficulty-hint {
+    .radio-hint {
         grid-column: 2;
         font-size: 0.8rem;
         color: #a8a29e;
         line-height: 1.35;
     }
     .media-section {
-        margin-top: 0.15rem;
-    }
-    .media-section h2 {
-        margin: 0 0 0.5rem;
-        font-size: 0.85rem;
-        color: #a8a29e;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
+        margin-top: 0;
     }
     .media-buttons {
         display: flex;
