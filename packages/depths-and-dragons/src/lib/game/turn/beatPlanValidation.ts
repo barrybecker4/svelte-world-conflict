@@ -10,13 +10,10 @@ import {
     requiredEnemyAttackPairs
 } from './combatBeatPlanUtils';
 import { inferDoorStatesForBeatPlanMovement } from '../turn/inferDoorStatesForBeatPlanMovement';
-import {
-    listRoomExitsForSlot,
-    type RoomExitView
-} from '../map/explorationMapFormat';
 import { normalizeBeatPlanDoorStates } from './applyDoorStatesFromBeatPlan';
 import { movementIntentFromBatch } from './clientMovementIntent';
 import { getGroupForSlot } from '../party/partyLayout';
+import { blockedClosedDoorExitsForSlot } from './doorStateSync';
 
 export interface BeatPlanValidationWarning {
     code: string;
@@ -28,21 +25,16 @@ export interface BeatPlanValidationOptions {
     userBatch?: ChatMessage[];
 }
 
-function blockedClosedDoorExits(game: GameRecord, anchorSlot: number): RoomExitView[] {
-    return listRoomExitsForSlot(game, anchorSlot).filter(
-        (e) => e.blocked && e.blockReason === 'closed_door' && e.direction
-    );
-}
-
 function formatBlockedExitHints(game: GameRecord, anchorSlot: number): string {
     const map = game.dnd.explorationMap;
     const roomId = map?.positions[String(anchorSlot)]?.trim();
     if (!roomId) return '';
 
-    return blockedClosedDoorExits(game, anchorSlot)
+    return blockedClosedDoorExitsForSlot(game, anchorSlot)
         .map(
             (e) =>
-                `doorStates [{ "from": "${roomId}", "to": "${e.roomId}", "open": true }] (${e.direction ?? '?'})`
+                `doorStates [{ "from": "${roomId}", "to": "${e.roomId}", "open": true }] (${e.direction ?? '?'})` +
+                ` — after open: movement { "destinationRoomId": "${e.roomId}" }`
         )
         .join('\n');
 }
@@ -169,6 +161,31 @@ function validateCombatRolls(
     return warnings;
 }
 
+function validateDoorStatesWithMovement(
+    game: GameRecord,
+    beatPlan: PlayerBeatPlan,
+    anchorSlot: number
+): BeatPlanValidationWarning[] {
+    if (isMovementNone(beatPlan.movement)) return [];
+    if (normalizeBeatPlanDoorStates(game, beatPlan.doorStates).length > 0) return [];
+    if (inferDoorStatesForBeatPlanMovement(game, beatPlan.movement, anchorSlot).length > 0) {
+        return [];
+    }
+
+    const blocked = blockedClosedDoorExitsForSlot(game, anchorSlot);
+    if (blocked.length === 0) return [];
+
+    const hints = formatBlockedExitHints(game, anchorSlot);
+    return [
+        {
+            code: 'door_states_missing_with_movement',
+            message:
+                `Movement is planned while ROOM EXITS lists ${blocked.length} blocked closed-door passage(s), but doorStates is missing and could not be inferred from movement steps. ` +
+                `Emit doorStates using the exact from/to room ids from the "to open" hints, and prefer destinationRoomId over player-spoken compass directions:\n${hints}`
+        }
+    ];
+}
+
 /**
  * Structured checks only — compare beat plan JSON to map exit state (no player/DM text parsing).
  */
@@ -183,6 +200,7 @@ export function validateBeatPlan(
 
     warnings.push(...validateCombatRolls(game, beatPlan, anchorSlot, difficulty));
     warnings.push(...validateMovementAndParty(game, beatPlan, anchorSlot, options.userBatch));
+    warnings.push(...validateDoorStatesWithMovement(game, beatPlan, anchorSlot));
 
     if (normalizeBeatPlanDoorStates(game, beatPlan.doorStates).length > 0) {
         return warnings;
@@ -192,7 +210,7 @@ export function validateBeatPlan(
         return warnings;
     }
 
-    const blocked = blockedClosedDoorExits(game, anchorSlot);
+    const blocked = blockedClosedDoorExitsForSlot(game, anchorSlot);
     if (blocked.length === 0) return warnings;
 
     const checkRolls = beatPlan.rolls.filter((r) => r.kind === 'check');
@@ -208,12 +226,11 @@ export function validateBeatPlan(
         return warnings;
     }
 
-    const hasMechanicalContent =
+    const hasNonMovementMechanicalContent =
         beatPlan.rolls.length > 0 ||
         (beatPlan.spellCasts?.length ?? 0) > 0 ||
-        (beatPlan.defeatedEntities?.length ?? 0) > 0 ||
-        !isMovementNone(beatPlan.movement);
-    if (hasMechanicalContent) return warnings;
+        (beatPlan.defeatedEntities?.length ?? 0) > 0;
+    if (hasNonMovementMechanicalContent) return warnings;
 
     const hints = formatBlockedExitHints(game, anchorSlot);
     warnings.push({

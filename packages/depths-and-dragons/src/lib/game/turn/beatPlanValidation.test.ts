@@ -115,6 +115,16 @@ describe('validateBeatPlan', () => {
         expect(validateBeatPlan(game, plan, 0)).toEqual([]);
     });
 
+    it('warns when movement uses wrong compass with blocked doors and no doorStates', () => {
+        const game = entryChamberGame();
+        const plan: PlayerBeatPlan = {
+            movement: { steps: ['n'] },
+            rolls: []
+        };
+        const warnings = validateBeatPlan(game, plan, 0);
+        expect(warnings.some((w) => w.code === 'door_states_missing_with_movement')).toBe(true);
+    });
+
     it('warns on medium when PC attacks with active monsters but no enemy attacks', () => {
         const game = gameWithActiveOrcs();
         const plan: PlayerBeatPlan = {
