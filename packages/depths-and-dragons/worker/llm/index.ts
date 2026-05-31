@@ -5,8 +5,20 @@ import { ClaudeProvider } from './ClaudeProvider';
 import { OpenAIProvider } from './OpenAIProvider';
 import { GeminiProvider } from './GeminiProvider';
 
-export function createLLMProvider(env: DndWorkerEnv): LLMProvider {
+export type LlmProviderOverrides = {
+    narrativeModel?: string;
+};
+
+export function createLLMProvider(
+    env: DndWorkerEnv,
+    overrides: LlmProviderOverrides = {}
+): LLMProvider {
     const id = (env.LLM_PROVIDER ?? 'workers-ai').toLowerCase();
+    const narrativeOverride = overrides.narrativeModel?.trim();
+    const workersAiEnv =
+        narrativeOverride && narrativeOverride.length > 0
+            ? { ...env, WORKERS_AI_NARRATIVE_MODEL: narrativeOverride }
+            : env;
     switch (id) {
         case 'claude':
             if (!env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY required');
@@ -18,7 +30,7 @@ export function createLLMProvider(env: DndWorkerEnv): LLMProvider {
             if (!env.GEMINI_API_KEY) throw new Error('GEMINI_API_KEY required');
             return new GeminiProvider(env.GEMINI_API_KEY);
         default:
-            return new WorkersAIProvider(env.AI, env);
+            return new WorkersAIProvider(env.AI, workersAiEnv);
     }
 }
 

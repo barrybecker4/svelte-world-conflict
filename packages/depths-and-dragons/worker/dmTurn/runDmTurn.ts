@@ -63,7 +63,9 @@ export async function executeDmTurn(
 
     const historyThreadIds = visibleThreadIdsForActiveThread(game, threadId);
     const scenario = getScenarioById(game.dnd.scenarioId);
-    const provider = createLLMProvider(host.env);
+    const provider = createLLMProvider(host.env, {
+        narrativeModel: game.dnd.narrativeModel
+    });
     const presentSlots = presentSlotsForThread(game, threadId);
     const oocOnlyBeat = userBatch.every((m) => m.kind === 'ooc');
     const blueprintMode = isBlueprintMode(game);

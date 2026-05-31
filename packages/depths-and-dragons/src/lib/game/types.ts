@@ -460,6 +460,8 @@ export interface DndGameState {
     xpAwardedKeys?: string[];
     /** Last established visual look per canonical room id (server-written on scene image success). */
     locationSceneNotes?: Record<string, string>;
+    /** Workers AI narrative model id chosen at game creation (overrides worker default). */
+    narrativeModel?: string;
 }
 
 export interface Player {

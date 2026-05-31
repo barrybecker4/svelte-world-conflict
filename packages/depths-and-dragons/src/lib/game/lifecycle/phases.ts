@@ -72,7 +72,10 @@ export function createInitialDndState(
     scenarioId: string,
     players: Player[],
     playerSetups?: Record<string, PlayerSetup>,
-    sceneImageOptions?: Pick<DndGameState, 'consistentSceneImages' | 'sceneImageSize' | 'difficulty'>,
+    sceneImageOptions?: Pick<
+        DndGameState,
+        'consistentSceneImages' | 'sceneImageSize' | 'difficulty' | 'narrativeModel'
+    >,
     gameId?: string
 ): DndGameState {
     const scenario = getScenarioById(scenarioId);
@@ -120,7 +123,7 @@ export function createInitialDndState(
                 kind: 'system',
                 threadId: MAIN_THREAD_ID,
                 text: opening,
-                model: DEFAULT_NARRATIVE_MODEL
+                model: sceneImageOptions?.narrativeModel ?? DEFAULT_NARRATIVE_MODEL
             }
         ]
     };
@@ -167,11 +170,17 @@ export function isLobbyReadyToStart(game: GameRecord): boolean {
 
 export function createLobbyDndState(
     scenarioId: string,
-    sceneImageOptions?: Pick<DndGameState, 'consistentSceneImages' | 'sceneImageSize' | 'difficulty'>
+    sceneImageOptions?: Pick<
+        DndGameState,
+        'consistentSceneImages' | 'sceneImageSize' | 'difficulty' | 'narrativeModel'
+    >
 ): DndGameState {
     return {
         scenarioId,
         ...(sceneImageOptions?.difficulty ? { difficulty: sceneImageOptions.difficulty } : {}),
+        ...(sceneImageOptions?.narrativeModel
+            ? { narrativeModel: sceneImageOptions.narrativeModel }
+            : {}),
         objectiveProgress: createInitialObjectiveProgress(),
         sheets: {},
         log: { compressedSummary: '', recentEvents: [] },
@@ -190,7 +199,8 @@ export function activateGameFromLobby(game: GameRecord, now: number): void {
         game.dnd = createInitialDndState(game.dnd.scenarioId, game.players, game.playerSetups, {
             consistentSceneImages: game.dnd.consistentSceneImages,
             sceneImageSize: game.dnd.sceneImageSize,
-            difficulty: game.dnd.difficulty
+            difficulty: game.dnd.difficulty,
+            narrativeModel: game.dnd.narrativeModel
         }, game.gameId);
         delete game.playerSetups;
     } else {
