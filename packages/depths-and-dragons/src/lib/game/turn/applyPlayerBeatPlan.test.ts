@@ -198,6 +198,37 @@ describe('validateAndResolveMovement', () => {
         expect(game.dnd.party!.groups).toHaveLength(1);
     });
 
+    it('ignores beat plan split when one PC attacks and beat plan assigns per-PC combat', () => {
+        const game = ravineGame();
+        game.dnd.sheets['0']!.name = 'Druidica';
+        game.dnd.sheets['1'] = {
+            ...game.dnd.sheets['0']!,
+            id: 'sheet-1',
+            ownerSlot: 1,
+            name: 'Bar'
+        };
+        game.dnd.party = createUnifiedPartyLayout([0, 1]);
+        const batch = [actionMessage('stab the wolves')];
+        const result = applyPartyLayoutFromPlan(
+            game,
+            {
+                movement: { status: 'none' },
+                rolls: [],
+                partyLayout: {
+                    split: {
+                        groups: [
+                            { sheetIds: ['0'], actionText: 'Druidica stabs the wolves' },
+                            { sheetIds: ['1'], actionText: 'Bar attacks the wolves' }
+                        ]
+                    }
+                }
+            },
+            batch
+        );
+        expect(result.changed).toBe(false);
+        expect(game.dnd.party!.groups).toHaveLength(1);
+    });
+
     it('ignores beat plan split when groups paraphrase the same combat action', () => {
         const game = ravineGame();
         game.dnd.sheets['1'] = {

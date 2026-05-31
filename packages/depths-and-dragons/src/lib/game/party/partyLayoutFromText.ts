@@ -1,4 +1,4 @@
-import type { CharacterSheet, PartyLayout } from '../types';
+import type { ChatMessage, CharacterSheet, PartyLayout } from '../types';
 import type { PartyLayoutIntent } from '../turn/playerBeatPlan';
 import { escapeRegExp } from '../util/escapeRegExp';
 import { MAIN_PARTY_GROUP_ID } from './partyLayout';
@@ -70,8 +70,86 @@ const COMBAT_ACTION_VERBS = new Set([
     'battle',
     'strike',
     'engage',
-    'slay'
+    'slay',
+    'stab',
+    'slash',
+    'thrust',
+    'pierce',
+    'hack',
+    'cut',
+    'shoot',
+    'fire',
+    'punch',
+    'kick',
+    'swing',
+    'hit'
 ]);
+
+const COMBAT_STOP_WORDS = new Set([
+    'the',
+    'and',
+    'with',
+    'for',
+    'into',
+    'from',
+    'that',
+    'this',
+    'until',
+    'they',
+    'them',
+    'their',
+    'are',
+    'was',
+    'were',
+    'all',
+    'any',
+    'each',
+    'every',
+    'other',
+    'remaining'
+]);
+
+function singularizeToken(token: string): string {
+    if (token.length > 3 && token.endsWith('s') && !token.endsWith('ss')) {
+        return token.slice(0, -1);
+    }
+    return token;
+}
+
+function combatTargetTokens(core: string): string[] {
+    return core
+        .split(' ')
+        .filter(
+            (w) =>
+                w.length > 2 &&
+                combatVerbStem(w) === undefined &&
+                !COMBAT_STOP_WORDS.has(w)
+        )
+        .map(singularizeToken);
+}
+
+function sharedCombatTargets(a: string, b: string): string[] {
+    const targetsB = new Set(combatTargetTokens(b));
+    return combatTargetTokens(a).filter((t) => targetsB.has(t));
+}
+
+function combatVerbStem(token: string): string | undefined {
+    if (COMBAT_ACTION_VERBS.has(token)) return token;
+    if (token.endsWith('s') && COMBAT_ACTION_VERBS.has(token.slice(0, -1))) {
+        return token.slice(0, -1);
+    }
+    if (token.endsWith('ing') && COMBAT_ACTION_VERBS.has(token.slice(0, -3))) {
+        return token.slice(0, -3);
+    }
+    if (token.endsWith('ed') && COMBAT_ACTION_VERBS.has(token.slice(0, -2))) {
+        return token.slice(0, -2);
+    }
+    return undefined;
+}
+
+function hasCombatVerb(core: string): boolean {
+    return core.split(' ').some((t) => combatVerbStem(t) !== undefined);
+}
 
 /** True when two split action texts describe the same cooperative task (combat paraphrases, elaborations). */
 export function splitActionCoresEquivalent(a: string, b: string): boolean {
@@ -83,11 +161,14 @@ export function splitActionCoresEquivalent(a: string, b: string): boolean {
     const tokensB = b.split(' ').filter((w) => w.length > 2);
     const setB = new Set(tokensB);
     const shared = tokensA.filter((t) => setB.has(t));
-    const hasCombatA = tokensA.some((t) => COMBAT_ACTION_VERBS.has(t));
-    const hasCombatB = tokensB.some((t) => COMBAT_ACTION_VERBS.has(t));
+    const hasCombatA = tokensA.some((t) => combatVerbStem(t) !== undefined);
+    const hasCombatB = tokensB.some((t) => combatVerbStem(t) !== undefined);
     if (hasCombatA && hasCombatB) {
-        const sharedTargets = shared.filter((t) => !COMBAT_ACTION_VERBS.has(t));
+        const sharedTargets = shared.filter((t) => combatVerbStem(t) === undefined);
         if (sharedTargets.length >= 1) return true;
+    }
+    if ((hasCombatA || hasCombatB) && sharedCombatTargets(a, b).length >= 1) {
+        return true;
     }
     return false;
 }
@@ -99,6 +180,62 @@ function allSplitActionCoresEquivalent(cores: string[]): boolean {
         }
     }
     return true;
+}
+
+function allGroupsShareCombatTarget(cores: string[]): boolean {
+    if (cores.length < 2) return false;
+    if (!cores.every((c) => hasCombatVerb(c))) return false;
+    const targetSets = cores.map((c) => new Set(combatTargetTokens(c)));
+    const [first, ...rest] = targetSets;
+    if (!first || first.size === 0) return false;
+    for (const token of first) {
+        if (rest.every((set) => set.has(token))) return true;
+    }
+    return false;
+}
+
+const LOCATION_DIVERGENCE_PATTERN =
+    /\b(east|west|north|south|northeast|northwest|southeast|southwest|upstairs|downstairs|leave|depart|split off|wait here|stay behind|stay back|hold back|while)\b/;
+
+export function splitPlanHasLocationDivergence(cores: string[]): boolean {
+    const directional = cores.map((c) =>
+        c.split(' ').filter((w) =>
+            ['east', 'west', 'north', 'south', 'northeast', 'northwest', 'southeast', 'southwest'].includes(
+                w
+            )
+        )
+    );
+    const uniqueDirections = new Set(directional.flat());
+    if (uniqueDirections.size >= 2) return true;
+    return cores.filter((c) => LOCATION_DIVERGENCE_PATTERN.test(c)).length >= 2;
+}
+
+export function splitPlanGroupActionCores(
+    split: NonNullable<PartyLayoutIntent['split']>,
+    sheets: Record<string, CharacterSheet>
+): string[] {
+    const nameSlots = buildNameSlots(sheets);
+    return split.groups
+        .map((g) => stripCharacterNamesFromAction(g.actionText?.trim() ?? '', nameSlots))
+        .filter((t) => t.length > 0);
+}
+
+export function splitPlanIsOnePcPerGroup(
+    split: NonNullable<PartyLayoutIntent['split']>
+): boolean {
+    return split.groups.length >= 2 && split.groups.every((g) => g.sheetIds.length === 1);
+}
+
+export function userBatchIsSinglePartyCombatAction(
+    userBatch: ChatMessage[],
+    sheets: Record<string, CharacterSheet>
+): boolean {
+    const actions = userBatch.filter((m) => m.kind === 'action' && !m.internal);
+    if (actions.length !== 1) return false;
+    const nameSlots = buildNameSlots(sheets);
+    const core = stripCharacterNamesFromAction(actions[0]!.text, nameSlots);
+    if (/\bwhile\b/.test(core)) return false;
+    return hasCombatVerb(core);
 }
 
 /**
@@ -114,6 +251,7 @@ export function splitPlanHasDistinctGroupTasks(
         .map((g) => stripCharacterNamesFromAction(g.actionText?.trim() ?? '', nameSlots))
         .filter((t) => t.length > 0);
     if (cores.length < 2) return false;
+    if (allGroupsShareCombatTarget(cores)) return false;
     return !allSplitActionCoresEquivalent(cores);
 }
 
