@@ -272,4 +272,63 @@ describe('validateBookkeepingDiff', () => {
         });
         expect(warnings.some((w) => w.code === 'defeated_entities_missing_after_combat')).toBe(true);
     });
+
+    it('warns when OOC beat omits objectiveUpdate for objective ask', () => {
+        const diff: BookkeepingDiff = { deltas: [], events: [] };
+        const beatPlan: PlayerBeatPlan = { movement: { status: 'none' }, rolls: [] };
+        const narrative =
+            'The objective "Defeat Belak the Outcast" has been added to the tracker.';
+        const playerTurns = '[Bar / ooc] yes, add it';
+        const warnings = validateBookkeepingDiff(narrative, diff, {
+            beatPlan,
+            oocOnlyBeat: true,
+            playerTurns
+        });
+        expect(warnings.some((w) => w.code === 'ooc_objective_update_missing')).toBe(true);
+    });
+
+    it('no OOC objective warning after policy merges scenario reveals', () => {
+        const game: GameRecord = {
+            gameId: 'ooc-val',
+            status: 'ACTIVE',
+            hostSlotIndex: 0,
+            maxPlayers: 4,
+            players: [],
+            createdAt: Date.now(),
+            dnd: {
+                scenarioId: 'sunless-citadel',
+                sheets: { '0': createStarterSheet(0, 'Bar', 'Fighter') },
+                log: { compressedSummary: '', recentEvents: [] },
+                chatTail: [],
+                objectiveProgress: {
+                    primaryComplete: false,
+                    subquestsComplete: [],
+                    revealedObjectiveIds: []
+                }
+            }
+        };
+        const beatPlan: PlayerBeatPlan = { movement: { status: 'none' }, rolls: [] };
+        const narrative =
+            'The objective "Defeat Belak the Outcast" has been added to the tracker.';
+        const playerTurns = '[Bar / ooc] yes, add it';
+        const raw: BookkeepingDiff = { deltas: [], events: [] };
+        const warningsRaw = validateBookkeepingDiff(narrative, raw, {
+            beatPlan,
+            oocOnlyBeat: true,
+            playerTurns
+        });
+        expect(warningsRaw.some((w) => w.code === 'ooc_objective_update_missing')).toBe(true);
+        const { diff } = enforceBookkeepingPolicy(raw, game, beatPlan, {
+            oocOnlyBeat: true,
+            narrative,
+            playerTurns
+        });
+        const warningsAfter = validateBookkeepingDiff(narrative, diff, {
+            beatPlan,
+            oocOnlyBeat: true,
+            playerTurns
+        });
+        expect(warningsAfter.filter((w) => w.code.startsWith('ooc_objective'))).toEqual([]);
+        expect(diff.objectiveUpdate?.objectiveRevealIds).toContain('defeat-belak');
+    });
 });

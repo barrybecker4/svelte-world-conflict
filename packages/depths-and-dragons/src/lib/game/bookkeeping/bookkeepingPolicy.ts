@@ -18,6 +18,10 @@ import {
 import { inferDoorStatesForBeatPlanMovement } from '../turn/inferDoorStatesForBeatPlanMovement';
 import { mergeDoorStatesIntoBeatPlan } from '../turn/doorStateSync';
 import type { ResolvedRoll } from '../dice/resolveRolls';
+import {
+    convertCustomObjectivesToScenarioReveals,
+    mergeOocObjectiveUpdateIntoDiff
+} from './oocObjectiveSync';
 
 const GARBAGE_CUSTOM_OBJECTIVE = /^(?:objective|quest|goal|mission|task)s?$/i;
 
@@ -26,6 +30,8 @@ export interface EnforceBookkeepingPolicyOptions {
     userBatch?: ChatMessage[];
     anchorSlot?: number;
     resolvedRolls?: ResolvedRoll[];
+    narrative?: string;
+    playerTurns?: string;
 }
 
 export interface BookkeepingPolicyStats {
@@ -36,6 +42,7 @@ export interface BookkeepingPolicyStats {
     mergedBeatPlanDoorStates: number;
     mergedBeatPlanSpellSlotUses: number;
     strippedUnauthorizedDefeats: number;
+    mergedOocObjectiveReveals: number;
 }
 
 function mergeBeatPlanDoorStatesIntoDiff(
@@ -364,7 +371,8 @@ export function enforceBookkeepingPolicy(
         sanitizedObjective: false,
         mergedBeatPlanDoorStates: 0,
         mergedBeatPlanSpellSlotUses: 0,
-        strippedUnauthorizedDefeats: 0
+        strippedUnauthorizedDefeats: 0,
+        mergedOocObjectiveReveals: 0
     };
 
     const spell = stripUnauthorizedSpellSlotUses(next, game.dnd.sheets, beatPlan);
@@ -395,7 +403,23 @@ export function enforceBookkeepingPolicy(
 
     const beforeObjective = JSON.stringify(next.objectiveUpdate);
     next = sanitizeObjectiveUpdate(next, scenario);
+    next = convertCustomObjectivesToScenarioReveals(next, scenario);
     stats.sanitizedObjective = JSON.stringify(next.objectiveUpdate) !== beforeObjective;
+
+    if (options.oocOnlyBeat && options.narrative && options.playerTurns) {
+        const oocMerge = mergeOocObjectiveUpdateIntoDiff(
+            next,
+            game,
+            options.narrative,
+            options.playerTurns,
+            true
+        );
+        next = oocMerge.diff;
+        stats.mergedOocObjectiveReveals = oocMerge.mergedIds.length;
+        if (oocMerge.mergedIds.length > 0) {
+            stats.sanitizedObjective = true;
+        }
+    }
 
     next = filterBookkeepingXp(next, { oocOnlyBeat: options.oocOnlyBeat });
 
