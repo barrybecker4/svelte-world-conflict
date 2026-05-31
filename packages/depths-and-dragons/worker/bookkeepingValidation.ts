@@ -11,8 +11,6 @@ import { resolvePcDamageTargetSheetKey } from '../src/lib/game/sheet/pcDamageSyn
 import { normalizeBeatPlanDoorStates } from '../src/lib/game/turn/applyDoorStatesFromBeatPlan';
 import { mergeDoorStatesIntoBeatPlan } from '../src/lib/game/turn/doorStateSync';
 import { pcAttackRollCount } from '../src/lib/game/turn/combatBeatPlanUtils';
-import { oocObjectiveUpdateMissing } from '../src/lib/game/bookkeeping/oocObjectiveSync';
-
 export interface BookkeepingValidationWarning {
     code: string;
     message: string;
@@ -44,16 +42,6 @@ export function validateBookkeepingDiff(
     ctx: BookkeepingValidationContext = {}
 ): BookkeepingValidationWarning[] {
     const warnings: BookkeepingValidationWarning[] = [];
-
-    if (
-        oocObjectiveUpdateMissing(diff, ctx.playerTurns ?? '', narrative, ctx.oocOnlyBeat)
-    ) {
-        warnings.push({
-            code: 'ooc_objective_update_missing',
-            message:
-                'OOC beat asks to add or reveal objectives (or narrative confirms tracker update) but bookkeeping omitted objectiveUpdate — emit objectiveUpdate.objectiveRevealIds using matching ids from SCENARIO OBJECTIVES (prefer existing subquest ids over customObjectivesAdd)'
-        });
-    }
 
     const beatPlan = ctx.beatPlan;
     if (!beatPlan) return warnings;

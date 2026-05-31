@@ -19,5 +19,5 @@ See [docs/STRUCTURED-TURNS-PLAN.md](./docs/STRUCTURED-TURNS-PLAN.md) for the tur
 ## Examples
 
 - **XP after combat:** player beat plan may list `defeatedEntities`; the server merges those (and infers defeat from structured PC hit/damage rolls when one monster remains in the room) into bookkeeping `entityStates` before XP is awarded. Bookkeeping should still emit `mapUpdate.entityStates` with `state: "defeated"`. `computeAutoXpAwards` reacts to transitions and backfills defeated monsters missing an award key.
-- **OOC sheet corrections:** bookkeeping emits explicit `deltas` / `entityStates`; server does not scrape OOC asks for numbers.
+- **OOC sheet corrections:** bookkeeping emits explicit `deltas` / `entityStates` / `objectiveUpdate`; server does not scrape OOC player text or DM narrative with regexes or keyword lists.
 - **Display-only stripping** (e.g. removing leaked “Combat Status” blocks from chat) is fine; that does not mutate saved game state.
