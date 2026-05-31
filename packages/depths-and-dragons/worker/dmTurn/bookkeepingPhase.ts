@@ -183,7 +183,24 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
             });
         }
         appliedDiff = mergeTpkObjectiveIfNeeded(appliedDiff, game, scenario, { difficulty });
-        for (const w of validationWarnings) {
+        const validationCtx = {
+            sheets: game.dnd.sheets,
+            beatPlan: mergeClientMovementIntoBeatPlan(beatPlan, userBatch),
+            game,
+            anchorSlot,
+            clientMovementIntent: movementIntentFromBatch(userBatch),
+            movementSource: movementResolution.source,
+            regroupAlreadyApplied: partyResult.regrouped,
+            partyGroupCount: game.dnd.party?.groups.length ?? 1,
+            difficulty,
+            resolvedRolls
+        };
+        const warningsAfterPolicy = validateBookkeepingDiff(narrative, policyDiff, validationCtx);
+        const warningsToBroadcast = validationWarnings.filter((w) => {
+            if (!w.code.startsWith('door_state')) return true;
+            return warningsAfterPolicy.some((remaining) => remaining.code === w.code);
+        });
+        for (const w of warningsToBroadcast) {
             dndWarn(gameId, 'bookkeeping_validation', { code: w.code, message: w.message });
             host.broadcastToThread(
                 gameId,

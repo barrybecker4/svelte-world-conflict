@@ -4,7 +4,8 @@ import { createStarterSheet } from '../lifecycle/phases';
 import {
     ensureCampaignLevelsState,
     ensureLevelGenerated,
-    projectActiveBlueprintMap
+    projectActiveBlueprintMap,
+    switchActiveLevel
 } from '../level/levelState';
 import { applyDoorStatesFromBeatPlan } from './applyDoorStatesFromBeatPlan';
 import {
@@ -74,6 +75,34 @@ describe('mergeDoorStatesIntoBeatPlan', () => {
             { from: 'sealed-doors', to: 'guardian-hall', open: true }
         ]);
         expect(merged.doorStates).toEqual(injected);
+    });
+
+    it('does not infer a door open from a successful check when the beat also moves', () => {
+        const game = cryptGameAtSealedDoors();
+        const sunlessScenario = {
+            id: 'sunless-citadel',
+            useBlueprintLevels: true,
+            startingLevelId: 'ravine_approach'
+        } as import('../types').Scenario;
+        switchActiveLevel(game, sunlessScenario, 'town_oakhurst', [0], 'market-square');
+        const plan: PlayerBeatPlan = {
+            movement: { destinationRoomId: 'town-gate' },
+            rolls: [
+                { id: 'perc', label: 'Notice gate', kind: 'check', sheetId: '0', dc: 10 }
+            ]
+        };
+        const resolved: ResolvedRoll[] = [
+            {
+                id: 'perc',
+                label: 'Notice gate',
+                kind: 'check',
+                modifier: 2,
+                total: 14,
+                success: true
+            }
+        ];
+        const { injected } = mergeDoorStatesIntoBeatPlan(game, plan, 0, resolved);
+        expect(injected).toEqual([]);
     });
 
     it('does not inject doorStates when the check fails', () => {

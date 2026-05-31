@@ -3,6 +3,11 @@ import { validateBookkeepingDiff } from './bookkeepingValidation';
 import type { BookkeepingDiff } from '../src/lib/game/bookkeeping/bookkeeping';
 import { enforceBookkeepingPolicy } from '../src/lib/game/bookkeeping/bookkeepingPolicy';
 import { createStarterSheet } from '../src/lib/game/lifecycle/phases';
+import {
+    ensureCampaignLevelsState,
+    projectActiveBlueprintMap,
+    switchActiveLevel
+} from '../src/lib/game/level/levelState';
 import type { GameRecord } from '../src/lib/game/types';
 import type { PlayerBeatPlan } from '../src/lib/game/turn/playerBeatPlan';
 
@@ -102,6 +107,52 @@ describe('validateBookkeepingDiff', () => {
         expect(warnings.some((w) => w.code === 'client_movement_intent_beat_plan_mismatch')).toBe(
             false
         );
+    });
+
+    it('no door warning after policy merges beat plan doorStates into empty bookkeeping', () => {
+        const game: GameRecord = {
+            gameId: 'door-merge-val',
+            status: 'ACTIVE',
+            hostSlotIndex: 0,
+            maxPlayers: 4,
+            players: [],
+            createdAt: Date.now(),
+            dnd: {
+                scenarioId: 'sunless-citadel',
+                sheets: { '0': createStarterSheet(0, 'Bar', 'Fighter') },
+                log: { compressedSummary: '', recentEvents: [] },
+                chatTail: []
+            }
+        };
+        const scenario = {
+            id: 'sunless-citadel',
+            useBlueprintLevels: true,
+            startingLevelId: 'ravine_approach'
+        } as import('../src/lib/game/types').Scenario;
+        ensureCampaignLevelsState(game, scenario, [0], 'a');
+        switchActiveLevel(game, scenario, 'town_oakhurst', [0], 'town-gate');
+        const beatPlan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [],
+            doorStates: [{ from: 'town-gate', to: 'oakhurst-town-hall', open: true }]
+        };
+        const raw: BookkeepingDiff = { deltas: [], events: [] };
+        const warningsRaw = validateBookkeepingDiff('', raw, {
+            beatPlan,
+            game,
+            anchorSlot: 0
+        });
+        expect(warningsRaw.some((w) => w.code === 'door_state_planned_not_in_diff')).toBe(true);
+        const { diff } = enforceBookkeepingPolicy(raw, game, beatPlan, { anchorSlot: 0 });
+        const warningsAfter = validateBookkeepingDiff('', diff, {
+            beatPlan,
+            game,
+            anchorSlot: 0
+        });
+        expect(warningsAfter.filter((w) => w.code.startsWith('door_state'))).toEqual([]);
+        expect(diff.mapUpdate?.doorStates).toEqual([
+            { from: 'town-gate', to: 'oakhurst-town-hall', open: true }
+        ]);
     });
 
     it('no spell warning after policy merges beat plan spellCast into empty bookkeeping', () => {
