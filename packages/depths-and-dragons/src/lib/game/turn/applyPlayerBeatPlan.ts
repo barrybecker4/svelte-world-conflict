@@ -10,7 +10,11 @@ import { getGroupForSlot, groupLabel, validatePartyLayout } from '../party/party
 import {
     layoutFromPartition,
     partitionDiffersFromGroup,
-    splitPlanHasDistinctGroupTasks
+    splitPlanGroupActionCores,
+    splitPlanHasDistinctGroupTasks,
+    splitPlanHasLocationDivergence,
+    splitPlanIsOnePcPerGroup,
+    userBatchIsSinglePartyCombatAction
 } from '../party/partyLayoutFromText';
 import { applyPartyRegroup, occupiedSlots } from '../party/partyRegroup';
 import { movementIntentFromBatch, mergeClientMovementIntoBeatPlan } from './clientMovementIntent';
@@ -206,6 +210,14 @@ export function applyPartyLayoutFromPlan(
 
     const group = getGroupForSlot(game.dnd.party!, initiatorSlot);
     if (!group || group.memberSlots.length < 2) return emptyPartyResult();
+
+    if (
+        splitPlanIsOnePcPerGroup(split) &&
+        userBatchIsSinglePartyCombatAction(userBatch, game.dnd.sheets) &&
+        !splitPlanHasLocationDivergence(splitPlanGroupActionCores(split, game.dnd.sheets))
+    ) {
+        return emptyPartyResult();
+    }
 
     if (
         !splitPlanIsComplete(split) ||

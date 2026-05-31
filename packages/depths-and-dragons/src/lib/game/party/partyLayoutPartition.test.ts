@@ -77,6 +77,20 @@ describe('partyLayoutFromText partition helpers', () => {
         expect(splitPlanHasDistinctGroupTasks(split, sheets)).toBe(false);
     });
 
+    it('splitPlanHasDistinctGroupTasks rejects stab vs attack same target', () => {
+        const sheets: Record<string, CharacterSheet> = {
+            '0': { ownerSlot: 0, name: 'Druidica' } as CharacterSheet,
+            '1': { ownerSlot: 1, name: 'Bar' } as CharacterSheet
+        };
+        const split = {
+            groups: [
+                { sheetIds: ['0'], actionText: 'Druidica stabs the wolves' },
+                { sheetIds: ['1'], actionText: 'Bar attacks the wolves' }
+            ]
+        };
+        expect(splitPlanHasDistinctGroupTasks(split, sheets)).toBe(false);
+    });
+
     it('splitPlanHasDistinctGroupTasks accepts divergent directions', () => {
         const sheets: Record<string, CharacterSheet> = {
             '0': { ownerSlot: 0, name: 'Bar' } as CharacterSheet,
