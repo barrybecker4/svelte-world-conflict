@@ -49,6 +49,7 @@ Rules:
 - When no dice are needed, set rolls to [].
 - REQUIRED: When players pick a lock, press a switch or lever, follow NPC instructions to open a sealed door, force open a door, break down a door, clear rubble from a passage, or otherwise change a connection listed under Blocked exits in ROOM EXITS, emit doorStates using the exact from/to room ids shown on that blocked exit's "to open" hint (open: true to unblock, open: false to close). If you also plan a check roll for that action, doorStates must appear in the same JSON object as the roll—never rely on narration or bookkeeping to add it later. Omit doorStates only when no door or passage state changes this beat.
 - REQUIRED: When players attack and defeat blueprint monsters this beat, emit defeatedEntities with every matching entity id from BLUEPRINT ENTITIES (exact id strings). Include all monsters slain even when several share a room. Omit defeatedEntities only when no blueprint monsters were killed this beat.
+- REQUIRED: When players fight until enemies are defeated, slain, or destroyed (e.g. "keep fighting until it is defeated"), plan PC attack+damage rolls that hit for the slain monsters AND list every slain blueprint monster id in defeatedEntities for that beat.
 ${movementRules}
 ${oocRules}
 - For PC attack rolls include sheetId, vsAc, and a damage roll with onlyIfRollId.

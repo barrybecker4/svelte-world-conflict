@@ -190,18 +190,23 @@ describe('enforceBookkeepingPolicy', () => {
         expect(stats.strippedUnauthorizedDefeats).toBe(1);
     });
 
-    it('merges OOC objective reveals when bookkeeping omitted objectiveUpdate', () => {
-        const diff: BookkeepingDiff = { deltas: [], events: [] };
+    it('converts customObjectivesAdd with scenario catalog id to objectiveRevealIds', () => {
+        const diff: BookkeepingDiff = {
+            deltas: [],
+            events: [],
+            objectiveUpdate: {
+                customObjectivesAdd: [
+                    {
+                        id: 'defeat-belak',
+                        title: 'Defeat Belak',
+                        description: 'Confront Belak.'
+                    }
+                ]
+            }
+        };
         const beatPlan: PlayerBeatPlan = { movement: { status: 'none' }, rolls: [] };
-        const narrative =
-            'The objective "Defeat Belak the Outcast" has been added to the tracker.';
-        const playerTurns = '[Bar / ooc] yes, add it';
-        const { diff: out, stats } = enforceBookkeepingPolicy(diff, minimalGame(), beatPlan, {
-            oocOnlyBeat: true,
-            narrative,
-            playerTurns
-        });
-        expect(stats.mergedOocObjectiveReveals).toBeGreaterThan(0);
+        const { diff: out } = enforceBookkeepingPolicy(diff, minimalGame(), beatPlan);
         expect(out.objectiveUpdate?.objectiveRevealIds).toContain('defeat-belak');
+        expect(out.objectiveUpdate?.customObjectivesAdd).toBeUndefined();
     });
 });
