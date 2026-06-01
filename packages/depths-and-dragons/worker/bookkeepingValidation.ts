@@ -16,6 +16,41 @@ export interface BookkeepingValidationWarning {
     message: string;
 }
 
+function deltaHasLootOrCurrencyChanges(deltas: BookkeepingDiff['deltas']): boolean {
+    return deltas.some(
+        (d) =>
+            (d.inventoryAdd?.length ?? 0) > 0 ||
+            d.goldAdd !== undefined ||
+            d.silverAdd !== undefined ||
+            d.gold !== undefined ||
+            d.silver !== undefined
+    );
+}
+
+/** Narrative claims items or coin were acquired (triggers bookkeeping retry, not direct state apply). */
+export function narrativeClaimsLootAcquisition(narrative: string): boolean {
+    const lower = narrative.toLowerCase();
+    const acquisition =
+        /\b(part of your inventory|added to your inventory|in your inventory|you (now )?(have|carry|possess|take|find|pick up|loot|gather|discover)|now (have|carry|possess))\b/.test(
+            lower
+        );
+    const lootSubject =
+        /\b(gold|jewels?|coins?|gp|sp|silver|treasure|journal|item|items|gear|equipment|coins)\b/.test(
+            lower
+        );
+    return acquisition && lootSubject;
+}
+
+function playerTurnRequestsLootSheetSync(playerTurns: string): boolean {
+    const lower = playerTurns.toLowerCase();
+    return (
+        /\b(inventory|gold|silver|gp|sp|jewels?|coins?|items?|gear)\b/.test(lower) &&
+        /\b(sheet|not (yet )?in|wasn't updated|was not updated|still shows|incorrect|wrong|not updated)\b/.test(
+            lower
+        )
+    );
+}
+
 export interface BookkeepingValidationContext {
     sheets?: Record<string, CharacterSheet>;
     beatPlan?: PlayerBeatPlan;
@@ -56,6 +91,22 @@ export function validateBookkeepingDiff(
                     'Player OOC turn reports HP or sheet not updated — emit hp.current (and hp.max if needed) deltas for affected sheetIds using CURRENT SHEETS and the narrative'
             });
         }
+
+        if (playerTurnRequestsLootSheetSync(ctx.playerTurns) && !deltaHasLootOrCurrencyChanges(diff.deltas)) {
+            warnings.push({
+                code: 'ooc_sheet_loot_missing',
+                message:
+                    'Player OOC turn reports inventory or currency not updated — emit inventoryAdd and/or goldAdd/silverAdd (use CURRENT SHEETS totals) for affected sheetIds when the narrative or player turn confirms the loot'
+            });
+        }
+    }
+
+    if (narrativeClaimsLootAcquisition(narrative) && !deltaHasLootOrCurrencyChanges(diff.deltas)) {
+        warnings.push({
+            code: 'loot_narrative_no_delta',
+            message:
+                'Narrative describes acquiring items or coin but bookkeeping has no inventoryAdd or goldAdd/silverAdd — emit deltas for witnessing sheetIds with stable item ids and amounts from the prose'
+        });
     }
 
     const beatPlan = ctx.beatPlan;
