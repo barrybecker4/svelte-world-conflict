@@ -6,6 +6,7 @@ export function formatDifficultyNarrativeBlock(difficulty: GameDifficulty): stri
             return `
 DIFFICULTY (Easy):
 - Outcomes may favor survival when fictionally plausible and no server rolls contradict it.
+- When SERVER ROLLS include PC-targeting damage, narrate that damage — do not invent extra damage totals beyond SERVER ROLLS.
 - Do not gratuitously kill PCs or narrate permanent harm from minor mishaps.`;
         case 'medium':
             return `
@@ -28,7 +29,8 @@ DIFFICULTY (Hard):
 export function formatDifficultyBeatPlanBlock(difficulty: GameDifficulty): string {
     switch (difficulty) {
         case 'easy':
-            return '';
+            return `
+- DIFFICULTY (Easy): When hostile monsters share the party's room this beat, plan at least one enemy attack roll (modifier +0, no sheetId, vsAc = target PC AC) plus a matching damage roll (sheetId = that PC, onlyIfRollId = attack id) unless players clearly flee or negotiate. The server may inject missing pairs — still plan them when combat is active.`;
         case 'medium':
             return `
 - DIFFICULTY (Medium): REQUIRED when players fall, jump into chasms, trigger traps, or intentionally harm themselves — plan save and/or damage rolls with the acting PC's sheetId.
@@ -48,7 +50,8 @@ export function formatDifficultyBeatPlanBlock(difficulty: GameDifficulty): strin
 export function formatDifficultyBookkeepingBlock(difficulty: GameDifficulty): string {
     switch (difficulty) {
         case 'easy':
-            return '';
+            return `
+- DIFFICULTY (Easy): REQUIRED when SERVER ROLLS include PC-targeting damage, emit matching hp.current delta (subtract damage total from CURRENT SHEETS HP for that sheetId). When prose describes PC injury from those rolls, sync the sheet even if HP numbers are not repeated in prose.`;
         case 'medium':
             return `
 - DIFFICULTY (Medium): REQUIRED when SERVER ROLLS or beat plan include PC-targeting damage, emit matching hp.current delta even if prose is vague. Subtract damage total from CURRENT SHEETS HP for that sheetId.`;
@@ -60,7 +63,9 @@ export function formatDifficultyBookkeepingBlock(difficulty: GameDifficulty): st
 }
 
 export function formatDifficultyBookkeepingSchemaHint(difficulty: GameDifficulty): string {
-    if (difficulty === 'easy') return '';
+    if (difficulty === 'easy') {
+        return ' DIFFICULTY: REQUIRED PC-targeting damage rolls -> hp.current delta (subtract from CURRENT SHEETS).';
+    }
     const base =
         ' DIFFICULTY: REQUIRED PC-targeting damage rolls -> hp.current delta (subtract from CURRENT SHEETS).';
     if (difficulty === 'hard') {

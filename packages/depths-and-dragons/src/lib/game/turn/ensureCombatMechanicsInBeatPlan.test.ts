@@ -107,4 +107,44 @@ describe('ensureCombatMechanicsInBeatPlan', () => {
         );
         expect(plan.rolls.some((r) => r.id === 'a1')).toBe(true);
     });
+
+    it('injects enemy attack+damage when only a map presence hostile is in the room', () => {
+        const game = zombieRoomGame();
+        game.dnd.difficulty = 'medium';
+        game.dnd.explorationMap = {
+            locations: { pool: { id: 'pool', label: 'Pool', x: 0, y: 0 } },
+            connections: [],
+            positions: { '0': 'pool' },
+            exploredBySlot: { '0': ['pool'] },
+            presences: {
+                pool: [{ entityId: 'dragon', label: 'Dragon', count: 1 }]
+            }
+        };
+        game.dnd.campaignLevels = undefined;
+
+        const { plan, injectedEnemyAttacks } = ensureCombatMechanicsInBeatPlan(
+            game,
+            { movement: { status: 'none' }, rolls: [] },
+            0,
+            'medium',
+            [0]
+        );
+        expect(injectedEnemyAttacks).toBe(1);
+        expect(plan.rolls.some((r) => r.kind === 'damage' && r.sheetId === '0')).toBe(true);
+        expect(plan.rolls.some((r) => r.label.toLowerCase().includes('fire'))).toBe(true);
+    });
+
+    it('injects one enemy attack+damage pair on easy when monsters are active', () => {
+        const game = zombieRoomGame();
+        game.dnd.difficulty = 'easy';
+        const { plan, injectedEnemyAttacks } = ensureCombatMechanicsInBeatPlan(
+            game,
+            { movement: { status: 'none' }, rolls: [] },
+            0,
+            'easy',
+            [0]
+        );
+        expect(injectedEnemyAttacks).toBe(1);
+        expect(plan.rolls.some((r) => r.kind === 'damage' && r.sheetId === '0')).toBe(true);
+    });
 });

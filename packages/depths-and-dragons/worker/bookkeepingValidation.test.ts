@@ -195,6 +195,35 @@ describe('validateBookkeepingDiff', () => {
         expect(validateBookkeepingDiff('Bari takes damage.', diff)).toEqual([]);
     });
 
+    it('warns when easy difficulty PC damage roll lacks hp delta', () => {
+        const diff: BookkeepingDiff = { deltas: [], events: [] };
+        const beatPlan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [
+                { id: 'd1', label: 'Bite', kind: 'damage', sheetId: '0', expression: '1d6' }
+            ]
+        };
+        const sheet = createStarterSheet(0, 'Bar', 'Fighter');
+        const warnings = validateBookkeepingDiff('', diff, {
+            beatPlan,
+            sheets: { '0': sheet },
+            difficulty: 'easy',
+            resolvedRolls: [
+                { id: 'd1', label: 'Bite', kind: 'damage', modifier: 0, total: 4, expression: '1d6' }
+            ]
+        });
+        expect(warnings.some((w) => w.code === 'pc_damage_roll_no_hp_delta')).toBe(true);
+    });
+
+    it('warns on OOC beat when player reports sheet HP not updated and diff has no hp delta', () => {
+        const diff: BookkeepingDiff = { deltas: [], events: [] };
+        const warnings = validateBookkeepingDiff('Bookkeeping will sync the sheet.', diff, {
+            oocOnlyBeat: true,
+            playerTurns: 'If I sustain 24 hp of fire damage, should not my sheet show it? It was not updated.'
+        });
+        expect(warnings.some((w) => w.code === 'ooc_sheet_hp_missing')).toBe(true);
+    });
+
     it('warns when medium difficulty PC damage roll lacks hp delta', () => {
         const diff: BookkeepingDiff = { deltas: [], events: [] };
         const beatPlan: PlayerBeatPlan = {

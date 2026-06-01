@@ -55,7 +55,8 @@ export function requiredEnemyAttackPairs(
     if (difficulty === 'medium') {
         return activeMonsterCount >= 2 ? 2 : 1;
     }
-    return 0;
+    // Easy still needs at least one enemy attack+damage pair so SERVER ROLLS and pc_damage_sync apply.
+    return 1;
 }
 
 export function pcAttackRollIds(beatPlan: PlayerBeatPlan): Set<string> {

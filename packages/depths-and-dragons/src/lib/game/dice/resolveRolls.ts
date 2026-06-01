@@ -186,9 +186,17 @@ export function formatResolvedRollsForPrompt(rolls: ResolvedRoll[]): string {
     const hasPcDamage = rolls.some(
         (r) => r.kind === 'damage' && !r.skipped && r.total > 0
     );
-    const mandate = hasPcDamage
+    const hasSkippedPcDamage = rolls.some((r) => r.kind === 'damage' && r.skipped);
+    let mandate = hasPcDamage
         ? '\nMANDATORY: Narrate every PC damage result above as a real wound — do not soften, stall, or skip injury.'
         : '';
+    if (!hasPcDamage) {
+        mandate +=
+            '\nMANDATORY: Do not narrate the PC taking numeric damage, losing HP, or being burned/wounded by attacks unless a PC-targeting damage roll above dealt it (skipped/missing damage = no injury).';
+        if (hasSkippedPcDamage) {
+            mandate += ' Server rolls show the attack missed or damage was skipped — describe a near miss or failed strike, not a full hit.';
+        }
+    }
     return (
         'SERVER ROLLS (authoritative — use these exact results; do not change naturals or totals; do not invent other rolls):\n' +
         rolls.map(formatResolvedRollLine).join('\n') +

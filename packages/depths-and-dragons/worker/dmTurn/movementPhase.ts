@@ -16,6 +16,7 @@ import {
 } from '../../src/lib/game/turn/doorStateSync';
 import { selectEventsForPrompt } from '../../src/lib/game/event/eventLogVisibility';
 import { createRng } from '../../src/lib/game/dice/dice';
+import { applyPcDamageFromResolvedRolls } from '../../src/lib/game/sheet/pcDamageSync';
 import { resolveRollsFromPlan } from '../../src/lib/game/turn/applyPlayerBeatPlan';
 import { prepareBlueprintLevelTransitions } from '../blueprintLevelLifecycle';
 import { queryRules } from '../rag/query';
@@ -50,6 +51,33 @@ export async function runMovementPhase(state: DmTurnState): Promise<void> {
         dndLog(gameId, 'rolls_resolved', { count: resolvedRolls.length, threadId });
     }
     state.resolvedRolls = resolvedRolls;
+
+    if (!oocOnlyBeat) {
+        const damageApplied = applyPcDamageFromResolvedRolls(
+            game,
+            beatPlan,
+            resolvedRolls,
+            state.hpAtTurnStart
+        );
+        if (damageApplied.length > 0) {
+            dndLog(gameId, 'pc_damage_applied_early', { sheetIds: damageApplied, threadId });
+            bumpLastUpdateAt(game);
+            try {
+                await saveGameWithRetry(host.env, game);
+                host.rememberGame(game);
+                host.broadcastGameUpdate(gameId, game, {
+                    type: 'gameUpdate',
+                    gameState: game,
+                    timestamp: Date.now()
+                });
+            } catch (e) {
+                dndWarn(gameId, 'pc_damage_early_save_failed', {
+                    error: e instanceof Error ? e.message : String(e),
+                    threadId
+                });
+            }
+        }
+    }
 
     if (!oocOnlyBeat && anchorSlot != null) {
         const mergeResult = mergeDoorStatesIntoBeatPlan(

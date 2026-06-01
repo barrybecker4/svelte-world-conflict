@@ -18,6 +18,7 @@ import { runMovementPhase } from './movementPhase';
 import { runNarrativePhase } from './narrativePhase';
 import { runBookkeepingPhase } from './bookkeepingPhase';
 import { runEpiloguePhase } from './epiloguePhase';
+import { captureHpAtTurnStart } from '../../src/lib/game/sheet/pcDamageSync';
 import type { DmTurnHost, DmTurnState } from './types';
 
 export async function executeDmTurn(
@@ -92,6 +93,7 @@ export async function executeDmTurn(
         rules: [],
         lore: [],
         resolvedRolls: [],
+        hpAtTurnStart: captureHpAtTurnStart(game),
         narrative: '',
         imagePrompt: null
     };
