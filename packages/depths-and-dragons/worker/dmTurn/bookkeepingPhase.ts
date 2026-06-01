@@ -104,7 +104,10 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
         const hpWarnings = validationWarnings.filter(
             (w) => w.code === 'pc_damage_roll_no_hp_delta' || w.code === 'ooc_sheet_hp_missing'
         );
-        const correctionWarnings = [...doorWarnings, ...defeatWarnings, ...hpWarnings];
+        const lootWarnings = validationWarnings.filter(
+            (w) => w.code === 'loot_narrative_no_delta' || w.code === 'ooc_sheet_loot_missing'
+        );
+        const correctionWarnings = [...doorWarnings, ...defeatWarnings, ...hpWarnings, ...lootWarnings];
         if (correctionWarnings.length > 0) {
             dndWarn(gameId, 'bookkeeping_validation', {
                 codes: correctionWarnings.map((w) => w.code),
@@ -230,7 +233,12 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
             if (w.code.startsWith('defeated_entities')) {
                 return warningsAfterMerge.some((remaining) => remaining.code === w.code);
             }
-            if (w.code === 'pc_damage_roll_no_hp_delta' || w.code === 'ooc_sheet_hp_missing') {
+            if (
+                w.code === 'pc_damage_roll_no_hp_delta' ||
+                w.code === 'ooc_sheet_hp_missing' ||
+                w.code === 'loot_narrative_no_delta' ||
+                w.code === 'ooc_sheet_loot_missing'
+            ) {
                 return warningsAfterMerge.some((remaining) => remaining.code === w.code);
             }
             return true;
