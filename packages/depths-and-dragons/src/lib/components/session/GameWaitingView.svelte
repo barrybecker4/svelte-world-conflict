@@ -1,12 +1,6 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
-    import {
-        Button,
-        FeedbackButton,
-        GameInfoHeader,
-        PlayerSlotCard,
-        WaitingRoomStatusMessage
-    } from 'shared-ui';
+    import { Button, GameInfoHeader, PlayerSlotCard, WaitingRoomStatusMessage } from 'shared-ui';
     import type { GameRecord } from '@dnd/game-core/types';
     import type { SlotDisplayInfo } from '@dnd/game-core/player/slotDisplay';
 
@@ -17,18 +11,9 @@
         joinedCount: number;
         wsConnected: boolean;
         getSlotInfo: (slotIndex: number) => SlotDisplayInfo;
-        onFeedback: () => void;
     }
 
-    let {
-        game,
-        gameId,
-        scenarioTitle,
-        joinedCount,
-        wsConnected,
-        getSlotInfo,
-        onFeedback
-    }: Props = $props();
+    let { game, gameId, scenarioTitle, joinedCount, wsConnected, getSlotInfo }: Props = $props();
 </script>
 
 <div class="game-page waiting">
@@ -49,8 +34,7 @@
             <PlayerSlotCard {slotIndex} slotInfo={getSlotInfo(slotIndex)} />
         {/each}
     </div>
-    <div class="flex flex-wrap items-center gap-2">
-        <FeedbackButton onclick={onFeedback} />
+    <div class="leave-actions">
         <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
     </div>
 </div>
@@ -73,5 +57,11 @@
         flex-wrap: wrap;
         gap: 0.75rem;
         justify-content: center;
+    }
+    .leave-actions {
+        display: flex;
+        justify-content: center;
+        margin-top: auto;
+        padding-top: 1.25rem;
     }
 </style>
