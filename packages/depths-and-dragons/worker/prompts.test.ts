@@ -259,6 +259,7 @@ describe('buildDmSystemPrompt', () => {
         expect(prompt).toContain('OOC BEAT');
         expect(prompt).toContain('level advancement');
         expect(prompt).toContain('add or reveal objectives');
+        expect(prompt).toContain('check off');
         expect(prompt).toContain('MAP CREATURE TOKENS');
         expect(prompt).toContain('never deny tokens');
     });
@@ -267,6 +268,8 @@ describe('buildDmSystemPrompt', () => {
         const prompt = buildBookkeepingSystem({ oocOnlyBeat: true });
         expect(prompt).toContain('OOC-ONLY BEAT');
         expect(prompt).toContain('objectiveUpdate.objectiveRevealIds');
+        expect(prompt).toContain('subquestComplete');
+        expect(prompt).toContain('check off');
         expect(prompt).toContain('xpAdd');
         expect(prompt).toContain('mapUpdate.doorStates');
         expect(prompt).not.toContain('Never set objectiveUpdate on OOC-only beats');
