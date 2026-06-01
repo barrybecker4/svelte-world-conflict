@@ -2,6 +2,12 @@ import { z } from 'zod';
 
 const EVENT_KINDS = ['combat', 'discovery', 'social', 'travel', 'loot'] as const;
 
+/** LLMs often emit null for omitted optional fields; Zod optional() rejects null. */
+const optionalString = z
+    .union([z.string(), z.null()])
+    .optional()
+    .transform((v) => (v == null || v === '' ? undefined : v));
+
 const coerceNumber = z.union([z.number(), z.string()]).transform((v) => {
     if (typeof v === 'number') return v;
     const n = Number.parseInt(String(v).trim(), 10);
@@ -90,6 +96,57 @@ export const mapDoorStateSchema = z.object({
     open: z.boolean()
 });
 
+function pickStringField(o: Record<string, unknown>, keys: readonly string[]): string {
+    for (const key of keys) {
+        const v = o[key];
+        if (typeof v === 'string' && v.trim()) return v.trim();
+    }
+    return '';
+}
+
+function normalizeDoorOpen(raw: Record<string, unknown>): boolean | null {
+    if (typeof raw.open === 'boolean') return raw.open;
+    if (typeof raw.open === 'string') {
+        const s = raw.open.trim().toLowerCase();
+        if (s === 'true' || s === 'open' || s === 'opened') return true;
+        if (s === 'false' || s === 'closed' || s === 'blocked') return false;
+    }
+    if (typeof raw.state === 'string') {
+        const s = raw.state.trim().toLowerCase();
+        if (s === 'open' || s === 'opened') return true;
+        if (s === 'closed' || s === 'blocked') return false;
+    }
+    return null;
+}
+
+function normalizeDoorStateEntry(raw: unknown): unknown | null {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const o = raw as Record<string, unknown>;
+    const from = pickStringField(o, ['from', 'fromRoomId', 'fromRoom', 'source', 'sourceRoomId']);
+    const to = pickStringField(o, [
+        'to',
+        'toRoomId',
+        'toRoom',
+        'target',
+        'targetRoomId',
+        'destination',
+        'destinationRoomId'
+    ]);
+    if (!from || !to) return null;
+    const open = normalizeDoorOpen(o);
+    return { from, to, open: open ?? true };
+}
+
+function normalizeDoorStateList(raw: unknown): unknown[] {
+    if (!Array.isArray(raw)) return [];
+    const out: unknown[] = [];
+    for (const item of raw) {
+        const entry = normalizeDoorStateEntry(item);
+        if (entry) out.push(entry);
+    }
+    return out;
+}
+
 export const mapPresenceSchema = z.object({
     entityId: z.string(),
     label: z.string(),
@@ -141,13 +198,34 @@ export const mapUpdateSchema = z.object({
     discover: z.array(mapDiscoverSchema).optional(),
     reveal: z.array(mapRevealSchema).optional(),
     move: z.array(mapMoveSchema).optional(),
-    doorStates: z.array(mapDoorStateSchema).optional(),
+    doorStates: z.preprocess(normalizeDoorStateList, z.array(mapDoorStateSchema).optional()),
     present: z.array(mapPresenceSchema).optional(),
     clearPresent: z.array(z.string()).optional(),
     landmarks: z.array(mapLandmarkEntrySchema).optional(),
     entityStates: z.array(mapEntityStateSchema).optional(),
     levelTransition: mapLevelTransitionSchema.optional()
 });
+
+function normalizeEventEntry(raw: unknown): unknown | null {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const o = raw as Record<string, unknown>;
+    if (typeof o.text !== 'string' || !o.text.trim()) return null;
+    return {
+        kind: typeof o.kind === 'string' ? o.kind : 'combat',
+        text: o.text,
+        actors: o.actors ?? []
+    };
+}
+
+function normalizeEventList(raw: unknown): unknown[] {
+    if (!Array.isArray(raw)) return [];
+    const out: unknown[] = [];
+    for (const item of raw) {
+        const entry = normalizeEventEntry(item);
+        if (entry) out.push(entry);
+    }
+    return out;
+}
 
 export const eventDeltaSchema = z.object({
     kind: z
@@ -159,8 +237,14 @@ export const eventDeltaSchema = z.object({
         .pipe(z.enum(EVENT_KINDS)),
     text: z.string(),
     actors: z
-        .union([z.array(z.string()), z.string()])
-        .transform((a) => (typeof a === 'string' ? (a.trim() ? [a.trim()] : []) : a))
+        .union([z.array(z.unknown()), z.string(), z.null()])
+        .transform((a) => {
+            if (a == null) return [];
+            if (typeof a === 'string') return a.trim() ? [a.trim()] : [];
+            return a
+                .map((x) => (typeof x === 'string' ? x.trim() : ''))
+                .filter((s) => s.length > 0);
+        })
 });
 
 const customObjectiveAddSchema = z.object({
@@ -170,18 +254,18 @@ const customObjectiveAddSchema = z.object({
 });
 
 export const objectiveUpdateSchema = z.object({
-    primaryComplete: z.boolean().optional(),
-    subquestComplete: z.string().optional(),
-    objectiveReveal: z.string().optional(),
-    objectiveRevealIds: z.array(z.string()).optional(),
-    customObjectivesAdd: z.array(customObjectiveAddSchema).optional(),
-    scenarioFailed: z.boolean().optional(),
-    failureConditionId: z.string().optional()
+    primaryComplete: z.boolean().nullish().transform((v) => v ?? undefined),
+    subquestComplete: optionalString,
+    objectiveReveal: optionalString,
+    objectiveRevealIds: z.array(z.string()).nullish().transform((v) => v ?? undefined),
+    customObjectivesAdd: z.array(customObjectiveAddSchema).nullish().transform((v) => v ?? undefined),
+    scenarioFailed: z.boolean().nullish().transform((v) => v ?? undefined),
+    failureConditionId: optionalString
 });
 
 export const bookkeepingDiffSchema = z.object({
     deltas: z.array(sheetDeltaSchema).default([]),
-    events: z.array(eventDeltaSchema).default([]),
+    events: z.preprocess(normalizeEventList, z.array(eventDeltaSchema).default([])),
     visualEntities: z.array(visualEntityDeltaSchema).optional(),
     mapUpdate: mapUpdateSchema.optional(),
     compressNow: z.boolean().optional(),
@@ -200,61 +284,28 @@ export const compressedSummarySchema = z.object({
 
 export type CompressedSummaryResult = z.infer<typeof compressedSummarySchema>;
 
-function unwrapBookkeepingRoot(raw: unknown): unknown {
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
-    const o = raw as Record<string, unknown>;
-    if (Array.isArray(o.deltas) || Array.isArray(o.events)) return o;
-    for (const key of ['bookkeeping', 'diff', 'result', 'data', 'output']) {
-        const inner = o[key];
-        if (inner && typeof inner === 'object') return unwrapBookkeepingRoot(inner);
-    }
-    return raw;
-}
-
 export function bookkeepingParseFailureReason(raw: unknown): string {
-    const result = bookkeepingDiffSchema.safeParse(unwrapBookkeepingRoot(raw));
+    const result = bookkeepingDiffSchema.safeParse(raw);
     if (result.success) return '';
     return result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
 }
 
 export function parseBookkeepingDiff(raw: unknown): BookkeepingDiff | null {
-    const result = bookkeepingDiffSchema.safeParse(unwrapBookkeepingRoot(raw));
+    const result = bookkeepingDiffSchema.safeParse(raw);
     return result.success ? result.data : null;
 }
 
-function unwrapCompressedSummaryRoot(raw: unknown): unknown {
-    if (raw == null || typeof raw === 'string') return raw;
-    if (typeof raw !== 'object' || Array.isArray(raw)) return raw;
-    const o = raw as Record<string, unknown>;
-    if (typeof o.summary === 'string' && o.summary.trim()) return raw;
-    for (const key of ['response', 'result', 'output', 'data', 'message', 'text', 'content'] as const) {
-        if (o[key] != null) return unwrapCompressedSummaryRoot(o[key]);
-    }
-    return raw;
-}
-
 export function parseCompressedSummary(raw: unknown): CompressedSummaryResult | null {
-    const root = unwrapCompressedSummaryRoot(raw);
-    const result = compressedSummarySchema.safeParse(root);
+    const result = compressedSummarySchema.safeParse(raw);
     if (result.success) return result.data;
 
-    if (typeof root === 'string') {
-        const trimmed = root.trim();
-        if (!trimmed) return null;
-        if (trimmed.startsWith('{')) {
-            try {
-                return parseCompressedSummary(JSON.parse(trimmed));
-            } catch {
-                /* use prose below */
-            }
-        }
-        return { summary: trimmed };
-    }
-
-    if (root && typeof root === 'object' && !Array.isArray(root)) {
-        const o = root as Record<string, unknown>;
-        if (typeof o.summary === 'string' && o.summary.trim()) {
-            return { summary: o.summary.trim() };
+    if (typeof raw === 'string') {
+        const trimmed = raw.trim();
+        if (!trimmed.startsWith('{')) return null;
+        try {
+            return parseCompressedSummary(JSON.parse(trimmed));
+        } catch {
+            return null;
         }
     }
 

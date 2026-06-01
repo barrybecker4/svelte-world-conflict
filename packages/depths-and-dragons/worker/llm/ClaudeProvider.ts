@@ -1,5 +1,6 @@
 import type { LLMProvider, NarrativeChunk, NarrativeRequest, StructuredRequest } from './types';
 import { buildNarrativeUserContent } from '../buildNarrativeUserContent';
+import { parseStructuredResponse } from './parseStructuredResponse';
 
 const NARRATIVE_MODEL = 'claude-sonnet-4-20250514';
 const STRUCTURED_MODEL = 'claude-3-5-haiku-20241022';
@@ -78,10 +79,7 @@ export class ClaudeProvider implements LLMProvider {
         if (!res.ok) throw new Error(`Claude API error: ${res.status}`);
         const data = (await res.json()) as { content?: { text?: string }[] };
         const text = data.content?.[0]?.text ?? '';
-        const json = extractJson(text);
-        const parsed = req.parse(json);
-        if (!parsed) throw new Error('Failed to parse structured response');
-        return parsed;
+        return parseStructuredResponse(text, req.parse);
     }
 
     async embed(texts: string[]): Promise<number[][]> {
@@ -91,10 +89,4 @@ export class ClaudeProvider implements LLMProvider {
 
 function buildUserContent(req: NarrativeRequest): string {
     return buildNarrativeUserContent(req);
-}
-
-function extractJson(text: string): unknown {
-    const match = text.match(/\{[\s\S]*\}/);
-    if (!match) throw new Error('No JSON in response');
-    return JSON.parse(match[0]);
 }

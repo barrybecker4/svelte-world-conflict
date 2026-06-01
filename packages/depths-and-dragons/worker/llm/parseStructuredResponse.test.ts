@@ -4,15 +4,15 @@ import { StructuredLlmParseError } from './structuredLlmDebug';
 import { parseCompressedSummary } from '@dnd/game-core/bookkeeping/bookkeeping';
 
 describe('parseStructuredResponse', () => {
-    it('accepts plain prose for log compression', () => {
+    it('parses direct summary JSON', () => {
         const result = parseStructuredResponse(
-            'The heroes cleared the goblin nest and found a silver key.',
+            { summary: 'The heroes cleared the goblin nest.' },
             parseCompressedSummary
         );
         expect(result.summary).toContain('goblin nest');
     });
 
-    it('still parses JSON envelopes', () => {
+    it('parses response string envelope', () => {
         const result = parseStructuredResponse(
             { response: '{"summary":"Compact recap."}' },
             parseCompressedSummary
@@ -20,12 +20,30 @@ describe('parseStructuredResponse', () => {
         expect(result).toEqual({ summary: 'Compact recap.' });
     });
 
-    it('parses nested object envelopes without JSON braces', () => {
+    it('parses response object envelope', () => {
         const result = parseStructuredResponse(
-            { result: { summary: 'Goblins cleared the cellar.' } },
+            { response: { summary: 'Goblins cleared the cellar.' } },
             parseCompressedSummary
         );
         expect(result.summary).toContain('Goblins');
+    });
+
+    it('rejects plain prose without JSON', () => {
+        expect(() =>
+            parseStructuredResponse(
+                'The heroes cleared the goblin nest and found a silver key.',
+                parseCompressedSummary
+            )
+        ).toThrow(StructuredLlmParseError);
+    });
+
+    it('rejects result envelope without response', () => {
+        expect(() =>
+            parseStructuredResponse(
+                { result: { summary: 'Goblins cleared the cellar.' } },
+                parseCompressedSummary
+            )
+        ).toThrow(StructuredLlmParseError);
     });
 
     it('throws StructuredLlmParseError with debug when empty', () => {

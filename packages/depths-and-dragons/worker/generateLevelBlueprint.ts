@@ -16,7 +16,6 @@ import {
     buildLevelBlueprintUserPrompt,
     LEVEL_BLUEPRINT_SCHEMA_HINT
 } from './levelBlueprintPrompts';
-import { parseStructuredResponse } from './llm/parseStructuredResponse';
 
 const MAX_RETRIES = 2;
 
@@ -51,7 +50,7 @@ export async function generateLevelBlueprint(
                 system,
                 user: userPrompt,
                 schemaHint: LEVEL_BLUEPRINT_SCHEMA_HINT,
-                parse: (value) => parseStructuredResponse(value, parseLevelBlueprintLlm)
+                parse: parseLevelBlueprintLlm
             });
 
             const merged = mergeBlueprintWithConstraints(raw, constraints, levelId, seed, now);

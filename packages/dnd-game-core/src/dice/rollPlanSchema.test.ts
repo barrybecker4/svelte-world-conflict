@@ -1,25 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_ROLLS_PER_TURN } from './dice';
-import {
-    parseRollPlan,
-    rollPlanParseFailureReason,
-    unwrapRollPlanRoot
-} from './rollPlanSchema';
-
-describe('unwrapRollPlanRoot', () => {
-    it('unwraps nested response keys', () => {
-        expect(
-            unwrapRollPlanRoot({
-                response: { rolls: [{ id: 'r1', label: 'Hit', kind: 'attack' }] }
-            })
-        ).toEqual({ rolls: [{ id: 'r1', label: 'Hit', kind: 'attack' }] });
-    });
-
-    it('returns raw when rolls array is at top level', () => {
-        const raw = { rolls: [] };
-        expect(unwrapRollPlanRoot(raw)).toBe(raw);
-    });
-});
+import { parseRollPlan, rollPlanParseFailureReason } from './rollPlanSchema';
 
 describe('parseRollPlan', () => {
     it('parses valid rolls with coerced numbers and abilities', () => {

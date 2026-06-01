@@ -4,7 +4,7 @@ import type { LLMProvider, NarrativeChunk, NarrativeRequest, StructuredRequest }
 import { DM_NARRATIVE_MAX_TOKENS } from '@dnd/game-core/constants';
 import { DEFAULT_NARRATIVE_MODEL } from '@dnd/game-core/display/modelLabel';
 import { coerceToNarrativeText } from './coerceNarrativeText';
-import { extractStructuredPayload } from './extractStructuredJson';
+import { normalizeStructuredLlmResponse } from './normalizeStructuredLlmResponse';
 import { parseStructuredResponse } from './parseStructuredResponse';
 import { StructuredLlmParseError } from './structuredLlmDebug';
 import { bookkeepingParseFailureReason } from '@dnd/game-core/bookkeeping/bookkeeping';
@@ -130,7 +130,7 @@ export class WorkersAIProvider implements LLMProvider {
             return parseStructuredResponse(response, req.parse);
         } catch (e) {
             if (e instanceof StructuredLlmParseError && e.message === 'Failed to parse structured LLM response') {
-                const json = extractStructuredPayload(response);
+                const json = normalizeStructuredLlmResponse(response);
                 const zodDetail = bookkeepingParseFailureReason(json);
                 const suffix = zodDetail ? `: ${zodDetail}` : formatParseHint(json);
                 throw new StructuredLlmParseError(

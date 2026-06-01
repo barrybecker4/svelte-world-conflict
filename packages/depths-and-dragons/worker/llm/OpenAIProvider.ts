@@ -1,5 +1,6 @@
 import type { LLMProvider, NarrativeChunk, NarrativeRequest, StructuredRequest } from './types';
 import { buildNarrativeUserContent } from '../buildNarrativeUserContent';
+import { parseStructuredResponse } from './parseStructuredResponse';
 
 const NARRATIVE_MODEL = 'gpt-4o';
 
@@ -74,10 +75,7 @@ export class OpenAIProvider implements LLMProvider {
         if (!res.ok) throw new Error(`OpenAI API error: ${res.status}`);
         const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
         const text = data.choices?.[0]?.message?.content ?? '';
-        const json = extractJson(text);
-        const parsed = req.parse(json);
-        if (!parsed) throw new Error('Failed to parse structured response');
-        return parsed;
+        return parseStructuredResponse(text, req.parse);
     }
 
     async embed(texts: string[]): Promise<number[][]> {
@@ -97,10 +95,4 @@ export class OpenAIProvider implements LLMProvider {
 
 function buildUserContent(req: NarrativeRequest): string {
     return buildNarrativeUserContent(req);
-}
-
-function extractJson(text: string): unknown {
-    const match = text.match(/\{[\s\S]*\}/);
-    if (!match) throw new Error('No JSON in response');
-    return JSON.parse(match[0]);
 }

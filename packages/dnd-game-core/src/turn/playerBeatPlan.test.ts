@@ -35,15 +35,6 @@ describe('parsePlayerBeatPlan', () => {
         expect(plan!.movement.steps).toEqual(['e', 'n']);
     });
 
-    it('unwraps nested beatPlan key', () => {
-        const plan = parsePlayerBeatPlan({
-            beatPlan: {
-                movement: { status: 'none' },
-                rolls: []
-            }
-        });
-        expect(plan).not.toBeNull();
-    });
 });
 
 describe('emptyBeatPlan', () => {

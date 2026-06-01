@@ -1,5 +1,6 @@
 import type { LLMProvider, NarrativeChunk, NarrativeRequest, StructuredRequest } from './types';
 import { buildNarrativeUserContent } from '../buildNarrativeUserContent';
+import { parseStructuredResponse } from './parseStructuredResponse';
 
 const NARRATIVE_MODEL = 'gemini-1.5-pro';
 
@@ -55,10 +56,7 @@ export class GeminiProvider implements LLMProvider {
             candidates?: { content?: { parts?: { text?: string }[] } }[];
         };
         const text = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-        const json = extractJson(text);
-        const parsed = req.parse(json);
-        if (!parsed) throw new Error('Failed to parse structured response');
-        return parsed;
+        return parseStructuredResponse(text, req.parse);
     }
 
     async embed(texts: string[]): Promise<number[][]> {
@@ -68,10 +66,4 @@ export class GeminiProvider implements LLMProvider {
 
 function buildUserContent(req: NarrativeRequest): string {
     return buildNarrativeUserContent(req);
-}
-
-function extractJson(text: string): unknown {
-    const match = text.match(/\{[\s\S]*\}/);
-    if (!match) throw new Error('No JSON in response');
-    return JSON.parse(match[0]);
 }

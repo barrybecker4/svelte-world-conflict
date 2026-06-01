@@ -25,6 +25,10 @@ If bookkeeping omits a change, fix the **prompt**, **schema hint**, or **validat
 
 See [docs/STRUCTURED-TURNS-PLAN.md](./docs/STRUCTURED-TURNS-PLAN.md) for the turn pipeline.
 
+## Structured LLM JSON
+
+Normalize provider payloads in `worker/llm` (`normalizeStructuredLlmResponse`, `parseStructuredResponse`) before Zod. Workers AI may wrap JSON in `{ "response": string | object }` only; other wrapper keys fail fast. `@dnd/game-core` `parse*` functions expect schema-shaped objects — do not add envelope unwrapping or prose fallbacks there; fix prompts or the worker normalizer instead.
+
 ## Examples
 
 - **XP after combat:** player beat plan may list `defeatedEntities`; the server merges those (and infers defeat from structured PC hit/damage rolls when one monster remains in the room) into bookkeeping `entityStates` before XP is awarded. Bookkeeping should still emit `mapUpdate.entityStates` with `state: "defeated"`. `computeAutoXpAwards` reacts to transitions and backfills defeated monsters missing an award key.
