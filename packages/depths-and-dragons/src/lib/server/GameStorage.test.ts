@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { GameStorage, VersionConflictError } from './GameStorage';
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '@dnd/game-core/types';
 
 function minimalGame(gameId: string, lastUpdateAt = 1000): GameRecord {
     return {

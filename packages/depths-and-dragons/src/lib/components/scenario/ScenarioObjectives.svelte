@@ -1,10 +1,10 @@
 <script lang="ts">
-    import type { GameRecord } from '$lib/game/types';
-    import { getScenarioById } from '$lib/game/scenario/scenarioBank';
+    import type { GameRecord } from '@dnd/game-core/types';
+    import { getScenarioById } from '@dnd/game-core/scenario/scenarioBank';
     import {
         isObjectiveRevealed,
         normalizeObjectiveProgress
-    } from '$lib/game/scenario/objectiveProgress';
+    } from '@dnd/game-core/scenario/objectiveProgress';
     import CollapsibleSection from '../shared/CollapsibleSection.svelte';
 
     interface Props {

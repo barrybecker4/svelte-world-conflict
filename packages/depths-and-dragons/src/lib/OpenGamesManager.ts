@@ -3,8 +3,8 @@ import { getSlotInfoFromGame, type BaseSlotInfo } from 'shared-ui';
 import { GameApiClient } from '$lib/GameApiClient';
 import { createClientStorage } from 'multiplayer-framework/shared';
 import { goto } from '$app/navigation';
-import type { PlayerSetup, GameDifficulty } from '$lib/game/types';
-import { difficultyLabel } from '$lib/game/difficulty';
+import type { PlayerSetup, GameDifficulty } from '@dnd/game-core/types';
+import { difficultyLabel } from '@dnd/game-core/difficulty';
 
 export interface OpenGameDisplay {
     gameId: string;

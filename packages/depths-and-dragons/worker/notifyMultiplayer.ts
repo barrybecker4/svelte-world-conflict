@@ -1,4 +1,4 @@
-import type { GameRecord } from '../src/lib/game/types';
+import type { GameRecord } from '@dnd/game-core/types';
 import type { DndWorkerEnv } from './env';
 
 export async function notifyMultiplayerGameUpdate(env: DndWorkerEnv, game: GameRecord): Promise<void> {

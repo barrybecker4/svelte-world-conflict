@@ -1,17 +1,17 @@
-import { parseBookkeepingDiff } from '../../src/lib/game/bookkeeping/bookkeeping';
-import { enforceBookkeepingPolicy } from '../../src/lib/game/bookkeeping/bookkeepingPolicy';
-import { isBlueprintMode } from '../../src/lib/game/level/levelState';
+import { parseBookkeepingDiff } from '@dnd/game-core/bookkeeping/bookkeeping';
+import { enforceBookkeepingPolicy } from '@dnd/game-core/bookkeeping/bookkeepingPolicy';
+import { isBlueprintMode } from '@dnd/game-core/level/levelState';
 import {
     appendXpAwardEvent,
     applyXpAndLevelUps,
     captureAwardSnapshot,
     computeAutoXpAwards
-} from '../../src/lib/game/sheet/autoXpAward';
-import { appendLevelUpNarrative } from '../../src/lib/game/sheet/levelUpNarrative';
-import { levelUpSheetFromXp, type LevelUpChange } from '../../src/lib/game/sheet/levelAdvancement';
-import { resolveSheetKey } from '../../src/lib/game/sheet/sheetKeys';
-import { applyBookkeepingDiff, pickOocAllowedMapUpdate } from '../../src/lib/game/sheet/sheetUpdates';
-import { shouldCompressLogForThread } from '../../src/lib/game/event/compressedLog';
+} from '@dnd/game-core/sheet/autoXpAward';
+import { appendLevelUpNarrative } from '@dnd/game-core/sheet/levelUpNarrative';
+import { levelUpSheetFromXp, type LevelUpChange } from '@dnd/game-core/sheet/levelAdvancement';
+import { resolveSheetKey } from '@dnd/game-core/sheet/sheetKeys';
+import { applyBookkeepingDiff, pickOocAllowedMapUpdate } from '@dnd/game-core/sheet/sheetUpdates';
+import { shouldCompressLogForThread } from '@dnd/game-core/event/compressedLog';
 import {
     collectInvalidatedEntityReferenceIds,
     deleteEntityReferenceImages
@@ -23,14 +23,14 @@ import {
     buildBookkeepingUserFromBatch
 } from '../prompts';
 import { validateBookkeepingDiff, formatBookkeepingCorrectionBlock } from '../bookkeepingValidation';
-import { resolveDifficulty } from '../../src/lib/game/difficulty';
-import { mergePcDamageIntoBookkeepingDiff } from '../../src/lib/game/sheet/pcDamageSync';
-import { mergeTpkObjectiveIfNeeded } from '../../src/lib/game/scenario/tpkPolicy';
-import { movementIntentFromBatch, mergeClientMovementIntoBeatPlan } from '../../src/lib/game/turn/clientMovementIntent';
+import { resolveDifficulty } from '@dnd/game-core/difficulty';
+import { mergePcDamageIntoBookkeepingDiff } from '@dnd/game-core/sheet/pcDamageSync';
+import { mergeTpkObjectiveIfNeeded } from '@dnd/game-core/scenario/tpkPolicy';
+import { movementIntentFromBatch, mergeClientMovementIntoBeatPlan } from '@dnd/game-core/turn/clientMovementIntent';
 import { prepareBlueprintLevelTransitions } from '../blueprintLevelLifecycle';
 import { compressThreadLog } from '../compressThreadLog';
 import { dndLog, dndWarn, dndError } from '../dndLog';
-import { mergeCombatDefeatsIntoBookkeepingDiff } from '../../src/lib/game/sheet/combatDefeatSync';
+import { mergeCombatDefeatsIntoBookkeepingDiff } from '@dnd/game-core/sheet/combatDefeatSync';
 import type { DmTurnState } from './types';
 
 export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {

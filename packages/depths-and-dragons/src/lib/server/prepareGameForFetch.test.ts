@@ -4,7 +4,7 @@ import {
     parseForSlotParam,
     prepareGameForFetch
 } from './prepareGameForFetch';
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '@dnd/game-core/types';
 
 function baseGame(): GameRecord {
     return {

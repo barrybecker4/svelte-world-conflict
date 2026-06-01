@@ -3,7 +3,7 @@ import {
     applyIncomingGameState,
     explorationMapLayoutChanged
 } from './applyIncomingGameState';
-import type { ExplorationMap, GameRecord } from '$lib/game/types';
+import type { ExplorationMap, GameRecord } from '@dnd/game-core/types';
 
 function mapAt(roomId: string): ExplorationMap {
     return {

@@ -1,37 +1,37 @@
-import type { CharacterSheet, GameRecord } from '../src/lib/game/types';
+import type { CharacterSheet, GameRecord } from '@dnd/game-core/types';
 import type { RagSnippet } from './llm/types';
-import { CHAT_HISTORY_PROMPT_MAX, RECENT_EVENTS_PROMPT_MAX } from '../src/lib/game/constants';
+import { CHAT_HISTORY_PROMPT_MAX, RECENT_EVENTS_PROMPT_MAX } from '@dnd/game-core/constants';
 import { getScenarioById } from './scenarioData';
-import { ensurePartyLayout } from '../src/lib/game/party/partyMigration';
-import { groupLabel } from '../src/lib/game/party/partyLayout';
+import { ensurePartyLayout } from '@dnd/game-core/party/partyMigration';
+import { groupLabel } from '@dnd/game-core/party/partyLayout';
 import {
     buildCompressedHistoryForPrompt,
     selectEventsForPrompt
-} from '../src/lib/game/event/eventLogVisibility';
+} from '@dnd/game-core/event/eventLogVisibility';
 import { formatPlayerTurnsForBookkeeping } from './formatChatForLlm';
-import { formatBeatPlanForPrompt, type PlayerBeatPlan } from '../src/lib/game/turn/playerBeatPlan';
-import { pcAttackRollCount, enemyAttackDamagePairs } from '../src/lib/game/turn/combatBeatPlanUtils';
-import type { ChatMessage } from '../src/lib/game/types';
-import { formatSpellSlotForPrompt } from '../src/lib/game/spell/spellSlots';
-import { formatPronounsLabel } from '../src/lib/game/character/characterPronouns';
-import { pcVisualEntityId } from '../src/lib/game/character/characterPortraitAppearance';
-import { formatVisualRegistryForPrompt } from '../src/lib/game/visual/visualRegistry';
+import { formatBeatPlanForPrompt, type PlayerBeatPlan } from '@dnd/game-core/turn/playerBeatPlan';
+import { pcAttackRollCount, enemyAttackDamagePairs } from '@dnd/game-core/turn/combatBeatPlanUtils';
+import type { ChatMessage } from '@dnd/game-core/types';
+import { formatSpellSlotForPrompt } from '@dnd/game-core/spell/spellSlots';
+import { formatPronounsLabel } from '@dnd/game-core/character/characterPronouns';
+import { pcVisualEntityId } from '@dnd/game-core/character/characterPortraitAppearance';
+import { formatVisualRegistryForPrompt } from '@dnd/game-core/visual/visualRegistry';
 import {
     formatExplorationMapForPrompt,
     formatExitsForPrompt,
     formatBlueprintEntitiesForPrompt,
     formatMapCreatureTokensAtRoom,
     formatMapCreatureTokensForPrompt
-} from '../src/lib/game/map/explorationMapFormat';
+} from '@dnd/game-core/map/explorationMapFormat';
 import {
     formatMovementResolutionForPrompt,
     type PlayerMovementResolution
-} from '../src/lib/game/level/resolvePlayerMovement';
+} from '@dnd/game-core/level/resolvePlayerMovement';
 import {
     formatObjectivesForPrompt,
     formatOutcomesForPrompt
-} from '../src/lib/game/scenario/objectiveProgress';
-import { resolveDifficulty } from '../src/lib/game/difficulty';
+} from '@dnd/game-core/scenario/objectiveProgress';
+import { resolveDifficulty } from '@dnd/game-core/difficulty';
 import {
     formatDifficultyBookkeepingBlock,
     formatDifficultyBookkeepingSchemaHint,
@@ -311,7 +311,7 @@ export interface BookkeepingPromptContext {
     oocOnlyBeat?: boolean;
     /** True when the scenario uses pre-generated level blueprints */
     blueprintMode?: boolean;
-    difficulty?: import('../src/lib/game/difficulty').GameDifficulty;
+    difficulty?: import('@dnd/game-core/difficulty').GameDifficulty;
 }
 
 export function buildBookkeepingSystem(ctx?: BookkeepingPromptContext): string {

@@ -1,5 +1,5 @@
-import { normalizeGameRecord } from '../src/lib/game/normalizeGameRecord';
-import type { GameRecord } from '../src/lib/game/types';
+import { normalizeGameRecord } from '@dnd/game-core/normalizeGameRecord';
+import type { GameRecord } from '@dnd/game-core/types';
 import type { DndWorkerEnv } from './env';
 import { dndWarn } from './dndLog';
 

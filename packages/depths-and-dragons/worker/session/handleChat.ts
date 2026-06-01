@@ -1,10 +1,10 @@
-import type { ChatMessage, GameRecord } from '../../src/lib/game/types';
+import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
 import type { DndWorkerEnv } from '../env';
 import { persistGameRecord } from '../gameStateClient';
 import { pullGameFromPagesApp } from '../pagesGameSync';
-import { ensurePartyLayout } from '../../src/lib/game/party/partyMigration';
-import { activeThreadIdForSlot } from '../../src/lib/game/party/partyLayout';
-import { parseClientMovementIntent } from '../../src/lib/game/turn/clientMovementIntent';
+import { ensurePartyLayout } from '@dnd/game-core/party/partyMigration';
+import { activeThreadIdForSlot } from '@dnd/game-core/party/partyLayout';
+import { parseClientMovementIntent } from '@dnd/game-core/turn/clientMovementIntent';
 import { dndLog, dndWarn } from '../dndLog';
 import type { SessionGameCache } from './gameCache';
 import type { TurnDebounce } from './turnDebounce';

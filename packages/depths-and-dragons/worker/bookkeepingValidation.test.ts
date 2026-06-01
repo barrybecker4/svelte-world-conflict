@@ -1,15 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { validateBookkeepingDiff } from './bookkeepingValidation';
-import type { BookkeepingDiff } from '../src/lib/game/bookkeeping/bookkeeping';
-import { enforceBookkeepingPolicy } from '../src/lib/game/bookkeeping/bookkeepingPolicy';
-import { createStarterSheet } from '../src/lib/game/lifecycle/phases';
+import type { BookkeepingDiff } from '@dnd/game-core/bookkeeping/bookkeeping';
+import { enforceBookkeepingPolicy } from '@dnd/game-core/bookkeeping/bookkeepingPolicy';
+import { createStarterSheet } from '@dnd/game-core/lifecycle/phases';
 import {
     ensureCampaignLevelsState,
     projectActiveBlueprintMap,
     switchActiveLevel
-} from '../src/lib/game/level/levelState';
-import type { GameRecord } from '../src/lib/game/types';
-import type { PlayerBeatPlan } from '../src/lib/game/turn/playerBeatPlan';
+} from '@dnd/game-core/level/levelState';
+import type { GameRecord } from '@dnd/game-core/types';
+import type { PlayerBeatPlan } from '@dnd/game-core/turn/playerBeatPlan';
 
 describe('validateBookkeepingDiff', () => {
     it('warns when beat plan lists spellCasts but no spellSlotUse', () => {
@@ -128,7 +128,7 @@ describe('validateBookkeepingDiff', () => {
             id: 'sunless-citadel',
             useBlueprintLevels: true,
             startingLevelId: 'ravine_approach'
-        } as import('../src/lib/game/types').Scenario;
+        } as import('@dnd/game-core/types').Scenario;
         ensureCampaignLevelsState(game, scenario, [0], 'a');
         switchActiveLevel(game, scenario, 'town_oakhurst', [0], 'town-gate');
         const beatPlan: PlayerBeatPlan = {

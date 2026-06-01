@@ -1,12 +1,12 @@
-import type { ChatMessage, GameRecord, Scenario } from '../../src/lib/game/types';
-import type { PlayerBeatPlan } from '../../src/lib/game/turn/playerBeatPlan';
-import type { ResolvedRoll } from '../../src/lib/game/dice/resolveRolls';
+import type { ChatMessage, GameRecord, Scenario } from '@dnd/game-core/types';
+import type { PlayerBeatPlan } from '@dnd/game-core/turn/playerBeatPlan';
+import type { ResolvedRoll } from '@dnd/game-core/dice/resolveRolls';
 import type { LLMProvider, RagSnippet } from '../llm/index';
 import type { DndWorkerEnv } from '../env';
 import type {
     applyPartyLayoutFromPlan,
     validateAndResolveMovement
-} from '../../src/lib/game/turn/applyPlayerBeatPlan';
+} from '@dnd/game-core/turn/applyPlayerBeatPlan';
 
 export type DmTurnHost = {
     env: DndWorkerEnv;

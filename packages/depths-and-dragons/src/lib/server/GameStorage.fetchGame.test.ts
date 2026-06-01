@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { GameStorage } from './GameStorage';
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '@dnd/game-core/types';
 
 function record(status: GameRecord['status'], lastUpdateAt: number): GameRecord {
     return {

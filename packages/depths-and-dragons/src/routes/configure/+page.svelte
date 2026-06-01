@@ -3,20 +3,20 @@
     import { Button, MetricTooltip, Panel } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
-    import { listScenarios, defaultScenarioId } from '$lib/game/scenario/scenarioBank';
-    import { DEFAULT_MAX_PLAYERS, MIN_PLAYERS, MAX_PLAYERS } from '$lib/game/constants';
-    import { CHARACTER_GENDERS, CHARACTER_RACES } from '$lib/game/character/characterOptions';
-    import type { CharacterClass, CharacterGender, CharacterRace } from '$lib/game/character/characterOptions';
-    import { allowedClassesForRace } from '$lib/game/character/raceClassRestrictions';
+    import { listScenarios, defaultScenarioId } from '@dnd/game-core/scenario/scenarioBank';
+    import { DEFAULT_MAX_PLAYERS, MIN_PLAYERS, MAX_PLAYERS } from '@dnd/game-core/constants';
+    import { CHARACTER_GENDERS, CHARACTER_RACES } from '@dnd/game-core/character/characterOptions';
+    import type { CharacterClass, CharacterGender, CharacterRace } from '@dnd/game-core/character/characterOptions';
+    import { allowedClassesForRace } from '@dnd/game-core/character/raceClassRestrictions';
     import CharacterPortrait from '$lib/components/character/CharacterPortrait.svelte';
     import CharacterImagesModal from '$lib/components/configure/CharacterImagesModal.svelte';
     import { buildCreateGameRequest } from '$lib/client/configure/createGameRequest';
-    import { DEFAULT_GAME_DIFFICULTY, GAME_DIFFICULTIES, difficultyLabel } from '$lib/game/difficulty';
-    import type { GameDifficulty } from '$lib/game/types';
+    import { DEFAULT_GAME_DIFFICULTY, GAME_DIFFICULTIES, difficultyLabel } from '@dnd/game-core/difficulty';
+    import type { GameDifficulty } from '@dnd/game-core/types';
     import {
         CONFIGURABLE_NARRATIVE_MODELS,
         DEFAULT_CONFIGURABLE_NARRATIVE_MODEL
-    } from '$lib/game/configureNarrativeModels';
+    } from '@dnd/game-core/configureNarrativeModels';
 
     let { data } = $props();
 

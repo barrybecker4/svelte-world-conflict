@@ -8,14 +8,15 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildAuthoredVariantFromReference } from '../src/lib/game/level/buildAuthoredVariant';
-import { buildMapVariantFromSeed } from '../src/lib/game/level/buildMapVariant';
-import { requireLevelConstraints } from '../src/lib/game/level/levelConstraints';
-import type { LevelBlueprint } from '../src/lib/game/types';
-import { SUNLESS_CITADEL_VARIANT_A } from '../src/lib/data/maps/sunless-citadel/variant-a';
+import { buildAuthoredVariantFromReference } from '@dnd/game-core/level/buildAuthoredVariant';
+import { buildMapVariantFromSeed } from '@dnd/game-core/level/buildMapVariant';
+import { requireLevelConstraints } from '@dnd/game-core/level/levelConstraints';
+import type { LevelBlueprint } from '@dnd/game-core/types';
+import { SUNLESS_CITADEL_VARIANT_A } from '@dnd/game-core/data/maps/sunless-citadel/variant-a';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const mapsRoot = join(__dirname, '../src/lib/data/maps');
+const gameCoreRoot = join(__dirname, '../../dnd-game-core');
+const mapsRoot = join(gameCoreRoot, 'data/maps');
 
 const VARIANT_IDS = ['a', 'b', 'c', 'd'] as const;
 
@@ -187,10 +188,7 @@ function main(): void {
         registryBody.push(`    '${scenario.id}': {\n${variantEntries.join(',\n')}\n    }`);
     }
 
-    const registryPath = join(
-        __dirname,
-        '../src/lib/game/level/mapVariantRegistry.ts'
-    );
+    const registryPath = join(gameCoreRoot, 'src/level/mapVariantRegistry.ts');
     writeFileSync(
         registryPath,
         [

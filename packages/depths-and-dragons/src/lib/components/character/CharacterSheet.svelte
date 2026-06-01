@@ -1,11 +1,11 @@
 <script lang="ts">
-    import type { CharacterSheet } from '$lib/game/types';
+    import type { CharacterSheet } from '@dnd/game-core/types';
     import CharacterPortrait from './CharacterPortrait.svelte';
     import SheetStatLine from './SheetStatLine.svelte';
     import CollapsibleSection from '../shared/CollapsibleSection.svelte';
-    import { abilityEntries } from '$lib/game/ability/abilityLabels';
-    import { formatItemLine } from '$lib/game/sheet/formatInventory';
-    import { canCastSpell, formatSpellSlotDisplay, showsSpellList } from '$lib/game/spell/spellSlots';
+    import { abilityEntries } from '@dnd/game-core/ability/abilityLabels';
+    import { formatItemLine } from '@dnd/game-core/sheet/formatInventory';
+    import { canCastSpell, formatSpellSlotDisplay, showsSpellList } from '@dnd/game-core/spell/spellSlots';
     import SpellNameTooltip from './SpellNameTooltip.svelte';
     import FeatureNameTooltip from './FeatureNameTooltip.svelte';
     import {
@@ -14,7 +14,7 @@
         HP_TOOLTIP,
         LEVEL_TOOLTIP,
         xpStatTooltip
-    } from '$lib/game/sheet/sheetStatTooltips';
+    } from '@dnd/game-core/sheet/sheetStatTooltips';
     import {
         cantrips,
         characterSubtitle,
@@ -23,7 +23,7 @@
         leveledSpells,
         nonCommonLanguages,
         showFeaturesSection
-    } from '$lib/game/sheet/sheetDisplay';
+    } from '@dnd/game-core/sheet/sheetDisplay';
 
     interface Props {
         sheet: CharacterSheet;

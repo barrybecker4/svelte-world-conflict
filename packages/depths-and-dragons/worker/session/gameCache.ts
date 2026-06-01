@@ -1,4 +1,4 @@
-import type { GameRecord } from '../../src/lib/game/types';
+import type { GameRecord } from '@dnd/game-core/types';
 import type { DndWorkerEnv } from '../env';
 import { loadGame, persistGameRecord } from '../gameStateClient';
 import { pullGameFromPagesApp } from '../pagesGameSync';

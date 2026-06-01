@@ -1,7 +1,7 @@
 import {
     normalizeCharacterRace,
     type CharacterRace
-} from '../../src/lib/game/character/characterOptions';
+} from '@dnd/game-core/character/characterOptions';
 
 const FLAGS = ['--race', '-r'] as const;
 

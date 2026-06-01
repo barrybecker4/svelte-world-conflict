@@ -15,11 +15,11 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { type CharacterRace } from '../src/lib/game/character/characterOptions';
+import { type CharacterRace } from '@dnd/game-core/character/characterOptions';
 import {
     allCharacterPortraitCombos,
     type PortraitCombo
-} from '../src/lib/game/character/characterPortraits';
+} from '@dnd/game-core/character/characterPortraits';
 import { parseRaceFilter } from './lib/parseRaceFilter';
 import { abbrev, placeholderSvg } from './lib/placeholderSvg';
 

@@ -1,4 +1,4 @@
-import type { MapViewForSlot } from '$lib/game/map/explorationMap';
+import type { MapViewForSlot } from '@dnd/game-core/map/explorationMap';
 
 /**
  * Returns a map of locationId → display label for fast lookup during hover hit-tests.

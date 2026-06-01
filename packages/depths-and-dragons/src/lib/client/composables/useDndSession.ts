@@ -1,5 +1,5 @@
 import { GameWebSocketClient } from '$lib/client/GameWebSocketClient';
-import type { ChatMessage, GameRecord } from '$lib/game/types';
+import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
 
 export interface DndSessionCallbacks {
     onGameUpdate?: (game: GameRecord) => void;
@@ -87,7 +87,7 @@ export function useDndSession(getPlayerId: () => string, callbacks: DndSessionCa
         gameId: string,
         text: string,
         kind: 'speech' | 'action' | 'ooc' = 'speech',
-        movementIntent?: import('$lib/game/turn/playerBeatPlan').MovementIntent
+        movementIntent?: import('@dnd/game-core/turn/playerBeatPlan').MovementIntent
     ): void {
         client?.sendChat(gameId, getPlayerId(), text, kind, movementIntent);
     }

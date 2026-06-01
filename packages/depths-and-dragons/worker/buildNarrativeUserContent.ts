@@ -1,4 +1,4 @@
-import { formatResolvedRollsForPrompt } from '../src/lib/game/dice/resolveRolls';
+import { formatResolvedRollsForPrompt } from '@dnd/game-core/dice/resolveRolls';
 import type { NarrativeRequest } from './llm/types';
 import { formatChatMessageForLlm } from './formatChatForLlm';
 

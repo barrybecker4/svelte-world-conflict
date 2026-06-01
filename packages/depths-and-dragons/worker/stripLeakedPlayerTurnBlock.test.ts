@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stripLeakedPlayerTurnBlock } from './stripLeakedPlayerTurnBlock';
-import type { ChatMessage, CharacterSheet } from '../src/lib/game/types';
+import type { ChatMessage, CharacterSheet } from '@dnd/game-core/types';
 
 const sheets: Record<string, CharacterSheet> = {
     '1': {

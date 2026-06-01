@@ -1,9 +1,9 @@
 import type { DmPhase } from '$lib/client/dmPhase';
 import type { DndSessionCallbacks } from '$lib/client/composables/useDndSession';
 import { filterIncomingGame } from '$lib/client/game/applyIncomingGameState';
-import { canSeeMessage } from '$lib/game/chat/chatVisibility';
-import { activeThreadIdForSlot } from '$lib/game/party/partyLayout';
-import type { ChatMessage, GameRecord } from '$lib/game/types';
+import { canSeeMessage } from '@dnd/game-core/chat/chatVisibility';
+import { activeThreadIdForSlot } from '@dnd/game-core/party/partyLayout';
+import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
 
 export type GameUiPhase = 'loading' | 'waiting' | 'pickPlayer' | 'playing' | 'error';
 

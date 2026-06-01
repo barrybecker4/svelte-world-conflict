@@ -1,1 +1,1 @@
-export { getScenarioById } from '../src/lib/game/scenario/scenarios';
+export { getScenarioById } from '@dnd/game-core/scenario/scenarios';

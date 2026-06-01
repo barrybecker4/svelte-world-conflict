@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/WebSocketNotifier';
-import { activateGameFromLobby, isLobbyReadyToStart } from '$lib/game/lifecycle/phases';
+import { activateGameFromLobby, isLobbyReadyToStart } from '@dnd/game-core/lifecycle/phases';
 import { requireSlotClaimAuth } from '$lib/server/gameActionAuth';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {

@@ -1,6 +1,6 @@
-import type { GameRecord } from '../src/lib/game/types';
+import type { GameRecord } from '@dnd/game-core/types';
 import { getScenarioById } from './scenarioData';
-import { ensureObjectiveProgress, pendingOutcome } from '../src/lib/game/scenario/objectiveProgress';
+import { ensureObjectiveProgress, pendingOutcome } from '@dnd/game-core/scenario/objectiveProgress';
 
 export function buildEpilogueSystemPrompt(game: GameRecord, outcome: 'success' | 'failure'): string {
     const scenario = getScenarioById(game.dnd.scenarioId);

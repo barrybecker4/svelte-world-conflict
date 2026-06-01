@@ -9,19 +9,51 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
     plugins: [tailwindcss(), sveltekit()],
     resolve: {
-        alias: {
-            'multiplayer-framework/shared': resolve(__dirname, '../multiplayer-framework/dist/shared/index.js'),
-            'multiplayer-framework/client': resolve(__dirname, '../multiplayer-framework/dist/client/index.js'),
-            'multiplayer-framework/server': resolve(__dirname, '../multiplayer-framework/dist/server/index.js'),
-            'multiplayer-framework/worker': resolve(__dirname, '../multiplayer-framework/dist/worker/index.js'),
-            'shared-ui': resolve(__dirname, '../shared-ui/src/index.ts')
-        }
+        alias: [
+            {
+                find: /^@dnd\/game-core\/(.*)/,
+                replacement: resolve(__dirname, '../dnd-game-core/src/$1')
+            },
+            {
+                find: '@dnd/game-core',
+                replacement: resolve(__dirname, '../dnd-game-core/src/index.ts')
+            },
+            {
+                find: /^\$lib\/game\/(.*)/,
+                replacement: resolve(__dirname, '../dnd-game-core/src/$1')
+            },
+            {
+                find: '$lib/game',
+                replacement: resolve(__dirname, '../dnd-game-core/src')
+            },
+            {
+                find: 'multiplayer-framework/shared',
+                replacement: resolve(__dirname, '../multiplayer-framework/dist/shared/index.js')
+            },
+            {
+                find: 'multiplayer-framework/client',
+                replacement: resolve(__dirname, '../multiplayer-framework/dist/client/index.js')
+            },
+            {
+                find: 'multiplayer-framework/server',
+                replacement: resolve(__dirname, '../multiplayer-framework/dist/server/index.js')
+            },
+            {
+                find: 'multiplayer-framework/worker',
+                replacement: resolve(__dirname, '../multiplayer-framework/dist/worker/index.js')
+            },
+            {
+                find: 'shared-ui',
+                replacement: resolve(__dirname, '../shared-ui/src/index.ts')
+            }
+        ]
     },
     test: {
         include: [
             'src/**/*.{test,spec}.{js,ts}',
             'worker/**/*.{test,spec}.{js,ts}',
-            'scripts/**/*.{test,spec}.{js,ts}'
+            'scripts/**/*.{test,spec}.{js,ts}',
+            '../dnd-game-core/src/**/*.{test,spec}.{js,ts}'
         ],
         environment: 'node'
     }

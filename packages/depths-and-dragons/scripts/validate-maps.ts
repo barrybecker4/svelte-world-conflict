@@ -2,7 +2,7 @@
  * CI check: static blueprints and authored tile grids satisfy constraints.
  *   npm run validate:maps -w depths-and-dragons
  */
-import { listMapBankScenarios, validateStaticMapBank } from '../src/lib/game/level/mapBank';
+import { listMapBankScenarios, validateStaticMapBank } from '@dnd/game-core/level/mapBank';
 
 function main(): void {
     const errors: string[] = [];

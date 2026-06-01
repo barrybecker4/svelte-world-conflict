@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { formatChatMessageForLlm, formatPlayerTurnsForBookkeeping } from './formatChatForLlm';
-import type { CharacterSheet } from '../src/lib/game/types';
+import type { CharacterSheet } from '@dnd/game-core/types';
 
 const sheets: Record<string, CharacterSheet> = {
     '0': {

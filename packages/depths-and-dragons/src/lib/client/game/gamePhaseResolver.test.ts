@@ -5,8 +5,8 @@ import {
     syncPollIntervalMs
 } from './gamePhaseResolver';
 import { resolveHomeNewGameNavigation, resolveJoinByGameIdStatus } from '../homeNavigation';
-import { createNewGameRecord } from '$lib/game/lifecycle/initialState';
-import { PLAYER_COLORS } from '$lib/game/constants';
+import { createNewGameRecord } from '@dnd/game-core/lifecycle/initialState';
+import { PLAYER_COLORS } from '@dnd/game-core/constants';
 
 describe('resolveLoadGamePhase', () => {
     it('returns pending for lobby games', () => {

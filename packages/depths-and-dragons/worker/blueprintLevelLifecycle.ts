@@ -1,14 +1,14 @@
-import type { GameRecord, Scenario } from '../src/lib/game/types';
+import type { GameRecord, Scenario } from '@dnd/game-core/types';
 import type { LlmProvider } from './llm/types';
-import { requireLevelConstraints, transitionsFromLevel } from '../src/lib/game/level/levelConstraints';
-import type { BlueprintLevelTransitionTarget } from '../src/lib/game/level/levelState';
+import { requireLevelConstraints, transitionsFromLevel } from '@dnd/game-core/level/levelConstraints';
+import type { BlueprintLevelTransitionTarget } from '@dnd/game-core/level/levelState';
 import {
     ensureLevelGenerated,
     hydrateCampaignLevels,
     isBlueprintMode,
     scenarioUsesBlueprintLevels
-} from '../src/lib/game/level/levelState';
-import { hasStaticMapBank } from '../src/lib/game/level/mapBank';
+} from '@dnd/game-core/level/levelState';
+import { hasStaticMapBank } from '@dnd/game-core/level/mapBank';
 import { generateLevelBlueprint } from './generateLevelBlueprint';
 
 export async function ensureBlueprintLevelForEntry(

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { DM_NARRATIVE_MAX_TOKENS } from '../../src/lib/game/constants';
+import { DM_NARRATIVE_MAX_TOKENS } from '@dnd/game-core/constants';
 import { WorkersAIProvider } from './WorkersAIProvider';
 import { WORKERS_AI_AUTH_EXPIRED_MESSAGE } from './workersAiErrors';
 import type { NarrativeRequest } from './types';

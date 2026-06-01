@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import type { ExplorationMap, GameRecord } from '../src/lib/game/types';
-import { pcVisualEntityId } from '../src/lib/game/character/characterPortraitAppearance';
+import type { ExplorationMap, GameRecord } from '@dnd/game-core/types';
+import { pcVisualEntityId } from '@dnd/game-core/character/characterPortraitAppearance';
 import {
     buildSceneImagePrompt,
     FLUX_PROMPT_MAX,

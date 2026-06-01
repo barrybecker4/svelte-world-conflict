@@ -8,7 +8,11 @@
         "strict": true,
         "skipLibCheck": true,
         "noEmit": true,
-        "resolveJsonModule": true
+        "resolveJsonModule": true,
+        "paths": {
+            "@dnd/game-core": ["../../dnd-game-core/src/index.ts"],
+            "@dnd/game-core/*": ["../../dnd-game-core/src/*"]
+        }
     },
-    "include": ["./**/*.ts", "../src/lib/game/**/*.ts", "../src/lib/data/srd/chunks.json"]
+    "include": ["./**/*.ts", "../src/lib/data/srd/chunks.json"]
 }

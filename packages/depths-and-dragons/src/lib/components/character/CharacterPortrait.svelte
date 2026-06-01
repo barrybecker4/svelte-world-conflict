@@ -1,8 +1,8 @@
 <script lang="ts">
     import { portal } from '$lib/actions/portal';
-    import { characterPortraitUrlsFromSheet } from '$lib/game/character/characterPortraits';
-    import { characterInitials } from '$lib/game/character/characterInitials';
-    import { positionPortraitPreview } from '$lib/game/character/portraitPreviewPosition';
+    import { characterPortraitUrlsFromSheet } from '@dnd/game-core/character/characterPortraits';
+    import { characterInitials } from '@dnd/game-core/character/characterInitials';
+    import { positionPortraitPreview } from '@dnd/game-core/character/portraitPreviewPosition';
 
     interface Props {
         race: string;

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { CharacterSheet } from '$lib/game/types';
+    import type { CharacterSheet } from '@dnd/game-core/types';
     import CharacterSheetView from '../character/CharacterSheet.svelte';
 
     interface Props {

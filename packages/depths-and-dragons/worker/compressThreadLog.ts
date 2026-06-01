@@ -1,9 +1,9 @@
-import type { GameRecord } from '../src/lib/game/types';
-import { parseCompressedSummary } from '../src/lib/game/bookkeeping/bookkeeping';
+import type { GameRecord } from '@dnd/game-core/types';
+import { parseCompressedSummary } from '@dnd/game-core/bookkeeping/bookkeeping';
 import {
     mergeThreadCompressedSummary
-} from '../src/lib/game/event/compressedLog';
-import { eventsForThread } from '../src/lib/game/event/eventLogVisibility';
+} from '@dnd/game-core/event/compressedLog';
+import { eventsForThread } from '@dnd/game-core/event/eventLogVisibility';
 import type { createLLMProvider } from './llm/index';
 import { StructuredLlmParseError } from './llm/structuredLlmDebug';
 import { dndWarn } from './dndLog';

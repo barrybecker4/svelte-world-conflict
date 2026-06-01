@@ -16,7 +16,7 @@ import { access, constants, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp, { type ResizeOptions } from 'sharp';
-import { allCharacterPortraitCombos } from '../src/lib/game/character/characterPortraits';
+import { allCharacterPortraitCombos } from '@dnd/game-core/character/characterPortraits';
 import { parseRaceFilter } from './lib/parseRaceFilter';
 import { fleshCentroid } from './lib/fleshTone';
 

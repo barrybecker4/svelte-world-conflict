@@ -20,11 +20,11 @@ import {
     resolveLoadGamePhase,
     syncPollIntervalMs
 } from '$lib/client/game/gamePhaseResolver';
-import { getScenarioById } from '$lib/game/scenario/scenarioBank';
-import { pendingSceneImageForThread } from '$lib/game/sceneImageState';
-import { getSlotDisplayInfo } from '$lib/game/player/slotDisplay';
-import { activeThreadIdForSlot, MAIN_THREAD_ID } from '$lib/game/party/partyLayout';
-import { visibleChatForSlot } from '$lib/game/chat/chatVisibility';
+import { getScenarioById } from '@dnd/game-core/scenario/scenarioBank';
+import { pendingSceneImageForThread } from '@dnd/game-core/sceneImageState';
+import { getSlotDisplayInfo } from '@dnd/game-core/player/slotDisplay';
+import { activeThreadIdForSlot, MAIN_THREAD_ID } from '@dnd/game-core/party/partyLayout';
+import { visibleChatForSlot } from '@dnd/game-core/chat/chatVisibility';
 import {
     notifyPlayerPresence,
     registerPlayerTab,
@@ -33,10 +33,10 @@ import {
 import {
     characterLabelForSlot,
     resolveRejoinSession
-} from '$lib/game/player/playerReclaim';
-import { DM_CLIENT_WATCHDOG_MS } from '$lib/game/constants';
-import type { GameRecord } from '$lib/game/types';
-import type { MovementIntent } from '$lib/game/turn/playerBeatPlan';
+} from '@dnd/game-core/player/playerReclaim';
+import { DM_CLIENT_WATCHDOG_MS } from '@dnd/game-core/constants';
+import type { GameRecord } from '@dnd/game-core/types';
+import type { MovementIntent } from '@dnd/game-core/turn/playerBeatPlan';
 
 const storage = createClientStorage({ prefix: 'dnd_' });
 const PRESENCE_HEARTBEAT_MS = 45_000;

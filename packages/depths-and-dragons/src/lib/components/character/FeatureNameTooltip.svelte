@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { featureExplanation } from '$lib/game/character/featureDescriptions';
+    import { featureExplanation } from '@dnd/game-core/character/featureDescriptions';
     import HoverTextTooltip from '../tooltips/HoverTextTooltip.svelte';
 
     interface Props {

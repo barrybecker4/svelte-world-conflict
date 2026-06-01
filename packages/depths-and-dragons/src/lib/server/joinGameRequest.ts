@@ -1,8 +1,8 @@
 import { validatePlayerNameNotDuplicate } from 'multiplayer-framework/shared';
-import { tryStartFromLobby } from '$lib/game/lifecycle/startFromLobby';
-import { assignSlotClaim } from '$lib/game/player/slotClaims';
-import { setPlayerSetup } from '$lib/game/player/playerSetups';
-import type { GameRecord, PlayerSetup } from '$lib/game/types';
+import { tryStartFromLobby } from '@dnd/game-core/lifecycle/startFromLobby';
+import { assignSlotClaim } from '@dnd/game-core/player/slotClaims';
+import { setPlayerSetup } from '@dnd/game-core/player/playerSetups';
+import type { GameRecord, PlayerSetup } from '@dnd/game-core/types';
 
 export type JoinGameRequest = {
     playerName: string;

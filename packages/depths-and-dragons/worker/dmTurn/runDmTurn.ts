@@ -1,11 +1,11 @@
-import type { ChatMessage, GameRecord } from '../../src/lib/game/types';
-import { appendChatMessage } from '../../src/lib/game/chat/chatTail';
-import { normalizeUserBatchForDmTurn } from '../../src/lib/game/chat/normalizeUserBatch';
-import { ensurePartyLayout } from '../../src/lib/game/party/partyMigration';
-import { emptyBeatPlan } from '../../src/lib/game/turn/playerBeatPlan';
-import { applyPartyLayoutFromPlan } from '../../src/lib/game/turn/applyPlayerBeatPlan';
-import { isBlueprintMode } from '../../src/lib/game/level/levelState';
-import { bumpLastUpdateAt } from '../../src/lib/game/gameVersion';
+import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
+import { appendChatMessage } from '@dnd/game-core/chat/chatTail';
+import { normalizeUserBatchForDmTurn } from '@dnd/game-core/chat/normalizeUserBatch';
+import { ensurePartyLayout } from '@dnd/game-core/party/partyMigration';
+import { emptyBeatPlan } from '@dnd/game-core/turn/playerBeatPlan';
+import { applyPartyLayoutFromPlan } from '@dnd/game-core/turn/applyPlayerBeatPlan';
+import { isBlueprintMode } from '@dnd/game-core/level/levelState';
+import { bumpLastUpdateAt } from '@dnd/game-core/gameVersion';
 import { visibleThreadIdsForActiveThread, presentSlotsForThread } from '../prompts';
 import { getScenarioById } from '../scenarioData';
 import { createLLMProvider } from '../llm/index';
@@ -18,7 +18,7 @@ import { runMovementPhase } from './movementPhase';
 import { runNarrativePhase } from './narrativePhase';
 import { runBookkeepingPhase } from './bookkeepingPhase';
 import { runEpiloguePhase } from './epiloguePhase';
-import { captureHpAtTurnStart } from '../../src/lib/game/sheet/pcDamageSync';
+import { captureHpAtTurnStart } from '@dnd/game-core/sheet/pcDamageSync';
 import type { DmTurnHost, DmTurnState } from './types';
 
 export async function executeDmTurn(

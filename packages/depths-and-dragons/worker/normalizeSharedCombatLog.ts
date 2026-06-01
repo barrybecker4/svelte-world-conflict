@@ -1,1 +1,1 @@
-export { stripCombatStatusBlock } from '../src/lib/game/display/stripCombatStatus';
+export { stripCombatStatusBlock } from '@dnd/game-core/display/stripCombatStatus';

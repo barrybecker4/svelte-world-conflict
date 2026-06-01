@@ -1,4 +1,4 @@
-import type { ChatMessage } from '$lib/game/types';
+import type { ChatMessage } from '@dnd/game-core/types';
 import type { DmPhase } from './dmPhase';
 
 export function isDmTurnInProgress(phase: DmPhase): boolean {

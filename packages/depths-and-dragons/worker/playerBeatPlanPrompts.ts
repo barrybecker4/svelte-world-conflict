@@ -1,12 +1,12 @@
-import type { ChatMessage, GameRecord } from '../src/lib/game/types';
-import { MAX_ROLLS_PER_TURN } from '../src/lib/game/dice/dice';
+import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
+import { MAX_ROLLS_PER_TURN } from '@dnd/game-core/dice/dice';
 import { formatPlayerTurnsForBookkeeping } from './formatChatForLlm';
-import { formatExplorationMapForPrompt, formatExitsForPrompt, formatBlueprintEntitiesForPrompt } from '../src/lib/game/map/explorationMapFormat';
+import { formatExplorationMapForPrompt, formatExitsForPrompt, formatBlueprintEntitiesForPrompt } from '@dnd/game-core/map/explorationMapFormat';
 import { getScenarioById } from './scenarioData';
-import { formatObjectivesForPrompt } from '../src/lib/game/scenario/objectiveProgress';
-import { formatSpellSlotForPrompt } from '../src/lib/game/spell/spellSlots';
-import { formatClientMovementIntentsForPrompt } from '../src/lib/game/turn/clientMovementIntent';
-import type { GameDifficulty } from '../src/lib/game/difficulty';
+import { formatObjectivesForPrompt } from '@dnd/game-core/scenario/objectiveProgress';
+import { formatSpellSlotForPrompt } from '@dnd/game-core/spell/spellSlots';
+import { formatClientMovementIntentsForPrompt } from '@dnd/game-core/turn/clientMovementIntent';
+import type { GameDifficulty } from '@dnd/game-core/difficulty';
 import { formatDifficultyBeatPlanBlock } from './difficultyPrompts';
 
 export interface PlayerBeatPlanPromptContext {

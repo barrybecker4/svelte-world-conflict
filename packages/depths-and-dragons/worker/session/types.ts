@@ -1,4 +1,4 @@
-import type { ChatMessage } from '../../src/lib/game/types';
+import type { ChatMessage } from '@dnd/game-core/types';
 
 export interface Session {
     ws: WebSocket;

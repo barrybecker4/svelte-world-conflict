@@ -1,4 +1,4 @@
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '@dnd/game-core/types';
 import { isDmTurnInProgress } from '$lib/client/dmTurnClient';
 
 export type UiPhase = 'loading' | 'waiting' | 'pickPlayer' | 'playing' | 'error';
