@@ -435,8 +435,9 @@ Do not emit events, mapUpdate, objectives, or visualEntities.`;
 }
 
 export function buildSheetSyncSchemaHint(): string {
-    return `Schema: { "deltas": [ { "sheetId": string, "hp"?: { "current"?: number, "max"?: number }, "inventoryAdd"?: [{ "id": string, "name": string }], "inventoryRemove"?: [string], "goldAdd"?: number, "silverAdd"?: number, "gold"?: number, "silver"?: number, "level"?: number, "xp"?: number, "xpAdd"?: number, "spellSlotUse"?: { "level": number }, "longRest"?: boolean, ... } ] }
-Example: player looted 40 gp and 10 sp -> { "deltas": [{ "sheetId": "0", "goldAdd": 40, "silverAdd": 10 }] }`;
+    return `Schema: { "deltas": [ { "sheetId": string, "hp"?: { "current"?: number, "max"?: number }, "inventoryAdd"?: [{ "id": string, "name": string }], "inventoryRemove"?: [string] (item ids only — not {id,name} objects), "goldAdd"?: number, "silverAdd"?: number, "gold"?: number, "silver"?: number, "level"?: number, "xp"?: number, "xpAdd"?: number, "spellSlotUse"?: { "level": number }, "longRest"?: boolean, ... } ] }
+Example: player looted 40 gp and 10 sp -> { "deltas": [{ "sheetId": "0", "goldAdd": 40, "silverAdd": 10 }] }
+Example: dropped dagger id "dagger" -> { "deltas": [{ "sheetId": "0", "inventoryRemove": ["dagger"] }] }`;
 }
 
 export function buildSheetSyncUser(

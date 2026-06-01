@@ -15,6 +15,14 @@ const spellAddEntry = z.object({
     prepared: z.boolean().optional()
 });
 
+/** LLMs often mirror inventoryAdd shape; accept id strings or { id } objects. */
+const idRefSchema = z.union([
+    z.string(),
+    z.object({ id: z.string() }).transform((o) => o.id)
+]);
+
+const idListSchema = z.array(idRefSchema);
+
 export const sheetDeltaSchema = z.object({
     sheetId: z.union([z.string(), z.number()]).transform(String),
     hp: z
@@ -24,9 +32,9 @@ export const sheetDeltaSchema = z.object({
         })
         .optional(),
     inventoryAdd: z.array(z.object({ id: z.string(), name: z.string(), quantity: z.number().optional() })).optional(),
-    inventoryRemove: z.array(z.string()).optional(),
+    inventoryRemove: idListSchema.optional(),
     conditionAdd: z.array(z.string()).optional(),
-    conditionRemove: z.array(z.string()).optional(),
+    conditionRemove: idListSchema.optional(),
     level: coerceNumber.optional(),
     xp: coerceNumber.optional(),
     xpAdd: coerceNumber.optional(),
@@ -40,11 +48,11 @@ export const sheetDeltaSchema = z.object({
         .optional(),
     longRest: z.boolean().optional(),
     spellAdd: z.array(spellAddEntry).optional(),
-    spellRemove: z.array(z.string()).optional(),
+    spellRemove: idListSchema.optional(),
     languageAdd: z.array(z.string()).optional(),
-    languageRemove: z.array(z.string()).optional(),
+    languageRemove: idListSchema.optional(),
     featureAdd: z.array(z.string()).optional(),
-    featureRemove: z.array(z.string()).optional()
+    featureRemove: idListSchema.optional()
 });
 
 export const visualEntityDeltaSchema = z.object({

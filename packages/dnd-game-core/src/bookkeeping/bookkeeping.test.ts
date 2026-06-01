@@ -66,6 +66,20 @@ describe('bookkeeping', () => {
         expect(sheet.inventory.some((i) => i.id === 'dagger')).toBe(false);
     });
 
+    it('coerces inventoryRemove objects to item ids', () => {
+        const diff = parseBookkeepingDiff({
+            deltas: [
+                {
+                    sheetId: '0',
+                    inventoryRemove: [{ id: 'dagger', name: 'Dagger' }]
+                }
+            ],
+            events: []
+        });
+        expect(diff).not.toBeNull();
+        expect(diff!.deltas[0].inventoryRemove).toEqual(['dagger']);
+    });
+
     it('applies spell slot use and long rest', () => {
         const game = minimalGame();
         const useDiff = parseBookkeepingDiff({
