@@ -42,6 +42,8 @@ import {
     type BeatPlanPartyResult,
     type MovementResolutionResult
 } from './applyPlayerBeatPlan';
+import { enrichBeatPlanPartyRegroup } from '../party/partyLayoutFromText';
+import { regroupIfAllPartySlotsCoLocated } from '../party/partyRegroup';
 import { mergeClientMovementIntoBeatPlan } from './clientMovementIntent';
 import { shouldDeferDoorApplyToMovementPhase } from './doorStateSync';
 import { applyDoorsAtMovementPhase } from './structuredMovementDoors';
@@ -72,6 +74,7 @@ export function prepareBeatPlanForServer(
     if (anchorSlot != null) {
         plan = enrichBeatPlanWithInferredDoorStates(game, plan, anchorSlot);
     }
+    plan = enrichBeatPlanPartyRegroup(game, plan, userBatch, anchorSlot);
 
     if (anchorSlot == null) return plan;
 
@@ -214,6 +217,7 @@ export async function applyStructuredMovementPhase(
         }
         applyValidatedPlayerMovement(game, validatedMovement, presentSlots);
         movementAlreadyApplied = true;
+        regroupIfAllPartySlotsCoLocated(game, Date.now());
     }
 
     return {
