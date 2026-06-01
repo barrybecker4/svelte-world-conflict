@@ -1,5 +1,5 @@
-import type { GameRecord } from '$lib/game/types';
-import { characterLabelForSlot } from '$lib/game/player/playerReclaim';
+import type { GameRecord } from '../types';
+import { characterLabelForSlot } from './playerReclaim';
 
 export type SlotDisplayInfo = {
     type: 'disabled' | 'open' | 'creator' | 'taken';

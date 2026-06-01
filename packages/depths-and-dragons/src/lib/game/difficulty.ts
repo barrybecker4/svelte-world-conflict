@@ -1,6 +1,6 @@
-import type { DndGameState } from './types';
+import type { DndGameState, GameDifficulty } from './game/types';
 
-export type GameDifficulty = 'easy' | 'medium' | 'hard';
+export type { GameDifficulty };
 
 export const GAME_DIFFICULTIES: GameDifficulty[] = ['easy', 'medium', 'hard'];
 
