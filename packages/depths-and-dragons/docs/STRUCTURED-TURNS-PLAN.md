@@ -35,7 +35,7 @@ sequenceDiagram
 | 2 | **Narrative** | Prose (+ optional `<IMAGE>`) | Chat tail; early map apply when movement accepted |
 | 3 | **Bookkeeping** | `BookkeepingDiff` | `enforceBookkeepingPolicy` → `applyBookkeepingDiff`; objectives via `objectiveUpdate` in diff |
 
-**OOC-only beats** skip beat-plan and strip most on-map bookkeeping (`visualEntities` and travel/discovery `mapUpdate` fields). Bookkeeping may still emit `mapUpdate.entityStates` when an OOC ask corrects missed monster defeats (see bookkeeping OOC rules).
+**OOC-only beats** skip beat-plan and strip most on-map bookkeeping (`visualEntities` and travel/discovery `mapUpdate` fields). The bookkeeping LLM reads player turns and narrative from its user prompt and must emit explicit `deltas`, `mapUpdate.entityStates`, or `objectiveUpdate` — the server does not infer OOC intent from text.
 
 **Emergency dev flag:** `DND_SKIP_BEAT_PLAN=true` skips the beat-plan LLM (empty plan). Movement is **not** inferred from player chat — use map UI `movementIntent` or fix beat-plan prompts when `movement_beat_plan_missing` appears in logs.
 

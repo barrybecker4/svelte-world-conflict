@@ -266,7 +266,8 @@ describe('buildDmSystemPrompt', () => {
     it('includes OOC objective rules in bookkeeping system prompt', () => {
         const prompt = buildBookkeepingSystem({ oocOnlyBeat: true });
         expect(prompt).toContain('OOC-ONLY BEAT');
-        expect(prompt).toContain('customObjectivesAdd');
+        expect(prompt).toContain('objectiveUpdate.objectiveRevealIds');
+        expect(prompt).toContain('xpAdd');
         expect(prompt).toContain('mapUpdate.doorStates');
         expect(prompt).not.toContain('Never set objectiveUpdate on OOC-only beats');
     });
