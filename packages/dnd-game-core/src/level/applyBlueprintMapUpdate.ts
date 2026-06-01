@@ -12,6 +12,7 @@ import {
     updateEntityStateInActiveLevel
 } from './levelState';
 import { applyMapUpdate, prepareExplorationMapForRender } from '../map/explorationMap';
+import { revealSecretDoorsForDoorStates } from '../turn/applyDoorStatesFromBeatPlan';
 
 export function hasBlueprintMapUpdateContent(update: MapUpdate | undefined): boolean {
     if (!update) return false;
@@ -172,6 +173,7 @@ export function applyBlueprintMapUpdate(
         };
         applyMapUpdate(game.dnd.explorationMap, doorAndPresence, memberSlots);
         persistBlueprintDoorStates(game, update.doorStates);
+        revealSecretDoorsForDoorStates(game, update.doorStates);
     }
 
     for (const entry of update.entityStates ?? []) {

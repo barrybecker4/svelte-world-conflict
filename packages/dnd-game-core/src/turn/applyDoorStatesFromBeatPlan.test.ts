@@ -7,6 +7,7 @@ import {
     projectActiveBlueprintMap
 } from '../level/levelState';
 import { applyDoorStatesFromBeatPlan } from './applyDoorStatesFromBeatPlan';
+import { listRoomExitsForRoom } from '../map/explorationMapFormat';
 import { enforceBookkeepingPolicy } from '../bookkeeping/bookkeepingPolicy';
 import { parseBookkeepingDiff } from '../bookkeeping/bookkeeping';
 import type { PlayerBeatPlan } from './playerBeatPlan';
@@ -74,6 +75,41 @@ describe('applyDoorStatesFromBeatPlan', () => {
             doorStates: [{ from: 'entry-chamber', to: 'fake-room', open: true }]
         };
         expect(applyDoorStatesFromBeatPlan(game, plan, [0])).toBe(false);
+    });
+
+    it('reveals secretDoor entities when opening a secret connection', () => {
+        const game = minimalGame();
+        const scenario = {
+            id: 'sunless-citadel',
+            useBlueprintLevels: true,
+            startingLevelId: 'ravine_approach'
+        } as import('../types').Scenario;
+        ensureCampaignLevelsState(game, scenario, [0], 'a');
+        game.dnd.campaignLevels!.activeLevelId = 'citadel_l3';
+        ensureLevelGenerated(game, scenario, 'citadel_l3', [0], undefined, 'a');
+        projectActiveBlueprintMap(game, [0], { '0': 'gulthias-tree' });
+
+        const levelState = game.dnd.campaignLevels!.levelsById.citadel_l3!;
+        expect(levelState.revealState.entityStates['altar-vault-secret-0']).toBe('hidden');
+
+        const blockedBefore = listRoomExitsForRoom(game, 'gulthias-tree').find(
+            (e) => e.direction === 'e'
+        );
+        expect(blockedBefore?.blocked).toBe(true);
+        expect(blockedBefore?.blockReason).toBe('secret_passage');
+
+        const plan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [],
+            doorStates: [{ from: 'gulthias-tree', to: 'altar-vault', open: true }]
+        };
+        expect(applyDoorStatesFromBeatPlan(game, plan, [0])).toBe(true);
+
+        expect(levelState.revealState.entityStates['altar-vault-secret-0']).toBe('discovered');
+
+        const openAfter = listRoomExitsForRoom(game, 'gulthias-tree').find((e) => e.direction === 'e');
+        expect(openAfter?.roomId).toBe('altar-vault');
+        expect(openAfter?.blocked).toBe(false);
     });
 });
 

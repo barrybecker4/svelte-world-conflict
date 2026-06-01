@@ -259,6 +259,24 @@ describe('bookkeeping', () => {
         expect(diff?.objectiveUpdate?.objectiveReveal).toBe('reclaim-forge');
     });
 
+    it('normalizes objectiveReveal array and object shapes from LLM output', () => {
+        const fromArray = parseBookkeepingDiff({
+            objectiveUpdate: { objectiveReveal: ['reclaim-forge', 'belaks-journal'] }
+        });
+        expect(fromArray?.objectiveUpdate?.objectiveReveal).toBe('reclaim-forge');
+        expect(fromArray?.objectiveUpdate?.objectiveRevealIds).toEqual(['belaks-journal']);
+
+        const fromObject = parseBookkeepingDiff({
+            objectiveUpdate: { objectiveReveal: { id: 'reclaim-forge' } }
+        });
+        expect(fromObject?.objectiveUpdate?.objectiveReveal).toBe('reclaim-forge');
+
+        const invalid = parseBookkeepingDiff({
+            objectiveUpdate: { objectiveReveal: true, deltas: [], events: [] }
+        });
+        expect(invalid?.objectiveUpdate?.objectiveReveal).toBeUndefined();
+    });
+
     it('applies language and feature deltas', () => {
         const game = minimalGame();
         const diff = parseBookkeepingDiff({

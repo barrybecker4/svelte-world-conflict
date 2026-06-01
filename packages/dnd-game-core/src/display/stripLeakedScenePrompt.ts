@@ -27,7 +27,7 @@ const MOVEMENT_JSON_LEAK = /\bto move:\s*movement\s*\{/i;
 
 /** DM echoed server prompt blocks inline after prose (same line, no newline). */
 const INLINE_INTERNAL_LEAK =
-    /\s*(?:<\s*[^<>\n]{1,120}\s*>\s*)?(?:MAP CREATURE TOKENS(?:\s+AT\s+PARTY\s+ROOM)?|ROOM EXITS FROM PARTY POSITION|VALIDATED\s+MOVE\s*:|BLOCKED\s+MOVE\s*:|AUTHORITATIVE\s+PLAYER\s+BEAT\s+PLAN\b)\s*:?\b[\s\S]*/i;
+    /\s*(?:<\s*[^<>\n]{1,120}\s*>\s*)?(?:MAP CREATURE TOKENS(?:\s+AT\s+PARTY\s+ROOM)?|ROOM EXITS FROM PARTY POSITION|VALIDATED\s+MOVE|BLOCKED\s+MOVE|AUTHORITATIVE\s+PLAYER\s+BEAT\s+PLAN\b)\s*:?\s*[\s\S]*/i;
 
 function splitLines(text: string): string[] {
     return text.replace(/\r\n/g, '\n').split('\n');

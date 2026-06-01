@@ -69,6 +69,14 @@ Passable exits: south → beast-pens (Beast Pens) [open] — to move: movement {
         );
     });
 
+    it('removes inline validated move JSON appended to narration', () => {
+        const text =
+            'Do you proceed into the hidden passage, or do you explore the main corridor further? Validated Move: { "movement": { "steps": ["e"], "destinationRoomId": "trapped-corridor-east" }, "rolls":}';
+        expect(stripLeakedScenePromptForDisplay(text)).toBe(
+            'Do you proceed into the hidden passage, or do you explore the main corridor further?'
+        );
+    });
+
     it('removes validated move and authoritative beat plan leak', () => {
         const text = `As the combat rages on, the mysterious figure watches from the shadows, its twisted form seeming to shift and writhe like a living thing. The air around it seems to ripple and distort, as if reality itself is being warped by its presence. The party can feel a malevolent energy emanating from it, and they know that they need to eliminate it if they hope to survive.
 

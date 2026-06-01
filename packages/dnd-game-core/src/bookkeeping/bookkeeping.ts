@@ -265,6 +265,21 @@ function normalizeObjectiveUpdateIdList(value: unknown): string[] {
         .filter((entry) => entry.length > 0);
 }
 
+function normalizeObjectiveRevealId(value: unknown): string | undefined {
+    if (value == null) return undefined;
+    if (typeof value === 'string') {
+        const trimmed = value.trim();
+        return trimmed || undefined;
+    }
+    if (Array.isArray(value)) {
+        return normalizeObjectiveUpdateIdList(value)[0];
+    }
+    if (typeof value === 'object' && 'id' in value) {
+        return normalizeObjectiveRevealId((value as { id: unknown }).id);
+    }
+    return undefined;
+}
+
 /** LLMs often mirror persisted state field names or emit arrays instead of singular ids. */
 function normalizeObjectiveUpdateRaw(raw: unknown): unknown {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
@@ -293,6 +308,25 @@ function normalizeObjectiveUpdateRaw(raw: unknown): unknown {
             ];
         } else {
             delete next.subquestComplete;
+        }
+    }
+
+    if ('objectiveReveal' in source) {
+        if (Array.isArray(source.objectiveReveal)) {
+            const ids = normalizeObjectiveUpdateIdList(source.objectiveReveal);
+            if (ids.length > 0) {
+                next.objectiveReveal = ids[0];
+                next.objectiveRevealIds = [
+                    ...normalizeObjectiveUpdateIdList(source.objectiveRevealIds),
+                    ...ids.slice(1)
+                ];
+            } else {
+                delete next.objectiveReveal;
+            }
+        } else {
+            const id = normalizeObjectiveRevealId(source.objectiveReveal);
+            if (id) next.objectiveReveal = id;
+            else delete next.objectiveReveal;
         }
     }
 
