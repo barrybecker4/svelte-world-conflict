@@ -11,6 +11,7 @@ import { isBlueprintMode } from '../level/levelState';
 import { normalizeBeatPlanDefeatedEntities } from '../sheet/combatDefeatSync';
 import { pcAttackRollCount } from '../turn/combatBeatPlanUtils';
 import { connectionKey } from '../map/mapDirections';
+import { stripMovementFromMapUpdate } from '../map/stripMovementFromMapUpdate';
 import {
     mergeDoorStates,
     normalizeBeatPlanDoorStates
@@ -78,16 +79,45 @@ function mergeBeatPlanDoorStatesIntoDiff(
     };
 }
 
-function stripMovementFieldsFromMapUpdate(
-    mapUpdate: BookkeepingDiff['mapUpdate']
-): BookkeepingDiff['mapUpdate'] {
-    if (!mapUpdate) return undefined;
+function stripBlueprintMovementFields(
+    diff: BookkeepingDiff,
+    game: GameRecord
+): { diff: BookkeepingDiff; stripped: boolean } {
+    if (!isBlueprintMode(game) || !diff.mapUpdate) return { diff, stripped: false };
+    const mu = diff.mapUpdate;
+    const hadMovement =
+        (mu.move?.length ?? 0) > 0 ||
+        (mu.discover?.length ?? 0) > 0 ||
+        (mu.reveal?.length ?? 0) > 0 ||
+        mu.levelTransition !== undefined;
+    if (!hadMovement) return { diff, stripped: false };
     return {
-        ...mapUpdate,
-        move: undefined,
-        reveal: undefined,
-        discover: undefined,
-        levelTransition: undefined
+        diff: { ...diff, mapUpdate: stripMovementFromMapUpdate(mu) },
+        stripped: true
+    };
+}
+
+type EntityStateEntry = NonNullable<NonNullable<BookkeepingDiff['mapUpdate']>['entityStates']>[number];
+
+function filterEntityStates(
+    diff: BookkeepingDiff,
+    entityStates: EntityStateEntry[],
+    allowDefeated: (entityId: string) => boolean
+): { diff: BookkeepingDiff; stripped: number } {
+    const kept = entityStates.filter(
+        (entry) => entry.state !== 'defeated' || allowDefeated(entry.entityId.trim())
+    );
+    const stripped = entityStates.length - kept.length;
+    if (stripped === 0) return { diff, stripped: 0 };
+    return {
+        diff: {
+            ...diff,
+            mapUpdate: {
+                ...(diff.mapUpdate ?? {}),
+                entityStates: kept.length > 0 ? kept : undefined
+            }
+        },
+        stripped
     };
 }
 
@@ -306,24 +336,6 @@ function stripPartyRegroupUnlessAuthorized(
     return { diff: rest, stripped: true };
 }
 
-function stripBlueprintMovementFields(
-    diff: BookkeepingDiff,
-    game: GameRecord
-): { diff: BookkeepingDiff; stripped: boolean } {
-    if (!isBlueprintMode(game) || !diff.mapUpdate) return { diff, stripped: false };
-    const mu = diff.mapUpdate;
-    const hadMovement =
-        (mu.move?.length ?? 0) > 0 ||
-        (mu.discover?.length ?? 0) > 0 ||
-        (mu.reveal?.length ?? 0) > 0 ||
-        mu.levelTransition !== undefined;
-    if (!hadMovement) return { diff, stripped: false };
-    return {
-        diff: { ...diff, mapUpdate: stripMovementFieldsFromMapUpdate(mu) },
-        stripped: true
-    };
-}
-
 function stripUnauthorizedDefeatedEntities(
     diff: BookkeepingDiff,
     beatPlan: PlayerBeatPlan,
@@ -338,55 +350,20 @@ function stripUnauthorizedDefeatedEntities(
             .filter((entry) => entry.state === 'defeated')
             .map((entry) => entry.entityId);
         const allowed = new Set(normalizeBeatPlanDefeatedEntities(game, defeatedIds));
-        const kept = entityStates.filter(
-            (entry) => entry.state !== 'defeated' || allowed.has(entry.entityId.trim())
-        );
-        if (kept.length === entityStates.length) return { diff, stripped: 0 };
-        return {
-            diff: {
-                ...diff,
-                mapUpdate: {
-                    ...(diff.mapUpdate ?? {}),
-                    entityStates: kept.length > 0 ? kept : undefined
-                }
-            },
-            stripped: entityStates.length - kept.length
-        };
+        return filterEntityStates(diff, entityStates, (id) => allowed.has(id));
     }
 
     const authorized = new Set((beatPlan.defeatedEntities ?? []).map((id) => id.trim()));
     const allowDefeatsFromBookkeeping =
         authorized.size > 0 || pcAttackRollCount(beatPlan) > 0;
+    if (allowDefeatsFromBookkeeping && authorized.size === 0) {
+        return { diff, stripped: 0 };
+    }
     if (allowDefeatsFromBookkeeping) {
-        if (authorized.size === 0) return { diff, stripped: 0 };
-        const kept = entityStates.filter(
-            (entry) => entry.state !== 'defeated' || authorized.has(entry.entityId.trim())
-        );
-        if (kept.length === entityStates.length) return { diff, stripped: 0 };
-        return {
-            diff: {
-                ...diff,
-                mapUpdate: {
-                    ...(diff.mapUpdate ?? {}),
-                    entityStates: kept.length > 0 ? kept : undefined
-                }
-            },
-            stripped: entityStates.length - kept.length
-        };
+        return filterEntityStates(diff, entityStates, (id) => authorized.has(id));
     }
 
-    const kept = entityStates.filter((entry) => entry.state !== 'defeated');
-    if (kept.length === entityStates.length) return { diff, stripped: 0 };
-    return {
-        diff: {
-            ...diff,
-            mapUpdate: {
-                ...(diff.mapUpdate ?? {}),
-                entityStates: kept.length > 0 ? kept : undefined
-            }
-        },
-        stripped: entityStates.length - kept.length
-    };
+    return filterEntityStates(diff, entityStates, () => false);
 }
 
 /** Validate and normalize bookkeeping JSON; no narrative regex repair. */

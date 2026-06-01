@@ -134,6 +134,23 @@ describe('enforceBookkeepingPolicy', () => {
         expect(stats.strippedUnauthorizedDefeats).toBe(1);
     });
 
+    it('keeps defeated entityStates when beat plan has PC attack rolls', () => {
+        const diff: BookkeepingDiff = {
+            deltas: [],
+            events: [],
+            mapUpdate: {
+                entityStates: [{ entityId: 'zombie-0', state: 'defeated' }]
+            }
+        };
+        const beatPlan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [{ id: 'a1', kind: 'attack', sheetId: '0', vsAc: 12 }]
+        };
+        const { diff: out, stats } = enforceBookkeepingPolicy(diff, minimalGame(), beatPlan);
+        expect(out.mapUpdate?.entityStates).toEqual([{ entityId: 'zombie-0', state: 'defeated' }]);
+        expect(stats.strippedUnauthorizedDefeats).toBe(0);
+    });
+
     it('keeps blueprint monster defeats on OOC-only beats', () => {
         const game = minimalGame();
         delete game.dnd.campaignLevels;
