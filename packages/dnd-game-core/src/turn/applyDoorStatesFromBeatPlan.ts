@@ -2,7 +2,13 @@ import type { GameRecord } from '../types';
 import type { PlayerBeatPlan } from './playerBeatPlan';
 import { applyMapUpdate, prepareExplorationMapForRender } from '../map/explorationMap';
 import { connectionKey } from '../map/mapDirections';
-import { persistBlueprintDoorStates, hydrateCampaignLevels } from '../level/levelState';
+import { findBlueprintConnection } from '../level/blueprintMovementBlock';
+import {
+    getActiveLevelState,
+    persistBlueprintDoorStates,
+    hydrateCampaignLevels,
+    updateEntityStateInActiveLevel
+} from '../level/levelState';
 import { getScenarioById } from '../scenario/scenarios';
 
 export type BeatPlanDoorState = { from: string; to: string; open: boolean };
@@ -48,6 +54,35 @@ export function mergeDoorStates(
     return [...byKey.values()];
 }
 
+/** Opening a secret edge also marks its secretDoor entities discovered for map nav. */
+export function revealSecretDoorsForDoorStates(
+    game: GameRecord,
+    doorStates: BeatPlanDoorState[] | undefined
+): boolean {
+    const levelState = getActiveLevelState(game);
+    if (!levelState || !doorStates?.length) return false;
+
+    let changed = false;
+    for (const door of doorStates) {
+        if (!door.open) continue;
+        const from = door.from.trim();
+        const to = door.to.trim();
+        const bpConn = findBlueprintConnection(levelState.blueprint, from, to);
+        if (!bpConn?.secret) continue;
+
+        for (const entity of levelState.blueprint.entities) {
+            if (entity.kind !== 'secretDoor') continue;
+            if (entity.roomId !== from && entity.roomId !== to) continue;
+            const current = levelState.revealState.entityStates[entity.id];
+            if (current === 'opened' || current === 'discovered') continue;
+            if (updateEntityStateInActiveLevel(game, entity.id, 'discovered')) {
+                changed = true;
+            }
+        }
+    }
+    return changed;
+}
+
 /** Apply validated door state changes from the player beat plan before movement. */
 export function applyDoorStatesFromBeatPlan(
     game: GameRecord,
@@ -62,6 +97,7 @@ export function applyDoorStatesFromBeatPlan(
 
     applyMapUpdate(map, { doorStates }, witnessingSlots);
     persistBlueprintDoorStates(game, doorStates);
+    revealSecretDoorsForDoorStates(game, doorStates);
 
     const scenario = getScenarioById(game.dnd.scenarioId);
     if (scenario) {
