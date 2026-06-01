@@ -13,17 +13,21 @@ function dndState(messages: DndGameState['chatTail']): DndGameState {
 
 describe('getRecentObjectiveContext', () => {
     it('returns empty string when chat tail is missing', () => {
-        const dnd = dndState(undefined as unknown as DndGameState['chatTail']);
-        dnd.chatTail = undefined;
+        const dnd = {
+            scenarioId: 'sunless-citadel',
+            sheets: {},
+            log: { compressedSummary: '', recentEvents: [] },
+            chatTail: undefined
+        } as unknown as DndGameState;
         expect(getRecentObjectiveContext(dnd, 'main')).toBe('');
     });
 
     it('filters by thread and joins recent non-empty messages', () => {
         const dnd = dndState([
-            { id: '1', t: 1, authorSlot: 0, kind: 'player', threadId: 'main', text: '  First clue  ' },
-            { id: '2', t: 2, authorSlot: 'DM', kind: 'dm', threadId: 'side', text: 'Other thread' },
-            { id: '3', t: 3, authorSlot: 0, kind: 'player', threadId: 'main', text: 'Second clue' },
-            { id: '4', t: 4, authorSlot: 0, kind: 'player', threadId: 'main', text: '   ' }
+            { id: '1', t: 1, authorSlot: 0, kind: 'action', threadId: 'main', text: '  First clue  ' },
+            { id: '2', t: 2, authorSlot: 'DM', kind: 'speech', threadId: 'side', text: 'Other thread' },
+            { id: '3', t: 3, authorSlot: 0, kind: 'action', threadId: 'main', text: 'Second clue' },
+            { id: '4', t: 4, authorSlot: 0, kind: 'action', threadId: 'main', text: '   ' }
         ]);
         expect(getRecentObjectiveContext(dnd, 'main')).toBe('First clue\n\nSecond clue');
     });
@@ -33,7 +37,7 @@ describe('getRecentObjectiveContext', () => {
             id: String(i),
             t: i,
             authorSlot: 0 as const,
-            kind: 'player' as const,
+            kind: 'action' as const,
             threadId: 'main',
             text: `msg-${i}`
         }));

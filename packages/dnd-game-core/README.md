@@ -29,15 +29,17 @@ Subpath imports match files under `src/` (see `package.json` `exports`).
 
 ## Tests
 
-Vitest is configured in `depths-and-dragons` and includes this package’s co-located tests:
+Unit tests live next to sources (`*.test.ts`). Integration tests (`*.integration.test.ts`) exercise the shared structured-turn orchestrator in `src/turn/applyStructuredServerBeat.ts` across movement, combat, doors, party, and lifecycle modules.
 
 ```bash
-# All depths + game-core tests (from repo root)
-npm run test -w depths-and-dragons
+# Game-core only (from repo root)
+npm run test -w @dnd/game-core
 
-# Game-core only
-cd packages/depths-and-dragons
-npx vitest run ../dnd-game-core/src
+# Integration subset only
+npm run test:integration -w @dnd/game-core
+
+# All depths + game-core (includes map validation)
+npm run test -w depths-and-dragons
 ```
 
 Map validation (`validate:maps`) runs as part of `npm run test -w depths-and-dragons` and reads `data/maps/` here.
