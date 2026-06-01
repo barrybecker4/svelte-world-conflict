@@ -20,6 +20,7 @@ import {
     type XpAward
 } from '../sheet/autoXpAward';
 import { mergeCombatDefeatsIntoBookkeepingDiff } from '../sheet/combatDefeatSync';
+import { mergeObjectiveCompletionsIntoBookkeepingDiff } from '../scenario/objectiveSync';
 import { adjustCountedMonsterDefeatsInDiff } from '../sheet/combatPresenceSync';
 import {
     applyPcDamageFromResolvedRolls,
@@ -321,6 +322,8 @@ export async function applyStructuredBookkeepingPhase(
         { oocOnlyBeat }
     );
     appliedDiff = combatDefeatMerge.diff;
+
+    appliedDiff = mergeObjectiveCompletionsIntoBookkeepingDiff(appliedDiff, scenario, beatPlan);
 
     const pcDamageMerge = mergePcDamageIntoBookkeepingDiff(
         appliedDiff,

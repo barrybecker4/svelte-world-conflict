@@ -11,6 +11,7 @@ import { resolvePcDamageTargetSheetKey } from '@dnd/game-core/sheet/pcDamageSync
 import { normalizeBeatPlanDoorStates } from '@dnd/game-core/turn/applyDoorStatesFromBeatPlan';
 import { mergeDoorStatesIntoBeatPlan } from '@dnd/game-core/turn/doorStateSync';
 import { pcAttackRollCount } from '@dnd/game-core/turn/combatBeatPlanUtils';
+import { getScenarioById } from '@dnd/game-core/scenario/scenarios';
 export interface BookkeepingValidationWarning {
     code: string;
     message: string;
@@ -213,6 +214,37 @@ export function validateBookkeepingDiff(
                 message:
                     'PC attack and damage rolls resolved this beat but bookkeeping mapUpdate.entityStates has no defeated monsters — emit state "defeated" for each slain blueprint monster id'
             });
+        }
+    }
+
+    const plannedObjectives = beatPlan.objectivesComplete ?? [];
+    if (plannedObjectives.length > 0) {
+        const update = diff.objectiveUpdate;
+        const scenario = ctx.game ? getScenarioById(ctx.game.dnd.scenarioId) : undefined;
+        const completedSubquests = new Set(
+            [
+                ...(update?.subquestComplete ? [update.subquestComplete.trim()] : []),
+                ...(update?.subquestCompleteIds ?? []).map((id) => id.trim())
+            ].filter(Boolean)
+        );
+        for (const objectiveId of plannedObjectives) {
+            const id = objectiveId.trim();
+            if (!id) continue;
+            if (scenario && id === scenario.primaryObjective.id) {
+                if (!update?.primaryComplete) {
+                    warnings.push({
+                        code: 'objectives_complete_planned_not_in_diff',
+                        message: `Beat plan objectivesComplete includes primary "${id}" but bookkeeping objectiveUpdate.primaryComplete is missing`
+                    });
+                }
+                continue;
+            }
+            if (!completedSubquests.has(id)) {
+                warnings.push({
+                    code: 'objectives_complete_planned_not_in_diff',
+                    message: `Beat plan objectivesComplete includes "${id}" but bookkeeping objectiveUpdate.subquestComplete is missing that id`
+                });
+            }
         }
     }
 

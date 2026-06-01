@@ -90,6 +90,7 @@ export interface CustomObjectiveInput {
 export interface ObjectiveUpdateInput {
     primaryComplete?: boolean;
     subquestComplete?: string;
+    subquestCompleteIds?: string[];
     objectiveReveal?: string;
     objectiveRevealIds?: string[];
     customObjectivesAdd?: CustomObjectiveInput[];
@@ -135,6 +136,7 @@ export function applyObjectiveUpdate(
         primaryComplete: progress.primaryComplete,
         subquestsComplete: [...progress.subquestsComplete],
         revealedObjectiveIds: [...(progress.revealedObjectiveIds ?? [])],
+        customObjectives: [...(progress.customObjectives ?? [])],
         outcome: progress.outcome,
         epilogueDelivered: progress.epilogueDelivered
     };
@@ -173,15 +175,17 @@ export function applyObjectiveUpdate(
         );
     }
 
-    if (update.subquestComplete) {
-        const valid = scenario.subquestObjectives.some((o) => o.id === update.subquestComplete);
-        if (valid && !next.subquestsComplete.includes(update.subquestComplete)) {
-            next.subquestsComplete.push(update.subquestComplete);
-            next.revealedObjectiveIds = revealObjectiveId(
-                next.revealedObjectiveIds,
-                scenario,
-                update.subquestComplete
-            );
+    const subquestIds = [
+        ...(update.subquestComplete ? [update.subquestComplete] : []),
+        ...(update.subquestCompleteIds ?? [])
+    ];
+    for (const rawId of subquestIds) {
+        const id = rawId.trim();
+        if (!id) continue;
+        const valid = scenario.subquestObjectives.some((o) => o.id === id);
+        if (valid && !next.subquestsComplete.includes(id)) {
+            next.subquestsComplete.push(id);
+            next.revealedObjectiveIds = revealObjectiveId(next.revealedObjectiveIds, scenario, id);
         }
     }
 

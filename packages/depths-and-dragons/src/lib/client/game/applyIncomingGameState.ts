@@ -11,6 +11,7 @@ import { prepareExplorationMapForRender } from '@dnd/game-core/map/explorationMa
 import { hydrateCampaignLevels } from '@dnd/game-core/level/levelState';
 import { getScenarioById } from '@dnd/game-core/scenario/scenarios';
 import { MAIN_THREAD_ID } from '@dnd/game-core/party/partyLayout';
+import type { ScenarioObjectiveProgress } from '@dnd/game-core/types';
 
 export type ApplyIncomingGameStateInput = {
     prev: GameRecord | null;
@@ -98,6 +99,22 @@ export function syncSceneUrlsFromGame(
     return current;
 }
 
+function objectiveCompletionScore(progress: ScenarioObjectiveProgress | undefined): number {
+    if (!progress) return 0;
+    return progress.subquestsComplete.length + (progress.primaryComplete ? 1 : 0);
+}
+
+function mergeObjectiveProgressDuringDmTurn(
+    prev: ScenarioObjectiveProgress | undefined,
+    incoming: ScenarioObjectiveProgress | undefined
+): ScenarioObjectiveProgress | undefined {
+    if (!incoming) return prev;
+    if (!prev) return incoming;
+    return objectiveCompletionScore(incoming) >= objectiveCompletionScore(prev)
+        ? incoming
+        : prev;
+}
+
 export function applyIncomingGameState(
     input: ApplyIncomingGameStateInput
 ): ApplyIncomingGameStateResult {
@@ -147,6 +164,10 @@ export function applyIncomingGameState(
                 campaignLevels: useIncomingMap
                     ? incoming.dnd.campaignLevels
                     : (prev.dnd.campaignLevels ?? incoming.dnd.campaignLevels),
+                objectiveProgress: mergeObjectiveProgressDuringDmTurn(
+                    prev.dnd.objectiveProgress,
+                    incoming.dnd.objectiveProgress
+                ),
                 chatTail: mergeChatTailDuringDmTurn(prev.dnd.chatTail, incoming.dnd.chatTail)
             }
         };
