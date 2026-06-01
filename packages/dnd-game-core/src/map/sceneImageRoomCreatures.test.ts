@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { GameRecord } from '../types';
 import {
+    formatCreatureHeadcountConstraint,
     formatRoomCreaturesForSceneImage,
     matchedNpcEntitiesForRoom,
     roomCreaturesForScene
@@ -63,5 +64,12 @@ describe('sceneImageRoomCreatures', () => {
     it('matches only registry entries for room creatures', () => {
         const npcs = matchedNpcEntitiesForRoom(gameWithOrcCamp(), 0, new Set(['pc-0']));
         expect(npcs.map((e) => e.id)).toEqual(['wolf']);
+    });
+
+    it('formats mandatory living headcount for scene images', () => {
+        const line = formatCreatureHeadcountConstraint(gameWithOrcCamp(), 0);
+        expect(line).toContain('Enemy headcount');
+        expect(line).toContain('exactly 2 living Wolf');
+        expect(line).toContain('no additional living');
     });
 });
