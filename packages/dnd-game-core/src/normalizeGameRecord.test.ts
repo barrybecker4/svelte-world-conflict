@@ -9,6 +9,7 @@ function minimalGame(): GameRecord {
         hostSlotIndex: 0,
         maxPlayers: 4,
         players: [],
+        createdAt: Date.now(),
         dnd: {
             scenarioId: 'sunless-citadel',
             sheets: {},

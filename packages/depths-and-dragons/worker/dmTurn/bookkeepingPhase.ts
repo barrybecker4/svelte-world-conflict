@@ -1,18 +1,8 @@
 import { parseBookkeepingDiff } from '@dnd/game-core/bookkeeping/bookkeeping';
 import { applySheetSyncToBookkeepingDiff } from '@dnd/game-core/bookkeeping/sheetSync';
 import { extractSheetSync } from '../sheetSync/extractSheetSync';
-import { enforceBookkeepingPolicy } from '@dnd/game-core/bookkeeping/bookkeepingPolicy';
 import { isBlueprintMode } from '@dnd/game-core/level/levelState';
-import {
-    appendXpAwardEvent,
-    applyXpAndLevelUps,
-    captureAwardSnapshot,
-    computeAutoXpAwards
-} from '@dnd/game-core/sheet/autoXpAward';
 import { appendLevelUpNarrative } from '@dnd/game-core/sheet/levelUpNarrative';
-import { levelUpSheetFromXp, type LevelUpChange } from '@dnd/game-core/sheet/levelAdvancement';
-import { resolveSheetKey } from '@dnd/game-core/sheet/sheetKeys';
-import { applyBookkeepingDiff, pickOocAllowedMapUpdate } from '@dnd/game-core/sheet/sheetUpdates';
 import { shouldCompressLogForThread } from '@dnd/game-core/event/compressedLog';
 import {
     collectInvalidatedEntityReferenceIds,
@@ -26,13 +16,11 @@ import {
 } from '../prompts';
 import { validateBookkeepingDiff, formatBookkeepingCorrectionBlock } from '../bookkeepingValidation';
 import { resolveDifficulty } from '@dnd/game-core/difficulty';
-import { mergePcDamageIntoBookkeepingDiff } from '@dnd/game-core/sheet/pcDamageSync';
-import { mergeTpkObjectiveIfNeeded } from '@dnd/game-core/scenario/tpkPolicy';
 import { movementIntentFromBatch, mergeClientMovementIntoBeatPlan } from '@dnd/game-core/turn/clientMovementIntent';
 import { prepareBlueprintLevelTransitions } from '../blueprintLevelLifecycle';
 import { compressThreadLog } from '../compressThreadLog';
 import { dndLog, dndWarn, dndError } from '../dndLog';
-import { mergeCombatDefeatsIntoBookkeepingDiff } from '@dnd/game-core/sheet/combatDefeatSync';
+import { applyStructuredBookkeepingPhase } from '@dnd/game-core/turn/applyStructuredServerBeat';
 import type {
     BeatPlanReady,
     DmTurnCtx,
@@ -157,17 +145,61 @@ export async function runBookkeepingPhase(
         diff = applySheetSyncToBookkeepingDiff(diff, sheetSync);
 
         const playerTurns = playerTurnsForObjectives;
-        const { diff: policyDiff, stats: policyStats } = enforceBookkeepingPolicy(
-            diff,
+        const validatedLevelTransition =
+            validatedMovement.status === 'accepted'
+                ? validatedMovement.mapUpdate.levelTransition
+                : undefined;
+
+        const visualRegistryBefore = game.dnd.visualRegistry
+            ? { ...game.dnd.visualRegistry }
+            : undefined;
+
+        const bookkeeping = await applyStructuredBookkeepingPhase({
             game,
+            diff,
             beatPlan,
-            {
-                oocOnlyBeat,
-                userBatch,
-                anchorSlot,
-                resolvedRolls
+            userBatch,
+            presentSlots,
+            threadId,
+            oocOnlyBeat,
+            narrative,
+            playerTurns,
+            validatedMovement,
+            movementAlreadyApplied,
+            resolvedRolls,
+            movementResolution,
+            partyRegrouped: partyResult.regrouped,
+            hpAtTurnStart: ctx.hpAtTurnStart,
+            scenario,
+            beforeApply: async (appliedDiff) => {
+                const bookkeepingLevelTransition = appliedDiff.mapUpdate?.levelTransition;
+                const levelTransitionForPrep =
+                    validatedLevelTransition ?? bookkeepingLevelTransition;
+                if (scenario && isBlueprintMode(game) && levelTransitionForPrep) {
+                    await prepareBlueprintLevelTransitions(
+                        game,
+                        scenario,
+                        provider,
+                        levelTransitionForPrep as Parameters<
+                            typeof prepareBlueprintLevelTransitions
+                        >[3]
+                    );
+                    if (bookkeepingLevelTransition && !validatedLevelTransition) {
+                        return {
+                            ...appliedDiff,
+                            mapUpdate: appliedDiff.mapUpdate
+                                ? {
+                                      ...appliedDiff.mapUpdate,
+                                      levelTransition: undefined
+                                  }
+                                : undefined
+                        };
+                    }
+                }
             }
-        );
+        });
+
+        const { appliedDiff, policyStats } = bookkeeping;
         if (policyStats.strippedSpellSlotUses > 0) {
             dndWarn(gameId, 'spell_slot_use_stripped', {
                 removed: policyStats.strippedSpellSlotUses,
@@ -192,43 +224,19 @@ export async function runBookkeepingPhase(
                 threadId
             });
         }
-        let appliedDiff = oocOnlyBeat
-            ? {
-                  ...policyDiff,
-                  mapUpdate: pickOocAllowedMapUpdate(policyDiff.mapUpdate),
-                  visualEntities: undefined
-              }
-            : policyDiff;
-        const combatDefeatMerge = mergeCombatDefeatsIntoBookkeepingDiff(
-            appliedDiff,
-            game,
-            beatPlan,
-            resolvedRolls,
-            threadId,
-            { oocOnlyBeat }
-        );
-        appliedDiff = combatDefeatMerge.diff;
-        if (combatDefeatMerge.entityIds.length > 0) {
+        if (bookkeeping.combatDefeatEntityIds.length > 0) {
             dndLog(gameId, 'combat_defeat_sync', {
-                entityIds: combatDefeatMerge.entityIds,
+                entityIds: bookkeeping.combatDefeatEntityIds,
                 threadId
             });
         }
-        const pcDamageMerge = mergePcDamageIntoBookkeepingDiff(
-            appliedDiff,
-            game,
-            beatPlan,
-            resolvedRolls,
-            { difficulty, hpAtTurnStart: ctx.hpAtTurnStart }
-        );
-        appliedDiff = pcDamageMerge.diff;
-        if (pcDamageMerge.appliedSheetIds.length > 0) {
+        if (bookkeeping.pcDamageSheetIds.length > 0) {
             dndLog(gameId, 'pc_damage_sync', {
-                sheetIds: pcDamageMerge.appliedSheetIds,
+                sheetIds: bookkeeping.pcDamageSheetIds,
                 threadId
             });
         }
-        appliedDiff = mergeTpkObjectiveIfNeeded(appliedDiff, game, scenario, { difficulty });
+
         const validationCtx = {
             sheets: game.dnd.sheets,
             beatPlan: mergeClientMovementIntoBeatPlan(beatPlan, userBatch),
@@ -242,6 +250,7 @@ export async function runBookkeepingPhase(
             resolvedRolls,
             oocOnlyBeat
         };
+        const policyDiff = appliedDiff;
         const warningsAfterPolicy = validateBookkeepingDiff(narrative, policyDiff, validationCtx);
         const warningsAfterMerge = validateBookkeepingDiff(narrative, appliedDiff, validationCtx);
         const warningsToBroadcast = validationWarnings.filter((w) => {
@@ -265,42 +274,7 @@ export async function runBookkeepingPhase(
                 game
             );
         }
-        const validatedLevelTransition =
-            validatedMovement.status === 'accepted'
-                ? validatedMovement.mapUpdate.levelTransition
-                : undefined;
-        const bookkeepingLevelTransition = appliedDiff.mapUpdate?.levelTransition;
-        const levelTransitionForPrep = validatedLevelTransition ?? bookkeepingLevelTransition;
-        if (scenario && isBlueprintMode(game) && levelTransitionForPrep) {
-            await prepareBlueprintLevelTransitions(
-                game,
-                scenario,
-                provider,
-                levelTransitionForPrep as Parameters<typeof prepareBlueprintLevelTransitions>[3]
-            );
-            if (bookkeepingLevelTransition && !validatedLevelTransition) {
-                appliedDiff = {
-                    ...appliedDiff,
-                    mapUpdate: appliedDiff.mapUpdate
-                        ? { ...appliedDiff.mapUpdate, levelTransition: undefined }
-                        : undefined
-                };
-            }
-        }
-        const awardSnapshot = captureAwardSnapshot(game);
-        const bookkeepingNow = Date.now();
-        const visualRegistryBefore = game.dnd.visualRegistry
-            ? { ...game.dnd.visualRegistry }
-            : undefined;
-        applyBookkeepingDiff(game, appliedDiff, bookkeepingNow, threadId, {
-            narrative,
-            playerTurns,
-            oocOnlyBeat,
-            validatedMovement,
-            movementAlreadyApplied,
-            beatPlan,
-            userBatch
-        });
+
         const invalidatedRefIds = collectInvalidatedEntityReferenceIds(
             visualRegistryBefore,
             game.dnd.visualRegistry
@@ -308,32 +282,14 @@ export async function runBookkeepingPhase(
         if (invalidatedRefIds.length > 0) {
             void deleteEntityReferenceImages(host.env, gameId, invalidatedRefIds);
         }
-        const autoAwards = computeAutoXpAwards(game, awardSnapshot, {
-            threadId,
-            diff: appliedDiff,
-            scenario
-        });
-        const { levelUps, awardedKeys, totalXpBySheet } = applyXpAndLevelUps(game, autoAwards);
-        const deltaLevelUps: LevelUpChange[] = [];
-        for (const delta of appliedDiff.deltas) {
-            if (delta.xpAdd === undefined && delta.xp === undefined) continue;
-            const sheetKey =
-                resolveSheetKey(game.dnd.sheets, delta.sheetId) ?? String(delta.sheetId);
-            const sheet = game.dnd.sheets[sheetKey];
-            if (!sheet) continue;
-            const change = levelUpSheetFromXp(sheet);
-            if (change) deltaLevelUps.push(change);
-        }
-        const allLevelUps = [...levelUps, ...deltaLevelUps];
-        if (awardedKeys.length > 0) {
+
+        if (bookkeeping.awardedKeys.length > 0) {
             dndLog(gameId, 'auto_xp_awarded', {
-                keys: awardedKeys,
-                perSheet: totalXpBySheet,
+                keys: bookkeeping.awardedKeys,
                 threadId
             });
-            appendXpAwardEvent(game, autoAwards, bookkeepingNow, threadId);
         }
-        const levelUpMsg = appendLevelUpNarrative(game, threadId, allLevelUps);
+        const levelUpMsg = appendLevelUpNarrative(game, threadId, bookkeeping.levelUps);
         if (levelUpMsg) {
             host.broadcastToThread(
                 gameId,
@@ -342,7 +298,7 @@ export async function runBookkeepingPhase(
                 game
             );
             dndLog(gameId, 'level_up_narrative', {
-                count: allLevelUps.length,
+                count: bookkeeping.levelUps.length,
                 threadId
             });
         }

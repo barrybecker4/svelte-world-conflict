@@ -1,23 +1,8 @@
 import { buildRagQueryBias } from '@dnd/game-core/scenario/objectiveProgress';
 import { bumpLastUpdateAt } from '@dnd/game-core/gameVersion';
-import { hasBlueprintMapUpdateContent } from '@dnd/game-core/level/applyBlueprintMapUpdate';
 import { isBlueprintMode } from '@dnd/game-core/level/levelState';
-import { hasMapUpdateContent } from '@dnd/game-core/map/explorationMap';
-import { applyValidatedPlayerMovement } from '@dnd/game-core/sheet/sheetUpdates';
-import { validateAndResolveMovement } from '@dnd/game-core/turn/applyPlayerBeatPlan';
-import {
-    applyDoorStatesFromBeatPlan,
-    normalizeBeatPlanDoorStates
-} from '@dnd/game-core/turn/applyDoorStatesFromBeatPlan';
-import {
-    checkRollsAllowDoorApply,
-    mergeDoorStatesIntoBeatPlan,
-    shouldDeferDoorApplyToMovementPhase
-} from '@dnd/game-core/turn/doorStateSync';
 import { selectEventsForPrompt } from '@dnd/game-core/event/eventLogVisibility';
-import { createRng } from '@dnd/game-core/dice/dice';
-import { applyPcDamageFromResolvedRolls } from '@dnd/game-core/sheet/pcDamageSync';
-import { resolveRollsFromPlan } from '@dnd/game-core/turn/applyPlayerBeatPlan';
+import { applyStructuredMovementPhase } from '@dnd/game-core/turn/applyStructuredServerBeat';
 import { prepareBlueprintLevelTransitions } from '../blueprintLevelLifecycle';
 import { saveGameWithRetry } from '../gameStateClient';
 import { dndLog, dndWarn } from '../dndLog';
@@ -41,103 +26,84 @@ export async function runMovementPhase(
         hpAtTurnStart
     } = ctx;
     const threadId = ctx.threadId;
-    const anchorSlot = presentSlots[0];
-    let beatPlan = beat.beatPlan;
 
-    const resolvedRolls = oocOnlyBeat
-        ? []
-        : resolveRollsFromPlan(beatPlan, {
-              sheets: game.dnd.sheets,
-              rng: createRng()
-          });
+    const movementApply = await applyStructuredMovementPhase({
+        game,
+        beatPlan: beat.beatPlan,
+        userBatch,
+        presentSlots,
+        oocOnlyBeat,
+        hpAtTurnStart,
+        beforeEarlyMovementApply: async (validatedMovement) => {
+            if (
+                scenario &&
+                isBlueprintMode(game) &&
+                validatedMovement.status === 'accepted' &&
+                validatedMovement.mapUpdate.levelTransition
+            ) {
+                await prepareBlueprintLevelTransitions(
+                    game,
+                    scenario,
+                    provider,
+                    validatedMovement.mapUpdate.levelTransition
+                );
+            }
+        }
+    });
+
+    const {
+        beatPlan,
+        resolvedRolls,
+        movementResolution,
+        validatedMovement,
+        movementAlreadyApplied,
+        earlyPcDamageSheetIds,
+        doorsAppliedAtMovement
+    } = movementApply;
+
     if (resolvedRolls.length > 0) {
         dndLog(gameId, 'rolls_resolved', { count: resolvedRolls.length, threadId });
     }
-    if (!oocOnlyBeat) {
-        const damageApplied = applyPcDamageFromResolvedRolls(
-            game,
-            beatPlan,
-            resolvedRolls,
-            hpAtTurnStart
-        );
-        if (damageApplied.length > 0) {
-            dndLog(gameId, 'pc_damage_applied_early', { sheetIds: damageApplied, threadId });
-            bumpLastUpdateAt(game);
-            try {
-                await saveGameWithRetry(host.env, game);
-                host.rememberGame(game);
-                host.broadcastGameUpdate(gameId, game, {
-                    type: 'gameUpdate',
-                    gameState: game,
-                    timestamp: Date.now()
-                });
-            } catch (e) {
-                dndWarn(gameId, 'pc_damage_early_save_failed', {
-                    error: e instanceof Error ? e.message : String(e),
-                    threadId
-                });
-            }
+    if (earlyPcDamageSheetIds.length > 0) {
+        dndLog(gameId, 'pc_damage_applied_early', { sheetIds: earlyPcDamageSheetIds, threadId });
+        bumpLastUpdateAt(game);
+        try {
+            await saveGameWithRetry(host.env, game);
+            host.rememberGame(game);
+            host.broadcastGameUpdate(gameId, game, {
+                type: 'gameUpdate',
+                gameState: game,
+                timestamp: Date.now()
+            });
+        } catch (e) {
+            dndWarn(gameId, 'pc_damage_early_save_failed', {
+                error: e instanceof Error ? e.message : String(e),
+                threadId
+            });
         }
     }
-
-    if (!oocOnlyBeat && anchorSlot != null) {
-        const mergeResult = mergeDoorStatesIntoBeatPlan(
-            game,
-            beatPlan,
-            anchorSlot,
-            resolvedRolls
-        );
-        if (mergeResult.injected.length > 0) {
-            dndLog(gameId, 'door_states_merged_from_checks', {
-                threadId,
-                count: mergeResult.injected.length,
-                connections: mergeResult.injected.map((d) => `${d.from}|${d.to}`)
+    if (doorsAppliedAtMovement) {
+        dndLog(gameId, 'door_states_applied_from_beat_plan', {
+            threadId,
+            count: beatPlan.doorStates?.length ?? 0,
+            phase: 'movement'
+        });
+        bumpLastUpdateAt(game);
+        try {
+            await saveGameWithRetry(host.env, game);
+            host.rememberGame(game);
+            host.broadcastGameUpdate(gameId, game, {
+                type: 'gameUpdate',
+                gameState: game,
+                timestamp: Date.now()
             });
-            beatPlan = mergeResult.plan;
-        }
-
-        const defer = shouldDeferDoorApplyToMovementPhase(game, beatPlan, anchorSlot);
-        const hasDoors = normalizeBeatPlanDoorStates(game, beatPlan.doorStates).length > 0;
-        const allowDoors = checkRollsAllowDoorApply(beatPlan, resolvedRolls);
-        if (
-            hasDoors &&
-            allowDoors &&
-            (defer || mergeResult.injected.length > 0) &&
-            applyDoorStatesFromBeatPlan(game, beatPlan, presentSlots)
-        ) {
-            if (defer) {
-                dndLog(gameId, 'door_states_gated_on_roll', {
-                    threadId,
-                    count: beatPlan.doorStates?.length ?? 0
-                });
-            }
-            dndLog(gameId, 'door_states_applied_from_beat_plan', {
-                threadId,
-                count: beatPlan.doorStates?.length ?? 0,
-                phase: 'movement'
+        } catch (e) {
+            dndWarn(gameId, 'door_states_beat_plan_save_failed', {
+                error: e instanceof Error ? e.message : String(e),
+                threadId
             });
-            bumpLastUpdateAt(game);
-            try {
-                await saveGameWithRetry(host.env, game);
-                host.rememberGame(game);
-                host.broadcastGameUpdate(gameId, game, {
-                    type: 'gameUpdate',
-                    gameState: game,
-                    timestamp: Date.now()
-                });
-            } catch (e) {
-                dndWarn(gameId, 'door_states_beat_plan_save_failed', {
-                    error: e instanceof Error ? e.message : String(e),
-                    threadId
-                });
-            }
         }
     }
-
-    const movementResolution = oocOnlyBeat
-        ? ({ resolution: { status: 'none' as const }, source: 'beatPlan' as const })
-        : validateAndResolveMovement(game, beatPlan, presentSlots, userBatch);
-    const validatedMovement = movementResolution.resolution;
 
     if (movementResolution.source === 'clientMovementIntent') {
         dndLog(gameId, 'movement_client_intent', {
@@ -192,7 +158,6 @@ export async function runMovementPhase(
         .join(' ');
     dndLog(gameId, 'rag_query_start', { queryChars: queryText.length, threadId });
     const ragStarted = Date.now();
-    let movementAlreadyApplied = false;
 
     if (validatedMovement.status === 'rejected') {
         const playerText = userBatch
@@ -214,26 +179,7 @@ export async function runMovementPhase(
             },
             game
         );
-    } else if (
-        validatedMovement.status === 'accepted' &&
-        game.dnd.explorationMap &&
-        (hasBlueprintMapUpdateContent(validatedMovement.mapUpdate) ||
-            hasMapUpdateContent(validatedMovement.mapUpdate))
-    ) {
-        if (
-            scenario &&
-            isBlueprintMode(game) &&
-            validatedMovement.mapUpdate.levelTransition
-        ) {
-            await prepareBlueprintLevelTransitions(
-                game,
-                scenario,
-                provider,
-                validatedMovement.mapUpdate.levelTransition!
-            );
-        }
-        applyValidatedPlayerMovement(game, validatedMovement, presentSlots);
-        movementAlreadyApplied = true;
+    } else if (movementAlreadyApplied) {
         bumpLastUpdateAt(game);
         try {
             await saveGameWithRetry(host.env, game);
@@ -250,8 +196,12 @@ export async function runMovementPhase(
             timestamp: Date.now()
         });
         dndLog(gameId, 'movement_applied_early', {
-            toRoomId: validatedMovement.toRoomId,
-            levelTransition: validatedMovement.mapUpdate.levelTransition?.toLevelId,
+            toRoomId:
+                validatedMovement.status === 'accepted' ? validatedMovement.toRoomId : undefined,
+            levelTransition:
+                validatedMovement.status === 'accepted'
+                    ? validatedMovement.mapUpdate.levelTransition?.toLevelId
+                    : undefined,
             threadId
         });
     }

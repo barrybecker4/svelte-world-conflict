@@ -53,7 +53,8 @@ export default defineConfig({
             'src/**/*.{test,spec}.{js,ts}',
             'worker/**/*.{test,spec}.{js,ts}',
             'scripts/**/*.{test,spec}.{js,ts}',
-            '../dnd-game-core/src/**/*.{test,spec}.{js,ts}'
+            '../dnd-game-core/src/**/*.{test,spec}.{js,ts}',
+            '../dnd-game-core/src/__tests__/**/*.{test,spec}.{js,ts}'
         ],
         environment: 'node'
     }

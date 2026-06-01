@@ -21,7 +21,10 @@ describe('parseSheetSyncDiff', () => {
 describe('applySheetSyncToBookkeepingDiff', () => {
     it('replaces bookkeeping deltas with sheet sync deltas', () => {
         const merged = applySheetSyncToBookkeepingDiff(
-            { deltas: [{ sheetId: '0', gold: 99 }], events: [{ kind: 'loot', text: 'Found coin' }] },
+            {
+                deltas: [{ sheetId: '0', gold: 99 }],
+                events: [{ kind: 'loot', text: 'Found coin', actors: [] }]
+            },
             { deltas: [{ sheetId: '0', goldAdd: 40 }] }
         );
         expect(merged.deltas).toEqual([{ sheetId: '0', goldAdd: 40 }]);

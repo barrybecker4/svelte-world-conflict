@@ -1,15 +1,13 @@
 import { bumpLastUpdateAt } from '@dnd/game-core/gameVersion';
 import { scenarioUsesBlueprintLevels } from '@dnd/game-core/level/levelState';
-import { applyDoorStatesFromBeatPlan } from '@dnd/game-core/turn/applyDoorStatesFromBeatPlan';
-import { shouldDeferDoorApplyToMovementPhase } from '@dnd/game-core/turn/doorStateSync';
-import { enrichBeatPlanWithInferredDoorStates } from '@dnd/game-core/turn/inferDoorStatesForBeatPlanMovement';
-import { applyPartyLayoutFromPlan } from '@dnd/game-core/turn/applyPlayerBeatPlan';
-import { mergeClientMovementIntoBeatPlan } from '@dnd/game-core/turn/clientMovementIntent';
 import {
     emptyBeatPlan,
-    parsePlayerBeatPlan,
-    type PlayerBeatPlan
+    parsePlayerBeatPlan
 } from '@dnd/game-core/turn/playerBeatPlan';
+import {
+    applyStructuredBeatPlanPhase,
+    prepareBeatPlanForServer
+} from '@dnd/game-core/turn/applyStructuredServerBeat';
 import { saveGameWithRetry } from '../gameStateClient';
 import { notifyMultiplayerGameUpdate } from '../notifyMultiplayer';
 import {
@@ -23,7 +21,6 @@ import {
     validateBeatPlan,
     type BeatPlanValidationWarning
 } from '@dnd/game-core/turn/beatPlanValidation';
-import { ensureCombatMechanicsInBeatPlan } from '@dnd/game-core/turn/ensureCombatMechanicsInBeatPlan';
 import { dndLog, dndWarn } from '../dndLog';
 import { resolveDifficulty } from '@dnd/game-core/difficulty';
 import type { BeatPlanPhaseResult, DmTurnCtx } from './types';
@@ -46,34 +43,6 @@ export async function runBeatPlanPhase(ctx: DmTurnCtx): Promise<BeatPlanPhaseRes
     let beatPlan = emptyBeatPlan();
     const beatStarted = Date.now();
     const anchorSlot = presentSlots[0];
-
-    function finalizeBeatPlan(plan: PlayerBeatPlan): PlayerBeatPlan {
-        if (oocOnlyBeat) return plan;
-        let next = mergeClientMovementIntoBeatPlan(plan, userBatch);
-        if (anchorSlot != null) {
-            next = enrichBeatPlanWithInferredDoorStates(game, next, anchorSlot);
-        }
-        return next;
-    }
-
-    function applyCombatMechanics(plan: PlayerBeatPlan): PlayerBeatPlan {
-        if (oocOnlyBeat || anchorSlot == null) return plan;
-        const difficulty = resolveDifficulty(game.dnd);
-        const result = ensureCombatMechanicsInBeatPlan(
-            game,
-            plan,
-            anchorSlot,
-            difficulty,
-            presentSlots
-        );
-        if (result.injectedEnemyAttacks > 0) {
-            dndLog(gameId, 'combat_mechanics_ensured', {
-                injectedEnemyAttacks: result.injectedEnemyAttacks,
-                threadId
-            });
-        }
-        return result.plan;
-    }
 
     function broadcastBeatPlanWarnings(warnings: BeatPlanValidationWarning[]): void {
         for (const w of warnings) {
@@ -124,7 +93,14 @@ export async function runBeatPlanPhase(ctx: DmTurnCtx): Promise<BeatPlanPhaseRes
                     if (corrected) rawPlan = corrected;
                 }
             }
-            beatPlan = finalizeBeatPlan(rawPlan);
+            beatPlan = oocOnlyBeat
+                ? rawPlan
+                : prepareBeatPlanForServer(game, rawPlan, {
+                      userBatch,
+                      anchorSlot,
+                      presentSlots,
+                      difficulty
+                  });
             if (anchorSlot != null) {
                 const finalWarnings = validateBeatPlan(game, beatPlan, anchorSlot, {
                     difficulty,
@@ -145,14 +121,20 @@ export async function runBeatPlanPhase(ctx: DmTurnCtx): Promise<BeatPlanPhaseRes
                 threadId,
                 provider: provider.name
             });
-            beatPlan = finalizeBeatPlan(beatPlan);
+            beatPlan = oocOnlyBeat
+                ? beatPlan
+                : prepareBeatPlanForServer(game, beatPlan, {
+                      userBatch,
+                      anchorSlot,
+                      presentSlots
+                  });
         }
     } else if (!oocOnlyBeat) {
-        beatPlan = finalizeBeatPlan(beatPlan);
-    }
-
-    if (!oocOnlyBeat) {
-        beatPlan = applyCombatMechanics(beatPlan);
+        beatPlan = prepareBeatPlanForServer(game, beatPlan, {
+            userBatch,
+            anchorSlot,
+            presentSlots
+        });
     }
 
     dndLog(gameId, 'beat_plan_done', {
@@ -161,7 +143,19 @@ export async function runBeatPlanPhase(ctx: DmTurnCtx): Promise<BeatPlanPhaseRes
         skipped: oocOnlyBeat || host.env.DND_SKIP_BEAT_PLAN === 'true',
         threadId
     });
-    const partyResult = applyPartyLayoutFromPlan(game, beatPlan, userBatch);
+
+    const beatApply = applyStructuredBeatPlanPhase({
+        game,
+        beatPlan,
+        userBatch,
+        presentSlots,
+        oocOnlyBeat,
+        scenario: ctx.scenario,
+        skipPrepare: true
+    });
+    beatPlan = beatApply.beatPlan;
+    const { partyResult, doorsAppliedAtBeat } = beatApply;
+
     if (partyResult.changed) {
         dndLog(gameId, 'beat_plan_party_change', {
             regrouped: partyResult.regrouped,
@@ -196,10 +190,7 @@ export async function runBeatPlanPhase(ctx: DmTurnCtx): Promise<BeatPlanPhaseRes
         threadId = game.dnd.party.groups[0]!.threadId;
     }
 
-    const deferDoors =
-        anchorSlot != null &&
-        shouldDeferDoorApplyToMovementPhase(game, beatPlan, anchorSlot);
-    if (!oocOnlyBeat && !deferDoors && applyDoorStatesFromBeatPlan(game, beatPlan, presentSlots)) {
+    if (doorsAppliedAtBeat) {
         dndLog(gameId, 'door_states_applied_from_beat_plan', {
             threadId,
             count: beatPlan.doorStates?.length ?? 0

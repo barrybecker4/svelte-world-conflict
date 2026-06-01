@@ -17,6 +17,7 @@ function gameAtRoom(roomId: string): GameRecord {
         hostSlotIndex: 0,
         maxPlayers: 4,
         players: [],
+        createdAt: Date.now(),
         dnd: {
             scenarioId: 'sunless-citadel',
             sheets: { '0': createStarterSheet(0, 'A', 'Fighter') },
@@ -45,7 +46,7 @@ describe('isLikelyFleeingBeat', () => {
         expect(
             isLikelyFleeingBeat(
                 game,
-                { movement: { levelTransition: { targetLevelId: 'l2' } }, rolls: [] },
+                { movement: { levelTransition: { toLevelId: 'l2' } }, rolls: [] },
                 0
             )
         ).toBe(true);

@@ -15,6 +15,7 @@ function splitPartyGame(): GameRecord {
             { slotIndex: 0, name: 'A', color: '#f00' },
             { slotIndex: 1, name: 'B', color: '#0f0' }
         ],
+        createdAt: Date.now(),
         dnd: {
             scenarioId: 'sunless-citadel',
             sheets: {
@@ -64,7 +65,7 @@ describe('applyPartyRegroup', () => {
     it('merges groups, posts system chat, and shares exploration', () => {
         vi.stubGlobal(
             'crypto',
-            { randomUUID: () => 'uuid-regroup' } as Crypto
+            { randomUUID: () => 'uuid-regroup' } as unknown as Crypto
         );
         const game = splitPartyGame();
         game.dnd.explorationMap = createExplorationMap([0, 1], {
