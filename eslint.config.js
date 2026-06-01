@@ -1,7 +1,7 @@
 import tsParser from '@typescript-eslint/parser';
 
 const gameCoreImportMessage =
-    'src/lib/game is pure game logic: use relative imports within game/, not $lib, SvelteKit, or app packages.';
+    '@dnd/game-core is pure game logic: use relative imports within the package, not $lib, SvelteKit, or app packages.';
 
 export default [
     {
@@ -14,7 +14,7 @@ export default [
         ]
     },
     {
-        files: ['packages/depths-and-dragons/src/lib/game/**/*.{ts,js}'],
+        files: ['packages/dnd-game-core/src/**/*.{ts,js}'],
         languageOptions: {
             parser: tsParser,
             parserOptions: {

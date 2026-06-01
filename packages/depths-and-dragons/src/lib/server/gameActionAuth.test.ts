@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { requireSlotClaimAuth } from './gameActionAuth';
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '@dnd/game-core/types';
 
 function gameWithClaims(
     slotClaims: Record<string, string>,

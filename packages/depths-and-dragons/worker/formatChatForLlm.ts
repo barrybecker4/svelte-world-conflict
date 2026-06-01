@@ -1,5 +1,5 @@
-import type { ChatMessage } from '../src/lib/game/types';
-import { characterLabelForSlot } from '../src/lib/game/character/characterLabel';
+import type { ChatMessage } from '@dnd/game-core/types';
+import { characterLabelForSlot } from '@dnd/game-core/character/characterLabel';
 
 export { characterLabelForSlot };
 

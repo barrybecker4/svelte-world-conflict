@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import type { ChatMessage, GameRecord } from '../src/lib/game/types';
+import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
 import { loadGame, mergeChatTails, mergeWorkerStateIntoGame } from './gameStateClient';
 import type { DndWorkerEnv } from './env';
 

@@ -1,6 +1,6 @@
-import type { ChatMessage, GameRecord } from '../src/lib/game/types';
-import { MAX_ROLLS_PER_TURN } from '../src/lib/game/dice/dice';
-import { selectEventsForPrompt } from '../src/lib/game/event/eventLogVisibility';
+import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
+import { MAX_ROLLS_PER_TURN } from '@dnd/game-core/dice/dice';
+import { selectEventsForPrompt } from '@dnd/game-core/event/eventLogVisibility';
 import { formatChatMessageForLlm } from './formatChatForLlm';
 
 export {
@@ -8,7 +8,7 @@ export {
     rollPlanParseFailureReason,
     rollPlanSchema,
     unwrapRollPlanRoot
-} from '../src/lib/game/dice/rollPlanSchema';
+} from '@dnd/game-core/dice/rollPlanSchema';
 
 export const ROLL_PLAN_SCHEMA_HINT = `Schema: { "rolls": [{ "id": "r1", "label": string, "kind": "attack"|"save"|"check"|"damage", "sheetId"?: string (PC slot, e.g. "0"), "ability"?: "STR"|"DEX"|"CON"|"INT"|"WIS"|"CHA", "modifier"?: number (NPC/enemy only), "vsAc"?: number, "dc"?: number, "expression"?: string (damage, e.g. "1d8+3"), "onlyIfRollId"?: string (damage after hit) }] }
 Rules: List every contested roll this beat only. Include PC attacks from player actions, enemy attacks (use modifier, no sheetId), saves, and damage tied to attacks via onlyIfRollId. Do not output d20 results. Max ${MAX_ROLLS_PER_TURN} rolls.`;

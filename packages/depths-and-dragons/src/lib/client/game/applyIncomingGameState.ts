@@ -1,16 +1,16 @@
-import type { CharacterSheet, ExplorationMap, GameRecord } from '$lib/game/types';
-import { connectionKey } from '$lib/game/map/mapDirections';
+import type { CharacterSheet, ExplorationMap, GameRecord } from '@dnd/game-core/types';
+import { connectionKey } from '@dnd/game-core/map/mapDirections';
 import type { DmPhase } from '$lib/client/dmPhase';
 import {
     findNewDmSystemMessage,
     isDmTurnInProgress,
     mergeChatTailDuringDmTurn
 } from '$lib/client/dmTurnClient';
-import { filterGameRecordForSlot } from '$lib/game/chat/chatVisibility';
-import { prepareExplorationMapForRender } from '$lib/game/map/explorationMap';
-import { hydrateCampaignLevels } from '$lib/game/level/levelState';
-import { getScenarioById } from '$lib/game/scenario/scenarios';
-import { MAIN_THREAD_ID } from '$lib/game/party/partyLayout';
+import { filterGameRecordForSlot } from '@dnd/game-core/chat/chatVisibility';
+import { prepareExplorationMapForRender } from '@dnd/game-core/map/explorationMap';
+import { hydrateCampaignLevels } from '@dnd/game-core/level/levelState';
+import { getScenarioById } from '@dnd/game-core/scenario/scenarios';
+import { MAIN_THREAD_ID } from '@dnd/game-core/party/partyLayout';
 
 export type ApplyIncomingGameStateInput = {
     prev: GameRecord | null;

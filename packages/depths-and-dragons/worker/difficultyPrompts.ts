@@ -1,4 +1,4 @@
-import type { GameDifficulty } from '../src/lib/game/difficulty';
+import type { GameDifficulty } from '@dnd/game-core/difficulty';
 
 export function formatDifficultyNarrativeBlock(difficulty: GameDifficulty): string {
     switch (difficulty) {

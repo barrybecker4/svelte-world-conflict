@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Button, GameInfoHeader } from 'shared-ui';
-    import type { GameRecord } from '$lib/game/types';
-    import { characterLabelForSlot } from '$lib/game/player/playerReclaim';
+    import type { GameRecord } from '@dnd/game-core/types';
+    import { characterLabelForSlot } from '@dnd/game-core/player/playerReclaim';
 
     interface Props {
         game: GameRecord;

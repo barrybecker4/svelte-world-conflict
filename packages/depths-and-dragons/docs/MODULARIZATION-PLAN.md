@@ -24,7 +24,7 @@ Execution order is dependency-safe: types split first (de-risks extraction), the
 
 Baseline before starting: confirm `npm run check -w depths-and-dragons`, `npm test -w depths-and-dragons`, and `npm run lint` are green and record current test count.
 
-**Status:** Phase 0 and Phase 1 completed (domain `types.ts` modules + barrel; root `eslint.config.js` boundary rule; `slotDisplay.ts` relative imports; `AGENTS.md` module-boundary section).
+**Status:** Phases 0–2 completed. Game logic lives in `packages/dnd-game-core` (`@dnd/game-core`); scenarios/maps in `packages/dnd-game-core/data/`; worker and app import `@dnd/game-core/…`; vitest includes `dnd-game-core` tests; ESLint targets `packages/dnd-game-core/src/**`.
 
 ---
 

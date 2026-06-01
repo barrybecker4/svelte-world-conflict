@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { buildDmSystemPrompt, buildBookkeepingUser, buildBookkeepingSystem } from './prompts';
-import type { GameRecord } from '../src/lib/game/types';
-import { createUnifiedPartyLayout } from '../src/lib/game/party/partyLayout';
-import type { CharacterSheet } from '../src/lib/game/types';
+import type { GameRecord } from '@dnd/game-core/types';
+import { createUnifiedPartyLayout } from '@dnd/game-core/party/partyLayout';
+import type { CharacterSheet } from '@dnd/game-core/types';
 
 describe('buildDmSystemPrompt', () => {
     it('includes turn fidelity rules', () => {

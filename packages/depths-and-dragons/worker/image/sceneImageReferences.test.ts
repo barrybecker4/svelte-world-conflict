@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import type { GameRecord } from '../../src/lib/game/types';
+import type { GameRecord } from '@dnd/game-core/types';
 import { assignSceneReferenceUrlsAfterScene, resolvePcPortraitUrl } from './sceneImageReferences';
-import { pcVisualEntityId } from '../../src/lib/game/character/characterPortraitAppearance';
+import { pcVisualEntityId } from '@dnd/game-core/character/characterPortraitAppearance';
 
 function gameWithGoblin(): GameRecord {
     return {

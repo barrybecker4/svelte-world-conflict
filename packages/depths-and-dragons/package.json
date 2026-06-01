@@ -46,11 +46,10 @@
     },
     "dependencies": {
         "@cloudflare/workers-types": "^4.20250614.0",
+        "@dnd/game-core": "*",
         "multiplayer-framework": "*",
-        "rot-js": "^2.2.1",
         "shared-ui": "*",
-        "wrangler": "^4.94.0",
-        "zod": "^3.24.0"
+        "wrangler": "^4.94.0"
     },
     "license": "AGPL-3.0-only"
 }

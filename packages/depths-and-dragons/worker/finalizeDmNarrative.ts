@@ -1,6 +1,6 @@
-import type { CharacterSheet, ChatMessage } from '../src/lib/game/types';
-import { sanitizeDmNarrationForPlayers } from '../src/lib/game/display/sanitizeDmNarrationForPlayers';
-import { stripPcDialogueFromNarrative } from '../src/lib/game/display/stripPcDialogue';
+import type { CharacterSheet, ChatMessage } from '@dnd/game-core/types';
+import { sanitizeDmNarrationForPlayers } from '@dnd/game-core/display/sanitizeDmNarrationForPlayers';
+import { stripPcDialogueFromNarrative } from '@dnd/game-core/display/stripPcDialogue';
 import {
     extractNarrationAfterPromptEcho,
     stripLeakedPlayerTurnBlock

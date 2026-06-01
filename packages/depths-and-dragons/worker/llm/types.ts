@@ -1,5 +1,5 @@
-import type { ResolvedRoll } from '../../src/lib/game/dice/resolveRolls';
-import type { CharacterSheet, ChatMessage } from '../../src/lib/game/types';
+import type { ResolvedRoll } from '@dnd/game-core/dice/resolveRolls';
+import type { CharacterSheet, ChatMessage } from '@dnd/game-core/types';
 
 export interface RagSnippet {
     id: string;

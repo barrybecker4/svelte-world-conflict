@@ -1,8 +1,8 @@
-import type { GameRecord } from '$lib/game/types';
-import { filterGameRecordForSlot } from '$lib/game/chat/chatVisibility';
-import { bumpLastUpdateAt } from '$lib/game/gameVersion';
-import { ensureGameParty } from '$lib/game/party/partyMigration';
-import { pruneStaleConnections } from '$lib/game/player/slotClaims';
+import type { GameRecord } from '@dnd/game-core/types';
+import { filterGameRecordForSlot } from '@dnd/game-core/chat/chatVisibility';
+import { bumpLastUpdateAt } from '@dnd/game-core/gameVersion';
+import { ensureGameParty } from '@dnd/game-core/party/partyMigration';
+import { pruneStaleConnections } from '@dnd/game-core/player/slotClaims';
 
 export type PrepareGameForFetchResult = {
     game: GameRecord;

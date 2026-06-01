@@ -6,7 +6,7 @@ import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/WebSocketNotifier';
 import { validatePlayerSetup } from '$lib/server/validatePlayerSetup';
 import { applyJoinGameRequest, validateJoinGameRequest } from '$lib/server/joinGameRequest';
-import type { PlayerSetup } from '$lib/game/types';
+import type { PlayerSetup } from '@dnd/game-core/types';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {

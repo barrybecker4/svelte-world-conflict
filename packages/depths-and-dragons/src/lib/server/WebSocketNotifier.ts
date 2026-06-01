@@ -6,7 +6,7 @@ import {
     type WebSocketConfig
 } from 'multiplayer-framework/shared';
 import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '@dnd/game-core/types';
 import { GAME_IDENTIFIER } from '$lib/gameBranding';
 import { WEBSOCKET_CONFIG, SESSION_WORKER_CONFIG } from '$lib/websocket-config';
 import { isConnectionError } from './networkUtils';

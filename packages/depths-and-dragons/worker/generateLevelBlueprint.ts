@@ -1,15 +1,15 @@
 import type { LlmProvider } from './llm/types';
-import type { LevelBlueprint, ScenarioLevelConstraints } from '../src/lib/game/types';
+import type { LevelBlueprint, ScenarioLevelConstraints } from '@dnd/game-core/types';
 import {
     levelBlueprintLlmSchema,
     type LevelBlueprintLlmOutput
-} from '../src/lib/game/level/levelBlueprintSchema';
+} from '@dnd/game-core/level/levelBlueprintSchema';
 import {
     mergeBlueprintWithConstraints,
     validateBlueprintAgainstConstraints
-} from '../src/lib/game/level/blueprintValidator';
-import { generateProceduralBlueprint } from '../src/lib/game/level/proceduralBlueprint';
-import { campaignLevelSeed } from '../src/lib/game/level/levelSeed';
+} from '@dnd/game-core/level/blueprintValidator';
+import { generateProceduralBlueprint } from '@dnd/game-core/level/proceduralBlueprint';
+import { campaignLevelSeed } from '@dnd/game-core/level/levelSeed';
 import {
     buildLevelBlueprintRepairPrompt,
     buildLevelBlueprintSystemPrompt,

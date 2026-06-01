@@ -1,7 +1,7 @@
-import type { GameRecord } from '../../src/lib/game/types';
-import { ensurePartyLayout } from '../../src/lib/game/party/partyMigration';
-import { activeThreadIdForSlot } from '../../src/lib/game/party/partyLayout';
-import { filterGameRecordForSlot } from '../../src/lib/game/chat/chatVisibility';
+import type { GameRecord } from '@dnd/game-core/types';
+import { ensurePartyLayout } from '@dnd/game-core/party/partyMigration';
+import { activeThreadIdForSlot } from '@dnd/game-core/party/partyLayout';
+import { filterGameRecordForSlot } from '@dnd/game-core/chat/chatVisibility';
 import type { Session } from './types';
 
 export function sendToSession(

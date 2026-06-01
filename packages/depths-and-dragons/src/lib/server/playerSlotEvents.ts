@@ -1,10 +1,10 @@
-import type { GameRecord } from '$lib/game/types';
-import { bumpLastUpdateAt } from '$lib/game/gameVersion';
+import type { GameRecord } from '@dnd/game-core/types';
+import { bumpLastUpdateAt } from '@dnd/game-core/gameVersion';
 import {
     isSlotConnected,
     releaseSlotPresence,
     touchSlotConnection
-} from '$lib/game/player/slotClaims';
+} from '@dnd/game-core/player/slotClaims';
 import type { GameStorage } from '$lib/server/GameStorage';
 import { VersionConflictError } from '$lib/server/GameStorage';
 

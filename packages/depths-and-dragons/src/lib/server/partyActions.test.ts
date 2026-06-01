@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { createNewGameRecord } from '$lib/game/lifecycle/initialState';
-import { PLAYER_COLORS } from '$lib/game/constants';
+import { createNewGameRecord } from '@dnd/game-core/lifecycle/initialState';
+import { PLAYER_COLORS } from '@dnd/game-core/constants';
 import { applyPartyMergeAll, applyPartySplit } from './partyActions';
-import { ensureGameParty } from '$lib/game/party/partyMigration';
+import { ensureGameParty } from '@dnd/game-core/party/partyMigration';
 
 describe('partyActions', () => {
     it('append split system message', () => {

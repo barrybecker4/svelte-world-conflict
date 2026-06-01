@@ -3,7 +3,7 @@ import {
     buildLevelBlueprintSystemPrompt,
     LEVEL_BLUEPRINT_SCHEMA_HINT
 } from './levelBlueprintPrompts';
-import { requireLevelConstraints } from '../src/lib/game/level/levelConstraints';
+import { requireLevelConstraints } from '@dnd/game-core/level/levelConstraints';
 
 describe('levelBlueprintPrompts', () => {
     it('includes required rooms and adjacencies', () => {

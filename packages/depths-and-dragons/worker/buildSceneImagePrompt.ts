@@ -1,19 +1,19 @@
-import type { CharacterSheet, GameRecord } from '../src/lib/game/types';
+import type { CharacterSheet, GameRecord } from '@dnd/game-core/types';
 import {
     appearanceForSheet,
     pcVisualEntityId
-} from '../src/lib/game/character/characterPortraitAppearance';
-import { entityMatchesPrompt } from '../src/lib/game/visual/visualRegistry';
+} from '@dnd/game-core/character/characterPortraitAppearance';
+import { entityMatchesPrompt } from '@dnd/game-core/visual/visualRegistry';
 import {
     formatPriorLocationSceneNote,
     formatSceneEnvironmentForImage,
     resolveAnchorRoomId
-} from '../src/lib/game/map/sceneImageEnvironmentContext';
+} from '@dnd/game-core/map/sceneImageEnvironmentContext';
 import {
     formatRoomCreaturesForSceneImage,
     matchedNpcEntitiesForRoom,
     roomHasStructuredCreatures
-} from '../src/lib/game/map/sceneImageRoomCreatures';
+} from '@dnd/game-core/map/sceneImageRoomCreatures';
 import type { SceneImageReference } from './image/sceneImageReferences';
 
 const SCENE_IMAGE_STYLE =

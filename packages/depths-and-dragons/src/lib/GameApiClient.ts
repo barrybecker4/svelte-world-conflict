@@ -1,4 +1,4 @@
-import type { GameRecord, PlayerSetup, GameDifficulty } from '$lib/game/types';
+import type { GameRecord, PlayerSetup, GameDifficulty } from '@dnd/game-core/types';
 
 const API_TIMEOUT_MS = 12000;
 

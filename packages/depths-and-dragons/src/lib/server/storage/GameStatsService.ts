@@ -1,6 +1,6 @@
 import { KVStorage } from '../KVStorage';
 import type { DailyGameStats, StatsError } from './types';
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '@dnd/game-core/types';
 import { logger } from 'multiplayer-framework/shared';
 import {
     createEmptyStats,

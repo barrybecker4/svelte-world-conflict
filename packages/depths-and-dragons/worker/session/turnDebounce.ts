@@ -1,5 +1,5 @@
-import type { ChatMessage } from '../../src/lib/game/types';
-import { DEBOUNCE_MS } from '../../src/lib/game/constants';
+import type { ChatMessage } from '@dnd/game-core/types';
+import { DEBOUNCE_MS } from '@dnd/game-core/constants';
 import { dndLog, dndWarn } from '../dndLog';
 import { debounceKey, type QueuedChat } from './types';
 

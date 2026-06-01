@@ -1,7 +1,7 @@
 <script lang="ts">
-    import type { GameRecord } from '$lib/game/types';
-    import { buildMapViewForSlot } from '$lib/game/map/explorationMap';
-    import { computeTileBounds } from '$lib/game/map/explorationMapGrid';
+    import type { GameRecord } from '@dnd/game-core/types';
+    import { buildMapViewForSlot } from '@dnd/game-core/map/explorationMap';
+    import { computeTileBounds } from '@dnd/game-core/map/explorationMapGrid';
     import {
         activeBlueprintLevelLabel,
         exitButtonLabel,
@@ -9,9 +9,9 @@
         listRoomExitsForSlot,
         type LevelTransitionExitView,
         type RoomExitView
-    } from '$lib/game/map/explorationMapFormat';
-    import type { MapDirection } from '$lib/game/map/mapDirections';
-    import { hitTestMapPointer } from '$lib/game/map/mapPointerHit';
+    } from '@dnd/game-core/map/explorationMapFormat';
+    import type { MapDirection } from '@dnd/game-core/map/mapDirections';
+    import { hitTestMapPointer } from '@dnd/game-core/map/mapPointerHit';
     import {
         paintCompass,
         paintCreatureMarkers,
@@ -22,16 +22,16 @@
         paintRegionAppearanceOverlays,
         paintTileMap,
         TILE_PX
-    } from '$lib/game/map/mapTileRender';
+    } from '@dnd/game-core/map/mapTileRender';
     import {
         loadParchmentTileset,
         type ParchmentTileset
-    } from '$lib/game/map/parchmentTileset';
+    } from '@dnd/game-core/map/parchmentTileset';
     import {
         computeFitScale,
         computeMapViewportTransform,
         screenToTileCoords
-    } from '$lib/game/map/mapViewport';
+    } from '@dnd/game-core/map/mapViewport';
     import { Button } from 'shared-ui';
     import {
         buildLocationLabels,

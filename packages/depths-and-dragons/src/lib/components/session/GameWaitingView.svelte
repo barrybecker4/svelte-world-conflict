@@ -7,8 +7,8 @@
         PlayerSlotCard,
         WaitingRoomStatusMessage
     } from 'shared-ui';
-    import type { GameRecord } from '$lib/game/types';
-    import type { SlotDisplayInfo } from '$lib/game/player/slotDisplay';
+    import type { GameRecord } from '@dnd/game-core/types';
+    import type { SlotDisplayInfo } from '@dnd/game-core/player/slotDisplay';
 
     interface Props {
         game: GameRecord;

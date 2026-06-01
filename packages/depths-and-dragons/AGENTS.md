@@ -1,11 +1,11 @@
 # Depths & Dragons — agent coding hints
 
-## Module boundaries (`src/lib/game`)
+## Module boundaries (`@dnd/game-core`)
 
-Pure rules and types live under `src/lib/game/` (split by domain: `character/types`, `map/types`, `turn/`, …). Dependency direction:
+Pure rules and types live in the workspace package `packages/dnd-game-core` (`@dnd/game-core`). Scenario/map JSON lives in `packages/dnd-game-core/data/`. Dependency direction:
 
-- **App** (`src/routes`, `src/lib/components`, `src/lib/server`) and **session worker** (`worker/`) may import from `src/lib/game` (or future `@dnd/game-core`).
-- **`src/lib/game` must not** import `$lib/…` (except paths inside `game/`), `$app`, `$env`, Svelte, `multiplayer-framework`, or `shared-ui`. ESLint enforces this (`eslint.config.js` at repo root).
+- **App** (`src/routes`, `src/lib/components`, `src/lib/server`) and **session worker** (`worker/`) import `@dnd/game-core/…`.
+- **`@dnd/game-core` must not** import `$lib/…`, `$app`, `$env`, Svelte, `multiplayer-framework`, or `shared-ui`. ESLint enforces this (`eslint.config.js` at repo root).
 
 See [docs/MODULARIZATION-PLAN.md](./docs/MODULARIZATION-PLAN.md) for the phased extraction plan.
 

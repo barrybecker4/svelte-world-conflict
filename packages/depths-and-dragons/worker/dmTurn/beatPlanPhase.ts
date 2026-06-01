@@ -1,15 +1,15 @@
-import { bumpLastUpdateAt } from '../../src/lib/game/gameVersion';
-import { scenarioUsesBlueprintLevels } from '../../src/lib/game/level/levelState';
-import { applyDoorStatesFromBeatPlan } from '../../src/lib/game/turn/applyDoorStatesFromBeatPlan';
-import { shouldDeferDoorApplyToMovementPhase } from '../../src/lib/game/turn/doorStateSync';
-import { enrichBeatPlanWithInferredDoorStates } from '../../src/lib/game/turn/inferDoorStatesForBeatPlanMovement';
-import { applyPartyLayoutFromPlan } from '../../src/lib/game/turn/applyPlayerBeatPlan';
-import { mergeClientMovementIntoBeatPlan } from '../../src/lib/game/turn/clientMovementIntent';
+import { bumpLastUpdateAt } from '@dnd/game-core/gameVersion';
+import { scenarioUsesBlueprintLevels } from '@dnd/game-core/level/levelState';
+import { applyDoorStatesFromBeatPlan } from '@dnd/game-core/turn/applyDoorStatesFromBeatPlan';
+import { shouldDeferDoorApplyToMovementPhase } from '@dnd/game-core/turn/doorStateSync';
+import { enrichBeatPlanWithInferredDoorStates } from '@dnd/game-core/turn/inferDoorStatesForBeatPlanMovement';
+import { applyPartyLayoutFromPlan } from '@dnd/game-core/turn/applyPlayerBeatPlan';
+import { mergeClientMovementIntoBeatPlan } from '@dnd/game-core/turn/clientMovementIntent';
 import {
     emptyBeatPlan,
     parsePlayerBeatPlan,
     type PlayerBeatPlan
-} from '../../src/lib/game/turn/playerBeatPlan';
+} from '@dnd/game-core/turn/playerBeatPlan';
 import { saveGameWithRetry } from '../gameStateClient';
 import { notifyMultiplayerGameUpdate } from '../notifyMultiplayer';
 import {
@@ -22,10 +22,10 @@ import {
     formatBeatPlanWarningMessage,
     validateBeatPlan,
     type BeatPlanValidationWarning
-} from '../../src/lib/game/turn/beatPlanValidation';
-import { ensureCombatMechanicsInBeatPlan } from '../../src/lib/game/turn/ensureCombatMechanicsInBeatPlan';
+} from '@dnd/game-core/turn/beatPlanValidation';
+import { ensureCombatMechanicsInBeatPlan } from '@dnd/game-core/turn/ensureCombatMechanicsInBeatPlan';
 import { dndLog, dndWarn } from '../dndLog';
-import { resolveDifficulty } from '../../src/lib/game/difficulty';
+import { resolveDifficulty } from '@dnd/game-core/difficulty';
 import type { DmTurnState } from './types';
 
 export type BeatPlanPhaseResult =
@@ -40,7 +40,7 @@ export async function runBeatPlanPhase(state: DmTurnState): Promise<BeatPlanPhas
     let { threadId } = state;
 
     if (state.scenario && scenarioUsesBlueprintLevels(state.scenario)) {
-        const { ensureCampaignLevelsState } = await import('../../src/lib/game/level/levelState');
+        const { ensureCampaignLevelsState } = await import('@dnd/game-core/level/levelState');
         const memberSlots = Object.keys(game.dnd.sheets)
             .map((k) => parseInt(k, 10))
             .filter((n) => !Number.isNaN(n));

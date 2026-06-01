@@ -1,14 +1,14 @@
-import type { CharacterSheet, GameRecord, VisualEntity } from '../../src/lib/game/types';
-import { characterPortraitSlug } from '../../src/lib/game/character/characterPortraits';
+import type { CharacterSheet, GameRecord, VisualEntity } from '@dnd/game-core/types';
+import { characterPortraitSlug } from '@dnd/game-core/character/characterPortraits';
 import {
     appearanceLabelForSheet,
     pcVisualEntityId
-} from '../../src/lib/game/character/characterPortraitAppearance';
+} from '@dnd/game-core/character/characterPortraitAppearance';
 import {
     matchedNpcEntitiesForRoom,
     roomHasStructuredCreatures
-} from '../../src/lib/game/map/sceneImageRoomCreatures';
-import { entityMatchesPrompt } from '../../src/lib/game/visual/visualRegistry';
+} from '@dnd/game-core/map/sceneImageRoomCreatures';
+import { entityMatchesPrompt } from '@dnd/game-core/visual/visualRegistry';
 import type { DndWorkerEnv } from '../env';
 import { dndWarn } from '../dndLog';
 

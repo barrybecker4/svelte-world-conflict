@@ -1,5 +1,5 @@
-import type { CharacterSheet, ChatMessage } from '../src/lib/game/types';
-import { stripSuggestedCourseOfAction } from '../src/lib/game/display/stripSuggestedCourseOfAction';
+import type { CharacterSheet, ChatMessage } from '@dnd/game-core/types';
+import { stripSuggestedCourseOfAction } from '@dnd/game-core/display/stripSuggestedCourseOfAction';
 import { formatChatMessageForLlm } from './formatChatForLlm';
 
 const TURN_PROMPT_LINE = /^\[[^\]]+\/\s*action\]\s*What do you do next\?\s*$/gm;

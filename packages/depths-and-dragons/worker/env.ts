@@ -1,4 +1,4 @@
-import type { GameRecord } from '../src/lib/game/types';
+import type { GameRecord } from '@dnd/game-core/types';
 
 export interface DndWorkerEnv {
     DND_KV: KVNamespace;

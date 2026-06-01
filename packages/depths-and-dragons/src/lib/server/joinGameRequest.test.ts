@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createNewGameRecord } from '$lib/game/lifecycle/initialState';
-import { PLAYER_COLORS } from '$lib/game/constants';
+import { createNewGameRecord } from '@dnd/game-core/lifecycle/initialState';
+import { PLAYER_COLORS } from '@dnd/game-core/constants';
 import { applyJoinGameRequest, validateJoinGameRequest } from './joinGameRequest';
 
 describe('validateJoinGameRequest', () => {

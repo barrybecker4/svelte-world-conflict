@@ -1,10 +1,10 @@
-import type { ChatMessage } from '../../src/lib/game/types';
-import { appendChatMessage } from '../../src/lib/game/chat/chatTail';
+import type { ChatMessage } from '@dnd/game-core/types';
+import { appendChatMessage } from '@dnd/game-core/chat/chatTail';
 import {
     DM_FIRST_TOKEN_TIMEOUT_MS,
     DM_TURN_TIMEOUT_MS,
     NARRATIVE_TOKEN_BATCH_WORDS
-} from '../../src/lib/game/constants';
+} from '@dnd/game-core/constants';
 import {
     buildEpilogueSystemPrompt,
     markScenarioCompleted,

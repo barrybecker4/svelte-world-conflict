@@ -1,9 +1,9 @@
-import type { GameRecord } from '../src/lib/game/types';
+import type { GameRecord } from '@dnd/game-core/types';
 import {
     normalizeSceneImageSize,
     sceneImageDimensions
-} from '../src/lib/game/sceneImageConfig';
-import { setPendingSceneImage } from '../src/lib/game/sceneImageState';
+} from '@dnd/game-core/sceneImageConfig';
+import { setPendingSceneImage } from '@dnd/game-core/sceneImageState';
 import { createImageProvider } from './image/index';
 import { sceneImageSeed } from './image/sceneImageSeed';
 import { collectSceneReferences } from './image/sceneImageReferences';
@@ -12,7 +12,7 @@ import { buildSceneImagePrompt, softenSceneImagePrompt } from './buildSceneImage
 import {
     recordLocationSceneNote,
     resolveAnchorRoomId
-} from '../src/lib/game/map/sceneImageEnvironmentContext';
+} from '@dnd/game-core/map/sceneImageEnvironmentContext';
 import { presentSlotsForThread } from './prompts';
 import { saveGameWithRetry } from './gameStateClient';
 import { notifyMultiplayerGameUpdate } from './notifyMultiplayer';

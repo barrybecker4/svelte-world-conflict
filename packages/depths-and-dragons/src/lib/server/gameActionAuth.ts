@@ -1,6 +1,6 @@
-import type { GameRecord } from '$lib/game/types';
-import { getSlotClaim, isSlotConnected } from '$lib/game/player/slotClaims';
-import { isClaimablePlayerSlot } from '$lib/game/player/playerReclaim';
+import type { GameRecord } from '@dnd/game-core/types';
+import { getSlotClaim, isSlotConnected } from '@dnd/game-core/player/slotClaims';
+import { isClaimablePlayerSlot } from '@dnd/game-core/player/playerReclaim';
 
 export type SlotAuthResult = { ok: true } | { ok: false; status: number; error: string };
 

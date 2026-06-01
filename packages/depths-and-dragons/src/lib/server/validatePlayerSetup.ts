@@ -1,10 +1,10 @@
-import type { PlayerSetup } from '$lib/game/types';
+import type { PlayerSetup } from '@dnd/game-core/types';
 import {
     normalizeCharacterClass,
     normalizeCharacterGender,
     normalizeCharacterRace
-} from '$lib/game/character/characterOptions';
-import { isRaceClassAllowed } from '$lib/game/character/raceClassRestrictions';
+} from '@dnd/game-core/character/characterOptions';
+import { isRaceClassAllowed } from '@dnd/game-core/character/raceClassRestrictions';
 
 export function validatePlayerSetup(setup: unknown): { valid: boolean; error?: string; setup?: PlayerSetup } {
     if (!setup || typeof setup !== 'object') {

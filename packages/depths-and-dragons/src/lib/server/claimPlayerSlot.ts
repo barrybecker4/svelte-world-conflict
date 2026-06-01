@@ -1,11 +1,11 @@
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '@dnd/game-core/types';
 import {
     connectPlayerSlot,
     getSlotClaim,
     isSlotConnected,
     pruneStaleConnections,
     validateSlotClaim
-} from '$lib/game/player/slotClaims';
+} from '@dnd/game-core/player/slotClaims';
 import type { GameStorage } from '$lib/server/GameStorage';
 import { VersionConflictError } from '$lib/server/GameStorage';
 

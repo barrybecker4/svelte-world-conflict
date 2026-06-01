@@ -4,7 +4,7 @@ import {
     isDmTurnInProgress,
     mergeChatTailDuringDmTurn
 } from './dmTurnClient';
-import type { ChatMessage } from '$lib/game/types';
+import type { ChatMessage } from '@dnd/game-core/types';
 
 function msg(partial: Partial<ChatMessage> & Pick<ChatMessage, 'id' | 'text'>): ChatMessage {
     return {

@@ -1,10 +1,10 @@
-import type { CharacterSheet, GameRecord, VisualEntity } from '../../src/lib/game/types';
+import type { CharacterSheet, GameRecord, VisualEntity } from '@dnd/game-core/types';
 import {
     appearanceForSheet,
     appearanceLabelForSheet,
     pcVisualEntityId
-} from '../../src/lib/game/character/characterPortraitAppearance';
-import { entityMatchesPrompt } from '../../src/lib/game/visual/visualRegistry';
+} from '@dnd/game-core/character/characterPortraitAppearance';
+import { entityMatchesPrompt } from '@dnd/game-core/visual/visualRegistry';
 import type { DndWorkerEnv } from '../env';
 import { dndLog, dndWarn } from '../dndLog';
 import type { ImageProvider } from './types';

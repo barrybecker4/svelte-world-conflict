@@ -1,14 +1,14 @@
 <script lang="ts">
     import { tick } from 'svelte';
-    import type { ChatMessage, Player } from '$lib/game/types';
-    import { formatNarrativeModelLabel } from '$lib/game/display/modelLabel';
-    import { sanitizeDmNarrationForPlayers } from '$lib/game/display/sanitizeDmNarrationForPlayers';
+    import type { ChatMessage, Player } from '@dnd/game-core/types';
+    import { formatNarrativeModelLabel } from '@dnd/game-core/display/modelLabel';
+    import { sanitizeDmNarrationForPlayers } from '@dnd/game-core/display/sanitizeDmNarrationForPlayers';
     import {
         chatAuthorLabel,
         chatAuthorSuffix,
         displayMessageText,
         visibleChatMessages
-    } from '$lib/game/display/chatPanelDisplay';
+    } from '@dnd/game-core/display/chatPanelDisplay';
 
     interface Props {
         messages: ChatMessage[];

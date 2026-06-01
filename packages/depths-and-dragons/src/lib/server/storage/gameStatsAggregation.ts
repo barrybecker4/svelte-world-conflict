@@ -1,5 +1,5 @@
 import type { DailyGameStats } from './types';
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord } from '@dnd/game-core/types';
 
 export function createEmptyStats(date: string): DailyGameStats {
     return {

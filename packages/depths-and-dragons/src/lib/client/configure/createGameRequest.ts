@@ -1,6 +1,6 @@
-import { DEFAULT_MAX_PLAYERS, MAX_PLAYERS, MIN_PLAYERS } from '$lib/game/constants';
-import type { CharacterClass, CharacterGender, CharacterRace } from '$lib/game/character/characterOptions';
-import type { PlayerSetup, GameDifficulty } from '$lib/game/types';
+import { DEFAULT_MAX_PLAYERS, MAX_PLAYERS, MIN_PLAYERS } from '@dnd/game-core/constants';
+import type { CharacterClass, CharacterGender, CharacterRace } from '@dnd/game-core/character/characterOptions';
+import type { PlayerSetup, GameDifficulty } from '@dnd/game-core/types';
 
 export function clampPlayerSeats(n: number): number {
     return Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, Math.trunc(n)));

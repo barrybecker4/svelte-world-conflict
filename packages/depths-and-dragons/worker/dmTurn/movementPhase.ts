@@ -1,23 +1,23 @@
-import { buildRagQueryBias } from '../../src/lib/game/scenario/objectiveProgress';
-import { bumpLastUpdateAt } from '../../src/lib/game/gameVersion';
-import { hasBlueprintMapUpdateContent } from '../../src/lib/game/level/applyBlueprintMapUpdate';
-import { isBlueprintMode } from '../../src/lib/game/level/levelState';
-import { hasMapUpdateContent } from '../../src/lib/game/map/explorationMap';
-import { applyValidatedPlayerMovement } from '../../src/lib/game/sheet/sheetUpdates';
-import { validateAndResolveMovement } from '../../src/lib/game/turn/applyPlayerBeatPlan';
+import { buildRagQueryBias } from '@dnd/game-core/scenario/objectiveProgress';
+import { bumpLastUpdateAt } from '@dnd/game-core/gameVersion';
+import { hasBlueprintMapUpdateContent } from '@dnd/game-core/level/applyBlueprintMapUpdate';
+import { isBlueprintMode } from '@dnd/game-core/level/levelState';
+import { hasMapUpdateContent } from '@dnd/game-core/map/explorationMap';
+import { applyValidatedPlayerMovement } from '@dnd/game-core/sheet/sheetUpdates';
+import { validateAndResolveMovement } from '@dnd/game-core/turn/applyPlayerBeatPlan';
 import {
     applyDoorStatesFromBeatPlan,
     normalizeBeatPlanDoorStates
-} from '../../src/lib/game/turn/applyDoorStatesFromBeatPlan';
+} from '@dnd/game-core/turn/applyDoorStatesFromBeatPlan';
 import {
     checkRollsAllowDoorApply,
     mergeDoorStatesIntoBeatPlan,
     shouldDeferDoorApplyToMovementPhase
-} from '../../src/lib/game/turn/doorStateSync';
-import { selectEventsForPrompt } from '../../src/lib/game/event/eventLogVisibility';
-import { createRng } from '../../src/lib/game/dice/dice';
-import { applyPcDamageFromResolvedRolls } from '../../src/lib/game/sheet/pcDamageSync';
-import { resolveRollsFromPlan } from '../../src/lib/game/turn/applyPlayerBeatPlan';
+} from '@dnd/game-core/turn/doorStateSync';
+import { selectEventsForPrompt } from '@dnd/game-core/event/eventLogVisibility';
+import { createRng } from '@dnd/game-core/dice/dice';
+import { applyPcDamageFromResolvedRolls } from '@dnd/game-core/sheet/pcDamageSync';
+import { resolveRollsFromPlan } from '@dnd/game-core/turn/applyPlayerBeatPlan';
 import { prepareBlueprintLevelTransitions } from '../blueprintLevelLifecycle';
 import { queryRules } from '../rag/query';
 import { queryLore } from '../rag/queryLore';

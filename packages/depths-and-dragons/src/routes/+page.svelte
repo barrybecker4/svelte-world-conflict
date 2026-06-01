@@ -11,7 +11,7 @@
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { OpenGamesManager, type OpenGameDisplay } from '$lib/OpenGamesManager';
-    import { difficultyLabel } from '$lib/game/difficulty';
+    import { difficultyLabel } from '@dnd/game-core/difficulty';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import JoinGameDialog from '$lib/components/lobby/JoinGameDialog.svelte';
     import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
@@ -21,7 +21,7 @@
         resolveHomeNewGameNavigation,
         resolveJoinByGameIdStatus
     } from '$lib/client/homeNavigation';
-    import type { PlayerSetup } from '$lib/game/types';
+    import type { PlayerSetup } from '@dnd/game-core/types';
     import {
         GAME_HOME_TAGLINE,
         GAME_IDENTIFIER,

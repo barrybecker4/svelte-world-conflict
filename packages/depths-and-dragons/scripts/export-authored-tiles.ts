@@ -6,12 +6,12 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bakeAuthoredTileGrid } from '../src/lib/game/level/blueprintToMap';
-import { requireLevelConstraints } from '../src/lib/game/level/levelConstraints';
-import { validateAuthoredTileGrid } from '../src/lib/game/level/validateAuthoredTileGrid';
-import { validateBlueprintAgainstConstraints } from '../src/lib/game/level/blueprintValidator';
-import { SUNLESS_CITADEL_VARIANT_A } from '../src/lib/data/maps/sunless-citadel/variant-a';
-import type { LevelBlueprint } from '../src/lib/game/types';
+import { bakeAuthoredTileGrid } from '@dnd/game-core/level/blueprintToMap';
+import { requireLevelConstraints } from '@dnd/game-core/level/levelConstraints';
+import { validateAuthoredTileGrid } from '@dnd/game-core/level/validateAuthoredTileGrid';
+import { validateBlueprintAgainstConstraints } from '@dnd/game-core/level/blueprintValidator';
+import { SUNLESS_CITADEL_VARIANT_A } from '@dnd/game-core/data/maps/sunless-citadel/variant-a';
+import type { LevelBlueprint } from '@dnd/game-core/types';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const packageRoot = join(__dirname, '..');
@@ -32,7 +32,7 @@ function main(): void {
 
     const outDir = join(
         packageRoot,
-        'src/lib/data/maps/sunless-citadel/tiles/variant-a'
+        '../dnd-game-core/data/maps/sunless-citadel/tiles/variant-a'
     );
     mkdirSync(outDir, { recursive: true });
 
