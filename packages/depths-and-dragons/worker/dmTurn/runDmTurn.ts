@@ -9,6 +9,8 @@ import { bumpLastUpdateAt } from '@dnd/game-core/gameVersion';
 import { visibleThreadIdsForActiveThread, presentSlotsForThread } from '../prompts';
 import { getScenarioById } from '../scenarioData';
 import { createLLMProvider } from '../llm/index';
+import { createRagService } from '../rag/index';
+import { createImageProvider } from '../image/index';
 import { saveGameWithRetry } from '../gameStateClient';
 import { notifyMultiplayerGameUpdate } from '../notifyMultiplayer';
 import { generateSceneImage } from '../generateSceneImage';
@@ -67,6 +69,8 @@ export async function executeDmTurn(
     const provider = createLLMProvider(host.env, {
         narrativeModel: game.dnd.narrativeModel
     });
+    const ragService = createRagService(host.env);
+    const imageProvider = createImageProvider(host.env);
     const presentSlots = presentSlotsForThread(game, threadId);
     const oocOnlyBeat = userBatch.every((m) => m.kind === 'ooc');
     const blueprintMode = isBlueprintMode(game);
@@ -82,6 +86,8 @@ export async function executeDmTurn(
         historyThreadIds,
         scenario,
         provider,
+        ragService,
+        imageProvider,
         presentSlots,
         oocOnlyBeat,
         blueprintMode,
@@ -141,6 +147,6 @@ export async function executeDmTurn(
 
     if (state.imagePrompt) {
         dndLog(gameId, 'scene_image_start', { promptChars: state.imagePrompt.length, threadId });
-        void generateSceneImage(host, gameId, threadId, state.imagePrompt, game);
+        void generateSceneImage(host, gameId, threadId, state.imagePrompt, game, state.imageProvider);
     }
 }

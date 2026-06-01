@@ -25,4 +25,5 @@ export function createImageProvider(env: DndWorkerEnv): ImageProvider {
     );
 }
 
-export type { ImageProvider } from './types';
+export type { ImageGenerateOptions, ImageProvider, ImageReferenceInput } from './types';
+export { StubImageProvider } from './StubImageProvider';

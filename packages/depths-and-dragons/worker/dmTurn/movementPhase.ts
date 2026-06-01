@@ -19,8 +19,6 @@ import { createRng } from '@dnd/game-core/dice/dice';
 import { applyPcDamageFromResolvedRolls } from '@dnd/game-core/sheet/pcDamageSync';
 import { resolveRollsFromPlan } from '@dnd/game-core/turn/applyPlayerBeatPlan';
 import { prepareBlueprintLevelTransitions } from '../blueprintLevelLifecycle';
-import { queryRules } from '../rag/query';
-import { queryLore } from '../rag/queryLore';
 import { saveGameWithRetry } from '../gameStateClient';
 import { dndLog, dndWarn } from '../dndLog';
 import type { DmTurnState } from './types';
@@ -261,8 +259,8 @@ export async function runMovementPhase(state: DmTurnState): Promise<void> {
     state.movementAlreadyApplied = movementAlreadyApplied;
     const lorePackId = scenario?.lorePackId ?? '';
     const [rules, lore] = await Promise.all([
-        queryRules(host.env, queryText),
-        queryLore(host.env, lorePackId, queryText)
+        state.ragService.queryRules(queryText),
+        state.ragService.queryLore(queryText, { lorePackId })
     ]);
     dndLog(gameId, 'rag_query_done', {
         ms: Date.now() - ragStarted,

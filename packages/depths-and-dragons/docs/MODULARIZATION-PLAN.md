@@ -24,7 +24,7 @@ Execution order is dependency-safe: types split first (de-risks extraction), the
 
 Baseline before starting: confirm `npm run check -w depths-and-dragons`, `npm test -w depths-and-dragons`, and `npm run lint` are green and record current test count.
 
-**Status:** Phases 0–2 completed. Game logic lives in `packages/dnd-game-core` (`@dnd/game-core`); scenarios/maps in `packages/dnd-game-core/data/`; worker and app import `@dnd/game-core/…`; vitest includes `dnd-game-core` tests; ESLint targets `packages/dnd-game-core/src/**`.
+**Status:** Phases 0–3 completed. Game logic in `@dnd/game-core`; worker DM turn injects `LLMProvider`, `RagService` (`worker/rag/index.ts`), and `ImageProvider` (`worker/image/index.ts`) via `DmTurnState`; phases use `ragService` / `imageProvider` instead of reaching into `rag/query` or `createImageProvider` ad hoc.
 
 ---
 
