@@ -2,6 +2,8 @@ import type { ChatMessage, GameRecord, Scenario } from '@dnd/game-core/types';
 import type { PlayerBeatPlan } from '@dnd/game-core/turn/playerBeatPlan';
 import type { ResolvedRoll } from '@dnd/game-core/dice/resolveRolls';
 import type { LLMProvider, RagSnippet } from '../llm/index';
+import type { ImageProvider } from '../image/index';
+import type { RagService } from '../rag/index';
 import type { DndWorkerEnv } from '../env';
 import type {
     applyPartyLayoutFromPlan,
@@ -44,6 +46,8 @@ export type DmTurnState = {
     historyThreadIds: string[];
     scenario: Scenario | undefined;
     provider: LLMProvider;
+    ragService: RagService;
+    imageProvider: ImageProvider;
     presentSlots: number[];
     oocOnlyBeat: boolean;
     blueprintMode: boolean;

@@ -4,7 +4,7 @@ import {
     sceneImageDimensions
 } from '@dnd/game-core/sceneImageConfig';
 import { setPendingSceneImage } from '@dnd/game-core/sceneImageState';
-import { createImageProvider } from './image/index';
+import type { ImageProvider } from './image/index';
 import { sceneImageSeed } from './image/sceneImageSeed';
 import { collectSceneReferences } from './image/sceneImageReferences';
 import { ensureEntityReferenceImages } from './image/entityReferenceImage';
@@ -25,7 +25,8 @@ export async function generateSceneImage(
     gameId: string,
     threadId: string,
     prompt: string,
-    game: GameRecord
+    game: GameRecord,
+    images: ImageProvider
 ): Promise<void> {
     if (!host.env.SCENE_IMAGES) {
         const message =
@@ -49,7 +50,6 @@ export async function generateSceneImage(
         const { width, height } = sceneImageDimensions(size);
 
         let references: Awaited<ReturnType<typeof collectSceneReferences>> = [];
-        const images = createImageProvider(host.env);
         if (useConsistent) {
             if (!host.env.PAGES_APP_URL?.trim()) {
                 throw new Error(
