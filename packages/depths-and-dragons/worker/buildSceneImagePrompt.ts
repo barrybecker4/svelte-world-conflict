@@ -8,13 +8,13 @@ import {
     formatPriorLocationSceneNote,
     formatSceneEnvironmentForImage,
     resolveAnchorRoomId
-} from '@dnd/game-core/map/sceneImageEnvironmentContext';
+} from '@dnd/game-core/sceneImage/environmentContext';
 import {
     formatCreatureHeadcountConstraint,
     formatRoomCreaturesForSceneImage,
     matchedNpcEntitiesForRoom,
     roomHasStructuredCreatures
-} from '@dnd/game-core/map/sceneImageRoomCreatures';
+} from '@dnd/game-core/sceneImage/roomCreatures';
 import type { SceneImageReference } from './image/sceneImageReferences';
 
 const SCENE_IMAGE_STYLE =

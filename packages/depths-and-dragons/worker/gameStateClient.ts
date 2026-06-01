@@ -1,6 +1,6 @@
 import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
 import { normalizeGameRecord } from '@dnd/game-core/normalizeGameRecord';
-import { mergePendingImagesByThread } from '@dnd/game-core/sceneImageState';
+import { mergePendingImagesByThread } from '@dnd/game-core/sceneImage/state';
 import type { DndWorkerEnv } from './env';
 import { dndLog, dndWarn } from './dndLog';
 

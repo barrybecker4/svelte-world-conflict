@@ -7,7 +7,7 @@ import {
 import {
     matchedNpcEntitiesForRoom,
     roomHasStructuredCreatures
-} from '@dnd/game-core/map/sceneImageRoomCreatures';
+} from '@dnd/game-core/sceneImage/roomCreatures';
 import { entityMatchesPrompt } from '@dnd/game-core/visual/visualRegistry';
 import type { DndWorkerEnv } from '../env';
 import { dndWarn } from '../dndLog';

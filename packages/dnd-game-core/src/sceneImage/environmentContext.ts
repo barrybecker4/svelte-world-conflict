@@ -4,7 +4,7 @@ import {
     appearanceForLocation,
     isOutdoorLocation,
     shouldTreatAsIndoorLocation
-} from './mapRegionAppearance';
+} from '../map/mapRegionAppearance';
 
 const LOCATION_SCENE_NOTE_MAX = 200;
 

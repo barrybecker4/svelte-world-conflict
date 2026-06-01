@@ -5,9 +5,9 @@ import {
     normalizeSceneImageSize,
     sceneImageDimensions,
     sceneImageSizeFromLargeFlag
-} from './sceneImageConfig';
+} from './config';
 
-describe('sceneImageConfig', () => {
+describe('sceneImage config', () => {
     it('defaults to small', () => {
         expect(DEFAULT_SCENE_IMAGE_SIZE).toBe('small');
     });

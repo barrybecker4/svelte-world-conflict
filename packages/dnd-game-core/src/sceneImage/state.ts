@@ -1,6 +1,6 @@
-import type { DndGameState, PendingImage } from './types';
-import { ensurePartyLayout } from './party/partyMigration';
-import { activeThreadIdForSlot, MAIN_THREAD_ID } from './party/partyLayout';
+import type { DndGameState, PendingImage } from '../types';
+import { ensurePartyLayout } from '../party/partyMigration';
+import { activeThreadIdForSlot, MAIN_THREAD_ID } from '../party/partyLayout';
 
 export function pendingImagesMap(dnd: DndGameState): Record<string, PendingImage> {
     if (dnd.pendingImagesByThread && Object.keys(dnd.pendingImagesByThread).length > 0) {

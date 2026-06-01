@@ -12,7 +12,7 @@ import { setPlayerSetup } from '@dnd/game-core/player/playerSetups';
 import { validatePlayerSetup } from '$lib/server/validatePlayerSetup';
 import { assignSlotClaim } from '@dnd/game-core/player/slotClaims';
 import type { PlayerSetup } from '@dnd/game-core/types';
-import { sceneImageSizeFromLargeFlag } from '@dnd/game-core/sceneImageConfig';
+import { sceneImageSizeFromLargeFlag } from '@dnd/game-core/sceneImage/config';
 import { DEFAULT_GAME_DIFFICULTY, parseGameDifficulty } from '@dnd/game-core/difficulty';
 import { parseConfigurableNarrativeModel } from '@dnd/game-core/configureNarrativeModels';
 import { requireVerifiedHost } from '$lib/server/hostAuth';

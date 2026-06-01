@@ -21,7 +21,7 @@ import {
     syncPollIntervalMs
 } from '$lib/client/game/gamePhaseResolver';
 import { getScenarioById } from '@dnd/game-core/scenario/scenarioBank';
-import { pendingSceneImageForThread } from '@dnd/game-core/sceneImageState';
+import { pendingSceneImageForThread } from '@dnd/game-core/sceneImage/state';
 import { getSlotDisplayInfo } from '@dnd/game-core/player/slotDisplay';
 import { activeThreadIdForSlot, MAIN_THREAD_ID } from '@dnd/game-core/party/partyLayout';
 import { visibleChatForSlot } from '@dnd/game-core/chat/chatVisibility';
