@@ -20,6 +20,7 @@ import {
     type XpAward
 } from '../sheet/autoXpAward';
 import { mergeCombatDefeatsIntoBookkeepingDiff } from '../sheet/combatDefeatSync';
+import { adjustCountedMonsterDefeatsInDiff } from '../sheet/combatPresenceSync';
 import {
     applyPcDamageFromResolvedRolls,
     captureHpAtTurnStart,
@@ -343,6 +344,8 @@ export async function applyStructuredBookkeepingPhase(
             mapUpdate: { ...appliedDiff.mapUpdate, levelTransition: undefined }
         };
     }
+
+    appliedDiff = adjustCountedMonsterDefeatsInDiff(game, appliedDiff, beatPlan, resolvedRolls);
 
     const awardSnapshot = captureAwardSnapshot(game);
     applyBookkeepingDiff(game, appliedDiff, now, threadId, {

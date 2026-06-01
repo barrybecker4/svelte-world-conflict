@@ -173,6 +173,8 @@ describe('buildSceneImagePrompt', () => {
         );
         expect(prompt).toContain('Wolf ×2');
         expect(prompt).toContain('authoritative');
+        expect(prompt).toContain('Enemy headcount');
+        expect(prompt).toContain('exactly 2 living Wolf');
         expect(prompt).not.toContain('Orc brute');
     });
 

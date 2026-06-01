@@ -4,6 +4,7 @@ import { getActiveLevelState, isBlueprintMode } from '../level/levelState';
 import { slotsWitnessingThread } from '../map/explorationMap';
 import type { GameRecord } from '../types';
 import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
+import { adjustCountedMonsterDefeatsInDiff } from './combatPresenceSync';
 
 export type DefeatedEntityState = { entityId: string; state: 'defeated' };
 
@@ -189,14 +190,15 @@ export function mergeCombatDefeatsIntoBookkeepingDiff(
         ),
         entityIds
     );
+    const withDefeats: BookkeepingDiff = {
+        ...diff,
+        mapUpdate: {
+            ...(diff.mapUpdate ?? {}),
+            entityStates: merged
+        }
+    };
     return {
-        diff: {
-            ...diff,
-            mapUpdate: {
-                ...(diff.mapUpdate ?? {}),
-                entityStates: merged
-            }
-        },
+        diff: adjustCountedMonsterDefeatsInDiff(game, withDefeats, beatPlan, resolvedRolls),
         entityIds
     };
 }

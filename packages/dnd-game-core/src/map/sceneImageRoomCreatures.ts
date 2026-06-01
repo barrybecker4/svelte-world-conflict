@@ -98,3 +98,26 @@ export function formatRoomCreaturesForSceneImage(
         `do not add other monster types; a place name like "Orc War Camp" is not creature type): ${parts.join('; ')}`
     );
 }
+
+/** Flux often invents extra monsters; lock living enemy count like party headcount. */
+export function formatCreatureHeadcountConstraint(
+    game: GameRecord,
+    anchorSlot: number
+): string | undefined {
+    const creatures = roomCreaturesForScene(game, anchorSlot);
+    if (creatures.length === 0) return undefined;
+
+    const parts = creatures.map((c) => {
+        const n = Math.max(1, c.count);
+        const label = c.label.trim() || c.entityId;
+        if (n === 1) {
+            return `exactly 1 living ${label} and no additional living ${label}s`;
+        }
+        return `exactly ${n} living ${label}s and no additional living ${label}s`;
+    });
+
+    return (
+        `Enemy headcount (mandatory—image models often invent extra foes): ${parts.join('; ')}. ` +
+        `Do not depict more living enemies than listed. A slain enemy may lie dead only when the scene description mentions it.`
+    );
+}

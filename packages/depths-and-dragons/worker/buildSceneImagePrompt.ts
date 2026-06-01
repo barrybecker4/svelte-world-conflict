@@ -10,6 +10,7 @@ import {
     resolveAnchorRoomId
 } from '@dnd/game-core/map/sceneImageEnvironmentContext';
 import {
+    formatCreatureHeadcountConstraint,
     formatRoomCreaturesForSceneImage,
     matchedNpcEntitiesForRoom,
     roomHasStructuredCreatures
@@ -85,6 +86,8 @@ function locationContextParts(game: GameRecord, anchorSlot: number): string[] {
     if (env) parts.push(env);
     const creatures = formatRoomCreaturesForSceneImage(game, anchorSlot);
     if (creatures) parts.push(creatures);
+    const headcount = formatCreatureHeadcountConstraint(game, anchorSlot);
+    if (headcount) parts.push(headcount);
     return parts;
 }
 
