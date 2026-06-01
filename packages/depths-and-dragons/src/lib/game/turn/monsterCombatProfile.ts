@@ -86,6 +86,11 @@ const PROFILES: Readonly<Record<string, MonsterCombatProfile>> = {
         attackModifier: 5,
         damageExpression: '1d8+3',
         attackLabel: 'Giant spider bite'
+    },
+    dragon: {
+        attackModifier: 5,
+        damageExpression: '4d6',
+        attackLabel: 'Dragon fire breath'
     }
 };
 

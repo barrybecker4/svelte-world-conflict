@@ -32,7 +32,9 @@ describe('difficultyPrompts', () => {
         expect(formatDifficultyBookkeepingSchemaHint('hard')).toContain('tpk');
     });
 
-    it('returns empty beat plan block for easy', () => {
-        expect(formatDifficultyBeatPlanBlock('easy')).toBe('');
+    it('includes easy combat roll planning when monsters share the room', () => {
+        expect(formatDifficultyBeatPlanBlock('easy')).toContain('enemy attack roll');
+        expect(formatDifficultyBookkeepingBlock('easy')).toContain('hp.current delta');
+        expect(formatDifficultyBookkeepingSchemaHint('easy')).toContain('hp.current');
     });
 });

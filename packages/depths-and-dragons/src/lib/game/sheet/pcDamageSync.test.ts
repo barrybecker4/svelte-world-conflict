@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { mergePcDamageIntoBookkeepingDiff } from './pcDamageSync';
+import {
+    applyPcDamageFromResolvedRolls,
+    captureHpAtTurnStart,
+    mergePcDamageIntoBookkeepingDiff
+} from './pcDamageSync';
 import type { GameRecord } from '../types';
 import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
 import type { ResolvedRoll } from '../dice/resolveRolls';
@@ -173,6 +177,62 @@ describe('mergePcDamageIntoBookkeepingDiff', () => {
             { difficulty: 'hard' }
         );
         expect(appliedSheetIds).toEqual([]);
+    });
+
+    it('applyPcDamageFromResolvedRolls updates sheets before bookkeeping', () => {
+        const game = gameWithHp(12);
+        const hpAtTurnStart = captureHpAtTurnStart(game);
+        const enemyBeatPlan: PlayerBeatPlan = {
+            ...emptyBeatPlan(),
+            rolls: [
+                {
+                    id: 'e1',
+                    label: 'Dragon claw',
+                    kind: 'attack',
+                    modifier: 5,
+                    vsAc: 16
+                },
+                {
+                    id: 'e1d',
+                    label: 'Dragon claw damage',
+                    kind: 'damage',
+                    expression: '1d6',
+                    sheetId: '0',
+                    onlyIfRollId: 'e1'
+                }
+            ]
+        };
+        const rolls: ResolvedRoll[] = [
+            {
+                id: 'e1',
+                label: 'Dragon claw',
+                kind: 'attack',
+                natural: 14,
+                modifier: 5,
+                total: 19,
+                hit: true
+            },
+            {
+                id: 'e1d',
+                label: 'Dragon claw damage',
+                kind: 'damage',
+                modifier: 0,
+                total: 6,
+                expression: '1d6'
+            }
+        ];
+        const applied = applyPcDamageFromResolvedRolls(game, enemyBeatPlan, rolls, hpAtTurnStart);
+        expect(applied).toEqual(['0']);
+        expect(game.dnd.sheets['0']?.hp.current).toBe(6);
+
+        const { diff } = mergePcDamageIntoBookkeepingDiff(
+            { deltas: [], events: [] },
+            game,
+            enemyBeatPlan,
+            rolls,
+            { difficulty: 'medium', hpAtTurnStart }
+        );
+        expect(diff.deltas[0]?.hp?.current).toBe(6);
     });
 
     it('applies damage when save fails', () => {

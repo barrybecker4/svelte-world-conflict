@@ -7,6 +7,8 @@ import { resolveSheetKey } from './sheetKeys';
 
 export interface PcDamageSyncOptions {
     difficulty: GameDifficulty;
+    /** HP at turn start — used so bookkeeping sync matches early apply and avoids double subtraction. */
+    hpAtTurnStart?: Record<string, number>;
 }
 
 /**
@@ -51,6 +53,42 @@ function damagePrereqAllows(
     return true;
 }
 
+export function captureHpAtTurnStart(game: GameRecord): Record<string, number> {
+    const out: Record<string, number> = {};
+    for (const [key, sheet] of Object.entries(game.dnd.sheets)) {
+        out[key] = sheet.hp.current;
+    }
+    return out;
+}
+
+/** Sum resolved PC-targeting damage rolls by sheet key. */
+export function collectPcDamageBySheet(
+    game: GameRecord,
+    beatPlan: PlayerBeatPlan,
+    resolvedRolls: ResolvedRoll[]
+): Map<string, number> {
+    if (beatPlan.rolls.length === 0 || resolvedRolls.length === 0) {
+        return new Map();
+    }
+
+    const sheets = game.dnd.sheets;
+    const plannedById = new Map(beatPlan.rolls.map((r) => [r.id, r]));
+    const resolvedById = new Map(resolvedRolls.map((r) => [r.id, r]));
+
+    const damageBySheet = new Map<string, number>();
+    for (const resolved of resolvedRolls) {
+        if (resolved.kind !== 'damage' || resolved.skipped || resolved.total <= 0) continue;
+        const planned = plannedById.get(resolved.id);
+        if (!planned) continue;
+        if (!damagePrereqAllows(plannedById, resolvedById, resolved.id)) continue;
+
+        const sheetKey = resolvePcDamageTargetSheetKey(sheets, planned, plannedById);
+        if (!sheetKey) continue;
+        damageBySheet.set(sheetKey, (damageBySheet.get(sheetKey) ?? 0) + resolved.total);
+    }
+    return damageBySheet;
+}
+
 function mergeHpDelta(
     diff: BookkeepingDiff,
     sheets: GameRecord['dnd']['sheets'],
@@ -72,7 +110,32 @@ function mergeHpDelta(
 }
 
 /**
- * Apply PC HP loss from structured damage rolls (medium/hard). Server-authoritative over LLM omission.
+ * Apply PC HP loss from structured damage rolls directly on the game record (before narrative).
+ */
+export function applyPcDamageFromResolvedRolls(
+    game: GameRecord,
+    beatPlan: PlayerBeatPlan,
+    resolvedRolls: ResolvedRoll[],
+    hpAtTurnStart: Record<string, number>
+): string[] {
+    const damageBySheet = collectPcDamageBySheet(game, beatPlan, resolvedRolls);
+    if (damageBySheet.size === 0) return [];
+
+    const appliedSheetIds: string[] = [];
+    for (const [sheetKey, damage] of damageBySheet) {
+        const sheet = game.dnd.sheets[sheetKey];
+        if (!sheet) continue;
+        const start = hpAtTurnStart[sheetKey] ?? sheet.hp.current;
+        const target = Math.max(0, start - damage);
+        if (sheet.hp.current === target) continue;
+        sheet.hp.current = target;
+        appliedSheetIds.push(sheetKey);
+    }
+    return appliedSheetIds;
+}
+
+/**
+ * Apply PC HP loss from structured damage rolls. Server-authoritative over LLM bookkeeping omission.
  */
 export function mergePcDamageIntoBookkeepingDiff(
     diff: BookkeepingDiff,
@@ -81,34 +144,19 @@ export function mergePcDamageIntoBookkeepingDiff(
     resolvedRolls: ResolvedRoll[],
     options: PcDamageSyncOptions
 ): { diff: BookkeepingDiff; appliedSheetIds: string[] } {
-    if (beatPlan.rolls.length === 0 || resolvedRolls.length === 0) {
-        return { diff, appliedSheetIds: [] };
-    }
+    const damageBySheet = collectPcDamageBySheet(game, beatPlan, resolvedRolls);
+    if (damageBySheet.size === 0) return { diff, appliedSheetIds: [] };
 
     const sheets = game.dnd.sheets;
-    const plannedById = new Map(beatPlan.rolls.map((r) => [r.id, r]));
-    const resolvedById = new Map(resolvedRolls.map((r) => [r.id, r]));
-
-    const damageBySheet = new Map<string, number>();
-    for (const resolved of resolvedRolls) {
-        if (resolved.kind !== 'damage' || resolved.skipped || resolved.total <= 0) continue;
-        const planned = plannedById.get(resolved.id);
-        if (!planned) continue;
-        if (!damagePrereqAllows(plannedById, resolvedById, resolved.id)) continue;
-
-        const sheetKey = resolvePcDamageTargetSheetKey(sheets, planned, plannedById);
-        if (!sheetKey) continue;
-        damageBySheet.set(sheetKey, (damageBySheet.get(sheetKey) ?? 0) + resolved.total);
-    }
-
-    if (damageBySheet.size === 0) return { diff, appliedSheetIds: [] };
+    const hpAtTurnStart = options.hpAtTurnStart;
 
     let next = diff;
     const appliedSheetIds: string[] = [];
     for (const [sheetKey, damage] of damageBySheet) {
         const sheet = sheets[sheetKey];
         if (!sheet) continue;
-        const newCurrent = Math.max(0, sheet.hp.current - damage);
+        const start = hpAtTurnStart?.[sheetKey] ?? sheet.hp.current;
+        const newCurrent = Math.max(0, start - damage);
         next = mergeHpDelta(next, sheets, sheetKey, newCurrent);
         appliedSheetIds.push(sheetKey);
     }

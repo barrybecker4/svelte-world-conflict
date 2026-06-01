@@ -1,4 +1,4 @@
-import type { ExplorationMap, GameRecord } from '$lib/game/types';
+import type { CharacterSheet, ExplorationMap, GameRecord } from '$lib/game/types';
 import { connectionKey } from '$lib/game/map/mapDirections';
 import type { DmPhase } from '$lib/client/dmPhase';
 import {
@@ -36,6 +36,18 @@ function connectionDoorStates(map: ExplorationMap): Map<string, boolean | undefi
         out.set(connectionKey(conn.from, conn.to), conn.doorOpen);
     }
     return out;
+}
+
+function sheetsHpChanged(
+    prev: Record<string, CharacterSheet>,
+    incoming: Record<string, CharacterSheet>
+): boolean {
+    for (const key of new Set([...Object.keys(prev), ...Object.keys(incoming)])) {
+        const prevHp = prev[key]?.hp.current;
+        const nextHp = incoming[key]?.hp.current;
+        if (prevHp !== nextHp) return true;
+    }
+    return false;
 }
 
 /** True when party positions, door states, or level identity differ (same lastUpdateAt can still mean a new move). */
@@ -120,12 +132,15 @@ export function applyIncomingGameState(
             prev.dnd.explorationMap,
             incoming.dnd.explorationMap
         );
+        const hpChanged = sheetsHpChanged(prev.dnd.sheets, incoming.dnd.sheets);
         const useIncomingMap = incomingNewer || levelChanged || mapLayoutChanged;
+        const useIncomingSheets = incomingNewer || hpChanged;
         const mergedGame = {
             ...incoming,
             lastUpdateAt: Math.max(incoming.lastUpdateAt ?? 0, prev.lastUpdateAt ?? 0),
             dnd: {
                 ...incoming.dnd,
+                sheets: useIncomingSheets ? incoming.dnd.sheets : prev.dnd.sheets,
                 explorationMap: useIncomingMap
                     ? incoming.dnd.explorationMap
                     : (prev.dnd.explorationMap ?? incoming.dnd.explorationMap),

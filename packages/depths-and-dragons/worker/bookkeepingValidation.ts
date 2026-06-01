@@ -43,6 +43,21 @@ export function validateBookkeepingDiff(
 ): BookkeepingValidationWarning[] {
     const warnings: BookkeepingValidationWarning[] = [];
 
+    if (ctx.oocOnlyBeat && ctx.playerTurns) {
+        const lower = ctx.playerTurns.toLowerCase();
+        const playerRequestsHpSync =
+            /\b(hp|hit points|health)\b/.test(lower) &&
+            /\b(sheet|not updated|wasn't updated|was not updated|incorrect|wrong)\b/.test(lower);
+        const hasHpDelta = diff.deltas.some((d) => d.hp?.current !== undefined);
+        if (playerRequestsHpSync && !hasHpDelta) {
+            warnings.push({
+                code: 'ooc_sheet_hp_missing',
+                message:
+                    'Player OOC turn reports HP or sheet not updated — emit hp.current (and hp.max if needed) deltas for affected sheetIds using CURRENT SHEETS and the narrative'
+            });
+        }
+    }
+
     const beatPlan = ctx.beatPlan;
     if (!beatPlan) return warnings;
 
@@ -143,13 +158,7 @@ export function validateBookkeepingDiff(
         }
     }
 
-    if (
-        ctx.difficulty &&
-        ctx.difficulty !== 'easy' &&
-        ctx.sheets &&
-        ctx.beatPlan &&
-        ctx.resolvedRolls?.length
-    ) {
+    if (ctx.sheets && ctx.beatPlan && ctx.resolvedRolls?.length) {
         const plannedById = new Map(ctx.beatPlan.rolls.map((r) => [r.id, r]));
         for (const resolved of ctx.resolvedRolls) {
             if (resolved.kind !== 'damage' || resolved.skipped || resolved.total <= 0) continue;

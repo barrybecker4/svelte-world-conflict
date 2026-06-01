@@ -79,6 +79,47 @@ describe('applyIncomingGameState', () => {
         expect(result.resetDm).toBe(false);
     });
 
+    it('applies sheet HP changes during an in-progress DM turn when lastUpdateAt is unchanged', () => {
+        const ts = 5000;
+        const prev = game(ts);
+        prev.dnd.sheets = {
+            '0': {
+                id: 'sheet-0',
+                ownerSlot: 0,
+                name: 'Bar',
+                class: 'Fighter',
+                race: 'Human',
+                gender: 'Male',
+                level: 1,
+                hp: { current: 12, max: 12 },
+                ac: 16,
+                abilities: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
+                savingThrows: [],
+                skills: [],
+                inventory: [],
+                spells: [],
+                spellSlots: { byLevel: {} },
+                languages: ['Common'],
+                features: [],
+                conditions: [],
+                xp: 0,
+                gold: 0,
+                notes: ''
+            }
+        };
+        const incoming = game(ts);
+        incoming.dnd.sheets = {
+            '0': { ...prev.dnd.sheets['0']!, hp: { current: 6, max: 12 } }
+        };
+        const result = applyIncomingGameState({
+            prev,
+            incoming,
+            dmPhase: 'writing',
+            playerSlot: 0
+        });
+        expect(result.game.dnd.sheets['0']?.hp.current).toBe(6);
+    });
+
     it('applies door state changes during an in-progress DM turn when lastUpdateAt is unchanged', () => {
         const ts = 5000;
         const closedMap: ExplorationMap = {

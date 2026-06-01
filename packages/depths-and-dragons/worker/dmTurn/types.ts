@@ -55,6 +55,8 @@ export type DmTurnState = {
     rules: RagSnippet[];
     lore: RagSnippet[];
     resolvedRolls: ResolvedRoll[];
+    /** Sheet keys → HP before this turn mutates sheets (for authoritative damage apply). */
+    hpAtTurnStart: Record<string, number>;
     narrative: string;
     imagePrompt: string | null;
 };
