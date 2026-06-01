@@ -33,7 +33,6 @@
         joinedCount={session.joinedCount}
         wsConnected={session.wsConnected}
         getSlotInfo={session.getSlotInfo}
-        onFeedback={() => (session.showFeedbackDialog = true)}
     />
 {:else if session.uiPhase === 'playing' && session.game}
     <GamePlayingView
