@@ -36,23 +36,13 @@ export const rollPlanSchema = z.object({
     rolls: z.array(plannedRollSchema).max(MAX_ROLLS_PER_TURN)
 });
 
-export function unwrapRollPlanRoot(raw: unknown): unknown {
-    if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) return raw;
-    const o = raw as Record<string, unknown>;
-    if (Array.isArray(o.rolls)) return raw;
-    for (const key of ['response', 'result', 'output', 'data', 'message', 'text', 'content'] as const) {
-        if (o[key] != null) return unwrapRollPlanRoot(o[key]);
-    }
-    return raw;
-}
-
 export function rollPlanParseFailureReason(raw: unknown): string {
-    const result = rollPlanSchema.safeParse(unwrapRollPlanRoot(raw));
+    const result = rollPlanSchema.safeParse(raw);
     if (result.success) return '';
     return result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
 }
 
 export function parseRollPlan(raw: unknown): RollPlan | null {
-    const result = rollPlanSchema.safeParse(unwrapRollPlanRoot(raw));
+    const result = rollPlanSchema.safeParse(raw);
     return result.success ? result.data : null;
 }

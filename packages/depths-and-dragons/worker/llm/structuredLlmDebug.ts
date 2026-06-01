@@ -10,7 +10,8 @@ export class StructuredLlmParseError extends Error {
     }
 }
 
-const WRAPPER_KEYS = ['response', 'result', 'output', 'text', 'content', 'message'] as const;
+/** Workers AI structured envelope; the only wrapper key normalized in worker/llm. */
+const RESPONSE_ENVELOPE_KEY = 'response';
 
 /** Safe snapshot of an LLM payload for logs when JSON parsing fails. */
 export function describeStructuredLlmResponse(response: unknown): Record<string, unknown> {
@@ -25,14 +26,13 @@ export function describeStructuredLlmResponse(response: unknown): Record<string,
     if (response && typeof response === 'object' && !Array.isArray(response)) {
         const o = response as Record<string, unknown>;
         out.topLevelKeys = Object.keys(o).slice(0, 16);
-        for (const key of WRAPPER_KEYS) {
-            const v = o[key];
-            if (v == null) continue;
-            out[`${key}Type`] = Array.isArray(v) ? 'array' : typeof v;
+        const v = o[RESPONSE_ENVELOPE_KEY];
+        if (v != null) {
+            out.responseEnvelopeType = Array.isArray(v) ? 'array' : typeof v;
             if (typeof v === 'string') {
-                out[`${key}Preview`] = v.slice(0, 160);
+                out.responsePreview = v.slice(0, 160);
             } else if (typeof v === 'object' && v && !Array.isArray(v)) {
-                out[`${key}Keys`] = Object.keys(v as object).slice(0, 12);
+                out.responseKeys = Object.keys(v as object).slice(0, 12);
             }
         }
     }

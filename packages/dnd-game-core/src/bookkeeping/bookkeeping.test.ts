@@ -143,6 +143,49 @@ describe('bookkeeping', () => {
         expect(diff!.events[0].actors).toEqual(['Kobold']);
     });
 
+    it('drops malformed events and null objective fields from LLM output', () => {
+        const diff = parseBookkeepingDiff({
+            deltas: [],
+            events: [
+                { text: 'Valid beat event', actors: null },
+                { kind: 'loot' },
+                { role: 'user', content: 'not an event delta' }
+            ],
+            objectiveUpdate: {
+                subquestComplete: null,
+                objectiveReveal: null,
+                failureConditionId: null
+            }
+        });
+        expect(diff).not.toBeNull();
+        expect(diff!.events).toHaveLength(1);
+        expect(diff!.events[0].text).toBe('Valid beat event');
+        expect(diff!.events[0].kind).toBe('combat');
+        expect(diff!.events[0].actors).toEqual([]);
+        expect(diff!.objectiveUpdate).toEqual({});
+    });
+
+    it('normalizes mapUpdate doorStates field aliases and drops invalid entries', () => {
+        const diff = parseBookkeepingDiff({
+            deltas: [],
+            events: [],
+            mapUpdate: {
+                doorStates: [
+                    { fromRoomId: 'entry-chamber', toRoomId: 'trapped-corridor', state: 'open' },
+                    { from: 'sealed-doors', to: 'guardian-hall', open: 'true' },
+                    { open: true },
+                    { from: 'armory', to: 'goblin-hall', open: false }
+                ]
+            }
+        });
+        expect(diff).not.toBeNull();
+        expect(diff!.mapUpdate?.doorStates).toEqual([
+            { from: 'entry-chamber', to: 'trapped-corridor', open: true },
+            { from: 'sealed-doors', to: 'guardian-hall', open: true },
+            { from: 'armory', to: 'goblin-hall', open: false }
+        ]);
+    });
+
     it('defaults missing deltas and events arrays', () => {
         const diff = parseBookkeepingDiff({ compressNow: false });
         expect(diff).not.toBeNull();
@@ -186,19 +229,15 @@ describe('bookkeeping', () => {
         expect(game.dnd.sheets['0']?.gold).toBe(3);
     });
 
-    it('parses compressed summary JSON and plain prose', () => {
+    it('parses compressed summary JSON only', () => {
         expect(parseCompressedSummary({ summary: 'The party rested.' })).toEqual({
             summary: 'The party rested.'
-        });
-        expect(parseCompressedSummary('They fought goblins in the cellar.')).toEqual({
-            summary: 'They fought goblins in the cellar.'
         });
         expect(parseCompressedSummary('{"summary":"From JSON string"}')).toEqual({
             summary: 'From JSON string'
         });
-        expect(
-            parseCompressedSummary({ response: { summary: 'Nested Workers AI shape.' } })
-        ).toEqual({ summary: 'Nested Workers AI shape.' });
+        expect(parseCompressedSummary('They fought goblins in the cellar.')).toBeNull();
+        expect(parseCompressedSummary({ response: { summary: 'Nested envelope.' } })).toBeNull();
         expect(parseBookkeepingDiff('The party rested.')).toBeNull();
     });
 

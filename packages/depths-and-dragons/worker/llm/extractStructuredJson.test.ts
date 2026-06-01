@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { extractJsonFromText, extractStructuredPayload } from './extractStructuredJson';
+import { normalizeStructuredLlmResponse } from './normalizeStructuredLlmResponse';
+import { StructuredLlmParseError } from './structuredLlmDebug';
 
 describe('extractStructuredJson', () => {
     it('parses JSON inside markdown fences', () => {
@@ -39,10 +41,31 @@ describe('extractStructuredJson', () => {
         });
     });
 
-    it('coerces nested response object via narrative text path', () => {
+    it('unwraps nested response object', () => {
         const raw = extractStructuredPayload({
             response: { deltas: [{ sheetId: '0' }], events: [] }
         });
         expect(raw).toEqual({ deltas: [{ sheetId: '0' }], events: [] });
+    });
+
+    it('rejects result envelope without response', () => {
+        expect(() =>
+            normalizeStructuredLlmResponse({
+                result: { deltas: [], events: [] }
+            })
+        ).toThrow(StructuredLlmParseError);
+    });
+
+    it('unwraps bookkeeping wrapper key', () => {
+        const raw = normalizeStructuredLlmResponse({
+            bookkeeping: {
+                deltas: [],
+                events: [{ kind: 'travel', text: 'Moved east', actors: [] }]
+            }
+        });
+        expect(raw).toEqual({
+            deltas: [],
+            events: [{ kind: 'travel', text: 'Moved east', actors: [] }]
+        });
     });
 });

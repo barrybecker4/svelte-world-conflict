@@ -96,24 +96,14 @@ export function emptyBeatPlan(): PlayerBeatPlan {
     return { movement: { status: 'none' }, rolls: [] };
 }
 
-function unwrapBeatPlanRoot(raw: unknown): unknown {
-    if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) return raw;
-    const o = raw as Record<string, unknown>;
-    if (o.movement != null || Array.isArray(o.rolls)) return raw;
-    for (const key of ['beatPlan', 'plan', 'response', 'result', 'output', 'data'] as const) {
-        if (o[key] != null) return unwrapBeatPlanRoot(o[key]);
-    }
-    return raw;
-}
-
 export function beatPlanParseFailureReason(raw: unknown): string {
-    const result = playerBeatPlanSchema.safeParse(unwrapBeatPlanRoot(raw));
+    const result = playerBeatPlanSchema.safeParse(raw);
     if (result.success) return '';
     return result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
 }
 
 export function parsePlayerBeatPlan(raw: unknown): PlayerBeatPlan | null {
-    const result = playerBeatPlanSchema.safeParse(unwrapBeatPlanRoot(raw));
+    const result = playerBeatPlanSchema.safeParse(raw);
     return result.success ? result.data : null;
 }
 

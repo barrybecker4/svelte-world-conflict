@@ -20,9 +20,10 @@ export async function compressThreadLog(
     if (!events.length) return;
     try {
         const result = await provider.generateStructured({
-            system: 'Summarize these RPG events into one compact paragraph for the DM.',
+            system:
+                'Summarize these RPG events into one compact paragraph for the DM. Return ONLY a JSON object.',
             user: events.map((e) => e.text).join('\n') + '\n\nLatest: ' + context,
-            schemaHint: '{ "summary": string }',
+            schemaHint: 'Required shape: { "summary": string } — no markdown, no prose outside JSON.',
             parse: parseCompressedSummary
         });
         game.dnd.log = mergeThreadCompressedSummary(game.dnd.log, threadId, result.summary);

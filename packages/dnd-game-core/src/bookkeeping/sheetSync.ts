@@ -8,18 +8,8 @@ export const sheetSyncDiffSchema = z.object({
 
 export type SheetSyncDiff = z.infer<typeof sheetSyncDiffSchema>;
 
-function unwrapSheetSyncRoot(raw: unknown): unknown {
-    if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) return raw;
-    const o = raw as Record<string, unknown>;
-    if (Array.isArray(o.deltas)) return raw;
-    for (const key of ['response', 'result', 'output', 'data', 'message', 'text', 'content'] as const) {
-        if (o[key] != null) return unwrapSheetSyncRoot(o[key]);
-    }
-    return raw;
-}
-
 export function parseSheetSyncDiff(raw: unknown): SheetSyncDiff | null {
-    const result = sheetSyncDiffSchema.safeParse(unwrapSheetSyncRoot(raw));
+    const result = sheetSyncDiffSchema.safeParse(raw);
     return result.success ? result.data : null;
 }
 

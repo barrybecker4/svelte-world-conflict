@@ -1,6 +1,6 @@
-import { coerceToNarrativeText } from './coerceNarrativeText';
+import { normalizeStructuredLlmResponse } from './normalizeStructuredLlmResponse';
 
-/** Pull a JSON object from model text (markdown fences, trailing commas, wrappers). */
+/** Pull a JSON object from model text (markdown fences, trailing commas, loose literals). */
 export function extractJsonFromText(text: string): unknown {
     const trimmed = stripBom(text.trim());
     const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
@@ -84,63 +84,7 @@ function unescapeSingle(s: string): string {
     return s.replace(/\\'/g, "'").replace(/"/g, '\\"');
 }
 
-/** Unwrap Workers AI / chat payloads that nest JSON in response/result fields. */
+/** @deprecated Use normalizeStructuredLlmResponse */
 export function extractStructuredPayload(response: unknown): unknown {
-    if (response == null) throw new Error('Empty structured LLM response');
-
-    if (typeof response === 'object' && !Array.isArray(response)) {
-        const o = response as Record<string, unknown>;
-        if (Array.isArray(o.deltas) || Array.isArray(o.events)) return o;
-    }
-
-    const coerced =
-        typeof response === 'string' ? response : coerceToNarrativeText(response);
-    if (coerced.trim()) {
-        try {
-            const parsed = extractJsonFromText(coerced);
-            return unwrapBookkeepingEnvelope(parsed);
-        } catch {
-            /* try structural unwrap below */
-        }
-    }
-
-    if (typeof response === 'object' && !Array.isArray(response)) {
-        const o = response as Record<string, unknown>;
-        for (const key of ['response', 'result', 'output', 'text', 'content', 'message']) {
-            const v = o[key];
-            if (v == null) continue;
-            if (typeof v === 'string') {
-                try {
-                    return unwrapBookkeepingEnvelope(extractJsonFromText(v));
-                } catch {
-                    continue;
-                }
-            }
-            if (typeof v === 'object') {
-                try {
-                    return extractStructuredPayload(v);
-                } catch {
-                    continue;
-                }
-            }
-        }
-    }
-
-    if (typeof response === 'string') {
-        return unwrapBookkeepingEnvelope(extractJsonFromText(response));
-    }
-
-    throw new Error('No JSON object in structured LLM response');
-}
-
-/** If the model wrapped deltas/events under a single extra key, peel one layer. */
-function unwrapBookkeepingEnvelope(parsed: unknown): unknown {
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return parsed;
-    const o = parsed as Record<string, unknown>;
-    if (Array.isArray(o.deltas) || Array.isArray(o.events)) return parsed;
-    for (const key of ['bookkeeping', 'diff', 'result', 'data', 'output']) {
-        const inner = o[key];
-        if (inner && typeof inner === 'object') return unwrapBookkeepingEnvelope(inner);
-    }
-    return parsed;
+    return normalizeStructuredLlmResponse(response);
 }
