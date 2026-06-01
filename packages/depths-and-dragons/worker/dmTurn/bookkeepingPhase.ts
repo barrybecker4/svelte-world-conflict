@@ -167,7 +167,6 @@ export async function runBookkeepingPhase(
             validatedMovement,
             movementAlreadyApplied,
             resolvedRolls,
-            movementResolution,
             partyRegrouped: partyResult.regrouped,
             hpAtTurnStart: ctx.hpAtTurnStart,
             scenario,

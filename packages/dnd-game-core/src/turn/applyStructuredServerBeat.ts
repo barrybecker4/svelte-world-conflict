@@ -25,18 +25,16 @@ import {
     captureHpAtTurnStart,
     mergePcDamageIntoBookkeepingDiff
 } from '../sheet/pcDamageSync';
-import { levelUpSheetFromXp, type LevelUpChange } from '../sheet/levelAdvancement';
-import { resolveSheetKey } from '../sheet/sheetKeys';
+import { levelUpsFromBookkeepingDeltas } from '../sheet/levelUpsFromDeltas';
+import type { LevelUpChange } from '../sheet/levelAdvancement';
+import { memberSlotsFromSheets } from '../sheet/memberSlots';
 import {
     applyBookkeepingDiff,
     applyValidatedPlayerMovement,
     pickOocAllowedMapUpdate
 } from '../sheet/sheetUpdates';
 import type { ChatMessage, GameRecord, Scenario } from '../types';
-import {
-    applyDoorStatesFromBeatPlan,
-    normalizeBeatPlanDoorStates
-} from './applyDoorStatesFromBeatPlan';
+import { applyDoorStatesFromBeatPlan } from './applyDoorStatesFromBeatPlan';
 import {
     applyPartyLayoutFromPlan,
     resolveRollsFromPlan,
@@ -45,11 +43,8 @@ import {
     type MovementResolutionResult
 } from './applyPlayerBeatPlan';
 import { mergeClientMovementIntoBeatPlan } from './clientMovementIntent';
-import {
-    checkRollsAllowDoorApply,
-    mergeDoorStatesIntoBeatPlan,
-    shouldDeferDoorApplyToMovementPhase
-} from './doorStateSync';
+import { shouldDeferDoorApplyToMovementPhase } from './doorStateSync';
+import { applyDoorsAtMovementPhase } from './structuredMovementDoors';
 import { ensureCombatMechanicsInBeatPlan } from './ensureCombatMechanicsInBeatPlan';
 import { enrichBeatPlanWithInferredDoorStates } from './inferDoorStatesForBeatPlanMovement';
 import type { PlayerBeatPlan } from './playerBeatPlan';
@@ -109,10 +104,7 @@ export function applyStructuredBeatPlanPhase(
     const scenario = input.scenario ?? getScenarioById(game.dnd.scenarioId);
 
     if (scenario && scenarioUsesBlueprintLevels(scenario)) {
-        const memberSlots = Object.keys(game.dnd.sheets)
-            .map((k) => parseInt(k, 10))
-            .filter((n) => !Number.isNaN(n));
-        ensureCampaignLevelsState(game, scenario, memberSlots);
+        ensureCampaignLevelsState(game, scenario, memberSlotsFromSheets(game));
     }
 
     let beatPlan = input.skipPrepare
@@ -194,27 +186,15 @@ export async function applyStructuredMovementPhase(
 
     let doorsAppliedAtMovement = false;
     if (!oocOnlyBeat && anchorSlot != null) {
-        const mergeResult = mergeDoorStatesIntoBeatPlan(
+        const doorResult = applyDoorsAtMovementPhase(
             game,
             beatPlan,
             anchorSlot,
+            presentSlots,
             resolvedRolls
         );
-        if (mergeResult.injected.length > 0) {
-            beatPlan = mergeResult.plan;
-        }
-
-        const defer = shouldDeferDoorApplyToMovementPhase(game, beatPlan, anchorSlot);
-        const hasDoors = normalizeBeatPlanDoorStates(game, beatPlan.doorStates).length > 0;
-        const allowDoors = checkRollsAllowDoorApply(beatPlan, resolvedRolls);
-        if (
-            hasDoors &&
-            allowDoors &&
-            (defer || mergeResult.injected.length > 0) &&
-            applyDoorStatesFromBeatPlan(game, beatPlan, presentSlots)
-        ) {
-            doorsAppliedAtMovement = true;
-        }
+        beatPlan = doorResult.beatPlan;
+        doorsAppliedAtMovement = doorResult.doorsApplied;
     }
 
     const movementResolution = oocOnlyBeat
@@ -260,7 +240,6 @@ export interface StructuredBookkeepingApplyInput {
     validatedMovement?: PlayerMovementResolution;
     movementAlreadyApplied?: boolean;
     resolvedRolls?: ResolvedRoll[];
-    movementResolution?: MovementResolutionResult;
     partyRegrouped?: boolean;
     hpAtTurnStart?: Record<string, number>;
     scenario?: Scenario;
@@ -378,18 +357,7 @@ export async function applyStructuredBookkeepingPhase(
         scenario
     });
     const { levelUps, awardedKeys } = applyXpAndLevelUps(game, autoAwards);
-
-    const deltaLevelUps: LevelUpChange[] = [];
-    for (const delta of appliedDiff.deltas) {
-        if (delta.xpAdd === undefined && delta.xp === undefined) continue;
-        const sheetKey =
-            resolveSheetKey(game.dnd.sheets, delta.sheetId) ?? String(delta.sheetId);
-        const sheet = game.dnd.sheets[sheetKey];
-        if (!sheet) continue;
-        const change = levelUpSheetFromXp(sheet);
-        if (change) deltaLevelUps.push(change);
-    }
-    const allLevelUps = [...levelUps, ...deltaLevelUps];
+    const allLevelUps = [...levelUps, ...levelUpsFromBookkeepingDeltas(game, appliedDiff.deltas)];
 
     if (awardedKeys.length > 0) {
         appendXpAwardEvent(game, autoAwards, now, threadId);
@@ -432,11 +400,7 @@ export interface ApplyStructuredServerBeatResult {
 export async function applyStructuredServerBeat(
     input: ApplyStructuredServerBeatInput
 ): Promise<ApplyStructuredServerBeatResult> {
-    const presentSlots =
-        input.presentSlots ??
-        Object.keys(input.game.dnd.sheets)
-            .map((k) => parseInt(k, 10))
-            .filter((n) => !Number.isNaN(n));
+    const presentSlots = input.presentSlots ?? memberSlotsFromSheets(input.game);
     const threadId = input.threadId ?? 'main';
 
     const beat = applyStructuredBeatPlanPhase({
@@ -478,7 +442,6 @@ export async function applyStructuredServerBeat(
         validatedMovement: movement.validatedMovement,
         movementAlreadyApplied: movement.movementAlreadyApplied,
         resolvedRolls: movement.resolvedRolls,
-        movementResolution: movement.movementResolution,
         partyRegrouped: beat.partyResult.regrouped,
         hpAtTurnStart: input.hpAtTurnStart,
         scenario: input.scenario
