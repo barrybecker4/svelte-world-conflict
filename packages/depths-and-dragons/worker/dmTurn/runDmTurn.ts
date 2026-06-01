@@ -2,8 +2,6 @@ import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
 import { appendChatMessage } from '@dnd/game-core/chat/chatTail';
 import { normalizeUserBatchForDmTurn } from '@dnd/game-core/chat/normalizeUserBatch';
 import { ensurePartyLayout } from '@dnd/game-core/party/partyMigration';
-import { emptyBeatPlan } from '@dnd/game-core/turn/playerBeatPlan';
-import { applyPartyLayoutFromPlan } from '@dnd/game-core/turn/applyPlayerBeatPlan';
 import { isBlueprintMode } from '@dnd/game-core/level/levelState';
 import { bumpLastUpdateAt } from '@dnd/game-core/gameVersion';
 import { visibleThreadIdsForActiveThread, presentSlotsForThread } from '../prompts';
@@ -21,7 +19,7 @@ import { runNarrativePhase } from './narrativePhase';
 import { runBookkeepingPhase } from './bookkeepingPhase';
 import { runEpiloguePhase } from './epiloguePhase';
 import { captureHpAtTurnStart } from '@dnd/game-core/sheet/pcDamageSync';
-import type { DmTurnHost, DmTurnState } from './types';
+import type { DmTurnCtx, DmTurnHost } from './types';
 
 export async function executeDmTurn(
     host: DmTurnHost,
@@ -74,9 +72,8 @@ export async function executeDmTurn(
     const presentSlots = presentSlotsForThread(game, threadId);
     const oocOnlyBeat = userBatch.every((m) => m.kind === 'ooc');
     const blueprintMode = isBlueprintMode(game);
-    const beatPlan = emptyBeatPlan();
 
-    const state: DmTurnState = {
+    const ctx: DmTurnCtx = {
         gameId,
         threadId,
         game,
@@ -91,29 +88,20 @@ export async function executeDmTurn(
         presentSlots,
         oocOnlyBeat,
         blueprintMode,
-        beatPlan,
-        partyResult: applyPartyLayoutFromPlan(game, beatPlan, userBatch),
-        movementResolution: { resolution: { status: 'none' }, source: 'beatPlan' },
-        validatedMovement: { status: 'none' },
-        movementAlreadyApplied: false,
-        rules: [],
-        lore: [],
-        resolvedRolls: [],
-        hpAtTurnStart: captureHpAtTurnStart(game),
-        narrative: '',
-        imagePrompt: null
+        hpAtTurnStart: captureHpAtTurnStart(game)
     };
 
-    const beatResult = await runBeatPlanPhase(state);
+    const beatResult = await runBeatPlanPhase(ctx);
     if (beatResult.done) return;
 
-    await runMovementPhase(state);
-    await runNarrativePhase(state);
-    await runBookkeepingPhase(state);
-    await runEpiloguePhase(state);
+    const ctxAfterBeat: DmTurnCtx = { ...ctx, threadId: beatResult.threadId };
+    const movement = await runMovementPhase(ctxAfterBeat, beatResult);
+    const narrative = await runNarrativePhase(ctxAfterBeat, beatResult, movement);
+    await runBookkeepingPhase(ctxAfterBeat, beatResult, movement, narrative);
+    await runEpiloguePhase(ctxAfterBeat, narrative);
 
     bumpLastUpdateAt(game);
-    dndLog(gameId, 'save_start', { threadId });
+    dndLog(gameId, 'save_start', { threadId: ctxAfterBeat.threadId });
     const saveStarted = Date.now();
     try {
         await saveGameWithRetry(host.env, game);
@@ -122,11 +110,11 @@ export async function executeDmTurn(
         dndError(gameId, 'save_failed_after_narrative', {
             ms: Date.now() - saveStarted,
             error: e instanceof Error ? e.message : String(e),
-            threadId
+            threadId: ctxAfterBeat.threadId
         });
         host.broadcastToThread(
             gameId,
-            threadId,
+            ctxAfterBeat.threadId,
             {
                 type: 'sessionWorkerWarning',
                 message:
@@ -135,7 +123,7 @@ export async function executeDmTurn(
             game
         );
     }
-    dndLog(gameId, 'save_done', { ms: Date.now() - saveStarted, threadId });
+    dndLog(gameId, 'save_done', { ms: Date.now() - saveStarted, threadId: ctxAfterBeat.threadId });
 
     host.broadcastGameUpdate(gameId, game, {
         type: 'gameUpdate',
@@ -143,10 +131,23 @@ export async function executeDmTurn(
         timestamp: Date.now()
     });
     void notifyMultiplayerGameUpdate(host.env, game);
-    dndLog(gameId, 'dm_turn_complete', { ms: Date.now() - turnStarted, threadId });
+    dndLog(gameId, 'dm_turn_complete', {
+        ms: Date.now() - turnStarted,
+        threadId: ctxAfterBeat.threadId
+    });
 
-    if (state.imagePrompt) {
-        dndLog(gameId, 'scene_image_start', { promptChars: state.imagePrompt.length, threadId });
-        void generateSceneImage(host, gameId, threadId, state.imagePrompt, game, state.imageProvider);
+    if (narrative.imagePrompt) {
+        dndLog(gameId, 'scene_image_start', {
+            promptChars: narrative.imagePrompt.length,
+            threadId: ctxAfterBeat.threadId
+        });
+        void generateSceneImage(
+            host,
+            gameId,
+            ctxAfterBeat.threadId,
+            narrative.imagePrompt,
+            game,
+            imageProvider
+        );
     }
 }

@@ -24,7 +24,7 @@ Execution order is dependency-safe: types split first (de-risks extraction), the
 
 Baseline before starting: confirm `npm run check -w depths-and-dragons`, `npm test -w depths-and-dragons`, and `npm run lint` are green and record current test count.
 
-**Status:** Phases 0–3 completed. Game logic in `@dnd/game-core`; worker DM turn injects `LLMProvider`, `RagService` (`worker/rag/index.ts`), and `ImageProvider` (`worker/image/index.ts`) via `DmTurnState`; phases use `ragService` / `imageProvider` instead of reaching into `rag/query` or `createImageProvider` ad hoc.
+**Status:** All phases complete (0–4). Game logic in `@dnd/game-core`; worker DM turn uses immutable `DmTurnCtx` plus typed phase results (`BeatPlanPhaseResult`, `MovementPhaseResult`, `NarrativePhaseResult`) threaded in `executeDmTurn`; providers are injected on `DmTurnCtx` (`LLMProvider`, `RagService`, `ImageProvider`).
 
 ---
 
@@ -130,7 +130,7 @@ Size: 2–3 days, mostly mechanical + verification.
    ```
    Phases call `ragService.queryRules(...)` instead of importing `rag/query`, `rag/queryLore`, `rag/keywordSearch` directly.
 2. **Image:** `worker/image/index.ts` already exists; formalize an `ImageProvider` interface (real `WorkersAIImage` + existing `StubImageProvider` already imply it) and a `createImageProvider(env)` factory. Have `generateSceneImage.ts` depend on the interface.
-3. Construct the providers once in `executeDmTurn` (alongside `createLLMProvider`) and pass them on `DmTurnState`/`DmTurnHost`, so phases receive injected services rather than reaching into modules.
+3. Construct the providers once in `executeDmTurn` (alongside `createLLMProvider`) and pass them on `DmTurnCtx`/`DmTurnHost`, so phases receive injected services rather than reaching into modules.
 
 ### Verification
 - `StubImageProvider` + an in-memory `RagService` fake let `bookkeepingPhase`/`narrativePhase` tests run without Workers AI or Vectorize bindings. Existing provider tests still pass.

@@ -36,7 +36,8 @@ export type DmTurnHost = {
 export type MovementResolution = ReturnType<typeof validateAndResolveMovement>;
 export type PartyLayoutResult = ReturnType<typeof applyPartyLayoutFromPlan>;
 
-export type DmTurnState = {
+/** Immutable turn context: ids, game aggregate, injected services, flags. */
+export type DmTurnCtx = {
     gameId: string;
     threadId: string;
     game: GameRecord;
@@ -51,16 +52,32 @@ export type DmTurnState = {
     presentSlots: number[];
     oocOnlyBeat: boolean;
     blueprintMode: boolean;
+    /** Sheet keys → HP before this turn mutates sheets (for authoritative damage apply). */
+    hpAtTurnStart: Record<string, number>;
+};
+
+export type BeatPlanDone = { done: true };
+
+export type BeatPlanReady = {
+    done: false;
+    threadId: string;
     beatPlan: PlayerBeatPlan;
     partyResult: PartyLayoutResult;
+};
+
+export type BeatPlanPhaseResult = BeatPlanDone | BeatPlanReady;
+
+export type MovementPhaseResult = {
+    beatPlan: PlayerBeatPlan;
     movementResolution: MovementResolution;
     validatedMovement: MovementResolution['resolution'];
     movementAlreadyApplied: boolean;
+    resolvedRolls: ResolvedRoll[];
     rules: RagSnippet[];
     lore: RagSnippet[];
-    resolvedRolls: ResolvedRoll[];
-    /** Sheet keys → HP before this turn mutates sheets (for authoritative damage apply). */
-    hpAtTurnStart: Record<string, number>;
+};
+
+export type NarrativePhaseResult = {
     narrative: string;
     imagePrompt: string | null;
 };

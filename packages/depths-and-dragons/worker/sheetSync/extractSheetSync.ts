@@ -1,0 +1,42 @@
+import { parseSheetSyncDiff } from '@dnd/game-core/bookkeeping/sheetSync';
+import type { GameRecord } from '@dnd/game-core/types';
+import type { PlayerBeatPlan } from '@dnd/game-core/turn/playerBeatPlan';
+import type { LLMProvider } from '../llm/index';
+import {
+    buildSheetSyncSchemaHint,
+    buildSheetSyncSystem,
+    buildSheetSyncUser
+} from '../prompts';
+import { formatPlayerTurnsForBookkeeping } from '../formatChatForLlm';
+import { dndLog, dndWarn } from '../dndLog';
+
+export async function extractSheetSync(
+    gameId: string,
+    provider: LLMProvider,
+    narrative: string,
+    userBatch: Parameters<typeof formatPlayerTurnsForBookkeeping>[0],
+    game: GameRecord,
+    presentSlots: number[],
+    opts: { oocOnlyBeat: boolean; beatPlan?: PlayerBeatPlan; threadId: string }
+): Promise<{ deltas: import('@dnd/game-core/bookkeeping/bookkeeping').BookkeepingDiff['deltas'] }> {
+    const playerTurns = formatPlayerTurnsForBookkeeping(userBatch, game.dnd.sheets);
+    const system = buildSheetSyncSystem({ oocOnlyBeat: opts.oocOnlyBeat });
+    const user = buildSheetSyncUser(narrative, playerTurns, game, presentSlots, opts.beatPlan);
+    const started = Date.now();
+    const parsed = await provider.generateStructured({
+        system,
+        user,
+        schemaHint: buildSheetSyncSchemaHint(),
+        parse: parseSheetSyncDiff
+    });
+    const deltas = parsed?.deltas ?? [];
+    dndLog(gameId, 'sheet_sync_done', {
+        ms: Date.now() - started,
+        deltaCount: deltas.length,
+        threadId: opts.threadId
+    });
+    if (!parsed) {
+        dndWarn(gameId, 'sheet_sync_parse_failed', { threadId: opts.threadId });
+    }
+    return { deltas };
+}

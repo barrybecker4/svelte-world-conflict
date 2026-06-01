@@ -26,25 +26,21 @@ import {
 import { ensureCombatMechanicsInBeatPlan } from '@dnd/game-core/turn/ensureCombatMechanicsInBeatPlan';
 import { dndLog, dndWarn } from '../dndLog';
 import { resolveDifficulty } from '@dnd/game-core/difficulty';
-import type { DmTurnState } from './types';
-
-export type BeatPlanPhaseResult =
-    | { done: true }
-    | { done: false; threadId: string };
+import type { BeatPlanPhaseResult, DmTurnCtx } from './types';
 
 const BEAT_PLAN_CORRECTION_ATTEMPTS = 2;
 
-export async function runBeatPlanPhase(state: DmTurnState): Promise<BeatPlanPhaseResult> {
+export async function runBeatPlanPhase(ctx: DmTurnCtx): Promise<BeatPlanPhaseResult> {
     const { gameId, host, game, userBatch, provider, presentSlots, oocOnlyBeat, blueprintMode } =
-        state;
-    let { threadId } = state;
+        ctx;
+    let { threadId } = ctx;
 
-    if (state.scenario && scenarioUsesBlueprintLevels(state.scenario)) {
+    if (ctx.scenario && scenarioUsesBlueprintLevels(ctx.scenario)) {
         const { ensureCampaignLevelsState } = await import('@dnd/game-core/level/levelState');
         const memberSlots = Object.keys(game.dnd.sheets)
             .map((k) => parseInt(k, 10))
             .filter((n) => !Number.isNaN(n));
-        ensureCampaignLevelsState(game, state.scenario, memberSlots);
+        ensureCampaignLevelsState(game, ctx.scenario, memberSlots);
     }
 
     let beatPlan = emptyBeatPlan();
@@ -165,10 +161,7 @@ export async function runBeatPlanPhase(state: DmTurnState): Promise<BeatPlanPhas
         skipped: oocOnlyBeat || host.env.DND_SKIP_BEAT_PLAN === 'true',
         threadId
     });
-    state.beatPlan = beatPlan;
-
     const partyResult = applyPartyLayoutFromPlan(game, beatPlan, userBatch);
-    state.partyResult = partyResult;
     if (partyResult.changed) {
         dndLog(gameId, 'beat_plan_party_change', {
             regrouped: partyResult.regrouped,
@@ -201,7 +194,6 @@ export async function runBeatPlanPhase(state: DmTurnState): Promise<BeatPlanPhas
 
     if (partyResult.regrouped && game.dnd.party) {
         threadId = game.dnd.party.groups[0]!.threadId;
-        state.threadId = threadId;
     }
 
     const deferDoors =
@@ -229,5 +221,5 @@ export async function runBeatPlanPhase(state: DmTurnState): Promise<BeatPlanPhas
         }
     }
 
-    return { done: false, threadId };
+    return { done: false, threadId, beatPlan, partyResult };
 }

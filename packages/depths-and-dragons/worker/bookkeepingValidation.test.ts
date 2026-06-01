@@ -215,48 +215,6 @@ describe('validateBookkeepingDiff', () => {
         expect(warnings.some((w) => w.code === 'pc_damage_roll_no_hp_delta')).toBe(true);
     });
 
-    it('warns on OOC beat when player reports sheet HP not updated and diff has no hp delta', () => {
-        const diff: BookkeepingDiff = { deltas: [], events: [] };
-        const warnings = validateBookkeepingDiff('Bookkeeping will sync the sheet.', diff, {
-            oocOnlyBeat: true,
-            playerTurns: 'If I sustain 24 hp of fire damage, should not my sheet show it? It was not updated.'
-        });
-        expect(warnings.some((w) => w.code === 'ooc_sheet_hp_missing')).toBe(true);
-    });
-
-    it('warns on OOC beat when player reports inventory or gold not on sheet', () => {
-        const diff: BookkeepingDiff = { deltas: [], events: [] };
-        const warnings = validateBookkeepingDiff('Bookkeeping will sync your sheet after this scene.', diff, {
-            oocOnlyBeat: true,
-            playerTurns:
-                'It is not yet in my inventory. My sheet still shows 10Gp and 10Sp as it did before.'
-        });
-        expect(warnings.some((w) => w.code === 'ooc_sheet_loot_missing')).toBe(true);
-    });
-
-    it('warns when narrative claims loot acquired but diff has no inventory or currency deltas', () => {
-        const diff: BookkeepingDiff = { deltas: [], events: [] };
-        const narrative =
-            'You notice that the journal, gold, and jewels are now part of your inventory.';
-        const warnings = validateBookkeepingDiff(narrative, diff);
-        expect(warnings.some((w) => w.code === 'loot_narrative_no_delta')).toBe(true);
-    });
-
-    it('does not warn loot narrative when inventoryAdd is present', () => {
-        const diff: BookkeepingDiff = {
-            deltas: [
-                {
-                    sheetId: '0',
-                    inventoryAdd: [{ id: 'journal', name: 'Journal' }]
-                }
-            ],
-            events: []
-        };
-        const narrative = 'The journal is now in your inventory.';
-        const warnings = validateBookkeepingDiff(narrative, diff);
-        expect(warnings.some((w) => w.code === 'loot_narrative_no_delta')).toBe(false);
-    });
-
     it('warns when medium difficulty PC damage roll lacks hp delta', () => {
         const diff: BookkeepingDiff = { deltas: [], events: [] };
         const beatPlan: PlayerBeatPlan = {
