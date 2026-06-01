@@ -1,5 +1,14 @@
 # Depths & Dragons — agent coding hints
 
+## Module boundaries (`src/lib/game`)
+
+Pure rules and types live under `src/lib/game/` (split by domain: `character/types`, `map/types`, `turn/`, …). Dependency direction:
+
+- **App** (`src/routes`, `src/lib/components`, `src/lib/server`) and **session worker** (`worker/`) may import from `src/lib/game` (or future `@dnd/game-core`).
+- **`src/lib/game` must not** import `$lib/…` (except paths inside `game/`), `$app`, `$env`, Svelte, `multiplayer-framework`, or `shared-ui`. ESLint enforces this (`eslint.config.js` at repo root).
+
+See [docs/MODULARIZATION-PLAN.md](./docs/MODULARIZATION-PLAN.md) for the phased extraction plan.
+
 ## LLM-only game state updates
 
 **Do not infer or repair game state from DM prose, player chat, or event text using regular expressions, keyword lists, or other string heuristics.**
