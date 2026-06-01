@@ -34,10 +34,19 @@ export function classAbilityPriority(charClass: string): AbilityKey[] {
 }
 
 export function assignAbilities(scores: number[], priority: AbilityKey[]): Abilities {
+    if (scores.length !== priority.length) {
+        throw new Error(
+            `assignAbilities: expected ${priority.length} scores, got ${scores.length}`
+        );
+    }
     const sorted = [...scores].sort((a, b) => b - a);
     const abilities = {} as Abilities;
     for (let i = 0; i < priority.length; i++) {
-        abilities[priority[i]!] = sorted[i] ?? 10;
+        const score = sorted[i];
+        if (score === undefined) {
+            throw new Error(`assignAbilities: missing score at index ${i}`);
+        }
+        abilities[priority[i]!] = score;
     }
     return abilities;
 }
