@@ -1,7 +1,9 @@
-import type { ChatMessage, CharacterSheet, PartyLayout } from '../types';
-import type { PartyLayoutIntent } from '../turn/playerBeatPlan';
+import type { ChatMessage, CharacterSheet, GameRecord, PartyLayout } from '../types';
+import type { PartyLayoutIntent, PlayerBeatPlan } from '../turn/playerBeatPlan';
+import { movementTargetRoomId } from '../turn/beatPlanValidation';
 import { escapeRegExp } from '../util/escapeRegExp';
-import { MAIN_PARTY_GROUP_ID } from './partyLayout';
+import { ensureGameParty } from './partyMigration';
+import { getGroupForSlot, MAIN_PARTY_GROUP_ID } from './partyLayout';
 
 export interface NameSlot {
     slot: number;
@@ -253,6 +255,85 @@ export function splitPlanHasDistinctGroupTasks(
     if (cores.length < 2) return false;
     if (allGroupsShareCombatTarget(cores)) return false;
     return !allSplitActionCoresEquivalent(cores);
+}
+
+const DOOR_SKILL_ACTION_PATTERN =
+    /\b(pick(\s+the)?\s+lock|unlock|thieves['']?\s*tools|force\s+(open|the)|break\s+(down\s+)?(the\s+)?door|open\s+the\s+\w*\s*door)\b/i;
+
+const PARTY_REGROUP_REQUEST_PATTERN =
+    /\b(rejoin|regroup|reunite|rendezvous|catch\s+up\s+with|meet\s+up\s+with)\b/i;
+
+const PASSIVE_WAIT_ACTION_PATTERN =
+    /\b(wait|watch|stand\s+by|hold\s+(back|position)|stay\s+(here|behind|put)|guard|remain)\b/i;
+
+/** Single player action to pick a lock, unlock, or open a door — party stays together. */
+export function userBatchIsDoorSkillAction(userBatch: ChatMessage[]): boolean {
+    const actions = userBatch.filter((m) => m.kind === 'action' && !m.internal);
+    if (actions.length !== 1) return false;
+    if (/\bwhile\b/i.test(actions[0]!.text)) return false;
+    return DOOR_SKILL_ACTION_PATTERN.test(actions[0]!.text);
+}
+
+/** Player text asks to reunite with the party (e.g. "rejoin Bar"). */
+export function userBatchRequestsPartyRegroup(userBatch: ChatMessage[]): boolean {
+    return userBatch
+        .filter((m) => m.kind === 'action' && !m.internal)
+        .some((m) => PARTY_REGROUP_REQUEST_PATTERN.test(m.text));
+}
+
+/** When the party is split, set regroup from player text or movement into another group's room. */
+export function enrichBeatPlanPartyRegroup(
+    game: GameRecord,
+    plan: PlayerBeatPlan,
+    userBatch?: ChatMessage[],
+    anchorSlot?: number
+): PlayerBeatPlan {
+    ensureGameParty(game);
+    const party = game.dnd.party;
+    if (!party || party.groups.length <= 1) return plan;
+    if (plan.partyLayout?.regroup) return plan;
+    if (plan.partyLayout?.split) return plan;
+
+    let shouldRegroup = false;
+    if (userBatch?.length && userBatchRequestsPartyRegroup(userBatch)) {
+        shouldRegroup = true;
+    } else {
+        const targetRoom = movementTargetRoomId(plan);
+        const map = game.dnd.explorationMap;
+        const slot = anchorSlot ?? party.groups[0]!.memberSlots[0];
+        if (targetRoom && map && slot != null) {
+            const anchorGroup = getGroupForSlot(party, slot);
+            for (const group of party.groups) {
+                if (anchorGroup && group.id === anchorGroup.id) continue;
+                const otherRoom = map.positions[String(group.memberSlots[0]!)]?.trim();
+                if (otherRoom && otherRoom === targetRoom) {
+                    shouldRegroup = true;
+                    break;
+                }
+            }
+        }
+    }
+
+    if (!shouldRegroup) return plan;
+    return {
+        ...plan,
+        partyLayout: { regroup: true }
+    };
+}
+
+export function splitPlanIsSoloDoorTaskWithOthersWaiting(
+    split: NonNullable<PartyLayoutIntent['split']>,
+    sheets: Record<string, CharacterSheet>
+): boolean {
+    const cores = splitPlanGroupActionCores(split, sheets);
+    if (cores.length < 2) return false;
+    const hasDoorTask = cores.some(
+        (c) =>
+            DOOR_SKILL_ACTION_PATTERN.test(c) ||
+            /\b(lock|door|thieves|unlock)\b/.test(c)
+    );
+    const hasPassive = cores.some((c) => PASSIVE_WAIT_ACTION_PATTERN.test(c));
+    return hasDoorTask && hasPassive;
 }
 
 export function partitionDiffersFromGroup(

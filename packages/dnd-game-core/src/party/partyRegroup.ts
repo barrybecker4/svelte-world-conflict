@@ -45,3 +45,21 @@ export function applyPartyRegroup(
     shareExplorationOnPartyRegroup(game);
     return true;
 }
+
+/** Merge split groups when every occupied PC shares one map room (fixes map vs party desync). */
+export function regroupIfAllPartySlotsCoLocated(game: GameRecord, now: number): boolean {
+    ensureGameParty(game);
+    if (!game.dnd.party || game.dnd.party.groups.length <= 1) return false;
+
+    const map = game.dnd.explorationMap;
+    if (!map) return false;
+
+    const slots = occupiedSlots(game);
+    if (slots.length < 2) return false;
+
+    const rooms = slots.map((s) => map.positions[String(s)]?.trim()).filter((r): r is string => Boolean(r));
+    if (rooms.length !== slots.length) return false;
+    if (new Set(rooms).size !== 1) return false;
+
+    return applyPartyRegroup(game, now, 'The party regroups.');
+}

@@ -39,7 +39,7 @@ function formatBlockedExitHints(game: GameRecord, anchorSlot: number): string {
         .join('\n');
 }
 
-function movementTargetRoomId(beatPlan: PlayerBeatPlan): string | undefined {
+export function movementTargetRoomId(beatPlan: PlayerBeatPlan): string | undefined {
     const movement = beatPlan.movement;
     if (isMovementNone(movement)) return undefined;
     if ('levelTransition' in movement && movement.levelTransition?.toRoomId) {

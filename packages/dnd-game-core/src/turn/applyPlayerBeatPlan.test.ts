@@ -357,6 +357,56 @@ describe('validateAndResolveMovement', () => {
         expect(game.dnd.party!.groups).toHaveLength(2);
     });
 
+    it('does not split when one PC picks a lock', () => {
+        const game = ravineGame();
+        game.dnd.sheets['1'] = {
+            ...game.dnd.sheets['0']!,
+            id: 'sheet-1',
+            ownerSlot: 1,
+            name: 'Bar'
+        };
+        game.dnd.party = createUnifiedPartyLayout([0, 1]);
+        const batch = [actionMessage('Pick the lock on the east door and open it')];
+        const result = applyPartyLayoutFromPlan(
+            game,
+            {
+                movement: { status: 'none' },
+                rolls: [{ id: 'lock', label: 'Pick lock', kind: 'check', sheetId: '0', dc: 10 }],
+                partyLayout: {
+                    split: {
+                        groups: [
+                            { sheetIds: ['0'], actionText: 'Fifi picks the lock' },
+                            { sheetIds: ['1'], actionText: 'Bar waits in the chamber' }
+                        ]
+                    }
+                }
+            },
+            batch
+        );
+        expect(result.changed).toBe(false);
+        expect(game.dnd.party!.groups).toHaveLength(1);
+    });
+
+    it('regroups from player text when beat plan omits regroup flag', () => {
+        const game = ravineGame();
+        game.dnd.sheets['0']!.name = 'Fifi';
+        game.dnd.sheets['1'] = {
+            ...game.dnd.sheets['0']!,
+            id: 'sheet-1',
+            ownerSlot: 1,
+            name: 'Bar'
+        };
+        game.dnd.party = layoutFromPartition([0, 1], [[0], [1]]);
+        const batch = [actionMessage('Go east and rejoin Bar')];
+        const result = applyPartyLayoutFromPlan(
+            game,
+            { movement: { status: 'none' }, rolls: [] },
+            batch
+        );
+        expect(result.regrouped).toBe(true);
+        expect(game.dnd.party!.groups).toHaveLength(1);
+    });
+
     it('regroups when beat plan sets regroup on a split party', () => {
         const game = ravineGame();
         game.dnd.sheets['1'] = {

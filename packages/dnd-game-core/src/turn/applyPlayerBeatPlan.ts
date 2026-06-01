@@ -14,8 +14,12 @@ import {
     splitPlanHasDistinctGroupTasks,
     splitPlanHasLocationDivergence,
     splitPlanIsOnePcPerGroup,
-    userBatchIsSinglePartyCombatAction
+    splitPlanIsSoloDoorTaskWithOthersWaiting,
+    userBatchIsDoorSkillAction,
+    userBatchIsSinglePartyCombatAction,
+    userBatchRequestsPartyRegroup
 } from '../party/partyLayoutFromText';
+import { isMovementNone } from './playerBeatPlan';
 import { applyPartyRegroup, occupiedSlots } from '../party/partyRegroup';
 import { movementIntentFromBatch, mergeClientMovementIntoBeatPlan } from './clientMovementIntent';
 import type { PlayerBeatPlan, PartyLayoutIntent } from './playerBeatPlan';
@@ -183,7 +187,8 @@ export function applyPartyLayoutFromPlan(
     ensureGameParty(game);
     const layout = plan.partyLayout;
 
-    const regroupRequested = layout?.regroup === true;
+    const regroupRequested =
+        layout?.regroup === true || userBatchRequestsPartyRegroup(userBatch);
     if (regroupRequested && game.dnd.party && game.dnd.party.groups.length > 1) {
         const now = Date.now();
         if (applyPartyRegroup(game, now, 'The party regroups at the rendezvous.')) {
@@ -200,6 +205,18 @@ export function applyPartyLayoutFromPlan(
 
     const split = layout.split;
     if (!split || split.groups.length < 2) return emptyPartyResult();
+
+    if (userBatchIsDoorSkillAction(userBatch)) {
+        return emptyPartyResult();
+    }
+
+    const beatPlanDoorSkill =
+        isMovementNone(plan.movement) &&
+        ((plan.doorStates?.length ?? 0) > 0 ||
+            plan.rolls.some((r) => r.kind === 'check'));
+    if (beatPlanDoorSkill && splitPlanIsSoloDoorTaskWithOthersWaiting(split, game.dnd.sheets)) {
+        return emptyPartyResult();
+    }
 
     const authorSlot = userBatch.find((m) => typeof m.authorSlot === 'number')?.authorSlot as
         | number

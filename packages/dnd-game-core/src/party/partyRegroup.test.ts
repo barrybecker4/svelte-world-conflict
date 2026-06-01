@@ -2,7 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 import type { GameRecord } from '../types';
 import { createStarterSheet } from '../lifecycle/phases';
 import { createUnifiedPartyLayout, splitGroup } from './partyLayout';
-import { applyPartyRegroup, occupiedSlots, shareExplorationOnPartyRegroup } from './partyRegroup';
+import {
+    applyPartyRegroup,
+    occupiedSlots,
+    regroupIfAllPartySlotsCoLocated,
+    shareExplorationOnPartyRegroup
+} from './partyRegroup';
 import { createExplorationMap } from '../map/explorationMap';
 
 function splitPartyGame(): GameRecord {
@@ -85,5 +90,22 @@ describe('applyPartyRegroup', () => {
         expect(system?.text).toBe('The party reunites.');
         expect(game.dnd.explorationMap.exploredBySlot['1']).toContain('secret-a');
         vi.unstubAllGlobals();
+    });
+});
+
+describe('regroupIfAllPartySlotsCoLocated', () => {
+    it('merges split groups when all PCs share one room', () => {
+        const game = splitPartyGame();
+        game.dnd.explorationMap = createExplorationMap([0, 1], {
+            id: 'entry',
+            label: 'Entry',
+            x: 0,
+            y: 0
+        })!;
+        game.dnd.explorationMap.positions['0'] = 'entry';
+        game.dnd.explorationMap.positions['1'] = 'entry';
+
+        expect(regroupIfAllPartySlotsCoLocated(game, 9000)).toBe(true);
+        expect(game.dnd.party!.groups).toHaveLength(1);
     });
 });

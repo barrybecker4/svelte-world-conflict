@@ -6,7 +6,11 @@ import { normalizeCharacterSheet } from './sheetDefaults';
 import { resolveSheetKey } from './sheetKeys';
 import { shouldApplyPartyRegroupFromBookkeeping } from '../bookkeeping/partyRegroupBookkeeping';
 import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
-import { applyPartyRegroup, shareExplorationOnPartyRegroup } from '../party/partyRegroup';
+import {
+    applyPartyRegroup,
+    regroupIfAllPartySlotsCoLocated,
+    shareExplorationOnPartyRegroup
+} from '../party/partyRegroup';
 import { mergeVisualEntities } from '../visual/visualRegistry';
 import {
     applyMapUpdate,
@@ -201,6 +205,11 @@ export function applyBookkeepingDiff(
 
     if (shouldApplyPartyRegroupFromBookkeeping(diff, options?.beatPlan, game)) {
         applyPartyRegroup(game, now, 'The party regroups.');
+    } else if (
+        options?.movementAlreadyApplied ||
+        (diff.mapUpdate?.move?.length ?? 0) > 0
+    ) {
+        regroupIfAllPartySlotsCoLocated(game, now);
     }
 
     if (diff.objectiveUpdate) {
