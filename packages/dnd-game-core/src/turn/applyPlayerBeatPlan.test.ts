@@ -387,7 +387,7 @@ describe('validateAndResolveMovement', () => {
         expect(game.dnd.party!.groups).toHaveLength(1);
     });
 
-    it('regroups from player text when beat plan omits regroup flag', () => {
+    it('does not regroup from player text without beat plan regroup flag', () => {
         const game = ravineGame();
         game.dnd.sheets['0']!.name = 'Fifi';
         game.dnd.sheets['1'] = {
@@ -403,8 +403,8 @@ describe('validateAndResolveMovement', () => {
             { movement: { status: 'none' }, rolls: [] },
             batch
         );
-        expect(result.regrouped).toBe(true);
-        expect(game.dnd.party!.groups).toHaveLength(1);
+        expect(result.regrouped).toBe(false);
+        expect(game.dnd.party!.groups).toHaveLength(2);
     });
 
     it('regroups when beat plan sets regroup on a split party', () => {

@@ -1,4 +1,5 @@
 import { bumpLastUpdateAt } from '@dnd/game-core/gameVersion';
+import { ensureGameParty } from '@dnd/game-core/party/partyMigration';
 import { scenarioUsesBlueprintLevels } from '@dnd/game-core/level/levelState';
 import {
     emptyBeatPlan,
@@ -43,6 +44,10 @@ export async function runBeatPlanPhase(ctx: DmTurnCtx): Promise<BeatPlanPhaseRes
     let beatPlan = emptyBeatPlan();
     const beatStarted = Date.now();
     const anchorSlot = presentSlots[0];
+    ensureGameParty(game);
+    const partySplit = (game.dnd.party?.groups.length ?? 1) > 1;
+    const skipBeatPlanLlm =
+        host.env.DND_SKIP_BEAT_PLAN === 'true' || (oocOnlyBeat && !partySplit);
 
     function broadcastBeatPlanWarnings(warnings: BeatPlanValidationWarning[]): void {
         for (const w of warnings) {
@@ -56,7 +61,7 @@ export async function runBeatPlanPhase(ctx: DmTurnCtx): Promise<BeatPlanPhaseRes
         }
     }
 
-    if (!oocOnlyBeat && host.env.DND_SKIP_BEAT_PLAN !== 'true') {
+    if (!skipBeatPlanLlm) {
         const difficulty = resolveDifficulty(game.dnd);
         const beatPlanSystem = buildPlayerBeatPlanSystem({ blueprintMode, oocOnlyBeat, difficulty });
         const beatPlanUser = buildPlayerBeatPlanUser(game, userBatch, presentSlots, threadId);
@@ -140,7 +145,9 @@ export async function runBeatPlanPhase(ctx: DmTurnCtx): Promise<BeatPlanPhaseRes
     dndLog(gameId, 'beat_plan_done', {
         ms: Date.now() - beatStarted,
         rolls: beatPlan.rolls.length,
-        skipped: oocOnlyBeat || host.env.DND_SKIP_BEAT_PLAN === 'true',
+        skipped: skipBeatPlanLlm,
+        oocOnlyBeat,
+        partySplit,
         threadId
     });
 

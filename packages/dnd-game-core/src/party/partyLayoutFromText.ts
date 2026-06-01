@@ -260,9 +260,6 @@ export function splitPlanHasDistinctGroupTasks(
 const DOOR_SKILL_ACTION_PATTERN =
     /\b(pick(\s+the)?\s+lock|unlock|thieves['']?\s*tools|force\s+(open|the)|break\s+(down\s+)?(the\s+)?door|open\s+the\s+\w*\s*door)\b/i;
 
-const PARTY_REGROUP_REQUEST_PATTERN =
-    /\b(rejoin|regroup|reunite|rendezvous|catch\s+up\s+with|meet\s+up\s+with)\b/i;
-
 const PASSIVE_WAIT_ACTION_PATTERN =
     /\b(wait|watch|stand\s+by|hold\s+(back|position)|stay\s+(here|behind|put)|guard|remain)\b/i;
 
@@ -274,18 +271,11 @@ export function userBatchIsDoorSkillAction(userBatch: ChatMessage[]): boolean {
     return DOOR_SKILL_ACTION_PATTERN.test(actions[0]!.text);
 }
 
-/** Player text asks to reunite with the party (e.g. "rejoin Bar"). */
-export function userBatchRequestsPartyRegroup(userBatch: ChatMessage[]): boolean {
-    return userBatch
-        .filter((m) => m.kind === 'action' && !m.internal)
-        .some((m) => PARTY_REGROUP_REQUEST_PATTERN.test(m.text));
-}
-
-/** When the party is split, set regroup from player text or movement into another group's room. */
+/** When the party is split, set regroup when beat-plan movement targets another group's room. */
 export function enrichBeatPlanPartyRegroup(
     game: GameRecord,
     plan: PlayerBeatPlan,
-    userBatch?: ChatMessage[],
+    _userBatch?: ChatMessage[],
     anchorSlot?: number
 ): PlayerBeatPlan {
     ensureGameParty(game);
@@ -294,31 +284,24 @@ export function enrichBeatPlanPartyRegroup(
     if (plan.partyLayout?.regroup) return plan;
     if (plan.partyLayout?.split) return plan;
 
-    let shouldRegroup = false;
-    if (userBatch?.length && userBatchRequestsPartyRegroup(userBatch)) {
-        shouldRegroup = true;
-    } else {
-        const targetRoom = movementTargetRoomId(plan);
-        const map = game.dnd.explorationMap;
-        const slot = anchorSlot ?? party.groups[0]!.memberSlots[0];
-        if (targetRoom && map && slot != null) {
-            const anchorGroup = getGroupForSlot(party, slot);
-            for (const group of party.groups) {
-                if (anchorGroup && group.id === anchorGroup.id) continue;
-                const otherRoom = map.positions[String(group.memberSlots[0]!)]?.trim();
-                if (otherRoom && otherRoom === targetRoom) {
-                    shouldRegroup = true;
-                    break;
-                }
-            }
+    const targetRoom = movementTargetRoomId(plan);
+    const map = game.dnd.explorationMap;
+    const slot = anchorSlot ?? party.groups[0]!.memberSlots[0];
+    if (!targetRoom || !map || slot == null) return plan;
+
+    const anchorGroup = getGroupForSlot(party, slot);
+    for (const group of party.groups) {
+        if (anchorGroup && group.id === anchorGroup.id) continue;
+        const otherRoom = map.positions[String(group.memberSlots[0]!)]?.trim();
+        if (otherRoom && otherRoom === targetRoom) {
+            return {
+                ...plan,
+                partyLayout: { regroup: true }
+            };
         }
     }
 
-    if (!shouldRegroup) return plan;
-    return {
-        ...plan,
-        partyLayout: { regroup: true }
-    };
+    return plan;
 }
 
 export function splitPlanIsSoloDoorTaskWithOthersWaiting(

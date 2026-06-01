@@ -36,7 +36,7 @@ export function buildPlayerBeatPlanSystem(ctx?: PlayerBeatPlanPromptContext): st
         : `- FREEFORM MAP: movement uses steps along known connections; destinationRoomId must exist on CURRENT EXPLORATION MAP.`;
 
     const oocRules = ctx?.oocOnlyBeat
-        ? `- OOC-ONLY BEAT: movement must be { "status": "none" }, rolls must be [], omit partyLayout and spellCasts unless the ask is purely meta.`
+        ? `- OOC-ONLY BEAT: movement must be { "status": "none" }, rolls must be [], omit spellCasts and partyLayout.split. When the party is split and player text asks to regroup, rejoin, reunite, or meet up with another group, set partyLayout: { "regroup": true }. Otherwise omit partyLayout.`
         : '';
     const difficultyRules = formatDifficultyBeatPlanBlock(ctx?.difficulty ?? 'easy');
 

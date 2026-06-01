@@ -1,0 +1,43 @@
+---
+description: DnD bug fixes must use LLM structured JSON, not regex on player chat
+globs: packages/depths-and-dragons/**/*,packages/dnd-game-core/**/*
+alwaysApply: false
+---
+
+# DnD — LLM-only bug fixes
+
+Read `packages/depths-and-dragons/AGENTS.md` before fixing bugs that touch party layout, map, HP, inventory, objectives, or other saved game state.
+
+## Do not reach for regex first
+
+When player action "didn't update state" but narrative did, the bug is almost always in the **structured turn pipeline**, not missing keyword detection.
+
+**Forbidden first move:** add `*_PATTERN`, `.test(playerText)`, keyword lists, or string scraping on `ChatMessage.text` / DM narrative to infer intent.
+
+**Required first move:** trace which LLM call owns the state change and why it did not run or did not emit JSON.
+
+Turn pipeline: **PlayerBeatPlan → Narrative → Bookkeeping → Sheet sync**. Server applies Zod-validated JSON only.
+
+## Bug-fix checklist
+
+1. **Which field should have changed?** (e.g. `partyLayout.regroup`, `partyRegroup`, `mapUpdate.move`)
+2. **Which LLM emits it?** Beat plan vs bookkeeping vs sheet-sync — see `docs/STRUCTURED-TURNS-PLAN.md`
+3. **Was that LLM skipped?** (e.g. OOC-only beats skip beat plan unless party is split)
+4. **Was JSON stripped by policy?** (e.g. `partyRegroup` without beat-plan `partyLayout.regroup`)
+5. **Fix the gap:** prompt, schema hint, validation warning, or pipeline condition — not TypeScript text parsing
+
+## Allowed in TypeScript
+
+- Apply validated JSON from LLM output
+- Deterministic mechanics on structured data (pathfinding, dice, map positions, Zod fields)
+- Policy guards that **strip** unauthorized LLM fields (fail closed)
+- Display-only cleanup of leaked prose (does not mutate game state)
+
+## Regroup example (wrong vs right)
+
+```
+Wrong: userBatch.some(m => /regroup/i.test(m.text)) → merge groups
+Right: beat-plan LLM emits partyLayout.regroup → applyPartyLayoutFromPlan merges groups
+```
+
+If OOC beats skip beat plan, fix the **skip condition** or **OOC beat-plan prompt** — do not regex-match "regroup" in chat.
