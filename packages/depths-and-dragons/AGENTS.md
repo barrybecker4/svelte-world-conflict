@@ -13,7 +13,7 @@ See [docs/MODULARIZATION-PLAN.md](./docs/MODULARIZATION-PLAN.md) for the phased 
 
 **Do not infer or repair game state from DM prose, player chat, or event text using regular expressions, keyword lists, or other string heuristics.**
 
-Structured turns use three LLM calls per beat (PlayerBeatPlan → Narrative → Bookkeeping). Bookkeeping returns Zod-validated `BookkeepingDiff` JSON; the server applies it deterministically.
+Structured turns use four LLM calls per beat (PlayerBeatPlan → Narrative → Bookkeeping → Sheet sync). Bookkeeping returns Zod-validated `BookkeepingDiff` JSON for world state (map, events, objectives); a dedicated sheet-sync call interprets player turns and narrative into `deltas` (inventory, currency, HP, etc.). The server applies both deterministically.
 
 | OK in TypeScript | Not OK in TypeScript |
 |------------------|----------------------|
@@ -28,5 +28,5 @@ See [docs/STRUCTURED-TURNS-PLAN.md](./docs/STRUCTURED-TURNS-PLAN.md) for the tur
 ## Examples
 
 - **XP after combat:** player beat plan may list `defeatedEntities`; the server merges those (and infers defeat from structured PC hit/damage rolls when one monster remains in the room) into bookkeeping `entityStates` before XP is awarded. Bookkeeping should still emit `mapUpdate.entityStates` with `state: "defeated"`. `computeAutoXpAwards` reacts to transitions and backfills defeated monsters missing an award key.
-- **OOC sheet corrections:** bookkeeping emits explicit `deltas` / `entityStates` / `objectiveUpdate`; server does not scrape OOC player text or DM narrative with regexes or keyword lists.
+- **OOC sheet corrections:** the sheet-sync LLM reads player turns and narrative and emits explicit `deltas`; bookkeeping handles map/objectives. Server does not scrape player or DM text with regexes or keyword lists.
 - **Display-only stripping** (e.g. removing leaked “Combat Status” blocks from chat) is fine; that does not mutate saved game state.

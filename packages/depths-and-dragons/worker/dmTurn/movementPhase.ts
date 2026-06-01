@@ -21,9 +21,12 @@ import { resolveRollsFromPlan } from '@dnd/game-core/turn/applyPlayerBeatPlan';
 import { prepareBlueprintLevelTransitions } from '../blueprintLevelLifecycle';
 import { saveGameWithRetry } from '../gameStateClient';
 import { dndLog, dndWarn } from '../dndLog';
-import type { DmTurnState } from './types';
+import type { BeatPlanReady, DmTurnCtx, MovementPhaseResult } from './types';
 
-export async function runMovementPhase(state: DmTurnState): Promise<void> {
+export async function runMovementPhase(
+    ctx: DmTurnCtx,
+    beat: BeatPlanReady
+): Promise<MovementPhaseResult> {
     const {
         gameId,
         host,
@@ -33,11 +36,13 @@ export async function runMovementPhase(state: DmTurnState): Promise<void> {
         oocOnlyBeat,
         historyThreadIds,
         scenario,
-        provider
-    } = state;
-    const threadId = state.threadId;
+        provider,
+        ragService,
+        hpAtTurnStart
+    } = ctx;
+    const threadId = ctx.threadId;
     const anchorSlot = presentSlots[0];
-    let beatPlan = state.beatPlan;
+    let beatPlan = beat.beatPlan;
 
     const resolvedRolls = oocOnlyBeat
         ? []
@@ -48,14 +53,12 @@ export async function runMovementPhase(state: DmTurnState): Promise<void> {
     if (resolvedRolls.length > 0) {
         dndLog(gameId, 'rolls_resolved', { count: resolvedRolls.length, threadId });
     }
-    state.resolvedRolls = resolvedRolls;
-
     if (!oocOnlyBeat) {
         const damageApplied = applyPcDamageFromResolvedRolls(
             game,
             beatPlan,
             resolvedRolls,
-            state.hpAtTurnStart
+            hpAtTurnStart
         );
         if (damageApplied.length > 0) {
             dndLog(gameId, 'pc_damage_applied_early', { sheetIds: damageApplied, threadId });
@@ -91,7 +94,6 @@ export async function runMovementPhase(state: DmTurnState): Promise<void> {
                 connections: mergeResult.injected.map((d) => `${d.from}|${d.to}`)
             });
             beatPlan = mergeResult.plan;
-            state.beatPlan = beatPlan;
         }
 
         const defer = shouldDeferDoorApplyToMovementPhase(game, beatPlan, anchorSlot);
@@ -135,9 +137,7 @@ export async function runMovementPhase(state: DmTurnState): Promise<void> {
     const movementResolution = oocOnlyBeat
         ? ({ resolution: { status: 'none' as const }, source: 'beatPlan' as const })
         : validateAndResolveMovement(game, beatPlan, presentSlots, userBatch);
-    state.movementResolution = movementResolution;
     const validatedMovement = movementResolution.resolution;
-    state.validatedMovement = validatedMovement;
 
     if (movementResolution.source === 'clientMovementIntent') {
         dndLog(gameId, 'movement_client_intent', {
@@ -256,11 +256,10 @@ export async function runMovementPhase(state: DmTurnState): Promise<void> {
         });
     }
 
-    state.movementAlreadyApplied = movementAlreadyApplied;
     const lorePackId = scenario?.lorePackId ?? '';
     const [rules, lore] = await Promise.all([
-        state.ragService.queryRules(queryText),
-        state.ragService.queryLore(queryText, { lorePackId })
+        ragService.queryRules(queryText),
+        ragService.queryLore(queryText, { lorePackId })
     ]);
     dndLog(gameId, 'rag_query_done', {
         ms: Date.now() - ragStarted,
@@ -268,6 +267,13 @@ export async function runMovementPhase(state: DmTurnState): Promise<void> {
         loreSnippets: lore.length,
         threadId
     });
-    state.rules = rules;
-    state.lore = lore;
+    return {
+        beatPlan,
+        movementResolution,
+        validatedMovement,
+        movementAlreadyApplied,
+        resolvedRolls,
+        rules,
+        lore
+    };
 }

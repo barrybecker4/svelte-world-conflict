@@ -14,9 +14,13 @@ import {
 import { consumeNarrativeStream } from '../consumeNarrativeStream';
 import { finalizeDmNarrative } from '../finalizeDmNarrative';
 import { dndLog, dndWarn } from '../dndLog';
-import type { DmTurnState } from './types';
+import type { BeatPlanReady, DmTurnCtx, MovementPhaseResult, NarrativePhaseResult } from './types';
 
-export async function runNarrativePhase(state: DmTurnState): Promise<void> {
+export async function runNarrativePhase(
+    ctx: DmTurnCtx,
+    _beat: BeatPlanReady,
+    movement: MovementPhaseResult
+): Promise<NarrativePhaseResult> {
     const {
         gameId,
         host,
@@ -26,15 +30,17 @@ export async function runNarrativePhase(state: DmTurnState): Promise<void> {
         provider,
         presentSlots,
         oocOnlyBeat,
+        historyThreadIds,
+        turnStarted
+    } = ctx;
+    const {
         rules,
         lore,
         resolvedRolls,
         validatedMovement,
         movementResolution,
-        historyThreadIds,
-        turnStarted,
         beatPlan
-    } = state;
+    } = movement;
 
     const system = buildDmSystemPrompt(game, rules, {
         threadId,
@@ -135,6 +141,5 @@ export async function runNarrativePhase(state: DmTurnState): Promise<void> {
         threadId
     });
 
-    state.narrative = narrative;
-    state.imagePrompt = prompt;
+    return { narrative, imagePrompt: prompt };
 }

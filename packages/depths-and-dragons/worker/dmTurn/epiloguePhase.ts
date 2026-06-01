@@ -16,19 +16,14 @@ import { batchNarrativeTokens } from '../parseImageTag';
 import { consumeNarrativeStream } from '../consumeNarrativeStream';
 import { finalizeDmNarrative } from '../finalizeDmNarrative';
 import { dndLog } from '../dndLog';
-import type { DmTurnState } from './types';
+import type { DmTurnCtx, NarrativePhaseResult } from './types';
 
-export async function runEpiloguePhase(state: DmTurnState): Promise<void> {
-    const {
-        gameId,
-        host,
-        game,
-        threadId,
-        provider,
-        narrative,
-        presentSlots,
-        historyThreadIds
-    } = state;
+export async function runEpiloguePhase(
+    ctx: DmTurnCtx,
+    narrativeResult: NarrativePhaseResult
+): Promise<void> {
+    const { gameId, host, game, threadId, provider, presentSlots, historyThreadIds } = ctx;
+    const { narrative } = narrativeResult;
 
     const epilogueOutcome = needsEpilogueBeat(game);
     if (!epilogueOutcome) return;

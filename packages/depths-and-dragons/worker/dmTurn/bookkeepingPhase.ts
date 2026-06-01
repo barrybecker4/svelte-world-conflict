@@ -1,4 +1,6 @@
 import { parseBookkeepingDiff } from '@dnd/game-core/bookkeeping/bookkeeping';
+import { applySheetSyncToBookkeepingDiff } from '@dnd/game-core/bookkeeping/sheetSync';
+import { extractSheetSync } from '../sheetSync/extractSheetSync';
 import { enforceBookkeepingPolicy } from '@dnd/game-core/bookkeeping/bookkeepingPolicy';
 import { isBlueprintMode } from '@dnd/game-core/level/levelState';
 import {
@@ -31,9 +33,19 @@ import { prepareBlueprintLevelTransitions } from '../blueprintLevelLifecycle';
 import { compressThreadLog } from '../compressThreadLog';
 import { dndLog, dndWarn, dndError } from '../dndLog';
 import { mergeCombatDefeatsIntoBookkeepingDiff } from '@dnd/game-core/sheet/combatDefeatSync';
-import type { DmTurnState } from './types';
+import type {
+    BeatPlanReady,
+    DmTurnCtx,
+    MovementPhaseResult,
+    NarrativePhaseResult
+} from './types';
 
-export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
+export async function runBookkeepingPhase(
+    ctx: DmTurnCtx,
+    beat: BeatPlanReady,
+    movement: MovementPhaseResult,
+    narrativeResult: NarrativePhaseResult
+): Promise<void> {
     const {
         gameId,
         host,
@@ -41,17 +53,19 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
         userBatch,
         threadId,
         provider,
-        narrative,
-        beatPlan,
-        partyResult,
-        validatedMovement,
-        movementAlreadyApplied,
         oocOnlyBeat,
         scenario,
+        presentSlots
+    } = ctx;
+    const { narrative } = narrativeResult;
+    const {
+        beatPlan,
+        validatedMovement,
+        movementAlreadyApplied,
         resolvedRolls,
-        presentSlots,
         movementResolution
-    } = state;
+    } = movement;
+    const { partyResult } = beat;
 
     const playerTurnsForObjectives = formatPlayerTurnsForBookkeeping(userBatch, game.dnd.sheets);
     dndLog(gameId, 'bookkeeping_start', { threadId });
@@ -93,7 +107,7 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
             difficulty,
             resolvedRolls,
             oocOnlyBeat,
-            playerTurns: playerTurnsForObjectives
+            skipSheetDeltaChecks: true
         });
         const doorWarnings = validationWarnings.filter((w) =>
             w.code.startsWith('door_state')
@@ -101,13 +115,7 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
         const defeatWarnings = validationWarnings.filter((w) =>
             w.code.startsWith('defeated_entities')
         );
-        const hpWarnings = validationWarnings.filter(
-            (w) => w.code === 'pc_damage_roll_no_hp_delta' || w.code === 'ooc_sheet_hp_missing'
-        );
-        const lootWarnings = validationWarnings.filter(
-            (w) => w.code === 'loot_narrative_no_delta' || w.code === 'ooc_sheet_loot_missing'
-        );
-        const correctionWarnings = [...doorWarnings, ...defeatWarnings, ...hpWarnings, ...lootWarnings];
+        const correctionWarnings = [...doorWarnings, ...defeatWarnings];
         if (correctionWarnings.length > 0) {
             dndWarn(gameId, 'bookkeeping_validation', {
                 codes: correctionWarnings.map((w) => w.code),
@@ -133,9 +141,20 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
                 difficulty,
                 resolvedRolls,
                 oocOnlyBeat,
-                playerTurns: playerTurnsForObjectives
+                skipSheetDeltaChecks: true
             });
         }
+
+        const sheetSync = await extractSheetSync(
+            gameId,
+            provider,
+            narrative,
+            userBatch,
+            game,
+            presentSlots,
+            { oocOnlyBeat, beatPlan, threadId }
+        );
+        diff = applySheetSyncToBookkeepingDiff(diff, sheetSync);
 
         const playerTurns = playerTurnsForObjectives;
         const { diff: policyDiff, stats: policyStats } = enforceBookkeepingPolicy(
@@ -200,7 +219,7 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
             game,
             beatPlan,
             resolvedRolls,
-            { difficulty, hpAtTurnStart: state.hpAtTurnStart }
+            { difficulty, hpAtTurnStart: ctx.hpAtTurnStart }
         );
         appliedDiff = pcDamageMerge.diff;
         if (pcDamageMerge.appliedSheetIds.length > 0) {
@@ -221,8 +240,7 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
             partyGroupCount: game.dnd.party?.groups.length ?? 1,
             difficulty,
             resolvedRolls,
-            oocOnlyBeat,
-            playerTurns: playerTurnsForObjectives
+            oocOnlyBeat
         };
         const warningsAfterPolicy = validateBookkeepingDiff(narrative, policyDiff, validationCtx);
         const warningsAfterMerge = validateBookkeepingDiff(narrative, appliedDiff, validationCtx);
@@ -233,12 +251,7 @@ export async function runBookkeepingPhase(state: DmTurnState): Promise<void> {
             if (w.code.startsWith('defeated_entities')) {
                 return warningsAfterMerge.some((remaining) => remaining.code === w.code);
             }
-            if (
-                w.code === 'pc_damage_roll_no_hp_delta' ||
-                w.code === 'ooc_sheet_hp_missing' ||
-                w.code === 'loot_narrative_no_delta' ||
-                w.code === 'ooc_sheet_loot_missing'
-            ) {
+            if (w.code === 'pc_damage_roll_no_hp_delta') {
                 return warningsAfterMerge.some((remaining) => remaining.code === w.code);
             }
             return true;
