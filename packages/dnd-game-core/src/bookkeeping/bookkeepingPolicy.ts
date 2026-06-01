@@ -351,6 +351,7 @@ function objectiveUpdateHasContent(update: ObjectiveUpdate): boolean {
         (update.customObjectivesAdd?.length ?? 0) > 0 ||
         update.primaryComplete ||
         update.subquestComplete ||
+        (update.subquestCompleteIds?.length ?? 0) > 0 ||
         update.scenarioFailed
     );
 }

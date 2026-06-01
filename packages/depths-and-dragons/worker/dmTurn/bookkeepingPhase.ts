@@ -103,7 +103,10 @@ export async function runBookkeepingPhase(
         const defeatWarnings = validationWarnings.filter((w) =>
             w.code.startsWith('defeated_entities')
         );
-        const correctionWarnings = [...doorWarnings, ...defeatWarnings];
+        const objectiveWarnings = validationWarnings.filter((w) =>
+            w.code.startsWith('objectives_complete')
+        );
+        const correctionWarnings = [...doorWarnings, ...defeatWarnings, ...objectiveWarnings];
         if (correctionWarnings.length > 0) {
             dndWarn(gameId, 'bookkeeping_validation', {
                 codes: correctionWarnings.map((w) => w.code),

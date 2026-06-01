@@ -48,18 +48,16 @@
         {:else}
             <ul class="objectives-list mt-2 space-y-2 text-sm text-stone-300">
                 {#if primaryRevealed}
-                    <li
-                        class="objective-primary"
-                        class:objective-done={progress?.primaryComplete}
-                    >
+                    {@const done = progress?.primaryComplete ?? false}
+                    <li class="objective-item" aria-label={done ? 'Completed objective' : 'Active objective'}>
                         <span
                             class="objective-check"
-                            class:objective-check-done={progress?.primaryComplete}
+                            class:objective-check-done={done}
                             aria-hidden="true"
                         >
-                            {progress?.primaryComplete ? '✓' : '○'}
+                            {done ? '✓' : '○'}
                         </span>
-                        <span class:objective-text-done={progress?.primaryComplete}>
+                        <span class="min-w-0" class:objective-text-done={done}>
                             <strong class="text-amber-200"
                                 >{scenario.primaryObjective.title}</strong
                             >
@@ -71,7 +69,7 @@
                 {/if}
                 {#each revealedSubquests as sq (sq.id)}
                     {@const done = progress?.subquestsComplete?.includes(sq.id) ?? false}
-                    <li class="objective-sub" class:objective-done={done}>
+                    <li class="objective-item" aria-label={done ? 'Completed objective' : 'Active objective'}>
                         <span
                             class="objective-check"
                             class:objective-check-done={done}
@@ -79,17 +77,17 @@
                         >
                             {done ? '✓' : '○'}
                         </span>
-                        <span class:objective-text-done={done}>
-                            {sq.title}
+                        <span class="min-w-0" class:objective-text-done={done}>
+                            <strong>{sq.title}</strong>
                             <span class="block text-xs text-stone-500">{sq.description}</span>
                         </span>
                     </li>
                 {/each}
                 {#each revealedCustomObjectives as objective (objective.id)}
-                    <li class="objective-sub">
+                    <li class="objective-item" aria-label="Active objective">
                         <span class="objective-check" aria-hidden="true">○</span>
-                        <span>
-                            {objective.title}
+                        <span class="min-w-0">
+                            <strong>{objective.title}</strong>
                             <span class="block text-xs text-stone-500">{objective.description}</span>
                         </span>
                     </li>
@@ -105,8 +103,7 @@
         padding: 0;
         margin: 0;
     }
-    .objective-primary,
-    .objective-sub {
+    .objective-item {
         display: flex;
         gap: 0.5rem;
         align-items: flex-start;
@@ -114,6 +111,7 @@
     .objective-check {
         flex-shrink: 0;
         width: 1rem;
+        font-weight: 700;
         color: rgb(251 191 36);
     }
     .objective-check-done {
@@ -123,7 +121,7 @@
         opacity: 0.75;
     }
     .objective-text-done strong,
-    .objective-done .objective-text-done {
+    .objective-text-done .block {
         text-decoration: line-through;
         text-decoration-color: rgb(120 113 108);
     }

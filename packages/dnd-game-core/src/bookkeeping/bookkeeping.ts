@@ -253,15 +253,71 @@ const customObjectiveAddSchema = z.object({
     description: z.string()
 });
 
-export const objectiveUpdateSchema = z.object({
-    primaryComplete: z.boolean().nullish().transform((v) => v ?? undefined),
-    subquestComplete: optionalString,
-    objectiveReveal: optionalString,
-    objectiveRevealIds: z.array(z.string()).nullish().transform((v) => v ?? undefined),
-    customObjectivesAdd: z.array(customObjectiveAddSchema).nullish().transform((v) => v ?? undefined),
-    scenarioFailed: z.boolean().nullish().transform((v) => v ?? undefined),
-    failureConditionId: optionalString
-});
+function normalizeObjectiveUpdateIdList(value: unknown): string[] {
+    if (value == null) return [];
+    if (typeof value === 'string') {
+        const trimmed = value.trim();
+        return trimmed ? [trimmed] : [];
+    }
+    if (!Array.isArray(value)) return [];
+    return value
+        .map((entry) => (typeof entry === 'string' ? entry.trim() : ''))
+        .filter((entry) => entry.length > 0);
+}
+
+/** LLMs often mirror persisted state field names or emit arrays instead of singular ids. */
+function normalizeObjectiveUpdateRaw(raw: unknown): unknown {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+    const source = raw as Record<string, unknown>;
+    const next: Record<string, unknown> = { ...source };
+
+    const fromPluralField = normalizeObjectiveUpdateIdList(source.subquestsComplete);
+    if (fromPluralField.length > 0 && source.subquestComplete == null) {
+        next.subquestComplete = fromPluralField[0];
+        if (fromPluralField.length > 1) {
+            next.subquestCompleteIds = [
+                ...normalizeObjectiveUpdateIdList(source.subquestCompleteIds),
+                ...fromPluralField.slice(1)
+            ];
+        }
+        delete next.subquestsComplete;
+    }
+
+    if (Array.isArray(source.subquestComplete)) {
+        const fromSingularArray = normalizeObjectiveUpdateIdList(source.subquestComplete);
+        if (fromSingularArray.length > 0) {
+            next.subquestComplete = fromSingularArray[0];
+            next.subquestCompleteIds = [
+                ...normalizeObjectiveUpdateIdList(source.subquestCompleteIds),
+                ...fromSingularArray.slice(1)
+            ];
+        } else {
+            delete next.subquestComplete;
+        }
+    }
+
+    return next;
+}
+
+export const objectiveUpdateSchema = z.preprocess(
+    normalizeObjectiveUpdateRaw,
+    z.object({
+        primaryComplete: z.boolean().nullish().transform((v) => v ?? undefined),
+        subquestComplete: optionalString,
+        subquestCompleteIds: z
+            .array(z.string())
+            .nullish()
+            .transform((v) => v ?? undefined),
+        objectiveReveal: optionalString,
+        objectiveRevealIds: z.array(z.string()).nullish().transform((v) => v ?? undefined),
+        customObjectivesAdd: z
+            .array(customObjectiveAddSchema)
+            .nullish()
+            .transform((v) => v ?? undefined),
+        scenarioFailed: z.boolean().nullish().transform((v) => v ?? undefined),
+        failureConditionId: optionalString
+    })
+);
 
 export const bookkeepingDiffSchema = z.object({
     deltas: z.array(sheetDeltaSchema).default([]),
