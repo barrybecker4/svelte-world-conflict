@@ -25,6 +25,17 @@ If bookkeeping omits a change, fix the **prompt**, **schema hint**, or **validat
 
 See [docs/STRUCTURED-TURNS-PLAN.md](./docs/STRUCTURED-TURNS-PLAN.md) for the turn pipeline.
 
+## Bug fixes — do not add regex intent parsers
+
+When saved state does not match what players asked for (party split, map, HP, inventory, objectives):
+
+1. Trace the **structured turn pipeline** (PlayerBeatPlan → Narrative → Bookkeeping → Sheet sync) — see which LLM owns the missing field.
+2. Check whether that LLM was **skipped** (e.g. OOC-only beat plan) or its JSON was **stripped by policy**.
+3. Fix **prompts**, **schema hints**, **validation warnings**, or **pipeline conditions** — never add `*_PATTERN` / keyword matching on player chat or DM narrative to infer intent.
+4. Regression guard: `partyLayoutFromText.guard.test.ts` fails if new `*_PATTERN` constants are added for NL intent.
+
+Cursor rule: `.cursor/rules/dnd-llm-only-bugfixes.mdc`.
+
 ## Structured LLM JSON
 
 Normalize provider payloads in `worker/llm` (`normalizeStructuredLlmResponse`, `parseStructuredResponse`) before Zod. Workers AI may wrap JSON in `{ "response": string | object }` only; other wrapper keys fail fast. `@dnd/game-core` `parse*` functions expect schema-shaped objects — do not add envelope unwrapping or prose fallbacks there; fix prompts or the worker normalizer instead.

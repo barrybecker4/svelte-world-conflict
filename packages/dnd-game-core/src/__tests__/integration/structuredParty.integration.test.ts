@@ -95,15 +95,42 @@ describe('structured party integration', () => {
         expect(game.dnd.party!.groups).toHaveLength(1);
     });
 
-    it('regroups from player rejoin text during the beat plan phase', () => {
+    it('regroups when beat plan sets regroup during the beat plan phase', () => {
         const game = ravineTwoPcGame();
         game.dnd.party = layoutFromPartition([0, 1], [[0], [1]]);
 
         const beat = applyStructuredBeatPlanPhase({
             game,
-            beatPlan: emptyBeatPlan(),
+            beatPlan: emptyBeatPlan({ partyLayout: { regroup: true } }),
             userBatch: [actionMessage('Head east and rejoin Bar', 1, game.dnd.party!.groups[1]!.threadId)],
             presentSlots: [1, 0]
+        });
+
+        expect(beat.partyResult.regrouped).toBe(true);
+        expect(game.dnd.party!.groups).toHaveLength(1);
+    });
+
+    it('regroups from OOC beat plan during the beat plan phase', () => {
+        const game = ravineTwoPcGame();
+        game.dnd.sheets['0']!.name = 'Fifi';
+        game.dnd.sheets['1']!.name = 'Bar';
+        game.dnd.party = layoutFromPartition([0, 1], [[0], [1]]);
+
+        const beat = applyStructuredBeatPlanPhase({
+            game,
+            beatPlan: emptyBeatPlan({ partyLayout: { regroup: true } }),
+            userBatch: [
+                {
+                    id: 'msg-ooc-regroup',
+                    t: Date.now(),
+                    authorSlot: 1,
+                    kind: 'ooc',
+                    text: 'Regroup with fifi. Ask her about the freed prisoner',
+                    threadId: game.dnd.party!.groups[1]!.threadId
+                }
+            ],
+            presentSlots: [1],
+            oocOnlyBeat: true
         });
 
         expect(beat.partyResult.regrouped).toBe(true);

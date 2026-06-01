@@ -16,8 +16,7 @@ import {
     splitPlanIsOnePcPerGroup,
     splitPlanIsSoloDoorTaskWithOthersWaiting,
     userBatchIsDoorSkillAction,
-    userBatchIsSinglePartyCombatAction,
-    userBatchRequestsPartyRegroup
+    userBatchIsSinglePartyCombatAction
 } from '../party/partyLayoutFromText';
 import { isMovementNone } from './playerBeatPlan';
 import { applyPartyRegroup, occupiedSlots } from '../party/partyRegroup';
@@ -187,9 +186,7 @@ export function applyPartyLayoutFromPlan(
     ensureGameParty(game);
     const layout = plan.partyLayout;
 
-    const regroupRequested =
-        layout?.regroup === true || userBatchRequestsPartyRegroup(userBatch);
-    if (regroupRequested && game.dnd.party && game.dnd.party.groups.length > 1) {
+    if (layout?.regroup === true && game.dnd.party && game.dnd.party.groups.length > 1) {
         const now = Date.now();
         if (applyPartyRegroup(game, now, 'The party regroups at the rendezvous.')) {
             const threadId = game.dnd.party!.groups[0]!.threadId;
