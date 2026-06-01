@@ -1,4 +1,4 @@
-import type { SceneImageSize } from '../sceneImageConfig';
+import type { SceneImageSize } from '../sceneImage/config';
 
 export type GameDifficulty = 'easy' | 'medium' | 'hard';
 import type { CharacterSheet, PlayerSetup } from '../character/types';

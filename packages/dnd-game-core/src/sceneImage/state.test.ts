@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import type { GameRecord, PendingImage } from './types';
-import { createUnifiedPartyLayout, MAIN_THREAD_ID } from './party/partyLayout';
+import type { GameRecord, PendingImage } from '../types';
+import { createUnifiedPartyLayout, MAIN_THREAD_ID } from '../party/partyLayout';
 import {
     mergePendingImagesByThread,
     pendingSceneImageForSlot,
     setPendingSceneImage
-} from './sceneImageState';
-import { filterGameRecordForSlot } from './chat/chatVisibility';
+} from './state';
+import { filterGameRecordForSlot } from '../chat/chatVisibility';
 
 function minimalGame(): GameRecord {
     return {
@@ -33,7 +33,7 @@ function readyImage(url: string, threadId: string): PendingImage {
     return { prompt: 'scene', status: 'ready', url, threadId };
 }
 
-describe('sceneImageState', () => {
+describe('sceneImage state', () => {
     it('stores one image per thread without overwriting others', () => {
         const game = minimalGame();
         setPendingSceneImage(game.dnd, 'thread-a', readyImage('https://example/a.jpeg', 'thread-a'));

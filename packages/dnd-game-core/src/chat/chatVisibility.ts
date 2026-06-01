@@ -4,7 +4,7 @@ import { visibleThreadIdsForSlot } from '../party/partyLayout';
 import {
     pendingSceneImageForSlot,
     visiblePendingImagesForSlot
-} from '../sceneImageState';
+} from '../sceneImage/state';
 
 export function visibleThreadIdsForGame(game: GameRecord, slot: number): string[] {
     ensurePartyLayout(game.dnd);

@@ -23,7 +23,7 @@ import {
 } from '../character/characterPortraitAppearance';
 import { mergeVisualEntities } from '../visual/visualRegistry';
 import { createInitialObjectiveProgress } from '../scenario/objectiveProgress';
-import { setPendingSceneImage } from '../sceneImageState';
+import { setPendingSceneImage } from '../sceneImage/state';
 
 export { appendChatMessage };
 

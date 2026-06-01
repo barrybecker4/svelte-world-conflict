@@ -5,7 +5,7 @@ import {
     formatRoomCreaturesForSceneImage,
     matchedNpcEntitiesForRoom,
     roomCreaturesForScene
-} from './sceneImageRoomCreatures';
+} from './roomCreatures';
 
 function gameWithOrcCamp(): GameRecord {
     return {
@@ -47,7 +47,7 @@ function gameWithOrcCamp(): GameRecord {
     };
 }
 
-describe('sceneImageRoomCreatures', () => {
+describe('sceneImage roomCreatures', () => {
     it('reads wolves from map presences despite Orc War Camp room label', () => {
         const creatures = roomCreaturesForScene(gameWithOrcCamp(), 0);
         expect(creatures).toEqual([{ entityId: 'wolf', label: 'Wolf', count: 2 }]);

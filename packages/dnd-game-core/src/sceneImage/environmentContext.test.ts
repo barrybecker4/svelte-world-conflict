@@ -5,7 +5,7 @@ import {
     formatPriorLocationSceneNote,
     formatSceneEnvironmentForImage,
     recordLocationSceneNote
-} from './sceneImageEnvironmentContext';
+} from './environmentContext';
 
 function gameWithMap(map: ExplorationMap, scenarioId = 'sunless-citadel'): GameRecord {
     return {

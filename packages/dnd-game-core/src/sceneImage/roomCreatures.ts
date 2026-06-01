@@ -1,7 +1,7 @@
 import type { GameRecord, VisualEntity } from '../types';
 import { getActiveLevelState } from '../level/levelState';
 import { normalizeVisualEntityId } from '../visual/visualRegistry';
-import { resolveAnchorRoomId } from './sceneImageEnvironmentContext';
+import { resolveAnchorRoomId } from './environmentContext';
 
 export interface RoomCreatureForScene {
     entityId: string;
