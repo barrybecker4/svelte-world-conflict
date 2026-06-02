@@ -110,9 +110,9 @@ playwright/.cache/
 **/OLD_GAS_VERSION/
 /.claude/settings.local.json
 
-# Depths & Dragons — full SRD ingest artifacts (see src/lib/data/srd/raw/README.md)
-packages/depths-and-dragons/src/lib/data/srd/raw/srd-5.2.md
-packages/depths-and-dragons/src/lib/data/srd/raw/srd.md
-packages/depths-and-dragons/src/lib/data/srd/chunks.full.json
+# Depths & Dragons — full SRD ingest artifacts (see packages/dnd-game-core/data/srd/raw/README.md)
+packages/dnd-game-core/data/srd/raw/srd-5.2.md
+packages/dnd-game-core/data/srd/raw/srd.md
+packages/dnd-game-core/data/srd/chunks.full.json
 packages/depths-and-dragons/scripts/srd-vectorize.ndjson
 packages/depths-and-dragons/scripts/srd-vectorize.*.ndjson

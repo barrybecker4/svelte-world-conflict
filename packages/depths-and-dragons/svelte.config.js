@@ -13,6 +13,10 @@ const config = {
     vite: {
         resolve: {
             alias: [
+                {
+                    find: /^@dnd\/game-core\/data\/(.*)$/,
+                    replacement: `${resolve(__dirname, '../dnd-game-core/data')}/$1`
+                },
                 { find: /^\$lib\/game\/(.*)$/, replacement: `${gameCoreSrc}/$1` },
                 { find: '$lib/game', replacement: gameCoreSrc }
             ]
@@ -32,6 +36,8 @@ const config = {
         alias: {
             'shared-ui': '../shared-ui/src',
             'shared-ui/*': '../shared-ui/src/*',
+            '@dnd/game-core/data': '../dnd-game-core/data',
+            '@dnd/game-core/data/*': '../dnd-game-core/data/*',
             '@dnd/game-core': '../dnd-game-core/src/index.ts',
             '@dnd/game-core/*': '../dnd-game-core/src/*',
             '$lib/game': '../dnd-game-core/src',

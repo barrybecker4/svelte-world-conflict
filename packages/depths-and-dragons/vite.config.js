@@ -11,6 +11,10 @@ export default defineConfig({
     resolve: {
         alias: [
             {
+                find: /^@dnd\/game-core\/data\/(.*)/,
+                replacement: resolve(__dirname, '../dnd-game-core/data/$1')
+            },
+            {
                 find: /^@dnd\/game-core\/(.*)/,
                 replacement: resolve(__dirname, '../dnd-game-core/src/$1')
             },

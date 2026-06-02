@@ -5,9 +5,9 @@ export interface LoreChunk {
     text: string;
 }
 
-import sunlessCitadel from './sunless-citadel/chunks.json';
-import cryptEmberKing from './crypt-of-the-ember-king/chunks.json';
-import forgeOfFury from './forge-of-fury/chunks.json';
+import sunlessCitadel from '../../data/lore/sunless-citadel/chunks.json';
+import cryptEmberKing from '../../data/lore/crypt-of-the-ember-king/chunks.json';
+import forgeOfFury from '../../data/lore/forge-of-fury/chunks.json';
 
 const packs: Record<string, LoreChunk[]> = {
     'sunless-citadel': sunlessCitadel as LoreChunk[],

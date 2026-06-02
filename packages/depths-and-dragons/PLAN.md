@@ -20,8 +20,8 @@ v1 implementation in progress — see checkboxes below.
 ### RAG
 
 - [x] `scripts/ingest-srd.ts` — chunk + embed pipeline
-- [x] `data/srd/chunks.json` — committed dev stub (4 chunks)
-- [x] `data/srd/raw/` — SRD excerpt + gitignored full `srd-5.2.md` export
+- [x] `dnd-game-core/data/srd/chunks.json` — committed dev stub (4 chunks)
+- [x] `dnd-game-core/data/srd/raw/` — SRD excerpt + gitignored full `srd-5.2.md` export
 - [x] `worker/rag/query.ts` — Vectorize query + metadata hydration
 - [ ] Full SRD 5.2 Vectorize ingested in production (`ingest:srd` → `embed:srd` → `upload:srd`)
 

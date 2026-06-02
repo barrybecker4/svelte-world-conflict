@@ -93,7 +93,7 @@ Ubiquitous language (what terms mean) lives in `CONTEXT.md` files, not in ADRs. 
 - **galactopoly/**: Monopoly-inspired game
 - **into-the-singularity/**: AI-themed strategy game
 - **fermi-showdown/**: Fermi estimation party game (calibration scoring)
-- **depths-and-dragons/**: Depths & Dragons — unofficial 5e SRD multiplayer with AI game master (LLM session worker + SRD RAG). Production rules RAG requires local `src/lib/data/srd/raw/srd-5.2.md` plus `npm run ingest:srd`, `embed:srd`, and `upload:srd -w depths-and-dragons`. **State updates are LLM-only:** see [packages/depths-and-dragons/AGENTS.md](packages/depths-and-dragons/AGENTS.md) — do not infer HP, XP, map, or entity state from narrative with regex or string heuristics; improve bookkeeping prompts instead.
+- **depths-and-dragons/**: Depths & Dragons — unofficial 5e SRD multiplayer with AI game master (LLM session worker + SRD RAG). Production rules RAG requires local `packages/dnd-game-core/data/srd/raw/srd-5.2.md` plus `npm run ingest:srd`, `embed:srd`, and `upload:srd -w depths-and-dragons`. **State updates are LLM-only:** see [packages/depths-and-dragons/AGENTS.md](packages/depths-and-dragons/AGENTS.md) — do not infer HP, XP, map, or entity state from narrative with regex or string heuristics; improve bookkeeping prompts instead.
 
 ### Framework Components
 - **client/**: WebSocket client with reconnection handling

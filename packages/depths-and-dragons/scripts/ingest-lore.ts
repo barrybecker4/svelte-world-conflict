@@ -12,7 +12,7 @@ import { chunkLoreText, type LoreChunk } from './lib/chunkText';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');
-const loreRoot = join(root, 'src/lib/data/lore');
+const loreRoot = join(root, '../dnd-game-core/data/lore');
 const ndjsonPath = join(__dirname, 'lore-vectorize.ndjson');
 
 const PACK_IDS = ['sunless-citadel', 'crypt-of-the-ember-king', 'forge-of-fury'] as const;

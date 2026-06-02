@@ -25,6 +25,8 @@ Wildcard `@dnd/game-core/*` still resolves any `src/*.ts` file, but prefer the p
 | Party regroup | `@dnd/game-core/party/partyRegroup` | Merge groups, exploration share |
 | Split validation | `@dnd/game-core/party/partyLayoutFromText` | Coherence of beat-plan split `actionText` only |
 | **Sheet delta** | `@dnd/game-core/sheet/applySheetDelta` | Per-character apply |
-| Scenario data files | `@dnd/game-core/data/*` | JSON / scenario assets |
+| Scenario data files | `@dnd/game-core/data/*` | JSON / scenario / map assets |
+| Lore RAG chunks | `@dnd/game-core/lore/loreChunks` | `getLoreChunksForPack`, `getAllLoreChunkMaps` |
+| SRD RAG stub | `@dnd/game-core/data/srd/chunks.json` | Dev keyword search + Vectorize hydration fallback |
 
 Do not add new one-line re-export files; extend an existing module or add a row here when introducing a public seam.
