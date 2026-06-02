@@ -5,8 +5,7 @@ import { requireLevelConstraints, roomsOnShortestPath } from '../level/levelCons
 import { getActiveLevelState } from '../level/levelState';
 import { connectionKey } from '../map/mapDirections';
 import type { BeatPlanDoorState } from './applyDoorStatesFromBeatPlan';
-import { mergeDoorStates, normalizeBeatPlanDoorStates } from './applyDoorStatesFromBeatPlan';
-import { isMovementNone, type PlayerBeatPlan, type PlayerBeatPlanMovement } from './playerBeatPlan';
+import { isMovementNone, type PlayerBeatPlanMovement } from './playerBeatPlan';
 
 /** When beat plan movement crosses closed doors, infer doorStates (structured JSON only). */
 export function inferDoorStatesForBeatPlanMovement(
@@ -79,19 +78,4 @@ export function inferDoorStatesForBeatPlanMovement(
     }
 
     return [...byKey.values()];
-}
-
-export function enrichBeatPlanWithInferredDoorStates(
-    game: GameRecord,
-    plan: PlayerBeatPlan,
-    anchorSlot: number
-): PlayerBeatPlan {
-    const inferred = inferDoorStatesForBeatPlanMovement(game, plan.movement, anchorSlot);
-    if (inferred.length === 0) return plan;
-    const planned = normalizeBeatPlanDoorStates(game, plan.doorStates);
-    const merged = mergeDoorStates(inferred, planned);
-    if (merged.length === (plan.doorStates?.length ?? 0) && planned.length > 0) {
-        return plan;
-    }
-    return { ...plan, doorStates: merged };
 }
