@@ -1,5 +1,8 @@
 # World Conflict Game Architecture
 
+Recorded architecture decisions (why, not how-to): [docs/adr/](docs/adr/). 
+Game specific decisions in packages/<game>>/docs/adr/.
+
 ## 📦 Monorepo Structure
 
 This repository is organized as a monorepo with two main packages:
@@ -15,7 +18,7 @@ svelte-world-conflict/
 │   │   │   └── shared/                  # Shared types and utilities
 │   │   └── package.json
 │   │
-│   └── world-conflict/                  # World Conflict game
+│   └── world-conflict/                  # World Conflict game 
 │       ├── src/
 │       │   ├── lib/
 │       │   │   ├── client/              # Client-side game code
@@ -53,23 +56,23 @@ The World Conflict game is built on a modern serverless architecture using Cloud
 │                            World Conflict Game                             │
 ├────────────────────────────────────────────────────────────────────────────┤
 │                                                                            │
-│  ┌─────────────────────┐     ┌──────────────────┐                        │
-│  │   SvelteKit App     │     │   Cloudflare     │                        │
-│  │   (Frontend)        │────▶│   Pages/Workers  │                        │
-│  │                     │     │                  │                        │
-│  │ • Game UI           │     │ • API Routes     │                        │
-│  │ • State Management  │     │ • Game Logic     │                        │
-│  │ • Uses Framework    │     │ • Player mgmt    │                        │
-│  │   WebSocket Client  │     │ • Uses Framework │                        │
-│  └──────────┬──────────┘     │   KV Storage     │                        │
-│             │                └────────┬─────────┘                        │
-│             │                         │                                   │
-└─────────────┼─────────────────────────┼───────────────────────────────────┘
+│  ┌─────────────────────┐     ┌──────────────────┐                          │
+│  │   SvelteKit App     │     │   Cloudflare     │                          │
+│  │   (Frontend)        │────▶│   Pages/Workers  │                          │
+│  │                     │     │                  │                          │
+│  │ • Game UI           │     │ • API Routes     │                          │
+│  │ • State Management  │     │ • Game Logic     │                          │
+│  │ • Uses Framework    │     │ • Player mgmt    │                          │
+│  │   WebSocket Client  │     │ • Uses Framework │                          │
+│  └──────────┬──────────┘     │   KV Storage     │                          │
+│             │                └────────┬─────────┘                          │
+│             │                         │                                    │
+└─────────────┼─────────────────────────┼────────────────────────────────────┘
               │                         │
               │ WebSocket               │ HTTP Notifications
               │                         │
 ┌─────────────┼─────────────────────────┼───────────────────────────────────┐
-│             │    multiplayer-framework │                                   │
+│             │   multiplayer-framework │                                   │
 ├─────────────┼─────────────────────────┼───────────────────────────────────┤
 │             │                         │                                   │
 │  ┌──────────▼──────────┐     ┌────────▼────────┐     ┌─────────────────┐ │
@@ -101,7 +104,7 @@ The World Conflict game is built on a modern serverless architecture using Cloud
 │ • Updates   │                   │ • Message relay  │                   │ • Storage   │
 └─────────────┘                   └──────────────────┘                   └─────────────┘
        │                                   │                                     │
-       └─── Game Actions ─────────────────────────────────────────────────────────┘
+       └─── Game Actions ────────────────────────────────────────────────────────┘
             (moves, joins, etc.)
 ```
 
