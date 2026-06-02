@@ -11,8 +11,9 @@
         "resolveJsonModule": true,
         "paths": {
             "@dnd/game-core": ["../../dnd-game-core/src/index.ts"],
+            "@dnd/game-core/data/*": ["../../dnd-game-core/data/*"],
             "@dnd/game-core/*": ["../../dnd-game-core/src/*"]
         }
     },
-    "include": ["./**/*.ts", "../src/lib/data/srd/chunks.json"]
+    "include": ["./**/*.ts"]
 }

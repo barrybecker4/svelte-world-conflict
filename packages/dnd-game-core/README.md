@@ -17,8 +17,10 @@ There is no `dist` build step; bundlers resolve this package directly.
 | `src/` | Game logic (dice, sheets, turns, maps, scenarios, bookkeeping, …) |
 | `data/scenarios/` | Scenario JSON + level-constraint files |
 | `data/maps/` | Authored blueprint variants (`variant-a`–`d`) and baked tile JSON |
+| `data/srd/` | SRD RAG chunks + `raw/` sources for ingest |
+| `data/lore/{packId}/` | Scenario lore chunks + `raw/lore.md` (matches `lorePackId` in scenario JSON) |
 
-SRD and lore RAG data stay in `depths-and-dragons` (`src/lib/data/srd`, `src/lib/data/lore`).
+Ingest/embed/upload scripts live in `depths-and-dragons` (`npm run ingest:srd`, `ingest:lore`, …).
 
 ## Imports
 

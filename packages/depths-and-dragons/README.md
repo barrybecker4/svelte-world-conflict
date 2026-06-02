@@ -161,7 +161,7 @@ The AI game master grounds rulings in the **D&D 5e System Reference Document (SR
 
 **What `npm run ingest:srd` does**
 
-1. Reads SRD markdown from `src/lib/data/srd/raw/` — prefers `srd-5.2.md` (gitignored full export), else `srd.md`, else committed `sample.md`.
+1. Reads SRD markdown from `packages/dnd-game-core/data/srd/raw/` — prefers `srd-5.2.md` (gitignored full export), else `srd.md`, else committed `sample.md`.
 2. Chunks by markdown headings (`chunkMarkdownSrd`) for full SRD, or by paragraph for the dev stub.
 3. Writes `chunks.full.json` (gitignored) for full ingest, or updates committed `chunks.json` for dev stub.
 4. Emits gitignored `scripts/srd-vectorize.ndjson` for Cloudflare **Vectorize** (`RULES_INDEX`).
@@ -179,7 +179,7 @@ Uses `sample.md` → committed `chunks.json` (4 chunks). Without `--dev`, ingest
 **Production Vectorize**
 
 ```bash
-# Place full export at src/lib/data/srd/raw/srd-5.2.md (see raw/README.md)
+# Place full export at packages/dnd-game-core/data/srd/raw/srd-5.2.md (see raw/README.md)
 npm run ingest:srd -w depths-and-dragons
 CLOUDFLARE_API_TOKEN=... npm run embed:srd -w depths-and-dragons
 npm run upload:srd -w depths-and-dragons
@@ -195,7 +195,7 @@ npx wrangler vectorize create dnd-rules-index --dimensions=1024 --metric=cosine
 
 ## Scenario lore RAG
 
-Each bundled scenario has a `lorePackId` and original lore markdown under `src/lib/data/lore/{packId}/raw/`. On each DM turn the worker retrieves lore snippets (keyword search locally, Vectorize in production) and injects them as `RELEVANT LORE` alongside SRD rules. Scenario **objectives** (primary + optional subquests) guide narration; completing the primary objective or a failure condition triggers an epilogue and sets `COMPLETED`.
+Each bundled scenario has a `lorePackId` and original lore markdown under `packages/dnd-game-core/data/lore/{packId}/raw/`. On each DM turn the worker retrieves lore snippets (keyword search locally, Vectorize in production) and injects them as `RELEVANT LORE` alongside SRD rules. Scenario **objectives** (primary + optional subquests) guide narration; completing the primary objective or a failure condition triggers an epilogue and sets `COMPLETED`.
 
 **Local dev**
 
@@ -215,7 +215,7 @@ Wire `LORE_INDEX` in `worker/wrangler.toml` (production). Lore chunks use metada
 
 ## Static map bank (blueprint scenarios)
 
-Blueprint scenarios load pre-authored maps from `src/lib/data/maps/<scenario-id>/`. Each level has variants `a`–`d` listed in **`manifest.json`** (source of truth for which variants exist). Runtime code imports tile blueprints from `variant-{a-d}.ts` via the generated `mapVariantRegistry.ts`.
+Blueprint scenarios load pre-authored maps from `packages/dnd-game-core/data/maps/<scenario-id>/`. Each level has variants `a`–`d` listed in **`manifest.json`** (source of truth for which variants exist). Runtime code imports tile blueprints from `variant-{a-d}.ts` via `mapVariantRegistry.ts` in game-core.
 
 | Command | Purpose |
 |---------|---------|

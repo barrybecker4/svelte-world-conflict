@@ -13,12 +13,13 @@ import { chunkText, chunkMarkdownSrd, type SrdChunk } from './lib/chunkText';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');
-const rawDir = join(root, 'src/lib/data/srd/raw');
+const srdDataRoot = join(root, '../dnd-game-core/data/srd');
+const rawDir = join(srdDataRoot, 'raw');
 const srd52Path = join(rawDir, 'srd-5.2.md');
 const srdPath = join(rawDir, 'srd.md');
 const samplePath = join(rawDir, 'sample.md');
-const chunksPath = join(root, 'src/lib/data/srd/chunks.json');
-const chunksFullPath = join(root, 'src/lib/data/srd/chunks.full.json');
+const chunksPath = join(srdDataRoot, 'chunks.json');
+const chunksFullPath = join(srdDataRoot, 'chunks.full.json');
 const ndjsonPath = join(__dirname, 'srd-vectorize.ndjson');
 
 interface SourceSelection {

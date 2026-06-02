@@ -5,7 +5,7 @@ import { createEmbeddingProvider } from '../llm/index';
 import { useKeywordLoreRag } from './ragMode';
 import { keywordSearchChunks } from './keywordSearch';
 import { hydrateRagSnippet, type VectorizeChunkMetadata } from './hydrateSnippet';
-import { getAllLoreChunkMaps, getLoreChunksForPack } from '../../src/lib/data/lore/loreChunks';
+import { getAllLoreChunkMaps, getLoreChunksForPack } from '@dnd/game-core/lore/loreChunks';
 
 const globalChunkMap = getAllLoreChunkMaps();
 

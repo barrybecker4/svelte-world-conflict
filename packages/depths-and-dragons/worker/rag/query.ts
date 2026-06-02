@@ -5,7 +5,7 @@ import { createEmbeddingProvider } from '../llm/index';
 import { useKeywordRag } from './ragMode';
 import { keywordSearchChunks } from './keywordSearch';
 import { hydrateRagSnippet, type VectorizeChunkMetadata } from './hydrateSnippet';
-import chunks from '../../src/lib/data/srd/chunks.json';
+import chunks from '@dnd/game-core/data/srd/chunks.json';
 
 interface SrdChunk {
     id: string;

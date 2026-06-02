@@ -22,6 +22,10 @@ _Avoid_: minimap state, position blob
 Packaged adventure definition (levels, objectives, constraints) under `data/scenarios/`.
 _Avoid_: campaign, module file
 
+**Lore pack**:
+Chunked scenario background for RAG under `data/lore/{lorePackId}/`; `lorePackId` on scenario JSON must match the folder name.
+_Avoid_: adventure text blob (unversioned)
+
 **Party layout**:
 Which characters are grouped together on the **Exploration map**; split and regroup come from **Player beat plan** JSON only. TypeScript may reject incoherent split `actionText` or skip apply when the beat plan signals door/check focus — it does not parse player chat for split, regroup, or door intent.
 _Avoid_: formation, party split (vague)
