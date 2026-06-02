@@ -1,0 +1,43 @@
+# @dnd/game-core
+
+Pure D&D rules, types, and scenario data for Depths & Dragons: maps, sheets, dice, validated diff schemas, and deterministic apply logic. No Svelte, Workers, or LLM calls.
+
+Product vocabulary (beats, narrative, session worker, LLM-only policy): [depths-and-dragons/CONTEXT.md](../depths-and-dragons/CONTEXT.md) and [AGENTS.md](../depths-and-dragons/AGENTS.md). Platform sync terms: [multiplayer-framework/CONTEXT.md](../multiplayer-framework/CONTEXT.md). Map: [CONTEXT-MAP.md](../../CONTEXT-MAP.md).
+
+## Language
+
+**Blueprint**:
+Authored level layout (tiles, doors, entities) loaded from scenario map data before a run starts.
+_Avoid_: level file, map json
+
+**Level**:
+Runtime map state derived from a **Blueprint** during play (open doors, entity runtime, transitions).
+_Avoid_: scene, zone (unless UI defines them)
+
+**Exploration map**:
+Runtime record of where party members and groups stand on the current **Level** (room or tile ids).
+_Avoid_: minimap state, position blob
+
+**Scenario**:
+Packaged adventure definition (levels, objectives, constraints) under `data/scenarios/`.
+_Avoid_: campaign, module file
+
+**Party layout**:
+Which characters are grouped together on the **Exploration map**; split and regroup are structured fields, not inferred from chat.
+_Avoid_: formation, party split (vague)
+
+**Character sheet**:
+Per-PC rules state (abilities, HP, inventory, spell slots, etc.) updated via validated **Sheet delta** records.
+_Avoid_: stat block (paper SRD sense)
+
+**Player beat plan**:
+Validated JSON shape for planned doors, movement, rolls, casts, and **Party layout** before narrative runs.
+_Avoid_: beat plan (when the full pipeline is meant), intent blob
+
+**Bookkeeping diff**:
+Validated JSON shape for world updates (map, entities, objectives) the server merges into **Exploration map** and scenario progress.
+_Avoid_: world patch, map json (generic)
+
+**Sheet delta**:
+Validated per-character change list (HP, items, currency, etc.) applied to a **Character sheet**.
+_Avoid_: inventory patch, character diff (generic)

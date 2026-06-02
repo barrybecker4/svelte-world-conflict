@@ -2,6 +2,8 @@
 
 Pure D&D rules, types, and mechanics for **Depths & Dragons**. No Svelte, no Cloudflare Workers, no LLM calls.
 
+Domain terms (rules layer): [CONTEXT.md](./CONTEXT.md). Product and structured-turn terms: [depths-and-dragons/CONTEXT.md](../depths-and-dragons/CONTEXT.md).
+
 Consumed as **TypeScript source** by:
 
 - `packages/depths-and-dragons` (SvelteKit app + session worker via `wrangler` / Vite)
