@@ -1,6 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { requireVerifiedHost } from '$lib/server/hostAuth';
+import { requireVerifiedHost } from '$lib/server/auth/hostAuth';
 
 export const load: PageServerLoad = async ({ request, url, platform }) => {
     const hostAuth = await requireVerifiedHost(request, platform);

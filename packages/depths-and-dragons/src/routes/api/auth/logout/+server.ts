@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { handleLogout } from 'multiplayer-framework/server';
-import { getAuthKv, getDepthsAuthConfig, getMergedServerEnv } from '$lib/server/authConfig';
+import { getAuthKv, getDepthsAuthConfig, getMergedServerEnv } from '$lib/server/auth/authConfig';
 
 export const POST: RequestHandler = async ({ request, platform }) => {
     const env = await getMergedServerEnv(platform);

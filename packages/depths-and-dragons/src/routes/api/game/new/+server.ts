@@ -1,21 +1,21 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/GameStorage';
+import { GameStorage } from '$lib/server/storage/GameStorage';
 import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { createNewGameRecord } from '@dnd/game-core/lifecycle/initialState';
 import { handleApiError, generateGameId } from '$lib/server/api-utils';
-import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/WebSocketNotifier';
+import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/websocket/WebSocketNotifier';
 import { DEFAULT_MAX_PLAYERS, MAX_PLAYERS, PLAYER_COLORS } from '@dnd/game-core/constants';
 import { tryStartFromLobby } from '@dnd/game-core/lifecycle/startFromLobby';
 import { defaultScenarioId, getScenarioById } from '@dnd/game-core/scenario/scenarios';
 import { setPlayerSetup } from '@dnd/game-core/player/playerSetups';
-import { validatePlayerSetup } from '$lib/server/validatePlayerSetup';
+import { validatePlayerSetup } from '$lib/server/players/validatePlayerSetup';
 import { assignSlotClaim } from '@dnd/game-core/player/slotClaims';
 import type { PlayerSetup } from '@dnd/game-core/types';
 import { sceneImageSizeFromLargeFlag } from '@dnd/game-core/sceneImage/config';
 import { DEFAULT_GAME_DIFFICULTY, parseGameDifficulty } from '@dnd/game-core/difficulty';
 import { parseConfigurableNarrativeModel } from '@dnd/game-core/configureNarrativeModels';
-import { requireVerifiedHost } from '$lib/server/hostAuth';
+import { requireVerifiedHost } from '$lib/server/auth/hostAuth';
 
 function clamp(n: number, lo: number, hi: number): number {
     return Math.min(hi, Math.max(lo, n));

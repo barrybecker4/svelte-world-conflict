@@ -1,10 +1,10 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/GameStorage';
+import { GameStorage } from '$lib/server/storage/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
-import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/WebSocketNotifier';
+import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/websocket/WebSocketNotifier';
 import { bumpLastUpdateAt } from '@dnd/game-core/gameVersion';
-import { getAuthKv, getDepthsAuthConfig } from '$lib/server/authConfig';
+import { getAuthKv, getDepthsAuthConfig } from '$lib/server/auth/authConfig';
 import { requireActiveEntitlement } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ params, platform }) => {

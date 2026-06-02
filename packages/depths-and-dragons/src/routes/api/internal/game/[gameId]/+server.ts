@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/GameStorage';
-import { verifyServiceAuth } from '$lib/server/serviceAuth';
+import { GameStorage } from '$lib/server/storage/GameStorage';
+import { verifyServiceAuth } from '$lib/server/auth/serviceAuth';
 
 /** Session worker pulls authoritative game snapshots when local KV / notify are out of sync. */
 export const GET: RequestHandler = async ({ params, request, platform }) => {

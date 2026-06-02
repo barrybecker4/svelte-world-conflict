@@ -22,7 +22,7 @@ vi.mock('./SessionWorkerCleanup', () => ({
     }
 }));
 
-vi.mock('./storage/GameStatsService', () => ({
+vi.mock('./GameStatsService', () => ({
     GameStatsService: {
         create: () => ({
             recordGameAbandoned: vi.fn(),

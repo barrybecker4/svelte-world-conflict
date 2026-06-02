@@ -1,11 +1,11 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/GameStorage';
+import { GameStorage } from '$lib/server/storage/GameStorage';
 import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { handleApiError } from '$lib/server/api-utils';
-import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/WebSocketNotifier';
-import { validatePlayerSetup } from '$lib/server/validatePlayerSetup';
-import { applyJoinGameRequest, validateJoinGameRequest } from '$lib/server/joinGameRequest';
+import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/websocket/WebSocketNotifier';
+import { validatePlayerSetup } from '$lib/server/players/validatePlayerSetup';
+import { applyJoinGameRequest, validateJoinGameRequest } from '$lib/server/players/joinGameRequest';
 import type { PlayerSetup } from '@dnd/game-core/types';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {

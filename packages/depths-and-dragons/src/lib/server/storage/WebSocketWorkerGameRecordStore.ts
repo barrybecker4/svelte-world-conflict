@@ -1,17 +1,7 @@
 import type { GameRecord } from '@dnd/game-core/types';
 import { logger, getWorkerHttpUrl } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-
-function isConnectionError(error: unknown): boolean {
-    if (!(error instanceof Error)) return false;
-    if (error.name === 'AbortError' || error.message.includes('fetch failed')) return true;
-    const cause = (error as { cause?: unknown }).cause;
-    if (cause && typeof cause === 'object' && 'code' in cause) {
-        const code = (cause as { code?: string }).code;
-        return code === 'ECONNREFUSED' || code === 'UND_ERR_SOCKET';
-    }
-    return false;
-}
+import { isConnectionError } from '../networkUtils';
 
 export class WebSocketWorkerGameRecordStore {
     private readonly timeoutMs = 3000;

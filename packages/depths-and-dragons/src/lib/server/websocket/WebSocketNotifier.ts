@@ -9,7 +9,7 @@ import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import type { GameRecord } from '@dnd/game-core/types';
 import { GAME_IDENTIFIER } from '$lib/gameBranding';
 import { WEBSOCKET_CONFIG, SESSION_WORKER_CONFIG } from '$lib/websocket-config';
-import { isConnectionError } from './networkUtils';
+import { isConnectionError } from '../networkUtils';
 
 const TIMEOUT = 3000;
 
