@@ -45,6 +45,27 @@ Positions:
 Fifi's eyes widen in alarm as skeletal figures emerge from the shadows.`);
     });
 
+    it('strips bare BEGIN, angle-bracket turns, and [DM / system] from user-reported leak', () => {
+        const text = `With that, the three of them settle in for the night, their minds racing with anticipation and excitement for the challenges ahead. <BEGIN> <Fifi (Half-Orc Rogue, slot 1) / action> check the perimeter of the campsite, making sure they haven't been ambushed.
+[DM / system] Fifi gets up from her seat, her movements fluid and stealthy. She begins to circle the campsite, checking for any signs of ambush.`;
+
+        expect(sanitizeDmNarrationForPlayers(text)).toBe(
+            `With that, the three of them settle in for the night, their minds racing with anticipation and excitement for the challenges ahead.
+
+Fifi gets up from her seat, her movements fluid and stealthy.
+
+She begins to circle the campsite, checking for any signs of ambush.`
+        );
+    });
+
+    it('formats long single-block narration into sentence paragraphs', () => {
+        const wall =
+            'Bari scans the forge room for traps. Fifi points at the pressure plates. Grimbold kneels to study the mechanism. Together they edge toward the east door.';
+        expect(sanitizeDmNarrationForPlayers(wall)).toBe(
+            'Bari scans the forge room for traps.\n\nFifi points at the pressure plates.\n\nGrimbold kneels to study the mechanism.\n\nTogether they edge toward the east door.'
+        );
+    });
+
     it('strips leaked Current Room compass exit blocks', () => {
         const text = `Bar steps backward into the Guardian Hall.
 

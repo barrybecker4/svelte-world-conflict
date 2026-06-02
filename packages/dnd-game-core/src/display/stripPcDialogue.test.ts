@@ -32,4 +32,12 @@ describe('stripPcDialogueFromNarrative', () => {
             'Barry clears his throat, breaking the silence.'
         );
     });
+
+    it('preserves blank-line paragraphs when stripping PC dialogue', () => {
+        const raw =
+            'Teresa studies the runes.\n\nBarry says, "I think we should leave." The torch flickers.';
+        expect(stripPcDialogueFromNarrative(raw, sheets, [0, 1])).toBe(
+            'Teresa studies the runes.\n\nBarry. The torch flickers.'
+        );
+    });
 });

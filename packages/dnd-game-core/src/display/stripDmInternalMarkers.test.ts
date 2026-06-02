@@ -22,6 +22,14 @@ Fifi's keen senses pick up on the subtle vibrations in the water, hinting at the
         );
     });
 
+    it('strips bare BEGIN without a payload', () => {
+        const text =
+            'They settle in for the night. <BEGIN> <Fifi (Half-Orc Rogue, slot 1) / action> check the perimeter.';
+        expect(stripDmInternalMarkers(text)).toBe(
+            'They settle in for the night. <Fifi (Half-Orc Rogue, slot 1) / action> check the perimeter.'
+        );
+    });
+
     it('leaves normal narration unchanged', () => {
         const text = 'Torches gutter in the east passage as the party advances.';
         expect(stripDmInternalMarkers(text)).toBe(text);

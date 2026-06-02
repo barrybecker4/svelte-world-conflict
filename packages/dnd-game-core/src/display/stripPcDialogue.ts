@@ -23,10 +23,18 @@ function ensureEndPunctuation(setup: string): string {
 
 function cleanupStrippedText(text: string): string {
     return text
-        .replace(/\s+\./g, '.')
-        .replace(/\.\s*\./g, '.')
-        .replace(/\s{2,}/g, ' ')
-        .replace(/\s+([,.!?])/g, '$1')
+        .replace(/\r\n/g, '\n')
+        .split('\n')
+        .map((line) =>
+            line
+                .replace(/[^\S\n]{2,}/g, ' ')
+                .replace(/\s+\./g, '.')
+                .replace(/\.\s*\./g, '.')
+                .replace(/\s+([,.!?])/g, '$1')
+                .trimEnd()
+        )
+        .join('\n')
+        .replace(/\n{3,}/g, '\n\n')
         .trim();
 }
 

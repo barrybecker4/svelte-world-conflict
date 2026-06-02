@@ -1,4 +1,5 @@
-const FORMATTED_TURN_LINE = /^\[[^\]]+\/\s*(speech|action|ooc)\]\s*/;
+import { FORMATTED_TURN_LINE_START, isFormattedTurnLine } from './formattedTurnPatterns';
+
 const SUGGESTED_ACTIONS_HEADER =
     /^(courses? of action|suggested actions?|possible (courses of )?action|what you could do):?\s*$/i;
 
@@ -10,7 +11,7 @@ export function stripSuggestedCourseOfAction(text: string, echoLines: string[] =
 
     const hasNarration = kept.some((line) => {
         const t = line.trim();
-        return t && !FORMATTED_TURN_LINE.test(t);
+        return t && !isFormattedTurnLine(t);
     });
     if (!hasNarration) {
         return kept.join('\n').trimEnd();
@@ -22,7 +23,7 @@ export function stripSuggestedCourseOfAction(text: string, echoLines: string[] =
             kept.pop();
             continue;
         }
-        if (FORMATTED_TURN_LINE.test(last) && !echoLines.includes(last)) {
+        if (FORMATTED_TURN_LINE_START.test(last) && !echoLines.includes(last)) {
             kept.pop();
             continue;
         }
