@@ -1,6 +1,10 @@
 import type { GameRecord } from '../../types';
 import { createUnifiedPartyLayout } from '../../party/partyLayout';
-import { ensureCampaignLevelsState } from '../../level/levelState';
+import {
+    ensureCampaignLevelsState,
+    ensureLevelGenerated,
+    projectActiveBlueprintMap
+} from '../../level/levelState';
 import { createStarterSheet } from '../../lifecycle/phases';
 import { createNewGameRecord } from '../../lifecycle/initialState';
 import { PLAYER_COLORS } from '../../constants';
@@ -69,6 +73,15 @@ export function forgeGameAt(roomId: string, mapVariant = 'a'): GameRecord {
     };
     ensureCampaignLevelsState(game, forgeBlueprintScenario, [0], mapVariant);
     game.dnd.explorationMap!.positions['0'] = roomId;
+    return game;
+}
+
+export function citadelEntryGame(): GameRecord {
+    const game = ravineGame('entry-chamber');
+    ensureCampaignLevelsState(game, sunlessBlueprintScenario, [0], 'a');
+    game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
+    ensureLevelGenerated(game, sunlessBlueprintScenario, 'citadel_l1', [0], undefined, 'a');
+    projectActiveBlueprintMap(game, [0], { '0': 'entry-chamber' });
     return game;
 }
 

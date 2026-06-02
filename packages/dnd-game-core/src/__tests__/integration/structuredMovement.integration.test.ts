@@ -1,19 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { ravineGame } from '../helpers/gameFixtures';
 import { actionMessage, emptyBeatPlan, emptyBookkeepingDiff } from '../helpers/structuredInputs';
-import { applyStructuredServerBeat } from '../../turn/applyStructuredServerBeat';
+import {
+    applyStructuredMovementPhase,
+    applyStructuredServerBeat
+} from '../../turn/applyStructuredServerBeat';
 
+/** Cross-phase: prepare → movement → bookkeeping wiring (not map seam contracts). */
 describe('structured movement integration', () => {
-    it('moves east from ravine-stairs via full server beat', async () => {
-        const game = ravineGame('ravine-stairs');
-        await applyStructuredServerBeat({
-            game,
-            beatPlan: emptyBeatPlan({ movement: { steps: ['e'] } }),
-            bookkeepingDiff: emptyBookkeepingDiff()
-        });
-        expect(game.dnd.explorationMap!.positions['0']).toBe('twisted-grove');
-    });
-
     it('prefers client movementIntent when beat plan movement is none', async () => {
         const game = ravineGame('ravine-stairs');
         const result = await applyStructuredServerBeat({
@@ -37,7 +31,6 @@ describe('structured movement integration', () => {
         expect(first.movement.movementAlreadyApplied).toBe(true);
         game.dnd.explorationMap!.positions['0'] = 'ravine-stairs';
 
-        const { applyStructuredMovementPhase } = await import('../../turn/applyStructuredServerBeat');
         await applyStructuredMovementPhase({
             game,
             beatPlan: beat,
