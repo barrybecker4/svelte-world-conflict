@@ -5,13 +5,25 @@ This monorepo has one **shared multiplayer platform** context and separate **gam
 ## Contexts
 
 - [Multiplayer platform](./packages/multiplayer-framework/CONTEXT.md) — real-time sync, persisted game state, WebSocket worker, storage seams used by every game package
-- *Game contexts (add lazily)* — e.g. `packages/world-conflict/CONTEXT.md`, `packages/depths-and-dragons/CONTEXT.md` for terms that only apply inside one game
+- [World Conflict](./packages/world-conflict/CONTEXT.md) — territorial strategy, faith, temples, turns
+- [Tic-Tac-Toe](./packages/tic-tac-toe/CONTEXT.md) — minimal grid template game
+- [Galactic Conflict](./packages/galactic-conflict/CONTEXT.md) — real-time space conquest
+- [Galactopoly](./packages/galactopoly/CONTEXT.md) — space Monopoly-like board economy
+- [Depths & Dragons](./packages/depths-and-dragons/CONTEXT.md) — LLM GM adventure, structured turns
+- [Fermi Showdown](./packages/fermi-showdown/CONTEXT.md) — Fermi estimation party game
+- [Nomic](./packages/nomic/CONTEXT.md) — mutable rules, proposals and votes
+- [Quantum Tic-Tac-Toe](./packages/quantum-tic-tac-toe/CONTEXT.md) — quantum marks and collapse
+- [Into the Singularity](./packages/into-the-singularity/CONTEXT.md) — grand-strategy economic simulation
 
 ## Relationships
 
 - **Game package → Multiplayer platform**: Each game package (SvelteKit app under `packages/`) depends on `multiplayer-framework` for WebSockets, notify, and authoritative state storage; it owns rules, UI, and the shape of **Game state**.
 - **Game → gameId**: Every **Game** is addressed by a stable `gameId` across Pages API routes, KV metadata, the shared game-state store, and **WebSocket session** routing (production).
 - **Player / Host → Game**: **Players** join a **Game**; the **Host** is the signed-in account that created it (where the game requires hosting entitlement).
+- **World Conflict ↔ Galactic Conflict**: Both are conquest strategy games; World Conflict uses turns and regions, Galactic Conflict uses real-time **Planets** and **Armadas** (see each package `CONTEXT.md`).
+- **Tic-Tac-Toe ↔ Quantum Tic-Tac-Toe**: Shared multiplayer shell; quantum game extends the grid glossary with spooky/collapse terms and cross-references tic-tac-toe for shared board words.
+- **Depths & Dragons → @dnd/game-core**: Pure rules and scenario data live in `packages/dnd-game-core`; product and structured-turn vocabulary live in Depths `CONTEXT.md` and `AGENTS.md`.
+- **New game package**: Add `packages/<game>/CONTEXT.md` before the first major feature work; link it here under **Contexts**.
 
 ## Architecture decisions (naming anchors)
 

@@ -1,0 +1,94 @@
+# Depths & Dragons
+
+Unofficial 5e-style multiplayer adventure with an LLM game master: structured turns produce validated JSON that the server applies to maps, objectives, and character sheets. Uses the shared multiplayer platform plus a dedicated session worker for LLM calls.
+
+Platform terms: [multiplayer-framework/CONTEXT.md](../multiplayer-framework/CONTEXT.md). Map: [CONTEXT-MAP.md](../../CONTEXT-MAP.md). Implementation guardrails: [AGENTS.md](./AGENTS.md).
+
+## Structured turn
+
+**Beat**:
+One debounced batch of player chat that runs through the full structured turn pipeline.
+_Avoid_: message batch, tick
+
+**Structured turn**:
+A **Beat** resolved by Zod-validated LLM JSON and deterministic server apply—not prose parsing in application code.
+_Avoid_: round (generic), chat turn
+
+**Player beat plan**:
+First LLM JSON in the pipeline: doors, movement, rolls, party layout, spell casts; applied before narrative.
+_Avoid_: beat plan (ambiguous), plan phase
+
+**Narrative**:
+Second LLM output: DM prose for display and chat; not authoritative for saved state.
+_Avoid_: story, flavor text (as state source)
+
+**Bookkeeping**:
+Third LLM JSON for world state: map updates, entity states, objectives.
+_Avoid_: world diff (in conversation)
+
+**Bookkeeping diff**:
+The validated bookkeeping payload shape the server merges into adventure state.
+_Avoid_: patch, delta (when sheet changes are meant)
+
+**Sheet sync**:
+Fourth LLM JSON for per-character changes (HP, inventory, currency, etc.).
+_Avoid_: character update, sheet diff
+
+**Deltas**:
+Per-character changes emitted by **Sheet sync**.
+_Avoid_: inventory patch (generic)
+
+**OOC beat**:
+Out-of-character **Beat**; beat plan may be skipped—bookkeeping and sheet sync must still emit explicit JSON.
+_Avoid_: meta beat, chat-only turn
+
+**Bookkeeping policy**:
+Server guards that strip or enforce LLM fields after validation (fail closed); not repair from narrative text.
+_Avoid_: sanitizer (generic)
+
+## World and party
+
+**Blueprint**:
+Authored map/scenario layout data loaded into a run.
+_Avoid_: level file, map json
+
+**Level**:
+Runtime map state (tiles, transitions, entities) during play.
+_Avoid_: scene, zone (unless defined elsewhere)
+
+**Entity state**:
+Runtime status of a map entity (e.g. defeated); bookkeeping is source of truth.
+_Avoid_: HP on map (when character sheet is meant)
+
+**Scenario**:
+The adventure definition (locations, hooks, win conditions).
+_Avoid_: campaign file, module
+
+**Objective**:
+Tracked progress or win condition updated via bookkeeping.
+_Avoid_: quest flag, goal
+
+**Party layout**:
+How the party is split or grouped on the map; regroup must come from beat-plan JSON, not chat keywords.
+_Avoid_: formation, group split
+
+**Movement intent**:
+Structured map UI payload for where a character moves; applied with beat plan, not inferred from free text.
+_Avoid_: click path, drag move
+
+## Characters and persistence
+
+**Character sheet**:
+Per-PC stats, inventory, and resources; updated via **Sheet sync** **Deltas**.
+_Avoid_: stat block (paper sense)
+
+**Saved adventure state**:
+Persisted D&D run data for a **Game** (map, party, sheets)—distinct from the platform **Game state** blob term.
+_Avoid_: save, blob
+
+## Related decisions
+
+- [0001-llm-only-game-state](docs/adr/0001-llm-only-game-state.md)
+- [0002-dnd-game-core-boundary](docs/adr/0002-dnd-game-core-boundary.md)
+- [0003-structured-turn-pipeline](docs/adr/0003-structured-turn-pipeline.md)
+- [0004-llm-json-normalization-in-worker](docs/adr/0004-llm-json-normalization-in-worker.md)

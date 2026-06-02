@@ -81,6 +81,10 @@ npm run simulate:singularity-report -w into-the-singularity -- --help
 
 Load-bearing decisions (not full specs) live in `docs/adr/` at the repo root. Depths & Dragons–specific decisions live in `packages/depths-and-dragons/docs/adr/`. Use these with `improve-codebase-architecture` and `grill-with-docs` so agents do not re-litigate settled choices.
 
+### Domain glossaries
+
+Ubiquitous language (what terms mean) lives in `CONTEXT.md` files, not in ADRs. Start from [CONTEXT-MAP.md](CONTEXT-MAP.md) for the platform and each game package. Update the relevant `CONTEXT.md` when introducing or renaming player-facing concepts.
+
 ### Monorepo Structure
 - **multiplayer-framework/**: Reusable WebSocket framework with client, server, and worker components
 - **shared-ui/**: Common Svelte components used across all games
