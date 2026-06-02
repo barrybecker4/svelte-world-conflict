@@ -1,7 +1,8 @@
 # World Conflict Game Architecture
 
-Recorded architecture decisions (why, not how-to): [docs/adr/](docs/adr/). 
-Game specific decisions in packages/<game>>/docs/adr/.
+Recorded architecture decisions (why, not how-to): [docs/adr/](docs/adr/). Game-specific decisions live in `packages/<game>/docs/adr/` where present.
+
+Domain glossaries (what terms mean, not why we built it): [CONTEXT-MAP.md](CONTEXT-MAP.md) lists the shared multiplayer platform and each game package `CONTEXT.md`. Add or extend a game glossary when you introduce new domain vocabulary.
 
 ## 📦 Monorepo Structure
 

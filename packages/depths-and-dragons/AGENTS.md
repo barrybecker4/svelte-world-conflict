@@ -1,6 +1,6 @@
 # Depths & Dragons — agent coding hints
 
-Architecture decisions for this package: [docs/adr/](docs/adr/). Repo-wide ADRs: [docs/adr/](../../../docs/adr/).
+Domain glossary: [CONTEXT.md](./CONTEXT.md). Architecture decisions for this package: [docs/adr/](docs/adr/). Repo-wide ADRs: [docs/adr/](../../../docs/adr/).
 
 ## Module boundaries (`@dnd/game-core`)
 
