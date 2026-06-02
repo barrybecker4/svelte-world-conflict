@@ -7,7 +7,7 @@ import { handleApiError, generateGameId } from '$lib/server/api-utils';
 import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/WebSocketNotifier';
 import { DEFAULT_MAX_PLAYERS, MAX_PLAYERS, PLAYER_COLORS } from '@dnd/game-core/constants';
 import { tryStartFromLobby } from '@dnd/game-core/lifecycle/startFromLobby';
-import { defaultScenarioId, getScenarioById } from '@dnd/game-core/scenario/scenarioBank';
+import { defaultScenarioId, getScenarioById } from '@dnd/game-core/scenario/scenarios';
 import { setPlayerSetup } from '@dnd/game-core/player/playerSetups';
 import { validatePlayerSetup } from '$lib/server/validatePlayerSetup';
 import { assignSlotClaim } from '@dnd/game-core/player/slotClaims';

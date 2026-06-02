@@ -9,6 +9,56 @@
             "workerd": "./src/index.ts",
             "default": "./src/index.ts"
         },
+        "./types": {
+            "types": "./src/types.ts",
+            "workerd": "./src/types.ts",
+            "default": "./src/types.ts"
+        },
+        "./scenario/scenarios": {
+            "types": "./src/scenario/scenarios.ts",
+            "workerd": "./src/scenario/scenarios.ts",
+            "default": "./src/scenario/scenarios.ts"
+        },
+        "./level/levelState": {
+            "types": "./src/level/levelState.ts",
+            "workerd": "./src/level/levelState.ts",
+            "default": "./src/level/levelState.ts"
+        },
+        "./level/resolvePlayerMovement": {
+            "types": "./src/level/resolvePlayerMovement.ts",
+            "workerd": "./src/level/resolvePlayerMovement.ts",
+            "default": "./src/level/resolvePlayerMovement.ts"
+        },
+        "./map/applyGameMapUpdate": {
+            "types": "./src/map/applyGameMapUpdate.ts",
+            "workerd": "./src/map/applyGameMapUpdate.ts",
+            "default": "./src/map/applyGameMapUpdate.ts"
+        },
+        "./map/explorationMap": {
+            "types": "./src/map/explorationMap.ts",
+            "workerd": "./src/map/explorationMap.ts",
+            "default": "./src/map/explorationMap.ts"
+        },
+        "./bookkeeping/applyBookkeepingDiff": {
+            "types": "./src/bookkeeping/applyBookkeepingDiff.ts",
+            "workerd": "./src/bookkeeping/applyBookkeepingDiff.ts",
+            "default": "./src/bookkeeping/applyBookkeepingDiff.ts"
+        },
+        "./bookkeeping/bookkeeping": {
+            "types": "./src/bookkeeping/bookkeeping.ts",
+            "workerd": "./src/bookkeeping/bookkeeping.ts",
+            "default": "./src/bookkeeping/bookkeeping.ts"
+        },
+        "./turn/beatPlanDoors": {
+            "types": "./src/turn/beatPlanDoors.ts",
+            "workerd": "./src/turn/beatPlanDoors.ts",
+            "default": "./src/turn/beatPlanDoors.ts"
+        },
+        "./turn/applyStructuredServerBeat": {
+            "types": "./src/turn/applyStructuredServerBeat.ts",
+            "workerd": "./src/turn/applyStructuredServerBeat.ts",
+            "default": "./src/turn/applyStructuredServerBeat.ts"
+        },
         "./*": {
             "types": "./src/*.ts",
             "workerd": "./src/*.ts",

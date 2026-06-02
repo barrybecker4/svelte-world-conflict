@@ -12,17 +12,17 @@
     } from '@dnd/game-core/map/explorationMapFormat';
     import type { MapDirection } from '@dnd/game-core/map/mapDirections';
     import { hitTestMapPointer } from '@dnd/game-core/map/mapPointerHit';
+    import { paintRegionAppearanceOverlays } from '@dnd/game-core/map/mapAppearanceRender';
     import {
         paintCompass,
         paintCreatureMarkers,
         paintDoorMarkers,
         paintEntityMarkers,
         paintLandmarkMarkers,
-        paintPlayerMarkers,
-        paintRegionAppearanceOverlays,
-        paintTileMap,
-        TILE_PX
-    } from '@dnd/game-core/map/mapTileRender';
+        paintPlayerMarkers
+    } from '@dnd/game-core/map/mapMarkerRender';
+    import { TILE_PX } from '@dnd/game-core/map/mapRenderConstants';
+    import { paintTileMap } from '@dnd/game-core/map/mapTileBaseRender';
     import {
         loadParchmentTileset,
         type ParchmentTileset

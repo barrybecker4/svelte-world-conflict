@@ -36,8 +36,6 @@ export interface ApplyBookkeepingOptions {
     userBatch?: ChatMessage[];
 }
 
-export { applyValidatedPlayerMovement, pickOocAllowedMapUpdate } from '../map/applyGameMapUpdate';
-
 export function applyBookkeepingDiff(
     game: GameRecord,
     diff: BookkeepingDiff,

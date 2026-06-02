@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { GameRecord } from '@dnd/game-core/types';
-    import { getScenarioById } from '@dnd/game-core/scenario/scenarioBank';
+    import { getScenarioById } from '@dnd/game-core/scenario/scenarios';
     import {
         isObjectiveRevealed,
         normalizeObjectiveProgress

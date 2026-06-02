@@ -1,0 +1,30 @@
+# Canonical imports for `@dnd/game-core`
+
+Use these subpaths in apps and workers. They match [CONTEXT.md](./CONTEXT.md) vocabulary. Avoid pass-through modules that only re-export siblings unless listed here as intentional facades.
+
+Wildcard `@dnd/game-core/*` still resolves any `src/*.ts` file, but prefer the paths below so refactors stay predictable.
+
+| Concept | Import from | Notes |
+|--------|-------------|--------|
+| Shared types | `@dnd/game-core/types` | `GameRecord`, sheets, chat, scenarios |
+| **Scenario** registry | `@dnd/game-core/scenario/scenarios` | `getScenarioById`, `listScenarios`, `defaultScenarioId` |
+| **Level** / **Blueprint** runtime | `@dnd/game-core/level/levelState` | Campaign levels, reveal, blueprint mode (facade over `levelGeneration`, `levelReveal`, `blueprintLevelTransition`) |
+| **Exploration map** | `@dnd/game-core/map/explorationMap` | Create, apply updates, map view |
+| Map update apply | `@dnd/game-core/map/applyGameMapUpdate` | Blueprint vs freeform apply, movement phase |
+| Map grid / tiles | `@dnd/game-core/map/explorationMapGrid` | Grid carving, visibility, tile constants |
+| Map rendering | `@dnd/game-core/map/mapTileBaseRender`, `mapMarkerRender`, `mapAppearanceRender`, `mapRenderConstants` | Canvas paint helpers (not `mapTileRender`) |
+| **Player beat plan** | `@dnd/game-core/turn/playerBeatPlan` | Schema types |
+| Structured turn phases | `@dnd/game-core/turn/applyStructuredServerBeat` | Beat / movement / bookkeeping orchestration |
+| Beat-plan doors | `@dnd/game-core/turn/beatPlanDoors` | Door coordinator |
+| Player movement resolve | `@dnd/game-core/level/resolvePlayerMovement` | Types + `resolveMovementFromBeatPlan` (facade) |
+| Blueprint navigation | `@dnd/game-core/level/blueprintMovement` | Directions, exits, block reasons (facade) |
+| **Bookkeeping diff** schema | `@dnd/game-core/bookkeeping/bookkeeping` | Zod parse |
+| **Bookkeeping diff** apply | `@dnd/game-core/bookkeeping/applyBookkeepingDiff` | Apply pipeline |
+| Bookkeeping policy | `@dnd/game-core/bookkeeping/bookkeepingPolicy` | Pre-apply guards and merges |
+| **Party layout** | `@dnd/game-core/party/partyLayout` | Groups, validation |
+| Party regroup | `@dnd/game-core/party/partyRegroup` | Merge groups, exploration share |
+| Split validation | `@dnd/game-core/party/partyLayoutFromText` | Coherence of beat-plan split `actionText` only |
+| **Sheet delta** | `@dnd/game-core/sheet/applySheetDelta` | Per-character apply |
+| Scenario data files | `@dnd/game-core/data/*` | JSON / scenario assets |
+
+Do not add new one-line re-export files; extend an existing module or add a row here when introducing a public seam.

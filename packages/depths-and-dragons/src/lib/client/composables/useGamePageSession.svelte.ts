@@ -20,7 +20,7 @@ import {
     resolveLoadGamePhase,
     syncPollIntervalMs
 } from '$lib/client/game/gamePhaseResolver';
-import { getScenarioById } from '@dnd/game-core/scenario/scenarioBank';
+import { getScenarioById } from '@dnd/game-core/scenario/scenarios';
 import { pendingSceneImageForThread } from '@dnd/game-core/sceneImage/state';
 import { getSlotDisplayInfo } from '@dnd/game-core/player/slotDisplay';
 import { activeThreadIdForSlot, MAIN_THREAD_ID } from '@dnd/game-core/party/partyLayout';

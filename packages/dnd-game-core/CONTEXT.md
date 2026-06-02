@@ -2,7 +2,7 @@
 
 Pure D&D rules, types, and scenario data for Depths & Dragons: maps, sheets, dice, validated diff schemas, and deterministic apply logic. No Svelte, Workers, or LLM calls.
 
-Product vocabulary (beats, narrative, session worker, LLM-only policy): [depths-and-dragons/CONTEXT.md](../depths-and-dragons/CONTEXT.md) and [AGENTS.md](../depths-and-dragons/AGENTS.md). Platform sync terms: [multiplayer-framework/CONTEXT.md](../multiplayer-framework/CONTEXT.md). Map: [CONTEXT-MAP.md](../../CONTEXT-MAP.md).
+Product vocabulary (beats, narrative, session worker, LLM-only policy): [depths-and-dragons/CONTEXT.md](../depths-and-dragons/CONTEXT.md) and [AGENTS.md](../depths-and-dragons/AGENTS.md). Platform sync terms: [multiplayer-framework/CONTEXT.md](../multiplayer-framework/CONTEXT.md). Map: [CONTEXT-MAP.md](../../CONTEXT-MAP.md). Canonical package import paths: [IMPORTS.md](./IMPORTS.md).
 
 ## Language
 
