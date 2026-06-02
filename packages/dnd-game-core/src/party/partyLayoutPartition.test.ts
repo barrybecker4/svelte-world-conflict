@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
     layoutFromPartition,
     partitionDiffersFromGroup,
-    splitPlanHasDistinctGroupTasks
+    isPassiveSplitGroupAction,
+    splitPlanHasDistinctGroupTasks,
+    splitPlanHasGeographicDivergence,
+    splitPlanIsSoloTaskWithWaitingAllies
 } from './partyLayoutFromText';
 import type { CharacterSheet } from '../types';
 
@@ -103,5 +106,41 @@ describe('partyLayoutFromText partition helpers', () => {
             ]
         };
         expect(splitPlanHasDistinctGroupTasks(split, sheets)).toBe(true);
+    });
+
+    it('isPassiveSplitGroupAction detects wait nearby', () => {
+        expect(isPassiveSplitGroupAction('wait at the stall')).toBe(true);
+        expect(isPassiveSplitGroupAction('buy bread for the party')).toBe(false);
+    });
+
+    it('splitPlanIsSoloTaskWithWaitingAllies rejects shop split with waiting allies', () => {
+        const sheets: Record<string, CharacterSheet> = {
+            '0': { ownerSlot: 0, name: 'Bari' } as CharacterSheet,
+            '1': { ownerSlot: 1, name: 'Withers' } as CharacterSheet
+        };
+        const split = {
+            groups: [
+                {
+                    sheetIds: ['0'],
+                    actionText: 'Buy bread for each of us, then ask about local trouble'
+                },
+                { sheetIds: ['1'], actionText: 'wait at the stall' }
+            ]
+        };
+        expect(splitPlanIsSoloTaskWithWaitingAllies(split, sheets)).toBe(true);
+    });
+
+    it('splitPlanHasGeographicDivergence detects east vs west', () => {
+        const sheets: Record<string, CharacterSheet> = {
+            '0': { ownerSlot: 0, name: 'Bar' } as CharacterSheet,
+            '1': { ownerSlot: 1, name: 'Withers' } as CharacterSheet
+        };
+        const split = {
+            groups: [
+                { sheetIds: ['0'], actionText: 'Bar goes east' },
+                { sheetIds: ['1'], actionText: 'Withers goes west' }
+            ]
+        };
+        expect(splitPlanHasGeographicDivergence(split, sheets)).toBe(true);
     });
 });

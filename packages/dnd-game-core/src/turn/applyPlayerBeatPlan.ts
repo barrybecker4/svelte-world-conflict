@@ -10,7 +10,9 @@ import { getGroupForSlot, groupLabel, validatePartyLayout } from '../party/party
 import {
     layoutFromPartition,
     partitionDiffersFromGroup,
-    splitPlanHasDistinctGroupTasks
+    splitPlanHasDistinctGroupTasks,
+    splitPlanHasGeographicDivergence,
+    splitPlanIsSoloTaskWithWaitingAllies
 } from '../party/partyLayoutFromText';
 import { isMovementNone } from './playerBeatPlan';
 import { applyPartyRegroup, occupiedSlots } from '../party/partyRegroup';
@@ -50,6 +52,40 @@ function slotIdsToNumbers(sheetIds: string[]): number[] {
 
 function splitPlanIsComplete(split: NonNullable<PartyLayoutIntent['split']>): boolean {
     return split.groups.every((g) => Boolean(g.actionText?.trim()));
+}
+
+function actionAuthorSlots(userBatch: ChatMessage[]): number[] {
+    return [
+        ...new Set(
+            userBatch
+                .filter((m) => typeof m.authorSlot === 'number' && m.kind === 'action')
+                .map((m) => m.authorSlot as number)
+        )
+    ];
+}
+
+function singleActorSplitShouldReject(
+    userBatch: ChatMessage[],
+    game: GameRecord,
+    split: NonNullable<PartyLayoutIntent['split']>,
+    initiatorSlot: number
+): boolean {
+    const authors = actionAuthorSlots(userBatch);
+    if (authors.length !== 1 || authors[0] !== initiatorSlot) return false;
+
+    const group = getGroupForSlot(game.dnd.party!, initiatorSlot);
+    if (!group || group.memberSlots.length < 2) return false;
+
+    if (splitPlanIsSoloTaskWithWaitingAllies(split, game.dnd.sheets)) return true;
+
+    if (
+        splitPlanHasDistinctGroupTasks(split, game.dnd.sheets) &&
+        !splitPlanHasGeographicDivergence(split, game.dnd.sheets)
+    ) {
+        return true;
+    }
+
+    return false;
 }
 
 function splitPlanCoversGroup(
@@ -201,7 +237,7 @@ export function applyPartyLayoutFromPlan(
         isMovementNone(plan.movement) &&
         ((plan.doorStates?.length ?? 0) > 0 ||
             plan.rolls.some((r) => r.kind === 'check'));
-    if (beatPlanDoorSkill) {
+    if (beatPlanDoorSkill || splitPlanIsSoloTaskWithWaitingAllies(split, game.dnd.sheets)) {
         return emptyPartyResult();
     }
 
@@ -218,7 +254,8 @@ export function applyPartyLayoutFromPlan(
     if (
         !splitPlanIsComplete(split) ||
         !splitPlanCoversGroup(split, group.memberSlots) ||
-        !splitPlanHasDistinctGroupTasks(split, game.dnd.sheets)
+        !splitPlanHasDistinctGroupTasks(split, game.dnd.sheets) ||
+        singleActorSplitShouldReject(userBatch, game, split, initiatorSlot)
     ) {
         return emptyPartyResult();
     }

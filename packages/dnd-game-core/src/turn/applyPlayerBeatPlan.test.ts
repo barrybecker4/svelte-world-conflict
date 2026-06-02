@@ -332,6 +332,110 @@ describe('validateAndResolveMovement', () => {
         expect(game.dnd.party!.groups).toHaveLength(1);
     });
 
+    it('does not split when one PC buys for the party while allies wait', () => {
+        const game = ravineGame();
+        game.dnd.sheets['0']!.name = 'Bari';
+        game.dnd.sheets['1'] = {
+            ...game.dnd.sheets['0']!,
+            id: 'sheet-1',
+            ownerSlot: 1,
+            name: 'Withers'
+        };
+        game.dnd.party = createUnifiedPartyLayout([0, 1]);
+        const batch = [
+            actionMessage(
+                'Buy bread for each of us, then ask "Have you had any trouble around these parts?"'
+            )
+        ];
+        const result = applyPartyLayoutFromPlan(
+            game,
+            {
+                movement: { status: 'none' },
+                rolls: [],
+                partyLayout: {
+                    split: {
+                        groups: [
+                            {
+                                sheetIds: ['0'],
+                                actionText:
+                                    'Buy bread for each of us, then ask about local trouble'
+                            },
+                            { sheetIds: ['1'], actionText: 'wait at the stall' }
+                        ]
+                    }
+                }
+            },
+            batch
+        );
+        expect(result.changed).toBe(false);
+        expect(game.dnd.party!.groups).toHaveLength(1);
+    });
+
+    it('does not split when one actor divides party into non-geographic tasks', () => {
+        const game = ravineGame();
+        game.dnd.sheets['0']!.name = 'Bari';
+        game.dnd.sheets['1'] = {
+            ...game.dnd.sheets['0']!,
+            id: 'sheet-1',
+            ownerSlot: 1,
+            name: 'Withers'
+        };
+        game.dnd.party = createUnifiedPartyLayout([0, 1]);
+        const batch = [
+            actionMessage(
+                'Buy bread for each of us, then ask "Have you had any trouble around these parts?"'
+            )
+        ];
+        const result = applyPartyLayoutFromPlan(
+            game,
+            {
+                movement: { status: 'none' },
+                rolls: [],
+                partyLayout: {
+                    split: {
+                        groups: [
+                            { sheetIds: ['0'], actionText: 'Buy bread for each of us' },
+                            { sheetIds: ['1'], actionText: 'Ask about local trouble' }
+                        ]
+                    }
+                }
+            },
+            batch
+        );
+        expect(result.changed).toBe(false);
+        expect(game.dnd.party!.groups).toHaveLength(1);
+    });
+
+    it('still splits when one message sends PCs to different locations', () => {
+        const game = ravineGame();
+        game.dnd.sheets['1'] = {
+            ...game.dnd.sheets['0']!,
+            id: 'sheet-1',
+            ownerSlot: 1,
+            name: 'Withers'
+        };
+        game.dnd.party = createUnifiedPartyLayout([0, 1]);
+        const batch = [actionMessage('Bar goes east while Withers goes west')];
+        const result = applyPartyLayoutFromPlan(
+            game,
+            {
+                movement: { status: 'none' },
+                rolls: [],
+                partyLayout: {
+                    split: {
+                        groups: [
+                            { sheetIds: ['0'], actionText: 'Bar goes east' },
+                            { sheetIds: ['1'], actionText: 'Withers goes west' }
+                        ]
+                    }
+                }
+            },
+            batch
+        );
+        expect(result.changed).toBe(true);
+        expect(game.dnd.party!.groups).toHaveLength(2);
+    });
+
     it('does not regroup from chat text without beat plan regroup flag', () => {
         const game = ravineGame();
         game.dnd.sheets['1'] = {

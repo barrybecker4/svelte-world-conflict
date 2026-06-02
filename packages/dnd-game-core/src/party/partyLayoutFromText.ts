@@ -212,13 +212,73 @@ export function splitPlanHasDistinctGroupTasks(
     split: NonNullable<PartyLayoutIntent['split']>,
     sheets: Record<string, CharacterSheet>
 ): boolean {
-    const nameSlots = buildNameSlots(sheets);
-    const cores = split.groups
-        .map((g) => stripCharacterNamesFromAction(g.actionText?.trim() ?? '', nameSlots))
-        .filter((t) => t.length > 0);
+    const cores = splitPlanGroupActionCores(split, sheets);
     if (cores.length < 2) return false;
     if (allGroupsShareCombatTarget(cores)) return false;
     return !allSplitActionCoresEquivalent(cores);
+}
+
+const PASSIVE_SPLIT_ACTION_PREFIXES = [
+    'wait',
+    'stand by',
+    'keep watch',
+    'watch',
+    'stay put',
+    'stay',
+    'remain',
+    'hold position',
+    'hold back',
+    'guard',
+    'look on',
+    'observe'
+];
+
+/** True when beat-plan split group actionText is a passive "allies wait nearby" task. */
+export function isPassiveSplitGroupAction(normalizedCore: string): boolean {
+    if (!normalizedCore) return false;
+    return PASSIVE_SPLIT_ACTION_PREFIXES.some(
+        (prefix) => normalizedCore === prefix || normalizedCore.startsWith(`${prefix} `)
+    );
+}
+
+/**
+ * True when beat-plan split is one active PC and allies only wait nearby (lock pick, shopping, NPC talk).
+ * The party stays colocated — do not split threads.
+ */
+export function splitPlanIsSoloTaskWithWaitingAllies(
+    split: NonNullable<PartyLayoutIntent['split']>,
+    sheets: Record<string, CharacterSheet>
+): boolean {
+    const nameSlots = buildNameSlots(sheets);
+    const groupsWithCores = split.groups
+        .map((g) => ({
+            core: stripCharacterNamesFromAction(g.actionText?.trim() ?? '', nameSlots)
+        }))
+        .filter((g) => g.core.length > 0);
+    if (groupsWithCores.length !== 2) return false;
+    const passive = groupsWithCores.filter((g) => isPassiveSplitGroupAction(g.core));
+    const active = groupsWithCores.filter((g) => !isPassiveSplitGroupAction(g.core));
+    return passive.length === 1 && active.length === 1;
+}
+
+const GEO_DIRECTION_PATTERN =
+    /\b(?:north|south|east|west|northeast|northwest|southeast|southwest|up|down|stairs)\b/;
+const GEO_MOVE_PATTERN =
+    /\b(?:go|goes|head|heads|walk|walks|travel|travels|enter|enters|leave|leaves|run|runs|move|moves)\w*\b/;
+
+/** True when split groups describe movement to different locations (e.g. east vs west). */
+export function splitPlanHasGeographicDivergence(
+    split: NonNullable<PartyLayoutIntent['split']>,
+    sheets: Record<string, CharacterSheet>
+): boolean {
+    const cores = splitPlanGroupActionCores(split, sheets);
+    if (cores.length < 2) return false;
+    const directed = cores.filter((c) => GEO_DIRECTION_PATTERN.test(c) && GEO_MOVE_PATTERN.test(c));
+    if (directed.length < 2) return false;
+    const directions = directed
+        .map((c) => c.match(GEO_DIRECTION_PATTERN)?.[0])
+        .filter((d): d is string => Boolean(d));
+    return new Set(directions).size >= 2;
 }
 
 export function partitionDiffersFromGroup(
