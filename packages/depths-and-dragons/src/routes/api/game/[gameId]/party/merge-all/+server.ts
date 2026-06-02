@@ -1,10 +1,10 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/GameStorage';
+import { GameStorage } from '$lib/server/storage/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
-import { wsNotifyEnv } from '$lib/server/WebSocketNotifier';
-import { applyPartyMergeAll } from '$lib/server/partyActions';
-import { executePartyAction } from '$lib/server/partyRouteHandler';
+import { wsNotifyEnv } from '$lib/server/websocket/WebSocketNotifier';
+import { applyPartyMergeAll } from '$lib/server/party/partyActions';
+import { executePartyAction } from '$lib/server/party/partyRouteHandler';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {

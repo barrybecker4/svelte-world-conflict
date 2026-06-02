@@ -1,9 +1,9 @@
 import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
 import { bumpLastUpdateAt } from '@dnd/game-core/gameVersion';
 import { PartyLayoutError } from '@dnd/game-core/party/partyLayout';
-import { requireSlotClaimAuth } from '$lib/server/gameActionAuth';
-import type { GameStorage } from '$lib/server/GameStorage';
-import { WebSocketNotifications, type NotifyEnv } from '$lib/server/WebSocketNotifier';
+import { requireSlotClaimAuth } from '../auth/gameActionAuth';
+import type { GameStorage } from '../storage/GameStorage';
+import { WebSocketNotifications, type NotifyEnv } from '../websocket/WebSocketNotifier';
 
 export type PartyActionRequest = {
     playerSlot?: number;

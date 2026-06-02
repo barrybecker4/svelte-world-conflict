@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/GameStorage';
+import { GameStorage } from '$lib/server/storage/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
-import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/WebSocketNotifier';
-import { executeClaimPlayerSlot } from '$lib/server/claimPlayerSlot';
+import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/websocket/WebSocketNotifier';
+import { executeClaimPlayerSlot } from '$lib/server/players/claimPlayerSlot';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {

@@ -5,8 +5,8 @@ import {
     releaseSlotPresence,
     touchSlotConnection
 } from '@dnd/game-core/player/slotClaims';
-import type { GameStorage } from '$lib/server/GameStorage';
-import { VersionConflictError } from '$lib/server/GameStorage';
+import type { GameStorage } from '../storage/GameStorage';
+import { VersionConflictError } from '../storage/GameStorage';
 
 export type PlayerSlotEventType = 'disconnect' | 'presence';
 

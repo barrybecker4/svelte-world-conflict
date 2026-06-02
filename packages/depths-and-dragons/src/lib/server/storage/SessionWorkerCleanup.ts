@@ -1,7 +1,7 @@
-import { resolveNotifyWorkerUrl } from './WebSocketNotifier';
+import { resolveNotifyWorkerUrl } from '../websocket/WebSocketNotifier';
 import { SESSION_WORKER_CONFIG } from '$lib/websocket-config';
 import { logger } from 'multiplayer-framework/shared';
-import { isConnectionError } from './networkUtils';
+import { isConnectionError } from '../networkUtils';
 
 const TIMEOUT_MS = 5000;
 

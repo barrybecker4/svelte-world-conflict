@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { GameRecord } from '@dnd/game-core/types';
 import { executeClaimPlayerSlot } from './claimPlayerSlot';
-import type { GameStorage } from './GameStorage';
+import type { GameStorage } from '../storage/GameStorage';
 
 function baseGame(): GameRecord {
     return {

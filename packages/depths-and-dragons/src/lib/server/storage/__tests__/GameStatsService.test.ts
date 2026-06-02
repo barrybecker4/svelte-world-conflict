@@ -4,7 +4,7 @@ import type { GameRecord } from '@dnd/game-core/types';
 
 const mockKVData = new Map<string, unknown>();
 
-vi.mock('../../KVStorage', () => ({
+vi.mock('../KVStorage', () => ({
     KVStorage: class {
         get = vi.fn(async (key: string) => mockKVData.get(key) ?? null);
         put = vi.fn(async (key: string, value: unknown) => {

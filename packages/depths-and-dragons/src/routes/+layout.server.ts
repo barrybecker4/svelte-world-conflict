@@ -1,5 +1,5 @@
 import type { LayoutServerLoad } from './$types';
-import { getAuthKv, getMergedServerEnv, isHostAuthReady } from '$lib/server/authConfig';
+import { getAuthKv, getMergedServerEnv, isHostAuthReady } from '$lib/server/auth/authConfig';
 
 export const load: LayoutServerLoad = async ({ locals, platform }) => {
     const env = await getMergedServerEnv(platform);
