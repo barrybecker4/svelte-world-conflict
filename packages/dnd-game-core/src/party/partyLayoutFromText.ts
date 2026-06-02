@@ -1,9 +1,7 @@
-import type { ChatMessage, CharacterSheet, GameRecord, PartyLayout } from '../types';
-import type { PartyLayoutIntent, PlayerBeatPlan } from '../turn/playerBeatPlan';
-import { movementTargetRoomId } from '../turn/beatPlanValidation';
+import type { CharacterSheet, PartyLayout } from '../types';
+import type { PartyLayoutIntent } from '../turn/playerBeatPlan';
 import { escapeRegExp } from '../util/escapeRegExp';
-import { ensureGameParty } from './partyMigration';
-import { getGroupForSlot, MAIN_PARTY_GROUP_ID } from './partyLayout';
+import { MAIN_PARTY_GROUP_ID } from './partyLayout';
 
 export interface NameSlot {
     slot: number;
@@ -196,22 +194,6 @@ function allGroupsShareCombatTarget(cores: string[]): boolean {
     return false;
 }
 
-const LOCATION_DIVERGENCE_PATTERN =
-    /\b(east|west|north|south|northeast|northwest|southeast|southwest|upstairs|downstairs|leave|depart|split off|wait here|stay behind|stay back|hold back|while)\b/;
-
-export function splitPlanHasLocationDivergence(cores: string[]): boolean {
-    const directional = cores.map((c) =>
-        c.split(' ').filter((w) =>
-            ['east', 'west', 'north', 'south', 'northeast', 'northwest', 'southeast', 'southwest'].includes(
-                w
-            )
-        )
-    );
-    const uniqueDirections = new Set(directional.flat());
-    if (uniqueDirections.size >= 2) return true;
-    return cores.filter((c) => LOCATION_DIVERGENCE_PATTERN.test(c)).length >= 2;
-}
-
 export function splitPlanGroupActionCores(
     split: NonNullable<PartyLayoutIntent['split']>,
     sheets: Record<string, CharacterSheet>
@@ -220,24 +202,6 @@ export function splitPlanGroupActionCores(
     return split.groups
         .map((g) => stripCharacterNamesFromAction(g.actionText?.trim() ?? '', nameSlots))
         .filter((t) => t.length > 0);
-}
-
-export function splitPlanIsOnePcPerGroup(
-    split: NonNullable<PartyLayoutIntent['split']>
-): boolean {
-    return split.groups.length >= 2 && split.groups.every((g) => g.sheetIds.length === 1);
-}
-
-export function userBatchIsSinglePartyCombatAction(
-    userBatch: ChatMessage[],
-    sheets: Record<string, CharacterSheet>
-): boolean {
-    const actions = userBatch.filter((m) => m.kind === 'action' && !m.internal);
-    if (actions.length !== 1) return false;
-    const nameSlots = buildNameSlots(sheets);
-    const core = stripCharacterNamesFromAction(actions[0]!.text, nameSlots);
-    if (/\bwhile\b/.test(core)) return false;
-    return hasCombatVerb(core);
 }
 
 /**
@@ -255,68 +219,6 @@ export function splitPlanHasDistinctGroupTasks(
     if (cores.length < 2) return false;
     if (allGroupsShareCombatTarget(cores)) return false;
     return !allSplitActionCoresEquivalent(cores);
-}
-
-const DOOR_SKILL_ACTION_PATTERN =
-    /\b(pick(\s+the)?\s+lock|unlock|thieves['']?\s*tools|force\s+(open|the)|break\s+(down\s+)?(the\s+)?door|open\s+the\s+\w*\s*door)\b/i;
-
-const PASSIVE_WAIT_ACTION_PATTERN =
-    /\b(wait|watch|stand\s+by|hold\s+(back|position)|stay\s+(here|behind|put)|guard|remain)\b/i;
-
-/** Single player action to pick a lock, unlock, or open a door — party stays together. */
-export function userBatchIsDoorSkillAction(userBatch: ChatMessage[]): boolean {
-    const actions = userBatch.filter((m) => m.kind === 'action' && !m.internal);
-    if (actions.length !== 1) return false;
-    if (/\bwhile\b/i.test(actions[0]!.text)) return false;
-    return DOOR_SKILL_ACTION_PATTERN.test(actions[0]!.text);
-}
-
-/** When the party is split, set regroup when beat-plan movement targets another group's room. */
-export function enrichBeatPlanPartyRegroup(
-    game: GameRecord,
-    plan: PlayerBeatPlan,
-    _userBatch?: ChatMessage[],
-    anchorSlot?: number
-): PlayerBeatPlan {
-    ensureGameParty(game);
-    const party = game.dnd.party;
-    if (!party || party.groups.length <= 1) return plan;
-    if (plan.partyLayout?.regroup) return plan;
-    if (plan.partyLayout?.split) return plan;
-
-    const targetRoom = movementTargetRoomId(plan);
-    const map = game.dnd.explorationMap;
-    const slot = anchorSlot ?? party.groups[0]!.memberSlots[0];
-    if (!targetRoom || !map || slot == null) return plan;
-
-    const anchorGroup = getGroupForSlot(party, slot);
-    for (const group of party.groups) {
-        if (anchorGroup && group.id === anchorGroup.id) continue;
-        const otherRoom = map.positions[String(group.memberSlots[0]!)]?.trim();
-        if (otherRoom && otherRoom === targetRoom) {
-            return {
-                ...plan,
-                partyLayout: { regroup: true }
-            };
-        }
-    }
-
-    return plan;
-}
-
-export function splitPlanIsSoloDoorTaskWithOthersWaiting(
-    split: NonNullable<PartyLayoutIntent['split']>,
-    sheets: Record<string, CharacterSheet>
-): boolean {
-    const cores = splitPlanGroupActionCores(split, sheets);
-    if (cores.length < 2) return false;
-    const hasDoorTask = cores.some(
-        (c) =>
-            DOOR_SKILL_ACTION_PATTERN.test(c) ||
-            /\b(lock|door|thieves|unlock)\b/.test(c)
-    );
-    const hasPassive = cores.some((c) => PASSIVE_WAIT_ACTION_PATTERN.test(c));
-    return hasDoorTask && hasPassive;
 }
 
 export function partitionDiffersFromGroup(

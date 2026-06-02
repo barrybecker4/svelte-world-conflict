@@ -12,11 +12,7 @@ describe('partyLayoutFromText NL intent guard', () => {
         const path = join(dirname(fileURLToPath(import.meta.url)), 'partyLayoutFromText.ts');
         const source = readFileSync(path, 'utf8');
         const found = [...source.matchAll(/\bconst (\w+_PATTERN)\s*=/g)].map((m) => m[1]!);
-        const allowed = new Set([
-            'DOOR_SKILL_ACTION_PATTERN',
-            'PASSIVE_WAIT_ACTION_PATTERN',
-            'LOCATION_DIVERGENCE_PATTERN'
-        ]);
+        const allowed = new Set<string>();
         const unexpected = found.filter((name) => !allowed.has(name));
         expect(unexpected, `Remove or allowlist: ${unexpected.join(', ')}`).toEqual([]);
     });

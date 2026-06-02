@@ -2,8 +2,10 @@ import type { GameRecord } from '../types';
 import { appendChatMessage } from '../chat/chatTail';
 import { foldThreadSummariesOnRegroup } from '../event/compressedLog';
 import { shareExplorationAmongSlots } from '../map/explorationMap';
+import { movementTargetRoomId } from '../turn/beatPlanValidation';
+import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
 import { ensureGameParty } from './partyMigration';
-import { mergeAllGroups, validatePartyLayout } from './partyLayout';
+import { getGroupForSlot, mergeAllGroups, validatePartyLayout } from './partyLayout';
 
 export function occupiedSlots(game: GameRecord): number[] {
     return Object.keys(game.dnd.sheets)
@@ -62,4 +64,39 @@ export function regroupIfAllPartySlotsCoLocated(game: GameRecord, now: number): 
     if (new Set(rooms).size !== 1) return false;
 
     return applyPartyRegroup(game, now, 'The party regroups.');
+}
+
+/**
+ * When the party is split, set regroup on the beat plan if movement targets another group's room.
+ * Uses structured movement only (not player chat).
+ */
+export function enrichBeatPlanPartyRegroup(
+    game: GameRecord,
+    plan: PlayerBeatPlan,
+    anchorSlot?: number
+): PlayerBeatPlan {
+    ensureGameParty(game);
+    const party = game.dnd.party;
+    if (!party || party.groups.length <= 1) return plan;
+    if (plan.partyLayout?.regroup) return plan;
+    if (plan.partyLayout?.split) return plan;
+
+    const targetRoom = movementTargetRoomId(plan);
+    const map = game.dnd.explorationMap;
+    const slot = anchorSlot ?? party.groups[0]!.memberSlots[0];
+    if (!targetRoom || !map || slot == null) return plan;
+
+    const anchorGroup = getGroupForSlot(party, slot);
+    for (const group of party.groups) {
+        if (anchorGroup && group.id === anchorGroup.id) continue;
+        const otherRoom = map.positions[String(group.memberSlots[0]!)]?.trim();
+        if (otherRoom && otherRoom === targetRoom) {
+            return {
+                ...plan,
+                partyLayout: { regroup: true }
+            };
+        }
+    }
+
+    return plan;
 }
