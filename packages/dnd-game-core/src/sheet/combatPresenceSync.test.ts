@@ -6,7 +6,7 @@ import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
 import type { ResolvedRoll } from '../dice/resolveRolls';
 import { adjustCountedMonsterDefeatsInDiff } from './combatPresenceSync';
 import { mergeCombatDefeatsIntoBookkeepingDiff } from './combatDefeatSync';
-import { applyBookkeepingDiff } from './sheetUpdates';
+import { applyBookkeepingDiff } from '../bookkeeping/applyBookkeepingDiff';
 
 function gameWithTwoGoblins(): { game: GameRecord; roomId: string; monsterId: string } {
     const game: GameRecord = {

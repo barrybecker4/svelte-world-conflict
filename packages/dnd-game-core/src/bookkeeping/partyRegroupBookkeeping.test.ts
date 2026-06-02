@@ -4,7 +4,7 @@ import { createUnifiedPartyLayout } from '../party/partyLayout';
 import { applyPartyLayoutFromPlan } from '../turn/applyPlayerBeatPlan';
 import { parseBookkeepingDiff } from './bookkeeping';
 import { shouldApplyPartyRegroupFromBookkeeping } from './partyRegroupBookkeeping';
-import { applyBookkeepingDiff } from '../sheet/sheetUpdates';
+import { applyBookkeepingDiff } from './applyBookkeepingDiff';
 
 function minimalGame(): GameRecord {
     return {

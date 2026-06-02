@@ -15,7 +15,7 @@ import {
     captureAwardSnapshot,
     computeAutoXpAwards
 } from './autoXpAward';
-import { applyBookkeepingDiff } from './sheetUpdates';
+import { applyBookkeepingDiff } from '../bookkeeping/applyBookkeepingDiff';
 
 function twoPcGame(): GameRecord {
     const game: GameRecord = {

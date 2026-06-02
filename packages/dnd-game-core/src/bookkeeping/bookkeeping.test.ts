@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { parseBookkeepingDiff, parseCompressedSummary } from './bookkeeping';
-import { applyBookkeepingDiff } from '../sheet/sheetUpdates';
+import { applyBookkeepingDiff } from './applyBookkeepingDiff';
 import type { GameRecord } from '../types';
 import { createInitialDndState } from '../lifecycle/phases';
 

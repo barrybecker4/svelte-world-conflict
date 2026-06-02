@@ -1,15 +1,12 @@
 import type { ChatMessage, GameRecord } from '../types';
-import type { BookkeepingDiff, MapUpdate } from '../bookkeeping/bookkeeping';
+import type { BookkeepingDiff, MapUpdate } from './bookkeeping';
 import { stripMovementFromMapUpdate } from '../map/stripMovementFromMapUpdate';
-import { applySheetDelta } from './applySheetDelta';
-import { normalizeCharacterSheet } from './sheetDefaults';
-import { resolveSheetKey } from './sheetKeys';
-import { shouldApplyPartyRegroupFromBookkeeping } from '../bookkeeping/partyRegroupBookkeeping';
+import { applySheetDeltasFromBookkeeping } from '../sheet/applySheetDeltasFromBookkeeping';
+import { shouldApplyPartyRegroupFromBookkeeping } from './partyRegroupBookkeeping';
 import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
 import {
     applyPartyRegroup,
-    regroupIfAllPartySlotsCoLocated,
-    shareExplorationOnPartyRegroup
+    regroupIfAllPartySlotsCoLocated
 } from '../party/partyRegroup';
 import { mergeVisualEntities } from '../visual/visualRegistry';
 import {
@@ -129,14 +126,7 @@ export function applyBookkeepingDiff(
     threadId: string,
     options?: ApplyBookkeepingOptions
 ): void {
-    const sheets = { ...game.dnd.sheets };
-    for (const delta of diff.deltas) {
-        const key = resolveSheetKey(sheets, delta.sheetId);
-        if (key) {
-            sheets[key] = applySheetDelta(normalizeCharacterSheet(sheets[key]!), delta);
-        }
-    }
-    game.dnd.sheets = sheets;
+    applySheetDeltasFromBookkeeping(game, diff.deltas);
 
     for (const ev of diff.events) {
         game.dnd.log.recentEvents.push({
@@ -221,5 +211,3 @@ export function applyBookkeepingDiff(
         );
     }
 }
-
-export { shareExplorationOnPartyRegroup };

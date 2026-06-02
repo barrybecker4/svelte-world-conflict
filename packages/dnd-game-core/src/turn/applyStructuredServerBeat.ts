@@ -34,7 +34,7 @@ import {
     applyBookkeepingDiff,
     applyValidatedPlayerMovement,
     pickOocAllowedMapUpdate
-} from '../sheet/sheetUpdates';
+} from '../bookkeeping/applyBookkeepingDiff';
 import type { ChatMessage, GameRecord, Scenario } from '../types';
 import { applyDoorStatesFromBeatPlan } from './applyDoorStatesFromBeatPlan';
 import {

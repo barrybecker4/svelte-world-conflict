@@ -7,7 +7,7 @@ import {
     captureAwardSnapshot,
     computeAutoXpAwards
 } from './autoXpAward';
-import { applyBookkeepingDiff } from './sheetUpdates';
+import { applyBookkeepingDiff } from '../bookkeeping/applyBookkeepingDiff';
 import { enforceBookkeepingPolicy } from '../bookkeeping/bookkeepingPolicy';
 import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
 
