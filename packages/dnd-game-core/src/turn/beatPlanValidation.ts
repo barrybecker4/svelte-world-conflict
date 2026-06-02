@@ -13,6 +13,11 @@ import { inferDoorStatesForBeatPlanMovement } from '../turn/inferDoorStatesForBe
 import { normalizeBeatPlanDoorStates } from './applyDoorStatesFromBeatPlan';
 import { movementIntentFromBatch } from './clientMovementIntent';
 import { getGroupForSlot } from '../party/partyLayout';
+import {
+    splitPlanHasDistinctGroupTasks,
+    splitPlanHasGeographicDivergence,
+    splitPlanIsSoloTaskWithWaitingAllies
+} from '../party/partyLayoutFromText';
 import { blockedClosedDoorExitsForSlot } from './beatPlanDoors';
 
 export interface BeatPlanValidationWarning {
@@ -97,6 +102,54 @@ function validateMovementAndParty(
     }
 
     return warnings;
+}
+
+function validatePartySplit(
+    game: GameRecord,
+    beatPlan: PlayerBeatPlan,
+    userBatch?: ChatMessage[]
+): BeatPlanValidationWarning[] {
+    const split = beatPlan.partyLayout?.split;
+    if (!split || split.groups.length < 2 || !userBatch?.length) return [];
+
+    const actionAuthors = [
+        ...new Set(
+            userBatch
+                .filter((m) => typeof m.authorSlot === 'number' && m.kind === 'action')
+                .map((m) => m.authorSlot as number)
+        )
+    ];
+    if (actionAuthors.length !== 1) return [];
+
+    const authorSlot = actionAuthors[0]!;
+    const party = game.dnd.party;
+    const group = party ? getGroupForSlot(party, authorSlot) : undefined;
+    if (!group || group.memberSlots.length < 2) return [];
+
+    if (splitPlanIsSoloTaskWithWaitingAllies(split, game.dnd.sheets)) {
+        return [
+            {
+                code: 'party_split_solo_with_waiting_allies',
+                message:
+                    'One PC acts while allies only wait nearby — omit partyLayout entirely (party stays together). Same rule as lock-picking or buying supplies for the group.'
+            }
+        ];
+    }
+
+    if (
+        splitPlanHasDistinctGroupTasks(split, game.dnd.sheets) &&
+        !splitPlanHasGeographicDivergence(split, game.dnd.sheets)
+    ) {
+        return [
+            {
+                code: 'party_split_single_actor',
+                message:
+                    'Only one player submitted an action, but partyLayout.split divides the party into different tasks. Omit partyLayout unless the player text explicitly sends different PCs to different locations (e.g. "Bar goes east while Withers goes west").'
+            }
+        ];
+    }
+
+    return [];
 }
 
 function validateCombatRolls(
@@ -200,6 +253,7 @@ export function validateBeatPlan(
 
     warnings.push(...validateCombatRolls(game, beatPlan, anchorSlot, difficulty));
     warnings.push(...validateMovementAndParty(game, beatPlan, anchorSlot, options.userBatch));
+    warnings.push(...validatePartySplit(game, beatPlan, options.userBatch));
     warnings.push(...validateDoorStatesWithMovement(game, beatPlan, anchorSlot));
 
     if (normalizeBeatPlanDoorStates(game, beatPlan.doorStates).length > 0) {
