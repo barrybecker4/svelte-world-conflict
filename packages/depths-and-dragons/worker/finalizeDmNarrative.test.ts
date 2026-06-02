@@ -13,7 +13,7 @@ const sheets: Record<string, CharacterSheet> = {
         xp: 0,
         hp: { current: 10, max: 10 },
         ac: 12,
-        abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+        abilities: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
         conditions: [],
         inventory: [],
         spells: [],
@@ -190,6 +190,42 @@ Baritha lunges forward and drives her rapier into the creature's center mass as 
             })
         ).toBe(
             "Baritha lunges forward and drives her rapier into the creature's center mass as tendrils lash around the chamber."
+        );
+    });
+
+    it('strips bare BEGIN, angle-bracket turns, and leaked [DM / system] prefix', () => {
+        const userBatch: ChatMessage[] = [
+            {
+                id: '1',
+                t: 1,
+                authorSlot: 1,
+                kind: 'action',
+                text: 'check the perimeter of the campsite, making sure they have not been ambushed',
+                threadId: 'main'
+            }
+        ];
+        const fifiSheet: CharacterSheet = {
+            ...sheets['1']!,
+            name: 'Fifi',
+            race: 'Half-Orc',
+            class: 'Rogue'
+        };
+        const raw = `With that, the three of them settle in for the night, their minds racing with anticipation and excitement for the challenges ahead. <BEGIN> <Fifi (Half-Orc Rogue, slot 1) / action> check the perimeter of the campsite, making sure they haven't been ambushed.
+[DM / system] Fifi gets up from her seat, her movements fluid and stealthy. She begins to circle the campsite.`;
+
+        expect(
+            finalizeDmNarrative(raw, {
+                userBatch,
+                sheets: { '1': fifiSheet },
+                presentSlots: [1],
+                recentPlayerSlots: [1]
+            })
+        ).toBe(
+            `With that, the three of them settle in for the night, their minds racing with anticipation and excitement for the challenges ahead.
+
+Fifi gets up from her seat, her movements fluid and stealthy.
+
+She begins to circle the campsite.`
         );
     });
 

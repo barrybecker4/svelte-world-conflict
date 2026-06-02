@@ -12,7 +12,8 @@ describe('partyLayoutFromText NL intent guard', () => {
         const path = join(dirname(fileURLToPath(import.meta.url)), 'partyLayoutFromText.ts');
         const source = readFileSync(path, 'utf8');
         const found = [...source.matchAll(/\bconst (\w+_PATTERN)\s*=/g)].map((m) => m[1]!);
-        const allowed = new Set<string>();
+        /** Beat-plan split actionText only (splitPlanHasGeographicDivergence) — not player chat. */
+        const allowed = new Set(['GEO_DIRECTION_PATTERN', 'GEO_MOVE_PATTERN']);
         const unexpected = found.filter((name) => !allowed.has(name));
         expect(unexpected, `Remove or allowlist: ${unexpected.join(', ')}`).toEqual([]);
     });

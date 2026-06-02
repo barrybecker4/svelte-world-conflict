@@ -1,4 +1,5 @@
-const BEGIN_OR_END_MARKER = /<\/?(?:BEGIN|END)\s+[^>]+>/gi;
+/** Bare <BEGIN> or <BEGIN COMBAT> style directive markers. */
+const BEGIN_OR_END_MARKER = /<\/?(?:BEGIN|END)(?:\s+[^>]+)?>/gi;
 
 const SERVER_ROLL_LINE = /^\s*SERVER ROLL[s]?\s*(?:\([^)]*\))?\s*:\s*.+$/gim;
 

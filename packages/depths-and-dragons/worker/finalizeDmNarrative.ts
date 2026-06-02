@@ -1,4 +1,5 @@
 import type { CharacterSheet, ChatMessage } from '@dnd/game-core/types';
+import { isFormattedTurnLine } from '@dnd/game-core/display/formattedTurnPatterns';
 import { sanitizeDmNarrationForPlayers } from '@dnd/game-core/display/sanitizeDmNarrationForPlayers';
 import { stripPcDialogueFromNarrative } from '@dnd/game-core/display/stripPcDialogue';
 import {
@@ -31,7 +32,7 @@ function looksLikePromptOnlyEcho(text: string): boolean {
         .filter(
             (line) =>
                 !/^(PLAYER TURN\(S\):|RELEVANT RULES:|RECENT CHAT:)\s*$/.test(line.trim()) &&
-                !/^\[[^\]]+\/\s*(speech|action|ooc)\]\s*/.test(line.trim())
+                !isFormattedTurnLine(line)
         )
         .join('\n')
         .trim();
@@ -47,7 +48,8 @@ function narrationQualityScore(text: string): number {
         if (!t) continue;
         if (/^\[SRD/i.test(t)) score -= 120;
         if (/^\[DM\s/i.test(t)) score -= 80;
-        if (/^\[[^\]]+\/\s*(speech|action|ooc)\]\s*/.test(t)) score -= 150;
+        if (isFormattedTurnLine(t)) score -= 150;
+        if (/<\/?(?:BEGIN|END)\b/i.test(t)) score -= 200;
     }
     return score;
 }

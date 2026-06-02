@@ -42,7 +42,9 @@
         dmModel ? formatNarrativeModelLabel(dmModel) : null
     );
 
-    const displayStreamingText = $derived(sanitizeDmNarrationForPlayers(streamingText));
+    const displayStreamingText = $derived(
+        sanitizeDmNarrationForPlayers(streamingText, { streaming: true })
+    );
 
     const visibleMessages = $derived(visibleChatMessages(messages));
 

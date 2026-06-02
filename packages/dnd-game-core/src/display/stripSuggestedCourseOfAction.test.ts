@@ -20,4 +20,10 @@ describe('stripSuggestedCourseOfAction', () => {
         const text = `Bar moves cautiously.\n${echo}`;
         expect(stripSuggestedCourseOfAction(text, [echo])).toBe(`Bar moves cautiously.\n${echo}`);
     });
+
+    it('removes trailing angle-bracket formatted turn lines', () => {
+        const text =
+            'The druid speaks.\n<Fifi (Half-Orc Rogue, slot 1) / action> propose a plan';
+        expect(stripSuggestedCourseOfAction(text)).toBe('The druid speaks.');
+    });
 });

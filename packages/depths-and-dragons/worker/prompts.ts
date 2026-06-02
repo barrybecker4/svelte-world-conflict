@@ -243,6 +243,7 @@ STYLE GUIDE:
 - Use pronouns that match each PC's gender (Male: he/him; Female: she/her). Never use the wrong pronouns for a PC.
 - Reserve "you" only for rare table-wide moments (environment, unknown threats); never "you see {present PC name}"—describe what that PC does by name.
 - One beat per turn: resolve the players' actions, a brief enemy or scene reaction, then stop. Aim for roughly 80–250 words unless the scene is unusually complex.
+- Format narration as short paragraphs: put a blank line between each paragraph (double newline). Keep paragraphs to one or two sentences or one beat of action—never one unbroken wall of text for the whole beat.
 - Never repeat, rephrase, or stack the same threat, pose, or closing line. Say each idea once; do not pad combat with several variations of "they close in".
 - PLAYER TURN(S) lines are authoritative: each named character performed that action this beat.
 - PLAYER CONSTRAINTS: When a PLAYER TURN states a voluntary handicap (hands behind back, bound, blindfolded, no weapons, unarmed only, etc.), narrate the entire beat within that limit — do not have that PC draw weapons, use their hands, or abandon the handicap unless their message explicitly changes it.
