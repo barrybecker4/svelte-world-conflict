@@ -1,0 +1,55 @@
+# Multiplayer platform
+
+Shared real-time infrastructure for every game in the monorepo: WebSocket connections, push **Notifications**, and authoritative **Game state** persistence. Game packages supply rules and UI; this context supplies transport and storage seams.
+
+Decisions: [docs/adr/](../../docs/adr/) (0001–0004). Map: [CONTEXT-MAP.md](../../CONTEXT-MAP.md).
+
+## Language
+
+**Game**:
+A playable multiplayer session identified by `gameId` that players join from a link or lobby; one authoritative **Game state** and zero or more **WebSocket sessions** per client.
+_Avoid_: match, room, session (when you mean the whole game)
+
+**gameId**:
+Stable string identifier for a **Game**; used in URLs, storage keys, WebSocket routes, and notify calls.
+_Avoid_: game code, room id
+
+**Player**:
+A participant in a **Game**, usually bound to a slot or name in that game's lobby model; may be human or AI depending on the **Game package**.
+_Avoid_: user (unless discussing auth account), client
+
+**Host**:
+The signed-in account that creates or owns a **Game** when the **Game package** requires hosting entitlement; guests may join without an account.
+_Avoid_: admin, owner (unless the game UI uses those words consistently)
+
+**Game state**:
+The authoritative snapshot of in-progress play for a **Game** (rules, board, turn data, etc.); shape is defined by the **Game package**, stored via the shared game-state store, and broadcast after updates.
+_Avoid_: save file, blob, JSON (as a synonym in conversation)
+
+**Shared game-state store**:
+Platform persistence for **Game state** keyed by `gameId` (one logical store for all games, not one store instance per game). Completed or deleted games must remove their key so storage is reclaimed.
+_Avoid_: per-game database, game-state DO (implementation name)
+
+**Notification**:
+A server-initiated push over the WebSocket worker (HTTP `/notify`) so connected clients refresh or apply a typed message (often a **Game state** update) without polling.
+_Avoid_: webhook, event (generic)
+
+**WebSocket session**:
+One browser (or client) connection subscribed to a **Game** via the WebSocket worker; carries subscribe/ping traffic and receives **Notifications** and state messages for that `gameId`.
+_Avoid_: socket, connection (when distinguishing from the **Game** itself)
+
+**WebSocket worker**:
+The deployed Cloudflare Worker (Durable Objects) that terminates **WebSocket sessions** and handles notify routing; shared across all **Game packages**.
+_Avoid_: wrangler, DO (in domain discussion)
+
+**Game package**:
+An installable game in the monorepo (`packages/world-conflict`, `packages/fermi-showdown`, etc.): SvelteKit app plus game rules, lobby UI, and **Game state** types; depends on **Multiplayer framework**, not the reverse.
+_Avoid_: app, service, microservice
+
+**Multiplayer framework**:
+The `multiplayer-framework` workspace package: client WebSocket helper, server storage adapters, shared types, and the **WebSocket worker** implementation.
+_Avoid_: multiplayer lib, WS package
+
+**Storage adapter**:
+The framework seam through which a **Game package** reads and writes durable records (e.g. lobby metadata in KV) using a consistent interface; distinct from the **Shared game-state store** used for hot **Game state**.
+_Avoid_: database layer, repository (unless the game team standardizes on those words)
