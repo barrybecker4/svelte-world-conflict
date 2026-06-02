@@ -77,6 +77,10 @@ npm run simulate:singularity-report -w into-the-singularity -- --help
 
 ## Architecture
 
+### Architecture decision records
+
+Load-bearing decisions (not full specs) live in `docs/adr/` at the repo root. Depths & Dragons–specific decisions live in `packages/depths-and-dragons/docs/adr/`. Use these with `improve-codebase-architecture` and `grill-with-docs` so agents do not re-litigate settled choices.
+
 ### Monorepo Structure
 - **multiplayer-framework/**: Reusable WebSocket framework with client, server, and worker components
 - **shared-ui/**: Common Svelte components used across all games

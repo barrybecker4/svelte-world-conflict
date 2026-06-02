@@ -1,5 +1,7 @@
 # Depths & Dragons — agent coding hints
 
+Architecture decisions for this package: [docs/adr/](docs/adr/). Repo-wide ADRs: [docs/adr/](../../../docs/adr/).
+
 ## Module boundaries (`@dnd/game-core`)
 
 Pure rules and types live in the workspace package `packages/dnd-game-core` (`@dnd/game-core`). Scenario/map JSON lives in `packages/dnd-game-core/data/`. Dependency direction:
@@ -7,7 +9,7 @@ Pure rules and types live in the workspace package `packages/dnd-game-core` (`@d
 - **App** (`src/routes`, `src/lib/components`, `src/lib/server`) and **session worker** (`worker/`) import `@dnd/game-core/…`.
 - **`@dnd/game-core` must not** import `$lib/…`, `$app`, `$env`, Svelte, `multiplayer-framework`, or `shared-ui`. ESLint enforces this (`eslint.config.js` at repo root).
 
-See [docs/MODULARIZATION-PLAN.md](./docs/MODULARIZATION-PLAN.md) for the phased extraction plan.
+ADR: [0002-dnd-game-core-boundary.md](docs/adr/0002-dnd-game-core-boundary.md). Phased extraction: [docs/MODULARIZATION-PLAN.md](./docs/MODULARIZATION-PLAN.md).
 
 ## LLM-only game state updates
 
@@ -23,7 +25,7 @@ Structured turns use four LLM calls per beat (PlayerBeatPlan → Narrative → B
 
 If bookkeeping omits a change, fix the **prompt**, **schema hint**, or **validation warnings** — not TypeScript prose parsers.
 
-See [docs/STRUCTURED-TURNS-PLAN.md](./docs/STRUCTURED-TURNS-PLAN.md) for the turn pipeline.
+ADRs: [0001-llm-only-game-state.md](docs/adr/0001-llm-only-game-state.md), [0003-structured-turn-pipeline.md](docs/adr/0003-structured-turn-pipeline.md). Pipeline detail: [docs/STRUCTURED-TURNS-PLAN.md](./docs/STRUCTURED-TURNS-PLAN.md).
 
 ## Bug fixes — do not add regex intent parsers
 
@@ -38,7 +40,7 @@ Cursor rule: `.cursor/rules/dnd-llm-only-bugfixes.mdc`.
 
 ## Structured LLM JSON
 
-Normalize provider payloads in `worker/llm` (`normalizeStructuredLlmResponse`, `parseStructuredResponse`) before Zod. Workers AI may wrap JSON in `{ "response": string | object }` only; other wrapper keys fail fast. `@dnd/game-core` `parse*` functions expect schema-shaped objects — do not add envelope unwrapping or prose fallbacks there; fix prompts or the worker normalizer instead.
+ADR: [0004-llm-json-normalization-in-worker.md](docs/adr/0004-llm-json-normalization-in-worker.md). Normalize provider payloads in `worker/llm` (`normalizeStructuredLlmResponse`, `parseStructuredResponse`) before Zod. Workers AI may wrap JSON in `{ "response": string | object }` only; other wrapper keys fail fast. `@dnd/game-core` `parse*` functions expect schema-shaped objects — do not add envelope unwrapping or prose fallbacks there; fix prompts or the worker normalizer instead.
 
 ## Examples
 
