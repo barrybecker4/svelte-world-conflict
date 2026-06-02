@@ -5,7 +5,7 @@ export function extractJsonFromText(text: string): unknown {
     const trimmed = stripBom(text.trim());
     const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
     const body = (fenced ? fenced[1] : trimmed).trim();
-    const candidates = findJsonObjectCandidates(body);
+    const candidates = findBalancedJsonObjectCandidates(body);
     if (!candidates.length) throw new Error('No JSON object in response');
     let lastError: Error | null = null;
     for (const candidate of candidates) {
@@ -22,26 +22,42 @@ function stripBom(s: string): string {
     return s.charCodeAt(0) === 0xfeff ? s.slice(1) : s;
 }
 
-/** Prefer the largest {...} span; also try from each leading brace. */
-function findJsonObjectCandidates(body: string): string[] {
+/** Balanced {...} spans, longest first — avoids greedy false matches like `{}\\n{...}`. */
+function findBalancedJsonObjectCandidates(body: string): string[] {
     const seen = new Set<string>();
     const out: string[] = [];
-    const push = (s: string) => {
-        const t = s.trim();
-        if (t && !seen.has(t)) {
-            seen.add(t);
-            out.push(t);
-        }
-    };
-    const global = body.match(/\{[\s\S]*\}/);
-    if (global) push(global[0]);
     for (let i = 0; i < body.length; i++) {
         if (body[i] !== '{') continue;
-        const slice = body.slice(i);
-        const m = slice.match(/^\{[\s\S]*\}/);
-        if (m) push(m[0]);
+        let depth = 0;
+        let inString = false;
+        let escape = false;
+        for (let j = i; j < body.length; j++) {
+            const c = body[j];
+            if (inString) {
+                if (escape) escape = false;
+                else if (c === '\\') escape = true;
+                else if (c === '"') inString = false;
+                continue;
+            }
+            if (c === '"') {
+                inString = true;
+                continue;
+            }
+            if (c === '{') depth++;
+            else if (c === '}') {
+                depth--;
+                if (depth === 0) {
+                    const span = body.slice(i, j + 1).trim();
+                    if (span && !seen.has(span)) {
+                        seen.add(span);
+                        out.push(span);
+                    }
+                    break;
+                }
+            }
+        }
     }
-    return out;
+    return out.sort((a, b) => b.length - a.length);
 }
 
 function parseJsonLenient(candidate: string): unknown {

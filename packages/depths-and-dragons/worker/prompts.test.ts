@@ -278,6 +278,7 @@ describe('buildDmSystemPrompt', () => {
     it('forbids objective updates on mixed beats in bookkeeping system prompt', () => {
         const prompt = buildBookkeepingSystem({ oocOnlyBeat: false });
         expect(prompt).toContain('Never set objectiveUpdate on OOC-only beats');
+        expect(prompt).toContain('Never set subquestComplete to true or false');
     });
 
     it('instructs DM never to speak for player characters', () => {

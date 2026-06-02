@@ -277,6 +277,30 @@ describe('bookkeeping', () => {
         expect(invalid?.objectiveUpdate?.objectiveReveal).toBeUndefined();
     });
 
+    it('normalizes subquestComplete boolean, object, and numeric shapes from LLM output', () => {
+        const fromBoolean = parseBookkeepingDiff({
+            deltas: [],
+            events: [],
+            objectiveUpdate: { subquestComplete: true }
+        });
+        expect(fromBoolean).not.toBeNull();
+        expect(fromBoolean?.objectiveUpdate?.subquestComplete).toBeUndefined();
+
+        const fromObject = parseBookkeepingDiff({
+            deltas: [],
+            events: [],
+            objectiveUpdate: { subquestComplete: { id: 'belaks-journal' } }
+        });
+        expect(fromObject?.objectiveUpdate?.subquestComplete).toBe('belaks-journal');
+
+        const fromNumber = parseBookkeepingDiff({
+            deltas: [],
+            events: [],
+            objectiveUpdate: { subquestComplete: 42 }
+        });
+        expect(fromNumber?.objectiveUpdate?.subquestComplete).toBe('42');
+    });
+
     it('applies language and feature deltas', () => {
         const game = minimalGame();
         const diff = parseBookkeepingDiff({

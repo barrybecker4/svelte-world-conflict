@@ -68,4 +68,26 @@ describe('extractStructuredJson', () => {
             events: [{ kind: 'travel', text: 'Moved east', actors: [] }]
         });
     });
+
+    it('prefers the largest balanced object when LLM prefixes an empty object', () => {
+        const raw = extractJsonFromText(
+            '{}\n{"deltas":[],"events":[],"objectiveUpdate":{"subquestComplete":"belaks-journal"}}'
+        );
+        expect(raw).toEqual({
+            deltas: [],
+            events: [],
+            objectiveUpdate: { subquestComplete: 'belaks-journal' }
+        });
+    });
+
+    it('parses bookkeeping after subquestComplete boolean is normalized through the pipeline', async () => {
+        const { parseStructuredResponse } = await import('./parseStructuredResponse');
+        const { parseBookkeepingDiff } = await import('@dnd/game-core/bookkeeping/bookkeeping');
+        const parsed = parseStructuredResponse(
+            '{}\n{"deltas":[],"events":[],"objectiveUpdate":{"subquestComplete":true}}',
+            parseBookkeepingDiff
+        );
+        expect(parsed.deltas).toEqual([]);
+        expect(parsed.objectiveUpdate?.subquestComplete).toBeUndefined();
+    });
 });
