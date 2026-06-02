@@ -39,14 +39,17 @@
         align-items: flex-start;
         justify-content: center;
         padding: 2rem 1rem;
-        background: rgb(0 0 0 / 0.65);
+        background: rgb(0 0 0 / 0.35);
         pointer-events: auto;
     }
     .game-end-card {
         max-width: 28rem;
         padding: 1.5rem;
         border-radius: 0.5rem;
-        border: 1px solid rgb(120 53 15 / 0.5);
-        background: rgb(28 25 23);
+        border: 2px solid rgb(217 119 6 / 0.9);
+        box-shadow:
+            0 0 0 1px rgb(251 191 36 / 0.25),
+            0 12px 40px rgb(0 0 0 / 0.45);
+        background: rgb(41 37 36 / 0.95);
     }
 </style>
