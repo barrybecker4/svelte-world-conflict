@@ -6,10 +6,8 @@ import {
 import { createRng } from '../dice/dice';
 import type { ResolvedRoll } from '../dice/resolveRolls';
 import { resolveDifficulty } from '../difficulty';
-import { hasBlueprintMapUpdateContent } from '../level/applyBlueprintMapUpdate';
 import { ensureCampaignLevelsState, scenarioUsesBlueprintLevels } from '../level/levelState';
 import type { PlayerMovementResolution } from '../level/resolvePlayerMovement';
-import { hasMapUpdateContent } from '../map/explorationMap';
 import { mergeTpkObjectiveIfNeeded } from '../scenario/tpkPolicy';
 import { getScenarioById } from '../scenario/scenarios';
 import {
@@ -30,11 +28,12 @@ import {
 import { levelUpsFromBookkeepingDeltas } from '../sheet/levelUpsFromDeltas';
 import type { LevelUpChange } from '../sheet/levelAdvancement';
 import { memberSlotsFromSheets } from '../sheet/memberSlots';
+import { applyBookkeepingDiff } from '../bookkeeping/applyBookkeepingDiff';
 import {
-    applyBookkeepingDiff,
     applyValidatedPlayerMovement,
+    hasGameMapUpdateContent,
     pickOocAllowedMapUpdate
-} from '../bookkeeping/applyBookkeepingDiff';
+} from '../map/applyGameMapUpdate';
 import type { ChatMessage, GameRecord, Scenario } from '../types';
 import { applyDoorStatesFromBeatPlan } from './applyDoorStatesFromBeatPlan';
 import {
@@ -211,8 +210,7 @@ export async function applyStructuredMovementPhase(
         !movementAlreadyApplied &&
         validatedMovement.status === 'accepted' &&
         game.dnd.explorationMap &&
-        (hasBlueprintMapUpdateContent(validatedMovement.mapUpdate) ||
-            hasMapUpdateContent(validatedMovement.mapUpdate))
+        hasGameMapUpdateContent(game, validatedMovement.mapUpdate, 'movement')
     ) {
         if (input.beforeEarlyMovementApply) {
             await input.beforeEarlyMovementApply(validatedMovement);

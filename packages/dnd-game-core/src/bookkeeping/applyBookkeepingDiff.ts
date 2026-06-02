@@ -1,6 +1,5 @@
 import type { ChatMessage, GameRecord } from '../types';
-import type { BookkeepingDiff, MapUpdate } from './bookkeeping';
-import { stripMovementFromMapUpdate } from '../map/stripMovementFromMapUpdate';
+import type { BookkeepingDiff } from './bookkeeping';
 import { applySheetDeltasFromBookkeeping } from '../sheet/applySheetDeltasFromBookkeeping';
 import { shouldApplyPartyRegroupFromBookkeeping } from './partyRegroupBookkeeping';
 import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
@@ -10,22 +9,19 @@ import {
 } from '../party/partyRegroup';
 import { mergeVisualEntities } from '../visual/visualRegistry';
 import {
-    applyMapUpdate,
     ensureExplorationMap,
-    hasMapUpdateContent,
     prepareExplorationMapForRender,
     slotsWitnessingThread
 } from '../map/explorationMap';
-import type { PlayerMovementResolutionAccepted } from '../level/resolvePlayerMovement';
+import type { PlayerMovementResolution } from '../level/resolvePlayerMovement';
 import { getScenarioById } from '../scenario/scenarios';
 import { applyObjectiveUpdate, ensureObjectiveProgress } from '../scenario/objectiveProgress';
+import { hydrateCampaignLevels, scenarioUsesBlueprintLevels } from '../level/levelState';
 import {
-    applyBlueprintMapUpdate,
-    hasBlueprintMapUpdateContent,
-    hasBlueprintNonMovementMapContent,
-    rejectUnknownDiscoverInBlueprintMode
-} from '../level/applyBlueprintMapUpdate';
-import { hydrateCampaignLevels, isBlueprintMode, scenarioUsesBlueprintLevels } from '../level/levelState';
+    applyGameMapUpdate,
+    applyValidatedPlayerMovement,
+    resolveGameMapUpdate
+} from '../map/applyGameMapUpdate';
 
 export interface ApplyBookkeepingOptions {
     narrative?: string;
@@ -33,91 +29,14 @@ export interface ApplyBookkeepingOptions {
     /** True when every player message this beat is OOC Ask */
     oocOnlyBeat?: boolean;
     /** Pre-validated player movement from beat plan / client intent */
-    validatedMovement?: import('../level/resolvePlayerMovement').PlayerMovementResolution;
+    validatedMovement?: PlayerMovementResolution;
     /** Set when applyValidatedPlayerMovement already ran earlier in the DM turn */
     movementAlreadyApplied?: boolean;
     beatPlan?: PlayerBeatPlan;
     userBatch?: ChatMessage[];
 }
 
-/** Map fields allowed on OOC-only beats (corrections, not travel/discovery). */
-export function pickOocAllowedMapUpdate(mapUpdate: MapUpdate | undefined): MapUpdate | undefined {
-    if (!mapUpdate) return undefined;
-    const entityStates = mapUpdate.entityStates;
-    const doorStates = mapUpdate.doorStates;
-    if (!entityStates?.length && !doorStates?.length) return undefined;
-    return {
-        ...(entityStates?.length ? { entityStates } : {}),
-        ...(doorStates?.length ? { doorStates } : {})
-    };
-}
-
-function mergeValidatedMovementMapUpdate(
-    validated: import('../level/resolvePlayerMovement').PlayerMovementResolutionAccepted,
-    bookkeeping?: MapUpdate
-): MapUpdate {
-    return {
-        reveal: validated.mapUpdate.reveal,
-        move: validated.mapUpdate.move,
-        levelTransition: validated.mapUpdate.levelTransition,
-        doorStates: bookkeeping?.doorStates,
-        present: bookkeeping?.present,
-        clearPresent: bookkeeping?.clearPresent,
-        landmarks: bookkeeping?.landmarks,
-        entityStates: bookkeeping?.entityStates,
-        discover: undefined
-    };
-}
-
-function resolveMapUpdateForBookkeeping(
-    game: GameRecord,
-    diff: BookkeepingDiff,
-    narrative: string | undefined,
-    threadId: string,
-    options?: ApplyBookkeepingOptions
-): MapUpdate | undefined {
-    if (options?.oocOnlyBeat) {
-        return pickOocAllowedMapUpdate(diff.mapUpdate);
-    }
-    if (!game.dnd.explorationMap) return diff.mapUpdate;
-
-    const validated = options?.validatedMovement;
-
-    if (isBlueprintMode(game)) {
-        let mapUpdate = stripMovementFromMapUpdate(diff.mapUpdate);
-        return rejectUnknownDiscoverInBlueprintMode(game, mapUpdate);
-    }
-
-    if (validated?.status === 'accepted') {
-        return mergeValidatedMovementMapUpdate(validated, diff.mapUpdate);
-    }
-    if (validated?.status === 'rejected') {
-        return stripMovementFromMapUpdate(diff.mapUpdate);
-    }
-    return diff.mapUpdate;
-}
-
-export function applyValidatedPlayerMovement(
-    game: GameRecord,
-    validated: PlayerMovementResolutionAccepted,
-    witnessingSlots: number[]
-): void {
-    const scenario = getScenarioById(game.dnd.scenarioId);
-    if (!game.dnd.explorationMap) return;
-
-    const slotKeys = witnessingSlots.map(String);
-    if (isBlueprintMode(game) && hasBlueprintMapUpdateContent(validated.mapUpdate)) {
-        applyBlueprintMapUpdate(game, validated.mapUpdate, slotKeys);
-    } else if (hasMapUpdateContent(validated.mapUpdate)) {
-        applyMapUpdate(game.dnd.explorationMap, validated.mapUpdate, witnessingSlots);
-    }
-    if (scenario) {
-        hydrateCampaignLevels(game, scenario);
-        if (game.dnd.explorationMap) {
-            prepareExplorationMapForRender(game.dnd.explorationMap);
-        }
-    }
-}
+export { applyValidatedPlayerMovement, pickOocAllowedMapUpdate } from '../map/applyGameMapUpdate';
 
 export function applyBookkeepingDiff(
     game: GameRecord,
@@ -163,28 +82,16 @@ export function applyBookkeepingDiff(
             );
         }
 
-        const mapUpdate = resolveMapUpdateForBookkeeping(
-            game,
-            diff,
-            options?.narrative,
-            threadId,
-            options
-        );
+        const mapUpdate = resolveGameMapUpdate(game, diff.mapUpdate, {
+            oocOnlyBeat: options?.oocOnlyBeat,
+            validatedMovement: options?.validatedMovement
+        });
 
-        if (isBlueprintMode(game)) {
-            if (mapUpdate && hasBlueprintNonMovementMapContent(mapUpdate)) {
-                applyBlueprintMapUpdate(game, mapUpdate, witnessingSlots.map(String));
-            }
-        } else if (hasMapUpdateContent(mapUpdate)) {
-            const toApply =
-                options?.validatedMovement?.status === 'accepted'
-                    ? stripMovementFromMapUpdate(mapUpdate)
-                    : mapUpdate;
-            if (hasMapUpdateContent(toApply)) {
-                applyMapUpdate(game.dnd.explorationMap, toApply!, witnessingSlots);
-            }
-        }
-
+        applyGameMapUpdate(game, mapUpdate, witnessingSlots, {
+            oocOnlyBeat: options?.oocOnlyBeat,
+            validatedMovement: options?.validatedMovement,
+            movementAlreadyApplied: options?.movementAlreadyApplied
+        });
     }
     if (scenario) {
         hydrateCampaignLevels(game, scenario);
