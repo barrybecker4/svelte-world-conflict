@@ -2,7 +2,7 @@
 
 Unofficial 5e-style multiplayer adventure with an LLM game master: structured turns produce validated JSON that the server applies to maps, objectives, and character sheets. Uses the shared multiplayer platform plus a dedicated session worker for LLM calls.
 
-Platform terms: [multiplayer-framework/CONTEXT.md](../multiplayer-framework/CONTEXT.md). Map: [CONTEXT-MAP.md](../../CONTEXT-MAP.md). Implementation guardrails: [AGENTS.md](./AGENTS.md).
+Platform terms: [multiplayer-framework/CONTEXT.md](../multiplayer-framework/CONTEXT.md). Pure-rules terms (@dnd/game-core): [dnd-game-core/CONTEXT.md](../dnd-game-core/CONTEXT.md). Map: [CONTEXT-MAP.md](../../CONTEXT-MAP.md). Implementation guardrails: [AGENTS.md](./AGENTS.md).
 
 ## Structured turn
 

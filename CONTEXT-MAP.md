@@ -10,6 +10,7 @@ This monorepo has one **shared multiplayer platform** context and separate **gam
 - [Galactic Conflict](./packages/galactic-conflict/CONTEXT.md) — real-time space conquest
 - [Galactopoly](./packages/galactopoly/CONTEXT.md) — space Monopoly-like board economy
 - [Depths & Dragons](./packages/depths-and-dragons/CONTEXT.md) — LLM GM adventure, structured turns
+- [@dnd/game-core](./packages/dnd-game-core/CONTEXT.md) — pure rules, maps, and validated diff schemas (appendix to Depths)
 - [Fermi Showdown](./packages/fermi-showdown/CONTEXT.md) — Fermi estimation party game
 - [Nomic](./packages/nomic/CONTEXT.md) — mutable rules, proposals and votes
 - [Quantum Tic-Tac-Toe](./packages/quantum-tic-tac-toe/CONTEXT.md) — quantum marks and collapse
@@ -22,7 +23,7 @@ This monorepo has one **shared multiplayer platform** context and separate **gam
 - **Player / Host → Game**: **Players** join a **Game**; the **Host** is the signed-in account that created it (where the game requires hosting entitlement).
 - **World Conflict ↔ Galactic Conflict**: Both are conquest strategy games; World Conflict uses turns and regions, Galactic Conflict uses real-time **Planets** and **Armadas** (see each package `CONTEXT.md`).
 - **Tic-Tac-Toe ↔ Quantum Tic-Tac-Toe**: Shared multiplayer shell; quantum game extends the grid glossary with spooky/collapse terms and cross-references tic-tac-toe for shared board words.
-- **Depths & Dragons → @dnd/game-core**: Pure rules and scenario data live in `packages/dnd-game-core`; product and structured-turn vocabulary live in Depths `CONTEXT.md` and `AGENTS.md`.
+- **Depths & Dragons → @dnd/game-core**: Pure rules and scenario data live in `packages/dnd-game-core` ([CONTEXT.md](./packages/dnd-game-core/CONTEXT.md)); product and structured-turn vocabulary live in [Depths CONTEXT.md](./packages/depths-and-dragons/CONTEXT.md) and `AGENTS.md`.
 - **New game package**: Add `packages/<game>/CONTEXT.md` before the first major feature work; link it here under **Contexts**.
 
 ## Architecture decisions (naming anchors)
