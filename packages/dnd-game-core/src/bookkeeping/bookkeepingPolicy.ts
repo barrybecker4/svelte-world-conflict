@@ -17,7 +17,7 @@ import {
     normalizeBeatPlanDoorStates
 } from '../turn/applyDoorStatesFromBeatPlan';
 import { inferDoorStatesForBeatPlanMovement } from '../turn/inferDoorStatesForBeatPlanMovement';
-import { mergeDoorStatesIntoBeatPlan } from '../turn/doorStateSync';
+import { mergeBeatPlanDoorStatesIntoPlan } from '../turn/beatPlanDoors';
 import type { ResolvedRoll } from '../dice/resolveRolls';
 
 const GARBAGE_CUSTOM_OBJECTIVE = /^(?:objective|quest|goal|mission|task)s?$/i;
@@ -50,7 +50,7 @@ function resolveBeatPlanForDoorMerge(
     resolvedRolls?: ResolvedRoll[]
 ): PlayerBeatPlan {
     if (anchorSlot == null) return beatPlan;
-    return mergeDoorStatesIntoBeatPlan(game, beatPlan, anchorSlot, resolvedRolls).plan;
+    return mergeBeatPlanDoorStatesIntoPlan(game, beatPlan, anchorSlot, resolvedRolls).plan;
 }
 
 function plannedDoorStatesFromBeatPlan(

@@ -7,10 +7,8 @@ import {
     projectActiveBlueprintMap
 } from '../level/levelState';
 import { applyDoorStatesFromBeatPlan } from './applyDoorStatesFromBeatPlan';
-import {
-    enrichBeatPlanWithInferredDoorStates,
-    inferDoorStatesForBeatPlanMovement
-} from './inferDoorStatesForBeatPlanMovement';
+import { enrichBeatPlanDoorStates } from './beatPlanDoors';
+import { inferDoorStatesForBeatPlanMovement } from './inferDoorStatesForBeatPlanMovement';
 import { resolveBlueprintCompassSteps } from '../level/movement/blueprintMovementResolver';
 import type { PlayerBeatPlan } from './playerBeatPlan';
 
@@ -56,7 +54,7 @@ describe('inferDoorStatesForBeatPlanMovement', () => {
             movement: { steps: ['w'] },
             rolls: []
         };
-        const enriched = enrichBeatPlanWithInferredDoorStates(game, plan, 0);
+        const enriched = enrichBeatPlanDoorStates(game, plan, 0);
         expect(enriched.doorStates).toEqual([
             { from: 'entry-chamber', to: 'trapped-corridor', open: true }
         ]);

@@ -9,7 +9,7 @@ import type { ResolvedRoll } from '@dnd/game-core/dice/resolveRolls';
 import { resolveSheetKey } from '@dnd/game-core/sheet/sheetKeys';
 import { resolvePcDamageTargetSheetKey } from '@dnd/game-core/sheet/pcDamageSync';
 import { normalizeBeatPlanDoorStates } from '@dnd/game-core/turn/applyDoorStatesFromBeatPlan';
-import { mergeDoorStatesIntoBeatPlan } from '@dnd/game-core/turn/doorStateSync';
+import { mergeBeatPlanDoorStatesIntoPlan } from '@dnd/game-core/turn/beatPlanDoors';
 import { pcAttackRollCount } from '@dnd/game-core/turn/combatBeatPlanUtils';
 import { getScenarioById } from '@dnd/game-core/scenario/scenarios';
 export interface BookkeepingValidationWarning {
@@ -123,7 +123,7 @@ export function validateBookkeepingDiff(
     }
 
     if (ctx.game && ctx.beatPlan && ctx.anchorSlot != null && ctx.resolvedRolls) {
-        const expected = mergeDoorStatesIntoBeatPlan(
+        const expected = mergeBeatPlanDoorStatesIntoPlan(
             ctx.game,
             ctx.beatPlan,
             ctx.anchorSlot,

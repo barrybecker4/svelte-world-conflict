@@ -35,7 +35,11 @@ import {
     pickOocAllowedMapUpdate
 } from '../map/applyGameMapUpdate';
 import type { ChatMessage, GameRecord, Scenario } from '../types';
-import { applyDoorStatesFromBeatPlan } from './applyDoorStatesFromBeatPlan';
+import {
+    applyBeatPlanDoorsAtBeat,
+    applyBeatPlanDoorsAtMovement,
+    enrichBeatPlanDoorStates
+} from './beatPlanDoors';
 import {
     applyPartyLayoutFromPlan,
     resolveRollsFromPlan,
@@ -46,10 +50,7 @@ import {
 import { enrichBeatPlanPartyRegroup } from '../party/partyLayoutFromText';
 import { regroupIfAllPartySlotsCoLocated } from '../party/partyRegroup';
 import { mergeClientMovementIntoBeatPlan } from './clientMovementIntent';
-import { shouldDeferDoorApplyToMovementPhase } from './doorStateSync';
-import { applyDoorsAtMovementPhase } from './structuredMovementDoors';
 import { ensureCombatMechanicsInBeatPlan } from './ensureCombatMechanicsInBeatPlan';
-import { enrichBeatPlanWithInferredDoorStates } from './inferDoorStatesForBeatPlanMovement';
 import type { PlayerBeatPlan } from './playerBeatPlan';
 
 export type { BeatPlanPartyResult, MovementResolutionResult };
@@ -73,7 +74,7 @@ export function prepareBeatPlanForServer(
 
     let plan = mergeClientMovementIntoBeatPlan(rawPlan, userBatch ?? []);
     if (anchorSlot != null) {
-        plan = enrichBeatPlanWithInferredDoorStates(game, plan, anchorSlot);
+        plan = enrichBeatPlanDoorStates(game, plan, anchorSlot);
     }
     plan = enrichBeatPlanPartyRegroup(game, plan, userBatch, anchorSlot);
 
@@ -122,14 +123,10 @@ export function applyStructuredBeatPlanPhase(
 
     const partyResult = applyPartyLayoutFromPlan(game, beatPlan, userBatch);
 
-    const deferDoors =
-        !oocOnlyBeat &&
-        anchorSlot != null &&
-        shouldDeferDoorApplyToMovementPhase(game, beatPlan, anchorSlot);
     const doorsAppliedAtBeat =
         !oocOnlyBeat &&
-        !deferDoors &&
-        applyDoorStatesFromBeatPlan(game, beatPlan, presentSlots);
+        anchorSlot != null &&
+        applyBeatPlanDoorsAtBeat(game, beatPlan, presentSlots, anchorSlot);
 
     return { beatPlan, partyResult, doorsAppliedAtBeat };
 }
@@ -190,7 +187,7 @@ export async function applyStructuredMovementPhase(
 
     let doorsAppliedAtMovement = false;
     if (!oocOnlyBeat && anchorSlot != null) {
-        const doorResult = applyDoorsAtMovementPhase(
+        const doorResult = applyBeatPlanDoorsAtMovement(
             game,
             beatPlan,
             anchorSlot,

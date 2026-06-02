@@ -4,11 +4,19 @@ import { connectionKey } from '../map/mapDirections';
 import type { GameRecord } from '../types';
 import { isMovementNone, type PlayerBeatPlan } from './playerBeatPlan';
 import {
+    applyDoorStatesFromBeatPlan,
     mergeDoorStates,
     normalizeBeatPlanDoorStates,
     type BeatPlanDoorState
 } from './applyDoorStatesFromBeatPlan';
 import { inferDoorStatesForBeatPlanMovement } from './inferDoorStatesForBeatPlanMovement';
+
+export type { BeatPlanDoorState };
+
+export interface BeatPlanDoorMovementResult {
+    beatPlan: PlayerBeatPlan;
+    doorsApplied: boolean;
+}
 
 export function blockedClosedDoorExitsForSlot(
     game: GameRecord,
@@ -24,7 +32,7 @@ export function beatPlanHasCheckRolls(plan: PlayerBeatPlan): boolean {
 }
 
 /** Door apply waits for roll resolution when check rolls may gate passage changes. */
-export function shouldDeferDoorApplyToMovementPhase(
+export function shouldDeferBeatPlanDoorApply(
     game: GameRecord,
     plan: PlayerBeatPlan,
     anchorSlot: number
@@ -71,7 +79,7 @@ function inferDoorStatesFromSuccessfulCheck(
 }
 
 /** Merge movement-inferred, beat-plan, and successful-check door states into the plan. */
-export function mergeDoorStatesIntoBeatPlan(
+export function mergeBeatPlanDoorStatesIntoPlan(
     game: GameRecord,
     plan: PlayerBeatPlan,
     anchorSlot: number,
@@ -101,11 +109,66 @@ export function mergeDoorStatesIntoBeatPlan(
     return { plan: { ...plan, doorStates: merged }, injected };
 }
 
-export function mergeDoorStatesFromResolvedChecks(
+export function mergeBeatPlanDoorStatesFromResolvedChecks(
     game: GameRecord,
     beatPlan: PlayerBeatPlan,
     resolvedRolls: ResolvedRoll[],
     anchorSlot: number
 ): BeatPlanDoorState[] {
-    return mergeDoorStatesIntoBeatPlan(game, beatPlan, anchorSlot, resolvedRolls).injected;
+    return mergeBeatPlanDoorStatesIntoPlan(game, beatPlan, anchorSlot, resolvedRolls).injected;
+}
+
+/** Infer door states from beat plan movement during prepare (before rolls). */
+export function enrichBeatPlanDoorStates(
+    game: GameRecord,
+    plan: PlayerBeatPlan,
+    anchorSlot: number
+): PlayerBeatPlan {
+    const inferred = inferDoorStatesForBeatPlanMovement(game, plan.movement, anchorSlot);
+    if (inferred.length === 0) return plan;
+    const planned = normalizeBeatPlanDoorStates(game, plan.doorStates);
+    const merged = mergeDoorStates(inferred, planned);
+    if (merged.length === (plan.doorStates?.length ?? 0) && planned.length > 0) {
+        return plan;
+    }
+    return { ...plan, doorStates: merged };
+}
+
+/** Apply beat-plan door states when not deferred to the movement phase. */
+export function applyBeatPlanDoorsAtBeat(
+    game: GameRecord,
+    beatPlan: PlayerBeatPlan,
+    presentSlots: number[],
+    anchorSlot: number
+): boolean {
+    if (shouldDeferBeatPlanDoorApply(game, beatPlan, anchorSlot)) return false;
+    return applyDoorStatesFromBeatPlan(game, beatPlan, presentSlots);
+}
+
+/** Merge inferred door states and apply when rolls allow (movement phase). */
+export function applyBeatPlanDoorsAtMovement(
+    game: GameRecord,
+    beatPlan: PlayerBeatPlan,
+    anchorSlot: number,
+    presentSlots: number[],
+    resolvedRolls: ResolvedRoll[]
+): BeatPlanDoorMovementResult {
+    const mergeResult = mergeBeatPlanDoorStatesIntoPlan(
+        game,
+        beatPlan,
+        anchorSlot,
+        resolvedRolls
+    );
+    const plan = mergeResult.injected.length > 0 ? mergeResult.plan : beatPlan;
+
+    const defer = shouldDeferBeatPlanDoorApply(game, plan, anchorSlot);
+    const hasDoors = normalizeBeatPlanDoorStates(game, plan.doorStates).length > 0;
+    const allowDoors = checkRollsAllowDoorApply(plan, resolvedRolls);
+    const doorsApplied =
+        hasDoors &&
+        allowDoors &&
+        (defer || mergeResult.injected.length > 0) &&
+        applyDoorStatesFromBeatPlan(game, plan, presentSlots);
+
+    return { beatPlan: plan, doorsApplied };
 }

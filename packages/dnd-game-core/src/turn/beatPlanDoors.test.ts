@@ -10,9 +10,9 @@ import {
 import { applyDoorStatesFromBeatPlan } from './applyDoorStatesFromBeatPlan';
 import {
     checkRollsAllowDoorApply,
-    mergeDoorStatesIntoBeatPlan,
-    shouldDeferDoorApplyToMovementPhase
-} from './doorStateSync';
+    mergeBeatPlanDoorStatesIntoPlan,
+    shouldDeferBeatPlanDoorApply
+} from './beatPlanDoors';
 import { validateAndResolveMovement } from './applyPlayerBeatPlan';
 import { listRoomExitsForSlot } from '../map/explorationMapFormat';
 import type { PlayerBeatPlan } from './playerBeatPlan';
@@ -53,7 +53,7 @@ function guardianHallConnectionOpen(game: GameRecord): boolean | undefined {
     )?.doorOpen;
 }
 
-describe('mergeDoorStatesIntoBeatPlan', () => {
+describe('mergeBeatPlanDoorStatesIntoPlan', () => {
     it('injects doorStates after a successful check with one blocked exit', () => {
         const game = cryptGameAtSealedDoors();
         const plan: PlayerBeatPlan = {
@@ -70,7 +70,7 @@ describe('mergeDoorStatesIntoBeatPlan', () => {
                 success: true
             }
         ];
-        const { plan: merged, injected } = mergeDoorStatesIntoBeatPlan(game, plan, 0, resolved);
+        const { plan: merged, injected } = mergeBeatPlanDoorStatesIntoPlan(game, plan, 0, resolved);
         expect(injected).toEqual([
             { from: 'sealed-doors', to: 'guardian-hall', open: true }
         ]);
@@ -101,7 +101,7 @@ describe('mergeDoorStatesIntoBeatPlan', () => {
                 success: true
             }
         ];
-        const { injected } = mergeDoorStatesIntoBeatPlan(game, plan, 0, resolved);
+        const { injected } = mergeBeatPlanDoorStatesIntoPlan(game, plan, 0, resolved);
         expect(injected).toEqual([]);
     });
 
@@ -121,7 +121,7 @@ describe('mergeDoorStatesIntoBeatPlan', () => {
                 success: false
             }
         ];
-        const { injected } = mergeDoorStatesIntoBeatPlan(game, plan, 0, resolved);
+        const { injected } = mergeBeatPlanDoorStatesIntoPlan(game, plan, 0, resolved);
         expect(injected).toEqual([]);
     });
 });
@@ -134,7 +134,7 @@ describe('roll-gated door apply', () => {
             rolls: [{ id: 'lock', label: 'Pick lock', kind: 'check', sheetId: '0', dc: 10 }],
             doorStates: [{ from: 'sealed-doors', to: 'guardian-hall', open: true }]
         };
-        expect(shouldDeferDoorApplyToMovementPhase(game, plan, 0)).toBe(true);
+        expect(shouldDeferBeatPlanDoorApply(game, plan, 0)).toBe(true);
     });
 
     it('opens sealed-doors after successful check in movement phase flow', () => {
@@ -153,7 +153,7 @@ describe('roll-gated door apply', () => {
                 success: true
             }
         ];
-        const mergeResult = mergeDoorStatesIntoBeatPlan(game, plan, 0, resolved);
+        const mergeResult = mergeBeatPlanDoorStatesIntoPlan(game, plan, 0, resolved);
         plan = mergeResult.plan;
         expect(checkRollsAllowDoorApply(plan, resolved)).toBe(true);
         expect(applyDoorStatesFromBeatPlan(game, plan, [0])).toBe(true);
@@ -183,7 +183,7 @@ describe('crypt two-beat travel flow', () => {
                 success: true
             }
         ];
-        const lockMerge = mergeDoorStatesIntoBeatPlan(game, lockPlan, 0, lockResolved);
+        const lockMerge = mergeBeatPlanDoorStatesIntoPlan(game, lockPlan, 0, lockResolved);
         applyDoorStatesFromBeatPlan(game, lockMerge.plan, [0]);
         expect(guardianHallConnectionOpen(game)).toBe(true);
         expect(game.dnd.explorationMap!.positions['0']).toBe('sealed-doors');

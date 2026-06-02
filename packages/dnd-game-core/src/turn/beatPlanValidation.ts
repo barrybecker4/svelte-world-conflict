@@ -13,7 +13,7 @@ import { inferDoorStatesForBeatPlanMovement } from '../turn/inferDoorStatesForBe
 import { normalizeBeatPlanDoorStates } from './applyDoorStatesFromBeatPlan';
 import { movementIntentFromBatch } from './clientMovementIntent';
 import { getGroupForSlot } from '../party/partyLayout';
-import { blockedClosedDoorExitsForSlot } from './doorStateSync';
+import { blockedClosedDoorExitsForSlot } from './beatPlanDoors';
 
 export interface BeatPlanValidationWarning {
     code: string;
