@@ -3,7 +3,7 @@
     import { Button, MetricTooltip, Panel } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
-    import { listScenarios, defaultScenarioId } from '@dnd/game-core/scenario/scenarioBank';
+    import { listScenarios, defaultScenarioId } from '@dnd/game-core/scenario/scenarios';
     import { DEFAULT_MAX_PLAYERS, MIN_PLAYERS, MAX_PLAYERS } from '@dnd/game-core/constants';
     import { CHARACTER_GENDERS, CHARACTER_RACES } from '@dnd/game-core/character/characterOptions';
     import type { CharacterClass, CharacterGender, CharacterRace } from '@dnd/game-core/character/characterOptions';

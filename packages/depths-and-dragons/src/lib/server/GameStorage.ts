@@ -8,7 +8,7 @@ import { ABANDONED_RETENTION_MS } from '@dnd/game-core/constants';
 import { isGameExpired, retentionReason } from '@dnd/game-core/retention';
 import { isDndGameRecord } from '@dnd/game-core/guards';
 import { normalizeGameRecord } from '@dnd/game-core/normalizeGameRecord';
-import { getScenarioById } from '@dnd/game-core/scenario/scenarioBank';
+import { getScenarioById } from '@dnd/game-core/scenario/scenarios';
 import { bumpLastUpdateAt } from '@dnd/game-core/gameVersion';
 import { isConnectionError } from './networkUtils';
 import { isKvFallbackAllowed, isLocalNodeDev } from './runtimeUtils';

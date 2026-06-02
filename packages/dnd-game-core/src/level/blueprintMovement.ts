@@ -1,3 +1,4 @@
+/** Canonical facade for **Blueprint** navigation helpers. See IMPORTS.md. */
 export {
     type MovementBlockReason,
     movementBlockReason,

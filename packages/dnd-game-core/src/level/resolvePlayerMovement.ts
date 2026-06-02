@@ -1,3 +1,4 @@
+/** Canonical facade for beat-plan movement resolution types and resolver. See IMPORTS.md. */
 export type {
     PlayerMovementResolution,
     PlayerMovementResolutionAccepted,
