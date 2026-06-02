@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ChatMessage, GameRecord } from '../types';
-import { applyBookkeepingDiff } from '../sheet/sheetUpdates';
+import { applyBookkeepingDiff } from '../bookkeeping/applyBookkeepingDiff';
 import { applyBlueprintMapUpdate } from './applyBlueprintMapUpdate';
 import { ensureCampaignLevelsState, ensureLevelGenerated } from './levelState';
 import { resolveMovementFromBeatPlan } from './movement/beatPlanMovementResolver';

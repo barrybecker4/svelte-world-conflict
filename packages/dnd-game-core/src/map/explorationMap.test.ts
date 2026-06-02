@@ -11,7 +11,8 @@ import {
 } from './explorationMap';
 import { createUnifiedPartyLayout } from '../party/partyLayout';
 import { parseBookkeepingDiff } from '../bookkeeping/bookkeeping';
-import { applyBookkeepingDiff, shareExplorationOnPartyRegroup } from '../sheet/sheetUpdates';
+import { applyBookkeepingDiff } from '../bookkeeping/applyBookkeepingDiff';
+import { shareExplorationOnPartyRegroup } from '../party/partyRegroup';
 
 function gameWithMap(slots: number[] = [0, 1]): GameRecord {
     const map = createExplorationMap(slots, {

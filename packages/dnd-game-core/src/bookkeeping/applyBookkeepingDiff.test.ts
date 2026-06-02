@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { ChatMessage, GameRecord } from '../types';
 import { parseBookkeepingDiff } from '../bookkeeping/bookkeeping';
-import { applyBookkeepingDiff } from './sheetUpdates';
+import { applyBookkeepingDiff } from './applyBookkeepingDiff';
 import {
     ensureCampaignLevelsState,
     ensureLevelGenerated,

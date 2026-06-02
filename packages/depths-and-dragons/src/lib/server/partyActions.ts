@@ -12,7 +12,7 @@ import {
 } from '@dnd/game-core/party/partyLayout';
 import { characterLabelForSlot } from '@dnd/game-core/character/characterLabel';
 import { foldThreadSummariesOnRegroup } from '@dnd/game-core/event/compressedLog';
-import { shareExplorationOnPartyRegroup } from '@dnd/game-core/sheet/sheetUpdates';
+import { shareExplorationOnPartyRegroup } from '@dnd/game-core/party/partyRegroup';
 
 function occupiedSlots(game: GameRecord): number[] {
     return Object.keys(game.dnd.sheets)
