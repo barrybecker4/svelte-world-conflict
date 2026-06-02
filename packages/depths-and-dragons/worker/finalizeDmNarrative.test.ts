@@ -4,6 +4,14 @@ import type { ChatMessage, CharacterSheet } from '@dnd/game-core/types';
 
 const sheets: Record<string, CharacterSheet> = {
     '1': {
+        id: 'foo',
+        savingThrows: [],
+        skills: [],
+        spellSlots: {
+            byLevel: {}
+        },
+        languages: [],
+        notes: '',
         ownerSlot: 1,
         name: 'Druidica',
         race: 'Elf',

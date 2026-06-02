@@ -80,6 +80,20 @@ describe('bookkeeping', () => {
         expect(diff!.deltas[0].inventoryRemove).toEqual(['dagger']);
     });
 
+    it('treats null spellSlotUse as omitted (LLM optional-field quirk)', () => {
+        const diff = parseBookkeepingDiff({
+            deltas: [
+                { sheetId: '0', spellSlotUse: null, hp: { current: 8 } },
+                { sheetId: '1', spellSlotUse: null }
+            ],
+            events: []
+        });
+        expect(diff).not.toBeNull();
+        expect(diff!.deltas[0].spellSlotUse).toBeUndefined();
+        expect(diff!.deltas[0].hp?.current).toBe(8);
+        expect(diff!.deltas[1].spellSlotUse).toBeUndefined();
+    });
+
     it('applies spell slot use and long rest', () => {
         const game = minimalGame();
         const useDiff = parseBookkeepingDiff({
