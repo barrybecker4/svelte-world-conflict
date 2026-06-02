@@ -23,7 +23,7 @@ Packaged adventure definition (levels, objectives, constraints) under `data/scen
 _Avoid_: campaign, module file
 
 **Party layout**:
-Which characters are grouped together on the **Exploration map**; split and regroup are structured fields, not inferred from chat.
+Which characters are grouped together on the **Exploration map**; split and regroup come from **Player beat plan** JSON only. TypeScript may reject incoherent split `actionText` or skip apply when the beat plan signals door/check focus — it does not parse player chat for split, regroup, or door intent.
 _Avoid_: formation, party split (vague)
 
 **Character sheet**:

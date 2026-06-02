@@ -10,13 +10,7 @@ import { getGroupForSlot, groupLabel, validatePartyLayout } from '../party/party
 import {
     layoutFromPartition,
     partitionDiffersFromGroup,
-    splitPlanGroupActionCores,
-    splitPlanHasDistinctGroupTasks,
-    splitPlanHasLocationDivergence,
-    splitPlanIsOnePcPerGroup,
-    splitPlanIsSoloDoorTaskWithOthersWaiting,
-    userBatchIsDoorSkillAction,
-    userBatchIsSinglePartyCombatAction
+    splitPlanHasDistinctGroupTasks
 } from '../party/partyLayoutFromText';
 import { isMovementNone } from './playerBeatPlan';
 import { applyPartyRegroup, occupiedSlots } from '../party/partyRegroup';
@@ -203,15 +197,11 @@ export function applyPartyLayoutFromPlan(
     const split = layout.split;
     if (!split || split.groups.length < 2) return emptyPartyResult();
 
-    if (userBatchIsDoorSkillAction(userBatch)) {
-        return emptyPartyResult();
-    }
-
     const beatPlanDoorSkill =
         isMovementNone(plan.movement) &&
         ((plan.doorStates?.length ?? 0) > 0 ||
             plan.rolls.some((r) => r.kind === 'check'));
-    if (beatPlanDoorSkill && splitPlanIsSoloDoorTaskWithOthersWaiting(split, game.dnd.sheets)) {
+    if (beatPlanDoorSkill) {
         return emptyPartyResult();
     }
 
@@ -224,14 +214,6 @@ export function applyPartyLayoutFromPlan(
 
     const group = getGroupForSlot(game.dnd.party!, initiatorSlot);
     if (!group || group.memberSlots.length < 2) return emptyPartyResult();
-
-    if (
-        splitPlanIsOnePcPerGroup(split) &&
-        userBatchIsSinglePartyCombatAction(userBatch, game.dnd.sheets) &&
-        !splitPlanHasLocationDivergence(splitPlanGroupActionCores(split, game.dnd.sheets))
-    ) {
-        return emptyPartyResult();
-    }
 
     if (
         !splitPlanIsComplete(split) ||

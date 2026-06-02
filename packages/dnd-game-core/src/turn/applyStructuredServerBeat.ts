@@ -47,7 +47,7 @@ import {
     type BeatPlanPartyResult,
     type MovementResolutionResult
 } from './applyPlayerBeatPlan';
-import { enrichBeatPlanPartyRegroup } from '../party/partyLayoutFromText';
+import { enrichBeatPlanPartyRegroup } from '../party/partyRegroup';
 import { regroupIfAllPartySlotsCoLocated } from '../party/partyRegroup';
 import { mergeClientMovementIntoBeatPlan } from './clientMovementIntent';
 import { ensureCombatMechanicsInBeatPlan } from './ensureCombatMechanicsInBeatPlan';
@@ -76,7 +76,7 @@ export function prepareBeatPlanForServer(
     if (anchorSlot != null) {
         plan = enrichBeatPlanDoorStates(game, plan, anchorSlot);
     }
-    plan = enrichBeatPlanPartyRegroup(game, plan, userBatch, anchorSlot);
+    plan = enrichBeatPlanPartyRegroup(game, plan, anchorSlot);
 
     if (anchorSlot == null) return plan;
 
