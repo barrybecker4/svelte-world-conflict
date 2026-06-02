@@ -280,6 +280,23 @@ function normalizeObjectiveRevealId(value: unknown): string | undefined {
     return undefined;
 }
 
+/** LLMs often emit boolean, { id }, or numeric shapes for subquestComplete. */
+function normalizeSubquestCompleteId(value: unknown): string | undefined {
+    if (value == null || typeof value === 'boolean') return undefined;
+    if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+    if (typeof value === 'string') {
+        const trimmed = value.trim();
+        return trimmed || undefined;
+    }
+    if (Array.isArray(value)) {
+        return normalizeObjectiveUpdateIdList(value)[0];
+    }
+    if (typeof value === 'object' && 'id' in value) {
+        return normalizeSubquestCompleteId((value as { id: unknown }).id);
+    }
+    return undefined;
+}
+
 /** LLMs often mirror persisted state field names or emit arrays instead of singular ids. */
 function normalizeObjectiveUpdateRaw(raw: unknown): unknown {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
@@ -298,16 +315,22 @@ function normalizeObjectiveUpdateRaw(raw: unknown): unknown {
         delete next.subquestsComplete;
     }
 
-    if (Array.isArray(source.subquestComplete)) {
-        const fromSingularArray = normalizeObjectiveUpdateIdList(source.subquestComplete);
-        if (fromSingularArray.length > 0) {
-            next.subquestComplete = fromSingularArray[0];
-            next.subquestCompleteIds = [
-                ...normalizeObjectiveUpdateIdList(source.subquestCompleteIds),
-                ...fromSingularArray.slice(1)
-            ];
+    if ('subquestComplete' in source) {
+        if (Array.isArray(source.subquestComplete)) {
+            const fromSingularArray = normalizeObjectiveUpdateIdList(source.subquestComplete);
+            if (fromSingularArray.length > 0) {
+                next.subquestComplete = fromSingularArray[0];
+                next.subquestCompleteIds = [
+                    ...normalizeObjectiveUpdateIdList(source.subquestCompleteIds),
+                    ...fromSingularArray.slice(1)
+                ];
+            } else {
+                delete next.subquestComplete;
+            }
         } else {
-            delete next.subquestComplete;
+            const id = normalizeSubquestCompleteId(source.subquestComplete);
+            if (id) next.subquestComplete = id;
+            else delete next.subquestComplete;
         }
     }
 
