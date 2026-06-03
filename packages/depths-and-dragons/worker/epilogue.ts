@@ -46,5 +46,7 @@ export function markScenarioCompleted(game: GameRecord, outcome: 'success' | 'fa
 }
 
 export function needsEpilogueBeat(game: GameRecord): 'success' | 'failure' | null {
-    return pendingOutcome(game.dnd.objectiveProgress);
+    const progress = game.dnd.objectiveProgress;
+    if (!progress) return null;
+    return pendingOutcome(progress);
 }

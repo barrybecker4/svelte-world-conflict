@@ -80,8 +80,8 @@ export class WorkersAIProvider implements LLMProvider {
         });
         logger.info('[WorkersAI] narrative_response_started', { ms: Date.now() - started });
 
-        if (response && typeof (response as ReadableStream).getReader === 'function') {
-            const reader = (response as ReadableStream).getReader();
+        if (response && typeof (response as unknown as ReadableStream).getReader === 'function') {
+            const reader = (response as unknown as ReadableStream).getReader();
             const decoder = new TextDecoder();
             let buffer = '';
             let chunkCount = 0;
