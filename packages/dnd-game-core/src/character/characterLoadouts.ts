@@ -1,4 +1,4 @@
-import type { Item, Spell, SpellSlots } from '../types';
+import type { Item, Spell, SpellSlots } from './types';
 import { resolveStarterFeature } from './featureChoices';
 
 export {
