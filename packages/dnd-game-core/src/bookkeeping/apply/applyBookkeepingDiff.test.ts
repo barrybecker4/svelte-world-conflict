@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { ChatMessage, GameRecord } from '../../types';
+import type { GameRecord } from '../../types';
 import { parseBookkeepingDiff } from '../schema';
 import { applyBookkeepingDiff } from './applyBookkeepingDiff';
 import {

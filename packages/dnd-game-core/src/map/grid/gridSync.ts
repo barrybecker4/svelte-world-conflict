@@ -1,4 +1,4 @@
-import type { ExplorationMap } from '../../types';
+import type { ExplorationMap } from '../types';
 import type { MapUpdate } from '../../bookkeeping/schema';
 import {
     inferConnectDirectionFromCoords,

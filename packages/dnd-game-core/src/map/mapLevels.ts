@@ -1,4 +1,4 @@
-import type { ExplorationMap } from '../types';
+import type { ExplorationMap } from './types';
 import type { MapUpdate } from '../bookkeeping/schema';
 import {
     inferIndoorFromScene,
@@ -16,7 +16,7 @@ import {
 const DESCEND_PATTERN =
     /\b(?:descend(?:s|ed|ing)?(?:\s+(?:to|into))?\s+(?:the\s+)?bottom|below|beneath|deeper|into\s+the\s+(?:sunless\s+)?citadel|into\s+the\s+d(?:ark|epths)|down\s+the\s+(?:worn\s+)?stairs?|underground|into\s+darkness|bottom\s+of\s+the\s+ravine)\b/i;
 const ASCEND_PATTERN =
-    /\b(?:ascend(?:s|ed|ing)?|climb(?:s|ed|ing)?\s+up|up\s+the\s+stairs?|back\s+to\s+(?:the\s+)?surface|emerge(?:s|d)?\s+(?:into|onto|from))\b/i;
+    /\b(?:ascend(?:s|ed|ing)?|climb(?:s|ed|ing)?\s+up|up\s+the\s+stairs?|back\s+to\s+(?:the\s+)?surface|emerge[sd]?\s+(?:into|onto|from))\b/i;
 
 export { isOutdoorLocation } from './mapRegionAppearance';
 

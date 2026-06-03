@@ -5,7 +5,6 @@ import { enforceBookkeepingPolicy } from '@dnd/game-core/bookkeeping/policy/book
 import { createStarterSheet } from '@dnd/game-core/lifecycle/phases';
 import {
     ensureCampaignLevelsState,
-    projectActiveBlueprintMap,
     switchActiveLevel
 } from '@dnd/game-core/level/levelState';
 import type { GameRecord } from '@dnd/game-core/types';

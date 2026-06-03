@@ -47,10 +47,7 @@ function damagePrereqAllows(
     const prereq = resolvedById.get(planned.onlyIfRollId);
     if (!prereq || prereq.skipped) return false;
     if (prereq.kind === 'attack' && prereq.hit === false) return false;
-    if ((prereq.kind === 'save' || prereq.kind === 'check') && prereq.success === true) {
-        return false;
-    }
-    return true;
+    return !((prereq.kind === 'save' || prereq.kind === 'check') && prereq.success === true);
 }
 
 export function captureHpAtTurnStart(game: GameRecord): Record<string, number> {

@@ -433,8 +433,7 @@ function sanitizeObjectiveUpdate(
 function stripPartyRegroupUnlessAuthorized(
     diff: BookkeepingDiff,
     beatPlan: PlayerBeatPlan,
-    game: GameRecord,
-    userBatch?: ChatMessage[]
+    game: GameRecord
 ): { diff: BookkeepingDiff; stripped: boolean } {
     if (!diff.partyRegroup) return { diff, stripped: false };
     if (isPartyRegroupAuthorized(beatPlan, game)) return { diff, stripped: false };
@@ -533,7 +532,7 @@ export function enforceBookkeepingPolicy(
     next = spellMerge.diff;
     stats.mergedBeatPlanSpellSlotUses = spellMerge.merged;
 
-    const regroup = stripPartyRegroupUnlessAuthorized(next, beatPlan, game, options.userBatch);
+    const regroup = stripPartyRegroupUnlessAuthorized(next, beatPlan, game);
     next = regroup.diff;
     stats.strippedPartyRegroup = regroup.stripped;
 

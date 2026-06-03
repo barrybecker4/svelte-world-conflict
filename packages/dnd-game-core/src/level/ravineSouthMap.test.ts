@@ -57,17 +57,6 @@ function ravineTopGame(): GameRecord {
     return game;
 }
 
-function actionMessage(text: string): ChatMessage {
-    return {
-        id: `msg-${text}`,
-        t: Date.now(),
-        authorSlot: 0,
-        kind: 'action',
-        text,
-        threadId: 'main'
-    };
-}
-
 function applyValidatedMove(
     game: GameRecord,
     movement: PlayerBeatPlanMovement,
