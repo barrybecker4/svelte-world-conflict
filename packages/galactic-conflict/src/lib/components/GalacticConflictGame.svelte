@@ -35,6 +35,11 @@
 
     let { gameId, initialState }: Props = $props();
 
+    // Sync before first paint so a stale global store cannot flash a previous game's galaxy
+    $effect.pre(() => {
+        updateGameState(initialState);
+    });
+
     let showSendArmadaModal = $state(false);
     let showBuildShipsModal = $state(false);
     let showResignConfirmModal = $state(false);
@@ -242,9 +247,6 @@
     }
 
     onMount(async () => {
-        // Initialize state
-        updateGameState(initialState);
-
         // Get current player from local storage
         let creatorInfo = loadGameCreator(gameId);
 
