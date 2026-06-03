@@ -1,7 +1,7 @@
-import type { BookkeepingDiff } from './bookkeeping';
-import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
-import type { GameRecord } from '../types';
-import { ensureGameParty } from '../party/partyMigration';
+import type { BookkeepingDiff } from '../schema';
+import type { PlayerBeatPlan } from '../../turn/playerBeatPlan';
+import type { GameRecord } from '../../types';
+import { ensureGameParty } from '../../party/partyMigration';
 
 export function isPartyRegroupAuthorized(
     beatPlan: PlayerBeatPlan | undefined,

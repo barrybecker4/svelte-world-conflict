@@ -1,4 +1,4 @@
-import type { BookkeepingDiff, SheetDelta } from './bookkeeping';
+import type { BookkeepingDiff, SheetDelta } from '../schema';
 
 export interface FilterBookkeepingXpOptions {
     oocOnlyBeat?: boolean;

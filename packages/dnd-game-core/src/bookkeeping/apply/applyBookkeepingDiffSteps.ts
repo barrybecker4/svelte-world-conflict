@@ -1,26 +1,26 @@
-import type { BookkeepingDiff } from './bookkeeping';
+import type { BookkeepingDiff } from '../schema';
 import { shouldApplyPartyRegroupFromBookkeeping } from './partyRegroupBookkeeping';
-import type { ChatMessage, GameRecord, Scenario } from '../types';
-import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
-import type { PlayerMovementResolution } from '../level/resolvePlayerMovement';
-import { applySheetDeltasFromBookkeeping } from '../sheet/applySheetDeltasFromBookkeeping';
+import type { ChatMessage, GameRecord, Scenario } from '../../types';
+import type { PlayerBeatPlan } from '../../turn/playerBeatPlan';
+import type { PlayerMovementResolution } from '../../level/resolvePlayerMovement';
+import { applySheetDeltasFromBookkeeping } from '../../sheet/applySheetDeltasFromBookkeeping';
 import {
     applyPartyRegroup,
     regroupIfAllPartySlotsCoLocated
-} from '../party/partyRegroup';
-import { mergeVisualEntities } from '../visual/visualRegistry';
+} from '../../party/partyRegroup';
+import { mergeVisualEntities } from '../../visual/visualRegistry';
 import {
     ensureExplorationMap,
     prepareExplorationMapForRender,
     slotsWitnessingThread
-} from '../map/explorationMap';
-import { hydrateCampaignLevels, scenarioUsesBlueprintLevels } from '../level/levelState';
+} from '../../map/explorationMap';
+import { hydrateCampaignLevels, scenarioUsesBlueprintLevels } from '../../level/levelState';
 import {
     applyGameMapUpdate,
     applyValidatedPlayerMovement,
     resolveGameMapUpdate
-} from '../map/applyGameMapUpdate';
-import { applyObjectiveUpdate, ensureObjectiveProgress } from '../scenario/objectiveProgress';
+} from '../../map/applyGameMapUpdate';
+import { applyObjectiveUpdate, ensureObjectiveProgress } from '../../scenario/objectiveProgress';
 
 export interface ApplyBookkeepingOptions {
     narrative?: string;
