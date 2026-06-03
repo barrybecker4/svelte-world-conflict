@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { GameRecord } from '../types';
-import { ensureCampaignLevelsState } from '../level/levelState';
-import { projectActiveBlueprintMap } from '../level/levelReveal';
-import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
-import type { ResolvedRoll } from '../dice/resolveRolls';
+import type { GameRecord } from '../../types';
+import { ensureCampaignLevelsState } from '../../level/levelState';
+import { projectActiveBlueprintMap } from '../../level/levelReveal';
+import type { PlayerBeatPlan } from '../../turn/playerBeatPlan';
+import type { ResolvedRoll } from '../../dice/resolveRolls';
 import { adjustCountedMonsterDefeatsInDiff } from './combatPresenceSync';
 import { mergeCombatDefeatsIntoBookkeepingDiff } from './combatDefeatSync';
-import { applyBookkeepingDiff } from '../bookkeeping/apply/applyBookkeepingDiff';
+import { applyBookkeepingDiff } from '../../bookkeeping/apply/applyBookkeepingDiff';
 
 function gameWithTwoGoblins(): { game: GameRecord; roomId: string; monsterId: string } {
     const game: GameRecord = {

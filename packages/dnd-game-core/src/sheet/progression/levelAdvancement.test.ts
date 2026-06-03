@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CharacterSheet } from '../types';
+import type { CharacterSheet } from '../../types';
 import { levelFromXp, levelUpSheetFromXp, maxHpForLevel } from './levelAdvancement';
 
 function fighterSheet(xp = 0, level = 1): CharacterSheet {

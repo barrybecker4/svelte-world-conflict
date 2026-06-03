@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import type { GameRecord } from '../types';
-import { ensureCampaignLevelsState } from '../level/levelState';
-import { ensurePartyLayout } from '../party/partyMigration';
+import type { GameRecord } from '../../types';
+import { ensureCampaignLevelsState } from '../../level/levelState';
+import { ensurePartyLayout } from '../../party/partyMigration';
 import {
     applyXpAndLevelUps,
     captureAwardSnapshot,
     computeAutoXpAwards
 } from './autoXpAward';
-import { applyBookkeepingDiff } from '../bookkeeping/apply/applyBookkeepingDiff';
-import { enforceBookkeepingPolicy } from '../bookkeeping/policy/bookkeepingPolicy';
-import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
+import { applyBookkeepingDiff } from '../../bookkeeping/apply/applyBookkeepingDiff';
+import { enforceBookkeepingPolicy } from '../../bookkeeping/policy/bookkeepingPolicy';
+import type { PlayerBeatPlan } from '../../turn/playerBeatPlan';
 
 function makeSheet(slot: number, name: string) {
     return {

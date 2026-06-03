@@ -1,4 +1,4 @@
-import { xpProgressTooltip } from './xpProgress';
+import { xpProgressTooltip } from '../progression/xpProgress';
 
 export const LEVEL_TOOLTIP =
     'Character level. Sets hit dice, spell slots, and features gained as you earn XP.';

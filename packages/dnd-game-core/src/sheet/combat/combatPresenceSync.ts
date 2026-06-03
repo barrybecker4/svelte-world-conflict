@@ -1,10 +1,10 @@
-import type { BookkeepingDiff, MapUpdate } from '../bookkeeping/schema';
-import type { BlueprintEntity, GameRecord } from '../types';
+import type { BookkeepingDiff, MapUpdate } from '../../bookkeeping/schema';
+import type { BlueprintEntity, GameRecord } from '../../types';
 
 type BookkeepingMapPresence = NonNullable<MapUpdate['present']>[number];
-import type { ResolvedRoll } from '../dice/resolveRolls';
-import { getActiveLevelState, isBlueprintMode } from '../level/levelState';
-import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
+import type { ResolvedRoll } from '../../dice/resolveRolls';
+import { getActiveLevelState, isBlueprintMode } from '../../level/levelState';
+import type { PlayerBeatPlan } from '../../turn/playerBeatPlan';
 import { normalizeBeatPlanDefeatedEntities } from './combatDefeatSync';
 
 function findBlueprintMonster(game: GameRecord, instanceId: string): BlueprintEntity | undefined {

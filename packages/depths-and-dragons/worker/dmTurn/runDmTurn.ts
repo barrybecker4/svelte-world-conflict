@@ -18,7 +18,7 @@ import { runMovementPhase } from './movementPhase';
 import { runNarrativePhase } from './narrativePhase';
 import { runBookkeepingPhase } from './bookkeepingPhase';
 import { runEpiloguePhase } from './epiloguePhase';
-import { captureHpAtTurnStart } from '@dnd/game-core/sheet/pcDamageSync';
+import { captureHpAtTurnStart } from '@dnd/game-core/sheet/combat/pcDamageSync';
 import type { DmTurnCtx, DmTurnHost } from './types';
 
 export async function executeDmTurn(

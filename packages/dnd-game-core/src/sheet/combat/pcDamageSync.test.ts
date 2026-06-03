@@ -4,10 +4,10 @@ import {
     captureHpAtTurnStart,
     mergePcDamageIntoBookkeepingDiff
 } from './pcDamageSync';
-import type { GameRecord } from '../types';
-import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
-import type { ResolvedRoll } from '../dice/resolveRolls';
-import { emptyBeatPlan } from '../turn/playerBeatPlan';
+import type { GameRecord } from '../../types';
+import type { PlayerBeatPlan } from '../../turn/playerBeatPlan';
+import type { ResolvedRoll } from '../../dice/resolveRolls';
+import { emptyBeatPlan } from '../../turn/playerBeatPlan';
 
 function gameWithHp(current: number): GameRecord {
     return {

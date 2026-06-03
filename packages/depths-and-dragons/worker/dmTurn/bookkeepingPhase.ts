@@ -2,7 +2,7 @@ import { parseBookkeepingDiff, type BookkeepingDiff } from '@dnd/game-core/bookk
 import { applySheetSyncToBookkeepingDiff } from '@dnd/game-core/bookkeeping/sync/sheetSync';
 import { extractSheetSync } from '../sheetSync/extractSheetSync';
 import { isBlueprintMode } from '@dnd/game-core/level/levelState';
-import { appendLevelUpNarrative } from '@dnd/game-core/sheet/levelUpNarrative';
+import { appendLevelUpNarrative } from '@dnd/game-core/sheet/progression/levelUpNarrative';
 import { shouldCompressLogForThread } from '@dnd/game-core/event/compressedLog';
 import {
     collectInvalidatedEntityReferenceIds,

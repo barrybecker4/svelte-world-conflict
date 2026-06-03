@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ravineGame } from '../__tests__/helpers/gameFixtures';
-import { applySheetDelta } from './applySheetDelta';
+import { ravineGame } from '../../__tests__/helpers/gameFixtures';
+import { applySheetDelta } from '../apply/applySheetDelta';
 import { levelUpsFromBookkeepingDeltas } from './levelUpsFromDeltas';
 
 describe('levelUpsFromBookkeepingDeltas', () => {

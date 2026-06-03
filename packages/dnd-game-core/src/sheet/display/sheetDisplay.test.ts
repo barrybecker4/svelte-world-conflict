@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CharacterSheet } from '../types';
+import type { CharacterSheet } from '../../types';
 import {
     cantrips,
     characterSubtitle,

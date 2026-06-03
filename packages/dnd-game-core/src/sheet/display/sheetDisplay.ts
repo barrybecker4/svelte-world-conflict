@@ -1,4 +1,4 @@
-import type { CharacterSheet, Spell } from '../types';
+import type { CharacterSheet, Spell } from '../../types';
 
 /** Standard pronoun fallback when the sheet has no gender recorded. */
 const DEFAULT_GENDER = 'Male';

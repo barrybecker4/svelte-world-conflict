@@ -4,7 +4,7 @@
     import SheetStatLine from './SheetStatLine.svelte';
     import CollapsibleSection from '../shared/CollapsibleSection.svelte';
     import { abilityEntries } from '@dnd/game-core/ability/abilityLabels';
-    import { formatItemLine } from '@dnd/game-core/sheet/formatInventory';
+    import { formatItemLine } from '@dnd/game-core/sheet/display/formatInventory';
     import { canCastSpell, formatSpellSlotDisplay, showsSpellList } from '@dnd/game-core/spell/spellSlots';
     import SpellNameTooltip from './SpellNameTooltip.svelte';
     import FeatureNameTooltip from './FeatureNameTooltip.svelte';
@@ -14,7 +14,7 @@
         HP_TOOLTIP,
         LEVEL_TOOLTIP,
         xpStatTooltip
-    } from '@dnd/game-core/sheet/sheetStatTooltips';
+    } from '@dnd/game-core/sheet/display/sheetStatTooltips';
     import {
         cantrips,
         characterSubtitle,
@@ -23,7 +23,7 @@
         leveledSpells,
         nonCommonLanguages,
         showFeaturesSection
-    } from '@dnd/game-core/sheet/sheetDisplay';
+    } from '@dnd/game-core/sheet/display/sheetDisplay';
 
     interface Props {
         sheet: CharacterSheet;
