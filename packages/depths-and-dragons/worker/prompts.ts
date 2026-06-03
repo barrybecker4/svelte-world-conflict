@@ -119,9 +119,15 @@ export function buildDmSystemPrompt(
         : undefined;
     const exitsBlock =
         anchorSlot != null ? formatExitsForPrompt(game, anchorSlot) : '(unknown)';
+    const partyRoomLabel =
+        partyRoomId && map?.locations[partyRoomId]?.label
+            ? map.locations[partyRoomId].label
+            : undefined;
     const movementBlock = ctx?.validatedMovement
         ? formatMovementResolutionForPrompt(ctx.validatedMovement, {
-              clientIntentIgnored: ctx.movementClientIntentIgnored
+              clientIntentIgnored: ctx.movementClientIntentIgnored,
+              partyRoomId,
+              partyRoomLabel
           })
         : ctx?.movementClientIntentIgnored
           ? 'VALIDATED MOVE: blocked — client map movement was not applied; party did not move. Narrate that they remain where they are unless bookkeeping later confirms a move.'
@@ -260,6 +266,7 @@ STYLE GUIDE:
   - Keep bearings/exits consistent with CURRENT EXPLORATION MAP and ROOM EXITS FROM PARTY POSITION. Do not invent a north/east/west/south exit that contradicts mapped connections.
   - Directions listed under "NO OPEN PASSAGE" or "Blocked exits" in ROOM EXITS are not enterable from the current room—do not describe them as open doorways, beckoning passages, or routes the party could take this beat (you may mention distant sounds, sealed walls, or closed doors instead). Never claim an exit is [open] unless ROOM EXITS lists it under passable exits.
   - When AUTHORITATIVE PLAYER BEAT PLAN includes doorStates with "open": true, narrate that passage as opened/unlocked; the map compass updates from that JSON. Do not describe walking through a direction that remains [blocked] in ROOM EXITS unless the beat plan doorStates opened it. When doorStates open a passage but VALIDATED MOVE is none, narrate the door unlocking while the party remains in the current room—they have not moved on the map yet.
+  - BLOCKED MOVE means the party did not change rooms—narrate the attempt failing (closed door, hidden passage, etc.) and keep them in the current room. Never describe them inside a destination they could not reach. VALIDATED MOVE with acceptance means they are now in the destination room—narrate them there; never describe them still outside pushing a door they already passed through.
   - Never describe the party entering a direction that is not listed as a passable exit unless VALIDATED MOVE authorizes that transition. Player-spoken compass words (e.g. "north") may differ from ROOM EXITS bearings—follow ROOM EXITS and VALIDATED MOVE, not colloquial direction names alone.
   - When MAP CREATURE TOKENS lists creatures in the party's room, they are present in fiction (unless bookkeeping later marks them defeated). Do not claim the room is empty of enemies while tokens list monsters there. On OOC map questions, cite MAP CREATURE TOKENS—do not contradict the player map.
   - Name creatures using MAP CREATURE TOKENS AT PARTY ROOM (e.g. "two wolves"), not vague "beasts" or types from the room label alone. A location named "Orc War Camp" does not mean orcs are present—only listed tokens/entities count.

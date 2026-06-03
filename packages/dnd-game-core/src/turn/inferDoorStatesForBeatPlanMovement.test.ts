@@ -48,6 +48,39 @@ describe('inferDoorStatesForBeatPlanMovement', () => {
         ]);
     });
 
+    it('does not infer door open from destinationRoomId alone', () => {
+        const game: GameRecord = {
+            gameId: 'infer-dest-test',
+            status: 'ACTIVE',
+            hostSlotIndex: 0,
+            maxPlayers: 4,
+            players: [],
+            createdAt: Date.now(),
+            dnd: {
+                scenarioId: 'crypt-of-the-ember-king',
+                sheets: { '0': createStarterSheet(0, 'Bari', 'Monk', 'Human') },
+                log: { compressedSummary: '', recentEvents: [] },
+                chatTail: []
+            }
+        };
+        const scenario = {
+            id: 'crypt-of-the-ember-king',
+            useBlueprintLevels: true,
+            startingLevelId: 'crypt_l1'
+        } as import('../types').Scenario;
+        ensureCampaignLevelsState(game, scenario, [0], 'a');
+        game.dnd.campaignLevels!.activeLevelId = 'crypt_l1';
+        ensureLevelGenerated(game, scenario, 'crypt_l1', [0], undefined, 'a');
+        projectActiveBlueprintMap(game, [0], { '0': 'sealed-doors' });
+
+        const inferred = inferDoorStatesForBeatPlanMovement(
+            game,
+            { destinationRoomId: 'guardian-hall' },
+            0
+        );
+        expect(inferred).toEqual([]);
+    });
+
     it('enriched beat plan opens door and allows west movement', () => {
         const game = entryChamberGame();
         const plan: PlayerBeatPlan = {

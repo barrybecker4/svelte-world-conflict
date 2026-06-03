@@ -9,6 +9,7 @@ import {
 } from '../level/levelState';
 import { applyDoorStatesFromBeatPlan } from './applyDoorStatesFromBeatPlan';
 import {
+    applyBeatPlanDoorsAtMovement,
     checkRollsAllowDoorApply,
     mergeBeatPlanDoorStatesIntoPlan,
     shouldDeferBeatPlanDoorApply
@@ -166,6 +167,22 @@ describe('roll-gated door apply', () => {
 });
 
 describe('crypt two-beat travel flow', () => {
+    it('rejects destinationRoomId to guardian-hall while sealed door is closed', () => {
+        const game = cryptGameAtSealedDoors();
+        const plan: PlayerBeatPlan = {
+            movement: { destinationRoomId: 'guardian-hall' },
+            rolls: []
+        };
+        const doorResult = applyBeatPlanDoorsAtMovement(game, plan, 0, [0], []);
+        expect(guardianHallConnectionOpen(game)).toBe(false);
+        const travel = validateAndResolveMovement(game, doorResult.beatPlan, [0]);
+        expect(travel.resolution.status).toBe('rejected');
+        if (travel.resolution.status === 'rejected') {
+            expect(travel.resolution.reason).toBe('closed_door');
+        }
+        expect(game.dnd.explorationMap!.positions['0']).toBe('sealed-doors');
+    });
+
     it('lock pick opens exit then destinationRoomId moves party to guardian-hall', () => {
         const game = cryptGameAtSealedDoors();
 

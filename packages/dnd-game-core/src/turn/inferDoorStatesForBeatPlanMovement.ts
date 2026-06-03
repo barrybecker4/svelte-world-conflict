@@ -1,13 +1,12 @@
 import type { GameRecord } from '../types';
 import { resolveConnectedRoomInDirection } from '../level/blueprintDirection';
-import { pathMovementBlockReason } from '../level/blueprintMovementBlock';
-import { requireLevelConstraints, roomsOnShortestPath } from '../level/levelConstraints';
+import { requireLevelConstraints } from '../level/levelConstraints';
 import { getActiveLevelState } from '../level/levelState';
 import { connectionKey } from '../map/mapDirections';
 import type { BeatPlanDoorState } from './applyDoorStatesFromBeatPlan';
 import { isMovementNone, type PlayerBeatPlanMovement } from './playerBeatPlan';
 
-/** When beat plan movement crosses closed doors, infer doorStates (structured JSON only). */
+/** When beat plan compass steps cross closed doors, infer doorStates (structured JSON only). Named destinationRoomId travel requires explicit doorStates or a successful check. */
 export function inferDoorStatesForBeatPlanMovement(
     game: GameRecord,
     movement: PlayerBeatPlanMovement,
@@ -52,29 +51,6 @@ export function inferDoorStatesForBeatPlanMovement(
             break;
         }
         current = step.roomId;
-    }
-
-    const destination = movement.destinationRoomId?.trim();
-    if (destination && destination !== fromRoomId) {
-        const path = roomsOnShortestPath(constraints, levelId, fromRoomId, destination);
-        for (let i = 0; i < path.length - 1; i++) {
-            const from = path[i]!;
-            const to = path[i + 1]!;
-            const block = pathMovementBlockReason(
-                game,
-                levelState,
-                constraints,
-                levelId,
-                from,
-                to,
-                { allowTraversal: false }
-            );
-            if (block === 'closed_door') {
-                add(from, to);
-            } else if (block) {
-                break;
-            }
-        }
     }
 
     return [...byKey.values()];
