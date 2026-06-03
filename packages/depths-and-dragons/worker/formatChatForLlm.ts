@@ -1,4 +1,4 @@
-import type { ChatMessage } from '@dnd/game-core/types';
+import type { CharacterSheet, ChatMessage } from '@dnd/game-core/types';
 import { characterLabelForSlot } from '@dnd/game-core/character/helpers/characterLabel';
 
 export { characterLabelForSlot };

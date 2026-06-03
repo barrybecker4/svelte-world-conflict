@@ -33,7 +33,7 @@ export function rethrowWorkersAiError(error: unknown): never {
 
 export async function runWorkersAi<T>(ai: Ai, model: string, inputs: object): Promise<T> {
     try {
-        return (await ai.run(model, inputs)) as T;
+        return (await ai.run(model, inputs as Record<string, unknown>)) as T;
     } catch (e) {
         rethrowWorkersAiError(e);
     }

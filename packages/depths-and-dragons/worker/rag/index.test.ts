@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { createInMemoryRagService, createRagService } from './index';
 import { queryRules } from './query';
+import type { DndWorkerEnv } from '../env';
+
+const stubEnv = {
+    DND_KV: {} as KVNamespace,
+    DND_SESSION: {} as DurableObjectNamespace,
+    AI: {} as Ai
+} satisfies DndWorkerEnv;
 
 describe('createRagService', () => {
     it('delegates queryRules to the keyword implementation', async () => {
-        const service = createRagService({});
-        const direct = await queryRules({} as import('../env').DndWorkerEnv, 'attack roll', 2);
+        const service = createRagService(stubEnv);
+        const direct = await queryRules(stubEnv, 'attack roll', 2);
         const viaService = await service.queryRules('attack roll', { topK: 2 });
         expect(viaService).toEqual(direct);
     });

@@ -45,7 +45,9 @@ export async function runMovementPhase(
                     game,
                     scenario,
                     provider,
-                    validatedMovement.mapUpdate.levelTransition
+                    validatedMovement.mapUpdate.levelTransition as Parameters<
+                        typeof prepareBlueprintLevelTransitions
+                    >[3]
                 );
             }
         }

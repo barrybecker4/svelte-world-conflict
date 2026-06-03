@@ -37,3 +37,5 @@ export interface LLMProvider {
     generateStructured<T>(req: StructuredRequest<T>): Promise<T>;
     embed(texts: string[]): Promise<number[][]>;
 }
+
+export type LlmProvider = LLMProvider;
