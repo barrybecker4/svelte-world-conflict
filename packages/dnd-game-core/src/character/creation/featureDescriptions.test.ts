@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CHARACTER_CLASSES, CHARACTER_RACES } from './characterOptions';
+import { CHARACTER_CLASSES, CHARACTER_RACES } from '../characterOptions';
 import { startingFeatures, startingLanguages } from './characterLoadouts';
 import { featureExplanation, hasFeatureExplanation } from './featureDescriptions';
 

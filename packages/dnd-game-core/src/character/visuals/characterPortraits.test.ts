@@ -6,8 +6,8 @@ import {
     characterPortraitUrls,
     characterPortraitUrlsFromSheet
 } from './characterPortraits';
-import { CHARACTER_GENDERS } from './characterOptions';
-import { countAllowedRaceClassCombos } from './raceClassRestrictions';
+import { CHARACTER_GENDERS } from '../characterOptions';
+import { countAllowedRaceClassCombos } from '../raceClassRestrictions';
 
 describe('characterPortraitSlug', () => {
     it('builds stable slugs for canonical values', () => {

@@ -2,7 +2,7 @@ import type { CharacterSheet, GameRecord } from '@dnd/game-core/types';
 import {
     appearanceForSheet,
     pcVisualEntityId
-} from '@dnd/game-core/character/characterPortraitAppearance';
+} from '@dnd/game-core/character/visuals/characterPortraitAppearance';
 import { entityMatchesPrompt } from '@dnd/game-core/visual/visualRegistry';
 import {
     formatPriorLocationSceneNote,

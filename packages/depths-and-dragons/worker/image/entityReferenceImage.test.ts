@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { GameRecord } from '@dnd/game-core/types';
-import { pcVisualEntityId } from '@dnd/game-core/character/characterPortraitAppearance';
+import { pcVisualEntityId } from '@dnd/game-core/character/visuals/characterPortraitAppearance';
 import {
     buildEntityReferencePrompt,
     collectInvalidatedEntityReferenceIds,

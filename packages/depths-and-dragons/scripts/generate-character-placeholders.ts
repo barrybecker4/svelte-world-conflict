@@ -19,7 +19,7 @@ import { type CharacterRace } from '@dnd/game-core/character/characterOptions';
 import {
     allCharacterPortraitCombos,
     type PortraitCombo
-} from '@dnd/game-core/character/characterPortraits';
+} from '@dnd/game-core/character/visuals/characterPortraits';
 import { parseRaceFilter } from './lib/parseRaceFilter';
 import { abbrev, placeholderSvg } from './lib/placeholderSvg';
 

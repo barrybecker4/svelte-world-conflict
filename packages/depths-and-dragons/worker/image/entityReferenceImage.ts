@@ -3,7 +3,7 @@ import {
     appearanceForSheet,
     appearanceLabelForSheet,
     pcVisualEntityId
-} from '@dnd/game-core/character/characterPortraitAppearance';
+} from '@dnd/game-core/character/visuals/characterPortraitAppearance';
 import { entityMatchesPrompt } from '@dnd/game-core/visual/visualRegistry';
 import type { DndWorkerEnv } from '../env';
 import { dndLog, dndWarn } from '../dndLog';

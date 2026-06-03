@@ -13,14 +13,14 @@ import {
     startingLanguages,
     startingSpells,
     startingSpellSlots
-} from '../character/characterLoadouts';
-import { startingAc, startingMaxHp } from '../character/starterCombatStats';
+} from '../character/creation/characterLoadouts';
+import { startingAc, startingMaxHp } from '../character/creation/starterCombatStats';
 import { createExplorationMap } from '../map/explorationMap';
 import { ensureCampaignLevelsState, scenarioUsesBlueprintLevels } from '../level/levelState';
 import {
     appearanceForSheet,
     pcVisualEntityId
-} from '../character/characterPortraitAppearance';
+} from '../character/visuals/characterPortraitAppearance';
 import { mergeVisualEntities } from '../visual/visualRegistry';
 import { createInitialObjectiveProgress } from '../scenario/objectiveProgress';
 import { setPendingSceneImage } from '../sceneImage/state';

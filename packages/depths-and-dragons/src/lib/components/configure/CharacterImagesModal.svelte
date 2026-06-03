@@ -3,8 +3,8 @@
     import {
         allCharacterPortraitCombos,
         characterPortraitUrls
-    } from '@dnd/game-core/character/characterPortraits';
-    import { appearanceLabelForSheet } from '@dnd/game-core/character/characterPortraitAppearance';
+    } from '@dnd/game-core/character/visuals/characterPortraits';
+    import { appearanceLabelForSheet } from '@dnd/game-core/character/visuals/characterPortraitAppearance';
 
     interface Props {
         isOpen: boolean;

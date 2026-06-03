@@ -3,7 +3,7 @@ import {
     normalizeCharacterClass,
     normalizeCharacterGender,
     normalizeCharacterRace
-} from './characterOptions';
+} from '../characterOptions';
 
 export const PC_VISUAL_ENTITY_PREFIX = 'pc-';
 

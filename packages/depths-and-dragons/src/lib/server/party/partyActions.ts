@@ -10,7 +10,7 @@ import {
     splitGroup,
     validatePartyLayout
 } from '@dnd/game-core/party/partyLayout';
-import { characterLabelForSlot } from '@dnd/game-core/character/characterLabel';
+import { characterLabelForSlot } from '@dnd/game-core/character/helpers/characterLabel';
 import { foldThreadSummariesOnRegroup } from '@dnd/game-core/event/compressedLog';
 import { shareExplorationOnPartyRegroup } from '@dnd/game-core/party/partyRegroup';
 
