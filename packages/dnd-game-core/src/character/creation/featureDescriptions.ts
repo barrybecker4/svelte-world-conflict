@@ -149,6 +149,5 @@ export function featureExplanation(name: string): string {
 export function hasFeatureExplanation(name: string): boolean {
     if (slugFromName(name) in BY_SLUG) return true;
     const parsed = parseFeatureName(name);
-    if (parsed && explainResolvedFeature(parsed.base, parsed.variant)) return true;
-    return false;
+    return !!(parsed && explainResolvedFeature(parsed.base, parsed.variant));
 }

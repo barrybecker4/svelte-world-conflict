@@ -1,5 +1,5 @@
 import type { BookkeepingDiff } from '../bookkeeping/schema';
-import type { Scenario } from '../types';
+import type { Scenario } from './types';
 import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
 
 export interface BeatPlanObjectiveCompletion {

@@ -89,8 +89,7 @@ export function isEffectivelyNoMovement(m: PlayerBeatPlanMovement): boolean {
     if ('steps' in m && (m.steps?.length ?? 0) > 0) return false;
     if (m.destinationRoomId?.trim()) return false;
     const lt = m.levelTransition;
-    if (lt?.toRoomId?.trim() || lt?.toLevelId?.trim()) return false;
-    return true;
+    return !(lt?.toRoomId?.trim() || lt?.toLevelId?.trim());
 }
 
 export function emptyBeatPlan(): PlayerBeatPlan {

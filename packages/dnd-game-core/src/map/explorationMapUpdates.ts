@@ -8,10 +8,8 @@ import type {
 import type { MapUpdate } from '../bookkeeping/schema';
 import { ensurePartyLayout } from '../party/partyMigration';
 import {
-    applyGridAfterMapUpdate,
-    carveRegionForLocation,
-    ensureMapHasGrid
-} from './explorationMapGrid';
+    applyGridAfterMapUpdate
+} from './grid/gridSync';
 import { resolveDiscoverConnectDirection, type MapDirection } from './mapDirections';
 import { mergeLandmarks } from './mapLandmarks';
 import { regionAppearanceForDiscover, isOutdoorLocation } from './mapRegionAppearance';

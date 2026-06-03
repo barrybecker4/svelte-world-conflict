@@ -279,7 +279,6 @@ export async function applyStructuredBookkeepingPhase(
         validatedMovement,
         movementAlreadyApplied,
         resolvedRolls = [],
-        partyRegrouped = false,
         hpAtTurnStart = captureHpAtTurnStart(game),
         now = Date.now()
     } = input;

@@ -4,7 +4,7 @@ import {
     mergeThreadCompressedSummary
 } from '@dnd/game-core/event/compressedLog';
 import { eventsForThread } from '@dnd/game-core/event/eventLogVisibility';
-import type { createLLMProvider } from './llm/index';
+import type { createLLMProvider } from './llm';
 import { StructuredLlmParseError } from './llm/structuredLlmDebug';
 import { dndWarn } from './dndLog';
 

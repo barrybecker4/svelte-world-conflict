@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createExplorationMap } from '../../map/explorationMap';
 import { ravineGame } from '../../__tests__/helpers/gameFixtures';
-import { emptyBookkeepingDiff } from '../../__tests__/helpers/structuredInputs';
 import { parseBookkeepingDiff } from '../schema';
 import { applyBookkeepingDiff } from './applyBookkeepingDiff';
 
