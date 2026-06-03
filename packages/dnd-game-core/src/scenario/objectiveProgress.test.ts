@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
     applyObjectiveUpdate,
     createInitialObjectiveProgress,
+    formatObjectivesForPrompt,
+    formatObjectivesKnownToPartyForPrompt,
     isScenarioComplete,
     pendingOutcome,
     migrateRevealedObjectives,
@@ -141,5 +143,27 @@ describe('objectiveProgress', () => {
         });
         expect(next.customObjectives).toHaveLength(1);
         expect(next.revealedObjectiveIds).toContain('avoid-traps');
+    });
+
+    it('formatObjectivesKnownToPartyForPrompt omits hidden objectives', () => {
+        const progress = applyObjectiveUpdate(createInitialObjectiveProgress(), scenario, {
+            objectiveReveal: 'belaks-journal',
+            subquestComplete: 'belaks-journal'
+        });
+        const known = formatObjectivesKnownToPartyForPrompt(scenario, progress);
+        expect(known).toContain('belaks-journal');
+        expect(known).not.toContain('Rescue the captives');
+        expect(known).not.toContain('[HIDDEN FROM PLAYERS]');
+        const full = formatObjectivesForPrompt(scenario, progress);
+        expect(full).toContain('[HIDDEN FROM PLAYERS]');
+        expect(full).toContain('Rescue the captives');
+    });
+
+    it('formatObjectivesKnownToPartyForPrompt reports none when nothing revealed', () => {
+        const known = formatObjectivesKnownToPartyForPrompt(
+            scenario,
+            createInitialObjectiveProgress()
+        );
+        expect(known).toContain('not discovered any scenario objectives');
     });
 });

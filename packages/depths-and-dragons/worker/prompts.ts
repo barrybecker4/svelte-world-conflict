@@ -29,6 +29,7 @@ import {
 } from '@dnd/game-core/level/resolvePlayerMovement';
 import {
     formatObjectivesForPrompt,
+    formatObjectivesKnownToPartyForPrompt,
     formatOutcomesForPrompt
 } from '@dnd/game-core/scenario/objectiveProgress';
 import { resolveDifficulty } from '@dnd/game-core/difficulty';
@@ -155,6 +156,7 @@ OOC BEAT (out-of-character — not an in-fiction action beat):
 - Answer the player's rules or table question directly in one short beat. Do not narrate combat, enemy turns, or new scene action.
 - Character sheets are updated by server bookkeeping only — never claim HP or XP on the sheet already match new totals, and never say "your sheet now shows N XP". For loot, coin, or inventory corrections: state what was found and the gp/sp to add (e.g. "the chest adds 40 gp and 10 sp") so bookkeeping can emit deltas this beat; do not tell players to check the sheet panel as if currency already updated when they reported it did not.
 - For level advancement: use each PC's XP and level from PRESENT IN THIS SCENE (5e thresholds: level 2 = 300 XP total, level 3 = 900, level 4 = 2700). On normal beats the server applies XP and level-ups automatically and posts a separate level-up message — do not mention XP totals or level numbers in combat narration. On OOC beats about missing XP, acknowledge the issue briefly and say bookkeeping will sync sheets — do not invent corrected totals in prose.
+- When players ask what objectives they know, learned, discovered, or have on the tracker: answer using OBJECTIVES ON PARTY TRACKER only. If that block says none, say they have not learned any objectives in play yet. Never mention hidden objectives, their titles, how many exist, or that more objectives remain undiscovered.
 - For table/meta requests to add or reveal objectives: answer briefly out-of-character confirming which objectives are now on the tracker; do not narrate movement, new locations, combat, or scene art (<IMAGE> tags).
 - For table/meta requests to check off, mark complete, or confirm an objective is done: answer briefly out-of-character confirming which objective(s) are now complete on the tracker (say "complete" or "checked off"—never say "revealed to players", which only means the objective is visible, not finished); do not narrate movement, new locations, combat, or scene art (<IMAGE> tags).
 - When players ask what creatures or icons on the exploration map represent, answer using MAP CREATURE TOKENS AT PARTY ROOM and MAP CREATURE TOKENS (full level)—never deny tokens the server lists there. Describe them out-of-character as map/UI truth, not as hidden GM knowledge.
@@ -171,7 +173,12 @@ Characters listed in "ELSEWHERE" are in a completely different location — DO N
 `
             : '';
 
-    const objectivesBlock = formatObjectivesForPrompt(scenario, game.dnd.objectiveProgress);
+    const objectivesBlock = ctx?.oocOnlyBeat
+        ? formatObjectivesKnownToPartyForPrompt(scenario, game.dnd.objectiveProgress)
+        : formatObjectivesForPrompt(scenario, game.dnd.objectiveProgress);
+    const objectivesSectionLabel = ctx?.oocOnlyBeat
+        ? 'OBJECTIVES ON PARTY TRACKER (only objectives the party has discovered—cite ONLY these when answering what they know; never mention other scenario objectives)'
+        : 'SCENARIO OBJECTIVES (guide pacing; do not railroad—players may ignore subquests)';
     const outcomesBlock = formatOutcomesForPrompt(scenario);
     const difficultyBlock = formatDifficultyNarrativeBlock(resolveDifficulty(game.dnd));
 
@@ -202,7 +209,7 @@ ${consistentImageBlock}${soloSceneImageBlock}${oocBlock}${splitGroupWarning}
 SCENARIO: ${scenario?.systemPromptIntro ?? 'A classic fantasy adventure.'}
 ${difficultyBlock}${combatMandateBlock}
 
-SCENARIO OBJECTIVES (guide pacing; do not railroad—players may ignore subquests):
+${objectivesSectionLabel}:
 ${objectivesBlock}
 
 OUTCOMES (DM-only; when primary is clearly achieved or a failure condition is met, set up the matching epilogue in prose—but do not announce "the adventure is over" until the system confirms):

@@ -262,6 +262,40 @@ describe('buildDmSystemPrompt', () => {
         expect(prompt).toContain('check off');
         expect(prompt).toContain('MAP CREATURE TOKENS');
         expect(prompt).toContain('never deny tokens');
+        expect(prompt).toContain('OBJECTIVES ON PARTY TRACKER');
+        expect(prompt).toContain('what objectives they know');
+        expect(prompt).not.toContain('[HIDDEN FROM PLAYERS]');
+    });
+
+    it('OOC DM prompt lists only revealed objectives on tracker', () => {
+        const game: GameRecord = {
+            gameId: 'dnd-ooc-revealed',
+            status: 'ACTIVE',
+            hostSlotIndex: 0,
+            maxPlayers: 2,
+            players: [{ slotIndex: 0, name: 'P', color: '#f00' }],
+            dnd: {
+                scenarioId: 'sunless-citadel',
+                sheets: {},
+                log: { compressedSummary: '', recentEvents: [] },
+                party: createUnifiedPartyLayout([0]),
+                chatTail: [],
+                objectiveProgress: {
+                    primaryComplete: false,
+                    subquestsComplete: ['belaks-journal'],
+                    revealedObjectiveIds: ['belaks-journal']
+                }
+            },
+            createdAt: Date.now()
+        };
+        const prompt = buildDmSystemPrompt(game, [], {
+            threadId: 'main',
+            presentSlots: [0],
+            oocOnlyBeat: true
+        });
+        expect(prompt).toContain('belaks-journal');
+        expect(prompt).not.toContain('Rescue the captives');
+        expect(prompt).not.toContain('recover-sapling');
     });
 
     it('includes OOC objective rules in bookkeeping system prompt', () => {
