@@ -20,7 +20,7 @@ describe('party layout seam contract', () => {
             game,
             {
                 movement: { status: 'none' },
-                rolls: [{ id: 'lock', kind: 'check', sheetId: '0', dc: 12 }],
+                rolls: [{ id: 'lock', label: 'Pick lock', kind: 'check', sheetId: '0', dc: 12 }],
                 doorStates: [{ from: 'a', to: 'b', open: true }],
                 partyLayout: {
                     split: {

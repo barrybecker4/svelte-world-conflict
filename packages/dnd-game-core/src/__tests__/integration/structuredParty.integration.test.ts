@@ -78,7 +78,7 @@ describe('structured party integration', () => {
         const beat = applyStructuredBeatPlanPhase({
             game,
             beatPlan: emptyBeatPlan({
-                rolls: [{ id: 'lock', kind: 'check', sheetId: '0', dc: 12 }],
+                rolls: [{ id: 'lock', label: 'Pick lock', kind: 'check', sheetId: '0', dc: 12 }],
                 partyLayout: {
                     split: {
                         groups: [
