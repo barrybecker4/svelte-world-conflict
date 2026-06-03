@@ -1,5 +1,5 @@
 import type { CharacterSheet, GameRecord } from '@dnd/game-core/types';
-import type { RagSnippet } from './llm/types';
+import type { RagSnippet } from './llm';
 import { CHAT_HISTORY_PROMPT_MAX, RECENT_EVENTS_PROMPT_MAX } from '@dnd/game-core/constants';
 import { getScenarioById } from './scenarioData';
 import { ensurePartyLayout } from '@dnd/game-core/party/partyMigration';

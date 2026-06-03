@@ -5,7 +5,7 @@
  *   npm run embed:lore -w depths-and-dragons
  *   wrangler vectorize insert dnd-lore-index --file=packages/depths-and-dragons/scripts/lore-vectorize.ndjson
  */
-import { readFileSync, writeFileSync, existsSync, readdirSync } from 'fs';
+import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { chunkLoreText, type LoreChunk } from './lib/chunkText';

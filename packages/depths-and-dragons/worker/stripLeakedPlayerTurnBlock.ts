@@ -3,7 +3,7 @@ import { isFormattedTurnLine } from '@dnd/game-core/display/formattedTurnPattern
 import { stripSuggestedCourseOfAction } from '@dnd/game-core/display/stripSuggestedCourseOfAction';
 import { formatChatMessageForLlm } from './formatChatForLlm';
 
-const TURN_PROMPT_LINE = /^\[[^\]]+\/\s*action\]\s*What do you do next\?\s*$/gm;
+const TURN_PROMPT_LINE = /^\[[^\]]+\/\s*action]\s*What do you do next\?\s*$/gm;
 const LEAKED_PROMPT_LINE = /^(PLAYER TURN\(S\):|RELEVANT RULES:|RECENT CHAT:)\s*$/;
 const PROMPT_LEAK_MARKER = /RELEVANT RULES:|RECENT CHAT:|PLAYER TURN\(S\):/;
 const MIN_NARRATION_CHARS = 24;
@@ -40,10 +40,7 @@ function removeEchoLines(text: string, echoLines: string[], userBatch?: ChatMess
             if (!t) return true;
             if (LEAKED_PROMPT_LINE.test(t)) return false;
             if (echoLines.includes(t)) return false;
-            if (isFormattedTurnLine(t) && actionTexts.some((a) => t.includes(a))) {
-                return false;
-            }
-            return true;
+            return !(isFormattedTurnLine(t) && actionTexts.some((a) => t.includes(a)));
         })
         .join('\n')
         .trimEnd();

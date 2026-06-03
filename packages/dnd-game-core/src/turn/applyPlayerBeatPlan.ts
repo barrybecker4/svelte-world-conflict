@@ -78,14 +78,8 @@ function singleActorSplitShouldReject(
 
     if (splitPlanIsSoloTaskWithWaitingAllies(split, game.dnd.sheets)) return true;
 
-    if (
-        splitPlanHasDistinctGroupTasks(split, game.dnd.sheets) &&
-        !splitPlanHasGeographicDivergence(split, game.dnd.sheets)
-    ) {
-        return true;
-    }
-
-    return false;
+    return splitPlanHasDistinctGroupTasks(split, game.dnd.sheets) &&
+        !splitPlanHasGeographicDivergence(split, game.dnd.sheets);
 }
 
 function splitPlanCoversGroup(
