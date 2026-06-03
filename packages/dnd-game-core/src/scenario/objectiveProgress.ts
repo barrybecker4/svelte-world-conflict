@@ -270,6 +270,41 @@ export function formatObjectivesForPrompt(
     return `${primary}\n\nSUBQUESTS (optional; weave in when natural; never required to win):\n${subquests}\n\nFAILURE CONDITIONS (end scenario if clearly met):\n${failures}${customBlock}`;
 }
 
+/** Objectives the party has discovered — safe for OOC answers about what players know. */
+export function formatObjectivesKnownToPartyForPrompt(
+    scenario: Scenario | undefined,
+    progress: ObjectiveProgressLike | undefined
+): string {
+    if (!scenario) return '(none — no scenario objectives)';
+
+    const prog = normalizeObjectiveProgress(progress, scenario);
+    const lines: string[] = [];
+
+    if (isObjectiveRevealed(prog, scenario.primaryObjective.id)) {
+        const done = prog.primaryComplete ? ' [COMPLETE]' : '';
+        lines.push(
+            `PRIMARY${done}: ${scenario.primaryObjective.title} — ${scenario.primaryObjective.description} (id: ${scenario.primaryObjective.id})`
+        );
+    }
+
+    for (const o of scenario.subquestObjectives) {
+        if (!isObjectiveRevealed(prog, o.id)) continue;
+        const done = prog.subquestsComplete.includes(o.id) ? ' [COMPLETE]' : '';
+        lines.push(`- ${o.title}${done}: ${o.description} (id: ${o.id})`);
+    }
+
+    for (const o of prog.customObjectives ?? []) {
+        if (!isObjectiveRevealed(prog, o.id)) continue;
+        lines.push(`- ${o.title}: ${o.description} (id: ${o.id})`);
+    }
+
+    if (lines.length === 0) {
+        return '(none — the party has not discovered any scenario objectives yet)';
+    }
+
+    return lines.join('\n');
+}
+
 export function formatOutcomesForPrompt(scenario: Scenario | undefined): string {
     if (!scenario) return '(no outcomes defined)';
     return `SUCCESS EPILOGUE GUIDANCE (DM-only; do not read verbatim):\n${scenario.outcomes.success}\n\nFAILURE EPILOGUE GUIDANCE (DM-only):\n${scenario.outcomes.failure}`;
