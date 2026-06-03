@@ -1,4 +1,4 @@
-import type { CharacterSheet } from '../types';
+import type { CharacterSheet } from './types';
 
 export function characterLabelForSlot(
     sheets: Record<string, CharacterSheet>,

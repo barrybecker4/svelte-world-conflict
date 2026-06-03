@@ -1,5 +1,5 @@
 import { abilityModifier } from '../dice/dnd5eModifiers';
-import type { Abilities, Item } from '../types';
+import type { Abilities, Item } from './types';
 
 const CLASS_HIT_DIE: Record<string, number> = {
     barbarian: 12,
