@@ -1,9 +1,9 @@
 import type { CharacterSheet, GameRecord, VisualEntity } from '@dnd/game-core/types';
-import { characterPortraitSlug } from '@dnd/game-core/character/characterPortraits';
+import { characterPortraitSlug } from '@dnd/game-core/character/visuals/characterPortraits';
 import {
     appearanceLabelForSheet,
     pcVisualEntityId
-} from '@dnd/game-core/character/characterPortraitAppearance';
+} from '@dnd/game-core/character/visuals/characterPortraitAppearance';
 import {
     matchedNpcEntitiesForRoom,
     roomHasStructuredCreatures

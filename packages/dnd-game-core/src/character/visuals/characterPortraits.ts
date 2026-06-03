@@ -7,8 +7,8 @@ import {
     type CharacterClass,
     type CharacterGender,
     type CharacterRace
-} from './characterOptions';
-import { allowedClassesForRace, isRaceClassAllowed } from './raceClassRestrictions';
+} from '../characterOptions';
+import { allowedClassesForRace, isRaceClassAllowed } from '../raceClassRestrictions';
 
 function slugPart(value: string): string {
     return value.trim().toLowerCase().replace(/\s+/g, '-');

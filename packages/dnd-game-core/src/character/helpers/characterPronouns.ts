@@ -1,4 +1,4 @@
-import { normalizeCharacterGender, type CharacterGender } from './characterOptions';
+import { normalizeCharacterGender, type CharacterGender } from '../characterOptions';
 
 export type SubjectPronouns = { subject: string; object: string };
 

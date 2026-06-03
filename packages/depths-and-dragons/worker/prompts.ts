@@ -13,8 +13,8 @@ import { formatBeatPlanForPrompt, type PlayerBeatPlan } from '@dnd/game-core/tur
 import { pcAttackRollCount, enemyAttackDamagePairs } from '@dnd/game-core/turn/combatBeatPlanUtils';
 import type { ChatMessage } from '@dnd/game-core/types';
 import { formatSpellSlotForPrompt } from '@dnd/game-core/spell/spellSlots';
-import { formatPronounsLabel } from '@dnd/game-core/character/characterPronouns';
-import { pcVisualEntityId } from '@dnd/game-core/character/characterPortraitAppearance';
+import { formatPronounsLabel } from '@dnd/game-core/character/helpers/characterPronouns';
+import { pcVisualEntityId } from '@dnd/game-core/character/visuals/characterPortraitAppearance';
 import { formatVisualRegistryForPrompt } from '@dnd/game-core/visual/visualRegistry';
 import {
     formatExplorationMapForPrompt,

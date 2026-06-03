@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { abilityModifier } from '../dice/dnd5eModifiers';
+import { abilityModifier } from '../../dice/dnd5eModifiers';
 import type { Abilities, Item } from '../types';
 import {
     classHitDie,

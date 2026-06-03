@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { abilityModifier } from '../dice/dnd5eModifiers';
-import { pcVisualEntityId } from '../character/characterPortraitAppearance';
-import { startingMaxHp } from '../character/starterCombatStats';
+import { pcVisualEntityId } from '../character/visuals/characterPortraitAppearance';
+import { startingMaxHp } from '../character/creation/starterCombatStats';
 import { createInitialDndState, createLobbyDndState, createStarterSheet } from './phases';
 import { getScenarioById } from '../scenario/scenarios';
 import type { Player, PlayerSetup } from '../types';
