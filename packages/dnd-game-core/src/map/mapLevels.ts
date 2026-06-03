@@ -1,5 +1,5 @@
 import type { ExplorationMap } from '../types';
-import type { MapUpdate } from '../bookkeeping/bookkeeping';
+import type { MapUpdate } from '../bookkeeping/schema';
 import {
     inferIndoorFromScene,
     isIndoorMapAppearance,

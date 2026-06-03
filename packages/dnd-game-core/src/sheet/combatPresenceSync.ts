@@ -1,4 +1,4 @@
-import type { BookkeepingDiff } from '../bookkeeping/bookkeeping';
+import type { BookkeepingDiff } from '../bookkeeping/schema';
 import type { BlueprintEntity, GameRecord, MapPresence } from '../types';
 import type { ResolvedRoll } from '../dice/resolveRolls';
 import { getActiveLevelState, isBlueprintMode } from '../level/levelState';

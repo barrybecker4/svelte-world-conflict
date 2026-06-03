@@ -1,5 +1,5 @@
 import type { GameRecord } from '@dnd/game-core/types';
-import { parseCompressedSummary } from '@dnd/game-core/bookkeeping/bookkeeping';
+import { parseCompressedSummary } from '@dnd/game-core/bookkeeping/schema';
 import {
     mergeThreadCompressedSummary
 } from '@dnd/game-core/event/compressedLog';

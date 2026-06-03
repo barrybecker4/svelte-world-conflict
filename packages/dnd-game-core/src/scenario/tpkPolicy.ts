@@ -1,4 +1,4 @@
-import type { BookkeepingDiff } from '../bookkeeping/bookkeeping';
+import type { BookkeepingDiff } from '../bookkeeping/schema';
 import type { GameDifficulty } from '../difficulty';
 import { resolveDifficulty } from '../difficulty';
 import type { GameRecord, Scenario } from '../types';

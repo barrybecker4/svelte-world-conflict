@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseStructuredResponse } from './parseStructuredResponse';
 import { StructuredLlmParseError } from './structuredLlmDebug';
-import { parseCompressedSummary } from '@dnd/game-core/bookkeeping/bookkeeping';
+import { parseCompressedSummary } from '@dnd/game-core/bookkeeping/schema';
 
 describe('parseStructuredResponse', () => {
     it('parses direct summary JSON', () => {

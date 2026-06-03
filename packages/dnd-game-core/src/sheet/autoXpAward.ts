@@ -6,7 +6,7 @@ import type {
     GameRecord,
     Scenario
 } from '../types';
-import type { BookkeepingDiff } from '../bookkeeping/bookkeeping';
+import type { BookkeepingDiff } from '../bookkeeping/schema';
 import { levelUpSheetFromXp, type LevelUpChange } from './levelAdvancement';
 import { encounterXp } from './monsterXp';
 import { xpToReachLevel } from './xpProgress';

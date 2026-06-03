@@ -5,7 +5,7 @@ import type {
     MapLandmark,
     MapPresence
 } from '../types';
-import type { MapUpdate } from '../bookkeeping/bookkeeping';
+import type { MapUpdate } from '../bookkeeping/schema';
 import { ensurePartyLayout } from '../party/partyMigration';
 import {
     applyGridAfterMapUpdate,

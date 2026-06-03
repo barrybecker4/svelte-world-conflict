@@ -1,5 +1,5 @@
 import type { GameRecord } from '../types';
-import type { SheetDelta } from '../bookkeeping/bookkeeping';
+import type { SheetDelta } from '../bookkeeping/schema';
 import { applySheetDelta } from './applySheetDelta';
 import { normalizeCharacterSheet } from './sheetDefaults';
 import { resolveSheetKey } from './sheetKeys';

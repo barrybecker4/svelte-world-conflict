@@ -8,8 +8,8 @@ import {
 } from '../level/levelState';
 import { applyDoorStatesFromBeatPlan } from './applyDoorStatesFromBeatPlan';
 import { listRoomExitsForRoom } from '../map/explorationMapFormat';
-import { enforceBookkeepingPolicy } from '../bookkeeping/bookkeepingPolicy';
-import { parseBookkeepingDiff } from '../bookkeeping/bookkeeping';
+import { enforceBookkeepingPolicy } from '../bookkeeping/policy/bookkeepingPolicy';
+import { parseBookkeepingDiff } from '../bookkeeping/schema';
 import type { PlayerBeatPlan } from './playerBeatPlan';
 
 function minimalGame(): GameRecord {

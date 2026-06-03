@@ -39,15 +39,25 @@
             "workerd": "./src/map/explorationMap.ts",
             "default": "./src/map/explorationMap.ts"
         },
-        "./bookkeeping/applyBookkeepingDiff": {
-            "types": "./src/bookkeeping/applyBookkeepingDiff.ts",
-            "workerd": "./src/bookkeeping/applyBookkeepingDiff.ts",
-            "default": "./src/bookkeeping/applyBookkeepingDiff.ts"
+        "./bookkeeping/schema": {
+            "types": "./src/bookkeeping/schema/index.ts",
+            "workerd": "./src/bookkeeping/schema/index.ts",
+            "default": "./src/bookkeeping/schema/index.ts"
         },
-        "./bookkeeping/bookkeeping": {
-            "types": "./src/bookkeeping/bookkeeping.ts",
-            "workerd": "./src/bookkeeping/bookkeeping.ts",
-            "default": "./src/bookkeeping/bookkeeping.ts"
+        "./bookkeeping/apply/applyBookkeepingDiff": {
+            "types": "./src/bookkeeping/apply/applyBookkeepingDiff.ts",
+            "workerd": "./src/bookkeeping/apply/applyBookkeepingDiff.ts",
+            "default": "./src/bookkeeping/apply/applyBookkeepingDiff.ts"
+        },
+        "./bookkeeping/sync/sheetSync": {
+            "types": "./src/bookkeeping/sync/sheetSync.ts",
+            "workerd": "./src/bookkeeping/sync/sheetSync.ts",
+            "default": "./src/bookkeeping/sync/sheetSync.ts"
+        },
+        "./bookkeeping/policy/bookkeepingPolicy": {
+            "types": "./src/bookkeeping/policy/bookkeepingPolicy.ts",
+            "workerd": "./src/bookkeeping/policy/bookkeepingPolicy.ts",
+            "default": "./src/bookkeeping/policy/bookkeepingPolicy.ts"
         },
         "./turn/beatPlanDoors": {
             "types": "./src/turn/beatPlanDoors.ts",

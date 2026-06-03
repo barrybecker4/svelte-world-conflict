@@ -7,8 +7,8 @@ import {
     captureAwardSnapshot,
     computeAutoXpAwards
 } from './autoXpAward';
-import { applyBookkeepingDiff } from '../bookkeeping/applyBookkeepingDiff';
-import { enforceBookkeepingPolicy } from '../bookkeeping/bookkeepingPolicy';
+import { applyBookkeepingDiff } from '../bookkeeping/apply/applyBookkeepingDiff';
+import { enforceBookkeepingPolicy } from '../bookkeeping/policy/bookkeepingPolicy';
 import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
 
 function makeSheet(slot: number, name: string) {

@@ -1,4 +1,4 @@
-import type { BookkeepingDiff } from '../bookkeeping/bookkeeping';
+import type { BookkeepingDiff } from '../bookkeeping/schema';
 import type { Scenario } from '../types';
 import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
 

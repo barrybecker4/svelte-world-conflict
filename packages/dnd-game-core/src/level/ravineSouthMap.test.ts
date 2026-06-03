@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ChatMessage, GameRecord } from '../types';
 import { buildMapViewForSlot } from '../map/explorationMap';
-import { applyBookkeepingDiff } from '../bookkeeping/applyBookkeepingDiff';
+import { applyBookkeepingDiff } from '../bookkeeping/apply/applyBookkeepingDiff';
 import { ensureCampaignLevelsState } from './levelState';
 import { resolveMovementFromBeatPlan } from './movement/beatPlanMovementResolver';
 import type { PlayerBeatPlanMovement } from '../turn/playerBeatPlan';

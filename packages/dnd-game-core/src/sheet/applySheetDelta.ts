@@ -1,5 +1,5 @@
 import type { CharacterSheet } from '../types';
-import type { SheetDelta } from '../bookkeeping/bookkeeping';
+import type { SheetDelta } from '../bookkeeping/schema';
 import { applyCurrencyDelta } from './currency';
 import { normalizeCharacterSheet } from './sheetDefaults';
 import { slotLevelKey } from '../spell/spellSlots';
