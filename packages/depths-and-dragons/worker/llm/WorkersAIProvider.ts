@@ -7,7 +7,7 @@ import { coerceToNarrativeText } from './coerceNarrativeText';
 import { normalizeStructuredLlmResponse } from './normalizeStructuredLlmResponse';
 import { parseStructuredResponse } from './parseStructuredResponse';
 import { StructuredLlmParseError } from './structuredLlmDebug';
-import { bookkeepingParseFailureReason } from '@dnd/game-core/bookkeeping/bookkeeping';
+import { bookkeepingParseFailureReason } from '@dnd/game-core/bookkeeping/schema';
 import { buildNarrativeUserContent } from '../buildNarrativeUserContent';
 import { runWorkersAi } from './workersAiErrors';
 

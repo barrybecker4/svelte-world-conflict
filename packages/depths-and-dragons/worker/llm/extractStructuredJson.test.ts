@@ -82,7 +82,7 @@ describe('extractStructuredJson', () => {
 
     it('parses bookkeeping after subquestComplete boolean is normalized through the pipeline', async () => {
         const { parseStructuredResponse } = await import('./parseStructuredResponse');
-        const { parseBookkeepingDiff } = await import('@dnd/game-core/bookkeeping/bookkeeping');
+        const { parseBookkeepingDiff } = await import('@dnd/game-core/bookkeeping/schema');
         const parsed = parseStructuredResponse(
             '{}\n{"deltas":[],"events":[],"objectiveUpdate":{"subquestComplete":true}}',
             parseBookkeepingDiff

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseSheetSyncDiff } from '@dnd/game-core/bookkeeping/sheetSync';
+import { parseSheetSyncDiff } from '@dnd/game-core/bookkeeping/sync/sheetSync';
 import { coerceSheetSyncLlmJson } from './coerceSheetSyncLlmJson';
 
 describe('coerceSheetSyncLlmJson', () => {

@@ -1,8 +1,8 @@
-import type { BookkeepingDiff } from '../bookkeeping/bookkeeping';
+import type { BookkeepingDiff } from '../bookkeeping/schema';
 import {
     enforceBookkeepingPolicy,
     type BookkeepingPolicyStats
-} from '../bookkeeping/bookkeepingPolicy';
+} from '../bookkeeping/policy/bookkeepingPolicy';
 import { createRng } from '../dice/dice';
 import type { ResolvedRoll } from '../dice/resolveRolls';
 import { resolveDifficulty } from '../difficulty';
@@ -28,7 +28,7 @@ import {
 import { levelUpsFromBookkeepingDeltas } from '../sheet/levelUpsFromDeltas';
 import type { LevelUpChange } from '../sheet/levelAdvancement';
 import { memberSlotsFromSheets } from '../sheet/memberSlots';
-import { applyBookkeepingDiff } from '../bookkeeping/applyBookkeepingDiff';
+import { applyBookkeepingDiff } from '../bookkeeping/apply/applyBookkeepingDiff';
 import {
     applyValidatedPlayerMovement,
     hasGameMapUpdateContent,

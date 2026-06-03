@@ -1,4 +1,4 @@
-import type { MapUpdate } from '../bookkeeping/bookkeeping';
+import type { MapUpdate } from '../bookkeeping/schema';
 import type { GameRecord } from '../types';
 import type {
     PlayerMovementResolution,

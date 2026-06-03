@@ -5,7 +5,7 @@ import {
     ensureLevelGenerated,
     projectActiveBlueprintMap
 } from './levelState';
-import { applyBookkeepingDiff } from '../bookkeeping/applyBookkeepingDiff';
+import { applyBookkeepingDiff } from '../bookkeeping/apply/applyBookkeepingDiff';
 import { resolveMovementFromBeatPlan } from './movement/beatPlanMovementResolver';
 import { routeHintBetweenRooms } from './blueprintRouteHint';
 import { createUnifiedPartyLayout } from '../party/partyLayout';

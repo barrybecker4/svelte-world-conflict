@@ -10,8 +10,8 @@ import {
     shareExplorationAmongSlots
 } from './explorationMap';
 import { createUnifiedPartyLayout } from '../party/partyLayout';
-import { parseBookkeepingDiff } from '../bookkeeping/bookkeeping';
-import { applyBookkeepingDiff } from '../bookkeeping/applyBookkeepingDiff';
+import { parseBookkeepingDiff } from '../bookkeeping/schema';
+import { applyBookkeepingDiff } from '../bookkeeping/apply/applyBookkeepingDiff';
 import { shareExplorationOnPartyRegroup } from '../party/partyRegroup';
 
 function gameWithMap(slots: number[] = [0, 1]): GameRecord {

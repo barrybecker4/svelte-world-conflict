@@ -1,4 +1,4 @@
-import type { BookkeepingDiff } from '@dnd/game-core/bookkeeping/bookkeeping';
+import type { BookkeepingDiff } from '@dnd/game-core/bookkeeping/schema';
 import type { MovementIntent, PlayerBeatPlan } from '@dnd/game-core/turn/playerBeatPlan';
 import { isEffectivelyNoMovement } from '@dnd/game-core/turn/playerBeatPlan';
 import type { MovementResolutionSource } from '@dnd/game-core/turn/applyPlayerBeatPlan';

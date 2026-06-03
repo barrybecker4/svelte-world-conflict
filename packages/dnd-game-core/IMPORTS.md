@@ -18,9 +18,10 @@ Wildcard `@dnd/game-core/*` still resolves any `src/*.ts` file, but prefer the p
 | Beat-plan doors | `@dnd/game-core/turn/beatPlanDoors` | Door coordinator |
 | Player movement resolve | `@dnd/game-core/level/resolvePlayerMovement` | Types + `resolveMovementFromBeatPlan` (facade) |
 | Blueprint navigation | `@dnd/game-core/level/blueprintMovement` | Directions, exits, block reasons (facade) |
-| **Bookkeeping diff** schema | `@dnd/game-core/bookkeeping/bookkeeping` | Zod parse |
-| **Bookkeeping diff** apply | `@dnd/game-core/bookkeeping/applyBookkeepingDiff` | Apply pipeline |
-| Bookkeeping policy | `@dnd/game-core/bookkeeping/bookkeepingPolicy` | Pre-apply guards and merges |
+| **Bookkeeping diff** schema | `@dnd/game-core/bookkeeping/schema` | Zod parse |
+| **Bookkeeping diff** apply | `@dnd/game-core/bookkeeping/apply/applyBookkeepingDiff` | Apply pipeline |
+| Bookkeeping policy | `@dnd/game-core/bookkeeping/policy/bookkeepingPolicy` | Pre-apply guards and merges |
+| Sheet sync | `@dnd/game-core/bookkeeping/sync/sheetSync` | Sheet-sync LLM deltas |
 | **Party layout** | `@dnd/game-core/party/partyLayout` | Groups, validation |
 | Party regroup | `@dnd/game-core/party/partyRegroup` | Merge groups, exploration share |
 | Split validation | `@dnd/game-core/party/partyLayoutFromText` | Coherence of beat-plan split `actionText` only |

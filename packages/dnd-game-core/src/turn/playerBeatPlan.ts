@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { rollPlanSchema } from '../dice/rollPlanSchema';
-import { mapDoorStateSchema } from '../bookkeeping/bookkeeping';
+import { mapDoorStateSchema } from '../bookkeeping/schema';
 import type { MapDirection } from '../map/mapDirections';
 
 const coerceNumber = z.union([z.number(), z.string()]).transform((v) => {

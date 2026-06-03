@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseBookkeepingDiff } from '../bookkeeping/bookkeeping';
+import { parseBookkeepingDiff } from '../bookkeeping/schema';
 import { validateAndResolveMovement } from '../turn/applyPlayerBeatPlan';
 import { ravineGame } from '../__tests__/helpers/gameFixtures';
 import { emptyBeatPlan } from '../__tests__/helpers/structuredInputs';

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameRecord } from '../types';
-import { parseBookkeepingDiff } from '../bookkeeping/bookkeeping';
-import { applyBookkeepingDiff } from '../bookkeeping/applyBookkeepingDiff';
+import { parseBookkeepingDiff } from '../bookkeeping/schema';
+import { applyBookkeepingDiff } from '../bookkeeping/apply/applyBookkeepingDiff';
 import { applyBlueprintMapUpdate } from './applyBlueprintMapUpdate';
 import { ensureCampaignLevelsState } from './levelState';
 import { resolveMovementFromBeatPlan } from './movement/beatPlanMovementResolver';

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { validateBookkeepingDiff } from './bookkeepingValidation';
-import type { BookkeepingDiff } from '@dnd/game-core/bookkeeping/bookkeeping';
-import { enforceBookkeepingPolicy } from '@dnd/game-core/bookkeeping/bookkeepingPolicy';
+import type { BookkeepingDiff } from '@dnd/game-core/bookkeeping/schema';
+import { enforceBookkeepingPolicy } from '@dnd/game-core/bookkeeping/policy/bookkeepingPolicy';
 import { createStarterSheet } from '@dnd/game-core/lifecycle/phases';
 import {
     ensureCampaignLevelsState,

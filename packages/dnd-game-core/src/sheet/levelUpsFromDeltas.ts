@@ -1,4 +1,4 @@
-import type { SheetDelta } from '../bookkeeping/bookkeeping';
+import type { SheetDelta } from '../bookkeeping/schema';
 import type { GameRecord } from '../types';
 import { levelUpSheetFromXp, type LevelUpChange } from './levelAdvancement';
 import { resolveSheetKey } from './sheetKeys';

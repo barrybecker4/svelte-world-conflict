@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseBookkeepingDiff } from '../bookkeeping/bookkeeping';
+import { parseBookkeepingDiff } from '../bookkeeping/schema';
 import { mergeObjectiveCompletionsIntoBookkeepingDiff } from './objectiveSync';
 import { getScenarioById } from './scenarios';
 import { applyObjectiveUpdate, createInitialObjectiveProgress } from './objectiveProgress';

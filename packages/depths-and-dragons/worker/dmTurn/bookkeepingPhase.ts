@@ -1,5 +1,5 @@
-import { parseBookkeepingDiff, type BookkeepingDiff } from '@dnd/game-core/bookkeeping/bookkeeping';
-import { applySheetSyncToBookkeepingDiff } from '@dnd/game-core/bookkeeping/sheetSync';
+import { parseBookkeepingDiff, type BookkeepingDiff } from '@dnd/game-core/bookkeeping/schema';
+import { applySheetSyncToBookkeepingDiff } from '@dnd/game-core/bookkeeping/sync/sheetSync';
 import { extractSheetSync } from '../sheetSync/extractSheetSync';
 import { isBlueprintMode } from '@dnd/game-core/level/levelState';
 import { appendLevelUpNarrative } from '@dnd/game-core/sheet/levelUpNarrative';

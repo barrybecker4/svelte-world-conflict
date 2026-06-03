@@ -1,4 +1,4 @@
-import type { MapUpdate } from '../../bookkeeping/bookkeeping';
+import type { MapUpdate } from '../../bookkeeping/schema';
 import { requireLevelConstraints } from '../levelConstraints';
 
 export function buildAcceptedUpdate(

@@ -1,4 +1,4 @@
-import type { MapUpdate } from '../../bookkeeping/bookkeeping';
+import type { MapUpdate } from '../../bookkeeping/schema';
 import type { MapDirection } from '../../map/mapDirections';
 import type { MovementBlockReason } from '../blueprintMovement';
 

@@ -1,4 +1,4 @@
-import type { MapUpdate } from '../bookkeeping/bookkeeping';
+import type { MapUpdate } from '../bookkeeping/schema';
 
 /** Remove travel/discovery fields; keep presence, doors, entities, landmarks. */
 export function stripMovementFromMapUpdate(
