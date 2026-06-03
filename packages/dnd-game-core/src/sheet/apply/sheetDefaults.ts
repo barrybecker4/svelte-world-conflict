@@ -1,5 +1,5 @@
-import type { CharacterSheet, SpellSlots } from '../types';
-import { clampSpellSlotEntry } from '../spell/spellSlots';
+import type { CharacterSheet, SpellSlots } from '../../types';
+import { clampSpellSlotEntry } from '../../spell/spellSlots';
 
 export function defaultSpellSlots(): SpellSlots {
     return { byLevel: {} };

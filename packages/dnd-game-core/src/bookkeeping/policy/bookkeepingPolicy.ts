@@ -8,7 +8,7 @@ import type { CharacterSheet, ChatMessage, GameRecord, Scenario } from '../../ty
 import type { PlayerBeatPlan } from '../../turn/playerBeatPlan';
 import { isPartyRegroupAuthorized } from '../apply/partyRegroupBookkeeping';
 import { isBlueprintMode } from '../../level/levelState';
-import { normalizeBeatPlanDefeatedEntities } from '../../sheet/combatDefeatSync';
+import { normalizeBeatPlanDefeatedEntities } from '../../sheet/combat/combatDefeatSync';
 import { pcAttackRollCount } from '../../turn/combatBeatPlanUtils';
 import { connectionKey } from '../../map/mapDirections';
 import { stripMovementFromMapUpdate } from '../../map/stripMovementFromMapUpdate';

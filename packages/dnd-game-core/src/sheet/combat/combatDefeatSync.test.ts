@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { GameRecord } from '../types';
-import { ensureCampaignLevelsState } from '../level/levelState';
-import { ensurePartyLayout } from '../party/partyMigration';
-import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
-import type { ResolvedRoll } from '../dice/resolveRolls';
+import type { GameRecord } from '../../types';
+import { ensureCampaignLevelsState } from '../../level/levelState';
+import { ensurePartyLayout } from '../../party/partyMigration';
+import type { PlayerBeatPlan } from '../../turn/playerBeatPlan';
+import type { ResolvedRoll } from '../../dice/resolveRolls';
 import {
     inferDefeatedEntitiesFromCombatRolls,
     inferPartialRoomDefeatsFromBookkeeping,
@@ -14,8 +14,8 @@ import {
     applyXpAndLevelUps,
     captureAwardSnapshot,
     computeAutoXpAwards
-} from './autoXpAward';
-import { applyBookkeepingDiff } from '../bookkeeping/apply/applyBookkeepingDiff';
+} from '../progression/autoXpAward';
+import { applyBookkeepingDiff } from '../../bookkeeping/apply/applyBookkeepingDiff';
 
 function twoPcGame(): GameRecord {
     const game: GameRecord = {

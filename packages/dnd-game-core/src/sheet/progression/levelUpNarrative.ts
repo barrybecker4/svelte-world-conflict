@@ -1,5 +1,5 @@
-import { appendChatMessage } from '../chat/chatTail';
-import type { ChatMessage, GameRecord, SpellSlots } from '../types';
+import { appendChatMessage } from '../../chat/chatTail';
+import type { ChatMessage, GameRecord, SpellSlots } from '../../types';
 import type { LevelUpChange } from './levelAdvancement';
 
 export function diffSpellSlotsSummary(before: SpellSlots, after: SpellSlots): string[] {

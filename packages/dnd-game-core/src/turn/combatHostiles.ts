@@ -1,4 +1,4 @@
-import { activeMonsterIdsForAnchorSlot } from '../sheet/combatDefeatSync';
+import { activeMonsterIdsForAnchorSlot } from '../sheet/combat/combatDefeatSync';
 import { getActiveLevelState } from '../level/levelState';
 import type { GameRecord } from '../types';
 

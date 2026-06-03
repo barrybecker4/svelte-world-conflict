@@ -1,4 +1,4 @@
-import type { BlueprintEntity } from '../types';
+import type { BlueprintEntity } from '../../types';
 
 /** SRD XP values for common blueprint monster entityIds. */
 const SRD_XP_BY_ENTITY_ID: Readonly<Record<string, number>> = {

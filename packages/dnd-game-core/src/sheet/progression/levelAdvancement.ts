@@ -1,7 +1,7 @@
-import { abilityModifier } from '../dice/dnd5eModifiers';
-import { classHitDie } from '../character/creation/starterCombatStats';
+import { abilityModifier } from '../../dice/dnd5eModifiers';
+import { classHitDie } from '../../character/creation/starterCombatStats';
 import { xpThresholdForLevel, XP_THRESHOLDS_BY_LEVEL } from './xpProgress';
-import type { Abilities, CharacterSheet, SpellSlots } from '../types';
+import type { Abilities, CharacterSheet, SpellSlots } from '../../types';
 
 const MAX_LEVEL = XP_THRESHOLDS_BY_LEVEL.length;
 

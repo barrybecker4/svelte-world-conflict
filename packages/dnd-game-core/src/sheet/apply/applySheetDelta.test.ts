@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createStarterSheet } from '../lifecycle/phases';
+import { createStarterSheet } from '../../lifecycle/phases';
 import { applySheetDelta } from './applySheetDelta';
 
 describe('applySheetDelta', () => {

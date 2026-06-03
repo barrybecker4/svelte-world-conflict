@@ -25,7 +25,13 @@ Wildcard `@dnd/game-core/*` still resolves any `src/*.ts` file, but prefer the p
 | **Party layout** | `@dnd/game-core/party/partyLayout` | Groups, validation |
 | Party regroup | `@dnd/game-core/party/partyRegroup` | Merge groups, exploration share |
 | Split validation | `@dnd/game-core/party/partyLayoutFromText` | Coherence of beat-plan split `actionText` only |
-| **Sheet delta** | `@dnd/game-core/sheet/applySheetDelta` | Per-character apply |
+| **Sheet delta** | `@dnd/game-core/sheet/apply/applySheetDelta` | Per-character apply |
+| Sheet delta batch | `@dnd/game-core/sheet/apply/applySheetDeltasFromBookkeeping` | Apply bookkeeping deltas to game sheets |
+| PC combat sync | `@dnd/game-core/sheet/combat/pcDamageSync` | HP capture, damage merge, sheet key for damage targets |
+| Monster defeat sync | `@dnd/game-core/sheet/combat/combatDefeatSync` | Infer/merge blueprint monster defeats |
+| XP / level-up | `@dnd/game-core/sheet/progression/autoXpAward`, `levelUpNarrative` | Auto XP awards and level-up chat narrative |
+| Sheet display | `@dnd/game-core/sheet/display/sheetDisplay`, `formatInventory` | Client character sheet formatting |
+| Sheet keys | `@dnd/game-core/sheet/sheetKeys` | Resolve sheet id to record key |
 | Scenario data files | `@dnd/game-core/data/*` | JSON / scenario / map assets |
 | Lore RAG chunks | `@dnd/game-core/lore/loreChunks` | `getLoreChunksForPack`, `getAllLoreChunkMaps` |
 | SRD RAG stub | `@dnd/game-core/data/srd/chunks.json` | Dev keyword search + Vectorize hydration fallback |

@@ -7,7 +7,7 @@ import type { CharacterSheet, GameRecord } from '@dnd/game-core/types';
 import type { GameDifficulty } from '@dnd/game-core/difficulty';
 import type { ResolvedRoll } from '@dnd/game-core/dice/resolveRolls';
 import { resolveSheetKey } from '@dnd/game-core/sheet/sheetKeys';
-import { resolvePcDamageTargetSheetKey } from '@dnd/game-core/sheet/pcDamageSync';
+import { resolvePcDamageTargetSheetKey } from '@dnd/game-core/sheet/combat/pcDamageSync';
 import { normalizeBeatPlanDoorStates } from '@dnd/game-core/turn/applyDoorStatesFromBeatPlan';
 import { mergeBeatPlanDoorStatesIntoPlan } from '@dnd/game-core/turn/beatPlanDoors';
 import { pcAttackRollCount } from '@dnd/game-core/turn/combatBeatPlanUtils';

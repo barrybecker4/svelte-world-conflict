@@ -1,4 +1,4 @@
-import type { Item } from '../types';
+import type { Item } from '../../types';
 
 export function formatItemLine(item: Item): string {
     const qty = item.quantity ?? 1;

@@ -1,8 +1,8 @@
-import type { GameRecord } from '../types';
-import type { SheetDelta } from '../bookkeeping/schema';
+import type { GameRecord } from '../../types';
+import type { SheetDelta } from '../../bookkeeping/schema';
 import { applySheetDelta } from './applySheetDelta';
 import { normalizeCharacterSheet } from './sheetDefaults';
-import { resolveSheetKey } from './sheetKeys';
+import { resolveSheetKey } from '../sheetKeys';
 
 /** Apply Sheet delta records from a Bookkeeping diff to Character sheets. */
 export function applySheetDeltasFromBookkeeping(game: GameRecord, deltas: SheetDelta[]): void {

@@ -16,17 +16,17 @@ import {
     captureAwardSnapshot,
     computeAutoXpAwards,
     type XpAward
-} from '../sheet/autoXpAward';
-import { mergeCombatDefeatsIntoBookkeepingDiff } from '../sheet/combatDefeatSync';
+} from '../sheet/progression/autoXpAward';
+import { mergeCombatDefeatsIntoBookkeepingDiff } from '../sheet/combat/combatDefeatSync';
 import { mergeObjectiveCompletionsIntoBookkeepingDiff } from '../scenario/objectiveSync';
-import { adjustCountedMonsterDefeatsInDiff } from '../sheet/combatPresenceSync';
+import { adjustCountedMonsterDefeatsInDiff } from '../sheet/combat/combatPresenceSync';
 import {
     applyPcDamageFromResolvedRolls,
     captureHpAtTurnStart,
     mergePcDamageIntoBookkeepingDiff
-} from '../sheet/pcDamageSync';
-import { levelUpsFromBookkeepingDeltas } from '../sheet/levelUpsFromDeltas';
-import type { LevelUpChange } from '../sheet/levelAdvancement';
+} from '../sheet/combat/pcDamageSync';
+import { levelUpsFromBookkeepingDeltas } from '../sheet/progression/levelUpsFromDeltas';
+import type { LevelUpChange } from '../sheet/progression/levelAdvancement';
 import { memberSlotsFromSheets } from '../sheet/memberSlots';
 import { applyBookkeepingDiff } from '../bookkeeping/apply/applyBookkeepingDiff';
 import {

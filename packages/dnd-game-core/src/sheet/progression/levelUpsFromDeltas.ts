@@ -1,7 +1,7 @@
-import type { SheetDelta } from '../bookkeeping/schema';
-import type { GameRecord } from '../types';
+import type { SheetDelta } from '../../bookkeeping/schema';
+import type { GameRecord } from '../../types';
 import { levelUpSheetFromXp, type LevelUpChange } from './levelAdvancement';
-import { resolveSheetKey } from './sheetKeys';
+import { resolveSheetKey } from '../sheetKeys';
 
 export function levelUpsFromBookkeepingDeltas(
     game: GameRecord,
