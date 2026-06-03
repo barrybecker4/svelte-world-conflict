@@ -440,13 +440,17 @@ Emit sheet deltas when fiction or the player indicates a change is needed:
 
 Use sheetId keys exactly as in CURRENT SHEETS (e.g. "0"). If no sheet changes are needed, return { "deltas": [] }.
 
+Always wrap HP in a deltas entry with sheetId and an "hp" object — never return a bare {"current":N,"max":M} object at the top level or inside deltas without sheetId.
+
 Do not emit events, mapUpdate, objectives, or visualEntities.`;
 }
 
 export function buildSheetSyncSchemaHint(): string {
     return `Schema: { "deltas": [ { "sheetId": string, "hp"?: { "current"?: number, "max"?: number }, "inventoryAdd"?: [{ "id": string, "name": string }], "inventoryRemove"?: [string] (item ids only — not {id,name} objects), "goldAdd"?: number, "silverAdd"?: number, "gold"?: number, "silver"?: number, "level"?: number, "xp"?: number, "xpAdd"?: number, "spellSlotUse"?: { "level": number }, "longRest"?: boolean, ... } ] }
 Example: player looted 40 gp and 10 sp -> { "deltas": [{ "sheetId": "0", "goldAdd": 40, "silverAdd": 10 }] }
-Example: dropped dagger id "dagger" -> { "deltas": [{ "sheetId": "0", "inventoryRemove": ["dagger"] }] }`;
+Example: dropped dagger id "dagger" -> { "deltas": [{ "sheetId": "0", "inventoryRemove": ["dagger"] }] }
+Example: PC took damage to 4/12 HP -> { "deltas": [{ "sheetId": "0", "hp": { "current": 4, "max": 12 } }] }
+Wrong (do not emit): { "current": 4, "max": 12 }`;
 }
 
 export function buildSheetSyncUser(

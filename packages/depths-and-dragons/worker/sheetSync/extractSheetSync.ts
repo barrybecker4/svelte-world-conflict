@@ -9,6 +9,7 @@ import {
 } from '../prompts';
 import { formatPlayerTurnsForBookkeeping } from '../formatChatForLlm';
 import { dndLog, dndWarn } from '../dndLog';
+import { coerceSheetSyncLlmJson } from './coerceSheetSyncLlmJson';
 
 export async function extractSheetSync(
     gameId: string,
@@ -20,6 +21,10 @@ export async function extractSheetSync(
     opts: { oocOnlyBeat: boolean; beatPlan?: PlayerBeatPlan; threadId: string }
 ): Promise<{ deltas: import('@dnd/game-core/bookkeeping/bookkeeping').BookkeepingDiff['deltas'] }> {
     const playerTurns = formatPlayerTurnsForBookkeeping(userBatch, game.dnd.sheets);
+    const witnessSheetIds =
+        presentSlots.length > 0
+            ? presentSlots.map(String)
+            : Object.keys(game.dnd.sheets);
     const system = buildSheetSyncSystem({ oocOnlyBeat: opts.oocOnlyBeat });
     const user = buildSheetSyncUser(narrative, playerTurns, game, presentSlots, opts.beatPlan);
     const started = Date.now();
@@ -27,7 +32,7 @@ export async function extractSheetSync(
         system,
         user,
         schemaHint: buildSheetSyncSchemaHint(),
-        parse: parseSheetSyncDiff
+        parse: (raw) => parseSheetSyncDiff(coerceSheetSyncLlmJson(raw, witnessSheetIds))
     });
     const deltas = parsed?.deltas ?? [];
     dndLog(gameId, 'sheet_sync_done', {

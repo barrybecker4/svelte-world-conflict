@@ -1,4 +1,4 @@
-import { parseBookkeepingDiff } from '@dnd/game-core/bookkeeping/bookkeeping';
+import { parseBookkeepingDiff, type BookkeepingDiff } from '@dnd/game-core/bookkeeping/bookkeeping';
 import { applySheetSyncToBookkeepingDiff } from '@dnd/game-core/bookkeeping/sheetSync';
 import { extractSheetSync } from '../sheetSync/extractSheetSync';
 import { isBlueprintMode } from '@dnd/game-core/level/levelState';
@@ -136,15 +136,30 @@ export async function runBookkeepingPhase(
             });
         }
 
-        const sheetSync = await extractSheetSync(
-            gameId,
-            provider,
-            narrative,
-            userBatch,
-            game,
-            presentSlots,
-            { oocOnlyBeat, beatPlan, threadId }
-        );
+        let sheetSync: Pick<BookkeepingDiff, 'deltas'> = { deltas: [] };
+        try {
+            sheetSync = await extractSheetSync(
+                gameId,
+                provider,
+                narrative,
+                userBatch,
+                game,
+                presentSlots,
+                { oocOnlyBeat, beatPlan, threadId }
+            );
+        } catch (e) {
+            const message = e instanceof Error ? e.message : String(e);
+            dndWarn(gameId, 'sheet_sync_failed', { error: message, threadId });
+            host.broadcastToThread(
+                gameId,
+                threadId,
+                {
+                    type: 'sessionWorkerWarning',
+                    message: `Sheet sync could not apply character updates (${message}). Combat rolls and map changes still apply.`
+                },
+                game
+            );
+        }
         diff = applySheetSyncToBookkeepingDiff(diff, sheetSync);
 
         const playerTurns = playerTurnsForObjectives;
