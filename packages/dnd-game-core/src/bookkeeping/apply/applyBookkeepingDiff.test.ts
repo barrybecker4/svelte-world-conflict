@@ -1,17 +1,17 @@
 import { describe, it, expect } from 'vitest';
-import type { ChatMessage, GameRecord } from '../types';
-import { parseBookkeepingDiff } from '../bookkeeping/bookkeeping';
+import type { ChatMessage, GameRecord } from '../../types';
+import { parseBookkeepingDiff } from '../schema';
 import { applyBookkeepingDiff } from './applyBookkeepingDiff';
 import {
     ensureCampaignLevelsState,
     ensureLevelGenerated,
     projectActiveBlueprintMap
-} from '../level/levelState';
-import type { MapDirection } from '../map/mapDirections';
-import { validateAndResolveMovement } from '../turn/applyPlayerBeatPlan';
-import { createUnifiedPartyLayout } from '../party/partyLayout';
-import { applyPartyLayoutFromPlan } from '../turn/applyPlayerBeatPlan';
-import { createExplorationMap } from '../map/explorationMap';
+} from '../../level/levelState';
+import type { MapDirection } from '../../map/mapDirections';
+import { validateAndResolveMovement } from '../../turn/applyPlayerBeatPlan';
+import { createUnifiedPartyLayout } from '../../party/partyLayout';
+import { applyPartyLayoutFromPlan } from '../../turn/applyPlayerBeatPlan';
+import { createExplorationMap } from '../../map/explorationMap';
 
 function validatedMovementForSteps(game: GameRecord, steps: MapDirection[]) {
     return validateAndResolveMovement(game, { movement: { steps }, rolls: [] }, [0]).resolution;

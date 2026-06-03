@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { citadelEntryGame } from '../__tests__/helpers/gameFixtures';
-import { emptyBeatPlan, emptyBookkeepingDiff } from '../__tests__/helpers/structuredInputs';
+import { citadelEntryGame } from '../../__tests__/helpers/gameFixtures';
+import { emptyBeatPlan, emptyBookkeepingDiff } from '../../__tests__/helpers/structuredInputs';
 import { enforceBookkeepingPolicy } from './bookkeepingPolicy';
 
 describe('bookkeepingPolicy seam contract', () => {

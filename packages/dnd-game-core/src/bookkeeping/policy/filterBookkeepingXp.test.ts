@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { filterBookkeepingXp } from './filterBookkeepingXp';
-import type { BookkeepingDiff } from './bookkeeping';
+import type { BookkeepingDiff } from '../schema';
 
 describe('filterBookkeepingXp', () => {
     it('strips xp and level deltas on normal beats', () => {

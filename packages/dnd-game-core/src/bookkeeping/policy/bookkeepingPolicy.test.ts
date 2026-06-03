@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { BookkeepingDiff } from './bookkeeping';
+import type { BookkeepingDiff } from '../schema';
 import { enforceBookkeepingPolicy } from './bookkeepingPolicy';
-import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
-import type { GameRecord } from '../types';
-import { createStarterSheet } from '../lifecycle/phases';
-import { ensureCampaignLevelsState } from '../level/levelState';
+import type { PlayerBeatPlan } from '../../turn/playerBeatPlan';
+import type { GameRecord } from '../../types';
+import { createStarterSheet } from '../../lifecycle/phases';
+import { ensureCampaignLevelsState } from '../../level/levelState';
 
 function minimalGame(): GameRecord {
     const sheet = createStarterSheet(0, 'Bari', 'Fighter', 'Human');
