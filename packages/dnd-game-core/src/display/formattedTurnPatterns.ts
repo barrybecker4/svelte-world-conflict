@@ -14,7 +14,7 @@ export const INLINE_FORMATTED_TURN_TO_EOL = new RegExp(
 );
 
 /** Leaked RECENT CHAT history prefix copied into narration. */
-export const LEAKED_DM_CHAT_PREFIX = /(?:^|\n)\[DM\s*\/\s*\w+\]\s*/g;
+export const LEAKED_DM_CHAT_PREFIX = /(?:^|\n)\[DM\s*\/\s*\w+]\s*/g;
 
 export function isFormattedTurnLine(line: string): boolean {
     return FORMATTED_TURN_LINE_START.test(line.trim());

@@ -167,10 +167,7 @@ export function splitActionCoresEquivalent(a: string, b: string): boolean {
         const sharedTargets = shared.filter((t) => combatVerbStem(t) === undefined);
         if (sharedTargets.length >= 1) return true;
     }
-    if ((hasCombatA || hasCombatB) && sharedCombatTargets(a, b).length >= 1) {
-        return true;
-    }
-    return false;
+    return (hasCombatA || hasCombatB) && sharedCombatTargets(a, b).length >= 1;
 }
 
 function allSplitActionCoresEquivalent(cores: string[]): boolean {

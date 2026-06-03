@@ -1,7 +1,7 @@
 import type { GameDifficulty } from '../difficulty';
 import type { ChatMessage, GameRecord } from '../types';
-import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
-import { isMovementNone } from '../turn/playerBeatPlan';
+import type { PlayerBeatPlan } from './playerBeatPlan';
+import { isMovementNone } from './playerBeatPlan';
 import { combatHostilesForAnchorSlot } from './combatHostiles';
 import {
     enemyAttackDamagePairs,
@@ -9,7 +9,7 @@ import {
     pcAttackRollCount,
     requiredEnemyAttackPairs
 } from './combatBeatPlanUtils';
-import { inferDoorStatesForBeatPlanMovement } from '../turn/inferDoorStatesForBeatPlanMovement';
+import { inferDoorStatesForBeatPlanMovement } from './inferDoorStatesForBeatPlanMovement';
 import { normalizeBeatPlanDoorStates } from './applyDoorStatesFromBeatPlan';
 import { movementIntentFromBatch } from './clientMovementIntent';
 import { getGroupForSlot } from '../party/partyLayout';

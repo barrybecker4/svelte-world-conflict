@@ -12,5 +12,5 @@
         "moduleResolution": "bundler",
         "types": ["@cloudflare/workers-types", "svelte"]
     },
-    "exclude": ["vite.config.js"]
+    "exclude": ["vite.config.js", "scripts/**"]
 }

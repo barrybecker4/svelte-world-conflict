@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
-import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/websocket/WebSocketNotifier';
+import { wsNotifyEnv } from '$lib/server/websocket/WebSocketNotifier';
 import { applyPartyMerge } from '$lib/server/party/partyActions';
 import { executePartyAction } from '$lib/server/party/partyRouteHandler';
 
