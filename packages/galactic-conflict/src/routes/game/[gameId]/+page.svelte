@@ -4,6 +4,7 @@
   import GalacticConflictGame from '$lib/components/GalacticConflictGame.svelte';
   import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
   import { goto } from '$app/navigation';
+  import { clearGameStores } from '$lib/client/stores/gameStateStore';
   import type { GalacticGameStateData, PendingGameData } from '$lib/game/entities/gameTypes';
 
   type GameApiResponse =
@@ -32,6 +33,7 @@
 
     loading = true;
     error = null;
+    clearGameStores();
 
     try {
       const response = await fetch(`/api/game/${gameId}`);

@@ -5,6 +5,7 @@
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { getWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
     import { loadGameCreator, loadPlayerName, saveGameCreator, savePlayerName, clearGameCreator } from '$lib/client/stores/clientStorage';
+    import { clearGameStores } from '$lib/client/stores/gameStateStore';
     import { logger } from 'multiplayer-framework/shared';
     import PlayerSlotsList from './PlayerSlotsList.svelte';
     import GameSettingsDisplay from './GameSettingsDisplay.svelte';
@@ -29,6 +30,8 @@
 
 
     onMount(async () => {
+        clearGameStores();
+
         const currentGameId = gameId;
         const creatorInfo = loadGameCreator(currentGameId);
         if (creatorInfo) {
