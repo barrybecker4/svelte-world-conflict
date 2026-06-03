@@ -222,7 +222,7 @@ describe('applyBookkeepingDiff OOC map suppression', () => {
             id: 'sunless-citadel',
             useBlueprintLevels: true,
             startingLevelId: 'ravine_approach'
-        } as import('../types').Scenario;
+        } as import('../../types').Scenario;
         ensureCampaignLevelsState(game, scenario, [0], 'a');
         game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
         ensureLevelGenerated(game, scenario, 'citadel_l1', [0], undefined, 'a');
@@ -261,7 +261,7 @@ describe('applyBookkeepingDiff blueprint mode', () => {
             id: 'sunless-citadel',
             useBlueprintLevels: true,
             startingLevelId: 'ravine_approach'
-        } as import('../types').Scenario;
+        } as import('../../types').Scenario;
         ensureCampaignLevelsState(game, scenario, [0], 'a');
         applyBookkeepingDiff(
             game,
@@ -284,7 +284,7 @@ describe('applyBookkeepingDiff blueprint mode', () => {
             id: 'sunless-citadel',
             useBlueprintLevels: true,
             startingLevelId: 'ravine_approach'
-        } as import('../types').Scenario;
+        } as import('../../types').Scenario;
         ensureCampaignLevelsState(game, scenario, [0], 'a');
         applyBookkeepingDiff(
             game,
@@ -307,7 +307,7 @@ describe('applyBookkeepingDiff blueprint mode', () => {
             id: 'sunless-citadel',
             useBlueprintLevels: true,
             startingLevelId: 'ravine_approach'
-        } as import('../types').Scenario;
+        } as import('../../types').Scenario;
         ensureCampaignLevelsState(game, scenario, [0], 'a');
         applyBookkeepingDiff(
             game,
@@ -330,7 +330,7 @@ describe('applyBookkeepingDiff blueprint mode', () => {
             id: 'sunless-citadel',
             useBlueprintLevels: true,
             startingLevelId: 'ravine_approach'
-        } as import('../types').Scenario;
+        } as import('../../types').Scenario;
         ensureCampaignLevelsState(game, scenario, [0], 'a');
         const diff = parseBookkeepingDiff({
             deltas: [],
@@ -353,7 +353,7 @@ describe('applyBookkeepingDiff blueprint mode', () => {
             id: 'crypt-of-the-ember-king',
             useBlueprintLevels: true,
             startingLevelId: 'crypt_l1'
-        } as import('../types').Scenario;
+        } as import('../../types').Scenario;
         ensureCampaignLevelsState(game, scenario, [0], 'a');
         game.dnd.campaignLevels!.activeLevelId = 'crypt_l1';
         ensureLevelGenerated(game, scenario, 'crypt_l1', [0], undefined, 'a');
@@ -388,7 +388,7 @@ describe('applyBookkeepingDiff blueprint mode', () => {
             id: 'sunless-citadel',
             useBlueprintLevels: true,
             startingLevelId: 'ravine_approach'
-        } as import('../types').Scenario;
+        } as import('../../types').Scenario;
         ensureCampaignLevelsState(game, scenario, [0], 'a');
         game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
         ensureLevelGenerated(game, scenario, 'citadel_l1', [0], undefined, 'a');
@@ -423,7 +423,7 @@ describe('applyBookkeepingDiff blueprint mode', () => {
             id: 'sunless-citadel',
             useBlueprintLevels: true,
             startingLevelId: 'ravine_approach'
-        } as import('../types').Scenario;
+        } as import('../../types').Scenario;
         ensureCampaignLevelsState(game, scenario, [0], 'a');
         const diff = parseBookkeepingDiff({
             deltas: [],

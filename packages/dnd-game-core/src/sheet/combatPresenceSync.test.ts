@@ -25,6 +25,7 @@ function gameWithTwoGoblins(): { game: GameRecord; roomId: string; monsterId: st
                     name: 'Bar',
                     class: 'Fighter',
                     race: 'Human',
+                    gender: 'Male',
                     level: 1,
                     hp: { current: 10, max: 10 },
                     ac: 16,

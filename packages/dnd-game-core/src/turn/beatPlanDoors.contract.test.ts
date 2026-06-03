@@ -30,7 +30,7 @@ describe('beatPlanDoors seam contract', () => {
     it('applyBeatPlanDoorsAtBeat returns false when door apply is deferred for check rolls', () => {
         const game = citadelEntryGame();
         const plan = emptyBeatPlan({
-            rolls: [{ id: 'pick', kind: 'check', ability: 'DEX', dc: 12, reason: 'pick lock' }]
+            rolls: [{ id: 'pick', label: 'Pick lock', kind: 'check', ability: 'DEX', dc: 12 }]
         });
         expect(shouldDeferBeatPlanDoorApply(game, plan, 0)).toBe(true);
         expect(applyBeatPlanDoorsAtBeat(game, plan, [0], 0)).toBe(false);

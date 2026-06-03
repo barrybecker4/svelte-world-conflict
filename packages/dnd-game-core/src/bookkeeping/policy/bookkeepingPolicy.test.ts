@@ -144,7 +144,7 @@ describe('enforceBookkeepingPolicy', () => {
         };
         const beatPlan: PlayerBeatPlan = {
             movement: { status: 'none' },
-            rolls: [{ id: 'a1', kind: 'attack', sheetId: '0', vsAc: 12 }]
+            rolls: [{ id: 'a1', label: 'Attack', kind: 'attack', sheetId: '0', vsAc: 12 }]
         };
         const { diff: out, stats } = enforceBookkeepingPolicy(diff, minimalGame(), beatPlan);
         expect(out.mapUpdate?.entityStates).toEqual([{ entityId: 'zombie-0', state: 'defeated' }]);
@@ -158,7 +158,7 @@ describe('enforceBookkeepingPolicy', () => {
             id: 'sunless-citadel',
             useBlueprintLevels: true,
             startingLevelId: 'citadel_l1'
-        } as import('../types').Scenario;
+        } as import('../../types').Scenario;
         ensureCampaignLevelsState(game, scenario, [0]);
         const levelState =
             game.dnd.campaignLevels!.levelsById[game.dnd.campaignLevels!.activeLevelId]!;
@@ -194,7 +194,7 @@ describe('enforceBookkeepingPolicy', () => {
             id: 'sunless-citadel',
             useBlueprintLevels: true,
             startingLevelId: 'citadel_l1'
-        } as import('../types').Scenario;
+        } as import('../../types').Scenario;
         ensureCampaignLevelsState(game, scenario, [0]);
         const diff: BookkeepingDiff = {
             deltas: [],

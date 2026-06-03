@@ -1,5 +1,7 @@
-import type { BookkeepingDiff } from '../bookkeeping/schema';
-import type { BlueprintEntity, GameRecord, MapPresence } from '../types';
+import type { BookkeepingDiff, MapUpdate } from '../bookkeeping/schema';
+import type { BlueprintEntity, GameRecord } from '../types';
+
+type BookkeepingMapPresence = NonNullable<MapUpdate['present']>[number];
 import type { ResolvedRoll } from '../dice/resolveRolls';
 import { getActiveLevelState, isBlueprintMode } from '../level/levelState';
 import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
@@ -64,7 +66,7 @@ export function adjustCountedMonsterDefeatsInDiff(
     const damageCount = pcDamageRollCount(beatPlan, resolvedRolls);
 
     const keptStates: typeof entityStates = [];
-    const presentAdds: MapPresence[] = [...(diff.mapUpdate?.present ?? [])];
+    const presentAdds: BookkeepingMapPresence[] = [...(diff.mapUpdate?.present ?? [])];
 
     for (const entry of entityStates) {
         if (entry.state !== 'defeated') {
