@@ -145,6 +145,7 @@ function buildReferencePrompt(
             ? `Present: ${presentSheets.map((s) => s.name).join(', ')}. `
             : '';
     const scene = dmPrompt.trim() || 'cinematic fantasy scene';
+    const headcount = formatCreatureHeadcountConstraint(game, anchorSlot);
     const locationParts = locationContextParts(game, anchorSlot);
     const fixed = [
         REF_SCENE_STYLE,
@@ -153,7 +154,10 @@ function buildReferencePrompt(
         ...(partySize ? [partySize] : []),
         refLines.join('. ')
     ];
-    const composition = `${subjectPlacement}${namePlacement}Scene composition only (poses lighting environment action—do not describe or change character outfits): ${scene}`;
+    const sceneLead = headcount
+        ? 'Scene composition only (creature counts in prose may be wrong—obey Enemy headcount above; poses lighting environment action—do not describe or change character outfits): '
+        : 'Scene composition only (poses lighting environment action—do not describe or change character outfits): ';
+    const composition = `${subjectPlacement}${namePlacement}${sceneLead}${scene}`;
     return fitSceneImagePrompt(fixed, [composition]);
 }
 
@@ -176,6 +180,7 @@ export function buildSceneImagePrompt(
     }
 
     const anchorSlot = slots[0] ?? 0;
+    const headcount = formatCreatureHeadcountConstraint(game, anchorSlot);
 
     if (references?.length) {
         return buildReferencePrompt(game, anchorSlot, references, dmPrompt, presentSheets);
@@ -214,7 +219,16 @@ export function buildSceneImagePrompt(
     }
 
     const sceneText = dmPrompt.trim();
-    if (sceneText) trimmable.push(sceneText);
+    if (sceneText) {
+        if (headcount) {
+            trimmable.push(
+                'Scene composition (creature counts in prose may be wrong—obey Enemy headcount above): ' +
+                    sceneText
+            );
+        } else {
+            trimmable.push(sceneText);
+        }
+    }
 
     return fitSceneImagePrompt(fixed, trimmable);
 }

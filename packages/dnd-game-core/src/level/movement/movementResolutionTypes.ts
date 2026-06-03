@@ -61,16 +61,20 @@ export function movementBlockMessage(
 
 export function formatMovementResolutionForPrompt(
     resolution: PlayerMovementResolution,
-    opts?: { clientIntentIgnored?: boolean }
+    opts?: { clientIntentIgnored?: boolean; partyRoomId?: string; partyRoomLabel?: string }
 ): string {
+    const stayPut =
+        opts?.partyRoomLabel?.trim() || opts?.partyRoomId?.trim()
+            ? ` Party remains in ${opts.partyRoomLabel?.trim() || opts.partyRoomId}.`
+            : '';
     if (resolution.status === 'none') {
         if (opts?.clientIntentIgnored) {
-            return 'VALIDATED MOVE: blocked — client map movement was not applied; party did not move. Narrate that they remain where they are.';
+            return `VALIDATED MOVE: blocked — client map movement was not applied; party did not move.${stayPut} Narrate that they remain where they are.`;
         }
         return 'VALIDATED MOVE: (none this beat — do not move the party on the map unless a future beat includes explicit player travel.)';
     }
     if (resolution.status === 'rejected') {
-        return `BLOCKED MOVE: ${resolution.message} Narrate that the party cannot go that way. Do NOT move them on the map.`;
+        return `BLOCKED MOVE: ${resolution.message}${stayPut} Narrate that the party cannot enter that way this beat. Do NOT describe them inside the destination room. The map position does not change.`;
     }
     const dir = resolution.direction ? DIR_LABEL[resolution.direction] : 'via route';
     const transition = resolution.mapUpdate.levelTransition
