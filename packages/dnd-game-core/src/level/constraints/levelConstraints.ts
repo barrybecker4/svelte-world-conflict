@@ -1,12 +1,8 @@
 import type { ScenarioLevelConstraints } from '../types';
-import sunlessCitadel from '../../../data/scenarios/sunless-citadel.level-constraints.json';
-import cryptOfTheEmberKing from '../../../data/scenarios/crypt-of-the-ember-king.level-constraints.json';
-import forgeOfFury from '../../../data/scenarios/forge-of-fury.level-constraints.json';
 import { scenarioLevelConstraintsSchema } from './levelConstraintsSchema';
+import { LEVEL_CONSTRAINTS_PACKS } from '../../scenario/scenarioRegistry.generated';
 
-const rawPacks: unknown[] = [sunlessCitadel, cryptOfTheEmberKing, forgeOfFury];
-
-const validatedPacks: ScenarioLevelConstraints[] = rawPacks.map((pack, index) => {
+const validatedPacks: ScenarioLevelConstraints[] = LEVEL_CONSTRAINTS_PACKS.map((pack, index) => {
     const parsed = scenarioLevelConstraintsSchema.safeParse(pack);
     if (!parsed.success) {
         throw new Error(

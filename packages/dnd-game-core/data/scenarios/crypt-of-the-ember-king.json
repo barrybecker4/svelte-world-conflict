@@ -3,7 +3,6 @@
     "title": "Crypt of the Ember King",
     "systemPromptIntro": "The party descends into a buried barrow beneath scorched hills where an ember cult once crowned a tyrant in living flame. Undead guardians, soot-black runes, and fire traps guard the king's vault. Use the 5e System Reference Document (SRD) for combat and skill checks. Keep tension high but fair for a level 1–3 party.",
     "openingNarration": "The hills here are cracked and bare, the grass burned away long ago. Heat shimmers above a sunken stair sealed by stone doors etched with soot-black runes. Ash drifts on a wind that smells of charcoal—the Crypt of the Ember King waits below.",
-    "initialSceneImageUrl": "/scenarios/crypt-of-the-ember-king.webp",
     "suggestedClasses": ["Fighter", "Cleric", "Rogue", "Wizard"],
     "lorePackId": "crypt-of-the-ember-king",
     "recommendedPartySize": 4,

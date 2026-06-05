@@ -1,19 +1,9 @@
-export interface LoreChunk {
-    id: string;
-    lorePackId: string;
-    section: string;
-    text: string;
-}
+import type { LoreChunk } from './types';
+import { LORE_PACKS } from '../scenario/scenarioRegistry.generated';
 
-import sunlessCitadel from '../../data/lore/sunless-citadel/chunks.json';
-import cryptEmberKing from '../../data/lore/crypt-of-the-ember-king/chunks.json';
-import forgeOfFury from '../../data/lore/forge-of-fury/chunks.json';
+export type { LoreChunk } from './types';
 
-const packs: Record<string, LoreChunk[]> = {
-    'sunless-citadel': sunlessCitadel as LoreChunk[],
-    'crypt-of-the-ember-king': cryptEmberKing as LoreChunk[],
-    'forge-of-fury': forgeOfFury as LoreChunk[]
-};
+const packs: Record<string, LoreChunk[]> = LORE_PACKS;
 
 export function getLoreChunksForPack(lorePackId: string): LoreChunk[] {
     return packs[lorePackId] ?? [];

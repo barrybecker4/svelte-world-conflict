@@ -19,7 +19,7 @@ Runtime record of where party members and groups stand on the current **Level** 
 _Avoid_: minimap state, position blob
 
 **Scenario**:
-Packaged adventure definition (levels, objectives, constraints) under `data/scenarios/`.
+Packaged adventure definition (levels, objectives, constraints) under `data/scenarios/`. The catalog in `data/scenarios/catalog.json` lists bundled scenarios; cover art lives in `data/scenarios/assets/{id}.webp` and is served at `/scenarios/{id}.webp` via `scenarioCoverImageUrl`.
 _Avoid_: campaign, module file
 
 **Lore pack**:

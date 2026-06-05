@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     hasStaticMapBank,
+    listMapBankScenarios,
     listVariants,
     loadStaticBlueprint,
     selectVariantId,
@@ -9,9 +10,9 @@ import {
 
 describe('mapBank', () => {
     it('lists static variants for all blueprint scenarios', () => {
-        expect(hasStaticMapBank('sunless-citadel')).toBe(true);
-        expect(hasStaticMapBank('forge-of-fury')).toBe(true);
-        expect(hasStaticMapBank('crypt-of-the-ember-king')).toBe(true);
+        for (const scenarioId of listMapBankScenarios()) {
+            expect(hasStaticMapBank(scenarioId)).toBe(true);
+        }
         expect(listVariants('sunless-citadel', 'citadel_l1')).toEqual(['a', 'b', 'c', 'd']);
         expect(listVariants('forge-of-fury', 'forge_l1')).toEqual(['a', 'b', 'c', 'd']);
     });
@@ -32,7 +33,7 @@ describe('mapBank', () => {
     });
 
     it('validates all scenario map banks', () => {
-        for (const scenarioId of ['sunless-citadel', 'forge-of-fury', 'crypt-of-the-ember-king']) {
+        for (const scenarioId of listMapBankScenarios()) {
             const result = validateStaticMapBank(scenarioId);
             expect(result.ok, !result.ok ? result.errors.join('\n') : '').toBe(true);
         }

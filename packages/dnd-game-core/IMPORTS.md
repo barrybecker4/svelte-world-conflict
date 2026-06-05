@@ -8,6 +8,7 @@ Wildcard `@dnd/game-core/*` still resolves any `src/*.ts` file, but prefer the p
 |--------|-------------|--------|
 | Shared types | `@dnd/game-core/types` | `GameRecord`, sheets, chat, scenarios |
 | **Scenario** registry | `@dnd/game-core/scenario/scenarios` | `getScenarioById`, `listScenarios`, `defaultScenarioId` |
+| Scenario cover URL | `@dnd/game-core/scenario/scenarioAssets` | `scenarioCoverImageUrl` — derived from scenario id |
 | **Level** / **Blueprint** runtime | `@dnd/game-core/level/levelState` | Campaign levels, reveal, blueprint mode (facade over `levelGeneration`, `levelReveal`, `blueprintLevelTransition`) |
 | **Exploration map** | `@dnd/game-core/map/explorationMap` | Create, apply updates, map view |
 | Map update apply | `@dnd/game-core/map/applyGameMapUpdate` | Blueprint vs freeform apply, movement phase |

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import catalog from '../../../data/scenarios/catalog.json';
 import { requireLevelConstraints } from '../constraints/levelConstraints';
 import {
     MAX_VARIANT_ATTEMPTS,
@@ -6,8 +7,9 @@ import {
     buildMapVariantFromSeedWithMeta
 } from './buildMapVariant';
 
-/** Scenarios whose variant-a is built procedurally (see generate-map-variants.ts). */
-const PROCEDURAL_VARIANT_A_SCENARIOS = ['forge-of-fury', 'crypt-of-the-ember-king'] as const;
+const PROCEDURAL_VARIANT_A_SCENARIOS = catalog.scenarios
+    .filter((s) => !s.mapGeneration?.preserveVariants?.includes('a'))
+    .map((s) => s.id);
 
 const TRIALS_PER_LEVEL = 24;
 
@@ -50,7 +52,6 @@ describe('buildMapVariantFromSeed', () => {
             }
         }
 
-        // Guardrail: if this fails, raise MAX_VARIANT_ATTEMPTS or fix procedural generation.
         expect(observedMax).toBeLessThanOrEqual(MAX_VARIANT_ATTEMPTS);
         expect(observedMax).toBeGreaterThan(0);
     });

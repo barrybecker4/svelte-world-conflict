@@ -9,13 +9,13 @@ import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { chunkLoreText, type LoreChunk } from './lib/chunkText';
+import { gameCoreDataRoot, loadScenarioCatalog, scenarioIds } from './lib/scenarioCatalog';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');
+const dataRoot = gameCoreDataRoot(__dirname);
 const loreRoot = join(root, '../dnd-game-core/data/lore');
 const ndjsonPath = join(__dirname, 'lore-vectorize.ndjson');
-
-const PACK_IDS = ['sunless-citadel', 'crypt-of-the-ember-king', 'forge-of-fury'] as const;
 
 function loadPackChunks(packId: string): LoreChunk[] {
     const rawPath = join(loreRoot, packId, 'raw', 'lore.md');
@@ -43,8 +43,9 @@ function toNdjsonLine(c: LoreChunk): string {
 }
 
 function main(): void {
+    const catalog = loadScenarioCatalog(dataRoot);
     const all: LoreChunk[] = [];
-    for (const packId of PACK_IDS) {
+    for (const packId of scenarioIds(catalog)) {
         all.push(...loadPackChunks(packId));
     }
     writeFileSync(ndjsonPath, all.map(toNdjsonLine).join('\n') + '\n');
