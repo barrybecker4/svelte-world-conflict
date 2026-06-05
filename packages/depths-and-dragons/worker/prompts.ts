@@ -20,6 +20,7 @@ import { formatVisualRegistryForPrompt } from '@dnd/game-core/visual/visualRegis
 import {
     formatExplorationMapForPrompt,
     formatExitsForPrompt,
+    formatCompassNavForPrompt,
     formatBlueprintEntitiesForPrompt,
     formatMapCreatureTokensAtRoom,
     formatMapCreatureTokensForPrompt
@@ -121,6 +122,8 @@ export function buildDmSystemPrompt(
         : undefined;
     const exitsBlock =
         anchorSlot != null ? formatExitsForPrompt(game, anchorSlot) : '(unknown)';
+    const compassNavBlock =
+        anchorSlot != null ? formatCompassNavForPrompt(game, anchorSlot) : '(unknown)';
     const partyRoomLabel =
         partyRoomId && map?.locations[partyRoomId]?.label
             ? map.locations[partyRoomId].label
@@ -162,6 +165,7 @@ OOC BEAT (out-of-character — not an in-fiction action beat):
 - For table/meta requests to check off, mark complete, or confirm an objective is done: answer briefly out-of-character confirming which objective(s) are now complete on the tracker (say "complete" or "checked off"—never say "revealed to players", which only means the objective is visible, not finished); do not narrate movement, new locations, combat, or scene art (<IMAGE> tags).
 - When players ask what creatures or icons on the exploration map represent, answer using MAP CREATURE TOKENS AT PARTY ROOM and MAP CREATURE TOKENS (full level)—never deny tokens the server lists there. Describe them out-of-character as map/UI truth, not as hidden GM knowledge.
 - When players OOC ask to confirm or correct a blocked exit or door (e.g. "the southern door should be open"), answer using ROOM EXITS FROM PARTY POSITION: confirm only the compass bearing they named—never agree a south passage is open while describing or implying a west/east/north door opened instead.
+- When players OOC ask why a compass/nav button is missing or why only some directions appear on the map (e.g. "why are there no West and North buttons?"), answer using COMPASS NAV: directions marked open have an active button; directions marked blocked show a disabled button (a door exists but is not passable); directions marked "no passage" have no button because there is no mapped connection from this room—this is correct, not a bug. Do not claim a passage exists for a direction COMPASS NAV marks "no passage".
 - Do not invent or repeat dice results; there are no SERVER ROLLS this beat. Never post a dice list.
 `
         : '';
@@ -248,6 +252,8 @@ ${partyRoomCreatureTokensBlock}
 MAP CREATURE TOKENS (all rooms on this level with creature icons):
 ${mapCreatureTokensBlock}
 ${blueprintEntitiesBlock !== undefined ? `\nBLUEPRINT ENTITIES (logical ids and states for bookkeeping; map tokens above are what players see):\n${blueprintEntitiesBlock}\n` : ''}
+${compassNavBlock}
+
 ROOM EXITS FROM PARTY POSITION (authoritative — never describe travel into a direction not listed as passable):
 ${exitsBlock}
 
@@ -271,9 +277,10 @@ STYLE GUIDE:
 - Never output internal directive markers (<BEGIN ...>, <END ...>), enemy roster lists ("Enemies:" with counts), or SERVER ROLL lines in narration. Server rolls in the prompt are authoritative context only—weave results into prose without echoing roll labels or mechanical blocks.
 - Never reveal enemy or NPC mechanical stats (HP, AC, attack bonuses, save DCs). Describe how hurt or dangerous they look, not numbers.
 - SPATIAL ORIENTATION (concrete layout every beat where the party moves or explores—helps players orient and syncs the exploration map):
-  - Use compass directions (north, south, east, west) for movement, passages, exits, and doors—not vague "ahead/behind/forward" alone. If something lies ahead, name the bearing: e.g. "the corridor stretches north into the darkness," not only "stretches into the darkness."
-  - Keep bearings/exits consistent with CURRENT EXPLORATION MAP and ROOM EXITS FROM PARTY POSITION. Do not invent a north/east/west/south exit that contradicts mapped connections.
-  - Directions listed under "NO OPEN PASSAGE" or "Blocked exits" in ROOM EXITS are not enterable from the current room—do not describe them as open doorways, beckoning passages, or routes the party could take this beat (you may mention distant sounds, sealed walls, or closed doors instead). Never claim an exit is [open] unless ROOM EXITS lists it under passable exits.
+  - Use compass directions (north, south, east, west) for movement, passages, exits, and doors—not vague "ahead/behind/forward" alone. The room's own floor may extend in any direction (e.g. "the chamber stretches north into shadow"); that is interior space, NOT an exit. Only call a direction a passage, doorway, exit, or route when COMPASS NAV lists it as open or blocked for that bearing.
+  - Keep bearings/exits consistent with COMPASS NAV, CURRENT EXPLORATION MAP, and ROOM EXITS FROM PARTY POSITION. Do not invent a north/east/west/south exit that contradicts mapped connections. COMPASS NAV is the authoritative truth table and mirrors the player's map buttons exactly.
+  - A direction marked "no passage" in COMPASS NAV (also listed under "NO OPEN PASSAGE" in ROOM EXITS) has NO opening to another room: describe it only as a solid wall, dead-end, or interior space—never as a doorway, ajar door, beckoning passage, side passage, or route the party could take. A direction marked "blocked" has a door or sealed passage present but not currently passable (you may describe the closed/locked door, but not walking through it). Never claim an exit is open unless COMPASS NAV lists that bearing as open.
+  - SEARCHING FOR EXITS: when a player searches, scans, listens, or looks for exits/passages/doors in named directions, report each named direction strictly from COMPASS NAV: open = a visible passage or door to that destination; blocked = a door or sealed passage that is present but not passable; no passage = no opening at all (solid wall, rubble, or interior dead-end). Searching does not create or reveal new exits—never describe a door or passage for a "no passage" direction even if the player expects one there.
   - When AUTHORITATIVE PLAYER BEAT PLAN includes doorStates with "open": true, narrate that passage as opened/unlocked; the map compass updates from that JSON. Do not describe walking through a direction that remains [blocked] in ROOM EXITS unless the beat plan doorStates opened it. When doorStates open a passage but VALIDATED MOVE is none, narrate the door unlocking while the party remains in the current room—they have not moved on the map yet.
   - BLOCKED MOVE means the party did not change rooms—narrate the attempt failing (closed door, hidden passage, etc.) and keep them in the current room. Never describe them inside a destination they could not reach. VALIDATED MOVE with acceptance means they are now in the destination room—narrate them there; never describe them still outside pushing a door they already passed through.
   - Never describe the party entering a direction that is not listed as a passable exit unless VALIDATED MOVE authorizes that transition. Player-spoken compass words (e.g. "north") may differ from ROOM EXITS bearings—follow ROOM EXITS and VALIDATED MOVE, not colloquial direction names alone.
@@ -282,7 +289,7 @@ STYLE GUIDE:
   - <IMAGE> prompts must match MAP CREATURE TOKENS AT PARTY ROOM for monster types and counts. If the room lists Wolves, depict wolves—not orcs, goblins, or other types because of the place name. Do not name extra living enemies in <IMAGE> prompts; the server injects authoritative headcount for scene art. You may mention a slain foe in the composition only when the narrative just established that kill.
   - Give 5e-scale dimensions when describing spaces: a typical dungeon corridor is about 5 feet wide (single-file) or 10 feet (two abreast); a small chamber might be 15×15 feet; a grand hall might be 20 feet wide; note ceiling height when it matters (low ~8 feet, vaulted ~20 feet).
   - Use feet for distance traveled or visible reach when the party moves ("thirty feet down the passage," "a ledge ten feet above").
-  - State where each obvious exit or branch lies: "a wooden door set in the east wall," "stairs descending to the south," "a side passage opening west."
+  - State where each obvious exit or branch lies, but only for directions COMPASS NAV marks open or blocked: "a wooden door set in the east wall," "stairs descending to the south," "a side passage opening west." Do not place doors or branches in directions marked "no passage."
   - When PCs travel, say which direction they went (and roughly how far if known). A room name may include a compass word (North Hall)—still state how they entered or which way the passage runs.
 - When players describe different destinations or tasks for different PCs (e.g. one goes east, another west), narrate each group's scene separately; the table splits into private groups automatically.
 - CRITICAL: When the party is split (ELSEWHERE section has groups), you are narrating for ONLY the characters in PRESENT IN THIS SCENE. NEVER describe, mention, reference, or include characters from ELSEWHERE — they are in a completely different location and cannot be seen or interact with this group. Only narrate what the present characters experience.
@@ -407,12 +414,16 @@ export function buildBookkeepingUser(
         anchorSlot != null && game.dnd.campaignLevels?.mode === 'blueprint'
             ? formatExitsForPrompt(game, anchorSlot)
             : undefined;
+    const compassNavBlock =
+        anchorSlot != null && game.dnd.campaignLevels?.mode === 'blueprint'
+            ? formatCompassNavForPrompt(game, anchorSlot)
+            : undefined;
     const scenario = getScenarioById(game.dnd.scenarioId);
     const objectivesBlock = formatObjectivesForPrompt(scenario, game.dnd.objectiveProgress);
     const beatPlanBlock = beatPlan
         ? `\n\nAUTHORITATIVE PLAYER BEAT PLAN (server-validated intent; align bookkeeping with this):\n${formatBeatPlanForPrompt(beatPlan)}`
         : '';
-    return `Narrative:\n"""${narrative}"""\n\nPlayer turns:\n"""${playerTurns}"""\n\nCURRENT SHEETS (use sheetId as the quoted slot key, e.g. "0"):\n${sheetsBlock || '(none)'}\n\nCURRENT VISUAL REGISTRY:\n${visualBlock}\n\nCURRENT EXPLORATION MAP:\n${mapBlock}\n\n${entitiesBlock !== undefined ? `BLUEPRINT ENTITIES (use these ids in mapUpdate.entityStates):\n${entitiesBlock}\n\n` : ''}${exitsBlock !== undefined ? `ROOM EXITS (from anchor PC — use "to open" hints for mapUpdate.doorStates):\n${exitsBlock}\n\n` : ''}SCENARIO OBJECTIVES (use these ids in objectiveUpdate.objectiveReveal, objectiveUpdate.subquestComplete, and objectiveUpdate.primaryComplete):\n${objectivesBlock}${beatPlanBlock}`;
+    return `Narrative:\n"""${narrative}"""\n\nPlayer turns:\n"""${playerTurns}"""\n\nCURRENT SHEETS (use sheetId as the quoted slot key, e.g. "0"):\n${sheetsBlock || '(none)'}\n\nCURRENT VISUAL REGISTRY:\n${visualBlock}\n\nCURRENT EXPLORATION MAP:\n${mapBlock}\n\n${entitiesBlock !== undefined ? `BLUEPRINT ENTITIES (use these ids in mapUpdate.entityStates):\n${entitiesBlock}\n\n` : ''}${compassNavBlock !== undefined ? `${compassNavBlock}\n\n` : ''}${exitsBlock !== undefined ? `ROOM EXITS (from anchor PC — use "to open" hints for mapUpdate.doorStates):\n${exitsBlock}\n\n` : ''}SCENARIO OBJECTIVES (use these ids in objectiveUpdate.objectiveReveal, objectiveUpdate.subquestComplete, and objectiveUpdate.primaryComplete):\n${objectivesBlock}${beatPlanBlock}`;
 }
 
 export function buildBookkeepingUserFromBatch(

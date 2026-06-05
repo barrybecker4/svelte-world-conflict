@@ -5,6 +5,7 @@
     import {
         activeBlueprintLevelLabel,
         exitButtonLabel,
+        listCompassNavSlots,
         listLevelTransitionExits,
         listRoomExitsForSlot,
         type LevelTransitionExitView,
@@ -94,6 +95,7 @@
         view ? buildOccupantsByLocation(view.positions) : new Map<string, string[]>()
     );
     const roomExits = $derived(listRoomExitsForSlot(game, playerSlot));
+    const compassNav = $derived(listCompassNavSlots(game, playerSlot));
     const levelLabel = $derived(activeBlueprintLevelLabel(game));
     const levelTransitions = $derived.by(() => {
         const roomId = map?.positions[String(playerSlot)];
@@ -340,30 +342,41 @@
         {#if onExit && view.locations.length > 0 && roomExits.some((e) => e.direction)}
             <div class="mb-2 flex flex-col gap-1">
                 <div class="flex flex-wrap gap-1" aria-label="Room exits">
-                    {#each roomExits as exit (`${exit.direction ?? 'x'}-${exit.roomId}`)}
-                        {#if exit.direction}
+                    {#each compassNav as slot (slot.direction)}
+                        {#if slot.status === 'no_passage'}
                             <button
                                 type="button"
-                                class="exit-btn rounded border px-2 py-0.5 text-xs {exit.blocked
-                                    ? 'border-stone-700 text-stone-500'
-                                    : 'border-amber-800/60 text-amber-100 hover:border-amber-600 hover:bg-amber-950/40'}"
-                                disabled={exit.blocked}
-                                title={exit.blocked
-                                    ? `${DIR_LABEL[exit.direction]} blocked (${exit.blockReason ?? 'blocked'})`
-                                    : `${DIR_LABEL[exit.direction]} to ${exit.label}`}
-                                onclick={() => handleExitClick(exit)}
+                                class="exit-btn rounded border border-stone-800 px-2 py-0.5 text-xs text-stone-600"
+                                disabled
+                                title={`${DIR_LABEL[slot.direction]}: no passage from here`}
                             >
-                                {exitButtonLabel(exit, roomExits)}{exit.blocked
-                                    ? ' (blocked)'
-                                    : ''}
+                                {DIR_LABEL[slot.direction]} (no passage)
                             </button>
+                        {:else}
+                            {#each slot.exits as exit (`${slot.direction}-${exit.roomId}`)}
+                                <button
+                                    type="button"
+                                    class="exit-btn rounded border px-2 py-0.5 text-xs {exit.blocked
+                                        ? 'border-stone-700 text-stone-500'
+                                        : 'border-amber-800/60 text-amber-100 hover:border-amber-600 hover:bg-amber-950/40'}"
+                                    disabled={exit.blocked}
+                                    title={exit.blocked
+                                        ? `${DIR_LABEL[slot.direction]} blocked (${exit.blockReason ?? 'blocked'})`
+                                        : `${DIR_LABEL[slot.direction]} to ${exit.label}`}
+                                    onclick={() => handleExitClick(exit)}
+                                >
+                                    {exitButtonLabel(exit, roomExits)}{exit.blocked
+                                        ? ' (blocked)'
+                                        : ''}
+                                </button>
+                            {/each}
                         {/if}
                     {/each}
                 </div>
                 {#if levelTransitions.length === 0}
                     <p class="text-[10px] text-stone-500">
-                        Compass shows connected passages here. Other directions are not open from this
-                        spot.
+                        Compass shows every direction from this spot; only unblocked buttons are
+                        passable.
                     </p>
                 {/if}
             </div>

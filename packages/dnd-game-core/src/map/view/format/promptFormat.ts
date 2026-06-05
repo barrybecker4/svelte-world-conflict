@@ -4,9 +4,34 @@ import {
     ALL_DIRECTIONS,
     DIR_LABEL,
     exitLabelForPrompt,
+    listCompassNavSlots,
     listRoomExitsForSlot,
 } from './roomExits';
 import { listLevelTransitionHints } from './levelTransitions';
+
+/** Four-direction truth table that mirrors the player map nav buttons. */
+export function formatCompassNavForPrompt(game: GameRecord, playerSlot: number): string {
+    const map = game.dnd.explorationMap;
+    if (!map) return '(no map)';
+    const roomId = map.positions[String(playerSlot)];
+    if (!roomId) return '(party position unknown)';
+    const levelState = getActiveLevelState(game);
+    const slots = listCompassNavSlots(game, playerSlot);
+    const lines = slots.map((slot) => {
+        const dir = DIR_LABEL[slot.direction];
+        if (slot.status === 'no_passage') {
+            return `  ${dir}: no passage — solid wall or dead-end within this room; do not describe as an exit, door, or route`;
+        }
+        const dests = slot.exits
+            .map((e) => `${e.roomId} (${exitLabelForPrompt(map, levelState, e.roomId)})`)
+            .join(', ');
+        if (slot.status === 'open') {
+            return `  ${dir}: open → ${dests} [map button active]`;
+        }
+        return `  ${dir}: blocked → ${dests} [map button shown but disabled — not passable]`;
+    });
+    return ['COMPASS NAV (matches player map buttons — authoritative):', ...lines].join('\n');
+}
 
 export function formatExitsForPrompt(game: GameRecord, playerSlot: number): string {
     const map = game.dnd.explorationMap;

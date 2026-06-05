@@ -2,8 +2,12 @@ export {
     exitButtonLabel,
     listRoomExitsForRoom,
     listRoomExitsForSlot,
+    listCompassNavSlots,
+    listCompassNavSlotsForRoom,
     hintForBlockedDirectionFromRoom,
-    type RoomExitView
+    type RoomExitView,
+    type CompassNavSlot,
+    type CompassNavStatus
 } from './format/roomExits';
 export {
     activeBlueprintLevelLabel,
@@ -13,6 +17,7 @@ export {
 } from './format/levelTransitions';
 export {
     formatExitsForPrompt,
+    formatCompassNavForPrompt,
     formatBlueprintEntitiesForPrompt,
     formatMapCreatureTokensForPrompt,
     formatMapCreatureTokensAtRoom,

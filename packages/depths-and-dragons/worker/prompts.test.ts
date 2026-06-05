@@ -60,9 +60,11 @@ describe('buildDmSystemPrompt', () => {
         expect(prompt).toContain('5 feet wide');
         expect(prompt).toContain('CURRENT EXPLORATION MAP');
         expect(prompt).toContain('no locations mapped yet');
-        expect(prompt).toContain('Keep bearings/exits consistent with CURRENT EXPLORATION MAP');
+        expect(prompt).toContain('Keep bearings/exits consistent with COMPASS NAV');
         expect(prompt).toContain('SCENE CONSISTENCY');
         expect(prompt).toContain('Do not describe open sky, moon');
+        expect(prompt).toContain('COMPASS NAV');
+        expect(prompt).toContain('SEARCHING FOR EXITS');
     });
 
     it('includes medium difficulty block when game difficulty is medium', () => {
@@ -264,6 +266,7 @@ describe('buildDmSystemPrompt', () => {
         expect(prompt).toContain('never deny tokens');
         expect(prompt).toContain('OBJECTIVES ON PARTY TRACKER');
         expect(prompt).toContain('what objectives they know');
+        expect(prompt).toContain('why a compass/nav button is missing');
         expect(prompt).not.toContain('[HIDDEN FROM PLAYERS]');
     });
 
