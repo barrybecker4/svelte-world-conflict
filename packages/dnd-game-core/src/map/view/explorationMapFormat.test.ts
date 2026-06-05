@@ -7,6 +7,8 @@ import {
     formatMapCreatureTokensAtRoom,
     formatMapCreatureTokensForPrompt,
     formatExitsForPrompt,
+    formatCompassNavForPrompt,
+    listCompassNavSlotsForRoom,
     listRoomExitsForRoom,
     type RoomExitView
 } from './explorationMapFormat';
@@ -137,6 +139,49 @@ describe('formatExitsForPrompt', () => {
         expect(block).toContain(
             'doorStates [{ "from": "armory", "to": "goblin-hall", "open": true }]'
         );
+    });
+});
+
+describe('listCompassNavSlotsForRoom', () => {
+    it('marks open, blocked, and no-passage directions at armory', () => {
+        const game = ravineStairsGame();
+        ensureLevelGenerated(game, sunlessScenario, 'citadel_l1', [0], undefined, 'a');
+        game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
+        projectActiveBlueprintMap(game, [0], { '0': 'armory' });
+        const slots = listCompassNavSlotsForRoom(game, 'armory');
+        expect(slots).toHaveLength(4);
+        const open = slots.filter((s) => s.status === 'open');
+        const blocked = slots.filter((s) => s.status === 'blocked');
+        const noPassage = slots.filter((s) => s.status === 'no_passage');
+        expect(open.some((s) => s.exits.some((e) => e.roomId === 'entry-chamber'))).toBe(true);
+        expect(blocked.some((s) => s.exits.some((e) => e.roomId === 'goblin-hall'))).toBe(true);
+        expect(noPassage.length).toBeGreaterThan(0);
+        for (const slot of noPassage) expect(slot.exits).toHaveLength(0);
+    });
+
+    it('reports a no-passage direction at ravine-stairs', () => {
+        const game = ravineStairsGame();
+        const slots = listCompassNavSlotsForRoom(game, 'ravine-stairs');
+        expect(slots).toHaveLength(4);
+        expect(slots.some((s) => s.status === 'no_passage')).toBe(true);
+        for (const slot of slots) {
+            if (slot.status === 'no_passage') expect(slot.exits).toHaveLength(0);
+            else expect(slot.exits.length).toBeGreaterThan(0);
+        }
+    });
+});
+
+describe('formatCompassNavForPrompt', () => {
+    it('lists all four directions with open, blocked, and no-passage status', () => {
+        const game = ravineStairsGame();
+        ensureLevelGenerated(game, sunlessScenario, 'citadel_l1', [0], undefined, 'a');
+        game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
+        projectActiveBlueprintMap(game, [0], { '0': 'armory' });
+        const block = formatCompassNavForPrompt(game, 0);
+        expect(block).toContain('COMPASS NAV (matches player map buttons — authoritative):');
+        expect(block).toMatch(/north:|south:|east:|west:/);
+        expect(block).toContain('[map button active]');
+        expect(block).toContain('[map button shown but disabled — not passable]');
     });
 });
 

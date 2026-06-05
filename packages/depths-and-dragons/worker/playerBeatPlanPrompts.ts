@@ -1,7 +1,7 @@
 import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
 import { MAX_ROLLS_PER_TURN } from '@dnd/game-core/dice/dice';
 import { formatPlayerTurnsForBookkeeping } from './formatChatForLlm';
-import { formatExplorationMapForPrompt, formatExitsForPrompt, formatBlueprintEntitiesForPrompt } from '@dnd/game-core/map/view/explorationMapFormat';
+import { formatExplorationMapForPrompt, formatExitsForPrompt, formatCompassNavForPrompt, formatBlueprintEntitiesForPrompt } from '@dnd/game-core/map/view/explorationMapFormat';
 import { getScenarioById } from './scenarioData';
 import { formatObjectivesForPrompt } from '@dnd/game-core/scenario/objectiveProgress';
 import { formatSpellSlotForPrompt } from '@dnd/game-core/spell/spellSlots';
@@ -47,6 +47,7 @@ Rules:
 - REQUIRED: When CLIENT MAP MOVEMENT is present, copy that JSON into movement exactly — do not use { "status": "none" }.
 - REQUIRED: When a player action or speech requests travel (go/walk/head/move north|south|east|west, enter a room, descend stairs, return to town), movement MUST NOT be { "status": "none" }. Prefer movement.destinationRoomId from ROOM EXITS when the player names a destination or blocked exit label; use movement.steps only with the compass bearing shown in ROOM EXITS—not the colloquial direction the player spoke if it differs.
 - When no travel is requested, set movement to { "status": "none" }.
+- When players search, scan, listen, or look for exits/passages/doors (rather than open or travel through one), set movement to { "status": "none" } and do NOT emit doorStates. Searching reports existing COMPASS NAV/ROOM EXITS status; it does not create, reveal, or open passages. Only emit doorStates when the player actually opens, unlocks, picks, forces, or clears a connection listed under Blocked exits in ROOM EXITS.
 - When no dice are needed, set rolls to [].
 - REQUIRED: When players pick a lock, press a switch or lever, follow NPC instructions to open a sealed door, force open a door, break down a door, clear rubble from a passage, or otherwise change a connection listed under Blocked exits in ROOM EXITS, emit doorStates using the exact from/to room ids shown on that blocked exit's "to open" hint (open: true to unblock, open: false to close). If you also plan a check roll for that action, doorStates must appear in the same JSON object as the roll—never rely on narration or bookkeeping to add it later. Omit doorStates only when no door or passage state changes this beat.
 - REQUIRED: When players attack and defeat blueprint monsters this beat, emit defeatedEntities with every matching entity id from BLUEPRINT ENTITIES (exact id strings). Include all monsters slain even when several share a room. Omit defeatedEntities only when no blueprint monsters were killed this beat.
@@ -94,6 +95,8 @@ export function buildPlayerBeatPlanUser(
     const anchorSlot = presentSlots[0];
     const exitsBlock =
         anchorSlot != null ? formatExitsForPrompt(game, anchorSlot) : '(unknown)';
+    const compassNavBlock =
+        anchorSlot != null ? formatCompassNavForPrompt(game, anchorSlot) : '(unknown)';
     const pcs = formatPresentPcs(game, presentSlots);
     const scenario = getScenarioById(game.dnd.scenarioId);
     const objectivesBlock = formatObjectivesForPrompt(scenario, game.dnd.objectiveProgress);
@@ -112,6 +115,7 @@ export function buildPlayerBeatPlanUser(
         `PRESENT PCS (use sheetId in rolls and spellCasts):\n${pcs}\n\n` +
         `CURRENT EXPLORATION MAP:\n${mapBlock}\n\n` +
         `${entitiesBlock !== undefined ? `BLUEPRINT ENTITIES (use these ids in defeatedEntities):\n${entitiesBlock}\n\n` : ''}` +
+        `${compassNavBlock}\n\n` +
         `ROOM EXITS (from anchor PC):\n${exitsBlock}\n\n` +
         `SCENARIO OBJECTIVES (ids for reference only):\n${objectivesBlock}\n\n` +
         `Active thread: ${threadId}`

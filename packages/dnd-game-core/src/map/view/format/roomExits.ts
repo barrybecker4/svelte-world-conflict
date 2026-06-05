@@ -119,6 +119,37 @@ export function listRoomExitsForSlot(game: GameRecord, playerSlot: number): Room
     return listRoomExitsForRoom(game, roomId);
 }
 
+export type CompassNavStatus = 'open' | 'blocked' | 'no_passage';
+
+export interface CompassNavSlot {
+    direction: MapDirection;
+    status: CompassNavStatus;
+    /** Exits with this bearing: empty for no_passage, one or more otherwise. */
+    exits: RoomExitView[];
+}
+
+function compassNavSlotsFromExits(exits: RoomExitView[]): CompassNavSlot[] {
+    return ALL_DIRECTIONS.map((direction) => {
+        const dirExits = exits.filter((e) => e.direction === direction);
+        const status: CompassNavStatus =
+            dirExits.length === 0
+                ? 'no_passage'
+                : dirExits.some((e) => !e.blocked)
+                  ? 'open'
+                  : 'blocked';
+        return { direction, status, exits: dirExits };
+    });
+}
+
+/** Four-direction compass summary backing the map nav buttons (open / blocked / no passage). */
+export function listCompassNavSlotsForRoom(game: GameRecord, roomId: string): CompassNavSlot[] {
+    return compassNavSlotsFromExits(listRoomExitsForRoom(game, roomId));
+}
+
+export function listCompassNavSlots(game: GameRecord, playerSlot: number): CompassNavSlot[] {
+    return compassNavSlotsFromExits(listRoomExitsForSlot(game, playerSlot));
+}
+
 /** Suggest a reachable route when the requested compass direction has no exit here. */
 export function hintForBlockedDirectionFromRoom(
     game: GameRecord,
