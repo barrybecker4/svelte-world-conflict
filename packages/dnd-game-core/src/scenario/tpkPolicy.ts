@@ -1,5 +1,5 @@
 import type { BookkeepingDiff } from '../bookkeeping/schema';
-import type { GameDifficulty } from '../game/difficulty';
+import type { GameDifficulty } from '../game/types';
 import { resolveDifficulty } from '../game/difficulty';
 import type { GameRecord, Scenario } from '../types';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { GameRecord } from '../types';
+import type { GameRecord } from './types';
 import { normalizeGameRecord } from './normalizeGameRecord';
 
 function minimalGame(): GameRecord {

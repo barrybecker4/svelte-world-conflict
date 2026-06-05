@@ -7,7 +7,7 @@ import {
     retentionReason
 } from './retention';
 import { createUnifiedPartyLayout } from '../party/partyLayout';
-import type { GameRecord } from '../types';
+import type { GameRecord } from './types';
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;

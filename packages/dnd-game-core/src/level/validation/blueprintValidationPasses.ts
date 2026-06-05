@@ -2,7 +2,7 @@ import type { ContentBudget, LevelBlueprint, ScenarioLevelConstraints } from '..
 import {
     adjacenciesForLevel,
     landmarksForLevel,
-    levelDefinitionFor,
+    findLevelDefinition,
     roomsForLevel
 } from '../constraints/levelConstraints';
 
@@ -193,14 +193,10 @@ export function validateLevelExists(
     levelId: string,
     issues: BlueprintValidationIssue[]
 ): boolean {
-    try {
-        levelDefinitionFor(constraints, levelId);
-        return true;
-    } catch (e) {
-        issues.push({
-            code: 'unknown_level',
-            message: e instanceof Error ? e.message : 'Unknown level'
-        });
-        return false;
-    }
+    if (findLevelDefinition(constraints, levelId)) return true;
+    issues.push({
+        code: 'unknown_level',
+        message: `Unknown level "${levelId}" in scenario "${constraints.scenarioId}"`
+    });
+    return false;
 }

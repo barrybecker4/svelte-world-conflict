@@ -1,6 +1,6 @@
 import { WebSocketClient } from 'multiplayer-framework/client';
 import type { MovementIntent } from '@dnd/game-core/turn/plan/playerBeatPlan';
-import type { DndGameState, DndOutgoingMessage, GameRecord } from '@dnd/game-core/types';
+import type { DndOutgoingMessage, GameRecord } from '@dnd/game-core/types';
 import { SESSION_WORKER_CONFIG } from '$lib/websocket-config';
 
 export class GameWebSocketClient extends WebSocketClient<GameRecord, DndOutgoingMessage> {

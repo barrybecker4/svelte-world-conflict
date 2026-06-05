@@ -4,7 +4,7 @@ Replace natural-language interpretation in TypeScript with **LLM-produced, Zod-v
 
 **Agent rule:** See [../AGENTS.md](../AGENTS.md) — bookkeeping JSON is the only source of truth for HP, inventory, map entity state, objectives, and XP triggers. TypeScript may *react* to structured fields (e.g. award XP when `entityStates` becomes `defeated`); it must not *derive* those fields from narration.
 
-**Code:** `worker/DndSessionDO.ts`, `src/lib/game/turn/`, `src/lib/game/bookkeeping/bookkeepingPolicy.ts`
+**Code:** `worker/DndSessionDO.ts`, `worker/dmTurn/runDmTurn.ts`, structured turn modules in `@dnd/game-core` (see Key modules; canonical imports in [`dnd-game-core/IMPORTS.md`](../../dnd-game-core/IMPORTS.md))
 
 ---
 
@@ -45,15 +45,15 @@ sequenceDiagram
 
 ### Phase 1 — Beat plan
 
-- `playerBeatPlan.ts`, `applyPlayerBeatPlan.ts`, `playerBeatPlanPrompts.ts`
-- Wired in `DndSessionDO` before RAG/narrative
+- `@dnd/game-core/turn/plan/playerBeatPlan`, `@dnd/game-core/turn/apply/applyPlayerBeatPlan`, `worker/playerBeatPlanPrompts.ts`
+- Wired in `worker/dmTurn/runDmTurn.ts` (from `DndSessionDO`) before RAG/narrative
 - Removed pre-DM: `deriveOnDemandRolls`, implicit party NL, inferred doors from player batch
 
 ### Phase 2 — Bookkeeping policy
 
-- `bookkeepingPolicy.ts` replaces narrative cross-check filters/repair passes
+- `@dnd/game-core/bookkeeping/policy/bookkeepingPolicy` replaces narrative cross-check filters/repair passes
 - Bookkeeping prompts include **AUTHORITATIVE PLAYER BEAT PLAN**
-- `bookkeepingValidation.ts` warns on beat-plan vs diff mismatch only
+- `worker/bookkeepingValidation.ts` warns on beat-plan vs diff mismatch only
 
 ### Phase 3 — Delete NL parsers
 
@@ -61,8 +61,8 @@ Removed (among others): `inferMapUpdate.ts`, `deriveOnDemandRolls.ts`, `hpBookke
 
 **Kept intentionally:**
 
-- `partyLayoutFromText.ts` — partition helpers for structured splits (validates beat-plan JSON strings)
-- `filterBookkeepingXp.ts` — strips XP/level from bookkeeping JSON on normal beats (inside `enforceBookkeepingPolicy`)
+- `@dnd/game-core/party/partyLayoutFromText` — partition helpers for structured splits (validates beat-plan JSON strings)
+- `@dnd/game-core/bookkeeping/policy/filterBookkeepingXp` — strips XP/level from bookkeeping JSON on normal beats (inside `enforceBookkeepingPolicy`)
 - Structured roll merges after policy: `combatDefeatSync`, `pcDamageSync`, `tpkPolicy`
 
 ### Phase 4 — Docs and observability
@@ -111,14 +111,14 @@ Filter worker logs by `gameId` and `phase`. Warnings usually mean the LLM output
 
 | Path | Role |
 |------|------|
-| `src/lib/game/turn/plan/playerBeatPlan.ts` | Zod schema + parse |
-| `src/lib/game/turn/apply/applyPlayerBeatPlan.ts` | Apply plan server-side |
+| `@dnd/game-core/turn/plan/playerBeatPlan` | Zod schema + parse |
+| `@dnd/game-core/turn/apply/applyPlayerBeatPlan` | Apply plan server-side |
 | `worker/playerBeatPlanPrompts.ts` | Beat-plan LLM prompts |
-| `src/lib/game/bookkeeping/bookkeepingPolicy.ts` | Post-bookkeeping enforcement |
-| `src/lib/game/level/resolvePlayerMovement.ts` | Re-exports movement types + `resolveMovementFromBeatPlan` |
-| `src/lib/game/level/movement/beatPlanMovementResolver.ts` | Structured beat-plan / client-intent movement |
-| `src/lib/game/map/view/mapClientMovement.ts` | Build `movementIntent` from map buttons |
-| `src/lib/game/turn/plan/clientMovementIntent.ts` | Parse batch intents for server + prompts |
+| `@dnd/game-core/bookkeeping/policy/bookkeepingPolicy` | Post-bookkeeping enforcement |
+| `@dnd/game-core/level/resolvePlayerMovement` | Re-exports movement types + `resolveMovementFromBeatPlan` |
+| `@dnd/game-core/level/movement/beatPlanMovementResolver` | Structured beat-plan / client-intent movement |
+| `@dnd/game-core/map/view/mapClientMovement` | Build `movementIntent` from map buttons |
+| `@dnd/game-core/turn/plan/clientMovementIntent` | Parse batch intents for server + prompts |
 
 ---
 

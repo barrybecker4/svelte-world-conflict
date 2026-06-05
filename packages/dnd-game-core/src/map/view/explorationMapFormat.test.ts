@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameRecord, Scenario } from '../../types';
-import { ensureCampaignLevelsState, switchActiveLevel } from '../../level/levelState';
+import { ensureCampaignLevelsState } from '../../level/levelState';
 import {
     exitButtonLabel,
     formatExplorationMapForPrompt,
@@ -13,7 +13,6 @@ import {
     type RoomExitView
 } from './explorationMapFormat';
 import { ensureLevelGenerated, projectActiveBlueprintMap } from '../../level/levelState';
-import { createUnifiedPartyLayout } from '../../party/partyLayout';
 
 const sunlessScenario = {
     id: 'sunless-citadel',

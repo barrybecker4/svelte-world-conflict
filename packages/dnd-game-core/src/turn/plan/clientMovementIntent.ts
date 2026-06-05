@@ -11,8 +11,8 @@ import {
 function isValidMovementIntent(intent: MovementIntent): boolean {
     if (intent.steps?.length) return true;
     if (intent.destinationRoomId?.trim()) return true;
-    if (intent.levelTransition?.toRoomId?.trim()) return true;
-    return false;
+    return !!intent.levelTransition?.toRoomId?.trim();
+
 }
 
 export function parseClientMovementIntent(raw: unknown): MovementIntent | undefined {

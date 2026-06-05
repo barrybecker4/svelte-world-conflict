@@ -1,4 +1,4 @@
-import type { GameDifficulty } from '../../game/difficulty';
+import type { GameDifficulty } from '../../game/types';
 import type { ChatMessage } from '../../types';
 
 export interface BeatPlanValidationWarning {
