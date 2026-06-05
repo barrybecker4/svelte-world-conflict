@@ -15,7 +15,7 @@ import {
     buildBookkeepingUserFromBatch
 } from '../prompts';
 import { validateBookkeepingDiff, formatBookkeepingCorrectionBlock } from '../bookkeepingValidation';
-import { resolveDifficulty } from '@dnd/game-core/difficulty';
+import { resolveDifficulty } from '@dnd/game-core/game/difficulty';
 import { movementIntentFromBatch, mergeClientMovementIntoBeatPlan } from '@dnd/game-core/turn/plan/clientMovementIntent';
 import { prepareBlueprintLevelTransitions } from '../blueprintLevelLifecycle';
 import { compressThreadLog } from '../compressThreadLog';

@@ -3,7 +3,7 @@ import { appendChatMessage } from '@dnd/game-core/chat/chatTail';
 import { normalizeUserBatchForDmTurn } from '@dnd/game-core/chat/normalizeUserBatch';
 import { ensurePartyLayout } from '@dnd/game-core/party/partyMigration';
 import { isBlueprintMode } from '@dnd/game-core/level/levelState';
-import { bumpLastUpdateAt } from '@dnd/game-core/gameVersion';
+import { bumpLastUpdateAt } from '@dnd/game-core/game/gameVersion';
 import { visibleThreadIdsForActiveThread, presentSlotsForThread } from '../prompts';
 import { getScenarioById } from '../scenarioData';
 import { createLLMProvider } from '../llm';

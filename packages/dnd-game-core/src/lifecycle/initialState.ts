@@ -1,7 +1,7 @@
 import type { GameRecord, Player } from '../types';
 import type { SceneImageSize } from '../sceneImage/config';
 import { DEFAULT_SCENE_IMAGE_SIZE } from '../sceneImage/config';
-import { DEFAULT_GAME_DIFFICULTY, type GameDifficulty } from '../difficulty';
+import { DEFAULT_GAME_DIFFICULTY, type GameDifficulty } from '../game/difficulty';
 import { createLobbyDndState } from './phases';
 import { defaultScenarioId } from '../scenario/scenarios';
 

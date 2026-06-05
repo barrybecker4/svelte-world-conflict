@@ -1,6 +1,6 @@
 import type { BookkeepingDiff } from '../../bookkeeping/schema';
 import type { PlannedRoll, ResolvedRoll } from '../../dice/resolveRolls';
-import type { GameDifficulty } from '../../difficulty';
+import type { GameDifficulty } from '../../game/difficulty';
 import type { GameRecord } from '../../types';
 import type { PlayerBeatPlan } from '../../turn/plan/playerBeatPlan';
 import { resolveSheetKey } from '../sheetKeys';

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { GameRecord } from '@dnd/game-core/types';
-import { ABANDONED_RETENTION_MS, PAUSED_RETENTION_MS } from '@dnd/game-core/constants';
+import { ABANDONED_RETENTION_MS, PAUSED_RETENTION_MS } from '@dnd/game-core/game/retention';
 
 const { mockKV, remoteDelete, sessionDelete } = vi.hoisted(() => ({
     mockKV: new Map<string, unknown>(),

@@ -35,7 +35,7 @@ import {
     characterLabelForSlot,
     resolveRejoinSession
 } from '@dnd/game-core/player/playerReclaim';
-import { DM_CLIENT_WATCHDOG_MS } from '@dnd/game-core/constants';
+import { DM_CLIENT_WATCHDOG_MS } from '@dnd/game-core/turn/sessionConstants';
 import type { GameRecord } from '@dnd/game-core/types';
 import type { MovementIntent } from '@dnd/game-core/turn/plan/playerBeatPlan';
 

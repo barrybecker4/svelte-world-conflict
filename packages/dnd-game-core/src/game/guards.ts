@@ -1,4 +1,4 @@
-import type { GameRecord } from './types';
+import type { GameRecord } from '../types';
 
 export function isDndGameRecord(record: unknown): record is GameRecord {
     if (!record || typeof record !== 'object') return false;

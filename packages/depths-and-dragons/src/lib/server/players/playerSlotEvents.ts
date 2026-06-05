@@ -1,5 +1,5 @@
 import type { GameRecord } from '@dnd/game-core/types';
-import { bumpLastUpdateAt } from '@dnd/game-core/gameVersion';
+import { bumpLastUpdateAt } from '@dnd/game-core/game/gameVersion';
 import {
     isSlotConnected,
     releaseSlotPresence,

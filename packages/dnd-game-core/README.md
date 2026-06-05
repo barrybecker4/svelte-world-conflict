@@ -27,10 +27,11 @@ Ingest/embed/upload scripts live in `depths-and-dragons` (`npm run ingest:srd`, 
 
 ```ts
 import type { GameRecord } from '@dnd/game-core/types';
-import { resolveDifficulty } from '@dnd/game-core/difficulty';
+import { resolveDifficulty } from '@dnd/game-core/game/difficulty';
+import { PLAYER_COLORS } from '@dnd/game-core/player/limits';
 ```
 
-Subpath imports match files under `src/` (see `package.json` `exports`).
+Subpath imports match files under `src/` (see `package.json` `exports` and [IMPORTS.md](./IMPORTS.md)).
 
 ## Tests
 

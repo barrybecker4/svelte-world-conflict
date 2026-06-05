@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { DEBOUNCE_MS } from '@dnd/game-core/constants';
+import { DEBOUNCE_MS } from '@dnd/game-core/turn/sessionConstants';
 
 describe('debounce constant', () => {
     it('is 2 seconds', () => {

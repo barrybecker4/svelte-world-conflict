@@ -3,7 +3,7 @@ import { getWorkerAuthConfig } from './authConfig';
 import { isHostEntitled } from './authEntitlement';
 import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
 import { saveGame, saveGameWithRetry } from './gameStateClient';
-import { bumpLastUpdateAt } from '@dnd/game-core/gameVersion';
+import { bumpLastUpdateAt } from '@dnd/game-core/game/gameVersion';
 import { ensurePartyLayout } from '@dnd/game-core/party/partyMigration';
 import { normalizeUserBatchForDmTurn } from '@dnd/game-core/chat/normalizeUserBatch';
 import { connectPlayerSlot, getSlotClaim, setSlotConnected } from '@dnd/game-core/player/slotClaims';

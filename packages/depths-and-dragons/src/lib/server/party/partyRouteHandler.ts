@@ -1,5 +1,5 @@
 import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
-import { bumpLastUpdateAt } from '@dnd/game-core/gameVersion';
+import { bumpLastUpdateAt } from '@dnd/game-core/game/gameVersion';
 import { PartyLayoutError } from '@dnd/game-core/party/partyLayout';
 import { requireSlotClaimAuth } from '../auth/gameActionAuth';
 import type { GameStorage } from '../storage/GameStorage';

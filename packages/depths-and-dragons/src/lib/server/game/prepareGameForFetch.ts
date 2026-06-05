@@ -1,6 +1,6 @@
 import type { GameRecord } from '@dnd/game-core/types';
 import { filterGameRecordForSlot } from '@dnd/game-core/chat/chatVisibility';
-import { bumpLastUpdateAt } from '@dnd/game-core/gameVersion';
+import { bumpLastUpdateAt } from '@dnd/game-core/game/gameVersion';
 import { ensureGameParty } from '@dnd/game-core/party/partyMigration';
 import { pruneStaleConnections } from '@dnd/game-core/player/slotClaims';
 

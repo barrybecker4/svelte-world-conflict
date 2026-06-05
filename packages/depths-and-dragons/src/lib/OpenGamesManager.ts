@@ -4,7 +4,7 @@ import { GameApiClient } from '$lib/GameApiClient';
 import { createClientStorage } from 'multiplayer-framework/shared';
 import { goto } from '$app/navigation';
 import type { PlayerSetup, GameDifficulty } from '@dnd/game-core/types';
-import { difficultyLabel } from '@dnd/game-core/difficulty';
+import { difficultyLabel } from '@dnd/game-core/game/difficulty';
 
 export interface OpenGameDisplay {
     gameId: string;

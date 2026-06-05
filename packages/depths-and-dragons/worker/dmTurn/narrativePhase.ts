@@ -4,7 +4,7 @@ import {
     DM_FIRST_TOKEN_TIMEOUT_MS,
     DM_TURN_TIMEOUT_MS,
     NARRATIVE_TOKEN_BATCH_WORDS
-} from '@dnd/game-core/constants';
+} from '@dnd/game-core/turn/sessionConstants';
 import { buildDmSystemPrompt, selectHistoryForPrompt } from '../prompts';
 import {
     parseImageTag,

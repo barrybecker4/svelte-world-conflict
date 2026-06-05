@@ -1,4 +1,4 @@
-import { bumpLastUpdateAt } from '@dnd/game-core/gameVersion';
+import { bumpLastUpdateAt } from '@dnd/game-core/game/gameVersion';
 import { ensureGameParty } from '@dnd/game-core/party/partyMigration';
 import { scenarioUsesBlueprintLevels } from '@dnd/game-core/level/levelState';
 import {
@@ -23,7 +23,7 @@ import {
     type BeatPlanValidationWarning
 } from '@dnd/game-core/turn/validation/beatPlanValidation';
 import { dndLog, dndWarn } from '../dndLog';
-import { resolveDifficulty } from '@dnd/game-core/difficulty';
+import { resolveDifficulty } from '@dnd/game-core/game/difficulty';
 import type { BeatPlanPhaseResult, DmTurnCtx } from './types';
 
 const BEAT_PLAN_CORRECTION_ATTEMPTS = 2;

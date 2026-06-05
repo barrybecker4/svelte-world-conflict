@@ -1,6 +1,7 @@
 import type { CharacterSheet, GameRecord } from '@dnd/game-core/types';
 import type { RagSnippet } from './llm';
-import { CHAT_HISTORY_PROMPT_MAX, RECENT_EVENTS_PROMPT_MAX } from '@dnd/game-core/constants';
+import { CHAT_HISTORY_PROMPT_MAX } from '@dnd/game-core/chat/constants';
+import { RECENT_EVENTS_PROMPT_MAX } from '@dnd/game-core/event/constants';
 import { getScenarioById } from './scenarioData';
 import { ensurePartyLayout } from '@dnd/game-core/party/partyMigration';
 import { groupLabel } from '@dnd/game-core/party/partyLayout';
@@ -32,7 +33,7 @@ import {
     formatObjectivesKnownToPartyForPrompt,
     formatOutcomesForPrompt
 } from '@dnd/game-core/scenario/objectiveProgress';
-import { resolveDifficulty } from '@dnd/game-core/difficulty';
+import { resolveDifficulty } from '@dnd/game-core/game/difficulty';
 import {
     formatDifficultyBookkeepingBlock,
     formatDifficultyBookkeepingSchemaHint,
@@ -327,7 +328,7 @@ export interface BookkeepingPromptContext {
     oocOnlyBeat?: boolean;
     /** True when the scenario uses pre-generated level blueprints */
     blueprintMode?: boolean;
-    difficulty?: import('@dnd/game-core/difficulty').GameDifficulty;
+    difficulty?: import('@dnd/game-core/game/difficulty').GameDifficulty;
 }
 
 export function buildBookkeepingSystem(ctx?: BookkeepingPromptContext): string {

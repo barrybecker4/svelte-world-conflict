@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createNewGameRecord } from '@dnd/game-core/lifecycle/initialState';
-import { PLAYER_COLORS } from '@dnd/game-core/constants';
+import { PLAYER_COLORS } from '@dnd/game-core/player/limits';
 import { applyPartyMergeAll, applyPartySplit } from './partyActions';
 import { ensureGameParty } from '@dnd/game-core/party/partyMigration';
 

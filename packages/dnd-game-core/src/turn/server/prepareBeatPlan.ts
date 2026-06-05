@@ -1,4 +1,4 @@
-import { resolveDifficulty } from '../../difficulty';
+import { resolveDifficulty } from '../../game/difficulty';
 import { enrichBeatPlanPartyRegroup } from '../../party/partyRegroup';
 import type { ChatMessage, GameRecord } from '../../types';
 import { ensureCombatMechanicsInBeatPlan } from '../combat/ensureCombatMechanicsInBeatPlan';

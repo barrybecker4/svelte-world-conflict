@@ -5,7 +5,7 @@ import {
 } from '../../bookkeeping/policy/bookkeepingPolicy';
 import type { BookkeepingDiff } from '../../bookkeeping/schema';
 import type { ResolvedRoll } from '../../dice/resolveRolls';
-import { resolveDifficulty } from '../../difficulty';
+import { resolveDifficulty } from '../../game/difficulty';
 import type { PlayerMovementResolution } from '../../level/resolvePlayerMovement';
 import { pickOocAllowedMapUpdate } from '../../map/applyGameMapUpdate';
 import { mergeObjectiveCompletionsIntoBookkeepingDiff } from '../../scenario/objectiveSync';

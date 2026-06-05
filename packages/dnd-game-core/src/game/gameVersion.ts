@@ -1,4 +1,4 @@
-import type { GameRecord } from './types';
+import type { GameRecord } from '../types';
 
 /** `lastUpdateAt` before this save — pass as `expectedLastUpdateAt` to optimistic storage. */
 export function expectedVersionForSave(game: GameRecord): number | undefined {
