@@ -8,7 +8,7 @@ import {
     selectVariantId
 } from './mapBank';
 import { generateProceduralBlueprint } from './proceduralBlueprint';
-import { resolveDifficulty } from '../../difficulty';
+import { resolveDifficulty } from '../../game/difficulty';
 import {
     mergeBlueprintWithConstraints,
     validateBlueprintAgainstConstraints

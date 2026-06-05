@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { bumpLastUpdateAt, expectedVersionForSave } from './gameVersion';
-import type { GameRecord } from './types';
+import type { GameRecord } from '../types';
 
 function minimalGame(lastUpdateAt?: number): GameRecord {
     return {

@@ -1,4 +1,4 @@
-import { DEFAULT_NARRATIVE_MODEL } from './display/chat/modelLabel';
+import { DEFAULT_NARRATIVE_MODEL } from './modelLabel';
 
 export const CONFIGURABLE_NARRATIVE_MODELS = [
     { id: DEFAULT_NARRATIVE_MODEL, label: 'llama-3.1-8b-instruct-fast' }

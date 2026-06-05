@@ -7,6 +7,12 @@ Wildcard `@dnd/game-core/*` still resolves any `src/*.ts` file, but prefer the p
 | Concept | Import from | Notes |
 |--------|-------------|--------|
 | Shared types | `@dnd/game-core/types` | `GameRecord`, sheets, chat, scenarios |
+| Game record / lobby | `@dnd/game-core/game/difficulty`, `game/guards`, `game/retention`, `game/gameVersion`, `game/normalizeGameRecord` | Difficulty, retention, optimistic save version, record guard |
+| Player limits | `@dnd/game-core/player/limits` | `DEFAULT_MAX_PLAYERS`, `PLAYER_COLORS`, … |
+| Chat limits | `@dnd/game-core/chat/constants` | `CHAT_TAIL_MAX`, `CHAT_HISTORY_PROMPT_MAX` |
+| Event log limits | `@dnd/game-core/event/constants` | `RECENT_EVENTS_PROMPT_MAX`, `COMPRESS_EVENT_THRESHOLD` |
+| Turn / session timing | `@dnd/game-core/turn/sessionConstants` | Debounce, DM timeouts, narrative token batching |
+| Narrative model config | `@dnd/game-core/display/chat/configureNarrativeModels` | Allowlisted Workers AI model ids at game creation |
 | **Scenario** registry | `@dnd/game-core/scenario/scenarios` | `getScenarioById`, `listScenarios`, `defaultScenarioId` |
 | Scenario cover URL | `@dnd/game-core/scenario/scenarioAssets` | `scenarioCoverImageUrl` — derived from scenario id |
 | **Level** / **Blueprint** runtime | `@dnd/game-core/level/levelState` | Campaign levels, reveal, blueprint mode (facade over `levelGeneration`, `levelReveal`, `blueprintLevelTransition`) |
@@ -36,7 +42,7 @@ Wildcard `@dnd/game-core/*` still resolves any `src/*.ts` file, but prefer the p
 | Monster defeat sync | `@dnd/game-core/sheet/combat/combatDefeatSync` | Infer/merge blueprint monster defeats |
 | XP / level-up | `@dnd/game-core/sheet/progression/autoXpAward`, `levelUpNarrative` | Auto XP awards and level-up chat narrative |
 | Sheet display | `@dnd/game-core/sheet/display/sheetDisplay`, `formatInventory` | Client character sheet formatting |
-| DM narration display | `@dnd/game-core/display/chat/chatPanelDisplay`, `display/chat/modelLabel`, `display/narration/sanitizeDmNarrationForPlayers` | Chat labels and player-facing DM text cleanup |
+| DM narration display | `@dnd/game-core/display/chat/chatPanelDisplay`, `display/chat/modelLabel`, `display/chat/configureNarrativeModels`, `display/narration/sanitizeDmNarrationForPlayers` | Chat labels, model config, and player-facing DM text cleanup |
 | DM leak strippers | `@dnd/game-core/display/strip/stripPcDialogue`, other `display/strip/*` | Individual narration leak filters (also composed by sanitize) |
 | Sheet keys | `@dnd/game-core/sheet/sheetKeys` | Resolve sheet id to record key |
 | **Monster compendium** | `@dnd/game-core/monsters/monsterCompendium` | `resolveMonsterEntry`, combat/XP lookup, procedural spawn templates |

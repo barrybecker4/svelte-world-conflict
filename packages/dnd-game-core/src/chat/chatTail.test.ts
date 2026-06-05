@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { DndGameState } from '../types';
 import { appendChatMessage } from './chatTail';
-import { CHAT_TAIL_MAX } from '../constants';
+import { CHAT_TAIL_MAX } from './constants';
 
 function emptyState(): DndGameState {
     return {

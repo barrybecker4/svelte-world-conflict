@@ -4,19 +4,19 @@
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { listScenarios, defaultScenarioId } from '@dnd/game-core/scenario/scenarios';
-    import { DEFAULT_MAX_PLAYERS, MIN_PLAYERS, MAX_PLAYERS } from '@dnd/game-core/constants';
+    import { DEFAULT_MAX_PLAYERS, MIN_PLAYERS, MAX_PLAYERS } from '@dnd/game-core/player/limits';
     import { CHARACTER_GENDERS, CHARACTER_RACES } from '@dnd/game-core/character/characterOptions';
     import type { CharacterClass, CharacterGender, CharacterRace } from '@dnd/game-core/character/characterOptions';
     import { allowedClassesForRace } from '@dnd/game-core/character/raceClassRestrictions';
     import CharacterPortrait from '$lib/components/character/CharacterPortrait.svelte';
     import CharacterImagesModal from '$lib/components/configure/CharacterImagesModal.svelte';
     import { buildCreateGameRequest } from '$lib/client/configure/createGameRequest';
-    import { DEFAULT_GAME_DIFFICULTY, GAME_DIFFICULTIES, difficultyLabel } from '@dnd/game-core/difficulty';
+    import { DEFAULT_GAME_DIFFICULTY, GAME_DIFFICULTIES, difficultyLabel } from '@dnd/game-core/game/difficulty';
     import type { GameDifficulty } from '@dnd/game-core/types';
     import {
         CONFIGURABLE_NARRATIVE_MODELS,
         DEFAULT_CONFIGURABLE_NARRATIVE_MODEL
-    } from '@dnd/game-core/configureNarrativeModels';
+    } from '@dnd/game-core/display/chat/configureNarrativeModels';
 
     let { data } = $props();
 

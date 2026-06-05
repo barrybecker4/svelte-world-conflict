@@ -6,7 +6,7 @@ import {
 } from './gamePhaseResolver';
 import { resolveHomeNewGameNavigation, resolveJoinByGameIdStatus } from '../homeNavigation';
 import { createNewGameRecord } from '@dnd/game-core/lifecycle/initialState';
-import { PLAYER_COLORS } from '@dnd/game-core/constants';
+import { PLAYER_COLORS } from '@dnd/game-core/player/limits';
 
 describe('resolveLoadGamePhase', () => {
     it('returns pending for lobby games', () => {

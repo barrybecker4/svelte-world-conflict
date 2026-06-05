@@ -4,7 +4,7 @@ import {
     DEFAULT_CONFIGURABLE_NARRATIVE_MODEL,
     parseConfigurableNarrativeModel
 } from './configureNarrativeModels';
-import { DEFAULT_NARRATIVE_MODEL } from './display/chat/modelLabel';
+import { DEFAULT_NARRATIVE_MODEL } from './modelLabel';
 
 describe('parseConfigurableNarrativeModel', () => {
     it('returns allowlisted model id', () => {

@@ -1,0 +1,2 @@
+export const RECENT_EVENTS_PROMPT_MAX = 8;
+export const COMPRESS_EVENT_THRESHOLD = 20;

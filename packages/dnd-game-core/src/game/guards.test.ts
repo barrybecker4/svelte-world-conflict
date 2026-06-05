@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { isDndGameRecord } from './guards';
-import type { GameRecord } from './types';
+import type { GameRecord } from '../types';
 
 describe('isDndGameRecord', () => {
     it('returns true for a valid dnd game record', () => {
@@ -30,11 +30,11 @@ describe('isDndGameRecord', () => {
         ).toBe(false);
     });
 
-    it('returns false when dnd state is missing', () => {
+    it('returns false when dnd is missing', () => {
         expect(isDndGameRecord({ gameId: 'dnd-test' })).toBe(false);
     });
 
-    it('returns false for null and non-objects', () => {
+    it('returns false for non-objects', () => {
         expect(isDndGameRecord(null)).toBe(false);
         expect(isDndGameRecord('dnd-test')).toBe(false);
     });

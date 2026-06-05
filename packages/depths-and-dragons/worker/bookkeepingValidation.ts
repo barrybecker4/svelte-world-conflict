@@ -4,7 +4,7 @@ import { isEffectivelyNoMovement } from '@dnd/game-core/turn/plan/playerBeatPlan
 import type { MovementResolutionSource } from '@dnd/game-core/turn/apply/applyPlayerBeatPlan';
 import { connectionKey } from '@dnd/game-core/map/directions/mapDirections';
 import type { CharacterSheet, GameRecord } from '@dnd/game-core/types';
-import type { GameDifficulty } from '@dnd/game-core/difficulty';
+import type { GameDifficulty } from '@dnd/game-core/game/difficulty';
 import type { ResolvedRoll } from '@dnd/game-core/dice/resolveRolls';
 import { resolveSheetKey } from '@dnd/game-core/sheet/sheetKeys';
 import { resolvePcDamageTargetSheetKey } from '@dnd/game-core/sheet/combat/pcDamageSync';

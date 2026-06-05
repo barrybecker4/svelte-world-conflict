@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { GameDifficulty } from '../difficulty';
+import type { GameDifficulty } from '../game/difficulty';
 import { loadStaticBlueprint } from '../level/generation/mapBank';
 import { MAP_BANK_MANIFESTS } from '../level/generation/mapVariantRegistry';
 import compendiumJson from '../../data/monsters/compendium.json';

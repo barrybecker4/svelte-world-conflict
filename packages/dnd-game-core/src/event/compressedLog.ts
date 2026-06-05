@@ -1,5 +1,5 @@
 import type { EventLog, GameEvent } from './types';
-import { COMPRESS_EVENT_THRESHOLD } from '../constants';
+import { COMPRESS_EVENT_THRESHOLD } from './constants';
 import { eventsForThread, eventThreadId } from './eventLogVisibility';
 
 export function shouldCompressLog(log: EventLog): boolean {

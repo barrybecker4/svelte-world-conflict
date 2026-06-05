@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createNewGameRecord } from './initialState';
-import { PLAYER_COLORS } from '../constants';
+import { PLAYER_COLORS } from '../player/limits';
 import { isLobbyReadyToStart, tryStartFromLobby } from './startFromLobby';
 
 describe('startFromLobby', () => {

@@ -4,12 +4,12 @@ import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore
 import { SessionWorkerCleanup } from './SessionWorkerCleanup';
 import { GameStatsService } from './GameStatsService';
 import type { GameRecord, GameStatus, OpenGameInfo, OpenGamesList } from '@dnd/game-core/types';
-import { ABANDONED_RETENTION_MS } from '@dnd/game-core/constants';
-import { isGameExpired, retentionReason } from '@dnd/game-core/retention';
-import { isDndGameRecord } from '@dnd/game-core/guards';
-import { normalizeGameRecord } from '@dnd/game-core/normalizeGameRecord';
+import { ABANDONED_RETENTION_MS } from '@dnd/game-core/game/retention';
+import { isGameExpired, retentionReason } from '@dnd/game-core/game/retention';
+import { isDndGameRecord } from '@dnd/game-core/game/guards';
+import { normalizeGameRecord } from '@dnd/game-core/game/normalizeGameRecord';
 import { getScenarioById } from '@dnd/game-core/scenario/scenarios';
-import { bumpLastUpdateAt } from '@dnd/game-core/gameVersion';
+import { bumpLastUpdateAt } from '@dnd/game-core/game/gameVersion';
 import { isConnectionError } from '../networkUtils';
 import { isKvFallbackAllowed, isLocalNodeDev } from '../runtimeUtils';
 

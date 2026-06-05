@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createNewGameRecord, emptyPlayer } from './initialState';
-import { PLAYER_COLORS } from '../constants';
+import { PLAYER_COLORS } from '../player/limits';
 
 describe('emptyPlayer', () => {
     it('returns an empty seated player with the given slot and color', () => {

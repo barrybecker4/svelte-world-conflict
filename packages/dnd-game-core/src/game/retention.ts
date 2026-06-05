@@ -1,5 +1,11 @@
-import type { GameRecord } from './types';
-import { ABANDONED_RETENTION_MS, PAUSED_RETENTION_MS } from './constants';
+import type { GameRecord } from '../types';
+
+/** Abandoned lobbies (PENDING) and idle ACTIVE games without explicit pause */
+export const ABANDONED_RETENTION_MS = 24 * 60 * 60 * 1000;
+/** @deprecated Use ABANDONED_RETENTION_MS */
+export const STALE_GAME_TIMEOUT_MS = ABANDONED_RETENTION_MS;
+/** Explicitly paused games (status PAUSED) held for 2 weeks */
+export const PAUSED_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
 
 export type RetentionReason =
     | 'completed'

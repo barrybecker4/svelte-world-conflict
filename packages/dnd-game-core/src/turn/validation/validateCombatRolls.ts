@@ -1,4 +1,4 @@
-import type { GameDifficulty } from '../../difficulty';
+import type { GameDifficulty } from '../../game/difficulty';
 import type { GameRecord } from '../../types';
 import { combatHostilesForAnchorSlot } from '../combat/combatHostiles';
 import {

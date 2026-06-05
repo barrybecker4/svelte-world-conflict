@@ -1,4 +1,4 @@
-import type { DndGameState, GameDifficulty } from './game/types';
+import type { DndGameState, GameDifficulty } from './types';
 
 export type { GameDifficulty };
 

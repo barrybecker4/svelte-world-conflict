@@ -7,7 +7,7 @@ import {
 } from '../../level/levelState';
 import { createStarterSheet } from '../../lifecycle/phases';
 import { createNewGameRecord } from '../../lifecycle/initialState';
-import { PLAYER_COLORS } from '../../constants';
+import { PLAYER_COLORS } from '../../player/limits';
 
 export const sunlessBlueprintScenario = {
     id: 'sunless-citadel',

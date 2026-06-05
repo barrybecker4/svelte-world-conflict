@@ -1,7 +1,7 @@
 import { logger } from 'multiplayer-framework/shared';
 import type { DndWorkerEnv } from '../env';
 import type { LLMProvider, NarrativeChunk, NarrativeRequest, StructuredRequest } from './types';
-import { DM_NARRATIVE_MAX_TOKENS } from '@dnd/game-core/constants';
+import { DM_NARRATIVE_MAX_TOKENS } from '@dnd/game-core/turn/sessionConstants';
 import { DEFAULT_NARRATIVE_MODEL } from '@dnd/game-core/display/chat/modelLabel';
 import { coerceToNarrativeText } from './coerceNarrativeText';
 import { normalizeStructuredLlmResponse } from './normalizeStructuredLlmResponse';
