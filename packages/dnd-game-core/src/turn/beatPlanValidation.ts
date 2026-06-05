@@ -16,6 +16,7 @@ import { getGroupForSlot } from '../party/partyLayout';
 import {
     splitPlanHasDistinctGroupTasks,
     splitPlanHasGeographicDivergence,
+    splitPlanIsPerPcCooperativeCombat,
     splitPlanIsSoloTaskWithWaitingAllies
 } from '../party/partyLayoutFromText';
 import { blockedClosedDoorExitsForSlot } from './beatPlanDoors';
@@ -119,11 +120,10 @@ function validatePartySplit(
                 .map((m) => m.authorSlot as number)
         )
     ];
-    if (actionAuthors.length !== 1) return [];
+    if (actionAuthors.length < 1) return [];
 
-    const authorSlot = actionAuthors[0]!;
     const party = game.dnd.party;
-    const group = party ? getGroupForSlot(party, authorSlot) : undefined;
+    const group = party ? getGroupForSlot(party, actionAuthors[0]!) : undefined;
     if (!group || group.memberSlots.length < 2) return [];
 
     if (splitPlanIsSoloTaskWithWaitingAllies(split, game.dnd.sheets)) {
@@ -135,6 +135,21 @@ function validatePartySplit(
             }
         ];
     }
+
+    if (
+        actionAuthors.length >= 2 &&
+        splitPlanIsPerPcCooperativeCombat(split, game.dnd.sheets)
+    ) {
+        return [
+            {
+                code: 'party_split_cooperative_combat',
+                message:
+                    'Multiple players each attacked the same encounter this beat — omit partyLayout entirely (they fight together in one scene). Different weapons or spells against the same enemies still count as one fight.'
+            }
+        ];
+    }
+
+    if (actionAuthors.length !== 1) return [];
 
     if (
         splitPlanHasDistinctGroupTasks(split, game.dnd.sheets) &&
