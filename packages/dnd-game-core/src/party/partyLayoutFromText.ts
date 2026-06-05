@@ -247,8 +247,8 @@ export function splitPlanIsPerPcCooperativeCombat(
     if (cores.length < 2) return false;
     if (split.groups.some((g) => g.sheetIds.length !== 1)) return false;
     if (!cores.every((c) => hasCombatVerb(c))) return false;
-    if (splitPlanHasGeographicDivergence(split, sheets)) return false;
-    return true;
+    return !splitPlanHasGeographicDivergence(split, sheets);
+
 }
 
 const PASSIVE_SPLIT_ACTION_PREFIXES = [

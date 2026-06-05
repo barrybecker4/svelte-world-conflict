@@ -1,5 +1,5 @@
 import type { ResolvedRoll } from '../../dice/resolveRolls';
-import { listRoomExitsForSlot, type RoomExitView } from '../../map/view/explorationMapFormat';
+import { listRoomExitsForSlot, type RoomExitView } from '../../map/view/format/roomExits';
 import { connectionKey } from '../../map/directions/mapDirections';
 import type { GameRecord } from '../../types';
 import { isMovementNone, type PlayerBeatPlan } from '../plan/playerBeatPlan';

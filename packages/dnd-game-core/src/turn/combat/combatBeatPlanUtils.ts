@@ -1,4 +1,4 @@
-import type { GameDifficulty } from '../../game/difficulty';
+import type { GameDifficulty } from '../../game/types';
 import type { GameRecord } from '../../types';
 import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
 import { isMovementNone } from '../plan/playerBeatPlan';

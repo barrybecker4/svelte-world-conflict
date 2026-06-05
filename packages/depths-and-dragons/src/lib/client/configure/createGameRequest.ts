@@ -1,4 +1,4 @@
-import { DEFAULT_MAX_PLAYERS, MAX_PLAYERS, MIN_PLAYERS } from '@dnd/game-core/player/limits';
+import { MAX_PLAYERS, MIN_PLAYERS } from '@dnd/game-core/player/limits';
 import type { CharacterClass, CharacterGender, CharacterRace } from '@dnd/game-core/character/characterOptions';
 import type { PlayerSetup, GameDifficulty } from '@dnd/game-core/types';
 

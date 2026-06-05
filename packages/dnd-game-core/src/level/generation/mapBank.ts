@@ -42,24 +42,36 @@ export function selectVariantId(gameId: string, levelId: string, scenarioId: str
     return variants[pickInt(rng, 0, variants.length - 1)]!;
 }
 
+function resolveStaticBlueprint(
+    scenarioId: string,
+    levelId: string,
+    variantId: string
+): { ok: true; blueprint: LevelBlueprint } | { ok: false; error: string } {
+    const blueprint = MAP_VARIANT_PACKAGES[scenarioId]?.[variantId]?.[levelId];
+    if (!blueprint) {
+        return {
+            ok: false,
+            error: `Missing static blueprint ${scenarioId}/${levelId} variant "${variantId}"`
+        };
+    }
+    const parsed = levelBlueprintSchema.safeParse(blueprint);
+    if (!parsed.success) {
+        return {
+            ok: false,
+            error: `Invalid static blueprint ${scenarioId}/${levelId}/${variantId}: ${parsed.error.message}`
+        };
+    }
+    return { ok: true, blueprint: { ...parsed.data } };
+}
+
 export function loadStaticBlueprint(
     scenarioId: string,
     levelId: string,
     variantId: string
 ): LevelBlueprint {
-    const blueprint = MAP_VARIANT_PACKAGES[scenarioId]?.[variantId]?.[levelId];
-    if (!blueprint) {
-        throw new Error(
-            `Missing static blueprint ${scenarioId}/${levelId} variant "${variantId}"`
-        );
-    }
-    const parsed = levelBlueprintSchema.safeParse(blueprint);
-    if (!parsed.success) {
-        throw new Error(
-            `Invalid static blueprint ${scenarioId}/${levelId}/${variantId}: ${parsed.error.message}`
-        );
-    }
-    return { ...parsed.data };
+    const resolved = resolveStaticBlueprint(scenarioId, levelId, variantId);
+    if (!resolved.ok) throw new Error(resolved.error);
+    return resolved.blueprint;
 }
 
 export function loadAllVariantsForLevel(
@@ -100,12 +112,9 @@ export function validateStaticMapBank(
 
     for (const [levelId, variantIds] of Object.entries(manifest.levels)) {
         for (const variantId of variantIds) {
-            try {
-                loadStaticBlueprint(scenarioId, levelId, variantId);
-            } catch (e) {
-                errors.push(
-                    `${levelId}/${variantId}: ${e instanceof Error ? e.message : String(e)}`
-                );
+            const resolved = resolveStaticBlueprint(scenarioId, levelId, variantId);
+            if (!resolved.ok) {
+                errors.push(`${levelId}/${variantId}: ${resolved.error}`);
             }
         }
     }

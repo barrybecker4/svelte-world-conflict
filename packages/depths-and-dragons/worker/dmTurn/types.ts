@@ -1,9 +1,9 @@
 import type { ChatMessage, GameRecord, Scenario } from '@dnd/game-core/types';
 import type { PlayerBeatPlan } from '@dnd/game-core/turn/plan/playerBeatPlan';
 import type { ResolvedRoll } from '@dnd/game-core/dice/resolveRolls';
-import type { LLMProvider, RagSnippet } from '../llm/index';
-import type { ImageProvider } from '../image/index';
-import type { RagService } from '../rag/index';
+import type { LLMProvider, RagSnippet } from '../llm';
+import type { ImageProvider } from '../image';
+import type { RagService } from '../rag';
 import type { DndWorkerEnv } from '../env';
 import type {
     applyPartyLayoutFromPlan,

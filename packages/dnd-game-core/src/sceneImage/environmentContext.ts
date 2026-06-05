@@ -1,5 +1,5 @@
 import type { GameRecord, MapRegionAppearance } from '../types';
-import { getLevelConstraints, levelDefinitionFor, roomLevelId } from '../level/constraints/levelConstraints';
+import { findLevelDefinition, getLevelConstraints, roomLevelId } from '../level/constraints/levelConstraints';
 import {
     appearanceForLocation,
     isOutdoorLocation,
@@ -71,12 +71,7 @@ function levelContextPhrase(game: GameRecord, roomId: string): string | undefine
     if (!pack) return undefined;
     const levelId = game.dnd.explorationMap?.blueprintLevelId ?? roomLevelId(pack, roomId);
     if (!levelId) return undefined;
-    try {
-        const def = levelDefinitionFor(pack, levelId);
-        return def.label;
-    } catch {
-        return undefined;
-    }
+    return findLevelDefinition(pack, levelId)?.label;
 }
 
 /** Authoritative environment block for Flux scene prompts. */

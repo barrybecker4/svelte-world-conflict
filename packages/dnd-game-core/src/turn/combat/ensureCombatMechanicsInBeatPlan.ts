@@ -1,5 +1,5 @@
 import type { PlannedRoll } from '../../dice/resolveRolls';
-import type { GameDifficulty } from '../../game/difficulty';
+import type { GameDifficulty } from '../../game/types';
 import { combatHostilesForAnchorSlot } from './combatHostiles';
 import type { GameRecord } from '../../types';
 import {

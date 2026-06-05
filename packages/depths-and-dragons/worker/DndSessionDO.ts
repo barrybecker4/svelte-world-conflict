@@ -8,7 +8,7 @@ import { ensurePartyLayout } from '@dnd/game-core/party/partyMigration';
 import { normalizeUserBatchForDmTurn } from '@dnd/game-core/chat/normalizeUserBatch';
 import { connectPlayerSlot, getSlotClaim, setSlotConnected } from '@dnd/game-core/player/slotClaims';
 import { notifyMultiplayerGameUpdate } from './notifyMultiplayer';
-import { dndLog, dndWarn, dndError } from './dndLog';
+import { dndLog, dndError } from './dndLog';
 import { SessionGameCache } from './session/gameCache';
 import type { Session } from './session/types';
 import {

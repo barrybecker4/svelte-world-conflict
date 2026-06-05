@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { isDndGameRecord } from './guards';
-import type { GameRecord } from '../types';
+import type { GameRecord } from './types';
 
 describe('isDndGameRecord', () => {
     it('returns true for a valid dnd game record', () => {

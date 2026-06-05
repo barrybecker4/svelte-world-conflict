@@ -4,7 +4,7 @@ Domain glossary: [CONTEXT.md](./CONTEXT.md). Architecture decisions for this pac
 
 ## Module boundaries (`@dnd/game-core`)
 
-Pure rules and types live in the workspace package `packages/dnd-game-core` (`@dnd/game-core`). Scenario/map JSON lives in `packages/dnd-game-core/data/`. The scenario catalog is `data/scenarios/catalog.json`; adding a scenario means creating data artifacts, updating the catalog, then running `generate:scenario-registry`, `generate:map-variants`, `sync:scenario-assets`, and `validate:scenarios` in this package. Dependency direction:
+Pure rules and types live in the workspace package `packages/dnd-game-core` (`@dnd/game-core`). Scenario/map JSON lives in `packages/dnd-game-core/data/`. The scenario catalog is [`../dnd-game-core/data/scenarios/catalog.json`](../dnd-game-core/data/scenarios/catalog.json); adding a scenario means creating data artifacts under `packages/dnd-game-core/data/`, updating the catalog, then running `generate:scenario-registry`, `generate:map-variants`, `sync:scenario-assets`, and `validate:scenarios` in this package (scripts read/write `@dnd/game-core` data). Dependency direction:
 
 - **App** (`src/routes`, `src/lib/components`, `src/lib/server`) and **session worker** (`worker/`) import `@dnd/game-core/…`.
 - **`@dnd/game-core` must not** import `$lib/…`, `$app`, `$env`, Svelte, `multiplayer-framework`, or `shared-ui`. ESLint enforces this (`eslint.config.js` at repo root).
@@ -36,7 +36,7 @@ When saved state does not match what players asked for (party split, map, HP, in
 1. Trace the **structured turn pipeline** (PlayerBeatPlan → Narrative → Bookkeeping → Sheet sync) — see which LLM owns the missing field.
 2. Check whether that LLM was **skipped** (e.g. OOC-only beat plan) or its JSON was **stripped by policy**.
 3. Fix **prompts**, **schema hints**, **validation warnings**, or **pipeline conditions** — never add `*_PATTERN` / keyword matching on player chat or DM narrative to infer intent.
-4. Regression guards: `partyLayoutFromText.guard.test.ts` and `mapLevelInference.guard.test.ts` fail if new `*_PATTERN` constants are added for NL intent.
+4. Regression guards: [`../dnd-game-core/src/party/partyLayoutFromText.guard.test.ts`](../dnd-game-core/src/party/partyLayoutFromText.guard.test.ts) and [`../dnd-game-core/src/map/core/levels/mapLevelInference.guard.test.ts`](../dnd-game-core/src/map/core/levels/mapLevelInference.guard.test.ts) fail if new `*_PATTERN` constants are added for NL intent.
 
 Cursor rule: `.cursor/rules/dnd-llm-only-bugfixes.mdc`.
 

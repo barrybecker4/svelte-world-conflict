@@ -1,4 +1,4 @@
-import type { GameRecord } from '../types';
+import type { GameRecord } from './types';
 
 /** Abandoned lobbies (PENDING) and idle ACTIVE games without explicit pause */
 export const ABANDONED_RETENTION_MS = 24 * 60 * 60 * 1000;

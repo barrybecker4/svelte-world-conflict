@@ -1,4 +1,3 @@
-import * as ROT from 'rot-js';
 import type { MapGrid, MapRegion } from '../types';
 import type { MapDirection } from '../directions/mapDirections';
 import { TILE_DOOR, TILE_FLOOR, TILE_VOID, TILE_WALL } from './gridConstants';
@@ -135,38 +134,5 @@ function carveAxisAlignedCorridor(
             y += y < to.y ? 1 : -1;
             carve(x, y);
         }
-    }
-}
-
-function carveManhattanCorridor(
-    grid: MapGrid,
-    from: { x: number; y: number },
-    to: { x: number; y: number }
-): void {
-    let x = Math.round(from.x);
-    let y = Math.round(from.y);
-    const tx = Math.round(to.x);
-    const ty = Math.round(to.y);
-    const carve = (cx: number, cy: number) => {
-        setTile(grid, cx, cy, TILE_FLOOR);
-        for (const [dx, dy] of [
-            [0, 0],
-            [1, 0],
-            [-1, 0],
-            [0, 1],
-            [0, -1]
-        ]) {
-            const t = getTile(grid, cx + dx, cy + dy);
-            if (t === TILE_VOID) setTile(grid, cx + dx, cy + dy, TILE_WALL);
-        }
-    };
-    carve(x, y);
-    while (x !== tx) {
-        x += x < tx ? 1 : -1;
-        carve(x, y);
-    }
-    while (y !== ty) {
-        y += y < ty ? 1 : -1;
-        carve(x, y);
     }
 }

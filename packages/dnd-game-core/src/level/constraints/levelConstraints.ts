@@ -1,4 +1,4 @@
-import type { ScenarioLevelConstraints } from '../types';
+import type { LevelDefinition, ScenarioLevelConstraints } from '../types';
 import { scenarioLevelConstraintsSchema } from './levelConstraintsSchema';
 import { LEVEL_CONSTRAINTS_PACKS } from '../../scenario/scenarioRegistry.generated';
 
@@ -57,11 +57,18 @@ export function resolveStartingLevelId(
     return outdoor?.id ?? pack.levels[0]!.id;
 }
 
+export function findLevelDefinition(
+    pack: ScenarioLevelConstraints,
+    levelId: string
+): LevelDefinition | undefined {
+    return pack.levels.find((l) => l.id === levelId);
+}
+
 export function levelDefinitionFor(
     pack: ScenarioLevelConstraints,
     levelId: string
-) {
-    const def = pack.levels.find((l) => l.id === levelId);
+): LevelDefinition {
+    const def = findLevelDefinition(pack, levelId);
     if (!def) {
         throw new Error(`Unknown level "${levelId}" in scenario "${pack.scenarioId}"`);
     }

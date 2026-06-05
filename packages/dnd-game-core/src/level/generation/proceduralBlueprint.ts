@@ -7,7 +7,7 @@ import type {
     LevelBlueprint,
     ScenarioLevelConstraints
 } from '../types';
-import type { GameDifficulty } from '../../game/difficulty';
+import type { GameDifficulty } from '../../game/types';
 import {
     landmarksForLevel,
     levelDefinitionFor,

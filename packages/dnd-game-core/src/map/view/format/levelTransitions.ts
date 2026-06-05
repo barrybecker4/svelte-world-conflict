@@ -1,6 +1,11 @@
 import type { GameRecord } from '../../../types';
 import { isBlueprintMode } from '../../../level/levelState';
-import { levelDefinitionFor, requireLevelConstraints, roomLevelId } from '../../../level/constraints/levelConstraints';
+import {
+    findLevelDefinition,
+    getLevelConstraints,
+    requireLevelConstraints,
+    roomLevelId
+} from '../../../level/constraints/levelConstraints';
 
 export interface LevelTransitionExitView {
     direction: 'down' | 'up' | 'enter' | 'exit';
@@ -29,11 +34,9 @@ function transitionActionText(direction: string, transitionLabel?: string): stri
 export function activeBlueprintLevelLabel(game: GameRecord): string | undefined {
     const levelId = game.dnd.campaignLevels?.activeLevelId;
     if (!levelId || !isBlueprintMode(game)) return undefined;
-    try {
-        return levelDefinitionFor(requireLevelConstraints(game.dnd.scenarioId), levelId).label;
-    } catch {
-        return levelId;
-    }
+    const pack = getLevelConstraints(game.dnd.scenarioId);
+    if (!pack) return levelId;
+    return findLevelDefinition(pack, levelId)?.label ?? levelId;
 }
 
 export function listLevelTransitionExits(game: GameRecord, roomId: string): LevelTransitionExitView[] {
