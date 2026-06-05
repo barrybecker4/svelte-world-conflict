@@ -200,6 +200,27 @@ describe('bookkeeping', () => {
         ]);
     });
 
+    it('normalizes mapUpdate present field aliases and drops invalid entries', () => {
+        const diff = parseBookkeepingDiff({
+            deltas: [],
+            events: [],
+            mapUpdate: {
+                present: [
+                    { id: 'goblin-scouts', label: 'Goblin scouts', roomId: 'goblin-hall', count: 2 },
+                    { entityId: 'skeleton', name: 'Skeletons', locationId: 'crypt', count: '3' },
+                    { label: 'Missing id', locationId: 'crypt' },
+                    { entityId: 'rat', label: 'Rats', locationId: 'sewer' }
+                ]
+            }
+        });
+        expect(diff).not.toBeNull();
+        expect(diff!.mapUpdate?.present).toEqual([
+            { entityId: 'goblin-scouts', label: 'Goblin scouts', locationId: 'goblin-hall', count: 2 },
+            { entityId: 'skeleton', label: 'Skeletons', locationId: 'crypt', count: 3 },
+            { entityId: 'rat', label: 'Rats', locationId: 'sewer' }
+        ]);
+    });
+
     it('defaults missing deltas and events arrays', () => {
         const diff = parseBookkeepingDiff({ compressNow: false });
         expect(diff).not.toBeNull();

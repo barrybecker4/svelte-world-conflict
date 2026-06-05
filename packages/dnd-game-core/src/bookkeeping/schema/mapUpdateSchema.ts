@@ -83,6 +83,36 @@ function normalizeDoorStateList(raw: unknown): unknown[] {
     return out;
 }
 
+function normalizePresenceCount(raw: unknown): number | undefined {
+    if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
+    if (typeof raw === 'string' && raw.trim()) {
+        const n = Number(raw.trim());
+        if (Number.isFinite(n)) return n;
+    }
+    return undefined;
+}
+
+function normalizePresenceEntry(raw: unknown): unknown | null {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const o = raw as Record<string, unknown>;
+    const entityId = pickStringField(o, ['entityId', 'id', 'entity', 'monsterId']);
+    const label = pickStringField(o, ['label', 'name']);
+    const locationId = pickStringField(o, ['locationId', 'roomId', 'room', 'location']);
+    if (!entityId || !label || !locationId) return null;
+    const count = normalizePresenceCount(o.count);
+    return count != null ? { entityId, label, locationId, count } : { entityId, label, locationId };
+}
+
+function normalizePresenceList(raw: unknown): unknown[] {
+    if (!Array.isArray(raw)) return [];
+    const out: unknown[] = [];
+    for (const item of raw) {
+        const entry = normalizePresenceEntry(item);
+        if (entry) out.push(entry);
+    }
+    return out;
+}
+
 export const mapPresenceSchema = z.object({
     entityId: z.string(),
     label: z.string(),
@@ -135,7 +165,7 @@ export const mapUpdateSchema = z.object({
     reveal: z.array(mapRevealSchema).optional(),
     move: z.array(mapMoveSchema).optional(),
     doorStates: z.preprocess(normalizeDoorStateList, z.array(mapDoorStateSchema).optional()),
-    present: z.array(mapPresenceSchema).optional(),
+    present: z.preprocess(normalizePresenceList, z.array(mapPresenceSchema).optional()),
     clearPresent: z.array(z.string()).optional(),
     landmarks: z.array(mapLandmarkEntrySchema).optional(),
     entityStates: z.array(mapEntityStateSchema).optional(),
