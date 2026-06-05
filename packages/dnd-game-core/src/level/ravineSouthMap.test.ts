@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ChatMessage, GameRecord } from '../types';
+import type { GameRecord } from '../types';
 import { buildMapViewForSlot } from '../map/explorationMap';
 import { applyBookkeepingDiff } from '../bookkeeping/apply/applyBookkeepingDiff';
 import { ensureCampaignLevelsState } from './levelState';
