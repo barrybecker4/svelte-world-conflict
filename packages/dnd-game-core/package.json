@@ -59,15 +59,15 @@
             "workerd": "./src/bookkeeping/policy/bookkeepingPolicy.ts",
             "default": "./src/bookkeeping/policy/bookkeepingPolicy.ts"
         },
-        "./turn/beatPlanDoors": {
-            "types": "./src/turn/beatPlanDoors.ts",
-            "workerd": "./src/turn/beatPlanDoors.ts",
-            "default": "./src/turn/beatPlanDoors.ts"
+        "./turn/doors/beatPlanDoors": {
+            "types": "./src/turn/doors/beatPlanDoors.ts",
+            "workerd": "./src/turn/doors/beatPlanDoors.ts",
+            "default": "./src/turn/doors/beatPlanDoors.ts"
         },
-        "./turn/applyStructuredServerBeat": {
-            "types": "./src/turn/applyStructuredServerBeat.ts",
-            "workerd": "./src/turn/applyStructuredServerBeat.ts",
-            "default": "./src/turn/applyStructuredServerBeat.ts"
+        "./turn/server/applyStructuredServerBeat": {
+            "types": "./src/turn/server/applyStructuredServerBeat.ts",
+            "workerd": "./src/turn/server/applyStructuredServerBeat.ts",
+            "default": "./src/turn/server/applyStructuredServerBeat.ts"
         },
         "./*": {
             "types": "./src/*.ts",

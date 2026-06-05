@@ -8,7 +8,7 @@ import {
     switchActiveLevel
 } from '../levelState';
 import { resolveMovementFromBeatPlan } from './beatPlanMovementResolver';
-import type { PlayerBeatPlanMovement } from '../../turn/playerBeatPlan';
+import type { PlayerBeatPlanMovement } from '../../turn/plan/playerBeatPlan';
 import { createUnifiedPartyLayout } from '../../party/partyLayout';
 
 const sunlessScenario = {

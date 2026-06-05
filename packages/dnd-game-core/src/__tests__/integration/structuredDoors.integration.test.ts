@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { citadelEntryGame } from '../helpers/gameFixtures';
 import { emptyBeatPlan, emptyBookkeepingDiff } from '../helpers/structuredInputs';
-import { applyStructuredServerBeat } from '../../turn/applyStructuredServerBeat';
+import { applyStructuredServerBeat } from '../../turn/server/applyStructuredServerBeat';
 
 /** Cross-phase: beat plan doors + bookkeeping policy + map apply in one server beat. */
 describe('structured doors integration', () => {

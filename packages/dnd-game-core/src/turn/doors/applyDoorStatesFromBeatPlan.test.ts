@@ -1,16 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import type { GameRecord } from '../types';
-import { createStarterSheet } from '../lifecycle/phases';
+import type { GameRecord } from '../../types';
+import { createStarterSheet } from '../../lifecycle/phases';
 import {
     ensureCampaignLevelsState,
     ensureLevelGenerated,
     projectActiveBlueprintMap
-} from '../level/levelState';
+} from '../../level/levelState';
 import { applyDoorStatesFromBeatPlan } from './applyDoorStatesFromBeatPlan';
-import { listRoomExitsForRoom } from '../map/view/format/roomExits';
-import { enforceBookkeepingPolicy } from '../bookkeeping/policy/bookkeepingPolicy';
-import { parseBookkeepingDiff } from '../bookkeeping/schema';
-import type { PlayerBeatPlan } from './playerBeatPlan';
+import { listRoomExitsForRoom } from '../../map/view/format/roomExits';
+import { enforceBookkeepingPolicy } from '../../bookkeeping/policy/bookkeepingPolicy';
+import { parseBookkeepingDiff } from '../../bookkeeping/schema';
+import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
 
 function minimalGame(): GameRecord {
     return {

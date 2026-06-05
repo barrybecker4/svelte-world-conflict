@@ -18,9 +18,9 @@ Wildcard `@dnd/game-core/*` still resolves any `src/*.ts` file, but prefer the p
 | Map client view | `@dnd/game-core/map/view/mapViewport`, `mapPointerHit`, `mapClientMovement` | Viewport, hit testing, nav buttons |
 | Map rendering | `@dnd/game-core/map/render/mapTileBaseRender`, `mapMarkerRender`, `mapAppearanceRender`, `mapRenderConstants`, `parchmentTileset` | Canvas paint helpers (not `mapTileRender`) |
 | Map levels | `@dnd/game-core/map/core/levels/mapLevels` | Vertical level inference and filtering |
-| **Player beat plan** | `@dnd/game-core/turn/playerBeatPlan` | Schema types |
-| Structured turn phases | `@dnd/game-core/turn/applyStructuredServerBeat` | Beat / movement / bookkeeping orchestration |
-| Beat-plan doors | `@dnd/game-core/turn/beatPlanDoors` | Door coordinator |
+| **Player beat plan** | `@dnd/game-core/turn/plan/playerBeatPlan` | Schema types |
+| Structured turn phases | `@dnd/game-core/turn/server/applyStructuredServerBeat` | Beat / movement / bookkeeping orchestration |
+| Beat-plan doors | `@dnd/game-core/turn/doors/beatPlanDoors` | Door coordinator |
 | Player movement resolve | `@dnd/game-core/level/resolvePlayerMovement` | Types + `resolveMovementFromBeatPlan` (facade) |
 | Blueprint navigation | `@dnd/game-core/level/blueprintMovement` | Directions, exits, block reasons, `findBlueprintConnection` (facade) |
 | **Bookkeeping diff** schema | `@dnd/game-core/bookkeeping/schema` | Zod parse; freeform `mapUpdate.discover[].levelDelta` sets vertical floor |

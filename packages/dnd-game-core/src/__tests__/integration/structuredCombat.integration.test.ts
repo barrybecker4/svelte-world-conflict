@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ensurePartyLayout } from '../../party/partyMigration';
 import { ravineTwoPcGame } from '../helpers/gameFixtures';
 import { emptyBeatPlan, emptyBookkeepingDiff } from '../helpers/structuredInputs';
-import { applyStructuredServerBeat } from '../../turn/applyStructuredServerBeat';
+import { applyStructuredServerBeat } from '../../turn/server/applyStructuredServerBeat';
 
 describe('structured combat integration', () => {
     it('awards XP when bookkeeping marks entities defeated after combat beat', async () => {

@@ -1,5 +1,5 @@
 import type { ChatMessage, GameRecord, Scenario } from '@dnd/game-core/types';
-import type { PlayerBeatPlan } from '@dnd/game-core/turn/playerBeatPlan';
+import type { PlayerBeatPlan } from '@dnd/game-core/turn/plan/playerBeatPlan';
 import type { ResolvedRoll } from '@dnd/game-core/dice/resolveRolls';
 import type { LLMProvider, RagSnippet } from '../llm/index';
 import type { ImageProvider } from '../image/index';
@@ -8,7 +8,7 @@ import type { DndWorkerEnv } from '../env';
 import type {
     applyPartyLayoutFromPlan,
     validateAndResolveMovement
-} from '@dnd/game-core/turn/applyPlayerBeatPlan';
+} from '@dnd/game-core/turn/apply/applyPlayerBeatPlan';
 
 export type DmTurnHost = {
     env: DndWorkerEnv;

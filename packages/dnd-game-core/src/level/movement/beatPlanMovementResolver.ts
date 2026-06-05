@@ -4,7 +4,7 @@ import {
     type MovementIntent,
     type PlayerBeatPlan,
     type PlayerBeatPlanMovement
-} from '../../turn/playerBeatPlan';
+} from '../../turn/plan/playerBeatPlan';
 import { isBlueprintMode } from '../levelState';
 import { resolveBlueprintMovementFromIntent } from './blueprintMovementResolver';
 import { resolveFreeformMovementFromIntent } from './freeformMovementResolver';

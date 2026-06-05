@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { rollPlanSchema } from '../dice/rollPlanSchema';
-import { mapDoorStateSchema } from '../bookkeeping/schema';
-import type { MapDirection } from '../map/directions/mapDirections';
+import { rollPlanSchema } from '../../dice/rollPlanSchema';
+import { mapDoorStateSchema } from '../../bookkeeping/schema';
+import type { MapDirection } from '../../map/directions/mapDirections';
 
 const coerceNumber = z.union([z.number(), z.string()]).transform((v) => {
     if (typeof v === 'number') return v;

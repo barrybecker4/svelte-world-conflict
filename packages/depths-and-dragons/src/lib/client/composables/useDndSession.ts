@@ -87,7 +87,7 @@ export function useDndSession(getPlayerId: () => string, callbacks: DndSessionCa
         gameId: string,
         text: string,
         kind: 'speech' | 'action' | 'ooc' = 'speech',
-        movementIntent?: import('@dnd/game-core/turn/playerBeatPlan').MovementIntent
+        movementIntent?: import('@dnd/game-core/turn/plan/playerBeatPlan').MovementIntent
     ): void {
         client?.sendChat(gameId, getPlayerId(), text, kind, movementIntent);
     }

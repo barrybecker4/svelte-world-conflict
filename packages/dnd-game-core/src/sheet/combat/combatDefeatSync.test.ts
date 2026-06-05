@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameRecord } from '../../types';
 import { ensureCampaignLevelsState } from '../../level/levelState';
 import { ensurePartyLayout } from '../../party/partyMigration';
-import type { PlayerBeatPlan } from '../../turn/playerBeatPlan';
+import type { PlayerBeatPlan } from '../../turn/plan/playerBeatPlan';
 import type { ResolvedRoll } from '../../dice/resolveRolls';
 import {
     inferDefeatedEntitiesFromCombatRolls,

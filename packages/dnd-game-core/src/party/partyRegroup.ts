@@ -2,8 +2,8 @@ import type { GameRecord } from '../types';
 import { appendChatMessage } from '../chat/chatTail';
 import { foldThreadSummariesOnRegroup } from '../event/compressedLog';
 import { shareExplorationAmongSlots } from '../map/explorationMap';
-import { movementTargetRoomId } from '../turn/beatPlanValidation';
-import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
+import { movementTargetRoomId } from '../turn/validation/beatPlanValidation';
+import type { PlayerBeatPlan } from '../turn/plan/playerBeatPlan';
 import { ensureGameParty } from './partyMigration';
 import { getGroupForSlot, mergeAllGroups, validatePartyLayout } from './partyLayout';
 

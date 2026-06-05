@@ -8,7 +8,7 @@ import {
     switchActiveLevel
 } from '@dnd/game-core/level/levelState';
 import type { GameRecord } from '@dnd/game-core/types';
-import type { PlayerBeatPlan } from '@dnd/game-core/turn/playerBeatPlan';
+import type { PlayerBeatPlan } from '@dnd/game-core/turn/plan/playerBeatPlan';
 
 describe('validateBookkeepingDiff', () => {
     it('warns when beat plan lists spellCasts but no spellSlotUse', () => {

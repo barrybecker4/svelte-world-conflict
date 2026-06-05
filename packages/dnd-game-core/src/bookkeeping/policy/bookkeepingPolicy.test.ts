@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BookkeepingDiff } from '../schema';
 import { enforceBookkeepingPolicy } from './bookkeepingPolicy';
-import type { PlayerBeatPlan } from '../../turn/playerBeatPlan';
+import type { PlayerBeatPlan } from '../../turn/plan/playerBeatPlan';
 import type { GameRecord } from '../../types';
 import { createStarterSheet } from '../../lifecycle/phases';
 import { ensureCampaignLevelsState } from '../../level/levelState';

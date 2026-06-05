@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { ensureCombatMechanicsInBeatPlan } from './ensureCombatMechanicsInBeatPlan';
-import type { GameRecord } from '../types';
-import { createStarterSheet } from '../lifecycle/phases';
+import type { GameRecord } from '../../types';
+import { createStarterSheet } from '../../lifecycle/phases';
 import {
     ensureCampaignLevelsState,
     ensureLevelGenerated,
     projectActiveBlueprintMap
-} from '../level/levelState';
+} from '../../level/levelState';
 
 function zombieRoomGame(): GameRecord {
     const game: GameRecord = {

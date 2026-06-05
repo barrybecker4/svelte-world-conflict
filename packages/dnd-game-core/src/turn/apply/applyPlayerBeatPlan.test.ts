@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { ChatMessage, GameRecord } from '../types';
-import { ensureCampaignLevelsState } from '../level/levelState';
+import type { ChatMessage, GameRecord } from '../../types';
+import { ensureCampaignLevelsState } from '../../level/levelState';
 import { applyPartyLayoutFromPlan, validateAndResolveMovement } from './applyPlayerBeatPlan';
-import { createUnifiedPartyLayout } from '../party/partyLayout';
-import { layoutFromPartition } from '../party/partyLayoutFromText';
-import type { PlayerBeatPlan } from './playerBeatPlan';
+import { createUnifiedPartyLayout } from '../../party/partyLayout';
+import { layoutFromPartition } from '../../party/partyLayoutFromText';
+import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
 
 const sunlessScenario = {
     id: 'sunless-citadel',

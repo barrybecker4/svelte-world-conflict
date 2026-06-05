@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { combatHostilesForAnchorSlot } from './combatHostiles';
-import type { GameRecord } from '../types';
-import { createStarterSheet } from '../lifecycle/phases';
+import type { GameRecord } from '../../types';
+import { createStarterSheet } from '../../lifecycle/phases';
 
 describe('combatHostilesForAnchorSlot', () => {
     it('includes map presences when no blueprint monsters are in the room', () => {

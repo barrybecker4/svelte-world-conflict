@@ -33,7 +33,7 @@ Subpath imports match files under `src/` (see `package.json` `exports`).
 
 ## Tests
 
-Unit tests live next to sources (`*.test.ts`). Integration tests (`*.integration.test.ts`) exercise the shared structured-turn orchestrator in `src/turn/applyStructuredServerBeat.ts` across movement, combat, doors, party, and lifecycle modules.
+Unit tests live next to sources (`*.test.ts`). Integration tests (`*.integration.test.ts`) exercise the shared structured-turn orchestrator in `src/turn/server/applyStructuredServerBeat.ts` across movement, combat, doors, party, and lifecycle modules.
 
 ```bash
 # Game-core only (from repo root)

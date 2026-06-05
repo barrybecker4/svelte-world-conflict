@@ -1,4 +1,4 @@
-import type { MovementIntent } from '../turn/playerBeatPlan';
+import type { MovementIntent } from '../turn/plan/playerBeatPlan';
 
 export type ChatAuthor = number | 'DM';
 

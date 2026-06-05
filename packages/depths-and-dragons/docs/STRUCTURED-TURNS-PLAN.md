@@ -111,14 +111,14 @@ Filter worker logs by `gameId` and `phase`. Warnings usually mean the LLM output
 
 | Path | Role |
 |------|------|
-| `src/lib/game/turn/playerBeatPlan.ts` | Zod schema + parse |
-| `src/lib/game/turn/applyPlayerBeatPlan.ts` | Apply plan server-side |
+| `src/lib/game/turn/plan/playerBeatPlan.ts` | Zod schema + parse |
+| `src/lib/game/turn/apply/applyPlayerBeatPlan.ts` | Apply plan server-side |
 | `worker/playerBeatPlanPrompts.ts` | Beat-plan LLM prompts |
 | `src/lib/game/bookkeeping/bookkeepingPolicy.ts` | Post-bookkeeping enforcement |
 | `src/lib/game/level/resolvePlayerMovement.ts` | Re-exports movement types + `resolveMovementFromBeatPlan` |
 | `src/lib/game/level/movement/beatPlanMovementResolver.ts` | Structured beat-plan / client-intent movement |
 | `src/lib/game/map/view/mapClientMovement.ts` | Build `movementIntent` from map buttons |
-| `src/lib/game/turn/clientMovementIntent.ts` | Parse batch intents for server + prompts |
+| `src/lib/game/turn/plan/clientMovementIntent.ts` | Parse batch intents for server + prompts |
 
 ---
 

@@ -8,7 +8,7 @@ import {
     applyStructuredMovementPhase,
     applyStructuredServerBeat,
     prepareBeatPlanForServer
-} from '../../turn/applyStructuredServerBeat';
+} from '../../turn/server/applyStructuredServerBeat';
 
 describe('structured party integration', () => {
     const splitBeatPlan = () =>

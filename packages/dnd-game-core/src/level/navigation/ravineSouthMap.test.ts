@@ -4,7 +4,7 @@ import { buildMapViewForSlot } from '../../map/explorationMap';
 import { applyBookkeepingDiff } from '../../bookkeeping/apply/applyBookkeepingDiff';
 import { ensureCampaignLevelsState } from '../levelState';
 import { resolveMovementFromBeatPlan } from '../movement/beatPlanMovementResolver';
-import type { PlayerBeatPlanMovement } from '../../turn/playerBeatPlan';
+import type { PlayerBeatPlanMovement } from '../../turn/plan/playerBeatPlan';
 import { createUnifiedPartyLayout } from '../../party/partyLayout';
 
 function ravineTopGame(): GameRecord {

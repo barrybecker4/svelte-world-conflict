@@ -1,6 +1,6 @@
 import type { ChatMessage } from '../../types';
 import type { BookkeepingDiff } from '../../bookkeeping/schema';
-import type { PlayerBeatPlan } from '../../turn/playerBeatPlan';
+import type { PlayerBeatPlan } from '../../turn/plan/playerBeatPlan';
 
 export function emptyBeatPlan(overrides: Partial<PlayerBeatPlan> = {}): PlayerBeatPlan {
     return {

@@ -3,7 +3,7 @@ import type { ResolvedRoll } from '../../dice/resolveRolls';
 import { getActiveLevelState, isBlueprintMode } from '../../level/levelState';
 import { slotsWitnessingThread } from '../../map/explorationMap';
 import type { GameRecord } from '../../types';
-import type { PlayerBeatPlan } from '../../turn/playerBeatPlan';
+import type { PlayerBeatPlan } from '../../turn/plan/playerBeatPlan';
 import { adjustCountedMonsterDefeatsInDiff } from './combatPresenceSync';
 
 export type DefeatedEntityState = { entityId: string; state: 'defeated' };

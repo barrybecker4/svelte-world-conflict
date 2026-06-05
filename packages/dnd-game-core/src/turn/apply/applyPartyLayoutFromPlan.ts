@@ -1,12 +1,7 @@
-import type { ChatMessage, GameRecord } from '../types';
-import { appendChatMessage } from '../chat/chatTail';
-import { resolveRolls, type ResolvedRoll, type ResolveRollsContext } from '../dice/resolveRolls';
-import {
-    resolveMovementFromBeatPlan,
-    type PlayerMovementResolution
-} from '../level/resolvePlayerMovement';
-import { ensureGameParty } from '../party/partyMigration';
-import { getGroupForSlot, groupLabel, validatePartyLayout } from '../party/partyLayout';
+import type { ChatMessage, GameRecord } from '../../types';
+import { appendChatMessage } from '../../chat/chatTail';
+import { ensureGameParty } from '../../party/partyMigration';
+import { getGroupForSlot, groupLabel, validatePartyLayout } from '../../party/partyLayout';
 import {
     layoutFromPartition,
     partitionDiffersFromGroup,
@@ -14,11 +9,10 @@ import {
     splitPlanHasGeographicDivergence,
     splitPlanIsPerPcCooperativeCombat,
     splitPlanIsSoloTaskWithWaitingAllies
-} from '../party/partyLayoutFromText';
-import { isMovementNone } from './playerBeatPlan';
-import { applyPartyRegroup, occupiedSlots } from '../party/partyRegroup';
-import { movementIntentFromBatch, mergeClientMovementIntoBeatPlan } from './clientMovementIntent';
-import type { PlayerBeatPlan, PartyLayoutIntent } from './playerBeatPlan';
+} from '../../party/partyLayoutFromText';
+import { applyPartyRegroup, occupiedSlots } from '../../party/partyRegroup';
+import { isMovementNone } from '../plan/playerBeatPlan';
+import type { PlayerBeatPlan, PartyLayoutIntent } from '../plan/playerBeatPlan';
 
 export interface BeatPlanPartyResult {
     changed: boolean;
@@ -65,30 +59,38 @@ function actionAuthorSlots(userBatch: ChatMessage[]): number[] {
     ];
 }
 
-function inappropriatePartySplitShouldReject(
+function partySplitGuardReason(
     userBatch: ChatMessage[],
     game: GameRecord,
     split: NonNullable<PartyLayoutIntent['split']>,
     initiatorSlot: number
-): boolean {
+): string | null {
     const authors = actionAuthorSlots(userBatch);
 
     if (
         authors.length >= 2 &&
         splitPlanIsPerPcCooperativeCombat(split, game.dnd.sheets)
     ) {
-        return true;
+        return 'cooperative_combat';
     }
 
-    if (authors.length !== 1 || authors[0] !== initiatorSlot) return false;
+    if (authors.length !== 1 || authors[0] !== initiatorSlot) return null;
 
     const group = getGroupForSlot(game.dnd.party!, initiatorSlot);
-    if (!group || group.memberSlots.length < 2) return false;
+    if (!group || group.memberSlots.length < 2) return null;
 
-    if (splitPlanIsSoloTaskWithWaitingAllies(split, game.dnd.sheets)) return true;
+    if (splitPlanIsSoloTaskWithWaitingAllies(split, game.dnd.sheets)) {
+        return 'solo_with_waiting_allies';
+    }
 
-    return splitPlanHasDistinctGroupTasks(split, game.dnd.sheets) &&
-        !splitPlanHasGeographicDivergence(split, game.dnd.sheets);
+    if (
+        splitPlanHasDistinctGroupTasks(split, game.dnd.sheets) &&
+        !splitPlanHasGeographicDivergence(split, game.dnd.sheets)
+    ) {
+        return 'single_actor_distinct_tasks';
+    }
+
+    return null;
 }
 
 function splitPlanCoversGroup(
@@ -152,65 +154,6 @@ function buildSplitFollowUpTurns(
     return followUpTurns;
 }
 
-export type MovementResolutionSource = 'beatPlan' | 'clientMovementIntent';
-
-export interface MovementResolutionResult {
-    resolution: PlayerMovementResolution;
-    source: MovementResolutionSource;
-    /** Client sent movementIntent but resolution failed (beat plan should mirror intent). */
-    clientIntentIgnored?: boolean;
-}
-
-export function validateAndResolveMovement(
-    game: GameRecord,
-    plan: PlayerBeatPlan,
-    witnessingSlots: number[],
-    playerMessages: ChatMessage[] = []
-): MovementResolutionResult {
-    const effectivePlan = mergeClientMovementIntoBeatPlan(plan, playerMessages);
-
-    const clientIntent = movementIntentFromBatch(playerMessages);
-    if (clientIntent) {
-        const fromClient = resolveMovementFromBeatPlan(
-            game,
-            clientIntent,
-            witnessingSlots,
-            game.dnd.sheets,
-            effectivePlan,
-            playerMessages
-        );
-        if (fromClient.status !== 'none') {
-            return { resolution: fromClient, source: 'clientMovementIntent' };
-        }
-    }
-
-    const fromPlan = resolveMovementFromBeatPlan(
-        game,
-        effectivePlan.movement,
-        witnessingSlots,
-        game.dnd.sheets,
-        effectivePlan,
-        playerMessages
-    );
-    if (fromPlan.status !== 'none') {
-        return { resolution: fromPlan, source: 'beatPlan' };
-    }
-
-    return {
-        resolution: fromPlan,
-        source: 'beatPlan',
-        ...(clientIntent !== undefined ? { clientIntentIgnored: true } : {})
-    };
-}
-
-export function resolveRollsFromPlan(
-    plan: PlayerBeatPlan,
-    ctx: ResolveRollsContext
-): ResolvedRoll[] {
-    if (plan.rolls.length === 0) return [];
-    return resolveRolls({ rolls: plan.rolls }, ctx);
-}
-
 export function applyPartyLayoutFromPlan(
     game: GameRecord,
     plan: PlayerBeatPlan,
@@ -258,7 +201,7 @@ export function applyPartyLayoutFromPlan(
         !splitPlanIsComplete(split) ||
         !splitPlanCoversGroup(split, group.memberSlots) ||
         !splitPlanHasDistinctGroupTasks(split, game.dnd.sheets) ||
-        inappropriatePartySplitShouldReject(userBatch, game, split, initiatorSlot)
+        partySplitGuardReason(userBatch, game, split, initiatorSlot) != null
     ) {
         return emptyPartyResult();
     }

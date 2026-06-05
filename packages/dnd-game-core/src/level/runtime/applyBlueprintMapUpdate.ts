@@ -11,7 +11,7 @@ import {
     updateEntityStateInActiveLevel
 } from '../levelState';
 import { prepareExplorationMapForRender } from '../../map/explorationMap';
-import { revealSecretDoorsForDoorStates } from '../../turn/applyDoorStatesFromBeatPlan';
+import { revealSecretDoorsForDoorStates } from '../../turn/doors/applyDoorStatesFromBeatPlan';
 import {
     applyBlueprintDoorAndPresence,
     applyBlueprintMapMoves,

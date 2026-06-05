@@ -1,6 +1,6 @@
 import { parseSheetSyncDiff } from '@dnd/game-core/bookkeeping/sync/sheetSync';
 import type { GameRecord } from '@dnd/game-core/types';
-import type { PlayerBeatPlan } from '@dnd/game-core/turn/playerBeatPlan';
+import type { PlayerBeatPlan } from '@dnd/game-core/turn/plan/playerBeatPlan';
 import type { LLMProvider } from '../llm';
 import {
     buildSheetSyncSchemaHint,

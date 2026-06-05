@@ -4,7 +4,7 @@ import { actionMessage, emptyBeatPlan, emptyBookkeepingDiff } from '../helpers/s
 import {
     applyStructuredMovementPhase,
     applyStructuredServerBeat
-} from '../../turn/applyStructuredServerBeat';
+} from '../../turn/server/applyStructuredServerBeat';
 
 /** Cross-phase: prepare → movement → bookkeeping wiring (not map seam contracts). */
 describe('structured movement integration', () => {

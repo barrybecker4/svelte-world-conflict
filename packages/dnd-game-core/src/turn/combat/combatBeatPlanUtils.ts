@@ -1,7 +1,7 @@
-import type { GameDifficulty } from '../difficulty';
-import type { GameRecord } from '../types';
-import type { PlayerBeatPlan } from './playerBeatPlan';
-import { isMovementNone } from './playerBeatPlan';
+import type { GameDifficulty } from '../../difficulty';
+import type { GameRecord } from '../../types';
+import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
+import { isMovementNone } from '../plan/playerBeatPlan';
 
 export function isLikelyFleeingBeat(
     game: GameRecord,

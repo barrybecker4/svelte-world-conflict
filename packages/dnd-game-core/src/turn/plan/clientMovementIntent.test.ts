@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ChatMessage } from '../types';
+import type { ChatMessage } from '../../types';
 import { mergeClientMovementIntoBeatPlan } from './clientMovementIntent';
 import { emptyBeatPlan, type PlayerBeatPlan } from './playerBeatPlan';
 

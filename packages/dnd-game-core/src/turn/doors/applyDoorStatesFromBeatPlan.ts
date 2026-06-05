@@ -1,15 +1,15 @@
-import type { GameRecord } from '../types';
-import type { PlayerBeatPlan } from './playerBeatPlan';
-import { applyMapUpdate, prepareExplorationMapForRender } from '../map/explorationMap';
-import { connectionKey } from '../map/directions/mapDirections';
-import { findBlueprintConnection } from '../level/blueprintMovement';
+import type { GameRecord } from '../../types';
+import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
+import { applyMapUpdate, prepareExplorationMapForRender } from '../../map/explorationMap';
+import { connectionKey } from '../../map/directions/mapDirections';
+import { findBlueprintConnection } from '../../level/blueprintMovement';
 import {
     getActiveLevelState,
     persistBlueprintDoorStates,
     hydrateCampaignLevels,
     updateEntityStateInActiveLevel
-} from '../level/levelState';
-import { getScenarioById } from '../scenario/scenarios';
+} from '../../level/levelState';
+import { getScenarioById } from '../../scenario/scenarios';
 
 export type BeatPlanDoorState = { from: string; to: string; open: boolean };
 

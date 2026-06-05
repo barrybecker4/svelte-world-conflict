@@ -9,8 +9,8 @@ import {
     selectEventsForPrompt
 } from '@dnd/game-core/event/eventLogVisibility';
 import { formatPlayerTurnsForBookkeeping } from './formatChatForLlm';
-import { formatBeatPlanForPrompt, type PlayerBeatPlan } from '@dnd/game-core/turn/playerBeatPlan';
-import { pcAttackRollCount, enemyAttackDamagePairs } from '@dnd/game-core/turn/combatBeatPlanUtils';
+import { formatBeatPlanForPrompt, type PlayerBeatPlan } from '@dnd/game-core/turn/plan/playerBeatPlan';
+import { pcAttackRollCount, enemyAttackDamagePairs } from '@dnd/game-core/turn/combat/combatBeatPlanUtils';
 import type { ChatMessage } from '@dnd/game-core/types';
 import { formatSpellSlotForPrompt } from '@dnd/game-core/spell/spellSlots';
 import { formatPronounsLabel } from '@dnd/game-core/character/helpers/characterPronouns';

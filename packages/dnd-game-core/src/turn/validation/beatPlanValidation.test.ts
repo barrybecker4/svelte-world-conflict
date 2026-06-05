@@ -1,14 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import type { ChatMessage, GameRecord } from '../types';
-import { createStarterSheet } from '../lifecycle/phases';
-import { createUnifiedPartyLayout } from '../party/partyLayout';
+import type { ChatMessage, GameRecord } from '../../types';
+import { createStarterSheet } from '../../lifecycle/phases';
+import { createUnifiedPartyLayout } from '../../party/partyLayout';
 import {
     ensureCampaignLevelsState,
     ensureLevelGenerated,
     projectActiveBlueprintMap
-} from '../level/levelState';
+} from '../../level/levelState';
 import { validateBeatPlan } from './beatPlanValidation';
-import type { PlayerBeatPlan } from './playerBeatPlan';
+import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
 
 function entryChamberGame(): GameRecord {
     const game: GameRecord = {

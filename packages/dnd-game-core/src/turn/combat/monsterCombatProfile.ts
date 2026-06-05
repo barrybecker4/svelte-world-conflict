@@ -1,4 +1,4 @@
-import type { GameDifficulty } from '../difficulty';
+import type { GameDifficulty } from '../../difficulty';
 
 export interface MonsterCombatProfile {
     attackModifier: number;

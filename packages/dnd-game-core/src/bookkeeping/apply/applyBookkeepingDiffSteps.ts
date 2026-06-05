@@ -1,7 +1,7 @@
 import type { BookkeepingDiff } from '../schema';
 import { shouldApplyPartyRegroupFromBookkeeping } from './partyRegroupBookkeeping';
 import type { ChatMessage, GameRecord, Scenario } from '../../types';
-import type { PlayerBeatPlan } from '../../turn/playerBeatPlan';
+import type { PlayerBeatPlan } from '../../turn/plan/playerBeatPlan';
 import type { PlayerMovementResolution } from '../../level/resolvePlayerMovement';
 import { applySheetDeltasFromBookkeeping } from '../../sheet/apply/applySheetDeltasFromBookkeeping';
 import {

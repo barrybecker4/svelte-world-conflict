@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { ChatMessage, GameRecord } from '../../types';
 import { createUnifiedPartyLayout } from '../../party/partyLayout';
-import { applyPartyLayoutFromPlan } from '../../turn/applyPlayerBeatPlan';
+import { applyPartyLayoutFromPlan } from '../../turn/apply/applyPlayerBeatPlan';
 import { parseBookkeepingDiff } from '../schema';
 import { shouldApplyPartyRegroupFromBookkeeping } from './partyRegroupBookkeeping';
 import { applyBookkeepingDiff } from './applyBookkeepingDiff';

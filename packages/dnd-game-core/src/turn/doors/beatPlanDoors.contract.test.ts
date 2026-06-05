@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { citadelEntryGame } from '../__tests__/helpers/gameFixtures';
-import { emptyBeatPlan } from '../__tests__/helpers/structuredInputs';
+import { citadelEntryGame } from '../../__tests__/helpers/gameFixtures';
+import { emptyBeatPlan } from '../../__tests__/helpers/structuredInputs';
 import {
     applyBeatPlanDoorsAtBeat,
     mergeBeatPlanDoorStatesIntoPlan,

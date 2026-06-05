@@ -16,11 +16,11 @@ import {
 } from '../prompts';
 import { validateBookkeepingDiff, formatBookkeepingCorrectionBlock } from '../bookkeepingValidation';
 import { resolveDifficulty } from '@dnd/game-core/difficulty';
-import { movementIntentFromBatch, mergeClientMovementIntoBeatPlan } from '@dnd/game-core/turn/clientMovementIntent';
+import { movementIntentFromBatch, mergeClientMovementIntoBeatPlan } from '@dnd/game-core/turn/plan/clientMovementIntent';
 import { prepareBlueprintLevelTransitions } from '../blueprintLevelLifecycle';
 import { compressThreadLog } from '../compressThreadLog';
 import { dndLog, dndWarn, dndError } from '../dndLog';
-import { applyStructuredBookkeepingPhase } from '@dnd/game-core/turn/applyStructuredServerBeat';
+import { applyStructuredBookkeepingPhase } from '@dnd/game-core/turn/server/applyStructuredServerBeat';
 import type {
     BeatPlanReady,
     DmTurnCtx,
