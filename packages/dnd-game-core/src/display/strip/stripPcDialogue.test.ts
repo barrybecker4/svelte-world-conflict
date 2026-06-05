@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { stripPcDialogueFromNarrative } from './stripPcDialogue';
-import type { CharacterSheet } from '../types';
-import { createStarterSheet } from '../lifecycle/phases';
+import type { CharacterSheet } from '../../types';
+import { createStarterSheet } from '../../lifecycle/phases';
 
 const sheets: Record<string, CharacterSheet> = {
     '0': createStarterSheet(0, 'Barry', 'Fighter', 'Human'),

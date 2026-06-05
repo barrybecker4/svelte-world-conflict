@@ -3,7 +3,7 @@ import { createUnifiedPartyLayout, MAIN_THREAD_ID } from '../party/partyLayout';
 import { ensurePartyLayout } from '../party/partyMigration';
 import { getScenarioById } from '../scenario/scenarios';
 import { appendChatMessage } from '../chat/chatTail';
-import { DEFAULT_NARRATIVE_MODEL } from '../display/modelLabel';
+import { DEFAULT_NARRATIVE_MODEL } from '../display/chat/modelLabel';
 import { rollAbilitiesForClass } from '../ability/abilityGeneration';
 import { applyAdnd1eAbilityModifiers } from '../ability/adnd1eAbilityModifiers';
 import type { CharacterGender } from '../character/characterOptions';

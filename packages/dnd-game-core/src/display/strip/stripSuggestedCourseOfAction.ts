@@ -1,4 +1,4 @@
-import { FORMATTED_TURN_LINE_START, isFormattedTurnLine } from './formattedTurnPatterns';
+import { FORMATTED_TURN_LINE_START, isFormattedTurnLine } from '../narration/formattedTurnPatterns';
 
 const SUGGESTED_ACTIONS_HEADER =
     /^(courses? of action|suggested actions?|possible (courses of )?action|what you could do):?\s*$/i;

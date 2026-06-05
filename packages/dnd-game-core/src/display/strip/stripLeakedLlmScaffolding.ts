@@ -1,7 +1,7 @@
 import {
     INLINE_FORMATTED_TURN_TO_EOL,
     LEAKED_DM_CHAT_PREFIX
-} from './formattedTurnPatterns';
+} from '../narration/formattedTurnPatterns';
 
 /** Remove leaked chat-log prefixes and inline echoed player-turn lines. */
 export function stripLeakedLlmScaffolding(text: string): string {

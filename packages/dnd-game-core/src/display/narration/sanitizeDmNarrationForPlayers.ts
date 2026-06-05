@@ -1,10 +1,10 @@
-import { stripCombatStatusBlock } from './stripCombatStatus';
-import { stripDmInternalMarkers } from './stripDmInternalMarkers';
-import { stripImageTagsForDisplay } from './stripImageTags';
-import { stripLeakedLlmScaffolding } from './stripLeakedLlmScaffolding';
-import { stripLeakedScenePromptForDisplay } from './stripLeakedScenePrompt';
-import { stripSuggestedCourseOfAction } from './stripSuggestedCourseOfAction';
-import { stripInventedDiceBlocks } from './stripInventedDiceBlocks';
+import { stripCombatStatusBlock } from '../strip/stripCombatStatus';
+import { stripDmInternalMarkers } from '../strip/stripDmInternalMarkers';
+import { stripImageTagsForDisplay } from '../strip/stripImageTags';
+import { stripLeakedLlmScaffolding } from '../strip/stripLeakedLlmScaffolding';
+import { stripLeakedScenePromptForDisplay } from '../strip/stripLeakedScenePrompt';
+import { stripSuggestedCourseOfAction } from '../strip/stripSuggestedCourseOfAction';
+import { stripInventedDiceBlocks } from '../strip/stripInventedDiceBlocks';
 import { normalizeDmNarrationParagraphs } from './normalizeDmNarrationParagraphs';
 
 export type SanitizeDmNarrationOptions = {

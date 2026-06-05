@@ -1,7 +1,7 @@
 import type { CharacterSheet, ChatMessage } from '@dnd/game-core/types';
-import { isFormattedTurnLine } from '@dnd/game-core/display/formattedTurnPatterns';
-import { sanitizeDmNarrationForPlayers } from '@dnd/game-core/display/sanitizeDmNarrationForPlayers';
-import { stripPcDialogueFromNarrative } from '@dnd/game-core/display/stripPcDialogue';
+import { isFormattedTurnLine } from '@dnd/game-core/display/narration/formattedTurnPatterns';
+import { sanitizeDmNarrationForPlayers } from '@dnd/game-core/display/narration/sanitizeDmNarrationForPlayers';
+import { stripPcDialogueFromNarrative } from '@dnd/game-core/display/strip/stripPcDialogue';
 import {
     extractNarrationAfterPromptEcho,
     stripLeakedPlayerTurnBlock

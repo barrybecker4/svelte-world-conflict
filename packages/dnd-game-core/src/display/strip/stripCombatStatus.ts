@@ -7,14 +7,39 @@ const TRAILING_COMBAT_STATUS =
 const COMBAT_STATUS_STAT_LINE =
     /^\s*(?:(?:You|\S[^:]{0,40})\s*:\s*.+|[-*•]\s*.+)$/i;
 
-function isStatSummaryLine(line: string): boolean {
+function hasImageTag(line: string): boolean {
+    return /^\s*<IMAGE>/i.test(line);
+}
+
+function hasDefeatStatus(trimmed: string): boolean {
+    return /defeated|unconscious|bloodied|dead/i.test(trimmed) && !/[.!?]$/.test(trimmed);
+}
+
+function hasHpFraction(trimmed: string): boolean {
+    return /\d+\s*\/\s*\d+/.test(trimmed) && !/[.!?]$/.test(trimmed);
+}
+
+function hasNamedHpLine(trimmed: string): boolean {
+    return (
+        /^(?:You|[A-Za-z][^\n:]{0,40})\s*:\s*(?:HP\s+)?\d+\s*\/\s*\d+/i.test(trimmed) ||
+        /^(?:You|[A-Za-z][^\n:]{0,40})\s*:\s*\d+\s*\/\s*\d+\s+HP/i.test(trimmed)
+    );
+}
+
+function looksLikeCombatStatLine(line: string, mode: 'block' | 'trailing'): boolean {
     const trimmed = line.trim();
     if (!trimmed) return false;
-    if (/^\s*<IMAGE>/i.test(line)) return true;
-    if (/defeated|unconscious|bloodied|dead/i.test(trimmed) && !/[.!?]$/.test(trimmed)) return true;
-    if (/\bHP\b|\bAC\b|\bXP\b|spell\s*slot/i.test(trimmed)) return true;
-    if (/\d+\s*\/\s*\d+/.test(trimmed) && !/[.!?]$/.test(trimmed)) return true;
-    return COMBAT_STATUS_STAT_LINE.test(line);
+    if (hasImageTag(line)) return true;
+    if (hasDefeatStatus(trimmed)) return true;
+
+    if (mode === 'block') {
+        if (/\bHP\b|\bAC\b|\bXP\b|spell\s*slot/i.test(trimmed)) return true;
+        if (hasHpFraction(trimmed)) return true;
+        return COMBAT_STATUS_STAT_LINE.test(line);
+    }
+
+    if (/^[-*•]\s+\S/.test(trimmed) && /\b(?:HP|AC|XP)\b|\d+\s*\/\s*\d+/.test(trimmed)) return true;
+    return hasNamedHpLine(trimmed);
 }
 
 function stripLeadingCombatStatusBlock(narrative: string): string {
@@ -28,24 +53,13 @@ function stripLeadingCombatStatusBlock(narrative: string): string {
             i++;
             continue;
         }
-        if (isStatSummaryLine(line)) {
+        if (looksLikeCombatStatLine(line, 'block')) {
             i++;
             continue;
         }
         break;
     }
     return lines.slice(i).join('\n').trimStart();
-}
-
-function isTrailingStatLine(line: string): boolean {
-    const trimmed = line.trim();
-    if (!trimmed) return false;
-    if (/^\s*<IMAGE>/i.test(line)) return true;
-    if (/defeated|unconscious|bloodied|dead/i.test(trimmed) && !/[.!?]$/.test(trimmed)) return true;
-    if (/^[-*•]\s+\S/.test(trimmed) && /\b(?:HP|AC|XP)\b|\d+\s*\/\s*\d+/.test(trimmed)) return true;
-    if (/^(?:You|[A-Za-z][^\n:]{0,40})\s*:\s*(?:HP\s+)?\d+\s*\/\s*\d+/i.test(trimmed)) return true;
-    if (/^(?:You|[A-Za-z][^\n:]{0,40})\s*:\s*\d+\s*\/\s*\d+\s+HP/i.test(trimmed)) return true;
-    return false;
 }
 
 function stripTrailingStatSummaryLines(narrative: string): string {
@@ -57,7 +71,7 @@ function stripTrailingStatSummaryLines(narrative: string): string {
             end--;
             continue;
         }
-        if (isTrailingStatLine(line)) {
+        if (looksLikeCombatStatLine(line, 'trailing')) {
             end--;
             continue;
         }
