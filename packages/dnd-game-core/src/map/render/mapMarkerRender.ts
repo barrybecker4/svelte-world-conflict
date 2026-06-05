@@ -113,11 +113,10 @@ export function paintEntityMarkers(
         ctx.stroke();
     }
 }
-/*
 export function paintCompass(
     ctx: CanvasRenderingContext2D,
     cssW: number,
-
+    _cssH: number
 ): void {
     const x = cssW - 28;
     const y = 22;
@@ -139,7 +138,7 @@ export function paintCompass(
     ctx.moveTo(x, y + 2);
     ctx.lineTo(x, y + r);
     ctx.stroke();
-}*/
+}
 
 export function paintLandmarkMarkers(
     ctx: CanvasRenderingContext2D,
