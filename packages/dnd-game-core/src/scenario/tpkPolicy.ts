@@ -3,6 +3,7 @@ import type { GameDifficulty } from '../difficulty';
 import { resolveDifficulty } from '../difficulty';
 import type { GameRecord, Scenario } from '../types';
 
+/** TPK = Total Party Killed */
 export interface TpkPolicyOptions {
     difficulty?: GameDifficulty;
 }
