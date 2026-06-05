@@ -83,7 +83,7 @@ export function bakeAuthoredTileGrid(
     constraints: ScenarioLevelConstraints
 ): AuthoredTileGrid {
     const revealState = fullRevealForBake(blueprint, [0]);
-    const map = createBakeExplorationMapStub(blueprint, constraints);
+    const map = createBakeExplorationMapStub(blueprint);
     carveProceduralTileLayer(map, blueprint, constraints, revealState);
     return {
         width: map.grid!.width,

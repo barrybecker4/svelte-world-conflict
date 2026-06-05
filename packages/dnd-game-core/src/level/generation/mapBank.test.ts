@@ -6,8 +6,6 @@ import {
     selectVariantId,
     validateStaticMapBank
 } from './mapBank';
-import { validateBlueprintAgainstConstraints } from '../validation/blueprintValidator';
-import { requireLevelConstraints } from '../constraints/levelConstraints';
 
 describe('mapBank', () => {
     it('lists static variants for all blueprint scenarios', () => {
