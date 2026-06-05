@@ -70,11 +70,25 @@ function mergeBeatPlanDoorStatesIntoDiff(
     game: GameRecord,
     beatPlan: PlayerBeatPlan,
     anchorSlot?: number,
-    resolvedRolls?: ResolvedRoll[]
+    resolvedRolls?: ResolvedRoll[],
+    oocOnlyBeat?: boolean
 ): { diff: BookkeepingDiff; merged: number } {
     const mergedPlan = resolveBeatPlanForDoorMerge(game, beatPlan, anchorSlot, resolvedRolls);
     const planned = plannedDoorStatesFromBeatPlan(game, mergedPlan, anchorSlot);
     if (planned.length === 0) return { diff, merged: 0 };
+
+    if (oocOnlyBeat) {
+        return {
+            diff: {
+                ...diff,
+                mapUpdate: {
+                    ...(diff.mapUpdate ?? {}),
+                    doorStates: planned
+                }
+            },
+            merged: planned.length
+        };
+    }
 
     const existing = diff.mapUpdate?.doorStates ?? [];
     const existingKeys = new Set(
@@ -545,7 +559,8 @@ export function enforceBookkeepingPolicy(
         game,
         beatPlan,
         options.anchorSlot,
-        options.resolvedRolls
+        options.resolvedRolls,
+        options.oocOnlyBeat
     );
     next = doorMerge.diff;
     stats.mergedBeatPlanDoorStates = doorMerge.merged;

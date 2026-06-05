@@ -37,7 +37,7 @@ export function buildPlayerBeatPlanSystem(ctx?: PlayerBeatPlanPromptContext): st
         : `- FREEFORM MAP: movement uses steps along known connections; destinationRoomId must exist on CURRENT EXPLORATION MAP.`;
 
     const oocRules = ctx?.oocOnlyBeat
-        ? `- OOC-ONLY BEAT: movement must be { "status": "none" }, rolls must be [], omit spellCasts and partyLayout.split. When the party is split and player text asks to regroup, rejoin, reunite, or meet up with another group, set partyLayout: { "regroup": true }. Otherwise omit partyLayout.`
+        ? `- OOC-ONLY BEAT: movement must be { "status": "none" }, rolls must be [], omit spellCasts and partyLayout.split. When the party is split and player text asks to regroup, rejoin, reunite, or meet up with another group, set partyLayout: { "regroup": true }. Otherwise omit partyLayout. When player OOC text asks to confirm, open, or unblock a blocked exit or door, emit doorStates from the matching ROOM EXITS blocked exit — match the compass direction named in player text (north/south/east/west) to the blocked exit line with that bearing; when several blocked exits share a bearing, match destination room id or label if stated. Never open a different direction's door when the player named one bearing. Omit doorStates only when no blocked passage correction is requested.`
         : '';
     const difficultyRules = formatDifficultyBeatPlanBlock(ctx?.difficulty ?? 'easy');
 
