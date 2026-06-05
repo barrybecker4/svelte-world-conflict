@@ -39,6 +39,7 @@ Wildcard `@dnd/game-core/*` still resolves any `src/*.ts` file, but prefer the p
 | DM narration display | `@dnd/game-core/display/chat/chatPanelDisplay`, `display/chat/modelLabel`, `display/narration/sanitizeDmNarrationForPlayers` | Chat labels and player-facing DM text cleanup |
 | DM leak strippers | `@dnd/game-core/display/strip/stripPcDialogue`, other `display/strip/*` | Individual narration leak filters (also composed by sanitize) |
 | Sheet keys | `@dnd/game-core/sheet/sheetKeys` | Resolve sheet id to record key |
+| **Monster compendium** | `@dnd/game-core/monsters/monsterCompendium` | `resolveMonsterEntry`, combat/XP lookup, procedural spawn templates |
 | Scenario data files | `@dnd/game-core/data/*` | JSON / scenario / map assets |
 | Lore RAG chunks | `@dnd/game-core/lore/loreChunks` | `getLoreChunksForPack`, `getAllLoreChunkMaps` |
 | SRD RAG stub | `@dnd/game-core/data/srd/chunks.json` | Dev keyword search + Vectorize hydration fallback |

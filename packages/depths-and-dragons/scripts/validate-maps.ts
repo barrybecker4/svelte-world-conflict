@@ -3,9 +3,15 @@
  *   npm run validate:maps -w depths-and-dragons
  */
 import { listMapBankScenarios, validateStaticMapBank } from '@dnd/game-core/level/generation/mapBank';
+import { validateAllStaticBlueprintMonsters } from '@dnd/game-core/monsters/monsterCompendium';
 
 function main(): void {
     const errors: string[] = [];
+
+    const compendiumResult = validateAllStaticBlueprintMonsters();
+    if (!compendiumResult.ok) {
+        errors.push(...compendiumResult.errors);
+    }
 
     for (const scenarioId of listMapBankScenarios()) {
         const result = validateStaticMapBank(scenarioId);

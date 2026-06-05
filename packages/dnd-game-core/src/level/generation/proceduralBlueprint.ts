@@ -16,22 +16,16 @@ import {
 import { adjacencyToConnection } from '../shared/connectionUtils';
 import { campaignLevelSeed, createSeededRng, pickInt, shuffleWithRng } from './levelSeed';
 import { layoutRooms } from './proceduralRoomLayout';
+import {
+    proceduralMonsterTemplates,
+    type ProceduralMonsterTemplate
+} from '../../monsters/monsterCompendium';
 
-const DEFAULT_MONSTERS = [
-    { entityId: 'goblin', label: 'Goblin', count: 2, tier: 'weak' as const },
-    { entityId: 'kobold', label: 'Kobold', count: 3, tier: 'weak' as const },
-    { entityId: 'wolf', label: 'Wolf', count: 2, tier: 'weak' as const },
-    { entityId: 'skeleton', label: 'Skeleton', count: 2, tier: 'medium' as const },
-    { entityId: 'zombie', label: 'Zombie', count: 2, tier: 'medium' as const },
-    { entityId: 'orc', label: 'Orc', count: 2, tier: 'tough' as const }
-];
-
-type MonsterTemplate = (typeof DEFAULT_MONSTERS)[number];
-
-const MONSTERS_BY_TIER: Record<'weak' | 'medium' | 'tough', MonsterTemplate[]> = {
-    weak: DEFAULT_MONSTERS.filter((m) => m.tier === 'weak'),
-    medium: DEFAULT_MONSTERS.filter((m) => m.tier === 'medium'),
-    tough: DEFAULT_MONSTERS.filter((m) => m.tier === 'tough')
+const PROCEDURAL_MONSTERS = proceduralMonsterTemplates();
+const MONSTERS_BY_TIER: Record<'weak' | 'medium' | 'tough', ProceduralMonsterTemplate[]> = {
+    weak: PROCEDURAL_MONSTERS.filter((m) => m.tier === 'weak'),
+    medium: PROCEDURAL_MONSTERS.filter((m) => m.tier === 'medium'),
+    tough: PROCEDURAL_MONSTERS.filter((m) => m.tier === 'tough')
 };
 
 export function scaleContentBudget(
@@ -52,7 +46,7 @@ export function scaleContentBudget(
     return scaled;
 }
 
-function pickMonsterTemplate(rng: () => number, difficulty: GameDifficulty): MonsterTemplate {
+function pickMonsterTemplate(rng: () => number, difficulty: GameDifficulty): ProceduralMonsterTemplate {
     if (difficulty === 'easy') {
         const pool = [...MONSTERS_BY_TIER.weak, ...MONSTERS_BY_TIER.medium];
         return pool[pickInt(rng, 0, pool.length - 1)]!;
@@ -68,7 +62,11 @@ function pickMonsterTemplate(rng: () => number, difficulty: GameDifficulty): Mon
     return MONSTERS_BY_TIER.tough[pickInt(rng, 0, MONSTERS_BY_TIER.tough.length - 1)]!;
 }
 
-function monsterGroupCount(template: MonsterTemplate, rng: () => number, difficulty: GameDifficulty): number {
+function monsterGroupCount(
+    template: ProceduralMonsterTemplate,
+    rng: () => number,
+    difficulty: GameDifficulty
+): number {
     const base = template.count + pickInt(rng, -1, 1);
     if (difficulty === 'medium') return Math.max(1, base + pickInt(rng, 0, 1));
     if (difficulty === 'hard') return Math.max(1, base + pickInt(rng, 1, 2));

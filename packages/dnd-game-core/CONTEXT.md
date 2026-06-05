@@ -45,3 +45,7 @@ _Avoid_: world patch, map json (generic)
 **Sheet delta**:
 Validated per-character change list (HP, items, currency, etc.) applied to a **Character sheet**.
 _Avoid_: inventory patch, character diff (generic)
+
+**Monster compendium**:
+Curated gameplay stats for blueprint `entityId` values under `data/monsters/compendium.json` (combat rolls, XP, procedural spawn tier). Blueprints reference `entityId`; the compendium supplies deterministic mechanics.
+_Avoid_: bestiary (full SRD stat block), inline monster tables in combat/XP modules

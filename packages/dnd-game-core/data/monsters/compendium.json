@@ -1,0 +1,177 @@
+{
+    "schemaVersion": 1,
+    "monsters": {
+        "zombie": {
+            "label": "Zombie",
+            "aliases": [],
+            "tier": "medium",
+            "spawnCount": 2,
+            "xp": 50,
+            "combat": {
+                "attackModifier": 3,
+                "damageExpression": "1d6+1",
+                "attackLabel": "Zombie slam"
+            }
+        },
+        "skeleton": {
+            "label": "Skeleton",
+            "aliases": [],
+            "tier": "medium",
+            "spawnCount": 2,
+            "xp": 50,
+            "combat": {
+                "attackModifier": 4,
+                "damageExpression": "1d6+2",
+                "attackLabel": "Skeleton shortsword"
+            }
+        },
+        "goblin": {
+            "label": "Goblin",
+            "aliases": [],
+            "tier": "weak",
+            "spawnCount": 2,
+            "xp": 50,
+            "combat": {
+                "attackModifier": 4,
+                "damageExpression": "1d6+2",
+                "attackLabel": "Goblin scimitar"
+            }
+        },
+        "orc": {
+            "label": "Orc",
+            "aliases": [],
+            "tier": "tough",
+            "spawnCount": 2,
+            "xp": 100,
+            "combat": {
+                "attackModifier": 5,
+                "damageExpression": "1d12+3",
+                "attackLabel": "Orc greataxe"
+            }
+        },
+        "wolf": {
+            "label": "Wolf",
+            "aliases": [],
+            "tier": "weak",
+            "spawnCount": 2,
+            "xp": 50,
+            "combat": {
+                "attackModifier": 4,
+                "damageExpression": "2d4+2",
+                "attackLabel": "Wolf bite"
+            }
+        },
+        "kobold": {
+            "label": "Kobold",
+            "aliases": [],
+            "tier": "weak",
+            "spawnCount": 3,
+            "xp": 25,
+            "combat": {
+                "attackModifier": 4,
+                "damageExpression": "1d4+2",
+                "attackLabel": "Kobold dagger"
+            }
+        },
+        "hobgoblin": {
+            "label": "Hobgoblin",
+            "aliases": [],
+            "xp": 100,
+            "combat": {
+                "attackModifier": 3,
+                "damageExpression": "1d8+1",
+                "attackLabel": "Hobgoblin longsword"
+            }
+        },
+        "bugbear": {
+            "label": "Bugbear",
+            "aliases": [],
+            "xp": 200,
+            "combat": {
+                "attackModifier": 4,
+                "damageExpression": "2d8+2",
+                "attackLabel": "Bugbear morningstar"
+            }
+        },
+        "ogre": {
+            "label": "Ogre",
+            "aliases": [],
+            "xp": 450,
+            "combat": {
+                "attackModifier": 6,
+                "damageExpression": "2d8+4",
+                "attackLabel": "Ogre greatclub"
+            }
+        },
+        "ghoul": {
+            "label": "Ghoul",
+            "aliases": [],
+            "xp": 200,
+            "combat": {
+                "attackModifier": 4,
+                "damageExpression": "2d6+2",
+                "attackLabel": "Ghoul claws"
+            }
+        },
+        "ghast": {
+            "label": "Ghast",
+            "aliases": [],
+            "xp": 450,
+            "combat": {
+                "attackModifier": 5,
+                "damageExpression": "2d8+3",
+                "attackLabel": "Ghast claws"
+            }
+        },
+        "wight": {
+            "label": "Wight",
+            "aliases": [],
+            "xp": 700,
+            "combat": {
+                "attackModifier": 4,
+                "damageExpression": "1d6+2",
+                "attackLabel": "Wight life drain"
+            }
+        },
+        "specter": {
+            "label": "Specter",
+            "aliases": [],
+            "xp": 200,
+            "combat": {
+                "attackModifier": 4,
+                "damageExpression": "3d6",
+                "attackLabel": "Specter touch"
+            }
+        },
+        "duergar": {
+            "label": "Duergar",
+            "aliases": [],
+            "xp": 100,
+            "combat": {
+                "attackModifier": 4,
+                "damageExpression": "1d8+2",
+                "attackLabel": "Duergar war pick"
+            }
+        },
+        "giant_spider": {
+            "label": "Giant spider",
+            "aliases": ["giant-spider"],
+            "xp": 200,
+            "combat": {
+                "attackModifier": 5,
+                "damageExpression": "1d8+3",
+                "attackLabel": "Giant spider bite"
+            }
+        },
+        "dragon": {
+            "label": "Dragon",
+            "aliases": [],
+            "xp": 700,
+            "combat": {
+                "attackModifier": 5,
+                "damageExpression": "4d6",
+                "attackLabel": "Dragon fire breath"
+            }
+        }
+    }
+}
