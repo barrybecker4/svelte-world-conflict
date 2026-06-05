@@ -11,7 +11,7 @@
         "prepare": "svelte-kit sync || echo ''",
         "check": "svelte-kit sync && svelte-check --tsconfig tsconfig.json",
         "predev": "npm run sync:scenario-assets",
-        "prebuild": "cd ../multiplayer-framework && npm run build && npm run sync:scenario-assets",
+        "prebuild": "(cd ../multiplayer-framework && npm run build) && npm run sync:scenario-assets",
         "test": "npm run validate:scenarios && npm run validate:maps && vitest run",
         "deploy": "npm run build && wrangler pages deploy dist",
         "deploy:pages": "wrangler pages deploy dist",
