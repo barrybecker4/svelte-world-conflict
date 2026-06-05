@@ -511,7 +511,8 @@ describe('mapLevels', () => {
                         label: 'Bottom Of The Ravine',
                         connectFrom: 'ravine-stairs',
                         connectDirection: 's',
-                        appearance: 'outdoor'
+                        appearance: 'outdoor',
+                        levelDelta: 'down'
                     }
                 ],
                 move: [{ slot: '0', locationId: 'bottom-of-the-ravine' }]

@@ -291,4 +291,130 @@ describe('validateBookkeepingDiff', () => {
         });
         expect(warnings.some((w) => w.code === 'defeated_entities_missing_after_combat')).toBe(true);
     });
+
+    it('warns when freeform discover from stairs landmark omits levelDelta', () => {
+        const game: GameRecord = {
+            gameId: 'g',
+            status: 'ACTIVE',
+            hostSlotIndex: 0,
+            maxPlayers: 4,
+            players: [{ slotIndex: 0, name: 'Bar', color: '#f00' }],
+            createdAt: 0,
+            dnd: {
+                scenarioId: 'custom',
+                sheets: { '0': createStarterSheet(0, 'Bar', 'Fighter') },
+                explorationMap: {
+                    locations: {
+                        'ravine-stairs': { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 }
+                    },
+                    connections: [],
+                    positions: { '0': 'ravine-stairs' },
+                    exploredBySlot: { '0': ['ravine-stairs'] },
+                    landmarks: { 'ravine-stairs': [{ kind: 'stairs' }] }
+                }
+            }
+        };
+        const diff: BookkeepingDiff = {
+            deltas: [],
+            events: [],
+            mapUpdate: {
+                discover: [
+                    {
+                        id: 'citadel-corridor',
+                        label: 'Citadel Corridor',
+                        connectFrom: 'ravine-stairs',
+                        connectDirection: 's'
+                    }
+                ]
+            }
+        };
+        const beatPlan: PlayerBeatPlan = { movement: { status: 'none' }, rolls: [] };
+        const warnings = validateBookkeepingDiff('', diff, { beatPlan, game });
+        expect(warnings.some((w) => w.code === 'discover_missing_level_delta')).toBe(true);
+    });
+
+    it('warns when freeform discover uses levelDelta same from stairs landmark', () => {
+        const game: GameRecord = {
+            gameId: 'g',
+            status: 'ACTIVE',
+            hostSlotIndex: 0,
+            maxPlayers: 4,
+            players: [{ slotIndex: 0, name: 'Bar', color: '#f00' }],
+            createdAt: 0,
+            dnd: {
+                scenarioId: 'custom',
+                sheets: { '0': createStarterSheet(0, 'Bar', 'Fighter') },
+                explorationMap: {
+                    locations: {
+                        'ravine-stairs': { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 }
+                    },
+                    connections: [],
+                    positions: { '0': 'ravine-stairs' },
+                    exploredBySlot: { '0': ['ravine-stairs'] },
+                    landmarks: { 'ravine-stairs': [{ kind: 'stairs' }] }
+                }
+            }
+        };
+        const diff: BookkeepingDiff = {
+            deltas: [],
+            events: [],
+            mapUpdate: {
+                discover: [
+                    {
+                        id: 'citadel-corridor',
+                        label: 'Citadel Corridor',
+                        connectFrom: 'ravine-stairs',
+                        connectDirection: 's',
+                        levelDelta: 'same'
+                    }
+                ]
+            }
+        };
+        const beatPlan: PlayerBeatPlan = { movement: { status: 'none' }, rolls: [] };
+        const warnings = validateBookkeepingDiff('', diff, { beatPlan, game });
+        expect(warnings.some((w) => w.code === 'discover_level_delta_same_with_stairs')).toBe(true);
+    });
+
+    it('no levelDelta warning when discover includes levelDelta down from stairs', () => {
+        const game: GameRecord = {
+            gameId: 'g',
+            status: 'ACTIVE',
+            hostSlotIndex: 0,
+            maxPlayers: 4,
+            players: [{ slotIndex: 0, name: 'Bar', color: '#f00' }],
+            createdAt: 0,
+            dnd: {
+                scenarioId: 'custom',
+                sheets: { '0': createStarterSheet(0, 'Bar', 'Fighter') },
+                explorationMap: {
+                    locations: {
+                        'ravine-stairs': { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 }
+                    },
+                    connections: [],
+                    positions: { '0': 'ravine-stairs' },
+                    exploredBySlot: { '0': ['ravine-stairs'] },
+                    landmarks: { 'ravine-stairs': [{ kind: 'stairs' }] }
+                }
+            }
+        };
+        const diff: BookkeepingDiff = {
+            deltas: [],
+            events: [],
+            mapUpdate: {
+                discover: [
+                    {
+                        id: 'citadel-corridor',
+                        label: 'Citadel Corridor',
+                        connectFrom: 'ravine-stairs',
+                        connectDirection: 's',
+                        levelDelta: 'down'
+                    }
+                ]
+            }
+        };
+        const beatPlan: PlayerBeatPlan = { movement: { status: 'none' }, rolls: [] };
+        const warnings = validateBookkeepingDiff('', diff, { beatPlan, game });
+        expect(warnings.some((w) => w.code === 'discover_missing_level_delta')).toBe(false);
+        expect(warnings.some((w) => w.code === 'discover_level_delta_same_with_stairs')).toBe(false);
+    });
 });

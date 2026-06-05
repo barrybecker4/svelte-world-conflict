@@ -23,7 +23,7 @@ Wildcard `@dnd/game-core/*` still resolves any `src/*.ts` file, but prefer the p
 | Beat-plan doors | `@dnd/game-core/turn/beatPlanDoors` | Door coordinator |
 | Player movement resolve | `@dnd/game-core/level/resolvePlayerMovement` | Types + `resolveMovementFromBeatPlan` (facade) |
 | Blueprint navigation | `@dnd/game-core/level/blueprintMovement` | Directions, exits, block reasons, `findBlueprintConnection` (facade) |
-| **Bookkeeping diff** schema | `@dnd/game-core/bookkeeping/schema` | Zod parse |
+| **Bookkeeping diff** schema | `@dnd/game-core/bookkeeping/schema` | Zod parse; freeform `mapUpdate.discover[].levelDelta` sets vertical floor |
 | **Bookkeeping diff** apply | `@dnd/game-core/bookkeeping/apply/applyBookkeepingDiff` | Apply pipeline |
 | Bookkeeping policy | `@dnd/game-core/bookkeeping/policy/bookkeepingPolicy` | Pre-apply guards and merges |
 | Sheet sync | `@dnd/game-core/bookkeeping/sync/sheetSync` | Sheet-sync LLM deltas |

@@ -25,6 +25,8 @@ Structured turns use four LLM calls per beat (PlayerBeatPlan → Narrative → B
 
 If bookkeeping omits a change, fix the **prompt**, **schema hint**, or **validation warnings** — not TypeScript prose parsers.
 
+Freeform vertical map floors use `mapUpdate.discover[].levelDelta` (`"up"` | `"down"` | `"same"`) from bookkeeping JSON — not label regex in TypeScript. Blueprint mode uses structured `levelTransition` instead.
+
 ADRs: [0001-llm-only-game-state.md](docs/adr/0001-llm-only-game-state.md), [0003-structured-turn-pipeline.md](docs/adr/0003-structured-turn-pipeline.md). Pipeline detail: [docs/STRUCTURED-TURNS-PLAN.md](./docs/STRUCTURED-TURNS-PLAN.md).
 
 ## Bug fixes — do not add regex intent parsers
@@ -34,7 +36,7 @@ When saved state does not match what players asked for (party split, map, HP, in
 1. Trace the **structured turn pipeline** (PlayerBeatPlan → Narrative → Bookkeeping → Sheet sync) — see which LLM owns the missing field.
 2. Check whether that LLM was **skipped** (e.g. OOC-only beat plan) or its JSON was **stripped by policy**.
 3. Fix **prompts**, **schema hints**, **validation warnings**, or **pipeline conditions** — never add `*_PATTERN` / keyword matching on player chat or DM narrative to infer intent.
-4. Regression guard: `partyLayoutFromText.guard.test.ts` fails if new `*_PATTERN` constants are added for NL intent.
+4. Regression guards: `partyLayoutFromText.guard.test.ts` and `mapLevelInference.guard.test.ts` fail if new `*_PATTERN` constants are added for NL intent.
 
 Cursor rule: `.cursor/rules/dnd-llm-only-bugfixes.mdc`.
 
