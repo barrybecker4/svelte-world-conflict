@@ -276,6 +276,16 @@ describe('bookkeeping', () => {
         expect(parseBookkeepingDiff('The party rested.')).toBeNull();
     });
 
+    it('treats null mapUpdate.levelTransition as omitted', () => {
+        const diff = parseBookkeepingDiff({
+            deltas: [],
+            events: [],
+            mapUpdate: { levelTransition: null }
+        });
+        expect(diff).not.toBeNull();
+        expect(diff?.mapUpdate?.levelTransition).toBeUndefined();
+    });
+
     it('parses objectiveUpdate', () => {
         const diff = parseBookkeepingDiff({
             objectiveUpdate: {
