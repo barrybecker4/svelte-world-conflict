@@ -5,6 +5,7 @@ import type { PlayerBeatPlan } from '../../turn/plan/playerBeatPlan';
 import type { GameRecord } from '../../types';
 import { createStarterSheet } from '../../lifecycle/phases';
 import { ensureCampaignLevelsState } from '../../level/levelState';
+import { citadelEntryGame } from '../../__tests__/helpers/gameFixtures';
 
 function minimalGame(): GameRecord {
     const sheet = createStarterSheet(0, 'Bari', 'Fighter', 'Human');
@@ -229,5 +230,26 @@ describe('enforceBookkeepingPolicy', () => {
         const { diff: out } = enforceBookkeepingPolicy(diff, minimalGame(), beatPlan);
         expect(out.objectiveUpdate?.objectiveRevealIds).toContain('defeat-belak');
         expect(out.objectiveUpdate?.customObjectivesAdd).toBeUndefined();
+    });
+
+    it('uses beat plan doorStates exclusively on OOC beats when beat plan lists doors', () => {
+        const game = citadelEntryGame();
+        const diff: BookkeepingDiff = {
+            deltas: [],
+            events: [],
+            mapUpdate: {
+                doorStates: [{ from: 'entry-chamber', to: 'kobold-lair', open: true }]
+            }
+        };
+        const beatPlan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [],
+            doorStates: [{ from: 'entry-chamber', to: 'trapped-corridor', open: true }]
+        };
+        const { diff: out } = enforceBookkeepingPolicy(diff, game, beatPlan, {
+            oocOnlyBeat: true,
+            anchorSlot: 0
+        });
+        expect(out.mapUpdate?.doorStates).toEqual(beatPlan.doorStates);
     });
 });

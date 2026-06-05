@@ -24,6 +24,7 @@ import {
 } from '@dnd/game-core/turn/validation/beatPlanValidation';
 import { dndLog, dndWarn } from '../dndLog';
 import { resolveDifficulty } from '@dnd/game-core/game/difficulty';
+import { blockedClosedDoorExitsForSlot } from '@dnd/game-core/turn/doors/beatPlanDoors';
 import type { BeatPlanPhaseResult, DmTurnCtx } from './types';
 
 const BEAT_PLAN_CORRECTION_ATTEMPTS = 2;
@@ -46,8 +47,11 @@ export async function runBeatPlanPhase(ctx: DmTurnCtx): Promise<BeatPlanPhaseRes
     const anchorSlot = presentSlots[0];
     ensureGameParty(game);
     const partySplit = (game.dnd.party?.groups.length ?? 1) > 1;
+    const hasBlockedDoorExits =
+        anchorSlot != null && blockedClosedDoorExitsForSlot(game, anchorSlot).length > 0;
     const skipBeatPlanLlm =
-        host.env.DND_SKIP_BEAT_PLAN === 'true' || (oocOnlyBeat && !partySplit);
+        host.env.DND_SKIP_BEAT_PLAN === 'true' ||
+        (oocOnlyBeat && !partySplit && !hasBlockedDoorExits);
 
     function broadcastBeatPlanWarnings(warnings: BeatPlanValidationWarning[]): void {
         for (const w of warnings) {
@@ -148,6 +152,7 @@ export async function runBeatPlanPhase(ctx: DmTurnCtx): Promise<BeatPlanPhaseRes
         skipped: skipBeatPlanLlm,
         oocOnlyBeat,
         partySplit,
+        hasBlockedDoorExits,
         threadId
     });
 
