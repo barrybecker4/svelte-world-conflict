@@ -1,5 +1,5 @@
 import type { GameRecord } from '../types';
-import { resolveConnectedRoomInDirection } from '../level/blueprintDirection';
+import { resolveConnectedRoomInDirection } from '../level/blueprintMovement';
 import { requireLevelConstraints } from '../level/levelConstraints';
 import { getActiveLevelState } from '../level/levelState';
 import { connectionKey } from '../map/mapDirections';

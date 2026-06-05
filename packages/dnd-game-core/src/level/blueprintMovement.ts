@@ -2,24 +2,25 @@
 export {
     type MovementBlockReason,
     movementBlockReason,
-    pathMovementBlockReason
-} from './blueprintMovementBlock';
+    pathMovementBlockReason,
+    findBlueprintConnection
+} from './navigation/blueprintMovementBlock';
 
 export {
     type BlueprintNeighbor,
     blueprintNeighbors,
     blueprintGraphNeighbors
-} from './blueprintMovementGraph';
+} from './navigation/blueprintMovementGraph';
 
 export {
     type DirectionalMoveResult,
     roomInDirectionByLayout,
     roomInDirectionReachable,
     resolveConnectedRoomInDirection
-} from './blueprintDirection';
+} from './navigation/blueprintDirection';
 
 export {
     type BlueprintExit,
     listBlueprintExits,
     listBlueprintNavigationExits
-} from './blueprintExits';
+} from './navigation/blueprintExits';

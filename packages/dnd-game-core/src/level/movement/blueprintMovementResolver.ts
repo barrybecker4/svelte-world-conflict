@@ -1,17 +1,18 @@
 import type { MapUpdate } from '../../bookkeeping/schema';
 import type { GameRecord } from '../../types';
 import type { MovementIntent } from '../../turn/playerBeatPlan';
-import { inferConnectDirectionFromCoords, type MapDirection } from '../../map/mapDirections';
-import { pathMovementBlockReason, resolveConnectedRoomInDirection } from '../blueprintMovement';
-import { levelDefinitionFor, requireLevelConstraints, roomLevelId, roomsOnShortestPath } from '../levelConstraints';
+import type { MapDirection } from '../../map/mapDirections';
+import { resolveConnectedRoomInDirection } from '../blueprintMovement';
+import { requireLevelConstraints } from '../levelConstraints';
 import { getActiveLevelState } from '../levelState';
-import { routeHintBetweenRooms } from '../blueprintRouteHint';
-import { buildAcceptedUpdate, normalizeLabel, roomIdFromLabel } from './movementResolutionHelpers';
+import { buildAcceptedUpdate } from './movementResolutionHelpers';
+import type { PlayerMovementResolution, PlayerMovementResolutionRejected } from './movementResolutionTypes';
 import {
-    movementBlockMessage,
-    type PlayerMovementResolution,
-    type PlayerMovementResolutionRejected
-} from './movementResolutionTypes';
+    rejectMovement,
+    resolveTargetRoomId,
+    validateCrossLevelTransition,
+    validateNamedDestinationPath
+} from './blueprintMovementTarget';
 
 export function resolveBlueprintCompassSteps(
     game: GameRecord,
@@ -22,11 +23,7 @@ export function resolveBlueprintCompassSteps(
     const levelState = getActiveLevelState(game);
     const constraints = requireLevelConstraints(game.dnd.scenarioId);
     if (!levelState) {
-        return {
-            status: 'rejected',
-            reason: 'level_edge',
-            message: movementBlockMessage('level_edge', directions[0])
-        };
+        return rejectMovement('level_edge', directions[0]);
     }
 
     let current = startRoomId;
@@ -41,13 +38,7 @@ export function resolveBlueprintCompassSteps(
             { allowTraversal: false }
         );
         if (!step.roomId || step.blocked) {
-            const reason = step.blocked ?? 'level_edge';
-            return {
-                status: 'rejected',
-                reason,
-                direction,
-                message: movementBlockMessage(reason, direction)
-            };
+            return rejectMovement(step.blocked ?? 'level_edge', direction);
         }
         current = step.roomId;
     }
@@ -60,74 +51,21 @@ export function resolveBlueprintNamedDestination(
     fromRoomId: string,
     destinationLabel: string
 ): { roomId: string; levelTransition?: MapUpdate['levelTransition'] } | PlayerMovementResolutionRejected {
-    const constraints = requireLevelConstraints(game.dnd.scenarioId);
-    const levelState = getActiveLevelState(game);
-    if (!levelState) {
-        return {
-            status: 'rejected',
-            reason: 'no_path',
-            message: movementBlockMessage('no_path')
-        };
+    const resolved = resolveTargetRoomId(game, levelId, fromRoomId, destinationLabel);
+    if (!resolved) {
+        return rejectMovement('no_path');
     }
 
-    const trimmed = destinationLabel.trim();
-    let targetRoomId = levelState.blueprint.rooms.some((r) => r.id === trimmed)
-        ? trimmed
-        : roomIdFromLabel(constraints, levelId, destinationLabel);
-    let levelTransition: MapUpdate['levelTransition'];
-
-    if (!targetRoomId) {
-        for (const room of constraints.requiredRooms) {
-            const match = roomIdFromLabel(constraints, room.levelId, destinationLabel);
-            if (match) {
-                targetRoomId = match;
-                const targetLevel = roomLevelId(constraints, match);
-                if (targetLevel && targetLevel !== levelId) {
-                    levelTransition = {
-                        fromRoomId,
-                        toLevelId: targetLevel,
-                        toRoomId: match
-                    };
-                }
-                break;
-            }
-        }
-    }
-
-    if (!targetRoomId) {
-        const startingRoom = levelDefinitionFor(constraints, levelId).startingRoomId;
-        const destNorm = normalizeLabel(destinationLabel);
-        if (destNorm === normalizeLabel(startingRoom.replace(/-/g, ' '))) {
-            targetRoomId = startingRoom;
-        }
-    }
-
-    if (!targetRoomId) {
-        return {
-            status: 'rejected',
-            reason: 'no_path',
-            message: movementBlockMessage('no_path')
-        };
-    }
-
-    const targetLevelId = roomLevelId(constraints, targetRoomId) ?? levelId;
-    if (targetLevelId !== levelId && levelTransition) {
-        const block = pathMovementBlockReason(
-            game,
-            levelState,
-            constraints,
-            levelId,
-            fromRoomId,
-            levelTransition.fromRoomId ?? fromRoomId,
-            { allowTraversal: false }
-        );
-        if (block) {
-            return {
-                status: 'rejected',
-                reason: block,
-                message: movementBlockMessage(block)
-            };
-        }
+    const { roomId: targetRoomId, levelTransition } = resolved;
+    const crossLevelBlock = validateCrossLevelTransition(
+        game,
+        levelId,
+        fromRoomId,
+        targetRoomId,
+        levelTransition
+    );
+    if (crossLevelBlock) return crossLevelBlock;
+    if (levelTransition) {
         return { roomId: targetRoomId, levelTransition };
     }
 
@@ -135,41 +73,8 @@ export function resolveBlueprintNamedDestination(
         return { roomId: fromRoomId };
     }
 
-    const path = roomsOnShortestPath(constraints, levelId, fromRoomId, targetRoomId);
-    if (path.length < 2 || path[path.length - 1] !== targetRoomId) {
-        const route = routeHintBetweenRooms(game, fromRoomId, targetRoomId);
-        return {
-            status: 'rejected',
-            reason: 'no_path',
-            message: movementBlockMessage('no_path', undefined, route)
-        };
-    }
-
-    for (let i = 0; i < path.length - 1; i++) {
-        const block = pathMovementBlockReason(
-            game,
-            levelState,
-            constraints,
-            levelId,
-            path[i]!,
-            path[i + 1]!,
-            { allowTraversal: false }
-        );
-        if (block) {
-            const fromLoc = path[i]!;
-            const toLoc = path[i + 1]!;
-            const from = levelState.blueprint.rooms.find((r) => r.id === fromLoc);
-            const to = levelState.blueprint.rooms.find((r) => r.id === toLoc);
-            const direction =
-                from && to ? inferConnectDirectionFromCoords(from, to) : undefined;
-            return {
-                status: 'rejected',
-                reason: block,
-                direction,
-                message: movementBlockMessage(block, direction)
-            };
-        }
-    }
+    const pathBlock = validateNamedDestinationPath(game, levelId, fromRoomId, targetRoomId);
+    if (pathBlock) return pathBlock;
 
     return { roomId: targetRoomId };
 }
@@ -197,7 +102,6 @@ function acceptNamedDestinationMove(
     };
 }
 
-/** Resolve blueprint movement from structured beat plan or client movementIntent only. */
 export function resolveBlueprintMovementFromIntent(
     game: GameRecord,
     movement: MovementIntent,

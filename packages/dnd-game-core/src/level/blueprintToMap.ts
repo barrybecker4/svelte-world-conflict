@@ -7,13 +7,13 @@ export {
     entityToPresence,
     entityToMarker,
     initialEntityState
-} from './blueprintMapBake';
+} from './projection/blueprintMapBake';
 
 export {
     createExplorationMapFromBlueprint,
     projectLevelToExplorationMap,
     createInitialRevealState
-} from './blueprintMapProjection';
+} from './projection/blueprintMapProjection';
 
 export {
     revealedRoomIdsForSlot,
@@ -24,6 +24,6 @@ export {
     connectionExists,
     findAdjacentRooms,
     depthForLevelId
-} from './blueprintMapReveal';
+} from './projection/blueprintMapReveal';
 
 export { connectionKey } from '../map/mapDirections';

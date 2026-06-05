@@ -3,6 +3,8 @@
  * Sunless Citadel variant-a is hand-authored and preserved; its layouts seed b–d.
  * Other scenarios: variant-a is procedural; b–d mirror that layout with authored tiles.
  *
+ * Imports `@dnd/game-core/level/buildMapVariant` and `buildAuthoredVariant` (dev-tooling shims).
+ *
  *   npm run generate:map-variants -w depths-and-dragons
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
