@@ -23,7 +23,7 @@ export function prepareBeatPlanForServer(
     const { oocOnlyBeat, userBatch, anchorSlot, presentSlots = [] } = options;
     if (oocOnlyBeat) return rawPlan;
 
-    let plan = mergeClientMovementIntoBeatPlan(rawPlan, userBatch ?? []);
+    let plan = mergeClientMovementIntoBeatPlan(rawPlan, userBatch ?? [], game);
     if (anchorSlot != null) {
         plan = enrichBeatPlanDoorStates(game, plan, anchorSlot);
     }

@@ -7,8 +7,8 @@ import {
     splitPlanIsSoloTaskWithWaitingAllies
 } from '../../party/partyLayoutFromText';
 import { movementIntentFromBatch } from '../plan/clientMovementIntent';
-import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
 import { isMovementNone } from '../plan/playerBeatPlan';
+import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
 import type { BeatPlanValidationWarning } from './validationTypes';
 
 export function movementTargetRoomId(beatPlan: PlayerBeatPlan): string | undefined {
@@ -30,7 +30,7 @@ export function validateMovementAndParty(
     userBatch?: ChatMessage[]
 ): BeatPlanValidationWarning[] {
     const warnings: BeatPlanValidationWarning[] = [];
-    const clientIntent = userBatch ? movementIntentFromBatch(userBatch) : undefined;
+    const clientIntent = userBatch ? movementIntentFromBatch(userBatch, game) : undefined;
     const movementNone = isMovementNone(beatPlan.movement);
 
     if (clientIntent && movementNone) {
@@ -39,6 +39,22 @@ export function validateMovementAndParty(
             message:
                 `CLIENT MAP MOVEMENT was attached but movement is { "status": "none" }. Copy the client intent JSON into movement exactly: ${JSON.stringify(clientIntent)}`
         });
+    }
+
+    const clientTransitionRoom = clientIntent?.levelTransition?.toRoomId?.trim();
+    if (clientTransitionRoom && !movementNone && !isMovementNone(beatPlan.movement)) {
+        const movement = beatPlan.movement;
+        const planTransitionRoom =
+            'levelTransition' in movement ? movement.levelTransition?.toRoomId?.trim() : undefined;
+        const planCompassMove =
+            (movement.steps?.length ?? 0) > 0 || Boolean(movement.destinationRoomId?.trim());
+        if (planCompassMove || (planTransitionRoom && planTransitionRoom !== clientTransitionRoom)) {
+            warnings.push({
+                code: 'movement_conflicts_with_level_transition',
+                message:
+                    `CLIENT MAP MOVEMENT requests levelTransition to "${clientTransitionRoom}" but beat plan movement uses same-level compass travel or a different transition. Copy the client levelTransition JSON into movement exactly: ${JSON.stringify(clientIntent!.levelTransition)}`
+            });
+        }
     }
 
     const map = game.dnd.explorationMap;

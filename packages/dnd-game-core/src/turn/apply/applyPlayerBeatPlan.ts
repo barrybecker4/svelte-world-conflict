@@ -29,9 +29,9 @@ export function validateAndResolveMovement(
     witnessingSlots: number[],
     playerMessages: ChatMessage[] = []
 ): MovementResolutionResult {
-    const effectivePlan = mergeClientMovementIntoBeatPlan(plan, playerMessages);
+    const effectivePlan = mergeClientMovementIntoBeatPlan(plan, playerMessages, game);
 
-    const clientIntent = movementIntentFromBatch(playerMessages);
+    const clientIntent = movementIntentFromBatch(playerMessages, game);
     if (clientIntent) {
         const fromClient = resolveMovementFromBeatPlan(
             game,

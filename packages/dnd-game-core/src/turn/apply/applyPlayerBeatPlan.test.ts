@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ChatMessage, GameRecord } from '../../types';
-import { ensureCampaignLevelsState } from '../../level/levelState';
+import { ensureCampaignLevelsState, ensureLevelGenerated, projectActiveBlueprintMap } from '../../level/levelState';
 import { applyPartyLayoutFromPlan, validateAndResolveMovement } from './applyPlayerBeatPlan';
 import { createUnifiedPartyLayout } from '../../party/partyLayout';
 import { layoutFromPartition } from '../../party/partyLayoutFromText';
@@ -54,6 +54,15 @@ function ravineGame(): GameRecord {
     };
     ensureCampaignLevelsState(game, sunlessScenario, [0], 'a');
     game.dnd.explorationMap!.positions['0'] = 'ravine-stairs';
+    return game;
+}
+
+function descentStairsGame(): GameRecord {
+    const game = ravineGame();
+    ensureLevelGenerated(game, sunlessScenario, 'citadel_l1', [0], undefined, 'a');
+    ensureLevelGenerated(game, sunlessScenario, 'citadel_l2', [0], undefined, 'a');
+    game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
+    projectActiveBlueprintMap(game, [0], { '0': 'descent-stairs' });
     return game;
 }
 
@@ -134,6 +143,64 @@ describe('validateAndResolveMovement', () => {
             [0]
         );
         expect(resolution.status).toBe('rejected');
+    });
+
+    it('prefers client levelTransition over beat plan same-level destinationRoomId at descent-stairs', () => {
+        const game = descentStairsGame();
+        const clientLt = {
+            levelTransition: {
+                kind: 'descend' as const,
+                toLevelId: 'citadel_l2',
+                toRoomId: 'chasm-landing'
+            }
+        };
+        const { resolution, source } = validateAndResolveMovement(
+            game,
+            { movement: { destinationRoomId: 'entry-chamber' }, rolls: [] },
+            [0],
+            [{ ...actionMessage('descend the staircase'), movementIntent: clientLt }]
+        );
+        expect(source).toBe('clientMovementIntent');
+        expect(resolution.status).toBe('accepted');
+        if (resolution.status === 'accepted') {
+            expect(resolution.toRoomId).toBe('chasm-landing');
+            expect(resolution.mapUpdate.levelTransition?.toLevelId).toBe('citadel_l2');
+        }
+    });
+
+    it('recovers levelTransition from descend action text when movementIntent is missing', () => {
+        const game = descentStairsGame();
+        const { resolution, source } = validateAndResolveMovement(
+            game,
+            { movement: { destinationRoomId: 'entry-chamber' }, rolls: [] },
+            [0],
+            [actionMessage('descend the staircase')]
+        );
+        expect(source).toBe('clientMovementIntent');
+        expect(resolution.status).toBe('accepted');
+        if (resolution.status === 'accepted') {
+            expect(resolution.toRoomId).toBe('chasm-landing');
+        }
+    });
+
+    it('ignores invalid partial levelTransition and recovers from action text', () => {
+        const game = descentStairsGame();
+        const { resolution, source } = validateAndResolveMovement(
+            game,
+            { movement: { status: 'none' }, rolls: [] },
+            [0],
+            [
+                {
+                    ...actionMessage('descend the staircase'),
+                    movementIntent: { levelTransition: { kind: 'descend' } }
+                }
+            ]
+        );
+        expect(source).toBe('clientMovementIntent');
+        expect(resolution.status).toBe('accepted');
+        if (resolution.status === 'accepted') {
+            expect(resolution.toRoomId).toBe('chasm-landing');
+        }
     });
 
     it('splits party when beat plan lists two groups', () => {

@@ -178,7 +178,7 @@ describe('formatCompassNavForPrompt', () => {
         game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
         projectActiveBlueprintMap(game, [0], { '0': 'armory' });
         const block = formatCompassNavForPrompt(game, 0);
-        expect(block).toContain('COMPASS NAV (matches player map buttons — authoritative):');
+        expect(block).toContain('COMPASS NAV (matches player map buttons — same-level horizontal travel only):');
         expect(block).toMatch(/north:|south:|east:|west:/);
         expect(block).toContain('[map button active]');
         expect(block).toContain('[map button shown but disabled — not passable]');

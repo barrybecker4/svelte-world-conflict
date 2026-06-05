@@ -37,6 +37,18 @@ function entryChamberGame(): GameRecord {
     return game;
 }
 
+function descentStairsGame(): GameRecord {
+    const game = entryChamberGame();
+    const scenario = {
+        id: 'sunless-citadel',
+        useBlueprintLevels: true,
+        startingLevelId: 'ravine_approach'
+    } as import('../types').Scenario;
+    ensureLevelGenerated(game, scenario, 'citadel_l2', [0], undefined, 'a');
+    projectActiveBlueprintMap(game, [0], { '0': 'descent-stairs' });
+    return game;
+}
+
 function gameWithActiveOrcs(): GameRecord {
     const game = entryChamberGame();
     const levelState = game.dnd.campaignLevels!.levelsById[game.dnd.campaignLevels!.activeLevelId]!;
@@ -56,6 +68,32 @@ function gameWithActiveOrcs(): GameRecord {
 }
 
 describe('validateBeatPlan', () => {
+    it('warns when beat plan compass movement conflicts with client levelTransition', () => {
+        const game = descentStairsGame();
+        const plan: PlayerBeatPlan = {
+            movement: { destinationRoomId: 'entry-chamber' },
+            rolls: []
+        };
+        const userBatch: ChatMessage[] = [
+            {
+                id: '1',
+                t: 1,
+                authorSlot: 0,
+                kind: 'action',
+                text: 'descend the staircase',
+                movementIntent: {
+                    levelTransition: {
+                        kind: 'descend',
+                        toLevelId: 'citadel_l2',
+                        toRoomId: 'chasm-landing'
+                    }
+                }
+            }
+        ];
+        const warnings = validateBeatPlan(game, plan, 0, { userBatch });
+        expect(warnings.some((w) => w.code === 'movement_conflicts_with_level_transition')).toBe(true);
+    });
+
     it('warns when check rolls are planned with blocked doors but no doorStates', () => {
         const game = entryChamberGame();
         const plan: PlayerBeatPlan = {

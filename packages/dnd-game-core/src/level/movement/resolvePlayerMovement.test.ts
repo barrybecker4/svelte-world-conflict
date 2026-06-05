@@ -229,6 +229,27 @@ describe('structured movement resolution', () => {
         expect(game.dnd.explorationMap?.positions['0']).toBe('old-road');
     });
 
+    it('descends from descent-stairs into warrens via levelTransition', () => {
+        const game = ravineGame();
+        ensureLevelGenerated(game, sunlessScenario, 'citadel_l1', [0], undefined, 'a');
+        ensureLevelGenerated(game, sunlessScenario, 'citadel_l2', [0], undefined, 'a');
+        game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
+        projectActiveBlueprintMap(game, [0], { '0': 'descent-stairs' });
+
+        const result = applyResolvedMove(game, {
+            levelTransition: { toLevelId: 'citadel_l2', toRoomId: 'chasm-landing' }
+        });
+        expect(result.status).toBe('accepted');
+        if (result.status === 'accepted') {
+            expect(result.mapUpdate.levelTransition?.toLevelId).toBe('citadel_l2');
+            expect(result.mapUpdate.levelTransition?.toRoomId).toBe('chasm-landing');
+        }
+        expect(game.dnd.campaignLevels?.activeLevelId).toBe('citadel_l2');
+        expect(game.dnd.explorationMap?.blueprintLevelId).toBe('citadel_l2');
+        expect(game.dnd.explorationMap?.positions['0']).toBe('chasm-landing');
+        expect(game.dnd.explorationMap?.locations['descent-stairs']).toBeUndefined();
+    });
+
     it('returns to ember hollow when party asks to go back to the nearest town from the crypt', () => {
         const game = ravineGame();
         game.dnd.scenarioId = 'crypt-of-the-ember-king';
