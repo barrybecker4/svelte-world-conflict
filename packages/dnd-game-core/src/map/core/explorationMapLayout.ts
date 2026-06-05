@@ -1,4 +1,4 @@
-import type { ExplorationMap, MapLocation } from '../../types';
+import type { ExplorationMap, MapLocation } from '../types';
 import { graphOffset, type MapDirection } from '../directions/mapDirections';
 
 export const GRID_STEP = 3;

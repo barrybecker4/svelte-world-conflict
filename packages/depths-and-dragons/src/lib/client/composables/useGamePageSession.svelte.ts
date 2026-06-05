@@ -160,7 +160,6 @@ export function useGamePageSession(getGameId: () => string) {
         }
         return undefined;
     });
-    const ownSheet = $derived(game?.dnd.sheets[String(playerSlot)]);
     const visibleMessages = $derived(game ? visibleChatForSlot(game, playerSlot) : []);
     const activeThreadId = $derived(
         game?.dnd.party ? activeThreadIdForSlot(game.dnd.party, playerSlot) : MAIN_THREAD_ID

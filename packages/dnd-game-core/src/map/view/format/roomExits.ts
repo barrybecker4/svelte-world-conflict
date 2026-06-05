@@ -1,4 +1,4 @@
-import type { ExplorationMap, GameRecord } from '../../../types';
+import type { GameRecord } from '../../../types';
 import type { MapDirection } from '../../directions/mapDirections';
 import { inferConnectDirectionFromCoords } from '../../directions/mapDirections';
 import { listBlueprintNavigationExits } from '../../../level/blueprintMovement';

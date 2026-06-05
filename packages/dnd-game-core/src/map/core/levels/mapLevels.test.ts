@@ -273,9 +273,6 @@ describe('mapLevels', () => {
             opening
         )!;
         map.landmarks = { 'ravine-stairs': [{ kind: 'stairs' }] };
-        const narrative =
-            'You find yourselves standing at the base of the stair, facing a large stone door. Beyond the doorway lies a narrow corridor, approximately 10 feet wide, with a low ceiling of about 7 feet. Cobweb-covered tapestries line the walls.';
-        const playerTurns = 'Barry\ndescend to bottom';
         applyMapUpdate(
             map,
             {
@@ -505,9 +502,6 @@ describe('mapLevels', () => {
             { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 },
             opening
         )!;
-        const playerTurns = 'Barry\ndescend to the bottom of the ravine';
-        const narrative =
-            'Barry and Bi pick their way down the worn stair into the gloom below. The air grows cool and damp.';
         applyMapUpdate(
             map,
             {
