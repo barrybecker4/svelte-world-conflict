@@ -1,4 +1,4 @@
-import type { LevelBlueprint, ScenarioLevelConstraints } from '../types';
+import type { ScenarioLevelConstraints } from '../types';
 import { generateProceduralBlueprint } from './proceduralBlueprint';
 import type { BuiltMapVariant, BuiltMapVariantWithAttempts } from './mapVariantTypes';
 import { finalizeBuiltMapVariant, validateAndBakeMapVariant } from './validateAndBakeMapVariant';

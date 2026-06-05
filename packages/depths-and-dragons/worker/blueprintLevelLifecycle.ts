@@ -58,7 +58,6 @@ export async function prepareBlueprintLevelTransitions(
         );
         if (!match) return;
         toLevelId = match.toLevelId;
-        toRoomId = match.toRoomId;
     }
 
     const memberSlots = memberSlotsFromGame(game);

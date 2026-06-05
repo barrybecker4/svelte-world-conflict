@@ -157,7 +157,7 @@ function populateEntities(
         rooms,
         roomIdx,
         pickInt(rng, budget?.minTraps ?? 0, Math.max(budget?.minTraps ?? 0, budget?.maxTraps ?? 0)),
-        (room, i) =>
+        (room) =>
             entityKindForRoom(
                 room.id,
                 'trap',

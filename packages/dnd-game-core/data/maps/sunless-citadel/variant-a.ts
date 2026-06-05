@@ -1,4 +1,4 @@
-import type { AuthoredTileGrid, LevelBlueprint } from '../../../src/types';
+import type { AuthoredTileGrid, LevelBlueprint } from '../../../src';
 import { requireLevelConstraints } from '../../../src/level/constraints/levelConstraints';
 import {
     connectionsFromConstraints,

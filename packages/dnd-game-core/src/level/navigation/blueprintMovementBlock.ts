@@ -1,4 +1,4 @@
-import { connectionKey, type MapDirection } from '../../map/mapDirections';
+import { connectionKey } from '../../map/mapDirections';
 import type { BlueprintConnection, CampaignLevelState, LevelBlueprint, ScenarioLevelConstraints } from '../types';
 import type { ExplorationMap } from '../../map/types';
 import type { GameRecord } from '../../types';

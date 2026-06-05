@@ -234,9 +234,9 @@ export const CRYPT_OF_THE_EMBER_KING_VARIANT_D: Record<string, LevelBlueprint> =
                     "id": "fire-trap-corridor-monster-0",
                     "kind": "monster",
                     "roomId": "fire-trap-corridor",
-                    "label": "Skeleton",
-                    "count": 1,
-                    "entityId": "skeleton"
+                    "label": "Kobold",
+                    "count": 2,
+                    "entityId": "kobold"
                 },
                 {
                     "id": "ash-antechamber-monster-1",
@@ -251,16 +251,16 @@ export const CRYPT_OF_THE_EMBER_KING_VARIANT_D: Record<string, LevelBlueprint> =
                     "kind": "monster",
                     "roomId": "descent-stairs",
                     "label": "Goblin",
-                    "count": 1,
+                    "count": 3,
                     "entityId": "goblin"
                 },
                 {
                     "id": "guardian-hall-monster-3",
                     "kind": "monster",
                     "roomId": "guardian-hall",
-                    "label": "Wolf",
+                    "label": "Kobold",
                     "count": 2,
-                    "entityId": "wolf"
+                    "entityId": "kobold"
                 },
                 {
                     "id": "sealed-doors-trap-collapsing-floor",
@@ -269,15 +269,21 @@ export const CRYPT_OF_THE_EMBER_KING_VARIANT_D: Record<string, LevelBlueprint> =
                     "label": "Collapsing Floor"
                 },
                 {
-                    "id": "fire-trap-corridor-trap-fire-jet",
+                    "id": "fire-trap-corridor-trap-poison-needle",
                     "kind": "trap",
                     "roomId": "fire-trap-corridor",
-                    "label": "Fire Jet"
+                    "label": "Poison Needle"
                 },
                 {
-                    "id": "ash-antechamber-treasure-relic-coffer",
+                    "id": "ash-antechamber-treasure-coin-purse",
                     "kind": "treasure",
                     "roomId": "ash-antechamber",
+                    "label": "Coin Purse"
+                },
+                {
+                    "id": "descent-stairs-treasure-relic-coffer",
+                    "kind": "treasure",
+                    "roomId": "descent-stairs",
                     "label": "Relic Coffer"
                 },
                 {
@@ -385,25 +391,25 @@ export const CRYPT_OF_THE_EMBER_KING_VARIANT_D: Record<string, LevelBlueprint> =
                     "id": "vault-stairs-monster-0",
                     "kind": "monster",
                     "roomId": "vault-stairs",
-                    "label": "Orc",
-                    "count": 1,
-                    "entityId": "orc"
+                    "label": "Kobold",
+                    "count": 4,
+                    "entityId": "kobold"
                 },
                 {
                     "id": "relic-vault-monster-1",
                     "kind": "monster",
                     "roomId": "relic-vault",
                     "label": "Skeleton",
-                    "count": 1,
+                    "count": 3,
                     "entityId": "skeleton"
                 },
                 {
                     "id": "rune-antechamber-monster-2",
                     "kind": "monster",
                     "roomId": "rune-antechamber",
-                    "label": "Skeleton",
+                    "label": "Kobold",
                     "count": 3,
-                    "entityId": "skeleton"
+                    "entityId": "kobold"
                 },
                 {
                     "id": "undead-barracks-trap-spear-trap",
@@ -412,16 +418,16 @@ export const CRYPT_OF_THE_EMBER_KING_VARIANT_D: Record<string, LevelBlueprint> =
                     "label": "Spear Trap"
                 },
                 {
-                    "id": "cult-altar-trap-fire-jet",
-                    "kind": "trap",
+                    "id": "cult-altar-treasure-locked-chest",
+                    "kind": "treasure",
                     "roomId": "cult-altar",
-                    "label": "Fire Jet"
+                    "label": "Locked Chest"
                 },
                 {
-                    "id": "vault-stairs-treasure-relic-coffer",
+                    "id": "vault-stairs-treasure-coin-purse",
                     "kind": "treasure",
                     "roomId": "vault-stairs",
-                    "label": "Relic Coffer"
+                    "label": "Coin Purse"
                 },
                 {
                     "id": "relic-vault-treasure-relic-coffer",
@@ -430,22 +436,16 @@ export const CRYPT_OF_THE_EMBER_KING_VARIANT_D: Record<string, LevelBlueprint> =
                     "label": "Relic Coffer"
                 },
                 {
-                    "id": "rune-antechamber-treasure-coin-purse",
-                    "kind": "treasure",
+                    "id": "rune-antechamber-puzzle-stone-dial",
+                    "kind": "puzzle",
                     "roomId": "rune-antechamber",
-                    "label": "Coin Purse"
+                    "label": "Stone Dial"
                 },
                 {
                     "id": "undead-barracks-puzzle-stone-dial",
                     "kind": "puzzle",
                     "roomId": "undead-barracks",
                     "label": "Stone Dial"
-                },
-                {
-                    "id": "cult-altar-puzzle-water-valve",
-                    "kind": "puzzle",
-                    "roomId": "cult-altar",
-                    "label": "Water Valve"
                 },
                 {
                     "id": "cult-altar-structure-ember-cult-altar",
@@ -521,40 +521,40 @@ export const CRYPT_OF_THE_EMBER_KING_VARIANT_D: Record<string, LevelBlueprint> =
                     "kind": "monster",
                     "roomId": "kings-throne",
                     "label": "Zombie",
-                    "count": 3,
+                    "count": 2,
                     "entityId": "zombie"
                 },
                 {
                     "id": "ember-heart-chamber-monster-1",
                     "kind": "monster",
                     "roomId": "ember-heart-chamber",
-                    "label": "Goblin",
-                    "count": 3,
-                    "entityId": "goblin"
+                    "label": "Wolf",
+                    "count": 2,
+                    "entityId": "wolf"
                 },
                 {
-                    "id": "throne-approach-trap-fire-jet",
+                    "id": "throne-approach-trap-pit-trap",
                     "kind": "trap",
                     "roomId": "throne-approach",
-                    "label": "Fire Jet"
-                },
-                {
-                    "id": "kings-throne-trap-pit-trap",
-                    "kind": "trap",
-                    "roomId": "kings-throne",
                     "label": "Pit Trap"
                 },
                 {
-                    "id": "ember-heart-chamber-treasure-coin-purse",
-                    "kind": "treasure",
-                    "roomId": "ember-heart-chamber",
-                    "label": "Coin Purse"
+                    "id": "kings-throne-trap-collapsing-floor",
+                    "kind": "trap",
+                    "roomId": "kings-throne",
+                    "label": "Collapsing Floor"
                 },
                 {
-                    "id": "throne-approach-treasure-relic-coffer",
+                    "id": "ember-heart-chamber-treasure-locked-chest",
+                    "kind": "treasure",
+                    "roomId": "ember-heart-chamber",
+                    "label": "Locked Chest"
+                },
+                {
+                    "id": "throne-approach-treasure-coin-purse",
                     "kind": "treasure",
                     "roomId": "throne-approach",
-                    "label": "Relic Coffer"
+                    "label": "Coin Purse"
                 },
                 {
                     "id": "kings-throne-treasure-relic-coffer",

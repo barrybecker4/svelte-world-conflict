@@ -240,16 +240,16 @@ export const FORGE_OF_FURY_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "chieftain-hall-monster-0",
                     "kind": "monster",
                     "roomId": "chieftain-hall",
-                    "label": "Kobold",
-                    "count": 4,
-                    "entityId": "kobold"
+                    "label": "Wolf",
+                    "count": 3,
+                    "entityId": "wolf"
                 },
                 {
                     "id": "orc-war-camp-monster-1",
                     "kind": "monster",
                     "roomId": "orc-war-camp",
                     "label": "Wolf",
-                    "count": 2,
+                    "count": 1,
                     "entityId": "wolf"
                 },
                 {
@@ -264,40 +264,34 @@ export const FORGE_OF_FURY_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "mine-stairs-monster-3",
                     "kind": "monster",
                     "roomId": "mine-stairs",
-                    "label": "Kobold",
+                    "label": "Skeleton",
                     "count": 2,
-                    "entityId": "kobold"
+                    "entityId": "skeleton"
                 },
                 {
                     "id": "upper-barracks-monster-4",
                     "kind": "monster",
                     "roomId": "upper-barracks",
-                    "label": "Orc",
-                    "count": 2,
-                    "entityId": "orc"
+                    "label": "Zombie",
+                    "count": 1,
+                    "entityId": "zombie"
                 },
                 {
-                    "id": "chieftain-hall-trap-fire-jet",
-                    "kind": "trap",
+                    "id": "chieftain-hall-treasure-hidden-cache",
+                    "kind": "treasure",
                     "roomId": "chieftain-hall",
-                    "label": "Fire Jet"
+                    "label": "Hidden Cache"
                 },
                 {
-                    "id": "orc-war-camp-treasure-locked-chest",
+                    "id": "orc-war-camp-treasure-hidden-cache",
                     "kind": "treasure",
                     "roomId": "orc-war-camp",
-                    "label": "Locked Chest"
+                    "label": "Hidden Cache"
                 },
                 {
-                    "id": "frost-arch-treasure-relic-coffer",
+                    "id": "frost-arch-treasure-locked-chest",
                     "kind": "treasure",
                     "roomId": "frost-arch",
-                    "label": "Relic Coffer"
-                },
-                {
-                    "id": "mine-stairs-treasure-locked-chest",
-                    "kind": "treasure",
-                    "roomId": "mine-stairs",
                     "label": "Locked Chest"
                 },
                 {
@@ -411,61 +405,49 @@ export const FORGE_OF_FURY_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "duergar-workshop-monster-0",
                     "kind": "monster",
                     "roomId": "duergar-workshop",
-                    "label": "Kobold",
-                    "count": 4,
-                    "entityId": "kobold"
+                    "label": "Zombie",
+                    "count": 3,
+                    "entityId": "zombie"
                 },
                 {
                     "id": "mine-landing-monster-1",
                     "kind": "monster",
                     "roomId": "mine-landing",
-                    "label": "Wolf",
-                    "count": 1,
-                    "entityId": "wolf"
+                    "label": "Kobold",
+                    "count": 2,
+                    "entityId": "kobold"
                 },
                 {
                     "id": "forge-stairs-monster-2",
                     "kind": "monster",
                     "roomId": "forge-stairs",
-                    "label": "Goblin",
+                    "label": "Zombie",
                     "count": 3,
-                    "entityId": "goblin"
+                    "entityId": "zombie"
                 },
                 {
-                    "id": "clan-seal-room-trap-poison-needle",
+                    "id": "clan-seal-room-trap-pit-trap",
                     "kind": "trap",
                     "roomId": "clan-seal-room",
-                    "label": "Poison Needle"
+                    "label": "Pit Trap"
                 },
                 {
-                    "id": "slave-pens-trap-collapsing-floor",
-                    "kind": "trap",
+                    "id": "slave-pens-treasure-coin-purse",
+                    "kind": "treasure",
                     "roomId": "slave-pens",
-                    "label": "Collapsing Floor"
+                    "label": "Coin Purse"
                 },
                 {
-                    "id": "duergar-workshop-trap-spear-trap",
-                    "kind": "trap",
+                    "id": "duergar-workshop-treasure-relic-coffer",
+                    "kind": "treasure",
                     "roomId": "duergar-workshop",
-                    "label": "Spear Trap"
+                    "label": "Relic Coffer"
                 },
                 {
-                    "id": "mine-landing-treasure-locked-chest",
+                    "id": "mine-landing-treasure-hidden-cache",
                     "kind": "treasure",
                     "roomId": "mine-landing",
-                    "label": "Locked Chest"
-                },
-                {
-                    "id": "forge-stairs-treasure-locked-chest",
-                    "kind": "treasure",
-                    "roomId": "forge-stairs",
-                    "label": "Locked Chest"
-                },
-                {
-                    "id": "clan-seal-room-treasure-coin-purse",
-                    "kind": "treasure",
-                    "roomId": "clan-seal-room",
-                    "label": "Coin Purse"
+                    "label": "Hidden Cache"
                 },
                 {
                     "id": "forge-stairs-structure-stairs-to-great-forge",
@@ -534,37 +516,37 @@ export const FORGE_OF_FURY_VARIANT_C: Record<string, LevelBlueprint> = {
                     "id": "great-forge-monster-0",
                     "kind": "monster",
                     "roomId": "great-forge",
-                    "label": "Wolf",
-                    "count": 2,
-                    "entityId": "wolf"
+                    "label": "Kobold",
+                    "count": 4,
+                    "entityId": "kobold"
                 },
                 {
                     "id": "forge-approach-monster-1",
                     "kind": "monster",
                     "roomId": "forge-approach",
-                    "label": "Wolf",
+                    "label": "Goblin",
                     "count": 3,
-                    "entityId": "wolf"
+                    "entityId": "goblin"
                 },
                 {
                     "id": "dragon-lair-monster-2",
                     "kind": "monster",
                     "roomId": "dragon-lair",
-                    "label": "Goblin",
-                    "count": 2,
-                    "entityId": "goblin"
+                    "label": "Skeleton",
+                    "count": 3,
+                    "entityId": "skeleton"
                 },
                 {
-                    "id": "great-forge-trap-fire-jet",
+                    "id": "great-forge-trap-pit-trap",
                     "kind": "trap",
                     "roomId": "great-forge",
-                    "label": "Fire Jet"
+                    "label": "Pit Trap"
                 },
                 {
-                    "id": "forge-approach-treasure-relic-coffer",
-                    "kind": "treasure",
+                    "id": "forge-approach-trap-fire-jet",
+                    "kind": "trap",
                     "roomId": "forge-approach",
-                    "label": "Relic Coffer"
+                    "label": "Fire Jet"
                 },
                 {
                     "id": "dragon-lair-treasure-relic-coffer",
@@ -573,16 +555,16 @@ export const FORGE_OF_FURY_VARIANT_C: Record<string, LevelBlueprint> = {
                     "label": "Relic Coffer"
                 },
                 {
-                    "id": "great-forge-treasure-coin-purse",
+                    "id": "great-forge-treasure-relic-coffer",
                     "kind": "treasure",
                     "roomId": "great-forge",
-                    "label": "Coin Purse"
+                    "label": "Relic Coffer"
                 },
                 {
-                    "id": "forge-approach-treasure-hidden-cache",
+                    "id": "forge-approach-treasure-coin-purse",
                     "kind": "treasure",
                     "roomId": "forge-approach",
-                    "label": "Hidden Cache"
+                    "label": "Coin Purse"
                 },
                 {
                     "id": "forge-approach-structure-forge-approach",

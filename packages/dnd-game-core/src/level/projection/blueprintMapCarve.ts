@@ -202,7 +202,6 @@ export function carveProceduralTileLayer(
 
 export function createBakeExplorationMapStub(
     blueprint: LevelBlueprint,
-    constraints: ScenarioLevelConstraints
 ): ExplorationMap {
     const locations: Record<string, MapLocation> = {};
     const regionAppearance: Record<string, MapRegionAppearance> = {};

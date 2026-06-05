@@ -128,8 +128,7 @@ export function buildLocationSceneNote(
     const suffix = ` Composition: ${composition}`;
     const envBudget = LOCATION_SCENE_NOTE_MAX - suffix.length;
     if (envBudget < 40) {
-        const raw = composition.slice(0, LOCATION_SCENE_NOTE_MAX - 3) + '...';
-        return raw;
+        return composition.slice(0, LOCATION_SCENE_NOTE_MAX - 3) + '...';
     }
     const envPart =
         env.length <= envBudget ? env : env.slice(0, envBudget - 3) + '...';
