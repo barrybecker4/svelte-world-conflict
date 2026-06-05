@@ -3,7 +3,7 @@ import {
     entityMarkerPosition,
     visibleEntityMarkersForRoom
 } from '../../level/blueprintToMap';
-import { regionCenter } from '../explorationMapGrid';
+import { regionCenter } from '../grid/gridCore';
 import { connectionKey } from '../directions/mapDirections';
 import { landmarkMarkerPosition } from '../core/mapLandmarks';
 import type { MapViewForSlot } from './mapViewTypes';

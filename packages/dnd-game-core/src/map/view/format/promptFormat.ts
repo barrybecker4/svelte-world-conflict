@@ -5,7 +5,6 @@ import {
     DIR_LABEL,
     exitLabelForPrompt,
     listRoomExitsForSlot,
-    type RoomExitView
 } from './roomExits';
 import { listLevelTransitionHints } from './levelTransitions';
 

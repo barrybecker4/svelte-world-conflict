@@ -53,8 +53,7 @@ export function checkRollsAllowDoorApply(
     return plannedChecks.some((planned) => {
         const resolved = resolvedById.get(planned.id);
         if (!resolved || resolved.skipped) return false;
-        if (resolved.success === false) return false;
-        return true;
+        return resolved.success !== false;
     });
 }
 

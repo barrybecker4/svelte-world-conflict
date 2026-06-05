@@ -2,7 +2,6 @@ import type { MapGrid, MapRegion, MapRegionAppearance } from '../types';
 import {
     TILE_FLOOR,
     TILE_VOID,
-    TILE_WALL,
     getTile,
     type TileMapBounds
 } from '../explorationMapGrid';

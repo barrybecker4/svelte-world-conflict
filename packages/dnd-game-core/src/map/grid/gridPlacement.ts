@@ -1,4 +1,4 @@
-import type { ExplorationMap, MapGrid, MapRegion } from '../../types';
+import type { ExplorationMap, MapGrid, MapRegion } from '../types';
 import { connectionKey, gridSideIndex } from '../directions/mapDirections';
 import { GRID_GROW_STEP, SIDE_OFFSETS, TILE_VOID } from './gridConstants';
 import { carveDirectedConnection } from './gridCarving';
@@ -20,8 +20,8 @@ function candidateOnSide(
     gap: number,
     parallelShift = 0
 ): MapRegion {
-    let x = parent.x;
-    let y = parent.y;
+    let x;
+    let y;
     if (side.side === 'n') {
         y = parent.y - size.h - gap;
         x = parent.x + Math.floor((parent.w - size.w) / 2) + parallelShift;

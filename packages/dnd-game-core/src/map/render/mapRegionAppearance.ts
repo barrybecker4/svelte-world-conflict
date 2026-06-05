@@ -48,8 +48,8 @@ export function inferIndoorFromScene(text: string): boolean {
     if (DESCEND_INTO_INDOOR_PATTERN.test(combined) && !OUTDOOR_PATTERN.test(combined)) return true;
     if (OUTDOOR_PATTERN.test(combined) && !STRONG_INDOOR_CUE_PATTERN.test(combined)) return false;
     if (INDOOR_CUE_PATTERN.test(combined)) return true;
-    if (INDOOR_SCENE_PATTERN.test(combined)) return true;
-    return false;
+    return INDOOR_SCENE_PATTERN.test(combined);
+
 }
 
 export function regionAppearanceForDiscover(

@@ -3,14 +3,14 @@ import { createExplorationMap } from '../explorationMap';
 import { anchorLocationForWitnesses } from './mapWitnesses';
 import { validateAndResolveMovement } from '../../turn/applyPlayerBeatPlan';
 import { ensureCampaignLevelsState } from '../../level/levelState';
-import type { GameRecord } from '../../types';
+import type { GameRecord, Scenario } from '../../types';
 import { createUnifiedPartyLayout } from '../../party/partyLayout';
 
 const sunlessScenario = {
     id: 'sunless-citadel',
     useBlueprintLevels: true,
     startingLevelId: 'ravine_approach'
-} as import('../types').Scenario;
+} as Scenario;
 
 function twoPcRavineGame(): GameRecord {
     const game: GameRecord = {

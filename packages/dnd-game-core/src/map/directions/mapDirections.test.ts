@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createExplorationMap, applyMapUpdate } from '../explorationMap';
-import { regionCenter } from '../explorationMapGrid';
+import { regionCenter } from '../grid/gridCore';
 import {
     inferConnectDirectionFromCoords,
     inferDirectionFromLabel,

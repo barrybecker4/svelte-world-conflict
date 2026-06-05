@@ -1,5 +1,5 @@
 import * as ROT from 'rot-js';
-import type { MapGrid, MapRegion } from '../../types';
+import type { MapGrid, MapRegion } from '../types';
 import type { MapDirection } from '../directions/mapDirections';
 import { TILE_DOOR, TILE_FLOOR, TILE_VOID, TILE_WALL } from './gridConstants';
 import { getTile, setTile } from './gridCore';
@@ -134,41 +134,6 @@ function carveAxisAlignedCorridor(
         while (y !== to.y) {
             y += y < to.y ? 1 : -1;
             carve(x, y);
-        }
-    }
-}
-
-function carveCorridorPath(
-    grid: MapGrid,
-    from: { x: number; y: number },
-    to: { x: number; y: number }
-): void {
-    const tx = Math.round(to.x);
-    const ty = Math.round(to.y);
-    const fx = Math.round(from.x);
-    const fy = Math.round(from.y);
-    const passable = (x: number, y: number) => {
-        if (x < 0 || y < 0 || x >= grid.width || y >= grid.height) return false;
-        const t = getTile(grid, x, y);
-        return t === TILE_VOID || t === TILE_FLOOR || t === TILE_DOOR;
-    };
-    const path: Array<[number, number]> = [];
-    const astar = new ROT.Path.AStar(tx, ty, passable, { topology: 4 });
-    astar.compute(fx, fy, (x, y) => path.push([x, y]));
-    if (path.length === 0) {
-        carveManhattanCorridor(grid, from, to);
-        return;
-    }
-    for (const [x, y] of path) {
-        setTile(grid, x, y, TILE_FLOOR);
-        for (const [dx, dy] of [
-            [1, 0],
-            [-1, 0],
-            [0, 1],
-            [0, -1]
-        ]) {
-            const t = getTile(grid, x + dx, y + dy);
-            if (t === TILE_VOID) setTile(grid, x + dx, y + dy, TILE_WALL);
         }
     }
 }
