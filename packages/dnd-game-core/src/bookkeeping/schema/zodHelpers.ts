@@ -6,6 +6,11 @@ export const optionalString = z
     .optional()
     .transform((v) => (v == null || v === '' ? undefined : v));
 
+/** Same as optionalString but for object schemas (e.g. mapUpdate.levelTransition). */
+export function optionalObject<T extends z.ZodTypeAny>(schema: T) {
+    return schema.nullish().transform((v) => v ?? undefined);
+}
+
 export const coerceNumber = z.union([z.number(), z.string()]).transform((v) => {
     if (typeof v === 'number') return v;
     const n = Number.parseInt(String(v).trim(), 10);

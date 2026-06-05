@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { optionalObject } from './zodHelpers';
 
 const mapDirectionSchema = z
     .string()
@@ -169,7 +170,7 @@ export const mapUpdateSchema = z.object({
     clearPresent: z.array(z.string()).optional(),
     landmarks: z.array(mapLandmarkEntrySchema).optional(),
     entityStates: z.array(mapEntityStateSchema).optional(),
-    levelTransition: mapLevelTransitionSchema.optional()
+    levelTransition: optionalObject(mapLevelTransitionSchema)
 });
 
 export type MapUpdate = z.infer<typeof mapUpdateSchema>;
