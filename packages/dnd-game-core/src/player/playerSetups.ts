@@ -5,6 +5,3 @@ export function setPlayerSetup(game: GameRecord, slotIndex: number, setup: Playe
     game.playerSetups[String(slotIndex)] = setup;
 }
 
-export function getPlayerSetup(game: GameRecord, slotIndex: number): PlayerSetup | undefined {
-    return game.playerSetups?.[String(slotIndex)];
-}
