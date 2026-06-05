@@ -3,7 +3,7 @@ export {
     type BlueprintLevelTransitionTarget,
     applyBlueprintLevelTransition,
     resolveLevelTransition
-} from './blueprintLevelTransition';
+} from './runtime/blueprintLevelTransition';
 
 export {
     scenarioUsesBlueprintLevels,
@@ -11,7 +11,7 @@ export {
     getActiveLevelState,
     ensureLevelGenerated,
     switchActiveLevel
-} from './levelGeneration';
+} from './generation/levelGeneration';
 
 export {
     addRoomsToRevealState,
@@ -22,4 +22,4 @@ export {
     hydrateCampaignLevels,
     allKnownRoomIds,
     isBlueprintMode
-} from './levelReveal';
+} from './runtime/levelReveal';

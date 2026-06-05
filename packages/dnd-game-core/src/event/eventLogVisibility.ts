@@ -1,4 +1,4 @@
-import type { EventLog, GameEvent } from '../types';
+import type { EventLog, GameEvent } from './types';
 import { RECENT_EVENTS_PROMPT_MAX } from '../constants';
 import { MAIN_THREAD_ID } from '../party/partyLayout';
 

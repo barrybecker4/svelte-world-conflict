@@ -17,7 +17,7 @@ Wildcard `@dnd/game-core/*` still resolves any `src/*.ts` file, but prefer the p
 | Structured turn phases | `@dnd/game-core/turn/applyStructuredServerBeat` | Beat / movement / bookkeeping orchestration |
 | Beat-plan doors | `@dnd/game-core/turn/beatPlanDoors` | Door coordinator |
 | Player movement resolve | `@dnd/game-core/level/resolvePlayerMovement` | Types + `resolveMovementFromBeatPlan` (facade) |
-| Blueprint navigation | `@dnd/game-core/level/blueprintMovement` | Directions, exits, block reasons (facade) |
+| Blueprint navigation | `@dnd/game-core/level/blueprintMovement` | Directions, exits, block reasons, `findBlueprintConnection` (facade) |
 | **Bookkeeping diff** schema | `@dnd/game-core/bookkeeping/schema` | Zod parse |
 | **Bookkeeping diff** apply | `@dnd/game-core/bookkeeping/apply/applyBookkeepingDiff` | Apply pipeline |
 | Bookkeeping policy | `@dnd/game-core/bookkeeping/policy/bookkeepingPolicy` | Pre-apply guards and merges |
@@ -37,5 +37,6 @@ Wildcard `@dnd/game-core/*` still resolves any `src/*.ts` file, but prefer the p
 | Scenario data files | `@dnd/game-core/data/*` | JSON / scenario / map assets |
 | Lore RAG chunks | `@dnd/game-core/lore/loreChunks` | `getLoreChunksForPack`, `getAllLoreChunkMaps` |
 | SRD RAG stub | `@dnd/game-core/data/srd/chunks.json` | Dev keyword search + Vectorize hydration fallback |
+| Map variant build (dev) | `@dnd/game-core/level/buildMapVariant`, `@dnd/game-core/level/buildAuthoredVariant` | Offline `generate:map-variants` script only; not runtime |
 
 Do not add new one-line re-export files; extend an existing module or add a row here when introducing a public seam.
