@@ -12,6 +12,12 @@ import { normalizeBeatPlanDoorStates } from '@dnd/game-core/turn/applyDoorStates
 import { mergeBeatPlanDoorStatesIntoPlan } from '@dnd/game-core/turn/beatPlanDoors';
 import { pcAttackRollCount } from '@dnd/game-core/turn/combatBeatPlanUtils';
 import { getScenarioById } from '@dnd/game-core/scenario/scenarios';
+import { isBlueprintMode } from '@dnd/game-core/level/levelState';
+import type { ExplorationMap } from '@dnd/game-core/types';
+
+function hasStairsLandmark(map: ExplorationMap, locationId: string): boolean {
+    return map.landmarks?.[locationId]?.some((lm) => lm.kind === 'stairs') ?? false;
+}
 export interface BookkeepingValidationWarning {
     code: string;
     message: string;
@@ -243,6 +249,26 @@ export function validateBookkeepingDiff(
                 warnings.push({
                     code: 'objectives_complete_planned_not_in_diff',
                     message: `Beat plan objectivesComplete includes "${id}" but bookkeeping objectiveUpdate.subquestComplete is missing that id`
+                });
+            }
+        }
+    }
+
+    if (ctx.game && !isBlueprintMode(ctx.game)) {
+        const map = ctx.game.dnd.explorationMap;
+        for (const entry of diff.mapUpdate?.discover ?? []) {
+            const connectFrom = entry.connectFrom?.trim();
+            if (!connectFrom || !map?.locations[connectFrom]) continue;
+            if (!hasStairsLandmark(map, connectFrom)) continue;
+            if (!entry.levelDelta) {
+                warnings.push({
+                    code: 'discover_missing_level_delta',
+                    message: `mapUpdate.discover "${entry.id}" connects from "${connectFrom}" (stairs landmark) but levelDelta is missing — use "down", "up", or "same"`
+                });
+            } else if (entry.levelDelta === 'same') {
+                warnings.push({
+                    code: 'discover_level_delta_same_with_stairs',
+                    message: `mapUpdate.discover "${entry.id}" has levelDelta "same" but connectFrom "${connectFrom}" has a stairs landmark — use "down" or "up" for vertical travel`
                 });
             }
         }

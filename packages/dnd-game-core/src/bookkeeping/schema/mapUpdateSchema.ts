@@ -13,6 +13,8 @@ const mapDirectionSchema = z
 
 const mapRegionAppearanceSchema = z.enum(['dungeon', 'circle', 'cavern', 'outdoor']);
 
+export const mapLevelDeltaSchema = z.enum(['up', 'down', 'same']);
+
 export const mapDiscoverSchema = z.object({
     id: z.string(),
     label: z.string(),
@@ -20,7 +22,8 @@ export const mapDiscoverSchema = z.object({
     y: z.number().optional(),
     connectFrom: z.string().optional(),
     connectDirection: mapDirectionSchema.optional(),
-    appearance: mapRegionAppearanceSchema.optional()
+    appearance: mapRegionAppearanceSchema.optional(),
+    levelDelta: mapLevelDeltaSchema.optional()
 });
 
 export const mapDoorStateSchema = z.object({

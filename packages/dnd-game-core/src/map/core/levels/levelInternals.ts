@@ -1,20 +1,13 @@
 import type { ExplorationMap } from '../../types';
 import type { MapUpdate } from '../../../bookkeeping/schema';
 import {
-    inferIndoorFromScene,
     isIndoorMapAppearance,
     isOutdoorLocation,
     isSurfaceLocation,
-    isSurfaceMapAppearance,
     locationAppearance,
     regionAppearanceForDiscover,
     shouldTreatAsIndoorLocation
 } from '../../render/mapRegionAppearance';
-
-export const DESCEND_PATTERN =
-    /\b(?:descend(?:s|ed|ing)?(?:\s+(?:to|into))?\s+(?:the\s+)?bottom|below|beneath|deeper|into\s+the\s+(?:sunless\s+)?citadel|into\s+the\s+d(?:ark|epths)|down\s+the\s+(?:worn\s+)?stairs?|underground|into\s+darkness|bottom\s+of\s+the\s+ravine)\b/i;
-export const ASCEND_PATTERN =
-    /\b(?:ascend(?:s|ed|ing)?|climb(?:s|ed|ing)?\s+up|up\s+the\s+stairs?|back\s+to\s+(?:the\s+)?surface|emerge[sd]?\s+(?:into|onto|from))\b/i;
 
 export function hasStairsLandmark(map: ExplorationMap, locationId: string): boolean {
     return map.landmarks?.[locationId]?.some((lm) => lm.kind === 'stairs') ?? false;
@@ -22,15 +15,14 @@ export function hasStairsLandmark(map: ExplorationMap, locationId: string): bool
 
 export function childAppearanceForLevel(
     map: ExplorationMap,
-    entry: NonNullable<MapUpdate['discover']>[number],
-    contextText: string
+    entry: NonNullable<MapUpdate['discover']>[number]
 ): ReturnType<typeof regionAppearanceForDiscover> {
     const connectFrom = entry.connectFrom?.trim();
     const parentOutdoor =
         connectFrom && map.locations[connectFrom] ? isOutdoorLocation(map, connectFrom) : false;
     return (
         entry.appearance ??
-        regionAppearanceForDiscover(entry.label, contextText, undefined, { parentOutdoor })
+        regionAppearanceForDiscover(entry.label, '', undefined, { parentOutdoor })
     );
 }
 
@@ -114,4 +106,3 @@ export function hopsFromSurface(
     return dist;
 }
 
-export { isSurfaceMapAppearance, inferIndoorFromScene };

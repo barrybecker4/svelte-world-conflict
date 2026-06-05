@@ -7,15 +7,20 @@ import {
     shouldTreatAsIndoorLocation
 } from '../../render/mapRegionAppearance';
 import {
-    ASCEND_PATTERN,
-    DESCEND_PATTERN,
     childAppearanceForLevel,
     hasStairsLandmark,
-    indoorLevelBelowSurfaceParent,
-    inferIndoorFromScene,
-    isSurfaceMapAppearance
+    indoorLevelBelowSurfaceParent
 } from './levelInternals';
 import { locationMapLevel, setLocationMapLevel } from './levelStorage';
+
+function levelFromDelta(
+    parentLevel: number,
+    levelDelta: NonNullable<NonNullable<MapUpdate['discover']>[number]['levelDelta']>
+): number {
+    if (levelDelta === 'up') return parentLevel + 1;
+    if (levelDelta === 'down') return parentLevel - 1;
+    return parentLevel;
+}
 
 function inferLevelFromConnections(map: ExplorationMap, locationId: string): number | undefined {
     for (const conn of map.connections) {
@@ -40,33 +45,23 @@ function inferLevelFromConnections(map: ExplorationMap, locationId: string): num
 
 export function inferLevelForDiscover(
     map: ExplorationMap,
-    entry: NonNullable<MapUpdate['discover']>[number],
-    contextText = ''
+    entry: NonNullable<MapUpdate['discover']>[number]
 ): number {
     const connectFrom = entry.connectFrom?.trim();
     if (!connectFrom || !map.locations[connectFrom]) return 0;
 
     const parentLevel = locationMapLevel(map, connectFrom);
-    const combined = `${entry.label} ${contextText}`;
-    const childAppearance = childAppearanceForLevel(map, entry, contextText);
-
-    if (ASCEND_PATTERN.test(combined)) return parentLevel + 1;
-    if (DESCEND_PATTERN.test(combined)) return parentLevel - 1;
-
-    if (
-        parentLevel < 0 &&
-        (childAppearance === 'outdoor' || isSurfaceMapAppearance(childAppearance)) &&
-        (hasStairsLandmark(map, connectFrom) ||
-            /\b(?:town|village|square|grove|market|ravine|surface)\b/i.test(entry.label))
-    ) {
-        return 0;
+    if (entry.levelDelta) {
+        return levelFromDelta(parentLevel, entry.levelDelta);
     }
+
+    const childAppearance = childAppearanceForLevel(map, entry);
 
     if (indoorLevelBelowSurfaceParent(map, connectFrom, childAppearance, entry.id.trim())) {
         return parentLevel - 1;
     }
 
-    if (hasStairsLandmark(map, connectFrom) && (isIndoorMapAppearance(childAppearance) || inferIndoorFromScene(combined))) {
+    if (hasStairsLandmark(map, connectFrom) && isIndoorMapAppearance(childAppearance)) {
         return parentLevel - 1;
     }
 
