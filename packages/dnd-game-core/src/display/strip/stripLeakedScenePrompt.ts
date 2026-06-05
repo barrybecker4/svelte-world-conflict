@@ -18,7 +18,7 @@ const BEAT_PLAN_JSON_LINE =
     /^\s*["']?(?:movement|rolls|doorStates|spellCasts|partyLayout|defeatedEntities|attacks|damage|status)["']?\s*:/i;
 const LEAKED_KIND_LABEL_LINE = /^(?:Action|Speech|Ooc)\s*$/i;
 const COMPASS_EXIT_LINE =
-    /^\s*(?:north|south|east|west)\s*(?:->|→)\s*[\w-]+\s*\([^)]+\)\s*\[(?:open|blocked[^\]]*)\]/i;
+    /^\s*(?:north|south|east|west)\s*(?:->|→)\s*[\w-]+\s*\([^)]+\)\s*\[(?:open|blocked[^\]]*)]/i;
 const PC_JSON_STAT_LINE = /^pc-\d+\s*:\s*\{/i;
 const MAP_DUMP_LINE =
     /^-\s+(?:slot \d+ at |[a-z0-9][a-z0-9-]*(?:\s*<->\s*[a-z0-9][a-z0-9-]*)?(?:\s*:|\s*$)|\w[\w-]*\s*->\s*\w)/i;
@@ -58,10 +58,8 @@ function isInternalLeakLine(trimmed: string): boolean {
     if (MAP_DUMP_LINE.test(trimmed)) return true;
     if (MAP_ENTITY_TOKEN_LINE.test(trimmed)) return true;
     if (BEAT_PLAN_JSON_LINE.test(trimmed)) return true;
-    if (/^[\s{}[\],":]*$/.test(trimmed) && /["']?(?:movement|rolls|status)["']?/.test(trimmed)) {
-        return true;
-    }
-    return false;
+    return /^[\s{}[\],":]*$/.test(trimmed) && /["']?(?:movement|rolls|status)["']?/.test(trimmed);
+
 }
 
 function stripTrailingLeakedLabels(lines: string[]): string[] {
