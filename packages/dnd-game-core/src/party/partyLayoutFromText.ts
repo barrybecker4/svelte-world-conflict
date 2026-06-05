@@ -147,8 +147,21 @@ function combatVerbStem(token: string): string | undefined {
     return undefined;
 }
 
-function hasCombatVerb(core: string): boolean {
+const COMBAT_PRONOUN_TARGETS = new Set(['them', 'those', 'it', 'him', 'her']);
+
+export function hasCombatVerb(core: string): boolean {
     return core.split(' ').some((t) => combatVerbStem(t) !== undefined);
+}
+
+function coreUsesCombatPronounTarget(core: string): boolean {
+    return core.split(' ').some((t) => COMBAT_PRONOUN_TARGETS.has(t));
+}
+
+function coresShareCombatEncounterViaPronoun(cores: string[]): boolean {
+    if (cores.length < 2 || !cores.every((c) => hasCombatVerb(c))) return false;
+    const withPronoun = cores.filter(coreUsesCombatPronounTarget);
+    const withExplicit = cores.filter((c) => combatTargetTokens(c).length > 0);
+    return withPronoun.length > 0 && withExplicit.length > 0;
 }
 
 /** True when two split action texts describe the same cooperative task (combat paraphrases, elaborations). */
@@ -164,6 +177,12 @@ export function splitActionCoresEquivalent(a: string, b: string): boolean {
     const hasCombatA = tokensA.some((t) => combatVerbStem(t) !== undefined);
     const hasCombatB = tokensB.some((t) => combatVerbStem(t) !== undefined);
     if (hasCombatA && hasCombatB) {
+        if (
+            (coreUsesCombatPronounTarget(a) && combatTargetTokens(b).length > 0) ||
+            (coreUsesCombatPronounTarget(b) && combatTargetTokens(a).length > 0)
+        ) {
+            return true;
+        }
         const sharedTargets = shared.filter((t) => combatVerbStem(t) === undefined);
         if (sharedTargets.length >= 1) return true;
     }
@@ -212,7 +231,24 @@ export function splitPlanHasDistinctGroupTasks(
     const cores = splitPlanGroupActionCores(split, sheets);
     if (cores.length < 2) return false;
     if (allGroupsShareCombatTarget(cores)) return false;
+    if (coresShareCombatEncounterViaPronoun(cores)) return false;
     return !allSplitActionCoresEquivalent(cores);
+}
+
+/**
+ * True when beat-plan split assigns one PC per group, every group attacks, and no one
+ * moves to a different location (simultaneous cooperative combat in one encounter).
+ */
+export function splitPlanIsPerPcCooperativeCombat(
+    split: NonNullable<PartyLayoutIntent['split']>,
+    sheets: Record<string, CharacterSheet>
+): boolean {
+    const cores = splitPlanGroupActionCores(split, sheets);
+    if (cores.length < 2) return false;
+    if (split.groups.some((g) => g.sheetIds.length !== 1)) return false;
+    if (!cores.every((c) => hasCombatVerb(c))) return false;
+    if (splitPlanHasGeographicDivergence(split, sheets)) return false;
+    return true;
 }
 
 const PASSIVE_SPLIT_ACTION_PREFIXES = [

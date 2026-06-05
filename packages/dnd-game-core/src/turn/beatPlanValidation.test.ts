@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import type { GameRecord } from '../types';
+import type { ChatMessage, GameRecord } from '../types';
 import { createStarterSheet } from '../lifecycle/phases';
+import { createUnifiedPartyLayout } from '../party/partyLayout';
 import {
     ensureCampaignLevelsState,
     ensureLevelGenerated,
@@ -198,6 +199,44 @@ describe('validateBeatPlan', () => {
         };
         const warnings = validateBeatPlan(game, plan, 0, { difficulty: 'medium' });
         expect(warnings.some((w) => w.code === 'enemy_attacks_missing_in_combat')).toBe(false);
+    });
+
+    it('warns when multiple players attack same encounter but beat plan splits per PC', () => {
+        const game = entryChamberGame();
+        game.dnd.sheets['1'] = createStarterSheet(1, 'Fifi', 'Sorcerer', 'Human');
+        game.dnd.party = createUnifiedPartyLayout([0, 1]);
+        const plan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [],
+            partyLayout: {
+                split: {
+                    groups: [
+                        { sheetIds: ['0'], actionText: 'shoot the goblins with arrows' },
+                        { sheetIds: ['1'], actionText: 'breath fire on them' }
+                    ]
+                }
+            }
+        };
+        const userBatch: ChatMessage[] = [
+            {
+                id: 'bari',
+                t: 1,
+                authorSlot: 0,
+                kind: 'action',
+                text: 'shoot the goblins with arrows',
+                threadId: 'main'
+            },
+            {
+                id: 'fifi',
+                t: 2,
+                authorSlot: 1,
+                kind: 'action',
+                text: 'breath fire on them',
+                threadId: 'main'
+            }
+        ];
+        const warnings = validateBeatPlan(game, plan, 0, { userBatch });
+        expect(warnings.some((w) => w.code === 'party_split_cooperative_combat')).toBe(true);
     });
 
     it('warns when mass defeatedEntities outpace planned rolls on medium', () => {

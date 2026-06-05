@@ -57,11 +57,11 @@ function ravineGame(): GameRecord {
     return game;
 }
 
-function actionMessage(text: string): ChatMessage {
+function actionMessage(text: string, authorSlot = 0, id = 'msg-1'): ChatMessage {
     return {
-        id: 'msg-1',
+        id,
         t: Date.now(),
-        authorSlot: 0,
+        authorSlot,
         kind: 'action',
         text,
         threadId: 'main'
@@ -227,6 +227,73 @@ describe('validateAndResolveMovement', () => {
         );
         expect(result.changed).toBe(false);
         expect(game.dnd.party!.groups).toHaveLength(1);
+    });
+
+    it('ignores beat plan split when two players attack the same encounter', () => {
+        const game = ravineGame();
+        game.dnd.sheets['0']!.name = 'Bari';
+        game.dnd.sheets['1'] = {
+            ...game.dnd.sheets['0']!,
+            id: 'sheet-1',
+            ownerSlot: 1,
+            name: 'Fifi'
+        };
+        game.dnd.party = createUnifiedPartyLayout([0, 1]);
+        const batch = [
+            actionMessage('shoot the goblins with arrows', 0, 'msg-bari'),
+            actionMessage('breath fire on them', 1, 'msg-fifi')
+        ];
+        const result = applyPartyLayoutFromPlan(
+            game,
+            {
+                movement: { status: 'none' },
+                rolls: [],
+                partyLayout: {
+                    split: {
+                        groups: [
+                            { sheetIds: ['0'], actionText: 'shoot the goblins with arrows' },
+                            { sheetIds: ['1'], actionText: 'breath fire on them' }
+                        ]
+                    }
+                }
+            },
+            batch
+        );
+        expect(result.changed).toBe(false);
+        expect(game.dnd.party!.groups).toHaveLength(1);
+    });
+
+    it('still splits when two players go to different locations', () => {
+        const game = ravineGame();
+        game.dnd.sheets['1'] = {
+            ...game.dnd.sheets['0']!,
+            id: 'sheet-1',
+            ownerSlot: 1,
+            name: 'Withers'
+        };
+        game.dnd.party = createUnifiedPartyLayout([0, 1]);
+        const batch = [
+            actionMessage('Bar goes east', 0, 'msg-bar'),
+            actionMessage('Withers goes west', 1, 'msg-withers')
+        ];
+        const result = applyPartyLayoutFromPlan(
+            game,
+            {
+                movement: { status: 'none' },
+                rolls: [],
+                partyLayout: {
+                    split: {
+                        groups: [
+                            { sheetIds: ['0'], actionText: 'Bar goes east' },
+                            { sheetIds: ['1'], actionText: 'Withers goes west' }
+                        ]
+                    }
+                }
+            },
+            batch
+        );
+        expect(result.changed).toBe(true);
+        expect(game.dnd.party!.groups).toHaveLength(2);
     });
 
     it('ignores beat plan split when groups paraphrase the same combat action', () => {

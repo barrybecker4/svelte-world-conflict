@@ -94,6 +94,20 @@ describe('partyLayoutFromText partition helpers', () => {
         expect(splitPlanHasDistinctGroupTasks(split, sheets)).toBe(false);
     });
 
+    it('splitPlanHasDistinctGroupTasks rejects arrows vs fire breath on pronoun target', () => {
+        const sheets: Record<string, CharacterSheet> = {
+            '0': { ownerSlot: 0, name: 'Bari' } as CharacterSheet,
+            '1': { ownerSlot: 1, name: 'Fifi' } as CharacterSheet
+        };
+        const split = {
+            groups: [
+                { sheetIds: ['0'], actionText: 'shoot the goblins with arrows' },
+                { sheetIds: ['1'], actionText: 'breath fire on them' }
+            ]
+        };
+        expect(splitPlanHasDistinctGroupTasks(split, sheets)).toBe(false);
+    });
+
     it('splitPlanHasDistinctGroupTasks accepts divergent directions', () => {
         const sheets: Record<string, CharacterSheet> = {
             '0': { ownerSlot: 0, name: 'Bar' } as CharacterSheet,

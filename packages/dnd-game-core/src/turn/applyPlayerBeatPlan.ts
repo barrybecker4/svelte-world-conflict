@@ -12,6 +12,7 @@ import {
     partitionDiffersFromGroup,
     splitPlanHasDistinctGroupTasks,
     splitPlanHasGeographicDivergence,
+    splitPlanIsPerPcCooperativeCombat,
     splitPlanIsSoloTaskWithWaitingAllies
 } from '../party/partyLayoutFromText';
 import { isMovementNone } from './playerBeatPlan';
@@ -64,13 +65,21 @@ function actionAuthorSlots(userBatch: ChatMessage[]): number[] {
     ];
 }
 
-function singleActorSplitShouldReject(
+function inappropriatePartySplitShouldReject(
     userBatch: ChatMessage[],
     game: GameRecord,
     split: NonNullable<PartyLayoutIntent['split']>,
     initiatorSlot: number
 ): boolean {
     const authors = actionAuthorSlots(userBatch);
+
+    if (
+        authors.length >= 2 &&
+        splitPlanIsPerPcCooperativeCombat(split, game.dnd.sheets)
+    ) {
+        return true;
+    }
+
     if (authors.length !== 1 || authors[0] !== initiatorSlot) return false;
 
     const group = getGroupForSlot(game.dnd.party!, initiatorSlot);
@@ -249,7 +258,7 @@ export function applyPartyLayoutFromPlan(
         !splitPlanIsComplete(split) ||
         !splitPlanCoversGroup(split, group.memberSlots) ||
         !splitPlanHasDistinctGroupTasks(split, game.dnd.sheets) ||
-        singleActorSplitShouldReject(userBatch, game, split, initiatorSlot)
+        inappropriatePartySplitShouldReject(userBatch, game, split, initiatorSlot)
     ) {
         return emptyPartyResult();
     }
