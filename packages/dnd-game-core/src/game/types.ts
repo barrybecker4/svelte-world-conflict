@@ -8,7 +8,7 @@ import type { PartyLayout } from '../party/types';
 import type { CampaignLevelsState } from '../level/types';
 import type { ExplorationMap, PendingImage, VisualEntity } from '../map/types';
 import type { ScenarioObjectiveProgress } from '../scenario/types';
-import type { MovementIntent } from '../turn/playerBeatPlan';
+import type { MovementIntent } from '../turn/plan/playerBeatPlan';
 
 export type { SceneImageSize };
 

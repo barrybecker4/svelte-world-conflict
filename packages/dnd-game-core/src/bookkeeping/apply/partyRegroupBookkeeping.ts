@@ -1,5 +1,5 @@
 import type { BookkeepingDiff } from '../schema';
-import type { PlayerBeatPlan } from '../../turn/playerBeatPlan';
+import type { PlayerBeatPlan } from '../../turn/plan/playerBeatPlan';
 import type { GameRecord } from '../../types';
 import { ensureGameParty } from '../../party/partyMigration';
 

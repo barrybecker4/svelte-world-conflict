@@ -1,4 +1,4 @@
-import type { MovementIntent } from '../../turn/playerBeatPlan';
+import type { MovementIntent } from '../../turn/plan/playerBeatPlan';
 import type { GameRecord } from '../../types';
 import { inferConnectDirectionFromCoords, type MapDirection } from '../../map/directions/mapDirections';
 import { hintForBlockedDirectionFromRoom } from '../../map/view/format/roomExits';

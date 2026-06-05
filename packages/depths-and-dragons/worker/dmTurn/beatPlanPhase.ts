@@ -4,11 +4,11 @@ import { scenarioUsesBlueprintLevels } from '@dnd/game-core/level/levelState';
 import {
     emptyBeatPlan,
     parsePlayerBeatPlan
-} from '@dnd/game-core/turn/playerBeatPlan';
+} from '@dnd/game-core/turn/plan/playerBeatPlan';
 import {
     applyStructuredBeatPlanPhase,
     prepareBeatPlanForServer
-} from '@dnd/game-core/turn/applyStructuredServerBeat';
+} from '@dnd/game-core/turn/server/applyStructuredServerBeat';
 import { saveGameWithRetry } from '../gameStateClient';
 import { notifyMultiplayerGameUpdate } from '../notifyMultiplayer';
 import {
@@ -21,7 +21,7 @@ import {
     formatBeatPlanWarningMessage,
     validateBeatPlan,
     type BeatPlanValidationWarning
-} from '@dnd/game-core/turn/beatPlanValidation';
+} from '@dnd/game-core/turn/validation/beatPlanValidation';
 import { dndLog, dndWarn } from '../dndLog';
 import { resolveDifficulty } from '@dnd/game-core/difficulty';
 import type { BeatPlanPhaseResult, DmTurnCtx } from './types';

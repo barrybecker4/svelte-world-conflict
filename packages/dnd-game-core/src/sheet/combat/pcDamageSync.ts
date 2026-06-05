@@ -2,7 +2,7 @@ import type { BookkeepingDiff } from '../../bookkeeping/schema';
 import type { PlannedRoll, ResolvedRoll } from '../../dice/resolveRolls';
 import type { GameDifficulty } from '../../difficulty';
 import type { GameRecord } from '../../types';
-import type { PlayerBeatPlan } from '../../turn/playerBeatPlan';
+import type { PlayerBeatPlan } from '../../turn/plan/playerBeatPlan';
 import { resolveSheetKey } from '../sheetKeys';
 
 export interface PcDamageSyncOptions {

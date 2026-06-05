@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { GameRecord } from '../types';
-import { createStarterSheet } from '../lifecycle/phases';
-import type { PlayerBeatPlan } from './playerBeatPlan';
+import type { GameRecord } from '../../types';
+import { createStarterSheet } from '../../lifecycle/phases';
+import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
 import {
     enemyAttackDamagePairs,
     isLikelyFleeingBeat,

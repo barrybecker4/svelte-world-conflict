@@ -1,5 +1,5 @@
 import type { CharacterSheet, PartyLayout } from '../types';
-import type { PartyLayoutIntent } from '../turn/playerBeatPlan';
+import type { PartyLayoutIntent } from '../turn/plan/playerBeatPlan';
 import { escapeRegExp } from '../util/escapeRegExp';
 import { MAIN_PARTY_GROUP_ID } from './partyLayout';
 

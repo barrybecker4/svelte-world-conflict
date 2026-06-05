@@ -9,7 +9,7 @@ import {
 } from './autoXpAward';
 import { applyBookkeepingDiff } from '../../bookkeeping/apply/applyBookkeepingDiff';
 import { enforceBookkeepingPolicy } from '../../bookkeeping/policy/bookkeepingPolicy';
-import type { PlayerBeatPlan } from '../../turn/playerBeatPlan';
+import type { PlayerBeatPlan } from '../../turn/plan/playerBeatPlan';
 
 function makeSheet(slot: number, name: string) {
     return {

@@ -5,19 +5,19 @@ import { resolveSheetKey } from '../../sheet/sheetKeys';
 import { normalizeSpellSlots, slotLevelKey } from '../../spell/spellSlots';
 import { getScenarioById } from '../../scenario/scenarios';
 import type { CharacterSheet, ChatMessage, GameRecord, Scenario } from '../../types';
-import type { PlayerBeatPlan } from '../../turn/playerBeatPlan';
+import type { PlayerBeatPlan } from '../../turn/plan/playerBeatPlan';
 import { isPartyRegroupAuthorized } from '../apply/partyRegroupBookkeeping';
 import { isBlueprintMode } from '../../level/levelState';
 import { normalizeBeatPlanDefeatedEntities } from '../../sheet/combat/combatDefeatSync';
-import { pcAttackRollCount } from '../../turn/combatBeatPlanUtils';
+import { pcAttackRollCount } from '../../turn/combat/combatBeatPlanUtils';
 import { connectionKey } from '../../map/directions/mapDirections';
 import { stripMovementFromMapUpdate } from '../../map/core/stripMovementFromMapUpdate';
 import {
     mergeDoorStates,
     normalizeBeatPlanDoorStates
-} from '../../turn/applyDoorStatesFromBeatPlan';
-import { inferDoorStatesForBeatPlanMovement } from '../../turn/inferDoorStatesForBeatPlanMovement';
-import { mergeBeatPlanDoorStatesIntoPlan } from '../../turn/beatPlanDoors';
+} from '../../turn/doors/applyDoorStatesFromBeatPlan';
+import { inferDoorStatesForBeatPlanMovement } from '../../turn/doors/inferDoorStatesForBeatPlanMovement';
+import { mergeBeatPlanDoorStatesIntoPlan } from '../../turn/doors/beatPlanDoors';
 import type { ResolvedRoll } from '../../dice/resolveRolls';
 
 const GARBAGE_CUSTOM_OBJECTIVE = /^(?:objective|quest|goal|mission|task)s?$/i;

@@ -1,10 +1,10 @@
-import type { GameRecord } from '../types';
-import { resolveConnectedRoomInDirection } from '../level/blueprintMovement';
-import { requireLevelConstraints } from '../level/constraints/levelConstraints';
-import { getActiveLevelState } from '../level/levelState';
-import { connectionKey } from '../map/directions/mapDirections';
+import type { GameRecord } from '../../types';
+import { resolveConnectedRoomInDirection } from '../../level/blueprintMovement';
+import { requireLevelConstraints } from '../../level/constraints/levelConstraints';
+import { getActiveLevelState } from '../../level/levelState';
+import { connectionKey } from '../../map/directions/mapDirections';
 import type { BeatPlanDoorState } from './applyDoorStatesFromBeatPlan';
-import { isMovementNone, type PlayerBeatPlanMovement } from './playerBeatPlan';
+import { isMovementNone, type PlayerBeatPlanMovement } from '../plan/playerBeatPlan';
 
 /** When beat plan compass steps cross closed doors, infer doorStates (structured JSON only). Named destinationRoomId travel requires explicit doorStates or a successful check. */
 export function inferDoorStatesForBeatPlanMovement(

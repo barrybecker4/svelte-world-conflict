@@ -1,15 +1,15 @@
-import type { PlannedRoll } from '../dice/resolveRolls';
-import type { GameDifficulty } from '../difficulty';
+import type { PlannedRoll } from '../../dice/resolveRolls';
+import type { GameDifficulty } from '../../difficulty';
 import { combatHostilesForAnchorSlot } from './combatHostiles';
-import type { GameRecord } from '../types';
+import type { GameRecord } from '../../types';
 import {
     enemyAttackDamagePairs,
     isLikelyFleeingBeat,
     requiredEnemyAttackPairs
 } from './combatBeatPlanUtils';
 import { monsterCombatProfileForEntityId } from './monsterCombatProfile';
-import type { PlayerBeatPlan } from './playerBeatPlan';
-import { MAX_ROLLS_PER_TURN } from '../dice/dice';
+import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
+import { MAX_ROLLS_PER_TURN } from '../../dice/dice';
 
 export interface EnsureCombatMechanicsResult {
     plan: PlayerBeatPlan;

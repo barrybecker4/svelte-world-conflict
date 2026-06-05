@@ -37,7 +37,7 @@ import {
 } from '@dnd/game-core/player/playerReclaim';
 import { DM_CLIENT_WATCHDOG_MS } from '@dnd/game-core/constants';
 import type { GameRecord } from '@dnd/game-core/types';
-import type { MovementIntent } from '@dnd/game-core/turn/playerBeatPlan';
+import type { MovementIntent } from '@dnd/game-core/turn/plan/playerBeatPlan';
 
 const storage = createClientStorage({ prefix: 'dnd_' });
 const PRESENCE_HEARTBEAT_MS = 45_000;

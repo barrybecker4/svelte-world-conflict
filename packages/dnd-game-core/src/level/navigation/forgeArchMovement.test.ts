@@ -5,7 +5,7 @@ import { applyBookkeepingDiff } from '../../bookkeeping/apply/applyBookkeepingDi
 import { applyBlueprintMapUpdate } from '../runtime/applyBlueprintMapUpdate';
 import { ensureCampaignLevelsState } from '../levelState';
 import { resolveMovementFromBeatPlan } from '../movement/beatPlanMovementResolver';
-import type { PlayerBeatPlanMovement } from '../../turn/playerBeatPlan';
+import type { PlayerBeatPlanMovement } from '../../turn/plan/playerBeatPlan';
 import { createUnifiedPartyLayout } from '../../party/partyLayout';
 
 function forgeGameAt(roomId: string): GameRecord {

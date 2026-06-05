@@ -4,7 +4,7 @@ import { persistGameRecord } from '../gameStateClient';
 import { pullGameFromPagesApp } from '../pagesGameSync';
 import { ensurePartyLayout } from '@dnd/game-core/party/partyMigration';
 import { activeThreadIdForSlot } from '@dnd/game-core/party/partyLayout';
-import { parseClientMovementIntent } from '@dnd/game-core/turn/clientMovementIntent';
+import { parseClientMovementIntent } from '@dnd/game-core/turn/plan/clientMovementIntent';
 import { dndLog, dndWarn } from '../dndLog';
 import type { SessionGameCache } from './gameCache';
 import type { TurnDebounce } from './turnDebounce';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ravineGame } from '../__tests__/helpers/gameFixtures';
-import { emptyBeatPlan } from '../__tests__/helpers/structuredInputs';
+import { ravineGame } from '../../__tests__/helpers/gameFixtures';
+import { emptyBeatPlan } from '../../__tests__/helpers/structuredInputs';
 import { applyBeatPlanDoorsAtMovement } from './beatPlanDoors';
 
 describe('applyBeatPlanDoorsAtMovement', () => {

@@ -1,16 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import type { GameRecord } from '../types';
-import { createStarterSheet } from '../lifecycle/phases';
+import type { GameRecord } from '../../types';
+import { createStarterSheet } from '../../lifecycle/phases';
 import {
     ensureCampaignLevelsState,
     ensureLevelGenerated,
     projectActiveBlueprintMap
-} from '../level/levelState';
+} from '../../level/levelState';
 import { applyDoorStatesFromBeatPlan } from './applyDoorStatesFromBeatPlan';
 import { enrichBeatPlanDoorStates } from './beatPlanDoors';
 import { inferDoorStatesForBeatPlanMovement } from './inferDoorStatesForBeatPlanMovement';
-import { resolveBlueprintCompassSteps } from '../level/movement/blueprintMovementResolver';
-import type { PlayerBeatPlan } from './playerBeatPlan';
+import { resolveBlueprintCompassSteps } from '../../level/movement/blueprintMovementResolver';
+import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
 
 function entryChamberGame(): GameRecord {
     const game: GameRecord = {

@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import type { GameRecord } from '../types';
-import { createStarterSheet } from '../lifecycle/phases';
+import type { GameRecord } from '../../types';
+import { createStarterSheet } from '../../lifecycle/phases';
 import {
     ensureCampaignLevelsState,
     ensureLevelGenerated,
     projectActiveBlueprintMap,
     switchActiveLevel
-} from '../level/levelState';
+} from '../../level/levelState';
 import { applyDoorStatesFromBeatPlan } from './applyDoorStatesFromBeatPlan';
 import {
     applyBeatPlanDoorsAtMovement,
@@ -14,10 +14,10 @@ import {
     mergeBeatPlanDoorStatesIntoPlan,
     shouldDeferBeatPlanDoorApply
 } from './beatPlanDoors';
-import { validateAndResolveMovement } from './applyPlayerBeatPlan';
-import { listRoomExitsForSlot } from '../map/view/format/roomExits';
-import type { PlayerBeatPlan } from './playerBeatPlan';
-import type { ResolvedRoll } from '../dice/resolveRolls';
+import { validateAndResolveMovement } from '../apply/applyPlayerBeatPlan';
+import { listRoomExitsForSlot } from '../../map/view/format/roomExits';
+import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
+import type { ResolvedRoll } from '../../dice/resolveRolls';
 
 function cryptGameAtSealedDoors(): GameRecord {
     const game: GameRecord = {

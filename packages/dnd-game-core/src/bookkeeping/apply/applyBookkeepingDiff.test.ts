@@ -8,9 +8,9 @@ import {
     projectActiveBlueprintMap
 } from '../../level/levelState';
 import type { MapDirection } from '../../map/directions/mapDirections';
-import { validateAndResolveMovement } from '../../turn/applyPlayerBeatPlan';
+import { validateAndResolveMovement } from '../../turn/apply/applyPlayerBeatPlan';
 import { createUnifiedPartyLayout } from '../../party/partyLayout';
-import { applyPartyLayoutFromPlan } from '../../turn/applyPlayerBeatPlan';
+import { applyPartyLayoutFromPlan } from '../../turn/apply/applyPlayerBeatPlan';
 import { createExplorationMap } from '../../map/explorationMap';
 
 function validatedMovementForSteps(game: GameRecord, steps: MapDirection[]) {

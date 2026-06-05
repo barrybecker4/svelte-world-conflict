@@ -5,7 +5,7 @@ import { formatExplorationMapForPrompt, formatExitsForPrompt, formatBlueprintEnt
 import { getScenarioById } from './scenarioData';
 import { formatObjectivesForPrompt } from '@dnd/game-core/scenario/objectiveProgress';
 import { formatSpellSlotForPrompt } from '@dnd/game-core/spell/spellSlots';
-import { formatClientMovementIntentsForPrompt } from '@dnd/game-core/turn/clientMovementIntent';
+import { formatClientMovementIntentsForPrompt } from '@dnd/game-core/turn/plan/clientMovementIntent';
 import type { GameDifficulty } from '@dnd/game-core/difficulty';
 import { formatDifficultyBeatPlanBlock } from './difficultyPrompts';
 

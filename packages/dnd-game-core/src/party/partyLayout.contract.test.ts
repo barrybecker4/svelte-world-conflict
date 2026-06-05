@@ -4,7 +4,7 @@ import { actionMessage, emptyBeatPlan } from '../__tests__/helpers/structuredInp
 import { createUnifiedPartyLayout } from './partyLayout';
 import { layoutFromPartition } from './partyLayoutFromText';
 import { enrichBeatPlanPartyRegroup } from './partyRegroup';
-import { applyPartyLayoutFromPlan } from '../turn/applyPlayerBeatPlan';
+import { applyPartyLayoutFromPlan } from '../turn/apply/applyPlayerBeatPlan';
 
 describe('party layout seam contract', () => {
     it('does not apply split when beat plan signals door or check focus', () => {

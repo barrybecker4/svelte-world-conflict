@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createExplorationMap } from '../explorationMap';
 import { anchorLocationForWitnesses } from './mapWitnesses';
-import { validateAndResolveMovement } from '../../turn/applyPlayerBeatPlan';
+import { validateAndResolveMovement } from '../../turn/apply/applyPlayerBeatPlan';
 import { ensureCampaignLevelsState } from '../../level/levelState';
 import type { GameRecord, Scenario } from '../../types';
 import { createUnifiedPartyLayout } from '../../party/partyLayout';

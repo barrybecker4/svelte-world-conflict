@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ravineGame } from '../helpers/gameFixtures';
 import { emptyBeatPlan, emptyBookkeepingDiff } from '../helpers/structuredInputs';
-import { applyStructuredBookkeepingPhase } from '../../turn/applyStructuredServerBeat';
+import { applyStructuredBookkeepingPhase } from '../../turn/server/applyStructuredServerBeat';
 
 /** Cross-phase: OOC bookkeeping through policy + structured bookkeeping phase. */
 describe('OOC bookkeeping integration', () => {

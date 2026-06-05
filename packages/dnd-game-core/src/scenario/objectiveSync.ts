@@ -1,6 +1,6 @@
 import type { BookkeepingDiff } from '../bookkeeping/schema';
 import type { Scenario } from './types';
-import type { PlayerBeatPlan } from '../turn/playerBeatPlan';
+import type { PlayerBeatPlan } from '../turn/plan/playerBeatPlan';
 
 export interface BeatPlanObjectiveCompletion {
     primaryComplete?: boolean;

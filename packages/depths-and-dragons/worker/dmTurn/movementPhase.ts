@@ -2,7 +2,7 @@ import { buildRagQueryBias } from '@dnd/game-core/scenario/objectiveProgress';
 import { bumpLastUpdateAt } from '@dnd/game-core/gameVersion';
 import { isBlueprintMode } from '@dnd/game-core/level/levelState';
 import { selectEventsForPrompt } from '@dnd/game-core/event/eventLogVisibility';
-import { applyStructuredMovementPhase } from '@dnd/game-core/turn/applyStructuredServerBeat';
+import { applyStructuredMovementPhase } from '@dnd/game-core/turn/server/applyStructuredServerBeat';
 import { prepareBlueprintLevelTransitions } from '../blueprintLevelLifecycle';
 import { saveGameWithRetry } from '../gameStateClient';
 import { dndLog, dndWarn } from '../dndLog';
