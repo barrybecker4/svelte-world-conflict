@@ -8,6 +8,7 @@ import { validateVariantSet } from '../validation/validateVariantSet';
 export interface MapBankManifest {
     scenarioId: string;
     levels: Record<string, string[]>;
+    preserveVariants?: string[];
 }
 
 export function allowProceduralMapFallback(): boolean {

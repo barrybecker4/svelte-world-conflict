@@ -1,30 +1,30 @@
 import { describe, it, expect } from 'vitest';
 import { createInitialDndState } from '../lifecycle/phases';
+import { scenarioCoverImageUrl } from './scenarioAssets';
 import {
     defaultScenarioId,
     getScenarioById,
     listScenarios
 } from './scenarios';
-
-const SCENARIO_IDS = ['sunless-citadel', 'crypt-of-the-ember-king', 'forge-of-fury'] as const;
+import { CATALOG_SCENARIO_IDS } from './scenarioRegistry.generated';
 
 describe('scenarios', () => {
-    it('lists three bundled scenarios', () => {
-        expect(listScenarios()).toHaveLength(3);
+    it('lists every catalog scenario', () => {
+        expect(listScenarios()).toHaveLength(CATALOG_SCENARIO_IDS.length);
+        expect(listScenarios().map((s) => s.id)).toEqual([...CATALOG_SCENARIO_IDS]);
     });
 
     it('defaults to Sunless Citadel', () => {
         expect(defaultScenarioId).toBe('sunless-citadel');
     });
 
-    it.each(SCENARIO_IDS)('resolves %s with required fields', (id) => {
+    it.each(CATALOG_SCENARIO_IDS)('resolves %s with required fields', (id) => {
         const scenario = getScenarioById(id);
         expect(scenario).toBeDefined();
         expect(scenario!.title.trim().length).toBeGreaterThan(0);
         expect(scenario!.systemPromptIntro.trim().length).toBeGreaterThan(0);
         expect(scenario!.openingNarration.trim().length).toBeGreaterThan(0);
-        expect(scenario!.initialSceneImageUrl.trim().length).toBeGreaterThan(0);
-        expect(scenario!.initialSceneImageUrl).toBe(`/scenarios/${id}.webp`);
+        expect(scenarioCoverImageUrl(id)).toBe(`/scenarios/${id}.webp`);
         expect(scenario!.startingLocation?.id).toBeTruthy();
         expect(scenario!.primaryObjective.id).toBeTruthy();
         expect(scenario!.subquestObjectives.length).toBeGreaterThanOrEqual(3);

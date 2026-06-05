@@ -29,8 +29,6 @@ export interface Scenario {
     title: string;
     systemPromptIntro: string;
     openingNarration: string;
-    /** Static 512x512 environment art shown before the first DM-generated scene image */
-    initialSceneImageUrl: string;
     suggestedClasses: string[];
     lorePackId: string;
     recommendedPartySize: number;

@@ -21,6 +21,7 @@ import {
     syncPollIntervalMs
 } from '$lib/client/game/gamePhaseResolver';
 import { getScenarioById } from '@dnd/game-core/scenario/scenarios';
+import { scenarioCoverImageUrl } from '@dnd/game-core/scenario/scenarioAssets';
 import { pendingSceneImageForThread } from '@dnd/game-core/sceneImage/state';
 import { getSlotDisplayInfo } from '@dnd/game-core/player/slotDisplay';
 import { activeThreadIdForSlot, MAIN_THREAD_ID } from '@dnd/game-core/party/partyLayout';
@@ -171,7 +172,7 @@ export function useGamePageSession(getGameId: () => string) {
                 ? pendingSceneImageForThread(game.dnd, activeThreadId)?.url
                 : undefined,
             scenarioInitialSceneUrl: game
-                ? getScenarioById(game.dnd.scenarioId)?.initialSceneImageUrl
+                ? scenarioCoverImageUrl(game.dnd.scenarioId)
                 : undefined
         })
     );

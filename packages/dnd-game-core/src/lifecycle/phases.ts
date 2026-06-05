@@ -2,6 +2,7 @@ import type { CharacterSheet, DndGameState, GameRecord, Player, PlayerSetup } fr
 import { createUnifiedPartyLayout, MAIN_THREAD_ID } from '../party/partyLayout';
 import { ensurePartyLayout } from '../party/partyMigration';
 import { getScenarioById } from '../scenario/scenarios';
+import { scenarioCoverImageUrl } from '../scenario/scenarioAssets';
 import { appendChatMessage } from '../chat/chatTail';
 import { DEFAULT_NARRATIVE_MODEL } from '../display/chat/modelLabel';
 import { rollAbilitiesForClass } from '../ability/abilityGeneration';
@@ -151,11 +152,11 @@ export function createInitialDndState(
         if (explorationMap) state.explorationMap = explorationMap;
     }
 
-    if (scenario?.initialSceneImageUrl) {
+    if (scenario) {
         setPendingSceneImage(state, MAIN_THREAD_ID, {
             prompt: 'Scenario opening vista',
             status: 'ready',
-            url: scenario.initialSceneImageUrl
+            url: scenarioCoverImageUrl(scenario.id)
         });
     }
 

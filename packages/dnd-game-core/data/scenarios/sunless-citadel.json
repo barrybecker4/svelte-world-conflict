@@ -3,7 +3,6 @@
     "title": "The Sunless Citadel",
     "systemPromptIntro": "The party explores a sunken fortress buried beneath an ancient grove. Kobolds, twisted plants, and a druid's curse await. Use the 5e System Reference Document (SRD) for combat and skill checks. Keep tension high but fair for a level 1–3 party.",
     "openingNarration": "A narrow ravine opens into a grove where twisted trees lean over cracked stone. A worn stair descends into darkness—the legendary Sunless Citadel lies below. Torches flicker as a chill wind rises from the depths.",
-    "initialSceneImageUrl": "/scenarios/sunless-citadel.webp",
     "suggestedClasses": ["Fighter", "Druid", "Rogue", "Wizard"],
     "lorePackId": "sunless-citadel",
     "recommendedPartySize": 4,

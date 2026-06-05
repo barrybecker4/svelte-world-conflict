@@ -1,0 +1,11 @@
+{
+    "defaultScenarioId": "sunless-citadel",
+    "scenarios": [
+        {
+            "id": "sunless-citadel",
+            "mapGeneration": { "preserveVariants": ["a"] }
+        },
+        { "id": "forge-of-fury" },
+        { "id": "crypt-of-the-ember-king" }
+    ]
+}

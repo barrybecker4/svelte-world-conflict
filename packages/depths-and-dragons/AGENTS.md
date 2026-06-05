@@ -4,7 +4,7 @@ Domain glossary: [CONTEXT.md](./CONTEXT.md). Architecture decisions for this pac
 
 ## Module boundaries (`@dnd/game-core`)
 
-Pure rules and types live in the workspace package `packages/dnd-game-core` (`@dnd/game-core`). Scenario/map JSON lives in `packages/dnd-game-core/data/`. Dependency direction:
+Pure rules and types live in the workspace package `packages/dnd-game-core` (`@dnd/game-core`). Scenario/map JSON lives in `packages/dnd-game-core/data/`. The scenario catalog is `data/scenarios/catalog.json`; adding a scenario means creating data artifacts, updating the catalog, then running `generate:scenario-registry`, `generate:map-variants`, `sync:scenario-assets`, and `validate:scenarios` in this package. Dependency direction:
 
 - **App** (`src/routes`, `src/lib/components`, `src/lib/server`) and **session worker** (`worker/`) import `@dnd/game-core/…`.
 - **`@dnd/game-core` must not** import `$lib/…`, `$app`, `$env`, Svelte, `multiplayer-framework`, or `shared-ui`. ESLint enforces this (`eslint.config.js` at repo root).
