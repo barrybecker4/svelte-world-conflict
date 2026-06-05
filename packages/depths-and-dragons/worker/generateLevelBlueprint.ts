@@ -3,13 +3,13 @@ import type { LevelBlueprint, ScenarioLevelConstraints } from '@dnd/game-core/ty
 import {
     levelBlueprintLlmSchema,
     type LevelBlueprintLlmOutput
-} from '@dnd/game-core/level/levelBlueprintSchema';
+} from '@dnd/game-core/level/constraints/levelBlueprintSchema';
 import {
     mergeBlueprintWithConstraints,
     validateBlueprintAgainstConstraints
-} from '@dnd/game-core/level/blueprintValidator';
-import { generateProceduralBlueprint } from '@dnd/game-core/level/proceduralBlueprint';
-import { campaignLevelSeed } from '@dnd/game-core/level/levelSeed';
+} from '@dnd/game-core/level/validation/blueprintValidator';
+import { generateProceduralBlueprint } from '@dnd/game-core/level/generation/proceduralBlueprint';
+import { campaignLevelSeed } from '@dnd/game-core/level/generation/levelSeed';
 import {
     buildLevelBlueprintRepairPrompt,
     buildLevelBlueprintSystemPrompt,

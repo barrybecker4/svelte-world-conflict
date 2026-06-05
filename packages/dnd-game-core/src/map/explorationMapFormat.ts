@@ -7,7 +7,7 @@ import {
     isBlueprintMode
 } from '../level/levelState';
 import type { CampaignLevelState } from '../types';
-import { levelDefinitionFor, requireLevelConstraints, roomLevelId } from '../level/levelConstraints';
+import { levelDefinitionFor, requireLevelConstraints, roomLevelId } from '../level/constraints/levelConstraints';
 
 const DIR_LABEL: Record<MapDirection, string> = {
     n: 'north',

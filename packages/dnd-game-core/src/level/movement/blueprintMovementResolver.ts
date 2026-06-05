@@ -3,7 +3,7 @@ import type { GameRecord } from '../../types';
 import type { MovementIntent } from '../../turn/playerBeatPlan';
 import type { MapDirection } from '../../map/mapDirections';
 import { resolveConnectedRoomInDirection } from '../blueprintMovement';
-import { requireLevelConstraints } from '../levelConstraints';
+import { requireLevelConstraints } from '../constraints/levelConstraints';
 import { getActiveLevelState } from '../levelState';
 import { buildAcceptedUpdate } from './movementResolutionHelpers';
 import type { PlayerMovementResolution, PlayerMovementResolutionRejected } from './movementResolutionTypes';

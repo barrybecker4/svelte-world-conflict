@@ -1,5 +1,5 @@
 import type { MapUpdate } from '../../bookkeeping/schema';
-import { requireLevelConstraints } from '../levelConstraints';
+import { requireLevelConstraints } from '../constraints/levelConstraints';
 
 export function buildAcceptedUpdate(
     fromRoomId: string,

@@ -8,7 +8,7 @@ import {
     requireLevelConstraints,
     roomLevelId,
     roomsOnShortestPath
-} from '../levelConstraints';
+} from '../constraints/levelConstraints';
 import { getActiveLevelState } from '../levelState';
 import { routeHintBetweenRooms } from '../navigation/blueprintRouteHint';
 import { normalizeLabel, roomIdFromLabel } from './movementResolutionHelpers';

@@ -1,11 +1,11 @@
 import type { AuthoredTileGrid, LevelBlueprint } from '../../../src/types';
-import { requireLevelConstraints } from '../../../src/level/levelConstraints';
+import { requireLevelConstraints } from '../../../src/level/constraints/levelConstraints';
 import {
     connectionsFromConstraints,
     landmarkEntities,
     roomsFromLayout,
     structureEntity
-} from '../../../src/level/staticBlueprintLayout';
+} from '../../../src/level/generation/staticBlueprintLayout';
 import citadelL1Tiles from './tiles/variant-a/citadel_l1.json';
 import citadelL2Tiles from './tiles/variant-a/citadel_l2.json';
 import citadelL3Tiles from './tiles/variant-a/citadel_l3.json';

@@ -1,6 +1,6 @@
 import type { GameRecord } from '../types';
 import { resolveConnectedRoomInDirection } from '../level/blueprintMovement';
-import { requireLevelConstraints } from '../level/levelConstraints';
+import { requireLevelConstraints } from '../level/constraints/levelConstraints';
 import { getActiveLevelState } from '../level/levelState';
 import { connectionKey } from '../map/mapDirections';
 import type { BeatPlanDoorState } from './applyDoorStatesFromBeatPlan';
