@@ -1,6 +1,6 @@
 import * as ROT from 'rot-js';
 import type { MapGrid, MapRegion } from '../../types';
-import type { MapDirection } from '../mapDirections';
+import type { MapDirection } from '../directions/mapDirections';
 import { TILE_DOOR, TILE_FLOOR, TILE_VOID, TILE_WALL } from './gridConstants';
 import { getTile, setTile } from './gridCore';
 import { inferDirectionBetweenRegions } from './gridPlacement';

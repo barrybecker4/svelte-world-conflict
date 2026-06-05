@@ -15,7 +15,7 @@ import {
     shouldDeferBeatPlanDoorApply
 } from './beatPlanDoors';
 import { validateAndResolveMovement } from './applyPlayerBeatPlan';
-import { listRoomExitsForSlot } from '../map/explorationMapFormat';
+import { listRoomExitsForSlot } from '../map/view/explorationMapFormat';
 import type { PlayerBeatPlan } from './playerBeatPlan';
 import type { ResolvedRoll } from '../dice/resolveRolls';
 

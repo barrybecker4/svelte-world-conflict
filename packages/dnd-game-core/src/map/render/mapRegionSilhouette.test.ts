@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import type { MapRegion } from '../types';
-import { TILE_FLOOR, TILE_WALL, createEmptyGrid, setTile } from './explorationMapGrid';
+import type { MapRegion } from '../../types';
+import { TILE_FLOOR, TILE_WALL, createEmptyGrid, setTile } from '../explorationMapGrid';
 import {
     countSilhouetteTiles,
     hashLocationSeed,

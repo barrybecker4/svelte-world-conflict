@@ -1,5 +1,5 @@
 import type { ExplorationMap, MapGrid, MapRegion } from '../../types';
-import { filterExploredByMapLevel } from '../mapLevels';
+import { filterExploredByMapLevel } from '../core/levels/mapLevels';
 import { GRID_HEIGHT, GRID_WIDTH, TILE_VOID } from './gridConstants';
 import { getTile, regionCenter, tileIndex } from './gridCore';
 

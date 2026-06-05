@@ -16,9 +16,9 @@
         actionTextForRoomExit,
         movementIntentForLevelTransition,
         movementIntentForRoomExit
-    } from '@dnd/game-core/map/mapClientMovement';
+    } from '@dnd/game-core/map/view/mapClientMovement';
     import type { MovementIntent } from '@dnd/game-core/turn/playerBeatPlan';
-    import type { LevelTransitionExitView, RoomExitView } from '@dnd/game-core/map/explorationMapFormat';
+    import type { LevelTransitionExitView, RoomExitView } from '@dnd/game-core/map/view/explorationMapFormat';
     import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
     import type { DmPhase } from '$lib/client/dmPhase';
 

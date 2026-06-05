@@ -8,7 +8,7 @@ import {
     regionCenter,
     visibleTileIndicesForSlot
 } from './explorationMapGrid';
-import { graphOffset } from './mapDirections';
+import { graphOffset } from './directions/mapDirections';
 
 describe('explorationMapGrid', () => {
     it('carves starting region on new map', () => {

@@ -1,5 +1,5 @@
-import type { ExplorationMap, MapLocation } from '../types';
-import { graphOffset, type MapDirection } from './mapDirections';
+import type { ExplorationMap, MapLocation } from '../../types';
+import { graphOffset, type MapDirection } from '../directions/mapDirections';
 
 export const GRID_STEP = 3;
 export const MIN_NODE_DISTANCE = 1.0;

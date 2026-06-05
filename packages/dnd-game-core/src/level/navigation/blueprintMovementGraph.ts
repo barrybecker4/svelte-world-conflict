@@ -1,4 +1,4 @@
-import type { MapDirection } from '../../map/mapDirections';
+import type { MapDirection } from '../../map/directions/mapDirections';
 import type { LevelBlueprint, ScenarioLevelConstraints } from '../types';
 import { adjacenciesForLevel } from '../constraints/levelConstraints';
 import { OPPOSITE } from '../shared/directionConstants';

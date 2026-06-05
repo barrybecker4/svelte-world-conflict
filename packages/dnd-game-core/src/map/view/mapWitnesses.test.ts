@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createExplorationMap } from './explorationMap';
+import { createExplorationMap } from '../explorationMap';
 import { anchorLocationForWitnesses } from './mapWitnesses';
-import { validateAndResolveMovement } from '../turn/applyPlayerBeatPlan';
-import { ensureCampaignLevelsState } from '../level/levelState';
-import type { GameRecord } from '../types';
-import { createUnifiedPartyLayout } from '../party/partyLayout';
+import { validateAndResolveMovement } from '../../turn/applyPlayerBeatPlan';
+import { ensureCampaignLevelsState } from '../../level/levelState';
+import type { GameRecord } from '../../types';
+import { createUnifiedPartyLayout } from '../../party/partyLayout';
 
 const sunlessScenario = {
     id: 'sunless-citadel',

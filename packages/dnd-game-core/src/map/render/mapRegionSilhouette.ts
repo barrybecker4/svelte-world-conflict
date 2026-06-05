@@ -1,5 +1,5 @@
 import type { MapGrid, MapRegion, MapRegionAppearance } from '../types';
-import { TILE_DOOR, TILE_FLOOR, TILE_VOID, TILE_WALL, getTile } from './explorationMapGrid';
+import { TILE_DOOR, TILE_FLOOR, TILE_VOID, TILE_WALL, getTile } from '../explorationMapGrid';
 
 export function hashLocationSeed(locationId: string): number {
     let h = 2166136261;

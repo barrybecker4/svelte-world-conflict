@@ -1,5 +1,5 @@
 import type { CharacterSheet, ExplorationMap, GameRecord } from '@dnd/game-core/types';
-import { connectionKey } from '@dnd/game-core/map/mapDirections';
+import { connectionKey } from '@dnd/game-core/map/directions/mapDirections';
 import type { DmPhase } from '$lib/client/dmPhase';
 import {
     findNewDmSystemMessage,

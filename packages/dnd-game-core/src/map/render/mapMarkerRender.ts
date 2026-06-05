@@ -1,5 +1,5 @@
 import type { BlueprintEntityKind } from '../types';
-import { type TileMapBounds } from './explorationMapGrid';
+import { type TileMapBounds } from '../explorationMapGrid';
 import {
     blitParchmentSprite,
     ParchmentSprite,

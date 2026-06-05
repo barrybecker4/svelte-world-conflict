@@ -14,7 +14,7 @@ import type {
 } from '../../map/types';
 import { levelDefinitionFor } from '../constraints/levelConstraints';
 import { createEmptyGrid } from '../../map/grid/gridCore';
-import { carveLandmarksIntoRegion } from '../../map/mapLandmarks';
+import { carveLandmarksIntoRegion } from '../../map/core/mapLandmarks';
 import {
     applyAuthoredTileGrid,
     carveProceduralTileLayer,

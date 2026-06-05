@@ -10,8 +10,8 @@ import { isPartyRegroupAuthorized } from '../apply/partyRegroupBookkeeping';
 import { isBlueprintMode } from '../../level/levelState';
 import { normalizeBeatPlanDefeatedEntities } from '../../sheet/combat/combatDefeatSync';
 import { pcAttackRollCount } from '../../turn/combatBeatPlanUtils';
-import { connectionKey } from '../../map/mapDirections';
-import { stripMovementFromMapUpdate } from '../../map/stripMovementFromMapUpdate';
+import { connectionKey } from '../../map/directions/mapDirections';
+import { stripMovementFromMapUpdate } from '../../map/core/stripMovementFromMapUpdate';
 import {
     mergeDoorStates,
     normalizeBeatPlanDoorStates

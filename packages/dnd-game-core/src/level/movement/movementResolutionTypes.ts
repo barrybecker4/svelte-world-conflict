@@ -1,5 +1,5 @@
 import type { MapUpdate } from '../../bookkeeping/schema';
-import type { MapDirection } from '../../map/mapDirections';
+import type { MapDirection } from '../../map/directions/mapDirections';
 import type { MovementBlockReason } from '../blueprintMovement';
 
 export const DIR_LABEL: Record<MapDirection, string> = {

@@ -22,7 +22,7 @@ import {
     formatBlueprintEntitiesForPrompt,
     formatMapCreatureTokensAtRoom,
     formatMapCreatureTokensForPrompt
-} from '@dnd/game-core/map/explorationMapFormat';
+} from '@dnd/game-core/map/view/explorationMapFormat';
 import {
     formatMovementResolutionForPrompt,
     type PlayerMovementResolution

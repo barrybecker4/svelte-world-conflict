@@ -1,4 +1,4 @@
-import type { MapViewForSlot } from './explorationMap';
+import type { MapViewForSlot } from './mapViewTypes';
 import type { MapLandmarkKind } from '../types';
 
 const LANDMARK_LABELS: Record<MapLandmarkKind, string> = {

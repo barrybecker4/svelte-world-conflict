@@ -1,8 +1,8 @@
 import type { ExplorationMap, MapGrid, MapRegion } from '../../types';
-import { connectionKey, gridSideIndex } from '../mapDirections';
+import { connectionKey, gridSideIndex } from '../directions/mapDirections';
 import { GRID_GROW_STEP, SIDE_OFFSETS, TILE_VOID } from './gridConstants';
 import { carveDirectedConnection } from './gridCarving';
-import type { MapDirection } from '../mapDirections';
+import type { MapDirection } from '../directions/mapDirections';
 import {
     carveFloorRect,
     createEmptyGrid,

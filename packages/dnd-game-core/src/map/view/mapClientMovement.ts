@@ -1,6 +1,6 @@
-import type { MapDirection } from './mapDirections';
+import type { MapDirection } from '../directions/mapDirections';
 import type { LevelTransitionExitView, RoomExitView } from './explorationMapFormat';
-import type { MovementIntent } from '../turn/playerBeatPlan';
+import type { MovementIntent } from '../../turn/playerBeatPlan';
 
 const TRANSITION_KIND: Record<
     LevelTransitionExitView['direction'],

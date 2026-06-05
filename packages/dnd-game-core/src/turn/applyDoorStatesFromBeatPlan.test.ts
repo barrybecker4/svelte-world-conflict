@@ -7,7 +7,7 @@ import {
     projectActiveBlueprintMap
 } from '../level/levelState';
 import { applyDoorStatesFromBeatPlan } from './applyDoorStatesFromBeatPlan';
-import { listRoomExitsForRoom } from '../map/explorationMapFormat';
+import { listRoomExitsForRoom } from '../map/view/explorationMapFormat';
 import { enforceBookkeepingPolicy } from '../bookkeeping/policy/bookkeepingPolicy';
 import { parseBookkeepingDiff } from '../bookkeeping/schema';
 import type { PlayerBeatPlan } from './playerBeatPlan';

@@ -1,11 +1,11 @@
-import type { ExplorationMap, GameRecord, MapLocation, Scenario } from '../types';
-import { regionAppearanceForDiscover } from './mapRegionAppearance';
+import type { ExplorationMap, GameRecord, MapLocation, Scenario } from './types';
+import { regionAppearanceForDiscover } from './render/mapRegionAppearance';
 import {
     backfillLocationLevels,
     backfillExploredBacktrack,
     ensureStartingMapLevel,
     reconcileLocationLevels
-} from './mapLevels';
+} from './core/levels/mapLevels';
 import { getScenarioById } from '../scenario/scenarios';
 import {
     carveRegionForLocation,
@@ -90,7 +90,7 @@ export {
     computeMapBounds,
     separateOverlappingLocations,
     type MapBounds
-} from './explorationMapLayout';
+} from './core/explorationMapLayout';
 export {
     applyMapUpdate,
     hasMapUpdateContent,
@@ -98,5 +98,5 @@ export {
     exploredLocationIdsForSlot,
     visibleConnectionsForSlot,
     slotsWitnessingThread
-} from './explorationMapUpdates';
-export { buildMapViewForSlot, type MapViewForSlot } from './explorationMapView';
+} from './core/explorationMapUpdates';
+export { buildMapViewForSlot, type MapViewForSlot } from './view/explorationMapView';

@@ -1,4 +1,4 @@
-import type { MapDirection } from '../../map/mapDirections';
+import type { MapDirection } from '../../map/directions/mapDirections';
 import type { BlueprintRoom, CampaignLevelState, ScenarioLevelConstraints } from '../types';
 import type { GameRecord } from '../../types';
 import { DIR_VECTOR } from '../shared/directionConstants';

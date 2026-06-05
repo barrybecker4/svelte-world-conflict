@@ -3,8 +3,8 @@ import type { MapUpdate } from '../../bookkeeping/schema';
 import {
     inferConnectDirectionFromCoords,
     resolveDiscoverConnectDirection
-} from '../mapDirections';
-import { carveLandmarksIntoRegion } from '../mapLandmarks';
+} from '../directions/mapDirections';
+import { carveLandmarksIntoRegion } from '../core/mapLandmarks';
 import { carveDirectedConnection } from './gridCarving';
 import { createEmptyGrid } from './gridCore';
 import {
