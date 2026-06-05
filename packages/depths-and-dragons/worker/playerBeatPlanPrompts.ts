@@ -33,7 +33,7 @@ Rules: Output only valid JSON. Use room ids from the map, never invent rooms. OO
 
 export function buildPlayerBeatPlanSystem(ctx?: PlayerBeatPlanPromptContext): string {
     const movementRules = ctx?.blueprintMode
-        ? `- BLUEPRINT MAP: movement uses steps (compass) and/or destinationRoomId from CURRENT EXPLORATION MAP. Use levelTransition when players ascend, descend, or return to town per ROOM EXITS. Do not invent room ids.`
+        ? `- BLUEPRINT MAP: movement uses steps (compass) and/or destinationRoomId from CURRENT EXPLORATION MAP for same-level travel. Use levelTransition (never compass steps) when players use a Level transitions action from ROOM EXITS — e.g. "descend the staircase", "climb back up the stairs". Do not invent room ids.`
         : `- FREEFORM MAP: movement uses steps along known connections; destinationRoomId must exist on CURRENT EXPLORATION MAP.`;
 
     const oocRules = ctx?.oocOnlyBeat
@@ -45,7 +45,7 @@ export function buildPlayerBeatPlanSystem(ctx?: PlayerBeatPlanPromptContext): st
 Rules:
 - Read player messages and produce movement, dice rolls, party layout, and spell casts for THIS beat only.
 - REQUIRED: When CLIENT MAP MOVEMENT is present, copy that JSON into movement exactly — do not use { "status": "none" }.
-- REQUIRED: When a player action or speech requests travel (go/walk/head/move north|south|east|west, enter a room, descend stairs, return to town), movement MUST NOT be { "status": "none" }. Prefer movement.destinationRoomId from ROOM EXITS when the player names a destination or blocked exit label; use movement.steps only with the compass bearing shown in ROOM EXITS—not the colloquial direction the player spoke if it differs.
+- REQUIRED: When a player action or speech requests travel (go/walk/head/move north|south|east|west, enter a room, descend stairs, return to town), movement MUST NOT be { "status": "none" }. When player text matches a Level transitions actionText in ROOM EXITS (e.g. "descend the staircase"), emit movement.levelTransition from that line — never compass steps or a same-level destinationRoomId. Otherwise prefer movement.destinationRoomId from ROOM EXITS when the player names a destination or blocked exit label; use movement.steps only with the compass bearing shown in ROOM EXITS—not the colloquial direction the player spoke if it differs.
 - When no travel is requested, set movement to { "status": "none" }.
 - When players search, scan, listen, or look for exits/passages/doors (rather than open or travel through one), set movement to { "status": "none" } and do NOT emit doorStates. Searching reports existing COMPASS NAV/ROOM EXITS status; it does not create, reveal, or open passages. Only emit doorStates when the player actually opens, unlocks, picks, forces, or clears a connection listed under Blocked exits in ROOM EXITS.
 - When no dice are needed, set rolls to [].

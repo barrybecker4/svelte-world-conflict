@@ -1,7 +1,119 @@
 import { describe, expect, it } from 'vitest';
-import type { ChatMessage } from '../../types';
-import { mergeClientMovementIntoBeatPlan } from './clientMovementIntent';
+import type { ChatMessage, GameRecord } from '../../types';
+import { ensureCampaignLevelsState, ensureLevelGenerated, projectActiveBlueprintMap } from '../../level/levelState';
+import {
+    mergeClientMovementIntoBeatPlan,
+    movementIntentFromBatch,
+    movementIntentFromTransitionActionText,
+    parseClientMovementIntent
+} from './clientMovementIntent';
 import { emptyBeatPlan, type PlayerBeatPlan } from './playerBeatPlan';
+
+const sunlessScenario = {
+    id: 'sunless-citadel',
+    useBlueprintLevels: true,
+    startingLevelId: 'ravine_approach'
+} as import('../../types').Scenario;
+
+function descentStairsGame(): GameRecord {
+    const game: GameRecord = {
+        gameId: 'client-intent-test',
+        status: 'ACTIVE',
+        hostSlotIndex: 0,
+        maxPlayers: 4,
+        players: [{ slotIndex: 0, name: 'Bar', color: '#f00' }],
+        createdAt: Date.now(),
+        dnd: {
+            scenarioId: 'sunless-citadel',
+            sheets: {
+                '0': {
+                    id: 'sheet-0',
+                    ownerSlot: 0,
+                    name: 'Bar',
+                    class: 'Fighter',
+                    race: 'Human',
+                    gender: 'Male',
+                    level: 1,
+                    hp: { current: 10, max: 10 },
+                    ac: 16,
+                    abilities: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
+                    savingThrows: [],
+                    skills: [],
+                    inventory: [],
+                    spells: [],
+                    spellSlots: { byLevel: {} },
+                    languages: ['Common'],
+                    features: [],
+                    conditions: [],
+                    xp: 0,
+                    gold: 10,
+                    notes: ''
+                }
+            },
+            log: { compressedSummary: '', recentEvents: [] },
+            chatTail: []
+        }
+    };
+    ensureCampaignLevelsState(game, sunlessScenario, [0], 'a');
+    ensureLevelGenerated(game, sunlessScenario, 'citadel_l1', [0], undefined, 'a');
+    game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
+    projectActiveBlueprintMap(game, [0], { '0': 'descent-stairs' });
+    return game;
+}
+
+describe('parseClientMovementIntent', () => {
+    it('rejects levelTransition without toRoomId', () => {
+        expect(parseClientMovementIntent({ levelTransition: { kind: 'descend' } })).toBeUndefined();
+        expect(parseClientMovementIntent({ levelTransition: {} })).toBeUndefined();
+    });
+
+    it('accepts levelTransition with toRoomId', () => {
+        expect(
+            parseClientMovementIntent({
+                levelTransition: { kind: 'descend', toLevelId: 'citadel_l2', toRoomId: 'chasm-landing' }
+            })
+        ).toEqual({
+            levelTransition: { kind: 'descend', toLevelId: 'citadel_l2', toRoomId: 'chasm-landing' }
+        });
+    });
+});
+
+describe('movementIntentFromTransitionActionText', () => {
+    it('maps descend the staircase at descent-stairs to chasm-landing', () => {
+        const game = descentStairsGame();
+        expect(
+            movementIntentFromTransitionActionText(game, 'descent-stairs', 'descend the staircase')
+        ).toEqual({
+            levelTransition: {
+                kind: 'descend',
+                toLevelId: 'citadel_l2',
+                toRoomId: 'chasm-landing'
+            }
+        });
+    });
+});
+
+describe('movementIntentFromBatch', () => {
+    it('recovers level transition from action text when movementIntent is absent', () => {
+        const game = descentStairsGame();
+        const messages: ChatMessage[] = [
+            {
+                id: '1',
+                t: 1,
+                authorSlot: 0,
+                kind: 'action',
+                text: 'descend the staircase'
+            }
+        ];
+        expect(movementIntentFromBatch(messages, game)).toEqual({
+            levelTransition: {
+                kind: 'descend',
+                toLevelId: 'citadel_l2',
+                toRoomId: 'chasm-landing'
+            }
+        });
+    });
+});
 
 describe('mergeClientMovementIntoBeatPlan', () => {
     it('copies client movementIntent when beat plan movement is none', () => {
@@ -64,5 +176,27 @@ describe('mergeClientMovementIntoBeatPlan', () => {
             }
         ];
         expect(mergeClientMovementIntoBeatPlan(plan, messages)).toEqual(plan);
+    });
+
+    it('merges recovered level transition from action text when beat plan movement is none', () => {
+        const game = descentStairsGame();
+        const plan = emptyBeatPlan();
+        const messages: ChatMessage[] = [
+            {
+                id: '1',
+                t: 1,
+                authorSlot: 0,
+                kind: 'action',
+                text: 'descend the staircase'
+            }
+        ];
+        const merged = mergeClientMovementIntoBeatPlan(plan, messages, game);
+        expect(merged.movement).toEqual({
+            levelTransition: {
+                kind: 'descend',
+                toLevelId: 'citadel_l2',
+                toRoomId: 'chasm-landing'
+            }
+        });
     });
 });

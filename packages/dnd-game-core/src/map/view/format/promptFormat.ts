@@ -7,7 +7,7 @@ import {
     listCompassNavSlots,
     listRoomExitsForSlot,
 } from './roomExits';
-import { listLevelTransitionHints } from './levelTransitions';
+import { listLevelTransitionHints, listLevelTransitionExits } from './levelTransitions';
 
 /** Four-direction truth table that mirrors the player map nav buttons. */
 export function formatCompassNavForPrompt(game: GameRecord, playerSlot: number): string {
@@ -30,7 +30,15 @@ export function formatCompassNavForPrompt(game: GameRecord, playerSlot: number):
         }
         return `  ${dir}: blocked → ${dests} [map button shown but disabled — not passable]`;
     });
-    return ['COMPASS NAV (matches player map buttons — authoritative):', ...lines].join('\n');
+    const transitionNote =
+        listLevelTransitionExits(game, roomId).length > 0
+            ? 'Vertical travel (ascend/descend/exit level) uses separate level-transition map buttons — see Level transitions in ROOM EXITS; compass buttons above are same-level only.'
+            : undefined;
+    return [
+        'COMPASS NAV (matches player map buttons — same-level horizontal travel only):',
+        ...lines,
+        ...(transitionNote ? [transitionNote] : [])
+    ].join('\n');
 }
 
 export function formatExitsForPrompt(game: GameRecord, playerSlot: number): string {

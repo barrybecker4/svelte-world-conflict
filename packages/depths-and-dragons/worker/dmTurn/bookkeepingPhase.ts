@@ -85,10 +85,10 @@ export async function runBookkeepingPhase(
         const anchorSlot = presentSlots[0];
         let validationWarnings = validateBookkeepingDiff(narrative, diff, {
             sheets: game.dnd.sheets,
-            beatPlan: mergeClientMovementIntoBeatPlan(beatPlan, userBatch),
+            beatPlan: mergeClientMovementIntoBeatPlan(beatPlan, userBatch, game),
             game,
             anchorSlot,
-            clientMovementIntent: movementIntentFromBatch(userBatch),
+            clientMovementIntent: movementIntentFromBatch(userBatch, game),
             movementSource: movementResolution.source,
             regroupAlreadyApplied: partyResult.regrouped,
             partyGroupCount: game.dnd.party?.groups.length ?? 1,
@@ -122,10 +122,10 @@ export async function runBookkeepingPhase(
             if (corrected) diff = corrected;
             validationWarnings = validateBookkeepingDiff(narrative, diff, {
                 sheets: game.dnd.sheets,
-                beatPlan: mergeClientMovementIntoBeatPlan(beatPlan, userBatch),
+                beatPlan: mergeClientMovementIntoBeatPlan(beatPlan, userBatch, game),
                 game,
                 anchorSlot,
-                clientMovementIntent: movementIntentFromBatch(userBatch),
+                clientMovementIntent: movementIntentFromBatch(userBatch, game),
                 movementSource: movementResolution.source,
                 regroupAlreadyApplied: partyResult.regrouped,
                 partyGroupCount: game.dnd.party?.groups.length ?? 1,
@@ -256,10 +256,10 @@ export async function runBookkeepingPhase(
 
         const validationCtx = {
             sheets: game.dnd.sheets,
-            beatPlan: mergeClientMovementIntoBeatPlan(beatPlan, userBatch),
+            beatPlan: mergeClientMovementIntoBeatPlan(beatPlan, userBatch, game),
             game,
             anchorSlot,
-            clientMovementIntent: movementIntentFromBatch(userBatch),
+            clientMovementIntent: movementIntentFromBatch(userBatch, game),
             movementSource: movementResolution.source,
             regroupAlreadyApplied: partyResult.regrouped,
             partyGroupCount: game.dnd.party?.groups.length ?? 1,
