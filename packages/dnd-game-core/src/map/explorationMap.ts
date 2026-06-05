@@ -1,4 +1,5 @@
-import type { ExplorationMap, GameRecord, MapLocation, Scenario } from './types';
+import type { ExplorationMap, MapLocation } from './types';
+import type { GameRecord, Scenario } from '../types';
 import { regionAppearanceForDiscover } from './render/mapRegionAppearance';
 import {
     backfillLocationLevels,

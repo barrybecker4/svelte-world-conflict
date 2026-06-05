@@ -1,4 +1,5 @@
-import type { ExplorationMap, GameRecord, MapLocation } from '../types';
+import type { ExplorationMap, MapLocation } from '../types';
+import type { GameRecord } from '../../types';
 import { visibleTileIndicesForSlot } from '../explorationMapGrid';
 import { readAppearanceForLocation } from '../render/mapRegionAppearance';
 import { prepareExplorationMapForRender } from '../explorationMap';

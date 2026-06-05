@@ -1,5 +1,7 @@
 import type { BlueprintEntityKind, EntityRuntimeState } from '../level/types';
 
+export type { BlueprintEntityKind, EntityRuntimeState } from '../level/types';
+
 export type MapRegionAppearance = 'dungeon' | 'circle' | 'cavern' | 'outdoor';
 
 export interface MapLocation {
