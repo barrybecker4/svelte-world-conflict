@@ -26,4 +26,4 @@ export {
     depthForLevelId
 } from './projection/blueprintMapReveal';
 
-export { connectionKey } from '../map/mapDirections';
+export { connectionKey } from '../map/directions/mapDirections';

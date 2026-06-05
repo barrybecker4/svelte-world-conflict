@@ -2,7 +2,7 @@ import type { BookkeepingDiff } from '@dnd/game-core/bookkeeping/schema';
 import type { MovementIntent, PlayerBeatPlan } from '@dnd/game-core/turn/playerBeatPlan';
 import { isEffectivelyNoMovement } from '@dnd/game-core/turn/playerBeatPlan';
 import type { MovementResolutionSource } from '@dnd/game-core/turn/applyPlayerBeatPlan';
-import { connectionKey } from '@dnd/game-core/map/mapDirections';
+import { connectionKey } from '@dnd/game-core/map/directions/mapDirections';
 import type { CharacterSheet, GameRecord } from '@dnd/game-core/types';
 import type { GameDifficulty } from '@dnd/game-core/difficulty';
 import type { ResolvedRoll } from '@dnd/game-core/dice/resolveRolls';

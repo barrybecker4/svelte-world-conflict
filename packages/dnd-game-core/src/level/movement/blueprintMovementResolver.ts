@@ -1,7 +1,7 @@
 import type { MapUpdate } from '../../bookkeeping/schema';
 import type { GameRecord } from '../../types';
 import type { MovementIntent } from '../../turn/playerBeatPlan';
-import type { MapDirection } from '../../map/mapDirections';
+import type { MapDirection } from '../../map/directions/mapDirections';
 import { resolveConnectedRoomInDirection } from '../blueprintMovement';
 import { requireLevelConstraints } from '../constraints/levelConstraints';
 import { getActiveLevelState } from '../levelState';

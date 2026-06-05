@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { applyMapUpdate, buildMapViewForSlot, createExplorationMap, prepareExplorationMapForRender } from './explorationMap';
-import { visibleTileIndicesForSlot } from './explorationMapGrid';
+import { applyMapUpdate, buildMapViewForSlot, createExplorationMap, prepareExplorationMapForRender } from '../../explorationMap';
+import { visibleTileIndicesForSlot } from '../../explorationMapGrid';
 import { locationMapLevel, reconcileLocationLevels } from './mapLevels';
 import { minimalGame, opening } from './mapLevels.test.helpers';
 

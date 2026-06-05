@@ -6,7 +6,7 @@ import {
     TILE_WALL,
     getTile,
     type TileMapBounds
-} from './explorationMapGrid';
+} from '../explorationMapGrid';
 import {
     blitParchmentSprite,
     pickDungeonFloorSprite,

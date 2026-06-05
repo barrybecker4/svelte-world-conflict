@@ -1,7 +1,7 @@
 import type { GameRecord } from '../types';
 import type { PlayerBeatPlan } from './playerBeatPlan';
 import { applyMapUpdate, prepareExplorationMapForRender } from '../map/explorationMap';
-import { connectionKey } from '../map/mapDirections';
+import { connectionKey } from '../map/directions/mapDirections';
 import { findBlueprintConnection } from '../level/blueprintMovement';
 import {
     getActiveLevelState,

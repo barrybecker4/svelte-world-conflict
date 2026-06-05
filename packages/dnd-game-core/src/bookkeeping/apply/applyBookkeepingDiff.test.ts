@@ -7,7 +7,7 @@ import {
     ensureLevelGenerated,
     projectActiveBlueprintMap
 } from '../../level/levelState';
-import type { MapDirection } from '../../map/mapDirections';
+import type { MapDirection } from '../../map/directions/mapDirections';
 import { validateAndResolveMovement } from '../../turn/applyPlayerBeatPlan';
 import { createUnifiedPartyLayout } from '../../party/partyLayout';
 import { applyPartyLayoutFromPlan } from '../../turn/applyPlayerBeatPlan';

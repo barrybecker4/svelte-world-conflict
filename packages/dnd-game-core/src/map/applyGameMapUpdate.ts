@@ -13,8 +13,8 @@ import {
     hasBlueprintNonMovementMapContent,
     rejectUnknownDiscoverInBlueprintMode
 } from '../level/runtime/applyBlueprintMapUpdate';
-import { applyMapUpdate, hasMapUpdateContent } from './explorationMapUpdates';
-import { stripMovementFromMapUpdate } from './stripMovementFromMapUpdate';
+import { applyMapUpdate, hasMapUpdateContent } from './core/explorationMapUpdates';
+import { stripMovementFromMapUpdate } from './core/stripMovementFromMapUpdate';
 
 /** Map fields allowed on OOC-only beats (corrections, not travel/discovery). */
 export function pickOocAllowedMapUpdate(mapUpdate: MapUpdate | undefined): MapUpdate | undefined {

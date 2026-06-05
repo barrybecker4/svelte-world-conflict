@@ -1,7 +1,7 @@
 import type { MovementIntent } from '../../turn/playerBeatPlan';
 import type { GameRecord } from '../../types';
-import { inferConnectDirectionFromCoords, type MapDirection } from '../../map/mapDirections';
-import { hintForBlockedDirectionFromRoom } from '../../map/explorationMapFormat';
+import { inferConnectDirectionFromCoords, type MapDirection } from '../../map/directions/mapDirections';
+import { hintForBlockedDirectionFromRoom } from '../../map/view/explorationMapFormat';
 import { buildAcceptedUpdate } from './movementResolutionHelpers';
 import {
     movementBlockMessage,

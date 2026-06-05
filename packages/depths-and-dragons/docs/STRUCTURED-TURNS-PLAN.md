@@ -117,7 +117,7 @@ Filter worker logs by `gameId` and `phase`. Warnings usually mean the LLM output
 | `src/lib/game/bookkeeping/bookkeepingPolicy.ts` | Post-bookkeeping enforcement |
 | `src/lib/game/level/resolvePlayerMovement.ts` | Re-exports movement types + `resolveMovementFromBeatPlan` |
 | `src/lib/game/level/movement/beatPlanMovementResolver.ts` | Structured beat-plan / client-intent movement |
-| `src/lib/game/map/mapClientMovement.ts` | Build `movementIntent` from map buttons |
+| `src/lib/game/map/view/mapClientMovement.ts` | Build `movementIntent` from map buttons |
 | `src/lib/game/turn/clientMovementIntent.ts` | Parse batch intents for server + prompts |
 
 ---

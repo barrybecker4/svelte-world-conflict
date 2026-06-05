@@ -1,4 +1,4 @@
-import type { GameRecord } from '../types';
+import type { GameRecord } from '../../../types';
 
 export const opening =
     'A narrow ravine opens into a grove where twisted trees lean over cracked stone. A worn stair descends into darkness.';

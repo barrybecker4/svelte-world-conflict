@@ -1,7 +1,7 @@
 import type { AuthoredTileGrid, LevelBlueprint, ScenarioLevelConstraints } from '../types';
 import { adjacenciesForLevel, levelDefinitionFor, roomsForLevel } from '../constraints/levelConstraints';
 import { isOpenConnection } from '../shared/connectionUtils';
-import { connectionKey } from '../../map/mapDirections';
+import { connectionKey } from '../../map/directions/mapDirections';
 import { getTile, TILE_DOOR, TILE_FLOOR } from '../../map/explorationMapGrid';
 
 function isPassableTile(tile: number): boolean {

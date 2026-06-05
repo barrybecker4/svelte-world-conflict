@@ -1,4 +1,4 @@
-import type { MapDirection } from '../../map/mapDirections';
+import type { MapDirection } from '../../map/directions/mapDirections';
 import type { ScenarioLevelConstraints } from '../types';
 import type { GameRecord } from '../../types';
 import { adjacenciesForLevel, requireLevelConstraints, roomLevelId } from '../constraints/levelConstraints';

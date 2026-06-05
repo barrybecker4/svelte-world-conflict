@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { createExplorationMap, applyMapUpdate, buildMapViewForSlot } from './explorationMap';
+import { createExplorationMap, applyMapUpdate, buildMapViewForSlot } from '../explorationMap';
 import { hitTestMapPointer } from './mapPointerHit';
-import type { GameRecord } from '../types';
+import type { GameRecord } from '../../types';
 
 function minimalGame(map: NonNullable<GameRecord['dnd']['explorationMap']>): GameRecord {
     return {

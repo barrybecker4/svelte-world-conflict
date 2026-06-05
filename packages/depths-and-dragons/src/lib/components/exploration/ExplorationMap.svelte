@@ -9,10 +9,10 @@
         listRoomExitsForSlot,
         type LevelTransitionExitView,
         type RoomExitView
-    } from '@dnd/game-core/map/explorationMapFormat';
-    import type { MapDirection } from '@dnd/game-core/map/mapDirections';
-    import { hitTestMapPointer } from '@dnd/game-core/map/mapPointerHit';
-    import { paintRegionAppearanceOverlays } from '@dnd/game-core/map/mapAppearanceRender';
+    } from '@dnd/game-core/map/view/explorationMapFormat';
+    import type { MapDirection } from '@dnd/game-core/map/directions/mapDirections';
+    import { hitTestMapPointer } from '@dnd/game-core/map/view/mapPointerHit';
+    import { paintRegionAppearanceOverlays } from '@dnd/game-core/map/render/mapAppearanceRender';
     import {
         paintCompass,
         paintCreatureMarkers,
@@ -20,18 +20,18 @@
         paintEntityMarkers,
         paintLandmarkMarkers,
         paintPlayerMarkers
-    } from '@dnd/game-core/map/mapMarkerRender';
-    import { TILE_PX } from '@dnd/game-core/map/mapRenderConstants';
-    import { paintTileMap } from '@dnd/game-core/map/mapTileBaseRender';
+    } from '@dnd/game-core/map/render/mapMarkerRender';
+    import { TILE_PX } from '@dnd/game-core/map/render/mapRenderConstants';
+    import { paintTileMap } from '@dnd/game-core/map/render/mapTileBaseRender';
     import {
         loadParchmentTileset,
         type ParchmentTileset
-    } from '@dnd/game-core/map/parchmentTileset';
+    } from '@dnd/game-core/map/render/parchmentTileset';
     import {
         computeFitScale,
         computeMapViewportTransform,
         screenToTileCoords
-    } from '@dnd/game-core/map/mapViewport';
+    } from '@dnd/game-core/map/view/mapViewport';
     import { Button } from 'shared-ui';
     import {
         buildLocationLabels,

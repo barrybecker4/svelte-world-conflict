@@ -10,10 +10,14 @@ Wildcard `@dnd/game-core/*` still resolves any `src/*.ts` file, but prefer the p
 | **Scenario** registry | `@dnd/game-core/scenario/scenarios` | `getScenarioById`, `listScenarios`, `defaultScenarioId` |
 | Scenario cover URL | `@dnd/game-core/scenario/scenarioAssets` | `scenarioCoverImageUrl` — derived from scenario id |
 | **Level** / **Blueprint** runtime | `@dnd/game-core/level/levelState` | Campaign levels, reveal, blueprint mode (facade over `levelGeneration`, `levelReveal`, `blueprintLevelTransition`) |
-| **Exploration map** | `@dnd/game-core/map/explorationMap` | Create, apply updates, map view |
+| **Exploration map** | `@dnd/game-core/map/explorationMap` | Create, apply updates, map view (facade) |
 | Map update apply | `@dnd/game-core/map/applyGameMapUpdate` | Blueprint vs freeform apply, movement phase |
-| Map grid / tiles | `@dnd/game-core/map/explorationMapGrid` | Grid carving, visibility, tile constants |
-| Map rendering | `@dnd/game-core/map/mapTileBaseRender`, `mapMarkerRender`, `mapAppearanceRender`, `mapRenderConstants` | Canvas paint helpers (not `mapTileRender`) |
+| Map grid / tiles | `@dnd/game-core/map/explorationMapGrid` | Grid carving, visibility, tile constants (facade over `map/grid/*`) |
+| Map directions | `@dnd/game-core/map/directions/mapDirections` | Compass bearings, connection keys |
+| Map prompt / exits | `@dnd/game-core/map/view/explorationMapFormat` | Room exits, level transitions, LLM prompt formatting |
+| Map client view | `@dnd/game-core/map/view/mapViewport`, `mapPointerHit`, `mapClientMovement` | Viewport, hit testing, nav buttons |
+| Map rendering | `@dnd/game-core/map/render/mapTileBaseRender`, `mapMarkerRender`, `mapAppearanceRender`, `mapRenderConstants`, `parchmentTileset` | Canvas paint helpers (not `mapTileRender`) |
+| Map levels | `@dnd/game-core/map/core/levels/mapLevels` | Vertical level inference and filtering |
 | **Player beat plan** | `@dnd/game-core/turn/playerBeatPlan` | Schema types |
 | Structured turn phases | `@dnd/game-core/turn/applyStructuredServerBeat` | Beat / movement / bookkeeping orchestration |
 | Beat-plan doors | `@dnd/game-core/turn/beatPlanDoors` | Door coordinator |

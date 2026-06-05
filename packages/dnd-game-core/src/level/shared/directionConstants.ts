@@ -1,4 +1,4 @@
-import type { MapDirection } from '../../map/mapDirections';
+import type { MapDirection } from '../../map/directions/mapDirections';
 
 export const OPPOSITE: Record<MapDirection, MapDirection> = {
     n: 's',

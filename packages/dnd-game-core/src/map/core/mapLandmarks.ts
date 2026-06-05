@@ -1,5 +1,5 @@
-import type { MapGrid, MapLandmark, MapLandmarkKind, MapRegion } from '../types';
-import { TILE_FLOOR, TILE_VOID, getTile, setTile } from './explorationMapGrid';
+import type { MapGrid, MapLandmark, MapLandmarkKind, MapRegion } from '../../types';
+import { TILE_FLOOR, TILE_VOID, getTile, setTile } from '../explorationMapGrid';
 
 export function mergeLandmarks(existing: MapLandmark[], add: MapLandmark[]): MapLandmark[] {
     const out = [...existing];

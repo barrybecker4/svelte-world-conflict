@@ -26,7 +26,7 @@ import {
     recordDoorTile,
     setTile
 } from '../../map/explorationMapGrid';
-import { carveLandmarksIntoRegion } from '../../map/mapLandmarks';
+import { carveLandmarksIntoRegion } from '../../map/core/mapLandmarks';
 
 function entityToLandmark(entity: BlueprintEntity): MapLandmark | null {
     if (entity.kind !== 'landmark') return null;

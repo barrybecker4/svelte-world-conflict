@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import type { GameRecord } from '../types';
-import { applyMapUpdate, buildMapViewForSlot, createExplorationMap } from './explorationMap';
+import type { GameRecord } from '../../types';
+import { applyMapUpdate, buildMapViewForSlot, createExplorationMap } from '../explorationMap';
 import {
     inferIndoorFromScene,
     inferRegionAppearanceFromText,

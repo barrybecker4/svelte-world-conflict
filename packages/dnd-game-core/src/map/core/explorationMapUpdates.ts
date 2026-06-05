@@ -4,28 +4,28 @@ import type {
     MapConnection,
     MapLandmark,
     MapPresence
-} from '../types';
-import type { MapUpdate } from '../bookkeeping/schema';
-import { ensurePartyLayout } from '../party/partyMigration';
+} from '../../types';
+import type { MapUpdate } from '../../bookkeeping/schema';
+import { ensurePartyLayout } from '../../party/partyMigration';
 import {
     applyGridAfterMapUpdate
-} from './grid/gridSync';
-import { resolveDiscoverConnectDirection, type MapDirection } from './mapDirections';
+} from '../grid/gridSync';
+import { resolveDiscoverConnectDirection, type MapDirection } from '../directions/mapDirections';
 import { mergeLandmarks } from './mapLandmarks';
-import { regionAppearanceForDiscover, isOutdoorLocation } from './mapRegionAppearance';
+import { regionAppearanceForDiscover, isOutdoorLocation } from '../render/mapRegionAppearance';
 import {
     ensureLocationLevel,
     filterExploredByMapLevel,
     inferLevelForDiscover,
     reconcileLocationLevels,
     setLocationMapLevel
-} from './mapLevels';
+} from './levels/mapLevels';
 import {
     autoPlaceLocation,
     collidesWithExisting,
     separateOverlappingLocations
 } from './explorationMapLayout';
-import { prepareExplorationMapForRender } from './explorationMap';
+import { prepareExplorationMapForRender } from '../explorationMap';
 
 function connectionExists(connections: MapConnection[], a: string, b: string): boolean {
     return connections.some(

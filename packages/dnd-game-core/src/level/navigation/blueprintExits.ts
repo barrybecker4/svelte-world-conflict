@@ -1,5 +1,5 @@
 import { regionCenter } from '../../map/grid/gridCore';
-import { inferConnectDirectionFromCoords, type MapDirection } from '../../map/mapDirections';
+import { inferConnectDirectionFromCoords, type MapDirection } from '../../map/directions/mapDirections';
 import type { BlueprintRoom, CampaignLevelState, ScenarioLevelConstraints } from '../types';
 import type { ExplorationMap } from '../../map/types';
 import type { GameRecord } from '../../types';

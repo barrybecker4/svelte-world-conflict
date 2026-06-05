@@ -1,7 +1,7 @@
 import type { MapUpdate } from '../../bookkeeping/schema';
 import type { GameRecord } from '../../types';
-import type { MapDirection } from '../../map/mapDirections';
-import { inferConnectDirectionFromCoords } from '../../map/mapDirections';
+import type { MapDirection } from '../../map/directions/mapDirections';
+import { inferConnectDirectionFromCoords } from '../../map/directions/mapDirections';
 import { pathMovementBlockReason } from '../blueprintMovement';
 import {
     levelDefinitionFor,
