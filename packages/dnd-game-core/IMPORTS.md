@@ -31,6 +31,8 @@ Wildcard `@dnd/game-core/*` still resolves any `src/*.ts` file, but prefer the p
 | Monster defeat sync | `@dnd/game-core/sheet/combat/combatDefeatSync` | Infer/merge blueprint monster defeats |
 | XP / level-up | `@dnd/game-core/sheet/progression/autoXpAward`, `levelUpNarrative` | Auto XP awards and level-up chat narrative |
 | Sheet display | `@dnd/game-core/sheet/display/sheetDisplay`, `formatInventory` | Client character sheet formatting |
+| DM narration display | `@dnd/game-core/display/chat/chatPanelDisplay`, `display/chat/modelLabel`, `display/narration/sanitizeDmNarrationForPlayers` | Chat labels and player-facing DM text cleanup |
+| DM leak strippers | `@dnd/game-core/display/strip/stripPcDialogue`, other `display/strip/*` | Individual narration leak filters (also composed by sanitize) |
 | Sheet keys | `@dnd/game-core/sheet/sheetKeys` | Resolve sheet id to record key |
 | Scenario data files | `@dnd/game-core/data/*` | JSON / scenario / map assets |
 | Lore RAG chunks | `@dnd/game-core/lore/loreChunks` | `getLoreChunksForPack`, `getAllLoreChunkMaps` |

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ChatMessage, Player } from '../types';
+import type { ChatMessage, Player } from '../../types';
 import {
     chatAuthorLabel,
     chatAuthorSuffix,

@@ -42,8 +42,8 @@ export function normalizeUserBatchForDmTurn(
         const slot = m.authorSlot;
         if (!seated.has(slot)) return false;
         if (!game.dnd.sheets[String(slot)]) return false;
-        if (!present.has(slot)) return false;
-        return true;
+        return present.has(slot);
+
     });
 
     const bySlot = new Map<number, ChatMessage>();

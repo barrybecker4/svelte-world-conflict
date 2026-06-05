@@ -1,6 +1,6 @@
-import type { ChatMessage, Player } from '../types';
+import type { ChatMessage, Player } from '../../types';
 import { formatNarrativeModelLabel } from './modelLabel';
-import { sanitizeDmNarrationForPlayers } from './sanitizeDmNarrationForPlayers';
+import { sanitizeDmNarrationForPlayers } from '../narration/sanitizeDmNarrationForPlayers';
 
 /**
  * Human-friendly label for a chat message kind:
