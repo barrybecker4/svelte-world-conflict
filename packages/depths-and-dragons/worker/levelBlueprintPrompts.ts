@@ -1,5 +1,5 @@
 import type { ScenarioLevelConstraints } from '@dnd/game-core/types';
-import { adjacenciesForLevel, landmarksForLevel, levelDefinitionFor, roomsForLevel } from '@dnd/game-core/level/levelConstraints';
+import { adjacenciesForLevel, landmarksForLevel, levelDefinitionFor, roomsForLevel } from '@dnd/game-core/level/constraints/levelConstraints';
 
 export const LEVEL_BLUEPRINT_SCHEMA_HINT = `{
   "rooms": [{ "id": "string", "label": "string", "appearance": "dungeon|circle|cavern|outdoor", "x": number, "y": number, "widthFt": number, "heightFt": number }],

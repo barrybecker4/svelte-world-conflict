@@ -12,7 +12,7 @@ import {
     hasBlueprintMapUpdateContent,
     hasBlueprintNonMovementMapContent,
     rejectUnknownDiscoverInBlueprintMode
-} from '../level/applyBlueprintMapUpdate';
+} from '../level/runtime/applyBlueprintMapUpdate';
 import { applyMapUpdate, hasMapUpdateContent } from './explorationMapUpdates';
 import { stripMovementFromMapUpdate } from './stripMovementFromMapUpdate';
 

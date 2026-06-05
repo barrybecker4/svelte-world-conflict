@@ -1,5 +1,5 @@
 import type { GameRecord, MapRegionAppearance } from '../types';
-import { getLevelConstraints, levelDefinitionFor, roomLevelId } from '../level/levelConstraints';
+import { getLevelConstraints, levelDefinitionFor, roomLevelId } from '../level/constraints/levelConstraints';
 import {
     appearanceForLocation,
     isOutdoorLocation,

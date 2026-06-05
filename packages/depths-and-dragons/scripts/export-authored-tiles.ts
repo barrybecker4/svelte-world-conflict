@@ -7,9 +7,9 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bakeAuthoredTileGrid } from '@dnd/game-core/level/blueprintToMap';
-import { requireLevelConstraints } from '@dnd/game-core/level/levelConstraints';
-import { validateAuthoredTileGrid } from '@dnd/game-core/level/validateAuthoredTileGrid';
-import { validateBlueprintAgainstConstraints } from '@dnd/game-core/level/blueprintValidator';
+import { requireLevelConstraints } from '@dnd/game-core/level/constraints/levelConstraints';
+import { validateAuthoredTileGrid } from '@dnd/game-core/level/validation/validateAuthoredTileGrid';
+import { validateBlueprintAgainstConstraints } from '@dnd/game-core/level/validation/blueprintValidator';
 import { SUNLESS_CITADEL_VARIANT_A } from '@dnd/game-core/data/maps/sunless-citadel/variant-a';
 import type { LevelBlueprint } from '@dnd/game-core/types';
 

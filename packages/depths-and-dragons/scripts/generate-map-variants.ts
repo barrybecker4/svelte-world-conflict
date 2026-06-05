@@ -12,7 +12,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildAuthoredVariantFromReference } from '@dnd/game-core/level/buildAuthoredVariant';
 import { buildMapVariantFromSeed } from '@dnd/game-core/level/buildMapVariant';
-import { requireLevelConstraints } from '@dnd/game-core/level/levelConstraints';
+import { requireLevelConstraints } from '@dnd/game-core/level/constraints/levelConstraints';
 import type { LevelBlueprint } from '@dnd/game-core/types';
 import { SUNLESS_CITADEL_VARIANT_A } from '@dnd/game-core/data/maps/sunless-citadel/variant-a';
 
