@@ -4,6 +4,7 @@ import type {
     ScenarioObjective,
     DndGameState
 } from '../types';
+import { formatPrimaryCompletionGateForPrompt } from './primaryCompletionGate';
 
 export function createInitialObjectiveProgress(): ScenarioObjectiveProgress {
     return {
@@ -266,8 +267,9 @@ export function formatObjectivesForPrompt(
     const customBlock = custom
         ? `\n\nCUSTOM OBJECTIVES (player-added; use these ids in objectiveReveal or customObjectivesAdd):\n${custom}`
         : '';
+    const gateBlock = formatPrimaryCompletionGateForPrompt(scenario);
 
-    return `${primary}\n\nSUBQUESTS (optional; weave in when natural; never required to win):\n${subquests}\n\nFAILURE CONDITIONS (end scenario if clearly met):\n${failures}${customBlock}`;
+    return `${primary}\n\nSUBQUESTS (optional; weave in when natural; never required to win):\n${subquests}\n\nFAILURE CONDITIONS (end scenario if clearly met):\n${failures}${customBlock}${gateBlock}`;
 }
 
 /** Objectives the party has discovered — safe for OOC answers about what players know. */

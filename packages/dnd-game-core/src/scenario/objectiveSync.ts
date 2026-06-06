@@ -1,6 +1,7 @@
 import type { BookkeepingDiff } from '../bookkeeping/schema';
-import type { Scenario } from './types';
+import type { GameRecord, Scenario } from '../types';
 import type { PlayerBeatPlan } from '../turn/plan/playerBeatPlan';
+import { isPrimaryCompletionGateSatisfied } from './primaryCompletionGate';
 
 export interface BeatPlanObjectiveCompletion {
     primaryComplete?: boolean;
@@ -37,10 +38,15 @@ export function normalizeBeatPlanObjectivesComplete(
 export function mergeObjectiveCompletionsIntoBookkeepingDiff(
     diff: BookkeepingDiff,
     scenario: Scenario | undefined,
-    beatPlan: PlayerBeatPlan
+    beatPlan: PlayerBeatPlan,
+    game?: GameRecord
 ): BookkeepingDiff {
     const fromBeatPlan = normalizeBeatPlanObjectivesComplete(scenario, beatPlan.objectivesComplete);
-    const hasPrimary = fromBeatPlan.primaryComplete === true;
+    const gateBlocksPrimary =
+        scenario?.primaryCompletionGate &&
+        game &&
+        !isPrimaryCompletionGateSatisfied(game, scenario.primaryCompletionGate);
+    const hasPrimary = fromBeatPlan.primaryComplete === true && !gateBlocksPrimary;
     const subquestIds = fromBeatPlan.subquestIds;
     if (!hasPrimary && subquestIds.length === 0) return diff;
 

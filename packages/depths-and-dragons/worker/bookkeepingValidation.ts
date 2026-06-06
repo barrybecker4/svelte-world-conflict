@@ -12,6 +12,7 @@ import { normalizeBeatPlanDoorStates } from '@dnd/game-core/turn/doors/applyDoor
 import { mergeBeatPlanDoorStatesIntoPlan } from '@dnd/game-core/turn/doors/beatPlanDoors';
 import { pcAttackRollCount } from '@dnd/game-core/turn/combat/combatBeatPlanUtils';
 import { getScenarioById } from '@dnd/game-core/scenario/scenarios';
+import { isPrimaryCompletionGateSatisfied } from '@dnd/game-core/scenario/primaryCompletionGate';
 import { isBlueprintMode } from '@dnd/game-core/level/levelState';
 import type { ExplorationMap } from '@dnd/game-core/types';
 
@@ -223,10 +224,22 @@ export function validateBookkeepingDiff(
         }
     }
 
+    const scenario = ctx.game ? getScenarioById(ctx.game.dnd.scenarioId) : undefined;
+    const update = diff.objectiveUpdate;
+    const primaryGateUnmet =
+        ctx.game &&
+        scenario?.primaryCompletionGate &&
+        !isPrimaryCompletionGateSatisfied(ctx.game, scenario.primaryCompletionGate);
+
+    if (primaryGateUnmet && update?.primaryComplete) {
+        warnings.push({
+            code: 'objectives_complete_primary_premature',
+            message: `Primary objective "${scenario!.primaryObjective.id}" cannot complete yet — omit primaryComplete until the PRIMARY COMPLETION GATE in SCENARIO OBJECTIVES is satisfied`
+        });
+    }
+
     const plannedObjectives = beatPlan.objectivesComplete ?? [];
     if (plannedObjectives.length > 0) {
-        const update = diff.objectiveUpdate;
-        const scenario = ctx.game ? getScenarioById(ctx.game.dnd.scenarioId) : undefined;
         const completedSubquests = new Set(
             [
                 ...(update?.subquestComplete ? [update.subquestComplete.trim()] : []),
@@ -237,6 +250,13 @@ export function validateBookkeepingDiff(
             const id = objectiveId.trim();
             if (!id) continue;
             if (scenario && id === scenario.primaryObjective.id) {
+                if (primaryGateUnmet) {
+                    warnings.push({
+                        code: 'objectives_complete_primary_premature',
+                        message: `Beat plan objectivesComplete includes primary "${id}" but the completion gate is not satisfied — omit primaryComplete and remove this id from objectivesComplete`
+                    });
+                    continue;
+                }
                 if (!update?.primaryComplete) {
                     warnings.push({
                         code: 'objectives_complete_planned_not_in_diff',
