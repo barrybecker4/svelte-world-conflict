@@ -53,7 +53,7 @@ export function requiredEnemyAttackPairs(
         return Math.max(1, Math.min(activeMonsterCount, Math.ceil(activeMonsterCount / 2) + 1));
     }
     if (difficulty === 'medium') {
-        return activeMonsterCount >= 2 ? 2 : 1;
+        return activeMonsterCount >= 3 ? 2 : 1;
     }
     // Easy still needs at least one enemy attack+damage pair so SERVER ROLLS and pc_damage_sync apply.
     return 1;

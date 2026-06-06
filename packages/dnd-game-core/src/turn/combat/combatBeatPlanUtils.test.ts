@@ -101,6 +101,8 @@ describe('requiredEnemyAttackPairs', () => {
     it('scales by difficulty', () => {
         expect(requiredEnemyAttackPairs(1, 'easy')).toBe(1);
         expect(requiredEnemyAttackPairs(1, 'medium')).toBe(1);
+        expect(requiredEnemyAttackPairs(2, 'medium')).toBe(1);
+        expect(requiredEnemyAttackPairs(3, 'medium')).toBe(2);
         expect(requiredEnemyAttackPairs(4, 'medium')).toBe(2);
         expect(requiredEnemyAttackPairs(4, 'hard')).toBe(3);
     });

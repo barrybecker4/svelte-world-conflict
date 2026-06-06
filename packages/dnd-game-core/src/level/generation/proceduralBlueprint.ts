@@ -36,7 +36,6 @@ export function scaleContentBudget(
     const scaled = { ...budget };
     if (difficulty === 'medium') {
         scaled.maxMonsters = (scaled.maxMonsters ?? 0) + 1;
-        scaled.minTraps = (scaled.minTraps ?? 0) + 1;
     } else {
         scaled.minMonsters = (scaled.minMonsters ?? 0) + 1;
         scaled.maxMonsters = (scaled.maxMonsters ?? 0) + 2;
@@ -54,7 +53,7 @@ function pickMonsterTemplate(rng: () => number, difficulty: GameDifficulty): Pro
     if (difficulty === 'medium') {
         const roll = pickInt(rng, 0, 9);
         if (roll <= 3) return MONSTERS_BY_TIER.weak[pickInt(rng, 0, MONSTERS_BY_TIER.weak.length - 1)]!;
-        if (roll <= 7) return MONSTERS_BY_TIER.medium[pickInt(rng, 0, MONSTERS_BY_TIER.medium.length - 1)]!;
+        if (roll <= 8) return MONSTERS_BY_TIER.medium[pickInt(rng, 0, MONSTERS_BY_TIER.medium.length - 1)]!;
         return MONSTERS_BY_TIER.tough[pickInt(rng, 0, MONSTERS_BY_TIER.tough.length - 1)]!;
     }
     const roll = pickInt(rng, 0, 9);
@@ -68,7 +67,6 @@ function monsterGroupCount(
     difficulty: GameDifficulty
 ): number {
     const base = template.count + pickInt(rng, -1, 1);
-    if (difficulty === 'medium') return Math.max(1, base + pickInt(rng, 0, 1));
     if (difficulty === 'hard') return Math.max(1, base + pickInt(rng, 1, 2));
     return Math.max(1, base);
 }
