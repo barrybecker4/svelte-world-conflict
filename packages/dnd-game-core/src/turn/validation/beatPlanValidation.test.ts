@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { ChatMessage, GameRecord } from '../../types';
+import type { ChatMessage, GameRecord, Scenario } from '../../types';
 import { createStarterSheet } from '../../lifecycle/phases';
 import { createUnifiedPartyLayout } from '../../party/partyLayout';
 import {
@@ -29,7 +29,7 @@ function entryChamberGame(): GameRecord {
         id: 'sunless-citadel',
         useBlueprintLevels: true,
         startingLevelId: 'ravine_approach'
-    } as import('../types').Scenario;
+    } as Scenario;
     ensureCampaignLevelsState(game, scenario, [0], 'a');
     game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
     ensureLevelGenerated(game, scenario, 'citadel_l1', [0], undefined, 'a');
@@ -43,7 +43,7 @@ function descentStairsGame(): GameRecord {
         id: 'sunless-citadel',
         useBlueprintLevels: true,
         startingLevelId: 'ravine_approach'
-    } as import('../types').Scenario;
+    } as Scenario;
     ensureLevelGenerated(game, scenario, 'citadel_l2', [0], undefined, 'a');
     projectActiveBlueprintMap(game, [0], { '0': 'descent-stairs' });
     return game;
