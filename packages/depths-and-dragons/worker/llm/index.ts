@@ -13,8 +13,15 @@ export function createLLMProvider(
     env: DndWorkerEnv,
     overrides: LlmProviderOverrides = {}
 ): LLMProvider {
-    const id = (env.LLM_PROVIDER ?? 'workers-ai').toLowerCase();
     const narrativeOverride = overrides.narrativeModel?.trim();
+
+    // When the game was created with a Claude model, use Claude regardless of LLM_PROVIDER.
+    if (narrativeOverride?.startsWith('claude-')) {
+        if (!env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY required for Claude narrative model');
+        return new ClaudeProvider(env.ANTHROPIC_API_KEY, narrativeOverride);
+    }
+
+    const id = (env.LLM_PROVIDER ?? 'workers-ai').toLowerCase();
     const workersAiEnv =
         narrativeOverride && narrativeOverride.length > 0
             ? { ...env, WORKERS_AI_NARRATIVE_MODEL: narrativeOverride }
