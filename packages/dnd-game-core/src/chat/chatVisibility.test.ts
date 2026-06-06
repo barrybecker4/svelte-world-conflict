@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { GameRecord } from '../types';
 import { createUnifiedPartyLayout } from '../party/partyLayout';
-import { visibleChatForSlot, canSeeMessage } from './chatVisibility';
+import { visibleChatForSlot, canSeeMessage, filterGameRecordForSlot } from './chatVisibility';
 
 function minimalGame(): GameRecord {
     return {
@@ -74,5 +74,34 @@ describe('chatVisibility', () => {
 
         expect(visibleChatForSlot(game, 0)).toHaveLength(2);
         expect(visibleChatForSlot(game, 1)).toHaveLength(2);
+    });
+
+    it('filterGameRecordForSlot keeps only roll theater batches for slot thread', () => {
+        const game = minimalGame();
+        game.dnd.party = {
+            groups: [
+                {
+                    id: 'g0',
+                    memberSlots: [0],
+                    threadId: 'thread-a',
+                    visibleThreadIds: ['thread-a']
+                },
+                {
+                    id: 'g1',
+                    memberSlots: [1],
+                    threadId: 'thread-b',
+                    visibleThreadIds: ['thread-b']
+                }
+            ]
+        };
+        game.dnd.rollTheater = {
+            batches: [
+                { t: 1, threadId: 'thread-a', entries: [] },
+                { t: 2, threadId: 'thread-b', entries: [] }
+            ]
+        };
+        const filtered = filterGameRecordForSlot(game, 0);
+        expect(filtered.dnd.rollTheater?.batches).toHaveLength(1);
+        expect(filtered.dnd.rollTheater?.batches[0]?.threadId).toBe('thread-a');
     });
 });

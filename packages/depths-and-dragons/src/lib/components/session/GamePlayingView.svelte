@@ -12,6 +12,7 @@
     import GameEndOverlay from '$lib/components/session/GameEndOverlay.svelte';
     import ExplorationMap from '$lib/components/exploration/ExplorationMap.svelte';
     import PlaySplitPane from '$lib/components/session/PlaySplitPane.svelte';
+    import DiceTheater from '$lib/components/dice/DiceTheater.svelte';
     import {
         actionTextForRoomExit,
         movementIntentForLevelTransition,
@@ -19,8 +20,15 @@
     } from '@dnd/game-core/map/view/mapClientMovement';
     import type { MovementIntent } from '@dnd/game-core/turn/plan/playerBeatPlan';
     import type { LevelTransitionExitView, RoomExitView } from '@dnd/game-core/map/view/explorationMapFormat';
-    import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
+    import type { ChatMessage, GameRecord, TheaterRollBatch } from '@dnd/game-core/types';
     import type { DmPhase } from '$lib/client/dmPhase';
+
+    interface TheaterView {
+        batches: TheaterRollBatch[];
+        revealCount: number;
+        collapsed: boolean;
+        animating: boolean;
+    }
 
     interface PlayAlert {
         id: string;
@@ -51,6 +59,8 @@
         streamingText: string;
         displayedSceneUrl: string | null | undefined;
         playerSlot: number;
+        theater: TheaterView;
+        onTheaterCollapsedChange: (collapsed: boolean) => void;
         onShowInstructions: () => void;
         onCloseInstructions: () => void;
         onConnectSession: () => void;
@@ -87,6 +97,8 @@
         streamingText,
         displayedSceneUrl,
         playerSlot,
+        theater,
+        onTheaterCollapsedChange,
         onShowInstructions,
         onCloseInstructions,
         onConnectSession,
@@ -199,7 +211,7 @@
     {/if}
     <PlaySplitPane>
         {#snippet left()}
-            <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+            <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
                 <ChatPanel
                     messages={visibleMessages}
                     players={game.players}
@@ -207,6 +219,14 @@
                     {streamingText}
                     disabled={game.status !== 'ACTIVE' || isGameCompleted}
                     onSend={onSend}
+                />
+                <DiceTheater
+                    {game}
+                    batches={theater.batches}
+                    revealCount={theater.revealCount}
+                    collapsed={theater.collapsed}
+                    animating={theater.animating}
+                    onToggleCollapsed={onTheaterCollapsedChange}
                 />
             </div>
         {/snippet}

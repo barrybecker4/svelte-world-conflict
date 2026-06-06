@@ -2,6 +2,7 @@ import { resolveDifficulty } from '../../game/difficulty';
 import { enrichBeatPlanPartyRegroup } from '../../party/partyRegroup';
 import type { ChatMessage, GameRecord } from '../../types';
 import { ensureCombatMechanicsInBeatPlan } from '../combat/ensureCombatMechanicsInBeatPlan';
+import { ensurePcCombatRollsInBeatPlan } from '../combat/ensurePcCombatRollsInBeatPlan';
 import { enrichBeatPlanDoorStates } from '../doors/beatPlanDoors';
 import { mergeClientMovementIntoBeatPlan } from '../plan/clientMovementIntent';
 import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
@@ -32,5 +33,12 @@ export function prepareBeatPlanForServer(
     if (anchorSlot == null) return plan;
 
     const difficulty = options.difficulty ?? resolveDifficulty(game.dnd);
+    plan = ensurePcCombatRollsInBeatPlan(
+        game,
+        plan,
+        anchorSlot,
+        presentSlots,
+        userBatch ?? []
+    ).plan;
     return ensureCombatMechanicsInBeatPlan(game, plan, anchorSlot, difficulty, presentSlots).plan;
 }

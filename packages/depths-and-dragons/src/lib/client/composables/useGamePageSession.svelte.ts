@@ -36,8 +36,17 @@ import {
     resolveRejoinSession
 } from '@dnd/game-core/player/playerReclaim';
 import { DM_CLIENT_WATCHDOG_MS } from '@dnd/game-core/turn/sessionConstants';
-import type { GameRecord } from '@dnd/game-core/types';
+import type { GameRecord, TheaterRollBatch } from '@dnd/game-core/types';
 import type { MovementIntent } from '@dnd/game-core/turn/plan/playerBeatPlan';
+import {
+    batchesForPlayerThread,
+    latestBatch,
+    mergeRollBatch,
+    REVEAL_STAGGER_MS,
+    syncBatchesFromGame
+} from '$lib/client/dice/theaterState';
+import { initializeDndAudio, playTheaterRollSound } from '$lib/client/audio/playTheaterRollSound';
+import { dndAudioSystem } from '$lib/client/audio/DndAudioSystem';
 
 const storage = createClientStorage({ prefix: 'dnd_' });
 const PRESENCE_HEARTBEAT_MS = 45_000;
@@ -84,6 +93,10 @@ export function useGamePageSession(getGameId: () => string) {
     let availableRejoinSlots = $state<number[]>([]);
     let pendingClaimId = $state<string | null>(null);
     let gameOutcome = $state<'success' | 'failure' | null>(null);
+    let theaterBatches = $state<TheaterRollBatch[]>([]);
+    let theaterRevealCount = $state(0);
+    let theaterCollapsed = $state(false);
+    let theaterAnimating = $state(false);
 
     let lobbyWsClient: WebSocketClient<GameRecord> | null = null;
     let playWsClient: WebSocketClient<GameRecord> | null = null;
@@ -91,8 +104,60 @@ export function useGamePageSession(getGameId: () => string) {
     let presenceHeartbeatId: ReturnType<typeof setInterval> | null = null;
     let dmWatchdogId: ReturnType<typeof setInterval> | null = null;
     let postDmSyncTimer: ReturnType<typeof setTimeout> | null = null;
+    let theaterRevealTimer: ReturnType<typeof setInterval> | null = null;
     let presenceReleased = false;
     let slotClaimPromise: Promise<void> | null = null;
+
+    function stopTheaterReveal(): void {
+        if (theaterRevealTimer !== null) {
+            clearInterval(theaterRevealTimer);
+            theaterRevealTimer = null;
+        }
+        theaterAnimating = false;
+    }
+
+    function playRollSoundForEntry(index: number, batch: TheaterRollBatch): void {
+        const entry = batch.entries[index];
+        if (entry) void playTheaterRollSound(entry);
+    }
+
+    function startTheaterReveal(batch: TheaterRollBatch): void {
+        stopTheaterReveal();
+        const total = batch.entries.length;
+        if (total === 0) return;
+        theaterAnimating = true;
+        theaterRevealCount = total > 0 ? 1 : 0;
+        playRollSoundForEntry(0, batch);
+        let count = theaterRevealCount;
+        theaterRevealTimer = setInterval(() => {
+            count += 1;
+            theaterRevealCount = count;
+            playRollSoundForEntry(count - 1, batch);
+            if (count >= total) {
+                stopTheaterReveal();
+            }
+        }, REVEAL_STAGGER_MS);
+    }
+
+    function hydrateTheaterFromGame(g: GameRecord): void {
+        theaterBatches = batchesForPlayerThread(g, playerSlot);
+        const latest = latestBatch(theaterBatches);
+        theaterRevealCount = latest?.entries.length ?? 0;
+    }
+
+    function syncTheaterFromGame(g: GameRecord): void {
+        theaterBatches = syncBatchesFromGame(theaterBatches, g, playerSlot);
+        if (!theaterAnimating) {
+            const latest = latestBatch(theaterBatches);
+            theaterRevealCount = latest?.entries.length ?? 0;
+        }
+    }
+
+    function handleRollsResolved(batch: TheaterRollBatch): void {
+        theaterBatches = mergeRollBatch(theaterBatches, batch);
+        theaterCollapsed = false;
+        startTheaterReveal(batch);
+    }
 
     function resetDmUi(): void {
         dmPhase = 'idle';
@@ -176,6 +241,12 @@ export function useGamePageSession(getGameId: () => string) {
         })
     );
     const tableConnected = $derived(sessionConnected || playWsConnected);
+    const theater = $derived({
+        batches: theaterBatches,
+        revealCount: theaterRevealCount,
+        collapsed: theaterCollapsed,
+        animating: theaterAnimating
+    });
 
     function rememberSceneImage(url: string, threadId: string): void {
         sceneUrlsByThread = { ...sceneUrlsByThread, [threadId]: url };
@@ -193,6 +264,7 @@ export function useGamePageSession(getGameId: () => string) {
             sceneUrlsByThread = { ...sceneUrlsByThread, ...result.sceneUrlsPatch };
         }
         game = result.game;
+        syncTheaterFromGame(result.game);
         if (result.resetDm) resetDmUi();
     }
 
@@ -266,6 +338,7 @@ export function useGamePageSession(getGameId: () => string) {
             transitionWaitingHostToPlay(g);
             return;
         }
+        syncTheaterFromGame(g);
         applyGameState(filterIncomingGame(g, playerSlot));
     }
 
@@ -279,6 +352,7 @@ export function useGamePageSession(getGameId: () => string) {
         connectPlayWebSocket();
         await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
         applyGameState(g, { resetDm: true });
+        hydrateTheaterFromGame(g);
         if (g.status === 'ACTIVE') {
             await connectSession();
         }
@@ -395,6 +469,7 @@ export function useGamePageSession(getGameId: () => string) {
                     return;
                 case 'applyPlaying':
                     applyGameState(action.game);
+                    hydrateTheaterFromGame(action.game);
                     return;
                 case 'waitingToPlay': {
                     playerSlot = action.slot;
@@ -492,6 +567,7 @@ export function useGamePageSession(getGameId: () => string) {
         stopSyncPoll();
         stopPresenceHeartbeat();
         stopDmWatchdog();
+        stopTheaterReveal();
         cancelPostDmStateSync();
         disconnectLobbyWebSocket();
         disconnectPlayWebSocket();
@@ -505,6 +581,7 @@ export function useGamePageSession(getGameId: () => string) {
     ) {
         if (game?.status !== 'ACTIVE') return;
         castError = null;
+        void dndAudioSystem.enable();
         if (!sessionConnected) {
             await connectSession();
         }
@@ -601,7 +678,9 @@ export function useGamePageSession(getGameId: () => string) {
             rememberSceneImage,
             transitionWaitingHostToPlay,
             loadGame,
-            syncPollIfNeeded
+            syncPollIfNeeded,
+            onRollsResolved: handleRollsResolved,
+            syncTheaterFromGame
         })
     );
 
@@ -609,6 +688,7 @@ export function useGamePageSession(getGameId: () => string) {
         if (typeof window !== 'undefined') {
             window.addEventListener('pagehide', releasePresenceOnce);
         }
+        void initializeDndAudio();
         await loadGame();
     });
 
@@ -726,6 +806,12 @@ export function useGamePageSession(getGameId: () => string) {
         },
         dismissSceneImageError: () => {
             sceneImageError = null;
+        },
+        get theater() {
+            return theater;
+        },
+        set theaterCollapsed(value: boolean) {
+            theaterCollapsed = value;
         }
     };
 }

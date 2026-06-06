@@ -1,3 +1,4 @@
+import { bookkeepingParseFailureReason } from '@dnd/game-core/bookkeeping/schema';
 import { normalizeStructuredLlmResponse } from './normalizeStructuredLlmResponse';
 import { StructuredLlmParseError, describeStructuredLlmResponse } from './structuredLlmDebug';
 
@@ -11,10 +12,22 @@ export function parseStructuredResponse<T>(
         const json = normalizeStructuredLlmResponse(response);
         const parsed = parse(json);
         if (parsed) return parsed;
-        throw new StructuredLlmParseError('Failed to parse structured LLM response', {
-            ...debug,
-            extractedJson: true
-        });
+        const zodDetail = bookkeepingParseFailureReason(json);
+        const jsonPreview =
+            typeof json === 'object' && json !== null
+                ? JSON.stringify(json).slice(0, 320)
+                : String(json).slice(0, 320);
+        throw new StructuredLlmParseError(
+            zodDetail
+                ? `Failed to parse structured LLM response: ${zodDetail}`
+                : 'Failed to parse structured LLM response',
+            {
+                ...debug,
+                extractedJson: true,
+                jsonPreview,
+                ...(zodDetail ? { zodDetail } : {})
+            }
+        );
     } catch (e) {
         if (e instanceof StructuredLlmParseError) throw e;
         const msg = e instanceof Error ? e.message : String(e);

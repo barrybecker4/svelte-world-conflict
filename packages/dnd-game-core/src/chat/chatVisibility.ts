@@ -1,6 +1,6 @@
 import type { ChatMessage, GameRecord } from '../types';
 import { ensurePartyLayout } from '../party/partyMigration';
-import { visibleThreadIdsForSlot } from '../party/partyLayout';
+import { activeThreadIdForSlot, visibleThreadIdsForSlot } from '../party/partyLayout';
 import {
     pendingSceneImageForSlot,
     visiblePendingImagesForSlot
@@ -23,13 +23,21 @@ export function visibleChatForSlot(game: GameRecord, slot: number): ChatMessage[
 
 export function filterGameRecordForSlot(game: GameRecord, slot: number): GameRecord {
     const pendingImage = pendingSceneImageForSlot(game.dnd, slot);
+    ensurePartyLayout(game.dnd);
+    const threadId = activeThreadIdForSlot(game.dnd.party!, slot);
+    const rollTheater = game.dnd.rollTheater?.batches.length
+        ? {
+              batches: game.dnd.rollTheater.batches.filter((b) => b.threadId === threadId)
+          }
+        : game.dnd.rollTheater;
     return {
         ...game,
         dnd: {
             ...game.dnd,
             chatTail: visibleChatForSlot(game, slot),
             pendingImage,
-            pendingImagesByThread: visiblePendingImagesForSlot(game.dnd, slot)
+            pendingImagesByThread: visiblePendingImagesForSlot(game.dnd, slot),
+            rollTheater
         }
     };
 }

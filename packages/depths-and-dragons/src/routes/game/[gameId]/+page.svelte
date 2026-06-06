@@ -56,6 +56,8 @@
         streamingText={session.streamingText}
         displayedSceneUrl={session.displayedSceneUrl}
         playerSlot={session.playerSlot}
+        theater={session.theater}
+        onTheaterCollapsedChange={(collapsed) => (session.theaterCollapsed = collapsed)}
         onShowInstructions={() => (session.showInstructionsModal = true)}
         onCloseInstructions={() => (session.showInstructionsModal = false)}
         onConnectSession={() => void session.connectSession()}

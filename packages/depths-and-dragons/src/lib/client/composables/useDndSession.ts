@@ -1,11 +1,12 @@
 import { GameWebSocketClient } from '$lib/client/GameWebSocketClient';
-import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
+import type { ChatMessage, GameRecord, TheaterRollBatch } from '@dnd/game-core/types';
 
 export interface DndSessionCallbacks {
     onGameUpdate?: (game: GameRecord) => void;
     onChatAppended?: (message: ChatMessage) => void;
     onChatRejected?: (message: string, text: string) => void;
     onMovementBlocked?: (message: string, text: string) => void;
+    onRollsResolved?: (batch: TheaterRollBatch) => void;
     onDmStart?: (model: string) => void;
     onDmToken?: (text: string) => void;
     onDmEnd?: (message: ChatMessage) => void;
@@ -36,6 +37,9 @@ export function useDndSession(getPlayerId: () => string, callbacks: DndSessionCa
         });
         c.on('movementBlocked', (data: { message: string; text: string }) => {
             callbacks.onMovementBlocked?.(data.message, data.text);
+        });
+        c.on('rollsResolved', (data: { batch: TheaterRollBatch; threadId?: string }) => {
+            callbacks.onRollsResolved?.(data.batch);
         });
         c.on('dmNarrativeStart', (data: { model?: string }) => {
             callbacks.onDmStart?.(data.model ?? '');

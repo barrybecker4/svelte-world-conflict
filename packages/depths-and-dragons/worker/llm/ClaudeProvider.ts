@@ -5,6 +5,7 @@ import {
 import type { LLMProvider, NarrativeChunk, NarrativeRequest, StructuredRequest } from './types';
 import { buildNarrativeUserContent } from '../buildNarrativeUserContent';
 import { parseStructuredResponse } from './parseStructuredResponse';
+import { anthropicFetch, anthropicErrorMessage } from './anthropicFetch';
 
 export class ClaudeProvider implements LLMProvider {
     name = 'claude';
@@ -19,7 +20,7 @@ export class ClaudeProvider implements LLMProvider {
 
     async *streamNarrative(req: NarrativeRequest): AsyncIterable<NarrativeChunk> {
         const userContent = buildUserContent(req);
-        const res = await fetch('https://api.anthropic.com/v1/messages', {
+        const res = await anthropicFetch('https://api.anthropic.com/v1/messages', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -34,7 +35,7 @@ export class ClaudeProvider implements LLMProvider {
                 messages: [{ role: 'user', content: userContent }]
             })
         });
-        if (!res.ok) throw new Error(`Claude API error: ${res.status}`);
+        if (!res.ok) throw new Error(await anthropicErrorMessage(res));
         const reader = res.body?.getReader();
         if (!reader) throw new Error('No response body');
         const decoder = new TextDecoder();
@@ -63,7 +64,7 @@ export class ClaudeProvider implements LLMProvider {
     }
 
     async generateStructured<T>(req: StructuredRequest<T>): Promise<T> {
-        const res = await fetch('https://api.anthropic.com/v1/messages', {
+        const res = await anthropicFetch('https://api.anthropic.com/v1/messages', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -82,7 +83,7 @@ export class ClaudeProvider implements LLMProvider {
                 ]
             })
         });
-        if (!res.ok) throw new Error(`Claude API error: ${res.status}`);
+        if (!res.ok) throw new Error(await anthropicErrorMessage(res));
         const data = (await res.json()) as { content?: { text?: string }[] };
         const text = data.content?.[0]?.text ?? '';
         return parseStructuredResponse(text, req.parse);

@@ -9,6 +9,7 @@ import { normalizeUserBatchForDmTurn } from '@dnd/game-core/chat/normalizeUserBa
 import { connectPlayerSlot, getSlotClaim, setSlotConnected } from '@dnd/game-core/player/slotClaims';
 import { notifyMultiplayerGameUpdate } from './notifyMultiplayer';
 import { dndLog, dndError } from './dndLog';
+import { isAnthropicRateLimitError } from './llm/anthropicFetch';
 import { SessionGameCache } from './session/gameCache';
 import type { Session } from './session/types';
 import {
@@ -180,7 +181,10 @@ export class DndSessionDO {
         try {
             await this.runDmTurnWithImplicitParty(gameId, threadId, userBatch);
         } catch (e) {
-            const message = e instanceof Error ? e.message : 'DM turn failed';
+            const raw = e instanceof Error ? e.message : 'DM turn failed';
+            const message = isAnthropicRateLimitError(raw)
+                ? 'Claude API rate limit — wait a few seconds and send your message again'
+                : raw;
             dndError(gameId, 'dm_turn_failed', e instanceof Error ? e : message);
             this.broadcastToThread(gameId, threadId, { type: 'dmNarrativeError', message });
         }

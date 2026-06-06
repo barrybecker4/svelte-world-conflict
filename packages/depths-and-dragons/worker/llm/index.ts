@@ -4,10 +4,23 @@ import { WorkersAIProvider } from './WorkersAIProvider';
 import { ClaudeProvider } from './ClaudeProvider';
 import { OpenAIProvider } from './OpenAIProvider';
 import { GeminiProvider } from './GeminiProvider';
+import { HybridLlmProvider } from './HybridLlmProvider';
 
 export type LlmProviderOverrides = {
     narrativeModel?: string;
 };
+
+function claudeWithStructuredFallback(
+    env: DndWorkerEnv,
+    narrativeModel?: string
+): LLMProvider {
+    if (!env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY required for Claude narrative model');
+    const claude = new ClaudeProvider(env.ANTHROPIC_API_KEY, narrativeModel);
+    if (env.AI) {
+        return new HybridLlmProvider(claude, new WorkersAIProvider(env.AI, env));
+    }
+    return claude;
+}
 
 export function createLLMProvider(
     env: DndWorkerEnv,
@@ -17,8 +30,7 @@ export function createLLMProvider(
 
     // When the game was created with a Claude model, use Claude regardless of LLM_PROVIDER.
     if (narrativeOverride?.startsWith('claude-')) {
-        if (!env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY required for Claude narrative model');
-        return new ClaudeProvider(env.ANTHROPIC_API_KEY, narrativeOverride);
+        return claudeWithStructuredFallback(env, narrativeOverride);
     }
 
     const id = (env.LLM_PROVIDER ?? 'workers-ai').toLowerCase();
@@ -28,8 +40,7 @@ export function createLLMProvider(
             : env;
     switch (id) {
         case 'claude':
-            if (!env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY required');
-            return new ClaudeProvider(env.ANTHROPIC_API_KEY);
+            return claudeWithStructuredFallback(env);
         case 'openai':
             if (!env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY required');
             return new OpenAIProvider(env.OPENAI_API_KEY);

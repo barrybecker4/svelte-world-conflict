@@ -168,7 +168,10 @@ export function applyIncomingGameState(
                     prev.dnd.objectiveProgress,
                     incoming.dnd.objectiveProgress
                 ),
-                chatTail: mergeChatTailDuringDmTurn(prev.dnd.chatTail, incoming.dnd.chatTail)
+                chatTail: mergeChatTailDuringDmTurn(prev.dnd.chatTail, incoming.dnd.chatTail),
+                rollTheater: incoming.dnd.rollTheater?.batches?.length
+                    ? incoming.dnd.rollTheater
+                    : prev.dnd.rollTheater
             }
         };
         const map = mergedGame.dnd.explorationMap;
