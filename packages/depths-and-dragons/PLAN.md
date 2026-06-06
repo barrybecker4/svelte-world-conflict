@@ -75,6 +75,7 @@ v1 implementation in progress — see checkboxes below.
 
 - [ ] BYO scenario upload → Vectorize at game-create (after bundled lore RAG)
 - [ ] Token-by-token rendering polish, typing indicators
+- [x] Dice Theater panel (server roll log + animated d20s)
 - [ ] Combat tracker panel
 
 ## Structured turns

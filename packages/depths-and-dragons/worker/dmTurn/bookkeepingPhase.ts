@@ -21,6 +21,8 @@ import { prepareBlueprintLevelTransitions } from '../blueprintLevelLifecycle';
 import { compressThreadLog } from '../compressThreadLog';
 import { dndLog, dndWarn, dndError } from '../dndLog';
 import { applyStructuredBookkeepingPhase } from '@dnd/game-core/turn/server/applyStructuredServerBeat';
+import { generateBookkeepingDiffWithRetry } from './generateBookkeepingDiff';
+import { structuredParseErrorDetail } from '../llm/structuredLlmDebug';
 import type {
     BeatPlanReady,
     DmTurnCtx,
@@ -72,14 +74,28 @@ export async function runBookkeepingPhase(
             beatPlan
         );
         const schemaHint = buildBookkeepingSchemaHint({ difficulty });
-        let diff = await provider.generateStructured({
+        const bookkeepingRequest = {
             system: bookkeepingSystem,
             user: bookkeepingUser,
-            schemaHint,
-            parse: parseBookkeepingDiff
-        });
-        if (!diff) {
-            diff = { deltas: [], events: [] };
+            schemaHint
+        };
+        let { diff, parseFailed } = await generateBookkeepingDiffWithRetry(
+            gameId,
+            threadId,
+            provider,
+            bookkeepingRequest
+        );
+        if (parseFailed) {
+            host.broadcastToThread(
+                gameId,
+                threadId,
+                {
+                    type: 'sessionWorkerWarning',
+                    message:
+                        'Bookkeeping JSON could not be parsed after retry — map/combat from this beat still apply, but sheet and objective updates may be missing.'
+                },
+                game
+            );
         }
 
         const anchorSlot = presentSlots[0];
@@ -118,6 +134,12 @@ export async function runBookkeepingPhase(
                 user: bookkeepingUser + formatBookkeepingCorrectionBlock(correctionWarnings),
                 schemaHint,
                 parse: parseBookkeepingDiff
+            }).catch((e) => {
+                dndWarn(gameId, 'bookkeeping_correction_parse_failed', {
+                    threadId,
+                    ...structuredParseErrorDetail(e)
+                });
+                return null;
             });
             if (corrected) diff = corrected;
             validationWarnings = validateBookkeepingDiff(narrative, diff, {
@@ -358,7 +380,8 @@ export async function runBookkeepingPhase(
         dndError(gameId, 'bookkeeping_failed', {
             ms: Date.now() - bookkeepingStarted,
             error: message,
-            threadId
+            threadId,
+            ...structuredParseErrorDetail(e)
         });
         host.broadcastToThread(gameId, threadId, { type: 'bookkeepingError', message }, game);
     }

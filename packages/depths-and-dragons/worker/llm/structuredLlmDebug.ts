@@ -47,3 +47,10 @@ export function describeStructuredLlmResponse(response: unknown): Record<string,
 
     return out;
 }
+
+export function structuredParseErrorDetail(error: unknown): Record<string, unknown> {
+    if (error instanceof StructuredLlmParseError) {
+        return { error: error.message, ...error.debug };
+    }
+    return { error: error instanceof Error ? error.message : String(error) };
+}

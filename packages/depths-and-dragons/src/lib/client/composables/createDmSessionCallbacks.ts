@@ -3,7 +3,7 @@ import type { DndSessionCallbacks } from '$lib/client/composables/useDndSession'
 import { filterIncomingGame } from '$lib/client/game/applyIncomingGameState';
 import { canSeeMessage } from '@dnd/game-core/chat/chatVisibility';
 import { activeThreadIdForSlot } from '@dnd/game-core/party/partyLayout';
-import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
+import type { ChatMessage, GameRecord, TheaterRollBatch } from '@dnd/game-core/types';
 
 export type GameUiPhase = 'loading' | 'waiting' | 'pickPlayer' | 'playing' | 'error';
 
@@ -38,6 +38,8 @@ export interface DmSessionHandlerContext {
     transitionWaitingHostToPlay: (game: GameRecord) => void;
     loadGame: (opts?: { silent?: boolean }) => Promise<void>;
     syncPollIfNeeded: () => void;
+    onRollsResolved: (batch: TheaterRollBatch) => void;
+    syncTheaterFromGame: (game: GameRecord) => void;
 }
 
 export function createDmSessionCallbacks(ctx: DmSessionHandlerContext): DndSessionCallbacks {
@@ -47,6 +49,7 @@ export function createDmSessionCallbacks(ctx: DmSessionHandlerContext): DndSessi
                 ctx.transitionWaitingHostToPlay(g);
                 return;
             }
+            ctx.syncTheaterFromGame(g);
             ctx.applyGameState(filterIncomingGame(g, ctx.getPlayerSlot()));
         },
         onChatAppended: (m) => {
@@ -93,6 +96,9 @@ export function createDmSessionCallbacks(ctx: DmSessionHandlerContext): DndSessi
         onMovementBlocked: (message) => {
             ctx.setCastError(message);
         },
+        onRollsResolved: (batch) => {
+            ctx.onRollsResolved(batch);
+        },
         onDmStart: (model) => {
             ctx.setBookkeepingError(null);
             ctx.setSessionWorkerWarning(null);
@@ -138,6 +144,7 @@ export function createDmSessionCallbacks(ctx: DmSessionHandlerContext): DndSessi
             ctx.setSceneImageError(null);
         },
         onResumed: (g) => {
+            ctx.syncTheaterFromGame(g);
             ctx.applyGameState(filterIncomingGame(g, ctx.getPlayerSlot()));
         },
         onGameCompleted: (outcome) => {

@@ -3,6 +3,10 @@ import { bumpLastUpdateAt } from '@dnd/game-core/game/gameVersion';
 import { isBlueprintMode } from '@dnd/game-core/level/levelState';
 import { selectEventsForPrompt } from '@dnd/game-core/event/eventLogVisibility';
 import { applyStructuredMovementPhase } from '@dnd/game-core/turn/server/applyStructuredServerBeat';
+import {
+    appendTheaterBatch,
+    buildTheaterRollBatch
+} from '@dnd/game-core/dice/theaterRolls';
 import { prepareBlueprintLevelTransitions } from '../blueprintLevelLifecycle';
 import { saveGameWithRetry } from '../gameStateClient';
 import { dndLog, dndWarn } from '../dndLog';
@@ -65,6 +69,24 @@ export async function runMovementPhase(
 
     if (resolvedRolls.length > 0) {
         dndLog(gameId, 'rolls_resolved', { count: resolvedRolls.length, threadId });
+        const batch = buildTheaterRollBatch(
+            beatPlan.rolls,
+            resolvedRolls,
+            game.dnd.sheets,
+            threadId
+        );
+        game.dnd.rollTheater = appendTheaterBatch(game.dnd.rollTheater, batch);
+        host.broadcastToThread(
+            gameId,
+            threadId,
+            { type: 'rollsResolved', threadId, batch },
+            game
+        );
+        host.broadcastGameUpdate(gameId, game, {
+            type: 'gameUpdate',
+            gameState: game,
+            timestamp: Date.now()
+        });
     }
     if (earlyPcDamageSheetIds.length > 0) {
         dndLog(gameId, 'pc_damage_applied_early', { sheetIds: earlyPcDamageSheetIds, threadId });

@@ -25,6 +25,7 @@ import {
 import { dndLog, dndWarn } from '../dndLog';
 import { resolveDifficulty } from '@dnd/game-core/game/difficulty';
 import { blockedClosedDoorExitsForSlot } from '@dnd/game-core/turn/doors/beatPlanDoors';
+import { isAnthropicRateLimitError } from '../llm/anthropicFetch';
 import type { BeatPlanPhaseResult, DmTurnCtx } from './types';
 
 const BEAT_PLAN_CORRECTION_ATTEMPTS = 2;
@@ -130,6 +131,18 @@ export async function runBeatPlanPhase(ctx: DmTurnCtx): Promise<BeatPlanPhaseRes
                 threadId,
                 provider: provider.name
             });
+            if (isAnthropicRateLimitError(message)) {
+                host.broadcastToThread(
+                    gameId,
+                    threadId,
+                    {
+                        type: 'sessionWorkerWarning',
+                        message:
+                            'Beat plan hit Claude rate limits — continuing with a minimal plan. Narrative may be generic this turn.'
+                    },
+                    game
+                );
+            }
             beatPlan = oocOnlyBeat
                 ? beatPlan
                 : prepareBeatPlanForServer(game, beatPlan, {

@@ -69,5 +69,9 @@ export type {
     OpenGamesList,
     DndOutgoingMessage,
     SceneImageSize,
-    GameDifficulty
+    GameDifficulty,
+    RollTheaterState,
+    TheaterRollBatch,
+    TheaterRollEntry,
+    TheaterRollFlair
 } from './game/types';

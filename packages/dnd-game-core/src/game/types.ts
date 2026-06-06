@@ -9,8 +9,10 @@ import type { CampaignLevelsState } from '../level/types';
 import type { ExplorationMap, PendingImage, VisualEntity } from '../map/types';
 import type { ScenarioObjectiveProgress } from '../scenario/types';
 import type { MovementIntent } from '../turn/plan/playerBeatPlan';
+import type { RollTheaterState } from '../dice/theaterRolls';
 
 export type { SceneImageSize };
+export type { RollTheaterState, TheaterRollBatch, TheaterRollEntry, TheaterRollFlair } from '../dice/theaterRolls';
 
 export type GameStatus = 'PENDING' | 'ACTIVE' | 'PAUSED' | 'COMPLETED';
 
@@ -42,6 +44,8 @@ export interface DndGameState {
     locationSceneNotes?: Record<string, string>;
     /** Workers AI narrative model id chosen at game creation (overrides worker default). */
     narrativeModel?: string;
+    /** Server-resolved roll batches for Dice Theater (capped history). */
+    rollTheater?: RollTheaterState;
 }
 
 export interface Player {
