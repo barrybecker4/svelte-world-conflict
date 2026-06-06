@@ -251,8 +251,9 @@
 
 <style>
     .play-layout {
-        height: 100dvh;
-        max-height: 100dvh;
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
     }
     .play-aside {
         display: flex;
@@ -263,6 +264,7 @@
         min-width: 0;
         overflow-x: hidden;
         overflow-y: auto;
+        overscroll-behavior: contain;
     }
     .play-aside-visuals,
     .play-aside-party {
