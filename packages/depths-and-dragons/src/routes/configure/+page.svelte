@@ -224,7 +224,7 @@
                                     {#if level === 'easy'}
                                         Forgiving — outcomes may favor survival when plausible.
                                     {:else if level === 'medium'}
-                                        Standard — falls, traps, and combat can cost real HP.
+                                        Balanced — hazards and combat hurt, but not every fight swarms you.
                                     {:else}
                                         Lethal — tougher foes, harder hits, party wipe ends the adventure.
                                     {/if}

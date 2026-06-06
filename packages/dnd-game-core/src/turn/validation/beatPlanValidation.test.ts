@@ -208,6 +208,29 @@ describe('validateBeatPlan', () => {
         expect(warnings.some((w) => w.code === 'defeats_without_pc_attacks')).toBe(true);
     });
 
+    it('does not warn on medium when one enemy attack pair is planned with two hostiles', () => {
+        const game = gameWithActiveOrcs();
+        const levelState = game.dnd.campaignLevels!.levelsById[game.dnd.campaignLevels!.activeLevelId]!;
+        levelState.revealState.entityStates['orc-2'] = 'defeated';
+        levelState.revealState.entityStates['orc-3'] = 'defeated';
+        const plan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [
+                { id: 'e1', label: 'Orc club', kind: 'attack', modifier: 0, vsAc: 15 },
+                {
+                    id: 'e1d',
+                    label: 'Orc damage',
+                    kind: 'damage',
+                    expression: '1d8+3',
+                    sheetId: '0',
+                    onlyIfRollId: 'e1'
+                }
+            ]
+        };
+        const warnings = validateBeatPlan(game, plan, 0, { difficulty: 'medium' });
+        expect(warnings.some((w) => w.code === 'enemy_attacks_missing_in_combat')).toBe(false);
+    });
+
     it('does not warn on medium combat when enemy attack+damage pairs are planned', () => {
         const game = gameWithActiveOrcs();
         const plan: PlayerBeatPlan = {

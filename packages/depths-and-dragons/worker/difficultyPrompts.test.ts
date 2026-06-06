@@ -16,9 +16,12 @@ describe('difficultyPrompts', () => {
         const block = formatDifficultyNarrativeBlock('medium');
         expect(block).toContain('DIFFICULTY (Medium)');
         expect(block).toContain('no miraculous ledges');
+        expect(block).toContain('bruises and knocked-down stumbles');
         expect(block).toContain('hands behind back');
         const beatPlan = formatDifficultyBeatPlanBlock('medium');
         expect(beatPlan).toContain('jump off a bridge');
+        expect(beatPlan).toContain('1d6" for moderate falls');
+        expect(beatPlan).toContain('When 3+ monsters are active');
         expect(beatPlan).toContain('COMBAT (Medium)');
         expect(beatPlan).toContain('PLAYER CONSTRAINTS');
         expect(formatDifficultyBookkeepingBlock('medium')).toContain('hp.current delta');

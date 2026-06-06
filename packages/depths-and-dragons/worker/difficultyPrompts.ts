@@ -12,6 +12,7 @@ DIFFICULTY (Easy):
             return `
 DIFFICULTY (Medium):
 - When SERVER ROLLS include PC damage or failed saves, narrate real injury — no miraculous ledges, vines, or soft landings that negate the roll.
+- When SERVER ROLLS show low damage totals or near-misses, bruises and knocked-down stumbles are fine — but still narrate hits and failed saves honestly; do not skip or reduce SERVER ROLLS damage.
 - When SERVER ROLLS include enemy attacks that hit a PC, describe the blow landing and the wound — do not narrate only tension or closing distance without resolving the hit.
 - Voluntary reckless actions (leaping off bridges, walking into traps, self-harm) have real consequences matching the rolls.
 - When a PLAYER TURN line states a voluntary handicap (hands behind back, bound, blindfolded, no weapons, etc.), narrate the full beat within that limit — do not have the PC draw weapons, free their hands, or drop the handicap unless their message explicitly changes it.
@@ -34,8 +35,8 @@ export function formatDifficultyBeatPlanBlock(difficulty: GameDifficulty): strin
         case 'medium':
             return `
 - DIFFICULTY (Medium): REQUIRED when players fall, jump into chasms, trigger traps, or intentionally harm themselves — plan save and/or damage rolls with the acting PC's sheetId.
-- Voluntary leaps (e.g. jump off a bridge) → unconditional damage roll with sheetId (e.g. expression "2d6" or higher for long falls) or Dex save plus damage on fail via onlyIfRollId.
-- COMBAT (Medium): REQUIRED whenever active hostile monsters share the party's room this beat — including when PCs attack, defend, wait, brace, or "take it" with no PC attack rolls. Plan at least one enemy attack roll (modifier +0, no sheetId, vsAc = target PC AC) plus a matching damage roll (sheetId = that PC, onlyIfRollId = attack id, e.g. "1d8+3") unless players clearly flee to another room or negotiate a truce. When 2+ monsters are active, plan at least two enemy attack+damage pairs. Do not plan defeatedEntities unless PC attack rolls hit; passive PCs should take damage, not kill monsters.
+- Voluntary leaps (e.g. jump off a bridge) → unconditional damage roll with sheetId (e.g. expression "1d6" for moderate falls, "2d6" for long falls) or Dex save plus damage on fail via onlyIfRollId.
+- COMBAT (Medium): REQUIRED whenever active hostile monsters share the party's room this beat — including when PCs attack, defend, wait, brace, or "take it" with no PC attack rolls. Plan at least one enemy attack roll (modifier +0, no sheetId, vsAc = target PC AC) plus a matching damage roll (sheetId = that PC, onlyIfRollId = attack id, e.g. "1d8+3") unless players clearly flee to another room or negotiate a truce. When 3+ monsters are active, plan at least two enemy attack+damage pairs. Do not plan defeatedEntities unless PC attack rolls hit; passive PCs should take damage, not kill monsters.
 - PLAYER CONSTRAINTS: When player text imposes a voluntary handicap (hands behind back, bound, blindfolded, no weapons, unarmed only), honor it — do NOT plan weapon attacks or freeing hands unless the player explicitly does. Use unarmed/improvised attacks with modifier -2 (or omit PC attack if impossible). Enemies still attack. A handicapped PC vs multiple monsters should NOT defeat all of them in one beat unless enemy attacks miss and rolls justify it.
 - Do not skip rolls for environmental hazards because the outcome seems harsh.`;
         case 'hard':
