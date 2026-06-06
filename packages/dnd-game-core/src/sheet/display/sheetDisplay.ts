@@ -18,6 +18,22 @@ export function hpDisplay(sheet: CharacterSheet): string {
     return `${sheet.hp.current}/${sheet.hp.max}`;
 }
 
+export type SheetHpStatus = 'Wounded' | 'Critically Wounded' | 'Unconscious' | 'Dead';
+
+function hasDeadCondition(sheet: CharacterSheet): boolean {
+    return sheet.conditions.some((c) => c.toLowerCase() === 'dead');
+}
+
+/** Player-facing HP status for sheet headers; null when at full HP. */
+export function sheetHpStatus(sheet: CharacterSheet): SheetHpStatus | null {
+    const { current, max } = sheet.hp;
+    if (hasDeadCondition(sheet) || current < 0) return 'Dead';
+    if (current === 0) return 'Unconscious';
+    if (current * 4 < max) return 'Critically Wounded';
+    if (current < max) return 'Wounded';
+    return null;
+}
+
 /** Languages other than Common; "Common" is implicit and filtered out. */
 export function nonCommonLanguages(sheet: CharacterSheet): string[] {
     const langs = sheet.languages ?? ['Common'];

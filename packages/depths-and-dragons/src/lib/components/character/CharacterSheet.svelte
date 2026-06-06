@@ -22,8 +22,23 @@
         hpDisplay,
         leveledSpells,
         nonCommonLanguages,
-        showFeaturesSection
+        sheetHpStatus,
+        showFeaturesSection,
+        type SheetHpStatus
     } from '@dnd/game-core/sheet/display/sheetDisplay';
+
+    function hpStatusClass(status: SheetHpStatus): string {
+        switch (status) {
+            case 'Wounded':
+                return 'text-amber-400/90';
+            case 'Critically Wounded':
+                return 'text-orange-400/90';
+            case 'Unconscious':
+                return 'text-orange-400';
+            case 'Dead':
+                return 'text-red-400/80';
+        }
+    }
 
     interface Props {
         sheet: CharacterSheet;
@@ -45,6 +60,7 @@
     const leveled = $derived(leveledSpells(sheet));
     const showSpells = $derived(showsSpellList(sheet));
     const showFeatures = $derived(showFeaturesSection(sheet));
+    const hpStatus = $derived(sheetHpStatus(sheet));
 </script>
 
 <div
@@ -54,7 +70,11 @@
 >
     <div class="flex items-start gap-2">
         <div class="min-w-0 flex-1">
-            <h3 class="font-semibold text-amber-100">{sheet.name}</h3>
+            <h3 class="font-semibold text-amber-100">
+                {sheet.name}{#if hpStatus}<span class="font-normal text-sm {hpStatusClass(hpStatus)}">
+                        · {hpStatus}</span
+                    >{/if}
+            </h3>
             <p class="mt-0.5 text-xs text-stone-400">{subtitle}</p>
         </div>
         <CharacterPortrait
