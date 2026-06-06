@@ -2,14 +2,19 @@ import type { LLMProvider, NarrativeChunk, NarrativeRequest, StructuredRequest }
 import { buildNarrativeUserContent } from '../buildNarrativeUserContent';
 import { parseStructuredResponse } from './parseStructuredResponse';
 
-const NARRATIVE_MODEL = 'claude-sonnet-4-20250514';
+const DEFAULT_CLAUDE_NARRATIVE_MODEL = 'claude-sonnet-4-20250514';
 const STRUCTURED_MODEL = 'claude-3-5-haiku-20241022';
 
 export class ClaudeProvider implements LLMProvider {
     name = 'claude';
-    readonly narrativeModel = NARRATIVE_MODEL;
+    readonly narrativeModel: string;
 
-    constructor(private apiKey: string) {}
+    constructor(
+        private apiKey: string,
+        narrativeModel?: string
+    ) {
+        this.narrativeModel = narrativeModel ?? DEFAULT_CLAUDE_NARRATIVE_MODEL;
+    }
 
     async *streamNarrative(req: NarrativeRequest): AsyncIterable<NarrativeChunk> {
         const userContent = buildUserContent(req);
@@ -21,7 +26,7 @@ export class ClaudeProvider implements LLMProvider {
                 'anthropic-version': '2023-06-01'
             },
             body: JSON.stringify({
-                model: NARRATIVE_MODEL,
+                model: this.narrativeModel,
                 max_tokens: 4096,
                 stream: true,
                 system: req.system,

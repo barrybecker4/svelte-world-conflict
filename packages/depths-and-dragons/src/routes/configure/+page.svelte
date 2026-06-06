@@ -296,7 +296,7 @@
                                     bind:group={narrativeModel}
                                 />
                                 <span class="radio-name">{model.label}</span>
-                                <span class="radio-hint">DM narrative generation (Workers AI).</span>
+                                <span class="radio-hint">{model.hint}</span>
                             </label>
                         {/each}
                     </fieldset>
