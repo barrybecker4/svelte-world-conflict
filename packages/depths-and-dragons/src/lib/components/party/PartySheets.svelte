@@ -1,10 +1,6 @@
 <script lang="ts">
     import type { CharacterSheet } from '@dnd/game-core/types';
     import CharacterSheetView from '../character/CharacterSheet.svelte';
-    import {
-        sheetHpStatus,
-        type SheetHpStatus
-    } from '@dnd/game-core/sheet/display/sheetDisplay';
 
     interface Props {
         sheets: Record<string, CharacterSheet>;
@@ -12,19 +8,6 @@
     }
 
     let { sheets, ownSlot }: Props = $props();
-
-    function hpStatusClass(status: SheetHpStatus): string {
-        switch (status) {
-            case 'Wounded':
-                return 'text-amber-400/90';
-            case 'Critically Wounded':
-                return 'text-orange-400/90';
-            case 'Unconscious':
-                return 'text-orange-400';
-            case 'Dead':
-                return 'text-red-400/80';
-        }
-    }
 
     const sheetEntries = $derived(
         Object.entries(sheets)
@@ -65,7 +48,6 @@
                 {#each sheetEntries as { slot, sheet } (sheet.id)}
                     {@const isOwn = slot === ownSlot}
                     {@const selected = slot === activeSlot}
-                    {@const hpStatus = sheetHpStatus(sheet)}
                     <button
                         type="button"
                         role="tab"
@@ -77,8 +59,7 @@
                         class:own={isOwn}
                         onclick={() => (activeSlot = slot)}
                     >
-                        {sheet.name}{#if hpStatus}<span class={hpStatusClass(hpStatus)}> · {hpStatus}</span
-                            >{/if}
+                        {sheet.name}
                         {#if isOwn}
                             <span class="sr-only"> (you)</span>
                         {/if}
