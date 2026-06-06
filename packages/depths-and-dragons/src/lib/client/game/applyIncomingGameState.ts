@@ -2,9 +2,10 @@ import type { CharacterSheet, ExplorationMap, GameRecord } from '@dnd/game-core/
 import { connectionKey } from '@dnd/game-core/map/directions/mapDirections';
 import type { DmPhase } from '$lib/client/dmPhase';
 import {
-    findNewDmSystemMessage,
+    incomingChatTailCaughtUp,
     isDmTurnInProgress,
-    mergeChatTailDuringDmTurn
+    mergeChatTailDuringDmTurn,
+    mergeChatTailWithPendingLocalDm
 } from '$lib/client/dmTurnClient';
 import { filterGameRecordForSlot } from '@dnd/game-core/chat/chatVisibility';
 import { prepareExplorationMapForRender } from '@dnd/game-core/map/explorationMap';
@@ -135,7 +136,6 @@ export function applyIncomingGameState(
     }
 
     if (!forceReset && isDmTurnInProgress(input.dmPhase) && prev) {
-        const newDm = findNewDmSystemMessage(prev.dnd.chatTail, incoming.dnd.chatTail);
         const incomingNewer =
             incoming.lastUpdateAt != null &&
             prev.lastUpdateAt != null &&
@@ -181,7 +181,9 @@ export function applyIncomingGameState(
             incoming.dnd.pendingImage?.url || incoming.dnd.pendingImagesByThread
                 ? syncSceneUrlsFromGame({}, incoming)
                 : undefined;
-        return { game: mergedGame, resetDm: !!newDm, sceneUrlsPatch };
+        const caughtUp = incomingChatTailCaughtUp(prev.dnd.chatTail, incoming.dnd.chatTail);
+        const resetDm = input.dmPhase === 'committing' && caughtUp;
+        return { game: mergedGame, resetDm, sceneUrlsPatch };
     }
 
     if (incoming.dnd.explorationMap) {
@@ -189,9 +191,18 @@ export function applyIncomingGameState(
         if (scenario) hydrateCampaignLevels(incoming, scenario);
         prepareExplorationMapForRender(incoming.dnd.explorationMap);
     }
+    const chatTail = prev
+        ? mergeChatTailWithPendingLocalDm(prev.dnd.chatTail, incoming.dnd.chatTail)
+        : incoming.dnd.chatTail;
+    const caughtUp = prev
+        ? incomingChatTailCaughtUp(prev.dnd.chatTail, incoming.dnd.chatTail)
+        : true;
     return {
-        game: incoming,
-        resetDm: true,
+        game:
+            chatTail === incoming.dnd.chatTail
+                ? incoming
+                : { ...incoming, dnd: { ...incoming.dnd, chatTail } },
+        resetDm: caughtUp,
         sceneUrlsPatch: syncSceneUrlsFromGame({}, incoming)
     };
 }

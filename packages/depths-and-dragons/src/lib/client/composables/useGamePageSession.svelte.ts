@@ -135,7 +135,7 @@ export function useGamePageSession(getGameId: () => string) {
         cancelPostDmStateSync();
         postDmSyncTimer = setTimeout(() => {
             postDmSyncTimer = null;
-            if (uiPhase === 'playing' && dmPhase === 'idle') {
+            if (uiPhase === 'playing' && (dmPhase === 'idle' || dmPhase === 'committing')) {
                 void loadGame({ silent: true }).catch(() => {});
             }
         }, 2500);

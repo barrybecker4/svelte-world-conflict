@@ -10,6 +10,7 @@ describe('dmPhaseLabel', () => {
         expect(dmPhaseLabel('queued')).toBe('Queued for DM…');
         expect(dmPhaseLabel('preparing')).toBe('Calling DM…');
         expect(dmPhaseLabel('writing')).toBe('DM is writing…');
+        expect(dmPhaseLabel('committing')).toBeNull();
     });
 
     it('includes error message when error phase has detail', () => {
