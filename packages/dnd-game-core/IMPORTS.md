@@ -12,7 +12,8 @@ Wildcard `@dnd/game-core/*` still resolves any `src/*.ts` file, but prefer the p
 | Chat limits | `@dnd/game-core/chat/constants` | `CHAT_TAIL_MAX`, `CHAT_HISTORY_PROMPT_MAX` |
 | Event log limits | `@dnd/game-core/event/constants` | `RECENT_EVENTS_PROMPT_MAX`, `COMPRESS_EVENT_THRESHOLD` |
 | Turn / session timing | `@dnd/game-core/turn/sessionConstants` | Debounce, DM timeouts, narrative token batching |
-| Narrative model config | `@dnd/game-core/display/chat/configureNarrativeModels` | Allowlisted Workers AI model ids at game creation |
+| Claude model ids | `@dnd/game-core/display/chat/claudeModels` | Canonical Anthropic API model ids (update here only) |
+| Narrative model config | `@dnd/game-core/display/chat/configureNarrativeModels` | Allowlisted narrative model ids at game creation |
 | **Scenario** registry | `@dnd/game-core/scenario/scenarios` | `getScenarioById`, `listScenarios`, `defaultScenarioId` |
 | Scenario cover URL | `@dnd/game-core/scenario/scenarioAssets` | `scenarioCoverImageUrl` — derived from scenario id |
 | **Level** / **Blueprint** runtime | `@dnd/game-core/level/levelState` | Campaign levels, reveal, blueprint mode (facade over `levelGeneration`, `levelReveal`, `blueprintLevelTransition`) |

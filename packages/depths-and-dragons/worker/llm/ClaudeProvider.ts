@@ -1,9 +1,10 @@
+import {
+    CLAUDE_STRUCTURED_MODEL,
+    DEFAULT_CLAUDE_NARRATIVE_MODEL
+} from '@dnd/game-core/display/chat/claudeModels';
 import type { LLMProvider, NarrativeChunk, NarrativeRequest, StructuredRequest } from './types';
 import { buildNarrativeUserContent } from '../buildNarrativeUserContent';
 import { parseStructuredResponse } from './parseStructuredResponse';
-
-const DEFAULT_CLAUDE_NARRATIVE_MODEL = 'claude-sonnet-4-20250514';
-const STRUCTURED_MODEL = 'claude-3-5-haiku-20241022';
 
 export class ClaudeProvider implements LLMProvider {
     name = 'claude';
@@ -70,7 +71,7 @@ export class ClaudeProvider implements LLMProvider {
                 'anthropic-version': '2023-06-01'
             },
             body: JSON.stringify({
-                model: STRUCTURED_MODEL,
+                model: CLAUDE_STRUCTURED_MODEL,
                 max_tokens: 2048,
                 system: req.system,
                 messages: [
