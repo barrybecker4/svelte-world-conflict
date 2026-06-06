@@ -3,11 +3,11 @@ import {
     applyIncomingGameState,
     explorationMapLayoutChanged
 } from './applyIncomingGameState';
-import type { ExplorationMap, GameRecord } from '@dnd/game-core/types';
+import type { ChatMessage, ExplorationMap, GameRecord } from '@dnd/game-core/types';
 
 function mapAt(roomId: string): ExplorationMap {
     return {
-        locations: { [roomId]: { id: roomId, label: roomId } },
+        locations: { [roomId]: { id: roomId, label: roomId, x: 0, y: 0 } },
         connections: [],
         positions: { '0': roomId },
         exploredBySlot: { '0': [roomId] }
@@ -58,6 +58,70 @@ describe('applyIncomingGameState', () => {
         });
         expect(result.game.lastUpdateAt).toBe(2000);
         expect(result.resetDm).toBe(true);
+    });
+
+    it('keeps optimistic DM narrative during committing when server snapshot is stale', () => {
+        const dm: ChatMessage = {
+            id: 'dm-1',
+            t: 2,
+            authorSlot: 'DM',
+            kind: 'system',
+            text: 'The torch flickers in the damp corridor.'
+        };
+        const prev = game(1000);
+        prev.dnd.chatTail = [dm];
+        const incoming = game(2000);
+        const result = applyIncomingGameState({
+            prev,
+            incoming,
+            dmPhase: 'committing',
+            playerSlot: 0
+        });
+        expect(result.game.dnd.chatTail).toEqual([dm]);
+        expect(result.resetDm).toBe(false);
+    });
+
+    it('resets DM UI once the server snapshot includes the local DM message', () => {
+        const dm: ChatMessage = {
+            id: 'dm-1',
+            t: 2,
+            authorSlot: 'DM',
+            kind: 'system',
+            text: 'The torch flickers in the damp corridor.'
+        };
+        const prev = game(1000);
+        prev.dnd.chatTail = [dm];
+        const incoming = game(2000);
+        incoming.dnd.chatTail = [dm];
+        const result = applyIncomingGameState({
+            prev,
+            incoming,
+            dmPhase: 'committing',
+            playerSlot: 0
+        });
+        expect(result.game.dnd.chatTail).toEqual([dm]);
+        expect(result.resetDm).toBe(true);
+    });
+
+    it('preserves optimistic DM narrative on idle updates when the server tail lags', () => {
+        const dm: ChatMessage = {
+            id: 'dm-1',
+            t: 2,
+            authorSlot: 'DM',
+            kind: 'system',
+            text: 'The torch flickers in the damp corridor.'
+        };
+        const prev = game(1000);
+        prev.dnd.chatTail = [dm];
+        const incoming = game(2000);
+        const result = applyIncomingGameState({
+            prev,
+            incoming,
+            dmPhase: 'idle',
+            playerSlot: 0
+        });
+        expect(result.game.dnd.chatTail).toEqual([dm]);
+        expect(result.resetDm).toBe(false);
     });
 
     it('detects exploration map position changes', () => {
@@ -124,8 +188,8 @@ describe('applyIncomingGameState', () => {
         const ts = 5000;
         const closedMap: ExplorationMap = {
             locations: {
-                armory: { id: 'armory', label: 'Armory' },
-                'goblin-hall': { id: 'goblin-hall', label: 'Goblin Hall' }
+                armory: { id: 'armory', label: 'Armory', x: 0, y: 0 },
+                'goblin-hall': { id: 'goblin-hall', label: 'Goblin Hall', x: 1, y: 0 }
             },
             connections: [{ from: 'armory', to: 'goblin-hall', doorOpen: false }],
             positions: { '0': 'armory' },

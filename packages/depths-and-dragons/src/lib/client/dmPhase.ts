@@ -1,4 +1,4 @@
-export type DmPhase = 'idle' | 'queued' | 'preparing' | 'writing' | 'error';
+export type DmPhase = 'idle' | 'queued' | 'preparing' | 'writing' | 'committing' | 'error';
 
 export function dmPhaseLabel(phase: DmPhase, error?: string | null): string | null {
     switch (phase) {

@@ -107,7 +107,8 @@ export function createDmSessionCallbacks(ctx: DmSessionHandlerContext): DndSessi
         },
         onDmEnd: (m) => {
             appendDmMessageIfVisible(ctx, m);
-            ctx.resetDmUi();
+            ctx.setStreamingText('');
+            ctx.setDmPhase('committing');
             ctx.schedulePostDmStateSync();
         },
         onDmError: (message) => {

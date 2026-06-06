@@ -1,8 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
     findNewDmSystemMessage,
+    incomingChatTailCaughtUp,
     isDmTurnInProgress,
-    mergeChatTailDuringDmTurn
+    mergeChatTailDuringDmTurn,
+    mergeChatTailWithPendingLocalDm,
+    pendingLocalDmMessages
 } from './dmTurnClient';
 import type { ChatMessage } from '@dnd/game-core/types';
 
@@ -16,10 +19,11 @@ function msg(partial: Partial<ChatMessage> & Pick<ChatMessage, 'id' | 'text'>): 
 }
 
 describe('isDmTurnInProgress', () => {
-    it('is true for queued, preparing, writing', () => {
+    it('is true for queued, preparing, writing, and committing', () => {
         expect(isDmTurnInProgress('queued')).toBe(true);
         expect(isDmTurnInProgress('preparing')).toBe(true);
         expect(isDmTurnInProgress('writing')).toBe(true);
+        expect(isDmTurnInProgress('committing')).toBe(true);
     });
 
     it('is false for idle and error', () => {
@@ -42,6 +46,42 @@ describe('findNewDmSystemMessage', () => {
         const prev: ChatMessage[] = [];
         const next = [msg({ id: 'x', kind: 'speech', text: 'Hello' })];
         expect(findNewDmSystemMessage(prev, next)).toBeNull();
+    });
+});
+
+describe('pendingLocalDmMessages', () => {
+    it('finds local DM system messages missing from the incoming tail', () => {
+        const player: ChatMessage = {
+            id: 'p1',
+            t: 1,
+            authorSlot: 0,
+            kind: 'speech',
+            text: 'I look around.'
+        };
+        const dm = msg({ id: 'dm1', text: 'You see a cave.' });
+        expect(pendingLocalDmMessages([player, dm], [player])).toEqual([dm]);
+    });
+});
+
+describe('incomingChatTailCaughtUp', () => {
+    it('is false while local DM messages are still pending', () => {
+        const dm = msg({ id: 'dm1', text: 'You see a cave.' });
+        expect(incomingChatTailCaughtUp([dm], [])).toBe(false);
+        expect(incomingChatTailCaughtUp([dm], [dm])).toBe(true);
+    });
+});
+
+describe('mergeChatTailWithPendingLocalDm', () => {
+    it('appends pending local DM messages after the incoming tail', () => {
+        const player: ChatMessage = {
+            id: 'p1',
+            t: 1,
+            authorSlot: 0,
+            kind: 'speech',
+            text: 'I look around.'
+        };
+        const dm = msg({ id: 'dm1', text: 'You see a cave.' });
+        expect(mergeChatTailWithPendingLocalDm([player, dm], [player])).toEqual([player, dm]);
     });
 });
 
