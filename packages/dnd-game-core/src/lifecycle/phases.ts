@@ -107,6 +107,9 @@ export function createInitialDndState(
     const state: DndGameState = {
         scenarioId,
         ...(sceneImageOptions?.difficulty ? { difficulty: sceneImageOptions.difficulty } : {}),
+        ...(sceneImageOptions?.narrativeModel
+            ? { narrativeModel: sceneImageOptions.narrativeModel }
+            : {}),
         objectiveProgress: createInitialObjectiveProgress(),
         sheets,
         log: { compressedSummary: '', recentEvents: [] },
