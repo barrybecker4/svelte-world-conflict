@@ -12,7 +12,7 @@
     let { text, placement = 'top', children }: Props = $props();
     let showTooltip = $state(false);
     let tooltipElement: HTMLDivElement | null = $state(null);
-    let triggerElement: HTMLButtonElement | HTMLSpanElement | null = $state(null);
+    let triggerElement: HTMLButtonElement | null = $state(null);
     let hideDelayTimer: ReturnType<typeof setTimeout> | null = null;
     /** Skip fade-in when the portal was recreated quickly (e.g. chart layout tick). */
     let skipNextFadeIn = $state(false);
@@ -144,19 +144,18 @@
 
 <div class="metric-tooltip-container relative inline-block" class:metric-tooltip-container-inline={!!children}>
     {#if children}
-        <span
+        <button
             bind:this={triggerElement}
+            type="button"
             class="metric-tooltip-trigger metric-tooltip-trigger-inline"
-            role="group"
             aria-label="More information"
-            tabindex="0"
             onmouseenter={openTooltip}
             onmouseleave={scheduleCloseTooltip}
-            onfocusin={openTooltip}
-            onfocusout={scheduleCloseTooltip}
+            onfocus={openTooltip}
+            onblur={scheduleCloseTooltip}
         >
             {@render children()}
-        </span>
+        </button>
     {/if}
     {#if !children}
         <button

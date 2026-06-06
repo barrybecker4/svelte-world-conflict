@@ -57,25 +57,35 @@
 <svelte:window onkeydown={onKeyDown} />
 
 {#if url}
-    <div
-        class="scene-image-wrap shrink-0"
-        role={canExpand ? 'button' : undefined}
-        tabindex={canExpand ? 0 : undefined}
-        onmouseenter={onMouseEnter}
-        onmouseleave={onMouseLeave}
-        onfocusin={onMouseEnter}
-        onfocusout={onMouseLeave}
-    >
-        <img
-            bind:this={imgEl}
-            src={url}
-            {alt}
-            class="scene-image w-full rounded-lg border border-stone-700 {canExpand
-                ? 'cursor-zoom-in'
-                : ''}"
-            onload={onLoad}
-        />
-    </div>
+    {#if canExpand}
+        <button
+            type="button"
+            class="scene-image-wrap scene-image-expand shrink-0"
+            aria-label="Expand scene illustration"
+            onmouseenter={onMouseEnter}
+            onmouseleave={onMouseLeave}
+            onfocus={onMouseEnter}
+            onblur={onMouseLeave}
+        >
+            <img
+                bind:this={imgEl}
+                src={url}
+                {alt}
+                class="scene-image w-full cursor-zoom-in rounded-lg border border-stone-700"
+                onload={onLoad}
+            />
+        </button>
+    {:else}
+        <div class="scene-image-wrap shrink-0">
+            <img
+                bind:this={imgEl}
+                src={url}
+                {alt}
+                class="scene-image w-full rounded-lg border border-stone-700"
+                onload={onLoad}
+            />
+        </div>
+    {/if}
     {#if showPreview && canExpand}
         <div
             class="scene-preview-backdrop"
@@ -103,6 +113,20 @@
 {/if}
 
 <style>
+    .scene-image-wrap {
+        display: block;
+        width: 100%;
+    }
+    .scene-image-expand {
+        margin: 0;
+        padding: 0;
+        border: none;
+        background: none;
+        text-align: inherit;
+        font: inherit;
+        color: inherit;
+        cursor: inherit;
+    }
     .scene-image {
         height: auto;
         width: 100%;

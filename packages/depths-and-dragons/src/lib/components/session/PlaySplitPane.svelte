@@ -107,10 +107,6 @@
     {#if isWide}
         <button
             type="button"
-            role="separator"
-            aria-orientation="vertical"
-            aria-valuenow={asideWidth}
-            aria-valuemin={240}
             aria-label="Resize panels"
             class="split-divider shrink-0 {dragging ? 'split-divider-active' : ''}"
             onpointerdown={onDividerPointerDown}
