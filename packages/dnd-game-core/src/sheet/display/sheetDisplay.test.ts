@@ -7,6 +7,7 @@ import {
     hpDisplay,
     leveledSpells,
     nonCommonLanguages,
+    sheetHpStatus,
     showFeaturesSection
 } from './sheetDisplay';
 
@@ -62,6 +63,39 @@ describe('currencyDisplay', () => {
 describe('hpDisplay', () => {
     it('formats current/max', () => {
         expect(hpDisplay(makeSheet({ hp: { current: 7, max: 12 } }))).toBe('7/12');
+    });
+});
+
+describe('sheetHpStatus', () => {
+    it('returns null at full HP', () => {
+        expect(sheetHpStatus(makeSheet({ hp: { current: 10, max: 10 } }))).toBeNull();
+    });
+
+    it('returns Wounded for any damage below max above 25%', () => {
+        expect(sheetHpStatus(makeSheet({ hp: { current: 9, max: 10 } }))).toBe('Wounded');
+        expect(sheetHpStatus(makeSheet({ hp: { current: 3, max: 10 } }))).toBe('Wounded');
+    });
+
+    it('returns Critically Wounded below 25% of max', () => {
+        expect(sheetHpStatus(makeSheet({ hp: { current: 2, max: 10 } }))).toBe('Critically Wounded');
+    });
+
+    it('returns Wounded at exactly 25% of max', () => {
+        expect(sheetHpStatus(makeSheet({ hp: { current: 1, max: 4 } }))).toBe('Wounded');
+    });
+
+    it('returns Unconscious at 0 HP', () => {
+        expect(sheetHpStatus(makeSheet({ hp: { current: 0, max: 10 } }))).toBe('Unconscious');
+    });
+
+    it('returns Dead below 0 HP', () => {
+        expect(sheetHpStatus(makeSheet({ hp: { current: -1, max: 10 } }))).toBe('Dead');
+    });
+
+    it('returns Dead when dead condition is present', () => {
+        expect(
+            sheetHpStatus(makeSheet({ hp: { current: 5, max: 10 }, conditions: ['Dead'] }))
+        ).toBe('Dead');
     });
 });
 
