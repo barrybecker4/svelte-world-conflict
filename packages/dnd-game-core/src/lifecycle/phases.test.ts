@@ -186,11 +186,12 @@ describe('createInitialDndState', () => {
         expect(state.difficulty).toBe('hard');
     });
 
-    it('uses narrativeModel on opening DM chat when provided', () => {
+    it('stores narrativeModel and uses it on opening DM chat when provided', () => {
         const model = '@cf/meta/llama-3.1-8b-instruct-fast';
         const state = createInitialDndState('sunless-citadel', players, undefined, {
             narrativeModel: model
         });
+        expect(state.narrativeModel).toBe(model);
         expect(state.chatTail[0]?.model).toBe(model);
     });
 });
