@@ -62,6 +62,8 @@
     <div
         bind:this={anchorEl}
         class="relative shrink-0"
+        role="img"
+        aria-label={alt}
         onpointerenter={onPointerEnter}
         onpointerleave={onPointerLeave}
     >
