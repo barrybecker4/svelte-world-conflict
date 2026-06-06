@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+    CLAUDE_HAIKU_MODEL,
+    CLAUDE_SONNET_MODEL
+} from './claudeModels';
+import {
     CONFIGURABLE_NARRATIVE_MODELS,
     DEFAULT_CONFIGURABLE_NARRATIVE_MODEL,
     parseConfigurableNarrativeModel
@@ -11,6 +15,11 @@ describe('parseConfigurableNarrativeModel', () => {
         expect(parseConfigurableNarrativeModel(DEFAULT_NARRATIVE_MODEL)).toBe(
             DEFAULT_NARRATIVE_MODEL
         );
+    });
+
+    it('returns allowlisted Claude model ids', () => {
+        expect(parseConfigurableNarrativeModel(CLAUDE_HAIKU_MODEL)).toBe(CLAUDE_HAIKU_MODEL);
+        expect(parseConfigurableNarrativeModel(CLAUDE_SONNET_MODEL)).toBe(CLAUDE_SONNET_MODEL);
     });
 
     it('returns undefined for unknown model', () => {

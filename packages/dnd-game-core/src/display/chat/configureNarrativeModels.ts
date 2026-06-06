@@ -1,8 +1,7 @@
+import { CLAUDE_HAIKU_MODEL, CLAUDE_SONNET_MODEL } from './claudeModels';
 import { DEFAULT_NARRATIVE_MODEL } from './modelLabel';
 
-// Claude model IDs — verify latest at https://docs.anthropic.com/en/docs/about-claude/models
-export const CLAUDE_HAIKU_MODEL = 'claude-haiku-4-5-20250714';
-export const CLAUDE_SONNET_MODEL = 'claude-sonnet-4-5-20250715';
+export { CLAUDE_HAIKU_MODEL, CLAUDE_SONNET_MODEL } from './claudeModels';
 
 export const CONFIGURABLE_NARRATIVE_MODELS = [
     {
@@ -17,7 +16,7 @@ export const CONFIGURABLE_NARRATIVE_MODELS = [
     },
     {
         id: CLAUDE_SONNET_MODEL,
-        label: 'Claude Sonnet 4.5',
+        label: 'Claude Sonnet 4.6',
         hint: 'Anthropic API key required — best DM prose quality.'
     }
 ] as const;
