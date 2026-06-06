@@ -24,6 +24,14 @@ export interface ScenarioFailureCondition {
     description: string;
 }
 
+/** Deterministic checks before primaryComplete may apply (server-enforced). */
+export interface PrimaryCompletionGate {
+    /** Party activeLevelId must be one of these (e.g. surface levels after escaping a dungeon). */
+    requiredActiveLevelIds?: string[];
+    /** At least one PC inventory item id or name must contain this substring (case-insensitive). */
+    requiredInventoryContains?: string;
+}
+
 export interface Scenario {
     id: string;
     title: string;
@@ -41,6 +49,7 @@ export interface Scenario {
     subquestObjectives: ScenarioObjective[];
     outcomes: ScenarioOutcomes;
     failureConditions: ScenarioFailureCondition[];
+    primaryCompletionGate?: PrimaryCompletionGate;
 }
 
 export interface ScenarioObjectiveProgress {

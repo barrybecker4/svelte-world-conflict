@@ -45,6 +45,10 @@
         "success": "The sapling is returned to sunlight above the ravine. The grove's twisted trees begin to straighten. The party earns the gratitude of the surface village and a modest reward. Belak's curse fades from the depths.",
         "failure": "The citadel claims another band of would-be heroes. The sapling remains lost, the grove grows darker, or the party flees broken and empty-handed while kobolds and twisted growth reclaim the stairs."
     },
+    "primaryCompletionGate": {
+        "requiredActiveLevelIds": ["ravine_approach", "town_oakhurst"],
+        "requiredInventoryContains": "sapling"
+    },
     "failureConditions": [
         {
             "id": "tpk",

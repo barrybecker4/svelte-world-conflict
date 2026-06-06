@@ -9,6 +9,7 @@ import { resolveDifficulty } from '../../game/difficulty';
 import type { PlayerMovementResolution } from '../../level/resolvePlayerMovement';
 import { pickOocAllowedMapUpdate } from '../../map/applyGameMapUpdate';
 import { mergeObjectiveCompletionsIntoBookkeepingDiff } from '../../scenario/objectiveSync';
+import { stripUnmetPrimaryCompletion } from '../../scenario/primaryCompletionGate';
 import { getScenarioById } from '../../scenario/scenarios';
 import { mergeTpkObjectiveIfNeeded } from '../../scenario/tpkPolicy';
 import { adjustCountedMonsterDefeatsInDiff } from '../../sheet/combat/combatPresenceSync';
@@ -118,7 +119,12 @@ export async function applyStructuredBookkeepingPhase(
     );
     appliedDiff = combatDefeatMerge.diff;
 
-    appliedDiff = mergeObjectiveCompletionsIntoBookkeepingDiff(appliedDiff, scenario, beatPlan);
+    appliedDiff = mergeObjectiveCompletionsIntoBookkeepingDiff(appliedDiff, scenario, beatPlan, game);
+    const primaryGate = stripUnmetPrimaryCompletion(appliedDiff, game, scenario);
+    appliedDiff = primaryGate.diff;
+    if (primaryGate.stripped) {
+        policyStats.sanitizedObjective = true;
+    }
 
     const pcDamageMerge = mergePcDamageIntoBookkeepingDiff(
         appliedDiff,

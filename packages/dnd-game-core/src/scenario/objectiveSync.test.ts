@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { parseBookkeepingDiff } from '../bookkeeping/schema';
 import { mergeObjectiveCompletionsIntoBookkeepingDiff } from './objectiveSync';
 import { getScenarioById } from './scenarios';
+import { createInitialDndState } from '../lifecycle/phases';
 import { applyObjectiveUpdate, createInitialObjectiveProgress } from './objectiveProgress';
 
 describe('objectiveSync', () => {
@@ -16,7 +17,22 @@ describe('objectiveSync', () => {
         expect(diff.objectiveUpdate?.subquestComplete).toBe('rescue-captives');
     });
 
-    it('merges beat plan primary completion', () => {
+    it('merges beat plan primary completion when completion gate is satisfied', () => {
+        const dnd = createInitialDndState('sunless-citadel', [
+            { slotIndex: 0, name: 'Hero', color: '#f00' }
+        ]);
+        dnd.campaignLevels = {
+            activeLevelId: 'ravine_approach',
+            mode: 'blueprint',
+            levelsById: {}
+        };
+        dnd.sheets['0'].inventory = [{ id: 'enchanted-sapling', name: 'Enchanted Sapling', quantity: 1 }];
+        const game = {
+            gameId: 'test',
+            status: 'ACTIVE' as const,
+            lastUpdateAt: Date.now(),
+            dnd
+        };
         const diff = mergeObjectiveCompletionsIntoBookkeepingDiff(
             { deltas: [], events: [] },
             scenario,
@@ -24,7 +40,8 @@ describe('objectiveSync', () => {
                 movement: { status: 'none' },
                 rolls: [],
                 objectivesComplete: ['recover-sapling']
-            }
+            },
+            game
         );
         expect(diff.objectiveUpdate?.primaryComplete).toBe(true);
     });

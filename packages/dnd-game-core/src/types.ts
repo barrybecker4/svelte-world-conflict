@@ -20,6 +20,7 @@ export type {
     ScenarioObjective,
     ScenarioOutcomes,
     ScenarioFailureCondition,
+    PrimaryCompletionGate,
     Scenario,
     ScenarioObjectiveProgress
 } from './scenario/types';
