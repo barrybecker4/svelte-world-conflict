@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { GameRecord } from '../../types';
+import type { GameRecord, Scenario } from '../../types';
 import { createStarterSheet } from '../../lifecycle/phases';
 import {
     ensureCampaignLevelsState,
@@ -38,7 +38,7 @@ function cryptGameAtSealedDoors(): GameRecord {
         id: 'crypt-of-the-ember-king',
         useBlueprintLevels: true,
         startingLevelId: 'crypt_l1'
-    } as import('../types').Scenario;
+    } as Scenario;
     ensureCampaignLevelsState(game, scenario, [0], 'a');
     game.dnd.campaignLevels!.activeLevelId = 'crypt_l1';
     ensureLevelGenerated(game, scenario, 'crypt_l1', [0], undefined, 'a');
@@ -84,7 +84,7 @@ describe('mergeBeatPlanDoorStatesIntoPlan', () => {
             id: 'sunless-citadel',
             useBlueprintLevels: true,
             startingLevelId: 'ravine_approach'
-        } as import('../types').Scenario;
+        } as Scenario;
         switchActiveLevel(game, sunlessScenario, 'town_oakhurst', [0], 'market-square');
         const plan: PlayerBeatPlan = {
             movement: { destinationRoomId: 'town-gate' },

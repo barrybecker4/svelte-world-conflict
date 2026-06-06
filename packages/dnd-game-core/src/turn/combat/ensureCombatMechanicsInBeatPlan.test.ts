@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { ensureCombatMechanicsInBeatPlan } from './ensureCombatMechanicsInBeatPlan';
-import type { GameRecord } from '../../types';
+import type { GameRecord, Scenario } from '../../types';
 import { createStarterSheet } from '../../lifecycle/phases';
 import {
     ensureCampaignLevelsState,
@@ -28,7 +28,7 @@ function zombieRoomGame(): GameRecord {
         id: 'sunless-citadel',
         useBlueprintLevels: true,
         startingLevelId: 'ravine_approach'
-    } as import('../types').Scenario;
+    } as Scenario;
     ensureCampaignLevelsState(game, scenario, [0], 'a');
     game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
     ensureLevelGenerated(game, scenario, 'citadel_l1', [0], undefined, 'a');

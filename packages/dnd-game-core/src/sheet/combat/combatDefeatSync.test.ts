@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { GameRecord } from '../../types';
+import type { GameRecord, Scenario } from '../../types';
 import { ensureCampaignLevelsState } from '../../level/levelState';
 import { ensurePartyLayout } from '../../party/partyMigration';
 import type { PlayerBeatPlan } from '../../turn/plan/playerBeatPlan';
@@ -87,7 +87,7 @@ function twoPcGame(): GameRecord {
         id: 'sunless-citadel',
         useBlueprintLevels: true,
         startingLevelId: 'citadel_l1'
-    } as import('../types').Scenario;
+    } as Scenario;
     ensureCampaignLevelsState(game, scenario, [0, 1]);
     ensurePartyLayout(game.dnd);
     return game;

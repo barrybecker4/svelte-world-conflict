@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ChatMessage, GameRecord } from '../../types';
+import type { ChatMessage, GameRecord, Scenario } from '../../types';
 import { ensureCampaignLevelsState, ensureLevelGenerated, projectActiveBlueprintMap } from '../../level/levelState';
 import { applyPartyLayoutFromPlan, validateAndResolveMovement } from './applyPlayerBeatPlan';
 import { createUnifiedPartyLayout } from '../../party/partyLayout';
@@ -10,7 +10,7 @@ const sunlessScenario = {
     id: 'sunless-citadel',
     useBlueprintLevels: true,
     startingLevelId: 'ravine_approach'
-} as import('../types').Scenario;
+} as Scenario;
 
 function ravineGame(): GameRecord {
     const game: GameRecord = {
