@@ -6,7 +6,9 @@ import { applyStructuredMovementPhase } from '@dnd/game-core/turn/server/applySt
 import {
     appendTheaterBatch,
     buildTheaterRollBatch,
-    bumpTheaterRoundForThread
+    bumpTheaterRoundForThread,
+    resetTheaterRoundForThread,
+    resolvedRollsIncludeCombat
 } from '@dnd/game-core/dice/theaterRolls';
 import { prepareBlueprintLevelTransitions } from '../blueprintLevelLifecycle';
 import { saveGameWithRetry } from '../gameStateClient';
@@ -69,16 +71,22 @@ export async function runMovementPhase(
     } = movementApply;
 
     if (!oocOnlyBeat) {
-        const bumped = bumpTheaterRoundForThread(game.dnd.rollTheater, threadId);
-        game.dnd.rollTheater = bumped.state;
+        if (resolvedRolls.length > 0 && resolvedRollsIncludeCombat(resolvedRolls)) {
+            const bumped = bumpTheaterRoundForThread(game.dnd.rollTheater, threadId);
+            game.dnd.rollTheater = bumped.state;
+        } else {
+            game.dnd.rollTheater = resetTheaterRoundForThread(game.dnd.rollTheater, threadId);
+        }
     }
 
     if (resolvedRolls.length > 0) {
         dndLog(gameId, 'rolls_resolved', { count: resolvedRolls.length, threadId });
-        const round =
-            game.dnd.rollTheater?.roundByThread?.[threadId] ??
-            (game.dnd.rollTheater?.batches.filter((b) => b.threadId === threadId).length ?? 0) +
-                1;
+        const combatRound = resolvedRollsIncludeCombat(resolvedRolls);
+        const round = combatRound
+            ? (game.dnd.rollTheater?.roundByThread?.[threadId] ??
+              (game.dnd.rollTheater?.batches.filter((b) => b.threadId === threadId).length ?? 0) +
+                  1)
+            : undefined;
         const batch = buildTheaterRollBatch(
             beatPlan.rolls,
             resolvedRolls,

@@ -72,13 +72,13 @@ export function roundNumberForBatch(
     game?: GameRecord,
     playerSlot?: number
 ): number {
+    if (!batch) return 0;
+    if (batch.round != null && batch.round > 0) return batch.round;
     if (game && playerSlot != null) {
         const threadId = threadIdForPlayer(game, playerSlot);
         const fromGame = theaterRoundForThread(game.dnd.rollTheater, threadId);
         if (fromGame > 0) return fromGame;
     }
-    if (!batch) return 0;
-    if (batch.round != null && batch.round > 0) return batch.round;
     const sorted = [...batches].sort((a, b) => a.t - b.t);
     const idx = sorted.findIndex((b) => b.t === batch.t);
     return idx >= 0 ? idx + 1 : sorted.length;
