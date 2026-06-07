@@ -39,12 +39,12 @@ import { DM_CLIENT_WATCHDOG_MS } from '@dnd/game-core/turn/sessionConstants';
 import type { GameRecord, TheaterRollBatch } from '@dnd/game-core/types';
 import type { MovementIntent } from '@dnd/game-core/turn/plan/playerBeatPlan';
 import {
-    batchesForPlayerThread,
     latestBatch,
     mergeRollBatch,
     REVEAL_STAGGER_MS,
     syncBatchesFromGame
 } from '$lib/client/dice/theaterState';
+import { appendTheaterBatch } from '@dnd/game-core/dice/theaterRolls';
 import { initializeDndAudio, playTheaterRollSound } from '$lib/client/audio/playTheaterRollSound';
 import { dndAudioSystem } from '$lib/client/audio/DndAudioSystem';
 
@@ -139,12 +139,6 @@ export function useGamePageSession(getGameId: () => string) {
         }, REVEAL_STAGGER_MS);
     }
 
-    function hydrateTheaterFromGame(g: GameRecord): void {
-        theaterBatches = batchesForPlayerThread(g, playerSlot);
-        const latest = latestBatch(theaterBatches);
-        theaterRevealCount = latest?.entries.length ?? 0;
-    }
-
     function syncTheaterFromGame(g: GameRecord): void {
         theaterBatches = syncBatchesFromGame(theaterBatches, g, playerSlot);
         if (!theaterAnimating) {
@@ -155,6 +149,15 @@ export function useGamePageSession(getGameId: () => string) {
 
     function handleRollsResolved(batch: TheaterRollBatch): void {
         theaterBatches = mergeRollBatch(theaterBatches, batch);
+        if (game) {
+            game = {
+                ...game,
+                dnd: {
+                    ...game.dnd,
+                    rollTheater: appendTheaterBatch(game.dnd.rollTheater, batch)
+                }
+            };
+        }
         theaterCollapsed = false;
         startTheaterReveal(batch);
     }
@@ -352,7 +355,6 @@ export function useGamePageSession(getGameId: () => string) {
         connectPlayWebSocket();
         await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
         applyGameState(g, { resetDm: true });
-        hydrateTheaterFromGame(g);
         if (g.status === 'ACTIVE') {
             await connectSession();
         }
@@ -469,7 +471,6 @@ export function useGamePageSession(getGameId: () => string) {
                     return;
                 case 'applyPlaying':
                     applyGameState(action.game);
-                    hydrateTheaterFromGame(action.game);
                     return;
                 case 'waitingToPlay': {
                     playerSlot = action.slot;

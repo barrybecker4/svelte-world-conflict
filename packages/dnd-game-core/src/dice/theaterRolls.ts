@@ -24,11 +24,33 @@ export interface TheaterRollEntry {
 export interface TheaterRollBatch {
     t: number;
     threadId: string;
+    /** 1-based combat roll sequence for this thread. */
+    round?: number;
     entries: TheaterRollEntry[];
 }
 
 export interface RollTheaterState {
     batches: TheaterRollBatch[];
+    /** Latest assigned round per narrative thread (increments each DM beat). */
+    roundByThread?: Record<string, number>;
+}
+
+export function theaterRoundForThread(
+    state: RollTheaterState | undefined,
+    threadId: string
+): number {
+    return state?.roundByThread?.[threadId] ?? 0;
+}
+
+export function bumpTheaterRoundForThread(
+    state: RollTheaterState | undefined,
+    threadId: string
+): { state: RollTheaterState; round: number } {
+    const base = state ?? { batches: [] };
+    const roundByThread = { ...base.roundByThread };
+    const round = (roundByThread[threadId] ?? 0) + 1;
+    roundByThread[threadId] = round;
+    return { state: { ...base, roundByThread }, round };
 }
 
 export const MAX_THEATER_BATCHES = 12;
@@ -120,11 +142,13 @@ export function buildTheaterRollBatch(
     resolved: ResolvedRoll[],
     sheets: Record<string, CharacterSheet>,
     threadId: string,
-    t = Date.now()
+    t = Date.now(),
+    round?: number
 ): TheaterRollBatch {
     return {
         t,
         threadId,
+        round,
         entries: buildTheaterRolls(planned, resolved, sheets)
     };
 }
@@ -134,9 +158,42 @@ export function appendTheaterBatch(
     batch: TheaterRollBatch,
     maxBatches = MAX_THEATER_BATCHES
 ): RollTheaterState {
-    const batches = [...(state?.batches ?? []), batch];
-    if (batches.length > maxBatches) {
-        return { batches: batches.slice(-maxBatches) };
+    const roundByThread = { ...state?.roundByThread };
+    if (batch.round != null && batch.round > 0) {
+        roundByThread[batch.threadId] = batch.round;
     }
-    return { batches };
+    const batches = [...(state?.batches ?? []), batch];
+    const trimmed = batches.length > maxBatches ? batches.slice(-maxBatches) : batches;
+    return { batches: trimmed, roundByThread };
+}
+
+/** Merge persisted theater state without dropping round counters or roll history. */
+export function mergeRollTheaterState(
+    prev: RollTheaterState | undefined,
+    incoming: RollTheaterState | undefined
+): RollTheaterState | undefined {
+    if (!prev && !incoming) return undefined;
+
+    const batches = incoming?.batches?.length
+        ? incoming.batches
+        : (prev?.batches ?? incoming?.batches ?? []);
+
+    const threadIds = new Set<string>([
+        ...Object.keys(prev?.roundByThread ?? {}),
+        ...Object.keys(incoming?.roundByThread ?? {})
+    ]);
+    const roundByThread: Record<string, number> = {};
+    for (const id of threadIds) {
+        const round = Math.max(prev?.roundByThread?.[id] ?? 0, incoming?.roundByThread?.[id] ?? 0);
+        if (round > 0) roundByThread[id] = round;
+    }
+
+    if (batches.length === 0 && Object.keys(roundByThread).length === 0) {
+        return prev ?? incoming;
+    }
+
+    return {
+        batches,
+        ...(Object.keys(roundByThread).length > 0 ? { roundByThread } : {})
+    };
 }

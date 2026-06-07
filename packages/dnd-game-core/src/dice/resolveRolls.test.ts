@@ -127,4 +127,24 @@ describe('resolveRolls', () => {
         );
         expect(results[0]?.success).toBe(true);
     });
+
+    it('ignores explicit zero modifier when a PC sheet is linked', () => {
+        const results = resolveRolls(
+            {
+                rolls: [
+                    {
+                        id: 'r1',
+                        label: 'Briana attack',
+                        kind: 'attack',
+                        sheetId: '0',
+                        modifier: 0,
+                        vsAc: 30
+                    }
+                ]
+            },
+            { sheets, rng: () => 0.65 }
+        );
+        expect(results[0]?.modifier).toBe(5);
+        expect(results[0]?.total).toBe(19);
+    });
 });

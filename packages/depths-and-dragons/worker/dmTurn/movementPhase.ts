@@ -5,7 +5,8 @@ import { selectEventsForPrompt } from '@dnd/game-core/event/eventLogVisibility';
 import { applyStructuredMovementPhase } from '@dnd/game-core/turn/server/applyStructuredServerBeat';
 import {
     appendTheaterBatch,
-    buildTheaterRollBatch
+    buildTheaterRollBatch,
+    bumpTheaterRoundForThread
 } from '@dnd/game-core/dice/theaterRolls';
 import { prepareBlueprintLevelTransitions } from '../blueprintLevelLifecycle';
 import { saveGameWithRetry } from '../gameStateClient';
@@ -67,13 +68,24 @@ export async function runMovementPhase(
         doorsAppliedAtMovement
     } = movementApply;
 
+    if (!oocOnlyBeat) {
+        const bumped = bumpTheaterRoundForThread(game.dnd.rollTheater, threadId);
+        game.dnd.rollTheater = bumped.state;
+    }
+
     if (resolvedRolls.length > 0) {
         dndLog(gameId, 'rolls_resolved', { count: resolvedRolls.length, threadId });
+        const round =
+            game.dnd.rollTheater?.roundByThread?.[threadId] ??
+            (game.dnd.rollTheater?.batches.filter((b) => b.threadId === threadId).length ?? 0) +
+                1;
         const batch = buildTheaterRollBatch(
             beatPlan.rolls,
             resolvedRolls,
             game.dnd.sheets,
-            threadId
+            threadId,
+            Date.now(),
+            round
         );
         game.dnd.rollTheater = appendTheaterBatch(game.dnd.rollTheater, batch);
         host.broadcastToThread(
@@ -82,6 +94,12 @@ export async function runMovementPhase(
             { type: 'rollsResolved', threadId, batch },
             game
         );
+        host.broadcastGameUpdate(gameId, game, {
+            type: 'gameUpdate',
+            gameState: game,
+            timestamp: Date.now()
+        });
+    } else if (!oocOnlyBeat) {
         host.broadcastGameUpdate(gameId, game, {
             type: 'gameUpdate',
             gameState: game,

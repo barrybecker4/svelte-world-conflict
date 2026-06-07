@@ -11,7 +11,7 @@ import { filterGameRecordForSlot } from '@dnd/game-core/chat/chatVisibility';
 import { prepareExplorationMapForRender } from '@dnd/game-core/map/explorationMap';
 import { hydrateCampaignLevels } from '@dnd/game-core/level/levelState';
 import { getScenarioById } from '@dnd/game-core/scenario/scenarios';
-import { MAIN_THREAD_ID } from '@dnd/game-core/party/partyLayout';
+import { mergeRollTheaterState } from '@dnd/game-core/dice/theaterRolls';
 import type { ScenarioObjectiveProgress } from '@dnd/game-core/types';
 
 export type ApplyIncomingGameStateInput = {
@@ -169,9 +169,7 @@ export function applyIncomingGameState(
                     incoming.dnd.objectiveProgress
                 ),
                 chatTail: mergeChatTailDuringDmTurn(prev.dnd.chatTail, incoming.dnd.chatTail),
-                rollTheater: incoming.dnd.rollTheater?.batches?.length
-                    ? incoming.dnd.rollTheater
-                    : prev.dnd.rollTheater
+                rollTheater: mergeRollTheaterState(prev.dnd.rollTheater, incoming.dnd.rollTheater)
             }
         };
         const map = mergedGame.dnd.explorationMap;
@@ -200,11 +198,16 @@ export function applyIncomingGameState(
     const caughtUp = prev
         ? incomingChatTailCaughtUp(prev.dnd.chatTail, incoming.dnd.chatTail)
         : true;
+    const rollTheater = mergeRollTheaterState(prev?.dnd.rollTheater, incoming.dnd.rollTheater);
     return {
-        game:
-            chatTail === incoming.dnd.chatTail
-                ? incoming
-                : { ...incoming, dnd: { ...incoming.dnd, chatTail } },
+        game: {
+            ...incoming,
+            dnd: {
+                ...incoming.dnd,
+                chatTail,
+                rollTheater
+            }
+        },
         resetDm: caughtUp,
         sceneUrlsPatch: syncSceneUrlsFromGame({}, incoming)
     };

@@ -1,10 +1,16 @@
 <script lang="ts">
     import type { GameRecord, TheaterRollBatch } from '@dnd/game-core/types';
-    import { latestBatch, visibleEntryCountForBatch } from '$lib/client/dice/theaterState';
+    import {
+        latestBatch,
+        partitionTheaterEntries,
+        roundNumberForBatch,
+        visibleEntryCountForBatch
+    } from '$lib/client/dice/theaterState';
     import RollTheaterEntry from './RollTheaterEntry.svelte';
 
     interface Props {
         game: GameRecord;
+        playerSlot: number;
         batches: TheaterRollBatch[];
         revealCount: number;
         collapsed: boolean;
@@ -14,6 +20,7 @@
 
     let {
         game,
+        playerSlot,
         batches,
         revealCount,
         collapsed,
@@ -22,16 +29,17 @@
     }: Props = $props();
 
     const latest = $derived(latestBatch(batches));
-    const rollCount = $derived(latest?.entries.length ?? 0);
-    const hasRolls = $derived(batches.length > 0);
+    const roundNumber = $derived(roundNumberForBatch(batches, latest, game, playerSlot));
+    const hasRolls = $derived(latest != null && latest.entries.length > 0);
 
-    const displayBatches = $derived(batches.slice(-3));
+    const visibleCount = $derived(
+        visibleEntryCountForBatch(latest, revealCount, animating)
+    );
 
-    function visibleEntries(batch: TheaterRollBatch, batchIndex: number): number {
-        const isLatest = batchIndex === displayBatches.length - 1;
-        if (!isLatest) return batch.entries.length;
-        return visibleEntryCountForBatch(batch, revealCount, animating);
-    }
+    const columns = $derived.by(() => {
+        const entries = latest?.entries.slice(0, visibleCount) ?? [];
+        return partitionTheaterEntries(entries, game.dnd.sheets);
+    });
 </script>
 
 <section class="dice-theater" class:has-rolls={hasRolls} class:live={hasRolls && animating}>
@@ -42,8 +50,8 @@
         onclick={() => onToggleCollapsed(!collapsed)}
     >
         <span class="theater-title">Dice Rolls</span>
-        {#if rollCount > 0}
-            <span class="roll-badge">{rollCount}</span>
+        {#if hasRolls}
+            <span class="roll-badge">Round {roundNumber}</span>
         {:else}
             <span class="theater-hint">server rolls</span>
         {/if}
@@ -55,18 +63,18 @@
             {#if !hasRolls}
                 <p class="empty">Server rolls appear here when mechanics resolve.</p>
             {:else}
-                {#each displayBatches as batch, batchIndex (batch.t)}
-                    {#if batchIndex > 0}
-                        <div class="batch-divider" aria-hidden="true"></div>
-                    {/if}
-                    {#each batch.entries.slice(0, visibleEntries(batch, batchIndex)) as entry (entry.id)}
-                        <RollTheaterEntry
-                            {entry}
-                            {game}
-                            animate={batchIndex === displayBatches.length - 1 && animating}
-                        />
-                    {/each}
-                {/each}
+                <div class="theater-columns">
+                    <div class="theater-column" aria-label="Party rolls">
+                        {#each columns.player as entry (entry.id)}
+                            <RollTheaterEntry {entry} {game} animate={animating} />
+                        {/each}
+                    </div>
+                    <div class="theater-column" aria-label="Enemy rolls">
+                        {#each columns.opponent as entry (entry.id)}
+                            <RollTheaterEntry {entry} {game} animate={animating} />
+                        {/each}
+                    </div>
+                </div>
             {/if}
         </div>
     {/if}
@@ -74,6 +82,8 @@
 
 <style>
     .dice-theater {
+        container-type: inline-size;
+        container-name: dice-theater;
         flex-shrink: 0;
         border-radius: 0.5rem;
         border: 1px solid #57534e;
@@ -119,12 +129,13 @@
     }
 
     .roll-badge {
-        font-size: 0.65rem;
+        font-size: 0.62rem;
         font-weight: 700;
-        padding: 0.05rem 0.35rem;
+        padding: 0.1rem 0.45rem;
         border-radius: 9999px;
         background: rgba(217, 119, 6, 0.25);
         color: #fcd34d;
+        white-space: nowrap;
     }
 
     .theater-hint {
@@ -152,17 +163,37 @@
         padding: 0 0.45rem 0.45rem;
     }
 
+    .theater-columns {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+    }
+
+    .theater-column {
+        min-width: 0;
+    }
+
+    @container dice-theater (min-width: 22rem) {
+        .theater-columns {
+            flex-direction: row;
+            gap: 0.5rem;
+        }
+
+        .theater-column {
+            flex: 1;
+        }
+
+        .theater-column + .theater-column {
+            border-left: 1px solid rgba(120, 113, 108, 0.35);
+            padding-left: 0.5rem;
+        }
+    }
+
     .empty {
         margin: 0;
         padding: 0.35rem 0.2rem;
         font-size: 0.75rem;
         color: #78716c;
         font-style: italic;
-    }
-
-    .batch-divider {
-        height: 1px;
-        margin: 0.35rem 0;
-        background: rgba(120, 113, 108, 0.35);
     }
 </style>

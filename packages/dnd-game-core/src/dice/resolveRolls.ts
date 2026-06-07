@@ -44,14 +44,15 @@ function sheetModifier(
     sheet: CharacterSheet | undefined,
     roll: PlannedRoll
 ): number {
+    if (sheet && roll.kind !== 'damage') {
+        return modifierForRoll(
+            sheet,
+            roll.kind === 'attack' ? 'attack' : roll.kind === 'save' ? 'save' : 'check',
+            roll.ability
+        );
+    }
     if (roll.modifier !== undefined) return roll.modifier;
-    if (!sheet) return 0;
-    if (roll.kind === 'damage') return 0;
-    return modifierForRoll(
-        sheet,
-        roll.kind === 'attack' ? 'attack' : roll.kind === 'save' ? 'save' : 'check',
-        roll.ability
-    );
+    return 0;
 }
 
 function resolveAttack(roll: PlannedRoll, sheet: CharacterSheet | undefined, rng: () => number): ResolvedRoll {

@@ -1,8 +1,22 @@
 import { resolveDifficulty } from '../../game/difficulty';
 import { enrichBeatPlanPartyRegroup } from '../../party/partyRegroup';
 import type { ChatMessage, GameRecord } from '../../types';
+import {
+    enemyAttackDamagePairs,
+    isLikelyFleeingBeat,
+    requiredEnemyAttackPairs
+} from '../combat/combatBeatPlanUtils';
+import { combatHostilesForAnchorSlot } from '../combat/combatHostiles';
 import { ensureCombatMechanicsInBeatPlan } from '../combat/ensureCombatMechanicsInBeatPlan';
 import { ensurePcCombatRollsInBeatPlan } from '../combat/ensurePcCombatRollsInBeatPlan';
+import { ensurePcSpellRollsInBeatPlan, slotsWithSpellIntent } from '../combat/ensurePcSpellRollsInBeatPlan';
+import {
+    estimateReservedRollSlots,
+    orderRollsForResolution,
+    reserveRollCapacity,
+    stripUnanchoredPcAttackRolls,
+    trimRollsToCap
+} from '../combat/normalizeCombatRolls';
 import { enrichBeatPlanDoorStates } from '../doors/beatPlanDoors';
 import { mergeClientMovementIntoBeatPlan } from '../plan/clientMovementIntent';
 import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
@@ -13,6 +27,38 @@ export interface PrepareBeatPlanOptions {
     anchorSlot?: number;
     presentSlots?: number[];
     difficulty?: ReturnType<typeof resolveDifficulty>;
+}
+
+function estimateServerRollReserve(
+    game: GameRecord,
+    plan: PlayerBeatPlan,
+    anchorSlot: number,
+    difficulty: ReturnType<typeof resolveDifficulty>,
+    userBatch: ChatMessage[],
+    presentSlots: number[]
+): number {
+    if (isLikelyFleeingBeat(game, plan, anchorSlot)) return 0;
+    const hostiles = combatHostilesForAnchorSlot(game, anchorSlot);
+    if (hostiles.length === 0) return 0;
+
+    const enemyPairs = Math.max(
+        0,
+        requiredEnemyAttackPairs(hostiles.length, difficulty) - enemyAttackDamagePairs(plan)
+    );
+    const spellCasters = slotsWithSpellIntent(userBatch, presentSlots).length;
+    const pcAttackers =
+        plan.rolls.filter((r) => r.kind === 'attack' && r.sheetId).length === 0
+            ? presentSlots.filter((slot) =>
+                  userBatch.some(
+                      (m) =>
+                          m.authorSlot === slot &&
+                          m.kind !== 'ooc' &&
+                          /\b(attack|strike|fight|hit|slash|stab|shoot|swing)\b/i.test(m.text)
+                  )
+              ).length
+            : 0;
+
+    return estimateReservedRollSlots(enemyPairs, spellCasters, pcAttackers);
 }
 
 /** Merge client movement and infer doors; inject combat mechanics when appropriate. */
@@ -33,6 +79,29 @@ export function prepareBeatPlanForServer(
     if (anchorSlot == null) return plan;
 
     const difficulty = options.difficulty ?? resolveDifficulty(game.dnd);
+    plan = stripUnanchoredPcAttackRolls(plan);
+    plan = {
+        ...plan,
+        rolls: reserveRollCapacity(
+            plan.rolls,
+            estimateServerRollReserve(
+                game,
+                plan,
+                anchorSlot,
+                difficulty,
+                userBatch ?? [],
+                presentSlots
+            )
+        )
+    };
+    plan = ensureCombatMechanicsInBeatPlan(game, plan, anchorSlot, difficulty, presentSlots).plan;
+    plan = ensurePcSpellRollsInBeatPlan(
+        game,
+        plan,
+        anchorSlot,
+        presentSlots,
+        userBatch ?? []
+    ).plan;
     plan = ensurePcCombatRollsInBeatPlan(
         game,
         plan,
@@ -40,5 +109,5 @@ export function prepareBeatPlanForServer(
         presentSlots,
         userBatch ?? []
     ).plan;
-    return ensureCombatMechanicsInBeatPlan(game, plan, anchorSlot, difficulty, presentSlots).plan;
+    return { ...plan, rolls: trimRollsToCap(orderRollsForResolution(plan.rolls)) };
 }
