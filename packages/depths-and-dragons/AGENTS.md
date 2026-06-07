@@ -1,6 +1,6 @@
 # Depths & Dragons — agent coding hints
 
-Domain glossary: [CONTEXT.md](./CONTEXT.md). Architecture decisions for this package: [0001-llm-only-game-state.md](docs/adr/0001-llm-only-game-state.md)–[0004-llm-json-normalization-in-worker.md](docs/adr/0004-llm-json-normalization-in-worker.md) (also listed in CONTEXT.md). Repo-wide ADRs: [CONTEXT-MAP.md](../../../CONTEXT-MAP.md) ([0001-monorepo-shared-multiplayer-framework.md](../../../docs/adr/0001-monorepo-shared-multiplayer-framework.md)–[0005-agpl-network-copyleft.md](../../../docs/adr/0005-agpl-network-copyleft.md)).
+Domain glossary: [CONTEXT.md](./CONTEXT.md). Architecture decisions for this package: [0001-llm-only-game-state.md](docs/adr/0001-llm-only-game-state.md)–[0004-llm-json-normalization-in-worker.md](docs/adr/0004-llm-json-normalization-in-worker.md) (also listed in CONTEXT.md). Repo-wide ADRs: [CONTEXT-MAP.md](../../CONTEXT-MAP.md) ([0001-monorepo-shared-multiplayer-framework.md](../../docs/adr/0001-monorepo-shared-multiplayer-framework.md)–[0005-agpl-network-copyleft.md](../../docs/adr/0005-agpl-network-copyleft.md)).
 
 ## Module boundaries (`@dnd/game-core`)
 
