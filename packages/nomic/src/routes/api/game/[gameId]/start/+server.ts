@@ -50,6 +50,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             }
 
             await WebSocketNotifications.gameStarted(game);
+            await WebSocketNotifications.lobbyGameRemoved(gameId);
             return json({ game });
         }
         return json({ error: 'Too many concurrent updates' }, { status: 409 });

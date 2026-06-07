@@ -35,6 +35,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         await WebSocketNotifications.gameStarted(game);
         await WebSocketNotifications.gameUpdate(game);
+        await WebSocketNotifications.lobbyGameRemoved(gameId!);
 
         return json({ success: true, game: redactGameForApi(game, slot) });
     } catch (error) {

@@ -87,7 +87,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         const storage = GameStorage.create(platform!);
         await storage.saveGame(game);
 
-        WebSocketNotifications.lobbyGameCreated().catch(() => {});
+        WebSocketNotifications.lobbyGameCreated(game).catch(() => {});
 
         return json({
             gameId,

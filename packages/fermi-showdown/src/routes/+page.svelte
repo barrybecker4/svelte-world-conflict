@@ -36,7 +36,7 @@
     useLobbyWebSocket({
         config: WEBSOCKET_CONFIG,
         gameIdentifier: 'fermi-showdown',
-        onUpdate: () => gamesManager?.loadOpenGames(),
+        onUpdate: (message) => gamesManager?.handleLobbyUpdate(message),
         enabled: () => view === 'lobby' && !!gamesManager,
         onConnectionChange: (connected) => {
             if (gamesManager) gamesManager.wsConnected.set(connected);

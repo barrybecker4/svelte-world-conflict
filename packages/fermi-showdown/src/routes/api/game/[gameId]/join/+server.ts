@@ -62,6 +62,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         if (updatedGame.status === 'ACTIVE') {
             await WebSocketNotifications.gameStarted(updatedGame);
             await WebSocketNotifications.gameUpdate(updatedGame);
+            await WebSocketNotifications.lobbyGameRemoved(gameId!);
+        } else {
+            await WebSocketNotifications.lobbyGameUpdated(updatedGame);
         }
 
         return json({

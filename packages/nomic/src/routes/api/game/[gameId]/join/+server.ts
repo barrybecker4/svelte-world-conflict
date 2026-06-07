@@ -50,6 +50,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         game.nomic.players = updatedPlayers;
 
         await storage.saveGame(game);
+        await WebSocketNotifications.lobbyGameUpdated(game);
 
         return json({
             success: true,
