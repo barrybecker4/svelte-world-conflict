@@ -49,8 +49,9 @@ export class WebSocketWorkerGameRecordStore {
         const baseUrl = this.getWorkerBaseUrl();
         const url = `${baseUrl}/state?gameId=${encodeURIComponent(gameId)}`;
 
+        let res: Response;
         try {
-            const res = await fetch(url, {
+            res = await fetch(url, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -59,49 +60,43 @@ export class WebSocketWorkerGameRecordStore {
                 }),
                 signal: AbortSignal.timeout(this.timeoutMs)
             });
-
-            if (res.status === 409) {
-                const body = (await res.json().catch(() => ({}))) as {
-                    expectedLastUpdateAt?: number;
-                    actualLastUpdateAt?: number;
-                };
-                // Throw a lightweight error object; GameStorage will translate to VersionConflictError.
-                const err = new Error('Version conflict');
-                (err as any).name = 'RemoteVersionConflict';
-                (err as any).expectedLastUpdateAt = body.expectedLastUpdateAt ?? expectedLastUpdateAt;
-                (err as any).actualLastUpdateAt = body.actualLastUpdateAt;
-                throw err;
-            }
-
-            if (!res.ok) {
-                const text = await res.text();
-                throw new Error(`[WebSocketWorkerGameRecordStore] saveGame failed (${res.status}): ${text}`);
-            }
-
-            const data = (await res.json()) as { success?: boolean; lastUpdateAt?: number };
-            if (!data.lastUpdateAt) {
-                throw new Error('[WebSocketWorkerGameRecordStore] saveGame did not return lastUpdateAt');
-            }
-
-            // Ensure caller sees the authoritative lastUpdateAt chosen by the DO.
-            gameRecord.lastUpdateAt = data.lastUpdateAt;
-            return gameRecord;
         } catch (error) {
-            // Handle network errors (worker down, timeout, etc.)
             if (error instanceof Error && error.name === 'AbortError') {
                 throw new Error(
                     `[WebSocketWorkerGameRecordStore] saveGame timeout for game ${gameId} (worker may be down)`
                 );
             }
-            // Re-throw version conflicts and other known errors
-            if (error instanceof Error && (error as any).name === 'RemoteVersionConflict') {
-                throw error;
-            }
-            // Wrap other errors
             throw new Error(
                 `[WebSocketWorkerGameRecordStore] saveGame fetch failed for game ${gameId}: ${error instanceof Error ? error.message : String(error)}`
             );
         }
+
+        if (res.status === 409) {
+            const body = (await res.json().catch(() => ({}))) as {
+                expectedLastUpdateAt?: number;
+                actualLastUpdateAt?: number;
+            };
+            // Throw a lightweight error object; GameStorage will translate to VersionConflictError.
+            const err = new Error('Version conflict');
+            (err as any).name = 'RemoteVersionConflict';
+            (err as any).expectedLastUpdateAt = body.expectedLastUpdateAt ?? expectedLastUpdateAt;
+            (err as any).actualLastUpdateAt = body.actualLastUpdateAt;
+            throw err;
+        }
+
+        if (!res.ok) {
+            const text = await res.text();
+            throw new Error(`[WebSocketWorkerGameRecordStore] saveGame failed (${res.status}): ${text}`);
+        }
+
+        const data = (await res.json()) as { success?: boolean; lastUpdateAt?: number };
+        if (!data.lastUpdateAt) {
+            throw new Error('[WebSocketWorkerGameRecordStore] saveGame did not return lastUpdateAt');
+        }
+
+        // Ensure caller sees the authoritative lastUpdateAt chosen by the DO.
+        gameRecord.lastUpdateAt = data.lastUpdateAt;
+        return gameRecord;
     }
 
     async deleteGame(gameId: string): Promise<void> {

@@ -99,8 +99,21 @@ export class WebSocketWorkerGameRecordStore {
 
         let lastError: unknown = null;
         for (let attempt = 1; attempt <= SAVE_MAX_RETRIES; attempt++) {
+            let res: Response;
             try {
-                const res = await this.fetchState(gameId, { method: 'PUT', body }, SAVE_TIMEOUT_MS);
+                res = await this.fetchState(gameId, { method: 'PUT', body }, SAVE_TIMEOUT_MS);
+            } catch (error) {
+                lastError = error;
+                if (isTimeoutError(error) && attempt < SAVE_MAX_RETRIES) {
+                    logger.debug(
+                        `[WebSocketWorkerGameRecordStore] saveGame timeout attempt ${attempt}/${SAVE_MAX_RETRIES} for ${gameId}, retrying...`
+                    );
+                    continue;
+                }
+                break;
+            }
+
+            try {
                 const lastUpdateAt = await interpretPutStateSaveResponse(res, expectedLastUpdateAt);
                 gameRecord.lastUpdateAt = lastUpdateAt;
                 return gameRecord;
@@ -109,12 +122,6 @@ export class WebSocketWorkerGameRecordStore {
                     throw error;
                 }
                 lastError = error;
-                if (isTimeoutError(error) && attempt < SAVE_MAX_RETRIES) {
-                    logger.debug(
-                        `[WebSocketWorkerGameRecordStore] saveGame timeout attempt ${attempt}/${SAVE_MAX_RETRIES} for ${gameId}, retrying...`
-                    );
-                    continue;
-                }
                 break;
             }
         }

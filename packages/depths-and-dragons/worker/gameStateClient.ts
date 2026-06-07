@@ -153,28 +153,31 @@ export async function saveGame(
     expectedLastUpdateAt?: number
 ): Promise<number> {
     const started = Date.now();
+    let res: Response | undefined;
     try {
-        const res = await fetch(`${sharedStateBase(env)}/state?gameId=${encodeURIComponent(game.gameId)}`, {
+        res = await fetch(`${sharedStateBase(env)}/state?gameId=${encodeURIComponent(game.gameId)}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ gameRecord: game, expectedLastUpdateAt })
         });
-        if (res.status === 409) {
-            dndWarn(game.gameId, 'saveGame_conflict', { ms: Date.now() - started });
-            throw new Error('VERSION_CONFLICT');
-        }
-        if (res.ok) {
-            const data = (await res.json()) as { lastUpdateAt?: number };
-            const ts = data.lastUpdateAt ?? Date.now();
-            game.lastUpdateAt = ts;
-            await mirrorGameToKv(env, game);
-            dndLog(game.gameId, 'saveGame_ok', { ms: Date.now() - started });
-            return ts;
-        }
-        dndWarn(game.gameId, 'saveGame_shared_failed', { status: res.status, ms: Date.now() - started });
-    } catch (e) {
-        if (String(e).includes('VERSION_CONFLICT')) throw e;
+    } catch {
         dndWarn(game.gameId, 'saveGame_shared_unreachable', { ms: Date.now() - started });
+    }
+
+    if (res?.status === 409) {
+        dndWarn(game.gameId, 'saveGame_conflict', { ms: Date.now() - started });
+        throw new Error('VERSION_CONFLICT');
+    }
+    if (res?.ok) {
+        const data = (await res.json()) as { lastUpdateAt?: number };
+        const ts = data.lastUpdateAt ?? Date.now();
+        game.lastUpdateAt = ts;
+        await mirrorGameToKv(env, game);
+        dndLog(game.gameId, 'saveGame_ok', { ms: Date.now() - started });
+        return ts;
+    }
+    if (res) {
+        dndWarn(game.gameId, 'saveGame_shared_failed', { status: res.status, ms: Date.now() - started });
     }
 
     game.lastUpdateAt = Date.now();
