@@ -83,7 +83,7 @@ describe('asLobbyGamesForSharedUi', () => {
                 playerCount: 1,
                 maxPlayers: 4,
                 createdAt: 100,
-                players: [{ slotIndex: 0, name: 'A' }, { name: 'Bad' }] as LobbyGame['players']
+                players: [{ slotIndex: 0, name: 'A' }, { name: 'Bad' }] as unknown as LobbyGame['players']
             }
         ]);
 
