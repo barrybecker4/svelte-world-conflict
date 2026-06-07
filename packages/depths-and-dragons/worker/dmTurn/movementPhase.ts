@@ -1,4 +1,5 @@
 import { buildRagQueryBias } from '@dnd/game-core/scenario/objectiveProgress';
+import { buildWwikRagQuery } from '@dnd/game-core/dice/wwikRoll';
 import { bumpLastUpdateAt } from '@dnd/game-core/game/gameVersion';
 import { isBlueprintMode } from '@dnd/game-core/level/levelState';
 import { selectEventsForPrompt } from '@dnd/game-core/event/eventLogVisibility';
@@ -26,6 +27,7 @@ export async function runMovementPhase(
         userBatch,
         presentSlots,
         oocOnlyBeat,
+        oocKnowledgeBeat,
         historyThreadIds,
         scenario,
         provider,
@@ -40,6 +42,7 @@ export async function runMovementPhase(
         userBatch,
         presentSlots,
         oocOnlyBeat,
+        oocKnowledgeBeat,
         hpAtTurnStart,
         beforeEarlyMovementApply: async (validatedMovement) => {
             if (
@@ -70,7 +73,7 @@ export async function runMovementPhase(
         doorsAppliedAtMovement
     } = movementApply;
 
-    if (!oocOnlyBeat) {
+    if (!oocOnlyBeat || oocKnowledgeBeat) {
         if (resolvedRolls.length > 0 && resolvedRollsIncludeCombat(resolvedRolls)) {
             const bumped = bumpTheaterRoundForThread(game.dnd.rollTheater, threadId);
             game.dnd.rollTheater = bumped.state;
@@ -107,7 +110,7 @@ export async function runMovementPhase(
             gameState: game,
             timestamp: Date.now()
         });
-    } else if (!oocOnlyBeat) {
+    } else if (!oocOnlyBeat && !oocKnowledgeBeat) {
         host.broadcastGameUpdate(gameId, game, {
             type: 'gameUpdate',
             gameState: game,
@@ -180,7 +183,7 @@ export async function runMovementPhase(
             },
             game
         );
-    } else if (validatedMovement.status === 'none' && !oocOnlyBeat) {
+    } else if (validatedMovement.status === 'none' && !oocOnlyBeat && !oocKnowledgeBeat) {
         dndLog(gameId, 'movement_beat_plan_missing', {
             threadId
         });
@@ -197,15 +200,17 @@ export async function runMovementPhase(
     }
 
     const ragBias = buildRagQueryBias(scenario, game.dnd.objectiveProgress);
-    const queryText = [
-        ...selectEventsForPrompt(game.dnd.log, historyThreadIds)
-            .slice(-3)
-            .map((e) => e.text),
-        ...userBatch.map((m) => m.text),
-        ragBias
-    ]
-        .filter(Boolean)
-        .join(' ');
+    const queryText = oocKnowledgeBeat
+        ? buildWwikRagQuery({ userBatch, game, ragBias })
+        : [
+              ...selectEventsForPrompt(game.dnd.log, historyThreadIds)
+                  .slice(-3)
+                  .map((e) => e.text),
+              ...userBatch.map((m) => m.text),
+              ragBias
+          ]
+              .filter(Boolean)
+              .join(' ');
     dndLog(gameId, 'rag_query_start', { queryChars: queryText.length, threadId });
     const ragStarted = Date.now();
 
@@ -257,9 +262,10 @@ export async function runMovementPhase(
     }
 
     const lorePackId = scenario?.lorePackId ?? '';
+    const loreTopK = oocKnowledgeBeat ? 5 : 3;
     const [rules, lore] = await Promise.all([
-        ragService.queryRules(queryText),
-        ragService.queryLore(queryText, { lorePackId })
+        oocKnowledgeBeat ? Promise.resolve([]) : ragService.queryRules(queryText),
+        ragService.queryLore(queryText, { lorePackId, topK: loreTopK })
     ]);
     dndLog(gameId, 'rag_query_done', {
         ms: Date.now() - ragStarted,

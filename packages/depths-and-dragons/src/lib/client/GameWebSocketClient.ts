@@ -1,6 +1,7 @@
 import { WebSocketClient } from 'multiplayer-framework/client';
-import type { MovementIntent } from '@dnd/game-core/turn/plan/playerBeatPlan';
-import type { DndOutgoingMessage, GameRecord } from '@dnd/game-core/types';
+    import type { MovementIntent } from '@dnd/game-core/turn/plan/playerBeatPlan';
+    import type { OocIntent } from '@dnd/game-core/chat/oocIntent';
+    import type { DndOutgoingMessage, GameRecord } from '@dnd/game-core/types';
 import { SESSION_WORKER_CONFIG } from '$lib/websocket-config';
 
 export class GameWebSocketClient extends WebSocketClient<GameRecord, DndOutgoingMessage> {
@@ -13,9 +14,10 @@ export class GameWebSocketClient extends WebSocketClient<GameRecord, DndOutgoing
         playerId: string,
         text: string,
         kind: 'speech' | 'action' | 'ooc' = 'speech',
-        movementIntent?: MovementIntent
+        movementIntent?: MovementIntent,
+        oocIntent?: OocIntent
     ): void {
-        this.send({ type: 'chat', gameId, playerId, kind, text, movementIntent });
+        this.send({ type: 'chat', gameId, playerId, kind, text, movementIntent, oocIntent });
     }
 
     requestPause(gameId: string, playerId: string): void {

@@ -18,14 +18,17 @@ export async function extractSheetSync(
     userBatch: Parameters<typeof formatPlayerTurnsForBookkeeping>[0],
     game: GameRecord,
     presentSlots: number[],
-    opts: { oocOnlyBeat: boolean; beatPlan?: PlayerBeatPlan; threadId: string }
+    opts: { oocOnlyBeat: boolean; oocKnowledgeBeat?: boolean; beatPlan?: PlayerBeatPlan; threadId: string }
 ): Promise<{ deltas: import('@dnd/game-core/bookkeeping/schema').BookkeepingDiff['deltas'] }> {
     const playerTurns = formatPlayerTurnsForBookkeeping(userBatch, game.dnd.sheets);
     const witnessSheetIds =
         presentSlots.length > 0
             ? presentSlots.map(String)
             : Object.keys(game.dnd.sheets);
-    const system = buildSheetSyncSystem({ oocOnlyBeat: opts.oocOnlyBeat });
+    const system = buildSheetSyncSystem({
+        oocOnlyBeat: opts.oocOnlyBeat,
+        oocKnowledgeBeat: opts.oocKnowledgeBeat
+    });
     const user = buildSheetSyncUser(narrative, playerTurns, game, presentSlots, opts.beatPlan);
     const started = Date.now();
     const parsed = await provider.generateStructured({

@@ -25,13 +25,14 @@ import {
 import { dndLog, dndWarn } from '../dndLog';
 import { resolveDifficulty } from '@dnd/game-core/game/difficulty';
 import { blockedClosedDoorExitsForSlot } from '@dnd/game-core/turn/doors/beatPlanDoors';
+import { buildWwikBeatPlan, wwikRequestingSlot } from '@dnd/game-core/dice/wwikRoll';
 import { isAnthropicRateLimitError } from '../llm/anthropicFetch';
 import type { BeatPlanPhaseResult, DmTurnCtx } from './types';
 
 const BEAT_PLAN_CORRECTION_ATTEMPTS = 2;
 
 export async function runBeatPlanPhase(ctx: DmTurnCtx): Promise<BeatPlanPhaseResult> {
-    const { gameId, host, game, userBatch, provider, presentSlots, oocOnlyBeat, blueprintMode } =
+    const { gameId, host, game, userBatch, provider, presentSlots, oocOnlyBeat, oocKnowledgeBeat, blueprintMode } =
         ctx;
     let { threadId } = ctx;
 
@@ -151,6 +152,14 @@ export async function runBeatPlanPhase(ctx: DmTurnCtx): Promise<BeatPlanPhaseRes
                       presentSlots
                   });
         }
+    } else if (oocKnowledgeBeat) {
+        const difficulty = resolveDifficulty(game.dnd);
+        const slot = wwikRequestingSlot(userBatch);
+        const sheet =
+            slot != null ? game.dnd.sheets[String(slot)] : game.dnd.sheets[String(presentSlots[0])];
+        beatPlan = sheet
+            ? buildWwikBeatPlan({ userBatch, sheet, difficulty })
+            : emptyBeatPlan();
     } else if (!oocOnlyBeat) {
         beatPlan = prepareBeatPlanForServer(game, beatPlan, {
             userBatch,
@@ -164,6 +173,7 @@ export async function runBeatPlanPhase(ctx: DmTurnCtx): Promise<BeatPlanPhaseRes
         rolls: beatPlan.rolls.length,
         skipped: skipBeatPlanLlm,
         oocOnlyBeat,
+        oocKnowledgeBeat,
         partySplit,
         hasBlockedDoorExits,
         threadId

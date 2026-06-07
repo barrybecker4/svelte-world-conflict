@@ -5,6 +5,7 @@ import { pullGameFromPagesApp } from '../pagesGameSync';
 import { ensurePartyLayout } from '@dnd/game-core/party/partyMigration';
 import { activeThreadIdForSlot } from '@dnd/game-core/party/partyLayout';
 import { parseClientMovementIntent } from '@dnd/game-core/turn/plan/clientMovementIntent';
+import { parseOocIntent } from '@dnd/game-core/chat/oocIntent';
 import { dndLog, dndWarn } from '../dndLog';
 import type { SessionGameCache } from './gameCache';
 import type { TurnDebounce } from './turnDebounce';
@@ -71,6 +72,7 @@ export async function handleChatMessage(
 
     const kind = (data.kind as ChatMessage['kind']) ?? 'speech';
     const movementIntent = parseClientMovementIntent(data.movementIntent);
+    const oocIntent = parseOocIntent(data.oocIntent);
     const msg: ChatMessage = {
         id: crypto.randomUUID(),
         t: Date.now(),
@@ -78,7 +80,8 @@ export async function handleChatMessage(
         kind,
         text,
         threadId,
-        ...(movementIntent ? { movementIntent } : {})
+        ...(movementIntent ? { movementIntent } : {}),
+        ...(oocIntent ? { oocIntent } : {})
     };
     dndLog(gameId, 'chat_received', {
         playerId,
@@ -86,6 +89,7 @@ export async function handleChatMessage(
         kind,
         chars: text.length,
         hasMovementIntent: Boolean(movementIntent),
+        hasOocIntent: Boolean(oocIntent),
         llmInFlight: turnDebounce.isLlmInFlight(gameId, threadId),
         queued: turnDebounce.queuedCount(gameId, threadId) + 1
     });

@@ -6,7 +6,10 @@ import { sanitizeDmNarrationForPlayers } from '../narration/sanitizeDmNarrationF
  * Human-friendly label for a chat message kind:
  * "ooc" → "OOC Ask"; everything else stays as-is.
  */
-export function chatKindLabel(kind: ChatMessage['kind']): string {
+export function chatKindLabel(kind: ChatMessage['kind'], message?: ChatMessage): string {
+    if (message?.oocIntent?.type === 'wwik') {
+        return `WWIK · ${message.oocIntent.skill}`;
+    }
     if (kind === 'ooc') return 'OOC Ask';
     return kind;
 }
@@ -42,10 +45,10 @@ export function chatAuthorSuffix(
             const model = message.model ?? fallbackDmModel;
             return model ? formatNarrativeModelLabel(model) : null;
         }
-        if (message.kind !== 'speech') return chatKindLabel(message.kind);
+        if (message.kind !== 'speech') return chatKindLabel(message.kind, message);
         return null;
     }
-    if (message.kind !== 'speech') return chatKindLabel(message.kind);
+    if (message.kind !== 'speech') return chatKindLabel(message.kind, message);
     return null;
 }
 

@@ -8,6 +8,7 @@ import type { PartyLayout } from '../party/types';
 import type { CampaignLevelsState } from '../level/types';
 import type { ExplorationMap, PendingImage, VisualEntity } from '../map/types';
 import type { ScenarioObjectiveProgress } from '../scenario/types';
+import type { OocIntent } from '../chat/oocIntent';
 import type { MovementIntent } from '../turn/plan/playerBeatPlan';
 import type { RollTheaterState } from '../dice/theaterRolls';
 
@@ -104,6 +105,7 @@ export type DndOutgoingMessage =
           kind: ChatKind;
           text: string;
           movementIntent?: MovementIntent;
+          oocIntent?: OocIntent;
       }
     | { type: 'pauseRequest'; gameId: string; playerId: string }
     | { type: 'pauseAck'; gameId: string; playerId: string };

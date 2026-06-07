@@ -51,6 +51,7 @@ export type DmTurnCtx = {
     imageProvider: ImageProvider;
     presentSlots: number[];
     oocOnlyBeat: boolean;
+    oocKnowledgeBeat: boolean;
     blueprintMode: boolean;
     /** Sheet keys → HP before this turn mutates sheets (for authoritative damage apply). */
     hpAtTurnStart: Record<string, number>;

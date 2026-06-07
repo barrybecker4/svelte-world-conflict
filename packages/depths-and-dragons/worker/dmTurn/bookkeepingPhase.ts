@@ -44,6 +44,7 @@ export async function runBookkeepingPhase(
         threadId,
         provider,
         oocOnlyBeat,
+        oocKnowledgeBeat,
         scenario,
         presentSlots
     } = ctx;
@@ -64,6 +65,7 @@ export async function runBookkeepingPhase(
         const difficulty = resolveDifficulty(game.dnd);
         const bookkeepingSystem = buildBookkeepingSystem({
             oocOnlyBeat,
+            oocKnowledgeBeat,
             blueprintMode: isBlueprintMode(game),
             difficulty
         });
@@ -167,7 +169,7 @@ export async function runBookkeepingPhase(
                 userBatch,
                 game,
                 presentSlots,
-                { oocOnlyBeat, beatPlan, threadId }
+                { oocOnlyBeat, oocKnowledgeBeat, beatPlan, threadId }
             );
         } catch (e) {
             const message = e instanceof Error ? e.message : String(e);

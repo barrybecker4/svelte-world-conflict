@@ -30,6 +30,7 @@ export async function runNarrativePhase(
         provider,
         presentSlots,
         oocOnlyBeat,
+        oocKnowledgeBeat,
         historyThreadIds,
         turnStarted
     } = ctx;
@@ -46,6 +47,7 @@ export async function runNarrativePhase(
         threadId,
         presentSlots,
         oocOnlyBeat,
+        oocKnowledgeBeat,
         lore,
         validatedMovement,
         movementClientIntentIgnored: movementResolution.clientIntentIgnored,

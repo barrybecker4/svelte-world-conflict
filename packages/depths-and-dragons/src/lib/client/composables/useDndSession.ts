@@ -91,9 +91,10 @@ export function useDndSession(getPlayerId: () => string, callbacks: DndSessionCa
         gameId: string,
         text: string,
         kind: 'speech' | 'action' | 'ooc' = 'speech',
-        movementIntent?: import('@dnd/game-core/turn/plan/playerBeatPlan').MovementIntent
+        movementIntent?: import('@dnd/game-core/turn/plan/playerBeatPlan').MovementIntent,
+        oocIntent?: import('@dnd/game-core/chat/oocIntent').OocIntent
     ): void {
-        client?.sendChat(gameId, getPlayerId(), text, kind, movementIntent);
+        client?.sendChat(gameId, getPlayerId(), text, kind, movementIntent, oocIntent);
     }
 
     function requestPause(gameId: string): void {
