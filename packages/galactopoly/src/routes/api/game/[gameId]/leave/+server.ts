@@ -60,6 +60,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             await gameStorage.deleteGame(gameId);
             logger.info(`Deleted pending game ${gameId} - last player left`);
 
+            await WebSocketNotifications.lobbyGameRemoved(gameId);
+
             return json({
                 success: true,
                 message: 'Game deleted - you were the last player',
@@ -79,6 +81,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
             // Notify clients via WebSocket - send playerLeft with full game data
             await WebSocketNotifications.notifyPlayerLeft(gameId, playerId, updatedGame);
+            await WebSocketNotifications.lobbyGameUpdated(updatedGame);
 
             return json({
                 success: true,

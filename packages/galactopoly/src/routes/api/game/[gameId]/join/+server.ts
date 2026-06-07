@@ -138,6 +138,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             // Notify clients that the game has started
             // If AI turn was processed, the state already includes the AI's actions
             await WebSocketNotifications.notifyGameStarted(gameId, game.gameState);
+            await WebSocketNotifications.lobbyGameRemoved(gameId);
+        } else {
+            await WebSocketNotifications.lobbyGameUpdated(game);
         }
 
         return json({

@@ -72,8 +72,8 @@
     useLobbyWebSocket({
         config: WEBSOCKET_CONFIG,
         gameIdentifier: 'world-conflict',
-        onUpdate: () => {
-            gamesManager?.loadOpenGames();
+        onUpdate: (message) => {
+            gamesManager?.handleLobbyUpdate(message);
         },
         enabled: () => currentView === 'lobby' && !showNameInput,
         onConnectionChange: (connected) => {

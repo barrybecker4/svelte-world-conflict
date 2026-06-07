@@ -1,11 +1,17 @@
 import { writable, type Writable } from 'svelte/store';
-import { getDefaultPlayerName, getSlotInfoFromGame, type BaseSlotInfo } from 'shared-ui';
+import { applyLobbyUpdateToStore, getDefaultPlayerName, getSlotInfoFromGame, type BaseSlotInfo } from 'shared-ui';
 import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { loadPlayerName, saveGameCreator } from '$lib/client/stores/clientStorage';
 import { getPlayerConfig } from '$lib/game/constants/playerConfigs';
 import { goto } from '$app/navigation';
-import { logger } from 'multiplayer-framework/shared';
+import { logger, type LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { GameApiClient, type OpenGame } from '$lib/client/gameController/GameApiClient';
+import {
+    createWorldConflictLobbyMergeOptions,
+    mergeFetchedOpenGamesWithExisting
+} from '$lib/client/lobby/lobbyState';
+
+const lobbyMergeOptions = createWorldConflictLobbyMergeOptions();
 
 // Re-export OpenGame type for consumers that import from this file
 export type { OpenGame };
@@ -58,15 +64,12 @@ export class OpenGamesManager {
                 return 0;
             }
 
-            // Sort by duration (time since creation) in increasing order - most recently created first
-            const now = Date.now();
-            this.games.set(
-                games.sort((a, b) => {
-                    const durationA = now - (a.createdAt || 0);
-                    const durationB = now - (b.createdAt || 0);
-                    return durationA - durationB;
-                })
-            );
+            let current: OpenGame[] = [];
+            const unsub = this.games.subscribe((v) => {
+                current = v;
+            });
+            unsub();
+            this.games.set(mergeFetchedOpenGamesWithExisting(current, games));
             this.hasLoadedOnce = true;
             return games.length;
         } catch (err) {
@@ -84,10 +87,16 @@ export class OpenGamesManager {
         }
     }
 
+    handleLobbyUpdate(message?: LobbyUpdateMessage): void {
+        if (this.isDestroyed) return;
+        applyLobbyUpdateToStore(this.games, message, lobbyMergeOptions, {
+            setLoading: (loading) => this.loading.set(loading),
+            onFallbackLoad: () => void this.loadOpenGames()
+        });
+    }
+
     private async setupRealtimeUpdates() {
         if (typeof window === 'undefined') return;
-        // TODO: Implement WebSocket connection for real-time lobby updates
-        // For now, rely on polling in startAutoRefresh()
         this.wsConnected.set(false);
     }
 

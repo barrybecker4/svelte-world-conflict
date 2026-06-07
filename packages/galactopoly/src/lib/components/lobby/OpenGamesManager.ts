@@ -1,15 +1,22 @@
 import { writable, type Writable } from 'svelte/store';
+import { applyLobbyUpdateToStore } from 'shared-ui';
 import { getDefaultPlayerName, getSlotInfoFromGame, type BaseSlotInfo } from '$lib/client/slots/slotUtils';
-import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { loadPlayerName, saveGameCreator } from '$lib/client/stores/clientStorage';
 import { getPlayerConfig } from '$lib/game/constants/playerConfigs';
 import { goto } from '$app/navigation';
-import { logger } from 'multiplayer-framework/shared';
+import { logger, type LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+import {
+    createGalactopolyLobbyMergeOptions,
+    mergeFetchedOpenGamesWithExisting
+} from '$lib/client/lobby/lobbyState';
+
+const lobbyMergeOptions = createGalactopolyLobbyMergeOptions();
 
 // Re-export OpenGame type for consumers that import from this file
 export type OpenGame = {
     gameId: string;
+    status: string;
     creator: string;
     playerCount: number;
     maxPlayers: number;
@@ -70,15 +77,12 @@ export class OpenGamesManager {
             }
 
             logger.debug(`Received ${games.length} games:`, games);
-            // Sort by duration (time since creation) in increasing order - most recently created first
-            const now = Date.now();
-            this.games.set(
-                games.sort((a, b) => {
-                    const durationA = now - (a.createdAt || 0);
-                    const durationB = now - (b.createdAt || 0);
-                    return durationA - durationB;
-                })
-            );
+            let current: OpenGame[] = [];
+            const unsub = this.games.subscribe((v) => {
+                current = v;
+            });
+            unsub();
+            this.games.set(mergeFetchedOpenGamesWithExisting(current, games));
             this.hasLoadedOnce = true;
             return games.length;
         } catch (err) {
@@ -96,11 +100,16 @@ export class OpenGamesManager {
         }
     }
 
+    handleLobbyUpdate(message?: LobbyUpdateMessage): void {
+        if (this.isDestroyed) return;
+        applyLobbyUpdateToStore(this.games, message, lobbyMergeOptions, {
+            setLoading: (loading) => this.loading.set(loading),
+            onFallbackLoad: () => void this.loadOpenGames()
+        });
+    }
+
     private async setupRealtimeUpdates() {
         if (typeof window === 'undefined') return;
-        // WebSocket connection is handled by useLobbyWebSocket composable in +page.svelte
-        // This method is kept for potential future use but currently does nothing
-        // The wsConnected state is updated by the composable via gamesManager.wsConnected.set()
     }
 
     async joinGameInSlot(gameId: string, slotIndex: number) {

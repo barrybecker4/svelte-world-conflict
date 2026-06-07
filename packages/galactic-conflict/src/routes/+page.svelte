@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
-  import { AdBanner, GameInstructionsModal, Lobby, useLobbyWebSocket } from 'shared-ui';
+  import { AdBanner, applyLobbyUpdate, GameInstructionsModal, Lobby, useLobbyWebSocket } from 'shared-ui';
   import Home from '$lib/components/home/Home.svelte';
   import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
   import GameCard from '$lib/components/lobby/GameCard.svelte';
@@ -9,14 +9,22 @@
   import { VERSION } from '$lib/version';
   import { saveGameCreator, loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
   import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-  import { logger } from 'multiplayer-framework/shared';
+  import { logger, type LobbyUpdateMessage } from 'multiplayer-framework/shared';
   import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+  import {
+    apiRowToGalacticLobbyGame,
+    createGalacticLobbyMergeOptions,
+    mergeFetchedGalacticGamesWithExisting,
+    type GalacticLobbyGame
+  } from '$lib/client/lobby/lobbyState';
+
+  const galacticLobbyMergeOptions = createGalacticLobbyMergeOptions();
 
   type View = 'home' | 'lobby' | 'configure';
 
   let currentView = $state<View>('home');
   let showInstructionsModal = $state(false);
-  let games: any[] = $state([]);
+  let games = $state<GalacticLobbyGame[]>([]);
   let loading = $state(true);
   let error: string | null = $state(null);
   let playerName = $state('');
@@ -40,7 +48,7 @@
   useLobbyWebSocket({
     config: WEBSOCKET_CONFIG,
     gameIdentifier: 'galactic-conflict',
-    onUpdate: loadGames,
+    onUpdate: handleLobbyUpdate,
     enabled: () => currentView === 'lobby' && !showNameInput,
     onError: (err) => {
       error = `WebSocket connection failed: ${err.message}. Please refresh the page.`;
@@ -48,22 +56,34 @@
     }
   });
 
+  function handleLobbyUpdate(message?: LobbyUpdateMessage) {
+    applyLobbyUpdate(
+      {
+        getGames: () => games,
+        setGames: (next) => {
+          games = next;
+        },
+        setLoading: (value) => {
+          loading = value;
+        },
+        onFallbackLoad: () => loadGames()
+      },
+      message,
+      galacticLobbyMergeOptions
+    );
+  }
+
   async function loadGames() {
-    // Only show loading indicator on initial load, not on subsequent polls
     if (isInitialLoad) {
       loading = true;
     }
     error = null;
     try {
       const result = await GameApiClient.getOpenGames();
-      const loadedGames = result.games || [];
-      // Sort by duration (time since creation) in increasing order - most recently created first
-      const now = Date.now();
-      games = loadedGames.sort((a, b) => {
-        const durationA = now - (a.createdAt || 0);
-        const durationB = now - (b.createdAt || 0);
-        return durationA - durationB;
-      });
+      const loadedGames = (result.games || []).map((row: Record<string, unknown>) =>
+        apiRowToGalacticLobbyGame(row)
+      );
+      games = mergeFetchedGalacticGamesWithExisting(games, loadedGames);
     } catch (err) {
       error = err instanceof Error ? err.message : 'Failed to load games';
       logger.error('Failed to load games:', err);
@@ -170,7 +190,7 @@
         gameTitle="Galactic Conflict™"
         {playerName}
         {showNameInput}
-        {games}
+        games={games as any}
         {loading}
         {error}
         useGameCard={true}

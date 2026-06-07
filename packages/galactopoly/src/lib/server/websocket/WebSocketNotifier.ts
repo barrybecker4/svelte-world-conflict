@@ -1,9 +1,11 @@
 /**
  * WebSocket notification helper
  */
-import { logger, getLobbyGameId } from 'multiplayer-framework/shared';
+import { createLobbyNotifier, logger, getLobbyGameId } from 'multiplayer-framework/shared';
 import type { GameUpdateMessage, LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import type { GameRecord } from '$lib/server/storage/GameStorage';
+import { gameRecordToLobbySummary } from '$lib/server/lobby/lobbySummary';
 
 export class WebSocketNotifications {
     /**
@@ -94,16 +96,29 @@ export class WebSocketNotifications {
         await this.sendNotification(gameId, message, 'WebSocket playerLeft notification');
     }
 
-    /**
-     * Notify lobby clients that a new game was created
-     */
-    static async lobbyGameCreated(): Promise<void> {
-        const lobbyGameId = getLobbyGameId('galactopoly');
-        const message: LobbyUpdateMessage = {
-            type: 'lobbyUpdate',
-            event: 'gameCreated',
-            timestamp: Date.now()
-        };
-        await this.sendNotification(lobbyGameId, message, 'WebSocket lobbyGameCreated notification');
+    private static getLobbyNotifier() {
+        return createLobbyNotifier({
+            gameIdentifier: 'galactopoly',
+            config: WEBSOCKET_CONFIG,
+            toSummary: (game) => gameRecordToLobbySummary(game as GameRecord),
+            sendLobbyMessage: (message) =>
+                WebSocketNotifications.sendNotification(
+                    getLobbyGameId('galactopoly'),
+                    message,
+                    'WebSocket lobby notification'
+                )
+        });
+    }
+
+    static async lobbyGameCreated(game: GameRecord): Promise<void> {
+        await WebSocketNotifications.getLobbyNotifier().lobbyGameCreated(game);
+    }
+
+    static async lobbyGameUpdated(game: GameRecord): Promise<void> {
+        await WebSocketNotifications.getLobbyNotifier().lobbyGameUpdated(game);
+    }
+
+    static async lobbyGameRemoved(gameId: string): Promise<void> {
+        await WebSocketNotifications.getLobbyNotifier().lobbyGameRemoved(gameId);
     }
 }

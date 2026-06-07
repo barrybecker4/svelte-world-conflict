@@ -70,6 +70,7 @@ export interface CreateGameResponse {
 
 export interface OpenGame {
     gameId: string;
+    status: string;
     creator: string;
     playerCount: number;
     maxPlayers: number;
