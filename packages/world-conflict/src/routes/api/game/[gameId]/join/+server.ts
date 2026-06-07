@@ -214,6 +214,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         if (shouldStart) {
             await WebSocketNotifications.gameStarted(gameId!, updatedGame);
             await WebSocketNotifications.gameUpdate(updatedGame);
+            await WebSocketNotifications.lobbyGameRemoved(gameId!);
+        } else {
+            await WebSocketNotifications.lobbyGameUpdated(updatedGame as GameRecord);
         }
 
         logger.info(`Player "${playerName}" joined game ${gameId}${shouldStart ? ' and game started' : ''}`);

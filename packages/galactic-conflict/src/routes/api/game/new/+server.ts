@@ -38,7 +38,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         // Await to ensure notification completes (or fails fast) before returning response
         if (gameRecord.status === 'PENDING') {
             try {
-                await WebSocketNotifications.lobbyGameCreated();
+                await WebSocketNotifications.lobbyGameCreated(gameRecord);
             } catch (err) {
                 // Log error but don't block response - game is created and cached
                 // If WebSocket fails, clients will see the game on next refresh or when KV consistency catches up

@@ -54,15 +54,6 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         // Notify other players via WebSocket
         await WebSocketNotifications.playerJoined(gameId, player);
 
-        // Notify lobby clients that the game was updated (player joined)
-        // Only notify if game is still PENDING (not started)
-        try {
-            await WebSocketNotifications.lobbyGameUpdated();
-        } catch (err) {
-            // Log error but don't block response - game join succeeded
-            logger.warn('Failed to notify lobby of game update via WebSocket:', err);
-        }
-
         // Auto-start the game if all slots are filled
         if (canStart) {
             logger.info(`All slots filled - auto-starting game ${gameId}`);
@@ -76,6 +67,15 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                     gameState: startResult.gameState,
                     message: `Joined and started game ${gameId}`
                 });
+            }
+        }
+
+        const updatedGame = await gameStorage.loadGame(gameId);
+        if (updatedGame) {
+            try {
+                await WebSocketNotifications.lobbyGameUpdated(updatedGame);
+            } catch (err) {
+                logger.warn('Failed to notify lobby of game update via WebSocket:', err);
             }
         }
 

@@ -36,6 +36,7 @@ function getCreatorName(game: GameRecord): string {
 function getOpenGames(validGames: GameRecord[], now: number) {
     return validGames.map(game => ({
         gameId: game.gameId,
+        status: game.status,
         creator: getCreatorName(game),
         playerCount: game.players.length,
         maxPlayers: GAME_CONSTANTS.MAX_PLAYERS,

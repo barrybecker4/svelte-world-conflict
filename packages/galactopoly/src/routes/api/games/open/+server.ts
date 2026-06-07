@@ -34,6 +34,7 @@ export const GET: RequestHandler = async ({ platform }) => {
 
         const formattedGames = validGames.map(game => ({
             gameId: game.gameId,
+            status: game.status,
             creator: getCreatorName(game),
             playerCount: game.players.length,
             maxPlayers: GALACTOPOLY_CONSTANTS.MAX_PLAYERS,

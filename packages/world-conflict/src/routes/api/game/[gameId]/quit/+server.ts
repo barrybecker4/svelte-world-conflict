@@ -63,6 +63,8 @@ async function quitFromPendingGame(
         await gameStorage.deleteGame(gameId);
         logger.info(`Deleted pending game ${gameId} - last player left`);
 
+        await WebSocketNotifications.lobbyGameRemoved(gameId);
+
         return json({
             success: true,
             message: 'Game deleted - you were the last player',
@@ -80,6 +82,7 @@ async function quitFromPendingGame(
         logger.info(`Player ${player.name} left pending game ${gameId}`);
 
         await WebSocketNotifications.playerLeft(gameId, playerId, updatedGame);
+        await WebSocketNotifications.lobbyGameUpdated(updatedGame);
 
         return json({
             success: true,

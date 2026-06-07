@@ -1,8 +1,15 @@
 import type { Player, GameStateData } from '$lib/game/state/GameState';
 import type { GameRecord } from '../storage/GameStorage';
-import { getWorkerHttpUrl, isLocalDevelopment, logger, getLobbyGameId } from 'multiplayer-framework/shared';
+import {
+    createLobbyNotifier,
+    getWorkerHttpUrl,
+    isLocalDevelopment,
+    logger,
+    getLobbyGameId
+} from 'multiplayer-framework/shared';
 import type { NotificationResponse, LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import { gameRecordToLobbySummary } from '$lib/server/lobby/lobbySummary';
 
 /** Payload for game state updates with battle replay data */
 interface GameUpdatePayload extends GameStateData {
@@ -62,14 +69,26 @@ class WebSocketNotifier {
         await this.send(gameId, 'gameEnded', { gameData: game, winner });
     }
 
-    async lobbyGameCreated(): Promise<void> {
-        const lobbyGameId = getLobbyGameId('world-conflict');
-        const message: LobbyUpdateMessage = {
-            type: 'lobbyUpdate',
-            event: 'gameCreated',
-            timestamp: Date.now()
-        };
-        await this.sendLobbyNotification(lobbyGameId, message);
+    async lobbyGameCreated(game: GameRecord): Promise<void> {
+        await this.getLobbyNotifier().lobbyGameCreated(game);
+    }
+
+    async lobbyGameUpdated(game: GameRecord): Promise<void> {
+        await this.getLobbyNotifier().lobbyGameUpdated(game);
+    }
+
+    async lobbyGameRemoved(gameId: string): Promise<void> {
+        await this.getLobbyNotifier().lobbyGameRemoved(gameId);
+    }
+
+    private getLobbyNotifier() {
+        return createLobbyNotifier({
+            gameIdentifier: 'world-conflict',
+            config: WEBSOCKET_CONFIG,
+            toSummary: (game) => gameRecordToLobbySummary(game as GameRecord),
+            sendLobbyMessage: (message) =>
+                this.sendLobbyNotification(getLobbyGameId('world-conflict'), message)
+        });
     }
 
     private async sendLobbyNotification(gameId: string, message: LobbyUpdateMessage): Promise<void> {
@@ -167,5 +186,7 @@ export const WebSocketNotifications = {
     playerLeft: (gameId: string, playerId: string, game: GameRecord) => notifier.playerLeft(gameId, playerId, game),
     gameStarted: (gameId: string, game: GameRecord) => notifier.gameStarted(gameId, game),
     gameEnded: (gameId: string, game: GameRecord, winner?: Player) => notifier.gameEnded(gameId, game, winner),
-    lobbyGameCreated: () => notifier.lobbyGameCreated()
+    lobbyGameCreated: (game: GameRecord) => notifier.lobbyGameCreated(game),
+    lobbyGameUpdated: (game: GameRecord) => notifier.lobbyGameUpdated(game),
+    lobbyGameRemoved: (gameId: string) => notifier.lobbyGameRemoved(gameId)
 };

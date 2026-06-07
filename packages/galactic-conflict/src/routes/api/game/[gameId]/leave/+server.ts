@@ -74,6 +74,12 @@ async function quitFromPendingGame(
         await gameStorage.deleteGame(gameId);
         logger.info(`Deleted pending game ${gameId} - last player left`);
 
+        try {
+            await WebSocketNotifications.lobbyGameRemoved(gameId);
+        } catch (err) {
+            logger.warn('Failed to notify lobby of game removal via WebSocket:', err);
+        }
+
         return json({
             success: true,
             message: 'Game deleted - you were the last player',
@@ -101,7 +107,7 @@ async function quitFromPendingGame(
 
         // Notify lobby clients that the game was updated (player left, slot is now open)
         try {
-            await WebSocketNotifications.lobbyGameUpdated();
+            await WebSocketNotifications.lobbyGameUpdated(updatedGame);
         } catch (err) {
             // Log error but don't block response - player leave succeeded
             logger.warn('Failed to notify lobby of game update via WebSocket:', err);

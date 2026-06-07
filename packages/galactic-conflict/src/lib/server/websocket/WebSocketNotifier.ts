@@ -4,9 +4,17 @@
  */
 
 import type { GalacticGameStateData, Player } from '$lib/game/entities/gameTypes';
-import { getWorkerHttpUrl, isLocalDevelopment, logger, getLobbyGameId } from 'multiplayer-framework/shared';
+import {
+    createLobbyNotifier,
+    getWorkerHttpUrl,
+    isLocalDevelopment,
+    logger,
+    getLobbyGameId
+} from 'multiplayer-framework/shared';
 import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import type { GameRecord } from '$lib/server/storage/types';
+import { gameRecordToLobbySummary } from '$lib/server/lobby/lobbySummary';
 
 class WebSocketNotifier {
     private readonly timeout = 3000;
@@ -40,30 +48,30 @@ class WebSocketNotifier {
         await this.send(gameId, 'gameStarted', { gameId, gameState });
     }
 
-    /**
-     * Notify lobby clients that a new game was created
-     */
-    async lobbyGameCreated(): Promise<void> {
-        const lobbyGameId = getLobbyGameId('galactic-conflict');
-        const message: LobbyUpdateMessage = {
-            type: 'lobbyUpdate',
-            event: 'gameCreated',
-            timestamp: Date.now()
-        };
-        await this.send(lobbyGameId, 'lobbyUpdate', message);
+    async lobbyGameCreated(game: GameRecord): Promise<void> {
+        await this.getLobbyNotifier().lobbyGameCreated(game);
     }
 
-    /**
-     * Notify lobby clients that a game was updated (e.g., player joined/left)
-     */
-    async lobbyGameUpdated(): Promise<void> {
-        const lobbyGameId = getLobbyGameId('galactic-conflict');
-        const message: LobbyUpdateMessage = {
-            type: 'lobbyUpdate',
-            event: 'gameUpdated',
-            timestamp: Date.now()
-        };
-        await this.send(lobbyGameId, 'lobbyUpdate', message);
+    async lobbyGameUpdated(game: GameRecord): Promise<void> {
+        await this.getLobbyNotifier().lobbyGameUpdated(game);
+    }
+
+    async lobbyGameRemoved(gameId: string): Promise<void> {
+        await this.getLobbyNotifier().lobbyGameRemoved(gameId);
+    }
+
+    private getLobbyNotifier() {
+        return createLobbyNotifier({
+            gameIdentifier: 'galactic-conflict',
+            config: WEBSOCKET_CONFIG,
+            toSummary: (game) => gameRecordToLobbySummary(game as GameRecord),
+            sendLobbyMessage: (message) =>
+                this.send(
+                    getLobbyGameId('galactic-conflict'),
+                    'lobbyUpdate',
+                    message as unknown as Record<string, unknown>
+                )
+        });
     }
 
     /**
@@ -145,6 +153,7 @@ export const WebSocketNotifications = {
     playerJoined: (gameId: string, player: Player) => notifier.playerJoined(gameId, player),
     playerLeft: (gameId: string, playerId: string, game: any) => notifier.playerLeft(gameId, playerId, game),
     gameStarted: (gameId: string, gameState: GalacticGameStateData) => notifier.gameStarted(gameId, gameState),
-    lobbyGameCreated: () => notifier.lobbyGameCreated(),
-    lobbyGameUpdated: () => notifier.lobbyGameUpdated()
+    lobbyGameCreated: (game: GameRecord) => notifier.lobbyGameCreated(game),
+    lobbyGameUpdated: (game: GameRecord) => notifier.lobbyGameUpdated(game),
+    lobbyGameRemoved: (gameId: string) => notifier.lobbyGameRemoved(gameId)
 };

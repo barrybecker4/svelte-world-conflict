@@ -196,6 +196,7 @@ export async function startGame(
 
         // Notify all players via WebSocket
         await WebSocketNotifications.gameStarted(gameId, gameRecord.gameState);
+        await WebSocketNotifications.lobbyGameRemoved(gameId);
 
         logger.info(`Game ${gameId} started with ${gameRecord.players.length} players`);
 
