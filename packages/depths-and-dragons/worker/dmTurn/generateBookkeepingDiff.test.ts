@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { generateBookkeepingDiffWithRetry } from './generateBookkeepingDiff';
 import { StructuredLlmParseError } from '../llm/structuredLlmDebug';
-import type { LLMProvider } from '../llm/types';
+import type { LLMProvider } from '../llm';
 
 describe('generateBookkeepingDiffWithRetry', () => {
     it('retries once then returns empty diff when parse keeps failing', async () => {

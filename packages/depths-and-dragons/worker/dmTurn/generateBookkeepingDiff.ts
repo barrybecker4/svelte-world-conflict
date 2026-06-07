@@ -1,5 +1,5 @@
 import { parseBookkeepingDiff, type BookkeepingDiff } from '@dnd/game-core/bookkeeping/schema';
-import type { LLMProvider } from '../llm/types';
+import type { LLMProvider } from '../llm';
 import { StructuredLlmParseError, structuredParseErrorDetail } from '../llm/structuredLlmDebug';
 import { dndWarn } from '../dndLog';
 
