@@ -11,7 +11,7 @@ const INDOOR_CUE_PATTERN =
     /\b(?:dungeon|citadel|sunless|underground|cellar|crypt|vault|hall|chamber|corridor|tunnel|passage|doorway|door\b|stone\s+(?:floor|door|walls?)|flagstones?|under\s+the\s+ground|tapestr(?:y|ies)|cobweb|torch(?:es)?|carvings?|ceiling)\b/i;
 
 const INDOOR_SCENE_PATTERN =
-    /\b(?:stale|musty|decay(?:ing)?|dust(?:y)?|flickering\s+shadows|mounted\s+on\s+the\s+walls|creaks?\s+open|10\s+feet\s+wide|7\s+feet)\b/i;
+    /\b(?:stale|musty|decay(?:ing)?|dusty?|flickering\s+shadows|mounted\s+on\s+the\s+walls|creaks?\s+open|10\s+feet\s+wide|7\s+feet)\b/i;
 const STRONG_INDOOR_CUE_PATTERN =
     /\b(?:underground|crypt|vault|cellar|stone\s+(?:floor|door|walls?)|flagstones?|tapestr(?:y|ies)|cobweb|carvings?|ceiling|corridor|chamber|hall|tunnel)\b/i;
 
