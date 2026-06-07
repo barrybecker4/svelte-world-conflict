@@ -15,6 +15,8 @@ export interface CreateLobbyNotifierOptions {
     toSummary: (game: unknown) => LobbyGameSummary;
     useLocal?: boolean;
     timeout?: number;
+    /** Override when a game needs gzip, service auth, or env-bound worker URLs */
+    sendLobbyMessage?: (message: LobbyUpdateMessage) => Promise<void>;
 }
 
 export interface LobbyNotifier {
@@ -24,9 +26,13 @@ export interface LobbyNotifier {
 }
 
 export function createLobbyNotifier(options: CreateLobbyNotifierOptions): LobbyNotifier {
-    const { gameIdentifier, config, toSummary, useLocal, timeout } = options;
+    const { gameIdentifier, config, toSummary, useLocal, timeout, sendLobbyMessage } = options;
 
     async function notifyLobby(message: LobbyUpdateMessage): Promise<void> {
+        if (sendLobbyMessage) {
+            await sendLobbyMessage(message);
+            return;
+        }
         const lobbyGameId = getLobbyGameId(gameIdentifier);
         await sendNotification({
             config,

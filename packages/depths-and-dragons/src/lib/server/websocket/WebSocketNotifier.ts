@@ -1,11 +1,12 @@
 import {
+    createLobbyNotifier,
     getLobbyGameId,
     getWorkerHttpUrl,
     isLocalDevelopment,
     logger,
     type WebSocketConfig
 } from 'multiplayer-framework/shared';
-import type { LobbyGameSummary, LobbyUpdateMessage } from 'multiplayer-framework/shared';
+import type { LobbyGameSummary } from 'multiplayer-framework/shared';
 import type { GameDifficulty, GameRecord } from '@dnd/game-core/types';
 import { getScenarioById } from '@dnd/game-core/scenario/scenarios';
 import { GAME_IDENTIFIER } from '$lib/gameBranding';
@@ -115,47 +116,29 @@ function gameRecordToLobbySummary(
     };
 }
 
-async function notifyLobby(message: LobbyUpdateMessage, env?: NotifyEnv): Promise<void> {
-    const lobbyGameId = getLobbyGameId(GAME_IDENTIFIER);
-    await postNotify(getMultiplayerWorkerUrl(env), lobbyGameId, message, 'lobby', env);
+function createDndLobbyNotifier(env?: NotifyEnv) {
+    return createLobbyNotifier({
+        gameIdentifier: GAME_IDENTIFIER,
+        config: WEBSOCKET_CONFIG,
+        toSummary: (game) => gameRecordToLobbySummary(game as GameRecord),
+        sendLobbyMessage: async (message) => {
+            const lobbyGameId = getLobbyGameId(GAME_IDENTIFIER);
+            await postNotify(getMultiplayerWorkerUrl(env), lobbyGameId, message, 'lobby', env);
+        }
+    });
 }
 
 export const WebSocketNotifications = {
     async lobbyGameCreated(game: GameRecord, env?: NotifyEnv): Promise<void> {
-        await notifyLobby(
-            {
-                type: 'lobbyUpdate',
-                event: 'gameCreated',
-                timestamp: Date.now(),
-                game: gameRecordToLobbySummary(game)
-            },
-            env
-        );
+        await createDndLobbyNotifier(env).lobbyGameCreated(game);
     },
 
     async lobbyGameUpdated(game: GameRecord, env?: NotifyEnv): Promise<void> {
-        await notifyLobby(
-            {
-                type: 'lobbyUpdate',
-                event: 'gameUpdated',
-                timestamp: Date.now(),
-                gameId: game.gameId,
-                game: gameRecordToLobbySummary(game)
-            },
-            env
-        );
+        await createDndLobbyNotifier(env).lobbyGameUpdated(game);
     },
 
     async lobbyGameRemoved(gameId: string, env?: NotifyEnv): Promise<void> {
-        await notifyLobby(
-            {
-                type: 'lobbyUpdate',
-                event: 'gameRemoved',
-                timestamp: Date.now(),
-                gameId
-            },
-            env
-        );
+        await createDndLobbyNotifier(env).lobbyGameRemoved(gameId);
     },
 
     async gameUpdate(game: GameRecord, env?: NotifyEnv): Promise<void> {

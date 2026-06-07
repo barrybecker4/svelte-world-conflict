@@ -52,6 +52,8 @@ export { default as ConfirmationModal } from './components/modals/ConfirmationMo
 export { useDraggableModal } from './composables/useDraggableModal.svelte';
 export { useLobbyPolling } from './composables/useLobbyPolling';
 export { useLobbyWebSocket } from './composables/useLobbyWebSocket';
+export { applyLobbyUpdate, applyLobbyUpdateToStore } from './lobby/applyLobbyUpdate';
+export type { ApplyLobbyUpdateContext } from './lobby/applyLobbyUpdate';
 export { useAudio, type AudioState } from './composables/useAudio';
 
 // Home Components
@@ -71,6 +73,7 @@ export { default as GameInfoHeader } from './components/waitingRoom/GameInfoHead
 // Utils
 export * from './utils/currencyScaleTooltip';
 export * from './utils/slotUtils';
+export { getLobbySlotInfo } from './utils/lobbySlotInfo';
 export * from './utils/browserDetection';
 export * from './utils/gameInfo';
 export * from './utils/gameId';

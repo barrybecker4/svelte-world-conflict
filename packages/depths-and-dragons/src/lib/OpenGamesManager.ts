@@ -1,16 +1,12 @@
 import { writable } from 'svelte/store';
-import { getSlotInfoFromGame, type BaseSlotInfo } from 'shared-ui';
+import { applyLobbyUpdateToStore, getLobbySlotInfo, type BaseSlotInfo } from 'shared-ui';
 import { GameApiClient } from '$lib/GameApiClient';
 import { createClientStorage, type LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { goto } from '$app/navigation';
-import type { PlayerSetup, GameDifficulty } from '@dnd/game-core/types';
+import type { PlayerSetup } from '@dnd/game-core/types';
 import {
-    getGameRemovedIdFromMessage,
-    getGameUpdatedFromMessage,
-    getOptimisticGameFromMessage,
+    createDndLobbyMergeOptions,
     mergeFetchedOpenGamesWithExisting,
-    mergeGameUpdateIntoGames,
-    mergeOptimisticIntoGames,
     toOpenGameDisplay,
     type OpenGameDisplay
 } from '$lib/lobbyState';
@@ -18,6 +14,7 @@ import {
 export type { OpenGameDisplay };
 
 const storage = createClientStorage({ prefix: 'dnd_' });
+const lobbyMergeOptions = createDndLobbyMergeOptions();
 
 export class OpenGamesManager {
     games = writable<OpenGameDisplay[]>([]);
@@ -55,40 +52,15 @@ export class OpenGamesManager {
     }
 
     getSlotInfo(game: OpenGameDisplay, slotIndex: number): BaseSlotInfo & { canJoin: boolean } {
-        const base = getSlotInfoFromGame({ players: game.players, pendingConfiguration: undefined }, slotIndex, {
-            maxPlayers: game.maxPlayers
-        });
-        const player = game.players?.find((p) => p.slotIndex === slotIndex);
-        if (slotIndex === 0 && player?.name) {
-            return { ...base, type: 'creator', name: player.name, canJoin: false };
-        }
-        if (player?.name) {
-            return { ...base, type: 'taken', name: player.name, canJoin: false };
-        }
-        return { ...base, type: 'open', name: 'Join', canJoin: true };
+        return getLobbySlotInfo(game, slotIndex);
     }
 
     handleLobbyUpdate(message?: LobbyUpdateMessage): void {
         if (this.destroyed) return;
-        const optimisticGame = getOptimisticGameFromMessage(message);
-        if (optimisticGame) {
-            this.loading.set(false);
-            this.games.update((current) => mergeOptimisticIntoGames(current, optimisticGame));
-            return;
-        }
-        const removedId = getGameRemovedIdFromMessage(message);
-        if (removedId) {
-            this.loading.set(false);
-            this.games.update((current) => current.filter((g) => g.gameId !== removedId));
-            return;
-        }
-        const updatedGame = getGameUpdatedFromMessage(message);
-        if (updatedGame) {
-            this.loading.set(false);
-            this.games.update((current) => mergeGameUpdateIntoGames(current, updatedGame));
-            return;
-        }
-        void this.loadOpenGames();
+        applyLobbyUpdateToStore(this.games, message, lobbyMergeOptions, {
+            setLoading: (loading) => this.loading.set(loading),
+            onFallbackLoad: () => void this.loadOpenGames()
+        });
     }
 
     joinGameInSlot(gameId: string, slotIndex: number): void {

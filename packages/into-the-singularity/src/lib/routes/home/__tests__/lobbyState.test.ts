@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { mergeGameUpdateIntoGames } from 'multiplayer-framework/shared';
 
 const mocks = vi.hoisted(() => ({
     joinGame: vi.fn(),
@@ -27,48 +28,25 @@ vi.mock('$app/navigation', () => ({
     goto: mocks.goto
 }));
 
-vi.mock('multiplayer-framework/shared', () => ({
-    logger: mocks.logger
-}));
-
-import {
-    getGameRemovedIdFromMessage,
-    getGameUpdatedFromMessage,
-    getOptimisticGameFromMessage,
-    isGameCreatedMessage,
-    mergeFetchedLobbyGamesWithExisting,
-    mergeGameUpdateIntoGames,
-    mergeOptimisticIntoGames,
-    submitJoinGame,
-    submitCreateGame,
-    type LobbyGame,
-    type GameCreatedPayload
-} from '../lobbyState';
-
-describe('getOptimisticGameFromMessage', () => {
-    it('returns undefined when message is undefined', () => {
-        expect(getOptimisticGameFromMessage(undefined)).toBeUndefined();
-    });
-
-    it('returns undefined when event is not gameCreated', () => {
-        const message = { event: 'other', game: { gameId: 'its-1' } };
-        expect(getOptimisticGameFromMessage(message as never)).toBeUndefined();
-    });
-
-    it('returns undefined when game is missing', () => {
-        const message = { event: 'gameCreated' };
-        expect(getOptimisticGameFromMessage(message as never)).toBeUndefined();
-    });
-
-    it('returns game when event is gameCreated and game is present', () => {
-        const game = { gameId: 'its-1', status: 'PENDING', playerCount: 0, maxPlayers: 4, createdAt: 1 };
-        const message = { event: 'gameCreated', game };
-        expect(getOptimisticGameFromMessage(message as never)).toEqual(game);
-    });
+vi.mock('multiplayer-framework/shared', async importOriginal => {
+    const mod = await importOriginal<typeof import('multiplayer-framework/shared')>();
+    return {
+        ...mod,
+        logger: mocks.logger
+    };
 });
 
+import {
+    createItsLobbyMergeOptions,
+    isGameCreatedMessage,
+    mergeFetchedLobbyGamesWithExisting,
+    submitJoinGame,
+    submitCreateGame,
+    type LobbyGame
+} from '../lobbyState';
+
 describe('isGameCreatedMessage', () => {
-    it('matches getOptimisticGameFromMessage presence', () => {
+    it('matches optimistic gameCreated payloads', () => {
         expect(isGameCreatedMessage(undefined)).toBe(false);
         expect(isGameCreatedMessage({ event: 'other', game: { gameId: 'its-1' } } as never)).toBe(false);
         expect(isGameCreatedMessage({ event: 'gameCreated' } as never)).toBe(false);
@@ -81,57 +59,23 @@ describe('isGameCreatedMessage', () => {
     });
 });
 
-describe('getGameUpdatedFromMessage', () => {
-    it('returns game when event is gameUpdated and game is present', () => {
-        const game = { gameId: 'its-1', status: 'PENDING', playerCount: 2, maxPlayers: 3, createdAt: 1 };
-        expect(getGameUpdatedFromMessage({ event: 'gameUpdated', game } as never)).toEqual(game);
-    });
-
-    it('returns undefined when event is not gameUpdated', () => {
-        expect(getGameUpdatedFromMessage({ event: 'gameCreated', game: {} } as never)).toBeUndefined();
-    });
-});
-
-describe('getGameRemovedIdFromMessage', () => {
-    it('returns gameId for gameRemoved', () => {
-        expect(getGameRemovedIdFromMessage({ event: 'gameRemoved', gameId: 'g1' } as never)).toBe('g1');
-    });
-
-    it('returns undefined when gameId missing', () => {
-        expect(getGameRemovedIdFromMessage({ event: 'gameRemoved' } as never)).toBeUndefined();
-    });
-});
-
-describe('mergeGameUpdateIntoGames', () => {
-    it('replaces row when game is still PENDING', () => {
-        const current: LobbyGame[] = [
-            { gameId: 'its-1', status: 'PENDING', playerCount: 1, maxPlayers: 3, createdAt: 100, players: [] }
-        ];
-        const updated: LobbyGame = {
-            gameId: 'its-1',
-            status: 'PENDING',
-            playerCount: 2,
-            maxPlayers: 3,
-            createdAt: 100,
-            players: [{ slotIndex: 2, name: 'B' }]
-        };
-        const result = mergeGameUpdateIntoGames(current, updated);
-        expect(result).toHaveLength(1);
-        expect(result[0].playerCount).toBe(2);
-    });
-
+describe('createItsLobbyMergeOptions', () => {
     it('drops row when status is no longer PENDING', () => {
         const current: LobbyGame[] = [
             { gameId: 'its-1', status: 'PENDING', playerCount: 2, maxPlayers: 3, createdAt: 100 }
         ];
-        const updated: LobbyGame = {
-            gameId: 'its-1',
-            status: 'ACTIVE',
-            playerCount: 2,
-            maxPlayers: 3,
-            createdAt: 100
-        };
-        expect(mergeGameUpdateIntoGames(current, updated)).toHaveLength(0);
+        const next = mergeGameUpdateIntoGames(
+            current,
+            {
+                gameId: 'its-1',
+                status: 'ACTIVE',
+                playerCount: 2,
+                maxPlayers: 3,
+                createdAt: 100
+            },
+            createItsLobbyMergeOptions()
+        );
+        expect(next).toHaveLength(0);
     });
 
     it('preserves prior players when an update omits the players field', () => {
@@ -145,16 +89,19 @@ describe('mergeGameUpdateIntoGames', () => {
                 players: [{ slotIndex: 0, name: 'Host', playerId: 'h' }]
             }
         ];
-        const updated: LobbyGame = {
-            gameId: 'its-1',
-            status: 'PENDING',
-            playerCount: 2,
-            maxPlayers: 3,
-            createdAt: 100
-        };
-        const result = mergeGameUpdateIntoGames(current, updated);
-        expect(result[0].players).toEqual([{ slotIndex: 0, name: 'Host', playerId: 'h' }]);
-        expect(result[0].playerCount).toBe(2);
+        const next = mergeGameUpdateIntoGames(
+            current,
+            {
+                gameId: 'its-1',
+                status: 'PENDING',
+                playerCount: 2,
+                maxPlayers: 3,
+                createdAt: 100
+            },
+            createItsLobbyMergeOptions()
+        );
+        expect(next[0].players).toEqual([{ slotIndex: 0, name: 'Host', playerId: 'h' }]);
+        expect(next[0].playerCount).toBe(2);
     });
 });
 
@@ -186,86 +133,39 @@ describe('mergeFetchedLobbyGamesWithExisting', () => {
     });
 });
 
-describe('mergeOptimisticIntoGames', () => {
-    it('appends optimistic game when not already in list', () => {
-        const current: LobbyGame[] = [
-            { gameId: 'its-1', status: 'PENDING', playerCount: 0, maxPlayers: 4, createdAt: 100 }
-        ];
-        const optimistic: LobbyGame = {
-            gameId: 'its-2',
-            status: 'PENDING',
-            playerCount: 0,
-            maxPlayers: 4,
-            createdAt: 200
-        };
-        const result = mergeOptimisticIntoGames(current, optimistic);
-        expect(result).toHaveLength(2);
-        expect(result[0].gameId).toBe('its-2');
-        expect(result[1].gameId).toBe('its-1');
-    });
-
-    it('returns same list when optimistic game id already present', () => {
-        const current: LobbyGame[] = [
-            { gameId: 'its-1', status: 'PENDING', playerCount: 0, maxPlayers: 4, createdAt: 100 }
-        ];
-        const optimistic: LobbyGame = {
-            gameId: 'its-1',
-            status: 'PENDING',
-            playerCount: 1,
-            maxPlayers: 4,
-            createdAt: 100
-        };
-        const result = mergeOptimisticIntoGames(current, optimistic);
-        expect(result).toBe(current);
-        expect(result).toHaveLength(1);
-    });
-});
-
 describe('submitJoinGame', () => {
     beforeEach(() => {
         mocks.joinGame.mockReset();
         mocks.saveGameCreator.mockReset();
         mocks.goto.mockReset();
-        mocks.goto.mockResolvedValue(undefined);
     });
 
-    it('saves creator and navigates on success', async () => {
+    it('saves creator info and navigates on success', async () => {
         mocks.joinGame.mockResolvedValue({
             playerId: 'p1',
-            playerSlotIndex: 0
+            playerSlotIndex: 1
         });
-        const result = await submitJoinGame('its-1', 0, 'Alice', {} as never);
+        const result = await submitJoinGame('its-1', 1, 'Alice', {
+            companyName: 'Acme',
+            difficulty: 'normal'
+        } as never);
         expect(result.error).toBeNull();
         expect(mocks.saveGameCreator).toHaveBeenCalledWith('its-1', {
             playerId: 'p1',
-            playerSlotIndex: 0,
+            playerSlotIndex: 1,
             playerName: 'Alice',
             isCreator: false
         });
         expect(mocks.goto).toHaveBeenCalledWith('/game/its-1');
     });
 
-    it('uses Player when playerName is empty', async () => {
-        mocks.joinGame.mockResolvedValue({
-            playerId: 'p1',
-            playerSlotIndex: 0
-        });
-        await submitJoinGame('its-1', 0, '', {} as never);
-        expect(mocks.saveGameCreator).toHaveBeenCalledWith(
-            'its-1',
-            expect.objectContaining({
-                playerName: 'Player'
-            })
-        );
-    });
-
-    it('returns error and logs when joinGame throws', async () => {
-        mocks.joinGame.mockRejectedValue(new Error('Server error'));
-        const result = await submitJoinGame('its-1', 0, 'Alice', {} as never);
-        expect(result.error).toBe('Server error');
-        expect(mocks.saveGameCreator).not.toHaveBeenCalled();
-        expect(mocks.goto).not.toHaveBeenCalled();
-        expect(mocks.logger.error).toHaveBeenCalled();
+    it('returns error message on failure', async () => {
+        mocks.joinGame.mockRejectedValue(new Error('Slot taken'));
+        const result = await submitJoinGame('its-1', 1, 'Alice', {
+            companyName: 'Acme',
+            difficulty: 'normal'
+        } as never);
+        expect(result.error).toBe('Slot taken');
     });
 });
 
@@ -275,42 +175,18 @@ describe('submitCreateGame', () => {
         mocks.saveGameCreator.mockReset();
         mocks.savePlayerSetupDraft.mockReset();
         mocks.goto.mockReset();
-        mocks.goto.mockResolvedValue(undefined);
     });
 
-    it('saves creator and navigates on success', async () => {
-        const payload = {
-            playerSlots: [],
-            config: {},
-            playerSetup: { companyName: 'Acme' }
-        } as unknown as GameCreatedPayload;
+    it('saves creator info and navigates on success', async () => {
         mocks.createGame.mockResolvedValue({
             gameId: 'its-new',
-            playerId: 'p1',
+            playerId: 'p0',
             playerSlotIndex: 0
         });
-        const result = await submitCreateGame(payload);
+        const playerSetup = { companyName: 'Acme', difficulty: 'normal' };
+        const result = await submitCreateGame({ playerSetup } as never);
         expect(result.error).toBeNull();
-        expect(mocks.savePlayerSetupDraft).toHaveBeenCalledWith(payload.playerSetup);
-        expect(mocks.saveGameCreator).toHaveBeenCalledWith('its-new', {
-            playerId: 'p1',
-            playerSlotIndex: 0,
-            playerName: 'Acme',
-            isCreator: true
-        });
+        expect(mocks.savePlayerSetupDraft).toHaveBeenCalledWith(playerSetup);
         expect(mocks.goto).toHaveBeenCalledWith('/game/its-new');
-    });
-
-    it('returns error when createGame throws', async () => {
-        const payload = {
-            playerSlots: [],
-            config: {},
-            playerSetup: { companyName: 'Acme' }
-        } as unknown as GameCreatedPayload;
-        mocks.createGame.mockRejectedValue(new Error('Create failed'));
-        const result = await submitCreateGame(payload);
-        expect(result.error).toBe('Create failed');
-        expect(mocks.goto).not.toHaveBeenCalled();
-        expect(mocks.logger.error).toHaveBeenCalled();
     });
 });

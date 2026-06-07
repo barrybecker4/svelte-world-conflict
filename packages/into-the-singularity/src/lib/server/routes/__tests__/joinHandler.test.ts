@@ -8,7 +8,8 @@ const mocks = vi.hoisted(() => ({
     startGameLoop: vi.fn(),
     playerJoined: vi.fn(),
     gameStarted: vi.fn(),
-    lobbyGameUpdated: vi.fn()
+    lobbyGameUpdated: vi.fn(),
+    lobbyGameRemoved: vi.fn()
 }));
 
 vi.mock('$lib/server/storage/GameStorage', () => ({
@@ -28,7 +29,8 @@ vi.mock('$lib/server/websocket/WebSocketNotifications', () => ({
     WebSocketNotifications: {
         playerJoined: (...args: unknown[]) => mocks.playerJoined(...args),
         gameStarted: (...args: unknown[]) => mocks.gameStarted(...args),
-        lobbyGameUpdated: (...args: unknown[]) => mocks.lobbyGameUpdated(...args)
+        lobbyGameUpdated: (...args: unknown[]) => mocks.lobbyGameUpdated(...args),
+        lobbyGameRemoved: (...args: unknown[]) => mocks.lobbyGameRemoved(...args)
     }
 }));
 
@@ -108,6 +110,7 @@ describe('handleJoinGame', () => {
         mocks.playerJoined.mockReset();
         mocks.gameStarted.mockReset();
         mocks.lobbyGameUpdated.mockReset();
+        mocks.lobbyGameRemoved.mockReset();
     });
 
     it('returns 404 when game does not exist', async () => {
@@ -157,6 +160,7 @@ describe('handleJoinGame', () => {
         expect(res.status).toBe(200);
         expect(mocks.startGameLoop).toHaveBeenCalledWith('its-join', expect.anything());
         expect(mocks.gameStarted).toHaveBeenCalled();
-        expect(mocks.lobbyGameUpdated).toHaveBeenCalledTimes(1);
+        expect(mocks.lobbyGameUpdated).not.toHaveBeenCalled();
+        expect(mocks.lobbyGameRemoved).toHaveBeenCalledWith('its-join');
     });
 });

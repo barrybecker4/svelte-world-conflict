@@ -28,6 +28,7 @@ export const POST: RequestHandler = handleGameIdRoute('starting game', async ({ 
 
     await gameStorage.saveGame(game);
     await startGameLoop(gameId, gameStorage);
+    await WebSocketNotifications.lobbyGameRemoved(gameId);
     await WebSocketNotifications.gameStarted(gameId, game);
 
     logger.info(`Game ${gameId} started with ${activeSlots.length} players`);
