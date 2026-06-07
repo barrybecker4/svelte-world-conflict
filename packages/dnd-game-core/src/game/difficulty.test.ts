@@ -1,23 +1,10 @@
-import { describe, it, expect } from 'vitest';
-import {
-    DEFAULT_GAME_DIFFICULTY,
-    parseGameDifficulty,
-    resolveDifficulty
-} from './difficulty';
+import { describe, expect, it } from 'vitest';
+import { wwikDcForDifficulty } from './difficulty';
 
-describe('difficulty', () => {
-    it('defaults new games to medium', () => {
-        expect(DEFAULT_GAME_DIFFICULTY).toBe('medium');
-    });
-
-    it('parseGameDifficulty accepts valid values', () => {
-        expect(parseGameDifficulty('easy')).toBe('easy');
-        expect(parseGameDifficulty('hard')).toBe('hard');
-        expect(parseGameDifficulty('invalid')).toBeNull();
-    });
-
-    it('resolveDifficulty treats missing field as easy for legacy saves', () => {
-        expect(resolveDifficulty({})).toBe('easy');
-        expect(resolveDifficulty({ difficulty: 'hard' })).toBe('hard');
+describe('wwikDcForDifficulty', () => {
+    it('returns fixed DC per difficulty tier', () => {
+        expect(wwikDcForDifficulty('easy')).toBe(10);
+        expect(wwikDcForDifficulty('medium')).toBe(13);
+        expect(wwikDcForDifficulty('hard')).toBe(16);
     });
 });

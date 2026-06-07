@@ -5,7 +5,8 @@ import {
     attackBonus,
     proficiencyBonus,
     primaryAttackAbility,
-    savingThrowBonus
+    savingThrowBonus,
+    skillCheckBonus
 } from './dnd5eModifiers';
 
 function stubSheet(overrides: Partial<CharacterSheet> = {}): CharacterSheet {
@@ -71,5 +72,18 @@ describe('savingThrowBonus', () => {
         const sheet = stubSheet({ class: 'Fighter' });
         expect(savingThrowBonus(sheet, 'STR')).toBe(3 + 2);
         expect(savingThrowBonus(sheet, 'INT')).toBe(-1);
+    });
+});
+
+describe('skillCheckBonus', () => {
+    it('adds proficiency when sheet lists the skill by name', () => {
+        const sheet = stubSheet({
+            class: 'Wizard',
+            level: 3,
+            abilities: { STR: 8, DEX: 10, CON: 12, INT: 16, WIS: 14, CHA: 10 },
+            skills: ['History']
+        });
+        expect(skillCheckBonus(sheet, 'History')).toBe(3 + 2);
+        expect(skillCheckBonus(sheet, 'Religion')).toBe(3);
     });
 });

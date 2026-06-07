@@ -42,6 +42,10 @@ _Avoid_: inventory patch (generic)
 Out-of-character **Beat**; beat plan may be skipped—bookkeeping and sheet sync must still emit explicit JSON.
 _Avoid_: meta beat, chat-only turn
 
+**WWIK beat**:
+OOC **Beat** triggered by the "What would I know?" control: server runs a knowledge skill check, lore RAG, and a chat-only answer—no map movement.
+_Avoid_: recall check (ambiguous), knowledge turn
+
 **Bookkeeping policy**:
 Server guards that strip or enforce LLM fields after validation (fail closed); not repair from narrative text.
 _Avoid_: sanitizer (generic)

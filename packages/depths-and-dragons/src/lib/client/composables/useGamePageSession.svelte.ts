@@ -578,7 +578,8 @@ export function useGamePageSession(getGameId: () => string) {
     async function handleSend(
         text: string,
         kind: 'speech' | 'action' | 'ooc',
-        movementIntent?: MovementIntent
+        movementIntent?: MovementIntent,
+        oocIntent?: import('@dnd/game-core/chat/oocIntent').OocIntent
     ) {
         if (game?.status !== 'ACTIVE') return;
         castError = null;
@@ -591,7 +592,7 @@ export function useGamePageSession(getGameId: () => string) {
                 'Live DM connection unavailable. Retry the connection before sending messages.';
             return;
         }
-        session.sendChat(getGameId(), text, kind, movementIntent);
+        session.sendChat(getGameId(), text, kind, movementIntent, oocIntent);
     }
 
     async function handlePause() {

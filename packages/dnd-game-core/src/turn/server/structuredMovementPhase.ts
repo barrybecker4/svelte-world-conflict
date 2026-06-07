@@ -25,6 +25,7 @@ export interface StructuredMovementApplyInput {
     userBatch?: ChatMessage[];
     presentSlots: number[];
     oocOnlyBeat?: boolean;
+    oocKnowledgeBeat?: boolean;
     hpAtTurnStart?: Record<string, number>;
     rng?: () => number;
     /** When true, skip early movement map apply (caller already applied). */
@@ -56,6 +57,7 @@ export async function applyStructuredMovementPhase(
         userBatch = [],
         presentSlots,
         oocOnlyBeat,
+        oocKnowledgeBeat,
         hpAtTurnStart = captureHpAtTurnStart(game),
         rng = createRng(),
         movementAlreadyApplied: movementAlreadyAppliedInput = false
@@ -65,16 +67,18 @@ export async function applyStructuredMovementPhase(
     let beatPlan = input.beatPlan;
     let movementAlreadyApplied = movementAlreadyAppliedInput;
 
-    const resolvedRolls = oocOnlyBeat
+    const skipMechanicsForOoc = oocOnlyBeat && !oocKnowledgeBeat;
+
+    const resolvedRolls = skipMechanicsForOoc
         ? []
         : resolveRollsFromPlan(beatPlan, { sheets: game.dnd.sheets, rng });
 
-    const earlyPcDamageSheetIds = oocOnlyBeat
+    const earlyPcDamageSheetIds = skipMechanicsForOoc
         ? []
         : applyPcDamageFromResolvedRolls(game, beatPlan, resolvedRolls, hpAtTurnStart);
 
     let doorsAppliedAtMovement = false;
-    if (!oocOnlyBeat && anchorSlot != null) {
+    if (!skipMechanicsForOoc && anchorSlot != null) {
         const doorResult = applyBeatPlanDoorsAtMovement(
             game,
             beatPlan,
@@ -86,7 +90,7 @@ export async function applyStructuredMovementPhase(
         doorsAppliedAtMovement = doorResult.doorsApplied;
     }
 
-    const movementResolution = oocOnlyBeat
+    const movementResolution = skipMechanicsForOoc
         ? ({ resolution: { status: 'none' as const }, source: 'beatPlan' as const })
         : validateAndResolveMovement(game, beatPlan, presentSlots, userBatch);
     const validatedMovement = movementResolution.resolution;

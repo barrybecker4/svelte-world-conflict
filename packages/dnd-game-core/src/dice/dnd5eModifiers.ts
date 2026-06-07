@@ -1,5 +1,6 @@
 import type { Abilities, CharacterSheet } from '../types';
 import { classSavingThrows, type AbilityKey } from './classSavingThrows';
+import { isWwikSkill, skillAbility, type WwikSkill } from './skills';
 
 export function abilityModifier(score: number): number {
     return Math.floor((score - 10) / 2);
@@ -58,6 +59,15 @@ export function abilityCheckBonus(sheet: CharacterSheet, ability: AbilityKey): n
     const proficient =
         sheet.skills.some((s) => s.toLowerCase() === skillKey) ||
         sheet.skills.some((s) => s.toUpperCase() === ability);
+    const mod = abilityModifier(sheet.abilities[ability]);
+    return proficient ? mod + proficiencyBonus(sheet.level) : mod;
+}
+
+export function skillCheckBonus(sheet: CharacterSheet, skillName: WwikSkill | string): number {
+    const normalized = skillName.trim();
+    const ability = isWwikSkill(normalized) ? skillAbility(normalized) : undefined;
+    if (!ability) return abilityCheckBonus(sheet, 'INT');
+    const proficient = sheet.skills.some((s) => s.toLowerCase() === normalized.toLowerCase());
     const mod = abilityModifier(sheet.abilities[ability]);
     return proficient ? mod + proficiencyBonus(sheet.level) : mod;
 }

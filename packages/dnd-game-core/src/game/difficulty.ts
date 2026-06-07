@@ -26,3 +26,15 @@ export function difficultyLabel(difficulty: GameDifficulty): string {
             return 'Hard';
     }
 }
+
+/** Fixed DC for "What would I know?" OOC knowledge checks. */
+export function wwikDcForDifficulty(difficulty: GameDifficulty): number {
+    switch (difficulty) {
+        case 'easy':
+            return 10;
+        case 'medium':
+            return 13;
+        case 'hard':
+            return 16;
+    }
+}

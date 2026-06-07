@@ -30,6 +30,14 @@ describe('chatKindLabel', () => {
         expect(chatKindLabel('ooc')).toBe('OOC Ask');
     });
 
+    it('labels WWIK messages with skill', () => {
+        expect(
+            chatKindLabel('ooc', {
+                oocIntent: { type: 'wwik', skill: 'History' }
+            } as ChatMessage)
+        ).toBe('WWIK · History');
+    });
+
     it('leaves other kinds as-is', () => {
         expect(chatKindLabel('speech')).toBe('speech');
         expect(chatKindLabel('action')).toBe('action');
@@ -72,6 +80,19 @@ describe('chatAuthorSuffix', () => {
 
     it('returns "OOC Ask" for player ooc', () => {
         expect(chatAuthorSuffix(msg({ authorSlot: 0, kind: 'ooc' }), '')).toBe('OOC Ask');
+    });
+
+    it('returns WWIK suffix for knowledge check messages', () => {
+        expect(
+            chatAuthorSuffix(
+                msg({
+                    authorSlot: 0,
+                    kind: 'ooc',
+                    oocIntent: { type: 'wwik', skill: 'Religion' }
+                }),
+                ''
+            )
+        ).toBe('WWIK · Religion');
     });
 
     it('returns null for DM speech', () => {

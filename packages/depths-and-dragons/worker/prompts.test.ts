@@ -270,6 +270,40 @@ describe('buildDmSystemPrompt', () => {
         expect(prompt).not.toContain('[HIDDEN FROM PLAYERS]');
     });
 
+    it('includes WWIK beat guidance when oocKnowledgeBeat is set', () => {
+        const game: GameRecord = {
+            gameId: 'dnd-wwik',
+            status: 'ACTIVE',
+            hostSlotIndex: 0,
+            maxPlayers: 2,
+            players: [{ slotIndex: 0, name: 'P', color: '#f00' }],
+            dnd: {
+                scenarioId: 'sunless-citadel',
+                sheets: {},
+                log: { compressedSummary: '', recentEvents: [] },
+                party: createUnifiedPartyLayout([0]),
+                chatTail: []
+            },
+            createdAt: Date.now()
+        };
+        const prompt = buildDmSystemPrompt(game, [], {
+            threadId: 'main',
+            presentSlots: [0],
+            oocOnlyBeat: true,
+            oocKnowledgeBeat: true
+        });
+        expect(prompt).toContain('WWIK BEAT');
+        expect(prompt).toContain('SERVER ROLLS');
+        expect(prompt).toContain('RELEVANT LORE');
+        expect(prompt).not.toContain('there are no SERVER ROLLS this beat');
+    });
+
+    it('WWIK bookkeeping system emits minimal JSON guidance', () => {
+        const prompt = buildBookkeepingSystem({ oocKnowledgeBeat: true });
+        expect(prompt).toContain('WWIK BEAT');
+        expect(prompt).toContain('empty/minimal JSON');
+    });
+
     it('OOC DM prompt lists only revealed objectives on tracker', () => {
         const game: GameRecord = {
             gameId: 'dnd-ooc-revealed',

@@ -1,3 +1,4 @@
+import type { OocIntent } from './oocIntent';
 import type { MovementIntent } from '../turn/plan/playerBeatPlan';
 
 export type ChatAuthor = number | 'DM';
@@ -14,6 +15,8 @@ export interface ChatMessage {
     threadId?: string;
     /** Structured map travel from the exploration UI (merged into beat plan when LLM omits movement). */
     movementIntent?: MovementIntent;
+    /** Structured OOC intent (e.g. WWIK knowledge check). */
+    oocIntent?: OocIntent;
     /** Narrative LLM id for DM system messages (shown in the log). */
     model?: string;
     streaming?: boolean;

@@ -71,6 +71,8 @@ export async function executeDmTurn(
     const imageProvider = createImageProvider(host.env);
     const presentSlots = presentSlotsForThread(game, threadId);
     const oocOnlyBeat = userBatch.every((m) => m.kind === 'ooc');
+    const oocKnowledgeBeat =
+        oocOnlyBeat && userBatch.every((m) => m.oocIntent?.type === 'wwik');
     const blueprintMode = isBlueprintMode(game);
 
     const ctx: DmTurnCtx = {
@@ -87,6 +89,7 @@ export async function executeDmTurn(
         imageProvider,
         presentSlots,
         oocOnlyBeat,
+        oocKnowledgeBeat,
         blueprintMode,
         hpAtTurnStart: captureHpAtTurnStart(game)
     };

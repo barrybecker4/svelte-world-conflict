@@ -19,6 +19,7 @@
         movementIntentForRoomExit
     } from '@dnd/game-core/map/view/mapClientMovement';
     import type { MovementIntent } from '@dnd/game-core/turn/plan/playerBeatPlan';
+    import type { OocIntent } from '@dnd/game-core/chat/oocIntent';
     import type { LevelTransitionExitView, RoomExitView } from '@dnd/game-core/map/view/explorationMapFormat';
     import type { ChatMessage, GameRecord, TheaterRollBatch } from '@dnd/game-core/types';
     import type { DmPhase } from '$lib/client/dmPhase';
@@ -73,7 +74,12 @@
         onResume: () => void;
         onLeave: () => void;
         onFeedback: () => void;
-        onSend: (text: string, kind: 'speech' | 'action' | 'ooc', movementIntent?: MovementIntent) => void;
+        onSend: (
+            text: string,
+            kind: 'speech' | 'action' | 'ooc',
+            movementIntent?: MovementIntent,
+            oocIntent?: OocIntent
+        ) => void;
     }
 
     let {
