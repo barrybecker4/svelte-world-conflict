@@ -1,9 +1,16 @@
 import type { GameRecord } from '$lib/game/types';
-import { getWorkerHttpUrl, getLobbyGameId, isLocalDevelopment } from 'multiplayer-framework/shared';
+import {
+    createLobbyNotifier,
+    getWorkerHttpUrl,
+    getLobbyGameId,
+    isLocalDevelopment
+} from 'multiplayer-framework/shared';
 import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import { gameRecordToLobbySummary } from '$lib/server/lobby/lobbySummary';
 
 const TIMEOUT = 3000;
+const GAME_IDENTIFIER = 'quantum-tic-tac-toe';
 
 function getWorkerUrl(): string {
     const inBrowser = typeof window !== 'undefined';
@@ -30,6 +37,28 @@ async function send(gameId: string, type: string, gameState: unknown): Promise<v
     }
 }
 
+async function sendLobbyMessage(message: LobbyUpdateMessage): Promise<void> {
+    const workerUrl = getWorkerUrl();
+    const body = JSON.stringify({ gameId: getLobbyGameId(GAME_IDENTIFIER), message });
+    const res = await fetch(`${workerUrl}/notify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+        signal: AbortSignal.timeout(TIMEOUT)
+    });
+    if (!res.ok) {
+        const text = await res.text();
+        console.warn(`WebSocket lobby notify failed: ${res.status} ${text}`);
+    }
+}
+
+const lobbyNotifier = createLobbyNotifier({
+    gameIdentifier: GAME_IDENTIFIER,
+    config: WEBSOCKET_CONFIG,
+    toSummary: (game) => gameRecordToLobbySummary(game as GameRecord),
+    sendLobbyMessage
+});
+
 export const WebSocketNotifications = {
     gameUpdate(game: GameRecord): Promise<void> {
         return send(game.gameId, 'gameUpdate', {
@@ -42,24 +71,15 @@ export const WebSocketNotifications = {
         return send(game.gameId, 'gameStarted', { gameData: game });
     },
 
-    async lobbyGameCreated(): Promise<void> {
-        const lobbyGameId = getLobbyGameId('quantum-tic-tac-toe');
-        const message: LobbyUpdateMessage = {
-            type: 'lobbyUpdate',
-            event: 'gameCreated',
-            timestamp: Date.now()
-        };
-        const workerUrl = getWorkerUrl();
-        const body = JSON.stringify({ gameId: lobbyGameId, message });
-        const res = await fetch(`${workerUrl}/notify`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body,
-            signal: AbortSignal.timeout(TIMEOUT)
-        });
-        if (!res.ok) {
-            const text = await res.text();
-            console.warn(`WebSocket lobby notify failed: ${res.status} ${text}`);
-        }
+    lobbyGameCreated(game: GameRecord): Promise<void> {
+        return lobbyNotifier.lobbyGameCreated(game);
+    },
+
+    lobbyGameUpdated(game: GameRecord): Promise<void> {
+        return lobbyNotifier.lobbyGameUpdated(game);
+    },
+
+    lobbyGameRemoved(gameId: string): Promise<void> {
+        return lobbyNotifier.lobbyGameRemoved(gameId);
     }
 };

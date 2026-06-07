@@ -35,7 +35,7 @@
     useLobbyWebSocket({
         config: WEBSOCKET_CONFIG,
         gameIdentifier: 'quantum-tic-tac-toe',
-        onUpdate: () => gamesManager?.loadOpenGames(),
+        onUpdate: (message) => gamesManager?.handleLobbyUpdate(message),
         enabled: () => view === 'lobby' && !!gamesManager,
         onConnectionChange: (connected) => {
             if (gamesManager) gamesManager.wsConnected.set(connected);
@@ -206,12 +206,12 @@
             maxPlayers={2}
             {playerName}
             {showNameInput}
-            {games}
+            games={games as never}
             {loading}
             {error}
             {wsConnected}
             {slotLabel}
-            gamesManager={gamesManager ?? undefined}
+            gamesManager={(gamesManager ?? undefined) as never}
             onNameSubmit={handleNameSubmit}
             onNameChange={handleNameChange}
             onRetry={() => gamesManager?.loadOpenGames()}

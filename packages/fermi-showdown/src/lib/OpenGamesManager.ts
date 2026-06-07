@@ -1,11 +1,19 @@
 import { writable } from 'svelte/store';
-import { getSlotInfoFromGame, type BaseSlotInfo } from 'shared-ui';
+import { applyLobbyUpdateToStore, getSlotInfoFromGame, type BaseSlotInfo } from 'shared-ui';
 import { GameApiClient } from '$lib/GameApiClient';
-import { createClientStorage } from 'multiplayer-framework/shared';
+import { createClientStorage, type LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { goto } from '$app/navigation';
+import {
+    createFermiLobbyMergeOptions,
+    mergeFetchedOpenGamesWithExisting,
+    toOpenGameDisplay
+} from '$lib/lobbyState';
+
+const lobbyMergeOptions = createFermiLobbyMergeOptions();
 
 export interface OpenGameDisplay {
     gameId: string;
+    status: string;
     creator: string;
     playerCount: number;
     maxPlayers: number;
@@ -30,15 +38,13 @@ export class OpenGamesManager {
         try {
             const list = await GameApiClient.getOpenGames();
             if (this.destroyed) return;
-            const display: OpenGameDisplay[] = list.map(g => ({
-                gameId: g.gameId,
-                creator: g.players?.[0]?.name ?? '—',
-                playerCount: g.playerCount ?? g.players?.filter(p => p.name).length ?? 0,
-                maxPlayers: g.maxPlayers ?? 6,
-                createdAt: g.createdAt,
-                players: g.players
-            }));
-            this.games.set(display);
+            const display = list.map(toOpenGameDisplay);
+            let current: OpenGameDisplay[] = [];
+            const unsub = this.games.subscribe((v) => {
+                current = v;
+            });
+            unsub();
+            this.games.set(mergeFetchedOpenGamesWithExisting(current, display));
         } catch (e) {
             if (!this.destroyed) {
                 this.error.set(e instanceof Error ? e.message : 'Failed to load games');
@@ -46,6 +52,14 @@ export class OpenGamesManager {
         } finally {
             if (!this.destroyed) this.loading.set(false);
         }
+    }
+
+    handleLobbyUpdate(message?: LobbyUpdateMessage): void {
+        if (this.destroyed) return;
+        applyLobbyUpdateToStore(this.games, message, lobbyMergeOptions, {
+            setLoading: (loading) => this.loading.set(loading),
+            onFallbackLoad: () => void this.loadOpenGames()
+        });
     }
 
     getSlotInfo(game: OpenGameDisplay, slotIndex: number): BaseSlotInfo & { canJoin: boolean } {

@@ -1,12 +1,20 @@
 import { writable } from 'svelte/store';
-import type { BaseSlotInfo } from 'shared-ui';
+import { applyLobbyUpdateToStore, type BaseSlotInfo } from 'shared-ui';
 import { GameApiClient } from '$lib/GameApiClient';
 import type { Player } from '$lib/game/types';
-import { createClientStorage } from 'multiplayer-framework/shared';
+import { createClientStorage, type LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { goto } from '$app/navigation';
+import {
+    createQuantumTttLobbyMergeOptions,
+    mergeFetchedOpenGamesWithExisting,
+    toOpenGameDisplay
+} from '$lib/lobbyState';
+
+const lobbyMergeOptions = createQuantumTttLobbyMergeOptions();
 
 export interface OpenGameDisplay {
     gameId: string;
+    status: string;
     creator: string;
     playerCount: number;
     maxPlayers: number;
@@ -32,25 +40,13 @@ export class OpenGamesManager {
         try {
             const list = await GameApiClient.getOpenGames();
             if (this.destroyed) return;
-            const display: OpenGameDisplay[] = list.map(g => {
-                const players = g.players;
-                const hostIdx = g.hostSlotIndex ?? 0;
-                const hostPlayer = players?.find(p => p.slotIndex === hostIdx);
-                const creatorName =
-                    hostPlayer?.name && !hostPlayer.isAI
-                        ? hostPlayer.name
-                        : (players?.find(p => p.name && !p.isAI)?.name ?? players?.find(p => p.name)?.name ?? '—');
-                return {
-                    gameId: g.gameId,
-                    creator: creatorName,
-                    playerCount: g.playerCount ?? players?.filter(p => p.name).length ?? 0,
-                    maxPlayers: g.maxPlayers ?? 2,
-                    createdAt: g.createdAt,
-                    players,
-                    hostSlotIndex: g.hostSlotIndex
-                };
+            const display = list.map(toOpenGameDisplay);
+            let current: OpenGameDisplay[] = [];
+            const unsub = this.games.subscribe((v) => {
+                current = v;
             });
-            this.games.set(display);
+            unsub();
+            this.games.set(mergeFetchedOpenGamesWithExisting(current, display));
         } catch (e) {
             if (!this.destroyed) {
                 this.error.set(e instanceof Error ? e.message : 'Failed to load games');
@@ -58,6 +54,14 @@ export class OpenGamesManager {
         } finally {
             if (!this.destroyed) this.loading.set(false);
         }
+    }
+
+    handleLobbyUpdate(message?: LobbyUpdateMessage): void {
+        if (this.destroyed) return;
+        applyLobbyUpdateToStore(this.games, message, lobbyMergeOptions, {
+            setLoading: (loading) => this.loading.set(loading),
+            onFallbackLoad: () => void this.loadOpenGames()
+        });
     }
 
     getSlotInfo(game: OpenGameDisplay, slotIndex: number): BaseSlotInfo & { canJoin: boolean } {
