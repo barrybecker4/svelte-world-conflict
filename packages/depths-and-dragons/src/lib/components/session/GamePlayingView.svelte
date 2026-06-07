@@ -222,6 +222,7 @@
                 />
                 <DiceTheater
                     {game}
+                    {playerSlot}
                     batches={theater.batches}
                     revealCount={theater.revealCount}
                     collapsed={theater.collapsed}

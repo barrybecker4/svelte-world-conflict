@@ -22,7 +22,18 @@ export function isLikelyFleeingBeat(
 
 export function enemyAttackDamagePairs(beatPlan: PlayerBeatPlan): number {
     const attacks = beatPlan.rolls.filter(
-        (r) => r.kind === 'attack' && (r.sheetId == null || r.sheetId === '') && r.vsAc != null
+        (r) =>
+            r.kind === 'attack' &&
+            (r.sheetId == null || r.sheetId === '') &&
+            r.vsAc != null &&
+            (r.id.startsWith('srv-en-') ||
+                beatPlan.rolls.some(
+                    (d) =>
+                        d.kind === 'damage' &&
+                        d.onlyIfRollId === r.id &&
+                        d.sheetId != null &&
+                        d.sheetId !== ''
+                ))
     );
     let pairs = 0;
     for (const attack of attacks) {

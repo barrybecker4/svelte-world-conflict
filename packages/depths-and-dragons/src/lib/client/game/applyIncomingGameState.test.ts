@@ -209,4 +209,36 @@ describe('applyIncomingGameState', () => {
         });
         expect(result.game.dnd.explorationMap?.connections[0]?.doorOpen).toBe(true);
     });
+
+    it('keeps prior roll theater when idle sync omits batches', () => {
+        const ts = 6000;
+        const prev = game(ts);
+        prev.dnd.rollTheater = {
+            batches: [
+                {
+                    t: 1,
+                    threadId: 'main',
+                    entries: [
+                        {
+                            id: 'r1',
+                            label: 'Attack',
+                            kind: 'attack',
+                            modifier: 0,
+                            total: 12,
+                            actorName: 'Alice'
+                        }
+                    ]
+                }
+            ]
+        };
+        const incoming = game(ts + 1000);
+        const result = applyIncomingGameState({
+            prev,
+            incoming,
+            dmPhase: 'idle',
+            playerSlot: 0
+        });
+        expect(result.game.dnd.rollTheater?.batches).toHaveLength(1);
+        expect(result.game.dnd.rollTheater?.batches[0]?.entries[0]?.id).toBe('r1');
+    });
 });

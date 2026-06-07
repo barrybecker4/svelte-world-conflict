@@ -62,7 +62,7 @@ function defaultMonsterAc(entityId: string, tier?: MonsterSpawnTier): number {
     return 13;
 }
 
-function targetAcForHostiles(game: GameRecord, anchorSlot: number): number {
+export function targetAcForHostiles(game: GameRecord, anchorSlot: number): number {
     const hostiles = combatHostilesForAnchorSlot(game, anchorSlot);
     if (hostiles.length === 0) return 13;
     const primary = hostiles[0]!;

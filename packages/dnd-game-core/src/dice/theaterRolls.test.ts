@@ -4,6 +4,8 @@ import {
     appendTheaterBatch,
     buildTheaterRollBatch,
     buildTheaterRolls,
+    bumpTheaterRoundForThread,
+    mergeRollTheaterState,
     MAX_THEATER_BATCHES
 } from './theaterRolls';
 import type { PlannedRoll, ResolvedRoll } from './resolveRolls';
@@ -196,10 +198,53 @@ describe('appendTheaterBatch', () => {
     });
 });
 
+describe('bumpTheaterRoundForThread', () => {
+    it('increments per thread independently', () => {
+        const first = bumpTheaterRoundForThread(undefined, 'main');
+        expect(first.round).toBe(1);
+        const second = bumpTheaterRoundForThread(first.state, 'main');
+        expect(second.round).toBe(2);
+        const east = bumpTheaterRoundForThread(second.state, 'east');
+        expect(east.round).toBe(1);
+        expect(east.state.roundByThread).toEqual({ main: 2, east: 1 });
+    });
+});
+
+describe('mergeRollTheaterState', () => {
+    it('keeps prior batches when incoming only bumps round counter', () => {
+        const prev = {
+            batches: [{ t: 1, threadId: 'main', round: 3, entries: [] }],
+            roundByThread: { main: 3 }
+        };
+        const incoming = { batches: [], roundByThread: { main: 5 } };
+        expect(mergeRollTheaterState(prev, incoming)).toEqual({
+            batches: prev.batches,
+            roundByThread: { main: 5 }
+        });
+    });
+
+    it('prefers incoming batches and merges round counters', () => {
+        const prev = {
+            batches: [{ t: 1, threadId: 'main', round: 2, entries: [] }],
+            roundByThread: { main: 2 }
+        };
+        const incoming = {
+            batches: [
+                { t: 1, threadId: 'main', round: 2, entries: [] },
+                { t: 2, threadId: 'main', round: 5, entries: [] }
+            ],
+            roundByThread: { main: 5 }
+        };
+        expect(mergeRollTheaterState(prev, incoming)?.batches).toHaveLength(2);
+        expect(mergeRollTheaterState(prev, incoming)?.roundByThread).toEqual({ main: 5 });
+    });
+});
+
 describe('buildTheaterRollBatch', () => {
-    it('includes threadId and timestamp', () => {
-        const batch = buildTheaterRollBatch([], [], {}, 'thread-a', 999);
+    it('includes threadId, timestamp, and round', () => {
+        const batch = buildTheaterRollBatch([], [], {}, 'thread-a', 999, 3);
         expect(batch.threadId).toBe('thread-a');
         expect(batch.t).toBe(999);
+        expect(batch.round).toBe(3);
     });
 });
