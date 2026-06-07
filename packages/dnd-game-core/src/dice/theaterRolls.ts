@@ -31,7 +31,7 @@ export interface TheaterRollBatch {
 
 export interface RollTheaterState {
     batches: TheaterRollBatch[];
-    /** Latest assigned round per narrative thread (increments each DM beat). */
+    /** Latest combat round per narrative thread (increments only on attack/damage rolls). */
     roundByThread?: Record<string, number>;
 }
 
@@ -40,6 +40,10 @@ export function theaterRoundForThread(
     threadId: string
 ): number {
     return state?.roundByThread?.[threadId] ?? 0;
+}
+
+export function resolvedRollsIncludeCombat(resolved: Pick<ResolvedRoll, 'kind'>[]): boolean {
+    return resolved.some((r) => r.kind === 'attack' || r.kind === 'damage');
 }
 
 export function bumpTheaterRoundForThread(
@@ -51,6 +55,21 @@ export function bumpTheaterRoundForThread(
     const round = (roundByThread[threadId] ?? 0) + 1;
     roundByThread[threadId] = round;
     return { state: { ...base, roundByThread }, round };
+}
+
+/** Clear combat round counter when a beat has no attack/damage rolls (combat ended or between encounters). */
+export function resetTheaterRoundForThread(
+    state: RollTheaterState | undefined,
+    threadId: string
+): RollTheaterState {
+    const base = state ?? { batches: [] };
+    if (!base.roundByThread?.[threadId]) return base;
+    const roundByThread = { ...base.roundByThread };
+    delete roundByThread[threadId];
+    return {
+        ...base,
+        ...(Object.keys(roundByThread).length > 0 ? { roundByThread } : {})
+    };
 }
 
 export const MAX_THEATER_BATCHES = 12;

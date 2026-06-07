@@ -6,7 +6,9 @@ import {
     buildTheaterRolls,
     bumpTheaterRoundForThread,
     mergeRollTheaterState,
-    MAX_THEATER_BATCHES
+    MAX_THEATER_BATCHES,
+    resetTheaterRoundForThread,
+    resolvedRollsIncludeCombat
 } from './theaterRolls';
 import type { PlannedRoll, ResolvedRoll } from './resolveRolls';
 
@@ -207,6 +209,31 @@ describe('bumpTheaterRoundForThread', () => {
         const east = bumpTheaterRoundForThread(second.state, 'east');
         expect(east.round).toBe(1);
         expect(east.state.roundByThread).toEqual({ main: 2, east: 1 });
+    });
+});
+
+describe('resetTheaterRoundForThread', () => {
+    it('clears round for one thread without affecting others', () => {
+        const state = bumpTheaterRoundForThread(undefined, 'main').state;
+        const withEast = bumpTheaterRoundForThread(state, 'east').state;
+        const reset = resetTheaterRoundForThread(withEast, 'main');
+        expect(reset.roundByThread).toEqual({ east: 1 });
+    });
+
+    it('returns unchanged state when thread has no counter', () => {
+        expect(resetTheaterRoundForThread(undefined, 'main')).toEqual({ batches: [] });
+    });
+});
+
+describe('resolvedRollsIncludeCombat', () => {
+    it('returns true for attack or damage rolls', () => {
+        expect(resolvedRollsIncludeCombat([{ kind: 'attack' }])).toBe(true);
+        expect(resolvedRollsIncludeCombat([{ kind: 'damage' }])).toBe(true);
+    });
+
+    it('returns false for skill checks and saves only', () => {
+        expect(resolvedRollsIncludeCombat([{ kind: 'check' }])).toBe(false);
+        expect(resolvedRollsIncludeCombat([{ kind: 'save' }])).toBe(false);
     });
 });
 

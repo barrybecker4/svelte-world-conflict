@@ -219,12 +219,12 @@ describe('theaterState', () => {
         expect(roundNumberForBatch(batches, batches[1] ?? null)).toBe(5);
     });
 
-    it('roundNumberForBatch prefers live game round counter', () => {
+    it('roundNumberForBatch prefers batch.round over live game round counter', () => {
         const game = stubGame({
             batches: [{ t: 1, threadId: 'main', round: 3, entries: [] }],
             roundByThread: { main: 5 }
         });
         const batch = game.dnd.rollTheater!.batches[0]!;
-        expect(roundNumberForBatch([], batch, game, 0)).toBe(5);
+        expect(roundNumberForBatch([], batch, game, 0)).toBe(3);
     });
 });
