@@ -12,7 +12,13 @@ import type {
     LobbyUpdateMessage,
     LobbyGameSummary
 } from 'multiplayer-framework/shared';
-import { logger, getWorkerHttpUrl, isLocalDevelopment, getLobbyGameId } from 'multiplayer-framework/shared';
+import {
+    createLobbyNotifier,
+    getLobbyGameId,
+    getWorkerHttpUrl,
+    isLocalDevelopment,
+    logger
+} from 'multiplayer-framework/shared';
 import { isConnectionError } from '../networkUtils';
 import { isLocalNodeDev } from '../runtimeUtils';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
@@ -224,39 +230,23 @@ async function notifyLobby(message: LobbyUpdateMessage): Promise<void> {
     }
 }
 
-/**
- * Notify lobby clients that a new game was created (fail-fast, no retries).
- * Includes game summary so clients can add it optimistically.
- */
+const itsLobbyNotifier = createLobbyNotifier({
+    gameIdentifier: 'into-the-singularity',
+    config: WEBSOCKET_CONFIG,
+    toSummary: (game) => gameRecordToLobbySummary(game as GameRecord),
+    sendLobbyMessage: notifyLobby
+});
+
 async function lobbyGameCreated(gameRecord: GameRecord): Promise<void> {
-    await notifyLobby({
-        type: 'lobbyUpdate',
-        event: 'gameCreated',
-        timestamp: Date.now(),
-        game: gameRecordToLobbySummary(gameRecord)
-    });
+    await itsLobbyNotifier.lobbyGameCreated(gameRecord);
 }
 
-/**
- * Notify lobby subscribers when a pending game's roster changes (join/leave) or when it leaves the lobby (e.g. starts).
- */
 async function lobbyGameUpdated(gameRecord: GameRecord): Promise<void> {
-    await notifyLobby({
-        type: 'lobbyUpdate',
-        event: 'gameUpdated',
-        timestamp: Date.now(),
-        gameId: gameRecord.gameId,
-        game: gameRecordToLobbySummary(gameRecord)
-    });
+    await itsLobbyNotifier.lobbyGameUpdated(gameRecord);
 }
 
 async function lobbyGameRemoved(gameId: string): Promise<void> {
-    await notifyLobby({
-        type: 'lobbyUpdate',
-        event: 'gameRemoved',
-        timestamp: Date.now(),
-        gameId
-    });
+    await itsLobbyNotifier.lobbyGameRemoved(gameId);
 }
 
 async function postGzipNotification(url: string, body: string): Promise<Response> {

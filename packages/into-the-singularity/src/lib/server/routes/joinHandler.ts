@@ -56,7 +56,7 @@ export async function handleJoinGame(body: JoinGameBody, gameId: string, platfor
         await WebSocketNotifications.playerJoined(gameId, game);
         await startGameIfReady(game, gameId, storage);
         await WebSocketNotifications.gameStarted(gameId, game);
-        await WebSocketNotifications.lobbyGameUpdated(game);
+        await WebSocketNotifications.lobbyGameRemoved(gameId);
     } else {
         await storage.saveGame(game);
         await WebSocketNotifications.playerJoined(gameId, game);

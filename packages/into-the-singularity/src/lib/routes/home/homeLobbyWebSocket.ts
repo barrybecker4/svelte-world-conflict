@@ -1,14 +1,9 @@
 import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
+import { reduceLobbyGames } from 'multiplayer-framework/shared';
 import type { LobbyGame } from '$lib/routes/home/lobbyState';
-import {
-    mergeGameUpdateIntoGames,
-    mergeOptimisticIntoGames,
-    getGameRemovedIdFromMessage,
-    getGameUpdatedFromMessage,
-    getOptimisticGameFromMessage
-} from '$lib/routes/home/lobbyState';
+import { createItsLobbyMergeOptions, isGameCreatedMessage } from '$lib/routes/home/lobbyState';
 
-export { isGameCreatedMessage } from '$lib/routes/home/lobbyState';
+export { isGameCreatedMessage };
 
 type SharedUiLobbyGame = {
     gameId: string;
@@ -25,19 +20,8 @@ export function reduceLobbyGamesAfterWebSocketMessage(
     currentGames: LobbyGame[],
     message: LobbyUpdateMessage | null | undefined
 ): LobbyGame[] {
-    const optimisticGame = getOptimisticGameFromMessage(message ?? undefined);
-    if (optimisticGame) {
-        return mergeOptimisticIntoGames(currentGames, optimisticGame);
-    }
-    const removedId = getGameRemovedIdFromMessage(message ?? undefined);
-    if (removedId) {
-        return currentGames.filter(g => g.gameId !== removedId);
-    }
-    const updatedGame = getGameUpdatedFromMessage(message ?? undefined);
-    if (updatedGame) {
-        return mergeGameUpdateIntoGames(currentGames, updatedGame);
-    }
-    return currentGames;
+    const result = reduceLobbyGames(currentGames, message ?? undefined, createItsLobbyMergeOptions());
+    return result.type === 'games' ? result.games : currentGames;
 }
 
 export function asLobbyGamesForSharedUi(games: LobbyGame[]): SharedUiLobbyGame[] {

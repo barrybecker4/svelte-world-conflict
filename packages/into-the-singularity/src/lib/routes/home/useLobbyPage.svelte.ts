@@ -1,12 +1,9 @@
 import { onMount } from 'svelte';
+import { applyLobbyUpdate } from 'shared-ui';
 import {
+    createItsLobbyMergeOptions,
     fetchGamesForLobby,
-    getGameRemovedIdFromMessage,
-    getGameUpdatedFromMessage,
-    getOptimisticGameFromMessage,
     mergeFetchedLobbyGamesWithExisting,
-    mergeGameUpdateIntoGames,
-    mergeOptimisticIntoGames,
     submitJoinGame,
     submitCreateGame,
     type GameCreatedPayload,
@@ -67,25 +64,16 @@ export function useLobbyPage(options: UseLobbyPageOptions) {
     }
 
     function handleLobbyUpdate(message?: LobbyUpdateMessage) {
-        const optimisticGame = getOptimisticGameFromMessage(message);
-        if (optimisticGame) {
-            setLoading(false);
-            setGames(mergeOptimisticIntoGames(getGames(), optimisticGame));
-            return;
-        }
-        const removedId = getGameRemovedIdFromMessage(message);
-        if (removedId) {
-            setLoading(false);
-            setGames(getGames().filter(g => g.gameId !== removedId));
-            return;
-        }
-        const updatedGame = getGameUpdatedFromMessage(message);
-        if (updatedGame) {
-            setLoading(false);
-            setGames(mergeGameUpdateIntoGames(getGames(), updatedGame));
-            return;
-        }
-        loadGames();
+        applyLobbyUpdate(
+            {
+                getGames,
+                setGames,
+                setLoading,
+                onFallbackLoad: () => loadGames()
+            },
+            message,
+            createItsLobbyMergeOptions()
+        );
     }
 
     async function loadGames(optimisticGame?: LobbyGame) {

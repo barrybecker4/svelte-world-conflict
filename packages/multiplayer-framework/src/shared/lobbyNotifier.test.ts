@@ -74,6 +74,35 @@ describe('createLobbyNotifier', () => {
         );
     });
 
+    it('uses custom sendLobbyMessage when provided', async () => {
+        const customSend = vi.fn().mockResolvedValue(undefined);
+        const notifier = createLobbyNotifier({
+            gameIdentifier: 'world-conflict',
+            config,
+            toSummary: (game) => game as never,
+            sendLobbyMessage: customSend
+        });
+        const summary = {
+            gameId: 'wc-1',
+            status: 'PENDING',
+            playerCount: 1,
+            maxPlayers: 4,
+            createdAt: 100
+        };
+
+        await notifier.lobbyGameUpdated(summary);
+
+        expect(sendNotification).not.toHaveBeenCalled();
+        expect(customSend).toHaveBeenCalledWith(
+            expect.objectContaining({
+                type: 'lobbyUpdate',
+                event: 'gameUpdated',
+                gameId: 'wc-1',
+                game: summary
+            })
+        );
+    });
+
     it('sends gameRemoved with gameId only', async () => {
         const notifier = createLobbyNotifier({
             gameIdentifier: 'fermi-showdown',
