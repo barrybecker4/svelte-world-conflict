@@ -3,6 +3,7 @@ import { filterGameRecordForSlot } from '@dnd/game-core/chat/chatVisibility';
 import { bumpLastUpdateAt } from '@dnd/game-core/game/gameVersion';
 import { ensureGameParty } from '@dnd/game-core/party/partyMigration';
 import { pruneStaleConnections } from '@dnd/game-core/player/slotClaims';
+import { GameStorage, VersionConflictError } from '$lib/server/storage/GameStorage';
 
 export type PrepareGameForFetchResult = {
     game: GameRecord;
@@ -16,6 +17,24 @@ export function prepareGameForFetch(game: GameRecord): PrepareGameForFetchResult
     if (pruneStaleConnections(game)) dirty = true;
     const expectedVersion = dirty ? bumpLastUpdateAt(game) : undefined;
     return { game, dirty, expectedVersion };
+}
+
+/** Persist fetch-time migrations; on version conflict return the latest stored copy. */
+export async function persistPreparedGameForFetch(
+    storage: GameStorage,
+    gameId: string,
+    prepared: PrepareGameForFetchResult
+): Promise<GameRecord> {
+    if (!prepared.dirty) return prepared.game;
+    try {
+        await storage.saveGame(prepared.game, prepared.expectedVersion);
+        return prepared.game;
+    } catch (error) {
+        if (error instanceof VersionConflictError) {
+            return (await storage.getGame(gameId)) ?? prepared.game;
+        }
+        throw error;
+    }
 }
 
 export function parseForSlotParam(raw: string | null): number | undefined {

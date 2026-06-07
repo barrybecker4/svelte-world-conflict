@@ -22,7 +22,7 @@ import {
 import { isConnectionError } from '../networkUtils';
 import { isLocalNodeDev } from '../runtimeUtils';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-import { serializeGameState, serializeGameStateForBroadcast } from '$lib/game/state/gameStateSerializer';
+import { serializeGameStateForBroadcast } from '$lib/game/state/gameStateSerializer';
 import { getWinnerCompanyName } from '$lib/server/game/lifecycle/getWinnerCompanyName';
 import { MAX_PLAYERS_LIMIT } from '$lib/game/constants';
 
