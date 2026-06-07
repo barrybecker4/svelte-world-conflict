@@ -1,5 +1,5 @@
 import { writable } from 'svelte/store';
-import { applyLobbyUpdateToStore, getLobbySlotInfo, type BaseSlotInfo } from 'shared-ui';
+import { applyLobbyUpdateToStore, getLobbySlotInfo, type BaseSlotInfo, type LobbyGameRow } from 'shared-ui';
 import { GameApiClient } from '$lib/GameApiClient';
 import { createClientStorage, type LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { goto } from '$app/navigation';
@@ -51,8 +51,8 @@ export class OpenGamesManager {
         }
     }
 
-    getSlotInfo(game: OpenGameDisplay, slotIndex: number): BaseSlotInfo & { canJoin: boolean } {
-        return getLobbySlotInfo(game, slotIndex);
+    getSlotInfo(game: LobbyGameRow, slotIndex: number): BaseSlotInfo & { canJoin: boolean } {
+        return getLobbySlotInfo(game as OpenGameDisplay, slotIndex);
     }
 
     handleLobbyUpdate(message?: LobbyUpdateMessage): void {

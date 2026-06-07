@@ -14,7 +14,7 @@ export type GalacticLobbyGame = {
     maxPlayers: number;
     players: Array<{ slotIndex: number; name: string }>;
     playerSlots: Array<{ type: string; slotIndex: number; name?: string }>;
-    settings?: unknown;
+    settings?: Record<string, unknown>;
     creator?: string;
     pendingConfiguration?: Record<string, unknown>;
     gameType?: string;
@@ -33,7 +33,7 @@ export function summaryToGalacticLobbyGame(summary: LobbyGameSummary): GalacticL
         maxPlayers: summary.maxPlayers,
         players: (summary.players as GalacticLobbyGame['players']) ?? [],
         playerSlots: (pending?.playerSlots as GalacticLobbyGame['playerSlots']) ?? [],
-        settings: pending?.settings
+        settings: pending?.settings as Record<string, unknown> | undefined
     };
 }
 
@@ -79,7 +79,7 @@ export function apiRowToGalacticLobbyGame(row: Record<string, unknown>): Galacti
         maxPlayers: playerSlots.filter((s) => s.type !== 'Disabled').length || players.length,
         players,
         playerSlots,
-        settings: row.settings,
+        settings: row.settings as Record<string, unknown> | undefined,
         creator: human?.name ?? players[0]?.name
     };
 }

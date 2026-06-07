@@ -9,6 +9,7 @@ import {
 
 export interface OpenGameDisplay {
     gameId: string;
+    status: string;
     creator: string;
     playerCount: number;
     maxPlayers: number;
@@ -31,6 +32,7 @@ export function toOpenGameDisplay(raw: Record<string, unknown>): OpenGameDisplay
     }));
     return {
         gameId: String(raw.gameId),
+        status: String(raw.status ?? 'PENDING'),
         creator: (players?.[0]?.name?.trim() || (raw.creator as string | undefined)) ?? '—',
         playerCount: Number(raw.playerCount ?? 0),
         maxPlayers: Number(raw.maxPlayers ?? 4),
@@ -55,11 +57,27 @@ function preserveDndDisplay(prev: OpenGameDisplay, updated: OpenGameDisplay): Op
     };
 }
 
+export function summaryToOpenGameDisplay(summary: LobbyGameSummary): OpenGameDisplay {
+    const extra = summary as DndLobbyGameSummary;
+    const players = (summary.players as OpenGameDisplay['players']) ?? undefined;
+    return {
+        gameId: summary.gameId,
+        status: summary.status,
+        creator: extra.creator ?? players?.[0]?.name?.trim() ?? '—',
+        playerCount: summary.playerCount,
+        maxPlayers: summary.maxPlayers,
+        createdAt: summary.createdAt,
+        scenarioTitle: extra.scenarioTitle,
+        difficulty: extra.difficulty,
+        players
+    };
+}
+
 export function createDndLobbyMergeOptions(): LobbyMergeOptions<OpenGameDisplay> {
     return {
         isStillInLobby: defaultIsPendingOrPausedLobby,
         sortGames: sortOpenGames,
-        summaryToGame: (summary) => toOpenGameDisplay(summary as Record<string, unknown>),
+        summaryToGame: summaryToOpenGameDisplay,
         shouldKeepFetchedExtra: (game) => game.playerCount < game.maxPlayers,
         preserveOnUpdate: preserveDndDisplay
     };

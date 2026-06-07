@@ -41,13 +41,14 @@ export async function createGame(data: {
 export async function getOpenGames(): Promise<
     Array<{
         gameId: string;
+        status: string;
         creator: string;
         playerCount: number;
         maxPlayers: number;
         createdAt: number;
         gameType: string;
         pendingConfiguration?: any;
-        players: Array<{ slotIndex: number; name: string }>;
+        players: Array<{ slotIndex: number; name: string; isAI?: boolean }>;
     }>
 > {
     const { GameApiClient } = await import('../GameApiClient');

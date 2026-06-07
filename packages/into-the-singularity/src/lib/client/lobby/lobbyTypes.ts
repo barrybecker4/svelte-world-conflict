@@ -10,9 +10,10 @@ export interface LobbyGame {
     playerCount: number;
     maxPlayers: number;
     createdAt: number;
-    players?: unknown[];
-    pendingConfiguration?: unknown;
-    [key: string]: unknown;
+    players?: Array<{ slotIndex: number; name: string; isAI?: boolean }>;
+    pendingConfiguration?: Record<string, unknown>;
+    playerSlots?: Array<{ type: string; slotIndex: number; name?: string }>;
+    settings?: Record<string, unknown>;
 }
 
 export interface GameCreatedPayload {

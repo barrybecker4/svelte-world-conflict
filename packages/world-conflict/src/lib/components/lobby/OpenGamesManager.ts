@@ -1,5 +1,11 @@
 import { writable, type Writable } from 'svelte/store';
-import { applyLobbyUpdateToStore, getDefaultPlayerName, getSlotInfoFromGame, type BaseSlotInfo } from 'shared-ui';
+import {
+    applyLobbyUpdateToStore,
+    getDefaultPlayerName,
+    getSlotInfoFromGame,
+    type BaseSlotInfo,
+    type LobbyGameRow
+} from 'shared-ui';
 import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { loadPlayerName, saveGameCreator } from '$lib/client/stores/clientStorage';
 import { getPlayerConfig } from '$lib/game/constants/playerConfigs';
@@ -146,8 +152,8 @@ export class OpenGamesManager {
         }
     }
 
-    getSlotInfo(game: OpenGame, slotIndex: number): GameSlotInfo {
-        const slotInfo = getSlotInfoFromGame(game, slotIndex, {
+    getSlotInfo(game: LobbyGameRow, slotIndex: number): GameSlotInfo {
+        const slotInfo = getSlotInfoFromGame(game as OpenGame, slotIndex, {
             maxPlayers: game.maxPlayers
         });
 

@@ -190,7 +190,7 @@
         gameTitle="Galactic Conflict™"
         {playerName}
         {showNameInput}
-        games={games as any}
+        {games}
         {loading}
         {error}
         useGameCard={true}

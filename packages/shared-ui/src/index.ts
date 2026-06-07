@@ -54,6 +54,7 @@ export { useLobbyPolling } from './composables/useLobbyPolling';
 export { useLobbyWebSocket } from './composables/useLobbyWebSocket';
 export { applyLobbyUpdate, applyLobbyUpdateToStore } from './lobby/applyLobbyUpdate';
 export type { ApplyLobbyUpdateContext } from './lobby/applyLobbyUpdate';
+export type { LobbyGameRow, LobbyGamesManagerLike } from './lobby/types';
 export { useAudio, type AudioState } from './composables/useAudio';
 
 // Home Components

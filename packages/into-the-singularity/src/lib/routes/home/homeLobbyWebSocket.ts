@@ -1,20 +1,10 @@
 import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { reduceLobbyGames } from 'multiplayer-framework/shared';
+import type { LobbyGameRow } from 'shared-ui';
 import type { LobbyGame } from '$lib/routes/home/lobbyState';
 import { createItsLobbyMergeOptions, isGameCreatedMessage } from '$lib/routes/home/lobbyState';
 
 export { isGameCreatedMessage };
-
-type SharedUiLobbyGame = {
-    gameId: string;
-    status: string;
-    playerCount: number;
-    maxPlayers: number;
-    createdAt: number;
-    players?: { slotIndex: number; name: string }[];
-    /** Required for GameCard join buttons (open slot indices). List API includes this; do not strip. */
-    pendingConfiguration?: unknown;
-};
 
 export function reduceLobbyGamesAfterWebSocketMessage(
     currentGames: LobbyGame[],
@@ -24,14 +14,14 @@ export function reduceLobbyGamesAfterWebSocketMessage(
     return result.type === 'games' ? result.games : currentGames;
 }
 
-export function asLobbyGamesForSharedUi(games: LobbyGame[]): SharedUiLobbyGame[] {
+export function asLobbyGamesForSharedUi(games: LobbyGame[]): LobbyGameRow[] {
     return games.map(game => ({
         gameId: game.gameId,
         status: game.status,
         playerCount: game.playerCount,
         maxPlayers: game.maxPlayers,
         createdAt: game.createdAt,
-        pendingConfiguration: game.pendingConfiguration,
+        pendingConfiguration: game.pendingConfiguration as Record<string, unknown> | undefined,
         players: Array.isArray(game.players)
             ? game.players
                   .filter(
