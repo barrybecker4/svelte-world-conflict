@@ -19,6 +19,7 @@ This monorepo has one **shared multiplayer platform** context and separate **gam
 ## Relationships
 
 - **Game package → Multiplayer platform**: Each game package (SvelteKit app under `packages/`) depends on `multiplayer-framework` for WebSockets, notify, and authoritative state storage; it owns rules, UI, and the shape of **Game state**.
+- **Open lobby → Lobby update**: Games with joinable slots use shared lobby primitives (`createLobbyNotifier`, `reduceLobbyGames` in `multiplayer-framework/shared`) so roster changes close slots for other viewers in real time. See [Multiplayer platform CONTEXT](./packages/multiplayer-framework/CONTEXT.md) — **Lobby update** and **Lobby lifecycle**.
 - **Game → gameId**: Every **Game** is addressed by a stable `gameId` across Pages API routes, KV metadata, the shared game-state store, and **WebSocket session** routing (production).
 - **Player / Host → Game**: **Players** join a **Game**; the **Host** is the signed-in account that created it (where the game requires hosting entitlement).
 - **World Conflict ↔ Galactic Conflict**: Both are conquest strategy games; World Conflict uses turns and regions, Galactic Conflict uses real-time **Planets** and **Armadas** (see each package `CONTEXT.md`).

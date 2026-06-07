@@ -10,6 +10,8 @@ export * from './clientStorage';
 export * from './audio';
 export * from './validation';
 export * from './notifications';
+export * from './lobbyState';
+export * from './lobbyNotifier';
 export * from './formatTimeAgo';
 export * from './speech';
 export * from './auth/types';
