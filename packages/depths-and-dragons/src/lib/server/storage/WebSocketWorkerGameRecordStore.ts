@@ -39,25 +39,15 @@ export class WebSocketWorkerGameRecordStore {
         const baseUrl = this.getWorkerBaseUrl();
         const url = `${baseUrl}/state?gameId=${encodeURIComponent(gameId)}`;
 
+        let res: Response;
         try {
-            const res = await fetch(url, {
+            res = await fetch(url, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ gameRecord, expectedLastUpdateAt }),
                 signal: AbortSignal.timeout(this.timeoutMs)
             });
-
-            if (res.status === 409) {
-                const err = new Error('Version conflict');
-                (err as Error & { name: string }).name = 'RemoteVersionConflict';
-                throw err;
-            }
-            if (!res.ok) throw new Error(`saveGame failed: ${res.status}`);
-            const data = (await res.json()) as { lastUpdateAt?: number };
-            gameRecord.lastUpdateAt = data.lastUpdateAt ?? Date.now();
-            return gameRecord;
         } catch (error) {
-            if (error instanceof Error && error.name === 'RemoteVersionConflict') throw error;
             if (isConnectionError(error)) {
                 const err = new Error(`Worker unreachable for ${gameId}`);
                 (err as Error & { cause?: unknown }).cause = error;
@@ -65,6 +55,16 @@ export class WebSocketWorkerGameRecordStore {
             }
             throw error;
         }
+
+        if (res.status === 409) {
+            const err = new Error('Version conflict');
+            (err as Error & { name: string }).name = 'RemoteVersionConflict';
+            throw err;
+        }
+        if (!res.ok) throw new Error(`saveGame failed: ${res.status}`);
+        const data = (await res.json()) as { lastUpdateAt?: number };
+        gameRecord.lastUpdateAt = data.lastUpdateAt ?? Date.now();
+        return gameRecord;
     }
 
     async deleteGame(gameId: string): Promise<void> {
