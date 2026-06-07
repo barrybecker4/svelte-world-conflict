@@ -41,7 +41,7 @@
         aria-expanded={!collapsed}
         onclick={() => onToggleCollapsed(!collapsed)}
     >
-        <span class="theater-title">Dice Theater</span>
+        <span class="theater-title">Dice Rolls</span>
         {#if rollCount > 0}
             <span class="roll-badge">{rollCount}</span>
         {:else}
