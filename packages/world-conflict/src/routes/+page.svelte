@@ -194,11 +194,11 @@
                 maxPlayers={4}
                 {playerName}
                 {showNameInput}
-                games={games as never}
+                {games}
                 {loading}
                 {error}
                 {wsConnected}
-                gamesManager={gamesManager as any}
+                gamesManager={gamesManager}
                 onNameSubmit={handleNameSubmit}
                 onNameChange={handleNameChange}
                 onRetry={handleRetry}

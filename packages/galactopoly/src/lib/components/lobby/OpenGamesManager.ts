@@ -1,5 +1,5 @@
 import { writable, type Writable } from 'svelte/store';
-import { applyLobbyUpdateToStore } from 'shared-ui';
+import { applyLobbyUpdateToStore, type LobbyGameRow } from 'shared-ui';
 import { getDefaultPlayerName, getSlotInfoFromGame, type BaseSlotInfo } from '$lib/client/slots/slotUtils';
 import { loadPlayerName, saveGameCreator } from '$lib/client/stores/clientStorage';
 import { getPlayerConfig } from '$lib/game/constants/playerConfigs';
@@ -7,6 +7,7 @@ import { goto } from '$app/navigation';
 import { logger, type LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { GameApiClient } from '$lib/client/gameController/GameApiClient';
 import {
+    apiRowToOpenGame,
     createGalactopolyLobbyMergeOptions,
     mergeFetchedOpenGamesWithExisting
 } from '$lib/client/lobby/lobbyState';
@@ -23,7 +24,7 @@ export type OpenGame = {
     createdAt: number;
     gameType: string;
     pendingConfiguration?: any;
-    players: Array<{ slotIndex: number; name: string }>;
+    players: Array<{ slotIndex: number; name: string; isAI?: boolean }>;
 };
 
 export interface GameSlotInfo extends BaseSlotInfo {
@@ -69,7 +70,8 @@ export class OpenGamesManager {
             this.error.set(null);
 
             logger.debug('Loading open games...');
-            const games = await GameApiClient.getOpenGames();
+            const rows = await GameApiClient.getOpenGames();
+            const games = rows.map(apiRowToOpenGame);
 
             // Check again after async operation
             if (this.isDestroyed) {
@@ -136,8 +138,7 @@ export class OpenGamesManager {
                 requestedSlot: slotIndex,
                 returnedPlayer: {
                     name: player.name,
-                    slotIndex: player.slotIndex,
-                    isAI: player.isAI
+                    slotIndex: player.slotIndex
                 }
             });
 
@@ -161,8 +162,8 @@ export class OpenGamesManager {
         }
     }
 
-    getSlotInfo(game: OpenGame, slotIndex: number): GameSlotInfo {
-        const slotInfo = getSlotInfoFromGame(game, slotIndex, {
+    getSlotInfo(game: LobbyGameRow, slotIndex: number): GameSlotInfo {
+        const slotInfo = getSlotInfoFromGame(game as OpenGame, slotIndex, {
             maxPlayers: game.maxPlayers
         });
 

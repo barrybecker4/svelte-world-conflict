@@ -1,0 +1,31 @@
+import type { BaseSlotInfo } from '../utils/slotUtils';
+
+/** Minimal open-game row shape shared by Lobby and per-game OpenGamesManager implementations. */
+export type LobbyGameRow = {
+    gameId: string;
+    playerCount: number;
+    maxPlayers: number;
+    createdAt: number;
+    status?: string;
+    creator?: string;
+    players?: Array<{ slotIndex: number; name: string; isAI?: boolean; color?: string }>;
+    pendingConfiguration?: Record<string, unknown>;
+    gameType?: string;
+    timeRemaining?: number;
+    playerSlots?: Array<{ type: string; slotIndex: number; name?: string }>;
+    settings?: Record<string, unknown>;
+    hostSlotIndex?: number;
+    scenarioTitle?: string;
+    difficulty?: string;
+};
+
+export interface LobbyGamesManagerLike {
+    games: { subscribe: (callback: (value: LobbyGameRow[]) => void) => () => void };
+    loading: { subscribe: (callback: (value: boolean) => void) => () => void };
+    error: { subscribe: (callback: (value: string | null) => void) => () => void };
+    wsConnected?: { subscribe: (callback: (value: boolean) => void) => () => void };
+    getSlotInfo: (game: LobbyGameRow, slotIndex: number) => BaseSlotInfo;
+    joinGameInSlot: (gameId: string, slotIndex: number) => void | Promise<void>;
+    loadOpenGames?: () => void | Promise<unknown>;
+    destroy?: () => void;
+}

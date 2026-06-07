@@ -7,9 +7,35 @@ import {
     type LobbyMergeOptions
 } from 'multiplayer-framework/shared';
 
+export function apiRowToOpenGame(
+    row: {
+        gameId: string;
+        status: string;
+        creator: string;
+        playerCount: number;
+        maxPlayers: number;
+        createdAt: number;
+        gameType: string;
+        pendingConfiguration?: OpenGame['pendingConfiguration'];
+        players: OpenGame['players'];
+    }
+): OpenGame {
+    return {
+        gameId: row.gameId,
+        status: row.status,
+        creator: row.creator,
+        playerCount: row.playerCount,
+        maxPlayers: row.maxPlayers,
+        createdAt: row.createdAt,
+        gameType: row.gameType,
+        pendingConfiguration: row.pendingConfiguration,
+        players: row.players
+    };
+}
+
 export function summaryToOpenGame(summary: LobbyGameSummary & { gameType?: string }): OpenGame {
     const players = (summary.players as OpenGame['players']) ?? [];
-    const human = players.find((p) => !p.isAI);
+    const human = players.find((p) => p.isAI !== true);
     return {
         gameId: summary.gameId,
         status: summary.status,

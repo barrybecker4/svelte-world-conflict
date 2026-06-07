@@ -265,11 +265,11 @@
             maxPlayers={12}
             {playerName}
             {showNameInput}
-            games={games as never}
+            {games}
             {loading}
             {error}
             {wsConnected}
-            gamesManager={(gamesManager ?? undefined) as never}
+            gamesManager={gamesManager ?? undefined}
             onNameSubmit={handleNameSubmit}
             onNameChange={handleNameChange}
             onRetry={() => gamesManager?.loadOpenGames()}

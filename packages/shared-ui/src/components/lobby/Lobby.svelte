@@ -1,52 +1,26 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
-    import type { BaseSlotInfo } from '../../utils/slotUtils';
+    import type { LobbyGameRow, LobbyGamesManagerLike } from '../../lobby/types';
     import NameInput from '../ui/NameInput.svelte';
     import EditablePlayerName from './EditablePlayerName.svelte';
     import OpenGameRow from './OpenGameRow.svelte';
-
-    interface OpenGame {
-        gameId: string;
-        creator?: string;
-        playerCount: number;
-        maxPlayers: number;
-        createdAt: number;
-        players?: Array<{ slotIndex: number; name: string }>;
-        playerSlots?: Array<{ type: string; slotIndex: number }>;
-        settings?: Record<string, unknown>;
-        pendingConfiguration?: Record<string, unknown>;
-        gameType?: string;
-        timeRemaining?: number;
-        [key: string]: unknown;
-    }
-
-    interface OpenGamesManager {
-        games: { subscribe: (callback: (value: OpenGame[]) => void) => () => void };
-        loading: { subscribe: (callback: (value: boolean) => void) => () => void };
-        error: { subscribe: (callback: (value: string | null) => void) => () => void };
-        wsConnected?: { subscribe: (callback: (value: boolean) => void) => () => void };
-        getSlotInfo: (game: OpenGame, slotIndex: number) => BaseSlotInfo;
-        joinGameInSlot: (gameId: string, slotIndex: number) => void | Promise<void>;
-        loadOpenGames?: () => void | Promise<void>;
-        destroy?: () => void;
-    }
 
     interface Props {
         gameTitle: string;
         maxPlayers?: number;
         playerName: string;
         showNameInput: boolean;
-        games: OpenGame[];
+        games: LobbyGameRow[];
         loading: boolean;
         error: string | null;
         wsConnected?: boolean;
-        gamesManager?: OpenGamesManager;
+        gamesManager?: LobbyGamesManagerLike;
         onNameSubmit: (name: string) => void;
         onNameChange: (name: string) => void;
         onJoinGame?: (gameId: string, slotIndex: number) => void | Promise<void>;
         onRetry?: () => void;
         useGameCard?: boolean;
-        gameCardSlot?: Snippet<[OpenGame]>;
+        gameCardSlot?: Snippet<[LobbyGameRow]>;
         onbackHome?: () => void;
         onhowToPlay?: () => void;
         /** Override the per-slot header label inside each game row. Defaults to "Player {slotIndex + 1}". */

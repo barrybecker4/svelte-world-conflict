@@ -183,7 +183,7 @@
                 {loading}
                 {error}
                 {wsConnected}
-                gamesManager={gamesManager as any}
+                gamesManager={gamesManager}
                 onNameSubmit={handleNameSubmit}
                 onNameChange={handleNameChange}
                 onRetry={handleRetry}
