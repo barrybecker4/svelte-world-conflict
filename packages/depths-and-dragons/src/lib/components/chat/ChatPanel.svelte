@@ -174,10 +174,15 @@
         >
             WWIK
         </button>
-        <select bind:value={kind} class="rounded bg-stone-800 px-2 text-xs text-stone-300" {disabled}>
+        <select
+            bind:value={kind}
+            class="rounded bg-stone-800 px-2 text-xs text-stone-300"
+            title={kind === 'ooc' ? 'Out Of Character Ask' : undefined}
+            {disabled}
+        >
             <option value="speech">Say</option>
             <option value="action">Action</option>
-            <option value="ooc">OOC Ask</option>
+            <option value="ooc" title="Out Of Character Ask">OOC Ask</option>
         </select>
         <input
             bind:value={draft}
