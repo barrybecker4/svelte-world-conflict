@@ -53,3 +53,12 @@ _Avoid_: multiplayer lib, WS package
 **Storage adapter**:
 The framework seam through which a **Game package** reads and writes durable records (e.g. lobby metadata in KV) using a consistent interface; distinct from the **Shared game-state store** used for hot **Game state**.
 _Avoid_: database layer, repository (unless the game team standardizes on those words)
+
+**Lobby update**:
+A typed `lobbyUpdate` WebSocket message on channel `lobby-{gameIdentifier}` that pushes a minimal **Game** summary (`LobbyGameSummary`) so open-game lists merge roster changes without waiting for KV list refetch. Server routes call `createLobbyNotifier` (`lobbyGameCreated` / `lobbyGameUpdated` / `lobbyGameRemoved`); clients merge via `reduceLobbyGames` in `shared/lobbyState.ts`.
+_Avoid_: polling-only lobby, bare `gameUpdated` without summary for slot UI
+
+**Lobby lifecycle (server)**:
+- Create while accepting players → `lobbyGameCreated(summary)`
+- Join or leave while still in lobby → `lobbyGameUpdated(summary)`
+- Start, auto-start, or game leaves lobby → `lobbyGameRemoved(gameId)`
