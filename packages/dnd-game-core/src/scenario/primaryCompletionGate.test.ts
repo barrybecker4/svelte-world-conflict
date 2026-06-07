@@ -22,6 +22,7 @@ function citadelGame(activeLevelId: string, inventory: { id: string; name: strin
         }));
     }
     return {
+        createdAt: 0, hostSlotIndex: 0, maxPlayers: 0, players: [],
         gameId: 'test-game',
         status: 'ACTIVE',
         lastUpdateAt: Date.now(),
