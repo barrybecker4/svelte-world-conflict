@@ -86,7 +86,7 @@ describe('createItsLobbyMergeOptions', () => {
                 playerCount: 1,
                 maxPlayers: 3,
                 createdAt: 100,
-                players: [{ slotIndex: 0, name: 'Host', playerId: 'h' }] as LobbyGame['players']
+                players: [{ slotIndex: 0, name: 'Host', playerId: 'h' }] as unknown as LobbyGame['players']
             }
         ];
         const next = mergeGameUpdateIntoGames(
