@@ -46,7 +46,10 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         const notifyEnv = wsNotifyEnv(platform);
         if (started) {
+            await WebSocketNotifications.lobbyGameRemoved(game.gameId, notifyEnv);
             await WebSocketNotifications.gameStarted(game, notifyEnv);
+        } else {
+            await WebSocketNotifications.lobbyGameUpdated(game, notifyEnv);
         }
         await WebSocketNotifications.gameUpdate(game, notifyEnv);
 

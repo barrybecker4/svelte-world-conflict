@@ -1,20 +1,21 @@
 import { writable } from 'svelte/store';
 import { getSlotInfoFromGame, type BaseSlotInfo } from 'shared-ui';
 import { GameApiClient } from '$lib/GameApiClient';
-import { createClientStorage } from 'multiplayer-framework/shared';
+import { createClientStorage, type LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { goto } from '$app/navigation';
 import type { PlayerSetup, GameDifficulty } from '@dnd/game-core/types';
+import {
+    getGameRemovedIdFromMessage,
+    getGameUpdatedFromMessage,
+    getOptimisticGameFromMessage,
+    mergeFetchedOpenGamesWithExisting,
+    mergeGameUpdateIntoGames,
+    mergeOptimisticIntoGames,
+    toOpenGameDisplay,
+    type OpenGameDisplay
+} from '$lib/lobbyState';
 
-export interface OpenGameDisplay {
-    gameId: string;
-    creator: string;
-    playerCount: number;
-    maxPlayers: number;
-    createdAt: number;
-    scenarioTitle?: string;
-    difficulty?: GameDifficulty;
-    players?: Array<{ slotIndex: number; name: string }>;
-}
+export type { OpenGameDisplay };
 
 const storage = createClientStorage({ prefix: 'dnd_' });
 
@@ -37,22 +38,13 @@ export class OpenGamesManager {
             const { games } = await GameApiClient.listOpenGames();
             const list = (games as Array<Record<string, unknown>>) ?? [];
             if (this.destroyed) return;
-            const display = list
-                .map((g) => ({
-                    gameId: String(g.gameId),
-                    creator: (g.players as { name?: string; slotIndex?: number }[])?.[0]?.name ?? '—',
-                    playerCount: Number(g.playerCount ?? 0),
-                    maxPlayers: Number(g.maxPlayers ?? 4),
-                    createdAt: Number(g.createdAt ?? 0),
-                    scenarioTitle: g.scenarioTitle as string | undefined,
-                    difficulty: g.difficulty as GameDifficulty | undefined,
-                    players: (g.players as { name?: string; slotIndex?: number }[])?.map((p, i) => ({
-                        slotIndex: p.slotIndex ?? i,
-                        name: p.name ?? ''
-                    }))
-                }))
-                .sort((a, b) => b.createdAt - a.createdAt);
-            this.games.set(display);
+            const display = list.map((g) => toOpenGameDisplay(g));
+            let current: OpenGameDisplay[] = [];
+            const unsub = this.games.subscribe((v) => {
+                current = v;
+            });
+            unsub();
+            this.games.set(mergeFetchedOpenGamesWithExisting(current, display));
         } catch (e) {
             if (!this.destroyed) {
                 this.error.set(e instanceof Error ? e.message : 'Failed to load games');
@@ -74,6 +66,29 @@ export class OpenGamesManager {
             return { ...base, type: 'taken', name: player.name, canJoin: false };
         }
         return { ...base, type: 'open', name: 'Join', canJoin: true };
+    }
+
+    handleLobbyUpdate(message?: LobbyUpdateMessage): void {
+        if (this.destroyed) return;
+        const optimisticGame = getOptimisticGameFromMessage(message);
+        if (optimisticGame) {
+            this.loading.set(false);
+            this.games.update((current) => mergeOptimisticIntoGames(current, optimisticGame));
+            return;
+        }
+        const removedId = getGameRemovedIdFromMessage(message);
+        if (removedId) {
+            this.loading.set(false);
+            this.games.update((current) => current.filter((g) => g.gameId !== removedId));
+            return;
+        }
+        const updatedGame = getGameUpdatedFromMessage(message);
+        if (updatedGame) {
+            this.loading.set(false);
+            this.games.update((current) => mergeGameUpdateIntoGames(current, updatedGame));
+            return;
+        }
+        void this.loadOpenGames();
     }
 
     joinGameInSlot(gameId: string, slotIndex: number): void {

@@ -100,7 +100,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         await storage.saveGame(game);
 
         const notifyEnv = wsNotifyEnv(platform);
-        WebSocketNotifications.lobbyGameCreated(notifyEnv).catch(() => {});
+        WebSocketNotifications.lobbyGameCreated(game, notifyEnv).catch(() => {});
         if (game.status === 'ACTIVE') {
             await WebSocketNotifications.gameStarted(game, notifyEnv);
             await WebSocketNotifications.gameUpdate(game, notifyEnv);

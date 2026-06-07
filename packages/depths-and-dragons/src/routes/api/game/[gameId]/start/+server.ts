@@ -25,6 +25,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         activateGameFromLobby(game, Date.now());
         await storage.saveGame(game);
         const notifyEnv = wsNotifyEnv(platform);
+        await WebSocketNotifications.lobbyGameRemoved(game.gameId, notifyEnv);
         await WebSocketNotifications.gameStarted(game, notifyEnv);
         await WebSocketNotifications.gameUpdate(game, notifyEnv);
 
