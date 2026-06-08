@@ -12,6 +12,9 @@
         "prepare": "svelte-kit sync || echo ''",
         "check": "svelte-kit sync && svelte-check --tsconfig tsconfig.json",
         "test": "vitest run",
+        "test:e2e": "playwright test",
+        "test:e2e:smoke": "playwright test smoke --workers=1",
+        "test:e2e:headed": "playwright test --headed",
         "deploy": "npm run build && wrangler pages deploy dist"
     },
     "devDependencies": {
@@ -25,7 +28,9 @@
         "tailwindcss": "^4.2.2",
         "typescript": "6.0.3",
         "vite": "8.0.5",
-        "vitest": "4.1.7"
+        "vitest": "4.1.7",
+        "@playwright/test": "^1.49.1",
+        "e2e-shared": "*"
     },
     "dependencies": {
         "@cloudflare/workers-types": "^4.20250614.0",

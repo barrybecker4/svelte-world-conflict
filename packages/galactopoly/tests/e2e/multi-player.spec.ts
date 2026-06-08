@@ -6,7 +6,8 @@ import {
     waitForAllGamesToLoad,
     startGameAnywayFromWaitingRoom,
     waitForWaitingRoomOrGameInterface,
-    navigateToGame
+    navigateToGame,
+    syncPageToActiveGame
 } from './helpers/game-setup';
 import { waitForStateSync } from './helpers/game-actions';
 import { TEST_PLAYERS, GAME_SETTINGS, TIMEOUTS } from './fixtures/test-data';
@@ -40,20 +41,9 @@ test.describe('Multi-Player Tests', () => {
 
             await joinExistingGame(page2, gameId, TEST_PLAYERS.PLAYER2);
 
-            await page1.waitForTimeout(3000);
-            await page2.waitForTimeout(3000);
-
-            const gameInterface1 = page1.getByTestId('game-interface');
-            const gameInterface2 = page2.getByTestId('game-interface');
-            const gameStarted1 = await gameInterface1.isVisible({ timeout: 5000 }).catch(() => false);
-            const gameStarted2 = await gameInterface2.isVisible({ timeout: 5000 }).catch(() => false);
-
-            if (gameStarted1 || gameStarted2) {
-                await waitForAllGamesToLoad([page1, page2]);
-            } else {
-                await startGameFromWaitingRoom(page1);
-                await waitForAllGamesToLoad([page1, page2]);
-            }
+            await syncPageToActiveGame(page1);
+            await syncPageToActiveGame(page2);
+            await waitForAllGamesToLoad([page1, page2]);
         } finally {
             await context1.close();
             await context2.close();

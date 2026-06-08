@@ -1040,7 +1040,7 @@
 </script>
 
 {#if gameStateData && company}
-    <div class="h-screen flex flex-col bg-gray-900 text-white">
+    <div class="h-screen flex flex-col bg-gray-900 text-white" data-testid="game-interface">
         {#if isSpectator && gameStatus === 'COMPLETED'}
             <div
                 class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-amber-600/35 bg-amber-950/40 px-4 py-2 text-sm text-amber-100"

@@ -172,6 +172,26 @@ export async function joinExistingGame(page: Page, gameId: string, playerName: s
     });
 }
 
+export async function syncPageToActiveGame(page: Page): Promise<void> {
+    const gameInterface = page.getByTestId('game-interface');
+    if (await gameInterface.isVisible({ timeout: 3000 }).catch(() => false)) {
+        return;
+    }
+
+    const waitingRoom = page.getByTestId('waiting-room');
+    if (await waitingRoom.isVisible({ timeout: 2000 }).catch(() => false)) {
+        const startButton = page.getByTestId('start-game-btn');
+        if (await startButton.isVisible({ timeout: 2000 }).catch(() => false)) {
+            await startGameFromWaitingRoom(page);
+            return;
+        }
+        // Last player join auto-started on the server; reload if WebSocket transition lagged.
+        await page.reload();
+    }
+
+    await expect(gameInterface).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
+}
+
 export async function startGameFromWaitingRoom(page: Page): Promise<void> {
     const gameInterface = page.getByTestId('game-interface');
     if (await gameInterface.isVisible({ timeout: 2000 }).catch(() => false)) {

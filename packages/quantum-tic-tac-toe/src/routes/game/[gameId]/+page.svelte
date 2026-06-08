@@ -312,7 +312,7 @@
         <Button variant="secondary" onclick={() => goto('/')}>Back to home</Button>
     </div>
 {:else if phase === 'waiting' && game}
-    <div class="game-page">
+    <div class="game-page" data-testid="waiting-room">
         <GameInfoHeader
             gameId={gameId}
             playerCount={game.players.filter((p) => p.name).length}
@@ -336,7 +336,7 @@
         <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
     </div>
 {:else if (phase === 'playing' || phase === 'completed') && game && quantumState}
-    <div class="game-page">
+    <div class="game-page" data-testid="game-interface">
         {#if error}
             <p class="error-banner">{error}</p>
         {/if}

@@ -1,6 +1,19 @@
-import { expect } from '../fixtures/base-test';
+import { expect } from 'playwright/test';
 import type { Page } from '@playwright/test';
 import { TIMEOUTS } from '../fixtures/test-data';
+import {
+    waitForWaitingRoomOrGameInterface,
+    startGameFromWaitingRoom,
+    waitForAllGamesToLoad,
+    getGameIdFromUrl
+} from 'e2e-shared/helpers/navigation';
+
+export {
+    waitForWaitingRoomOrGameInterface,
+    startGameFromWaitingRoom,
+    waitForAllGamesToLoad,
+    getGameIdFromUrl
+};
 
 const CREATOR_STORAGE_KEY = 'gc_creator';
 
@@ -69,6 +82,7 @@ export async function createGameWithSeed(
 
     console.log(`Game created: ${response.gameId}, status: ${response.status}`);
 
+    await page.goto('/');
     await page.evaluate(
         ({ storageKey, gameId, player }) => {
             localStorage.setItem(
@@ -254,138 +268,10 @@ export async function joinExistingGame(page: Page, gameId: string, playerName: s
 }
 
 /**
- * Start game from waiting room
- */
-export async function startGameFromWaitingRoom(page: Page): Promise<void> {
-    console.log('Starting game from waiting room...');
-
-    // First check if we're already in the game (might have auto-started)
-    const gameInterface = page.getByTestId('game-interface');
-    const alreadyInGame = await gameInterface.isVisible({ timeout: 2000 }).catch(() => false);
-    if (alreadyInGame) {
-        console.log('Game already started (auto-started or already in progress)');
-        return;
-    }
-
-    // Verify we're in waiting room
-    const waitingRoom = page.getByTestId('waiting-room');
-    const inWaitingRoom = await waitingRoom.isVisible({ timeout: 5000 }).catch(() => false);
-    if (!inWaitingRoom) {
-        // Debug what's on the page
-        const url = page.url();
-        const bodyText = await page
-            .locator('body')
-            .textContent()
-            .catch(() => 'Could not read page');
-        const hasError = await page
-            .locator('.error-container')
-            .isVisible()
-            .catch(() => false);
-        console.error('Not in waiting room when trying to start game');
-        console.error(`URL: ${url}`);
-        console.error(`Has error: ${hasError}`);
-        console.error(`Page content preview: ${bodyText.substring(0, 500)}`);
-        throw new Error('Cannot start game: not in waiting room');
-    }
-
-    const startButton = page.getByTestId('start-game-btn');
-
-    // Wait for button to be visible (may say "Start Anyway" if slots are open)
-    await expect(startButton).toBeVisible({ timeout: TIMEOUTS.ELEMENT_LOAD });
-
-    // Click to start
-    await startButton.click();
-
-    // Wait for game interface to appear
-    await expect(gameInterface).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
-
-    console.log('Game started successfully');
-}
-
-/**
- * Wait for all players' games to load
- */
-export async function waitForAllGamesToLoad(pages: Page[]): Promise<void> {
-    console.log(`Waiting for ${pages.length} players' games to load...`);
-
-    await Promise.all(
-        pages.map(async (page, index) => {
-            const gameInterface = page.getByTestId('game-interface');
-            await expect(gameInterface).toBeVisible({
-                timeout: TIMEOUTS.GAME_LOAD
-            });
-            console.log(`Player ${index + 1} game loaded`);
-        })
-    );
-
-    console.log('All players ready');
-}
-
-/**
- * Get the current game ID from the URL
- */
-export function getGameIdFromUrl(page: Page): string {
-    const url = page.url();
-    const match = url.match(/\/game\/([a-zA-Z0-9_-]+)/);
-    if (!match) {
-        throw new Error('Could not extract game ID from URL: ' + url);
-    }
-    return match[1];
-}
-
-/**
  * Start game from waiting room (works for both "all slots filled" and "start anyway" scenarios)
  */
 export async function startGameAnywayFromWaitingRoom(page: Page): Promise<void> {
-    console.log('Starting game from waiting room (start anyway)...');
-
-    const startButton = page.getByTestId('start-game-btn');
-
-    // Wait for button to be enabled
-    await expect(startButton).toBeEnabled({ timeout: TIMEOUTS.ELEMENT_LOAD });
-
-    // Click to start
-    await startButton.click();
-
-    // Wait for game interface to appear
-    const gameInterface = page.getByTestId('game-interface');
-    await expect(gameInterface).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
-
-    console.log('Game started successfully');
-}
-
-/**
- * Wait for waiting room or game interface to appear (whichever comes first)
- */
-export async function waitForWaitingRoomOrGameInterface(
-    page: Page,
-    timeout: number = TIMEOUTS.GAME_LOAD
-): Promise<'waiting-room' | 'game-interface'> {
-    const waitingRoom = page.getByTestId('waiting-room');
-    const gameInterface = page.getByTestId('game-interface');
-
-    // Poll for either element to appear
-    const startTime = Date.now();
-
-    while (Date.now() - startTime < timeout) {
-        const inWaitingRoom = await waitingRoom.isVisible().catch(() => false);
-        const inGame = await gameInterface.isVisible().catch(() => false);
-
-        if (inWaitingRoom) {
-            await page.waitForTimeout(200); // Small delay to ensure state is stable
-            return 'waiting-room';
-        }
-        if (inGame) {
-            await page.waitForTimeout(200);
-            return 'game-interface';
-        }
-
-        // Wait before next check
-        await page.waitForTimeout(200);
-    }
-
-    // Timeout - neither appeared
-    throw new Error(`Neither waiting room nor game interface appeared within ${timeout}ms`);
+    await startGameFromWaitingRoom(page);
 }
 
 /**
@@ -393,14 +279,9 @@ export async function waitForWaitingRoomOrGameInterface(
  */
 export async function waitForLoadingComplete(page: Page, timeout: number = 10000): Promise<void> {
     const loadingText = page.getByText('Loading galaxy...');
-    await loadingText.waitFor({ state: 'hidden', timeout }).catch(() => {
-        // Loading might not appear if page loads quickly, that's fine
-    });
+    await loadingText.waitFor({ state: 'hidden', timeout }).catch(() => {});
 }
 
-/**
- * Navigate to a game page and wait for it to load
- */
 export async function navigateToGame(page: Page, gameId: string): Promise<void> {
     await page.goto(`/game/${gameId}`);
     await waitForLoadingComplete(page);

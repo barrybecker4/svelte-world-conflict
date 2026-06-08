@@ -1,0 +1,20 @@
+import { test as base } from '@playwright/test';
+
+/**
+ * Extended test fixture that ensures proper page cleanup.
+ */
+export const test = base.extend({
+    page: async ({ page }, use) => {
+        await use(page);
+
+        try {
+            if (!page.isClosed()) {
+                await page.waitForLoadState('networkidle', { timeout: 2000 }).catch(() => {});
+            }
+        } catch {
+            // Page might already be closed
+        }
+    }
+});
+
+export { expect } from '@playwright/test';

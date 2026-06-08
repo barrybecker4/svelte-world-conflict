@@ -6,6 +6,8 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 SESSION_WORKER_URL = "http://127.0.0.1:8788"
 MULTIPLAYER_WORKER_URL = "http://127.0.0.1:8787"
+# Local wrangler pages dev only — not deployed to production (set dashboard vars separately).
+E2E_TEST_MODE = "true"
 
 [[kv_namespaces]]
 binding = "DND_KV"

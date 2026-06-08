@@ -1,0 +1,59 @@
+import { expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { TIMEOUTS } from '../constants/test-players.js';
+
+export async function navigateToGame(page: Page, gameId: string): Promise<void> {
+    await page.goto(`/game/${gameId}`);
+    await expect(
+        page.locator('[data-testid="game-interface"], [data-testid="waiting-room"]').first()
+    ).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
+}
+
+export async function waitForWaitingRoomOrGameInterface(
+    page: Page,
+    timeout: number = TIMEOUTS.GAME_LOAD
+): Promise<'waiting-room' | 'game-interface'> {
+    const waitingRoom = page.getByTestId('waiting-room');
+    const gameInterface = page.getByTestId('game-interface');
+    const startTime = Date.now();
+
+    while (Date.now() - startTime < timeout) {
+        if (await waitingRoom.isVisible().catch(() => false)) {
+            return 'waiting-room';
+        }
+        if (await gameInterface.isVisible().catch(() => false)) {
+            return 'game-interface';
+        }
+        await page.waitForTimeout(200);
+    }
+
+    throw new Error(`Neither waiting room nor game interface appeared within ${timeout}ms`);
+}
+
+export async function startGameFromWaitingRoom(page: Page): Promise<void> {
+    const gameInterface = page.getByTestId('game-interface');
+    if (await gameInterface.isVisible({ timeout: 2000 }).catch(() => false)) {
+        return;
+    }
+
+    const startButton = page.getByTestId('start-game-btn');
+    await expect(startButton).toBeVisible({ timeout: TIMEOUTS.ELEMENT_LOAD });
+    await startButton.click();
+    await expect(gameInterface).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
+}
+
+export async function waitForAllGamesToLoad(pages: Page[]): Promise<void> {
+    await Promise.all(
+        pages.map(async (page) => {
+            await expect(page.getByTestId('game-interface')).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
+        })
+    );
+}
+
+export function getGameIdFromUrl(page: Page): string {
+    const match = page.url().match(/\/game\/([a-zA-Z0-9_-]+)/);
+    if (!match) {
+        throw new Error('Could not extract game ID from URL: ' + page.url());
+    }
+    return match[1];
+}

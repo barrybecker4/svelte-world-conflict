@@ -23,7 +23,8 @@ export {
     authContextToMeBody,
     requireAuthUser,
     buildSessionCookie,
-    buildClearSessionCookie
+    buildClearSessionCookie,
+    createSignedSession
 } from './auth/sessionHandler';
 export { type AuthPlatform } from './auth/authPlatform';
 export {

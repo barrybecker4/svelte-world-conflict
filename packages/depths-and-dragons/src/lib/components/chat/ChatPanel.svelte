@@ -85,7 +85,7 @@
     });
 </script>
 
-<div class="flex h-full min-h-0 flex-col rounded-lg border border-stone-700 bg-stone-900/80">
+<div class="flex h-full min-h-0 flex-col rounded-lg border border-stone-700 bg-stone-900/80" data-testid="chat-panel">
     <div
         bind:this={logEl}
         class="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-3 text-sm"
@@ -188,11 +188,13 @@
             bind:value={draft}
             class="min-w-0 flex-1 rounded bg-stone-800 px-3 py-2 text-sm text-stone-100"
             placeholder="What do you do?"
+            data-testid="chat-input"
             {disabled}
         />
         <button
             type="submit"
             class="rounded bg-amber-800 px-4 py-2 text-sm font-medium text-amber-50 hover:bg-amber-700 disabled:opacity-50"
+            data-testid="chat-send-btn"
             {disabled}
         >
             Send

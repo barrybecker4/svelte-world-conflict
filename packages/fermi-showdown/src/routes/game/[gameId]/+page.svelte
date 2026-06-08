@@ -492,7 +492,7 @@
     </div>
 {:else if uiPhase === 'waiting' && game}
     {@const g = game}
-    <div class="game-page">
+    <div class="game-page" data-testid="waiting-room">
         <GameInfoHeader
             {gameId}
             playerCount={joinedCount}
@@ -521,7 +521,7 @@
     </div>
 {:else if (uiPhase === 'playing' || uiPhase === 'completed') && game}
     {@const g = game}
-    <div class="game-page">
+    <div class="game-page" data-testid="game-interface">
         {#snippet quitGameGhost()}
             <div class="help-quit-aside">
                 <Button

@@ -5,6 +5,7 @@ import { ClaudeProvider } from './ClaudeProvider';
 import { OpenAIProvider } from './OpenAIProvider';
 import { GeminiProvider } from './GeminiProvider';
 import { HybridLlmProvider } from './HybridLlmProvider';
+import { E2eStubLlmProvider } from './E2eStubLlmProvider';
 
 export type LlmProviderOverrides = {
     narrativeModel?: string;
@@ -26,6 +27,10 @@ export function createLLMProvider(
     env: DndWorkerEnv,
     overrides: LlmProviderOverrides = {}
 ): LLMProvider {
+    if (env.E2E_STUB_LLM === 'true') {
+        return new E2eStubLlmProvider();
+    }
+
     const narrativeOverride = overrides.narrativeModel?.trim();
 
     // When the game was created with a Claude model, use Claude regardless of LLM_PROVIDER.

@@ -65,6 +65,9 @@ npm run check -w fermi-showdown
 npm test                                            # Run all tests
 npm run test -w world-conflict                      # Run unit tests for specific package
 npm run test -w fermi-showdown
+npm test                                            # Run all unit tests (workspaces)
+npm run test:e2e:smoke                              # Smoke E2E all 7 games (see docs/E2E.md)
+npm run test:e2e:smoke -w fermi-showdown            # Smoke E2E one game
 npm run test:e2e -w world-conflict                  # Run Playwright E2E tests
 npm run test:e2e:multi -w world-conflict            # Run multi-player E2E tests
 npm run test:e2e:headed -w world-conflict           # Run E2E tests with browser UI
