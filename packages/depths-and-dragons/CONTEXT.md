@@ -86,6 +86,18 @@ _Avoid_: click path, drag move
 Per-PC stats, inventory, and resources; updated via **Sheet sync** **Deltas**.
 _Avoid_: stat block (paper sense)
 
+**Pending level-up**:
+Server state when XP crosses a threshold but mechanical level/HP/choices are not yet applied; keyed by sheetId on saved adventure state.
+_Avoid_: level queue, XP pause
+
+**Level-up ceremony**:
+Guided UI flow for the leveling player (HP, ASI, spell picks); commits explicit **Deltas** via deterministic server handler—not sheet-sync LLM.
+_Avoid_: level modal, OOC level-up
+
+**Level-up commit**:
+Validated ceremony choice applied as `SheetDelta[]` through `applySheetDelta`.
+_Avoid_: level confirm API (generic)
+
 **Saved adventure state**:
 Persisted D&D run data for a **Game** (map, party, sheets)—distinct from the platform **Game state** blob term.
 _Avoid_: save, blob
@@ -96,3 +108,4 @@ _Avoid_: save, blob
 - [0002-dnd-game-core-boundary](docs/adr/0002-dnd-game-core-boundary.md)
 - [0003-structured-turn-pipeline](docs/adr/0003-structured-turn-pipeline.md)
 - [0004-llm-json-normalization-in-worker](docs/adr/0004-llm-json-normalization-in-worker.md)
+- [0005-level-up-ceremony](docs/adr/0005-level-up-ceremony.md)

@@ -3,7 +3,9 @@ import type { DndSessionCallbacks } from '$lib/client/composables/useDndSession'
 import { filterIncomingGame } from '$lib/client/game/applyIncomingGameState';
 import { canSeeMessage } from '@dnd/game-core/chat/chatVisibility';
 import { activeThreadIdForSlot } from '@dnd/game-core/party/partyLayout';
-import type { ChatMessage, GameRecord, TheaterRollBatch } from '@dnd/game-core/types';
+import type { ChatMessage, GameRecord, PendingLevelUp, TheaterRollBatch } from '@dnd/game-core/types';
+import type { LevelUpChange } from '@dnd/game-core/sheet/progression/levelAdvancement';
+import type { SheetDelta } from '@dnd/game-core/bookkeeping/schema';
 
 export type GameUiPhase = 'loading' | 'waiting' | 'pickPlayer' | 'playing' | 'error';
 
@@ -40,6 +42,10 @@ export interface DmSessionHandlerContext {
     syncPollIfNeeded: () => void;
     onRollsResolved: (batch: TheaterRollBatch) => void;
     syncTheaterFromGame: (game: GameRecord) => void;
+    resetLevelUpHpRoll: () => void;
+    setLevelUpHpRollTotal: (total: number) => void;
+    setLevelUpHpRolling: (rolling: boolean) => void;
+    setLevelUpRejected: (message: string) => void;
 }
 
 export function createDmSessionCallbacks(ctx: DmSessionHandlerContext): DndSessionCallbacks {
@@ -169,6 +175,21 @@ export function createDmSessionCallbacks(ctx: DmSessionHandlerContext): DndSessi
         onDisconnected: () => {
             ctx.setSessionConnected(false);
             ctx.syncPollIfNeeded();
+        },
+        onLevelUpPending: () => {
+            ctx.resetLevelUpHpRoll();
+        },
+        onLevelUpHpPreview: (rollTotal) => {
+            ctx.setLevelUpHpRollTotal(rollTotal);
+        },
+        onLevelUpRejected: (message) => {
+            ctx.setLevelUpRejected(message);
+        },
+        onLevelUpCommitted: (payload) => {
+            ctx.resetLevelUpHpRoll();
+            if (payload.nextPending && payload.sheetId === String(ctx.getPlayerSlot())) {
+                /* gameUpdate already applied pending state */
+            }
         }
     };
 }

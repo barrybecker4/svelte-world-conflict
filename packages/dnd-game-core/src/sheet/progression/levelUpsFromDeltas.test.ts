@@ -13,6 +13,8 @@ describe('levelUpsFromBookkeepingDeltas', () => {
 
         expect(levelUps).toHaveLength(1);
         expect(levelUps[0]!.toLevel).toBe(2);
+        expect(game.dnd.sheets['0']!.level).toBe(1);
+        expect(game.dnd.pendingLevelUps?.['0']?.targetLevel).toBe(2);
     });
 
     it('ignores deltas without xp fields', () => {

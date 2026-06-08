@@ -1,6 +1,7 @@
 import { appendChatMessage } from '../../chat/chatTail';
 import type { ChatMessage, GameRecord, SpellSlots } from '../../types';
 import type { LevelUpChange } from './levelAdvancement';
+import type { PendingLevelUp } from './levelUpTypes';
 
 export function diffSpellSlotsSummary(before: SpellSlots, after: SpellSlots): string[] {
     const lines: string[] = [];
@@ -20,10 +21,14 @@ export function diffSpellSlotsSummary(before: SpellSlots, after: SpellSlots): st
     return lines;
 }
 
-function formatOneLevelUp(change: LevelUpChange): string {
+export function formatPendingLevelUpNarrative(change: LevelUpChange): string {
+    return `${change.name} has earned enough experience to reach level ${change.toLevel}! Complete your level-up ceremony to continue.`;
+}
+
+function formatLevelUpCelebration(change: LevelUpChange): string {
     const parts: string[] = [];
     parts.push(
-        `${change.name} advances to level ${change.toLevel}. Maximum hit points increase from ${change.hpBefore.max} to ${change.hpAfter.max} (current HP now ${change.hpAfter.current}).`
+        `${change.name} advances to level ${change.toLevel}! Maximum hit points increase from ${change.hpBefore.max} to ${change.hpAfter.max} (current HP now ${change.hpAfter.current}).`
     );
 
     const slotLines = diffSpellSlotsSummary(change.spellSlotsBefore, change.spellSlotsAfter);
@@ -31,13 +36,18 @@ function formatOneLevelUp(change: LevelUpChange): string {
         parts.push(`Spell slots: ${slotLines.join('; ')}.`);
     }
 
-    parts.push('Use an OOC message to choose any new class features when ready.');
+    parts.push('Well fought — the party grows stronger.');
     return parts.join(' ');
 }
 
 export function formatLevelUpNarrative(levelUps: LevelUpChange[]): string {
     if (levelUps.length === 0) return '';
-    return levelUps.map(formatOneLevelUp).join('\n\n');
+    return levelUps.map(formatPendingLevelUpNarrative).join('\n\n');
+}
+
+export function formatLevelUpCelebrationNarrative(changes: LevelUpChange[]): string {
+    if (changes.length === 0) return '';
+    return changes.map(formatLevelUpCelebration).join('\n\n');
 }
 
 export function createLevelUpChatMessage(text: string, threadId: string): ChatMessage {
@@ -62,4 +72,25 @@ export function appendLevelUpNarrative(
     const message = createLevelUpChatMessage(text, threadId);
     appendChatMessage(game.dnd, message);
     return message;
+}
+
+export function appendLevelUpCelebrationNarrative(
+    game: GameRecord,
+    threadId: string,
+    changes: LevelUpChange[]
+): ChatMessage | null {
+    const text = formatLevelUpCelebrationNarrative(changes);
+    if (!text.trim()) return null;
+
+    const message = createLevelUpChatMessage(text, threadId);
+    appendChatMessage(game.dnd, message);
+    return message;
+}
+
+export function pendingLevelUpEventPayload(
+    sheetId: string,
+    pending: PendingLevelUp,
+    preview: LevelUpChange
+) {
+    return { sheetId, pending, preview };
 }

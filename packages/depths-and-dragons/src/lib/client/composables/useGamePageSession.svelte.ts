@@ -40,7 +40,8 @@ import {
     resolveRejoinSession
 } from '@dnd/game-core/player/playerReclaim';
 import { DM_CLIENT_WATCHDOG_MS } from '@dnd/game-core/turn/sessionConstants';
-import type { GameRecord, TheaterRollBatch } from '@dnd/game-core/types';
+import type { GameRecord, Spell, TheaterRollBatch } from '@dnd/game-core/types';
+import type { AbilityKey } from '@dnd/game-core/sheet/progression/levelUpTypes';
 import type { MovementIntent } from '@dnd/game-core/turn/plan/playerBeatPlan';
 import {
     latestBatch,
@@ -51,6 +52,7 @@ import {
 import { appendTheaterBatch } from '@dnd/game-core/dice/theaterRolls';
 import { initializeDndAudio, playTheaterRollSound } from '$lib/client/audio/playTheaterRollSound';
 import { dndAudioSystem } from '$lib/client/audio/DndAudioSystem';
+import { hasIncompletePendingLevelUp } from '@dnd/game-core/sheet/progression/pendingLevelUp';
 
 const storage = createClientStorage({ prefix: 'dnd_' });
 const PRESENCE_HEARTBEAT_MS = 45_000;
@@ -102,9 +104,22 @@ export function useGamePageSession(getGameId: () => string) {
     let theaterRevealCount = $state(0);
     let theaterCollapsed = $state(false);
     let theaterAnimating = $state(false);
+    let levelUpHpRollTotal = $state<number | null>(null);
+    let levelUpHpRolling = $state(false);
 
-    let lobbyWsClient: WebSocketClient<GameRecord> | null = null;
-    let playWsClient: WebSocketClient<GameRecord> | null = null;
+    const ownPendingLevelUp = $derived.by(() => {
+        if (!game) return null;
+        const pending = game.dnd.pendingLevelUps?.[String(playerSlot)];
+        if (!pending) return null;
+        return hasIncompletePendingLevelUp(game, String(playerSlot)) ? pending : null;
+    });
+
+    const levelUpCeremonyActive = $derived(ownPendingLevelUp != null);
+
+    const wsRefs = {
+        lobby: null as WebSocketClient<GameRecord> | null,
+        play: null as WebSocketClient<GameRecord> | null
+    };
     let syncPollId: ReturnType<typeof setInterval> | null = null;
     let presenceHeartbeatId: ReturnType<typeof setInterval> | null = null;
     let dmWatchdogId: ReturnType<typeof setInterval> | null = null;
@@ -542,45 +557,45 @@ export function useGamePageSession(getGameId: () => string) {
     }
 
     function connectLobbyWebSocket() {
-        if (typeof window === 'undefined' || lobbyWsClient) return;
-        lobbyWsClient = new WebSocketClient<GameRecord>(WEBSOCKET_CONFIG, String(playerSlot));
-        lobbyWsClient.onConnectionChange((connected) => {
+        if (typeof window === 'undefined' || wsRefs.lobby) return;
+        wsRefs.lobby = new WebSocketClient<GameRecord>(WEBSOCKET_CONFIG, String(playerSlot));
+        wsRefs.lobby.onConnectionChange((connected) => {
             const was = wsConnected;
             wsConnected = connected;
             if (connected && !was) void loadGame({ silent: true }).catch(() => {});
             syncPollIfNeeded();
         });
-        lobbyWsClient.onGameUpdate((data) => applyWsGameState(data));
-        lobbyWsClient.onGameStarted((data) => applyWsGameState(data));
-        lobbyWsClient.connect(getGameId()).catch(() => {});
+        wsRefs.lobby.onGameUpdate((data) => applyWsGameState(data));
+        wsRefs.lobby.onGameStarted((data) => applyWsGameState(data));
+        wsRefs.lobby.connect(getGameId()).catch(() => {});
     }
 
     function disconnectLobbyWebSocket() {
-        lobbyWsClient?.disconnect();
-        lobbyWsClient = null;
-        if (!playWsClient) wsConnected = false;
+        wsRefs.lobby?.disconnect();
+        wsRefs.lobby = null;
+        if (!wsRefs.play) wsConnected = false;
     }
 
     function connectPlayWebSocket() {
-        if (typeof window === 'undefined' || playWsClient) return;
-        playWsClient = new WebSocketClient<GameRecord>(WEBSOCKET_CONFIG, String(playerSlot));
-        playWsClient.onConnectionChange((connected) => {
+        if (typeof window === 'undefined' || wsRefs.play) return;
+        wsRefs.play = new WebSocketClient<GameRecord>(WEBSOCKET_CONFIG, String(playerSlot));
+        wsRefs.play.onConnectionChange((connected) => {
             const was = playWsConnected;
             playWsConnected = connected;
             wsConnected = connected;
             if (connected && !was) void loadGame({ silent: true }).catch(() => {});
             syncPollIfNeeded();
         });
-        playWsClient.onGameUpdate((data) => applyWsGameState(data));
-        playWsClient.onGameStarted((data) => applyWsGameState(data));
-        playWsClient.connect(getGameId()).catch(() => {});
+        wsRefs.play.onGameUpdate((data) => applyWsGameState(data));
+        wsRefs.play.onGameStarted((data) => applyWsGameState(data));
+        wsRefs.play.connect(getGameId()).catch(() => {});
     }
 
     function disconnectPlayWebSocket() {
-        playWsClient?.disconnect();
-        playWsClient = null;
+        wsRefs.play?.disconnect();
+        wsRefs.play = null;
         playWsConnected = false;
-        if (!lobbyWsClient) wsConnected = false;
+        if (!wsRefs.lobby) wsConnected = false;
     }
 
     function releasePresenceOnce(): void {
@@ -613,6 +628,10 @@ export function useGamePageSession(getGameId: () => string) {
         oocIntent?: import('@dnd/game-core/chat/oocIntent').OocIntent
     ) {
         if (game?.status !== 'ACTIVE') return;
+        if (levelUpCeremonyActive) {
+            castError = 'Finish your level-up ceremony before sending more messages.';
+            return;
+        }
         castError = null;
         void dndAudioSystem.enable();
         if (!sessionConnected) {
@@ -624,6 +643,50 @@ export function useGamePageSession(getGameId: () => string) {
             return;
         }
         session.sendChat(getGameId(), text, kind, movementIntent, oocIntent);
+    }
+
+    async function ensureSessionForLevelUp(): Promise<boolean> {
+        if (!sessionConnected) {
+            await connectSession();
+        }
+        if (!sessionConnected) {
+            castError =
+                'Live DM connection unavailable. Retry the connection before level-up choices.';
+            return false;
+        }
+        return true;
+    }
+
+    async function handleLevelUpTakeAverage(): Promise<void> {
+        if (!(await ensureSessionForLevelUp())) return;
+        session.commitLevelUp(getGameId(), 'hp', { mode: 'average' });
+    }
+
+    async function handleLevelUpRollHp(): Promise<void> {
+        if (!(await ensureSessionForLevelUp())) return;
+        levelUpHpRolling = true;
+        session.previewLevelUpHpRoll(getGameId());
+    }
+
+    async function handleLevelUpConfirmHpRoll(): Promise<void> {
+        if (levelUpHpRollTotal == null) return;
+        if (!(await ensureSessionForLevelUp())) return;
+        session.commitLevelUp(getGameId(), 'hp', {
+            mode: 'roll',
+            rollTotal: levelUpHpRollTotal
+        });
+    }
+
+    async function handleLevelUpCommitAsi(
+        abilityAdd: Partial<Record<AbilityKey, number>>
+    ): Promise<void> {
+        if (!(await ensureSessionForLevelUp())) return;
+        session.commitLevelUp(getGameId(), 'asi', { abilityAdd });
+    }
+
+    async function handleLevelUpCommitSpells(spells: Spell[]): Promise<void> {
+        if (!(await ensureSessionForLevelUp())) return;
+        session.commitLevelUp(getGameId(), 'spell', { spells });
     }
 
     async function handlePause() {
@@ -713,7 +776,22 @@ export function useGamePageSession(getGameId: () => string) {
             loadGame,
             syncPollIfNeeded,
             onRollsResolved: handleRollsResolved,
-            syncTheaterFromGame
+            syncTheaterFromGame,
+            resetLevelUpHpRoll: () => {
+                levelUpHpRollTotal = null;
+                levelUpHpRolling = false;
+            },
+            setLevelUpHpRollTotal: (total) => {
+                levelUpHpRollTotal = total;
+                levelUpHpRolling = false;
+            },
+            setLevelUpHpRolling: (rolling) => {
+                levelUpHpRolling = rolling;
+            },
+            setLevelUpRejected: (message) => {
+                castError = message;
+                levelUpHpRolling = false;
+            }
         })
     );
 
@@ -820,10 +898,27 @@ export function useGamePageSession(getGameId: () => string) {
         get tableConnected() {
             return tableConnected;
         },
+        get ownPendingLevelUp() {
+            return ownPendingLevelUp;
+        },
+        get levelUpCeremonyActive() {
+            return levelUpCeremonyActive;
+        },
+        get levelUpHpRollTotal() {
+            return levelUpHpRollTotal;
+        },
+        get levelUpHpRolling() {
+            return levelUpHpRolling;
+        },
         getSlotInfo,
         resetDmUi,
         connectSession,
         handleSend,
+        handleLevelUpTakeAverage,
+        handleLevelUpRollHp,
+        handleLevelUpConfirmHpRoll,
+        handleLevelUpCommitAsi,
+        handleLevelUpCommitSpells,
         handlePause,
         handleResume,
         leaveToHome,

@@ -38,7 +38,18 @@ export const sheetDeltaSchema = z.object({
     languageAdd: z.array(z.string()).optional(),
     languageRemove: idListSchema.optional(),
     featureAdd: z.array(z.string()).optional(),
-    featureRemove: idListSchema.optional()
+    featureRemove: idListSchema.optional(),
+    abilityAdd: z
+        .object({
+            STR: coerceNumber.optional(),
+            DEX: coerceNumber.optional(),
+            CON: coerceNumber.optional(),
+            INT: coerceNumber.optional(),
+            WIS: coerceNumber.optional(),
+            CHA: coerceNumber.optional()
+        })
+        .optional(),
+    hpGainMode: z.enum(['average', 'roll']).optional()
 });
 
 export type SheetDelta = z.infer<typeof sheetDeltaSchema>;

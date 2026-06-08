@@ -229,7 +229,8 @@ describe('autoXpAward', () => {
 
         const { levelUps } = applyXpAndLevelUps(game, awards);
         expect(game.dnd.sheets['0']!.xp).toBe(300);
-        expect(game.dnd.sheets['0']!.level).toBe(2);
+        expect(game.dnd.sheets['0']!.level).toBe(1);
+        expect(game.dnd.pendingLevelUps?.['0']?.targetLevel).toBe(2);
         expect(levelUps.some((l) => l.sheetId === '0' && l.toLevel === 2)).toBe(true);
     });
 

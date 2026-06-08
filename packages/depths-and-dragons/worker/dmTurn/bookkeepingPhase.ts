@@ -2,7 +2,7 @@ import { parseBookkeepingDiff, type BookkeepingDiff } from '@dnd/game-core/bookk
 import { applySheetSyncToBookkeepingDiff } from '@dnd/game-core/bookkeeping/sync/sheetSync';
 import { extractSheetSync } from '../sheetSync/extractSheetSync';
 import { isBlueprintMode } from '@dnd/game-core/level/levelState';
-import { appendLevelUpNarrative } from '@dnd/game-core/sheet/progression/levelUpNarrative';
+import { appendLevelUpNarrative, pendingLevelUpEventPayload } from '@dnd/game-core/sheet/progression/levelUpNarrative';
 import { shouldCompressLogForThread } from '@dnd/game-core/event/compressedLog';
 import {
     collectInvalidatedEntityReferenceIds,
@@ -342,6 +342,19 @@ export async function runBookkeepingPhase(
                 count: bookkeeping.levelUps.length,
                 threadId
             });
+        }
+        for (const preview of bookkeeping.levelUps) {
+            const pending = game.dnd.pendingLevelUps?.[preview.sheetId];
+            if (!pending) continue;
+            host.broadcastToThread(
+                gameId,
+                threadId,
+                {
+                    type: 'levelUpPending',
+                    ...pendingLevelUpEventPayload(preview.sheetId, pending, preview)
+                },
+                game
+            );
         }
         const policyStripped =
             policyStats.strippedSpellSlotUses > 0 ||

@@ -1,5 +1,7 @@
 import { GameWebSocketClient } from '$lib/client/GameWebSocketClient';
-import type { ChatMessage, GameRecord, TheaterRollBatch } from '@dnd/game-core/types';
+import type { ChatMessage, GameRecord, PendingLevelUp, TheaterRollBatch } from '@dnd/game-core/types';
+import type { LevelUpChange } from '@dnd/game-core/sheet/progression/levelAdvancement';
+import type { SheetDelta } from '@dnd/game-core/bookkeeping/schema';
 
 export interface DndSessionCallbacks {
     onGameUpdate?: (game: GameRecord) => void;
@@ -18,6 +20,20 @@ export interface DndSessionCallbacks {
     onPaused?: () => void;
     onResumed?: (game: GameRecord) => void;
     onGameCompleted?: (outcome: 'success' | 'failure') => void;
+    onLevelUpPending?: (payload: {
+        sheetId: string;
+        pending: PendingLevelUp;
+        preview: LevelUpChange;
+    }) => void;
+    onLevelUpCommitted?: (payload: {
+        sheetId: string;
+        deltas: SheetDelta[];
+        completed: boolean;
+        change: LevelUpChange;
+        nextPending?: { sheetId: string; pending: PendingLevelUp; preview: LevelUpChange };
+    }) => void;
+    onLevelUpHpPreview?: (rollTotal: number) => void;
+    onLevelUpRejected?: (message: string) => void;
     onConnected?: () => void;
     onDisconnected?: () => void;
 }
@@ -70,6 +86,30 @@ export function useDndSession(getPlayerId: () => string, callbacks: DndSessionCa
         c.on('gameCompleted', (data: { outcome: 'success' | 'failure' }) =>
             callbacks.onGameCompleted?.(data.outcome)
         );
+        c.on(
+            'levelUpPending',
+            (data: { sheetId: string; pending: PendingLevelUp; preview: LevelUpChange }) => {
+                callbacks.onLevelUpPending?.(data);
+            }
+        );
+        c.on(
+            'levelUpCommitted',
+            (data: {
+                sheetId: string;
+                deltas: SheetDelta[];
+                completed: boolean;
+                change: LevelUpChange;
+                nextPending?: { sheetId: string; pending: PendingLevelUp; preview: LevelUpChange };
+            }) => {
+                callbacks.onLevelUpCommitted?.(data);
+            }
+        );
+        c.on('levelUpHpPreview', (data: { rollTotal: number }) => {
+            callbacks.onLevelUpHpPreview?.(data.rollTotal);
+        });
+        c.on('levelUpRejected', (data: { message: string }) => {
+            callbacks.onLevelUpRejected?.(data.message);
+        });
         c.onConnected(() => callbacks.onConnected?.());
         c.onDisconnected(() => callbacks.onDisconnected?.());
     }
@@ -101,5 +141,17 @@ export function useDndSession(getPlayerId: () => string, callbacks: DndSessionCa
         client?.requestPause(gameId, getPlayerId());
     }
 
-    return { connect, disconnect, sendChat, requestPause };
+    function commitLevelUp(
+        gameId: string,
+        step: 'hp' | 'asi' | 'spell',
+        choices: Record<string, unknown>
+    ): void {
+        client?.commitLevelUp(gameId, getPlayerId(), step, choices);
+    }
+
+    function previewLevelUpHpRoll(gameId: string): void {
+        client?.previewLevelUpHpRoll(gameId, getPlayerId());
+    }
+
+    return { connect, disconnect, sendChat, requestPause, commitLevelUp, previewLevelUpHpRoll };
 }

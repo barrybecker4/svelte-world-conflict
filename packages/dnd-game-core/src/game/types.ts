@@ -11,7 +11,9 @@ import type { ScenarioObjectiveProgress } from '../scenario/types';
 import type { OocIntent } from '../chat/oocIntent';
 import type { MovementIntent } from '../turn/plan/playerBeatPlan';
 import type { RollTheaterState } from '../dice/theaterRolls';
+import type { PendingLevelUp } from '../sheet/progression/levelUpTypes';
 
+export type { PendingLevelUp, LevelUpStep } from '../sheet/progression/levelUpTypes';
 export type { SceneImageSize };
 export type { RollTheaterState, TheaterRollBatch, TheaterRollEntry, TheaterRollFlair } from '../dice/theaterRolls';
 
@@ -47,6 +49,8 @@ export interface DndGameState {
     narrativeModel?: string;
     /** Server-resolved roll batches for Dice Theater (capped history). */
     rollTheater?: RollTheaterState;
+    /** Per-sheet level-up ceremonies awaiting player choices (key = sheetId / slot string). */
+    pendingLevelUps?: Record<string, PendingLevelUp>;
 }
 
 export interface Player {
@@ -108,4 +112,12 @@ export type DndOutgoingMessage =
           oocIntent?: OocIntent;
       }
     | { type: 'pauseRequest'; gameId: string; playerId: string }
-    | { type: 'pauseAck'; gameId: string; playerId: string };
+    | { type: 'pauseAck'; gameId: string; playerId: string }
+    | {
+          type: 'levelUpCommit';
+          gameId: string;
+          playerId: string;
+          step: 'hp' | 'asi' | 'spell';
+          choices: Record<string, unknown>;
+      }
+    | { type: 'levelUpPreviewRoll'; gameId: string; playerId: string };

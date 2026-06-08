@@ -124,7 +124,8 @@ export function applyIncomingGameState(
                     incoming.dnd.objectiveProgress
                 ),
                 chatTail: mergeChatTailDuringDmTurn(prev.dnd.chatTail, incoming.dnd.chatTail),
-                rollTheater: mergeRollTheaterState(prev.dnd.rollTheater, incoming.dnd.rollTheater)
+                rollTheater: mergeRollTheaterState(prev.dnd.rollTheater, incoming.dnd.rollTheater),
+                pendingLevelUps: incoming.dnd.pendingLevelUps ?? prev.dnd.pendingLevelUps
             }
         };
         const map = mergedGame.dnd.explorationMap;

@@ -27,4 +27,17 @@ export class GameWebSocketClient extends WebSocketClient<GameRecord, DndOutgoing
     ackPause(gameId: string, playerId: string): void {
         this.send({ type: 'pauseAck', gameId, playerId });
     }
+
+    commitLevelUp(
+        gameId: string,
+        playerId: string,
+        step: 'hp' | 'asi' | 'spell',
+        choices: Record<string, unknown>
+    ): void {
+        this.send({ type: 'levelUpCommit', gameId, playerId, step, choices });
+    }
+
+    previewLevelUpHpRoll(gameId: string, playerId: string): void {
+        this.send({ type: 'levelUpPreviewRoll', gameId, playerId });
+    }
 }
