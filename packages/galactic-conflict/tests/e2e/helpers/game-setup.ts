@@ -238,10 +238,11 @@ export async function joinExistingGame(page: Page, gameId: string, playerName: s
         } catch (error) {
             // Debug: check what's actually on the page
             const url = page.url();
-            const bodyText = await page
-                .locator('body')
-                .textContent()
-                .catch(() => 'Could not read page');
+            const bodyText =
+                (await page
+                    .locator('body')
+                    .textContent()
+                    .catch(() => 'Could not read page')) ?? 'Could not read page';
             const hasError = await page
                 .locator('.error-container')
                 .isVisible()
@@ -468,10 +469,11 @@ export async function skipInstructionsQuick(page: Page) {
     if (!finalNameInputCheck && !finalLobbyCheck && !finalLobbyHeadingCheck) {
         // Not at next screen - this is a real issue
         // Debug: log what's actually on the page
-        const bodyText = await page
-            .locator('body')
-            .textContent()
-            .catch(() => 'Could not read page');
+        const bodyText =
+            (await page
+                .locator('body')
+                .textContent()
+                .catch(() => 'Could not read page')) ?? 'Could not read page';
         const modalStillVisible = await instructionsModal.isVisible().catch(() => false);
         const url = page.url();
 
