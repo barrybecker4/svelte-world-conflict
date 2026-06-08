@@ -36,6 +36,8 @@ declare global {
                 STRIPE_PRICE_MONTHLY?: string;
                 SERVICE_AUTH_SECRET?: string;
                 AUTH_DEV_BYPASS?: string;
+                E2E_TEST_MODE?: string;
+                DND_NEAR_LEVEL_UP_START?: string;
             };
             context: {
                 waitUntil(promise: Promise<unknown>): void;

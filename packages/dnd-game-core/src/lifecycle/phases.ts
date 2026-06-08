@@ -25,8 +25,21 @@ import {
 import { mergeVisualEntities } from '../visual/visualRegistry';
 import { createInitialObjectiveProgress } from '../scenario/objectiveProgress';
 import { setPendingSceneImage } from '../sceneImage/state';
+import { nearLevelUpStartingXp } from '../sheet/progression/xpProgress';
 
 export { appendChatMessage };
+
+export type InitialDndStateOptions = Pick<
+    DndGameState,
+    'consistentSceneImages' | 'sceneImageSize' | 'difficulty' | 'narrativeModel' | 'nearLevelUpStart'
+>;
+
+function applyNearLevelUpStartingXpToSheets(state: DndGameState): void {
+    if (!state.nearLevelUpStart) return;
+    for (const sheet of Object.values(state.sheets)) {
+        sheet.xp = nearLevelUpStartingXp(sheet.level ?? 1);
+    }
+}
 
 export function createStarterSheet(
     slot: number,
@@ -34,7 +47,8 @@ export function createStarterSheet(
     charClass: string,
     race = 'Human',
     gender: CharacterGender = 'Male',
-    rng: () => number = Math.random
+    rng: () => number = Math.random,
+    options?: { nearLevelUpStart?: boolean }
 ): CharacterSheet {
     const rolled = rollAbilitiesForClass(charClass, rng);
     const { abilities, genderBonusStat } = applyAdnd1eAbilityModifiers(rolled, race, gender, rng);
@@ -62,7 +76,7 @@ export function createStarterSheet(
         languages: startingLanguages(race),
         features,
         conditions: [],
-        xp: 0,
+        xp: options?.nearLevelUpStart ? nearLevelUpStartingXp(1) : 0,
         gold: 10,
         silver: 10,
         notes: ''
@@ -73,10 +87,7 @@ export function createInitialDndState(
     scenarioId: string,
     players: Player[],
     playerSetups?: Record<string, PlayerSetup>,
-    sceneImageOptions?: Pick<
-        DndGameState,
-        'consistentSceneImages' | 'sceneImageSize' | 'difficulty' | 'narrativeModel'
-    >,
+    sceneImageOptions?: InitialDndStateOptions,
     gameId?: string
 ): DndGameState {
     const scenario = getScenarioById(scenarioId);
@@ -91,7 +102,9 @@ export function createInitialDndState(
         const race = setup?.race ?? 'Human';
         const gender = setup?.gender ?? 'Male';
         const name = setup?.characterName?.trim() || p.name;
-        sheets[String(p.slotIndex)] = createStarterSheet(p.slotIndex, name, cls, race, gender);
+        sheets[String(p.slotIndex)] = createStarterSheet(p.slotIndex, name, cls, race, gender, Math.random, {
+            nearLevelUpStart: sceneImageOptions?.nearLevelUpStart === true
+        });
     }
 
     const opening = scenario?.openingNarration ?? 'Your adventure begins.';
@@ -118,6 +131,7 @@ export function createInitialDndState(
         ...(sceneImageOptions?.consistentSceneImages
             ? { consistentSceneImages: true }
             : {}),
+        ...(sceneImageOptions?.nearLevelUpStart ? { nearLevelUpStart: true } : {}),
         sceneImageSize: sceneImageOptions?.sceneImageSize,
         chatTail: [
             {
@@ -163,6 +177,8 @@ export function createInitialDndState(
         });
     }
 
+    applyNearLevelUpStartingXpToSheets(state);
+
     return state;
 }
 
@@ -174,10 +190,7 @@ export function isLobbyReadyToStart(game: GameRecord): boolean {
 
 export function createLobbyDndState(
     scenarioId: string,
-    sceneImageOptions?: Pick<
-        DndGameState,
-        'consistentSceneImages' | 'sceneImageSize' | 'difficulty' | 'narrativeModel'
-    >
+    sceneImageOptions?: InitialDndStateOptions
 ): DndGameState {
     return {
         scenarioId,
@@ -185,6 +198,7 @@ export function createLobbyDndState(
         ...(sceneImageOptions?.narrativeModel
             ? { narrativeModel: sceneImageOptions.narrativeModel }
             : {}),
+        ...(sceneImageOptions?.nearLevelUpStart ? { nearLevelUpStart: true } : {}),
         objectiveProgress: createInitialObjectiveProgress(),
         sheets: {},
         log: { compressedSummary: '', recentEvents: [] },
@@ -204,8 +218,10 @@ export function activateGameFromLobby(game: GameRecord, now: number): void {
             consistentSceneImages: game.dnd.consistentSceneImages,
             sceneImageSize: game.dnd.sceneImageSize,
             difficulty: game.dnd.difficulty,
-            narrativeModel: game.dnd.narrativeModel
+            narrativeModel: game.dnd.narrativeModel,
+            nearLevelUpStart: game.dnd.nearLevelUpStart
         }, game.gameId);
+        applyNearLevelUpStartingXpToSheets(game.dnd);
         delete game.playerSetups;
     } else {
         ensurePartyLayout(game.dnd);

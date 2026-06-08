@@ -167,7 +167,7 @@ export async function handleLevelUpCommit(
             threadId
         });
 
-        bumpLastUpdateAt(game, now);
+        bumpLastUpdateAt(game);
         await persistGameRecord(env, game);
         gameCache.rememberGame(game);
 

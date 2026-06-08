@@ -16,6 +16,7 @@ import { sceneImageSizeFromLargeFlag } from '@dnd/game-core/sceneImage/config';
 import { DEFAULT_GAME_DIFFICULTY, parseGameDifficulty } from '@dnd/game-core/game/difficulty';
 import { parseConfigurableNarrativeModel } from '@dnd/game-core/display/chat/configureNarrativeModels';
 import { requireVerifiedHost } from '$lib/server/auth/hostAuth';
+import { isNearLevelUpStartEnabled } from '$lib/server/devFlags';
 
 function clamp(n: number, lo: number, hi: number): number {
     return Math.min(hi, Math.max(lo, n));
@@ -72,6 +73,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         }
 
         const gameId = generateGameId();
+        const nearLevelUpStart = await isNearLevelUpStartEnabled(platform);
         const game = createNewGameRecord(
             gameId,
             playerSetup.characterName,
@@ -82,7 +84,8 @@ export const POST: RequestHandler = async ({ request, platform }) => {
                 consistentSceneImages: body.consistentSceneImages === true,
                 sceneImageSize: sceneImageSizeFromLargeFlag(body.largeSceneImages === true),
                 difficulty,
-                narrativeModel
+                narrativeModel,
+                nearLevelUpStart
             }
         );
         game.hostUserId = hostAuth.user.id;

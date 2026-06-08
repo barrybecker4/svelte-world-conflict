@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    nearLevelUpStartingXp,
     xpProgressTooltip,
     xpRemainingToNextLevel,
     xpThresholdForLevel,
@@ -28,6 +29,11 @@ describe('xpProgress', () => {
         expect(xpRemainingToNextLevel(150, 1)).toBe(150);
         expect(xpRemainingToNextLevel(300, 1)).toBe(0);
         expect(xpRemainingToNextLevel(500000, 20)).toBeNull();
+    });
+
+    it('returns starting XP one below next level threshold', () => {
+        expect(nearLevelUpStartingXp(1)).toBe(299);
+        expect(nearLevelUpStartingXp(2)).toBe(899);
     });
 
     it('builds progress tooltip', () => {

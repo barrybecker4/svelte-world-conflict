@@ -52,7 +52,7 @@ import {
 import { appendTheaterBatch } from '@dnd/game-core/dice/theaterRolls';
 import { initializeDndAudio, playTheaterRollSound } from '$lib/client/audio/playTheaterRollSound';
 import { dndAudioSystem } from '$lib/client/audio/DndAudioSystem';
-import { hasIncompletePendingLevelUp } from '@dnd/game-core/sheet/progression/pendingLevelUp';
+import { hasIncompletePendingLevelUp, computePendingLevelUp } from '@dnd/game-core/sheet/progression/pendingLevelUp';
 
 const storage = createClientStorage({ prefix: 'dnd_' });
 const PRESENCE_HEARTBEAT_MS = 45_000;
@@ -290,6 +290,27 @@ export function useGamePageSession(getGameId: () => string) {
         if (changed) lastSceneUrlByThread = next;
     }
 
+    let pendingLevelUpResyncKey = $state<string | null>(null);
+
+    function maybeResyncMissingPendingLevelUp(g: GameRecord): void {
+        if (uiPhase !== 'playing' || dmPhase !== 'idle') return;
+        const sheetId = String(playerSlot);
+        const sheet = g.dnd.sheets[sheetId];
+        if (!sheet || hasIncompletePendingLevelUp(g, sheetId)) return;
+        const expected = computePendingLevelUp(sheet);
+        if (!expected) return;
+        const key = `${sheetId}:${expected.targetLevel}`;
+        if (pendingLevelUpResyncKey === key) return;
+        pendingLevelUpResyncKey = key;
+        void GameApiClient.getGameState(getGameId())
+            .then((full) => {
+                applyGameState(filterIncomingGame(full, playerSlot));
+            })
+            .catch(() => {
+                pendingLevelUpResyncKey = null;
+            });
+    }
+
     function applyGameState(g: GameRecord, opts?: { resetDm?: boolean }): void {
         const result = applyIncomingGameState({
             prev: game,
@@ -315,6 +336,7 @@ export function useGamePageSession(getGameId: () => string) {
         syncLastSceneUrlsFromGame(result.game);
         syncTheaterFromGame(result.game);
         if (result.resetDm) resetDmUi();
+        maybeResyncMissingPendingLevelUp(result.game);
     }
 
     function pollContext() {

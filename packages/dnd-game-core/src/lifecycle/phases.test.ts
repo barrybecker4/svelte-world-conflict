@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { abilityModifier } from '../dice/dnd5eModifiers';
+import { nearLevelUpStartingXp } from '../sheet/progression/xpProgress';
 import { pcVisualEntityId } from '../character/visuals/characterPortraitAppearance';
 import { startingMaxHp } from '../character/creation/starterCombatStats';
 import { createInitialDndState, createLobbyDndState, createStarterSheet } from './phases';
@@ -19,6 +20,14 @@ describe('createStarterSheet', () => {
         const sheet = createStarterSheet(0, 'Aldric', 'Fighter', 'Human');
         expect(sheet.gold).toBe(10);
         expect(sheet.silver).toBe(10);
+    });
+
+    it('starts one XP below level 2 when nearLevelUpStart is enabled', () => {
+        const sheet = createStarterSheet(0, 'Aldric', 'Fighter', 'Human', 'Male', Math.random, {
+            nearLevelUpStart: true
+        });
+        expect(sheet.xp).toBe(nearLevelUpStartingXp(1));
+        expect(sheet.level).toBe(1);
     });
 
     it('applies female ability modifiers with DEX bonus', () => {
@@ -193,6 +202,14 @@ describe('createInitialDndState', () => {
         });
         expect(state.narrativeModel).toBe(model);
         expect(state.chatTail[0]?.model).toBe(model);
+    });
+
+    it('starts PCs near level-up when nearLevelUpStart is enabled', () => {
+        const state = createInitialDndState('sunless-citadel', players, undefined, {
+            nearLevelUpStart: true
+        });
+        expect(state.sheets['0']?.xp).toBe(nearLevelUpStartingXp(1));
+        expect(state.sheets['1']?.xp).toBe(nearLevelUpStartingXp(1));
     });
 });
 

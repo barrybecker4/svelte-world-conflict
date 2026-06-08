@@ -10,6 +10,7 @@ export interface SceneImageGameOptions {
     sceneImageSize?: SceneImageSize;
     difficulty?: GameDifficulty;
     narrativeModel?: string;
+    nearLevelUpStart?: boolean;
 }
 
 export function emptyPlayer(slotIndex: number, color: string): Player {
@@ -45,7 +46,8 @@ export function createNewGameRecord(
             consistentSceneImages: sceneImageOptions.consistentSceneImages === true,
             sceneImageSize: sceneImageOptions.sceneImageSize ?? DEFAULT_SCENE_IMAGE_SIZE,
             difficulty: sceneImageOptions.difficulty ?? DEFAULT_GAME_DIFFICULTY,
-            narrativeModel: sceneImageOptions.narrativeModel
+            narrativeModel: sceneImageOptions.narrativeModel,
+            nearLevelUpStart: sceneImageOptions.nearLevelUpStart === true
         }),
         createdAt: now,
         lastUpdateAt: now
