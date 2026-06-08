@@ -86,6 +86,7 @@
             clearInterval(pollInterval);
         }
         wsClient.disconnect();
+        clearGameStores();
     });
 
     async function attemptJoin(name: string) {

@@ -27,22 +27,77 @@ export class GameWebSocketClient {
 
     private setupEventHandlers(): void {
         // Game state updates - fully typed, no more `any` or manual casting!
-        this.client.onGameUpdate(gameState => {
+        this.client.onGameUpdate((gameState, message) => {
             console.log('[WebSocketClient] Received game update:', {
                 hasGameState: !!gameState,
                 recentBattleReplays: gameState?.recentBattleReplays?.length ?? 0,
                 armadas: gameState?.armadas?.length ?? 0
             });
-            if (gameState) {
-                updateGameState(gameState);
+            // #region agent log
+            const msgGameId = message && 'gameId' in message ? (message.gameId as string) : null;
+            const stateGameId = gameState?.gameId ?? null;
+            const clientGameId = this.gameId;
+            const mismatch =
+                clientGameId != null &&
+                ((stateGameId != null && stateGameId !== clientGameId) ||
+                    (msgGameId != null && msgGameId !== clientGameId));
+            fetch('http://127.0.0.1:7494/ingest/faa034d8-cb40-416d-a281-23fedcce442e', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '9ec711' },
+                body: JSON.stringify({
+                    sessionId: '9ec711',
+                    location: 'GameWebSocketClient.ts:onGameUpdate',
+                    message: mismatch ? 'WS gameUpdate gameId mismatch' : 'WS gameUpdate',
+                    data: {
+                        clientGameId,
+                        msgGameId,
+                        stateGameId,
+                        mismatch,
+                        msgType: message?.type
+                    },
+                    timestamp: Date.now(),
+                    hypothesisId: 'H1'
+                })
+            }).catch(() => {});
+            // #endregion
+            if (gameState && !mismatch) {
+                updateGameState(gameState, 'websocket:gameUpdate');
+            } else if (gameState && mismatch) {
+                const msg = `Blocked WS gameUpdate: client=${clientGameId} state=${stateGameId} msg=${msgGameId}`;
+                console.warn(`[GalacticConflict] ${msg}`);
+                logger.warn(msg);
             }
         });
 
         // Game started
         this.client.onGameStarted(gameState => {
             logger.debug('Game started');
-            if (gameState) {
-                updateGameState(gameState);
+            // #region agent log
+            fetch('http://127.0.0.1:7494/ingest/faa034d8-cb40-416d-a281-23fedcce442e', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '9ec711' },
+                body: JSON.stringify({
+                    sessionId: '9ec711',
+                    location: 'GameWebSocketClient.ts:onGameStarted',
+                    message: 'WS gameStarted',
+                    data: {
+                        clientGameId: this.gameId,
+                        stateGameId: gameState?.gameId ?? null
+                    },
+                    timestamp: Date.now(),
+                    hypothesisId: 'H1'
+                })
+            }).catch(() => {});
+            // #endregion
+            const stateGameId = gameState?.gameId ?? null;
+            const wsMismatch =
+                this.gameId != null && stateGameId != null && stateGameId !== this.gameId;
+            if (gameState && !wsMismatch) {
+                updateGameState(gameState, 'websocket:gameStarted');
+            } else if (gameState && wsMismatch) {
+                const msg = `Blocked WS gameStarted: client=${this.gameId} state=${stateGameId}`;
+                console.warn(`[GalacticConflict] ${msg}`);
+                logger.warn(msg);
             }
         });
 
@@ -55,8 +110,15 @@ export class GameWebSocketClient {
         // Game ended
         this.client.onGameEnded(gameState => {
             logger.debug('Game ended');
-            if (gameState) {
-                updateGameState(gameState);
+            const stateGameId = gameState?.gameId ?? null;
+            const wsMismatch =
+                this.gameId != null && stateGameId != null && stateGameId !== this.gameId;
+            if (gameState && !wsMismatch) {
+                updateGameState(gameState, 'websocket:gameEnded');
+            } else if (gameState && wsMismatch) {
+                const msg = `Blocked WS gameEnded: client=${this.gameId} state=${stateGameId}`;
+                console.warn(`[GalacticConflict] ${msg}`);
+                logger.warn(msg);
             }
         });
 
@@ -77,10 +139,44 @@ export class GameWebSocketClient {
 
             // Auto-reconnect logic for better resilience
             const gameId = this.gameId;
+            // #region agent log
+            fetch('http://127.0.0.1:7494/ingest/faa034d8-cb40-416d-a281-23fedcce442e', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '9ec711' },
+                body: JSON.stringify({
+                    sessionId: '9ec711',
+                    location: 'GameWebSocketClient.ts:onDisconnected',
+                    message: 'WS disconnected, scheduling reconnect check',
+                    data: { gameId, willScheduleReconnect: !!gameId },
+                    timestamp: Date.now(),
+                    hypothesisId: 'H6'
+                })
+            }).catch(() => {});
+            // #endregion
             if (gameId) {
                 logger.info('Attempting to reconnect in 2 seconds...');
                 setTimeout(() => {
-                    if (!this.isConnected() && this.gameId === gameId) {
+                    const willReconnect = !this.isConnected() && this.gameId === gameId;
+                    // #region agent log
+                    fetch('http://127.0.0.1:7494/ingest/faa034d8-cb40-416d-a281-23fedcce442e', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '9ec711' },
+                        body: JSON.stringify({
+                            sessionId: '9ec711',
+                            location: 'GameWebSocketClient.ts:reconnectTimer',
+                            message: willReconnect ? 'WS auto-reconnect firing' : 'WS auto-reconnect skipped',
+                            data: {
+                                scheduledGameId: gameId,
+                                currentGameId: this.gameId,
+                                isConnected: this.isConnected(),
+                                willReconnect
+                            },
+                            timestamp: Date.now(),
+                            hypothesisId: 'H6'
+                        })
+                    }).catch(() => {});
+                    // #endregion
+                    if (willReconnect) {
                         this.connect(gameId).catch(err => logger.error('Reconnect failed', err));
                     }
                 }, 2000);
@@ -92,6 +188,20 @@ export class GameWebSocketClient {
      * Connect to a game - throws if connection fails
      */
     async connect(gameId: string): Promise<void> {
+        // #region agent log
+        fetch('http://127.0.0.1:7494/ingest/faa034d8-cb40-416d-a281-23fedcce442e', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '9ec711' },
+            body: JSON.stringify({
+                sessionId: '9ec711',
+                location: 'GameWebSocketClient.ts:connect',
+                message: 'WS connect',
+                data: { gameId, previousGameId: this.gameId },
+                timestamp: Date.now(),
+                hypothesisId: 'H2'
+            })
+        }).catch(() => {});
+        // #endregion
         this.gameId = gameId;
 
         try {
@@ -111,8 +221,24 @@ export class GameWebSocketClient {
      * Disconnect from the current game
      */
     disconnect(): void {
-        this.client.disconnect();
+        // #region agent log
+        const disconnectingGameId = this.gameId;
+        fetch('http://127.0.0.1:7494/ingest/faa034d8-cb40-416d-a281-23fedcce442e', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '9ec711' },
+            body: JSON.stringify({
+                sessionId: '9ec711',
+                location: 'GameWebSocketClient.ts:disconnect',
+                message: 'WS disconnect called',
+                data: { disconnectingGameId },
+                timestamp: Date.now(),
+                hypothesisId: 'H6'
+            })
+        }).catch(() => {});
+        // #endregion
+        // Clear gameId before disconnect so auto-reconnect cannot target a stale game
         this.gameId = null;
+        this.client.disconnect();
         isConnected.set(false);
     }
 

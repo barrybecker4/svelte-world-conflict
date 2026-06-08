@@ -37,8 +37,34 @@
 
     // Sync before first paint so a stale global store cannot flash a previous game's galaxy
     $effect.pre(() => {
-        updateGameState(initialState);
+        updateGameState(initialState, 'initialState');
     });
+
+    // #region agent log
+    $effect(() => {
+        if (!$gameState) return;
+        const mismatch = $gameState.gameId !== gameId;
+        if (mismatch) {
+            fetch('http://127.0.0.1:7494/ingest/faa034d8-cb40-416d-a281-23fedcce442e', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '9ec711' },
+                body: JSON.stringify({
+                    sessionId: '9ec711',
+                    location: 'GalacticConflictGame.svelte:storeMismatch',
+                    message: 'VISIBLE store gameId differs from page gameId',
+                    data: {
+                        pageGameId: gameId,
+                        storeGameId: $gameState.gameId,
+                        startTime: $gameState.startTime,
+                        durationMinutes: $gameState.durationMinutes
+                    },
+                    timestamp: Date.now(),
+                    hypothesisId: 'H2'
+                })
+            }).catch(() => {});
+        }
+    });
+    // #endregion
 
     let showSendArmadaModal = $state(false);
     let showBuildShipsModal = $state(false);
@@ -226,10 +252,41 @@
 
             // Trigger event processing (non-blocking, errors are handled server-side)
             try {
-                await GameApiClient.processEvents();
+                const result = await GameApiClient.processEvents();
+                // #region agent log
+                fetch('http://127.0.0.1:7494/ingest/faa034d8-cb40-416d-a281-23fedcce442e', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '9ec711' },
+                    body: JSON.stringify({
+                        sessionId: '9ec711',
+                        location: 'GalacticConflictGame.svelte:keepAlive',
+                        message: 'process-events keep-alive',
+                        data: { pageGameId: gameId, result },
+                        timestamp: Date.now(),
+                        hypothesisId: 'H3'
+                    })
+                }).catch(() => {});
+                // #endregion
             } catch (error) {
                 // Errors are logged server-side, don't spam client logs
                 logger.debug('Event processing trigger failed (non-critical):', error);
+                // #region agent log
+                fetch('http://127.0.0.1:7494/ingest/faa034d8-cb40-416d-a281-23fedcce442e', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '9ec711' },
+                    body: JSON.stringify({
+                        sessionId: '9ec711',
+                        location: 'GalacticConflictGame.svelte:keepAlive',
+                        message: 'process-events keep-alive failed',
+                        data: {
+                            pageGameId: gameId,
+                            error: error instanceof Error ? error.message : String(error)
+                        },
+                        timestamp: Date.now(),
+                        hypothesisId: 'H3'
+                    })
+                }).catch(() => {});
+                // #endregion
             }
         }, KEEP_ALIVE_INTERVAL_MS);
 
@@ -283,6 +340,7 @@
 
     onDestroy(() => {
         wsClient.disconnect();
+        clearGameStores();
         if (keepAliveCleanup) {
             keepAliveCleanup();
             keepAliveCleanup = null;
@@ -320,7 +378,7 @@
 
         try {
             const response = await GameApiClient.getGame(gameId);
-            if (response?.gameState) updateGameState(response.gameState);
+            if (response?.gameState) updateGameState(response.gameState, 'http:sendModal');
         } catch (e) {
             logger.warn('Failed to refresh game state before opening send modal', e);
         }
@@ -349,7 +407,7 @@
 
         try {
             const response = await GameApiClient.getGame(gameId);
-            if (response?.gameState) updateGameState(response.gameState);
+            if (response?.gameState) updateGameState(response.gameState, 'http:buildModal');
         } catch (e) {
             logger.warn('Failed to refresh game state before opening build modal', e);
         }
