@@ -12,8 +12,12 @@
         "./helpers/api": "./src/helpers/api.ts",
         "./config/createPlaywrightConfig": "./src/config/createPlaywrightConfig.ts"
     },
+    "scripts": {
+        "check": "tsc --noEmit -p tsconfig.json"
+    },
     "devDependencies": {
-        "@playwright/test": "^1.49.1"
+        "@playwright/test": "^1.49.1",
+        "@types/node": "^24.0.1"
     },
     "license": "AGPL-3.0-only"
 }
