@@ -41,4 +41,39 @@ describe('coerceSheetSyncLlmJson', () => {
         const parsed = parseSheetSyncDiff(coerced);
         expect(parsed?.deltas[0]).toEqual({ sheetId: '0', hp: { current: 4, max: 12 } });
     });
+
+    it('wraps bare inventory item for a sole witness as inventoryRemove', () => {
+        expect(coerceSheetSyncLlmJson({ id: 'javelin', name: 'Javelin' }, ['0'])).toEqual({
+            deltas: [{ sheetId: '0', inventoryRemove: ['javelin'] }]
+        });
+    });
+
+    it('wraps bare inventory item with quantity as inventoryAdd', () => {
+        expect(
+            coerceSheetSyncLlmJson({ id: 'potion', name: 'Healing potion', quantity: 2 }, ['0'])
+        ).toEqual({
+            deltas: [{ sheetId: '0', inventoryAdd: [{ id: 'potion', name: 'Healing potion', quantity: 2 }] }]
+        });
+    });
+
+    it('does not wrap bare inventory item when multiple witnesses', () => {
+        expect(coerceSheetSyncLlmJson({ id: 'javelin', name: 'Javelin' }, ['0', '1'])).toEqual({
+            id: 'javelin',
+            name: 'Javelin'
+        });
+    });
+
+    it('wraps bare inventory item inside deltas array', () => {
+        expect(
+            coerceSheetSyncLlmJson({ deltas: [{ id: 'javelins', name: 'Javelin' }] }, ['0'])
+        ).toEqual({
+            deltas: [{ sheetId: '0', inventoryRemove: ['javelins'] }]
+        });
+    });
+
+    it('parses goblin-fight style bare javelin through Zod', () => {
+        const coerced = coerceSheetSyncLlmJson({ id: 'javelin', name: 'Javelin' }, ['0']);
+        const parsed = parseSheetSyncDiff(coerced);
+        expect(parsed?.deltas[0]).toEqual({ sheetId: '0', inventoryRemove: ['javelin'] });
+    });
 });
