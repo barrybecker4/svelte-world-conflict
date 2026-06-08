@@ -210,6 +210,34 @@ describe('applyIncomingGameState', () => {
         expect(result.game.dnd.explorationMap?.connections[0]?.doorOpen).toBe(true);
     });
 
+    it('ignores stale map regression during an in-progress DM turn', () => {
+        const ts = 5000;
+        const deepMap: ExplorationMap = {
+            locations: {
+                entrance: { id: 'entrance', label: 'Entrance', x: 0, y: 0 },
+                hall: { id: 'hall', label: 'Hall', x: 1, y: 0 },
+                crypt: { id: 'crypt', label: 'Crypt', x: 2, y: 0 }
+            },
+            connections: [],
+            positions: { '0': 'crypt' },
+            exploredBySlot: { '0': ['entrance', 'hall', 'crypt'] }
+        };
+        const staleMap: ExplorationMap = {
+            ...deepMap,
+            positions: { '0': 'entrance' },
+            exploredBySlot: { '0': ['entrance'] }
+        };
+        const prev = game(ts, deepMap);
+        const incoming = game(ts, staleMap);
+        const result = applyIncomingGameState({
+            prev,
+            incoming,
+            dmPhase: 'writing',
+            playerSlot: 0
+        });
+        expect(result.game.dnd.explorationMap?.positions['0']).toBe('crypt');
+    });
+
     it('keeps prior roll theater when idle sync omits batches', () => {
         const ts = 6000;
         const prev = game(ts);

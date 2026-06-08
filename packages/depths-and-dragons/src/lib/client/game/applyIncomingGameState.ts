@@ -1,5 +1,4 @@
-import type { CharacterSheet, ExplorationMap, GameRecord } from '@dnd/game-core/types';
-import { connectionKey } from '@dnd/game-core/map/directions/mapDirections';
+import type { CharacterSheet, GameRecord } from '@dnd/game-core/types';
 import type { DmPhase } from '$lib/client/dmPhase';
 import {
     incomingChatTailCaughtUp,
@@ -13,6 +12,9 @@ import { hydrateCampaignLevels } from '@dnd/game-core/level/levelState';
 import { getScenarioById } from '@dnd/game-core/scenario/scenarios';
 import { mergeRollTheaterState } from '@dnd/game-core/dice/theaterRolls';
 import type { ScenarioObjectiveProgress } from '@dnd/game-core/types';
+import { pickForwardMapState } from '$lib/client/game/pickForwardMapState';
+
+export { explorationMapLayoutChanged } from '$lib/client/game/pickForwardMapState';
 
 export type ApplyIncomingGameStateInput = {
     prev: GameRecord | null;
@@ -32,14 +34,6 @@ export function filterIncomingGame(g: GameRecord, playerSlot: number): GameRecor
     return filterGameRecordForSlot(g, playerSlot);
 }
 
-function connectionDoorStates(map: ExplorationMap): Map<string, boolean | undefined> {
-    const out = new Map<string, boolean | undefined>();
-    for (const conn of map.connections) {
-        out.set(connectionKey(conn.from, conn.to), conn.doorOpen);
-    }
-    return out;
-}
-
 function sheetsHpChanged(
     prev: Record<string, CharacterSheet>,
     incoming: Record<string, CharacterSheet>
@@ -48,32 +42,6 @@ function sheetsHpChanged(
         const prevHp = prev[key]?.hp.current;
         const nextHp = incoming[key]?.hp.current;
         if (prevHp !== nextHp) return true;
-    }
-    return false;
-}
-
-/** True when party positions, door states, or level identity differ (same lastUpdateAt can still mean a new move). */
-export function explorationMapLayoutChanged(
-    prev: ExplorationMap | undefined,
-    incoming: ExplorationMap | undefined
-): boolean {
-    if (prev === incoming) return false;
-    if (!prev || !incoming) return prev !== incoming;
-    if (prev.blueprintLevelId !== incoming.blueprintLevelId) return true;
-    const slotKeys = new Set([
-        ...Object.keys(prev.positions ?? {}),
-        ...Object.keys(incoming.positions ?? {})
-    ]);
-    for (const key of slotKeys) {
-        if ((prev.positions[key] ?? '') !== (incoming.positions[key] ?? '')) return true;
-    }
-    const prevDoors = connectionDoorStates(prev);
-    const incomingDoors = connectionDoorStates(incoming);
-    for (const [key, open] of incomingDoors) {
-        if (prevDoors.get(key) !== open) return true;
-    }
-    for (const key of prevDoors.keys()) {
-        if (!incomingDoors.has(key)) return true;
     }
     return false;
 }
@@ -140,30 +108,17 @@ export function applyIncomingGameState(
             incoming.lastUpdateAt != null &&
             prev.lastUpdateAt != null &&
             incoming.lastUpdateAt > prev.lastUpdateAt;
-        const levelChanged =
-            incoming.dnd.campaignLevels?.activeLevelId !==
-                prev.dnd.campaignLevels?.activeLevelId ||
-            incoming.dnd.explorationMap?.blueprintLevelId !==
-                prev.dnd.explorationMap?.blueprintLevelId;
-        const mapLayoutChanged = explorationMapLayoutChanged(
-            prev.dnd.explorationMap,
-            incoming.dnd.explorationMap
-        );
         const hpChanged = sheetsHpChanged(prev.dnd.sheets, incoming.dnd.sheets);
-        const useIncomingMap = incomingNewer || levelChanged || mapLayoutChanged;
         const useIncomingSheets = incomingNewer || hpChanged;
+        const forwardMap = pickForwardMapState(prev, incoming, input.playerSlot, incomingNewer);
         const mergedGame = {
             ...incoming,
             lastUpdateAt: Math.max(incoming.lastUpdateAt ?? 0, prev.lastUpdateAt ?? 0),
             dnd: {
                 ...incoming.dnd,
                 sheets: useIncomingSheets ? incoming.dnd.sheets : prev.dnd.sheets,
-                explorationMap: useIncomingMap
-                    ? incoming.dnd.explorationMap
-                    : (prev.dnd.explorationMap ?? incoming.dnd.explorationMap),
-                campaignLevels: useIncomingMap
-                    ? incoming.dnd.campaignLevels
-                    : (prev.dnd.campaignLevels ?? incoming.dnd.campaignLevels),
+                explorationMap: forwardMap.explorationMap,
+                campaignLevels: forwardMap.campaignLevels,
                 objectiveProgress: mergeObjectiveProgressDuringDmTurn(
                     prev.dnd.objectiveProgress,
                     incoming.dnd.objectiveProgress
@@ -187,10 +142,29 @@ export function applyIncomingGameState(
         return { game: mergedGame, resetDm, sceneUrlsPatch };
     }
 
-    if (incoming.dnd.explorationMap) {
-        const scenario = getScenarioById(incoming.dnd.scenarioId);
-        if (scenario) hydrateCampaignLevels(incoming, scenario);
-        prepareExplorationMapForRender(incoming.dnd.explorationMap);
+    const incomingNewer =
+        prev?.lastUpdateAt != null &&
+        incoming.lastUpdateAt != null &&
+        incoming.lastUpdateAt > prev.lastUpdateAt;
+    const forwardMap =
+        prev != null
+            ? pickForwardMapState(prev, incoming, input.playerSlot, incomingNewer)
+            : {
+                  explorationMap: incoming.dnd.explorationMap,
+                  campaignLevels: incoming.dnd.campaignLevels
+              };
+    const mergedIdle = {
+        ...incoming,
+        dnd: {
+            ...incoming.dnd,
+            explorationMap: forwardMap.explorationMap,
+            campaignLevels: forwardMap.campaignLevels
+        }
+    };
+    if (mergedIdle.dnd.explorationMap) {
+        const scenario = getScenarioById(mergedIdle.dnd.scenarioId);
+        if (scenario) hydrateCampaignLevels(mergedIdle, scenario);
+        prepareExplorationMapForRender(mergedIdle.dnd.explorationMap);
     }
     const chatTail = prev
         ? mergeChatTailWithPendingLocalDm(prev.dnd.chatTail, incoming.dnd.chatTail)
@@ -201,9 +175,9 @@ export function applyIncomingGameState(
     const rollTheater = mergeRollTheaterState(prev?.dnd.rollTheater, incoming.dnd.rollTheater);
     return {
         game: {
-            ...incoming,
+            ...mergedIdle,
             dnd: {
-                ...incoming.dnd,
+                ...mergedIdle.dnd,
                 chatTail,
                 rollTheater
             }
