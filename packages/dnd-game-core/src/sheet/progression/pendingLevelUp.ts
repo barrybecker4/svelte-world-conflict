@@ -1,0 +1,100 @@
+import type { CharacterSheet, GameRecord } from '../../types';
+import type { LevelUpChange } from './levelAdvancement';
+import { levelFromXp, spellSlotsForClassLevel } from './levelAdvancement';
+import type { LevelUpStep, PendingLevelUp } from './levelUpTypes';
+
+const ASI_LEVELS = new Set([4, 8, 12, 16, 19]);
+
+function classKey(charClass: string): string {
+    return charClass.trim().toLowerCase();
+}
+
+function isFullCaster(charClass: string): boolean {
+    return ['bard', 'cleric', 'druid', 'sorcerer', 'wizard'].includes(classKey(charClass));
+}
+
+function isWarlock(charClass: string): boolean {
+    return classKey(charClass) === 'warlock';
+}
+
+function gainsSpellPick(charClass: string, targetLevel: number): boolean {
+    if (targetLevel <= 1) return false;
+    if (isFullCaster(charClass) || isWarlock(charClass)) return true;
+    return false;
+}
+
+export function buildLevelUpSteps(charClass: string, targetLevel: number): LevelUpStep[] {
+    const steps: LevelUpStep[] = ['hp'];
+    if (ASI_LEVELS.has(targetLevel)) steps.push('asi');
+    if (gainsSpellPick(charClass, targetLevel)) steps.push('spell');
+    return steps;
+}
+
+export function computePendingLevelUp(sheet: CharacterSheet): PendingLevelUp | null {
+    const targetLevel = levelFromXp(sheet.xp ?? 0);
+    if (targetLevel <= sheet.level) return null;
+
+    return {
+        targetLevel,
+        fromLevel: sheet.level,
+        steps: buildLevelUpSteps(sheet.class, targetLevel),
+        completedSteps: [],
+        createdAt: Date.now()
+    };
+}
+
+export function pendingLevelUpPreview(sheet: CharacterSheet, pending: PendingLevelUp): LevelUpChange {
+    const spellSlotsBefore = {
+        byLevel: Object.fromEntries(
+            Object.entries(sheet.spellSlots?.byLevel ?? {}).map(([k, v]) => [k, { ...v }])
+        )
+    };
+    const newSlots = spellSlotsForClassLevel(sheet.class, pending.targetLevel);
+
+    return {
+        sheetId: String(sheet.ownerSlot),
+        name: sheet.name,
+        fromLevel: pending.fromLevel,
+        toLevel: pending.targetLevel,
+        hpBefore: { ...sheet.hp },
+        hpAfter: { ...sheet.hp },
+        spellSlotsBefore,
+        spellSlotsAfter: { byLevel: { ...newSlots.byLevel } }
+    };
+}
+
+export function hasIncompletePendingLevelUp(game: GameRecord, sheetId: string): boolean {
+    const pending = game.dnd.pendingLevelUps?.[sheetId];
+    if (!pending) return false;
+    return pending.completedSteps.length < pending.steps.length;
+}
+
+export function currentPendingStep(pending: PendingLevelUp): LevelUpStep | null {
+    if (pending.completedSteps.length >= pending.steps.length) return null;
+    return pending.steps[pending.completedSteps.length] ?? null;
+}
+
+export function enqueuePendingLevelUp(
+    game: GameRecord,
+    sheetId: string
+): { pending: PendingLevelUp; preview: LevelUpChange } | null {
+    const sheet = game.dnd.sheets[sheetId];
+    if (!sheet) return null;
+
+    if (hasIncompletePendingLevelUp(game, sheetId)) return null;
+
+    const pending = computePendingLevelUp(sheet);
+    if (!pending) return null;
+
+    if (!game.dnd.pendingLevelUps) game.dnd.pendingLevelUps = {};
+    game.dnd.pendingLevelUps[sheetId] = pending;
+
+    return { pending, preview: pendingLevelUpPreview(sheet, pending) };
+}
+
+export function enqueueNextPendingLevelUpIfNeeded(
+    game: GameRecord,
+    sheetId: string
+): { pending: PendingLevelUp; preview: LevelUpChange } | null {
+    return enqueuePendingLevelUp(game, sheetId);
+}

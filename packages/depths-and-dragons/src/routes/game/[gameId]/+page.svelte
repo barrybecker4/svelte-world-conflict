@@ -56,6 +56,10 @@
         streamingText={session.streamingText}
         displayedSceneUrl={session.displayedSceneUrl}
         playerSlot={session.playerSlot}
+        ownPendingLevelUp={session.ownPendingLevelUp}
+        levelUpCeremonyActive={session.levelUpCeremonyActive}
+        levelUpHpRollTotal={session.levelUpHpRollTotal}
+        levelUpHpRolling={session.levelUpHpRolling}
         theater={session.theater}
         onTheaterCollapsedChange={(collapsed) => (session.theaterCollapsed = collapsed)}
         onShowInstructions={() => (session.showInstructionsModal = true)}
@@ -71,6 +75,11 @@
         onLeave={session.leaveToHome}
         onFeedback={() => (session.showFeedbackDialog = true)}
         onSend={session.handleSend}
+        onLevelUpTakeAverage={() => void session.handleLevelUpTakeAverage()}
+        onLevelUpRollHp={() => void session.handleLevelUpRollHp()}
+        onLevelUpConfirmHpRoll={() => void session.handleLevelUpConfirmHpRoll()}
+        onLevelUpCommitAsi={(abilityAdd) => void session.handleLevelUpCommitAsi(abilityAdd)}
+        onLevelUpCommitSpells={(spells) => void session.handleLevelUpCommitSpells(spells)}
     />
 {/if}
 

@@ -19,6 +19,13 @@ import {
     sendToSession as sendToSessionFn
 } from './session/broadcast';
 import { handleChatMessage } from './session/handleChat';
+import {
+    buildLevelUpCommittedBroadcast,
+    handleLevelUpCommit,
+    handleLevelUpPreviewRoll
+} from './session/handleLevelUpCommit';
+import { pendingLevelUpEventPayload } from '@dnd/game-core/sheet/progression/levelUpNarrative';
+import { pendingLevelUpPreview } from '@dnd/game-core/sheet/progression/pendingLevelUp';
 import { TurnDebounce } from './session/turnDebounce';
 import { executeDmTurn } from './dmTurn/runDmTurn';
 import type { DmTurnHost } from './dmTurn/types';
@@ -81,7 +88,7 @@ export class DndSessionDO {
                 const data = JSON.parse(String(evt.data)) as Record<string, unknown>;
                 await this.handleClientMessage(sessionId, data);
             } catch {
-                this.sendToSession(sessionId, { type: 'error', message: 'Invalid message' });
+                this.sendToSession(sessionId, { type: 'error', error: 'Invalid message' });
             }
         });
 
@@ -170,6 +177,81 @@ export class DndSessionDO {
             const playerId = String(data.playerId ?? session.playerId ?? '0');
             this.pauseVotes.add(`${gameId}:${playerId}`);
             await this.tryCompletePause(gameId);
+            return;
+        }
+        if (type === 'levelUpPreviewRoll') {
+            const result = await handleLevelUpPreviewRoll(
+                this.env,
+                this.gameCache,
+                data,
+                session.gameId,
+                session.playerId
+            );
+            if (result.kind === 'hpPreview') {
+                this.sendToSession(sessionId, {
+                    type: 'levelUpHpPreview',
+                    rollTotal: result.rollTotal
+                });
+            } else if (result.kind === 'rejected') {
+                this.sendToSession(sessionId, {
+                    type: 'levelUpRejected',
+                    message: result.message
+                });
+            }
+            return;
+        }
+        if (type === 'levelUpCommit') {
+            const result = await handleLevelUpCommit(
+                this.env,
+                this.gameCache,
+                data,
+                session.gameId,
+                session.playerId
+            );
+            if (result.kind === 'rejected') {
+                this.sendToSession(sessionId, {
+                    type: 'levelUpRejected',
+                    message: result.message
+                });
+                return;
+            }
+            if (result.kind === 'committed') {
+                this.broadcastGameUpdate(result.gameId, result.game, {
+                    type: 'gameUpdate',
+                    gameState: result.game,
+                    timestamp: Date.now()
+                });
+                const broadcasts = buildLevelUpCommittedBroadcast(
+                    result.game,
+                    result.threadId,
+                    result.sheetId,
+                    result.deltas,
+                    result.completed,
+                    result.change,
+                    result.nextPending
+                );
+                for (const msg of broadcasts) {
+                    this.broadcastToThread(result.gameId, result.threadId, msg, result.game);
+                }
+                if (result.nextPending) {
+                    const sheet = result.game.dnd.sheets[result.sheetId];
+                    if (sheet) {
+                        this.broadcastToThread(
+                            result.gameId,
+                            result.threadId,
+                            {
+                                type: 'levelUpPending',
+                                ...pendingLevelUpEventPayload(
+                                    result.sheetId,
+                                    result.nextPending,
+                                    pendingLevelUpPreview(sheet, result.nextPending)
+                                )
+                            },
+                            result.game
+                        );
+                    }
+                }
+            }
         }
     }
 

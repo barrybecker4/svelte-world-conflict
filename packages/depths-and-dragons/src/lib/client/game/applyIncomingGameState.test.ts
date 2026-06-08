@@ -269,4 +269,25 @@ describe('applyIncomingGameState', () => {
         expect(result.game.dnd.rollTheater?.batches).toHaveLength(1);
         expect(result.game.dnd.rollTheater?.batches[0]?.entries[0]?.id).toBe('r1');
     });
+
+    it('accepts incoming pendingLevelUps during DM turn', () => {
+        const prev = game(1000);
+        const incoming = game(1000);
+        incoming.dnd.pendingLevelUps = {
+            '0': {
+                targetLevel: 2,
+                fromLevel: 1,
+                steps: ['hp'],
+                completedSteps: [],
+                createdAt: Date.now()
+            }
+        };
+        const result = applyIncomingGameState({
+            prev,
+            incoming,
+            dmPhase: 'writing',
+            playerSlot: 0
+        });
+        expect(result.game.dnd.pendingLevelUps?.['0']?.targetLevel).toBe(2);
+    });
 });

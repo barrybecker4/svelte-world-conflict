@@ -6,6 +6,7 @@ import { ensurePartyLayout } from '@dnd/game-core/party/partyMigration';
 import { activeThreadIdForSlot } from '@dnd/game-core/party/partyLayout';
 import { parseClientMovementIntent } from '@dnd/game-core/turn/plan/clientMovementIntent';
 import { parseOocIntent } from '@dnd/game-core/chat/oocIntent';
+import { hasIncompletePendingLevelUp } from '@dnd/game-core/sheet/progression/pendingLevelUp';
 import { dndLog, dndWarn } from '../dndLog';
 import type { SessionGameCache } from './gameCache';
 import type { TurnDebounce } from './turnDebounce';
@@ -66,6 +67,13 @@ export async function handleChatMessage(
         return {
             kind: 'rejected',
             message: 'Your character sheet is not ready yet. Refresh the page or rejoin the adventure.',
+            text
+        };
+    }
+    if (hasIncompletePendingLevelUp(game, String(slot))) {
+        return {
+            kind: 'rejected',
+            message: 'Finish your level-up ceremony before sending more messages.',
             text
         };
     }

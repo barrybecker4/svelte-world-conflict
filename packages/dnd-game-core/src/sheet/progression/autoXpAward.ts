@@ -8,6 +8,7 @@ import type {
 } from '../../types';
 import type { BookkeepingDiff } from '../../bookkeeping/schema';
 import { levelUpSheetFromXp, type LevelUpChange } from './levelAdvancement';
+import { enqueuePendingLevelUp } from './pendingLevelUp';
 import { encounterXp } from './monsterXp';
 import { xpToReachLevel } from './xpProgress';
 
@@ -305,10 +306,8 @@ export function applyXpAndLevelUps(game: GameRecord, awards: XpAward[]): ApplyXp
     }
 
     for (const sheetId of Object.keys(totalXpBySheet)) {
-        const sheet = game.dnd.sheets[sheetId];
-        if (!sheet) continue;
-        const change = levelUpSheetFromXp(sheet);
-        if (change) levelUps.push(change);
+        const enqueued = enqueuePendingLevelUp(game, sheetId);
+        if (enqueued) levelUps.push(enqueued.preview);
     }
 
     if (awardedKeys.length > 0) {

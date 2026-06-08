@@ -1,6 +1,7 @@
 import type { SheetDelta } from '../../bookkeeping/schema';
 import type { GameRecord } from '../../types';
-import { levelUpSheetFromXp, type LevelUpChange } from './levelAdvancement';
+import type { LevelUpChange } from './levelAdvancement';
+import { enqueuePendingLevelUp } from './pendingLevelUp';
 import { resolveSheetKey } from '../sheetKeys';
 
 export function levelUpsFromBookkeepingDeltas(
@@ -11,10 +12,8 @@ export function levelUpsFromBookkeepingDeltas(
     for (const delta of deltas) {
         if (delta.xpAdd === undefined && delta.xp === undefined) continue;
         const sheetKey = resolveSheetKey(game.dnd.sheets, delta.sheetId) ?? String(delta.sheetId);
-        const sheet = game.dnd.sheets[sheetKey];
-        if (!sheet) continue;
-        const change = levelUpSheetFromXp(sheet);
-        if (change) levelUps.push(change);
+        const enqueued = enqueuePendingLevelUp(game, sheetKey);
+        if (enqueued) levelUps.push(enqueued.preview);
     }
     return levelUps;
 }

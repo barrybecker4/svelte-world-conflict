@@ -1,5 +1,6 @@
 import type { BookkeepingDiff, SheetDelta } from '../schema';
 import { filterBookkeepingXp } from './filterBookkeepingXp';
+import { filterPendingLevelUpDeltas } from './filterPendingLevelUpDeltas';
 import { allScenarioObjectiveIds, isValidObjectiveId } from '../../scenario/objectiveProgress';
 import { resolveSheetKey } from '../../sheet/sheetKeys';
 import { normalizeSpellSlots, slotLevelKey } from '../../spell/spellSlots';
@@ -41,6 +42,7 @@ export interface BookkeepingPolicyStats {
     mergedBeatPlanDoorStates: number;
     mergedBeatPlanSpellSlotUses: number;
     strippedUnauthorizedDefeats: number;
+    strippedPendingLevelUpFields: number;
 }
 
 function resolveBeatPlanForDoorMerge(
@@ -522,7 +524,8 @@ function createEmptyPolicyStats(): BookkeepingPolicyStats {
         sanitizedObjective: false,
         mergedBeatPlanDoorStates: 0,
         mergedBeatPlanSpellSlotUses: 0,
-        strippedUnauthorizedDefeats: 0
+        strippedUnauthorizedDefeats: 0,
+        strippedPendingLevelUpFields: 0
     };
 }
 
@@ -570,6 +573,10 @@ export function enforceBookkeepingPolicy(
     stats.sanitizedObjective = objective.sanitized;
 
     next = filterBookkeepingXp(next, { oocOnlyBeat: options.oocOnlyBeat });
+
+    const pendingFilter = filterPendingLevelUpDeltas(next, game);
+    next = pendingFilter.diff;
+    stats.strippedPendingLevelUpFields = pendingFilter.stripped;
 
     const defeatStrip = stripUnauthorizedDefeatedEntities(
         next,

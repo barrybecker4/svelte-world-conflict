@@ -10,6 +10,7 @@
     import PartyGroupStatus from '$lib/components/party/PartyGroupStatus.svelte';
     import ScenarioObjectives from '$lib/components/scenario/ScenarioObjectives.svelte';
     import GameEndOverlay from '$lib/components/session/GameEndOverlay.svelte';
+    import LevelUpCeremonyOverlay from '$lib/components/levelUp/LevelUpCeremonyOverlay.svelte';
     import ExplorationMap from '$lib/components/exploration/ExplorationMap.svelte';
     import PlaySplitPane from '$lib/components/session/PlaySplitPane.svelte';
     import DiceTheater from '$lib/components/dice/DiceTheater.svelte';
@@ -21,7 +22,9 @@
     import type { MovementIntent } from '@dnd/game-core/turn/plan/playerBeatPlan';
     import type { OocIntent } from '@dnd/game-core/chat/oocIntent';
     import type { LevelTransitionExitView, RoomExitView } from '@dnd/game-core/map/view/explorationMapFormat';
-    import type { ChatMessage, GameRecord, TheaterRollBatch } from '@dnd/game-core/types';
+    import type { ChatMessage, GameRecord, PendingLevelUp, TheaterRollBatch } from '@dnd/game-core/types';
+    import type { AbilityKey } from '@dnd/game-core/sheet/progression/levelUpTypes';
+    import type { Spell } from '@dnd/game-core/types';
     import type { DmPhase } from '$lib/client/dmPhase';
 
     interface TheaterView {
@@ -60,6 +63,10 @@
         streamingText: string;
         displayedSceneUrl: string | null | undefined;
         playerSlot: number;
+        ownPendingLevelUp: PendingLevelUp | null;
+        levelUpCeremonyActive: boolean;
+        levelUpHpRollTotal: number | null;
+        levelUpHpRolling: boolean;
         theater: TheaterView;
         onTheaterCollapsedChange: (collapsed: boolean) => void;
         onShowInstructions: () => void;
@@ -80,6 +87,11 @@
             movementIntent?: MovementIntent,
             oocIntent?: OocIntent
         ) => void;
+        onLevelUpTakeAverage: () => void;
+        onLevelUpRollHp: () => void;
+        onLevelUpConfirmHpRoll: () => void;
+        onLevelUpCommitAsi: (abilityAdd: Partial<Record<AbilityKey, number>>) => void;
+        onLevelUpCommitSpells: (spells: Spell[]) => void;
     }
 
     let {
@@ -103,6 +115,10 @@
         streamingText,
         displayedSceneUrl,
         playerSlot,
+        ownPendingLevelUp,
+        levelUpCeremonyActive,
+        levelUpHpRollTotal,
+        levelUpHpRolling,
         theater,
         onTheaterCollapsedChange,
         onShowInstructions,
@@ -117,8 +133,24 @@
         onResume,
         onLeave,
         onFeedback,
-        onSend
+        onSend,
+        onLevelUpTakeAverage,
+        onLevelUpRollHp,
+        onLevelUpConfirmHpRoll,
+        onLevelUpCommitAsi,
+        onLevelUpCommitSpells
     }: Props = $props();
+
+    const ownSheet = $derived(game.dnd.sheets[String(playerSlot)]);
+
+    const otherPendingLevelUps = $derived.by(() => {
+        const pending = game.dnd.pendingLevelUps;
+        if (!pending) return [] as string[];
+        return Object.entries(pending)
+            .filter(([sheetId]) => sheetId !== String(playerSlot))
+            .map(([sheetId]) => game.dnd.sheets[sheetId]?.name ?? `Player ${sheetId}`)
+            .filter(Boolean);
+    });
 
     const alerts = $derived.by((): PlayAlert[] => {
         const items: PlayAlert[] = [];
@@ -212,8 +244,28 @@
         />
     {/each}
 
+    {#if otherPendingLevelUps.length > 0}
+        <p class="level-up-banner shrink-0">
+            {otherPendingLevelUps.join(', ')} {otherPendingLevelUps.length === 1 ? 'is' : 'are'} completing a
+            level-up ceremony.
+        </p>
+    {/if}
+
     {#if isGameCompleted && displayOutcome}
         <GameEndOverlay outcome={displayOutcome} {scenarioTitle} onLeave={onLeave} />
+    {/if}
+    {#if levelUpCeremonyActive && ownPendingLevelUp && ownSheet}
+        <LevelUpCeremonyOverlay
+            pending={ownPendingLevelUp}
+            sheet={ownSheet}
+            hpRollTotal={levelUpHpRollTotal}
+            hpRolling={levelUpHpRolling}
+            onTakeAverageHp={onLevelUpTakeAverage}
+            onRollHp={onLevelUpRollHp}
+            onConfirmHpRoll={onLevelUpConfirmHpRoll}
+            onCommitAsi={onLevelUpCommitAsi}
+            onCommitSpells={onLevelUpCommitSpells}
+        />
     {/if}
     <PlaySplitPane>
         {#snippet left()}
@@ -223,7 +275,7 @@
                     players={game.players}
                     {dmModel}
                     {streamingText}
-                    disabled={game.status !== 'ACTIVE' || isGameCompleted}
+                    disabled={game.status !== 'ACTIVE' || isGameCompleted || levelUpCeremonyActive}
                     onSend={onSend}
                 />
                 <DiceTheater
@@ -312,5 +364,14 @@
     }
     .session-warn code {
         font-size: 0.8em;
+    }
+    .level-up-banner {
+        margin: 0;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.5rem;
+        border: 1px solid rgb(217 119 6 / 0.5);
+        background: rgb(68 32 6 / 0.25);
+        color: rgb(253 230 138);
+        font-size: 0.85rem;
     }
 </style>

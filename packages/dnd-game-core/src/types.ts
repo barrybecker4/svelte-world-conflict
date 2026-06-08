@@ -74,5 +74,7 @@ export type {
     RollTheaterState,
     TheaterRollBatch,
     TheaterRollEntry,
-    TheaterRollFlair
+    TheaterRollFlair,
+    PendingLevelUp,
+    LevelUpStep
 } from './game/types';

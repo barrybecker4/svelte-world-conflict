@@ -97,6 +97,16 @@ function applySpellAndSlotDelta(sheet: CharacterSheet, delta: SheetDelta): void 
     }
 }
 
+function applyAbilityDelta(sheet: CharacterSheet, delta: SheetDelta): void {
+    if (!delta.abilityAdd) return;
+    for (const [key, add] of Object.entries(delta.abilityAdd)) {
+        if (add === undefined || add <= 0) continue;
+        const abilityKey = key as keyof CharacterSheet['abilities'];
+        if (!(abilityKey in sheet.abilities)) continue;
+        sheet.abilities[abilityKey] = Math.min(20, sheet.abilities[abilityKey] + add);
+    }
+}
+
 export function applySheetDelta(sheet: CharacterSheet, delta: SheetDelta): CharacterSheet {
     const next = cloneSheetForDelta(sheet);
 
@@ -128,6 +138,7 @@ export function applySheetDelta(sheet: CharacterSheet, delta: SheetDelta): Chara
     if (delta.notesAppend) next.notes = (next.notes ? next.notes + '\n' : '') + delta.notesAppend;
 
     applySpellAndSlotDelta(next, delta);
+    applyAbilityDelta(next, delta);
 
     return next;
 }
