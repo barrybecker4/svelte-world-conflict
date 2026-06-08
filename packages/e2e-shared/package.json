@@ -1,0 +1,19 @@
+{
+    "name": "e2e-shared",
+    "private": true,
+    "version": "1.0.0",
+    "type": "module",
+    "exports": {
+        "./fixtures/base-test": "./src/fixtures/base-test.ts",
+        "./global-teardown": "./src/global-teardown.ts",
+        "./constants/test-players": "./src/constants/test-players.ts",
+        "./helpers/instructions": "./src/helpers/instructions.ts",
+        "./helpers/navigation": "./src/helpers/navigation.ts",
+        "./helpers/api": "./src/helpers/api.ts",
+        "./config/createPlaywrightConfig": "./src/config/createPlaywrightConfig.ts"
+    },
+    "devDependencies": {
+        "@playwright/test": "^1.49.1"
+    },
+    "license": "AGPL-3.0-only"
+}

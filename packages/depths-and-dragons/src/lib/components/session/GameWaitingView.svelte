@@ -16,7 +16,7 @@
     let { game, gameId, scenarioTitle, joinedCount, wsConnected, getSlotInfo }: Props = $props();
 </script>
 
-<div class="game-page waiting">
+<div class="game-page waiting" data-testid="waiting-room">
     <GameInfoHeader
         {gameId}
         playerCount={joinedCount}

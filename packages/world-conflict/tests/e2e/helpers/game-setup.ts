@@ -1,6 +1,33 @@
-import { expect } from '../fixtures/base-test';
+import { expect } from 'playwright/test';
 import type { Page } from '@playwright/test';
 import { TIMEOUTS } from '../fixtures/test-data';
+
+export { navigateToGame } from 'e2e-shared/helpers/navigation';
+
+const WC_CREATOR_KEY = 'wc_creator';
+
+async function saveWorldConflictCreator(
+    page: Page,
+    gameId: string,
+    player: { slotIndex: number; name: string },
+    isCreator: boolean
+): Promise<void> {
+    await page.evaluate(
+        ({ key, gameId, player, isCreator }) => {
+            localStorage.setItem(
+                key,
+                JSON.stringify({
+                    gameId,
+                    playerId: player.slotIndex.toString(),
+                    playerSlotIndex: player.slotIndex,
+                    playerName: player.name,
+                    isCreator
+                })
+            );
+        },
+        { key: WC_CREATOR_KEY, gameId, player, isCreator }
+    );
+}
 
 /**
  * Skip the instructions modal that appears on first load
@@ -316,19 +343,7 @@ export async function joinExistingGame(page: Page, gameId: string, playerName: s
     )) as any;
 
     // Save player data to localStorage BEFORE navigating to game page
-    await page.evaluate(
-        ({ gameId, player }) => {
-            localStorage.setItem(
-                `wc_game_${gameId}`,
-                JSON.stringify({
-                    playerId: player.slotIndex.toString(),
-                    playerSlotIndex: player.slotIndex,
-                    playerName: player.name
-                })
-            );
-        },
-        { gameId, player: joinResponse.player }
-    );
+    await saveWorldConflictCreator(page, gameId, joinResponse.player, false);
 
     // Navigate to the game page
     await page.goto(`/game/${gameId}`);
@@ -493,6 +508,8 @@ export async function createGameWithSeed(
     },
     seed?: string
 ): Promise<{ gameId: string; player: any; gameState: any }> {
+    await page.goto('/');
+
     const response = (await page.evaluate(
         async ({ playerName, config, seed }) => {
             const response = await fetch('/api/game/new', {
@@ -554,22 +571,8 @@ export async function createGameWithSeed(
         );
     }
 
-    // Save creator/player data to localStorage so WaitingRoom shows "Start Anyway" for the creator
-    // Must include isCreator: true when creating via API so loadGameCreator() returns it
-    await page.evaluate(
-        ({ gameId, player }) => {
-            localStorage.setItem(
-                `wc_game_${gameId}`,
-                JSON.stringify({
-                    playerId: player.slotIndex.toString(),
-                    playerSlotIndex: player.slotIndex,
-                    playerName: player.name,
-                    isCreator: true
-                })
-            );
-        },
-        { gameId: response.gameId, player: response.player }
-    );
+    // saveGameCreator() uses the single wc_creator key (see clientStorage.ts)
+    await saveWorldConflictCreator(page, response.gameId, response.player, true);
 
     return {
         gameId: response.gameId,

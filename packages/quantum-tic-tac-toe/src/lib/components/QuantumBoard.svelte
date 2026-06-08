@@ -266,7 +266,7 @@
     const layoutSolo = $derived(!showRail);
 </script>
 
-<div class="wrap">
+<div class="wrap" data-testid="quantum-board">
     <div
         class="layout-main"
         class:layout-main--solo={layoutSolo}

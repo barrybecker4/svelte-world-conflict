@@ -6,6 +6,7 @@
     "scripts": {
         "dev": "vite dev --port 5176",
         "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5176\" \"wrangler pages dev --local --port 5177 --persist-to .wrangler/depths-state --kv DND_KV --kv AUTH_KV --proxy 5176\"",
+        "dev:wrangler:e2e": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5176\" \"wrangler pages dev --local --port 5177 --persist-to .wrangler/depths-state --kv DND_KV --kv AUTH_KV --proxy 5176\"",
         "build": "vite build",
         "preview": "wrangler pages dev dist",
         "prepare": "svelte-kit sync || echo ''",
@@ -13,6 +14,9 @@
         "predev": "npm run sync:scenario-assets",
         "prebuild": "(cd ../multiplayer-framework && npm run build) && npm run sync:scenario-assets",
         "test": "npm run validate:scenarios && npm run validate:maps && vitest run",
+        "test:e2e": "playwright test",
+        "test:e2e:smoke": "playwright test smoke --workers=1",
+        "test:e2e:headed": "playwright test --headed",
         "deploy": "npm run build && wrangler pages deploy dist",
         "deploy:pages": "wrangler pages deploy dist",
         "deploy:worker": "cd worker && wrangler deploy --env production",
@@ -46,7 +50,9 @@
         "tsx": "^4.19.0",
         "typescript": "6.0.3",
         "vite": "8.0.5",
-        "vitest": "4.1.7"
+        "vitest": "4.1.7",
+        "@playwright/test": "^1.49.1",
+        "e2e-shared": "*"
     },
     "dependencies": {
         "@cloudflare/workers-types": "^4.20250614.0",

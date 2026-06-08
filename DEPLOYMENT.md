@@ -213,7 +213,16 @@ curl -X POST https://multiplayer-games-websocket.barrybecker4.workers.dev/notify
 
 ### 3. Test Game Deployment (Automated E2E Tests)
 
-Run the full Playwright test suite against your deployed app:
+**Local / CI smoke tests** (lobby → play for all seven games): see [docs/E2E.md](docs/E2E.md). CI runs `npm run test:e2e:smoke` when shared code changes.
+
+**Production smoke** (world-conflict and galactopoly have production configs):
+
+```bash
+cd packages/world-conflict
+npx playwright test smoke --config=playwright.config.production.ts
+```
+
+Full production suites:
 
 ```bash
 cd packages/world-conflict
@@ -221,7 +230,7 @@ npx playwright test --config=playwright.config.production.ts
 ```
 
 This will:
-- Run all e2e tests against the deployed app
+- Run e2e tests against the deployed app
 - Test multiplayer functionality with real WebSocket connections
 - Verify game logic, turn order, AI players, and more
 - Create real game data in your production KV storage
@@ -229,8 +238,9 @@ This will:
 **Tips:**
 - Use `--headed` flag to watch tests execute
 - Use `--ui` flag for interactive debugging
+- Run smoke only: `npx playwright test smoke --config=playwright.config.production.ts`
 - Run specific test files: `npx playwright test tests/e2e/single-human-ai.spec.ts --config=playwright.config.production.ts`
-- See `packages/world-conflict/tests/e2e/README.md` for more options
+- See `packages/world-conflict/tests/e2e/README.md` and `docs/E2E.md` for more options
 
 ### 4. Check Logs
 

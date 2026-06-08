@@ -82,7 +82,7 @@
     const discordInviteUrl = getDiscordInviteUrl();
 </script>
 
-<div class="waiting-room-overlay">
+<div class="waiting-room-overlay" data-testid="waiting-room">
     <div class="waiting-room">
         <header>
             <h1>🌌 Waiting Room</h1>
@@ -212,6 +212,7 @@
             {#if isCreator && openSlots > 0}
                 <button
                     class="start-btn"
+                    data-testid="start-game-btn"
                     onclick={waitingRoom.handleStartGame}
                     disabled={loading || !canStartGame}
                 >

@@ -16,6 +16,8 @@
         "check:watch": "svelte-kit sync && svelte-check --tsconfig tsconfig.json --watch",
         "test": "vitest",
         "test:e2e": "playwright test",
+        "test:e2e:smoke": "playwright test smoke --workers=1",
+        "test:e2e:deep": "playwright test --grep-invert @smoke",
         "test:e2e:headed": "playwright test --headed",
         "test:e2e:debug": "playwright test --debug",
         "simulate:singularity-report": "tsx scripts/singularity-batch-report.ts",
@@ -50,7 +52,8 @@
         "typescript-eslint": "^8.60.0",
         "vite": "8.0.5",
         "vite-plugin-devtools-json": "^1.0.0",
-        "vitest": "4.1.7"
+        "vitest": "4.1.7",
+        "e2e-shared": "*"
     },
     "dependencies": {
         "@cloudflare/workers-types": "^4.20250614.0",

@@ -17,6 +17,9 @@
     "dev:websocket:restart": "lsof -ti:8787 | xargs kill -9 2>/dev/null; pkill -9 -f 'wrangler dev' 2>/dev/null; sleep 1; npm run dev:websocket",
     "deploy:worker": "cd packages/multiplayer-framework/src/worker && wrangler deploy",
     "test": "npm run test --workspaces --if-present",
+    "test:e2e": "npm run test:e2e --workspaces --if-present",
+    "test:e2e:smoke": "npm run test:e2e:smoke --workspaces --if-present",
+    "test:e2e:shared": "npm run test:e2e:smoke --workspaces --if-present",
     "format": "prettier --write packages",
     "lint": "prettier --check packages && eslint .",
     "check": "npm run check --workspaces --if-present"

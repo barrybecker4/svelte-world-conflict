@@ -17,6 +17,8 @@ export interface DndWorkerEnv {
     WORKERS_AI_STRUCTURED_MODEL?: string;
     /** When "true", skip pre-turn PlayerBeatPlan LLM (empty plan; dev emergency only) */
     DND_SKIP_BEAT_PLAN?: string;
+    /** When "true", use canned LLM responses for E2E tests (never in production) */
+    E2E_STUB_LLM?: string;
     /** Workers AI embedding model id for RAG */
     WORKERS_AI_EMBED_MODEL?: string;
     /** Max tokens for DM narrative (string in wrangler vars). Default from constants. */

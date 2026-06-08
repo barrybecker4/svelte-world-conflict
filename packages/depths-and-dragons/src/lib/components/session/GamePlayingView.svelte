@@ -168,7 +168,7 @@
     });
 </script>
 
-<main class="play-layout mx-auto flex w-full max-w-none flex-col gap-3 overflow-hidden p-4 box-border">
+<main class="play-layout mx-auto flex w-full max-w-none flex-col gap-3 overflow-hidden p-4 box-border" data-testid="game-interface">
     <header class="flex shrink-0 flex-wrap items-center justify-between gap-2">
         <h1 class="text-lg font-bold text-amber-100">{scenarioTitle} · {game.gameId}</h1>
         <DMStatus
