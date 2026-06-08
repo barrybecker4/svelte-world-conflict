@@ -78,4 +78,21 @@ Current Room: guardian-hall (Guardian Hall)
             'Bar steps backward into the Guardian Hall.'
         );
     });
+
+    it('strips leaked COMPASS NAV block and trailing Please proceed', () => {
+        const text = `As Bari begins to descend the staircase, the air grows colder and the darkness seems to press in around her.
+
+The COMPASS NAV indicates:
+
+ north: no passage — solid wall or dead-end within this room; do not describe as an exit, door, or route
+ south: open → ravine-stairs (Ravine Stairs) [map button active]
+ east: no passage — solid wall or dead-end within this room; do not describe as an exit, door, or route
+ west: open → entrance-chamber (Entrance Chamber)
+
+Please proceed.`;
+
+        expect(sanitizeDmNarrationForPlayers(text)).toBe(
+            'As Bari begins to descend the staircase, the air grows colder and the darkness seems to press in around her.'
+        );
+    });
 });

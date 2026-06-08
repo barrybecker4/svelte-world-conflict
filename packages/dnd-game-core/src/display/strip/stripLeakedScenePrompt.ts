@@ -14,11 +14,16 @@ const VALIDATED_MOVE_HEADER = /^\s*VALIDATED\s+MOVE\s*:/i;
 const BLOCKED_MOVE_HEADER = /^\s*BLOCKED\s+MOVE\s*:/i;
 const AUTHORITATIVE_BEAT_PLAN_HEADER = /^\s*AUTHORITATIVE\s+PLAYER\s+BEAT\s+PLAN\b/i;
 const CURRENT_ROOM_HEADER = /^\s*Current Room:\s/i;
+const COMPASS_NAV_HEADER = /^\s*(?:the\s+)?compass\s+nav\b/i;
 const BEAT_PLAN_JSON_LINE =
     /^\s*["']?(?:movement|rolls|doorStates|spellCasts|partyLayout|defeatedEntities|attacks|damage|status)["']?\s*:/i;
 const LEAKED_KIND_LABEL_LINE = /^(?:Action|Speech|Ooc)\s*$/i;
 const COMPASS_EXIT_LINE =
     /^\s*(?:north|south|east|west)\s*(?:->|→)\s*[\w-]+\s*\([^)]+\)\s*\[(?:open|blocked[^\]]*)]/i;
+const COMPASS_NAV_STATUS_LINE =
+    /^\s*(?:north|south|east|west)\s*:\s*(?:no passage|open|blocked)\b/i;
+const TRAILING_DM_PROMPT_LINE =
+    /^(?:please proceed\.?|what do you do next\??|how do you proceed\??)\s*$/i;
 const PC_JSON_STAT_LINE = /^pc-\d+\s*:\s*\{/i;
 const MAP_DUMP_LINE =
     /^-\s+(?:slot \d+ at |[a-z0-9][a-z0-9-]*(?:\s*<->\s*[a-z0-9][a-z0-9-]*)?(?:\s*:|\s*$)|\w[\w-]*\s*->\s*\w)/i;
@@ -27,7 +32,7 @@ const MOVEMENT_JSON_LEAK = /\bto move:\s*movement\s*\{/i;
 
 /** DM echoed server prompt blocks inline after prose (same line, no newline). */
 const INLINE_INTERNAL_LEAK =
-    /\s*(?:<\s*[^<>\n]{1,120}\s*>\s*)?(?:MAP CREATURE TOKENS(?:\s+AT\s+PARTY\s+ROOM)?|ROOM EXITS FROM PARTY POSITION|VALIDATED\s+MOVE|BLOCKED\s+MOVE|AUTHORITATIVE\s+PLAYER\s+BEAT\s+PLAN\b)\s*:?\s*[\s\S]*/i;
+    /\s*(?:the\s+)?(?:<\s*[^<>\n]{1,120}\s*>\s*)?(?:COMPASS\s+NAV|MAP CREATURE TOKENS(?:\s+AT\s+PARTY\s+ROOM)?|ROOM EXITS FROM PARTY POSITION|VALIDATED\s+MOVE|BLOCKED\s+MOVE|AUTHORITATIVE\s+PLAYER\s+BEAT\s+PLAN\b)\s*(?:\([^)]*\))?\s*:?\s*[\s\S]*/i;
 
 function splitLines(text: string): string[] {
     return text.replace(/\r\n/g, '\n').split('\n');
@@ -44,7 +49,8 @@ function isInternalSectionHeader(line: string): boolean {
         VALIDATED_MOVE_HEADER.test(trimmed) ||
         BLOCKED_MOVE_HEADER.test(trimmed) ||
         AUTHORITATIVE_BEAT_PLAN_HEADER.test(trimmed) ||
-        CURRENT_ROOM_HEADER.test(trimmed)
+        CURRENT_ROOM_HEADER.test(trimmed) ||
+        COMPASS_NAV_HEADER.test(trimmed)
     );
 }
 
@@ -55,6 +61,7 @@ function isInternalLeakLine(trimmed: string): boolean {
     if (MOVEMENT_JSON_LEAK.test(trimmed)) return true;
     if (/^(?:Locations|Connections|Positions|Landmarks|Blocked exits):\s*$/i.test(trimmed)) return true;
     if (COMPASS_EXIT_LINE.test(trimmed)) return true;
+    if (COMPASS_NAV_STATUS_LINE.test(trimmed)) return true;
     if (MAP_DUMP_LINE.test(trimmed)) return true;
     if (MAP_ENTITY_TOKEN_LINE.test(trimmed)) return true;
     if (BEAT_PLAN_JSON_LINE.test(trimmed)) return true;
@@ -71,6 +78,10 @@ function stripTrailingLeakedLabels(lines: string[]): string[] {
             continue;
         }
         if (LEAKED_KIND_LABEL_LINE.test(trimmed)) {
+            out.pop();
+            continue;
+        }
+        if (TRAILING_DM_PROMPT_LINE.test(trimmed)) {
             out.pop();
             continue;
         }
@@ -131,9 +142,10 @@ function stripTopDescriptorBlock(lines: string[]): string[] {
 export function stripLeakedScenePromptForDisplay(text: string): string {
     if (!text.trim()) return text;
 
-    let working = stripInlineInternalLeak(text);
-    let lines = splitLines(working);
+    let lines = splitLines(text);
     lines = truncateAtInternalSection(lines);
+    let working = stripInlineInternalLeak(lines.join('\n'));
+    lines = splitLines(working);
     lines = stripDescriptorLines(lines);
     lines = stripTopDescriptorBlock(lines);
     lines = stripTrailingLeakedLabels(lines);

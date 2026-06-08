@@ -237,6 +237,28 @@ She begins to circle the campsite.`
         );
     });
 
+    it('strips leaked COMPASS NAV block from finalized narration', () => {
+        const userBatch: ChatMessage[] = [
+            { id: '1', t: 0, authorSlot: 0, kind: 'action', text: 'descend the staircase' }
+        ];
+        const raw = `As Bari begins to descend the staircase, the air grows colder.
+
+The COMPASS NAV indicates:
+
+ south: open → ravine-stairs (Ravine Stairs) [map button active]
+ west: open → entrance-chamber (Entrance Chamber)
+
+Please proceed.`;
+        expect(
+            finalizeDmNarrative(raw, {
+                userBatch,
+                sheets,
+                presentSlots: [0],
+                recentPlayerSlots: [0]
+            })
+        ).toBe('As Bari begins to descend the staircase, the air grows colder.');
+    });
+
     it('strips trailing descriptors and exploration map leak after narration', () => {
         const userBatch: ChatMessage[] = [{ id: '1', t: 0, authorSlot: 1, kind: 'action', text: 'go north' }];
         const raw = `As Blob heads north along the ravine, the air grows colder.
