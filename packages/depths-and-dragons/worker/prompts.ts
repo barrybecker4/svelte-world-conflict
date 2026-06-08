@@ -482,6 +482,8 @@ Use sheetId keys exactly as in CURRENT SHEETS (e.g. "0"). If no sheet changes ar
 
 Always wrap HP in a deltas entry with sheetId and an "hp" object — never return a bare {"current":N,"max":M} object at the top level or inside deltas without sheetId.
 
+Always wrap inventory in a deltas entry — never return a bare {"id":string,"name":string} object at the top level or as a lone deltas entry. Thrown, dropped, or consumed items use inventoryRemove with exact item ids from CURRENT SHEETS (e.g. "javelins" not "javelin").
+
 Do not emit events, mapUpdate, objectives, or visualEntities.`;
 }
 
@@ -490,7 +492,9 @@ export function buildSheetSyncSchemaHint(): string {
 Example: player looted 40 gp and 10 sp -> { "deltas": [{ "sheetId": "0", "goldAdd": 40, "silverAdd": 10 }] }
 Example: dropped dagger id "dagger" -> { "deltas": [{ "sheetId": "0", "inventoryRemove": ["dagger"] }] }
 Example: PC took damage to 4/12 HP -> { "deltas": [{ "sheetId": "0", "hp": { "current": 4, "max": 12 } }] }
-Wrong (do not emit): { "current": 4, "max": 12 }`;
+Example: threw javelin id "javelins" -> { "deltas": [{ "sheetId": "0", "inventoryRemove": ["javelins"] }] }
+Wrong (do not emit): { "current": 4, "max": 12 }
+Wrong (do not emit): { "id": "javelin", "name": "Javelin" }`;
 }
 
 export function buildSheetSyncUser(

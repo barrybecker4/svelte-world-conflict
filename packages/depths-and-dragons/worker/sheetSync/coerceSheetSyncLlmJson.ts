@@ -12,6 +12,10 @@ export function coerceSheetSyncLlmJson(raw: unknown, witnessSheetIds: string[]):
         return { deltas: [{ sheetId: soleSheetId, hp: pickHpFields(o.hp as Record<string, unknown>) }] };
     }
 
+    if (looksLikeBareInventoryItem(o) && soleSheetId && !Array.isArray(o.deltas)) {
+        return { deltas: [inventoryItemToDelta(soleSheetId, o)] };
+    }
+
     if (!Array.isArray(o.deltas)) return raw;
 
     const deltas = o.deltas.map((entry) => coerceSheetDeltaEntry(entry, soleSheetId));
@@ -58,9 +62,41 @@ function coerceSheetDeltaEntry(entry: unknown, soleSheetId: string | undefined):
         return { ...rest, sheetId, hp };
     }
 
+    if (looksLikeBareInventoryItem(d)) {
+        return inventoryItemToDelta(sheetId, d);
+    }
+
     if (d.sheetId == null && soleSheetId) {
         return { ...d, sheetId: soleSheetId };
     }
 
     return entry;
+}
+
+const INVENTORY_ITEM_KEYS = new Set(['id', 'name', 'quantity']);
+
+function looksLikeBareInventoryItem(o: Record<string, unknown>): boolean {
+    const keys = Object.keys(o);
+    if (keys.length === 0 || !keys.every((k) => INVENTORY_ITEM_KEYS.has(k))) return false;
+    return typeof o.id === 'string' && o.id.trim() !== '' && typeof o.name === 'string' && o.name.trim() !== '';
+}
+
+/** Bare {id,name} usually means loss (thrown/consumed); {id,name,quantity} means loot gained. */
+function inventoryItemToDelta(
+    sheetId: string,
+    item: Record<string, unknown>
+): { sheetId: string; inventoryAdd?: { id: string; name: string; quantity?: number }[]; inventoryRemove?: string[] } {
+    if (typeof item.quantity === 'number') {
+        return {
+            sheetId,
+            inventoryAdd: [
+                {
+                    id: String(item.id),
+                    name: String(item.name),
+                    quantity: item.quantity
+                }
+            ]
+        };
+    }
+    return { sheetId, inventoryRemove: [String(item.id)] };
 }
