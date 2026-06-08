@@ -7,8 +7,8 @@ export async function getMergedServerEnv(
     platform: App.Platform | undefined
 ): Promise<Record<string, unknown>> {
     const platformEnv = (platform?.env ?? {}) as Record<string, unknown>;
-    const loaded = await getEnv(platformEnv);
-    return { ...loaded, ...platformEnv };
+    const devVars = await getEnv(undefined);
+    return { ...platformEnv, ...devVars };
 }
 
 export function isHostAuthReady(kv: AuthKV | undefined, env: Record<string, unknown>): boolean {

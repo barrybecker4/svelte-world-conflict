@@ -23,6 +23,13 @@ export function xpRemainingToNextLevel(xp: number, level: number): number | null
     return Math.max(0, next - xp);
 }
 
+/** Total XP one below the threshold to reach the next level (for level-up testing). */
+export function nearLevelUpStartingXp(level: number): number {
+    const next = xpToReachLevel(level);
+    if (next === null) return xpThresholdForLevel(level);
+    return Math.max(0, next - 1);
+}
+
 export function xpProgressTooltip(xp: number, level: number): string {
     const intro =
         'Experience points earned from adventures—combat, treasure, traps, puzzles, and other accomplishments.';

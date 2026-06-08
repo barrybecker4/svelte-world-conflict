@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
     applyIncomingGameState,
-    explorationMapLayoutChanged
+    applyLevelUpCommittedToGame,
+    explorationMapLayoutChanged,
+    mergePendingLevelUpIntoGame
 } from './applyIncomingGameState';
 import type { ChatMessage, ExplorationMap, GameRecord } from '@dnd/game-core/types';
 
@@ -289,5 +291,94 @@ describe('applyIncomingGameState', () => {
             playerSlot: 0
         });
         expect(result.game.dnd.pendingLevelUps?.['0']?.targetLevel).toBe(2);
+    });
+
+    it('uses incoming sheets when pendingLevelUps arrive during DM turn without hp change', () => {
+        const prev = game(1000);
+        prev.dnd.sheets = {
+            '1': {
+                ownerSlot: 1,
+                name: 'Fifi',
+                level: 1,
+                xp: 250,
+                hp: { current: 9, max: 9 },
+                class: 'Rogue',
+                race: 'Halfling'
+            } as GameRecord['dnd']['sheets'][string]
+        };
+        const incoming = game(1000);
+        incoming.dnd.sheets = {
+            '1': {
+                ...prev.dnd.sheets['1']!,
+                xp: 301
+            }
+        };
+        incoming.dnd.pendingLevelUps = {
+            '1': {
+                targetLevel: 2,
+                fromLevel: 1,
+                steps: ['hp'],
+                completedSteps: [],
+                createdAt: Date.now()
+            }
+        };
+        const result = applyIncomingGameState({
+            prev,
+            incoming,
+            dmPhase: 'committing',
+            playerSlot: 1
+        });
+        expect(result.game.dnd.sheets['1']?.xp).toBe(301);
+        expect(result.game.dnd.pendingLevelUps?.['1']?.targetLevel).toBe(2);
+    });
+});
+
+describe('mergePendingLevelUpIntoGame', () => {
+    it('adds pending level-up for a sheet without dropping others', () => {
+        const base = game(1000);
+        base.dnd.pendingLevelUps = {
+            '0': {
+                targetLevel: 2,
+                fromLevel: 1,
+                steps: ['hp'],
+                completedSteps: [],
+                createdAt: 1
+            }
+        };
+        const pending = {
+            targetLevel: 2,
+            fromLevel: 1,
+            steps: ['hp'] as const,
+            completedSteps: [] as const,
+            createdAt: 2
+        };
+        const merged = mergePendingLevelUpIntoGame(base, '1', pending);
+        expect(merged.dnd.pendingLevelUps?.['0']?.targetLevel).toBe(2);
+        expect(merged.dnd.pendingLevelUps?.['1']?.createdAt).toBe(2);
+    });
+});
+
+describe('applyLevelUpCommittedToGame', () => {
+    it('clears completed pending and keeps other sheets', () => {
+        const base = game(1000);
+        base.dnd.pendingLevelUps = {
+            '0': {
+                targetLevel: 2,
+                fromLevel: 1,
+                steps: ['hp'],
+                completedSteps: [],
+                createdAt: 1
+            },
+            '1': {
+                targetLevel: 2,
+                fromLevel: 1,
+                steps: ['hp'],
+                completedSteps: [],
+                createdAt: 2
+            }
+        };
+        const merged = applyLevelUpCommittedToGame(base, '0', true);
+        expect(merged.dnd.pendingLevelUps?.['0']).toBeUndefined();
+        expect(merged.dnd.pendingLevelUps?.['1']?.targetLevel).toBe(2);
     });
 });

@@ -1,4 +1,4 @@
-import type { CharacterSheet, GameRecord } from '@dnd/game-core/types';
+import type { CharacterSheet, GameRecord, PendingLevelUp } from '@dnd/game-core/types';
 import type { DmPhase } from '$lib/client/dmPhase';
 import {
     incomingChatTailCaughtUp,
@@ -15,6 +15,46 @@ import type { ScenarioObjectiveProgress } from '@dnd/game-core/types';
 import { pickForwardMapState } from '$lib/client/game/pickForwardMapState';
 
 export { explorationMapLayoutChanged } from '$lib/client/game/pickForwardMapState';
+
+export function mergePendingLevelUpIntoGame(
+    game: GameRecord,
+    sheetId: string,
+    pending: PendingLevelUp
+): GameRecord {
+    return {
+        ...game,
+        dnd: {
+            ...game.dnd,
+            pendingLevelUps: {
+                ...game.dnd.pendingLevelUps,
+                [sheetId]: pending
+            }
+        }
+    };
+}
+
+export function applyLevelUpCommittedToGame(
+    game: GameRecord,
+    sheetId: string,
+    completed: boolean,
+    nextPending?: PendingLevelUp
+): GameRecord {
+    const pending = { ...game.dnd.pendingLevelUps };
+    if (completed) {
+        delete pending[sheetId];
+    }
+    if (nextPending) {
+        pending[sheetId] = nextPending;
+    }
+    const pendingLevelUps = Object.keys(pending).length > 0 ? pending : undefined;
+    return {
+        ...game,
+        dnd: {
+            ...game.dnd,
+            pendingLevelUps
+        }
+    };
+}
 
 export type ApplyIncomingGameStateInput = {
     prev: GameRecord | null;
@@ -109,7 +149,10 @@ export function applyIncomingGameState(
             prev.lastUpdateAt != null &&
             incoming.lastUpdateAt > prev.lastUpdateAt;
         const hpChanged = sheetsHpChanged(prev.dnd.sheets, incoming.dnd.sheets);
-        const useIncomingSheets = incomingNewer || hpChanged;
+        const hasIncomingPending =
+            incoming.dnd.pendingLevelUps != null &&
+            Object.keys(incoming.dnd.pendingLevelUps).length > 0;
+        const useIncomingSheets = incomingNewer || hpChanged || hasIncomingPending;
         const forwardMap = pickForwardMapState(prev, incoming, input.playerSlot, incomingNewer);
         const mergedGame = {
             ...incoming,

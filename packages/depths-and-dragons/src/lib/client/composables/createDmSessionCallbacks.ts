@@ -1,6 +1,6 @@
 import type { DmPhase } from '$lib/client/dmPhase';
 import type { DndSessionCallbacks } from '$lib/client/composables/useDndSession';
-import { filterIncomingGame } from '$lib/client/game/applyIncomingGameState';
+import { filterIncomingGame, mergePendingLevelUpIntoGame, applyLevelUpCommittedToGame } from '$lib/client/game/applyIncomingGameState';
 import { canSeeMessage } from '@dnd/game-core/chat/chatVisibility';
 import { activeThreadIdForSlot } from '@dnd/game-core/party/partyLayout';
 import type { ChatMessage, GameRecord, PendingLevelUp, TheaterRollBatch } from '@dnd/game-core/types';
@@ -176,8 +176,11 @@ export function createDmSessionCallbacks(ctx: DmSessionHandlerContext): DndSessi
             ctx.setSessionConnected(false);
             ctx.syncPollIfNeeded();
         },
-        onLevelUpPending: () => {
+        onLevelUpPending: (payload) => {
             ctx.resetLevelUpHpRoll();
+            const game = ctx.getGame();
+            if (!game) return;
+            ctx.setGame(mergePendingLevelUpIntoGame(game, payload.sheetId, payload.pending));
         },
         onLevelUpHpPreview: (rollTotal) => {
             ctx.setLevelUpHpRollTotal(rollTotal);
@@ -187,9 +190,15 @@ export function createDmSessionCallbacks(ctx: DmSessionHandlerContext): DndSessi
         },
         onLevelUpCommitted: (payload) => {
             ctx.resetLevelUpHpRoll();
-            if (payload.nextPending && payload.sheetId === String(ctx.getPlayerSlot())) {
-                /* gameUpdate already applied pending state */
-            }
+            const game = ctx.getGame();
+            if (!game) return;
+            const nextPending =
+                payload.nextPending && payload.sheetId === String(ctx.getPlayerSlot())
+                    ? payload.nextPending.pending
+                    : undefined;
+            ctx.setGame(
+                applyLevelUpCommittedToGame(game, payload.sheetId, payload.completed, nextPending)
+            );
         }
     };
 }

@@ -51,6 +51,8 @@ export interface DndGameState {
     rollTheater?: RollTheaterState;
     /** Per-sheet level-up ceremonies awaiting player choices (key = sheetId / slot string). */
     pendingLevelUps?: Record<string, PendingLevelUp>;
+    /** Dev/test: start new PCs one XP below their next level threshold. */
+    nearLevelUpStart?: boolean;
 }
 
 export interface Player {
