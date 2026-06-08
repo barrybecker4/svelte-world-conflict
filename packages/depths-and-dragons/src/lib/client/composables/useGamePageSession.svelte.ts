@@ -14,7 +14,11 @@ import {
     applyIncomingGameState,
     filterIncomingGame
 } from '$lib/client/game/applyIncomingGameState';
-import { resolveDisplayedSceneUrl } from '$lib/client/game/displayedSceneUrl';
+import {
+    resolveDisplayedSceneUrl,
+    isScenarioCoverSceneUrl
+} from '$lib/client/game/displayedSceneUrl';
+import { mergeSceneUrlPatch } from '$lib/client/game/pickForwardMapState';
 import {
     needsSyncPoll,
     resolveLoadGamePhase,
@@ -22,7 +26,7 @@ import {
 } from '$lib/client/game/gamePhaseResolver';
 import { getScenarioById } from '@dnd/game-core/scenario/scenarios';
 import { scenarioCoverImageUrl } from '@dnd/game-core/scenario/scenarioAssets';
-import { pendingSceneImageForThread } from '@dnd/game-core/sceneImage/state';
+import { pendingSceneImageForThread, pendingImagesMap } from '@dnd/game-core/sceneImage/state';
 import { getSlotDisplayInfo } from '@dnd/game-core/player/slotDisplay';
 import { activeThreadIdForSlot, MAIN_THREAD_ID } from '@dnd/game-core/party/partyLayout';
 import { visibleChatForSlot } from '@dnd/game-core/chat/chatVisibility';
@@ -85,6 +89,7 @@ export function useGamePageSession(getGameId: () => string) {
     let sessionConnected = $state(false);
     let playWsConnected = $state(false);
     let sceneUrlsByThread = $state<Record<string, string>>({});
+    let lastSceneUrlByThread = $state<Record<string, string>>({});
     let loadError = $state<string | null>(null);
     let showInstructionsModal = $state(false);
     let showFeedbackDialog = $state(false);
@@ -240,7 +245,8 @@ export function useGamePageSession(getGameId: () => string) {
                 : undefined,
             scenarioInitialSceneUrl: game
                 ? scenarioCoverImageUrl(game.dnd.scenarioId)
-                : undefined
+                : undefined,
+            lastSceneUrl: lastSceneUrlByThread[activeThreadId]
         })
     );
     const tableConnected = $derived(sessionConnected || playWsConnected);
@@ -253,6 +259,20 @@ export function useGamePageSession(getGameId: () => string) {
 
     function rememberSceneImage(url: string, threadId: string): void {
         sceneUrlsByThread = { ...sceneUrlsByThread, [threadId]: url };
+        lastSceneUrlByThread = { ...lastSceneUrlByThread, [threadId]: url };
+    }
+
+    function syncLastSceneUrlsFromGame(g: GameRecord): void {
+        const cover = scenarioCoverImageUrl(g.dnd.scenarioId);
+        const next = { ...lastSceneUrlByThread };
+        let changed = false;
+        for (const [threadId, image] of Object.entries(pendingImagesMap(g.dnd))) {
+            const url = image.url?.trim();
+            if (!url || url === cover || next[threadId]) continue;
+            next[threadId] = url;
+            changed = true;
+        }
+        if (changed) lastSceneUrlByThread = next;
     }
 
     function applyGameState(g: GameRecord, opts?: { resetDm?: boolean }): void {
@@ -264,9 +284,20 @@ export function useGamePageSession(getGameId: () => string) {
             resetDm: opts?.resetDm
         });
         if (result.sceneUrlsPatch) {
-            sceneUrlsByThread = { ...sceneUrlsByThread, ...result.sceneUrlsPatch };
+            sceneUrlsByThread = mergeSceneUrlPatch(sceneUrlsByThread, result.sceneUrlsPatch);
+            const cover = scenarioCoverImageUrl(result.game.dnd.scenarioId);
+            const nextLast = { ...lastSceneUrlByThread };
+            let lastChanged = false;
+            for (const [threadId, url] of Object.entries(result.sceneUrlsPatch)) {
+                if (!isScenarioCoverSceneUrl(url, cover) && !nextLast[threadId]) {
+                    nextLast[threadId] = url;
+                    lastChanged = true;
+                }
+            }
+            if (lastChanged) lastSceneUrlByThread = nextLast;
         }
         game = result.game;
+        syncLastSceneUrlsFromGame(result.game);
         syncTheaterFromGame(result.game);
         if (result.resetDm) resetDmUi();
     }

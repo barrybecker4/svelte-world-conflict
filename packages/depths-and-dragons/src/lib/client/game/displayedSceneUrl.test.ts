@@ -42,4 +42,28 @@ describe('resolveDisplayedSceneUrl', () => {
             })
         ).toBe('/scenarios/sunless-citadel.webp');
     });
+
+    it('keeps last generated scene art when stale sync restores the scenario cover', () => {
+        const cover = '/scenarios/sunless-citadel.webp';
+        const crypt = '/scene-images/crypt.jpeg';
+        expect(
+            resolveDisplayedSceneUrl({
+                pendingSceneUrl: cover,
+                scenarioInitialSceneUrl: cover,
+                lastSceneUrl: crypt
+            })
+        ).toBe(crypt);
+    });
+
+    it('ignores scenario cover in thread cache once generated art exists', () => {
+        const cover = '/scenarios/sunless-citadel.webp';
+        const hall = '/scene-images/hall.jpeg';
+        expect(
+            resolveDisplayedSceneUrl({
+                threadSceneUrl: cover,
+                scenarioInitialSceneUrl: cover,
+                lastSceneUrl: hall
+            })
+        ).toBe(hall);
+    });
 });
