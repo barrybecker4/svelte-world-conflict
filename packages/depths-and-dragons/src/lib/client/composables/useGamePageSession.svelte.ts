@@ -198,6 +198,14 @@ export function useGamePageSession(getGameId: () => string) {
             lastSceneUrlByThread = patched.lastSceneUrlByThread;
         }
         game = result.game;
+        const ownPending = result.game.dnd.pendingLevelUps?.[String(playerSlot)];
+        if (ownPending && hasIncompletePendingLevelUp(result.game, String(playerSlot))) {
+            levelUpHpRollTotal = ownPending.hpRollPreview ?? null;
+            levelUpHpRolling = false;
+        } else {
+            levelUpHpRollTotal = null;
+            levelUpHpRolling = false;
+        }
         lastSceneUrlByThread = syncLastSceneUrlsFromGame(lastSceneUrlByThread, result.game);
         theater.syncFromGame(result.game);
         if (result.resetDm) resetDmUi();
@@ -493,11 +501,13 @@ export function useGamePageSession(getGameId: () => string) {
     }
 
     async function handleLevelUpTakeAverage(): Promise<void> {
+        if (levelUpHpRollTotal != null) return;
         if (!(await ensureSessionForLevelUp())) return;
         session.commitLevelUp(getGameId(), 'hp', { mode: 'average' });
     }
 
     async function handleLevelUpRollHp(): Promise<void> {
+        if (levelUpHpRollTotal != null) return;
         if (!(await ensureSessionForLevelUp())) return;
         levelUpHpRolling = true;
         session.previewLevelUpHpRoll(getGameId());

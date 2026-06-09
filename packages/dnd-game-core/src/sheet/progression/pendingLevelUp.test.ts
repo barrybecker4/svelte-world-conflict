@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ravineGame } from '../../__tests__/helpers/gameFixtures';
 import { applyXpAndLevelUps } from './autoXpAward';
-import { applyLevelUpStepCommit } from './levelUpCommit';
+import { applyHpRollPreview, applyLevelUpStepCommit, LevelUpCommitError } from './levelUpCommit';
 import {
     buildLevelUpSteps,
     enqueuePendingLevelUp,
@@ -34,6 +34,45 @@ describe('pendingLevelUp', () => {
 });
 
 describe('applyLevelUpStepCommit', () => {
+    it('allows one HP roll preview per level-up step', () => {
+        const game = ravineGame();
+        game.dnd.sheets['0']!.xp = 300;
+        enqueuePendingLevelUp(game, '0');
+
+        const rollTotal = applyHpRollPreview(game, '0', () => 0.99);
+        expect(rollTotal).toBeGreaterThan(0);
+        expect(game.dnd.pendingLevelUps?.['0']?.hpRollPreview).toBe(rollTotal);
+        expect(() => applyHpRollPreview(game, '0')).toThrow(LevelUpCommitError);
+    });
+
+    it('rejects average after rolling for HP', () => {
+        const game = ravineGame();
+        game.dnd.sheets['0']!.xp = 300;
+        enqueuePendingLevelUp(game, '0');
+        const rollTotal = applyHpRollPreview(game, '0', () => 0.5);
+
+        expect(() => applyLevelUpStepCommit(game, '0', 'hp', { mode: 'average' })).toThrow(
+            LevelUpCommitError
+        );
+        applyLevelUpStepCommit(game, '0', 'hp', { mode: 'roll', rollTotal });
+        expect(game.dnd.sheets['0']!.level).toBe(2);
+    });
+
+    it('rejects roll commit without preview or with wrong total', () => {
+        const game = ravineGame();
+        game.dnd.sheets['0']!.xp = 300;
+        enqueuePendingLevelUp(game, '0');
+
+        expect(() => applyLevelUpStepCommit(game, '0', 'hp', { mode: 'roll', rollTotal: 99 })).toThrow(
+            LevelUpCommitError
+        );
+
+        const rollTotal = applyHpRollPreview(game, '0', () => 0.5);
+        expect(() => applyLevelUpStepCommit(game, '0', 'hp', { mode: 'roll', rollTotal: rollTotal + 1 })).toThrow(
+            LevelUpCommitError
+        );
+    });
+
     it('applies hp average and completes fighter level 2 ceremony', () => {
         const game = ravineGame();
         game.dnd.sheets['0']!.xp = 300;

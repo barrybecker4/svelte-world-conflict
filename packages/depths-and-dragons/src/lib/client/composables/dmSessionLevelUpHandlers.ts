@@ -8,7 +8,11 @@ export function onLevelUpPending(
     ctx: DmSessionHandlerContext,
     payload: { sheetId: string; pending: PendingLevelUp; preview: LevelUpChange }
 ): void {
-    ctx.resetLevelUpHpRoll();
+    if (payload.pending.hpRollPreview != null) {
+        ctx.setLevelUpHpRollTotal(payload.pending.hpRollPreview);
+    } else {
+        ctx.resetLevelUpHpRoll();
+    }
     const game = ctx.getGame();
     if (!game) return;
     ctx.setGame(mergePendingLevelUpIntoGame(game, payload.sheetId, payload.pending));
@@ -16,6 +20,12 @@ export function onLevelUpPending(
 
 export function onLevelUpHpPreview(ctx: DmSessionHandlerContext, rollTotal: number): void {
     ctx.setLevelUpHpRollTotal(rollTotal);
+    const game = ctx.getGame();
+    if (!game) return;
+    const sheetId = String(ctx.getPlayerSlot());
+    const pending = game.dnd.pendingLevelUps?.[sheetId];
+    if (!pending) return;
+    ctx.setGame(mergePendingLevelUpIntoGame(game, sheetId, { ...pending, hpRollPreview: rollTotal }));
 }
 
 export function onLevelUpRejected(ctx: DmSessionHandlerContext, message: string): void {
