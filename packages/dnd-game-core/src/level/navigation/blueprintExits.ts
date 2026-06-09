@@ -36,12 +36,15 @@ function exitDisplayDirection(
     toRoomId: string,
     tagged?: MapDirection
 ): MapDirection | undefined {
+    // Constraint/adjacency compass tags are authoritative for nav buttons and ROOM EXITS.
+    // Mirrored tile variants can flip layout y/x while keeping the same tagged bearings.
+    if (tagged) return tagged;
     const fromPoint = layoutPointForRoom(map, rooms, fromRoomId);
     const toPoint = layoutPointForRoom(map, rooms, toRoomId);
     if (fromPoint && toPoint) {
-        return inferConnectDirectionFromCoords(fromPoint, toPoint) ?? tagged;
+        return inferConnectDirectionFromCoords(fromPoint, toPoint);
     }
-    return tagged;
+    return undefined;
 }
 
 /** Keep every distinct destination; rooms sharing a compass bearing stay visible. */
@@ -101,7 +104,7 @@ export function listBlueprintExits(
     return exits;
 }
 
-/** Map nav / ROOM EXITS: tile layout bearings; all distinct destinations stay listed. */
+/** Map nav / ROOM EXITS: constraint compass tags (fallback: tile layout); all distinct destinations stay listed. */
 export function listBlueprintNavigationExits(
     game: GameRecord,
     levelState: CampaignLevelState,

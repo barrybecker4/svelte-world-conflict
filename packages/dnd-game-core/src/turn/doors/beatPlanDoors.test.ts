@@ -15,7 +15,7 @@ import {
     shouldDeferBeatPlanDoorApply
 } from './beatPlanDoors';
 import { validateAndResolveMovement } from '../apply/applyPlayerBeatPlan';
-import { listRoomExitsForSlot } from '../../map/view/format/roomExits';
+import { listCompassNavSlotsForRoom, listRoomExitsForSlot } from '../../map/view/format/roomExits';
 import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
 import type { ResolvedRoll } from '../../dice/resolveRolls';
 
@@ -214,5 +214,48 @@ describe('crypt two-beat travel flow', () => {
         if (travel.resolution.status === 'accepted') {
             expect(travel.resolution.toRoomId).toBe('guardian-hall');
         }
+    });
+});
+
+describe('mirrored map variant compass nav at sealed-doors', () => {
+    function cryptGameAtSealedDoorsVariant(variantId: string): GameRecord {
+        const game = cryptGameAtSealedDoors();
+        const scenario = {
+            id: 'crypt-of-the-ember-king',
+            useBlueprintLevels: true,
+            startingLevelId: 'crypt_l1'
+        } as Scenario;
+        ensureCampaignLevelsState(game, scenario, [0], variantId);
+        game.dnd.campaignLevels!.activeLevelId = 'crypt_l1';
+        ensureLevelGenerated(game, scenario, 'crypt_l1', [0], undefined, variantId);
+        projectActiveBlueprintMap(game, [0], { '0': 'sealed-doors' });
+        return game;
+    }
+
+    it('lists guardian-hall on south (constraint tag) in mirrored variants c and d', () => {
+        for (const variantId of ['c', 'd']) {
+            const game = cryptGameAtSealedDoorsVariant(variantId);
+            const south = listCompassNavSlotsForRoom(game, 'sealed-doors').find((s) => s.direction === 's');
+            expect(south?.status).toBe('blocked');
+            expect(south?.exits[0]?.roomId).toBe('guardian-hall');
+            const north = listCompassNavSlotsForRoom(game, 'sealed-doors').find((s) => s.direction === 'n');
+            expect(north?.status).toBe('no_passage');
+        }
+    });
+
+    it('opens south exit after doorStates in mirrored variants', () => {
+        const game = cryptGameAtSealedDoorsVariant('c');
+        applyDoorStatesFromBeatPlan(
+            game,
+            {
+                movement: { status: 'none' },
+                rolls: [],
+                doorStates: [{ from: 'sealed-doors', to: 'guardian-hall', open: true }]
+            },
+            [0]
+        );
+        const south = listCompassNavSlotsForRoom(game, 'sealed-doors').find((s) => s.direction === 's');
+        expect(south?.status).toBe('open');
+        expect(south?.exits[0]?.blocked).toBe(false);
     });
 });
