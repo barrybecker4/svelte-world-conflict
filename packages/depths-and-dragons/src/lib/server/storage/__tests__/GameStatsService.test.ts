@@ -86,4 +86,26 @@ describe('GameStatsService', () => {
         expect(stats?.startedPlayerNames).toEqual(['Aria']);
         expect(stats?.uniquePlayerNames).toEqual(['Aria', 'Carol']);
     });
+
+    it('records completed and abandoned games', async () => {
+        const game = minimalGame(['Aria', 'Borin']);
+        await statsService.recordGameCompleted(game);
+        await statsService.recordGameAbandoned(game);
+
+        const todayKey = new Date().toISOString().split('T')[0];
+        const stats = await statsService.getDailyStats(todayKey);
+        expect(stats?.completedGames).toBe(1);
+        expect(stats?.incompleteGames).toBe(1);
+        expect(stats?.uniquePlayerNames).toEqual(['Aria', 'Borin']);
+    });
+
+    it('records errors and returns stats for last N days', async () => {
+        await statsService.recordError(new Error('boom'), 'dnd-err');
+        const rows = await statsService.getStatsForLastNDays(2);
+        expect(rows).toHaveLength(2);
+        const todayKey = new Date().toISOString().split('T')[0];
+        const today = rows.find((r) => r.date === todayKey);
+        expect(today?.errors).toHaveLength(1);
+        expect(today?.errors[0]?.message).toBe('boom');
+    });
 });

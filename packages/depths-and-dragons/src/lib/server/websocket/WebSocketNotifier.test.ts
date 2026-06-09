@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveNotifyWorkerUrl } from './WebSocketNotifier';
+import { resolveNotifyWorkerUrl } from './notifyUrls';
 import { SESSION_WORKER_CONFIG, WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
 describe('resolveNotifyWorkerUrl', () => {
@@ -18,9 +18,9 @@ describe('resolveNotifyWorkerUrl', () => {
         ).toBe('https://depths-and-dragons-session.example.workers.dev');
     });
 
-    it('falls back to production worker when no binding and no browser context', () => {
-        expect(resolveNotifyWorkerUrl(WEBSOCKET_CONFIG, undefined)).toBe(
-            'https://multiplayer-games-websocket.barrybecker4.workers.dev'
-        );
+    it('falls back to configured production worker when no binding', () => {
+        const url = resolveNotifyWorkerUrl(WEBSOCKET_CONFIG, undefined);
+        expect(url).toMatch(/^https:\/\//);
+        expect(url).toBe(WEBSOCKET_CONFIG.workerUrl);
     });
 });

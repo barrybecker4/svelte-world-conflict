@@ -82,12 +82,6 @@ describe('GameStorage.saveGame ACTIVE ordering', () => {
         vi.spyOn(remoteStore, 'saveGame').mockRejectedValue(
             Object.assign(new Error('Version conflict'), { name: 'RemoteVersionConflict' })
         );
-        vi.spyOn(storage as unknown as { syncOpenGamesList: () => Promise<void> }, 'syncOpenGamesList').mockResolvedValue();
-        vi.spyOn(
-            storage as unknown as { recordStatsAfterSave: () => Promise<void> },
-            'recordStatsAfterSave'
-        ).mockResolvedValue();
-
         await expect(storage.saveGame(game, 1000)).rejects.toBeInstanceOf(VersionConflictError);
         expect(kvStore.put).not.toHaveBeenCalled();
     });

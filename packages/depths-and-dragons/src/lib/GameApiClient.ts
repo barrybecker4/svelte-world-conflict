@@ -48,7 +48,6 @@ export class GameApiClient {
 
     static async joinGame(
         gameId: string,
-        playerName: string,
         playerSetup: PlayerSetup,
         slotIndex?: number,
         claimId?: string
@@ -56,7 +55,7 @@ export class GameApiClient {
         const res = await fetch(`/api/game/${gameId}/join`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ playerName, playerSetup, slotIndex, claimId })
+            body: JSON.stringify({ playerSetup, slotIndex, claimId })
         });
         if (!res.ok) throw new Error((await res.json()).error ?? 'Failed to join');
         return res.json();

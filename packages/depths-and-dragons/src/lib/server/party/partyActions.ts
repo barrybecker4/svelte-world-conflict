@@ -20,11 +20,7 @@ function occupiedSlots(game: GameRecord): number[] {
         .filter((n) => !Number.isNaN(n));
 }
 
-function appendPartySystemMessage(
-    game: GameRecord,
-    threadId: string,
-    text: string
-): ChatMessage {
+function appendPartySystemMessage(game: GameRecord, threadId: string, text: string): ChatMessage {
     const msg: ChatMessage = {
         id: crypto.randomUUID(),
         t: Date.now(),
@@ -37,25 +33,32 @@ function appendPartySystemMessage(
     return msg;
 }
 
-export function applyPartySplit(
-    game: GameRecord,
-    playerSlot: number,
-    takeSlots: number[]
-): ChatMessage {
+function runPartyMutation(game: GameRecord, mutate: () => void): void {
     ensureGameParty(game);
-    const before = game.dnd.party!;
-    game.dnd.party = splitGroup(before, playerSlot, takeSlots);
-    validatePartyLayout(game.dnd.party, occupiedSlots(game));
+    mutate();
+    validatePartyLayout(game.dnd.party!, occupiedSlots(game));
+}
 
+function splitMessageText(game: GameRecord, playerSlot: number, takeSlots: number[]): string {
     const initiator = characterLabelForSlot(game.dnd.sheets, playerSlot);
-    const threadId = activeThreadIdForSlot(game.dnd.party, playerSlot);
     const others = takeSlots.filter((s) => s !== playerSlot);
     const names =
         others.length === 0
             ? initiator
             : `${initiator} with ${others.map((s) => characterLabelForSlot(game.dnd.sheets, s)).join(', ')}`;
+    return `${names} split off from the party.`;
+}
 
-    return appendPartySystemMessage(game, threadId, `${names} split off from the party.`);
+export function applyPartySplit(
+    game: GameRecord,
+    playerSlot: number,
+    takeSlots: number[]
+): ChatMessage {
+    runPartyMutation(game, () => {
+        game.dnd.party = splitGroup(game.dnd.party!, playerSlot, takeSlots);
+    });
+    const threadId = activeThreadIdForSlot(game.dnd.party!, playerSlot);
+    return appendPartySystemMessage(game, threadId, splitMessageText(game, playerSlot, takeSlots));
 }
 
 export function applyPartyMerge(
@@ -63,28 +66,27 @@ export function applyPartyMerge(
     playerSlot: number,
     withGroupId: string
 ): ChatMessage {
-    ensureGameParty(game);
     const before = game.dnd.party!;
     const target = before.groups.find((g) => g.id === withGroupId);
     const source = before.groups.find((g) => g.memberSlots.includes(playerSlot));
     if (!target || !source) throw new PartyLayoutError('Invalid merge groups');
 
-    game.dnd.party = mergeGroups(before, playerSlot, withGroupId);
-    validatePartyLayout(game.dnd.party, occupiedSlots(game));
-    shareExplorationOnPartyRegroup(game);
+    runPartyMutation(game, () => {
+        game.dnd.party = mergeGroups(before, playerSlot, withGroupId);
+        shareExplorationOnPartyRegroup(game);
+    });
 
-    const threadId = activeThreadIdForSlot(game.dnd.party, playerSlot);
+    const threadId = activeThreadIdForSlot(game.dnd.party!, playerSlot);
     const text = `${groupLabel(source, game.dnd.sheets)} joins ${groupLabel(target, game.dnd.sheets)}.`;
     return appendPartySystemMessage(game, threadId, text);
 }
 
 export function applyPartyMergeAll(game: GameRecord): ChatMessage {
-    ensureGameParty(game);
-    game.dnd.log = foldThreadSummariesOnRegroup(game.dnd.log);
-    game.dnd.party = mergeAllGroups(game.dnd.party!, occupiedSlots(game));
-    validatePartyLayout(game.dnd.party, occupiedSlots(game));
-    shareExplorationOnPartyRegroup(game);
-
-    const threadId = game.dnd.party.groups[0]!.threadId;
+    runPartyMutation(game, () => {
+        game.dnd.log = foldThreadSummariesOnRegroup(game.dnd.log);
+        game.dnd.party = mergeAllGroups(game.dnd.party!, occupiedSlots(game));
+        shareExplorationOnPartyRegroup(game);
+    });
+    const threadId = game.dnd.party!.groups[0]!.threadId;
     return appendPartySystemMessage(game, threadId, 'The party regroups.');
 }

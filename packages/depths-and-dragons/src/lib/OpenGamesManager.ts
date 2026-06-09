@@ -84,7 +84,7 @@ export class OpenGamesManager {
         this.error.set(null);
         try {
             const claimId = crypto.randomUUID();
-            const result = await GameApiClient.joinGame(gameId, playerName, playerSetup, slotIndex, claimId);
+            const result = await GameApiClient.joinGame(gameId, playerSetup, slotIndex, claimId);
             storage.saveGameCreator(gameId, {
                 playerId: String(result.playerSlotIndex),
                 playerSlotIndex: result.playerSlotIndex,
