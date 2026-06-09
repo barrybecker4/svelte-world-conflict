@@ -5,75 +5,40 @@ import { createClientStorage } from 'multiplayer-framework/shared';
 import { GameApiClient } from '$lib/GameApiClient';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 import { useDndSession } from '$lib/client/composables/useDndSession';
-import {
-    createDmSessionCallbacks,
-    type GameUiPhase
-} from '$lib/client/composables/createDmSessionCallbacks';
+import { createDmSessionCallbacks, type GameUiPhase } from '$lib/client/composables/createDmSessionCallbacks';
 import type { DmPhase } from '$lib/client/dmPhase';
-import {
-    applyIncomingGameState,
-    filterIncomingGame
-} from '$lib/client/game/applyIncomingGameState';
-import {
-    resolveDisplayedSceneUrl,
-    isScenarioCoverSceneUrl
-} from '$lib/client/game/displayedSceneUrl';
-import { mergeSceneUrlPatch } from '$lib/client/game/pickForwardMapState';
-import {
-    needsSyncPoll,
-    resolveLoadGamePhase,
-    syncPollIntervalMs
-} from '$lib/client/game/gamePhaseResolver';
+import { applyIncomingGameState, filterIncomingGame } from '$lib/client/game/applyIncomingGameState';
+import { resolveDisplayedSceneUrl } from '$lib/client/game/displayedSceneUrl';
 import { getScenarioById } from '@dnd/game-core/scenario/scenarios';
 import { scenarioCoverImageUrl } from '@dnd/game-core/scenario/scenarioAssets';
-import { pendingSceneImageForThread, pendingImagesMap } from '@dnd/game-core/sceneImage/state';
+import { pendingSceneImageForThread } from '@dnd/game-core/sceneImage/state';
 import { getSlotDisplayInfo } from '@dnd/game-core/player/slotDisplay';
 import { activeThreadIdForSlot, MAIN_THREAD_ID } from '@dnd/game-core/party/partyLayout';
 import { visibleChatForSlot } from '@dnd/game-core/chat/chatVisibility';
-import {
-    notifyPlayerPresence,
-    registerPlayerTab,
-    releasePlayerPresenceIfAlone
-} from '$lib/client/playerPresence';
-import {
-    characterLabelForSlot,
-    resolveRejoinSession
-} from '@dnd/game-core/player/playerReclaim';
-import { DM_CLIENT_WATCHDOG_MS } from '@dnd/game-core/turn/sessionConstants';
+import { notifyPlayerPresence, registerPlayerTab, releasePlayerPresenceIfAlone } from '$lib/client/playerPresence';
+import { characterLabelForSlot } from '@dnd/game-core/player/playerReclaim';
 import type { GameRecord, Spell, TheaterRollBatch } from '@dnd/game-core/types';
 import type { AbilityKey } from '@dnd/game-core/sheet/progression/levelUpTypes';
 import type { MovementIntent } from '@dnd/game-core/turn/plan/playerBeatPlan';
-import {
-    latestBatch,
-    mergeRollBatch,
-    REVEAL_STAGGER_MS,
-    syncBatchesFromGame
-} from '$lib/client/dice/theaterState';
-import { appendTheaterBatch } from '@dnd/game-core/dice/theaterRolls';
-import { initializeDndAudio, playTheaterRollSound } from '$lib/client/audio/playTheaterRollSound';
+import { initializeDndAudio } from '$lib/client/audio/playTheaterRollSound';
 import { dndAudioSystem } from '$lib/client/audio/DndAudioSystem';
-import { hasIncompletePendingLevelUp, computePendingLevelUp } from '@dnd/game-core/sheet/progression/pendingLevelUp';
+import { hasIncompletePendingLevelUp } from '@dnd/game-core/sheet/progression/pendingLevelUp';
+import { LOAD_TIMEOUT_MS, PRESENCE_HEARTBEAT_MS, SESSION_CONNECT_TIMEOUT_MS } from '$lib/client/gamePage/constants';
+import { withTimeout } from '$lib/client/gamePage/timeouts';
+import { formatClientError, reportClientError } from '$lib/client/gamePage/reportClientError';
+import { fetchFullGameIfNeeded, resolveLoadGameAction } from '$lib/client/gamePage/loadGameFlow';
+import { claimPlayerSlot, resolveStartedGameRejoin } from '$lib/client/gamePage/slotClaimFlow';
+import {
+    applySceneUrlsPatch,
+    rememberSceneImagePatch,
+    syncLastSceneUrlsFromGame
+} from '$lib/client/gamePage/sceneUrlState';
+import { createTheaterRevealController } from '$lib/client/gamePage/theaterReveal';
+import { createDmWatchdog } from '$lib/client/gamePage/dmWatchdog';
+import { createSyncPoll } from '$lib/client/gamePage/syncPoll';
+import { decidePendingLevelUpResync } from '$lib/client/gamePage/pendingLevelUpResync';
 
 const storage = createClientStorage({ prefix: 'dnd_' });
-const PRESENCE_HEARTBEAT_MS = 45_000;
-const LOAD_TIMEOUT_MS = 15_000;
-const CLAIM_TIMEOUT_MS = 12_000;
-const SESSION_CONNECT_TIMEOUT_MS = 12_000;
-
-function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
-    return new Promise<T>((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error(message)), ms);
-        promise
-            .then((value) => {
-                clearTimeout(timer);
-                resolve(value);
-            })
-            .catch((error) => {
-                clearTimeout(timer);
-                reject(error);
-            });
-    });
-}
 
 export function useGamePageSession(getGameId: () => string) {
     let uiPhase = $state<GameUiPhase>('loading');
@@ -106,81 +71,76 @@ export function useGamePageSession(getGameId: () => string) {
     let theaterAnimating = $state(false);
     let levelUpHpRollTotal = $state<number | null>(null);
     let levelUpHpRolling = $state(false);
+    let pendingLevelUpResyncKey = $state<string | null>(null);
 
-    const ownPendingLevelUp = $derived.by(() => {
-        if (!game) return null;
-        const pending = game.dnd.pendingLevelUps?.[String(playerSlot)];
-        if (!pending) return null;
-        return hasIncompletePendingLevelUp(game, String(playerSlot)) ? pending : null;
-    });
-
-    const levelUpCeremonyActive = $derived(ownPendingLevelUp != null);
+    const errorReporter = {
+        onBackgroundWarning: (message: string) => {
+            console.warn('[DndGame] Background sync:', message);
+        },
+        onUserError: (message: string) => {
+            castError = message;
+        },
+        onFatalError: (message: string) => {
+            loadError = message;
+            uiPhase = 'error';
+        }
+    };
 
     const wsRefs = {
         lobby: null as WebSocketClient<GameRecord> | null,
         play: null as WebSocketClient<GameRecord> | null
     };
-    let syncPollId: ReturnType<typeof setInterval> | null = null;
     let presenceHeartbeatId: ReturnType<typeof setInterval> | null = null;
-    let dmWatchdogId: ReturnType<typeof setInterval> | null = null;
-    let postDmSyncTimer: ReturnType<typeof setTimeout> | null = null;
-    let theaterRevealTimer: ReturnType<typeof setInterval> | null = null;
     let presenceReleased = false;
     let slotClaimPromise: Promise<void> | null = null;
 
-    function stopTheaterReveal(): void {
-        if (theaterRevealTimer !== null) {
-            clearInterval(theaterRevealTimer);
-            theaterRevealTimer = null;
-        }
-        theaterAnimating = false;
-    }
-
-    function playRollSoundForEntry(index: number, batch: TheaterRollBatch): void {
-        const entry = batch.entries[index];
-        if (entry) void playTheaterRollSound(entry);
-    }
-
-    function startTheaterReveal(batch: TheaterRollBatch): void {
-        stopTheaterReveal();
-        const total = batch.entries.length;
-        if (total === 0) return;
-        theaterAnimating = true;
-        theaterRevealCount = total > 0 ? 1 : 0;
-        playRollSoundForEntry(0, batch);
-        let count = theaterRevealCount;
-        theaterRevealTimer = setInterval(() => {
-            count += 1;
+    const theater = createTheaterRevealController({
+        getPlayerSlot: () => playerSlot,
+        getBatches: () => theaterBatches,
+        setBatches: batches => {
+            theaterBatches = batches;
+        },
+        getRevealCount: () => theaterRevealCount,
+        setRevealCount: count => {
             theaterRevealCount = count;
-            playRollSoundForEntry(count - 1, batch);
-            if (count >= total) {
-                stopTheaterReveal();
+        },
+        getAnimating: () => theaterAnimating,
+        setAnimating: animating => {
+            theaterAnimating = animating;
+        },
+        setCollapsed: collapsed => {
+            theaterCollapsed = collapsed;
+        },
+        getGame: () => game,
+        setGame: g => {
+            game = g;
+        }
+    });
+
+    const dmWatchdog = createDmWatchdog({
+        getDmPhase: () => dmPhase,
+        getDmTurnStartedAt: () => dmTurnStartedAt,
+        onWatchdogFired: message => {
+            dmPhase = 'error';
+            dmError = message;
+            streamingText = '';
+        },
+        onPostDmSync: () => void loadGame({ silent: true }),
+        shouldPostDmSync: () => uiPhase === 'playing' && (dmPhase === 'idle' || dmPhase === 'committing')
+    });
+
+    const syncPoll = createSyncPoll({
+        getContext: () => ({ uiPhase, sessionConnected, playWsConnected, dmPhase }),
+        onPoll: () => loadGame({ silent: true }),
+        onPollFailure: (message, failureCount) => {
+            if (syncPoll.shouldFailLoud({ uiPhase, sessionConnected, playWsConnected, dmPhase }, failureCount)) {
+                reportClientError(errorReporter, new Error(message), 'fatal');
+                syncPoll.stop();
+                return;
             }
-        }, REVEAL_STAGGER_MS);
-    }
-
-    function syncTheaterFromGame(g: GameRecord): void {
-        theaterBatches = syncBatchesFromGame(theaterBatches, g, playerSlot);
-        if (!theaterAnimating) {
-            const latest = latestBatch(theaterBatches);
-            theaterRevealCount = latest?.entries.length ?? 0;
+            reportClientError(errorReporter, new Error(message), 'background');
         }
-    }
-
-    function handleRollsResolved(batch: TheaterRollBatch): void {
-        theaterBatches = mergeRollBatch(theaterBatches, batch);
-        if (game) {
-            game = {
-                ...game,
-                dnd: {
-                    ...game.dnd,
-                    rollTheater: appendTheaterBatch(game.dnd.rollTheater, batch)
-                }
-            };
-        }
-        theaterCollapsed = false;
-        startTheaterReveal(batch);
-    }
+    });
 
     function resetDmUi(): void {
         dmPhase = 'idle';
@@ -188,126 +148,34 @@ export function useGamePageSession(getGameId: () => string) {
         streamingText = '';
         dmModel = '';
         dmTurnStartedAt = null;
-        stopDmWatchdog();
+        dmWatchdog.stopWatchdog();
     }
-
-    function startDmWatchdog(): void {
-        stopDmWatchdog();
-        dmWatchdogId = setInterval(() => {
-            if (dmPhase === 'idle' || dmPhase === 'error' || dmTurnStartedAt === null) return;
-            const elapsed = Date.now() - dmTurnStartedAt;
-            if (elapsed < DM_CLIENT_WATCHDOG_MS) return;
-            console.warn('[DndGame] DM client watchdog fired', { dmPhase, elapsed });
-            dmPhase = 'error';
-            dmError = `No DM response after ${Math.round(elapsed / 1000)}s — check session worker logs`;
-            streamingText = '';
-            stopDmWatchdog();
-        }, 5000);
-    }
-
-    function stopDmWatchdog(): void {
-        if (dmWatchdogId !== null) {
-            clearInterval(dmWatchdogId);
-            dmWatchdogId = null;
-        }
-    }
-
-    function cancelPostDmStateSync(): void {
-        if (postDmSyncTimer !== null) {
-            clearTimeout(postDmSyncTimer);
-            postDmSyncTimer = null;
-        }
-    }
-
-    function schedulePostDmStateSync(): void {
-        cancelPostDmStateSync();
-        postDmSyncTimer = setTimeout(() => {
-            postDmSyncTimer = null;
-            if (uiPhase === 'playing' && (dmPhase === 'idle' || dmPhase === 'committing')) {
-                void loadGame({ silent: true }).catch(() => {});
-            }
-        }, 2500);
-    }
-
-    const joinedCount = $derived(game?.players.filter((p) => p.name.trim()).length ?? 0);
-    const scenarioTitle = $derived(
-        game ? (getScenarioById(game.dnd.scenarioId)?.title ?? 'Adventure') : ''
-    );
-    const isGameCompleted = $derived(game?.status === 'COMPLETED' || gameOutcome !== null);
-    const displayOutcome = $derived(
-        gameOutcome ??
-            (game?.dnd.objectiveProgress?.outcome as 'success' | 'failure' | undefined) ??
-            null
-    );
-    const myDisplayName = $derived(game ? characterLabelForSlot(game, playerSlot) : undefined);
-    const feedbackPlayerName = $derived.by(() => {
-        if (uiPhase === 'playing') return myDisplayName;
-        if (uiPhase === 'waiting' && game) {
-            const name = getSlotDisplayInfo(game, playerSlot, playerSlot).name;
-            return name && name !== 'Empty' ? name : undefined;
-        }
-        return undefined;
-    });
-    const visibleMessages = $derived(game ? visibleChatForSlot(game, playerSlot) : []);
-    const activeThreadId = $derived(
-        game?.dnd.party ? activeThreadIdForSlot(game.dnd.party, playerSlot) : MAIN_THREAD_ID
-    );
-    const displayedSceneUrl = $derived(
-        resolveDisplayedSceneUrl({
-            threadSceneUrl: sceneUrlsByThread[activeThreadId],
-            pendingSceneUrl: game
-                ? pendingSceneImageForThread(game.dnd, activeThreadId)?.url
-                : undefined,
-            scenarioInitialSceneUrl: game
-                ? scenarioCoverImageUrl(game.dnd.scenarioId)
-                : undefined,
-            lastSceneUrl: lastSceneUrlByThread[activeThreadId]
-        })
-    );
-    const tableConnected = $derived(sessionConnected || playWsConnected);
-    const theater = $derived({
-        batches: theaterBatches,
-        revealCount: theaterRevealCount,
-        collapsed: theaterCollapsed,
-        animating: theaterAnimating
-    });
 
     function rememberSceneImage(url: string, threadId: string): void {
-        sceneUrlsByThread = { ...sceneUrlsByThread, [threadId]: url };
-        lastSceneUrlByThread = { ...lastSceneUrlByThread, [threadId]: url };
+        const next = rememberSceneImagePatch(sceneUrlsByThread, lastSceneUrlByThread, url, threadId);
+        sceneUrlsByThread = next.sceneUrlsByThread;
+        lastSceneUrlByThread = next.lastSceneUrlByThread;
     }
-
-    function syncLastSceneUrlsFromGame(g: GameRecord): void {
-        const cover = scenarioCoverImageUrl(g.dnd.scenarioId);
-        const next = { ...lastSceneUrlByThread };
-        let changed = false;
-        for (const [threadId, image] of Object.entries(pendingImagesMap(g.dnd))) {
-            const url = image.url?.trim();
-            if (!url || url === cover || next[threadId]) continue;
-            next[threadId] = url;
-            changed = true;
-        }
-        if (changed) lastSceneUrlByThread = next;
-    }
-
-    let pendingLevelUpResyncKey = $state<string | null>(null);
 
     function maybeResyncMissingPendingLevelUp(g: GameRecord): void {
-        if (uiPhase !== 'playing' || dmPhase !== 'idle') return;
-        const sheetId = String(playerSlot);
-        const sheet = g.dnd.sheets[sheetId];
-        if (!sheet || hasIncompletePendingLevelUp(g, sheetId)) return;
-        const expected = computePendingLevelUp(sheet);
-        if (!expected) return;
-        const key = `${sheetId}:${expected.targetLevel}`;
-        if (pendingLevelUpResyncKey === key) return;
-        pendingLevelUpResyncKey = key;
+        const decision = decidePendingLevelUpResync({
+            game: g,
+            uiPhase,
+            dmPhase,
+            playerSlot,
+            pendingResyncKey: pendingLevelUpResyncKey
+        });
+        if (decision.type === 'skip') return;
+        if (decision.type === 'clearKey') {
+            pendingLevelUpResyncKey = null;
+            return;
+        }
+        pendingLevelUpResyncKey = decision.key;
         void GameApiClient.getGameState(getGameId())
-            .then((full) => {
-                applyGameState(filterIncomingGame(full, playerSlot));
-            })
-            .catch(() => {
+            .then(full => applyGameState(filterIncomingGame(full, playerSlot)))
+            .catch(error => {
                 pendingLevelUpResyncKey = null;
+                sessionWorkerWarning = formatClientError(error);
             });
     }
 
@@ -320,42 +188,20 @@ export function useGamePageSession(getGameId: () => string) {
             resetDm: opts?.resetDm
         });
         if (result.sceneUrlsPatch) {
-            sceneUrlsByThread = mergeSceneUrlPatch(sceneUrlsByThread, result.sceneUrlsPatch);
-            const cover = scenarioCoverImageUrl(result.game.dnd.scenarioId);
-            const nextLast = { ...lastSceneUrlByThread };
-            let lastChanged = false;
-            for (const [threadId, url] of Object.entries(result.sceneUrlsPatch)) {
-                if (!isScenarioCoverSceneUrl(url, cover) && !nextLast[threadId]) {
-                    nextLast[threadId] = url;
-                    lastChanged = true;
-                }
-            }
-            if (lastChanged) lastSceneUrlByThread = nextLast;
+            const patched = applySceneUrlsPatch(
+                sceneUrlsByThread,
+                lastSceneUrlByThread,
+                result.sceneUrlsPatch,
+                result.game.dnd.scenarioId
+            );
+            sceneUrlsByThread = patched.sceneUrlsByThread;
+            lastSceneUrlByThread = patched.lastSceneUrlByThread;
         }
         game = result.game;
-        syncLastSceneUrlsFromGame(result.game);
-        syncTheaterFromGame(result.game);
+        lastSceneUrlByThread = syncLastSceneUrlsFromGame(lastSceneUrlByThread, result.game);
+        theater.syncFromGame(result.game);
         if (result.resetDm) resetDmUi();
         maybeResyncMissingPendingLevelUp(result.game);
-    }
-
-    function pollContext() {
-        return { uiPhase, sessionConnected, playWsConnected, dmPhase };
-    }
-
-    function syncPollIfNeeded(): void {
-        stopSyncPoll();
-        const ctx = pollContext();
-        if (typeof window === 'undefined' || !needsSyncPoll(ctx)) return;
-        const intervalMs = syncPollIntervalMs(ctx);
-        syncPollId = setInterval(() => loadGame({ silent: true }).catch(() => {}), intervalMs);
-    }
-
-    function stopSyncPoll(): void {
-        if (syncPollId !== null) {
-            clearInterval(syncPollId);
-            syncPollId = null;
-        }
     }
 
     function startPresenceHeartbeat(): void {
@@ -363,10 +209,7 @@ export function useGamePageSession(getGameId: () => string) {
         if (typeof window === 'undefined') return;
         const gameId = getGameId();
         notifyPlayerPresence(gameId, playerSlot);
-        presenceHeartbeatId = setInterval(
-            () => notifyPlayerPresence(gameId, playerSlot),
-            PRESENCE_HEARTBEAT_MS
-        );
+        presenceHeartbeatId = setInterval(() => notifyPlayerPresence(gameId, playerSlot), PRESENCE_HEARTBEAT_MS);
     }
 
     function stopPresenceHeartbeat(): void {
@@ -386,11 +229,10 @@ export function useGamePageSession(getGameId: () => string) {
                 'Session connection timed out'
             );
         } catch (e) {
-            sessionConnectError =
-                e instanceof Error ? e.message : 'Session connection failed';
+            sessionConnectError = formatClientError(e);
             console.warn('[DndGame] Session WebSocket failed:', e);
         } finally {
-            syncPollIfNeeded();
+            syncPoll.syncIfNeeded();
         }
     }
 
@@ -409,37 +251,32 @@ export function useGamePageSession(getGameId: () => string) {
             transitionWaitingHostToPlay(g);
             return;
         }
-        syncTheaterFromGame(g);
+        theater.syncFromGame(g);
         applyGameState(filterIncomingGame(g, playerSlot));
     }
 
     async function enterPlayingPhase(g: GameRecord): Promise<void> {
-        stopSyncPoll();
+        syncPoll.stop();
         disconnectLobbyWebSocket();
         uiPhase = 'playing';
         game = g;
         registerPlayerTab(getGameId(), playerSlot);
         startPresenceHeartbeat();
         connectPlayWebSocket();
-        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
         applyGameState(g, { resetDm: true });
-        if (g.status === 'ACTIVE') {
-            await connectSession();
-        }
-        syncPollIfNeeded();
+        if (g.status === 'ACTIVE') await connectSession();
+        syncPoll.syncIfNeeded();
     }
 
-    function getSlotInfo(slotIndex: number) {
-        return getSlotDisplayInfo(game, slotIndex, playerSlot);
-    }
-
-    async function completeSlotClaim(
-        slotIndex: number,
-        claimId: string,
-        sourceGame?: GameRecord
-    ): Promise<void> {
+    async function completeSlotClaim(slotIndex: number, claimId: string, sourceGame?: GameRecord): Promise<void> {
         if (slotClaimPromise) {
-            await slotClaimPromise.catch(() => {});
+            try {
+                await slotClaimPromise;
+            } catch (error) {
+                reportClientError(errorReporter, error, 'fatal');
+                throw error;
+            }
             if (uiPhase === 'playing' || uiPhase === 'pickPlayer') return;
         }
         slotClaimPromise = finishSlotClaim(slotIndex, claimId, sourceGame).finally(() => {
@@ -448,53 +285,41 @@ export function useGamePageSession(getGameId: () => string) {
         await slotClaimPromise;
     }
 
-    async function finishSlotClaim(
-        slotIndex: number,
-        claimId: string,
-        sourceGame?: GameRecord
-    ): Promise<void> {
+    async function finishSlotClaim(slotIndex: number, claimId: string, sourceGame?: GameRecord): Promise<void> {
         const gameId = getGameId();
-        const g = sourceGame ?? game;
-        const p = g?.players.find((x) => x.slotIndex === slotIndex);
-        const result = await withTimeout(
-            GameApiClient.claimPlayerSlot(gameId, slotIndex, claimId),
-            CLAIM_TIMEOUT_MS,
-            'Claiming your character timed out. Please try again.'
-        );
+        const claimed = await claimPlayerSlot(gameId, slotIndex, claimId, sourceGame ?? game, {
+            claimPlayerSlot: GameApiClient.claimPlayerSlot.bind(GameApiClient)
+        });
         storage.saveGameCreator(gameId, {
             playerId: String(slotIndex),
             playerSlotIndex: slotIndex,
-            playerName: p?.name ?? '',
-            claimId: result.claimId
+            playerName: claimed.playerName,
+            claimId: claimed.claimId
         });
         playerSlot = slotIndex;
         pendingClaimId = null;
         availableRejoinSlots = [];
-        await enterPlayingPhase(result.game);
+        await enterPlayingPhase(claimed.game);
     }
 
     async function handleStartedGameRejoin(fullGame: GameRecord): Promise<void> {
-        const gameId = getGameId();
-        const saved = storage.loadGameCreator(gameId);
-        const resolution = resolveRejoinSession(
+        const saved = storage.loadGameCreator(getGameId());
+        const resolution = resolveStartedGameRejoin(
             fullGame,
             saved?.playerSlotIndex ?? null,
             saved?.claimId ?? null,
             crypto.randomUUID()
         );
-
         if (resolution.type === 'full') {
-            loadError = 'Every adventurer is already connected from another browser.';
+            loadError = resolution.message;
             uiPhase = 'error';
             return;
         }
-
         if (resolution.type === 'ready') {
             await completeSlotClaim(resolution.slotIndex, resolution.claimId, fullGame);
             return;
         }
-
-        game = fullGame;
+        game = resolution.fullGame;
         availableRejoinSlots = resolution.availableSlots;
         pendingClaimId = resolution.claimId;
         uiPhase = 'pickPlayer';
@@ -511,22 +336,21 @@ export function useGamePageSession(getGameId: () => string) {
         try {
             const saved = storage.loadGameCreator(gameId);
             const savedSlot = saved?.playerSlotIndex ?? null;
-            const slotForFetch =
-                silent && (uiPhase === 'playing' || uiPhase === 'waiting') ? playerSlot : undefined;
+            const slotForFetch = silent && (uiPhase === 'playing' || uiPhase === 'waiting') ? playerSlot : undefined;
             const g = await withTimeout(
                 GameApiClient.getGameState(gameId, slotForFetch),
                 LOAD_TIMEOUT_MS,
                 'Loading adventure timed out. Please reload.'
             );
-            const action = resolveLoadGamePhase(
-                g,
+            const action = resolveLoadGameAction({
+                game: g,
                 uiPhase,
                 silent,
                 savedSlot,
-                g.hostSlotIndex ?? null,
-                saved?.claimId ?? null,
+                hostSlotIndex: g.hostSlotIndex ?? null,
+                savedClaimId: saved?.claimId ?? null,
                 slotForFetch
-            );
+            });
             switch (action.type) {
                 case 'noop':
                     return;
@@ -535,33 +359,23 @@ export function useGamePageSession(getGameId: () => string) {
                     game = g;
                     uiPhase = 'waiting';
                     connectLobbyWebSocket();
-                    syncPollIfNeeded();
+                    syncPoll.syncIfNeeded();
                     return;
                 case 'applyPlaying':
                     applyGameState(action.game);
                     return;
                 case 'waitingToPlay': {
                     playerSlot = action.slot;
-                    const fullGame =
-                        slotForFetch === undefined
-                            ? action.fullGame
-                            : await withTimeout(
-                                  GameApiClient.getGameState(gameId),
-                                  LOAD_TIMEOUT_MS,
-                                  'Reloading adventure timed out. Please retry.'
-                              );
+                    const fullGame = await fetchFullGameIfNeeded(gameId, slotForFetch, action, action.fullGame, {
+                        getGameState: GameApiClient.getGameState.bind(GameApiClient)
+                    });
                     await completeSlotClaim(action.slot, action.claimId, fullGame);
                     return;
                 }
                 case 'rejoin': {
-                    const fullGame =
-                        slotForFetch === undefined
-                            ? action.fullGame
-                            : await withTimeout(
-                                  GameApiClient.getGameState(gameId),
-                                  LOAD_TIMEOUT_MS,
-                                  'Reloading adventure timed out. Please retry.'
-                              );
+                    const fullGame = await fetchFullGameIfNeeded(gameId, slotForFetch, action, action.fullGame, {
+                        getGameState: GameApiClient.getGameState.bind(GameApiClient)
+                    });
                     await handleStartedGameRejoin(fullGame);
                     return;
                 }
@@ -571,25 +385,36 @@ export function useGamePageSession(getGameId: () => string) {
                     return;
             }
         } catch (e) {
-            if (!silent) {
-                loadError = e instanceof Error ? e.message : 'Failed to load';
-                uiPhase = 'error';
+            if (silent) {
+                reportClientError(errorReporter, e, 'background');
+                throw e;
             }
+            reportClientError(errorReporter, e, 'fatal');
         }
+    }
+
+    function handleWsConnectFailure(error: unknown): void {
+        reportClientError(errorReporter, error, 'user');
+    }
+
+    function handleWsReconnect(): void {
+        void loadGame({ silent: true }).catch(error => {
+            reportClientError(errorReporter, error, 'background');
+        });
     }
 
     function connectLobbyWebSocket() {
         if (typeof window === 'undefined' || wsRefs.lobby) return;
         wsRefs.lobby = new WebSocketClient<GameRecord>(WEBSOCKET_CONFIG, String(playerSlot));
-        wsRefs.lobby.onConnectionChange((connected) => {
+        wsRefs.lobby.onConnectionChange(connected => {
             const was = wsConnected;
             wsConnected = connected;
-            if (connected && !was) void loadGame({ silent: true }).catch(() => {});
-            syncPollIfNeeded();
+            if (connected && !was) handleWsReconnect();
+            syncPoll.syncIfNeeded();
         });
-        wsRefs.lobby.onGameUpdate((data) => applyWsGameState(data));
-        wsRefs.lobby.onGameStarted((data) => applyWsGameState(data));
-        wsRefs.lobby.connect(getGameId()).catch(() => {});
+        wsRefs.lobby.onGameUpdate(data => applyWsGameState(data));
+        wsRefs.lobby.onGameStarted(data => applyWsGameState(data));
+        wsRefs.lobby.connect(getGameId()).catch(handleWsConnectFailure);
     }
 
     function disconnectLobbyWebSocket() {
@@ -601,16 +426,16 @@ export function useGamePageSession(getGameId: () => string) {
     function connectPlayWebSocket() {
         if (typeof window === 'undefined' || wsRefs.play) return;
         wsRefs.play = new WebSocketClient<GameRecord>(WEBSOCKET_CONFIG, String(playerSlot));
-        wsRefs.play.onConnectionChange((connected) => {
+        wsRefs.play.onConnectionChange(connected => {
             const was = playWsConnected;
             playWsConnected = connected;
             wsConnected = connected;
-            if (connected && !was) void loadGame({ silent: true }).catch(() => {});
-            syncPollIfNeeded();
+            if (connected && !was) handleWsReconnect();
+            syncPoll.syncIfNeeded();
         });
-        wsRefs.play.onGameUpdate((data) => applyWsGameState(data));
-        wsRefs.play.onGameStarted((data) => applyWsGameState(data));
-        wsRefs.play.connect(getGameId()).catch(() => {});
+        wsRefs.play.onGameUpdate(data => applyWsGameState(data));
+        wsRefs.play.onGameStarted(data => applyWsGameState(data));
+        wsRefs.play.connect(getGameId()).catch(handleWsConnectFailure);
     }
 
     function disconnectPlayWebSocket() {
@@ -626,18 +451,12 @@ export function useGamePageSession(getGameId: () => string) {
         releasePlayerPresenceIfAlone(getGameId(), playerSlot);
     }
 
-    function handleReclaimSlot(slotIndex: number) {
-        if (!pendingClaimId || !availableRejoinSlots.includes(slotIndex)) return;
-        void completeSlotClaim(slotIndex, pendingClaimId);
-    }
-
     function teardown(): void {
         releasePresenceOnce();
-        stopSyncPoll();
+        syncPoll.stop();
         stopPresenceHeartbeat();
-        stopDmWatchdog();
-        stopTheaterReveal();
-        cancelPostDmStateSync();
+        dmWatchdog.dispose();
+        theater.dispose();
         disconnectLobbyWebSocket();
         disconnectPlayWebSocket();
         session.disconnect();
@@ -656,24 +475,18 @@ export function useGamePageSession(getGameId: () => string) {
         }
         castError = null;
         void dndAudioSystem.enable();
+        if (!sessionConnected) await connectSession();
         if (!sessionConnected) {
-            await connectSession();
-        }
-        if (!sessionConnected) {
-            castError =
-                'Live DM connection unavailable. Retry the connection before sending messages.';
+            castError = 'Live DM connection unavailable. Retry the connection before sending messages.';
             return;
         }
         session.sendChat(getGameId(), text, kind, movementIntent, oocIntent);
     }
 
     async function ensureSessionForLevelUp(): Promise<boolean> {
+        if (!sessionConnected) await connectSession();
         if (!sessionConnected) {
-            await connectSession();
-        }
-        if (!sessionConnected) {
-            castError =
-                'Live DM connection unavailable. Retry the connection before level-up choices.';
+            castError = 'Live DM connection unavailable. Retry the connection before level-up choices.';
             return false;
         }
         return true;
@@ -693,15 +506,10 @@ export function useGamePageSession(getGameId: () => string) {
     async function handleLevelUpConfirmHpRoll(): Promise<void> {
         if (levelUpHpRollTotal == null) return;
         if (!(await ensureSessionForLevelUp())) return;
-        session.commitLevelUp(getGameId(), 'hp', {
-            mode: 'roll',
-            rollTotal: levelUpHpRollTotal
-        });
+        session.commitLevelUp(getGameId(), 'hp', { mode: 'roll', rollTotal: levelUpHpRollTotal });
     }
 
-    async function handleLevelUpCommitAsi(
-        abilityAdd: Partial<Record<AbilityKey, number>>
-    ): Promise<void> {
+    async function handleLevelUpCommitAsi(abilityAdd: Partial<Record<AbilityKey, number>>): Promise<void> {
         if (!(await ensureSessionForLevelUp())) return;
         session.commitLevelUp(getGameId(), 'asi', { abilityAdd });
     }
@@ -720,8 +528,8 @@ export function useGamePageSession(getGameId: () => string) {
         try {
             await GameApiClient.pauseGame(gameId, playerSlot, claimId);
             if (game) game = { ...game, status: 'PAUSED' };
-        } catch {
-            await loadGame({ silent: true });
+        } catch (error) {
+            reportClientError(errorReporter, error, 'user');
         }
     }
 
@@ -745,77 +553,126 @@ export function useGamePageSession(getGameId: () => string) {
             getDmPhase: () => dmPhase,
             getDmTurnStartedAt: () => dmTurnStartedAt,
             getSessionConnected: () => sessionConnected,
-            setGame: (g) => {
+            setGame: g => {
                 game = g;
             },
-            setDmPhase: (phase) => {
+            setDmPhase: phase => {
                 dmPhase = phase;
             },
-            setDmError: (message) => {
+            setDmError: message => {
                 dmError = message;
             },
-            setStreamingText: (text) => {
+            setStreamingText: text => {
                 streamingText = text;
             },
-            appendStreamingText: (token) => {
+            appendStreamingText: token => {
                 streamingText += token;
             },
-            setDmModel: (model) => {
+            setDmModel: model => {
                 dmModel = model;
             },
-            setDmTurnStartedAt: (startedAt) => {
+            setDmTurnStartedAt: startedAt => {
                 dmTurnStartedAt = startedAt;
             },
-            setBookkeepingError: (message) => {
+            setBookkeepingError: message => {
                 bookkeepingError = message;
             },
-            setSessionWorkerWarning: (message) => {
+            setSessionWorkerWarning: message => {
                 sessionWorkerWarning = message;
             },
-            setCastError: (message) => {
+            setCastError: message => {
                 castError = message;
             },
-            setSceneImageError: (message) => {
+            setSceneImageError: message => {
                 sceneImageError = message;
             },
-            setGameOutcome: (outcome) => {
+            setGameOutcome: outcome => {
                 gameOutcome = outcome;
             },
-            setSessionConnected: (connected) => {
+            setSessionConnected: connected => {
                 sessionConnected = connected;
             },
-            setSessionConnectError: (message) => {
+            setSessionConnectError: message => {
                 sessionConnectError = message;
             },
             applyGameState,
             resetDmUi,
-            startDmWatchdog,
-            stopDmWatchdog,
-            cancelPostDmStateSync,
-            schedulePostDmStateSync,
+            startDmWatchdog: () => dmWatchdog.startWatchdog(),
+            stopDmWatchdog: () => dmWatchdog.stopWatchdog(),
+            cancelPostDmStateSync: () => dmWatchdog.cancelPostDmSync(),
+            schedulePostDmStateSync: () => dmWatchdog.schedulePostDmSync(),
             rememberSceneImage,
             transitionWaitingHostToPlay,
-            loadGame,
-            syncPollIfNeeded,
-            onRollsResolved: handleRollsResolved,
-            syncTheaterFromGame,
+            loadGame: async opts => {
+                try {
+                    await loadGame(opts);
+                } catch (error) {
+                    sessionConnectError = formatClientError(error);
+                    throw error;
+                }
+            },
+            syncPollIfNeeded: () => syncPoll.syncIfNeeded(),
+            onRollsResolved: batch => theater.handleRollsResolved(batch),
+            syncTheaterFromGame: g => theater.syncFromGame(g),
             resetLevelUpHpRoll: () => {
                 levelUpHpRollTotal = null;
                 levelUpHpRolling = false;
             },
-            setLevelUpHpRollTotal: (total) => {
+            setLevelUpHpRollTotal: total => {
                 levelUpHpRollTotal = total;
                 levelUpHpRolling = false;
             },
-            setLevelUpHpRolling: (rolling) => {
+            setLevelUpHpRolling: rolling => {
                 levelUpHpRolling = rolling;
             },
-            setLevelUpRejected: (message) => {
+            setLevelUpRejected: message => {
                 castError = message;
                 levelUpHpRolling = false;
             }
         })
     );
+
+    const ownPendingLevelUp = $derived.by(() => {
+        if (!game) return null;
+        const pending = game.dnd.pendingLevelUps?.[String(playerSlot)];
+        if (!pending) return null;
+        return hasIncompletePendingLevelUp(game, String(playerSlot)) ? pending : null;
+    });
+    const levelUpCeremonyActive = $derived(ownPendingLevelUp != null);
+    const joinedCount = $derived(game?.players.filter(p => p.name.trim()).length ?? 0);
+    const scenarioTitle = $derived(game ? (getScenarioById(game.dnd.scenarioId)?.title ?? 'Adventure') : '');
+    const isGameCompleted = $derived(game?.status === 'COMPLETED' || gameOutcome !== null);
+    const displayOutcome = $derived(
+        gameOutcome ?? (game?.dnd.objectiveProgress?.outcome as 'success' | 'failure' | undefined) ?? null
+    );
+    const myDisplayName = $derived(game ? characterLabelForSlot(game, playerSlot) : undefined);
+    const feedbackPlayerName = $derived.by(() => {
+        if (uiPhase === 'playing') return myDisplayName;
+        if (uiPhase === 'waiting' && game) {
+            const name = getSlotDisplayInfo(game, playerSlot, playerSlot).name;
+            return name && name !== 'Empty' ? name : undefined;
+        }
+        return undefined;
+    });
+    const visibleMessages = $derived(game ? visibleChatForSlot(game, playerSlot) : []);
+    const activeThreadId = $derived(
+        game?.dnd.party ? activeThreadIdForSlot(game.dnd.party, playerSlot) : MAIN_THREAD_ID
+    );
+    const displayedSceneUrl = $derived(
+        resolveDisplayedSceneUrl({
+            threadSceneUrl: sceneUrlsByThread[activeThreadId],
+            pendingSceneUrl: game ? pendingSceneImageForThread(game.dnd, activeThreadId)?.url : undefined,
+            scenarioInitialSceneUrl: game ? scenarioCoverImageUrl(game.dnd.scenarioId) : undefined,
+            lastSceneUrl: lastSceneUrlByThread[activeThreadId]
+        })
+    );
+    const tableConnected = $derived(sessionConnected || playWsConnected);
+    const theaterView = $derived({
+        batches: theaterBatches,
+        revealCount: theaterRevealCount,
+        collapsed: theaterCollapsed,
+        animating: theaterAnimating
+    });
 
     onMount(async () => {
         if (typeof window !== 'undefined') {
@@ -932,7 +789,7 @@ export function useGamePageSession(getGameId: () => string) {
         get levelUpHpRolling() {
             return levelUpHpRolling;
         },
-        getSlotInfo,
+        getSlotInfo: (slotIndex: number) => getSlotDisplayInfo(game, slotIndex, playerSlot),
         resetDmUi,
         connectSession,
         handleSend,
@@ -944,7 +801,10 @@ export function useGamePageSession(getGameId: () => string) {
         handlePause,
         handleResume,
         leaveToHome,
-        handleReclaimSlot,
+        handleReclaimSlot: (slotIndex: number) => {
+            if (!pendingClaimId || !availableRejoinSlots.includes(slotIndex)) return;
+            void completeSlotClaim(slotIndex, pendingClaimId);
+        },
         dismissCastError: () => {
             castError = null;
         },
@@ -958,7 +818,7 @@ export function useGamePageSession(getGameId: () => string) {
             sceneImageError = null;
         },
         get theater() {
-            return theater;
+            return theaterView;
         },
         set theaterCollapsed(value: boolean) {
             theaterCollapsed = value;

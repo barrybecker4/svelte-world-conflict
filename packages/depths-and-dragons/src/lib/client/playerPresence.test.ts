@@ -38,4 +38,27 @@ describe('playerPresence', () => {
         expect(unregisterPlayerTab('game-1', 1)).toBe(false);
         expect(localStorage.getItem('dnd_tabs_game-1_1')).toBe(JSON.stringify({ 'other-tab': true }));
     });
+
+    it('posts presence heartbeat to player-event API', async () => {
+        const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+        vi.stubGlobal('window', {});
+        vi.stubGlobal('fetch', fetchMock);
+        const { notifyPlayerPresence } = await import('./playerPresence');
+        notifyPlayerPresence('game-1', 2);
+        expect(fetchMock).toHaveBeenCalledWith(
+            '/api/game/game-1/player-event',
+            expect.objectContaining({ method: 'POST' })
+        );
+    });
+
+    it('notifies disconnect when last tab closes', async () => {
+        const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+        vi.stubGlobal('window', {});
+        vi.stubGlobal('navigator', { sendBeacon: undefined });
+        vi.stubGlobal('fetch', fetchMock);
+        const { registerPlayerTab, releasePlayerPresenceIfAlone } = await import('./playerPresence');
+        registerPlayerTab('game-1', 1);
+        releasePlayerPresenceIfAlone('game-1', 1);
+        expect(fetchMock).toHaveBeenCalled();
+    });
 });

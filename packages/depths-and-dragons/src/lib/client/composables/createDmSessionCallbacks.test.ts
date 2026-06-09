@@ -41,7 +41,7 @@ function makeCtx(overrides: Partial<DmSessionHandlerContext> = {}): DmSessionHan
         getUiPhase: () => 'playing',
         getDmPhase: () => 'idle',
         getDmTurnStartedAt: () => null,
-        setGame: (g) => {
+        setGame: g => {
             currentGame = g;
         },
         setDmPhase: vi.fn(),
@@ -106,5 +106,58 @@ describe('createDmSessionCallbacks', () => {
         });
 
         expect(ctx.getGame()?.dnd.pendingLevelUps?.['1']).toEqual(pending);
+    });
+
+    it('rolls back optimistic chat on rejection during queued phase', () => {
+        let currentGame: GameRecord | null = game();
+        currentGame = {
+            ...currentGame,
+            dnd: {
+                ...currentGame.dnd,
+                chatTail: [
+                    {
+                        id: 'local-1',
+                        t: Date.now(),
+                        authorSlot: 1,
+                        kind: 'speech',
+                        text: 'hello'
+                    }
+                ]
+            }
+        };
+        const resetDmUi = vi.fn();
+        const ctx = makeCtx({
+            getGame: () => currentGame,
+            setGame: g => {
+                currentGame = g;
+            },
+            getDmPhase: () => 'queued',
+            resetDmUi
+        });
+        const callbacks = createDmSessionCallbacks(ctx);
+        callbacks.onChatRejected?.('blocked', 'hello');
+        expect(currentGame?.dnd.chatTail).toHaveLength(0);
+        expect(resetDmUi).toHaveBeenCalled();
+    });
+
+    it('sets dm error state on dm error', () => {
+        const setDmError = vi.fn();
+        const stopDmWatchdog = vi.fn();
+        const ctx = makeCtx({ setDmError, stopDmWatchdog });
+        const callbacks = createDmSessionCallbacks(ctx);
+        callbacks.onDmError?.('worker exploded');
+        expect(setDmError).toHaveBeenCalledWith('worker exploded');
+        expect(stopDmWatchdog).toHaveBeenCalled();
+    });
+
+    it('marks session disconnected when silent reload fails on connect', async () => {
+        const setSessionConnected = vi.fn();
+        const loadGame = vi.fn().mockRejectedValue(new Error('reload failed'));
+        const ctx = makeCtx({ setSessionConnected, loadGame, getSessionConnected: () => false });
+        const callbacks = createDmSessionCallbacks(ctx);
+        callbacks.onConnected?.();
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(setSessionConnected).toHaveBeenCalledWith(false);
     });
 });

@@ -1,0 +1,7 @@
+export const PRESENCE_HEARTBEAT_MS = 45_000;
+export const LOAD_TIMEOUT_MS = 15_000;
+export const CLAIM_TIMEOUT_MS = 12_000;
+export const SESSION_CONNECT_TIMEOUT_MS = 12_000;
+export const POST_DM_SYNC_DELAY_MS = 2500;
+export const DM_WATCHDOG_CHECK_MS = 5000;
+export const SILENT_LOAD_FAILURE_THRESHOLD = 3;

@@ -56,10 +56,7 @@ export function shouldFetchFullGame(
     action: LoadGamePhaseAction
 ): boolean {
     if (slotForFetch === undefined) return false;
-    if (action.type === 'waitingToPlay' || action.type === 'rejoin') {
-        return true;
-    }
-    return false;
+    return action.type === 'waitingToPlay' || action.type === 'rejoin';
 }
 
 export type SyncPollContext = {

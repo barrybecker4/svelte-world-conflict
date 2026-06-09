@@ -3,9 +3,11 @@ import {
     applyIncomingGameState,
     applyLevelUpCommittedToGame,
     explorationMapLayoutChanged,
-    mergePendingLevelUpIntoGame
+    filterIncomingGame,
+    mergePendingLevelUpIntoGame,
+    syncSceneUrlsFromGame
 } from './applyIncomingGameState';
-import type { ChatMessage, ExplorationMap, GameRecord } from '@dnd/game-core/types';
+import type { ChatMessage, ExplorationMap, GameRecord, PendingLevelUp } from '@dnd/game-core/types';
 
 function mapAt(roomId: string): ExplorationMap {
     return {
@@ -345,11 +347,11 @@ describe('mergePendingLevelUpIntoGame', () => {
                 createdAt: 1
             }
         };
-        const pending = {
+        const pending: PendingLevelUp = {
             targetLevel: 2,
             fromLevel: 1,
-            steps: ['hp'] as const,
-            completedSteps: [] as const,
+            steps: ['hp'],
+            completedSteps: [],
             createdAt: 2
         };
         const merged = mergePendingLevelUpIntoGame(base, '1', pending);
@@ -380,5 +382,34 @@ describe('applyLevelUpCommittedToGame', () => {
         const merged = applyLevelUpCommittedToGame(base, '0', true);
         expect(merged.dnd.pendingLevelUps?.['0']).toBeUndefined();
         expect(merged.dnd.pendingLevelUps?.['1']?.targetLevel).toBe(2);
+    });
+});
+
+describe('syncSceneUrlsFromGame', () => {
+    it('maps pending images by thread', () => {
+        const g = game(1000);
+        g.dnd.pendingImagesByThread = {
+            main: { url: 'https://example.com/a.jpeg', prompt: 'a', status: 'ready' }
+        };
+        expect(syncSceneUrlsFromGame({}, g)).toEqual({
+            main: 'https://example.com/a.jpeg'
+        });
+    });
+});
+
+describe('filterIncomingGame', () => {
+    it('filters chat to player-visible messages', () => {
+        const g = game(1000);
+        g.dnd.chatTail = [
+            {
+                id: '1',
+                t: 1,
+                authorSlot: 0,
+                kind: 'speech',
+                text: 'hello'
+            }
+        ];
+        const filtered = filterIncomingGame(g, 0);
+        expect(filtered.dnd.chatTail).toHaveLength(1);
     });
 });
