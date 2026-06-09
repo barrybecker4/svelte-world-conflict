@@ -14,7 +14,7 @@ Smoke E2E tests guard shared multiplayer code and per-game lobby → play flows 
 | quantum-tic-tac-toe | 5175 | |
 | depths-and-dragons | 5177 | Requires session worker + auth; see package README |
 
-Excluded from smoke coverage: **nomic**, **tic-tac-toe**.
+Excluded from smoke coverage: **tic-tac-toe**.
 
 ## Shared infrastructure
 
