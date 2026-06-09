@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { navigateToGame, startGameFromWaitingRoom } from 'e2e-shared/helpers/navigation';
-import { expect } from '../fixtures/base-test';
+import { expect } from 'playwright/test';
 import { MINIMAL_GAME_CONFIG, MINIMAL_PLAYER_SETUP, TIMEOUTS } from '../fixtures/test-data';
 
 export async function createSingularityGame(

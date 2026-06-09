@@ -271,7 +271,7 @@ For comprehensive multi-player test information, see:
 New helper functions for multi-player tests (in `helpers/game-setup.ts`):
 
 - `joinExistingGame(page, gameId, playerName)` - Join a game via API
-- `waitForPlayerToJoin(page, playerName, slotIndex)` - Wait for WebSocket update
+- `waitForPlayerToJoin(page, playerName)` - Wait for WebSocket update
 - `startGameAnywayFromWaitingRoom(page)` - Start with unfilled slots
 - `waitForAllGamesToLoad(pages[])` - Sync multiple player loads
 

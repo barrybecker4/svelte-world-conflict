@@ -1,8 +1,14 @@
-import { expect } from '../fixtures/base-test';
+import { expect } from 'playwright/test';
 import type { Page } from '@playwright/test';
 import { TIMEOUTS } from '../fixtures/test-data';
 
 const CREATOR_STORAGE_KEY = 'galactopoly_creator';
+
+type JoinApiResponse = {
+    success?: boolean;
+    player?: { slotIndex: number; name: string };
+    error?: string;
+};
 
 export type GalactopolySettings = {
     planetsCostMultiple?: number;
@@ -108,7 +114,7 @@ export async function joinExistingGame(page: Page, gameId: string, playerName: s
         throw new Error('No open slots available');
     }
 
-    let joinResponse: { success?: boolean; player?: { slotIndex: number; name: string }; error?: string };
+    let joinResponse: JoinApiResponse | undefined;
     let lastError: Error | null = null;
 
     for (const slot of availableSlots) {
@@ -117,7 +123,7 @@ export async function joinExistingGame(page: Page, gameId: string, playerName: s
                 data: { playerName, slotIndex: slot.slotIndex },
                 timeout: 10000
             });
-            const json = (await res.json()) as typeof joinResponse;
+            const json = (await res.json()) as JoinApiResponse;
             if (!res.ok()) {
                 throw new Error(json.error || `Join failed: ${res.status()}`);
             }

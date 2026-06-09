@@ -12,5 +12,5 @@ export async function isNearLevelUpStartEnabled(
     const env = await getMergedServerEnv(platform);
     if (nearLevelUpStartFromEnv(env)) return true;
     // Vite SSR and wrangler pages worker do not always expose .dev.vars on platform.env.
-    return import.meta.env.DEV === true && env.DND_NEAR_LEVEL_UP_START !== 'false';
+    return import.meta.env.DEV && env.DND_NEAR_LEVEL_UP_START !== 'false';
 }

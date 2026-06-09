@@ -21,7 +21,6 @@ import type {
 import {
     currentPendingStep,
     enqueueNextPendingLevelUpIfNeeded,
-    pendingLevelUpPreview
 } from './pendingLevelUp';
 
 const ABILITY_KEYS: AbilityKey[] = ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'];

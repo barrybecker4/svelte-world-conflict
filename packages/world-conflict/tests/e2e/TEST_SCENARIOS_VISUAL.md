@@ -340,7 +340,7 @@ Player1                    Player2
 1. **After Player Joins**
 
     ```
-    await waitForPlayerToJoin(creator, joiner, slotIndex);
+    await waitForPlayerToJoin(creator, joiner);
     await page.waitForTimeout(WEBSOCKET_UPDATE_TIME);
     ```
 
@@ -381,7 +381,7 @@ Player1                    Player2
    Player1 starts game before Player2's join propagates
 
 ✅ Solution:
-   await waitForPlayerToJoin(player1, PLAYER2, 1);
+   await waitForPlayerToJoin(player1, PLAYER2);
    await page.waitForTimeout(WEBSOCKET_UPDATE);
 ```
 
