@@ -18,7 +18,7 @@
 
     let { playerName, busy = false, error = null, onBack, onCreate }: Props = $props();
 
-    let slots = $state<LocalSlot[]>([{ kind: 'human' }, { kind: 'open' }]);
+    let slots = $state<LocalSlot[]>([{ kind: 'human' }, { kind: 'ai', difficulty: 'medium' }]);
 
     const otherIndex = $derived(slots[0].kind === 'human' ? 1 : 0);
     const opponentMode = $derived(slots[otherIndex].kind === 'open' ? 'open' : 'ai');

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { CopyToClipboardButton } from 'shared-ui';
+    import { CopyToClipboardButton, buildGameInviteUrl } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
 
     interface Props {
@@ -40,10 +40,10 @@
         <CopyToClipboardButton
             size="sm"
             variant="default"
-            title="Copy game ID"
+            title="Copy invite link"
             copiedTitle="Copied!"
-            ariaLabel="Copy game ID"
-            text={game.gameId}
+            ariaLabel="Copy invite link"
+            text={buildGameInviteUrl(game.gameId)}
             showCopiedText={true}
         />
     </div>

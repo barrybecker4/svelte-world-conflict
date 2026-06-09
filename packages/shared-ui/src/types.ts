@@ -45,12 +45,42 @@ export interface Dataset {
     thresholds?: ChartThresholds;
 }
 
+export interface StackedBarDataset {
+    label: string;
+    data: number[];
+    color: string;
+}
+
 /** Optional vertical markers for LineChart (category x-axis by data index). */
 export interface VerticalChartMarker {
     xIndex: number;
     label: string;
     color: string;
     borderWidth?: number;
+}
+
+export interface TurnBannerPlayer {
+    name: string;
+    slotIndex: number;
+    color?: string;
+}
+
+export type ComparisonTooltipRow = {
+    companyName: string;
+    /** Single-line metric text (right-aligned in the tooltip). */
+    value: string;
+    isViewer?: boolean;
+};
+
+export interface AccountUser {
+    id: string;
+    email: string;
+    emailVerified: boolean;
+}
+
+export interface AccountEntitlement {
+    status: string;
+    plan?: string;
 }
 
 // Tutorial types

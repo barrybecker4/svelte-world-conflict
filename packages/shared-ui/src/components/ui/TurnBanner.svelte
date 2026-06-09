@@ -1,14 +1,7 @@
-<script lang="ts" module>
-    export interface TurnBannerPlayer {
-        name: string;
-        slotIndex: number;
-        color?: string;
-    }
-</script>
-
 <script lang="ts">
     import { onDestroy } from 'svelte';
     import type { Snippet } from 'svelte';
+    import type { TurnBannerPlayer } from '../../types';
 
     interface Props {
         player?: TurnBannerPlayer | null;

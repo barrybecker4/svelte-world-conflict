@@ -10,14 +10,9 @@
         Tooltip,
         Legend
     } from 'chart.js';
+    import type { StackedBarDataset } from '../../types';
 
     Chart.register(BarController, BarElement, CategoryScale, LinearScale, Title, Tooltip, Legend);
-
-    export interface StackedBarDataset {
-        label: string;
-        data: number[];
-        color: string;
-    }
 
     interface Props {
         /** Chart.js title; omit or empty to hide */

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount, onDestroy, createEventDispatcher } from 'svelte';
-    import { AdBanner, ConnectionStatus, CopyToClipboardButton, NameInput } from 'shared-ui';
+    import { AdBanner, ConnectionStatus, InviteLinkButton, NameInput } from 'shared-ui';
     import type { PendingGameData } from '$lib/game/entities/gameTypes';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { getWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
@@ -286,17 +286,9 @@
                 {#if openSlots > 0}
                     <p>⏳ Waiting for {openSlots} more player{openSlots !== 1 ? 's' : ''}...</p>
                     <p class="share-hint">
-                        Share game ID:
+                        Invite friends (game <strong>{gameId}</strong>):
                         <span class="share-id">
-                            <strong>{gameId}</strong>
-                            <CopyToClipboardButton
-                                size="sm"
-                                variant="default"
-                                aria-label="Copy game ID"
-                                title="Copy game ID"
-                                copiedTitle="Copied!"
-                                text={gameId}
-                            />
+                            <InviteLinkButton {gameId} shareTitle="Join my Galactic Conflict game" />
                         </span>
                     </p>
                 {:else}

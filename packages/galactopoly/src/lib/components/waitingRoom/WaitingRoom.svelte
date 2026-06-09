@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Button, NameInput, CopyToClipboardButton } from 'shared-ui';
+    import { Button, NameInput, InviteLinkButton } from 'shared-ui';
     import { createEventDispatcher, onMount } from 'svelte';
     import type { PendingGameData } from '$lib/game/entities/gameTypes';
     import { logger } from 'multiplayer-framework/shared';
@@ -244,17 +244,9 @@
                 {#if hasOpenSlots}
                     <p>⏳ Waiting for {openSlotsCount} more player{openSlotsCount !== 1 ? 's' : ''}...</p>
                     <p class="share-hint">
-                        Share game ID:
+                        Invite friends (game <strong>{gameId}</strong>):
                         <span class="share-id">
-                            <strong>{gameId}</strong>
-                            <CopyToClipboardButton
-                                size="sm"
-                                variant="default"
-                                aria-label="Copy game ID"
-                                title="Copy game ID"
-                                copiedTitle="Copied!"
-                                text={gameId}
-                            />
+                            <InviteLinkButton {gameId} shareTitle="Join my Galactopoly game" />
                         </span>
                     </p>
                 {:else}

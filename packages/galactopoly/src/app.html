@@ -16,6 +16,18 @@
         <meta property="og:type" content="website" />
         <meta name="google-adsense-account" content="ca-pub-7416723383632921" />
         <title>Galactopoly™</title>
+        <!-- Cloudflare Web Analytics (only active when PUBLIC_CF_BEACON_TOKEN is set at build time) -->
+        <script>
+            (function () {
+                var token = '%sveltekit.env.PUBLIC_CF_BEACON_TOKEN%';
+                if (!token || token.indexOf('%') !== -1) return;
+                var s = document.createElement('script');
+                s.defer = true;
+                s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+                s.setAttribute('data-cf-beacon', JSON.stringify({ token: token }));
+                document.head.appendChild(s);
+            })();
+        </script>
         %sveltekit.head%
     </head>
     <body data-sveltekit-preload-data="hover" class="bg-gray-900 text-white">

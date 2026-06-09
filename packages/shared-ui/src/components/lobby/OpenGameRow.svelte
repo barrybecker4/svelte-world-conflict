@@ -2,6 +2,7 @@
     import Button from '../ui/Button.svelte';
     import CopyToClipboardButton from '../ui/CopyToClipboardButton.svelte';
     import { getSlotButtonVariant, formatTimeAgo, type BaseSlotInfo } from '../../utils/slotUtils';
+    import { buildGameInviteUrl } from '../../utils/inviteLink';
 
     interface OpenGame {
         gameId: string;
@@ -61,10 +62,10 @@
             <CopyToClipboardButton
                 size="sm"
                 variant="default"
-                aria-label="Copy game ID"
-                title="Copy game ID"
+                aria-label="Copy invite link"
+                title="Copy invite link"
                 copiedTitle="Copied!"
-                text={game.gameId}
+                text={buildGameInviteUrl(game.gameId)}
             />
         </div>
         <div class="game-details">
