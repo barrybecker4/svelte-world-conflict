@@ -26,6 +26,9 @@ export type DndLobbyGameSummary = LobbyGameSummary & {
 };
 
 export function toOpenGameDisplay(raw: Record<string, unknown>): OpenGameDisplay {
+    if (raw.gameId == null || raw.gameId === '') {
+        throw new Error('Open game row missing gameId');
+    }
     const players = (raw.players as { name?: string; slotIndex?: number }[] | undefined)?.map((p, i) => ({
         slotIndex: p.slotIndex ?? i,
         name: p.name ?? ''

@@ -7,7 +7,7 @@
     import GameWaitingView from '$lib/components/session/GameWaitingView.svelte';
     import GamePlayingView from '$lib/components/session/GamePlayingView.svelte';
     import { useGamePageSession } from '$lib/client/composables/useGamePageSession.svelte';
-    import { GAME_TITLE } from '$lib/gameBranding';
+    import { GAME_TITLE } from '$lib/config/gameBranding';
 
     const gameId = $derived($page.params.gameId as string);
     const session = useGamePageSession(() => gameId);

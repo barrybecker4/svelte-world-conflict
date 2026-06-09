@@ -2,7 +2,7 @@ import { onDestroy, onMount } from 'svelte';
 import { goto } from '$app/navigation';
 import { WebSocketClient } from 'multiplayer-framework/client';
 import { createClientStorage } from 'multiplayer-framework/shared';
-import { GameApiClient } from '$lib/GameApiClient';
+import { GameApiClient } from '$lib/client/gameController/GameApiClient';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 import { useDndSession } from '$lib/client/composables/useDndSession';
 import { createDmSessionCallbacks, type GameUiPhase } from '$lib/client/composables/createDmSessionCallbacks';
