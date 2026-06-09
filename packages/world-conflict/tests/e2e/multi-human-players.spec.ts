@@ -135,7 +135,7 @@ test.describe('Multi-Human Player Tests', () => {
 
             // ===== PLAYER 2: JOIN =====
             await joinExistingGame(player2Page, gameId, TEST_PLAYERS.PLAYER2);
-            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2, 1);
+            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2);
 
             // ===== START ANYWAY (2 humans, 2 slots still open) =====
             await startGameAnywayFromWaitingRoom(player1Page);
@@ -197,10 +197,10 @@ test.describe('Multi-Human Player Tests', () => {
 
             // ===== PLAYERS 2 & 3: JOIN =====
             await joinExistingGame(player2Page, gameId, TEST_PLAYERS.PLAYER2);
-            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2, 2);
+            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2);
 
             await joinExistingGame(player3Page, gameId, TEST_PLAYERS.PLAYER3);
-            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER3, 3);
+            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER3);
 
             // ===== GAME AUTO-STARTS (all slots filled) =====
             await waitForAllGamesToLoad([player1Page, player2Page, player3Page]);
@@ -269,13 +269,13 @@ test.describe('Multi-Human Player Tests', () => {
 
             // ===== PLAYERS 2, 3, 4: JOIN GAME =====
             await joinExistingGame(player2Page, gameId, TEST_PLAYERS.PLAYER2);
-            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2, 1);
+            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2);
 
             await joinExistingGame(player3Page, gameId, TEST_PLAYERS.PLAYER3);
-            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER3, 2);
+            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER3);
 
             await joinExistingGame(player4Page, gameId, TEST_PLAYERS.PLAYER4);
-            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER4, 3);
+            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER4);
 
             // ===== GAME AUTO-STARTS (all slots filled) =====
             await waitForAllGamesToLoad([player1Page, player2Page, player3Page, player4Page]);
@@ -347,7 +347,7 @@ test.describe('Multi-Human Player Tests', () => {
 
             // ===== PLAYER 2: JOIN SLOT 0 =====
             await joinExistingGame(player2Page, gameId, TEST_PLAYERS.PLAYER2);
-            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2, 0);
+            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2);
 
             // ===== GAME AUTO-STARTS =====
             await waitForAllGamesToLoad([player1Page, player2Page]);
@@ -442,7 +442,7 @@ test.describe('Multi-Human Player Tests', () => {
 
             // ===== PLAYER 2: JOIN =====
             await joinExistingGame(player2Page, gameId, TEST_PLAYERS.PLAYER2);
-            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2, 1);
+            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2);
 
             // ===== START GAME ANYWAY =====
             await startGameAnywayFromWaitingRoom(player1Page);
@@ -522,10 +522,10 @@ test.describe('Multi-Human Player Tests', () => {
 
             // ===== PLAYERS 2 AND 3: JOIN =====
             await joinExistingGame(player2Page, gameId, TEST_PLAYERS.PLAYER2);
-            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2, 1);
+            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2);
 
             await joinExistingGame(player3Page, gameId, TEST_PLAYERS.PLAYER3);
-            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER3, 2);
+            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER3);
 
             // ===== PLAYER 2 LEAVES =====
             await context2.close();
