@@ -64,28 +64,6 @@
       } else {
         gameState = data.gameState;
         pendingGame = null;
-        // #region agent log
-        fetch('http://127.0.0.1:7494/ingest/faa034d8-cb40-416d-a281-23fedcce442e', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '9ec711' },
-          body: JSON.stringify({
-            sessionId: '9ec711',
-            location: '+page.svelte:loadGame',
-            message: data.gameState.gameId !== gameId ? 'HTTP load gameId mismatch' : 'HTTP load game',
-            data: {
-              requestedGameId: gameId,
-              responseGameId: data.gameId,
-              stateGameId: data.gameState.gameId,
-              mismatch: data.gameState.gameId !== gameId,
-              startTime: data.gameState.startTime,
-              durationMinutes: data.gameState.durationMinutes,
-              planetCount: data.gameState.planets?.length
-            },
-            timestamp: Date.now(),
-            hypothesisId: 'H5'
-          })
-        }).catch(() => {});
-        // #endregion
       }
     } catch (err) {
       error = err instanceof Error ? err.message : 'Failed to load game';
