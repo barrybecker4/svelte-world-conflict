@@ -31,7 +31,9 @@ export async function persistPreparedGameForFetch(
         return prepared.game;
     } catch (error) {
         if (error instanceof VersionConflictError) {
-            return (await storage.getGame(gameId)) ?? prepared.game;
+            const fresh = await storage.getGame(gameId);
+            if (!fresh) return prepared.game;
+            return prepareGameForFetch(fresh).game;
         }
         throw error;
     }

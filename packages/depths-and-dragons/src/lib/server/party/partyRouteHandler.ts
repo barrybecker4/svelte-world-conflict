@@ -1,8 +1,8 @@
 import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
-import { bumpLastUpdateAt } from '@dnd/game-core/game/gameVersion';
 import { PartyLayoutError } from '@dnd/game-core/party/partyLayout';
 import { requireSlotClaimAuth } from '../auth/gameActionAuth';
 import type { GameStorage } from '../storage/GameStorage';
+import { VersionConflictError } from '../storage/GameStorage';
 import { WebSocketNotifications, type NotifyEnv } from '../websocket/WebSocketNotifier';
 
 export type PartyActionRequest = {
@@ -31,13 +31,18 @@ export async function executePartyAction(
     }
 
     try {
-        const systemMessage = apply(game);
-        await storage.saveGame(game, bumpLastUpdateAt(game));
-        await WebSocketNotifications.gameUpdate(game, notifyEnv);
-        return { ok: true, game, systemMessage };
+        let systemMessage!: ChatMessage;
+        const saved = await storage.saveGameWithRetry(game.gameId, (g) => {
+            systemMessage = apply(g);
+        });
+        await WebSocketNotifications.gameUpdate(saved, notifyEnv);
+        return { ok: true, game: saved, systemMessage };
     } catch (error) {
         if (error instanceof PartyLayoutError) {
             return { ok: false, status: 400, error: error.message };
+        }
+        if (error instanceof VersionConflictError) {
+            return { ok: false, status: 409, error: error.message };
         }
         throw error;
     }

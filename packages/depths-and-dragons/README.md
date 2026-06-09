@@ -49,7 +49,7 @@ Old game data is removed from `DND_KV`, the shared game-state worker, and R2 sce
 | `PAUSED` (explicit pause) | 14 days since `lastUpdateAt` |
 | `COMPLETED` | removed immediately |
 
-Pruning runs when listing open games (`GET /api/games/open`), when loading a game (`GET /api/game/:id`), and via `POST /api/admin/cleanup?dryRun=true` (set `SERVICE_AUTH_SECRET` and send `X-Service-Auth` in production). Per-game session Durable Objects may remain until Cloudflare evicts idle instances; they hold no persistent game blobs.
+Pruning runs in the background when listing open games (`GET /api/games/open` returns immediately; expired games are deleted asynchronously), when loading a game (`GET /api/game/:id`), and via `POST /api/admin/cleanup?dryRun=true`. In production, set `SERVICE_AUTH_SECRET` and send `X-Service-Auth` on admin and internal routes; without the secret, those routes are denied outside local dev. Per-game session Durable Objects may remain until Cloudflare evicts idle instances; they hold no persistent game blobs.
 
 ## Deployment
 

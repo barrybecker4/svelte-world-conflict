@@ -1,4 +1,4 @@
-import { resolveNotifyWorkerUrl } from '../websocket/WebSocketNotifier';
+import { resolveNotifyWorkerUrl } from '../websocket/notifyUrls';
 import { SESSION_WORKER_CONFIG } from '$lib/websocket-config';
 import { logger } from 'multiplayer-framework/shared';
 import { isConnectionError } from '../networkUtils';

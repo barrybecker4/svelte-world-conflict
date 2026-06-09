@@ -2,6 +2,7 @@ import type { GameRecord } from '@dnd/game-core/types';
 import { logger, getWorkerHttpUrl } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 import { isConnectionError } from '../networkUtils';
+import { WorkerLoadFailedError, WorkerUnreachableError } from './workerErrors';
 
 export class WebSocketWorkerGameRecordStore {
     private readonly timeoutMs = 3000;
@@ -22,16 +23,16 @@ export class WebSocketWorkerGameRecordStore {
                 signal: AbortSignal.timeout(this.timeoutMs)
             });
             if (res.status === 404) return null;
-            if (!res.ok) return null;
+            if (!res.ok) throw new WorkerLoadFailedError(gameId, res.status);
             const data = (await res.json()) as { gameRecord?: GameRecord };
             return data.gameRecord ?? null;
         } catch (error) {
+            if (error instanceof WorkerLoadFailedError) throw error;
             if (isConnectionError(error)) {
-                logger.debug(`[DndGameRecordStore] worker unreachable for ${gameId}, falling back to KV`);
-            } else {
-                logger.warn(`[DndGameRecordStore] load failed for ${gameId}:`, error);
+                throw new WorkerUnreachableError(gameId, error);
             }
-            return null;
+            logger.warn(`[DndGameRecordStore] load failed for ${gameId}:`, error);
+            throw error;
         }
     }
 
@@ -49,9 +50,7 @@ export class WebSocketWorkerGameRecordStore {
             });
         } catch (error) {
             if (isConnectionError(error)) {
-                const err = new Error(`Worker unreachable for ${gameId}`);
-                (err as Error & { cause?: unknown }).cause = error;
-                throw err;
+                throw new WorkerUnreachableError(gameId, error);
             }
             throw error;
         }
@@ -70,6 +69,17 @@ export class WebSocketWorkerGameRecordStore {
     async deleteGame(gameId: string): Promise<void> {
         const baseUrl = this.getWorkerBaseUrl();
         const url = `${baseUrl}/state?gameId=${encodeURIComponent(gameId)}`;
-        await fetch(url, { method: 'DELETE', signal: AbortSignal.timeout(this.timeoutMs) }).catch(() => {});
+        try {
+            const res = await fetch(url, { method: 'DELETE', signal: AbortSignal.timeout(this.timeoutMs) });
+            if (!res.ok) {
+                logger.warn(`[DndGameRecordStore] delete failed for ${gameId}: ${res.status}`);
+            }
+        } catch (error) {
+            if (isConnectionError(error)) {
+                logger.debug(`[DndGameRecordStore] worker unreachable for delete ${gameId}`);
+            } else {
+                logger.warn(`[DndGameRecordStore] delete error for ${gameId}:`, error);
+            }
+        }
     }
 }

@@ -7,7 +7,6 @@ describe('validateJoinGameRequest', () => {
     it('auto-picks first empty seat', () => {
         const game = createNewGameRecord('dnd-join', 'Host', 2, PLAYER_COLORS);
         const result = validateJoinGameRequest(game, {
-            playerName: 'Lobby',
             playerSetup: {
                 characterName: 'Guest',
                 race: 'Human',
@@ -26,7 +25,6 @@ describe('validateJoinGameRequest', () => {
         const game = createNewGameRecord('dnd-join', 'Host', 2, PLAYER_COLORS);
         game.status = 'ACTIVE';
         const result = validateJoinGameRequest(game, {
-            playerName: 'Lobby',
             playerSetup: {
                 characterName: 'Guest',
                 race: 'Human',

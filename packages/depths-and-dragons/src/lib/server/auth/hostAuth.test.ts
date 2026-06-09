@@ -20,6 +20,7 @@ vi.mock('./authConfig', () => ({
 }));
 
 import { getAuthContext } from 'multiplayer-framework/server';
+import * as authConfig from './authConfig';
 
 describe('requireVerifiedHost', () => {
     beforeEach(() => {
@@ -37,6 +38,35 @@ describe('requireVerifiedHost', () => {
             ok: false,
             status: 401,
             error: 'Sign in required to host a game'
+        });
+    });
+
+    it('returns 503 when auth is not configured', async () => {
+        vi.mocked(authConfig.isHostAuthReady).mockReturnValueOnce(false);
+        const result = await requireVerifiedHost(new Request('http://localhost'), undefined);
+        expect(result.ok).toBe(false);
+        if (!result.ok) {
+            expect(result.status).toBe(503);
+            expect(result.error).toContain('Host sign-in is not configured');
+        }
+    });
+
+    it('returns 403 when host is not entitled', async () => {
+        vi.mocked(getAuthContext).mockResolvedValue({
+            user: {
+                id: 'u1',
+                email: 'host@test.com',
+                emailVerifiedAt: Date.now(),
+                createdAt: Date.now()
+            },
+            entitlement: null,
+            isEntitled: false
+        });
+        const result = await requireVerifiedHost(new Request('http://localhost'), undefined);
+        expect(result).toEqual({
+            ok: false,
+            status: 403,
+            error: 'Active subscription required to host a game'
         });
     });
 

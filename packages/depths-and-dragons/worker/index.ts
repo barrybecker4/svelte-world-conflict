@@ -76,8 +76,13 @@ async function serveSceneImage(request: Request, env: DndWorkerEnv): Promise<Res
     return new Response(object.body, { headers });
 }
 
+function isLocalWorkerDev(env: DndWorkerEnv): boolean {
+    const url = env.PAGES_APP_URL ?? env.SESSION_PUBLIC_URL ?? '';
+    return url.includes('127.0.0.1') || url.includes('localhost');
+}
+
 function verifyServiceAuth(request: Request, env: DndWorkerEnv): boolean {
-    const secret = (env as unknown as Record<string, string>).SERVICE_AUTH_SECRET;
-    if (!secret) return true;
+    const secret = env.SERVICE_AUTH_SECRET;
+    if (!secret) return isLocalWorkerDev(env);
     return request.headers.get('X-Service-Auth') === secret;
 }

@@ -11,7 +11,6 @@ import type { PlayerSetup } from '@dnd/game-core/types';
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
         const body = (await request.json()) as {
-            playerName?: string;
             playerSetup?: PlayerSetup;
             slotIndex?: number;
             claimId?: string;
@@ -26,7 +25,6 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         if (!game) return json({ error: 'Game not found' }, { status: 404 });
 
         const validated = validateJoinGameRequest(game, {
-            playerName: body.playerName ?? '',
             playerSetup: setupValidation.setup,
             slotIndex: body.slotIndex,
             claimId: body.claimId

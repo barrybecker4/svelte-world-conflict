@@ -74,7 +74,6 @@ export async function joinDepthsGame(page: Page, gameId: string, playerName: str
 
     const joinRes = await page.request.post(`/api/game/${gameId}/join`, {
         data: {
-            playerName,
             playerSetup: playerSetupForName(playerName)
         },
         timeout: 30000

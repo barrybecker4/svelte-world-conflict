@@ -45,28 +45,46 @@ export function shouldProcessPlayerSlotEvent(game: GameRecord, slot: number): bo
     return !!player?.name.trim();
 }
 
+/** Presence heartbeats are best-effort; disconnect releases presence and retries on conflict. */
 export async function handlePlayerSlotEvent(
     storage: GameStorage,
     gameId: string,
     game: GameRecord,
     request: PlayerSlotEventRequest
 ): Promise<PlayerSlotEventResult> {
-  const { type, slot } = request;
+    const { type, slot } = request;
 
     if (type === 'presence') {
-        touchSlotConnection(game, slot);
-        const expected = bumpLastUpdateAt(game);
-        try {
-            await storage.saveGame(game, expected);
-        } catch (error) {
-            if (error instanceof VersionConflictError) {
-                return { ok: true, notify: false };
-            }
-            return { ok: false, error };
-        }
-        return { ok: true, notify: false };
+        return handlePresenceEvent(storage, game, slot);
     }
 
+    return handleDisconnectEvent(storage, gameId, game, slot);
+}
+
+async function handlePresenceEvent(
+    storage: GameStorage,
+    game: GameRecord,
+    slot: number
+): Promise<PlayerSlotEventResult> {
+    touchSlotConnection(game, slot);
+    const expected = bumpLastUpdateAt(game);
+    try {
+        await storage.saveGame(game, expected);
+    } catch (error) {
+        if (error instanceof VersionConflictError) {
+            return { ok: true, notify: false };
+        }
+        return { ok: false, error };
+    }
+    return { ok: true, notify: false };
+}
+
+async function handleDisconnectEvent(
+    storage: GameStorage,
+    gameId: string,
+    game: GameRecord,
+    slot: number
+): Promise<PlayerSlotEventResult> {
     if (!isSlotConnected(game, slot)) {
         return { ok: true, notify: false };
     }

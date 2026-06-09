@@ -12,6 +12,7 @@ import {
     seatedHumans,
     updatePlayerCounts
 } from './gameStatsAggregation';
+import { withStatsGuard } from './statsGuard';
 
 const STATS_KEY_PREFIX = 'dnd_stats:';
 
@@ -33,77 +34,13 @@ export class GameStatsService {
     private async getOrCreateStats(date: string): Promise<DailyGameStats> {
         const key = this.getStatsKey(date);
         const existing = await this.kv.get<DailyGameStats>(key);
-        if (!existing) {
-            return createEmptyStats(date);
-        }
+        if (!existing) return createEmptyStats(date);
         normalizeDailyGameStats(existing);
         return existing;
     }
 
     private async saveStats(stats: DailyGameStats): Promise<void> {
-        const key = this.getStatsKey(stats.date);
-        await this.kv.put(key, stats);
-    }
-
-    async recordGameStarted(game?: GameRecord): Promise<void> {
-        try {
-            const date = getTodayDateKey();
-            const stats = await this.getOrCreateStats(date);
-            stats.gamesStarted++;
-            if (game) {
-                mergeStartedPlayerNames(stats, game);
-            }
-            await this.saveStats(stats);
-        } catch (error) {
-            logger.error('Error recording D&D game started stats:', error);
-        }
-    }
-
-    async recordLobbyUpdate(game: GameRecord): Promise<void> {
-        try {
-            const date = getTodayDateKey();
-            const stats = await this.getOrCreateStats(date);
-            mergeStartedPlayerNames(stats, game);
-            await this.saveStats(stats);
-        } catch (error) {
-            logger.error('Error recording D&D lobby player stats:', error);
-        }
-    }
-
-    /** Count seated humans when a session becomes ACTIVE (once per activation). */
-    async recordGameSession(game: GameRecord): Promise<void> {
-        try {
-            const date = getTodayDateKey();
-            const stats = await this.getOrCreateStats(date);
-            updatePlayerCounts(stats, game);
-            await this.saveStats(stats);
-        } catch (error) {
-            logger.error('Error recording D&D session player stats:', error);
-        }
-    }
-
-    async recordGameCompleted(game: GameRecord): Promise<void> {
-        try {
-            const date = getTodayDateKey();
-            const stats = await this.getOrCreateStats(date);
-            stats.completedGames++;
-            this.mergeSessionNames(stats, game);
-            await this.saveStats(stats);
-        } catch (error) {
-            logger.error('Error recording D&D game completion stats:', error);
-        }
-    }
-
-    async recordGameAbandoned(game: GameRecord): Promise<void> {
-        try {
-            const date = getTodayDateKey();
-            const stats = await this.getOrCreateStats(date);
-            stats.incompleteGames++;
-            this.mergeSessionNames(stats, game);
-            await this.saveStats(stats);
-        } catch (error) {
-            logger.error('Error recording D&D game abandoned stats:', error);
-        }
+        await this.kv.put(this.getStatsKey(stats.date), stats);
     }
 
     private mergeSessionNames(stats: DailyGameStats, game: GameRecord): void {
@@ -115,32 +52,67 @@ export class GameStatsService {
         stats.uniquePlayerNames = Array.from(namesSet);
     }
 
-    async recordError(error: Error, gameId?: string): Promise<void> {
-        try {
-            const date = getTodayDateKey();
-            const stats = await this.getOrCreateStats(date);
+    async recordGameStarted(game?: GameRecord): Promise<void> {
+        await withStatsGuard('game started stats', async () => {
+            const stats = await this.getOrCreateStats(getTodayDateKey());
+            stats.gamesStarted++;
+            if (game) mergeStartedPlayerNames(stats, game);
+            await this.saveStats(stats);
+        });
+    }
 
+    async recordLobbyUpdate(game: GameRecord): Promise<void> {
+        await withStatsGuard('lobby player stats', async () => {
+            const stats = await this.getOrCreateStats(getTodayDateKey());
+            mergeStartedPlayerNames(stats, game);
+            await this.saveStats(stats);
+        });
+    }
+
+    async recordGameSession(game: GameRecord): Promise<void> {
+        await withStatsGuard('session player stats', async () => {
+            const stats = await this.getOrCreateStats(getTodayDateKey());
+            updatePlayerCounts(stats, game);
+            await this.saveStats(stats);
+        });
+    }
+
+    async recordGameCompleted(game: GameRecord): Promise<void> {
+        await withStatsGuard('game completion stats', async () => {
+            const stats = await this.getOrCreateStats(getTodayDateKey());
+            stats.completedGames++;
+            this.mergeSessionNames(stats, game);
+            await this.saveStats(stats);
+        });
+    }
+
+    async recordGameAbandoned(game: GameRecord): Promise<void> {
+        await withStatsGuard('game abandoned stats', async () => {
+            const stats = await this.getOrCreateStats(getTodayDateKey());
+            stats.incompleteGames++;
+            this.mergeSessionNames(stats, game);
+            await this.saveStats(stats);
+        });
+    }
+
+    async recordError(error: Error, gameId?: string): Promise<void> {
+        await withStatsGuard('error stats', async () => {
+            const stats = await this.getOrCreateStats(getTodayDateKey());
             const statsError: StatsError = {
                 timestamp: Date.now(),
                 type: error.name || 'Error',
                 message: error.message || String(error),
                 gameId
             };
-
             stats.errors.push(statsError);
             await this.saveStats(stats);
-        } catch (recordError) {
-            logger.error('Error recording D&D error stats:', recordError);
-        }
+        });
     }
 
     async getDailyStats(date: string): Promise<DailyGameStats | null> {
         try {
-            const key = this.getStatsKey(date);
-            const stats = await this.kv.get<DailyGameStats>(key);
-            if (stats) {
-                normalizeDailyGameStats(stats);
-            }
+            const stats = await this.kv.get<DailyGameStats>(this.getStatsKey(date));
+            if (stats) normalizeDailyGameStats(stats);
             return stats;
         } catch (error) {
             logger.error(`Error getting D&D daily stats for ${date}:`, error);
