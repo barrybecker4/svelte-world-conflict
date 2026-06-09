@@ -13,14 +13,11 @@ export function threadIdForPlayer(game: GameRecord, playerSlot: number): string 
     return MAIN_THREAD_ID;
 }
 
-export function batchesForPlayerThread(
-    game: GameRecord,
-    playerSlot: number
-): TheaterRollBatch[] {
+export function batchesForPlayerThread(game: GameRecord, playerSlot: number): TheaterRollBatch[] {
     const theater = game.dnd.rollTheater;
     if (!theater?.batches.length) return [];
     const threadId = threadIdForPlayer(game, playerSlot);
-    return theater.batches.filter((b) => b.threadId === threadId);
+    return theater.batches.filter(b => b.threadId === threadId);
 }
 
 export function mergeRollBatch(
@@ -28,7 +25,7 @@ export function mergeRollBatch(
     batch: TheaterRollBatch,
     maxBatches = MAX_THEATER_BATCHES_CLIENT
 ): TheaterRollBatch[] {
-    const withoutDup = existing.filter((b) => b.t !== batch.t);
+    const withoutDup = existing.filter(b => b.t !== batch.t);
     const next = [...withoutDup, batch];
     if (next.length > maxBatches) return next.slice(-maxBatches);
     return next;
@@ -80,14 +77,11 @@ export function roundNumberForBatch(
         if (fromGame > 0) return fromGame;
     }
     const sorted = [...batches].sort((a, b) => a.t - b.t);
-    const idx = sorted.findIndex((b) => b.t === batch.t);
+    const idx = sorted.findIndex(b => b.t === batch.t);
     return idx >= 0 ? idx + 1 : sorted.length;
 }
 
-export function isPlayerTheaterEntry(
-    entry: TheaterRollEntry,
-    sheets: Record<string, CharacterSheet>
-): boolean {
+export function isPlayerTheaterEntry(entry: TheaterRollEntry, sheets: Record<string, CharacterSheet>): boolean {
     return Boolean(entry.actorSheetId && sheets[entry.actorSheetId]);
 }
 

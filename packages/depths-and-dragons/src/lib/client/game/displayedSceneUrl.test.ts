@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveDisplayedSceneUrl } from './displayedSceneUrl';
+import { isScenarioCoverSceneUrl, resolveDisplayedSceneUrl } from './displayedSceneUrl';
 
 describe('resolveDisplayedSceneUrl', () => {
     it('prefers thread scene url over pending and scenario starter', () => {
@@ -65,5 +65,15 @@ describe('resolveDisplayedSceneUrl', () => {
                 lastSceneUrl: hall
             })
         ).toBe(hall);
+    });
+});
+
+describe('isScenarioCoverSceneUrl', () => {
+    it('returns true when url matches scenario cover', () => {
+        expect(isScenarioCoverSceneUrl('/scenarios/a.webp', '/scenarios/a.webp')).toBe(true);
+    });
+
+    it('returns false for generated scene art', () => {
+        expect(isScenarioCoverSceneUrl('/scene-images/a.jpeg', '/scenarios/a.webp')).toBe(false);
     });
 });

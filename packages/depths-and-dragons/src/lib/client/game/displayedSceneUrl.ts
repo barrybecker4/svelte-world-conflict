@@ -7,16 +7,8 @@ export function resolveDisplayedSceneUrl(input: {
 }): string | null {
     const scenarioInitialSceneUrl = normalizeSceneUrl(input.scenarioInitialSceneUrl);
     const lastSceneUrl = normalizeSceneUrl(input.lastSceneUrl);
-    const threadSceneUrl = preferNonCoverUrl(
-        input.threadSceneUrl,
-        scenarioInitialSceneUrl,
-        lastSceneUrl
-    );
-    const pendingSceneUrl = preferNonCoverUrl(
-        input.pendingSceneUrl,
-        scenarioInitialSceneUrl,
-        lastSceneUrl
-    );
+    const threadSceneUrl = preferNonCoverUrl(input.threadSceneUrl, scenarioInitialSceneUrl, lastSceneUrl);
+    const pendingSceneUrl = preferNonCoverUrl(input.pendingSceneUrl, scenarioInitialSceneUrl, lastSceneUrl);
     return threadSceneUrl ?? pendingSceneUrl ?? lastSceneUrl ?? scenarioInitialSceneUrl ?? null;
 }
 

@@ -18,10 +18,7 @@ export function resolveJoinByGameIdStatus(gameStatus: string, openSlotIndex: num
 
 export type NewGameNavigation = '/login?next=/configure' | '/account' | '/configure';
 
-export function resolveHomeNewGameNavigation(opts: {
-    emailVerified: boolean;
-    isEntitled: boolean;
-}): NewGameNavigation {
+export function resolveHomeNewGameNavigation(opts: { emailVerified: boolean; isEntitled: boolean }): NewGameNavigation {
     if (!opts.emailVerified) return '/login?next=/configure';
     if (!opts.isEntitled) return '/account';
     return '/configure';

@@ -42,7 +42,11 @@ describe('theaterState', () => {
 
     it('mergeRollBatch dedupes by timestamp', () => {
         const a: TheaterRollBatch = { t: 1, threadId: 'main', entries: [] };
-        const b: TheaterRollBatch = { t: 1, threadId: 'main', entries: [{ id: 'r1', label: 'x', kind: 'attack', modifier: 0, total: 10, actorName: 'Z' }] };
+        const b: TheaterRollBatch = {
+            t: 1,
+            threadId: 'main',
+            entries: [{ id: 'r1', label: 'x', kind: 'attack', modifier: 0, total: 10, actorName: 'Z' }]
+        };
         const merged = mergeRollBatch([a], b);
         expect(merged).toHaveLength(1);
         expect(merged[0]?.entries).toHaveLength(1);
@@ -207,8 +211,8 @@ describe('theaterState', () => {
             }
         ];
         const { player, opponent } = partitionTheaterEntries(entries, sheets);
-        expect(player.map((e) => e.id)).toEqual(['pc-atk', 'pc-dmg']);
-        expect(opponent.map((e) => e.id)).toEqual(['en-atk', 'en-dmg']);
+        expect(player.map(e => e.id)).toEqual(['pc-atk', 'pc-dmg']);
+        expect(opponent.map(e => e.id)).toEqual(['en-atk', 'en-dmg']);
     });
 
     it('roundNumberForBatch prefers batch.round', () => {

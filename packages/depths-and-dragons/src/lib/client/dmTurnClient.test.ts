@@ -35,10 +35,7 @@ describe('isDmTurnInProgress', () => {
 describe('findNewDmSystemMessage', () => {
     it('returns new DM system message by id', () => {
         const prev = [msg({ id: 'a', text: 'old' })];
-        const next = [
-            ...prev,
-            msg({ id: 'b', text: 'The door opens.' })
-        ];
+        const next = [...prev, msg({ id: 'b', text: 'The door opens.' })];
         expect(findNewDmSystemMessage(prev, next)?.id).toBe('b');
     });
 

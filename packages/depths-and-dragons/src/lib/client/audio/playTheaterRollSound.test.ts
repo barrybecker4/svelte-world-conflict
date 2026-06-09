@@ -20,18 +20,12 @@ describe('soundForTheaterRoll', () => {
     });
 
     it('maps d20 flair', () => {
-        expect(soundForTheaterRoll(entry({ kind: 'attack', natural: 20, flair: 'crit' }))).toBe(
-            SOUNDS.DICE_CRIT
-        );
-        expect(soundForTheaterRoll(entry({ kind: 'attack', natural: 1, flair: 'fumble' }))).toBe(
-            SOUNDS.DICE_FUMBLE
-        );
+        expect(soundForTheaterRoll(entry({ kind: 'attack', natural: 20, flair: 'crit' }))).toBe(SOUNDS.DICE_CRIT);
+        expect(soundForTheaterRoll(entry({ kind: 'attack', natural: 1, flair: 'fumble' }))).toBe(SOUNDS.DICE_FUMBLE);
     });
 
     it('maps damage and d20 rolls', () => {
-        expect(soundForTheaterRoll(entry({ kind: 'damage', total: 5, expression: '1d6' }))).toBe(
-            SOUNDS.DICE_DAMAGE
-        );
+        expect(soundForTheaterRoll(entry({ kind: 'damage', total: 5, expression: '1d6' }))).toBe(SOUNDS.DICE_DAMAGE);
         expect(soundForTheaterRoll(entry({ kind: 'check', natural: 14 }))).toBe(SOUNDS.DICE_ROLL);
     });
 });

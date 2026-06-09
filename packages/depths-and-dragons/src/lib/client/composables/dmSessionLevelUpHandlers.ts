@@ -1,0 +1,43 @@
+import type { PendingLevelUp } from '@dnd/game-core/types';
+import type { LevelUpChange } from '@dnd/game-core/sheet/progression/levelAdvancement';
+import type { SheetDelta } from '@dnd/game-core/bookkeeping/schema';
+import { applyLevelUpCommittedToGame, mergePendingLevelUpIntoGame } from '$lib/client/game/applyIncomingGameState';
+import type { DmSessionHandlerContext } from './dmSessionContext';
+
+export function onLevelUpPending(
+    ctx: DmSessionHandlerContext,
+    payload: { sheetId: string; pending: PendingLevelUp; preview: LevelUpChange }
+): void {
+    ctx.resetLevelUpHpRoll();
+    const game = ctx.getGame();
+    if (!game) return;
+    ctx.setGame(mergePendingLevelUpIntoGame(game, payload.sheetId, payload.pending));
+}
+
+export function onLevelUpHpPreview(ctx: DmSessionHandlerContext, rollTotal: number): void {
+    ctx.setLevelUpHpRollTotal(rollTotal);
+}
+
+export function onLevelUpRejected(ctx: DmSessionHandlerContext, message: string): void {
+    ctx.setLevelUpRejected(message);
+}
+
+export function onLevelUpCommitted(
+    ctx: DmSessionHandlerContext,
+    payload: {
+        sheetId: string;
+        deltas: SheetDelta[];
+        completed: boolean;
+        change: LevelUpChange;
+        nextPending?: { sheetId: string; pending: PendingLevelUp; preview: LevelUpChange };
+    }
+): void {
+    ctx.resetLevelUpHpRoll();
+    const game = ctx.getGame();
+    if (!game) return;
+    const nextPending =
+        payload.nextPending && payload.sheetId === String(ctx.getPlayerSlot())
+            ? payload.nextPending.pending
+            : undefined;
+    ctx.setGame(applyLevelUpCommittedToGame(game, payload.sheetId, payload.completed, nextPending));
+}

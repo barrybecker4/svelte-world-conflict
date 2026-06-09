@@ -18,10 +18,7 @@ export function explorationMapLayoutChanged(
     if (prev === incoming) return false;
     if (!prev || !incoming) return prev !== incoming;
     if (prev.blueprintLevelId !== incoming.blueprintLevelId) return true;
-    const slotKeys = new Set([
-        ...Object.keys(prev.positions ?? {}),
-        ...Object.keys(incoming.positions ?? {})
-    ]);
+    const slotKeys = new Set([...Object.keys(prev.positions ?? {}), ...Object.keys(incoming.positions ?? {})]);
     for (const key of slotKeys) {
         if ((prev.positions[key] ?? '') !== (incoming.positions[key] ?? '')) return true;
     }
@@ -44,14 +41,11 @@ function explorationProgressScore(map: ExplorationMap | undefined, playerSlot: n
     return explored * 1000 + locations;
 }
 
-function campaignLevelProgressScore(
-    scenarioId: string,
-    levels: CampaignLevelsState | undefined
-): number {
+function campaignLevelProgressScore(scenarioId: string, levels: CampaignLevelsState | undefined): number {
     if (!levels?.activeLevelId) return 0;
     const pack = getLevelConstraints(scenarioId);
     if (!pack) return 0;
-    const idx = pack.levels.findIndex((level) => level.id === levels.activeLevelId);
+    const idx = pack.levels.findIndex(level => level.id === levels.activeLevelId);
     return idx >= 0 ? idx : 0;
 }
 
@@ -66,6 +60,79 @@ export type ForwardMapState = {
     campaignLevels: CampaignLevelsState | undefined;
 };
 
+function pickMapSnapshot(
+    prevMap: ExplorationMap | undefined,
+    incomingMap: ExplorationMap | undefined,
+    prevLevels: CampaignLevelsState | undefined,
+    incomingLevels: CampaignLevelsState | undefined,
+    preferIncoming: boolean
+): ForwardMapState {
+    if (preferIncoming) {
+        return {
+            explorationMap: incomingMap ?? prevMap,
+            campaignLevels: incomingLevels ?? prevLevels
+        };
+    }
+    return {
+        explorationMap: prevMap ?? incomingMap,
+        campaignLevels: prevLevels ?? incomingLevels
+    };
+}
+
+function resolveByProgressScore(prev: GameRecord, incoming: GameRecord, playerSlot: number): ForwardMapState | null {
+    const prevScore = combinedMapProgressScore(prev, playerSlot);
+    const incomingScore = combinedMapProgressScore(incoming, playerSlot);
+    if (incomingScore > prevScore) {
+        return pickMapSnapshot(
+            prev.dnd.explorationMap,
+            incoming.dnd.explorationMap,
+            prev.dnd.campaignLevels,
+            incoming.dnd.campaignLevels,
+            true
+        );
+    }
+    if (prevScore > incomingScore) {
+        return pickMapSnapshot(
+            prev.dnd.explorationMap,
+            incoming.dnd.explorationMap,
+            prev.dnd.campaignLevels,
+            incoming.dnd.campaignLevels,
+            false
+        );
+    }
+    return null;
+}
+
+function resolveWhenScoresTied(
+    prev: GameRecord,
+    incoming: GameRecord,
+    incomingNewer: boolean,
+    layoutChanged: boolean
+): ForwardMapState {
+    if (incomingNewer) {
+        return pickMapSnapshot(
+            prev.dnd.explorationMap,
+            incoming.dnd.explorationMap,
+            prev.dnd.campaignLevels,
+            incoming.dnd.campaignLevels,
+            true
+        );
+    }
+    if (layoutChanged && incoming.dnd.explorationMap) {
+        return {
+            explorationMap: incoming.dnd.explorationMap,
+            campaignLevels: incoming.dnd.campaignLevels ?? prev.dnd.campaignLevels
+        };
+    }
+    return pickMapSnapshot(
+        prev.dnd.explorationMap,
+        incoming.dnd.explorationMap,
+        prev.dnd.campaignLevels,
+        incoming.dnd.campaignLevels,
+        false
+    );
+}
+
 /** Prefer the snapshot that reflects deeper exploration; avoids stale regressions to the entrance. */
 export function pickForwardMapState(
     prev: GameRecord,
@@ -73,55 +140,23 @@ export function pickForwardMapState(
     playerSlot: number,
     incomingNewer: boolean
 ): ForwardMapState {
-    const prevMap = prev.dnd.explorationMap;
-    const incomingMap = incoming.dnd.explorationMap;
-    const prevLevels = prev.dnd.campaignLevels;
-    const incomingLevels = incoming.dnd.campaignLevels;
-
-    const layoutChanged = explorationMapLayoutChanged(prevMap, incomingMap);
-    const levelIdChanged = prevLevels?.activeLevelId !== incomingLevels?.activeLevelId;
+    const layoutChanged = explorationMapLayoutChanged(prev.dnd.explorationMap, incoming.dnd.explorationMap);
+    const levelIdChanged = prev.dnd.campaignLevels?.activeLevelId !== incoming.dnd.campaignLevels?.activeLevelId;
 
     if (!layoutChanged && !levelIdChanged) {
-        return {
-            explorationMap: incomingMap ?? prevMap,
-            campaignLevels: incomingLevels ?? prevLevels
-        };
+        return pickMapSnapshot(
+            prev.dnd.explorationMap,
+            incoming.dnd.explorationMap,
+            prev.dnd.campaignLevels,
+            incoming.dnd.campaignLevels,
+            true
+        );
     }
 
-    const prevScore = combinedMapProgressScore(prev, playerSlot);
-    const incomingScore = combinedMapProgressScore(incoming, playerSlot);
+    const byScore = resolveByProgressScore(prev, incoming, playerSlot);
+    if (byScore) return byScore;
 
-    if (incomingScore > prevScore) {
-        return {
-            explorationMap: incomingMap ?? prevMap,
-            campaignLevels: incomingLevels ?? prevLevels
-        };
-    }
-    if (prevScore > incomingScore) {
-        return {
-            explorationMap: prevMap ?? incomingMap,
-            campaignLevels: prevLevels ?? incomingLevels
-        };
-    }
-
-    if (incomingNewer) {
-        return {
-            explorationMap: incomingMap ?? prevMap,
-            campaignLevels: incomingLevels ?? prevLevels
-        };
-    }
-
-    if (layoutChanged && incomingMap) {
-        return {
-            explorationMap: incomingMap,
-            campaignLevels: incomingLevels ?? prevLevels
-        };
-    }
-
-    return {
-        explorationMap: prevMap ?? incomingMap,
-        campaignLevels: prevLevels ?? incomingLevels
-    };
+    return resolveWhenScoresTied(prev, incoming, incomingNewer, layoutChanged);
 }
 
 export function mergeSceneUrlPatch(

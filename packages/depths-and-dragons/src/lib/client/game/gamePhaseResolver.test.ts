@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    needsSyncPoll,
-    resolveLoadGamePhase,
-    syncPollIntervalMs
-} from './gamePhaseResolver';
+import { needsSyncPoll, resolveLoadGamePhase, shouldFetchFullGame, syncPollIntervalMs } from './gamePhaseResolver';
 import { resolveHomeNewGameNavigation, resolveJoinByGameIdStatus } from '../homeNavigation';
 import { createNewGameRecord } from '@dnd/game-core/lifecycle/initialState';
 import { PLAYER_COLORS } from '@dnd/game-core/player/limits';
@@ -33,6 +29,25 @@ describe('needsSyncPoll', () => {
             })
         ).toBe(true);
     });
+
+    it('polls during DM turn when session is disconnected', () => {
+        expect(
+            needsSyncPoll({
+                uiPhase: 'playing',
+                sessionConnected: false,
+                playWsConnected: true,
+                dmPhase: 'writing'
+            })
+        ).toBe(true);
+    });
+});
+
+describe('shouldFetchFullGame', () => {
+    it('returns true for rejoin with slot-filtered fetch', () => {
+        const game = createNewGameRecord('dnd-1', 'Host', 2, PLAYER_COLORS);
+        game.status = 'ACTIVE';
+        expect(shouldFetchFullGame(game, 0, { type: 'rejoin', fullGame: game })).toBe(true);
+    });
 });
 
 describe('syncPollIntervalMs', () => {
@@ -50,9 +65,7 @@ describe('syncPollIntervalMs', () => {
 
 describe('home navigation helpers', () => {
     it('routes unverified users to login', () => {
-        expect(
-            resolveHomeNewGameNavigation({ emailVerified: false, isEntitled: true })
-        ).toBe('/login?next=/configure');
+        expect(resolveHomeNewGameNavigation({ emailVerified: false, isEntitled: true })).toBe('/login?next=/configure');
     });
 
     it('routes active games directly to game page', () => {

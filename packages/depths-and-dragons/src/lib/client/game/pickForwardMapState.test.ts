@@ -1,5 +1,34 @@
 import { describe, expect, it } from 'vitest';
-import { mergeSceneUrlPatch } from './pickForwardMapState';
+import { explorationMapLayoutChanged, mergeSceneUrlPatch, pickForwardMapState } from './pickForwardMapState';
+import type { ExplorationMap, GameRecord } from '@dnd/game-core/types';
+
+function mapAt(roomId: string, explored: string[] = [roomId]): ExplorationMap {
+    return {
+        locations: { [roomId]: { id: roomId, label: roomId, x: 0, y: 0 } },
+        connections: [],
+        positions: { '0': roomId },
+        exploredBySlot: { '0': explored }
+    };
+}
+
+function gameRecord(map?: ExplorationMap, lastUpdateAt = 1000): GameRecord {
+    return {
+        gameId: 'dnd-test',
+        status: 'ACTIVE',
+        hostSlotIndex: 0,
+        maxPlayers: 1,
+        players: [{ slotIndex: 0, name: 'Alice', color: '#f00' }],
+        lastUpdateAt,
+        dnd: {
+            scenarioId: 'test',
+            sheets: {},
+            log: { compressedSummary: '', recentEvents: [] },
+            chatTail: [],
+            explorationMap: map
+        },
+        createdAt: Date.now()
+    };
+}
 
 describe('mergeSceneUrlPatch', () => {
     it('adds missing thread urls without overwriting existing art', () => {
@@ -18,5 +47,29 @@ describe('mergeSceneUrlPatch', () => {
         expect(mergeSceneUrlPatch({ main: 'https://example.com/a.jpeg' }, { main: '  ' })).toEqual({
             main: 'https://example.com/a.jpeg'
         });
+    });
+});
+
+describe('explorationMapLayoutChanged', () => {
+    it('detects position changes', () => {
+        const prev = mapAt('room-a');
+        const incoming = mapAt('room-b');
+        expect(explorationMapLayoutChanged(prev, incoming)).toBe(true);
+    });
+
+    it('returns false for identical maps', () => {
+        const map = mapAt('room-a');
+        expect(explorationMapLayoutChanged(map, map)).toBe(false);
+    });
+});
+
+describe('pickForwardMapState', () => {
+    it('prefers deeper exploration over stale entrance snapshot', () => {
+        const entrance = mapAt('entrance', ['entrance']);
+        const crypt = mapAt('crypt', ['entrance', 'crypt']);
+        const prev = gameRecord(crypt, 2000);
+        const incoming = gameRecord(entrance, 3000);
+        const picked = pickForwardMapState(prev, incoming, 0, true);
+        expect(picked.explorationMap?.positions['0']).toBe('crypt');
     });
 });
