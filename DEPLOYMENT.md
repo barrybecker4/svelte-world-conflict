@@ -306,19 +306,15 @@ Use this when setting up automatic deployments for the usage-stats dashboard. If
 4. Configure the project:
    - **Project name**: `usage-stats` (sets default `usage-stats.pages.dev`)
    - **Production branch**: `main` or `master` (your default branch)
-   - **Root directory**: `packages/usage-stats`
-   - **Build command**: `npm install && npm run build`
-   - **Build output directory**: `dist`
+   - **Root directory**: `/` (repository root — leave blank if the dashboard has no leading slash)
+   - **Build command**: `npm install && npm run build -w usage-stats`
+   - **Build output directory**: `packages/usage-stats/dist`
    - **Node version**: 20 (or 18)
 5. Click **Save and Deploy**
 
-The package [`packages/usage-stats/package.json`](packages/usage-stats/package.json) `prebuild` builds `multiplayer-framework`; the app depends on `shared-ui` via the workspace lockfile at the repo root, so the full repository must be connected (same as the other games).
+The package [`packages/usage-stats/package.json`](packages/usage-stats/package.json) `prebuild` builds `multiplayer-framework`; the app depends on `shared-ui` and workspace packages via the lockfile at the repo root. **Use monorepo-root build settings** (above), not `packages/usage-stats` as the root directory — the subdirectory approach is unreliable for this package because of workspace aliases and `prebuild` dependencies.
 
-If the build fails because workspace dependencies are not resolved, use monorepo-root build settings instead:
-
-- **Root directory**: `/` (repository root)
-- **Build command**: `npm install && npm run build -w usage-stats`
-- **Build output directory**: `packages/usage-stats/dist`
+**Root directory field:** enter the value with no leading or trailing spaces or tabs. A bad value produces `Cannot find cwd: /opt/buildhome/repo/	 packages/usage-stats` (note the stray whitespace before `packages`).
 
 After the first Git-based deploy, configure [build watch paths](#for-usage-stats-project) and [all 7 KV bindings](#for-usage-stats) below.
 
@@ -559,6 +555,15 @@ If players in different geographic locations (e.g., California and Japan) cannot
 - Check build output directory is `dist`
 - Verify `npm run build` works locally
 - Check build logs in Cloudflare dashboard
+
+**"Cannot find cwd: /opt/buildhome/repo/ … packages/usage-stats" (usage-stats):**
+- The **Root directory** in Pages → Settings → Builds has stray whitespace (often a tab before `packages/usage-stats`). Clear the field and re-enter exactly `/` (repo root) or leave it blank.
+- For **usage-stats**, prefer monorepo-root settings: root `/`, build `npm install && npm run build -w usage-stats`, output `packages/usage-stats/dist`.
+- Verify locally: `npm install && npm run build -w usage-stats` from the repository root.
+
+**"Rolldown failed to resolve import \"uuid\" from … shared-ui" (usage-stats):**
+- `shared-ui` imports `uuid` in `utils/gameId.ts` and must declare it in [`packages/shared-ui/package.json`](packages/shared-ui/package.json) `dependencies`. A clean Pages install only installs declared workspace deps; other games may have masked the gap locally by hoisting their own `uuid` dependency.
+- After fixing, commit the `package.json` and `package-lock.json` changes and retry the deployment.
 
 ## 📊 Monitoring
 
