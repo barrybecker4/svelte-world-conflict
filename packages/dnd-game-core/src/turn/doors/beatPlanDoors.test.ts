@@ -232,19 +232,23 @@ describe('mirrored map variant compass nav at sealed-doors', () => {
         return game;
     }
 
-    it('lists guardian-hall on south (constraint tag) in mirrored variants c and d', () => {
+    it('lists guardian-hall on layout-matched compass in mirrored variants c and d', () => {
         for (const variantId of ['c', 'd']) {
             const game = cryptGameAtSealedDoorsVariant(variantId);
-            const south = listCompassNavSlotsForRoom(game, 'sealed-doors').find((s) => s.direction === 's');
-            expect(south?.status).toBe('blocked');
-            expect(south?.exits[0]?.roomId).toBe('guardian-hall');
-            const north = listCompassNavSlotsForRoom(game, 'sealed-doors').find((s) => s.direction === 'n');
-            expect(north?.status).toBe('no_passage');
+            const exits = listRoomExitsForSlot(game, 0).filter((e) => e.roomId === 'guardian-hall');
+            expect(exits).toHaveLength(1);
+            expect(exits[0]?.blocked).toBe(true);
+            const slot = listCompassNavSlotsForRoom(game, 'sealed-doors').find(
+                (s) => s.exits[0]?.roomId === 'guardian-hall'
+            );
+            expect(slot?.status).toBe('blocked');
+            expect(slot?.direction).toBe(exits[0]?.direction);
         }
     });
 
-    it('opens south exit after doorStates in mirrored variants', () => {
+    it('opens layout-matched exit after doorStates in mirrored variants', () => {
         const game = cryptGameAtSealedDoorsVariant('c');
+        const before = listRoomExitsForSlot(game, 0).find((e) => e.roomId === 'guardian-hall');
         applyDoorStatesFromBeatPlan(
             game,
             {
@@ -254,8 +258,11 @@ describe('mirrored map variant compass nav at sealed-doors', () => {
             },
             [0]
         );
-        const south = listCompassNavSlotsForRoom(game, 'sealed-doors').find((s) => s.direction === 's');
-        expect(south?.status).toBe('open');
-        expect(south?.exits[0]?.blocked).toBe(false);
+        const slot = listCompassNavSlotsForRoom(game, 'sealed-doors').find(
+            (s) => s.exits[0]?.roomId === 'guardian-hall'
+        );
+        expect(slot?.direction).toBe(before?.direction);
+        expect(slot?.status).toBe('open');
+        expect(slot?.exits[0]?.blocked).toBe(false);
     });
 });
