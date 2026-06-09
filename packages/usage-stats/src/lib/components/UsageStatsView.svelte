@@ -132,7 +132,7 @@
 
     <div class="chart-section">
         <LineChart
-            title="Operational Health"
+            title="Operational Health (errors)"
             titleTooltipText="Daily error count per game (from stats error logs)"
             labels={data.dateLabels}
             datasets={errorDatasets}
