@@ -24,10 +24,13 @@ The `usage-stats` package is a **read-only** Cloudflare Pages app that aggregate
 
 - **Package**: `packages/usage-stats`
 - **Local dev**: `npm run dev:usage-stats` (from monorepo root) or `npm run dev:wrangler -w usage-stats`
-- **Deploy**: `npm run deploy -w usage-stats`
+- **Deploy (automatic)**: Connect a Cloudflare Pages project to Git — see [Create Usage Stats Pages Project](#step-1c-create-usage-stats-pages-project). Pushes that touch `packages/usage-stats/**` (or its shared dependencies) trigger a rebuild.
+- **Deploy (manual)**: `npm run deploy -w usage-stats` — uploads `dist` via Wrangler CLI. Does **not** enable automatic rebuilds on git push. Use only for one-off or emergency deploys when Git integration is unavailable.
 - **KV bindings**: The Pages project must bind **all 7** game KV namespaces (see `packages/usage-stats/wrangler.toml`). After the first deploy, verify bindings under Pages → Settings → Functions → KV namespace bindings:
   - `WORLD_CONFLICT_KV`, `GALACTIC_CONFLICT_KV`, `GALACTOPOLY_KV`, `INTO_THE_SINGULARITY_KV`, `FERMI_SHOWDOWN_KV`, `QUANTUM_TTT_KV`, `DND_KV`
 - **Data source**: Each game writes daily blobs at `{prefix}{YYYY-MM-DD}` (e.g. `wc_stats:2026-06-09`). Usage stats reads these keys across namespaces; no new KV namespace is required.
+
+If you previously created `usage-stats` with `npm run deploy -w usage-stats` (direct upload), delete that project and recreate it via **Connect to Git** so it behaves like the game projects.
 
 ### Multi-Game Deployment Strategy
 
@@ -293,6 +296,32 @@ Use the same dashboard flow as [Step 1](#step-1-create-galactic-conflict-pages-p
 
 The package [`packages/quantum-tic-tac-toe/package.json`](packages/quantum-tic-tac-toe/package.json) `prebuild` builds `multiplayer-framework`; the app depends on `shared-ui` via the workspace lockfile at the repo root, so the full repository must be connected (same as the other games).
 
+### Step 1c: Create Usage Stats Pages Project
+
+Use this when setting up automatic deployments for the usage-stats dashboard. If an existing `usage-stats` project was created via `wrangler pages deploy` (direct upload), delete it first — direct-upload projects do not rebuild on git push.
+
+1. Go to [Cloudflare Dashboard](https://dash.cloudflare.com) → **Workers & Pages**
+2. Click **Create application** → **Pages** → **Connect to Git**
+3. Connect your repository (same repo as the game projects)
+4. Configure the project:
+   - **Project name**: `usage-stats` (sets default `usage-stats.pages.dev`)
+   - **Production branch**: `main` or `master` (your default branch)
+   - **Root directory**: `packages/usage-stats`
+   - **Build command**: `npm install && npm run build`
+   - **Build output directory**: `dist`
+   - **Node version**: 20 (or 18)
+5. Click **Save and Deploy**
+
+The package [`packages/usage-stats/package.json`](packages/usage-stats/package.json) `prebuild` builds `multiplayer-framework`; the app depends on `shared-ui` via the workspace lockfile at the repo root, so the full repository must be connected (same as the other games).
+
+If the build fails because workspace dependencies are not resolved, use monorepo-root build settings instead:
+
+- **Root directory**: `/` (repository root)
+- **Build command**: `npm install && npm run build -w usage-stats`
+- **Build output directory**: `packages/usage-stats/dist`
+
+After the first Git-based deploy, configure [build watch paths](#for-usage-stats-project) and [all 7 KV bindings](#for-usage-stats) below.
+
 ### Step 2: Configure Build Watch Paths
 
 Configure build watch paths so each project only rebuilds when its own code changes.
@@ -332,6 +361,19 @@ Configure build watch paths so each project only rebuilds when its own code chan
      - `packages/quantum-tic-tac-toe/**`
      - `packages/multiplayer-framework/**` (shared dependency)
      - `packages/shared-ui/**` (lobby / waiting room components)
+   - **Exclude paths:**
+     - `packages/*/node_modules/**`
+     - `.git/**`
+
+#### For Usage Stats Project:
+
+1. Go to your **usage-stats** Pages project
+2. Navigate to **Settings** → **Builds**
+3. Under **Build watch paths**, configure:
+   - **Include paths:**
+     - `packages/usage-stats/**`
+     - `packages/multiplayer-framework/**` (shared dependency; `prebuild`)
+     - `packages/shared-ui/**` (workspace dependency)
    - **Exclude paths:**
      - `packages/*/node_modules/**`
      - `.git/**`
@@ -377,6 +419,20 @@ Each Pages project needs its KV namespace bound in the dashboard.
 5. Put the production namespace id into [`packages/quantum-tic-tac-toe/wrangler.toml`](packages/quantum-tic-tac-toe/wrangler.toml) under `[env.production]` for local `wrangler pages deploy` parity
 6. **WebSocket URL**: multiplayer games use the shared worker. Set production URL in [`packages/quantum-tic-tac-toe/src/lib/websocket-config.ts`](packages/quantum-tic-tac-toe/src/lib/websocket-config.ts) (`WEBSOCKET_CONFIG.workerUrl`) to match your deployed worker (same pattern as World Conflict’s `websocket-config.ts`).
 
+#### For Usage Stats:
+
+Usage stats reads from **all 7** game KV namespaces. Bind each in the **usage-stats** Pages project → **Settings** → **Functions** → **KV Namespace Bindings**. Variable names must match [`packages/usage-stats/wrangler.toml`](packages/usage-stats/wrangler.toml):
+
+- `WORLD_CONFLICT_KV` — World Conflict daily stats
+- `GALACTIC_CONFLICT_KV` — Galactic Conflict daily stats
+- `GALACTOPOLY_KV` — Galactopoly daily stats
+- `INTO_THE_SINGULARITY_KV` — Into the Singularity daily stats
+- `FERMI_SHOWDOWN_KV` — Fermi Showdown daily stats
+- `QUANTUM_TTT_KV` — Quantum Tic-Tac-Toe daily stats
+- `DND_KV` — Depths & Dragons daily stats
+
+For each binding, select the **production** KV namespace used by that game. Repeat for **Preview** if you use preview deployments. Production namespace IDs are listed under `[env.production]` in `packages/usage-stats/wrangler.toml` for local `wrangler pages deploy` parity.
+
 ### Step 4: Verify Build Behavior
 
 After setup, test that builds work correctly:
@@ -387,6 +443,9 @@ After setup, test that builds work correctly:
 4. Make a change to `packages/galactic-conflict/src/routes/+page.svelte`
 5. Push to your repository
 6. Verify only the **galactic-conflict** project rebuilds
+7. Make a change to `packages/usage-stats/src/routes/+page.svelte`
+8. Push to your repository
+9. Verify only the **usage-stats** project rebuilds
 
 ### Benefits of This Setup
 
@@ -432,9 +491,12 @@ npm run deploy -w quantum-tic-tac-toe
 
 # Galactopoly
 npm run deploy -w galactopoly
+
+# Usage Stats (optional when Git integration is configured)
+npm run deploy -w usage-stats
 ```
 
-Each workspace `deploy` script runs `npm run build && wrangler pages deploy dist` from that package (after `prebuild` builds `multiplayer-framework` where applicable).
+Each workspace `deploy` script runs `npm run build && wrangler pages deploy dist` from that package (after `prebuild` builds `multiplayer-framework` where applicable). With Git-connected Pages projects (including **usage-stats**), prefer pushing to the repository instead of manual deploys.
 
 ## 🚨 Troubleshooting
 
