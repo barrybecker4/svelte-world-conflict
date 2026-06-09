@@ -12,7 +12,7 @@ import {
     listRoomExitsForRoom,
     type RoomExitView
 } from './explorationMapFormat';
-import { ensureLevelGenerated, projectActiveBlueprintMap } from '../../level/levelState';
+import { ensureLevelGenerated, hydrateCampaignLevels, projectActiveBlueprintMap } from '../../level/levelState';
 
 const sunlessScenario = {
     id: 'sunless-citadel',
@@ -117,6 +117,43 @@ describe('listRoomExitsForRoom', () => {
         expect(byDir.get('s')?.roomId).toBe('descent-stairs');
         expect(byDir.get('w')?.roomId).toBe('trapped-corridor');
         expect(byDir.get('e')?.roomId).toBe('kobold-lair');
+    });
+
+    it('lists kobold-lair west at entry-chamber when variant b mirrors east-west layout', () => {
+        const game = ravineStairsGame();
+        ensureLevelGenerated(game, sunlessScenario, 'citadel_l1', [0], undefined, 'b');
+        game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
+        projectActiveBlueprintMap(game, [0], { '0': 'entry-chamber' });
+        const byDir = new Map(
+            listRoomExitsForRoom(game, 'entry-chamber').map((e) => [e.direction, e])
+        );
+        expect(byDir.get('w')?.roomId).toBe('kobold-lair');
+        expect(byDir.get('e')?.roomId).toBe('trapped-corridor');
+    });
+
+    it('lists kobold-lair west at entry-chamber when variant d mirrors east-west layout', () => {
+        const game = ravineStairsGame();
+        ensureLevelGenerated(game, sunlessScenario, 'citadel_l1', [0], undefined, 'd');
+        game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
+        projectActiveBlueprintMap(game, [0], { '0': 'entry-chamber' });
+        const byDir = new Map(
+            listRoomExitsForRoom(game, 'entry-chamber').map((e) => [e.direction, e])
+        );
+        expect(byDir.get('w')?.roomId).toBe('kobold-lair');
+        expect(byDir.get('e')?.roomId).toBe('trapped-corridor');
+        const west = listCompassNavSlotsForRoom(game, 'entry-chamber').find((s) => s.direction === 'w');
+        expect(west?.exits[0]?.roomId).toBe('kobold-lair');
+        expect(west?.status).not.toBe('no_passage');
+    });
+
+    it('keeps layout-matched kobold-lair bearing after hydrateCampaignLevels', () => {
+        const game = ravineStairsGame();
+        ensureLevelGenerated(game, sunlessScenario, 'citadel_l1', [0], undefined, 'd');
+        game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
+        projectActiveBlueprintMap(game, [0], { '0': 'entry-chamber' });
+        hydrateCampaignLevels(game, sunlessScenario);
+        const kobold = listRoomExitsForRoom(game, 'entry-chamber').find((e) => e.roomId === 'kobold-lair');
+        expect(kobold?.direction).toBe('w');
     });
 
     it('lists at most one exit per compass direction at ravine-stairs', () => {

@@ -1,5 +1,5 @@
-import { regionCenter } from '../../map/grid/gridCore';
 import { inferConnectDirectionFromCoords, type MapDirection } from '../../map/directions/mapDirections';
+import { inferDirectionBetweenRegions } from '../../map/grid/gridPlacement';
 import type { BlueprintRoom, CampaignLevelState, ScenarioLevelConstraints } from '../types';
 import type { ExplorationMap } from '../../map/types';
 import type { GameRecord } from '../../types';
@@ -15,13 +15,11 @@ export interface BlueprintExit {
     blockReason?: MovementBlockReason;
 }
 
-function layoutPointForRoom(
+function abstractLayoutPoint(
     map: ExplorationMap | undefined,
     rooms: BlueprintRoom[],
     roomId: string
 ): { x: number; y: number } | undefined {
-    const region = map?.regions?.[roomId];
-    if (region) return regionCenter(region);
     const loc = map?.locations[roomId];
     if (loc) return { x: loc.x, y: loc.y };
     const room = rooms.find((r) => r.id === roomId);
@@ -36,15 +34,21 @@ function exitDisplayDirection(
     toRoomId: string,
     tagged?: MapDirection
 ): MapDirection | undefined {
-    // Constraint/adjacency compass tags are authoritative for nav buttons and ROOM EXITS.
-    // Mirrored tile variants can flip layout y/x while keeping the same tagged bearings.
-    if (tagged) return tagged;
-    const fromPoint = layoutPointForRoom(map, rooms, fromRoomId);
-    const toPoint = layoutPointForRoom(map, rooms, toRoomId);
-    if (fromPoint && toPoint) {
-        return inferConnectDirectionFromCoords(fromPoint, toPoint);
+    // Nav buttons must match the painted tile map. Never mix tile-region centers (grid
+    // pixel space) with blueprint location coords (abstract graph space).
+    const fromRegion = map?.regions?.[fromRoomId];
+    const toRegion = map?.regions?.[toRoomId];
+    if (fromRegion && toRegion) {
+        return inferDirectionBetweenRegions(fromRegion, toRegion);
     }
-    return undefined;
+
+    const fromAbstract = abstractLayoutPoint(map, rooms, fromRoomId);
+    const toAbstract = abstractLayoutPoint(map, rooms, toRoomId);
+    if (fromAbstract && toAbstract) {
+        return inferConnectDirectionFromCoords(fromAbstract, toAbstract);
+    }
+
+    return tagged;
 }
 
 /** Keep every distinct destination; rooms sharing a compass bearing stay visible. */
@@ -104,7 +108,7 @@ export function listBlueprintExits(
     return exits;
 }
 
-/** Map nav / ROOM EXITS: constraint compass tags (fallback: tile layout); all distinct destinations stay listed. */
+/** Map nav / ROOM EXITS: tile layout compass (fallback: constraint tags); all distinct destinations stay listed. */
 export function listBlueprintNavigationExits(
     game: GameRecord,
     levelState: CampaignLevelState,
