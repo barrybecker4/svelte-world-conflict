@@ -10,7 +10,6 @@ import type { BookkeepingDiff } from '../../bookkeeping/schema';
 import { type LevelUpChange } from './levelAdvancement';
 import { enqueuePendingLevelUp } from './pendingLevelUp';
 import { encounterXp } from './monsterXp';
-import { xpToReachLevel } from './xpProgress';
 
 export interface AwardSnapshot {
     entityStates: Record<string, EntityRuntimeState>;
@@ -36,8 +35,6 @@ export interface ApplyXpResult {
     awardedKeys: string[];
     totalXpBySheet: Record<string, number>;
 }
-
-const LOW_LEVEL_XP_CAP = 150;
 
 function cloneEntityStates(states: Record<string, EntityRuntimeState>): Record<string, EntityRuntimeState> {
     return { ...states };
@@ -233,12 +230,6 @@ function detectObjectiveAwards(
     return pending;
 }
 
-function perTurnXpCap(sheet: { level: number; xp?: number }): number {
-    const toNext = xpToReachLevel(sheet.level);
-    const roomToNext = toNext !== null ? toNext - (sheet.xp ?? 0) : LOW_LEVEL_XP_CAP;
-    return Math.min(Math.max(1, roomToNext), LOW_LEVEL_XP_CAP);
-}
-
 export function computeAutoXpAwards(
     game: GameRecord,
     snapshot: AwardSnapshot,
@@ -260,23 +251,18 @@ export function computeAutoXpAwards(
     const pools = [...poolByKey.values()];
 
     const awards: XpAward[] = [];
-    const xpThisTurn: Record<string, number> = {};
 
     for (const pool of pools) {
         const perPc = splitXpAmongParty(pool.totalXp, witnessingSlots.length);
+        if (perPc <= 0) continue;
+
         for (const sheetId of witnessingSlots) {
             const sheet = game.dnd.sheets[sheetId];
             if (!sheet) continue;
 
-            const cap = perTurnXpCap(sheet);
-            const already = xpThisTurn[sheetId] ?? 0;
-            const grant = Math.min(perPc, Math.max(0, cap - already));
-            if (grant <= 0) continue;
-
-            xpThisTurn[sheetId] = already + grant;
             awards.push({
                 sheetId,
-                xpAdd: grant,
+                xpAdd: perPc,
                 reason: pool.reason,
                 awardKey: pool.key
             });

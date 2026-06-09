@@ -165,8 +165,9 @@ describe('autoXpAward', () => {
         expect(awards).toHaveLength(0);
     });
 
-    it('per-turn cap prevents jumping from level 1 to 4 in one award', () => {
+    it('awards full encounter XP without a per-beat cap', () => {
         const game = fourPcGame();
+        game.dnd.sheets['0']!.xp = 100;
         const levelState = game.dnd.campaignLevels!.levelsById[game.dnd.campaignLevels!.activeLevelId]!;
         const monsterId = 'huge-encounter';
         levelState.blueprint.entities.push({
@@ -191,10 +192,52 @@ describe('autoXpAward', () => {
             }
         });
 
+        const slot0Award = awards.find((a) => a.sheetId === '0');
+        expect(slot0Award?.xpAdd).toBe(250);
+
         const { levelUps } = applyXpAndLevelUps(game, awards);
-        expect(game.dnd.sheets['0']!.xp).toBeLessThanOrEqual(150);
-        expect(game.dnd.sheets['0']!.level).toBeLessThanOrEqual(2);
-        expect(levelUps.every((l) => l.toLevel <= 2)).toBe(true);
+        expect(game.dnd.sheets['0']!.xp).toBe(350);
+        expect(game.dnd.sheets['0']!.level).toBe(1);
+        expect(levelUps).toHaveLength(1);
+        expect(levelUps[0]!.toLevel).toBe(2);
+        expect(game.dnd.pendingLevelUps?.['0']?.targetLevel).toBe(2);
+    });
+
+    it('awards full monster XP when one below a level threshold', () => {
+        const game = fourPcGame();
+        game.dnd.sheets['0']!.xp = 299;
+        const levelState = game.dnd.campaignLevels!.levelsById[game.dnd.campaignLevels!.activeLevelId]!;
+        const monsterId = 'lone-zombie';
+        levelState.blueprint.entities.push({
+            id: monsterId,
+            kind: 'monster',
+            roomId: levelState.blueprint.rooms[0]!.id,
+            label: 'Zombie',
+            count: 1,
+            entityId: 'zombie'
+        });
+        levelState.revealState.entityStates[monsterId] = 'defeated';
+
+        const snapshot = captureAwardSnapshot(game);
+        snapshot.entityStates[monsterId] = 'active';
+
+        const awards = computeAutoXpAwards(game, snapshot, {
+            threadId: 'main',
+            diff: {
+                deltas: [],
+                events: [],
+                mapUpdate: { entityStates: [{ entityId: monsterId, state: 'defeated' }] }
+            }
+        });
+
+        const slot0Award = awards.find((a) => a.sheetId === '0');
+        expect(slot0Award?.xpAdd).toBe(12);
+
+        const { levelUps } = applyXpAndLevelUps(game, awards);
+        expect(game.dnd.sheets['0']!.xp).toBe(311);
+        expect(game.dnd.sheets['0']!.level).toBe(1);
+        expect(game.dnd.pendingLevelUps?.['0']?.targetLevel).toBe(2);
+        expect(levelUps.some((l) => l.sheetId === '0' && l.toLevel === 2)).toBe(true);
     });
 
     it('levels up when XP crosses threshold', () => {

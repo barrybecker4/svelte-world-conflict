@@ -31,8 +31,10 @@ export function buildLevelUpSteps(charClass: string, targetLevel: number): Level
 }
 
 export function computePendingLevelUp(sheet: CharacterSheet): PendingLevelUp | null {
-    const targetLevel = levelFromXp(sheet.xp ?? 0);
-    if (targetLevel <= sheet.level) return null;
+    const earnedLevel = levelFromXp(sheet.xp ?? 0);
+    if (earnedLevel <= sheet.level) return null;
+
+    const targetLevel = sheet.level + 1;
 
     return {
         targetLevel,
