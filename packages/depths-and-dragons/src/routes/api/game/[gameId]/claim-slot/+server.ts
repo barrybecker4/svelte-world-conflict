@@ -1,12 +1,13 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
-import { handleApiError } from '$lib/server/api-utils';
+import { handleApiError, requirePlatform } from '$lib/server/api-utils';
 import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/websocket/WebSocketNotifier';
 import { executeClaimPlayerSlot } from '$lib/server/players/claimPlayerSlot';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
+        const validPlatform = requirePlatform(platform);
         const body = (await request.json()) as { slotIndex?: number; claimId?: string };
         const slotIndex = body.slotIndex;
         const claimId = (body.claimId ?? '').trim();
@@ -14,7 +15,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'slotIndex and claimId are required' }, { status: 400 });
         }
 
-        const storage = GameStorage.create(platform!);
+        const storage = GameStorage.create(validPlatform);
         const existing = await storage.getGame(params.gameId);
         if (!existing) return json({ error: 'Game not found' }, { status: 404 });
         if (existing.status !== 'ACTIVE' && existing.status !== 'PAUSED') {
@@ -33,7 +34,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         if (!result.idempotent) {
-            await WebSocketNotifications.gameUpdate(result.game, wsNotifyEnv(platform));
+            await WebSocketNotifications.gameUpdate(result.game, wsNotifyEnv(validPlatform));
         }
 
         return json({

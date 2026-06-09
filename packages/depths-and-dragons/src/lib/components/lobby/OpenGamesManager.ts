@@ -2,8 +2,11 @@ import { get, writable } from 'svelte/store';
 import { applyLobbyUpdateToStore, getLobbySlotInfo, type BaseSlotInfo, type LobbyGameRow } from 'shared-ui';
 import { GameApiClient } from '$lib/client/gameController/GameApiClient';
 import { createClientStorage, type LobbyUpdateMessage } from 'multiplayer-framework/shared';
-import { goto } from '$app/navigation';
 import type { PlayerSetup } from '@dnd/game-core/types';
+import {
+    getClientErrorMessage,
+    persistSlotClaimAndNavigate
+} from '$lib/client/game/slotClaimNavigation';
 import {
     createDndLobbyMergeOptions,
     mergeFetchedOpenGamesWithExisting,
@@ -20,20 +23,6 @@ function validateJoinInputs(playerSetup: PlayerSetup | null): string | null {
     if (!storage.loadPlayerName()?.trim()) return 'Enter your name first';
     if (!playerSetup) return 'Character setup is required';
     return null;
-}
-
-async function persistJoinAndNavigate(
-    gameId: string,
-    result: { playerSlotIndex: number; claimId: string },
-    playerSetup: PlayerSetup
-): Promise<void> {
-    storage.saveGameCreator(gameId, {
-        playerId: String(result.playerSlotIndex),
-        playerSlotIndex: result.playerSlotIndex,
-        playerName: playerSetup.characterName,
-        claimId: result.claimId
-    });
-    await goto(`/game/${gameId}`);
 }
 
 export class OpenGamesManager {
@@ -96,9 +85,9 @@ export class OpenGamesManager {
         try {
             const claimId = crypto.randomUUID();
             const result = await GameApiClient.joinGame(gameId, playerSetup!, slotIndex, claimId);
-            await persistJoinAndNavigate(gameId, result, playerSetup!);
+            await persistSlotClaimAndNavigate(gameId, result, playerSetup!);
         } catch (e) {
-            this.error.set(e instanceof Error ? e.message : 'Failed to join');
+            this.error.set(getClientErrorMessage(e, 'Failed to join'));
         }
     }
 

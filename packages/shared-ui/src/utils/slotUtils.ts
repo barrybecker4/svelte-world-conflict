@@ -135,9 +135,9 @@ export function getDefaultPlayerName(slotIndex: number): string {
 export function countOpenSlots(game: any): number {
     if (!game?.pendingConfiguration?.playerSlots) return 0;
 
-    return game.pendingConfiguration.playerSlots.filter((slot, slotIndex) => {
+    return game.pendingConfiguration.playerSlots.filter((slot: { type?: string } | null, slotIndex: number) => {
         if (!slot || slot.type !== 'Open') return false;
-        return !game.players?.some(p => p.slotIndex === slotIndex);
+        return !game.players?.some((p: { slotIndex?: number }) => p.slotIndex === slotIndex);
     }).length;
 }
 
@@ -152,5 +152,5 @@ export function countActivePlayers(game: any): number {
  * Counts total active slots (non-Off slots)
  */
 export function countTotalActiveSlots(game: any): number {
-    return game?.pendingConfiguration?.playerSlots?.filter(s => s && s.type !== 'Off').length || 4;
+    return game?.pendingConfiguration?.playerSlots?.filter((s: { type?: string } | null) => s && s.type !== 'Off').length || 4;
 }

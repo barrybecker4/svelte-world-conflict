@@ -15,8 +15,15 @@
         }
     });
 
+    let logoutError = $state<string | null>(null);
+
     async function logout() {
-        await fetch('/api/auth/logout', { method: 'POST' });
+        logoutError = null;
+        const response = await fetch('/api/auth/logout', { method: 'POST' });
+        if (!response.ok) {
+            logoutError = 'Failed to sign out';
+            return;
+        }
         await goto('/');
     }
 </script>
@@ -29,6 +36,9 @@
     <h1>Account</h1>
     {#if $page.url.searchParams.get('checkout') === 'success'}
         <p class="success-msg">Payment received. Your account should be active shortly.</p>
+    {/if}
+    {#if logoutError}
+        <p class="logout-err">{logoutError}</p>
     {/if}
     <AccountPanel
         user={data.user}
@@ -50,6 +60,11 @@
     .success-msg {
         color: #86efac;
         margin-bottom: 1rem;
+    }
+    .logout-err {
+        color: #f87171;
+        margin-bottom: 1rem;
+        font-size: 0.9rem;
     }
     .back-link {
         margin-top: 1.5rem;
