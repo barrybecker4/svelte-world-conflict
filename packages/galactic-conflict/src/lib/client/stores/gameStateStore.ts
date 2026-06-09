@@ -130,36 +130,12 @@ export const selectedPlanet: Readable<Planet | null> = derived(
  * Update game state from server
  */
 export function updateGameState(newState: GalacticGameStateData, source = 'unknown'): void {
-    // #region agent log
     const urlGameId =
         typeof window !== 'undefined' ? window.location.pathname.match(/\/game\/([^/]+)/)?.[1] ?? null : null;
-    const mismatch = urlGameId != null && newState.gameId !== urlGameId;
-    fetch('http://127.0.0.1:7494/ingest/faa034d8-cb40-416d-a281-23fedcce442e', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '9ec711' },
-        body: JSON.stringify({
-            sessionId: '9ec711',
-            location: 'gameStateStore.ts:updateGameState',
-            message: mismatch ? 'GAME_ID_MISMATCH state update' : 'game state update',
-            data: {
-                source,
-                urlGameId,
-                stateGameId: newState.gameId,
-                mismatch,
-                status: newState.status,
-                startTime: newState.startTime,
-                durationMinutes: newState.durationMinutes,
-                planetCount: newState.planets?.length
-            },
-            timestamp: Date.now(),
-            hypothesisId: mismatch ? 'H1-H2' : 'H2'
-        })
-    }).catch(() => {});
-    // #endregion
-    if (mismatch) {
-        const msg = `Blocked stale game state (${source}): page=${urlGameId} state=${newState.gameId}`;
-        console.warn(`[GalacticConflict] ${msg}`);
-        logger.warn(msg);
+    if (urlGameId != null && newState.gameId !== urlGameId) {
+        logger.warn(
+            `Blocked stale game state (${source}): page=${urlGameId} state=${newState.gameId}`
+        );
         return;
     }
     gameState.set(newState);
@@ -169,22 +145,6 @@ export function updateGameState(newState: GalacticGameStateData, source = 'unkno
  * Clear all stores (on game exit)
  */
 export function clearGameStores(): void {
-    // #region agent log
-    const urlGameId =
-        typeof window !== 'undefined' ? window.location.pathname.match(/\/game\/([^/]+)/)?.[1] ?? null : null;
-    fetch('http://127.0.0.1:7494/ingest/faa034d8-cb40-416d-a281-23fedcce442e', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '9ec711' },
-        body: JSON.stringify({
-            sessionId: '9ec711',
-            location: 'gameStateStore.ts:clearGameStores',
-            message: 'clearing game stores',
-            data: { urlGameId },
-            timestamp: Date.now(),
-            hypothesisId: 'H7'
-        })
-    }).catch(() => {});
-    // #endregion
     gameState.set(null);
     selectedPlanetId.set(null);
     currentPlayerId.set(null);

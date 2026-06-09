@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { get } from 'svelte/store';
   import { goto } from '$app/navigation';
   import { AdBanner, applyLobbyUpdate, GameInstructionsModal, Lobby, useLobbyWebSocket } from 'shared-ui';
   import Home from '$lib/components/home/Home.svelte';
@@ -9,7 +8,6 @@
   import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
   import { VERSION } from '$lib/version';
   import { saveGameCreator, loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
-  import { gameState } from '$lib/client/stores/gameStateStore';
   import { GameApiClient } from '$lib/client/gameController/GameApiClient';
   import { logger, type LobbyUpdateMessage } from 'multiplayer-framework/shared';
   import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
@@ -38,21 +36,6 @@
   const showAds = $derived(adUnitId && (currentView === 'lobby' || currentView === 'configure'));
 
   onMount(async () => {
-    // #region agent log
-    const storeGameId = get(gameState)?.gameId ?? null;
-    fetch('http://127.0.0.1:7494/ingest/faa034d8-cb40-416d-a281-23fedcce442e', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '9ec711' },
-      body: JSON.stringify({
-        sessionId: '9ec711',
-        location: '+page.svelte:homeMount',
-        message: storeGameId ? 'STALE store on home mount' : 'home mount store clear',
-        data: { storeGameId },
-        timestamp: Date.now(),
-        hypothesisId: 'H7'
-      })
-    }).catch(() => {});
-    // #endregion
     const storedName = loadPlayerName();
     if (storedName) {
       playerName = storedName;
