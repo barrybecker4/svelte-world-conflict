@@ -3,7 +3,7 @@
     import { Button, Panel } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { defaultScenarioId } from '@dnd/game-core/scenario/scenarios';
-    import { DEFAULT_MAX_PLAYERS } from '@dnd/game-core/player/limits';
+    import { MIN_PLAYERS } from '@dnd/game-core/player/limits';
     import type { CharacterClass, CharacterGender, CharacterRace } from '@dnd/game-core/character/characterOptions';
     import { allowedClassesForRace } from '@dnd/game-core/character/raceClassRestrictions';
     import CharacterImagesModal from '$lib/components/configure/CharacterImagesModal.svelte';
@@ -23,7 +23,8 @@
     let selectedRace: CharacterRace = $state('Human');
     let selectedClass: CharacterClass = $state('Fighter');
     let selectedGender: CharacterGender = $state('Male');
-    let maxPlayers = $state(DEFAULT_MAX_PLAYERS);
+    // Default to a solo adventure so a single player can start immediately
+    let maxPlayers = $state(MIN_PLAYERS);
     let scenarioId = $state(defaultScenarioId);
     let difficulty: GameDifficulty = $state(DEFAULT_GAME_DIFFICULTY);
     let narrativeModel = $state(DEFAULT_CONFIGURABLE_NARRATIVE_MODEL);

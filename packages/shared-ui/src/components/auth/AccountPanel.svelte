@@ -1,16 +1,6 @@
 <script lang="ts">
     import Button from '../ui/Button.svelte';
-
-    export interface AccountUser {
-        id: string;
-        email: string;
-        emailVerified: boolean;
-    }
-
-    export interface AccountEntitlement {
-        status: string;
-        plan?: string;
-    }
+    import type { AccountEntitlement, AccountUser } from '../../types';
 
     interface Props {
         user: AccountUser | null;

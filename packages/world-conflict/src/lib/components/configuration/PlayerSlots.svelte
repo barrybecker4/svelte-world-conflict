@@ -53,9 +53,9 @@
         // Set the first slot to the current player
         slots[0] = createSlotFromConfig(0, 'Set', name);
 
-        // Default to open slots for other human players to join
-        // Users can change these to AI if they prefer playing against computer
-        slots[1] = createSlotFromConfig(1, 'Open');
+        // Default to an AI opponent so a solo player can start immediately;
+        // users can change it to Open to wait for another human
+        slots[1] = createSlotFromConfig(1, 'AI');
         slots[2] = createSlotFromConfig(2, 'Off');
         slots[3] = createSlotFromConfig(3, 'Off');
     }

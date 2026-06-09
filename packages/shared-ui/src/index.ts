@@ -15,7 +15,6 @@ export { default as Tooltip } from './components/ui/Tooltip.svelte';
 export { default as CurrencyAmount } from './components/ui/CurrencyAmount.svelte';
 export { default as MetricTooltip } from './components/ui/MetricTooltip.svelte';
 export { default as ComparisonValueTooltip } from './components/ui/ComparisonValueTooltip.svelte';
-export type { ComparisonTooltipRow } from './components/ui/ComparisonValueTooltip.svelte';
 export { default as CashAmountSlider } from './components/ui/CashAmountSlider.svelte';
 export { default as AdBanner } from './components/ui/AdBanner.svelte';
 export { default as FloatingTextMessage } from './components/ui/FloatingTextMessage.svelte';
@@ -30,7 +29,6 @@ export type { ToastOptions, ToastVariant, ToastItem, ToastType } from './stores/
 export { default as LineChart } from './components/charts/LineChart.svelte';
 export { default as PieChart } from './components/charts/PieChart.svelte';
 export { default as StackedBarChart } from './components/charts/StackedBarChart.svelte';
-export type { StackedBarDataset } from './components/charts/StackedBarChart.svelte';
 
 // Audio
 export { default as AudioButton } from './components/audio/AudioButton.svelte';
@@ -38,7 +36,6 @@ export { default as AudioButton } from './components/audio/AudioButton.svelte';
 // Auth
 export { default as LoginForm } from './components/auth/LoginForm.svelte';
 export { default as AccountPanel } from './components/auth/AccountPanel.svelte';
-export type { AccountUser, AccountEntitlement } from './components/auth/AccountPanel.svelte';
 export { default as HostSignInPrompt } from './components/auth/HostSignInPrompt.svelte';
 
 // Modals
@@ -70,6 +67,7 @@ export { default as EditablePlayerName } from './components/lobby/EditablePlayer
 export { default as PlayerSlotCard } from './components/waitingRoom/PlayerSlotCard.svelte';
 export { default as WaitingRoomStatusMessage } from './components/waitingRoom/WaitingRoomStatusMessage.svelte';
 export { default as GameInfoHeader } from './components/waitingRoom/GameInfoHeader.svelte';
+export { default as InviteLinkButton } from './components/waitingRoom/InviteLinkButton.svelte';
 
 // Utils
 export * from './utils/currencyScaleTooltip';
@@ -78,7 +76,18 @@ export { getLobbySlotInfo } from './utils/lobbySlotInfo';
 export * from './utils/browserDetection';
 export * from './utils/gameInfo';
 export * from './utils/gameId';
+export * from './utils/inviteLink';
 
 // Types
-export type { AudioSystem, SoundItem, Dataset, VerticalChartMarker, TutorialCard } from './types';
-export type { TurnBannerPlayer } from './components/ui/TurnBanner.svelte';
+export type {
+    AccountEntitlement,
+    AccountUser,
+    AudioSystem,
+    ComparisonTooltipRow,
+    Dataset,
+    SoundItem,
+    StackedBarDataset,
+    TutorialCard,
+    TurnBannerPlayer,
+    VerticalChartMarker
+} from './types';

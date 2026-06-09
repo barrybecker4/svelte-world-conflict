@@ -1,4 +1,6 @@
 <script lang="ts">
+    import InviteLinkButton from './InviteLinkButton.svelte';
+
     interface Props {
         openSlotsCount: number;
         gameId: string;
@@ -15,8 +17,11 @@
             ⏳ {waitingText ?? `Waiting for ${openSlotsCount} player${openSlotsCount !== 1 ? 's' : ''} to join...`}
         </p>
         <p class="help-text">
-            Share this game ID with friends: <strong>{gameId}</strong>
+            Invite friends with this link (game <strong>{gameId}</strong>):
         </p>
+        <div class="invite-row">
+            <InviteLinkButton {gameId} />
+        </div>
     {:else}
         <p class="waiting-text ready">🚀 All players ready!</p>
     {/if}
@@ -50,5 +55,11 @@
         background: rgba(96, 165, 250, 0.1);
         padding: 0.2rem 0.4rem;
         border-radius: 4px;
+    }
+
+    .invite-row {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 1rem;
     }
 </style>

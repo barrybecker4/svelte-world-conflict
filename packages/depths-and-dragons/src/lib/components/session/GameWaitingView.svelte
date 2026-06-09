@@ -27,7 +27,7 @@
     <WaitingRoomStatusMessage
         openSlotsCount={game.maxPlayers - joinedCount}
         {gameId}
-        waitingText={`The adventure begins when every seat at your table is filled (all ${game.maxPlayers} slots). Share the game ID so friends can join from the lobby — guests do not need to sign in.`}
+        waitingText={`The adventure begins when every seat at your table is filled (all ${game.maxPlayers} slots). Share the invite link so friends can join — guests do not need to sign in.`}
     />
     <div class="slots">
         {#each Array.from({ length: game.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}

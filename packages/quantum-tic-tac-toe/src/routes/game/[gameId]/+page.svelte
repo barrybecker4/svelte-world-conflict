@@ -2,7 +2,7 @@
     import { onMount, onDestroy, tick } from 'svelte';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
-    import { LoadingState, Button, GameInfoHeader, PlayerSlotCard, WaitingRoomStatusMessage } from 'shared-ui';
+    import { LoadingState, Button, GameInfoHeader, NameInput, PlayerSlotCard, WaitingRoomStatusMessage } from 'shared-ui';
     import { WebSocketClient } from 'multiplayer-framework/client';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
@@ -28,6 +28,8 @@
     let playingPollId: ReturnType<typeof setInterval> | null = null;
     let aiBusy = $state(false);
     let aiVeryHardThinking = $state(false);
+    let joining = $state(false);
+    let joinError = $state<string | null>(null);
     const gameId = $derived($page.params.gameId as string);
 
     const slotLabel = (slotIndex: number) => (slotIndex === 0 ? 'X' : 'O');
@@ -290,6 +292,27 @@
         })();
     });
 
+    /** Lets a deep-linked visitor (no localStorage for this game) join directly from the waiting room. */
+    async function handleJoinFromDeepLink(name: string) {
+        if (joining) return;
+        joining = true;
+        joinError = null;
+        try {
+            const result = await GameApiClient.joinGame(gameId, name);
+            storage.savePlayerName(name);
+            storage.saveGameCreator(gameId, {
+                playerId: String(result.player.slotIndex),
+                playerSlotIndex: result.player.slotIndex,
+                playerName: result.player.name
+            });
+            await loadGame({ silent: true });
+        } catch (e) {
+            joinError = e instanceof Error ? e.message : 'Failed to join game';
+        } finally {
+            joining = false;
+        }
+    }
+
     onMount(() => {
         loadGame();
     });
@@ -324,6 +347,16 @@
             gameId={gameId}
             waitingText="Waiting for the other player to join..."
         />
+        {#if mySlotIndex === null && game.players.some((p) => !p.name)}
+            <NameInput
+                title="Join this game"
+                buttonText="Join game"
+                initialName={storage.loadPlayerName() ?? ''}
+                loading={joining}
+                error={joinError}
+                onsubmit={({ name }) => handleJoinFromDeepLink(name)}
+            />
+        {/if}
         <div class="slots">
             {#each [0, 1] as slotIndex}
                 <PlayerSlotCard

@@ -1,13 +1,7 @@
 <script lang="ts">
     import { onDestroy } from 'svelte';
     import type { Snippet } from 'svelte';
-
-    export type ComparisonTooltipRow = {
-        companyName: string;
-        /** Single-line metric text (right-aligned in the tooltip). */
-        value: string;
-        isViewer?: boolean;
-    };
+    import type { ComparisonTooltipRow } from '../../types';
 
     interface Props {
         title?: string;

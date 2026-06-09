@@ -1,6 +1,6 @@
 <script lang="ts">
     import { createEventDispatcher } from 'svelte';
-    import { CopyToClipboardButton } from 'shared-ui';
+    import { CopyToClipboardButton, buildGameInviteUrl } from 'shared-ui';
     import { formatTimeAgo } from 'shared-ui';
 
     const dispatch = createEventDispatcher();
@@ -29,10 +29,10 @@
             <CopyToClipboardButton
                 size="sm"
                 variant="default"
-                aria-label="Copy game ID"
-                title="Copy game ID"
+                aria-label="Copy invite link"
+                title="Copy invite link"
                 copiedTitle="Copied!"
-                text={game.gameId}
+                text={buildGameInviteUrl(game.gameId)}
             />
         </span>
         <span class="player-count">

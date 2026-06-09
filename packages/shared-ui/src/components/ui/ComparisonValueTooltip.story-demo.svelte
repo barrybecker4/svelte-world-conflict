@@ -1,6 +1,6 @@
 <script lang="ts">
     import ComparisonValueTooltip from './ComparisonValueTooltip.svelte';
-    import type { ComparisonTooltipRow } from './ComparisonValueTooltip.svelte';
+    import type { ComparisonTooltipRow } from '../../types';
 
     interface Props {
         title?: string;

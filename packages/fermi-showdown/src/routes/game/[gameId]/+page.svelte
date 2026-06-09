@@ -6,6 +6,7 @@
         LoadingState,
         Button,
         GameInfoHeader,
+        NameInput,
         PlayerSlotCard,
         WaitingRoomStatusMessage,
         ConfirmationModal,
@@ -55,6 +56,8 @@
     let countdownSoundPrevSecs: number | null = null;
     let showQuitConfirm = $state(false);
     let showInstructionsModal = $state(false);
+    let joining = $state(false);
+    let joinError = $state<string | null>(null);
     /** Guards against re-applying axis defaults on every poll while answering (would reset sliders). */
     let lastAnsweringDraftKey: string | null = null;
 
@@ -342,6 +345,27 @@
         }
     }
 
+    /** Lets a deep-linked visitor (no localStorage for this game) join directly from the waiting room. */
+    async function handleJoinFromDeepLink(name: string) {
+        if (joining) return;
+        joining = true;
+        joinError = null;
+        try {
+            const result = await GameApiClient.joinGame(gameId, name);
+            storage.savePlayerName(name);
+            storage.saveGameCreator(gameId, {
+                playerId: String(result.player.slotIndex),
+                playerSlotIndex: result.player.slotIndex,
+                playerName: result.player.name
+            });
+            await loadGame({ silent: true });
+        } catch (e) {
+            joinError = e instanceof Error ? e.message : 'Failed to join game';
+        } finally {
+            joining = false;
+        }
+    }
+
     function leaveToHome() {
         showQuitConfirm = false;
         stopWaitingPoll();
@@ -510,8 +534,18 @@
         <WaitingRoomStatusMessage
             openSlotsCount={g.maxPlayers - joinedCount}
             {gameId}
-            waitingText="The game starts automatically when every seat is filled. Share the game ID to invite players."
+            waitingText="The game starts automatically when every seat is filled. Share the invite link to invite players."
         />
+        {#if mySlotIndex === null && joinedCount < g.maxPlayers}
+            <NameInput
+                title="Join this game"
+                buttonText="Join game"
+                initialName={storage.loadPlayerName() ?? ''}
+                loading={joining}
+                error={joinError}
+                onsubmit={({ name }) => handleJoinFromDeepLink(name)}
+            />
+        {/if}
         <div class="slots">
             {#each Array.from({ length: g.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
                 <PlayerSlotCard {slotIndex} slotInfo={getSlotInfo(slotIndex)} />

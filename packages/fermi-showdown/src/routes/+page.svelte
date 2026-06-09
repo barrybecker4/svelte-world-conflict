@@ -29,7 +29,7 @@
 
     let difficulty = $state<Difficulty>('medium');
     let totalRounds = $state(5);
-    let maxPlayers = $state(2);
+    let maxPlayers = $state(1);
 
     let unsub: (() => void)[] = [];
 
@@ -161,7 +161,7 @@
         >
             <Panel variant="dark" size="md" customClass="new-game-panel">
                 <h2 id="new-game-title" class="dialog-title">Configure new game</h2>
-                <p class="dialog-hint">Set how many humans can join this table (minimum one, including you). There are no AI players.</p>
+                <p class="dialog-hint">Set how many humans can join this table (minimum one, including you). One seat starts a solo practice game immediately. There are no AI players.</p>
                 <div class="dialog-fields">
                     <label>
                         Human player seats

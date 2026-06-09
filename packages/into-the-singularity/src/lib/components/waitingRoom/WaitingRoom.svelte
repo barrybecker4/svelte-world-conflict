@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount, onDestroy, createEventDispatcher } from 'svelte';
-    import { CopyToClipboardButton } from 'shared-ui';
+    import { CopyToClipboardButton, InviteLinkButton, buildGameInviteUrl } from 'shared-ui';
     import { getDiscordInviteUrl } from '$lib/client/discordInvite';
     import type { PendingGameConfiguration, PlayerRecord, PlayerSlot } from '$lib/game/types';
     import { AI_STANCE_LABELS, DEFAULT_AI_DIFFICULTY, normalizeAiStance } from '$lib/game/constants';
@@ -92,10 +92,10 @@
                     <CopyToClipboardButton
                         size="sm"
                         variant="default"
-                        title="Copy game ID"
+                        title="Copy invite link"
                         copiedTitle="Copied!"
-                        ariaLabel="Copy game ID"
-                        text={gameId}
+                        ariaLabel="Copy invite link"
+                        text={buildGameInviteUrl(gameId)}
                     />
                 </span>
                 <span class="connection-status" class:connected={isConnected}>
@@ -172,17 +172,9 @@
                     {#if openSlots > 0}
                         <p>⏳ Waiting for {openSlots} more player{openSlots !== 1 ? 's' : ''}...</p>
                         <p class="share-hint">
-                            Share game ID:
+                            Invite friends (game <strong>{gameId}</strong>):
                             <span class="share-id">
-                                <strong>{gameId}</strong>
-                                <CopyToClipboardButton
-                                    size="sm"
-                                    variant="default"
-                                    title="Copy game ID"
-                                    copiedTitle="Copied!"
-                                    ariaLabel="Copy game ID"
-                                    text={gameId}
-                                />
+                                <InviteLinkButton {gameId} shareTitle="Join my Into the Singularity game" />
                             </span>
                         </p>
                     {/if}
