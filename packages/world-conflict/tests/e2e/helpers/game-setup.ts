@@ -467,6 +467,7 @@ export async function waitForWaitingRoomOrGameInterface(
 /**
  * Wait for all players' games to load
  * Useful for synchronizing multiple browser contexts
+ * @param pages pages to load
  * @param timeout - Optional timeout in ms (default TIMEOUTS.GAME_LOAD); use higher value for concurrent tests
  */
 export async function waitForAllGamesToLoad(pages: Page[], timeout: number = TIMEOUTS.GAME_LOAD): Promise<void> {

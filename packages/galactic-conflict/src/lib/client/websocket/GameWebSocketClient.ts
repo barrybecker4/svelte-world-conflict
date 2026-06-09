@@ -72,6 +72,15 @@ export class GameWebSocketClient {
 
         this.client.onPlayerJoined(gameState => {
             logger.debug('Player joined');
+            if (!gameState || this.isStaleGameState(gameState.gameId)) {
+                if (gameState) {
+                    logger.warn(
+                        `Blocked WS playerJoined: client=${this.gameId} state=${gameState.gameId}`
+                    );
+                }
+                return;
+            }
+            updateGameState(gameState, 'websocket:playerJoined');
         });
 
         this.client.onGameEnded(gameState => {
