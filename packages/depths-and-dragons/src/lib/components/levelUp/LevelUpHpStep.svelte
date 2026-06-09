@@ -33,17 +33,17 @@
         Choose average hit points or roll your class hit die plus Constitution modifier.
     </p>
     <div class="mt-4 flex flex-col gap-3">
-        <Button variant="primary" onclick={onTakeAverage}>
-            Take average (+{averageGain} HP, max {averageMax})
-        </Button>
         {#if rollTotal == null}
+            <Button variant="primary" onclick={onTakeAverage}>
+                Take average (+{averageGain} HP, max {averageMax})
+            </Button>
             <Button variant="secondary" disabled={rolling} onclick={onRoll}>
                 {rolling ? 'Rolling…' : 'Roll hit die'}
             </Button>
         {:else}
             <p class="text-amber-200">You rolled +{rollTotal} HP (max {previewNewMaxHp(sheet, rollTotal)}).</p>
+            <p class="text-sm text-stone-400">This roll is final — confirm it to continue.</p>
             <Button variant="primary" onclick={onConfirmRoll}>Confirm roll</Button>
-            <Button variant="ghost" onclick={onRoll}>Roll again</Button>
         {/if}
     </div>
 </div>

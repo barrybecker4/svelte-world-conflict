@@ -6,6 +6,8 @@ export interface PendingLevelUp {
     steps: LevelUpStep[];
     completedSteps: LevelUpStep[];
     createdAt: number;
+    /** Set when the player rolls HP; commit must match this total. */
+    hpRollPreview?: number;
 }
 
 export type HpGainMode = 'average' | 'roll';

@@ -21,6 +21,7 @@ import type {
 import {
     currentPendingStep,
     enqueueNextPendingLevelUpIfNeeded,
+    hasIncompletePendingLevelUp
 } from './pendingLevelUp';
 
 const ABILITY_KEYS: AbilityKey[] = ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'];
@@ -81,22 +82,25 @@ function validateSpellChoices(choices: LevelUpSpellChoices): void {
 function buildHpDelta(
     sheet: CharacterSheet,
     pending: PendingLevelUp,
-    choices: LevelUpHpChoices,
-    rng: () => number
+    choices: LevelUpHpChoices
 ): { delta: SheetDelta; rollTotal?: number } {
     const oldMax = sheet.hp.max;
     let hpGain: number;
     let rollTotal: number | undefined;
 
     if (choices.mode === 'roll') {
-        if (choices.rollTotal !== undefined) {
-            rollTotal = choices.rollTotal;
-            hpGain = rollTotal;
-        } else {
-            rollTotal = rolledHpGain(sheet.class, sheet.abilities, rng);
-            hpGain = rollTotal;
+        if (pending.hpRollPreview === undefined) {
+            throw new LevelUpCommitError('Roll hit die before confirming HP.');
         }
+        if (choices.rollTotal !== pending.hpRollPreview) {
+            throw new LevelUpCommitError('HP roll does not match your rolled total.');
+        }
+        rollTotal = pending.hpRollPreview;
+        hpGain = rollTotal;
     } else {
+        if (pending.hpRollPreview !== undefined) {
+            throw new LevelUpCommitError('You already rolled for HP; confirm that roll or start a new level-up.');
+        }
         hpGain = averageHpGain(sheet.class, sheet.abilities);
     }
 
@@ -187,7 +191,7 @@ export function applyLevelUpStepCommit(
         if (hpChoices.mode !== 'average' && hpChoices.mode !== 'roll') {
             throw new LevelUpCommitError('HP choice must be average or roll.');
         }
-        const built = buildHpDelta(sheet, pending, hpChoices, rng);
+        const built = buildHpDelta(sheet, pending, hpChoices);
         delta = built.delta;
         rollTotal = built.rollTotal;
     } else if (step === 'asi') {
@@ -245,6 +249,30 @@ export function rollHpForPreview(
     rng: () => number = Math.random
 ): number {
     return rolledHpGain(sheet.class, sheet.abilities, rng);
+}
+
+export function applyHpRollPreview(
+    game: GameRecord,
+    sheetId: string,
+    rng: () => number = Math.random
+): number {
+    const pending = game.dnd.pendingLevelUps?.[sheetId];
+    if (!pending || !hasIncompletePendingLevelUp(game, sheetId)) {
+        throw new LevelUpCommitError('No level-up ceremony in progress.');
+    }
+    if (currentPendingStep(pending) !== 'hp') {
+        throw new LevelUpCommitError('HP roll is only available during the hit points step.');
+    }
+    if (pending.hpRollPreview !== undefined) {
+        throw new LevelUpCommitError('You already rolled for HP this level.');
+    }
+
+    const sheet = game.dnd.sheets[sheetId];
+    if (!sheet) throw new LevelUpCommitError('Character sheet not found.');
+
+    const rollTotal = rollHpForPreview(sheet, rng);
+    pending.hpRollPreview = rollTotal;
+    return rollTotal;
 }
 
 export function previewAverageHpGain(sheet: CharacterSheet): number {

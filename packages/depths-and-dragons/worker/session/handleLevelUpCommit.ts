@@ -7,9 +7,9 @@ import {
     pendingLevelUpEventPayload
 } from '@dnd/game-core/sheet/progression/levelUpNarrative';
 import {
+    applyHpRollPreview,
     applyLevelUpStepCommit,
-    LevelUpCommitError,
-    rollHpForPreview
+    LevelUpCommitError
 } from '@dnd/game-core/sheet/progression/levelUpCommit';
 import type { LevelUpChange } from '@dnd/game-core/sheet/progression/levelAdvancement';
 import type {
@@ -99,13 +99,27 @@ export async function handleLevelUpPreviewRoll(
         }
     }
     if (!game) return { kind: 'rejected', message: 'Game state not available.' };
+    if (game.status !== 'ACTIVE') {
+        return { kind: 'rejected', message: 'Game is not active.' };
+    }
 
+    ensurePartyLayout(game.dnd);
     const sheetId = String(slot);
     const sheet = game.dnd.sheets[sheetId];
-    if (!sheet) return { kind: 'rejected', message: 'Character sheet not found.' };
+    if (!sheet || sheet.ownerSlot !== slot) {
+        return { kind: 'rejected', message: 'You can only roll for your own level-up.' };
+    }
 
-    const rollTotal = rollHpForPreview(sheet);
-    return { kind: 'hpPreview', rollTotal };
+    try {
+        const rollTotal = applyHpRollPreview(game, sheetId);
+        bumpLastUpdateAt(game);
+        await persistGameRecord(env, game);
+        gameCache.rememberGame(game);
+        return { kind: 'hpPreview', rollTotal };
+    } catch (e) {
+        const message = e instanceof LevelUpCommitError ? e.message : 'HP roll failed.';
+        return { kind: 'rejected', message };
+    }
 }
 
 export async function handleLevelUpCommit(
