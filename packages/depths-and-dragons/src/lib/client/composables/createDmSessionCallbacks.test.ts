@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createDmSessionCallbacks, type DmSessionHandlerContext } from './createDmSessionCallbacks';
-import type { GameRecord } from '@dnd/game-core/types';
+import type { GameRecord, PendingLevelUp } from '@dnd/game-core/types';
 
 function game(): GameRecord {
     return {
@@ -82,11 +82,11 @@ describe('createDmSessionCallbacks', () => {
     it('merges levelUpPending into client game state', () => {
         const ctx = makeCtx();
         const callbacks = createDmSessionCallbacks(ctx);
-        const pending = {
+        const pending: PendingLevelUp = {
             targetLevel: 2,
             fromLevel: 1,
-            steps: ['hp'] as const,
-            completedSteps: [] as const,
+            steps: ['hp'],
+            completedSteps: [],
             createdAt: Date.now()
         };
 
