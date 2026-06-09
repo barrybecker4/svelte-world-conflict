@@ -1,4 +1,4 @@
-import { validatePlayerNameNotDuplicate } from 'multiplayer-framework/shared';
+import { validatePlayerNameNotDuplicate, type PlayerLike } from 'multiplayer-framework/shared';
 import { tryStartFromLobby } from '@dnd/game-core/lifecycle/startFromLobby';
 import { assignSlotClaim } from '@dnd/game-core/player/slotClaims';
 import { setPlayerSetup } from '@dnd/game-core/player/playerSetups';
@@ -27,7 +27,7 @@ function duplicateCharacterName(
 ): JoinGameValidationResult | null {
     const dup = validatePlayerNameNotDuplicate(
         playerSetup.characterName,
-        game.players as Parameters<typeof validatePlayerNameNotDuplicate>[1]
+        game.players as unknown as PlayerLike[]
     );
     if (!dup.valid) {
         return { ok: false, status: 400, error: dup.error ?? 'Invalid name' };

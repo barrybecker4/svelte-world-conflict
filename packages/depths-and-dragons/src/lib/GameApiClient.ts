@@ -9,6 +9,14 @@ function timeoutSignal(ms: number): AbortSignal | undefined {
     return AbortSignal.timeout(ms);
 }
 
+async function parseJson<T>(res: Response): Promise<T> {
+    return res.json() as Promise<T>;
+}
+
+async function parseErrorBody(res: Response): Promise<{ error?: string }> {
+    return parseJson<{ error?: string }>(res).catch(() => ({}));
+}
+
 export class GameApiClient {
     static async createGame(body: {
         playerName: string;
@@ -31,8 +39,11 @@ export class GameApiClient {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body)
         });
-        if (!res.ok) throw new Error((await res.json()).error ?? 'Failed to create game');
-        return res.json();
+        if (!res.ok) {
+            const err = await parseErrorBody(res);
+            throw new Error(err.error ?? 'Failed to create game');
+        }
+        return parseJson(res);
     }
 
     static async getGameState(gameId: string, forSlot?: number): Promise<GameRecord> {
@@ -42,8 +53,8 @@ export class GameApiClient {
             signal: timeoutSignal(API_TIMEOUT_MS)
         });
         if (!res.ok) throw new Error('Failed to load game');
-        const data = await res.json();
-        return data.game ?? data;
+        const data = await parseJson<{ game?: GameRecord } | GameRecord>(res);
+        return 'game' in data && data.game ? data.game : (data as GameRecord);
     }
 
     static async joinGame(
@@ -57,8 +68,11 @@ export class GameApiClient {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ playerSetup, slotIndex, claimId })
         });
-        if (!res.ok) throw new Error((await res.json()).error ?? 'Failed to join');
-        return res.json();
+        if (!res.ok) {
+            const err = await parseErrorBody(res);
+            throw new Error(err.error ?? 'Failed to join');
+        }
+        return parseJson(res);
     }
 
     static async startGame(
@@ -71,8 +85,11 @@ export class GameApiClient {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ hostSlotIndex, claimId })
         });
-        if (!res.ok) throw new Error((await res.json()).error ?? 'Failed to start');
-        const data = await res.json();
+        if (!res.ok) {
+            const err = await parseErrorBody(res);
+            throw new Error(err.error ?? 'Failed to start');
+        }
+        const data = await parseJson<{ game: GameRecord }>(res);
         return data.game;
     }
 
@@ -82,13 +99,16 @@ export class GameApiClient {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ playerSlot, claimId })
         });
-        if (!res.ok) throw new Error((await res.json()).error ?? 'Failed to pause');
+        if (!res.ok) {
+            const err = await parseErrorBody(res);
+            throw new Error(err.error ?? 'Failed to pause');
+        }
     }
 
     static async resumeGame(gameId: string): Promise<GameRecord> {
         const res = await fetch(`/api/game/${gameId}/resume`, { method: 'POST' });
         if (!res.ok) throw new Error('Failed to resume');
-        const data = await res.json();
+        const data = await parseJson<{ game: GameRecord }>(res);
         return data.game;
     }
 
@@ -104,10 +124,10 @@ export class GameApiClient {
             body: JSON.stringify({ playerSlot, takeSlots, claimId })
         });
         if (!res.ok) {
-            const data = await res.json().catch(() => ({}));
-            throw new Error((data as { error?: string }).error ?? 'Failed to split party');
+            const err = await parseErrorBody(res);
+            throw new Error(err.error ?? 'Failed to split party');
         }
-        const data = await res.json();
+        const data = await parseJson<{ game: GameRecord }>(res);
         return data.game;
     }
 
@@ -123,10 +143,10 @@ export class GameApiClient {
             body: JSON.stringify({ playerSlot, withGroupId, claimId })
         });
         if (!res.ok) {
-            const data = await res.json().catch(() => ({}));
-            throw new Error((data as { error?: string }).error ?? 'Failed to merge groups');
+            const err = await parseErrorBody(res);
+            throw new Error(err.error ?? 'Failed to merge groups');
         }
-        const data = await res.json();
+        const data = await parseJson<{ game: GameRecord }>(res);
         return data.game;
     }
 
@@ -141,10 +161,10 @@ export class GameApiClient {
             body: JSON.stringify({ playerSlot, claimId })
         });
         if (!res.ok) {
-            const data = await res.json().catch(() => ({}));
-            throw new Error((data as { error?: string }).error ?? 'Failed to regroup party');
+            const err = await parseErrorBody(res);
+            throw new Error(err.error ?? 'Failed to regroup party');
         }
-        const data = await res.json();
+        const data = await parseJson<{ game: GameRecord }>(res);
         return data.game;
     }
 
@@ -183,6 +203,6 @@ export class GameApiClient {
     static async listOpenGames(): Promise<{ games: unknown[] }> {
         const res = await fetch('/api/games/open');
         if (!res.ok) return { games: [] };
-        return res.json();
+        return parseJson(res);
     }
 }

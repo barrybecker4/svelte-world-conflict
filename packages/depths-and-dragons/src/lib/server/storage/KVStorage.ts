@@ -2,12 +2,22 @@ import { KVStorageAdapter, type KVNamespace } from 'multiplayer-framework/server
 
 const BINDING_NAME = 'DND_KV';
 
+interface KVListPage {
+    keys: Array<{ name: string }>;
+    list_complete: boolean;
+    cursor?: string;
+}
+
+interface PaginatedKVNamespace extends KVNamespace {
+    list(options?: { prefix?: string; cursor?: string }): Promise<KVListPage>;
+}
+
 export class KVStorage {
     private adapter: KVStorageAdapter;
-    private kv: KVNamespace | null;
+    private kv: PaginatedKVNamespace | null;
 
     constructor(platform: App.Platform) {
-        const kv = platform?.env?.[BINDING_NAME] as KVNamespace | undefined;
+        const kv = platform?.env?.[BINDING_NAME] as PaginatedKVNamespace | undefined;
         this.kv = kv ?? null;
         this.adapter = new KVStorageAdapter(kv, BINDING_NAME);
     }

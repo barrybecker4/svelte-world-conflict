@@ -46,7 +46,7 @@
                                 width="48"
                                 height="48"
                                 onerror={(e) => {
-                                    e.currentTarget.style.display = 'none';
+                                    (e.currentTarget as HTMLImageElement).style.display = 'none';
                                 }}
                             />
                         </div>
@@ -56,7 +56,7 @@
                         alt="{label} full portrait"
                         class="full-image"
                         onerror={(e) => {
-                            e.currentTarget.style.display = 'none';
+                            (e.currentTarget as HTMLImageElement).style.display = 'none';
                         }}
                     />
                 </div>
