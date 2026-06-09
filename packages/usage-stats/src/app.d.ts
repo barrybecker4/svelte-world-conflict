@@ -1,0 +1,18 @@
+/// <reference path="../../shared-ui/src/svelte-runes.d.ts" />
+declare global {
+    namespace App {
+        interface Platform {
+            env?: {
+                WORLD_CONFLICT_KV: import('@cloudflare/workers-types').KVNamespace;
+                GALACTIC_CONFLICT_KV: import('@cloudflare/workers-types').KVNamespace;
+                GALACTOPOLY_KV: import('@cloudflare/workers-types').KVNamespace;
+                INTO_THE_SINGULARITY_KV: import('@cloudflare/workers-types').KVNamespace;
+                FERMI_SHOWDOWN_KV: import('@cloudflare/workers-types').KVNamespace;
+                QUANTUM_TTT_KV: import('@cloudflare/workers-types').KVNamespace;
+                DND_KV: import('@cloudflare/workers-types').KVNamespace;
+            };
+        }
+    }
+}
+
+export {};
