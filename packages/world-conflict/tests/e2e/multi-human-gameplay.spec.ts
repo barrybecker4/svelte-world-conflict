@@ -12,7 +12,7 @@ import {
     verifyTurnNumberSync,
     executeMultiPlayerTurnCycle,
 } from './helpers/game-actions';
-import { TEST_PLAYERS, GAME_SETTINGS, SLOT_TYPES } from './fixtures/test-data';
+import { TEST_PLAYERS, GAME_SETTINGS } from './fixtures/test-data';
 
 /**
  * Multi-Human Player Gameplay Integration Tests

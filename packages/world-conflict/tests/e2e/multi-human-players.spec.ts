@@ -16,7 +16,7 @@ import {
     executeMultiPlayerTurnCycle,
     verifyTurnOrder
 } from './helpers/game-actions';
-import { TEST_PLAYERS, GAME_SETTINGS, SLOT_TYPES, TIMEOUTS } from './fixtures/test-data';
+import { TEST_PLAYERS, GAME_SETTINGS, TIMEOUTS } from './fixtures/test-data';
 
 /**
  * Multi-Human Player E2E Tests
