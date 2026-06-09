@@ -1,13 +1,5 @@
 import { test, expect } from './fixtures/base-test';
 import {
-    skipInstructions,
-    navigateToConfiguration,
-    enterPlayerName,
-    configurePlayerSlot,
-    setGameSettings,
-    createGame,
-    waitForGameReady,
-    getGameIdFromUrl,
     joinExistingGame,
     waitForPlayerToJoin,
     waitForAllGamesToLoad,
@@ -17,10 +9,8 @@ import {
 import {
     endTurn,
     waitForTurnStart,
-    getCurrentTurn,
     synchronizeTurnTransition,
     verifyTurnNumberSync,
-    executeMultiPlayerTurnCycle
 } from './helpers/game-actions';
 import { TEST_PLAYERS, GAME_SETTINGS, SLOT_TYPES } from './fixtures/test-data';
 
@@ -130,18 +120,18 @@ test.describe('Multi-Human Player Advanced Edge Cases', () => {
             console.log('\n👤 PLAYER 2: Joining Game A');
             // joinExistingGame now handles navigation and skipping instructions
             await joinExistingGame(player2Page, gameIdA, TEST_PLAYERS.PLAYER2);
-            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2, 1);
+            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2);
 
             // ===== PLAYER 4 JOINS GAME B =====
             console.log('\n👤 PLAYER 4: Joining Game B');
             // joinExistingGame now handles navigation and skipping instructions
             await joinExistingGame(player4Page, gameIdB, TEST_PLAYERS.PLAYER4);
-            await waitForPlayerToJoin(player3Page, TEST_PLAYERS.PLAYER4, 1);
+            await waitForPlayerToJoin(player3Page, TEST_PLAYERS.PLAYER4);
 
             console.log('✅ All players joined their respective games');
 
             // ===== BOTH GAMES START =====
-            console.log('\n🚀 Both games auto-starting...');
+            console.log('\nBoth games auto-starting...');
             await waitForAllGamesToLoad([player1Page, player2Page]);
             await waitForAllGamesToLoad([player3Page, player4Page]);
 
@@ -261,7 +251,7 @@ test.describe('Multi-Human Player Advanced Edge Cases', () => {
             console.log('\n👤 PLAYER 2: Joining game');
             // joinExistingGame now handles navigation and skipping instructions
             await joinExistingGame(player2Page, gameId, TEST_PLAYERS.PLAYER2);
-            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2, 1);
+            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2);
 
             // ===== GAME STARTS =====
             console.log('\n🚀 Game auto-starting...');

@@ -19,10 +19,10 @@ import { TEST_PLAYERS, GAME_SETTINGS, SLOT_TYPES, TIMEOUTS } from './fixtures/te
 
 /**
  * Multi-Human Player E2E Tests
- * 
+ *
  * These tests verify multiplayer functionality with multiple human players
  * using Playwright's multi-browser context feature.
- * 
+ *
  * NOTE: This is an EXAMPLE template. Rename to .spec.ts to run.
  */
 
@@ -35,7 +35,7 @@ test.describe('Multi-Human Player Tests', () => {
     // Each context has isolated cookies, localStorage, and session
     const context1 = await browser.newContext();
     const context2 = await browser.newContext();
-    
+
     const player1Page = await context1.newPage();
     const player2Page = await context2.newPage();
 
@@ -44,7 +44,7 @@ test.describe('Multi-Human Player Tests', () => {
 
       // ===== PLAYER 1: CREATE GAME =====
       console.log('👤 Player 1: Creating game');
-      
+
       // Navigate to home
       await player1Page.goto('/');
 
@@ -95,11 +95,11 @@ test.describe('Multi-Human Player Tests', () => {
       // TODO: Implement joinExistingGame helper
       // For now, manually navigate to game URL
       await player2Page.goto(`/game/${gameId}`);
-      
+
       // May need to enter name if not in lobby flow
       const nameInput = player2Page.getByTestId('player-name-input');
       const nameInputVisible = await nameInput.isVisible().catch(() => false);
-      
+
       if (nameInputVisible) {
         await nameInput.fill(TEST_PLAYERS.PLAYER2);
         await player2Page.getByTestId('player-name-submit').click();
@@ -137,7 +137,7 @@ test.describe('Multi-Human Player Tests', () => {
       // Player 1 (slot 0) should go first
       await expect(player1Page.getByTestId('current-turn-player'))
         .toContainText(TEST_PLAYERS.PLAYER1, { timeout: TIMEOUTS.TURN_TRANSITION });
-      
+
       await expect(player2Page.getByTestId('current-turn-player'))
         .toContainText(TEST_PLAYERS.PLAYER1, { timeout: TIMEOUTS.TURN_TRANSITION });
 
@@ -151,7 +151,7 @@ test.describe('Multi-Human Player Tests', () => {
 
       // ===== TURN 1: PLAYER 1 =====
       console.log('🎲 Turn 1: Player 1');
-      
+
       await endTurn(player1Page);
 
       // Wait for both players to see turn change to Player 2
@@ -262,52 +262,51 @@ test.describe('Multi-Human Player Tests', () => {
 
 /**
  * HELPER FUNCTIONS TO IMPLEMENT
- * 
+ *
  * These should be added to helpers/game-setup.ts:
  */
 
 /**
  * Join an existing game by game ID
- * 
+ *
  * @example
  * await joinExistingGame(player2Page, gameId, TEST_PLAYERS.PLAYER2);
  */
 // async function joinExistingGame(page: Page, gameId: string, playerName: string) {
 //   await page.goto(`/game/${gameId}`);
-//   
+//
 //   const nameInput = page.getByTestId('player-name-input');
 //   if (await nameInput.isVisible().catch(() => false)) {
 //     await nameInput.fill(playerName);
 //     await page.getByTestId('player-name-submit').click();
 //   }
-//   
+//
 //   const waitingRoom = page.getByTestId('waiting-room');
 //   await expect(waitingRoom).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
 // }
 
 /**
  * Wait for another player to join and appear in waiting room
- * 
+ *
  * @example
- * await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2, 1);
+ * await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2);
  */
 // async function waitForPlayerToJoin(
 //   page: Page,
 //   playerName: string,
-//   slotIndex: number
 // ) {
 //   // Wait for WebSocket update to propagate
 //   await page.waitForTimeout(2000);
-//   
+//
 //   // TODO: Add proper selector for player slot card
 //   // For now, just wait for WebSocket propagation
-//   
+//
 //   console.log(`✅ Player ${playerName} joined slot ${slotIndex}`);
 // }
 
 /**
  * Synchronize turn transition across multiple player pages
- * 
+ *
  * @example
  * await synchronizeTurnTransition(
  *   [player1Page, player2Page],
@@ -326,7 +325,7 @@ test.describe('Multi-Human Player Tests', () => {
 //         .toContainText(toPlayer, { timeout: TIMEOUTS.TURN_TRANSITION })
 //     )
 //   );
-//   
+//
 //   await Promise.all(
 //     pages.map(page =>
 //       expect(page.getByTestId('current-turn-player'))

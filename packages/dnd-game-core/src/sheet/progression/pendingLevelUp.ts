@@ -19,8 +19,8 @@ function isWarlock(charClass: string): boolean {
 
 function gainsSpellPick(charClass: string, targetLevel: number): boolean {
     if (targetLevel <= 1) return false;
-    if (isFullCaster(charClass) || isWarlock(charClass)) return true;
-    return false;
+    return isFullCaster(charClass) || isWarlock(charClass);
+
 }
 
 export function buildLevelUpSteps(charClass: string, targetLevel: number): LevelUpStep[] {

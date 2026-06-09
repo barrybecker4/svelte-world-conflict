@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { navigateToGame } from 'e2e-shared/helpers/navigation';
-import { expect } from '../fixtures/base-test';
+import { expect } from 'playwright/test';
 import { playerSetupForName, TIMEOUTS } from '../fixtures/test-data';
 import { authCookieHeader, authenticateTestHost } from './auth';
 

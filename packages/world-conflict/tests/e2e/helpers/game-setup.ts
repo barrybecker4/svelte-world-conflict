@@ -363,7 +363,7 @@ export async function joinExistingGame(page: Page, gameId: string, playerName: s
  * Wait for another player to join and appear in waiting room
  * Uses polling with short intervals instead of fixed waits
  */
-export async function waitForPlayerToJoin(page: Page, playerName: string, slotIndex: number): Promise<void> {
+export async function waitForPlayerToJoin(page: Page, playerName: string): Promise<void> {
     // Import WAITING_ROOM_TIMEOUTS at runtime to avoid circular dependency
     const { WAITING_ROOM_TIMEOUTS } = await import('../fixtures/test-data');
 

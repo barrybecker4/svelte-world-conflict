@@ -3,9 +3,7 @@ import type { DndSessionCallbacks } from '$lib/client/composables/useDndSession'
 import { filterIncomingGame, mergePendingLevelUpIntoGame, applyLevelUpCommittedToGame } from '$lib/client/game/applyIncomingGameState';
 import { canSeeMessage } from '@dnd/game-core/chat/chatVisibility';
 import { activeThreadIdForSlot } from '@dnd/game-core/party/partyLayout';
-import type { ChatMessage, GameRecord, PendingLevelUp, TheaterRollBatch } from '@dnd/game-core/types';
-import type { LevelUpChange } from '@dnd/game-core/sheet/progression/levelAdvancement';
-import type { SheetDelta } from '@dnd/game-core/bookkeeping/schema';
+import type { ChatMessage, GameRecord, TheaterRollBatch } from '@dnd/game-core/types';
 
 export type GameUiPhase = 'loading' | 'waiting' | 'pickPlayer' | 'playing' | 'error';
 

@@ -7,7 +7,7 @@ import type {
     Scenario
 } from '../../types';
 import type { BookkeepingDiff } from '../../bookkeeping/schema';
-import { levelUpSheetFromXp, type LevelUpChange } from './levelAdvancement';
+import { type LevelUpChange } from './levelAdvancement';
 import { enqueuePendingLevelUp } from './pendingLevelUp';
 import { encounterXp } from './monsterXp';
 import { xpToReachLevel } from './xpProgress';

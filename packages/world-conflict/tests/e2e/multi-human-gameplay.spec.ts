@@ -1,13 +1,5 @@
 import { test, expect } from './fixtures/base-test';
 import {
-    skipInstructions,
-    navigateToConfiguration,
-    enterPlayerName,
-    configurePlayerSlot,
-    setGameSettings,
-    createGame,
-    waitForGameReady,
-    getGameIdFromUrl,
     joinExistingGame,
     waitForPlayerToJoin,
     waitForAllGamesToLoad,
@@ -16,11 +8,9 @@ import {
 import {
     endTurn,
     waitForTurnStart,
-    getCurrentTurn,
     synchronizeTurnTransition,
     verifyTurnNumberSync,
     executeMultiPlayerTurnCycle,
-    selectTerritory
 } from './helpers/game-actions';
 import { TEST_PLAYERS, GAME_SETTINGS, SLOT_TYPES } from './fixtures/test-data';
 
@@ -85,13 +75,13 @@ test.describe('Multi-Human Player Gameplay Tests', () => {
 
             // joinExistingGame now handles navigation and skipping instructions
             await joinExistingGame(player2Page, gameId, TEST_PLAYERS.PLAYER2);
-            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2, 1);
+            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2);
 
             await joinExistingGame(player3Page, gameId, TEST_PLAYERS.PLAYER3);
-            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER3, 2);
+            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER3);
 
             await joinExistingGame(player4Page, gameId, TEST_PLAYERS.PLAYER4);
-            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER4, 3);
+            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER4);
 
             console.log('✅ All 4 players joined');
 
@@ -327,7 +317,7 @@ test.describe('Multi-Human Player Gameplay Tests', () => {
             console.log('\n👤 PLAYER 2: Joining game');
             // joinExistingGame now handles navigation and skipping instructions
             await joinExistingGame(player2Page, gameId, TEST_PLAYERS.PLAYER2);
-            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2, 1);
+            await waitForPlayerToJoin(player1Page, TEST_PLAYERS.PLAYER2);
 
             // ===== GAME STARTS =====
             console.log('\n🚀 Game auto-starting...');

@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures/base-test';
+import { test } from './fixtures/base-test';
 import { skipInstructions } from 'e2e-shared/helpers/instructions';
 import {
     createDepthsGame,
