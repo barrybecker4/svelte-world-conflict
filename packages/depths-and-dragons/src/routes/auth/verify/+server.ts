@@ -1,6 +1,7 @@
 import type { RequestHandler } from './$types';
 import { handleVerifyMagicLink } from 'multiplayer-framework/server';
 import { getDepthsAuthConfig, getMergedServerEnv } from '$lib/server/auth/authConfig';
+import { normalizeVerifyRedirectLocation } from '$lib/server/auth/normalizeVerifyRedirect';
 
 export const GET: RequestHandler = async ({ request, platform, url }) => {
     const env = await getMergedServerEnv(platform);
@@ -15,17 +16,7 @@ export const GET: RequestHandler = async ({ request, platform, url }) => {
     );
 
     if (result.status === 302 && result.headers?.Location) {
-        let path = result.headers.Location;
-        try {
-            const loc = new URL(path, url.origin);
-            if (loc.origin === url.origin) {
-                path = loc.pathname + loc.search;
-            }
-        } catch {
-            if (path.startsWith(config.appBaseUrl)) {
-                path = path.slice(config.appBaseUrl.length) || '/';
-            }
-        }
+        const path = normalizeVerifyRedirectLocation(result.headers.Location, url.origin, config.appBaseUrl);
         const headers = new Headers();
         headers.set('Location', path);
         if (result.headers['Set-Cookie']) {

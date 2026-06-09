@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateGameId, getErrorMessage, handleApiError } from './api-utils';
+import { generateGameId, getErrorMessage, handleApiError, requirePlatform } from './api-utils';
 
 describe('api-utils', () => {
     it('generateGameId uses dnd- prefix', () => {
@@ -9,6 +9,15 @@ describe('api-utils', () => {
     it('getErrorMessage reads Error message', () => {
         expect(getErrorMessage(new Error('boom'))).toBe('boom');
         expect(getErrorMessage(42)).toBe('42');
+    });
+
+    it('requirePlatform throws when platform is missing', () => {
+        expect(() => requirePlatform(undefined)).toThrow('Platform not available');
+    });
+
+    it('requirePlatform returns platform when present', () => {
+        const platform = { env: {} } as App.Platform;
+        expect(requirePlatform(platform)).toBe(platform);
     });
 
     it('handleApiError returns json with message', async () => {

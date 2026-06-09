@@ -10,6 +10,13 @@ export function getErrorMessage(error: unknown): string {
     return String(error);
 }
 
+export function requirePlatform(platform: App.Platform | undefined): App.Platform {
+    if (!platform) {
+        throw new Error('Platform not available');
+    }
+    return platform;
+}
+
 export function handleApiError(error: unknown, context: string, status = 500) {
     const message = getErrorMessage(error);
     console.error(`Error ${context}:`, error);

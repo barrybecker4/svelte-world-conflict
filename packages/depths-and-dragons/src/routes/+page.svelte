@@ -1,31 +1,29 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
-    import {
-        Lobby,
-        useLobbyWebSocket,
-        Home,
-        Button,
-        OpenGameRow
-    } from 'shared-ui';
+    import { useLobbyWebSocket, Home, Button } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-    import { OpenGamesManager, type OpenGameDisplay } from '$lib/components/lobby/OpenGamesManager';
-    import { difficultyLabel } from '@dnd/game-core/game/difficulty';
+    import { OpenGamesManager } from '$lib/components/lobby/OpenGamesManager';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import JoinGameDialog from '$lib/components/lobby/JoinGameDialog.svelte';
     import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
     import DndInstructionsModal from '$lib/components/modals/DndInstructionsModal.svelte';
     import HostAuthStatus from '$lib/components/lobby/HostAuthStatus.svelte';
+    import HomeNameScreen from '$lib/components/lobby/HomeNameScreen.svelte';
+    import DndLobbyPage from '$lib/components/lobby/DndLobbyPage.svelte';
     import {
         resolveHomeNewGameNavigation,
         resolveJoinByGameIdStatus
     } from '$lib/client/homeNavigation';
+    import {
+        getClientErrorMessage,
+        persistSlotClaimAndNavigate
+    } from '$lib/client/game/slotClaimNavigation';
     import type { PlayerSetup } from '@dnd/game-core/types';
     import {
         GAME_HOME_TAGLINE,
         GAME_IDENTIFIER,
-        GAME_TAGLINE,
         GAME_TITLE
     } from '$lib/config/gameBranding';
 
@@ -46,7 +44,7 @@
     let showNameInput = $state(true);
     let playerName = $state('');
     let gamesManager = $state<OpenGamesManager | null>(null);
-    let games = $state<OpenGameDisplay[]>([]);
+    let games = $state<import('$lib/components/lobby/OpenGamesManager').OpenGameDisplay[]>([]);
     let loading = $state(true);
     let error = $state<string | null>(null);
     let wsConnected = $state(false);
@@ -134,7 +132,7 @@
             pendingJoinSlotIndex = result.slotIndex;
             showJoinDialog = true;
         } catch (e) {
-            error = e instanceof Error ? e.message : 'Failed to join game';
+            error = getClientErrorMessage(e, 'Failed to join game');
         }
     }
 
@@ -150,26 +148,22 @@
         const slotIndex = pendingJoinSlotIndex;
         clearPendingJoin();
         error = null;
-        const accountName = playerName.trim();
-        if (!accountName) {
+        if (!playerName.trim()) {
             error = 'Enter your name first';
             return;
         }
         try {
-            const claimId = crypto.randomUUID();
-            const result = await GameApiClient.joinGame(gameId, playerSetup, slotIndex, claimId);
-            storage.saveGameCreator(gameId, {
-                playerId: String(result.playerSlotIndex),
-                playerSlotIndex: result.playerSlotIndex,
-                playerName: playerSetup.characterName,
-                claimId: result.claimId
-            });
-            await goto(`/game/${gameId}`);
+            const result = await GameApiClient.joinGame(
+                gameId,
+                playerSetup,
+                slotIndex,
+                crypto.randomUUID()
+            );
+            await persistSlotClaimAndNavigate(gameId, result, playerSetup);
         } catch (e) {
-            error = e instanceof Error ? e.message : 'Failed to join game';
+            error = getClientErrorMessage(e, 'Failed to join game');
         }
     }
-
 </script>
 
 <JoinGameDialog
@@ -188,25 +182,7 @@
 {/if}
 
 {#if view === 'name'}
-    <div class="home-screen-bg">
-        <div class="name-screen">
-            <h1>{GAME_TITLE}</h1>
-            <p class="tagline">{GAME_TAGLINE}</p>
-            <form
-                class="name-form"
-                onsubmit={(e) => {
-                    e.preventDefault();
-                    const input = (e.currentTarget.elements as HTMLFormControlsCollection).namedItem('name') as
-                        | HTMLInputElement
-                        | undefined;
-                    if (input?.value?.trim()) handleNameSubmit(input.value.trim());
-                }}
-            >
-                <input type="text" name="name" placeholder="Your name…" bind:value={playerName} />
-                <Button variant="primary" type="submit">Continue</Button>
-            </form>
-        </div>
-    </div>
+    <HomeNameScreen bind:playerName onsubmit={handleNameSubmit} />
 {:else if view === 'home'}
     <Home
         gameTitle={GAME_TITLE}
@@ -232,133 +208,28 @@
         <p class="home-err">{error}</p>
     {/if}
 {:else}
-    <div class="lobby-page">
-        <div class="lobby-header">
-            <h1>Open adventures</h1>
-            <Button variant="ghost" onclick={() => (view = 'home')}>Back</Button>
-        </div>
-        <div class="lobby-actions">
-            <Button variant="primary" onclick={goConfigureNewGame}>Configure new game</Button>
-        </div>
-        <Lobby
-            gameTitle={GAME_TITLE}
-            maxPlayers={6}
-            {playerName}
-            {showNameInput}
-            {games}
-            {loading}
-            {error}
-            {wsConnected}
-            gamesManager={gamesManager ?? undefined}
-            onNameSubmit={handleNameSubmit}
-            onNameChange={handleNameChange}
-            onRetry={() => gamesManager?.loadOpenGames()}
-            onbackHome={() => (view = 'home')}
-            onhowToPlay={() => (showInstructionsModal = true)}
-            slotLabel={() => 'Adventurer'}
-            useGameCard={true}
-            gameCardSlot={gameCard}
-        />
-    </div>
+    <DndLobbyPage
+        {playerName}
+        {showNameInput}
+        {games}
+        {loading}
+        {error}
+        {wsConnected}
+        {gamesManager}
+        onConfigureNewGame={goConfigureNewGame}
+        onBackHome={() => (view = 'home')}
+        onHowToPlay={() => (showInstructionsModal = true)}
+        onNameSubmit={handleNameSubmit}
+        onNameChange={handleNameChange}
+        onRetry={() => gamesManager?.loadOpenGames()}
+    />
 {/if}
 
-{#snippet gameCard(game)}
-    {@const g = game as OpenGameDisplay}
-    <div class="dnd-lobby-game">
-        {#if g.scenarioTitle}
-            <p class="scenario-line">{g.scenarioTitle}</p>
-        {/if}
-        {#if g.difficulty}
-            <p class="difficulty-line">{difficultyLabel(g.difficulty)}</p>
-        {/if}
-        {#if gamesManager}
-            <OpenGameRow game={g} {gamesManager} maxPlayers={6} slotLabel={() => 'Adventurer'} />
-        {/if}
-    </div>
-{/snippet}
-
 <style>
-    .home-screen-bg {
-        min-height: 100vh;
-        background-image:
-            linear-gradient(145deg, rgba(12, 10, 9, 0.53), rgba(28, 25, 23, 0.41)),
-            url('/images/home-bg.png');
-        background-size: cover;
-        background-position: center;
-        background-repeat: no-repeat;
-    }
-    .name-screen {
-        min-height: 100vh;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        padding: 1rem;
-        color: #f5f5f4;
-    }
-    .name-screen h1 {
-        margin: 0 0 0.35rem;
-        font-size: 1.75rem;
-        color: #fde68a;
-    }
-    .tagline {
-        margin: 0 0 1rem;
-        font-size: 0.9rem;
-        color: #a8a29e;
-    }
-    .name-form {
-        display: flex;
-        flex-direction: column;
-        gap: 0.75rem;
-        width: 100%;
-        max-width: 280px;
-    }
-    .name-form input {
-        padding: 0.5rem 0.75rem;
-        border-radius: 0.5rem;
-        border: 1px solid #57534e;
-        background: #292524;
-        color: #fafaf9;
-    }
     .home-err {
         text-align: center;
         color: #f87171;
         font-size: 0.85rem;
         margin: -2rem 1rem 2rem;
-    }
-    .lobby-page {
-        min-height: 100vh;
-        padding: 1rem;
-        color: #f5f5f4;
-    }
-    .lobby-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1rem;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-    }
-    .lobby-header h1 {
-        margin: 0;
-        font-size: 1.5rem;
-        color: #fde68a;
-    }
-    .lobby-actions {
-        margin-bottom: 1.25rem;
-    }
-    .dnd-lobby-game {
-        margin-bottom: 0.5rem;
-    }
-    .scenario-line {
-        margin: 0 0 0.35rem 0.15rem;
-        font-size: 0.95rem;
-        font-weight: 600;
-        color: #fde68a;
-    }
-    .difficulty-line {
-        margin: 0 0 0.35rem 0.15rem;
-        font-size: 0.8rem;
-        color: #a8a29e;
     }
 </style>

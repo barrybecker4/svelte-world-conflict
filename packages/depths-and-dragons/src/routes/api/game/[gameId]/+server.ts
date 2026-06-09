@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
-import { handleApiError } from '$lib/server/api-utils';
+import { handleApiError, requirePlatform } from '$lib/server/api-utils';
 import {
     gamePayloadForFetch,
     parseForSlotParam,
@@ -11,7 +11,8 @@ import {
 
 export const GET: RequestHandler = async ({ params, platform, url }) => {
     try {
-        const storage = GameStorage.create(platform!);
+        const validPlatform = requirePlatform(platform);
+        const storage = GameStorage.create(validPlatform);
         const game = await storage.getGame(params.gameId);
         if (!game) return json({ error: 'Game not found' }, { status: 404 });
 
