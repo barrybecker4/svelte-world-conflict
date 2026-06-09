@@ -31,6 +31,14 @@ describe('pendingLevelUp', () => {
         expect(game.dnd.pendingLevelUps?.['0']?.targetLevel).toBe(2);
         expect(hasIncompletePendingLevelUp(game, '0')).toBe(true);
     });
+
+    it('enqueues only the next level when XP spans multiple thresholds', () => {
+        const game = ravineGame();
+        game.dnd.sheets['0']!.xp = 1000;
+        const enqueued = enqueuePendingLevelUp(game, '0');
+        expect(enqueued?.pending.targetLevel).toBe(2);
+        expect(game.dnd.sheets['0']!.level).toBe(1);
+    });
 });
 
 describe('applyLevelUpStepCommit', () => {
