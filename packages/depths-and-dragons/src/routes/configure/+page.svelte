@@ -2,7 +2,7 @@
     import { goto } from '$app/navigation';
     import { Button, MetricTooltip, Panel } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
-    import { GameApiClient } from '$lib/GameApiClient';
+    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { listScenarios, defaultScenarioId } from '@dnd/game-core/scenario/scenarios';
     import { DEFAULT_MAX_PLAYERS, MIN_PLAYERS, MAX_PLAYERS } from '@dnd/game-core/player/limits';
     import { CHARACTER_GENDERS, CHARACTER_RACES } from '@dnd/game-core/character/characterOptions';

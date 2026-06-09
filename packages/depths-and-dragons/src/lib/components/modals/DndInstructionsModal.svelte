@@ -1,7 +1,7 @@
 <script lang="ts">
     import { GameInstructionsModal } from 'shared-ui';
-    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
-    import { GAME_INSTRUCTIONS_SUBTITLE, GAME_TITLE } from '$lib/gameBranding';
+    import { TUTORIAL_CARDS } from '$lib/content/tutorialContent';
+    import { GAME_INSTRUCTIONS_SUBTITLE, GAME_TITLE } from '$lib/config/gameBranding';
     import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
 
     let {

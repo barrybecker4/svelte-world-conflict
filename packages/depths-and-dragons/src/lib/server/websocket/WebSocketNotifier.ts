@@ -2,7 +2,7 @@ import { createLobbyNotifier, getLobbyGameId } from 'multiplayer-framework/share
 import type { LobbyGameSummary } from 'multiplayer-framework/shared';
 import type { GameDifficulty, GameRecord } from '@dnd/game-core/types';
 import { getScenarioById } from '@dnd/game-core/scenario/scenarios';
-import { GAME_IDENTIFIER } from '$lib/gameBranding';
+import { GAME_IDENTIFIER } from '$lib/config/gameBranding';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 import { getMultiplayerWorkerUrl, getSessionWorkerUrl } from './notifyUrls';
 import type { NotifyEnv } from './notifyTypes';

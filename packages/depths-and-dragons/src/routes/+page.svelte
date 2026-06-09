@@ -9,8 +9,8 @@
         OpenGameRow
     } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
-    import { GameApiClient } from '$lib/GameApiClient';
-    import { OpenGamesManager, type OpenGameDisplay } from '$lib/OpenGamesManager';
+    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+    import { OpenGamesManager, type OpenGameDisplay } from '$lib/components/lobby/OpenGamesManager';
     import { difficultyLabel } from '@dnd/game-core/game/difficulty';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import JoinGameDialog from '$lib/components/lobby/JoinGameDialog.svelte';
@@ -27,7 +27,7 @@
         GAME_IDENTIFIER,
         GAME_TAGLINE,
         GAME_TITLE
-    } from '$lib/gameBranding';
+    } from '$lib/config/gameBranding';
 
     const storage = createClientStorage({ prefix: 'dnd_' });
 

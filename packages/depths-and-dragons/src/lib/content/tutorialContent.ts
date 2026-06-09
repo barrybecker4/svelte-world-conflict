@@ -1,5 +1,5 @@
 import type { TutorialCard } from 'shared-ui';
-import { SRD_RULES_URL } from '$lib/gameBranding';
+import { SRD_RULES_URL } from '$lib/config/gameBranding';
 
 export const TUTORIAL_CARDS: TutorialCard[] = [
     {

@@ -1,6 +1,6 @@
 import { getEnv, parseAuthConfigFromEnv, type AuthKV } from 'multiplayer-framework/server';
 import type { AuthConfig } from 'multiplayer-framework/shared';
-import { GAME_TITLE } from '$lib/gameBranding';
+import { GAME_TITLE } from '$lib/config/gameBranding';
 
 /** Merge platform bindings (KV) with secrets from .dev.vars when running Vite + wrangler proxy. */
 export async function getMergedServerEnv(

@@ -1,6 +1,6 @@
-import { writable } from 'svelte/store';
+import { get, writable } from 'svelte/store';
 import { applyLobbyUpdateToStore, getLobbySlotInfo, type BaseSlotInfo, type LobbyGameRow } from 'shared-ui';
-import { GameApiClient } from '$lib/GameApiClient';
+import { GameApiClient } from '$lib/client/gameController/GameApiClient';
 import { createClientStorage, type LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { goto } from '$app/navigation';
 import type { PlayerSetup } from '@dnd/game-core/types';
@@ -9,12 +9,32 @@ import {
     mergeFetchedOpenGamesWithExisting,
     toOpenGameDisplay,
     type OpenGameDisplay
-} from '$lib/lobbyState';
+} from '$lib/client/lobby/lobbyState';
 
 export type { OpenGameDisplay };
 
 const storage = createClientStorage({ prefix: 'dnd_' });
 const lobbyMergeOptions = createDndLobbyMergeOptions();
+
+function validateJoinInputs(playerSetup: PlayerSetup | null): string | null {
+    if (!storage.loadPlayerName()?.trim()) return 'Enter your name first';
+    if (!playerSetup) return 'Character setup is required';
+    return null;
+}
+
+async function persistJoinAndNavigate(
+    gameId: string,
+    result: { playerSlotIndex: number; claimId: string },
+    playerSetup: PlayerSetup
+): Promise<void> {
+    storage.saveGameCreator(gameId, {
+        playerId: String(result.playerSlotIndex),
+        playerSlotIndex: result.playerSlotIndex,
+        playerName: playerSetup.characterName,
+        claimId: result.claimId
+    });
+    await goto(`/game/${gameId}`);
+}
 
 export class OpenGamesManager {
     games = writable<OpenGameDisplay[]>([]);
@@ -36,12 +56,7 @@ export class OpenGamesManager {
             const list = (games as Array<Record<string, unknown>>) ?? [];
             if (this.destroyed) return;
             const display = list.map((g) => toOpenGameDisplay(g));
-            let current: OpenGameDisplay[] = [];
-            const unsub = this.games.subscribe((v) => {
-                current = v;
-            });
-            unsub();
-            this.games.set(mergeFetchedOpenGamesWithExisting(current, display));
+            this.games.set(mergeFetchedOpenGamesWithExisting(get(this.games), display));
         } catch (e) {
             if (!this.destroyed) {
                 this.error.set(e instanceof Error ? e.message : 'Failed to load games');
@@ -72,26 +87,16 @@ export class OpenGamesManager {
     }
 
     async completeJoin(gameId: string, slotIndex: number, playerSetup: PlayerSetup | null): Promise<void> {
-        const playerName = storage.loadPlayerName()?.trim();
-        if (!playerName) {
-            this.error.set('Enter your name first');
-            return;
-        }
-        if (!playerSetup) {
-            this.error.set('Character setup is required');
+        const validationError = validateJoinInputs(playerSetup);
+        if (validationError) {
+            this.error.set(validationError);
             return;
         }
         this.error.set(null);
         try {
             const claimId = crypto.randomUUID();
-            const result = await GameApiClient.joinGame(gameId, playerSetup, slotIndex, claimId);
-            storage.saveGameCreator(gameId, {
-                playerId: String(result.playerSlotIndex),
-                playerSlotIndex: result.playerSlotIndex,
-                playerName: playerSetup.characterName,
-                claimId: result.claimId
-            });
-            await goto(`/game/${gameId}`);
+            const result = await GameApiClient.joinGame(gameId, playerSetup!, slotIndex, claimId);
+            await persistJoinAndNavigate(gameId, result, playerSetup!);
         } catch (e) {
             this.error.set(e instanceof Error ? e.message : 'Failed to join');
         }
