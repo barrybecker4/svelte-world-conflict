@@ -12,7 +12,6 @@ This monorepo has one **shared multiplayer platform** context and separate **gam
 - [Depths & Dragons](./packages/depths-and-dragons/CONTEXT.md) — LLM GM adventure, structured turns
 - [@dnd/game-core](./packages/dnd-game-core/CONTEXT.md) — pure rules, maps, and validated diff schemas (appendix to Depths)
 - [Fermi Showdown](./packages/fermi-showdown/CONTEXT.md) — Fermi estimation party game
-- [Nomic](./packages/nomic/CONTEXT.md) — mutable rules, proposals and votes
 - [Quantum Tic-Tac-Toe](./packages/quantum-tic-tac-toe/CONTEXT.md) — quantum marks and collapse
 - [Into the Singularity](./packages/into-the-singularity/CONTEXT.md) — grand-strategy economic simulation
 

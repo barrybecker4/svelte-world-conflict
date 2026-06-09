@@ -27,16 +27,15 @@ describe('isFermiGameRecord', () => {
         expect(isFermiGameRecord(g)).toBe(true);
     });
 
-    it('rejects nomic-shaped blobs without fermi', () => {
-        const nomicLike = {
-            gameId: 'nomic-a07214e7',
+    it('rejects records missing fermi payload', () => {
+        const otherGameLike = {
+            gameId: 'other-a07214e7',
             status: 'ACTIVE',
             hostSlotIndex: 0,
             maxPlayers: 6,
             players: [],
-            nomic: { rules: [] },
             createdAt: 1
         };
-        expect(isFermiGameRecord(nomicLike)).toBe(false);
+        expect(isFermiGameRecord(otherGameLike)).toBe(false);
     });
 });
