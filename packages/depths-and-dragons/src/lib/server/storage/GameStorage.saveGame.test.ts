@@ -26,12 +26,17 @@ function minimalGame(status: GameRecord['status'] = 'ACTIVE', gameId = 'dnd-save
     };
 }
 
-type StorageInternals = GameStorage & {
+type StorageInternals = {
     kv: { put: ReturnType<typeof vi.fn>; delete: ReturnType<typeof vi.fn> };
     remote: { deleteGame: ReturnType<typeof vi.fn>; saveGame: ReturnType<typeof vi.fn> };
     openGames: { syncForGame: ReturnType<typeof vi.fn>; remove: ReturnType<typeof vi.fn> };
     fetchGame: (gameId: string) => Promise<GameRecord | null>;
+    saveGame: GameStorage['saveGame'];
 };
+
+function storageInternals(platform: App.Platform = { env: {} } as App.Platform): StorageInternals {
+    return GameStorage.create(platform) as unknown as StorageInternals;
+}
 
 describe('GameStorage.saveGame status branches', () => {
     beforeEach(() => {
@@ -40,7 +45,7 @@ describe('GameStorage.saveGame status branches', () => {
 
     it('PENDING writes to KV and syncs open games', async () => {
         const game = minimalGame('PENDING');
-        const storage = GameStorage.create({ env: {} } as App.Platform) as StorageInternals;
+        const storage = storageInternals();
         const kvPut = vi.spyOn(storage.kv, 'put').mockResolvedValue(undefined);
         const syncSpy = vi.spyOn(storage.openGames, 'syncForGame').mockResolvedValue(undefined);
         vi.spyOn(storage, 'fetchGame').mockResolvedValue(null);
@@ -53,7 +58,7 @@ describe('GameStorage.saveGame status branches', () => {
 
     it('COMPLETED deletes remote, KV, and session artifacts', async () => {
         const game = minimalGame('COMPLETED');
-        const storage = GameStorage.create({ env: {} } as App.Platform) as StorageInternals;
+        const storage = storageInternals();
         vi.spyOn(storage, 'fetchGame').mockResolvedValue(minimalGame('ACTIVE'));
         const remoteDelete = vi.spyOn(storage.remote, 'deleteGame').mockResolvedValue(undefined);
         const kvDelete = vi.spyOn(storage.kv, 'delete').mockResolvedValue(undefined);
@@ -70,7 +75,7 @@ describe('GameStorage.saveGame status branches', () => {
 
     it('ACTIVE maps remote version conflict to VersionConflictError', async () => {
         const game = minimalGame('ACTIVE');
-        const storage = GameStorage.create({ env: {} } as App.Platform) as StorageInternals;
+        const storage = storageInternals();
         vi.spyOn(storage, 'fetchGame').mockResolvedValue(game);
         vi.spyOn(storage.remote, 'saveGame').mockRejectedValue(
             Object.assign(new Error('Version conflict'), { name: 'RemoteVersionConflict' })

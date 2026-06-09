@@ -30,6 +30,7 @@
     });
 
     const activeSheet = $derived(sheetEntries.find((e) => e.slot === activeSlot)?.sheet ?? null);
+    const panelSlot = $derived(activeSlot ?? ownSlot);
     const showTabs = $derived(sheetEntries.length > 1);
 
     function tabId(slot: number): string {
@@ -68,14 +69,14 @@
             </div>
         {/if}
         <div
-            id={panelId(activeSlot)}
+            id={panelId(panelSlot)}
             role="tabpanel"
-            aria-labelledby={showTabs ? tabId(activeSlot) : undefined}
+            aria-labelledby={showTabs ? tabId(panelSlot) : undefined}
             class="tab-panel"
         >
             <CharacterSheetView
                 sheet={activeSheet}
-                emphasized={activeSlot === ownSlot}
+                emphasized={panelSlot === ownSlot}
                 fixedWidth
             />
         </div>

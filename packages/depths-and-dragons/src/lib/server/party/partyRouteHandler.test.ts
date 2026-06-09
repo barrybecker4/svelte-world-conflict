@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { GameRecord } from '@dnd/game-core/types';
-import { PartyLayoutError } from '@dnd/game-core/party/partyLayout';
+import { createUnifiedPartyLayout, PartyLayoutError } from '@dnd/game-core/party/partyLayout';
 import { executePartyAction } from './partyRouteHandler';
 import { VersionConflictError } from '../storage/GameStorage';
 import type { GameStorage } from '../storage/GameStorage';
@@ -21,10 +21,7 @@ function activeGame(): GameRecord {
         dnd: {
             scenarioId: 'test',
             sheets: { '0': { name: 'Host' } as never, '1': { name: 'Guest' } as never },
-            party: {
-                groups: [{ id: 'g1', threadId: 't1', memberSlots: [0, 1], visibleThreadIds: ['t1'] }],
-                activeThreadBySlot: { '0': 't1', '1': 't1' }
-            },
+            party: createUnifiedPartyLayout([0, 1]),
             log: { compressedSummary: '', recentEvents: [] },
             chatTail: []
         },
