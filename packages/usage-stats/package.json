@@ -1,0 +1,36 @@
+{
+    "name": "usage-stats",
+    "private": true,
+    "version": "1.0.0",
+    "type": "module",
+    "scripts": {
+        "dev": "vite dev --port 5180",
+        "dev:usage-stats": "npm run dev:wrangler",
+        "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5180\" \"wrangler pages dev --local --kv WORLD_CONFLICT_KV --kv GALACTIC_CONFLICT_KV --kv GALACTOPOLY_KV --kv INTO_THE_SINGULARITY_KV --kv FERMI_SHOWDOWN_KV --kv QUANTUM_TTT_KV --kv DND_KV --proxy 5180\"",
+        "prebuild": "cd ../multiplayer-framework && npm run build",
+        "build": "vite build",
+        "preview": "wrangler pages dev dist",
+        "prepare": "svelte-kit sync || echo ''",
+        "check": "svelte-kit sync && svelte-check --tsconfig tsconfig.json",
+        "deploy": "npm run build && wrangler pages deploy dist"
+    },
+    "devDependencies": {
+        "@sveltejs/adapter-cloudflare": "^7.2.0",
+        "@sveltejs/kit": "^2.53.0",
+        "@sveltejs/vite-plugin-svelte": "^7.0.0",
+        "@tailwindcss/vite": "^4.2.2",
+        "@types/node": "^24.0.1",
+        "svelte": "^5.55.10",
+        "svelte-check": "^4.4.8",
+        "tailwindcss": "^4.2.2",
+        "typescript": "6.0.3",
+        "vite": "8.0.5"
+    },
+    "dependencies": {
+        "@cloudflare/workers-types": "^4.20250614.0",
+        "multiplayer-framework": "*",
+        "shared-ui": "*",
+        "wrangler": "^4.20.0"
+    },
+    "license": "AGPL-3.0-only"
+}

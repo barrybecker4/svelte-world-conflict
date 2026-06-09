@@ -14,8 +14,20 @@ The deployment consists of:
    - Into the Singularity: `https://into-the-singularity.pages.dev/`
    - Tic Tac Toe: `https://tic-tac-toe.pages.dev/` (package `tic-tac-toe`, binding `TIC_TAC_TOE_KV`)
    - Quantum Tic-Tac-Toe: `https://quantum-tic-tac-toe.pages.dev/` (package `quantum-tic-tac-toe`, binding `QUANTUM_TTT_KV`)
+   - Usage Stats: `https://usage-stats.pages.dev/` (package `usage-stats`, read-only dashboard — not a game)
 
 Each game communicates with the worker via HTTP (for notifications) and WebSocket (for real-time updates).
+
+### Usage Stats Dashboard
+
+The `usage-stats` package is a **read-only** Cloudflare Pages app that aggregates daily stats from all 7 game KV namespaces. It does not run game logic or use the WebSocket worker.
+
+- **Package**: `packages/usage-stats`
+- **Local dev**: `npm run dev:usage-stats` (from monorepo root) or `npm run dev:wrangler -w usage-stats`
+- **Deploy**: `npm run deploy -w usage-stats`
+- **KV bindings**: The Pages project must bind **all 7** game KV namespaces (see `packages/usage-stats/wrangler.toml`). After the first deploy, verify bindings under Pages → Settings → Functions → KV namespace bindings:
+  - `WORLD_CONFLICT_KV`, `GALACTIC_CONFLICT_KV`, `GALACTOPOLY_KV`, `INTO_THE_SINGULARITY_KV`, `FERMI_SHOWDOWN_KV`, `QUANTUM_TTT_KV`, `DND_KV`
+- **Data source**: Each game writes daily blobs at `{prefix}{YYYY-MM-DD}` (e.g. `wc_stats:2026-06-09`). Usage stats reads these keys across namespaces; no new KV namespace is required.
 
 ### Multi-Game Deployment Strategy
 
