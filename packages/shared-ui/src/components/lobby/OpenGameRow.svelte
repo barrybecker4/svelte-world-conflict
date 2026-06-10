@@ -178,7 +178,7 @@
     }
 
     :global(.slot-button.creator) {
-        background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+        background: linear-gradient(135deg, var(--game-accent), var(--game-accent-strong));
     }
 
     :global(.slot-button.taken) {

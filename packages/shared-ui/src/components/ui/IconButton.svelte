@@ -97,18 +97,18 @@
 
   .icon-btn-default:hover:not(.icon-btn-disabled) {
     background: rgba(96, 165, 250, 0.2);
-    border-color: #60a5fa;
+    border-color: var(--game-accent-soft);
   }
 
   .icon-btn-primary {
     background: rgba(37, 99, 235, 0.3);
     color: white;
-    border: 1px solid #2563eb;
+    border: 1px solid var(--game-accent-strong);
   }
 
   .icon-btn-primary:hover:not(.icon-btn-disabled) {
     background: rgba(37, 99, 235, 0.5);
-    border-color: #3b82f6;
+    border-color: var(--game-accent);
   }
 
   .icon-btn-danger {

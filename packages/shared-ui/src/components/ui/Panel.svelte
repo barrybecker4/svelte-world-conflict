@@ -97,7 +97,7 @@
 
   /* Hover effects for interactive panels */
   .panel-base:hover {
-    border-color: #60a5fa;
+    border-color: var(--game-accent-soft);
   }
 
   /* Large panel specific styles */
