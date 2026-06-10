@@ -77,15 +77,15 @@
 
   /* Colors */
   .spinner-primary {
-    border-top-color: #3b82f6;
-    border-right-color: #3b82f6;
+    border-top-color: var(--game-accent);
+    border-right-color: var(--game-accent);
     border-bottom-color: #374151;
     border-left-color: #374151;
   }
 
   .spinner-blue {
-    border-top-color: #60a5fa;
-    border-right-color: #60a5fa;
+    border-top-color: var(--game-accent-soft);
+    border-right-color: var(--game-accent-soft);
     border-bottom-color: #475569;
     border-left-color: #475569;
   }
