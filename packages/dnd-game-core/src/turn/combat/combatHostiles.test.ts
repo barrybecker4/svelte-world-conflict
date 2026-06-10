@@ -37,4 +37,64 @@ describe('combatHostilesForAnchorSlot', () => {
             { refId: 'dragon', entityId: 'dragon', label: 'Dragon' }
         ]);
     });
+
+    it('includes hidden blueprint monsters when includeUnrevealed is true', () => {
+        const game: GameRecord = {
+            gameId: 'hidden-hostile',
+            status: 'ACTIVE',
+            hostSlotIndex: 0,
+            maxPlayers: 4,
+            players: [],
+            createdAt: Date.now(),
+            dnd: {
+                scenarioId: 'test',
+                difficulty: 'easy',
+                sheets: { '0': createStarterSheet(0, 'Bari', 'Fighter', 'Human') },
+                log: { compressedSummary: '', recentEvents: [] },
+                chatTail: [],
+                campaignLevels: {
+                    mode: 'blueprint',
+                    activeLevelId: 'level-1',
+                    levelsById: {
+                        'level-1': {
+                            blueprint: {
+                                id: 'level-1',
+                                rooms: [{ id: 'cave', label: 'Cave' }],
+                                connections: [],
+                                entities: [
+                                    {
+                                        id: 'scuttler-0',
+                                        kind: 'monster',
+                                        roomId: 'cave',
+                                        label: 'Scuttling Creature',
+                                        count: 1,
+                                        entityId: 'scuttler'
+                                    }
+                                ]
+                            },
+                            revealState: {
+                                revealedRoomIds: ['cave'],
+                                entityStates: { 'scuttler-0': 'hidden' }
+                            }
+                        }
+                    }
+                },
+                explorationMap: {
+                    locations: { cave: { id: 'cave', label: 'Cave', x: 0, y: 0 } },
+                    connections: [],
+                    positions: { '0': 'cave' },
+                    exploredBySlot: { '0': ['cave'] }
+                }
+            }
+        };
+
+        expect(combatHostilesForAnchorSlot(game, 0)).toEqual([]);
+        expect(combatHostilesForAnchorSlot(game, 0, { includeUnrevealed: true })).toEqual([
+            {
+                refId: 'scuttler-0',
+                entityId: 'scuttler',
+                label: 'Scuttling Creature'
+            }
+        ]);
+    });
 });

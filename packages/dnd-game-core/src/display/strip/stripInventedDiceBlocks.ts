@@ -1,5 +1,5 @@
 const INVENTED_DICE_LINE_RE =
-    /^(?:rolling for|roll(?:ing)? for (?:damage|attack|initiative)|(?:attack|damage) roll:|damage dealt:|initiative:|\d+d\d+\s*[+=-].*damage|=\s*\d+\s*points? of damage)/i;
+    /^(?:\*?\s*)?(?:rolling for|roll(?:ing)? for (?:damage|attack|initiative)|(?:attack|damage) roll:|damage dealt:|initiative:|d20:\s*\d+|attack bonus:|total attack:|damage roll:|total damage:|\d+d\d+\s*[+=-].*damage|=\s*\d+\s*points? of damage)/i;
 
 const INVENTED_DICE_INLINE_RE =
     /(?:attack|damage) roll:\s*\d+|damage dealt:\s*\d+d\d+/i;

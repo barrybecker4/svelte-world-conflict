@@ -17,4 +17,22 @@ Both zombies crumple to the ground.`;
         expect(out).not.toMatch(/attack roll/i);
         expect(out).not.toMatch(/Rolling for damage/i);
     });
+
+    it('removes bullet-list mechanical dice blocks from narration', () => {
+        const input = `Bari charges forward.
+
+* d20: 16
+* Attack bonus: +5
+* Total attack: 21
+* Damage roll: d8: 5
+* Total damage: 5 piercing damage
+
+The creature staggers backward.`;
+        const out = stripInventedDiceBlocks(input);
+        expect(out).toContain('Bari charges forward');
+        expect(out).toContain('The creature staggers backward');
+        expect(out).not.toMatch(/d20:/i);
+        expect(out).not.toMatch(/Attack bonus/i);
+        expect(out).not.toMatch(/Total damage/i);
+    });
 });

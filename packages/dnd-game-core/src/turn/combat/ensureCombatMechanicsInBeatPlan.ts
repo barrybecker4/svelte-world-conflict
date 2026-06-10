@@ -22,11 +22,12 @@ function injectEnemyAttackPairs(
     anchorSlot: number,
     presentSlots: number[],
     difficulty: GameDifficulty,
-    pairsNeeded: number
+    pairsNeeded: number,
+    includeUnrevealed: boolean
 ): { plan: PlayerBeatPlan; injected: number } {
     if (pairsNeeded <= 0) return { plan: beatPlan, injected: 0 };
 
-    const hostiles = combatHostilesForAnchorSlot(game, anchorSlot);
+    const hostiles = combatHostilesForAnchorSlot(game, anchorSlot, { includeUnrevealed });
     if (hostiles.length === 0) return { plan: beatPlan, injected: 0 };
 
     const targetSlot = String(presentSlots[0] ?? anchorSlot);
@@ -78,14 +79,15 @@ export function ensureCombatMechanicsInBeatPlan(
     beatPlan: PlayerBeatPlan,
     anchorSlot: number,
     difficulty: GameDifficulty,
-    presentSlots: number[]
+    presentSlots: number[],
+    includeUnrevealed = false
 ): EnsureCombatMechanicsResult {
     const empty = { plan: beatPlan, injectedEnemyAttacks: 0 };
 
     if (anchorSlot == null) return empty;
     if (isLikelyFleeingBeat(game, beatPlan, anchorSlot)) return empty;
 
-    const hostiles = combatHostilesForAnchorSlot(game, anchorSlot);
+    const hostiles = combatHostilesForAnchorSlot(game, anchorSlot, { includeUnrevealed });
     if (hostiles.length === 0) return empty;
 
     const pairsNeeded =
@@ -97,7 +99,8 @@ export function ensureCombatMechanicsInBeatPlan(
         anchorSlot,
         presentSlots,
         difficulty,
-        Math.max(0, pairsNeeded)
+        Math.max(0, pairsNeeded),
+        includeUnrevealed
     );
 
     return {

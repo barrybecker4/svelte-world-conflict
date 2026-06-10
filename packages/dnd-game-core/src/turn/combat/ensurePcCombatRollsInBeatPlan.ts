@@ -7,12 +7,10 @@ import {
     type MonsterSpawnTier
 } from '../../monsters/monsterCompendium';
 import type { CharacterSheet, ChatMessage, GameRecord } from '../../types';
+import { roomHasStructuredCreatures } from '../../sceneImage/roomCreatures';
 import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
 import { combatHostilesForAnchorSlot } from './combatHostiles';
-import { pcAttackRollCount } from './combatBeatPlanUtils';
-
-const ATTACK_INTENT_RE =
-    /\b(attack|strike|hit|slash|stab|shoot|fire at|swing|cleave|smash|punch|kick|chop|hack|swipe)\b/i;
+import { pcAttackRollCount, slotsWithAttackIntent } from './combatBeatPlanUtils';
 
 const CLASS_WEAPON_LABEL: Record<string, string> = {
     barbarian: 'Greataxe',
@@ -62,8 +60,12 @@ function defaultMonsterAc(entityId: string, tier?: MonsterSpawnTier): number {
     return 13;
 }
 
-export function targetAcForHostiles(game: GameRecord, anchorSlot: number): number {
-    const hostiles = combatHostilesForAnchorSlot(game, anchorSlot);
+export function targetAcForHostiles(
+    game: GameRecord,
+    anchorSlot: number,
+    includeUnrevealed = false
+): number {
+    const hostiles = combatHostilesForAnchorSlot(game, anchorSlot, { includeUnrevealed });
     if (hostiles.length === 0) return 13;
     const primary = hostiles[0]!;
     const entry = resolveMonsterEntry(primary.entityId, primary.label);
@@ -88,27 +90,6 @@ function attackLabelForSheet(sheet: CharacterSheet): string {
     return CLASS_WEAPON_LABEL[sheet.class.trim().toLowerCase()] ?? 'Weapon';
 }
 
-function slotsWithAttackIntent(
-    userBatch: ChatMessage[],
-    presentSlots: number[]
-): number[] {
-    const allowed = new Set(presentSlots);
-    const slots: number[] = [];
-    const seen = new Set<number>();
-    for (const msg of userBatch) {
-        if (msg.authorSlot === 'DM') continue;
-        if (typeof msg.authorSlot !== 'number') continue;
-        if (!allowed.has(msg.authorSlot)) continue;
-        const isAttack =
-            msg.kind === 'action' ||
-            (msg.kind !== 'ooc' && ATTACK_INTENT_RE.test(msg.text));
-        if (!isAttack || seen.has(msg.authorSlot)) continue;
-        seen.add(msg.authorSlot);
-        slots.push(msg.authorSlot);
-    }
-    return slots;
-}
-
 export interface EnsurePcCombatRollsResult {
     plan: PlayerBeatPlan;
     injectedPcAttacks: number;
@@ -127,12 +108,19 @@ export function ensurePcCombatRollsInBeatPlan(
 ): EnsurePcCombatRollsResult {
     const empty = { plan: beatPlan, injectedPcAttacks: 0 };
     if (anchorSlot == null || pcAttackRollCount(beatPlan) > 0) return empty;
-    if (combatHostilesForAnchorSlot(game, anchorSlot).length === 0) return empty;
 
     const actingSlots = slotsWithAttackIntent(userBatch, presentSlots);
     if (actingSlots.length === 0) return empty;
 
-    const vsAc = targetAcForHostiles(game, anchorSlot);
+    const includeUnrevealed = true;
+    const hostiles = combatHostilesForAnchorSlot(game, anchorSlot, { includeUnrevealed });
+    const inCombat =
+        hostiles.length > 0 ||
+        roomHasStructuredCreatures(game, anchorSlot) ||
+        (beatPlan.defeatedEntities?.length ?? 0) > 0;
+    if (!inCombat) return empty;
+
+    const vsAc = targetAcForHostiles(game, anchorSlot, includeUnrevealed);
     const rolls: PlannedRoll[] = [...beatPlan.rolls];
     let injected = 0;
 
