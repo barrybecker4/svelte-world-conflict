@@ -15,6 +15,8 @@ export interface NarrativeRequest {
     userBatch: ChatMessage[];
     sheets: Record<string, CharacterSheet>;
     resolvedRolls?: ResolvedRoll[];
+    /** Combat scene mandate (party room + in-room enemies); duplicated in user content for small models. */
+    combatSceneAuthority?: string;
 }
 
 export interface NarrativeChunk {

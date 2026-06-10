@@ -122,6 +122,38 @@ describe('validateAndResolveMovement', () => {
         }
     });
 
+    it('blocks map UI movementIntent during active combat', () => {
+        const game = ravineGame();
+        ensureLevelGenerated(game, sunlessScenario, 'citadel_l1', [0], undefined, 'a');
+        game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
+        projectActiveBlueprintMap(game, [0], { '0': 'entry-chamber' });
+        const levelState = game.dnd.campaignLevels!.levelsById.citadel_l1!;
+        levelState.blueprint.entities.push({
+            id: 'wolf-0',
+            kind: 'monster',
+            roomId: 'entry-chamber',
+            label: 'Wolf',
+            count: 1,
+            entityId: 'wolf'
+        });
+        levelState.revealState.entityStates['wolf-0'] = 'active';
+
+        const { resolution, source, mapMovementBlockedByCombat } = validateAndResolveMovement(
+            game,
+            { movement: { status: 'none' }, rolls: [] },
+            [0],
+            [
+                {
+                    ...actionMessage('Head east.'),
+                    movementIntent: { steps: ['e'] }
+                }
+            ]
+        );
+        expect(mapMovementBlockedByCombat).toBe(true);
+        expect(source).toBe('beatPlan');
+        expect(resolution.status).toBe('none');
+    });
+
     it('does not move from typed chat when beat plan omits movement', () => {
         const game = ravineGame();
         const { resolution, source, clientIntentIgnored } = validateAndResolveMovement(

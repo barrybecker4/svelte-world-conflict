@@ -5,6 +5,7 @@ import {
     DM_TURN_TIMEOUT_MS,
     NARRATIVE_TOKEN_BATCH_WORDS
 } from '@dnd/game-core/turn/sessionConstants';
+import { formatCombatSceneAuthorityForPrompt } from '@dnd/game-core/turn/combat/combatSceneAuthority';
 import { buildDmSystemPrompt, selectHistoryForPrompt } from '../prompts';
 import {
     parseImageTag,
@@ -51,7 +52,8 @@ export async function runNarrativePhase(
         lore,
         validatedMovement,
         movementClientIntentIgnored: movementResolution.clientIntentIgnored,
-        beatPlan
+        beatPlan,
+        resolvedRolls: resolvedRolls.length > 0 ? resolvedRolls : undefined
     });
     const history = selectHistoryForPrompt(game, historyThreadIds);
 
@@ -78,7 +80,12 @@ export async function runNarrativePhase(
             history,
             userBatch,
             sheets: game.dnd.sheets,
-            resolvedRolls: resolvedRolls.length > 0 ? resolvedRolls : undefined
+            resolvedRolls: resolvedRolls.length > 0 ? resolvedRolls : undefined,
+            combatSceneAuthority: formatCombatSceneAuthorityForPrompt(
+                game,
+                presentSlots[0],
+                resolvedRolls.length > 0 ? resolvedRolls : undefined
+            )
         }),
         {
             firstTokenMs: DM_FIRST_TOKEN_TIMEOUT_MS,

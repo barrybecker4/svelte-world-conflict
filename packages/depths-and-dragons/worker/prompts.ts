@@ -12,6 +12,8 @@ import {
 import { formatPlayerTurnsForBookkeeping } from './formatChatForLlm';
 import { formatBeatPlanForPrompt, type PlayerBeatPlan } from '@dnd/game-core/turn/plan/playerBeatPlan';
 import { pcAttackRollCount, enemyAttackDamagePairs } from '@dnd/game-core/turn/combat/combatBeatPlanUtils';
+import { formatCombatSceneAuthorityForPrompt } from '@dnd/game-core/turn/combat/combatSceneAuthority';
+import type { ResolvedRoll } from '@dnd/game-core/dice/resolveRolls';
 import type { ChatMessage } from '@dnd/game-core/types';
 import { formatSpellSlotForPrompt } from '@dnd/game-core/spell/spellSlots';
 import { formatPronounsLabel } from '@dnd/game-core/character/helpers/characterPronouns';
@@ -55,6 +57,8 @@ export interface DmPromptContext {
     movementClientIntentIgnored?: boolean;
     /** Server-validated beat plan (doorStates, movement, rolls) for this beat. */
     beatPlan?: PlayerBeatPlan;
+    /** Resolved dice for this beat (movement phase, before narrative). */
+    resolvedRolls?: ResolvedRoll[];
 }
 
 function formatSheetLine(s: CharacterSheet): string {
@@ -201,6 +205,12 @@ Characters listed in "ELSEWHERE" are in a completely different location — DO N
     const outcomesBlock = formatOutcomesForPrompt(scenario);
     const difficultyBlock = formatDifficultyNarrativeBlock(resolveDifficulty(game.dnd));
 
+    const combatSceneAuthorityBlock = formatCombatSceneAuthorityForPrompt(
+        game,
+        anchorSlot,
+        ctx?.resolvedRolls
+    );
+
     const combatMandateBlock =
         ctx?.beatPlan &&
         !ctx.oocOnlyBeat &&
@@ -226,7 +236,7 @@ COMBAT MANDATE:
     return `You are the game master for a classic fantasy adventure using the D&D 5e System Reference Document (SRD) ruleset.
 ${consistentImageBlock}${soloSceneImageBlock}${oocBlock}${splitGroupWarning}
 SCENARIO: ${scenario?.systemPromptIntro ?? 'A classic fantasy adventure.'}
-${difficultyBlock}${combatMandateBlock}
+${difficultyBlock}${combatSceneAuthorityBlock ? `\n${combatSceneAuthorityBlock}\n` : ''}${combatMandateBlock}
 
 ${objectivesSectionLabel}:
 ${objectivesBlock}
@@ -279,7 +289,7 @@ STYLE GUIDE:
 - One beat per turn: resolve the players' actions, a brief enemy or scene reaction, then stop. Aim for roughly 80–250 words unless the scene is unusually complex.
 - Format narration as short paragraphs: put a blank line between each paragraph (double newline). Keep paragraphs to one or two sentences or one beat of action—never one unbroken wall of text for the whole beat.
 - Never repeat, rephrase, or stack the same threat, pose, or closing line. Say each idea once; do not pad combat with several variations of "they close in".
-- PLAYER TURN(S) lines are authoritative: each named character performed that action this beat.
+- PLAYER TURN(S) lines are authoritative for each PC's action this beat — but not for which enemies are present. Enemy species and counts come from COMBAT SCENE AUTHORITY, MAP CREATURE TOKENS AT PARTY ROOM, and SERVER ROLLS; when a turn names off-room creatures (e.g. "zombies" while Wolves are in this room), narrate against the enemies actually here.
 - PLAYER CONSTRAINTS: When a PLAYER TURN states a voluntary handicap (hands behind back, bound, blindfolded, no weapons, unarmed only, etc.), narrate the entire beat within that limit — do not have that PC draw weapons, use their hands, or abandon the handicap unless their message explicitly changes it.
 - Never speak for player characters: do not put quoted dialogue in a PC's mouth or invent what they say. Players speak for themselves via PLAYER TURN(S). Describe PC actions, gestures, and outcomes in third person only. Quoted dialogue is only for NPCs, monsters, and other non-player characters.
 - Never repeat, quote, or append PLAYER TURN(S) lines or "What do you do next?" prompts in your narration.

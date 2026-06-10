@@ -168,6 +168,18 @@ export async function runMovementPhase(
                   ? { reason: validatedMovement.reason }
                   : {})
         });
+    } else if (movementResolution.mapMovementBlockedByCombat) {
+        dndWarn(gameId, 'movement_blocked_active_combat', { threadId });
+        host.broadcastToThread(
+            gameId,
+            threadId,
+            {
+                type: 'sessionWorkerWarning',
+                message:
+                    'Combat is active — map travel is locked. Type a flee or retreat action in chat (e.g. "run east to the fungus grove") to leave the fight.'
+            },
+            game
+        );
     } else if (movementResolution.clientIntentIgnored) {
         dndWarn(gameId, 'movement_client_intent_ignored', {
             status: validatedMovement.status,
@@ -183,7 +195,12 @@ export async function runMovementPhase(
             },
             game
         );
-    } else if (validatedMovement.status === 'none' && !oocOnlyBeat && !oocKnowledgeBeat) {
+    } else if (
+        validatedMovement.status === 'none' &&
+        !movementResolution.mapMovementBlockedByCombat &&
+        !oocOnlyBeat &&
+        !oocKnowledgeBeat
+    ) {
         dndLog(gameId, 'movement_beat_plan_missing', {
             threadId
         });

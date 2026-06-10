@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { ChatMessage, GameRecord } from '../../types';
+import type { ChatMessage, GameRecord, Scenario } from '../../types';
+import { createStarterSheet } from '../../lifecycle/phases';
 import { ensureCampaignLevelsState, ensureLevelGenerated, projectActiveBlueprintMap } from '../../level/levelState';
 import {
+    hasBlockedMapUiMovementDuringCombat,
     mergeClientMovementIntoBeatPlan,
     movementIntentFromBatch,
     movementIntentFromTransitionActionText,
@@ -112,6 +114,91 @@ describe('movementIntentFromBatch', () => {
                 toRoomId: 'chasm-landing'
             }
         });
+    });
+});
+
+function combatRoomGame(): GameRecord {
+    const game: GameRecord = {
+        gameId: 'combat-move-lock',
+        status: 'ACTIVE',
+        hostSlotIndex: 0,
+        maxPlayers: 4,
+        players: [],
+        createdAt: Date.now(),
+        dnd: {
+            scenarioId: 'sunless-citadel',
+            sheets: { '0': createStarterSheet(0, 'Bar', 'Rogue', 'Human') },
+            log: { compressedSummary: '', recentEvents: [] },
+            chatTail: []
+        }
+    };
+    const scenario = {
+        id: 'sunless-citadel',
+        useBlueprintLevels: true,
+        startingLevelId: 'ravine_approach'
+    } as Scenario;
+    ensureCampaignLevelsState(game, scenario, [0], 'a');
+    game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
+    ensureLevelGenerated(game, scenario, 'citadel_l1', [0], undefined, 'a');
+    projectActiveBlueprintMap(game, [0], { '0': 'entry-chamber' });
+    const levelState = game.dnd.campaignLevels!.levelsById.citadel_l1!;
+    levelState.blueprint.entities.push({
+        id: 'wolf-0',
+        kind: 'monster',
+        roomId: 'entry-chamber',
+        label: 'Wolf',
+        count: 1,
+        entityId: 'wolf'
+    });
+    levelState.revealState.entityStates['wolf-0'] = 'active';
+    return game;
+}
+
+describe('combat map movement lock', () => {
+    it('blocks map UI movementIntent while hostiles share the room', () => {
+        const game = combatRoomGame();
+        const messages: ChatMessage[] = [
+            {
+                id: '1',
+                t: 1,
+                authorSlot: 0,
+                kind: 'action',
+                text: 'Head west into Beast Pens.',
+                movementIntent: { destinationRoomId: 'beast-pens' }
+            }
+        ];
+        expect(hasBlockedMapUiMovementDuringCombat(messages, game, 0)).toBe(true);
+        expect(movementIntentFromBatch(messages, game, 0)).toBeUndefined();
+        expect(mergeClientMovementIntoBeatPlan(emptyBeatPlan(), messages, game, 0).movement).toEqual({
+            status: 'none'
+        });
+    });
+
+    it('still allows typed transition text without movementIntent during combat', () => {
+        const game = descentStairsGame();
+        const levelState = game.dnd.campaignLevels!.levelsById.citadel_l1!;
+        levelState.blueprint.entities.push({
+            id: 'wolf-0',
+            kind: 'monster',
+            roomId: 'descent-stairs',
+            label: 'Wolf',
+            count: 1,
+            entityId: 'wolf'
+        });
+        levelState.revealState.entityStates['wolf-0'] = 'active';
+        const messages: ChatMessage[] = [
+            {
+                id: '1',
+                t: 1,
+                authorSlot: 0,
+                kind: 'action',
+                text: 'descend the staircase'
+            }
+        ];
+        expect(hasBlockedMapUiMovementDuringCombat(messages, game, 0)).toBe(false);
+        expect(movementIntentFromBatch(messages, game, 0)?.levelTransition?.toRoomId).toBe(
+            'chasm-landing'
+        );
     });
 });
 

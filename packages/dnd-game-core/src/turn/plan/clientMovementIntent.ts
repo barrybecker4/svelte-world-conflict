@@ -1,6 +1,7 @@
 import { listLevelTransitionExits } from '../../map/view/format/levelTransitions';
 import { movementIntentForLevelTransition } from '../../map/view/mapClientMovement';
 import type { ChatMessage, GameRecord } from '../../types';
+import { partyInActiveCombat } from '../combat/activeCombat';
 import {
     isEffectivelyNoMovement,
     movementIntentSchema,
@@ -35,11 +36,22 @@ export function movementIntentFromTransitionActionText(
     return movementIntentForLevelTransition(transition);
 }
 
+function mapUiMovementBlocked(
+    game: GameRecord | undefined,
+    anchorSlot: number | undefined,
+    message: ChatMessage
+): boolean {
+    if (!message.movementIntent || !game || anchorSlot == null) return false;
+    return partyInActiveCombat(game, anchorSlot);
+}
+
 function movementIntentFromMessage(
     game: GameRecord | undefined,
-    message: ChatMessage
+    message: ChatMessage,
+    anchorSlot?: number
 ): MovementIntent | undefined {
     if (message.movementIntent) {
+        if (mapUiMovementBlocked(game, anchorSlot, message)) return undefined;
         const intent = parseClientMovementIntent(message.movementIntent);
         if (intent) return intent;
     }
@@ -52,28 +64,55 @@ function movementIntentFromMessage(
 /** First structured movement intent from the player batch (map UI or recovered action text). */
 export function movementIntentFromBatch(
     playerMessages: ChatMessage[],
-    game?: GameRecord
+    game?: GameRecord,
+    anchorSlot?: number
 ): MovementIntent | undefined {
     for (const message of playerMessages) {
-        const intent = movementIntentFromMessage(game, message);
+        const intent = movementIntentFromMessage(game, message, anchorSlot);
         if (intent) return intent;
     }
     return undefined;
+}
+
+/** Map compass/exit clicks were sent but blocked while hostiles share the party room. */
+export function hasBlockedMapUiMovementDuringCombat(
+    playerMessages: ChatMessage[],
+    game: GameRecord,
+    anchorSlot: number
+): boolean {
+    if (!partyInActiveCombat(game, anchorSlot)) return false;
+    for (const message of playerMessages) {
+        if (!message.movementIntent) continue;
+        if (parseClientMovementIntent(message.movementIntent)) return true;
+    }
+    return false;
 }
 
 /** When the beat-plan LLM omits movement, copy structured map UI intent only. */
 export function mergeClientMovementIntoBeatPlan(
     plan: PlayerBeatPlan,
     playerMessages: ChatMessage[],
-    game?: GameRecord
+    game?: GameRecord,
+    anchorSlot?: number
 ): PlayerBeatPlan {
     if (!isEffectivelyNoMovement(plan.movement)) return plan;
-    const clientIntent = movementIntentFromBatch(playerMessages, game);
+    const clientIntent = movementIntentFromBatch(playerMessages, game, anchorSlot);
     if (clientIntent) return { ...plan, movement: clientIntent };
     return plan;
 }
 
-export function formatClientMovementIntentsForPrompt(messages: ChatMessage[]): string | undefined {
+export function formatClientMovementIntentsForPrompt(
+    messages: ChatMessage[],
+    game?: GameRecord,
+    anchorSlot?: number
+): string | undefined {
+    if (
+        game != null &&
+        anchorSlot != null &&
+        hasBlockedMapUiMovementDuringCombat(messages, game, anchorSlot)
+    ) {
+        return undefined;
+    }
     const lines: string[] = [];
     for (const message of messages) {
         const intent = message.movementIntent
@@ -84,4 +123,12 @@ export function formatClientMovementIntentsForPrompt(messages: ChatMessage[]): s
     }
     if (lines.length === 0) return undefined;
     return lines.join('\n');
+}
+
+export function formatCombatTravelLockForPrompt(game: GameRecord, anchorSlot: number | undefined): string {
+    if (!partyInActiveCombat(game, anchorSlot)) return '';
+    return (
+        'COMBAT TRAVEL LOCK: Hostiles share the party room — map compass/exit buttons do not apply this beat. ' +
+        'Emit movement only when player text clearly flees, retreats, or travels (e.g. "run east", "withdraw to the fungus grove") — not from map UI clicks.\n'
+    );
 }
