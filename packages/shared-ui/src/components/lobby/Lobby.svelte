@@ -135,7 +135,7 @@
         left: 0;
         right: 0;
         bottom: 0;
-        background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 100%);
+        background: linear-gradient(135deg, var(--bg-lobby-overlay) 0%, var(--bg-lobby) 100%);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -144,7 +144,7 @@
     }
 
     .lobby-container {
-        background: linear-gradient(145deg, #1e1e2e, #2a2a3e);
+        background: linear-gradient(145deg, var(--bg-lobby-card), var(--bg-lobby-card-end));
         border: 2px solid var(--game-accent-strong);
         border-radius: 16px;
         width: 100%;
