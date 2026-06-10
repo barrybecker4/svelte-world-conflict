@@ -4,7 +4,7 @@ Smoke tests use three local servers (started automatically by Playwright):
 
 1. **Pages app** — `dev:wrangler:e2e` on port **5177** (wrangler + vite; global setup runs `npm run build` first so API routes match)
 2. **Multiplayer worker** — port **8787**
-3. **Session worker** — `npm run dev:depths-session` on port **8788** (stub LLM when `E2E_STUB_LLM=true`)
+3. **Session worker** — `dev:depths-session:e2e` on port **8788** (stub LLM via wrangler `--var`, not `.dev.vars`)
 
 Auth seeding uses `POST /api/e2e/setup-auth` on **5177** (same wrangler `AUTH_KV` as game APIs). `E2E_TEST_MODE=true` is merged into `.dev.vars` by global setup.
 
@@ -22,7 +22,7 @@ npm run build -w multiplayer-framework
 npm run test:e2e:smoke -w depths-and-dragons
 ```
 
-`tests/e2e/global-setup.ts` merges E2E keys into `.dev.vars`, writes `worker/.dev.vars`, and runs `npm run build` before servers start.
+`tests/e2e/global-setup.ts` merges auth E2E keys into `.dev.vars` and `worker/.dev.vars`, strips any stale `E2E_STUB_LLM` / `DND_SKIP_BEAT_PLAN` from the session worker `.dev.vars`, and runs `npm run build` before servers start.
 
 Optional overrides:
 
