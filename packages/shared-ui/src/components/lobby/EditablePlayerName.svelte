@@ -74,7 +74,7 @@
 
 <style>
     .player-name-display {
-        color: #a78bfa;
+        color: var(--game-accent-soft);
         font-weight: 600;
         cursor: pointer;
         padding: 2px 0;
@@ -89,7 +89,7 @@
 
     .name-edit-input {
         background: rgba(0, 0, 0, 0.3);
-        border: 1px solid #a855f7;
+        border: 1px solid var(--game-accent);
         border-radius: 4px;
         color: #e5e7eb;
         padding: 4px 8px;
@@ -101,7 +101,7 @@
 
     .name-edit-input:focus {
         outline: none;
-        border-color: #c084fc;
+        border-color: var(--game-accent-soft);
         background: rgba(0, 0, 0, 0.4);
     }
 </style>

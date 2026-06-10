@@ -70,13 +70,13 @@
         padding: 0.75rem 1rem;
         border-radius: 4px;
         font-family: monospace;
-        color: #a78bfa;
+        color: var(--game-accent-soft);
         margin: 0.75rem 0;
     }
 
     button {
         padding: 0.75rem 2rem;
-        background: linear-gradient(135deg, #7c3aed, #a855f7);
+        background: linear-gradient(135deg, var(--game-accent-strong), var(--game-accent));
         border: none;
         border-radius: 8px;
         color: white;
@@ -86,7 +86,7 @@
     }
 
     button:hover {
-        background: linear-gradient(135deg, #6d28d9, #9333ea);
+        background: linear-gradient(135deg, var(--game-accent-strong), var(--game-accent));
     }
 </style>
 
