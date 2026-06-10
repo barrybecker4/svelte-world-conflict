@@ -8,7 +8,7 @@
     error?: string | null | undefined;
     loadingText?: string;
     spinnerSize?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-    spinnerColor?: 'primary' | 'blue' | 'teal' | 'white';
+    spinnerColor?: 'primary' | 'blue' | 'white';
     showRetry?: boolean;
     retryText?: string;
     containerClass?: string;
@@ -22,7 +22,7 @@
     error = null,
     loadingText = 'Loading...',
     spinnerSize = 'lg',
-    spinnerColor = 'teal',
+    spinnerColor = 'primary',
     showRetry = false,
     retryText = 'Try Again',
     containerClass = '',
