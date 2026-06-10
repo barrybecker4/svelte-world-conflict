@@ -42,7 +42,7 @@ export function validateMovementAndParty(
         warnings.push({
             code: 'movement_missing_with_client_intent',
             message:
-                `CLIENT MAP MOVEMENT was attached but movement is { "status": "none" }. Copy the client intent JSON into movement exactly: ${JSON.stringify(clientIntent)}`
+                `Player travel intent detected but movement is { "status": "none" }. Copy this JSON into movement exactly: ${JSON.stringify(clientIntent)}`
         });
     }
 

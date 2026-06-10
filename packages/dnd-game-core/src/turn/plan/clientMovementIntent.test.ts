@@ -63,6 +63,14 @@ function descentStairsGame(): GameRecord {
     return game;
 }
 
+function chasmLandingGame(): GameRecord {
+    const game = descentStairsGame();
+    ensureLevelGenerated(game, sunlessScenario, 'citadel_l2', [0], undefined, 'a');
+    game.dnd.campaignLevels!.activeLevelId = 'citadel_l2';
+    projectActiveBlueprintMap(game, [0], { '0': 'chasm-landing' });
+    return game;
+}
+
 describe('parseClientMovementIntent', () => {
     it('rejects levelTransition without toRoomId', () => {
         expect(parseClientMovementIntent({ levelTransition: { kind: 'descend' } })).toBeUndefined();
@@ -93,6 +101,27 @@ describe('movementIntentFromTransitionActionText', () => {
             }
         });
     });
+
+    it('maps climb back up the stairs at chasm-landing to descent-stairs', () => {
+        const game = chasmLandingGame();
+        expect(
+            movementIntentFromTransitionActionText(game, 'chasm-landing', 'climb back up the stairs')
+        ).toEqual({
+            levelTransition: {
+                kind: 'ascend',
+                toLevelId: 'citadel_l1',
+                toRoomId: 'descent-stairs'
+            }
+        });
+    });
+
+    it('does not infer paraphrased stair travel from player text', () => {
+        const game = chasmLandingGame();
+        expect(
+            movementIntentFromTransitionActionText(game, 'chasm-landing', 'proceed slowly up the stairs')
+        ).toBeUndefined();
+        expect(movementIntentFromTransitionActionText(game, 'chasm-landing', 'keep climbing')).toBeUndefined();
+    });
 });
 
 describe('movementIntentFromBatch', () => {
@@ -115,6 +144,7 @@ describe('movementIntentFromBatch', () => {
             }
         });
     });
+
 });
 
 function combatRoomGame(): GameRecord {
