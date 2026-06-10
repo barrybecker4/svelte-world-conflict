@@ -1,22 +1,26 @@
 @import 'tailwindcss';
+@import '../../shared-ui/src/styles/tokens.css';
+@import '../../shared-ui/src/styles/base.css';
+
+/* Fermi Showdown game-specific styles. Shared globals live in shared-ui/src/styles. */
+
+:root {
+    /* Cyan accent theme on dark zinc */
+    --game-accent: #22d3ee;
+    --game-accent-strong: #06b6d4;
+    --game-accent-soft: #67e8f9;
+    --game-accent-glow: rgba(34, 211, 238, 0.5);
+    --game-accent-selection: rgba(34, 211, 238, 0.3);
+
+    --bg-page: #09090b;
+}
 
 :global(html) {
     height: 100%;
 }
 
 :global(body) {
-    margin: 0;
-    padding: 0;
     min-height: 100%;
     background: #09090b;
     color: #e4e4e7;
-    font-family:
-        system-ui,
-        -apple-system,
-        sans-serif;
-}
-
-:focus-visible {
-    outline: 2px solid #22d3ee;
-    outline-offset: 2px;
 }

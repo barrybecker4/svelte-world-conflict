@@ -1,4 +1,6 @@
 import type { Preview } from '@storybook/svelte-vite';
+import '../src/styles/tokens.css';
+import '../src/styles/base.css';
 
 const preview: Preview = {
     parameters: {

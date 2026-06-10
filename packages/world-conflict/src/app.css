@@ -1,39 +1,19 @@
 @import 'tailwindcss';
+@import '../../shared-ui/src/styles/tokens.css';
+@import '../../shared-ui/src/styles/base.css';
 @import '$lib/styles/sidePanel.css';
 
-/* Global CSS for World Conflict */
+/* World Conflict game-specific styles. Shared globals live in shared-ui/src/styles. */
 
-/* Disable double-tap zoom on iPad/touch devices (iOS Safari ignores viewport user-scalable) */
-html,
-body {
-    touch-action: manipulation;
-}
+:root {
+    /* Game-specific colors */
+    --color-player-1: #dc2626;
+    --color-player-2: #2563eb;
+    --color-player-3: #16a34a;
+    --color-player-4: #ca8a04;
 
-/* Custom scrollbar styling */
-::-webkit-scrollbar {
-    width: 8px;
-}
-
-::-webkit-scrollbar-track {
-    @apply bg-gray-800;
-}
-
-::-webkit-scrollbar-thumb {
-    @apply rounded bg-gray-600;
-}
-
-::-webkit-scrollbar-thumb:hover {
-    @apply bg-gray-500;
-}
-
-/* Selection styling */
-::selection {
-    @apply bg-blue-600/30;
-}
-
-/* Focus styles for accessibility */
-:focus-visible {
-    @apply outline-2 outline-offset-2 outline-blue-500;
+    --color-map-ocean: #5b9fd8;
+    --color-temple: #fbbf24;
 }
 
 /* Game-specific animations */
@@ -53,14 +33,8 @@ body {
     animation: territory-pulse 1.5s ease-in-out infinite;
 }
 
-/* Button hover effects */
-.button-glow:hover {
-    box-shadow: 0 0 20px rgba(59, 130, 246, 0.5);
-}
-
-/* Game map styles placeholder */
+/* Game map styles */
 .game-map {
-    /* Will be filled in when we implement the map */
     user-select: none;
 }
 
@@ -80,72 +54,27 @@ body {
 
 /* Player colors */
 .player-1 {
-    color: #dc2626;
+    color: var(--color-player-1);
 }
 .player-2 {
-    color: #2563eb;
+    color: var(--color-player-2);
 }
 .player-3 {
-    color: #16a34a;
+    color: var(--color-player-3);
 }
 .player-4 {
-    color: #ca8a04;
+    color: var(--color-player-4);
 }
 
 .bg-player-1 {
-    background-color: #dc2626;
+    background-color: var(--color-player-1);
 }
 .bg-player-2 {
-    background-color: #2563eb;
+    background-color: var(--color-player-2);
 }
 .bg-player-3 {
-    background-color: #16a34a;
+    background-color: var(--color-player-3);
 }
 .bg-player-4 {
-    background-color: #ca8a04;
-}
-
-/* Custom instant tooltips using data-tooltip attribute */
-[data-tooltip] {
-    position: relative;
-    cursor: help;
-}
-
-[data-tooltip]::before {
-    content: attr(data-tooltip);
-    position: absolute;
-    bottom: 100%;
-    left: 50%;
-    transform: translateX(-50%) translateY(-4px);
-    background: rgba(0, 0, 0, 0.9);
-    color: #f8fafc;
-    padding: 0.4rem 0.6rem;
-    border-radius: 4px;
-    font-size: 0.75rem;
-    white-space: nowrap;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.15s ease;
-    z-index: 2000;
-    border: 1px solid rgba(96, 165, 250, 0.5);
-}
-
-[data-tooltip]::after {
-    content: '';
-    position: absolute;
-    bottom: 100%;
-    left: 50%;
-    transform: translateX(-50%);
-    border-left: 4px solid transparent;
-    border-right: 4px solid transparent;
-    border-top: 4px solid rgba(0, 0, 0, 0.9);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.15s ease;
-    z-index: 2000;
-}
-
-[data-tooltip]:hover::before,
-[data-tooltip]:hover::after {
-    opacity: 1;
+    background-color: var(--color-player-4);
 }
