@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     applyIncomingGameState,
     applyLevelUpCommittedToGame,
+    applyLevelUpDeltasToGame,
     explorationMapLayoutChanged,
     filterIncomingGame,
     mergePendingLevelUpIntoGame,
@@ -333,6 +334,70 @@ describe('applyIncomingGameState', () => {
         expect(result.game.dnd.sheets['1']?.xp).toBe(301);
         expect(result.game.dnd.pendingLevelUps?.['1']?.targetLevel).toBe(2);
     });
+
+    it('applies XP-only sheet changes during an in-progress DM turn when lastUpdateAt is unchanged', () => {
+        const ts = 5000;
+        const prev = game(ts);
+        prev.dnd.sheets = {
+            '0': {
+                ownerSlot: 0,
+                name: 'Bari',
+                level: 1,
+                xp: 299,
+                class: 'Fighter',
+                race: 'Human',
+                hp: { current: 12, max: 12 }
+            } as GameRecord['dnd']['sheets'][string]
+        };
+        const incoming = game(ts);
+        incoming.dnd.sheets = {
+            '0': { ...prev.dnd.sheets['0']!, xp: 325 }
+        };
+        const result = applyIncomingGameState({
+            prev,
+            incoming,
+            dmPhase: 'writing',
+            playerSlot: 0
+        });
+        expect(result.game.dnd.sheets['0']?.xp).toBe(325);
+    });
+
+    it('applies level-up sheet changes during an in-progress DM turn when ceremony clears pending', () => {
+        const ts = 5000;
+        const prev = game(ts);
+        prev.dnd.sheets = {
+            '0': {
+                ownerSlot: 0,
+                name: 'Bari',
+                level: 1,
+                xp: 325,
+                class: 'Fighter',
+                race: 'Human',
+                hp: { current: 12, max: 12 }
+            } as GameRecord['dnd']['sheets'][string]
+        };
+        prev.dnd.pendingLevelUps = {
+            '0': {
+                targetLevel: 2,
+                fromLevel: 1,
+                steps: ['hp'],
+                completedSteps: [],
+                createdAt: ts
+            }
+        };
+        const incoming = game(ts);
+        incoming.dnd.sheets = {
+            '0': { ...prev.dnd.sheets['0']!, level: 2, hp: { current: 20, max: 20 } }
+        };
+        const result = applyIncomingGameState({
+            prev,
+            incoming,
+            dmPhase: 'committing',
+            playerSlot: 0
+        });
+        expect(result.game.dnd.sheets['0']?.level).toBe(2);
+        expect(result.game.dnd.sheets['0']?.hp.max).toBe(20);
+    });
 });
 
 describe('mergePendingLevelUpIntoGame', () => {
@@ -357,6 +422,44 @@ describe('mergePendingLevelUpIntoGame', () => {
         const merged = mergePendingLevelUpIntoGame(base, '1', pending);
         expect(merged.dnd.pendingLevelUps?.['0']?.targetLevel).toBe(2);
         expect(merged.dnd.pendingLevelUps?.['1']?.createdAt).toBe(2);
+    });
+});
+
+describe('applyLevelUpDeltasToGame', () => {
+    it('applies HP and level deltas from ceremony commit', () => {
+        const base = game(1000);
+        base.dnd.sheets = {
+            '0': {
+                ownerSlot: 0,
+                name: 'Bari',
+                level: 1,
+                xp: 325,
+                class: 'Fighter',
+                race: 'Human',
+                hp: { current: 12, max: 12 },
+                inventory: [],
+                conditions: [],
+                spells: [],
+                spellSlots: { byLevel: {} }
+            } as GameRecord['dnd']['sheets'][string]
+        };
+        const merged = applyLevelUpDeltasToGame(
+            base,
+            [{ sheetId: '0', level: 2, hp: { current: 20, max: 20 } }],
+            {
+                sheetId: '0',
+                name: 'Bari',
+                fromLevel: 1,
+                toLevel: 2,
+                hpBefore: { current: 12, max: 12 },
+                hpAfter: { current: 20, max: 20 },
+                spellSlotsBefore: { byLevel: {} },
+                spellSlotsAfter: { byLevel: { '1': { max: 2, used: 0 } } }
+            }
+        );
+        expect(merged.dnd.sheets['0']?.level).toBe(2);
+        expect(merged.dnd.sheets['0']?.hp).toEqual({ current: 20, max: 20 });
+        expect(merged.dnd.sheets['0']?.spellSlots?.byLevel['1']).toEqual({ max: 2, used: 0 });
     });
 });
 

@@ -1,7 +1,11 @@
 import type { PendingLevelUp } from '@dnd/game-core/types';
 import type { LevelUpChange } from '@dnd/game-core/sheet/progression/levelAdvancement';
 import type { SheetDelta } from '@dnd/game-core/bookkeeping/schema';
-import { applyLevelUpCommittedToGame, mergePendingLevelUpIntoGame } from '$lib/client/game/applyIncomingGameState';
+import {
+    applyLevelUpCommittedToGame,
+    applyLevelUpDeltasToGame,
+    mergePendingLevelUpIntoGame
+} from '$lib/client/game/applyIncomingGameState';
 import type { DmSessionHandlerContext } from './dmSessionContext';
 
 export function onLevelUpPending(
@@ -49,5 +53,6 @@ export function onLevelUpCommitted(
         payload.nextPending && payload.sheetId === String(ctx.getPlayerSlot())
             ? payload.nextPending.pending
             : undefined;
-    ctx.setGame(applyLevelUpCommittedToGame(game, payload.sheetId, payload.completed, nextPending));
+    const withDeltas = applyLevelUpDeltasToGame(game, payload.deltas, payload.change);
+    ctx.setGame(applyLevelUpCommittedToGame(withDeltas, payload.sheetId, payload.completed, nextPending));
 }
