@@ -1,5 +1,7 @@
 # Design system reference
 
+Repo-wide stack, commands, and agent conventions: [../../CLAUDE.md](../../CLAUDE.md).
+
 Canonical design language for all games in this monorepo. This file is the entry point for
 design-system extraction tools (e.g. Claude Design) and for anyone implementing redesigned screens.
 
