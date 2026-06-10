@@ -5,13 +5,6 @@
 /* Galactic Conflict game-specific styles. Shared globals live in shared-ui/src/styles. */
 
 :root {
-    /* Purple accent theme */
-    --game-accent: #a855f7;
-    --game-accent-strong: #9333ea;
-    --game-accent-soft: #c084fc;
-    --game-accent-glow: rgba(168, 85, 247, 0.5);
-    --game-accent-selection: rgba(147, 51, 234, 0.3);
-
     /* Darker scrollbar to match the space theme */
     --scrollbar-track: #111827;
     --scrollbar-thumb: #374151;
