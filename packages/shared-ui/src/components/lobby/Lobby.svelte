@@ -145,7 +145,7 @@
 
     .lobby-container {
         background: linear-gradient(145deg, #1e1e2e, #2a2a3e);
-        border: 2px solid #4c1d95;
+        border: 2px solid var(--game-accent-strong);
         border-radius: 16px;
         width: 100%;
         max-width: 600px;
@@ -163,7 +163,7 @@
     h1 {
         margin: 0;
         font-size: 1.75rem;
-        color: #a78bfa;
+        color: var(--game-accent-soft);
     }
 
     .subtitle {
