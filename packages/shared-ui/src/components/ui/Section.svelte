@@ -71,7 +71,7 @@
   }
 
   .section-border {
-    border-bottom: 1px solid #4a5568;
+    border-bottom: 1px solid var(--border-light);
   }
 
   .section-flex {
@@ -122,7 +122,7 @@
     display: flex;
     background: rgba(0, 0, 0, 0.3);
     border-radius: 6px;
-    border: 1px solid #4a5568;
+    border: 1px solid var(--border-light);
     overflow: hidden;
   }
 </style>

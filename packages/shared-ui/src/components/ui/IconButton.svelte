@@ -92,7 +92,7 @@
   .icon-btn-default {
     background: rgba(0, 0, 0, 0.3);
     color: white;
-    border: 1px solid #4a5568;
+    border: 1px solid var(--border-light);
   }
 
   .icon-btn-default:hover:not(.icon-btn-disabled) {

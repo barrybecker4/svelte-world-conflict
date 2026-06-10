@@ -55,6 +55,13 @@
     --bg-panel-glass: rgba(31, 41, 55, 0.9);
     --bg-overlay: rgba(0, 0, 0, 0.7);
 
+    /* Deep indigo surfaces — lobby, modal, error screens */
+    --bg-lobby-overlay: #0f0f1a;
+    --bg-lobby:         #1a1a2e;
+    --bg-lobby-card:    #1e1e2e;
+    --bg-lobby-card-end:#2a2a3e;
+    --bg-modal-deep:    #16162a;
+
     /* Elevated surfaces (panels on dark page backgrounds) */
     --game-surface-elevated: #1f2937;
     --game-border: #374151;
