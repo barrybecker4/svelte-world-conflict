@@ -46,7 +46,7 @@
     }
 
     h2 {
-        color: #ef4444;
+        color: var(--color-error);
         font-size: 1.75rem;
         margin-bottom: 1rem;
     }
@@ -58,7 +58,7 @@
 
     .error-instructions {
         background: rgba(255, 255, 255, 0.05);
-        border: 1px solid #374151;
+        border: 1px solid var(--border-medium);
         border-radius: 8px;
         padding: 1.5rem;
         margin: 1.5rem 0;

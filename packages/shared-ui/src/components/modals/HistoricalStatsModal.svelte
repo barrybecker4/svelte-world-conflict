@@ -160,7 +160,7 @@
         justify-content: center;
         min-height: 300px;
         gap: 16px;
-        color: #94a3b8;
+        color: var(--text-tertiary);
     }
 
     .error-state p {

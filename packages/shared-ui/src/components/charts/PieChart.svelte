@@ -407,14 +407,14 @@
 
   .legend-label {
     font-size: 0.7rem;
-    color: #cbd5e1;
+    color: var(--text-secondary);
     white-space: nowrap;
     font-weight: 500;
   }
 
   .legend-value {
     font-size: 0.65rem;
-    color: #94a3b8;
+    color: var(--text-tertiary);
     white-space: nowrap;
   }
 </style>

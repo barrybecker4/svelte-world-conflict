@@ -40,7 +40,7 @@
 <style>
     .player-slot {
         background: rgba(30, 41, 59, 0.6);
-        border: 1px solid #475569;
+        border: 1px solid var(--border-light);
         border-radius: 8px;
         padding: 1rem;
         transition: all 0.3s;
@@ -60,7 +60,7 @@
 
     .slot-label {
         font-size: 0.8rem;
-        color: #94a3b8;
+        color: var(--text-tertiary);
         font-weight: 600;
     }
 

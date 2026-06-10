@@ -87,7 +87,7 @@
 
   .section-title {
     margin: 0;
-    color: #f8fafc;
+    color: var(--text-primary);
     font-size: 1.1rem;
     font-weight: 600;
     line-height: 1.4;
@@ -95,7 +95,7 @@
 
   .section-subtitle {
     margin: 0;
-    color: #94a3b8;
+    color: var(--text-tertiary);
     font-size: 0.9rem;
   }
 

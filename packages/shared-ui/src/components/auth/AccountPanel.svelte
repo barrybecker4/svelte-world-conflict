@@ -128,7 +128,7 @@
         max-width: 28rem;
     }
     .account-error {
-        color: #f87171;
+        color: var(--text-error);
         font-size: 0.9rem;
     }
     .upgrade-actions {

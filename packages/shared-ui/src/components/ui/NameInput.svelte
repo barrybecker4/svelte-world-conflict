@@ -113,7 +113,7 @@
 
     h2 {
         font-size: 24px;
-        color: #f8fafc;
+        color: var(--text-primary);
         margin: 0 0 16px;
     }
 
@@ -121,10 +121,10 @@
         width: 100%;
         padding: 12px;
         margin: 10px 0;
-        border: 2px solid #374151;
+        border: 2px solid var(--border-medium);
         border-radius: 6px;
         font-size: 16px;
-        background: #374151;
+        background: var(--border-medium);
         color: white;
         box-sizing: border-box;
         text-align: center;
@@ -141,7 +141,7 @@
     }
 
     .error {
-        color: #ef4444;
+        color: var(--color-error);
         margin-top: 10px;
         text-align: center;
         font-size: 14px;

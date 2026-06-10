@@ -121,7 +121,7 @@
   .btn-secondary {
     background: linear-gradient(135deg, #6b7280, #4b5563);
     color: white;
-    border: 2px solid #374151;
+    border: 2px solid var(--border-medium);
   }
 
   .btn-secondary:hover:not(.btn-disabled):not(.btn-loading) {
@@ -152,8 +152,8 @@
 
   .btn-ghost {
     background: transparent;
-    color: #94a3b8;
-    border: 1px solid #475569;
+    color: var(--text-tertiary);
+    border: 1px solid var(--border-light);
   }
 
   .btn-ghost:hover:not(.btn-disabled):not(.btn-loading) {

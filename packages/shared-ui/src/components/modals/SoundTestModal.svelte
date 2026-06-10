@@ -79,7 +79,7 @@
   }
 
   .description {
-    color: #cbd5e1;
+    color: var(--text-secondary);
     margin-bottom: 1.5rem;
     text-align: center;
   }
@@ -124,7 +124,7 @@
   }
 
   .sound-grid::-webkit-scrollbar-thumb {
-    background: #475569;
+    background: var(--border-light);
     border-radius: 4px;
   }
 

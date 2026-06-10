@@ -114,11 +114,11 @@
   .icon-btn-danger {
     background: rgba(239, 68, 68, 0.3);
     color: white;
-    border: 1px solid #ef4444;
+    border: 1px solid var(--color-error);
   }
 
   .icon-btn-danger:hover:not(.icon-btn-disabled) {
     background: rgba(239, 68, 68, 0.5);
-    border-color: #f87171;
+    border-color: var(--text-error);
   }
 </style>

@@ -96,14 +96,14 @@
   }
 
   .error-title {
-    color: #ef4444;
+    color: var(--color-error);
     margin: 0 0 1rem 0;
     font-size: 1.5rem;
     font-weight: 600;
   }
 
   .error-message {
-    color: #cbd5e1;
+    color: var(--text-secondary);
     margin: 0 0 1.5rem 0;
     line-height: 1.5;
     font-size: 1rem;
