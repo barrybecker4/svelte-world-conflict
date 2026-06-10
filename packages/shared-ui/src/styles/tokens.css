@@ -1,4 +1,22 @@
+/*
+ * Canonical design tokens for all games in this monorepo.
+ *
+ * Games import this file from their app.css:
+ *     @import '../../shared-ui/src/styles/tokens.css';
+ *
+ * Per-game personality is expressed by overriding the --game-accent-* slots
+ * (and any other token) in the game's own app.css AFTER this import.
+ * Game-specific tokens (player colors, map colors) stay in the game package.
+ */
+
 :root {
+    /* Game accent - override per game for distinct personality */
+    --game-accent: #3b82f6;
+    --game-accent-strong: #2563eb;
+    --game-accent-soft: #60a5fa;
+    --game-accent-glow: rgba(59, 130, 246, 0.5);
+    --game-accent-selection: rgba(37, 99, 235, 0.3);
+
     /* Colors - Primary Palette */
     --color-primary-50: #eff6ff;
     --color-primary-100: #dbeafe;
@@ -37,17 +55,21 @@
     --bg-panel-glass: rgba(31, 41, 55, 0.9);
     --bg-overlay: rgba(0, 0, 0, 0.7);
 
+    /* Elevated surfaces (panels on dark page backgrounds) */
+    --game-surface-elevated: #1f2937;
+    --game-border: #374151;
+
     /* Border Colors */
     --border-light: #475569;
     --border-medium: #374151;
     --border-dark: #1f2937;
-    --border-accent: #60a5fa;
+    --border-accent: var(--game-accent-soft);
 
     /* Text Colors */
     --text-primary: #f8fafc;
     --text-secondary: #cbd5e1;
     --text-tertiary: #94a3b8;
-    --text-accent: #60a5fa;
+    --text-accent: var(--game-accent-soft);
     --text-warning: #fbbf24;
     --text-error: #f87171;
     --text-success: #4ade80;
@@ -70,6 +92,12 @@
     --radius-lg: 8px;
     --radius-xl: 12px;
     --radius-full: 50%;
+
+    /* Font */
+    --font-family-base:
+        system-ui,
+        -apple-system,
+        sans-serif;
 
     /* Font Sizes */
     --text-xs: 0.75rem;
@@ -94,7 +122,7 @@
     --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
     --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
     --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
-    --shadow-glow: 0 0 20px rgba(59, 130, 246, 0.5);
+    --shadow-glow: 0 0 20px var(--game-accent-glow);
     --shadow-glow-accent: 0 0 8px rgba(96, 165, 250, 0.3);
 
     /* Transitions */
@@ -107,14 +135,10 @@
     --z-modal: 1500;
     --z-tooltip: 2000;
 
-    /* Game-specific colors */
-    --color-player-1: #dc2626;
-    --color-player-2: #2563eb;
-    --color-player-3: #16a34a;
-    --color-player-4: #ca8a04;
-
-    --color-map-ocean: #5b9fd8;
-    --color-temple: #fbbf24;
+    /* Scrollbar */
+    --scrollbar-track: #1f2937;
+    --scrollbar-thumb: #4b5563;
+    --scrollbar-thumb-hover: #6b7280;
 
     /* Common component patterns */
     --panel-padding-sm: var(--space-3);
@@ -124,12 +148,4 @@
     --button-padding-sm: var(--space-2) var(--space-3);
     --button-padding-md: var(--space-3) var(--space-4);
     --button-padding-lg: var(--space-4) var(--space-5);
-}
-
-/* Dark theme adjustments (if needed) */
-@media (prefers-color-scheme: dark) {
-    :root {
-        --bg-page: #000000;
-        --bg-panel-dark: rgba(0, 0, 0, 0.9);
-    }
 }

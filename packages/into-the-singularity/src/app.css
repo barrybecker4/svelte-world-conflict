@@ -1,45 +1,8 @@
 @import 'tailwindcss';
+@import '../../shared-ui/src/styles/tokens.css';
+@import '../../shared-ui/src/styles/base.css';
 
-/* Global CSS for Into the Singularity */
-
-:root {
-    /* .game-panel on bg-gray-900 */
-    --game-surface-elevated: #1f2937;
-    --game-border: #374151;
-}
-
-/* Disable double-tap zoom on iPad/touch devices (iOS Safari ignores viewport user-scalable) */
-html,
-body {
-    touch-action: manipulation;
-}
-
-/* Custom scrollbar styling */
-::-webkit-scrollbar {
-    width: 8px;
-}
-
-::-webkit-scrollbar-track {
-    @apply bg-gray-800;
-}
-
-::-webkit-scrollbar-thumb {
-    @apply rounded bg-gray-600;
-}
-
-::-webkit-scrollbar-thumb:hover {
-    @apply bg-gray-500;
-}
-
-/* Selection styling */
-::selection {
-    @apply bg-blue-600/30;
-}
-
-/* Focus styles for accessibility */
-:focus-visible {
-    @apply outline-2 outline-offset-2 outline-blue-500;
-}
+/* Into the Singularity game-specific styles. Shared globals live in shared-ui/src/styles. */
 
 /* Game-specific animations */
 @keyframes value-change {
@@ -60,21 +23,7 @@ body {
     animation: value-change 2s ease-out;
 }
 
-/* Button hover effects */
-.button-glow:hover {
-    box-shadow: 0 0 20px rgba(59, 130, 246, 0.5);
-}
-
-/* Layout: body and shared game UI (from +layout.svelte) */
-:global(body) {
-    margin: 0;
-    padding: 0;
-    font-family:
-        system-ui,
-        -apple-system,
-        sans-serif;
-}
-
+/* Shared game UI (from +layout.svelte) */
 :global(.game-button) {
     padding: 0.5rem 1rem;
     border-radius: 0.5rem;
