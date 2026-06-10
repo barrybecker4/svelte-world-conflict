@@ -127,7 +127,7 @@
   .error-container.card {
     min-height: 150px;
     border-radius: 12px;
-    border: 1px solid #4a5568;
+    border: 1px solid var(--border-light);
   }
 
   .loading-container.inline,
