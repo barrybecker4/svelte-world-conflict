@@ -6,7 +6,10 @@ import {
     splitPlanIsPerPcCooperativeCombat,
     splitPlanIsSoloTaskWithWaitingAllies
 } from '../../party/partyLayoutFromText';
-import { movementIntentFromBatch } from '../plan/clientMovementIntent';
+import {
+    hasBlockedMapUiMovementDuringCombat,
+    movementIntentFromBatch
+} from '../plan/clientMovementIntent';
 import { isMovementNone } from '../plan/playerBeatPlan';
 import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
 import type { BeatPlanValidationWarning } from './validationTypes';
@@ -30,10 +33,12 @@ export function validateMovementAndParty(
     userBatch?: ChatMessage[]
 ): BeatPlanValidationWarning[] {
     const warnings: BeatPlanValidationWarning[] = [];
-    const clientIntent = userBatch ? movementIntentFromBatch(userBatch, game) : undefined;
+    const clientIntent = userBatch ? movementIntentFromBatch(userBatch, game, anchorSlot) : undefined;
     const movementNone = isMovementNone(beatPlan.movement);
+    const mapMovementBlocked =
+        userBatch != null && hasBlockedMapUiMovementDuringCombat(userBatch, game, anchorSlot);
 
-    if (clientIntent && movementNone) {
+    if (clientIntent && movementNone && !mapMovementBlocked) {
         warnings.push({
             code: 'movement_missing_with_client_intent',
             message:

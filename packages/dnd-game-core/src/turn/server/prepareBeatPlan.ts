@@ -65,7 +65,7 @@ export function prepareBeatPlanForServer(
     const { oocOnlyBeat, userBatch, anchorSlot, presentSlots = [] } = options;
     if (oocOnlyBeat) return rawPlan;
 
-    let plan = mergeClientMovementIntoBeatPlan(rawPlan, userBatch ?? [], game);
+    let plan = mergeClientMovementIntoBeatPlan(rawPlan, userBatch ?? [], game, anchorSlot);
     if (anchorSlot != null) {
         plan = enrichBeatPlanDoorStates(game, plan, anchorSlot);
     }

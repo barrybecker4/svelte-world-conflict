@@ -5,7 +5,10 @@ import { formatExplorationMapForPrompt, formatExitsForPrompt, formatCompassNavFo
 import { getScenarioById } from './scenarioData';
 import { formatObjectivesForPrompt } from '@dnd/game-core/scenario/objectiveProgress';
 import { formatSpellSlotForPrompt } from '@dnd/game-core/spell/spellSlots';
-import { formatClientMovementIntentsForPrompt } from '@dnd/game-core/turn/plan/clientMovementIntent';
+import {
+    formatClientMovementIntentsForPrompt,
+    formatCombatTravelLockForPrompt
+} from '@dnd/game-core/turn/plan/clientMovementIntent';
 import type { GameDifficulty } from '@dnd/game-core/game/difficulty';
 import { formatDifficultyBeatPlanBlock } from './difficultyPrompts';
 
@@ -104,13 +107,15 @@ export function buildPlayerBeatPlanUser(
         game.dnd.campaignLevels?.mode === 'blueprint'
             ? formatBlueprintEntitiesForPrompt(game)
             : undefined;
-    const clientMovement = formatClientMovementIntentsForPrompt(userBatch);
+    const clientMovement = formatClientMovementIntentsForPrompt(userBatch, game, anchorSlot);
     const clientMovementBlock = clientMovement
         ? `CLIENT MAP MOVEMENT (authoritative — copy into movement, do not contradict):\n${clientMovement}\n\n`
         : '';
+    const combatTravelLockBlock = formatCombatTravelLockForPrompt(game, anchorSlot);
 
     return (
         `Player turns:\n"""${playerTurns}"""\n\n` +
+        combatTravelLockBlock +
         clientMovementBlock +
         `PRESENT PCS (use sheetId in rolls and spellCasts):\n${pcs}\n\n` +
         `CURRENT EXPLORATION MAP:\n${mapBlock}\n\n` +

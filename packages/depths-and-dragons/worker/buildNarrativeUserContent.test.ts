@@ -36,4 +36,15 @@ describe('buildNarrativeUserContent', () => {
         const content = buildNarrativeUserContent(baseReq);
         expect(content).not.toContain('SERVER ROLLS');
     });
+
+    it('prepends combat scene authority before player turns', () => {
+        const authority =
+            'COMBAT SCENE AUTHORITY (overrides player-named enemy types and creatures in other rooms):\n- Party is in: Beast Pens (beast-pens)';
+        const content = buildNarrativeUserContent({
+            ...baseReq,
+            combatSceneAuthority: authority
+        });
+        expect(content.indexOf('COMBAT SCENE AUTHORITY')).toBeLessThan(content.indexOf('PLAYER TURN(S)'));
+        expect(content).toContain('Beast Pens');
+    });
 });

@@ -4,7 +4,11 @@ import {
     resolveMovementFromBeatPlan,
     type PlayerMovementResolution
 } from '../../level/resolvePlayerMovement';
-import { movementIntentFromBatch, mergeClientMovementIntoBeatPlan } from '../plan/clientMovementIntent';
+import {
+    hasBlockedMapUiMovementDuringCombat,
+    movementIntentFromBatch,
+    mergeClientMovementIntoBeatPlan
+} from '../plan/clientMovementIntent';
 import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
 import {
     applyPartyLayoutFromPlan,
@@ -21,6 +25,8 @@ export interface MovementResolutionResult {
     source: MovementResolutionSource;
     /** Client sent movementIntent but resolution failed (beat plan should mirror intent). */
     clientIntentIgnored?: boolean;
+    /** Map UI movementIntent was dropped because hostiles share the party room. */
+    mapMovementBlockedByCombat?: boolean;
 }
 
 export function validateAndResolveMovement(
@@ -29,9 +35,14 @@ export function validateAndResolveMovement(
     witnessingSlots: number[],
     playerMessages: ChatMessage[] = []
 ): MovementResolutionResult {
-    const effectivePlan = mergeClientMovementIntoBeatPlan(plan, playerMessages, game);
+    const anchorSlot = witnessingSlots[0];
+    const effectivePlan = mergeClientMovementIntoBeatPlan(plan, playerMessages, game, anchorSlot);
 
-    const clientIntent = movementIntentFromBatch(playerMessages, game);
+    const mapMovementBlockedByCombat =
+        anchorSlot != null &&
+        hasBlockedMapUiMovementDuringCombat(playerMessages, game, anchorSlot);
+
+    const clientIntent = movementIntentFromBatch(playerMessages, game, anchorSlot);
     if (clientIntent) {
         const fromClient = resolveMovementFromBeatPlan(
             game,
@@ -61,7 +72,8 @@ export function validateAndResolveMovement(
     return {
         resolution: fromPlan,
         source: 'beatPlan',
-        ...(clientIntent !== undefined ? { clientIntentIgnored: true } : {})
+        ...(clientIntent !== undefined ? { clientIntentIgnored: true } : {}),
+        ...(mapMovementBlockedByCombat ? { mapMovementBlockedByCombat: true } : {})
     };
 }
 

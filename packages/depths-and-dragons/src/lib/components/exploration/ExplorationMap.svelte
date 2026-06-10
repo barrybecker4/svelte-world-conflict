@@ -33,6 +33,7 @@
         computeMapViewportTransform,
         screenToTileCoords
     } from '@dnd/game-core/map/view/mapViewport';
+    import { partyInActiveCombat } from '@dnd/game-core/turn/combat/activeCombat';
     import { Button } from 'shared-ui';
     import {
         buildLocationLabels,
@@ -101,8 +102,12 @@
         const roomId = map?.positions[String(playerSlot)];
         return roomId ? listLevelTransitionExits(game, roomId) : [];
     });
+    const combatLocksTravel = $derived(partyInActiveCombat(game, playerSlot));
+    const travelLockedTitle =
+        'Combat is active — type a flee or retreat action in chat to leave (e.g. "run east").';
+
     function handleExitClick(exit: RoomExitView): void {
-        if (!exit.direction || exit.blocked || !onExit) return;
+        if (!exit.direction || exit.blocked || combatLocksTravel || !onExit) return;
         onExit(exit);
     }
 
@@ -330,8 +335,11 @@
                 {#each levelTransitions as transition (transition.toRoomId)}
                     <button
                         type="button"
-                        class="exit-btn rounded border border-amber-700/80 px-2 py-0.5 text-xs text-amber-100 hover:border-amber-500 hover:bg-amber-950/50"
-                        title={transition.label}
+                        class="exit-btn rounded border px-2 py-0.5 text-xs {combatLocksTravel
+                            ? 'border-stone-700 text-stone-500'
+                            : 'border-amber-700/80 text-amber-100 hover:border-amber-500 hover:bg-amber-950/50'}"
+                        disabled={combatLocksTravel}
+                        title={combatLocksTravel ? travelLockedTitle : transition.label}
                         onclick={() => onTransition?.(transition)}
                     >
                         {transition.actionText}
@@ -356,13 +364,15 @@
                             {#each slot.exits as exit (`${slot.direction}-${exit.roomId}`)}
                                 <button
                                     type="button"
-                                    class="exit-btn rounded border px-2 py-0.5 text-xs {exit.blocked
+                                    class="exit-btn rounded border px-2 py-0.5 text-xs {exit.blocked || combatLocksTravel
                                         ? 'border-stone-700 text-stone-500'
                                         : 'border-amber-800/60 text-amber-100 hover:border-amber-600 hover:bg-amber-950/40'}"
-                                    disabled={exit.blocked}
-                                    title={exit.blocked
-                                        ? `${DIR_LABEL[slot.direction]} blocked (${exit.blockReason ?? 'blocked'})`
-                                        : `${DIR_LABEL[slot.direction]} to ${exit.label}`}
+                                    disabled={exit.blocked || combatLocksTravel}
+                                    title={combatLocksTravel
+                                        ? travelLockedTitle
+                                        : exit.blocked
+                                          ? `${DIR_LABEL[slot.direction]} blocked (${exit.blockReason ?? 'blocked'})`
+                                          : `${DIR_LABEL[slot.direction]} to ${exit.label}`}
                                     onclick={() => handleExitClick(exit)}
                                 >
                                     {exitButtonLabel(exit, roomExits)}{exit.blocked
@@ -373,7 +383,11 @@
                         {/if}
                     {/each}
                 </div>
-                {#if levelTransitions.length === 0}
+                {#if combatLocksTravel}
+                    <p class="text-[10px] text-amber-700/90">
+                        Combat — map travel locked. Type flee/retreat in chat to leave the room.
+                    </p>
+                {:else if levelTransitions.length === 0}
                     <p class="text-[10px] text-stone-500">
                         Compass shows every direction from this spot; only unblocked buttons are
                         passable.
