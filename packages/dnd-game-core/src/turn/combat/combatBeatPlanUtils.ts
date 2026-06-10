@@ -1,7 +1,30 @@
-import type { GameDifficulty } from '../../game/types';
-import type { GameRecord } from '../../types';
+import type { ChatMessage, GameDifficulty, GameRecord } from '../../types';
 import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
 import { isMovementNone } from '../plan/playerBeatPlan';
+
+const ATTACK_INTENT_RE =
+    /\b(attack|strike|hit|slash|stab|shoot|fire at|swing|cleave|smash|punch|kick|chop|hack|swipe|fight|kill|slay|defeat|destroy|vanquish)\b/i;
+
+export function slotsWithAttackIntent(
+    userBatch: ChatMessage[],
+    presentSlots: number[]
+): number[] {
+    const allowed = new Set(presentSlots);
+    const slots: number[] = [];
+    const seen = new Set<number>();
+    for (const msg of userBatch) {
+        if (msg.authorSlot === 'DM') continue;
+        if (typeof msg.authorSlot !== 'number') continue;
+        if (!allowed.has(msg.authorSlot)) continue;
+        const isAttack =
+            msg.kind === 'action' ||
+            (msg.kind !== 'ooc' && ATTACK_INTENT_RE.test(msg.text));
+        if (!isAttack || seen.has(msg.authorSlot)) continue;
+        seen.add(msg.authorSlot);
+        slots.push(msg.authorSlot);
+    }
+    return slots;
+}
 
 export function isLikelyFleeingBeat(
     game: GameRecord,

@@ -100,6 +100,30 @@ describe('ensurePcCombatRollsInBeatPlan', () => {
         expect(injectedPcAttacks).toBe(0);
     });
 
+    it('injects PC attack when monsters are hidden but player attacks', () => {
+        const game = zombieRoomGame();
+        const levelState = game.dnd.campaignLevels!.levelsById.citadel_l1!;
+        levelState.revealState.entityStates['zombie-0'] = 'hidden';
+        const { plan, injectedPcAttacks } = ensurePcCombatRollsInBeatPlan(
+            game,
+            { movement: { status: 'none' }, rolls: [] },
+            0,
+            [0],
+            [
+                {
+                    id: 'm1',
+                    t: Date.now(),
+                    authorSlot: 0,
+                    kind: 'action',
+                    text: 'fight the creatures until they are dead',
+                    threadId: 'main'
+                }
+            ]
+        );
+        expect(injectedPcAttacks).toBe(1);
+        expect(pcAttackRollCount(plan)).toBe(1);
+    });
+
     it('does not inject without attack intent in user batch', () => {
         const game = zombieRoomGame();
         const { injectedPcAttacks } = ensurePcCombatRollsInBeatPlan(

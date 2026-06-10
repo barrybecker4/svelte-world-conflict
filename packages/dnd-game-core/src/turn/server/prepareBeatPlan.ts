@@ -4,7 +4,8 @@ import type { ChatMessage, GameRecord } from '../../types';
 import {
     enemyAttackDamagePairs,
     isLikelyFleeingBeat,
-    requiredEnemyAttackPairs
+    requiredEnemyAttackPairs,
+    slotsWithAttackIntent
 } from '../combat/combatBeatPlanUtils';
 import { combatHostilesForAnchorSlot } from '../combat/combatHostiles';
 import { ensureCombatMechanicsInBeatPlan } from '../combat/ensureCombatMechanicsInBeatPlan';
@@ -35,10 +36,11 @@ function estimateServerRollReserve(
     anchorSlot: number,
     difficulty: ReturnType<typeof resolveDifficulty>,
     userBatch: ChatMessage[],
-    presentSlots: number[]
+    presentSlots: number[],
+    includeUnrevealed: boolean
 ): number {
     if (isLikelyFleeingBeat(game, plan, anchorSlot)) return 0;
-    const hostiles = combatHostilesForAnchorSlot(game, anchorSlot);
+    const hostiles = combatHostilesForAnchorSlot(game, anchorSlot, { includeUnrevealed });
     if (hostiles.length === 0) return 0;
 
     const enemyPairs = Math.max(
@@ -48,14 +50,7 @@ function estimateServerRollReserve(
     const spellCasters = slotsWithSpellIntent(userBatch, presentSlots).length;
     const pcAttackers =
         plan.rolls.filter((r) => r.kind === 'attack' && r.sheetId).length === 0
-            ? presentSlots.filter((slot) =>
-                  userBatch.some(
-                      (m) =>
-                          m.authorSlot === slot &&
-                          m.kind !== 'ooc' &&
-                          /\b(attack|strike|fight|hit|slash|stab|shoot|swing)\b/i.test(m.text)
-                  )
-              ).length
+            ? slotsWithAttackIntent(userBatch, presentSlots).length
             : 0;
 
     return estimateReservedRollSlots(enemyPairs, spellCasters, pcAttackers);
@@ -79,6 +74,7 @@ export function prepareBeatPlanForServer(
     if (anchorSlot == null) return plan;
 
     const difficulty = options.difficulty ?? resolveDifficulty(game.dnd);
+    const includeUnrevealed = slotsWithAttackIntent(userBatch ?? [], presentSlots).length > 0;
     plan = stripUnanchoredPcAttackRolls(plan);
     plan = {
         ...plan,
@@ -90,11 +86,19 @@ export function prepareBeatPlanForServer(
                 anchorSlot,
                 difficulty,
                 userBatch ?? [],
-                presentSlots
+                presentSlots,
+                includeUnrevealed
             )
         )
     };
-    plan = ensureCombatMechanicsInBeatPlan(game, plan, anchorSlot, difficulty, presentSlots).plan;
+    plan = ensureCombatMechanicsInBeatPlan(
+        game,
+        plan,
+        anchorSlot,
+        difficulty,
+        presentSlots,
+        includeUnrevealed
+    ).plan;
     plan = ensurePcSpellRollsInBeatPlan(
         game,
         plan,
