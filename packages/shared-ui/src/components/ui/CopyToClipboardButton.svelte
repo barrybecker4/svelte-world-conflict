@@ -118,7 +118,7 @@
 
   .copied-text {
     font-size: 0.75rem;
-    color: #a78bfa;
+    color: var(--game-accent-soft);
     font-family: inherit;
   }
 </style>
