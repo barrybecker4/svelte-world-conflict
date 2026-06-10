@@ -12,7 +12,7 @@ const meta = {
         },
         color: {
             control: { type: 'select' },
-            options: ['primary', 'blue', 'teal', 'white']
+            options: ['primary', 'blue', 'white']
         },
         text: {
             control: { type: 'text' }

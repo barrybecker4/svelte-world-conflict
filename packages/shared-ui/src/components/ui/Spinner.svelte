@@ -1,7 +1,7 @@
 <script lang="ts">
   interface Props {
     size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-    color?: 'primary' | 'blue' | 'teal' | 'white';
+    color?: 'primary' | 'blue' | 'white';
     text?: string;
     className?: string;
   }
@@ -88,13 +88,6 @@
     border-right-color: var(--game-accent-soft);
     border-bottom-color: var(--border-light);
     border-left-color: var(--border-light);
-  }
-
-  .spinner-teal {
-    border-top-color: #3498db;
-    border-right-color: #3498db;
-    border-bottom-color: #34495e;
-    border-left-color: #34495e;
   }
 
   .spinner-white {
