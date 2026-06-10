@@ -87,7 +87,7 @@ Canonical design language: [packages/shared-ui/DESIGN.md](packages/shared-ui/DES
 
 - Tokens: [packages/shared-ui/src/styles/tokens.css](packages/shared-ui/src/styles/tokens.css)
 - Shared globals: [packages/shared-ui/src/styles/base.css](packages/shared-ui/src/styles/base.css)
-- Components: [packages/shared-ui/src/components/](packages/shared-ui/src/components/) (exported from [packages/shared-ui/src/index.ts](packages/shared-ui/src/index.ts))
+- Components: `packages/shared-ui/src/components/` (exported from [packages/shared-ui/src/index.ts](packages/shared-ui/src/index.ts))
 
 Each game imports tokens + base in its `src/app.css` and overrides `--game-accent-*` for per-game personality. Board/map/player colors stay in the game package.
 

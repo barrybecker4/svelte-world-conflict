@@ -1,6 +1,6 @@
 # Design system reference
 
-Repo-wide stack, commands, and agent conventions: [../../CLAUDE.md](../../CLAUDE.md).
+Repo-wide stack, commands, and agent conventions: [CLAUDE.md](../../CLAUDE.md).
 
 Canonical design language for all games in this monorepo. This file is the entry point for
 design-system extraction tools (e.g. Claude Design) and for anyone implementing redesigned screens.
@@ -11,7 +11,7 @@ design-system extraction tools (e.g. Claude Design) and for anyone implementing 
 |-------|------|-------|
 | Tokens | [src/styles/tokens.css](src/styles/tokens.css) | Colors, spacing, type scale, radii, shadows, z-index, `--game-accent-*` slots |
 | Shared globals | [src/styles/base.css](src/styles/base.css) | Body, scrollbars, selection, focus ring, tooltips, button glow — all accent-token driven |
-| Components | [src/components/](src/components/) | ~40 Svelte 5 components, exported from [src/index.ts](src/index.ts) |
+| Components | `src/components/` | ~40 Svelte 5 components, exported from [src/index.ts](src/index.ts) |
 | Component catalog | Storybook (`npm run storybook -w shared-ui`, port 6006) | One `*.stories.ts` per component |
 
 Each game imports tokens + base in its `src/app.css` and keeps only game-specific styles there

@@ -8,7 +8,7 @@ paths:
 
 # UI and design system rules
 
-Read [packages/shared-ui/DESIGN.md](../../packages/shared-ui/DESIGN.md) before adding or changing UI.
+Read [DESIGN.md](../../packages/shared-ui/DESIGN.md) before adding or changing UI.
 
 ## Source of truth
 
