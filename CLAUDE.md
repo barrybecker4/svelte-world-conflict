@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to **Claude Code** and **Claude Design** when working in this repository. For UI work, treat [packages/shared-ui/DESIGN.md](packages/shared-ui/DESIGN.md) as the canonical design reference.
 
 ## Project Overview
 
@@ -27,11 +27,14 @@ npm run dev -w depths-and-dragons
 npm run dev:wrangler -w world-conflict              # Run with KV bindings
 npm run dev:wrangler -w fermi-showdown              # Fermi Showdown with KV (port 5176)
 npm run dev:wrangler -w depths-and-dragons        # Depths & Dragons (5e SRD) with KV (port 5177)
+
+# Shared UI component catalog (Storybook, port 6006)
+npm run storybook -w shared-ui
 ```
 
 ### Building and Deployment
 ```bash
-# Build all packages
+# Build default deploy set (multiplayer-framework, world-conflict, fermi-showdown, depths-and-dragons)
 npm run build
 
 # Build specific packages
@@ -78,6 +81,24 @@ Singularity timeline batch benchmarks (Into the Singularity): HTML + JSON under 
 npm run simulate:singularity-report -w into-the-singularity -- --help
 ```
 
+## Design system
+
+Canonical design language: [packages/shared-ui/DESIGN.md](packages/shared-ui/DESIGN.md). Source of truth:
+
+- Tokens: [packages/shared-ui/src/styles/tokens.css](packages/shared-ui/src/styles/tokens.css)
+- Shared globals: [packages/shared-ui/src/styles/base.css](packages/shared-ui/src/styles/base.css)
+- Components: [packages/shared-ui/src/components/](packages/shared-ui/src/components/) (exported from [packages/shared-ui/src/index.ts](packages/shared-ui/src/index.ts))
+
+Each game imports tokens + base in its `src/app.css` and overrides `--game-accent-*` for per-game personality. Board/map/player colors stay in the game package.
+
+**Non-negotiables** (details and inventories in DESIGN.md):
+
+- Dark-first UI; Svelte 5 runes + snippets; Tailwind 4; no React
+- Reuse `shared-ui` components before inventing new primitives
+- Preserve Playwright `data-testid` attributes on interactive views
+- Touch-friendly targets; visible `:focus-visible` rings (accent-colored)
+- `shared-ui` is source-shared via Vite alias (no separate build step)
+
 ## Architecture
 
 ### Architecture decision records
@@ -97,6 +118,11 @@ Ubiquitous language (what terms mean) lives in `CONTEXT.md` files, not in ADRs. 
 - **into-the-singularity/**: AI-themed strategy game
 - **fermi-showdown/**: Fermi estimation party game (calibration scoring)
 - **depths-and-dragons/**: Depths & Dragons — unofficial 5e SRD multiplayer with AI game master (LLM session worker + SRD RAG). Production rules RAG requires local `packages/dnd-game-core/data/srd/raw/srd-5.2.md` plus `npm run ingest:srd`, `embed:srd`, and `upload:srd -w depths-and-dragons`. **State updates are LLM-only:** see [packages/depths-and-dragons/AGENTS.md](packages/depths-and-dragons/AGENTS.md) — do not infer HP, XP, map, or entity state from narrative with regex or string heuristics; improve bookkeeping prompts instead.
+- **quantum-tic-tac-toe/**: Quantum marks and collapse (smoke E2E)
+- **tic-tac-toe/**: Minimal grid template game
+- **dnd-game-core/**: Pure rules, maps, and validated diff schemas for Depths & Dragons
+- **e2e-shared/**: Shared Playwright config, fixtures, and helpers
+- **usage-stats/**: Internal usage statistics app
 
 ### Framework Components
 - **client/**: WebSocket client with reconnection handling
@@ -112,7 +138,8 @@ Each game follows SvelteKit structure:
 - `static/`: Static assets
 
 ## Technology Stack
-- **Frontend**: SvelteKit 2.x, TypeScript, TailwindCSS 4.x
+- **Frontend**: SvelteKit 2.x, Svelte 5 (runes, snippets), TypeScript, TailwindCSS 4.x
+- **UI sharing**: `shared-ui` imported via Vite alias to `packages/shared-ui/src` (compiled with each game; no separate build step)
 - **Backend**: Cloudflare Workers, Durable Objects, KV storage
 - **Testing**: Vitest (unit), Playwright (E2E)
 - **Deployment**: Cloudflare Pages + Workers
