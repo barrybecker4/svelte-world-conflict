@@ -576,7 +576,7 @@
     flex-shrink: 0;
     font-size: 12px;
     font-weight: bold;
-    color: #f8fafc;
+    color: var(--text-primary);
     margin-bottom: 2px;
   }
 
@@ -637,7 +637,7 @@
 
   .legend-label {
     font-size: 0.65rem;
-    color: #cbd5e1;
+    color: var(--text-secondary);
     white-space: nowrap;
   }
 </style>

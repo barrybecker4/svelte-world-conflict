@@ -280,7 +280,7 @@
     }
 
     :global(.metric-tooltip-comparison-row--viewer .metric-tooltip-comparison-row-value) {
-        color: #cbd5e1;
+        color: var(--text-secondary);
         font-weight: 600;
     }
 </style>

@@ -79,15 +79,15 @@
   .spinner-primary {
     border-top-color: var(--game-accent);
     border-right-color: var(--game-accent);
-    border-bottom-color: #374151;
-    border-left-color: #374151;
+    border-bottom-color: var(--border-medium);
+    border-left-color: var(--border-medium);
   }
 
   .spinner-blue {
     border-top-color: var(--game-accent-soft);
     border-right-color: var(--game-accent-soft);
-    border-bottom-color: #475569;
-    border-left-color: #475569;
+    border-bottom-color: var(--border-light);
+    border-left-color: var(--border-light);
   }
 
   .spinner-teal {
@@ -106,7 +106,7 @@
 
   .loading-text {
     margin: 0;
-    color: #e2e8f0;
+    color: var(--color-gray-200);
     font-size: 0.9rem;
     text-align: center;
   }

@@ -141,7 +141,7 @@
 
     .tagline {
         margin: 0;
-        color: #cbd5e1;
+        color: var(--text-secondary);
         line-height: 1.4;
     }
 

@@ -157,7 +157,7 @@
     header {
         text-align: center;
         padding: 1.5rem;
-        border-bottom: 1px solid #374151;
+        border-bottom: 1px solid var(--border-medium);
     }
 
     h1 {
@@ -188,7 +188,7 @@
 
     .error {
         background: rgba(239, 68, 68, 0.1);
-        border: 1px solid #ef4444;
+        border: 1px solid var(--color-error);
         padding: 0.75rem;
         border-radius: 8px;
         color: #fca5a5;
@@ -226,7 +226,7 @@
 
     footer {
         padding: 1.5rem;
-        border-top: 1px solid #374151;
+        border-top: 1px solid var(--border-medium);
     }
 
     .footer-buttons {
@@ -240,7 +240,7 @@
         background: rgba(255, 255, 255, 0.06);
         border: 1px solid rgba(148, 163, 184, 0.35);
         border-radius: 8px;
-        color: #cbd5e1;
+        color: var(--text-secondary);
         font-size: 0.95rem;
         font-weight: 500;
         cursor: pointer;

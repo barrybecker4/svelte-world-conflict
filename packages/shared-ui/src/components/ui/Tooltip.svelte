@@ -75,7 +75,7 @@
   .tooltip {
     position: absolute;
     background: rgba(0, 0, 0, 0.4);
-    color: #f8fafc;
+    color: var(--text-primary);
     padding: 0.75rem 1rem;
     border-radius: 8px;
     border: 2px solid #60a5fa;
@@ -104,7 +104,7 @@
     border: 1px solid #60a5fa;
     border-radius: 6px;
     background: rgba(96, 165, 250, 0.2);
-    color: #f8fafc;
+    color: var(--text-primary);
   }
 
   .tooltip.passthrough .dismiss-btn:hover {

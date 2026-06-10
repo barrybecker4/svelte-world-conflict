@@ -63,28 +63,28 @@
   /* Visual variants */
   .panel-default {
     background: rgba(30, 41, 59, 0.6);
-    border: 1px solid #475569;
+    border: 1px solid var(--border-light);
   }
 
   .panel-dark {
     background: rgba(15, 23, 42, 0.98);
-    border: 2px solid #475569;
+    border: 2px solid var(--border-light);
   }
 
   .panel-glass {
     background: rgba(31, 41, 55, 0.9);
-    border: 1px solid #374151;
+    border: 1px solid var(--border-medium);
     backdrop-filter: blur(4px);
   }
 
   .panel-error {
     background: rgba(239, 68, 68, 0.2);
-    border: 1px solid #ef4444;
+    border: 1px solid var(--color-error);
   }
 
   .panel-success {
     background: rgba(34, 197, 94, 0.2);
-    border: 1px solid #22c55e;
+    border: 1px solid var(--color-success);
   }
 
   .panel-no-border {

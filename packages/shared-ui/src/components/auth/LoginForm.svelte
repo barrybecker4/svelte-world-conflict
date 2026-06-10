@@ -123,7 +123,7 @@
         color: inherit;
     }
     .login-error {
-        color: #f87171;
+        color: var(--text-error);
         font-size: 0.85rem;
         margin: 0 0 0.75rem;
     }
@@ -139,6 +139,6 @@
     .login-dev-link {
         display: inline-block;
         font-weight: 600;
-        color: #fbbf24;
+        color: var(--color-warning);
     }
 </style>

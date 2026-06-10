@@ -158,7 +158,7 @@
     }
 
     .toast-message {
-        color: #374151;
+        color: var(--border-medium);
         word-break: break-word;
         white-space: pre-line;
     }
@@ -215,7 +215,7 @@
     }
 
     .toast-close:hover {
-        color: #374151;
+        color: var(--border-medium);
         background: rgb(0 0 0 / 0.05);
     }
 </style>

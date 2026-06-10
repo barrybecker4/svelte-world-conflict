@@ -250,7 +250,7 @@
         gap: 1rem;
         margin-bottom: 0.5rem;
         font-size: 0.85rem;
-        color: #94a3b8;
+        color: var(--text-tertiary);
     }
 
     .user-info span {
@@ -316,7 +316,7 @@
 
     .card-header h2 {
         font-size: 1.25rem;
-        color: #f8fafc;
+        color: var(--text-primary);
         margin: 0;
         text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
     }
@@ -347,7 +347,7 @@
         padding-left: 1.25rem;
         position: relative;
         line-height: 1.4;
-        color: #e2e8f0;
+        color: var(--color-gray-200);
         font-size: 0.95rem;
     }
 
@@ -417,13 +417,13 @@
     .close-button-wrapper :global(.icon-btn) {
         background: transparent;
         border: none;
-        color: #94a3b8;
+        color: var(--text-tertiary);
         font-size: 1.5rem;
     }
 
     .close-button-wrapper :global(.icon-btn:hover) {
         background: rgba(255, 255, 255, 0.1);
-        color: #f8fafc;
+        color: var(--text-primary);
     }
 
     .nav-button-wrapper {
@@ -488,7 +488,7 @@
         padding-top: 1rem;
         border-top: 1px solid rgba(148, 163, 184, 0.2);
         font-size: 0.75rem;
-        color: #94a3b8;
+        color: var(--text-tertiary);
         line-height: 1.5;
     }
 
@@ -511,7 +511,7 @@
         width: 10px;
         height: 10px;
         border-radius: 50%;
-        background: #475569;
+        background: var(--border-light);
         transition: all 0.2s ease;
     }
 
