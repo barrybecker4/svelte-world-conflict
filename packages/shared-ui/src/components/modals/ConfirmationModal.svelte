@@ -123,7 +123,7 @@
     }
 
     .confirmation-modal {
-        background: var(--bg-panel-dark, linear-gradient(145deg, #1a1a2e, #16162a));
+        background: var(--bg-panel-dark, linear-gradient(145deg, var(--bg-lobby), var(--bg-modal-deep)));
         border: 1px solid var(--border-medium, #374151);
         border-radius: var(--radius-xl, 16px);
         padding: 2rem;

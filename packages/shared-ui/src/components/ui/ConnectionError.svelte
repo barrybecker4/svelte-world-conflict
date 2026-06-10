@@ -66,7 +66,7 @@
 
     code {
         display: block;
-        background: #1f1f2e;
+        background: var(--bg-lobby-card);
         padding: 0.75rem 1rem;
         border-radius: 4px;
         font-family: monospace;
