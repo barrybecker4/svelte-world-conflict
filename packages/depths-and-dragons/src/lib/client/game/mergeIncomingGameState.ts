@@ -10,9 +10,18 @@ import { pickForwardMapState } from '$lib/client/game/pickForwardMapState';
 import { hydrateMapForRender } from '$lib/client/game/hydrateMapForRender';
 import { syncSceneUrlsFromGame } from '$lib/client/game/syncSceneUrls';
 
-function sheetsHpChanged(prev: Record<string, CharacterSheet>, incoming: Record<string, CharacterSheet>): boolean {
+function sheetsMateriallyChanged(
+    prev: Record<string, CharacterSheet>,
+    incoming: Record<string, CharacterSheet>
+): boolean {
     for (const key of new Set([...Object.keys(prev), ...Object.keys(incoming)])) {
-        if (prev[key]?.hp.current !== incoming[key]?.hp.current) return true;
+        const prevSheet = prev[key];
+        const incomingSheet = incoming[key];
+        if (!prevSheet || !incomingSheet) continue;
+        if (prevSheet.level !== incomingSheet.level) return true;
+        if ((prevSheet.xp ?? 0) !== (incomingSheet.xp ?? 0)) return true;
+        if (prevSheet.hp.current !== incomingSheet.hp.current) return true;
+        if (prevSheet.hp.max !== incomingSheet.hp.max) return true;
     }
     return false;
 }
@@ -47,8 +56,9 @@ export function mergeGameDuringDmTurn(
         incoming.lastUpdateAt != null && prev.lastUpdateAt != null && incoming.lastUpdateAt > prev.lastUpdateAt;
     const useIncomingSheets =
         incomingNewer ||
-        sheetsHpChanged(prev.dnd.sheets, incoming.dnd.sheets) ||
-        (incoming.dnd.pendingLevelUps != null && Object.keys(incoming.dnd.pendingLevelUps).length > 0);
+        sheetsMateriallyChanged(prev.dnd.sheets, incoming.dnd.sheets) ||
+        (incoming.dnd.pendingLevelUps != null && Object.keys(incoming.dnd.pendingLevelUps).length > 0) ||
+        (prev.dnd.pendingLevelUps != null && Object.keys(prev.dnd.pendingLevelUps).length > 0);
     const forwardMap = pickForwardMapState(prev, incoming, playerSlot, incomingNewer);
     const mergedGame = {
         ...incoming,

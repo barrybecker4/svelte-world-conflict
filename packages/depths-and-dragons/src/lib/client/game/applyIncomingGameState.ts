@@ -1,3 +1,8 @@
+import type { SheetDelta } from '@dnd/game-core/bookkeeping/schema';
+import type { LevelUpChange } from '@dnd/game-core/sheet/progression/levelAdvancement';
+import { applySheetDelta } from '@dnd/game-core/sheet/apply/applySheetDelta';
+import { normalizeCharacterSheet } from '@dnd/game-core/sheet/apply/sheetDefaults';
+import { resolveSheetKey } from '@dnd/game-core/sheet/sheetKeys';
 import type { GameRecord, PendingLevelUp } from '@dnd/game-core/types';
 import type { DmPhase } from '$lib/client/dmPhase';
 import { isDmTurnInProgress } from '$lib/client/dmTurnClient';
@@ -18,6 +23,34 @@ export function mergePendingLevelUpIntoGame(game: GameRecord, sheetId: string, p
             }
         }
     };
+}
+
+export function applyLevelUpDeltasToGame(
+    game: GameRecord,
+    deltas: SheetDelta[],
+    change?: LevelUpChange
+): GameRecord {
+    let sheets = { ...game.dnd.sheets };
+    for (const delta of deltas) {
+        const key = resolveSheetKey(sheets, delta.sheetId) ?? String(delta.sheetId);
+        const sheet = sheets[key];
+        if (!sheet) continue;
+        sheets[key] = applySheetDelta(normalizeCharacterSheet(sheet), delta);
+    }
+    if (change?.spellSlotsAfter) {
+        const sheet = sheets[change.sheetId];
+        if (sheet) {
+            sheets[change.sheetId] = {
+                ...sheet,
+                spellSlots: {
+                    byLevel: Object.fromEntries(
+                        Object.entries(change.spellSlotsAfter.byLevel).map(([k, v]) => [k, { ...v }])
+                    )
+                }
+            };
+        }
+    }
+    return { ...game, dnd: { ...game.dnd, sheets } };
 }
 
 export function applyLevelUpCommittedToGame(

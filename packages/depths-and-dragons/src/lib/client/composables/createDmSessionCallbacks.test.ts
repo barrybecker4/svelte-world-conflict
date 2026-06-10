@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createDmSessionCallbacks, type DmSessionHandlerContext } from './createDmSessionCallbacks';
+import { onLevelUpCommitted } from './dmSessionLevelUpHandlers';
 import type { GameRecord, PendingLevelUp } from '@dnd/game-core/types';
 
 function game(): GameRecord {
@@ -23,7 +24,11 @@ function game(): GameRecord {
                     xp: 301,
                     class: 'Rogue',
                     race: 'Halfling',
-                    hp: { current: 9, max: 9 }
+                    hp: { current: 9, max: 9 },
+                    inventory: [],
+                    conditions: [],
+                    spells: [],
+                    spellSlots: { byLevel: {} }
                 } as GameRecord['dnd']['sheets'][string]
             },
             log: { compressedSummary: '', recentEvents: [] },
@@ -106,6 +111,28 @@ describe('createDmSessionCallbacks', () => {
         });
 
         expect(ctx.getGame()?.dnd.pendingLevelUps?.['1']).toEqual(pending);
+    });
+
+    it('applies level-up commit deltas to the client sheet', () => {
+        const ctx = makeCtx();
+        onLevelUpCommitted(ctx, {
+            sheetId: '1',
+            deltas: [{ sheetId: '1', level: 2, hp: { current: 15, max: 15 } }],
+            completed: true,
+            change: {
+                sheetId: '1',
+                name: 'Fifi',
+                fromLevel: 1,
+                toLevel: 2,
+                hpBefore: { current: 9, max: 9 },
+                hpAfter: { current: 15, max: 15 },
+                spellSlotsBefore: { byLevel: {} },
+                spellSlotsAfter: { byLevel: {} }
+            }
+        });
+        expect(ctx.getGame()?.dnd.sheets['1']?.level).toBe(2);
+        expect(ctx.getGame()?.dnd.sheets['1']?.hp).toEqual({ current: 15, max: 15 });
+        expect(ctx.getGame()?.dnd.pendingLevelUps?.['1']).toBeUndefined();
     });
 
     it('rolls back optimistic chat on rejection during queued phase', () => {

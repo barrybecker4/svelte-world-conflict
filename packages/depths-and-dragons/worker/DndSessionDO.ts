@@ -221,6 +221,7 @@ export class DndSessionDO {
                     gameState: result.game,
                     timestamp: Date.now()
                 });
+                void notifyMultiplayerGameUpdate(this.env, result.game);
                 const broadcasts = buildLevelUpCommittedBroadcast(
                     result.game,
                     result.threadId,
