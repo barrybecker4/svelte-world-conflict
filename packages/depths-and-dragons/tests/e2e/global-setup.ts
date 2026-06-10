@@ -28,6 +28,13 @@ function mergeDevVarsFile(filePath: string, additions: Record<string, string>) {
     fs.writeFileSync(filePath, serializeDevVars({ ...existing, ...additions }));
 }
 
+function removeDevVarsKeys(filePath: string, keys: string[]) {
+    if (!fs.existsSync(filePath)) return;
+    const existing = parseDevVars(fs.readFileSync(filePath, 'utf-8'));
+    for (const key of keys) delete existing[key];
+    fs.writeFileSync(filePath, serializeDevVars(existing));
+}
+
 export default async function globalSetup() {
     const sessionSecret =
         process.env.SESSION_SIGNING_SECRET || 'e2e-local-test-secret-at-least-32-characters';
@@ -41,12 +48,15 @@ export default async function globalSetup() {
     });
 
     mergeDevVarsFile(path.join(packageRoot, 'worker', '.dev.vars'), {
-        E2E_STUB_LLM: 'true',
-        DND_SKIP_BEAT_PLAN: 'true',
         SESSION_SIGNING_SECRET: sessionSecret,
         ENTITLEMENT_ALLOWLIST_EMAILS: hostEmail,
         REQUIRE_PAID_SUBSCRIPTION: 'false'
     });
+    // E2E stub LLM is passed via `dev:depths-session:e2e` (--var), not .dev.vars — avoids polluting normal dev.
+    removeDevVarsKeys(path.join(packageRoot, 'worker', '.dev.vars'), [
+        'E2E_STUB_LLM',
+        'DND_SKIP_BEAT_PLAN'
+    ]);
 
     execSync('npm run build', { cwd: packageRoot, stdio: 'inherit' });
 }

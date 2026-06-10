@@ -11,6 +11,12 @@ export type ExtraWebServer = {
     timeout?: number;
 };
 
+function resolveReuseExistingServer(options: PlaywrightGameConfig): boolean {
+    if (process.env.E2E_REUSE_SERVERS === 'true') return true;
+    if (process.env.E2E_REUSE_SERVERS === 'false') return false;
+    return options.reuseExistingServer ?? !process.env.CI;
+}
+
 export type PlaywrightGameConfig = {
     testDir?: string;
     port?: number;
@@ -35,7 +41,7 @@ export function createPlaywrightConfig(options: PlaywrightGameConfig = {}): Play
     const globalTeardown =
         options.globalTeardown ?? path.join(packageRoot, 'src/global-teardown.ts');
     const globalSetup = options.globalSetup;
-    const reuseExistingServer = options.reuseExistingServer ?? !process.env.CI;
+    const reuseExistingServer = resolveReuseExistingServer(options);
     const devServerTimeout = options.devServerTimeout ?? 120 * 1000;
 
     const webServer: PlaywrightTestConfig['webServer'] = [
