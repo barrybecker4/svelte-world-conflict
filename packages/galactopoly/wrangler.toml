@@ -6,6 +6,7 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 VITE_ADSENSE_AD_UNIT_ID = "your-ad-unit-id"
+PUBLIC_CF_BEACON_TOKEN = "68a3081af8284c29ae1578fbbe566411"
 
 [[kv_namespaces]]
 binding = "GALACTOPOLY_KV"
@@ -13,13 +14,13 @@ id = "local-dev-storage"
 preview_id = "local-dev-storage"
 
 [env.preview]
-vars = { VITE_ADSENSE_AD_UNIT_ID = "your-ad-unit-id" }
+vars = { VITE_ADSENSE_AD_UNIT_ID = "your-ad-unit-id", PUBLIC_CF_BEACON_TOKEN = "68a3081af8284c29ae1578fbbe566411" }
 kv_namespaces = [
     { binding = "GALACTOPOLY_KV", id = "c6d0f8497f864faabaab3a0945b055ec" }
 ]
 
 [env.production]
-vars = { VITE_ADSENSE_AD_UNIT_ID = "your-ad-unit-id" }
+vars = { VITE_ADSENSE_AD_UNIT_ID = "your-ad-unit-id", PUBLIC_CF_BEACON_TOKEN = "68a3081af8284c29ae1578fbbe566411" }
 kv_namespaces = [
     { binding = "GALACTOPOLY_KV", id = "7905757abfe5461ca5a167e475fbf121" }
 ]
