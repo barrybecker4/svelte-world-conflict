@@ -1,6 +1,7 @@
 import { DndSessionDO } from './DndSessionDO';
-import { deleteGameArtifacts } from './deleteGameArtifacts';
+import { deleteGameArtifacts } from './persistence/deleteGameArtifacts';
 import type { DndWorkerEnv } from './env';
+import { isLocalWorkerDev } from './persistence/gameKeys';
 
 export { DndSessionDO };
 
@@ -74,11 +75,6 @@ async function serveSceneImage(request: Request, env: DndWorkerEnv): Promise<Res
         headers.set('Content-Type', 'image/jpeg');
     }
     return new Response(object.body, { headers });
-}
-
-function isLocalWorkerDev(env: DndWorkerEnv): boolean {
-    const url = env.PAGES_APP_URL ?? env.SESSION_PUBLIC_URL ?? '';
-    return url.includes('127.0.0.1') || url.includes('localhost');
 }
 
 function verifyServiceAuth(request: Request, env: DndWorkerEnv): boolean {

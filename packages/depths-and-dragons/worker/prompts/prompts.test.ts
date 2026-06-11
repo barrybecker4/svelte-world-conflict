@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildDmSystemPrompt, buildBookkeepingUser, buildBookkeepingSystem } from './prompts';
+import { buildDmSystemPrompt, buildBookkeepingUser, buildBookkeepingSystem } from './index';
 import type { GameRecord } from '@dnd/game-core/types';
 import { createUnifiedPartyLayout } from '@dnd/game-core/party/partyLayout';
 import type { CharacterSheet } from '@dnd/game-core/types';

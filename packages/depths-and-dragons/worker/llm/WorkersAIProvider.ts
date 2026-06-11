@@ -8,7 +8,7 @@ import { normalizeStructuredLlmResponse } from './normalizeStructuredLlmResponse
 import { parseStructuredResponse } from './parseStructuredResponse';
 import { StructuredLlmParseError } from './structuredLlmDebug';
 import { bookkeepingParseFailureReason } from '@dnd/game-core/bookkeeping/schema';
-import { buildNarrativeUserContent } from '../buildNarrativeUserContent';
+import { buildNarrativeUserContent } from './narrativeUserContent';
 import { runWorkersAi } from './workersAiErrors';
 
 export { DEFAULT_NARRATIVE_MODEL };
@@ -60,7 +60,7 @@ export class WorkersAIProvider implements LLMProvider {
     }
 
     async *streamNarrative(req: NarrativeRequest): AsyncIterable<NarrativeChunk> {
-        const userContent = buildUserContent(req);
+        const userContent = buildNarrativeUserContent(req);
         const started = Date.now();
         logger.info('[WorkersAI] narrative_request', {
             model: this.models.narrative,
@@ -154,10 +154,6 @@ export class WorkersAIProvider implements LLMProvider {
         }
         return results;
     }
-}
-
-function buildUserContent(req: NarrativeRequest): string {
-    return buildNarrativeUserContent(req);
 }
 
 function extractStreamText(line: string): string {

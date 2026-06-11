@@ -7,7 +7,7 @@ import {
     buildSheetSyncSystem,
     buildSheetSyncUser
 } from '../prompts';
-import { formatPlayerTurnsForBookkeeping } from '../formatChatForLlm';
+import { formatPlayerTurnsForBookkeeping } from '../narrative/formatChatForLlm';
 import { dndLog, dndWarn } from '../dndLog';
 import { coerceSheetSyncLlmJson } from './coerceSheetSyncLlmJson';
 

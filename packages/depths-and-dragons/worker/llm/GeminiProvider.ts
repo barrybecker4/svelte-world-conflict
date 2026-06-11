@@ -1,5 +1,5 @@
 import type { LLMProvider, NarrativeChunk, NarrativeRequest, StructuredRequest } from './types';
-import { buildNarrativeUserContent } from '../buildNarrativeUserContent';
+import { buildNarrativeUserContent } from './narrativeUserContent';
 import { parseStructuredResponse } from './parseStructuredResponse';
 
 const NARRATIVE_MODEL = 'gemini-1.5-pro';
@@ -11,7 +11,7 @@ export class GeminiProvider implements LLMProvider {
     constructor(private apiKey: string) {}
 
     async *streamNarrative(req: NarrativeRequest): AsyncIterable<NarrativeChunk> {
-        const userContent = buildUserContent(req);
+        const userContent = buildNarrativeUserContent(req);
         const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:streamGenerateContent?key=${this.apiKey}`;
         const res = await fetch(url, {
             method: 'POST',
@@ -62,8 +62,4 @@ export class GeminiProvider implements LLMProvider {
     async embed(texts: string[]): Promise<number[][]> {
         throw new Error('Use Workers AI for embeddings when using Gemini narrative');
     }
-}
-
-function buildUserContent(req: NarrativeRequest): string {
-    return buildNarrativeUserContent(req);
 }

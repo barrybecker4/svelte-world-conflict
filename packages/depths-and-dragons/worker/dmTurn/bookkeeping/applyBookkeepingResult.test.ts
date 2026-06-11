@@ -1,0 +1,118 @@
+import { describe, it, expect, vi } from 'vitest';
+import type { GameRecord } from '@dnd/game-core/types';
+import type { LevelUpChange } from '@dnd/game-core/sheet/progression/levelAdvancement';
+import { createStarterSheet } from '@dnd/game-core/lifecycle/phases';
+import { applyBookkeepingResult } from './applyBookkeepingResult';
+import type { DmTurnHost } from '../types';
+import type { LLMProvider } from '../../llm';
+
+vi.mock('../../compressThreadLog', () => ({
+    compressThreadLog: vi.fn(async () => undefined)
+}));
+
+function emptyBookkeeping(levelUps: LevelUpChange[] = []) {
+    return {
+        appliedDiff: { deltas: [], events: [] },
+        policyStats: {
+            strippedSpellSlotUses: 0,
+            mergedBeatPlanSpellSlotUses: 0,
+            strippedPartyRegroup: false,
+            strippedBlueprintMovement: false,
+            sanitizedObjective: false,
+            strippedUnauthorizedDefeats: 0
+        },
+        combatDefeatEntityIds: [] as string[],
+        pcDamageSheetIds: [] as string[],
+        awardedKeys: [] as string[],
+        levelUps
+    };
+}
+
+function levelUpChange(sheetId: string, name: string): LevelUpChange {
+    const slots = { byLevel: {} as Record<string, { max: number; used: number }> };
+    return {
+        sheetId,
+        name,
+        fromLevel: 1,
+        toLevel: 2,
+        hpBefore: { max: 10, current: 10 },
+        hpAfter: { max: 14, current: 14 },
+        spellSlotsBefore: slots,
+        spellSlotsAfter: slots
+    };
+}
+
+describe('applyBookkeepingResult', () => {
+    it('broadcasts dmNarrativeEnd and levelUpPending for pending level-ups', async () => {
+        const sheet = createStarterSheet(0, 'Hero', 'Fighter');
+        const game: GameRecord = {
+            gameId: 'g1',
+            status: 'ACTIVE',
+            hostSlotIndex: 0,
+            maxPlayers: 2,
+            players: [{ slotIndex: 0, name: 'Hero', color: '#f00', isAI: false }],
+            dnd: {
+                scenarioId: 'tutorial-cave',
+                sheets: { '0': sheet },
+                log: { compressedSummary: '', recentEvents: [] },
+                chatTail: [],
+                pendingLevelUps: {
+                    '0': {
+                        sheetId: '0',
+                        fromLevel: 1,
+                        toLevel: 2,
+                        xpAtTrigger: 300
+                    }
+                }
+            },
+            createdAt: 0,
+            lastUpdateAt: 1
+        };
+        const broadcastToThread = vi.fn();
+        const host = {
+            env: {},
+            broadcastToThread,
+            broadcastToGame: vi.fn()
+        } as unknown as DmTurnHost;
+        const preview = levelUpChange('0', 'Hero');
+
+        await applyBookkeepingResult({
+            host,
+            gameId: 'g1',
+            threadId: 'main',
+            game,
+            narrative: 'Victory.',
+            userBatch: [],
+            beatPlan: { movement: { status: 'none' }, rolls: [] },
+            anchorSlot: 0,
+            movementSource: undefined,
+            regroupAlreadyApplied: false,
+            partyGroupCount: 1,
+            difficulty: 'medium',
+            resolvedRolls: [],
+            oocOnlyBeat: false,
+            validationWarnings: [],
+            provider: {} as LLMProvider,
+            bookkeeping: emptyBookkeeping([preview]),
+            diffCompressNow: false
+        });
+
+        expect(broadcastToThread).toHaveBeenCalledWith(
+            'g1',
+            'main',
+            expect.objectContaining({ type: 'dmNarrativeEnd' }),
+            game
+        );
+        expect(broadcastToThread).toHaveBeenCalledWith(
+            'g1',
+            'main',
+            expect.objectContaining({
+                type: 'levelUpPending',
+                sheetId: '0',
+                pending: expect.objectContaining({ fromLevel: 1, toLevel: 2 }),
+                preview: expect.objectContaining({ name: 'Hero', toLevel: 2 })
+            }),
+            game
+        );
+    });
+});

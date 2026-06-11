@@ -15,7 +15,7 @@ import {
     matchedNpcEntitiesForRoom,
     roomHasStructuredCreatures
 } from '@dnd/game-core/sceneImage/roomCreatures';
-import type { SceneImageReference } from './image/sceneImageReferences';
+import type { SceneImageReference } from './sceneImageReferences';
 
 const SCENE_IMAGE_STYLE =
     'Realistic cinematic fantasy illustration, mood-rich lighting, consistent character design, combat may show blood and visceral detail when violent, no text, no UI';

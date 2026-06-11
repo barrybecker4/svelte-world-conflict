@@ -1,8 +1,8 @@
 import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
 import { MAX_ROLLS_PER_TURN } from '@dnd/game-core/dice/dice';
-import { formatPlayerTurnsForBookkeeping } from './formatChatForLlm';
+import { formatPlayerTurnsForBookkeeping } from '../narrative/formatChatForLlm';
 import { formatExplorationMapForPrompt, formatExitsForPrompt, formatCompassNavForPrompt, formatBlueprintEntitiesForPrompt } from '@dnd/game-core/map/view/explorationMapFormat';
-import { getScenarioById } from './scenarioData';
+import { getScenarioById } from '../scenarioData';
 import { formatObjectivesForPrompt } from '@dnd/game-core/scenario/objectiveProgress';
 import { formatSpellSlotForPrompt } from '@dnd/game-core/spell/spellSlots';
 import {

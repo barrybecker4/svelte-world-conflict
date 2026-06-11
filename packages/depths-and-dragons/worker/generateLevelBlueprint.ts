@@ -15,7 +15,7 @@ import {
     buildLevelBlueprintSystemPrompt,
     buildLevelBlueprintUserPrompt,
     LEVEL_BLUEPRINT_SCHEMA_HINT
-} from './levelBlueprintPrompts';
+} from './prompts/levelBlueprintPrompts';
 
 const MAX_RETRIES = 2;
 

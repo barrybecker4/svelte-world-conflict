@@ -12,9 +12,9 @@ import {
     needsEpilogueBeat
 } from '../epilogue';
 import { selectHistoryForPrompt } from '../prompts';
-import { batchNarrativeTokens } from '../parseImageTag';
-import { consumeNarrativeStream } from '../consumeNarrativeStream';
-import { finalizeDmNarrative } from '../finalizeDmNarrative';
+import { batchNarrativeTokens } from '../image/parseImageTag';
+import { consumeNarrativeStream } from '../narrative/consumeNarrativeStream';
+import { finalizeDmNarrative } from '../narrative/finalizeDmNarrative';
 import { dndLog } from '../dndLog';
 import type { DmTurnCtx, NarrativePhaseResult } from './types';
 

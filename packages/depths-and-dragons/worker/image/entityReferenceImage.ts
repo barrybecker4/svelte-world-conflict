@@ -4,10 +4,10 @@ import {
     appearanceLabelForSheet,
     pcVisualEntityId
 } from '@dnd/game-core/character/visuals/characterPortraitAppearance';
-import { entityMatchesPrompt } from '@dnd/game-core/visual/visualRegistry';
 import type { DndWorkerEnv } from '../env';
 import { dndLog, dndWarn } from '../dndLog';
 import type { ImageProvider } from './types';
+import { matchedNpcEntities } from './npcMatching';
 import { entityReferenceSeed } from './sceneImageSeed';
 import {
     portraitReferenceBlob,
@@ -65,17 +65,6 @@ export function buildEntityReferencePrompt(entity: VisualEntity, isPc: boolean):
     ].join('. ');
 }
 
-function matchedNpcEntities(
-    game: GameRecord,
-    dmPrompt: string,
-    presentPcIds: Set<string>
-): VisualEntity[] {
-    const registry = game.dnd.visualRegistry;
-    if (!registry) return [];
-    return Object.values(registry)
-        .filter((e) => !presentPcIds.has(e.id) && entityMatchesPrompt(e, dmPrompt))
-        .sort((a, b) => (a.lastSeenAt ?? 0) - (b.lastSeenAt ?? 0));
-}
 
 export function listEntitiesNeedingReference(
     game: GameRecord,

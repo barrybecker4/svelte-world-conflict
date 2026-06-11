@@ -1,11 +1,9 @@
 import type { DndWorkerEnv } from './env';
-import { getWorkerAuthConfig } from './authConfig';
-import { isHostEntitled } from './authEntitlement';
+import { routeClientMessage, type ClientMessageHost } from './DndSessionDO/clientMessageRouter';
+import { runDmTurnWithEntitlement } from './DndSessionDO/dmTurnEntry';
 import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
-import { saveGame, saveGameWithRetry } from './gameStateClient';
+import { saveGame, saveGameWithRetry } from './persistence/saveGame';
 import { bumpLastUpdateAt } from '@dnd/game-core/game/gameVersion';
-import { ensurePartyLayout } from '@dnd/game-core/party/partyMigration';
-import { normalizeUserBatchForDmTurn } from '@dnd/game-core/chat/normalizeUserBatch';
 import { connectPlayerSlot, getSlotClaim, setSlotConnected } from '@dnd/game-core/player/slotClaims';
 import { notifyMultiplayerGameUpdate } from './notifyMultiplayer';
 import { dndLog, dndError } from './dndLog';
@@ -18,14 +16,6 @@ import {
     broadcastToGame as broadcastToGameFn,
     sendToSession as sendToSessionFn
 } from './session/broadcast';
-import { handleChatMessage } from './session/handleChat';
-import {
-    buildLevelUpCommittedBroadcast,
-    handleLevelUpCommit,
-    handleLevelUpPreviewRoll
-} from './session/handleLevelUpCommit';
-import { pendingLevelUpEventPayload } from '@dnd/game-core/sheet/progression/levelUpNarrative';
-import { pendingLevelUpPreview } from '@dnd/game-core/sheet/progression/pendingLevelUp';
 import { TurnDebounce } from './session/turnDebounce';
 import { executeDmTurn } from './dmTurn/runDmTurn';
 import type { DmTurnHost } from './dmTurn/types';
@@ -103,157 +93,34 @@ export class DndSessionDO {
         const session = this.sessions.get(sessionId);
         if (!session) return;
         session.lastActivity = Date.now();
+        await routeClientMessage(this.clientMessageHost(), sessionId, session, data);
+    }
 
-        const type = data.type as string;
-        if (type === 'subscribe') {
-            session.gameId = String(data.gameId ?? '');
-            session.playerId = data.playerId != null ? String(data.playerId) : undefined;
-            dndLog(session.gameId, 'ws_subscribe', {
-                playerId: session.playerId,
-                sessionId,
-                hasSnapshot: !!data.gameSnapshot
-            });
-            const snapshot = data.gameSnapshot;
-            if (
-                snapshot &&
-                typeof snapshot === 'object' &&
-                (snapshot as GameRecord).gameId === session.gameId
-            ) {
-                void this.gameCache.bootstrapGameFromClient(snapshot as GameRecord);
-            } else if (session.gameId) {
-                void this.gameCache.bootstrapGameFromPages(session.gameId);
-            }
-            if (session.gameId && session.playerId) {
-                const slot = parseInt(session.playerId, 10);
-                if (!Number.isNaN(slot)) {
-                    void this.markPlayerPresent(session.gameId, slot);
-                }
-            }
-            this.sendToSession(sessionId, { type: 'subscribed', gameId: session.gameId });
-            return;
-        }
-        if (type === 'ping') {
-            this.sendToSession(sessionId, { type: 'pong' });
-            return;
-        }
-        if (type === 'chat') {
-            const result = await handleChatMessage(
-                this.env,
-                this.gameCache,
-                this.turnDebounce,
-                data,
-                session.gameId,
-                session.playerId
-            );
-            if (result.kind === 'rejected') {
-                this.sendToSession(sessionId, {
-                    type: 'chatRejected',
-                    message: result.message,
-                    text: result.text
-                });
-                return;
-            }
-            if (result.kind === 'queued') {
-                this.broadcastToThread(
-                    result.gameId,
-                    result.threadId,
-                    { type: 'chatAppended', message: result.msg },
-                    result.game
-                );
-                this.turnDebounce.schedule(result.gameId, result.threadId, (gid, tid, msgs) =>
-                    this.flushDmTurn(gid, tid, msgs)
-                );
-            }
-            return;
-        }
-        if (type === 'pauseRequest') {
-            const gameId = String(data.gameId ?? session.gameId);
-            const playerId = String(data.playerId ?? session.playerId ?? '0');
-            await this.handlePauseRequest(gameId, playerId);
-            return;
-        }
-        if (type === 'pauseAck') {
-            const gameId = String(data.gameId ?? session.gameId);
-            const playerId = String(data.playerId ?? session.playerId ?? '0');
-            this.pauseVotes.add(`${gameId}:${playerId}`);
-            await this.tryCompletePause(gameId);
-            return;
-        }
-        if (type === 'levelUpPreviewRoll') {
-            const result = await handleLevelUpPreviewRoll(
-                this.env,
-                this.gameCache,
-                data,
-                session.gameId,
-                session.playerId
-            );
-            if (result.kind === 'hpPreview') {
-                this.sendToSession(sessionId, {
-                    type: 'levelUpHpPreview',
-                    rollTotal: result.rollTotal
-                });
-            } else if (result.kind === 'rejected') {
-                this.sendToSession(sessionId, {
-                    type: 'levelUpRejected',
-                    message: result.message
-                });
-            }
-            return;
-        }
-        if (type === 'levelUpCommit') {
-            const result = await handleLevelUpCommit(
-                this.env,
-                this.gameCache,
-                data,
-                session.gameId,
-                session.playerId
-            );
-            if (result.kind === 'rejected') {
-                this.sendToSession(sessionId, {
-                    type: 'levelUpRejected',
-                    message: result.message
-                });
-                return;
-            }
-            if (result.kind === 'committed') {
-                this.broadcastGameUpdate(result.gameId, result.game, {
-                    type: 'gameUpdate',
-                    gameState: result.game,
-                    timestamp: Date.now()
-                });
-                void notifyMultiplayerGameUpdate(this.env, result.game);
-                const broadcasts = buildLevelUpCommittedBroadcast(
-                    result.game,
-                    result.threadId,
-                    result.sheetId,
-                    result.deltas,
-                    result.completed,
-                    result.change,
-                    result.nextPending
-                );
-                for (const msg of broadcasts) {
-                    this.broadcastToThread(result.gameId, result.threadId, msg, result.game);
-                }
-                if (result.nextPending) {
-                    const sheet = result.game.dnd.sheets[result.sheetId];
-                    if (sheet) {
-                        this.broadcastToThread(
-                            result.gameId,
-                            result.threadId,
-                            {
-                                type: 'levelUpPending',
-                                ...pendingLevelUpEventPayload(
-                                    result.sheetId,
-                                    result.nextPending,
-                                    pendingLevelUpPreview(sheet, result.nextPending)
-                                )
-                            },
-                            result.game
-                        );
-                    }
-                }
-            }
-        }
+    private clientMessageHost(): ClientMessageHost {
+        return {
+            env: this.env,
+            gameCache: this.gameCache,
+            turnDebounce: this.turnDebounce,
+            pauseVotes: this.pauseVotes,
+            sendToSession: (id: string, message: unknown) => this.sendToSession(id, message),
+            broadcastToThread: (
+                gameId: string,
+                threadId: string,
+                message: unknown,
+                game?: GameRecord
+            ) => this.broadcastToThread(gameId, threadId, message, game),
+            broadcastGameUpdate: (
+                gameId: string,
+                game: GameRecord,
+                envelope: Record<string, unknown>
+            ) => this.broadcastGameUpdate(gameId, game, envelope),
+            markPlayerPresent: (gameId: string, slot: number) => this.markPlayerPresent(gameId, slot),
+            handlePauseRequest: (gameId: string, playerId: string) =>
+                this.handlePauseRequest(gameId, playerId),
+            tryCompletePause: (gameId: string) => this.tryCompletePause(gameId),
+            flushDmTurn: (gameId: string, threadId: string, msgs: ChatMessage[]) =>
+                this.flushDmTurn(gameId, threadId, msgs)
+        };
     }
 
     private async flushDmTurn(
@@ -292,47 +159,16 @@ export class DndSessionDO {
         threadId: string,
         userBatch: ChatMessage[]
     ): Promise<void> {
-        const game = await this.gameCache.loadGameForSession(gameId);
-        if (!game) throw new Error('Game not found');
-        if (game.status !== 'ACTIVE') {
-            throw new Error(`Game is not active (status=${game.status})`);
-        }
-        if (this.env.AUTH_KV && game.hostUserId && game.hostEntitled !== true) {
-            const config = getWorkerAuthConfig(this.env as unknown as Record<string, unknown>);
-            const entitled = await isHostEntitled(this.env.AUTH_KV, game.hostUserId, config);
-            if (!entitled) {
-                this.broadcastToThread(
-                    gameId,
-                    threadId,
-                    { type: 'dmNarrativeError', message: 'Host subscription required' },
-                    game
-                );
-                return;
-            }
-        }
-        ensurePartyLayout(game.dnd);
-
-        userBatch = normalizeUserBatchForDmTurn(game, userBatch, threadId);
-        if (userBatch.length === 0) {
-            dndLog(gameId, 'dm_turn_skipped_empty_batch', { threadId });
-            this.broadcastToThread(
-                gameId,
-                threadId,
-                {
-                    type: 'sessionWorkerWarning',
-                    message:
-                        'Your message was not included in this DM turn (party sync or duplicate turn). Try sending again.'
-                },
-                game
-            );
-            return;
-        }
-
-        for (const m of userBatch) {
-            if (!m.threadId) m.threadId = threadId;
-        }
-
-        await this.runDmTurn(gameId, threadId, userBatch, game);
+        await runDmTurnWithEntitlement(
+            this.env,
+            this.dmTurnHost(),
+            gameId,
+            threadId,
+            userBatch,
+            (id) => this.gameCache.loadGameForSession(id),
+            (gid, tid, message, game) =>
+                this.broadcastToThread(gid, tid, { type: 'dmNarrativeError', message }, game)
+        );
     }
 
     private async runDmTurn(

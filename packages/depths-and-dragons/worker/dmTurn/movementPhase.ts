@@ -1,8 +1,5 @@
-import { buildRagQueryBias } from '@dnd/game-core/scenario/objectiveProgress';
-import { buildWwikRagQuery } from '@dnd/game-core/dice/wwikRoll';
 import { bumpLastUpdateAt } from '@dnd/game-core/game/gameVersion';
 import { isBlueprintMode } from '@dnd/game-core/level/levelState';
-import { selectEventsForPrompt } from '@dnd/game-core/event/eventLogVisibility';
 import { applyStructuredMovementPhase } from '@dnd/game-core/turn/server/applyStructuredServerBeat';
 import {
     appendTheaterBatch,
@@ -11,8 +8,10 @@ import {
     resetTheaterRoundForThread,
     resolvedRollsIncludeCombat
 } from '@dnd/game-core/dice/theaterRolls';
+import { saveGameWithRetry } from '../persistence/saveGame';
 import { prepareBlueprintLevelTransitions } from '../blueprintLevelLifecycle';
-import { saveGameWithRetry } from '../gameStateClient';
+import { tryInterimPersist } from './interimSave';
+import { buildMovementRagQueryText, prefetchMovementRag } from './movementRagPrefetch';
 import { dndLog, dndWarn } from '../dndLog';
 import type { BeatPlanReady, DmTurnCtx, MovementPhaseResult } from './types';
 
@@ -119,21 +118,10 @@ export async function runMovementPhase(
     }
     if (earlyPcDamageSheetIds.length > 0) {
         dndLog(gameId, 'pc_damage_applied_early', { sheetIds: earlyPcDamageSheetIds, threadId });
-        bumpLastUpdateAt(game);
-        try {
-            await saveGameWithRetry(host.env, game);
-            host.rememberGame(game);
-            host.broadcastGameUpdate(gameId, game, {
-                type: 'gameUpdate',
-                gameState: game,
-                timestamp: Date.now()
-            });
-        } catch (e) {
-            dndWarn(gameId, 'pc_damage_early_save_failed', {
-                error: e instanceof Error ? e.message : String(e),
-                threadId
-            });
-        }
+        await tryInterimPersist(host, gameId, game, 'pc_damage_early_save_failed', threadId, {
+            notify: false,
+            bumpVersion: true
+        });
     }
     if (doorsAppliedAtMovement) {
         dndLog(gameId, 'door_states_applied_from_beat_plan', {
@@ -141,21 +129,10 @@ export async function runMovementPhase(
             count: beatPlan.doorStates?.length ?? 0,
             phase: 'movement'
         });
-        bumpLastUpdateAt(game);
-        try {
-            await saveGameWithRetry(host.env, game);
-            host.rememberGame(game);
-            host.broadcastGameUpdate(gameId, game, {
-                type: 'gameUpdate',
-                gameState: game,
-                timestamp: Date.now()
-            });
-        } catch (e) {
-            dndWarn(gameId, 'door_states_beat_plan_save_failed', {
-                error: e instanceof Error ? e.message : String(e),
-                threadId
-            });
-        }
+        await tryInterimPersist(host, gameId, game, 'door_states_beat_plan_save_failed', threadId, {
+            notify: false,
+            bumpVersion: true
+        });
     }
 
     if (movementResolution.source === 'clientMovementIntent') {
@@ -216,18 +193,14 @@ export async function runMovementPhase(
         );
     }
 
-    const ragBias = buildRagQueryBias(scenario, game.dnd.objectiveProgress);
-    const queryText = oocKnowledgeBeat
-        ? buildWwikRagQuery({ userBatch, game, ragBias })
-        : [
-              ...selectEventsForPrompt(game.dnd.log, historyThreadIds)
-                  .slice(-3)
-                  .map((e) => e.text),
-              ...userBatch.map((m) => m.text),
-              ragBias
-          ]
-              .filter(Boolean)
-              .join(' ');
+    const queryText = buildMovementRagQueryText({
+        scenario,
+        game,
+        userBatch,
+        historyThreadIds,
+        oocKnowledgeBeat,
+        objectiveProgress: game.dnd.objectiveProgress
+    });
     dndLog(gameId, 'rag_query_start', { queryChars: queryText.length, threadId });
     const ragStarted = Date.now();
 
@@ -278,12 +251,12 @@ export async function runMovementPhase(
         });
     }
 
-    const lorePackId = scenario?.lorePackId ?? '';
-    const loreTopK = oocKnowledgeBeat ? 5 : 3;
-    const [rules, lore] = await Promise.all([
-        oocKnowledgeBeat ? Promise.resolve([]) : ragService.queryRules(queryText),
-        ragService.queryLore(queryText, { lorePackId, topK: loreTopK })
-    ]);
+    const { rules, lore } = await prefetchMovementRag(
+        ragService,
+        queryText,
+        scenario,
+        oocKnowledgeBeat
+    );
     dndLog(gameId, 'rag_query_done', {
         ms: Date.now() - ragStarted,
         ruleSnippets: rules.length,

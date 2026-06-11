@@ -1,5 +1,5 @@
 import type { LLMProvider, NarrativeChunk, NarrativeRequest, StructuredRequest } from './types';
-import { buildNarrativeUserContent } from '../buildNarrativeUserContent';
+import { buildNarrativeUserContent } from './narrativeUserContent';
 import { parseStructuredResponse } from './parseStructuredResponse';
 
 const NARRATIVE_MODEL = 'gpt-4o';
@@ -11,7 +11,7 @@ export class OpenAIProvider implements LLMProvider {
     constructor(private apiKey: string) {}
 
     async *streamNarrative(req: NarrativeRequest): AsyncIterable<NarrativeChunk> {
-        const userContent = buildUserContent(req);
+        const userContent = buildNarrativeUserContent(req);
         const res = await fetch('https://api.openai.com/v1/chat/completions', {
             method: 'POST',
             headers: {
@@ -91,8 +91,4 @@ export class OpenAIProvider implements LLMProvider {
         const data = (await res.json()) as { data?: { embedding: number[] }[] };
         return (data.data ?? []).map((d) => d.embedding);
     }
-}
-
-function buildUserContent(req: NarrativeRequest): string {
-    return buildNarrativeUserContent(req);
 }

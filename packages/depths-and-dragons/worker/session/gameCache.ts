@@ -1,7 +1,8 @@
 import type { GameRecord } from '@dnd/game-core/types';
 import type { DndWorkerEnv } from '../env';
-import { loadGame, persistGameRecord } from '../gameStateClient';
-import { pullGameFromPagesApp } from '../pagesGameSync';
+import { loadGame } from '../persistence/loadGame';
+import { persistGameRecord } from '../persistence/saveGame';
+import { pullGameFromPagesApp } from '../persistence/pagesGameSync';
 import { dndLog, dndWarn } from '../dndLog';
 
 export class SessionGameCache {

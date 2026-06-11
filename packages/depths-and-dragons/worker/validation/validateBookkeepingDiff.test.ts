@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateBookkeepingDiff } from './bookkeepingValidation';
+import { validateBookkeepingDiff } from './validateBookkeepingDiff';
 import type { BookkeepingDiff } from '@dnd/game-core/bookkeeping/schema';
 import { enforceBookkeepingPolicy } from '@dnd/game-core/bookkeeping/policy/bookkeepingPolicy';
 import { createStarterSheet } from '@dnd/game-core/lifecycle/phases';

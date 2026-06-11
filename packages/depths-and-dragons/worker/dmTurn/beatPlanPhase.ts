@@ -9,13 +9,12 @@ import {
     applyStructuredBeatPlanPhase,
     prepareBeatPlanForServer
 } from '@dnd/game-core/turn/server/applyStructuredServerBeat';
-import { saveGameWithRetry } from '../gameStateClient';
-import { notifyMultiplayerGameUpdate } from '../notifyMultiplayer';
+import { tryInterimPersist } from './interimSave';
 import {
     buildPlayerBeatPlanSystem,
     buildPlayerBeatPlanUser,
     PLAYER_BEAT_PLAN_SCHEMA_HINT
-} from '../playerBeatPlanPrompts';
+} from '../prompts/playerBeatPlanPrompts';
 import {
     formatBeatPlanCorrectionBlock,
     formatBeatPlanWarningMessage,
@@ -197,21 +196,7 @@ export async function runBeatPlanPhase(ctx: DmTurnCtx): Promise<BeatPlanPhaseRes
             splitGroups: partyResult.split?.groups.length ?? 0,
             threadId
         });
-        try {
-            await saveGameWithRetry(host.env, game);
-            host.rememberGame(game);
-            host.broadcastGameUpdate(gameId, game, {
-                type: 'gameUpdate',
-                gameState: game,
-                timestamp: Date.now()
-            });
-            void notifyMultiplayerGameUpdate(host.env, game);
-        } catch (e) {
-            dndWarn(gameId, 'beat_plan_party_save_failed', {
-                error: e instanceof Error ? e.message : String(e),
-                threadId
-            });
-        }
+        await tryInterimPersist(host, gameId, game, 'beat_plan_party_save_failed', threadId);
     }
 
     if (partyResult.followUpTurns.length > 0) {
@@ -230,21 +215,10 @@ export async function runBeatPlanPhase(ctx: DmTurnCtx): Promise<BeatPlanPhaseRes
             threadId,
             count: beatPlan.doorStates?.length ?? 0
         });
-        bumpLastUpdateAt(game);
-        try {
-            await saveGameWithRetry(host.env, game);
-            host.rememberGame(game);
-            host.broadcastGameUpdate(gameId, game, {
-                type: 'gameUpdate',
-                gameState: game,
-                timestamp: Date.now()
-            });
-        } catch (e) {
-            dndWarn(gameId, 'door_states_beat_plan_save_failed', {
-                error: e instanceof Error ? e.message : String(e),
-                threadId
-            });
-        }
+        await tryInterimPersist(host, gameId, game, 'door_states_beat_plan_save_failed', threadId, {
+            notify: false,
+            bumpVersion: true
+        });
     }
 
     return { done: false, threadId, beatPlan, partyResult };
