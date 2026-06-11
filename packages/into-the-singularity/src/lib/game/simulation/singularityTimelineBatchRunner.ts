@@ -134,6 +134,11 @@ function runHeadlessDailyMacroBitcoinSlice(state: GameState): void {
     checkMonetaryStandardTransition(macro, state);
 }
 
+function policyMacroGateContext(macro: { fiatConfidence?: number }) {
+    if (macro.fiatConfidence == null) return undefined;
+    return { fiatConfidence: macro.fiatConfidence };
+}
+
 function resolvePoliciesForMilestoneHeadless(
     state: GameState,
     milestoneId: string,
@@ -142,8 +147,14 @@ function resolvePoliciesForMilestoneHeadless(
     nowMs: number
 ): void {
     const macro = state.macro;
+    const macroGate = policyMacroGateContext(macro);
     for (;;) {
-        const questions = getPolicyQuestionsForMilestone(milestoneId, macro.policyDecisions, macro.policyOutcomeLedger);
+        const questions = getPolicyQuestionsForMilestone(
+            milestoneId,
+            macro.policyDecisions,
+            macro.policyOutcomeLedger,
+            macroGate
+        );
         let didAuto = false;
         for (const question of questions) {
             if (macro.resolvedPolicyQuestionIds?.has(question.id)) continue;
@@ -166,12 +177,29 @@ function resolvePoliciesForMilestoneHeadless(
         }
         if (didAuto) continue;
 
-        const pending = getPolicyQuestionsForMilestone(milestoneId, macro.policyDecisions, macro.policyOutcomeLedger);
+        const pending = getPolicyQuestionsForMilestone(
+            milestoneId,
+            macro.policyDecisions,
+            macro.policyOutcomeLedger,
+            macroGate
+        );
         for (const question of pending) {
             if (macro.resolvedPolicyQuestionIds?.has(question.id)) continue;
             applyScenarioBaseProbabilityPolicy(state, macro, question, nowMs, simulationRng);
         }
         break;
+    }
+}
+
+function resolvePoliciesForAchievedMilestones(
+    state: GameState,
+    scenario: SingularityBatchPolicyScenario,
+    milestoneIds: string[],
+    simulationRng: RandomNumberGenerator,
+    nowMs: number
+): void {
+    for (const milestoneId of milestoneIds) {
+        resolvePoliciesForMilestoneHeadless(state, milestoneId, scenario, simulationRng, nowMs);
     }
 }
 
@@ -182,9 +210,7 @@ function resolvePoliciesForNewMilestones(
     simulationRng: RandomNumberGenerator,
     nowMs: number
 ): void {
-    for (const milestoneId of newlyAchievedIds) {
-        resolvePoliciesForMilestoneHeadless(state, milestoneId, scenario, simulationRng, nowMs);
-    }
+    resolvePoliciesForAchievedMilestones(state, scenario, newlyAchievedIds, simulationRng, nowMs);
 }
 
 function executeScenario(
@@ -204,7 +230,11 @@ function executeScenario(
     let btcTransitionReasons: SingularityTimelineRunResult['btcTransitionReasons'] = [];
     for (let day = 0; day < SINGULARITY_TIMELINE_MAX_DAYS; day++) {
         state.currentDate = date;
+        const fiatConfidenceBefore = macro.fiatConfidence;
         runHeadlessDailyMacroBitcoinSlice(state);
+        if (fiatConfidenceBefore >= 50 && macro.fiatConfidence < 50) {
+            resolvePoliciesForAchievedMilestones(state, scenario, [...macro.achievedMilestones], simulationRng, 0);
+        }
         advanceGlobalTech(macro, date, catalog, day);
         updateGlobalAIPopulation(macro, date.getUTCFullYear());
         if (macro.achievedMilestones.length > lastSeenAchievedCount) {

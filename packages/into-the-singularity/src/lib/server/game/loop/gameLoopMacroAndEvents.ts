@@ -22,7 +22,10 @@ import {
     getMilestoneRamifications,
     TECH_MILESTONES
 } from '$lib/game/techTree/techTree';
-import { queuePolicyQuestionsForMilestone } from '$lib/game/policy/policyQueue';
+import {
+    queuePolicyQuestionsForMilestone,
+    requeuePolicyQuestionsFromAchievedMilestones
+} from '$lib/game/policy/policyQueue';
 import { rollPolicyNarrativesForNewMilestone } from '$lib/game/policy/policyNarrativeRolls';
 import type { GameState } from '$lib/game/types';
 import { deserializeDate } from '$lib/game/utils/serializationUtils';
@@ -49,9 +52,19 @@ export function advanceMacroAndRecordSnapshot(state: GameState, simulationRng: R
         return;
     }
     const macro = state.macro;
+    const fiatConfidenceBeforeMacro = macro.fiatConfidence;
     refreshBitcoinSupplyLedgerInMacro(macro, state);
     updateMarketPrices(macro, deserializeDate(state.currentDate), state);
     updateMacroEconomy(macro, state);
+    if (fiatConfidenceBeforeMacro >= 50 && macro.fiatConfidence < 50) {
+        requeuePolicyQuestionsFromAchievedMilestones(
+            macro,
+            Date.now(),
+            state.config.policyVoteTimeoutMs,
+            state,
+            simulationRng
+        );
+    }
     if (wouldTransitionToBitcoin(macro) && !hasBitcoinTransitionClockStarted(macro)) {
         triggerBitcoinTransitionClock(state, simulationRng);
     }

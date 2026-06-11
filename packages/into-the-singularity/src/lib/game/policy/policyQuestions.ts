@@ -2,6 +2,7 @@
 
 import type { PolicyQuestion, PolicyDecision } from '../types/policy';
 import { getResolvedPolicyOutcome } from './policyOutcomeLedger';
+import { meetsPolicyMacroRequirements, type PolicyMacroGateContext } from './policyMacroRequirements';
 import { POLICY_QUESTIONS } from './questions';
 
 export { POLICY_QUESTIONS };
@@ -12,7 +13,8 @@ export { POLICY_QUESTIONS };
 export function getPolicyQuestionsForMilestone(
     milestoneId: string,
     policyDecisions: Map<string, PolicyDecision>,
-    policyOutcomeLedger?: Map<string, 'yes' | 'no'>
+    policyOutcomeLedger?: Map<string, 'yes' | 'no'>,
+    macroGateContext?: PolicyMacroGateContext
 ): PolicyQuestion[] {
     const macroLike = { policyDecisions, policyOutcomeLedger };
     return POLICY_QUESTIONS.filter(q => {
@@ -21,6 +23,6 @@ export function getPolicyQuestionsForMilestone(
             const outcome = getResolvedPolicyOutcome(macroLike, req.decisionId);
             if (!outcome || outcome !== req.value) return false;
         }
-        return true;
+        return meetsPolicyMacroRequirements(q, macroGateContext);
     });
 }

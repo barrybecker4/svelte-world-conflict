@@ -1,13 +1,14 @@
-import type { PolicyQuestion } from '../../../types/policy';
+import type { PolicyQuestion } from '$lib/game/types';
 
 export const POLICY_QUESTIONS_BTC_MONETARY_FRAMEWORK: PolicyQuestion[] = [
     {
         id: 'btc_public_obligations_btc',
         milestoneId: 'advanced_llms',
         questionText:
-            'Should governments accept Bitcoin on par with fiat for tax settlement and for quoting public-sector wages, while national budgets and accounts remain primarily denominated in fiat?',
+            'Should governments accept Bitcoin for tax settlement?',
         baseProbability: 0.38,
         requirements: [],
+        macroRequirements: [{ field: 'fiatConfidence', below: 50 }],
         effectsYes: [
             {
                 macroField: 'bitcoinAdoption',
@@ -63,6 +64,7 @@ export const POLICY_QUESTIONS_BTC_MONETARY_FRAMEWORK: PolicyQuestion[] = [
             'Should sovereign wealth funds and public pensions be required to hold a statutory minimum allocation in Bitcoin?',
         baseProbability: 0.36,
         requirements: [],
+        macroRequirements: [{ field: 'fiatConfidence', below: 40 }],
         effectsYes: [
             {
                 macroField: 'bitcoinAdoption',

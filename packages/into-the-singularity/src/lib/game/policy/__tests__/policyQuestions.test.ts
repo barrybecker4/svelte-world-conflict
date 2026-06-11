@@ -74,11 +74,15 @@ describe('getPolicyQuestionsForMilestone', () => {
         expect(result.some(q => q.id === 'debank_crypto')).toBe(true);
     });
 
-    it('includes btc_monetary_framework questions at advanced_llms', () => {
+    it('includes btc_monetary_framework questions at advanced_llms when macro gates are met', () => {
         const decisions = new Map<string, PolicyDecision>();
-        const result = getPolicyQuestionsForMilestone('advanced_llms', decisions);
-        expect(result.some(q => q.id === 'btc_public_obligations_btc')).toBe(true);
-        expect(result.some(q => q.id === 'wealth_taxes')).toBe(true);
+        const highFiat = getPolicyQuestionsForMilestone('advanced_llms', decisions, undefined, { fiatConfidence: 60 });
+        expect(highFiat.some(q => q.id === 'btc_public_obligations_btc')).toBe(false);
+        expect(highFiat.some(q => q.id === 'wealth_taxes')).toBe(true);
+
+        const lowFiat = getPolicyQuestionsForMilestone('advanced_llms', decisions, undefined, { fiatConfidence: 49 });
+        expect(lowFiat.some(q => q.id === 'btc_public_obligations_btc')).toBe(true);
+        expect(lowFiat.some(q => q.id === 'wealth_taxes')).toBe(true);
     });
 
     it('excludes ubi_btc_levy_vs_fiat_tax until robot_value_distribution_method is no (UBI path)', () => {

@@ -7,6 +7,13 @@ export interface PolicyRequirement {
     value: 'yes' | 'no';
 }
 
+/** Macro state gates for when a policy question becomes eligible (in addition to milestone + decision requirements). */
+export interface PolicyMacroRequirement {
+    field: 'fiatConfidence';
+    /** Question is hidden until macro[field] is strictly below this value. */
+    below: number;
+}
+
 export type PolicyEffectType = 'macro_delta' | 'macro_absolute';
 
 export interface PolicyEffectDescriptor {
@@ -45,6 +52,8 @@ export interface PolicyQuestion {
     questionText: string;
     baseProbability: number;
     requirements: PolicyRequirement[];
+    /** Optional macro gates (e.g. fiat confidence must fall before the question appears). */
+    macroRequirements?: PolicyMacroRequirement[];
     effectsYes: PolicyEffectDescriptor[];
     effectsNo: PolicyEffectDescriptor[];
     /** When set, preset scenarios can auto-resolve this question without a vote modal. */
