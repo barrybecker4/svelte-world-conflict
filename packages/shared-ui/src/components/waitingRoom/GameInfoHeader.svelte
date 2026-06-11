@@ -8,7 +8,7 @@
         maxPlayers: number;
         isConnected?: boolean;
         showConnectionStatus?: boolean;
-        /** Shown next to the icon; default "Waiting Room" for lobbies. */
+        /** Shown as the heading; default "Waiting Room". */
         headline?: string;
         /** When set, replaces the default "Game: … • n/m players" row. */
         subtitle?: Snippet;
@@ -26,58 +26,72 @@
 </script>
 
 <div class="header">
-    <h1>
-        🎮 {headline}
-        {#if showConnectionStatus}
-            <ConnectionStatus {isConnected} />
+    <div class="header-left">
+        <h1>{headline}</h1>
+        {#if subtitle}
+            <div class="subtitle-wrap">{@render subtitle()}</div>
+        {:else}
+            <div class="game-info">
+                <code class="game-id-chip">{gameId}</code>
+                <span class="separator">·</span>
+                <span class="player-status">{playerCount}/{maxPlayers} players</span>
+            </div>
         {/if}
-    </h1>
-    {#if subtitle}
-        <div class="subtitle-wrap">
-            {@render subtitle()}
-        </div>
-    {:else}
-        <div class="game-info">
-            <span class="game-id">Game: {gameId}</span>
-            <span class="separator">•</span>
-            <span class="player-status">
-                {playerCount}/{maxPlayers} players
-            </span>
-        </div>
+    </div>
+    {#if showConnectionStatus}
+        <ConnectionStatus {isConnected} />
     {/if}
 </div>
 
 <style>
     .header {
-        text-align: center;
-        margin-bottom: 2rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1.75rem;
         padding-bottom: 1rem;
-        border-bottom: 1px solid var(--border-light, #475569);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
 
-    .header h1 {
-        margin: 0 0 0.5rem 0;
+    .header-left {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+    }
+
+    h1 {
+        margin: 0;
         font-size: 1.8rem;
         font-weight: 700;
-        background: linear-gradient(135deg, #60a5fa, #a855f7);
+        background: linear-gradient(135deg, var(--game-accent-soft), var(--game-accent));
         background-clip: text;
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
-        position: relative;
     }
 
     .subtitle-wrap {
-        margin: 0 auto;
         max-width: 36rem;
     }
 
     .game-info {
-        color: var(--text-tertiary, #94a3b8);
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        color: var(--text-tertiary);
         font-size: 0.9rem;
     }
 
+    .game-id-chip {
+        font-size: 0.825rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        background: rgba(96, 165, 250, 0.1);
+        border: 1px solid rgba(96, 165, 250, 0.2);
+        padding: 0.2rem 0.5rem;
+        border-radius: 4px;
+    }
+
     .separator {
-        margin: 0 0.5rem;
         opacity: 0.5;
     }
 </style>

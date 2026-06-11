@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
     import type { LobbyGameRow, LobbyGamesManagerLike } from '../../lobby/types';
+    import Button from '../ui/Button.svelte';
     import NameInput from '../ui/NameInput.svelte';
     import EditablePlayerName from './EditablePlayerName.svelte';
     import OpenGameRow from './OpenGameRow.svelte';
@@ -86,7 +87,10 @@
                     <div class="loading">Loading games...</div>
                 {:else if games.length > 0}
                     <div class="games-list">
-                        <h3>Open Games ({games.length})</h3>
+                        <div class="games-section-header">
+                            <span class="games-label">Open Games</span>
+                            <span class="games-count">{games.length}</span>
+                        </div>
                         {#if useGameCard && gameCardSlot}
                             {#each games as game (game.gameId)}
                                 {@render gameCardSlot(game)}
@@ -120,8 +124,8 @@
 
             <footer>
                 <div class="footer-buttons">
-                    <button class="footer-btn" type="button" onclick={handleBackHome}>Leave</button>
-                    <button class="footer-btn" type="button" onclick={handleHowToPlay}>How to play</button>
+                    <Button variant="ghost" size="sm" onclick={handleBackHome}>← Leave</Button>
+                    <Button variant="ghost" size="sm" onclick={handleHowToPlay}>How to play</Button>
                 </div>
             </footer>
         </div>
@@ -145,13 +149,13 @@
 
     .lobby-container {
         background: linear-gradient(145deg, var(--bg-lobby-card), var(--bg-lobby-card-end));
-        border: 2px solid var(--game-accent-strong);
+        border: 1px solid rgba(59, 130, 246, 0.28);
         border-radius: 16px;
         width: 100%;
         max-width: 600px;
         max-height: 80vh;
         overflow-y: auto;
-        color: #e5e7eb;
+        color: var(--text-primary);
     }
 
     header {
@@ -168,7 +172,7 @@
 
     .subtitle {
         margin: 0.5rem 0 0;
-        color: #9ca3af;
+        color: var(--text-tertiary);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -181,9 +185,29 @@
         min-height: 200px;
     }
 
-    h3 {
-        margin: 0 0 1rem;
-        color: #e5e7eb;
+    .games-section-header {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin-bottom: 0.875rem;
+    }
+
+    .games-label {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-tertiary);
+    }
+
+    .games-count {
+        background: rgba(59, 130, 246, 0.15);
+        color: var(--game-accent-soft);
+        border: 1px solid rgba(59, 130, 246, 0.3);
+        border-radius: 12px;
+        padding: 0.12rem 0.55rem;
+        font-size: 0.7rem;
+        font-weight: 700;
     }
 
     .error {
@@ -197,7 +221,7 @@
 
     .loading {
         text-align: center;
-        color: #9ca3af;
+        color: var(--text-tertiary);
         padding: 2rem;
     }
 
@@ -209,12 +233,12 @@
     .no-games-title {
         font-size: 1.25rem;
         font-weight: 600;
-        color: #e5e7eb;
+        color: var(--text-primary);
         margin: 0 0 0.5rem;
     }
 
     .no-games-subtitle {
-        color: #9ca3af;
+        color: var(--text-tertiary);
         margin: 0;
     }
 
@@ -231,25 +255,7 @@
 
     .footer-buttons {
         display: flex;
-        justify-content: center;
+        justify-content: space-between;
         gap: 0.75rem;
-    }
-
-    .footer-btn {
-        padding: 0.75rem 1.5rem;
-        background: rgba(255, 255, 255, 0.06);
-        border: 1px solid rgba(148, 163, 184, 0.35);
-        border-radius: 8px;
-        color: var(--text-secondary);
-        font-size: 0.95rem;
-        font-weight: 500;
-        cursor: pointer;
-        transition: all 0.2s;
-    }
-
-    .footer-btn:hover {
-        background: rgba(255, 255, 255, 0.1);
-        border-color: rgba(96, 165, 250, 0.6);
-        color: #fff;
     }
 </style>

@@ -7,6 +7,7 @@
     padding?: boolean;
     border?: boolean;
     blur?: boolean;
+    interactive?: boolean;
     customClass?: string;
     children?: Snippet;
   }
@@ -17,6 +18,7 @@
     padding = true,
     border = true,
     blur = false,
+    interactive = false,
     customClass = '',
     children
   }: Props = $props();
@@ -28,6 +30,7 @@
     !padding && 'panel-no-padding',
     !border && 'panel-no-border',
     blur && 'panel-blur',
+    interactive && 'panel-interactive',
     customClass
   ].filter(Boolean).join(' '));
 </script>
@@ -72,9 +75,9 @@
   }
 
   .panel-glass {
-    background: rgba(31, 41, 55, 0.9);
+    background: rgba(10, 18, 35, 0.75);
     border: 1px solid var(--border-medium);
-    backdrop-filter: blur(4px);
+    backdrop-filter: blur(12px);
   }
 
   .panel-error {
@@ -96,15 +99,13 @@
   }
 
   /* Hover effects for interactive panels */
-  .panel-base:hover {
+  .panel-interactive:hover {
     border-color: var(--game-accent-soft);
   }
 
   /* Large panel specific styles */
   .panel-lg.panel-dark {
     border-radius: 12px;
-    min-height: 300px;
-    max-height: 400px;
     overflow-y: auto;
   }
 </style>
