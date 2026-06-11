@@ -4,62 +4,55 @@
     interface Props {
         openSlotsCount: number;
         gameId: string;
-        /** When set, used instead of the default "Waiting for N player(s) to join..." (e.g. "Waiting for the other player to join..." for 2-player games) */
+        /** When set, used instead of the default waiting message */
         waitingText?: string;
     }
 
     let { openSlotsCount, gameId, waitingText }: Props = $props();
 </script>
 
-<div class="status-section">
-    {#if openSlotsCount > 0}
-        <p class="waiting-text">
-            ⏳ {waitingText ?? `Waiting for ${openSlotsCount} player${openSlotsCount !== 1 ? 's' : ''} to join...`}
-        </p>
-        <p class="help-text">
-            Invite friends with this link (game <strong>{gameId}</strong>):
-        </p>
-        <div class="invite-row">
-            <InviteLinkButton {gameId} />
-        </div>
-    {:else}
-        <p class="waiting-text ready">🚀 All players ready!</p>
-    {/if}
-</div>
+{#if openSlotsCount > 0}
+    <div class="status-row">
+        <span class="status-text">
+            {#if waitingText}
+                {waitingText}
+            {:else}
+                Waiting for <strong>{openSlotsCount} more {openSlotsCount === 1 ? 'player' : 'players'}</strong> — share the link:
+            {/if}
+        </span>
+        <InviteLinkButton {gameId} label="Copy link" size="sm" variant="secondary" />
+    </div>
+{:else}
+    <p class="status-ready">All players ready</p>
+{/if}
 
 <style>
-    .status-section {
-        text-align: center;
+    .status-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        background: rgba(30, 41, 59, 0.4);
+        border: 1px solid var(--border-medium);
+        border-radius: 10px;
+        padding: 0.875rem 1.1rem;
     }
 
-    .waiting-text {
-        font-size: 1.1rem;
-        margin-bottom: 0.5rem;
-        color: var(--text-primary, #f1f5f9);
+    .status-text {
+        font-size: 0.825rem;
+        color: var(--text-secondary);
     }
 
-    .waiting-text.ready {
-        color: #10b981;
+    .status-text strong {
+        color: var(--text-primary);
         font-weight: 600;
     }
 
-    .help-text {
-        font-size: 0.9rem;
-        color: var(--text-tertiary, #94a3b8);
-        margin-bottom: 1rem;
-    }
-
-    .help-text strong {
-        color: var(--color-primary-400, #60a5fa);
-        font-family: monospace;
-        background: rgba(96, 165, 250, 0.1);
-        padding: 0.2rem 0.4rem;
-        border-radius: 4px;
-    }
-
-    .invite-row {
-        display: flex;
-        justify-content: center;
-        margin-bottom: 1rem;
+    .status-ready {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--color-success);
+        text-align: center;
+        margin: 0;
     }
 </style>

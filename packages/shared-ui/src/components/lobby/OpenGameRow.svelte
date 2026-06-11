@@ -47,18 +47,24 @@
             .filter(({ slotInfo }) => slotInfo.type !== 'disabled')
     );
 
+    let openSlotCount = $derived(visibleSlots.filter(({ slotInfo }) => slotInfo.canJoin).length);
+
     function handleSlotClick(slotIndex: number, slotInfo: BaseSlotInfo) {
         if (slotInfo.canJoin) {
             gamesManager.joinGameInSlot(game.gameId, slotIndex);
         }
+    }
+
+    function getSlotLabel(slotInfo: BaseSlotInfo): string {
+        if (slotInfo.type === 'ai') return 'Computer';
+        return slotInfo.name;
     }
 </script>
 
 <div class="game-card">
     <div class="game-header">
         <div class="game-title">
-            <span class="game-id-label">Game: </span>
-            <span class="game-id-value">{game.gameId}</span>
+            <code class="game-id-chip">{game.gameId}</code>
             <CopyToClipboardButton
                 size="sm"
                 variant="default"
@@ -68,18 +74,23 @@
                 text={buildGameInviteUrl(game.gameId)}
             />
         </div>
-        <div class="game-details">
-            <span class="player-count">
-                {game.playerCount}/{game.maxPlayers} players
-            </span>
-            <span class="separator">•</span>
-            <span class="game-age">
-                {formatTimeAgo(game.createdAt)}
-            </span>
+        <div class="game-meta">
+            <div class="game-details">
+                <span class="player-count">
+                    {game.playerCount}/{game.maxPlayers} players
+                </span>
+                <span class="separator">•</span>
+                <span class="game-age">
+                    {formatTimeAgo(game.createdAt)}
+                </span>
+            </div>
+            {#if openSlotCount > 0}
+                <span class="open-badge">{openSlotCount} open</span>
+            {/if}
         </div>
     </div>
 
-    <div class="player-slots">
+    <div class="player-slots" style="--slot-count: {rosterSize}">
         {#each visibleSlots as { slotIndex, slotInfo }}
             <div class="player-slot">
                 <div class="slot-label">{slotLabel(slotIndex)}</div>
@@ -90,7 +101,7 @@
                     onclick={() => handleSlotClick(slotIndex, slotInfo)}
                     customClass="slot-button {slotInfo.type}"
                 >
-                    {slotInfo.name}
+                    {getSlotLabel(slotInfo)}
                 </Button>
             </div>
         {/each}
@@ -115,8 +126,9 @@
     .game-header {
         display: flex;
         justify-content: space-between;
-        align-items: center;
+        align-items: flex-start;
         margin-bottom: 0.75rem;
+        gap: 0.5rem;
     }
 
     .game-title {
@@ -128,13 +140,21 @@
         gap: 0.5rem;
     }
 
-    .game-id-label {
-        font-weight: 500;
+    .game-id-chip {
+        font-size: 0.825rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        background: rgba(96, 165, 250, 0.1);
+        border: 1px solid rgba(96, 165, 250, 0.2);
+        padding: 0.2rem 0.5rem;
+        border-radius: 4px;
     }
 
-    .game-id-value {
-        font-family: monospace;
-        font-weight: 600;
+    .game-meta {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-shrink: 0;
     }
 
     .game-details {
@@ -147,11 +167,20 @@
         opacity: 0.5;
     }
 
+    .open-badge {
+        background: rgba(34, 197, 94, 0.14);
+        color: var(--color-success);
+        border: 1px solid rgba(34, 197, 94, 0.28);
+        border-radius: 10px;
+        padding: 0.1rem 0.45rem;
+        font-size: 0.68rem;
+        font-weight: 700;
+    }
+
     .player-slots {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-        justify-content: flex-start;
+        display: grid;
+        grid-template-columns: repeat(var(--slot-count, 4), 1fr);
+        gap: 0.4rem;
     }
 
     .player-slot {
@@ -196,14 +225,12 @@
 
     @media (max-width: 640px) {
         .player-slots {
-            flex-direction: column;
-            gap: 0.75rem;
+            grid-template-columns: repeat(2, 1fr);
         }
 
         .game-header {
             flex-direction: column;
             align-items: flex-start;
-            gap: 0.5rem;
         }
 
         :global(.slot-button) {

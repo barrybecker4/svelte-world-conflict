@@ -63,7 +63,7 @@
 <style>
   .btn-base {
     border: none;
-    border-radius: 6px;
+    border-radius: 8px;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -119,13 +119,15 @@
   }
 
   .btn-secondary {
-    background: linear-gradient(135deg, #6b7280, #4b5563);
-    color: white;
-    border: 2px solid var(--border-medium);
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid var(--border-light);
   }
 
   .btn-secondary:hover:not(.btn-disabled):not(.btn-loading) {
-    background: linear-gradient(135deg, #4b5563, #374151);
+    background: rgba(255, 255, 255, 0.06);
+    border-color: var(--game-accent-soft);
+    color: var(--text-primary);
   }
 
   .btn-danger {

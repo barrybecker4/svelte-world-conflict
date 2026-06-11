@@ -19,7 +19,11 @@
     }: Props = $props();
 </script>
 
-<div class="player-slot {slotInfo.type}" class:current-player={slotInfo.isCurrentPlayer}>
+<div
+    class="player-slot {slotInfo.type}"
+    class:current-player={slotInfo.isCurrentPlayer}
+    style:border-style={slotInfo.type === 'open' ? 'dashed' : 'solid'}
+>
     <div class="slot-header">
         <span class="slot-label">{slotLabel(slotIndex)}</span>
         {#if slotInfo.isCurrentPlayer}
@@ -27,13 +31,36 @@
         {/if}
     </div>
 
-    <div class="slot-content" style="border-left-color: {slotInfo.color};">
-        <span class="player-name">{slotInfo.name}</span>
-        {#if slotInfo.type === 'open'}
-            <div class="waiting-dots">
-                <span>.</span><span>.</span><span>.</span>
-            </div>
-        {/if}
+    <div class="slot-content">
+        <div
+            class="slot-avatar"
+            style:background={slotInfo.type === 'open' ? 'transparent' : slotInfo.color}
+            style:border={slotInfo.type === 'open' ? '2px dashed var(--border-light)' : 'none'}
+        >
+            {#if slotInfo.type === 'open'}
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--border-light)" stroke-width="2">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                    <circle cx="12" cy="7" r="4"/>
+                </svg>
+            {:else if slotInfo.type === 'ai'}
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--game-accent-soft)">
+                    <rect x="3" y="11" width="18" height="11" rx="2"/>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    <line x1="12" y1="11" x2="12" y2="15"/>
+                </svg>
+            {:else}
+                {slotInfo.name.charAt(0).toUpperCase()}
+            {/if}
+        </div>
+
+        <div class="slot-info">
+            <span class="player-name">{slotInfo.name}</span>
+            {#if slotInfo.type === 'open'}
+                <span class="waiting-indicator">
+                    <span class="waiting-dot"></span>Waiting
+                </span>
+            {/if}
+        </div>
     </div>
 </div>
 
@@ -47,7 +74,7 @@
     }
 
     .player-slot.current-player {
-        border-color: #3b82f6;
+        border-color: var(--game-accent);
         background: rgba(59, 130, 246, 0.1);
     }
 
@@ -65,7 +92,7 @@
     }
 
     .current-indicator {
-        background: #3b82f6;
+        background: var(--game-accent);
         color: white;
         padding: 0.2rem 0.6rem;
         border-radius: 12px;
@@ -76,9 +103,26 @@
     .slot-content {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        padding-left: 0.75rem;
-        border-left: 4px solid;
+        gap: 0.75rem;
+    }
+
+    .slot-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 0.875rem;
+        color: #fff;
+        flex-shrink: 0;
+    }
+
+    .slot-info {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
     }
 
     .player-name {
@@ -96,35 +140,25 @@
         font-style: italic;
     }
 
-    .waiting-dots {
+    .waiting-indicator {
         display: flex;
-        gap: 0.2rem;
+        align-items: center;
+        gap: 0.25rem;
+        font-size: 0.68rem;
+        color: var(--color-success);
+        font-weight: 600;
     }
 
-    .waiting-dots span {
-        animation: blink 1.5s ease-in-out infinite;
-        font-size: 1.2rem;
-        color: #10b981;
+    .waiting-dot {
+        width: 5px;
+        height: 5px;
+        background: var(--color-success);
+        border-radius: 50%;
+        animation: pulse 2s infinite;
     }
 
-    .waiting-dots span:nth-child(1) {
-        animation-delay: 0s;
-    }
-    .waiting-dots span:nth-child(2) {
-        animation-delay: 0.3s;
-    }
-    .waiting-dots span:nth-child(3) {
-        animation-delay: 0.6s;
-    }
-
-    @keyframes blink {
-        0%,
-        70%,
-        100% {
-            opacity: 0.3;
-        }
-        35% {
-            opacity: 1;
-        }
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.35; }
     }
 </style>

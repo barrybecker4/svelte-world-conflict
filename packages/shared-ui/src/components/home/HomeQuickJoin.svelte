@@ -67,7 +67,7 @@
             autocomplete="off"
             disabled={loading}
         />
-        <Button variant="success" size="md" onclick={handleJoin} disabled={loading}>
+        <Button variant="primary" size="md" onclick={handleJoin} disabled={loading}>
             {buttonText}
         </Button>
     </div>

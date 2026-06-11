@@ -68,12 +68,14 @@
                 <p class="tagline">{tagline}</p>
             </header>
 
-            <div class="cta-row">
+            <div class="cta-primary">
                 <Button variant="primary" size="lg" onclick={() => onPlayLobby?.()}>
-                    Play (Lobby)
+                    Browse open games
                 </Button>
-                <Button variant="secondary" size="lg" onclick={() => onConfigureNewGame?.()}>
-                    Configure New Game
+            </div>
+            <div class="cta-secondary-row">
+                <Button variant="ghost" size="lg" onclick={() => onConfigureNewGame?.()}>
+                    Configure new game
                 </Button>
                 <Button variant="ghost" size="lg" onclick={() => onHowToPlay?.()}>
                     How to play
@@ -83,7 +85,7 @@
             {#if customJoinSection}
                 {@render customJoinSection()}
             {:else}
-                <HomeQuickJoin error={joinError} onjoin={handleJoin}>
+                <HomeQuickJoin error={joinError} onjoin={handleJoin} showHeader={false}>
                     {#snippet headerActions()}
                         {#if statsButton}
                             {@render statsButton()}
@@ -145,15 +147,28 @@
         line-height: 1.4;
     }
 
-    .cta-row {
+    .cta-primary {
+        margin: 1.25rem 0 0.75rem;
+    }
+
+    .cta-primary :global(.btn-base) {
+        display: block;
+        width: 100%;
+        box-shadow: 0 0 24px var(--game-accent-glow);
+        border-radius: 8px;
+        padding: 16px 24px;
+        font-size: 1.05rem;
+    }
+
+    .cta-secondary-row {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: 1fr 1fr;
         gap: 0.75rem;
-        margin: 1.25rem 0 1.5rem;
+        margin-bottom: 1.75rem;
     }
 
     @media (max-width: 820px) {
-        .cta-row {
+        .cta-secondary-row {
             grid-template-columns: 1fr;
         }
     }
