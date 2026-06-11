@@ -3,6 +3,7 @@ import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import {
     recordPolicyVote,
     prunePolicyDecisions,
+    prunePendingPolicyQuestionsByMacroGate,
     resolvePendingPolicyQuestionsByRealtimeDeadline,
     hasUnvotedPendingPolicy,
     getActiveHumanPlayerIds,
@@ -225,6 +226,19 @@ describe('requeuePolicyQuestionsFromAchievedMilestones', () => {
 });
 
 describe('queuePolicyQuestionsForMilestone', () => {
+    it('does not queue btc monetary questions at advanced_llms when fiat confidence is high', () => {
+        const macro = minimalMacro({
+            fiatConfidence: 100,
+            policyDecisions: new Map(),
+            pendingPolicyQuestions: [],
+            resolvedPolicyQuestionIds: new Set()
+        });
+        queuePolicyQuestionsForMilestone(macro, 'advanced_llms', Date.now());
+        expect(macro.pendingPolicyQuestions.some(p => p.question.id === 'btc_public_obligations_btc')).toBe(false);
+        expect(macro.pendingPolicyQuestions.some(p => p.question.id === 'btc_public_sector_holdings')).toBe(false);
+        expect(macro.pendingPolicyQuestions.some(p => p.question.id === 'wealth_taxes')).toBe(true);
+    });
+
     it('does not queue a question id already in resolvedPolicyQuestionIds (e.g. after policyDecisions prune)', () => {
         const q = minimalPolicyQuestion({ id: 'repeat_id', milestoneId: 'mile_x' });
         const spy = vi.spyOn(policyQuestions, 'getPolicyQuestionsForMilestone').mockReturnValue([q]);
@@ -263,6 +277,42 @@ describe('queuePolicyQuestionsForMilestone', () => {
         expect(macro.resolvedPolicyQuestionIds?.has('scenario_q')).toBe(true);
         expect(state.eventLog.some(e => e.type === 'policy_resolved')).toBe(true);
         spy.mockRestore();
+    });
+});
+
+describe('prunePendingPolicyQuestionsByMacroGate', () => {
+    it('removes unresolved btc rows when fiat confidence is above the gate', () => {
+        const staleEmbeddedQuestion = minimalPolicyQuestion({
+            id: 'btc_public_obligations_btc',
+            milestoneId: 'advanced_llms'
+        });
+        const macro = minimalMacro({
+            fiatConfidence: 100,
+            pendingPolicyQuestions: [
+                pendingQuestion({ question: staleEmbeddedQuestion }),
+                pendingQuestion({
+                    question: minimalPolicyQuestion({ id: 'wealth_taxes', milestoneId: 'advanced_llms' })
+                })
+            ]
+        });
+        prunePendingPolicyQuestionsByMacroGate(macro);
+        expect(macro.pendingPolicyQuestions.map(p => p.question.id)).toEqual(['wealth_taxes']);
+    });
+
+    it('keeps btc rows when fiat confidence is below the gate', () => {
+        const macro = minimalMacro({
+            fiatConfidence: 45,
+            pendingPolicyQuestions: [
+                pendingQuestion({
+                    question: minimalPolicyQuestion({
+                        id: 'btc_public_obligations_btc',
+                        milestoneId: 'advanced_llms'
+                    })
+                })
+            ]
+        });
+        prunePendingPolicyQuestionsByMacroGate(macro);
+        expect(macro.pendingPolicyQuestions).toHaveLength(1);
     });
 });
 

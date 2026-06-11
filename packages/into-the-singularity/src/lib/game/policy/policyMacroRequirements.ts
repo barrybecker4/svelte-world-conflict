@@ -1,4 +1,5 @@
 import type { PolicyMacroRequirement, PolicyQuestion } from '../types/policy';
+import { POLICY_QUESTIONS } from './policyQuestionsData';
 
 export type PolicyMacroGateContext = {
     fiatConfidence: number;
@@ -23,4 +24,16 @@ function meetsOnePolicyMacroRequirement(req: PolicyMacroRequirement, macro: Poli
         return macro.fiatConfidence < req.below;
     }
     return false;
+}
+
+export function buildPolicyMacroGateContext(macro: {
+    fiatConfidence?: number;
+}): PolicyMacroGateContext | undefined {
+    if (macro.fiatConfidence == null) return undefined;
+    return { fiatConfidence: macro.fiatConfidence };
+}
+
+/** Pending rows may carry stale embedded question defs; prefer the live catalog for gating. */
+export function policyQuestionForMacroGate(question: PolicyQuestion): PolicyQuestion {
+    return POLICY_QUESTIONS.find(q => q.id === question.id) ?? question;
 }
