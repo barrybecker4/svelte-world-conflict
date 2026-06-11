@@ -4,6 +4,7 @@ import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import type { GameState } from '../types';
 import type { PendingPolicyQuestion, PolicyDecision } from '../types/policy';
 import { getPolicyQuestionsForMilestone } from './policyQuestions';
+import type { PolicyMacroGateContext } from './policyMacroRequirements';
 import {
     assertPendingVotesMap,
     applyScenarioBaseProbabilityPolicy,
@@ -34,18 +35,29 @@ export function getActiveHumanPlayerIds(state: GameState, humanPlayerIds: Set<st
     return active;
 }
 
+function policyMacroGateContext(macro: { fiatConfidence?: number }): PolicyMacroGateContext | undefined {
+    if (macro.fiatConfidence == null) return undefined;
+    return { fiatConfidence: macro.fiatConfidence };
+}
+
 function enqueuePlayerVoteQuestions(
     macro: {
         policyDecisions: Map<string, PolicyDecision>;
         pendingPolicyQuestions: PendingPolicyQuestion[];
         resolvedPolicyQuestionIds?: Set<string>;
         policyOutcomeLedger?: Map<string, 'yes' | 'no'>;
+        fiatConfidence?: number;
     },
     milestoneId: string,
     voteDeadlineAt: number,
     deadline: Date
 ): void {
-    const questions = getPolicyQuestionsForMilestone(milestoneId, macro.policyDecisions, macro.policyOutcomeLedger);
+    const questions = getPolicyQuestionsForMilestone(
+        milestoneId,
+        macro.policyDecisions,
+        macro.policyOutcomeLedger,
+        policyMacroGateContext(macro)
+    );
     const resolvedIds = macro.resolvedPolicyQuestionIds;
 
     for (const question of questions) {
@@ -75,6 +87,7 @@ export function queuePolicyQuestionsForMilestone(
         pendingPolicyQuestions: PendingPolicyQuestion[];
         resolvedPolicyQuestionIds?: Set<string>;
         policyOutcomeLedger?: Map<string, 'yes' | 'no'>;
+        fiatConfidence?: number;
     },
     milestoneId: string,
     nowMs: number = Date.now(),
@@ -96,7 +109,12 @@ export function queuePolicyQuestionsForMilestone(
 
     // Resolve scenario-driven questions one at a time so prerequisite chains update the ledger between steps.
     for (;;) {
-        const questions = getPolicyQuestionsForMilestone(milestoneId, macro.policyDecisions, macro.policyOutcomeLedger);
+        const questions = getPolicyQuestionsForMilestone(
+            milestoneId,
+            macro.policyDecisions,
+            macro.policyOutcomeLedger,
+            policyMacroGateContext(state?.macro ?? macro)
+        );
         let didAuto = false;
         for (const question of questions) {
             if (resolvedIds?.has(question.id)) continue;
@@ -165,6 +183,7 @@ export function requeuePolicyQuestionsFromAchievedMilestones(
         resolvedPolicyQuestionIds?: Set<string>;
         achievedMilestones?: string[];
         policyOutcomeLedger?: Map<string, 'yes' | 'no'>;
+        fiatConfidence?: number;
     },
     nowMs: number,
     policyVoteTimeoutMs?: number,
