@@ -14,7 +14,7 @@ import {
     resolveOneQuestion
 } from './policyResolution';
 import { getPolicyScenarioResolution } from './policyScenarios';
-import { POLICY_VOTE_TIMEOUT_MS, MAX_POLICY_DECISIONS } from '../constants/gameConstants';
+import { POLICY_VOTE_TIMEOUT_MS, MAX_POLICY_DECISIONS } from '$lib/game/constants';
 
 /**
  * Human players who can vote on policy (have an active company). Used so policy resolves
@@ -77,8 +77,11 @@ function enqueuePlayerVoteQuestions(
 
 /**
  * Queue policy questions for a newly achieved milestone
+ * @param macro
+ * @param milestoneId
  * @param nowMs Real time (Unix ms) for vote deadline
  * @param policyVoteTimeoutMs Optional override; defaults to POLICY_VOTE_TIMEOUT_MS
+ * @param state
  * @param simulationRng Required when `state.config.policyScenario` can yield `base_probability` auto-resolves.
  */
 export function queuePolicyQuestionsForMilestone(

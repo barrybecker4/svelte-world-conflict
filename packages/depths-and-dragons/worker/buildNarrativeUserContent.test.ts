@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildNarrativeUserContent } from './buildNarrativeUserContent';
-import type { NarrativeRequest } from './llm/types';
+import type { NarrativeRequest } from './llm';
 
 const baseReq: NarrativeRequest = {
     system: '',

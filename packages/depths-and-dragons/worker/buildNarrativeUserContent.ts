@@ -1,5 +1,5 @@
 import { formatResolvedRollsForPrompt } from '@dnd/game-core/dice/resolveRolls';
-import type { NarrativeRequest } from './llm/types';
+import type { NarrativeRequest } from './llm';
 import { formatChatMessageForLlm } from './formatChatForLlm';
 
 export function buildNarrativeUserContent(req: NarrativeRequest): string {

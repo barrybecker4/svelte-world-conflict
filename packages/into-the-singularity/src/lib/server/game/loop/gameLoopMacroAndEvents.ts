@@ -15,7 +15,7 @@ import {
     recordSnapshot,
     ensureMacroHistoryHasEntry,
     updateLastSnapshotAfterEvents
-} from '../macro/MacroHistoryManager';
+} from '$lib/server/game';
 import {
     advanceGlobalTech,
     getMilestone,
