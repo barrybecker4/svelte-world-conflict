@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { GameRecord } from '@dnd/game-core/types';
 import type { LevelUpChange } from '@dnd/game-core/sheet/progression/levelAdvancement';
+import type { StructuredBookkeepingApplyResult } from '@dnd/game-core/turn/server/structuredBookkeepingPhase';
 import { createStarterSheet } from '@dnd/game-core/lifecycle/phases';
 import { applyBookkeepingResult } from './applyBookkeepingResult';
 import type { DmTurnHost } from '../types';
@@ -10,7 +11,7 @@ vi.mock('../../compressThreadLog', () => ({
     compressThreadLog: vi.fn(async () => undefined)
 }));
 
-function emptyBookkeeping(levelUps: LevelUpChange[] = []) {
+function emptyBookkeeping(levelUps: LevelUpChange[] = []): StructuredBookkeepingApplyResult {
     return {
         appliedDiff: { deltas: [], events: [] },
         policyStats: {
@@ -19,11 +20,14 @@ function emptyBookkeeping(levelUps: LevelUpChange[] = []) {
             strippedPartyRegroup: false,
             strippedBlueprintMovement: false,
             sanitizedObjective: false,
-            strippedUnauthorizedDefeats: 0
+            mergedBeatPlanDoorStates: 0,
+            strippedUnauthorizedDefeats: 0,
+            strippedPendingLevelUpFields: 0
         },
-        combatDefeatEntityIds: [] as string[],
-        pcDamageSheetIds: [] as string[],
-        awardedKeys: [] as string[],
+        combatDefeatEntityIds: [],
+        pcDamageSheetIds: [],
+        autoAwards: [],
+        awardedKeys: [],
         levelUps
     };
 }
@@ -58,10 +62,11 @@ describe('applyBookkeepingResult', () => {
                 chatTail: [],
                 pendingLevelUps: {
                     '0': {
-                        sheetId: '0',
+                        targetLevel: 2,
                         fromLevel: 1,
-                        toLevel: 2,
-                        xpAtTrigger: 300
+                        steps: ['hp'],
+                        completedSteps: [],
+                        createdAt: Date.now()
                     }
                 }
             },
@@ -109,7 +114,7 @@ describe('applyBookkeepingResult', () => {
             expect.objectContaining({
                 type: 'levelUpPending',
                 sheetId: '0',
-                pending: expect.objectContaining({ fromLevel: 1, toLevel: 2 }),
+                pending: expect.objectContaining({ fromLevel: 1, targetLevel: 2 }),
                 preview: expect.objectContaining({ name: 'Hero', toLevel: 2 })
             }),
             game
