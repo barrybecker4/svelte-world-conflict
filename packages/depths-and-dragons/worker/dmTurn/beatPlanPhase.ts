@@ -1,4 +1,3 @@
-import { bumpLastUpdateAt } from '@dnd/game-core/game/gameVersion';
 import { ensureGameParty } from '@dnd/game-core/party/partyMigration';
 import { scenarioUsesBlueprintLevels } from '@dnd/game-core/level/levelState';
 import {
@@ -14,7 +13,7 @@ import {
     buildPlayerBeatPlanSystem,
     buildPlayerBeatPlanUser,
     PLAYER_BEAT_PLAN_SCHEMA_HINT
-} from '../prompts/playerBeatPlanPrompts';
+} from '../prompts';
 import {
     formatBeatPlanCorrectionBlock,
     formatBeatPlanWarningMessage,

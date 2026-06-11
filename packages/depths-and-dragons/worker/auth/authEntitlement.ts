@@ -2,7 +2,7 @@
  * Host entitlement check for session worker (LLM gate)
  */
 
-import type { AuthConfig } from '../../../multiplayer-framework/src/shared/auth/types';
+import type { AuthConfig } from 'multiplayer-framework';
 
 export interface AuthKV {
     get(key: string): Promise<string | null>;
@@ -28,8 +28,7 @@ function isEntitlementActive(user: User, entitlement: Entitlement | null, config
     if (!entitlement || entitlement.status !== 'active') return false;
     if (entitlement.plan === 'lifetime') return true;
     if (entitlement.plan === 'monthly') {
-        if (entitlement.currentPeriodEnd && entitlement.currentPeriodEnd < Date.now()) return false;
-        return true;
+        return !(entitlement.currentPeriodEnd && entitlement.currentPeriodEnd < Date.now());
     }
     return entitlement.status === 'active';
 }
