@@ -63,6 +63,37 @@ describe('explorationMapLayoutChanged', () => {
     });
 });
 
+function sunlessGameRecord(
+    activeLevelId: string,
+    roomId: string,
+    blueprintLevelId: string,
+    lastUpdateAt: number
+): GameRecord {
+    return {
+        gameId: 'dnd-test',
+        status: 'ACTIVE',
+        hostSlotIndex: 0,
+        maxPlayers: 1,
+        players: [{ slotIndex: 0, name: 'Alice', color: '#f00' }],
+        lastUpdateAt,
+        dnd: {
+            scenarioId: 'sunless-citadel',
+            sheets: {},
+            log: { compressedSummary: '', recentEvents: [] },
+            chatTail: [],
+            campaignLevels: { activeLevelId },
+            explorationMap: {
+                blueprintLevelId,
+                locations: { [roomId]: { id: roomId, label: roomId, x: 0, y: 0 } },
+                connections: [],
+                positions: { '0': roomId },
+                exploredBySlot: { '0': [roomId] }
+            }
+        },
+        createdAt: Date.now()
+    };
+}
+
 describe('pickForwardMapState', () => {
     it('prefers deeper exploration over stale entrance snapshot', () => {
         const entrance = mapAt('entrance', ['entrance']);
@@ -71,5 +102,22 @@ describe('pickForwardMapState', () => {
         const incoming = gameRecord(entrance, 3000);
         const picked = pickForwardMapState(prev, incoming, 0, true);
         expect(picked.explorationMap?.positions['0']).toBe('crypt');
+    });
+
+    it('accepts ascending to a shallower blueprint level when server state is newer', () => {
+        const prev = sunlessGameRecord('citadel_l1', 'entry-chamber', 'citadel_l1', 2000);
+        const incoming = sunlessGameRecord('ravine_approach', 'ravine-stairs', 'ravine_approach', 3000);
+        const picked = pickForwardMapState(prev, incoming, 0, true);
+        expect(picked.campaignLevels?.activeLevelId).toBe('ravine_approach');
+        expect(picked.explorationMap?.positions['0']).toBe('ravine-stairs');
+        expect(picked.explorationMap?.blueprintLevelId).toBe('ravine_approach');
+    });
+
+    it('accepts ascent from an out-of-order worker snapshot with an older timestamp', () => {
+        const prev = sunlessGameRecord('citadel_l1', 'entry-chamber', 'citadel_l1', 3000);
+        const incoming = sunlessGameRecord('ravine_approach', 'ravine-stairs', 'ravine_approach', 2000);
+        const picked = pickForwardMapState(prev, incoming, 0, false);
+        expect(picked.campaignLevels?.activeLevelId).toBe('ravine_approach');
+        expect(picked.explorationMap?.positions['0']).toBe('ravine-stairs');
     });
 });

@@ -39,4 +39,48 @@ describe('structured movement integration', () => {
         });
         expect(game.dnd.explorationMap!.positions['0']).toBe('ravine-stairs');
     });
+
+    it('ascends from citadel entry-chamber to ravine via client levelTransition intent', async () => {
+        const game = ravineGame('ravine-stairs');
+        const descend = await applyStructuredServerBeat({
+            game,
+            beatPlan: emptyBeatPlan(),
+            bookkeepingDiff: emptyBookkeepingDiff(),
+            userBatch: [
+                actionMessage('descend the staircase', 0, 'main', {
+                    movementIntent: {
+                        levelTransition: {
+                            kind: 'descend',
+                            toLevelId: 'citadel_l1',
+                            toRoomId: 'entry-chamber'
+                        }
+                    }
+                })
+            ]
+        });
+        expect(descend.movement.movementResolution.source).toBe('clientMovementIntent');
+        expect(game.dnd.campaignLevels?.activeLevelId).toBe('citadel_l1');
+        expect(game.dnd.explorationMap?.positions['0']).toBe('entry-chamber');
+
+        const ascend = await applyStructuredServerBeat({
+            game,
+            beatPlan: emptyBeatPlan(),
+            bookkeepingDiff: emptyBookkeepingDiff(),
+            userBatch: [
+                actionMessage('climb back up the stairs', 0, 'main', {
+                    movementIntent: {
+                        levelTransition: {
+                            kind: 'ascend',
+                            toLevelId: 'ravine_approach',
+                            toRoomId: 'ravine-stairs'
+                        }
+                    }
+                })
+            ]
+        });
+        expect(ascend.movement.movementResolution.source).toBe('clientMovementIntent');
+        expect(ascend.movement.validatedMovement.status).toBe('accepted');
+        expect(game.dnd.campaignLevels?.activeLevelId).toBe('ravine_approach');
+        expect(game.dnd.explorationMap?.positions['0']).toBe('ravine-stairs');
+    });
 });

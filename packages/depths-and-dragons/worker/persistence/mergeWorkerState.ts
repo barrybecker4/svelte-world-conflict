@@ -24,6 +24,7 @@ export function mergeWorkerStateIntoGame(fresh: GameRecord, local: GameRecord): 
             party: local.dnd.party ?? fresh.dnd.party,
             chatTail: mergeChatTails(fresh.dnd.chatTail, local.dnd.chatTail),
             explorationMap: local.dnd.explorationMap ?? fresh.dnd.explorationMap,
+            campaignLevels: local.dnd.campaignLevels ?? fresh.dnd.campaignLevels,
             visualRegistry: local.dnd.visualRegistry ?? fresh.dnd.visualRegistry,
             locationSceneNotes:
                 local.dnd.locationSceneNotes ?? fresh.dnd.locationSceneNotes,
