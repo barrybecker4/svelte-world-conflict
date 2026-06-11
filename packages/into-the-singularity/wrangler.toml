@@ -8,6 +8,7 @@ compatibility_flags = ["nodejs_compat"]
 # where dashboard Variables are managed via wrangler (see project Environment variables).
 [vars]
 VITE_DISCORD_INVITE_URL = "https://discord.gg/jRBq263xqs"
+PUBLIC_CF_BEACON_TOKEN = "f3829cc7870943f7bac062bb0b9cb6e9"
 
 [[kv_namespaces]]
 binding = "INTO_THE_SINGULARITY_KV"
@@ -21,6 +22,7 @@ kv_namespaces = [
 
 [env.preview.vars]
 VITE_DISCORD_INVITE_URL = "https://discord.gg/jRBq263xqs"
+PUBLIC_CF_BEACON_TOKEN = "f3829cc7870943f7bac062bb0b9cb6e9"
 
 [env.production]
 kv_namespaces = [
@@ -29,4 +31,5 @@ kv_namespaces = [
 
 [env.production.vars]
 VITE_DISCORD_INVITE_URL = "https://discord.gg/jRBq263xqs"
+PUBLIC_CF_BEACON_TOKEN = "f3829cc7870943f7bac062bb0b9cb6e9"
 

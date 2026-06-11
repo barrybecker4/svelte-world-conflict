@@ -6,6 +6,7 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 SESSION_WORKER_URL = "http://127.0.0.1:8788"
 MULTIPLAYER_WORKER_URL = "http://127.0.0.1:8787"
+PUBLIC_CF_BEACON_TOKEN = "3b58a29b3bc444aca1a521d46ea25abe"
 # Local wrangler pages dev only — not deployed to production (set dashboard vars separately).
 E2E_TEST_MODE = "true"
 # Start new PCs at 299 XP (level 1 → 2 needs 300) for level-up ceremony testing.
@@ -26,7 +27,7 @@ kv_namespaces = [
     { binding = "DND_KV", id = "8c0c36eda15549caa10205c483f3305d" },
     { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
 ]
-vars = { SESSION_WORKER_URL = "https://depths-and-dragons-session.barrybecker4.workers.dev", MULTIPLAYER_WORKER_URL = "https://multiplayer-games-websocket.barrybecker4.workers.dev" }
+vars = { SESSION_WORKER_URL = "https://depths-and-dragons-session.barrybecker4.workers.dev", MULTIPLAYER_WORKER_URL = "https://multiplayer-games-websocket.barrybecker4.workers.dev", PUBLIC_CF_BEACON_TOKEN = "3b58a29b3bc444aca1a521d46ea25abe" }
 
 [env.production]
 kv_namespaces = [
@@ -35,4 +36,4 @@ kv_namespaces = [
 ]
 # Set AUTH_APP_BASE_URL to your public Pages URL if it differs from the request host (custom domain).
 # Magic links use the request origin when AUTH_APP_BASE_URL is unset; verify links in email need RESEND_API_KEY + SESSION_SIGNING_SECRET in the Pages dashboard.
-vars = { SESSION_WORKER_URL = "https://depths-and-dragons-session.barrybecker4.workers.dev", MULTIPLAYER_WORKER_URL = "https://multiplayer-games-websocket.barrybecker4.workers.dev" }
+vars = { SESSION_WORKER_URL = "https://depths-and-dragons-session.barrybecker4.workers.dev", MULTIPLAYER_WORKER_URL = "https://multiplayer-games-websocket.barrybecker4.workers.dev", PUBLIC_CF_BEACON_TOKEN = "3b58a29b3bc444aca1a521d46ea25abe" }

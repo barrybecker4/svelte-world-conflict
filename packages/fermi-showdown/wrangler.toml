@@ -3,17 +3,22 @@ compatibility_date = "2024-05-15"
 pages_build_output_dir = "dist"
 compatibility_flags = ["nodejs_compat"]
 
+[vars]
+PUBLIC_CF_BEACON_TOKEN = "e55e7e9ad4c040adb66fc93acb954a7a"
+
 [[kv_namespaces]]
 binding = "FERMI_SHOWDOWN_KV"
 id = "local-dev-fermi-kv"
 preview_id = "local-dev-fermi-kv"
 
 [env.preview]
+vars = { PUBLIC_CF_BEACON_TOKEN = "e55e7e9ad4c040adb66fc93acb954a7a" }
 kv_namespaces = [
     { binding = "FERMI_SHOWDOWN_KV", id = "local-dev-fermi-kv" }
 ]
 
 [env.production]
+vars = { PUBLIC_CF_BEACON_TOKEN = "e55e7e9ad4c040adb66fc93acb954a7a" }
 kv_namespaces = [
     { binding = "FERMI_SHOWDOWN_KV", id = "61a48c02f7d84fedaa976737ed868b40" }
 ]
