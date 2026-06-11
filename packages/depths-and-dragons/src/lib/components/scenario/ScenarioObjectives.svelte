@@ -42,9 +42,10 @@
 </script>
 
 {#if scenario}
+    <div class="objectives-section">
     <CollapsibleSection title="Objectives" open={true}>
         {#if !hasRevealedObjectives}
-            <p class="mt-2 text-xs text-stone-500">No objectives discovered yet.</p>
+            <p class="objectives-empty">No objectives discovered yet.</p>
         {:else}
             <ul class="objectives-list mt-2 space-y-2 text-sm text-stone-300">
                 {#if primaryRevealed}
@@ -95,9 +96,22 @@
             </ul>
         {/if}
     </CollapsibleSection>
+    </div>
 {/if}
 
 <style>
+    .objectives-section {
+        border-top: 1px solid #0d1526;
+        padding: 0.65rem 0.75rem;
+    }
+
+    .objectives-empty {
+        font-size: 0.68rem;
+        color: #0f1e38;
+        font-style: italic;
+        margin: 0.25rem 0 0;
+    }
+
     .objectives-list {
         list-style: none;
         padding: 0;

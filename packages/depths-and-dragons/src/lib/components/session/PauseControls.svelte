@@ -13,34 +13,27 @@
 
     let showQuitConfirm = $state(false);
 
-    const controlClass =
-        'rounded border border-stone-600 px-3 py-1 text-xs text-stone-300 hover:bg-stone-800';
-
     function confirmQuit() {
         showQuitConfirm = false;
         onQuit?.();
     }
 </script>
 
-<div class="flex gap-2">
+<div class="controls">
     {#if status === 'ACTIVE'}
-        <button type="button" class={controlClass} onclick={() => onPause?.()}>
-            Pause adventure
+        <button type="button" class="ctrl-btn" onclick={() => onPause?.()}>
+            Pause
         </button>
     {:else if status === 'PAUSED'}
-        <button
-            type="button"
-            class="rounded bg-amber-800 px-3 py-1 text-xs text-amber-50 hover:bg-amber-700"
-            onclick={() => onResume?.()}
-        >
+        <button type="button" class="ctrl-btn ctrl-resume" onclick={() => onResume?.()}>
             Resume
         </button>
-        <span class="text-xs text-amber-400">Game paused</span>
+        <span class="paused-label">Paused</span>
     {/if}
-    <button type="button" class={controlClass} title="How to play (tutorial)" onclick={() => onHelp?.()}>
+    <button type="button" class="ctrl-btn" title="How to play (tutorial)" onclick={() => onHelp?.()}>
         Help
     </button>
-    <button type="button" class={controlClass} onclick={() => (showQuitConfirm = true)}>
+    <button type="button" class="ctrl-btn ctrl-quit" onclick={() => (showQuitConfirm = true)}>
         Quit
     </button>
 </div>
@@ -55,3 +48,56 @@
     onconfirm={confirmQuit}
     oncancel={() => (showQuitConfirm = false)}
 />
+
+<style>
+    .controls {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    .ctrl-btn {
+        background: rgba(30, 41, 59, 0.5);
+        border: 1px solid rgba(71, 85, 105, 0.5);
+        color: #94a3b8;
+        border-radius: 4px;
+        padding: 3px 9px;
+        font-size: 0.65rem;
+        font-weight: 500;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    .ctrl-btn:hover {
+        color: #e2e8f0;
+        background: rgba(30, 41, 59, 0.9);
+    }
+
+    .ctrl-resume {
+        background: rgba(180, 83, 9, 0.2);
+        border-color: rgba(180, 83, 9, 0.5);
+        color: #fcd34d;
+    }
+
+    .ctrl-resume:hover {
+        background: rgba(180, 83, 9, 0.35);
+        color: #fde68a;
+    }
+
+    .ctrl-quit {
+        background: rgba(220, 38, 38, 0.08);
+        border-color: rgba(220, 38, 38, 0.3);
+        color: #7f1d1d;
+    }
+
+    .ctrl-quit:hover {
+        background: rgba(220, 38, 38, 0.15);
+        color: #ef4444;
+    }
+
+    .paused-label {
+        font-size: 0.65rem;
+        color: #fbbf24;
+        white-space: nowrap;
+    }
+</style>

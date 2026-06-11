@@ -13,6 +13,13 @@
         visibleChatMessages
     } from '@dnd/game-core/display/chat/chatPanelDisplay';
 
+    type InputMode = 'action' | 'speech' | 'ooc';
+    const MODE_PILLS: { label: string; value: InputMode }[] = [
+        { label: 'Act', value: 'action' },
+        { label: 'Say', value: 'speech' },
+        { label: 'Whisper', value: 'ooc' }
+    ];
+
     interface Props {
         messages: ChatMessage[];
         players?: Player[];
@@ -37,7 +44,7 @@
     }: Props = $props();
 
     let draft = $state('');
-    let kind = $state<'speech' | 'action' | 'ooc'>('speech');
+    let kind = $state<InputMode>('action');
     let wwikOpen = $state(false);
     let wwikSkill = $state<WwikSkill>('History');
     let wwikTopic = $state('');
@@ -83,121 +90,404 @@
             logEl?.scrollTo({ top: logEl.scrollHeight });
         });
     });
+
+    function messageBadge(m: ChatMessage): string {
+        if (m.kind === 'action') return 'action';
+        if (m.kind === 'ooc') return 'ooc';
+        return 'say';
+    }
 </script>
 
-<div class="flex h-full min-h-0 flex-col rounded-lg border border-stone-700 bg-stone-900/80" data-testid="chat-panel">
+<div class="chat-panel" data-testid="chat-panel">
     <div
         bind:this={logEl}
-        class="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-3 text-sm"
+        class="narrative-log"
         role="log"
     >
         {#each visibleMessages as m (m.id)}
-            {@const suffix = chatAuthorSuffix(m, dmModel)}
-            <div class={m.authorSlot === 'DM' ? 'text-amber-200/90' : 'text-stone-200'}>
-                <span class="font-medium text-stone-400">{chatAuthorLabel(m, players)}</span>
-                {#if suffix}
-                    <span class="text-xs text-stone-500"> ({suffix})</span>
-                {/if}
-                <p class="mt-0.5 whitespace-pre-wrap">{displayMessageText(m)}</p>
-            </div>
+            {#if m.authorSlot === 'DM'}
+                {@const suffix = chatAuthorSuffix(m, dmModel)}
+                <div class="gm-entry">
+                    <div class="entry-bar gm-bar"></div>
+                    <div class="entry-body">
+                        <div class="entry-speaker gm-speaker">
+                            <span class="speaker-label">Game Master</span>
+                            {#if suffix}
+                                <span class="model-chip">{suffix}</span>
+                            {/if}
+                        </div>
+                        <p class="gm-text">{displayMessageText(m)}</p>
+                    </div>
+                </div>
+            {:else}
+                {@const badge = messageBadge(m)}
+                <div class="player-entry">
+                    <div class="entry-bar player-bar"></div>
+                    <div class="entry-body">
+                        <div class="entry-speaker player-speaker">
+                            <span class="speaker-label">{chatAuthorLabel(m, players)}</span>
+                            <span class="action-badge">{badge}</span>
+                        </div>
+                        <p class="player-text">{displayMessageText(m)}</p>
+                    </div>
+                </div>
+            {/if}
         {/each}
         {#if displayStreamingText}
-            <div class="text-amber-200/70">
-                <span class="font-medium text-stone-400">Game Master</span>
-                {#if streamingModelLabel}
-                    <span class="text-xs text-stone-500"> ({streamingModelLabel})</span>
-                {/if}
-                <p class="mt-0.5 whitespace-pre-wrap">{displayStreamingText}</p>
+            <div class="gm-entry streaming">
+                <div class="entry-bar gm-bar"></div>
+                <div class="entry-body">
+                    <div class="entry-speaker gm-speaker">
+                        <span class="speaker-label">Game Master</span>
+                        {#if streamingModelLabel}
+                            <span class="model-chip">{streamingModelLabel}</span>
+                        {/if}
+                    </div>
+                    <p class="gm-text">{displayStreamingText}</p>
+                </div>
             </div>
         {/if}
     </div>
+
     {#if wwikOpen}
         <form
-            class="flex shrink-0 flex-col gap-2 border-t border-stone-700 bg-stone-900/90 p-2"
+            class="wwik-panel"
             onsubmit={(e) => {
                 e.preventDefault();
                 submitWwik();
             }}
         >
-            <p class="text-xs font-medium text-stone-400">What would I know?</p>
-            <div class="flex flex-wrap gap-2">
-                <select
-                    bind:value={wwikSkill}
-                    class="rounded bg-stone-800 px-2 py-1.5 text-xs text-stone-300"
-                    {disabled}
-                >
+            <p class="wwik-label">What would I know?</p>
+            <div class="wwik-row">
+                <select bind:value={wwikSkill} class="wwik-select" {disabled}>
                     {#each WWIK_SKILLS as skill (skill)}
                         <option value={skill}>{skill}</option>
                     {/each}
                 </select>
                 <input
                     bind:value={wwikTopic}
-                    class="min-w-0 flex-1 rounded bg-stone-800 px-3 py-1.5 text-sm text-stone-100"
+                    class="wwik-input"
                     placeholder="Topic (optional)"
                     {disabled}
                 />
-                <button
-                    type="submit"
-                    class="rounded bg-violet-900 px-3 py-1.5 text-xs font-medium text-violet-50 hover:bg-violet-800 disabled:opacity-50"
-                    {disabled}
-                >
-                    Check
-                </button>
+                <button type="submit" class="wwik-submit" {disabled}>Check</button>
                 <button
                     type="button"
-                    class="rounded px-2 py-1.5 text-xs text-stone-400 hover:text-stone-200"
+                    class="wwik-cancel"
                     {disabled}
-                    onclick={() => {
-                        wwikOpen = false;
-                    }}
-                >
-                    Cancel
-                </button>
+                    onclick={() => { wwikOpen = false; }}
+                >Cancel</button>
             </div>
         </form>
     {/if}
-    <form
-        class="flex shrink-0 gap-2 border-t border-stone-700 p-2"
-        onsubmit={(e) => {
-            e.preventDefault();
-            submit();
-        }}
-    >
-        <button
-            type="button"
-            class="shrink-0 rounded border border-stone-600 bg-stone-800 px-2 py-2 text-xs text-stone-300 hover:bg-stone-700 disabled:opacity-50"
-            title="What would I know?"
-            {disabled}
-            onclick={() => {
-                wwikOpen = !wwikOpen;
+
+    <div class="input-area">
+        <div class="mode-pills">
+            {#each MODE_PILLS as pill}
+                <button
+                    type="button"
+                    class="mode-pill {kind === pill.value ? 'mode-pill-active' : ''}"
+                    onclick={() => { kind = pill.value; }}
+                    {disabled}
+                >{pill.label}</button>
+            {/each}
+            <button
+                type="button"
+                class="mode-pill {wwikOpen ? 'mode-pill-active' : ''}"
+                title="What would I know?"
+                onclick={() => { wwikOpen = !wwikOpen; }}
+                {disabled}
+            >Look around</button>
+        </div>
+        <form
+            class="input-row"
+            onsubmit={(e) => {
+                e.preventDefault();
+                submit();
             }}
         >
-            WWIK
-        </button>
-        <select
-            bind:value={kind}
-            class="rounded bg-stone-800 px-2 text-xs text-stone-300"
-            title={kind === 'ooc' ? 'Out Of Character Ask' : undefined}
-            {disabled}
-        >
-            <option value="speech">Say</option>
-            <option value="action">Action</option>
-            <option value="ooc" title="Out Of Character Ask">OOC Ask</option>
-        </select>
-        <input
-            bind:value={draft}
-            class="min-w-0 flex-1 rounded bg-stone-800 px-3 py-2 text-sm text-stone-100"
-            placeholder="What do you do?"
-            data-testid="chat-input"
-            {disabled}
-        />
-        <button
-            type="submit"
-            class="rounded bg-amber-800 px-4 py-2 text-sm font-medium text-amber-50 hover:bg-amber-700 disabled:opacity-50"
-            data-testid="chat-send-btn"
-            {disabled}
-        >
-            Send
-        </button>
-    </form>
+            <span class="prompt-glyph" aria-hidden="true">›</span>
+            <input
+                bind:value={draft}
+                class="chat-input"
+                placeholder="What do you do?"
+                data-testid="chat-input"
+                {disabled}
+            />
+            <button
+                type="submit"
+                class="send-btn"
+                data-testid="chat-send-btn"
+                {disabled}
+            >Send</button>
+        </form>
+    </div>
 </div>
+
+<style>
+    .chat-panel {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+        background: #030712;
+    }
+
+    .narrative-log {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 1.25rem 1.5rem;
+    }
+
+    .gm-entry,
+    .player-entry {
+        display: flex;
+        gap: 0.55rem;
+        margin-bottom: 1.1rem;
+    }
+
+    .entry-bar {
+        width: 2px;
+        border-radius: 2px;
+        align-self: stretch;
+        min-height: 18px;
+        flex-shrink: 0;
+    }
+
+    .gm-bar {
+        background: linear-gradient(180deg, rgba(124, 58, 237, 0.7), rgba(124, 58, 237, 0));
+    }
+
+    .player-bar {
+        background: linear-gradient(180deg, rgba(59, 130, 246, 0.7), rgba(59, 130, 246, 0));
+    }
+
+    .entry-body {
+        flex: 1;
+        min-width: 0;
+        max-width: 62ch;
+    }
+
+    .entry-speaker {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        margin-bottom: 0.2rem;
+    }
+
+    .speaker-label {
+        font-size: 0.58rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+    }
+
+    .gm-speaker .speaker-label {
+        color: rgba(124, 58, 237, 0.75);
+    }
+
+    .player-speaker .speaker-label {
+        color: #3b82f6;
+    }
+
+    .model-chip {
+        font-size: 0.55rem;
+        color: #334155;
+        font-weight: 400;
+    }
+
+    .action-badge {
+        background: rgba(59, 130, 246, 0.1);
+        border: 1px solid rgba(59, 130, 246, 0.22);
+        border-radius: 10px;
+        padding: 1px 7px;
+        font-size: 0.56rem;
+        font-weight: 700;
+        color: #60a5fa;
+    }
+
+    .gm-text {
+        font-size: 0.88rem;
+        color: #c9d1d9;
+        line-height: 1.8;
+        text-wrap: pretty;
+        margin: 0;
+        white-space: pre-wrap;
+    }
+
+    .player-text {
+        font-size: 0.88rem;
+        color: #93c5fd;
+        font-style: italic;
+        margin: 0;
+        white-space: pre-wrap;
+    }
+
+    .streaming {
+        opacity: 0.85;
+    }
+
+    .wwik-panel {
+        flex-shrink: 0;
+        border-top: 1px solid #0d1526;
+        background: rgba(3, 7, 18, 0.95);
+        padding: 0.5rem 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+    }
+
+    .wwik-label {
+        font-size: 0.62rem;
+        font-weight: 700;
+        color: #475569;
+        margin: 0;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+    }
+
+    .wwik-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+    }
+
+    .wwik-select,
+    .wwik-input {
+        background: rgba(30, 41, 59, 0.5);
+        border: 1px solid rgba(71, 85, 105, 0.4);
+        color: #cbd5e1;
+        border-radius: 4px;
+        padding: 3px 8px;
+        font-size: 0.75rem;
+    }
+
+    .wwik-input {
+        flex: 1;
+        min-width: 80px;
+    }
+
+    .wwik-submit {
+        background: rgba(124, 58, 237, 0.2);
+        border: 1px solid rgba(124, 58, 237, 0.4);
+        color: #a78bfa;
+        border-radius: 4px;
+        padding: 3px 10px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .wwik-submit:hover {
+        background: rgba(124, 58, 237, 0.35);
+    }
+
+    .wwik-cancel {
+        color: #475569;
+        background: transparent;
+        border: none;
+        font-size: 0.7rem;
+        cursor: pointer;
+        padding: 3px 6px;
+    }
+
+    .wwik-cancel:hover {
+        color: #94a3b8;
+    }
+
+    .input-area {
+        flex-shrink: 0;
+        border-top: 1px solid #0d1526;
+        background: rgba(3, 7, 18, 0.95);
+        padding: 0.7rem 1rem;
+    }
+
+    .mode-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.3rem;
+        margin-bottom: 0.45rem;
+    }
+
+    .mode-pill {
+        background: transparent;
+        border: 1px solid rgba(55, 65, 81, 0.4);
+        color: #2d3748;
+        border-radius: 20px;
+        font-size: 0.65rem;
+        font-weight: 700;
+        padding: 3px 12px;
+        cursor: pointer;
+        transition: border-color 0.1s, color 0.1s;
+    }
+
+    .mode-pill:hover:not(:disabled) {
+        border-color: rgba(100, 116, 139, 0.5);
+        color: #475569;
+    }
+
+    .mode-pill-active {
+        background: rgba(124, 58, 237, 0.16);
+        border-color: rgba(124, 58, 237, 0.38) !important;
+        color: #a78bfa !important;
+    }
+
+    .mode-pill:disabled,
+    .send-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+
+    .input-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .prompt-glyph {
+        font-size: 0.85rem;
+        color: #2d3748;
+        font-family: monospace;
+        flex-shrink: 0;
+        user-select: none;
+    }
+
+    .chat-input {
+        flex: 1;
+        background: transparent;
+        border: none;
+        border-bottom: 1px solid rgba(71, 85, 105, 0.35);
+        color: #e5e7eb;
+        padding: 4px 0;
+        font-size: 0.88rem;
+        outline: none;
+    }
+
+    .chat-input::placeholder {
+        color: #1e293b;
+    }
+
+    .chat-input:focus {
+        border-bottom-color: rgba(124, 58, 237, 0.5);
+    }
+
+    .send-btn {
+        background: linear-gradient(135deg, #7c3aed, #6d28d9);
+        color: #fff;
+        border: none;
+        border-radius: 6px;
+        padding: 7px 16px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 0 12px rgba(124, 58, 237, 0.22);
+        white-space: nowrap;
+        transition: box-shadow 0.15s;
+    }
+
+    .send-btn:hover:not(:disabled) {
+        box-shadow: 0 0 20px rgba(124, 58, 237, 0.4);
+    }
+</style>

@@ -143,6 +143,14 @@
 
     const ownSheet = $derived(game.dnd.sheets[String(playerSlot)]);
 
+    const currentLocationName = $derived.by(() => {
+        const map = game.dnd.explorationMap;
+        if (!map) return null;
+        const roomId = map.positions[String(playerSlot)];
+        if (!roomId) return null;
+        return map.locations[roomId]?.label ?? null;
+    });
+
     const otherPendingLevelUps = $derived.by(() => {
         const pending = game.dnd.pendingLevelUps;
         if (!pending) return [] as string[];
@@ -200,16 +208,19 @@
     });
 </script>
 
-<main class="play-layout mx-auto flex w-full max-w-none flex-col gap-3 overflow-hidden p-4 box-border" data-testid="game-interface">
-    <header class="flex shrink-0 flex-wrap items-center justify-between gap-2">
-        <h1 class="text-lg font-bold text-amber-100">{scenarioTitle} · {game.gameId}</h1>
-        <DMStatus
-            phase={dmPhase}
-            {dmError}
-            connected={tableConnected}
-            {sessionConnected}
-        />
-        <div class="flex flex-wrap items-center gap-2">
+<main class="play-layout" data-testid="game-interface">
+    <header class="top-bar">
+        <div class="top-bar-left">
+            <span class="top-bar-title">{scenarioTitle}</span>
+            <code class="top-bar-game-id">{game.gameId}</code>
+            <DMStatus
+                phase={dmPhase}
+                {dmError}
+                connected={tableConnected}
+                {sessionConnected}
+            />
+        </div>
+        <div class="top-bar-right">
             <PauseControls
                 status={game.status}
                 onPause={onPause}
@@ -228,7 +239,7 @@
         />
     {/if}
     {#if sessionConnectError && !sessionConnected}
-        <p class="session-warn shrink-0">
+        <p class="session-warn">
             Live DM connection unavailable ({sessionConnectError}). Chat and actions will not reach the
             game master until this is fixed. From the repo root run
             <code>npm run dev:depths-session</code> (port 8788), then
@@ -236,16 +247,18 @@
         </p>
     {/if}
     {#each alerts as alert (alert.id)}
-        <DismissibleAlert
-            message={alert.message}
-            variant={alert.variant}
-            role={alert.role}
-            onDismiss={alert.onDismiss}
-        />
+        <div class="alerts-row">
+            <DismissibleAlert
+                message={alert.message}
+                variant={alert.variant}
+                role={alert.role}
+                onDismiss={alert.onDismiss}
+            />
+        </div>
     {/each}
 
     {#if otherPendingLevelUps.length > 0}
-        <p class="level-up-banner shrink-0">
+        <p class="level-up-banner">
             {otherPendingLevelUps.join(', ')} {otherPendingLevelUps.length === 1 ? 'is' : 'are'} completing a
             level-up ceremony.
         </p>
@@ -269,7 +282,7 @@
     {/if}
     <PlaySplitPane>
         {#snippet left()}
-            <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+            <div class="left-col">
                 <ChatPanel
                     messages={visibleMessages}
                     players={game.players}
@@ -292,7 +305,7 @@
         {#snippet right()}
             <aside class="play-aside">
                 <section class="play-aside-visuals">
-                    <SceneImage url={displayedSceneUrl} />
+                    <SceneImage url={displayedSceneUrl} locationName={currentLocationName} />
                     <ExplorationMap
                         {game}
                         {playerSlot}
@@ -315,13 +328,9 @@
                     />
                 </section>
                 <section class="play-aside-party">
-                    <div class="mb-3">
-                        <PartyGroupStatus {game} {playerSlot} />
-                    </div>
+                    <PartyGroupStatus {game} {playerSlot} />
                     <PartySheets sheets={game.dnd.sheets} ownSlot={playerSlot} />
-                    <div class="mt-3">
-                        <ScenarioObjectives {game} />
-                    </div>
+                    <ScenarioObjectives {game} />
                 </section>
             </aside>
         {/snippet}
@@ -332,46 +341,112 @@
     .play-layout {
         position: fixed;
         inset: 0;
+        display: flex;
+        flex-direction: column;
         overflow: hidden;
+        background: #030712;
     }
+
+    .top-bar {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        background: #030712;
+        border-bottom: 1px solid #0d1526;
+        padding: 0.5rem 1rem;
+    }
+
+    .top-bar-left {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        min-width: 0;
+        flex: 1;
+    }
+
+    .top-bar-title {
+        font-size: 0.85rem;
+        font-weight: 800;
+        color: #f8fafc;
+        white-space: nowrap;
+    }
+
+    .top-bar-game-id {
+        font-size: 0.6rem;
+        color: #475569;
+        font-family: monospace;
+        background: rgba(96, 165, 250, 0.06);
+        border: 1px solid rgba(96, 165, 250, 0.15);
+        padding: 2px 6px;
+        border-radius: 3px;
+        white-space: nowrap;
+    }
+
+    .top-bar-right {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        flex-shrink: 0;
+    }
+
+    .alerts-row {
+        flex-shrink: 0;
+        padding: 0 1rem;
+    }
+
+    .left-col {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+        min-width: 0;
+        gap: 0;
+    }
+
     .play-aside {
         display: flex;
         flex: 1 1 0;
         flex-direction: column;
-        gap: 0.75rem;
+        gap: 0;
         min-height: 0;
         min-width: 0;
         overflow-x: hidden;
         overflow-y: auto;
         overscroll-behavior: contain;
     }
+
     .play-aside-visuals,
     .play-aside-party {
         display: flex;
         flex-direction: column;
-        gap: 0.75rem;
+        gap: 0;
         flex-shrink: 0;
     }
+
     .session-warn {
         margin: 0;
-        padding: 0.6rem 0.75rem;
-        border-radius: 0.5rem;
-        border: 1px solid #b45309;
+        padding: 0.5rem 1rem;
+        border-bottom: 1px solid #b45309;
         background: rgba(180, 83, 9, 0.15);
         color: #fcd34d;
-        font-size: 0.85rem;
+        font-size: 0.8rem;
         line-height: 1.45;
+        flex-shrink: 0;
     }
+
     .session-warn code {
         font-size: 0.8em;
     }
+
     .level-up-banner {
         margin: 0;
-        padding: 0.5rem 0.75rem;
-        border-radius: 0.5rem;
-        border: 1px solid rgb(217 119 6 / 0.5);
-        background: rgb(68 32 6 / 0.25);
-        color: rgb(253 230 138);
-        font-size: 0.85rem;
+        padding: 0.4rem 1rem;
+        border-bottom: 1px solid rgba(217, 119, 6, 0.4);
+        background: rgba(68, 32, 6, 0.25);
+        color: rgb(253, 230, 138);
+        font-size: 0.8rem;
+        flex-shrink: 0;
     }
 </style>

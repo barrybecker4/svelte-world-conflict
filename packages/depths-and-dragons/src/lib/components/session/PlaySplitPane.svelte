@@ -130,8 +130,8 @@
 
 <style>
     .split-divider {
-        width: 6px;
-        margin: 0 -1px;
+        width: 5px;
+        margin: 0;
         padding: 0;
         border: none;
         cursor: col-resize;
@@ -145,15 +145,15 @@
         top: 0;
         bottom: 0;
         left: 2px;
-        width: 2px;
+        width: 1px;
         border-radius: 1px;
-        background: #44403c;
+        background: #0d1526;
         transition: background 0.15s;
     }
     .split-divider:hover::after,
     .split-divider:focus-visible::after,
     .split-divider-active::after {
-        background: #b45309;
+        background: #3b82f6;
     }
     .split-divider:focus-visible {
         outline: none;

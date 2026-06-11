@@ -4,9 +4,10 @@
     interface Props {
         url?: string | null;
         alt?: string;
+        locationName?: string | null;
     }
 
-    let { url = null, alt = 'Scene illustration' }: Props = $props();
+    let { url = null, alt = 'Scene illustration', locationName = null }: Props = $props();
 
     let imgEl = $state<HTMLImageElement | undefined>();
     let canExpand = $state(false);
@@ -71,9 +72,15 @@
                 bind:this={imgEl}
                 src={url}
                 {alt}
-                class="scene-image w-full cursor-zoom-in rounded-lg border border-stone-700"
+                class="scene-image w-full cursor-zoom-in"
                 onload={onLoad}
             />
+            {#if locationName}
+                <div class="location-overlay">
+                    <span class="location-label">Location</span>
+                    <span class="location-name">{locationName}</span>
+                </div>
+            {/if}
         </button>
     {:else}
         <div class="scene-image-wrap shrink-0">
@@ -81,9 +88,15 @@
                 bind:this={imgEl}
                 src={url}
                 {alt}
-                class="scene-image w-full rounded-lg border border-stone-700"
+                class="scene-image w-full"
                 onload={onLoad}
             />
+            {#if locationName}
+                <div class="location-overlay">
+                    <span class="location-label">Location</span>
+                    <span class="location-name">{locationName}</span>
+                </div>
+            {/if}
         </div>
     {/if}
     {#if showPreview && canExpand}
@@ -116,6 +129,9 @@
     .scene-image-wrap {
         display: block;
         width: 100%;
+        position: relative;
+        aspect-ratio: 4/3;
+        overflow: hidden;
     }
     .scene-image-expand {
         margin: 0;
@@ -131,6 +147,30 @@
         height: auto;
         width: 100%;
         display: block;
+        transition: opacity 0.5s ease;
+    }
+    .location-overlay {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: linear-gradient(to top, rgba(5, 9, 15, 1) 0%, transparent 100%);
+        padding: 0.6rem 0.75rem 0.45rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.1rem;
+    }
+    .location-label {
+        font-size: 0.52rem;
+        color: rgba(251, 191, 36, 0.4);
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        font-weight: 700;
+    }
+    .location-name {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: #e2e8f0;
     }
     .scene-preview-backdrop {
         position: fixed;

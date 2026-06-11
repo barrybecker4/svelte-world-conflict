@@ -87,16 +87,16 @@
     .party-sheets {
         display: flex;
         flex-direction: column;
-        gap: 0.5rem;
+        gap: 0;
         min-width: 0;
     }
 
     .tab-list {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.25rem;
-        border-bottom: 1px solid #44403c;
-        padding-bottom: 0.25rem;
+        gap: 0.3rem;
+        padding: 0.65rem 0.75rem 0;
+        border-top: 1px solid #0d1526;
     }
 
     .tab-btn {
@@ -104,34 +104,34 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        border-radius: 0.375rem 0.375rem 0 0;
-        border: 1px solid transparent;
-        border-bottom: none;
-        padding: 0.35rem 0.6rem;
-        font-size: 0.75rem;
-        font-weight: 500;
-        color: #a8a29e;
+        border-radius: 5px;
+        border: 1px solid rgba(55, 65, 81, 0.28);
+        padding: 3px 10px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: #334155;
         background: transparent;
         cursor: pointer;
     }
 
     .tab-btn:hover {
-        color: #e7e5e4;
-        background: rgba(41, 37, 36, 0.6);
+        border-color: rgba(100, 116, 139, 0.4);
+        color: #475569;
     }
 
     .tab-btn.active {
-        color: #fde68a;
-        border-color: #44403c;
-        background: rgba(41, 37, 36, 0.8);
+        background: rgba(59, 130, 246, 0.12);
+        border-color: rgba(59, 130, 246, 0.35);
+        color: #60a5fa;
     }
 
     .tab-btn.own.active {
-        border-color: rgba(180, 83, 9, 0.5);
+        border-color: rgba(59, 130, 246, 0.5);
     }
 
     .tab-panel {
         min-width: 0;
+        padding: 0.5rem 0.75rem 0.65rem;
     }
 
     .sr-only {
