@@ -20,10 +20,66 @@
     const hint = $derived(connectionHint(connected, sessionConnected));
 </script>
 
-<div class="flex flex-wrap items-center gap-2 text-xs text-stone-400">
-    <span class={connected ? 'text-green-500' : 'text-red-500'} title={hint}>●</span>
-    <span title={hint}>{connected ? 'Connected' : 'Disconnected'}</span>
+<div class="conn-pill {connected ? 'connected' : 'disconnected'}" title={hint}>
+    <span class="conn-dot"></span>
+    <span class="conn-label">{connected ? 'Live' : 'Offline'}</span>
     {#if statusLabel}
-        <span class={phase === 'error' ? 'text-red-400' : 'text-amber-400'}>{statusLabel}</span>
+        <span class="dm-phase {phase === 'error' ? 'phase-error' : 'phase-active'}">{statusLabel}</span>
     {/if}
 </div>
+
+<style>
+    .conn-pill {
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+        font-size: 0.62rem;
+    }
+
+    .conn-dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+
+    .conn-label {
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .connected .conn-dot {
+        background: #22c55e;
+        box-shadow: 0 0 4px rgba(34, 197, 94, 0.6);
+        animation: pulse-dot 2s ease-in-out infinite;
+    }
+
+    .connected .conn-label {
+        color: #22c55e;
+    }
+
+    .disconnected .conn-dot {
+        background: #ef4444;
+    }
+
+    .disconnected .conn-label {
+        color: #ef4444;
+    }
+
+    .dm-phase {
+        white-space: nowrap;
+    }
+
+    .phase-error {
+        color: #f87171;
+    }
+
+    .phase-active {
+        color: #fbbf24;
+    }
+
+    @keyframes pulse-dot {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.4; }
+    }
+</style>

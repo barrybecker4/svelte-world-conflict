@@ -312,13 +312,11 @@
 </script>
 
 {#if map && view}
-    <div class="map-panel w-full shrink-0 rounded-lg border border-stone-700 bg-stone-900/60 p-2">
-        <div class="mb-1 flex flex-wrap items-center justify-between gap-1">
-            <p class="text-xs font-medium text-amber-100/90">
-                Explored map{levelLabel ? ` — ${levelLabel}` : ''}
-            </p>
+    <div class="map-panel">
+        <div class="map-header">
+            <span class="map-label">MAP{levelLabel ? ` · ${levelLabel}` : ''}</span>
             {#if view.locations.length > 0}
-                <div class="flex flex-wrap items-center gap-0.5">
+                <div class="map-zoom-btns">
                     <Button variant="ghost" size="sm" title="Zoom in" onclick={() => zoomBy(ZOOM_STEP)}>+</Button>
                     <Button variant="ghost" size="sm" title="Zoom out" onclick={() => zoomBy(1 / ZOOM_STEP)}>−</Button>
                     <Button variant="ghost" size="sm" title="Fit all locations" onclick={resetViewport}>Fit</Button>
@@ -328,16 +326,14 @@
         {#if onTransition && view.locations.length > 0 && levelTransitions.length > 0}
             {@const hereId = map?.positions[String(playerSlot)]}
             {@const hereLabel = hereId ? (locationLabels.get(hereId) ?? hereId) : ''}
-            <div class="mb-2 flex flex-wrap items-center gap-1" aria-label="Level transitions">
+            <div class="exits-row" aria-label="Level transitions">
                 {#if hereLabel}
-                    <span class="text-[10px] text-stone-400">At {hereLabel}</span>
+                    <span class="at-label">At {hereLabel}</span>
                 {/if}
                 {#each levelTransitions as transition (transition.toRoomId)}
                     <button
                         type="button"
-                        class="exit-btn rounded border px-2 py-0.5 text-xs {combatLocksTravel
-                            ? 'border-stone-700 text-stone-500'
-                            : 'border-amber-700/80 text-amber-100 hover:border-amber-500 hover:bg-amber-950/50'}"
+                        class="exit-btn {combatLocksTravel ? 'exit-blocked' : 'exit-open'}"
                         disabled={combatLocksTravel}
                         title={combatLocksTravel ? travelLockedTitle : transition.label}
                         onclick={() => onTransition?.(transition)}
@@ -348,13 +344,13 @@
             </div>
         {/if}
         {#if onExit && view.locations.length > 0 && roomExits.some((e) => e.direction)}
-            <div class="mb-2 flex flex-col gap-1">
-                <div class="flex flex-wrap gap-1" aria-label="Room exits">
+            <div class="exits-section">
+                <div class="exits-row" aria-label="Room exits">
                     {#each compassNav as slot (slot.direction)}
                         {#if slot.status === 'no_passage'}
                             <button
                                 type="button"
-                                class="exit-btn rounded border border-stone-800 px-2 py-0.5 text-xs text-stone-600"
+                                class="exit-btn exit-blocked"
                                 disabled
                                 title={`${DIR_LABEL[slot.direction]}: no passage from here`}
                             >
@@ -364,9 +360,7 @@
                             {#each slot.exits as exit (`${slot.direction}-${exit.roomId}`)}
                                 <button
                                     type="button"
-                                    class="exit-btn rounded border px-2 py-0.5 text-xs {exit.blocked || combatLocksTravel
-                                        ? 'border-stone-700 text-stone-500'
-                                        : 'border-amber-800/60 text-amber-100 hover:border-amber-600 hover:bg-amber-950/40'}"
+                                    class="exit-btn {exit.blocked || combatLocksTravel ? 'exit-blocked' : 'exit-open'}"
                                     disabled={exit.blocked || combatLocksTravel}
                                     title={combatLocksTravel
                                         ? travelLockedTitle
@@ -375,34 +369,29 @@
                                           : `${DIR_LABEL[slot.direction]} to ${exit.label}`}
                                     onclick={() => handleExitClick(exit)}
                                 >
-                                    {exitButtonLabel(exit, roomExits)}{exit.blocked
-                                        ? ' (blocked)'
-                                        : ''}
+                                    {exitButtonLabel(exit, roomExits)}{exit.blocked ? ' (blocked)' : ''}
                                 </button>
                             {/each}
                         {/if}
                     {/each}
                 </div>
                 {#if combatLocksTravel}
-                    <p class="text-[10px] text-amber-700/90">
+                    <p class="map-hint combat-hint">
                         Combat — map travel locked. Type flee/retreat in chat to leave the room.
                     </p>
                 {:else if levelTransitions.length === 0}
-                    <p class="text-[10px] text-stone-500">
-                        Compass shows every direction from this spot; only unblocked buttons are
-                        passable.
+                    <p class="map-hint">
+                        Compass shows every direction from this spot; only unblocked buttons are passable.
                     </p>
                 {/if}
             </div>
         {/if}
         {#if view.locations.length === 0}
-            <p class="text-xs text-stone-500">No areas mapped yet — explore to reveal the world.</p>
+            <p class="map-empty">No areas mapped yet — explore to reveal the world.</p>
         {:else}
             <div
                 bind:this={mapContainerEl}
-                class="map-viewport relative cursor-grab touch-none overflow-hidden rounded border border-stone-800 bg-[#0c0a09] {dragging
-                    ? 'cursor-grabbing'
-                    : ''}"
+                class="map-viewport {dragging ? 'cursor-grabbing' : 'cursor-grab'}"
                 style:aspect-ratio={displayAspect}
                 role="img"
                 aria-label="Exploration map — hover a room for its name"
@@ -416,7 +405,7 @@
                 <canvas bind:this={canvasEl} class="h-full w-full"></canvas>
                 {#if hoverTip}
                     <div
-                        class="pointer-events-none absolute z-10 max-w-[14rem] rounded border border-amber-900/50 bg-stone-950/95 px-2 py-1 text-xs leading-snug whitespace-pre-line text-amber-50 shadow-md"
+                        class="hover-tip"
                         style:left="{tipX}px"
                         style:top="{tipY}px"
                         role="tooltip"
@@ -430,7 +419,121 @@
 {/if}
 
 <style>
+    .map-panel {
+        width: 100%;
+        flex-shrink: 0;
+        border-top: 1px solid #0d1526;
+        padding: 0.65rem 0.75rem;
+        box-sizing: border-box;
+    }
+
+    .map-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 0.45rem;
+    }
+
+    .map-label {
+        font-size: 0.58rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: #1e3a5f;
+    }
+
+    .map-zoom-btns {
+        display: flex;
+        gap: 0.2rem;
+    }
+
+
+    .exits-section {
+        margin-bottom: 0.5rem;
+    }
+
+    .exits-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.3rem;
+        margin-bottom: 0.3rem;
+        align-items: center;
+    }
+
+    .at-label {
+        font-size: 0.6rem;
+        color: #334155;
+        margin-right: 0.2rem;
+    }
+
+    .exit-btn {
+        border-radius: 4px;
+        font-size: 0.62rem;
+        font-weight: 600;
+        padding: 0.22rem 0.5rem;
+        cursor: pointer;
+    }
+
+    .exit-open {
+        background: rgba(59, 130, 246, 0.1);
+        border: 1px solid rgba(59, 130, 246, 0.35);
+        color: #60a5fa;
+    }
+
+    .exit-open:hover {
+        background: rgba(59, 130, 246, 0.18);
+    }
+
+    .exit-blocked {
+        background: rgba(10, 15, 30, 0.6);
+        border: 1px solid rgba(30, 46, 80, 0.3);
+        color: #1a2d40;
+        cursor: not-allowed;
+    }
+
+    .map-hint {
+        font-size: 0.6rem;
+        color: #1e3a5f;
+        margin: 0;
+    }
+
+    .combat-hint {
+        color: rgba(180, 83, 9, 0.7);
+    }
+
+    .map-empty {
+        font-size: 0.68rem;
+        color: #1e3a5f;
+        margin: 0;
+    }
+
     .map-viewport {
         width: 100%;
+        aspect-ratio: 1;
+        background: #030712;
+        border: 1px solid #0d1526;
+        border-radius: 5px;
+        padding: 4px;
+        overflow: hidden;
+        position: relative;
+        touch-action: none;
+        box-sizing: border-box;
+        margin-top: 0.5rem;
+    }
+
+    .hover-tip {
+        pointer-events: none;
+        position: absolute;
+        z-index: 10;
+        max-width: 14rem;
+        border-radius: 4px;
+        border: 1px solid rgba(59, 130, 246, 0.2);
+        background: rgba(3, 7, 18, 0.95);
+        padding: 0.25rem 0.5rem;
+        font-size: 0.7rem;
+        line-height: 1.4;
+        white-space: pre-line;
+        color: #94a3b8;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
     }
 </style>
