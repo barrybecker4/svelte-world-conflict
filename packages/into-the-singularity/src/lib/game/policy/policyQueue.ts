@@ -4,7 +4,11 @@ import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import type { GameState } from '../types';
 import type { PendingPolicyQuestion, PolicyDecision } from '../types/policy';
 import { getPolicyQuestionsForMilestone } from './policyQuestions';
-import type { PolicyMacroGateContext } from './policyMacroRequirements';
+import {
+    buildPolicyMacroGateContext,
+    meetsPolicyMacroRequirements,
+    policyQuestionForMacroGate
+} from './policyMacroRequirements';
 import {
     assertPendingVotesMap,
     applyScenarioBaseProbabilityPolicy,
@@ -35,9 +39,19 @@ export function getActiveHumanPlayerIds(state: GameState, humanPlayerIds: Set<st
     return active;
 }
 
-function policyMacroGateContext(macro: { fiatConfidence?: number }): PolicyMacroGateContext | undefined {
-    if (macro.fiatConfidence == null) return undefined;
-    return { fiatConfidence: macro.fiatConfidence };
+/**
+ * Drop unresolved pending rows whose macro gates are no longer satisfied (e.g. legacy saves
+ * queued before macroRequirements existed, or fiat confidence recovered above the threshold).
+ */
+export function prunePendingPolicyQuestionsByMacroGate(macro: {
+    pendingPolicyQuestions: PendingPolicyQuestion[];
+    fiatConfidence?: number;
+}): void {
+    const gate = buildPolicyMacroGateContext(macro);
+    macro.pendingPolicyQuestions = macro.pendingPolicyQuestions.filter(pq => {
+        if (pq.resolved) return true;
+        return meetsPolicyMacroRequirements(policyQuestionForMacroGate(pq.question), gate);
+    });
 }
 
 function enqueuePlayerVoteQuestions(
@@ -56,7 +70,7 @@ function enqueuePlayerVoteQuestions(
         milestoneId,
         macro.policyDecisions,
         macro.policyOutcomeLedger,
-        policyMacroGateContext(macro)
+        buildPolicyMacroGateContext(macro)
     );
     const resolvedIds = macro.resolvedPolicyQuestionIds;
 
@@ -103,6 +117,8 @@ export function queuePolicyQuestionsForMilestone(
     const deadline = new Date(voteDeadlineAt);
     const scenarioId = state?.config?.policyScenario;
 
+    prunePendingPolicyQuestionsByMacroGate(macro);
+
     if (!state || !scenarioId) {
         enqueuePlayerVoteQuestions(macro, milestoneId, voteDeadlineAt, deadline);
         return;
@@ -116,7 +132,7 @@ export function queuePolicyQuestionsForMilestone(
             milestoneId,
             macro.policyDecisions,
             macro.policyOutcomeLedger,
-            policyMacroGateContext(state?.macro ?? macro)
+            buildPolicyMacroGateContext(state?.macro ?? macro)
         );
         let didAuto = false;
         for (const question of questions) {

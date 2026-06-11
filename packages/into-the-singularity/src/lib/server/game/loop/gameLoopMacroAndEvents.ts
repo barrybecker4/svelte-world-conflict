@@ -23,6 +23,7 @@ import {
     TECH_MILESTONES
 } from '$lib/game/techTree/techTree';
 import {
+    prunePendingPolicyQuestionsByMacroGate,
     queuePolicyQuestionsForMilestone,
     requeuePolicyQuestionsFromAchievedMilestones
 } from '$lib/game/policy/policyQueue';
@@ -56,6 +57,7 @@ export function advanceMacroAndRecordSnapshot(state: GameState, simulationRng: R
     refreshBitcoinSupplyLedgerInMacro(macro, state);
     updateMarketPrices(macro, deserializeDate(state.currentDate), state);
     updateMacroEconomy(macro, state);
+    prunePendingPolicyQuestionsByMacroGate(macro);
     if (fiatConfidenceBeforeMacro >= 50 && macro.fiatConfidence < 50) {
         requeuePolicyQuestionsFromAchievedMilestones(
             macro,

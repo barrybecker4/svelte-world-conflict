@@ -10,6 +10,7 @@ import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
 import {
     resolvePendingPolicyQuestionsByRealtimeDeadline,
     prunePolicyDecisions,
+    prunePendingPolicyQuestionsByMacroGate,
     hasUnvotedPendingPolicy
 } from '$lib/game/policy/policyQueue';
 import { normalizeMacroPolicyShape } from '$lib/game/state/normalizeMacroPolicyShape';
@@ -30,6 +31,7 @@ export class GameLoop {
     constructor(state: GameState) {
         this.state = state;
         normalizeMacroPolicyShape(state.macro);
+        prunePendingPolicyQuestionsByMacroGate(state.macro);
         const previousSharePriceByCompany = new Map<string, number>();
         const companies = state.companies;
         const companyValues = companies.values();
