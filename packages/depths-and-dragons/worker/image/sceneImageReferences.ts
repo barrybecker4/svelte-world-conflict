@@ -4,13 +4,9 @@ import {
     appearanceLabelForSheet,
     pcVisualEntityId
 } from '@dnd/game-core/character/visuals/characterPortraitAppearance';
-import {
-    matchedNpcEntitiesForRoom,
-    roomHasStructuredCreatures
-} from '@dnd/game-core/sceneImage/roomCreatures';
-import { entityMatchesPrompt } from '@dnd/game-core/visual/visualRegistry';
 import type { DndWorkerEnv } from '../env';
 import { dndWarn } from '../dndLog';
+import { matchedNpcEntities } from './npcMatching';
 
 const MAX_REFERENCE_IMAGES = 4;
 const REFERENCE_MAX_EDGE = 512;
@@ -123,21 +119,6 @@ export function presentSheets(game: GameRecord, presentSlots: number[]): Charact
     return sheets;
 }
 
-function matchedNpcEntities(
-    game: GameRecord,
-    dmPrompt: string,
-    presentPcIds: Set<string>,
-    anchorSlot: number
-): VisualEntity[] {
-    if (roomHasStructuredCreatures(game, anchorSlot)) {
-        return matchedNpcEntitiesForRoom(game, anchorSlot, presentPcIds);
-    }
-    const registry = game.dnd.visualRegistry;
-    if (!registry) return [];
-    return Object.values(registry)
-        .filter((e) => !presentPcIds.has(e.id) && entityMatchesPrompt(e, dmPrompt))
-        .sort((a, b) => (a.lastSeenAt ?? 0) - (b.lastSeenAt ?? 0));
-}
 
 export function pcPortraitSlug(sheet: CharacterSheet): string | undefined {
     return characterPortraitSlug(sheet.race, sheet.class, sheet.gender);

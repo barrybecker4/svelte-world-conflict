@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BB4 Games — Shared UI Design Review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Review chrome */
+  --rv-bg: #f0efeb;
+  --rv-bg2: #e8e7e3;
+  --rv-border: #d8d7d3;
+  --rv-text: #1a1918;
+  --rv-text2: #6b6a67;
+  --rv-accent: #2563eb;
+  --rv-red: #dc2626;
+  --rv-green: #16a34a;
+  /* DS tokens */
+  --game-accent: #3b82f6;
+  --game-accent-strong: #2563eb;
+  --game-accent-soft: #60a5fa;
+  --game-accent-glow: rgba(59,130,246,0.45);
+  --bg-page: #0f172a;
+  --bg-lobby-overlay: #0f0f1a;
+  --bg-lobby: #1a1a2e;
+  --bg-lobby-card: #1e1e2e;
+  --border-light: #475569;
+  --border-medium: #374151;
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-tertiary: #94a3b8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--rv-bg);color:var(--rv-text);line-height:1.5}
+
+/* ── Chrome ── */
+.rv-header{background:#0f172a;color:#fff;padding:2rem 3rem;border-bottom:3px solid #2563eb}
+.rv-header h1{font-size:1.4rem;font-weight:700;background:linear-gradient(135deg,#60a5fa,#3b82f6);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:0.25rem}
+.rv-header p{color:#64748b;font-size:0.85rem}
+.rv-nav{background:#fff;border-bottom:1px solid var(--rv-border);padding:0.75rem 3rem;display:flex;gap:2rem;position:sticky;top:0;z-index:100;box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+.rv-nav a{font-size:0.8rem;font-weight:600;color:#777;text-decoration:none;padding:0.25rem 0;border-bottom:2px solid transparent;text-transform:uppercase;letter-spacing:0.06em}
+.rv-nav a:hover{color:#2563eb;border-bottom-color:#2563eb}
+.rv-section{padding:3rem;border-bottom:1px solid var(--rv-border)}
+.rv-section:nth-child(even){background:var(--rv-bg2)}
+.rv-section-title{font-size:1.1rem;font-weight:700;margin-bottom:0.2rem}
+.rv-section-sub{color:var(--rv-text2);font-size:0.8rem;font-family:monospace;margin-bottom:2rem}
+/* Comparison */
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:1.75rem;align-items:start}
+.ab-col{display:flex;flex-direction:column;gap:0.6rem}
+.ab-label{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#888}
+.ab-label.p{color:var(--rv-accent)}
+.ab-frame{border-radius:10px;overflow:hidden;box-shadow:0 2px 20px rgba(0,0,0,0.18)}
+/* Annotations */
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1.5rem}
+.note{background:#fff;border-radius:8px;padding:1rem 1.1rem;border-left:3px solid #ddd}
+.note.bad{border-left-color:var(--rv-red)}
+.note.good{border-left-color:var(--rv-green)}
+.note-tag{font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.5rem}
+.note.bad .note-tag{color:var(--rv-red)}
+.note.good .note-tag{color:var(--rv-green)}
+.note ul{font-size:0.78rem;color:#444;line-height:1.65;padding-left:1.1rem}
+.note ul li{margin-bottom:0.1rem}
+.note ul code{font-size:0.72rem;background:#f3f3f0;padding:0.1rem 0.3rem;border-radius:3px}
+/* Component grid */
+.comp-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2rem}
+.comp-card{background:#fff;border-radius:10px;padding:1.25rem;border:1px solid var(--rv-border)}
+.comp-card h4{font-size:0.85rem;font-weight:700;margin-bottom:1rem;color:#222;font-family:monospace}
+.comp-note{font-size:0.75rem;border-radius:6px;padding:0.6rem 0.8rem;line-height:1.55;margin-top:0.75rem}
+.comp-note.bad{background:rgba(220,38,38,0.06);border:1px solid rgba(220,38,38,0.2)}
+.comp-note.bad strong{color:#dc2626}
+.comp-note.good{background:rgba(22,163,74,0.06);border:1px solid rgba(22,163,74,0.2)}
+.comp-note.good strong{color:#16a34a}
+/* Shared artboard buttons */
+.ab-btn{display:inline-flex;align-items:center;justify-content:center;gap:0.4rem;border:none;border-radius:6px;font-weight:600;cursor:pointer;font-family:system-ui,-apple-system,sans-serif;font-size:0.875rem;transition:all 0.2s}
+.ab-sm{padding:6px 12px;font-size:0.78rem}
+.ab-md{padding:11px 16px;font-size:0.875rem}
+.ab-lg{padding:14px 20px;font-size:0.95rem}
+.ab-primary{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border:2px solid #1e40af}
+.ab-secondary{background:linear-gradient(135deg,#6b7280,#4b5563);color:#fff;border:2px solid #374151}
+.ab-ghost{background:transparent;color:#94a3b8;border:1px solid #475569}
+.ab-success{background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:2px solid #047857}
+.ab-danger{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;border:2px solid #b91c1c}
+/* Animations */
+@keyframes blink{0%,70%,100%{opacity:.2}35%{opacity:1}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+</style>
+</head>
+<body>
+
+<header class="rv-header">
+  <h1>BB4 Games — Shared UI Design Review</h1>
+  <p>Current state analysis &amp; proposed redesigns for Home, Lobby, and Waiting Room · June 2026 · commit 327418b</p>
+</header>
+
+<nav class="rv-nav">
+  <a href="#home">Home Screen</a>
+  <a href="#lobby">Lobby</a>
+  <a href="#waiting">Waiting Room</a>
+  <a href="#components">Components</a>
+</nav>
+
+<!-- ══════════════════════════════════════
+     1. HOME SCREEN
+══════════════════════════════════════ -->
+<section class="rv-section" id="home">
+  <div class="rv-section-title">Home Screen</div>
+  <div class="rv-section-sub">Home.svelte · HomeQuickJoin.svelte</div>
+
+  <div class="cmp">
+    <!-- CURRENT -->
+    <div class="ab-col">
+      <span class="ab-label">Current</span>
+      <div class="ab-frame">
+        <div style="min-height:540px;display:flex;align-items:center;justify-content:center;padding:2.5rem 1.25rem;background:linear-gradient(135deg,rgba(2,6,23,.7),rgba(15,23,42,.45)),url('../assets/home-bg.png') center/cover no-repeat;font-family:system-ui,-apple-system,sans-serif;">
+          <div style="width:100%;max-width:600px;">
+            <!-- Panel glass (current: 90% opaque) -->
+            <div style="background:rgba(31,41,55,0.9);border:1px solid #374151;border-radius:16px;padding:1.5rem;backdrop-filter:blur(4px)">
+              <header style="text-align:center;margin-bottom:1.5rem">
+                <h1 style="margin:0 0 0.5rem;font-size:2.6rem;font-weight:800;letter-spacing:.02em;background:linear-gradient(135deg,#60a5fa,#3b82f6,#2563eb);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent">World Conflict</h1>
+                <p style="margin:0;color:#cbd5e1;font-size:0.95rem;line-height:1.45">Conquer territories, forge alliances, dominate the world.</p>
+              </header>
+              <!-- 3 equal CTAs -->
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem;margin-bottom:1.5rem">
+                <button class="ab-btn ab-primary ab-lg" style="width:100%;font-size:0.85rem">Play (Lobby)</button>
+                <button class="ab-btn ab-secondary ab-lg" style="width:100%;font-size:0.82rem">Configure New Game</button>
+                <button class="ab-btn ab-ghost ab-lg" style="width:100%;font-size:0.85rem">How to play</button>
+              </div>
+              <!-- Quick join -->
+              <div style="border-top:1px solid rgba(148,163,184,.2);padding-top:1.25rem">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem">
+                  <h2 style="margin:0;font-size:.85rem;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8;font-weight:600">Quick Join</h2>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr auto;gap:.75rem;align-items:center">
+                  <input style="padding:.8rem 1rem;border-radius:10px;border:1px solid rgba(148,163,184,.35);background:rgba(2,6,23,.35);color:#e2e8f0;font-size:.9rem;font-family:inherit;width:100%" placeholder="Enter game ID (or paste /game/...)" />
+                  <button class="ab-btn ab-success ab-md">Join</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROPOSED -->
+    <div class="ab-col">
+      <span class="ab-label p">Proposed</span>
+      <div class="ab-frame">
+        <div style="min-height:540px;display:flex;align-items:center;justify-content:center;padding:2.5rem 1.25rem;background:linear-gradient(135deg,rgba(2,6,23,.78),rgba(15,23,42,.55)),url('../assets/home-bg.png') center/cover no-repeat;font-family:system-ui,-apple-system,sans-serif;">
+          <div style="width:100%;max-width:600px;">
+            <!-- Panel glass (improved: 75% opaque, blur visible, accent border) -->
+            <div style="background:rgba(10,18,35,0.75);border:1px solid rgba(59,130,246,.25);border-radius:16px;padding:2rem;backdrop-filter:blur(14px)">
+              <header style="text-align:center;margin-bottom:2rem">
+                <h1 style="margin:0 0 0.75rem;font-size:2.75rem;font-weight:800;letter-spacing:.02em;background:linear-gradient(135deg,#60a5fa,#3b82f6,#2563eb);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent">World Conflict</h1>
+                <p style="margin:0;color:#cbd5e1;font-size:1rem;line-height:1.5">Conquer territories, forge alliances, dominate the world.</p>
+              </header>
+              <!-- 1 primary CTA -->
+              <button class="ab-btn ab-primary ab-lg" style="width:100%;margin-bottom:.75rem;font-size:1rem;padding:16px 24px;border-radius:8px;background:linear-gradient(135deg,#3b82f6,#2563eb);box-shadow:0 0 24px rgba(59,130,246,.3)">Browse open games</button>
+              <!-- 2 secondary CTAs -->
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1.75rem">
+                <button class="ab-btn ab-ghost ab-md" style="width:100%;border-color:rgba(148,163,184,.35);color:#cbd5e1">Configure new game</button>
+                <button class="ab-btn ab-ghost ab-md" style="width:100%;border-color:rgba(148,163,184,.35);color:#cbd5e1">How to play</button>
+              </div>
+              <!-- Join by ID (no redundant header) -->
+              <div style="border-top:1px solid rgba(148,163,184,.15);padding-top:1.5rem">
+                <div style="display:grid;grid-template-columns:1fr auto;gap:.75rem;align-items:center">
+                  <input style="padding:.8rem 1rem;border-radius:8px;border:1px solid rgba(148,163,184,.28);background:rgba(2,6,23,.5);color:#e2e8f0;font-size:.875rem;font-family:inherit;width:100%" placeholder="Join by game ID or invite link..." />
+                  <button class="ab-btn ab-primary ab-md" style="white-space:nowrap">Join game</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="note bad">
+      <div class="note-tag">Issues — current</div>
+      <ul>
+        <li>"Play (Lobby)" — parenthetical undermines the primary CTA</li>
+        <li>3 equal-weight buttons create no visual hierarchy</li>
+        <li>"QUICK JOIN" uppercase label is redundant; the placeholder already explains</li>
+        <li>Glass panel at 90% opacity — <code>backdrop-filter:blur</code> has no visible effect</li>
+        <li>Join button uses <code>success</code> (green) — inconsistent with accent system</li>
+        <li><code>:global(.home-panel)</code> sets border-radius outside component scope</li>
+      </ul>
+    </div>
+    <div class="note good">
+      <div class="note-tag">Changes — proposed</div>
+      <ul>
+        <li>Single full-width primary CTA "Browse open games" with glow shadow</li>
+        <li>Two equal ghost CTAs below — clear visual tiers</li>
+        <li>"QUICK JOIN" label removed; input placeholder carries the affordance</li>
+        <li>Panel opacity reduced to 75% — blur now visibly works (14px)</li>
+        <li>Subtle accent border (25% opacity) ties panel to the game accent</li>
+        <li>Join button changed to <code>primary</code> — consistent with accent system</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     2. LOBBY
+══════════════════════════════════════ -->
+<section class="rv-section" id="lobby">
+  <div class="rv-section-title">Lobby</div>
+  <div class="rv-section-sub">Lobby.svelte · OpenGameRow.svelte · EditablePlayerName.svelte</div>
+
+  <div class="cmp">
+    <!-- CURRENT LOBBY -->
+    <div class="ab-col">
+      <span class="ab-label">Current</span>
+      <div class="ab-frame">
+        <div style="min-height:620px;display:flex;align-items:center;justify-content:center;padding:1rem;background:linear-gradient(135deg,#0f0f1a 0%,#1a1a2e 100%);font-family:system-ui,-apple-system,sans-serif;">
+          <div style="background:linear-gradient(145deg,#1e1e2e,#2a2a3e);border:2px solid #2563eb;border-radius:16px;width:100%;max-width:540px;color:#e5e7eb;overflow:hidden">
+            <header style="text-align:center;padding:1.5rem;border-bottom:1px solid #374151">
+              <h1 style="margin:0;font-size:1.6rem;color:#60a5fa;font-weight:700">World Conflict Lobby</h1>
+              <p style="margin:.5rem 0 0;color:#9ca3af;font-size:.875rem;display:flex;align-items:center;justify-content:center;gap:.25rem;flex-wrap:wrap">
+                <span style="color:#60a5fa;font-weight:500;border-bottom:1px dashed #60a5fa;cursor:pointer">Barry</span>, select a game to join
+              </p>
+            </header>
+            <div style="padding:1.5rem;min-height:280px">
+              <h3 style="margin:0 0 1rem;color:#e5e7eb;font-size:.95rem">Open Games (2)</h3>
+              <!-- Game row 1 -->
+              <div style="background:rgba(30,41,59,.8);border:1px solid #475569;border-radius:8px;padding:1rem;margin-bottom:.75rem">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem">
+                  <div style="font-size:.95rem;font-weight:600;color:#f8fafc;display:flex;align-items:center;gap:.4rem">
+                    <span style="color:#94a3b8;font-weight:500">Game:</span>
+                    <span style="font-family:monospace">wc-alpha-7</span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                  </div>
+                  <div style="font-size:.8rem;color:#94a3b8">3/4 · 5m ago</div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:.5rem">
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:.35rem"><div style="font-size:.7rem;color:#94a3b8">Player 1</div><button class="ab-btn ab-primary ab-sm" style="min-width:70px;opacity:.65;cursor:default">Barry</button></div>
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:.35rem"><div style="font-size:.7rem;color:#94a3b8">Player 2</div><button class="ab-btn ab-secondary ab-sm" style="min-width:70px;opacity:.65;cursor:default">Alice</button></div>
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:.35rem"><div style="font-size:.7rem;color:#94a3b8">Player 3</div><button class="ab-btn ab-success ab-sm" style="min-width:70px">Join</button></div>
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:.35rem"><div style="font-size:.7rem;color:#94a3b8">Player 4</div><button class="ab-btn ab-secondary ab-sm" style="min-width:70px;opacity:.55;font-style:italic;cursor:default">AI</button></div>
+                </div>
+              </div>
+              <!-- Game row 2 -->
+              <div style="background:rgba(30,41,59,.8);border:1px solid #475569;border-radius:8px;padding:1rem">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem">
+                  <div style="font-size:.95rem;font-weight:600;color:#f8fafc;display:flex;align-items:center;gap:.4rem">
+                    <span style="color:#94a3b8;font-weight:500">Game:</span>
+                    <span style="font-family:monospace">wc-beta-3</span>
+                  </div>
+                  <div style="font-size:.8rem;color:#94a3b8">1/4 · 12m ago</div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:.5rem">
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:.35rem"><div style="font-size:.7rem;color:#94a3b8">Player 1</div><button class="ab-btn ab-primary ab-sm" style="min-width:70px;opacity:.65;cursor:default">Carol</button></div>
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:.35rem"><div style="font-size:.7rem;color:#94a3b8">Player 2</div><button class="ab-btn ab-success ab-sm" style="min-width:70px">Join</button></div>
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:.35rem"><div style="font-size:.7rem;color:#94a3b8">Player 3</div><button class="ab-btn ab-success ab-sm" style="min-width:70px">Join</button></div>
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:.35rem"><div style="font-size:.7rem;color:#94a3b8">Player 4</div><button class="ab-btn ab-success ab-sm" style="min-width:70px">Join</button></div>
+                </div>
+              </div>
+            </div>
+            <!-- Footer (current: raw <button>) -->
+            <footer style="padding:1.25rem 1.5rem;border-top:1px solid #374151;display:flex;justify-content:center;gap:.75rem">
+              <button style="padding:.7rem 1.4rem;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.35);border-radius:8px;color:#cbd5e1;font-size:.875rem;font-weight:500;cursor:pointer;font-family:inherit">Leave</button>
+              <button style="padding:.7rem 1.4rem;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.35);border-radius:8px;color:#cbd5e1;font-size:.875rem;font-weight:500;cursor:pointer;font-family:inherit">How to play</button>
+            </footer>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROPOSED LOBBY -->
+    <div class="ab-col">
+      <span class="ab-label p">Proposed</span>
+      <div class="ab-frame">
+        <div style="min-height:620px;display:flex;align-items:center;justify-content:center;padding:1rem;background:linear-gradient(135deg,#080812 0%,#10101f 100%);font-family:system-ui,-apple-system,sans-serif;">
+          <div style="background:rgba(10,15,30,0.96);border:1px solid rgba(59,130,246,.28);border-radius:16px;width:100%;max-width:560px;overflow:hidden;box-shadow:0 0 40px rgba(59,130,246,.07)">
+            <header style="padding:1.5rem 1.75rem 1.25rem;border-bottom:1px solid rgba(255,255,255,.07)">
+              <h1 style="margin:0 0 .35rem;font-size:1.4rem;font-weight:700;background:linear-gradient(135deg,#60a5fa,#3b82f6);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent">World Conflict Lobby</h1>
+              <p style="margin:0;color:#475569;font-size:.825rem;display:flex;align-items:center;gap:.3rem;flex-wrap:wrap">
+                Playing as <span style="color:#60a5fa;font-weight:600;border-bottom:1px dashed rgba(96,165,250,.5);cursor:pointer">Barry</span> — select a slot to join
+              </p>
+            </header>
+            <div style="padding:1.25rem 1.75rem">
+              <!-- Section header + count chip -->
+              <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.875rem">
+                <span style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#475569">Open Games</span>
+                <span style="background:rgba(59,130,246,.15);color:#60a5fa;border:1px solid rgba(59,130,246,.3);border-radius:12px;padding:.12rem .55rem;font-size:.7rem;font-weight:700">2</span>
+              </div>
+              <!-- Game row 1 (proposed) -->
+              <div style="background:rgba(30,41,59,.45);border:1px solid rgba(71,85,105,.45);border-radius:10px;padding:1rem 1.1rem;margin-bottom:.625rem">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.875rem">
+                  <div style="display:flex;align-items:center;gap:.5rem">
+                    <code style="font-size:.825rem;font-weight:600;color:#f8fafc;background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.2);padding:.2rem .5rem;border-radius:4px">wc-alpha-7</code>
+                    <button style="background:none;border:none;cursor:pointer;color:#475569;padding:2px;display:flex"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:.5rem">
+                    <span style="font-size:.75rem;color:#475569">3/4 · 5m ago</span>
+                    <span style="background:rgba(34,197,94,.14);color:#4ade80;border:1px solid rgba(34,197,94,.28);border-radius:10px;padding:.1rem .45rem;font-size:.68rem;font-weight:700">1 open</span>
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem">
+                  <div style="text-align:center"><div style="font-size:.68rem;color:#475569;margin-bottom:.3rem">Player 1</div><button class="ab-btn ab-sm" style="width:100%;background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.4);color:#93c5fd;border-radius:6px;cursor:default">Barry</button></div>
+                  <div style="text-align:center"><div style="font-size:.68rem;color:#475569;margin-bottom:.3rem">Player 2</div><button class="ab-btn ab-sm" style="width:100%;background:rgba(71,85,105,.25);border:1px solid rgba(71,85,105,.4);color:#94a3b8;border-radius:6px;cursor:default">Alice</button></div>
+                  <div style="text-align:center"><div style="font-size:.68rem;color:#475569;margin-bottom:.3rem">Player 3</div><button class="ab-btn ab-success ab-sm" style="width:100%;border-radius:6px">Join</button></div>
+                  <div style="text-align:center"><div style="font-size:.68rem;color:#475569;margin-bottom:.3rem">Player 4</div><button class="ab-btn ab-sm" style="width:100%;background:rgba(30,41,59,.5);border:1px solid rgba(71,85,105,.3);color:#475569;border-radius:6px;cursor:default;font-size:.72rem">Computer</button></div>
+                </div>
+              </div>
+              <!-- Game row 2 (proposed) -->
+              <div style="background:rgba(30,41,59,.45);border:1px solid rgba(71,85,105,.45);border-radius:10px;padding:1rem 1.1rem">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.875rem">
+                  <div style="display:flex;align-items:center;gap:.5rem">
+                    <code style="font-size:.825rem;font-weight:600;color:#f8fafc;background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.2);padding:.2rem .5rem;border-radius:4px">wc-beta-3</code>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:.5rem">
+                    <span style="font-size:.75rem;color:#475569">1/4 · 12m ago</span>
+                    <span style="background:rgba(34,197,94,.14);color:#4ade80;border:1px solid rgba(34,197,94,.28);border-radius:10px;padding:.1rem .45rem;font-size:.68rem;font-weight:700">3 open</span>
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem">
+                  <div style="text-align:center"><div style="font-size:.68rem;color:#475569;margin-bottom:.3rem">Player 1</div><button class="ab-btn ab-sm" style="width:100%;background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.4);color:#93c5fd;border-radius:6px;cursor:default">Carol</button></div>
+                  <div style="text-align:center"><div style="font-size:.68rem;color:#475569;margin-bottom:.3rem">Player 2</div><button class="ab-btn ab-success ab-sm" style="width:100%;border-radius:6px">Join</button></div>
+                  <div style="text-align:center"><div style="font-size:.68rem;color:#475569;margin-bottom:.3rem">Player 3</div><button class="ab-btn ab-success ab-sm" style="width:100%;border-radius:6px">Join</button></div>
+                  <div style="text-align:center"><div style="font-size:.68rem;color:#475569;margin-bottom:.3rem">Player 4</div><button class="ab-btn ab-success ab-sm" style="width:100%;border-radius:6px">Join</button></div>
+                </div>
+              </div>
+            </div>
+            <!-- Footer (proposed: Button component) -->
+            <footer style="padding:1rem 1.75rem 1.25rem;border-top:1px solid rgba(255,255,255,.07);display:flex;justify-content:space-between">
+              <button class="ab-btn ab-ghost ab-sm" style="border-color:rgba(148,163,184,.25)">← Leave</button>
+              <button class="ab-btn ab-ghost ab-sm" style="border-color:rgba(148,163,184,.25)">How to play</button>
+            </footer>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="note bad">
+      <div class="note-tag">Issues — current</div>
+      <ul>
+        <li>Footer uses raw <code>&lt;button&gt;</code> elements, not the <code>Button</code> component</li>
+        <li>Heavy 2px accent-colored container border is visually dominant</li>
+        <li>"Game: wc-alpha-7" — "Game:" prefix is redundant in context</li>
+        <li>Slots use <code>flex-wrap</code> — alignment breaks with varying label widths</li>
+        <li>No indicator of how many open slots remain at a glance</li>
+        <li>Hardcoded <code>#e5e7eb</code>, <code>#9ca3af</code> instead of token variables</li>
+        <li>"AI" label in italic+faded gray — unclear that it means a computer player</li>
+      </ul>
+    </div>
+    <div class="note good">
+      <div class="note-tag">Changes — proposed</div>
+      <ul>
+        <li>Footer uses <code>Button</code> ghost variant — consistent with design system</li>
+        <li>Container border softened to 28% opacity — less aggressive</li>
+        <li>Game ID in a styled <code>&lt;code&gt;</code> chip — no redundant prefix</li>
+        <li>Slots in a 4-column CSS grid — consistent alignment for any player count</li>
+        <li>"1 open" / "3 open" badge in green — instantly scannable</li>
+        <li>All colors use token variables throughout</li>
+        <li>"AI" → "Computer" label — plain language, no style trickery needed</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     3. WAITING ROOM
+══════════════════════════════════════ -->
+<section class="rv-section" id="waiting">
+  <div class="rv-section-title">Waiting Room</div>
+  <div class="rv-section-sub">GameInfoHeader.svelte · PlayerSlotCard.svelte · WaitingRoomStatusMessage.svelte · InviteLinkButton.svelte</div>
+
+  <div class="cmp">
+    <!-- CURRENT WAITING ROOM -->
+    <div class="ab-col">
+      <span class="ab-label">Current</span>
+      <div class="ab-frame">
+        <div style="background:#0f172a;padding:2rem;min-height:640px;font-family:system-ui,-apple-system,sans-serif">
+          <!-- GameInfoHeader current (emoji + blue+purple gradient) -->
+          <div style="text-align:center;margin-bottom:1.75rem;padding-bottom:1rem;border-bottom:1px solid #475569">
+            <h1 style="margin:0 0 .5rem;font-size:1.75rem;font-weight:700;background:linear-gradient(135deg,#60a5fa,#a855f7);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent">🎮 Waiting Room</h1>
+            <div style="color:#94a3b8;font-size:.875rem">
+              <span>Game: wc-alpha-7</span><span style="margin:0 .5rem;opacity:.4">•</span><span>3/4 players</span>
+            </div>
+          </div>
+          <!-- Slots current -->
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:.875rem;margin-bottom:1.5rem">
+            <div style="background:rgba(59,130,246,.1);border:1px solid #3b82f6;border-radius:8px;padding:1rem">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">
+                <span style="font-size:.78rem;color:#94a3b8;font-weight:600">Player 1</span>
+                <span style="background:#3b82f6;color:#fff;padding:.15rem .55rem;border-radius:12px;font-size:.68rem;font-weight:600">You</span>
+              </div>
+              <div style="padding-left:.75rem;border-left:4px solid #3b82f6">
+                <span style="font-weight:600;color:#f8fafc">Barry</span>
+              </div>
+            </div>
+            <div style="background:rgba(30,41,59,.6);border:1px solid #475569;border-radius:8px;padding:1rem">
+              <div style="margin-bottom:.5rem"><span style="font-size:.78rem;color:#94a3b8;font-weight:600">Player 2</span></div>
+              <div style="padding-left:.75rem;border-left:4px solid #ef4444">
+                <span style="font-weight:600;color:#f8fafc">Alice</span>
+              </div>
+            </div>
+            <div style="background:rgba(30,41,59,.6);border:1px solid #475569;border-radius:8px;padding:1rem">
+              <div style="margin-bottom:.5rem"><span style="font-size:.78rem;color:#94a3b8;font-weight:600">Player 3</span></div>
+              <div style="padding-left:.75rem;border-left:4px solid #22c55e;display:flex;align-items:center;justify-content:space-between">
+                <span style="font-weight:600;color:#94a3b8">Open</span>
+                <span style="display:flex;gap:2px">
+                  <span style="animation:blink 1.5s infinite;color:#10b981;font-size:1.1rem">.</span>
+                  <span style="animation:blink 1.5s infinite .3s;color:#10b981;font-size:1.1rem">.</span>
+                  <span style="animation:blink 1.5s infinite .6s;color:#10b981;font-size:1.1rem">.</span>
+                </span>
+              </div>
+            </div>
+            <div style="background:rgba(30,41,59,.6);border:1px solid #475569;border-radius:8px;padding:1rem">
+              <div style="margin-bottom:.5rem"><span style="font-size:.78rem;color:#94a3b8;font-weight:600">Player 4</span></div>
+              <div style="padding-left:.75rem;border-left:4px solid #8b5cf6">
+                <span style="font-weight:600;color:#94a3b8;font-style:italic;opacity:.8">AI Player</span>
+              </div>
+            </div>
+          </div>
+          <!-- Status current (emoji) -->
+          <div style="text-align:center;margin-bottom:1.5rem">
+            <p style="font-size:1.05rem;margin-bottom:.5rem;color:#f1f5f9">⏳ Waiting for 1 player to join...</p>
+            <p style="font-size:.85rem;color:#94a3b8;margin-bottom:1rem">Invite friends with this link (game <strong style="color:#60a5fa;font-family:monospace;background:rgba(96,165,250,.1);padding:.15rem .35rem;border-radius:4px">wc-alpha-7</strong>):</p>
+            <button class="ab-btn ab-secondary ab-sm" style="display:inline-flex;align-items:center;gap:.35rem">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              Copy invite link
+            </button>
+          </div>
+          <div style="text-align:center">
+            <button class="ab-btn ab-primary ab-lg" style="opacity:.35;cursor:not-allowed;min-width:160px">Start game</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROPOSED WAITING ROOM -->
+    <div class="ab-col">
+      <span class="ab-label p">Proposed</span>
+      <div class="ab-frame">
+        <div style="background:#0f172a;padding:2rem;min-height:640px;font-family:system-ui,-apple-system,sans-serif">
+          <!-- GameInfoHeader proposed (no emoji, single blue, left-aligned, live pill) -->
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.75rem;padding-bottom:1rem;border-bottom:1px solid rgba(255,255,255,.08)">
+            <div>
+              <h1 style="margin:0 0 .3rem;font-size:1.35rem;font-weight:700;background:linear-gradient(135deg,#60a5fa,#3b82f6);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent">Waiting Room</h1>
+              <p style="margin:0;color:#475569;font-size:.8rem;display:flex;align-items:center;gap:.35rem">
+                <code style="background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.2);padding:.12rem .4rem;border-radius:4px;color:#93c5fd;font-size:.76rem">wc-alpha-7</code>
+                <span style="opacity:.35">·</span>
+                <span>3 of 4 players joined</span>
+              </p>
+            </div>
+            <div style="display:flex;align-items:center;gap:.35rem;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);border-radius:20px;padding:.3rem .7rem">
+              <span style="width:6px;height:6px;background:#22c55e;border-radius:50%;display:inline-block;animation:pulse 2s infinite"></span>
+              <span style="font-size:.72rem;color:#4ade80;font-weight:600">Live</span>
+            </div>
+          </div>
+
+          <!-- Slots proposed (avatar initials) -->
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1.25rem">
+            <div style="background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.32);border-radius:10px;padding:.9rem">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.65rem">
+                <span style="font-size:.7rem;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:.05em">Player 1</span>
+                <span style="background:rgba(59,130,246,.2);color:#93c5fd;padding:.1rem .45rem;border-radius:8px;font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em">You</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:.65rem">
+                <div style="width:34px;height:34px;background:linear-gradient(135deg,#3b82f6,#2563eb);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.825rem;color:#fff;flex-shrink:0">B</div>
+                <span style="font-weight:600;font-size:.95rem;color:#f8fafc">Barry</span>
+              </div>
+            </div>
+            <div style="background:rgba(30,41,59,.45);border:1px solid rgba(71,85,105,.4);border-radius:10px;padding:.9rem">
+              <div style="margin-bottom:.65rem"><span style="font-size:.7rem;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:.05em">Player 2</span></div>
+              <div style="display:flex;align-items:center;gap:.65rem">
+                <div style="width:34px;height:34px;background:linear-gradient(135deg,#ef4444,#dc2626);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.825rem;color:#fff;flex-shrink:0">A</div>
+                <span style="font-weight:600;font-size:.95rem;color:#f8fafc">Alice</span>
+              </div>
+            </div>
+            <!-- Open slot (dashed border + person icon) -->
+            <div style="background:rgba(30,41,59,.35);border:1px dashed rgba(71,85,105,.45);border-radius:10px;padding:.9rem">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.65rem">
+                <span style="font-size:.7rem;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:.05em">Player 3</span>
+                <span style="display:flex;align-items:center;gap:.25rem;font-size:.68rem;color:#22c55e;font-weight:600">
+                  <span style="width:5px;height:5px;background:#22c55e;border-radius:50%;display:inline-block;animation:pulse 2s infinite"></span>Waiting
+                </span>
+              </div>
+              <div style="display:flex;align-items:center;gap:.65rem">
+                <div style="width:34px;height:34px;border:2px dashed rgba(71,85,105,.5);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </div>
+                <span style="font-size:.875rem;color:#475569">Open slot</span>
+              </div>
+            </div>
+            <!-- AI slot (robot icon) -->
+            <div style="background:rgba(30,41,59,.35);border:1px solid rgba(71,85,105,.3);border-radius:10px;padding:.9rem">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.65rem">
+                <span style="font-size:.7rem;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:.05em">Player 4</span>
+                <span style="background:rgba(71,85,105,.3);color:#64748b;padding:.1rem .45rem;border-radius:8px;font-size:.62rem;font-weight:700">AI</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:.65rem">
+                <div style="width:34px;height:34px;background:rgba(139,92,246,.18);border:1px solid rgba(139,92,246,.38);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><line x1="12" y1="11" x2="12" y2="15"/></svg>
+                </div>
+                <span style="font-size:.875rem;color:#94a3b8">Computer</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Status proposed (single inline row) -->
+          <div style="background:rgba(30,41,59,.4);border:1px solid rgba(71,85,105,.3);border-radius:10px;padding:.875rem 1.1rem;margin-bottom:1.25rem;display:flex;align-items:center;justify-content:space-between;gap:1rem">
+            <span style="font-size:.825rem;color:#94a3b8">Waiting for <strong style="color:#f8fafc;font-weight:600">1 more player</strong> — share the link:</span>
+            <button class="ab-btn ab-secondary ab-sm" style="flex-shrink:0;display:inline-flex;align-items:center;gap:.35rem;white-space:nowrap">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              Copy link
+            </button>
+          </div>
+          <div style="text-align:center">
+            <button class="ab-btn ab-primary ab-lg" style="opacity:.3;cursor:not-allowed;min-width:160px">Start game</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="note bad">
+      <div class="note-tag">Issues — current</div>
+      <ul>
+        <li>Emoji <code>🎮</code> in <code>GameInfoHeader</code> — violates "no emoji" rule in SKILL.md &amp; DESIGN.md</li>
+        <li>Emoji <code>⏳</code> and <code>🚀</code> in <code>WaitingRoomStatusMessage</code> — same violation</li>
+        <li>GameInfoHeader gradient mixes blue+purple — diverges from single-accent system</li>
+        <li>Connection status sits <em>inside</em> the <code>h1</code> text flow — semantically odd</li>
+        <li>Waiting dots are raw text characters — not a real animation element</li>
+        <li>Player slots have no avatar — a name alone is sparse for a prominent card</li>
+        <li>"AI Player" uses italic+opacity styling as the signal — ambiguous</li>
+        <li>Invite section is 3 lines of copy before the button — low affordance</li>
+      </ul>
+    </div>
+    <div class="note good">
+      <div class="note-tag">Changes — proposed</div>
+      <ul>
+        <li>All emoji removed; replaced with minimal SVG icons (user, robot)</li>
+        <li>Gradient is single-axis blue — consistent with accent token</li>
+        <li>Header refactored: left-aligned title+subtitle, connection status as a right-aligned pill</li>
+        <li>PlayerSlotCards get initial-circle avatars with player color backgrounds</li>
+        <li>Open slot uses dashed border + person icon — clear "joinable" affordance</li>
+        <li>AI slot uses robot icon + "Computer" — plain language, no style hacks</li>
+        <li>Status row collapsed to one line with inline copy button — 75% less noise</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     4. COMPONENTS
+══════════════════════════════════════ -->
+<section class="rv-section" id="components">
+  <div class="rv-section-title">Component Audit</div>
+  <div class="rv-section-sub">Button.svelte · Panel.svelte · ConnectionStatus.svelte</div>
+
+  <div class="comp-grid">
+    <!-- Button -->
+    <div class="comp-card">
+      <h4>Button.svelte</h4>
+      <div style="background:#1e293b;border-radius:8px;padding:1rem;display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:0">
+        <button class="ab-btn ab-primary ab-sm">Primary</button>
+        <button class="ab-btn ab-secondary ab-sm">Secondary</button>
+        <button class="ab-btn ab-success ab-sm">Success</button>
+        <button class="ab-btn ab-danger ab-sm">Danger</button>
+        <button class="ab-btn ab-ghost ab-sm">Ghost</button>
+      </div>
+      <div class="comp-note bad"><strong>Issues:</strong> border-radius 6px feels stiff across all sizes; secondary gray reads as disabled at rest; ghost <code>focus-visible</code> lacks <code>outline-offset</code></div>
+      <div class="comp-note good"><strong>Suggest:</strong> bump to 8px radius; give secondary a transparent bg + colored border at rest; add <code>outline-offset:3px</code> globally in <code>base.css</code></div>
+    </div>
+
+    <!-- Panel -->
+    <div class="comp-card">
+      <h4>Panel.svelte</h4>
+      <div style="background:#1e293b;border-radius:8px;padding:.875rem;display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:0">
+        <div style="background:rgba(30,41,59,.6);border:1px solid #475569;border-radius:6px;padding:.6rem;font-size:.72rem;color:#94a3b8;text-align:center">default</div>
+        <div style="background:rgba(31,41,55,.9);border:1px solid #374151;border-radius:6px;padding:.6rem;font-size:.72rem;color:#94a3b8;text-align:center">glass (90% — blur invisible)</div>
+        <div style="background:rgba(239,68,68,.2);border:1px solid #ef4444;border-radius:6px;padding:.6rem;font-size:.72rem;color:#fca5a5;text-align:center">error</div>
+        <div style="background:rgba(34,197,94,.2);border:1px solid #22c55e;border-radius:6px;padding:.6rem;font-size:.72rem;color:#4ade80;text-align:center">success</div>
+      </div>
+      <div class="comp-note bad"><strong>Issues:</strong> <code>panel-base:hover</code> fires on ALL panels (including non-interactive info panels); glass opacity 90% kills blur; <code>panel-lg.panel-dark</code> hardcodes min/max heights</div>
+      <div class="comp-note good"><strong>Suggest:</strong> add <code>interactive</code> boolean prop, gate hover only on that; reduce glass to 70%; remove hardcoded heights from <code>panel-lg.panel-dark</code></div>
+    </div>
+
+    <!-- ConnectionStatus -->
+    <div class="comp-card">
+      <h4>ConnectionStatus.svelte</h4>
+      <div style="background:#1e293b;border-radius:8px;padding:1rem;display:flex;flex-direction:column;gap:.6rem;margin-bottom:0">
+        <div style="display:flex;align-items:center;gap:.5rem;font-size:.8rem">
+          <span style="width:8px;height:8px;background:#22c55e;border-radius:50%;display:inline-block"></span>
+          <span style="color:#4ade80">Connected</span>
+          <span style="color:#475569;font-size:.7rem">(currently inline inside h1)</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:.5rem;font-size:.8rem">
+          <span style="width:8px;height:8px;background:#ef4444;border-radius:50%;display:inline-block"></span>
+          <span style="color:#f87171">Disconnected</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:.5rem;font-size:.8rem">
+          <span style="width:8px;height:8px;background:#fbbf24;border-radius:50%;display:inline-block;animation:pulse 1s infinite"></span>
+          <span style="color:#fbbf24">Reconnecting... (missing state)</span>
+        </div>
+      </div>
+      <div class="comp-note bad"><strong>Issues:</strong> rendered inside <code>h1</code> text flow — breaks gradient clipping; no "reconnecting" state</div>
+      <div class="comp-note good"><strong>Suggest:</strong> pull out of <code>h1</code>; render as a positioned pill (see Waiting Room proposed above); add amber "Reconnecting…" state with a spinner</div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

@@ -1,7 +1,8 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
-import { loadGame, mergeChatTails, mergeWorkerStateIntoGame } from './gameStateClient';
-import type { DndWorkerEnv } from './env';
+import { loadGame } from './loadGame';
+import { mergeChatTails, mergeWorkerStateIntoGame } from './mergeWorkerState';
+import type { DndWorkerEnv } from '../env';
 
 function msg(id: string, t: number, text: string): ChatMessage {
     return { id, t, authorSlot: 0, kind: 'speech', text };

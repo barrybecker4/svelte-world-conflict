@@ -1,14 +1,5 @@
-import type { DndWorkerEnv } from './env';
-
-const GAME_KV_PREFIX = 'dnd_game:';
-
-function gameKvKey(gameId: string): string {
-    return `${GAME_KV_PREFIX}${gameId}`;
-}
-
-function sharedStateBase(env: DndWorkerEnv): string {
-    return env.SHARED_STATE_WORKER_URL ?? 'http://localhost:8787';
-}
+import type { DndWorkerEnv } from '../env';
+import { gameKvKey, sharedStateBase } from './gameKeys';
 
 async function deleteSharedGameState(env: DndWorkerEnv, gameId: string): Promise<void> {
     try {

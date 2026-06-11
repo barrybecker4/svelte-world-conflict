@@ -1,21 +1,16 @@
 import type { CharacterSheet, GameRecord } from '@dnd/game-core/types';
-import type { RagSnippet } from './llm';
-import { CHAT_HISTORY_PROMPT_MAX } from '@dnd/game-core/chat/constants';
+import type { RagSnippet } from '../llm';
 import { RECENT_EVENTS_PROMPT_MAX } from '@dnd/game-core/event/constants';
-import { getScenarioById } from './scenarioData';
+import { getScenarioById } from '../scenarioData';
 import { ensurePartyLayout } from '@dnd/game-core/party/partyMigration';
 import { groupLabel } from '@dnd/game-core/party/partyLayout';
 import {
     buildCompressedHistoryForPrompt,
     selectEventsForPrompt
 } from '@dnd/game-core/event/eventLogVisibility';
-import { formatPlayerTurnsForBookkeeping } from './formatChatForLlm';
-import { formatBeatPlanForPrompt, type PlayerBeatPlan } from '@dnd/game-core/turn/plan/playerBeatPlan';
+import { formatBeatPlanForPrompt } from '@dnd/game-core/turn/plan/playerBeatPlan';
 import { pcAttackRollCount, enemyAttackDamagePairs } from '@dnd/game-core/turn/combat/combatBeatPlanUtils';
 import { formatCombatSceneAuthorityForPrompt } from '@dnd/game-core/turn/combat/combatSceneAuthority';
-import type { ResolvedRoll } from '@dnd/game-core/dice/resolveRolls';
-import type { ChatMessage } from '@dnd/game-core/types';
-import { formatSpellSlotForPrompt } from '@dnd/game-core/spell/spellSlots';
 import { formatPronounsLabel } from '@dnd/game-core/character/helpers/characterPronouns';
 import { pcVisualEntityId } from '@dnd/game-core/character/visuals/characterPortraitAppearance';
 import { formatVisualRegistryForPrompt } from '@dnd/game-core/visual/visualRegistry';
@@ -27,39 +22,18 @@ import {
     formatMapCreatureTokensAtRoom,
     formatMapCreatureTokensForPrompt
 } from '@dnd/game-core/map/view/explorationMapFormat';
-import {
-    formatMovementResolutionForPrompt,
-    type PlayerMovementResolution
-} from '@dnd/game-core/level/resolvePlayerMovement';
+import { formatMovementResolutionForPrompt } from '@dnd/game-core/level/resolvePlayerMovement';
 import {
     formatObjectivesForPrompt,
     formatObjectivesKnownToPartyForPrompt,
     formatOutcomesForPrompt
 } from '@dnd/game-core/scenario/objectiveProgress';
 import { resolveDifficulty } from '@dnd/game-core/game/difficulty';
-import {
-    formatDifficultyBookkeepingBlock,
-    formatDifficultyBookkeepingSchemaHint,
-    formatDifficultyNarrativeBlock
-} from './difficultyPrompts';
+import { formatDifficultyNarrativeBlock } from './difficultyPrompts';
+import type { DmPromptContext } from './types';
+import { visibleThreadIdsForActiveThread } from './threadContext';
 
-export interface DmPromptContext {
-    threadId: string;
-    presentSlots: number[];
-    /** True when every player message this beat is OOC Ask. */
-    oocOnlyBeat?: boolean;
-    /** True when every OOC message is a WWIK knowledge check. */
-    oocKnowledgeBeat?: boolean;
-    lore?: RagSnippet[];
-    /** Pre-validated player movement for this beat */
-    validatedMovement?: PlayerMovementResolution;
-    /** Client map button sent movementIntent but beat plan/resolution did not move. */
-    movementClientIntentIgnored?: boolean;
-    /** Server-validated beat plan (doorStates, movement, rolls) for this beat. */
-    beatPlan?: PlayerBeatPlan;
-    /** Resolved dice for this beat (movement phase, before narrative). */
-    resolvedRolls?: ResolvedRoll[];
-}
+export type { DmPromptContext } from './types';
 
 function formatSheetLine(s: CharacterSheet): string {
     const gender = s.gender?.trim() || 'Male';
@@ -330,208 +304,4 @@ ECONOMY (5e SRD–style; state prices clearly when money changes hands):
 - Modest inn room (one night): 5 sp. Comfortable room: 8 sp–1 gp. Wealthy lodging: 2 gp+.
 - Simple village tavern: favor modest prices; avoid charging multiple gp unless the service is clearly luxurious or the area is expensive.
 - When a PC pays, earns loot, or is charged, name the exact amount in gp/sp/cp so bookkeeping can sync the sheet.`;
-}
-
-export function selectHistoryForPrompt(game: GameRecord, threadIds: string[]): ChatMessage[] {
-    const allowed = new Set(threadIds);
-    return game.dnd.chatTail
-        .filter((m) => allowed.has(m.threadId ?? 'main'))
-        .slice(-CHAT_HISTORY_PROMPT_MAX);
-}
-
-export function presentSlotsForThread(game: GameRecord, threadId: string): number[] {
-    ensurePartyLayout(game.dnd);
-    const group = game.dnd.party!.groups.find((g) => g.threadId === threadId);
-    if (group) return group.memberSlots;
-    return Object.keys(game.dnd.sheets)
-        .map((k) => parseInt(k, 10))
-        .filter((n) => !Number.isNaN(n));
-}
-
-export function visibleThreadIdsForActiveThread(game: GameRecord, threadId: string): string[] {
-    ensurePartyLayout(game.dnd);
-    const group = game.dnd.party!.groups.find((g) => g.threadId === threadId);
-    return group?.visibleThreadIds ?? [threadId];
-}
-
-export interface BookkeepingPromptContext {
-    /** True when every player message this beat is OOC Ask. */
-    oocOnlyBeat?: boolean;
-    /** True when every OOC message is a WWIK knowledge check. */
-    oocKnowledgeBeat?: boolean;
-    /** True when the scenario uses pre-generated level blueprints */
-    blueprintMode?: boolean;
-    difficulty?: import('@dnd/game-core/game/difficulty').GameDifficulty;
-}
-
-export function buildBookkeepingSystem(ctx?: BookkeepingPromptContext): string {
-    const difficulty = ctx?.difficulty ?? 'easy';
-    const difficultyRules = formatDifficultyBookkeepingBlock(difficulty);
-    const objectiveRules = ctx?.oocKnowledgeBeat
-        ? `- WWIK BEAT: Emit empty/minimal JSON only — no mapUpdate, no objectiveUpdate, no visualEntities, no events unless absolutely required. Knowledge answers live in narrative only.`
-        : ctx?.oocOnlyBeat
-        ? `- OOC-ONLY BEAT: Sheet-sync handles character deltas; you emit map/objective/event JSON only. When the player asks to reveal or track objectives, set objectiveUpdate.objectiveRevealIds using ids from SCENARIO OBJECTIVES. When the player asks to check off, mark complete, or confirm an objective is done (or the narrative agrees it was satisfied), set objectiveUpdate.subquestComplete to the matching subquest id string or objectiveUpdate.primaryComplete true for the primary id—never set subquestComplete to true/false. Do NOT use objectiveRevealIds for completion. When the player asks about a prior defeat and the narrative agrees, emit mapUpdate.entityStates with state "defeated" for matching BLUEPRINT ENTITIES ids. When the player asks about a blocked exit or door and the narrative confirms it is open, emit mapUpdate.doorStates using the ROOM EXITS "to open" hint for the blocked exit whose compass bearing matches the direction named in player turns (south/southward → south exit, etc.); never open a different direction's door when the player named one bearing. When AUTHORITATIVE PLAYER BEAT PLAN lists doorStates, repeat those exactly. Do NOT emit visualEntities or travel/discovery mapUpdate on OOC-only beats.`
-        : `- objectiveUpdate REQUIRED when the narrative first introduces a quest hook to the party (NPC briefing, discovered clue, obvious goal): set objectiveReveal to one objective id (max one id per turn; use ids from SCENARIO OBJECTIVES in the user prompt). Set primaryComplete true only when the narrative unambiguously satisfies the PRIMARY objective AND the PRIMARY COMPLETION GATE in SCENARIO OBJECTIVES is met — never on partial progress (e.g. one fight won, goal mentioned, or still inside the dungeon when escape is required). Set subquestComplete to one subquest id string when that subquest is clearly completed (max one id per turn; use exact ids from SCENARIO OBJECTIVES). Never set subquestComplete to true or false — booleans are only for primaryComplete. When AUTHORITATIVE PLAYER BEAT PLAN lists objectivesComplete, repeat each id in objectiveUpdate (primaryComplete for the primary id; subquestComplete for the first subquest id; subquestCompleteIds for any additional subquest ids) unless the PRIMARY COMPLETION GATE blocks primary completion. Set scenarioFailed true and failureConditionId when a listed failure condition is clearly met (e.g. total party defeat, permanent abandonment). Never set objectiveUpdate on OOC-only beats.`;
-
-    const mapRules = ctx?.blueprintMode
-        ? `- BLUEPRINT MAP MODE: Party position was already applied from AUTHORITATIVE PLAYER BEAT PLAN—do NOT emit mapUpdate.move, mapUpdate.reveal, mapUpdate.discover, or mapUpdate.levelTransition. Use mapUpdate.doorStates when doors open or close. REQUIRED when prose describes a door or gated passage opening or closing: emit mapUpdate.doorStates with from/to room ids from ROOM EXITS "to open" hints or from AUTHORITATIVE PLAYER BEAT PLAN doorStates. REQUIRED when prose describes monsters killed, slain, or defeated: emit mapUpdate.entityStates with state "defeated" using entity ids from BLUEPRINT ENTITIES. Also use entityStates when traps are discovered/disarmed, treasure looted, puzzles solved, or secret doors opened. Use mapUpdate.present only for transient creatures not in the blueprint. Use mapUpdate.landmarks only for new fixed features tied to a known room id. Reuse ids from CURRENT EXPLORATION MAP only.`
-        : `- FREEFORM MAP: If the beat plan already moved the party, do not emit mapUpdate.move, mapUpdate.reveal, or mapUpdate.levelTransition unless the narrative places them somewhere the beat plan did not. When the scene enters a new area, include mapUpdate.discover with stable kebab-case id, label, connectFrom, and connectDirection ("n"|"s"|"e"|"w"). Include appearance when not default dungeon ("outdoor", "cavern", "circle"). REQUIRED levelDelta when the new room is on a different vertical floor than connectFrom: "down" for stairs deeper / into citadel, "up" for climbing back toward surface, "same" for lateral passage on the same floor (omit only when clearly same floor). Add mapUpdate.move for witnessing sheetIds when they enter a mapped place. Use mapUpdate.doorStates, present, and landmarks when the narrative establishes them. Reuse ids from CURRENT EXPLORATION MAP.`;
-
-    return `You extract structured world-state updates from a tabletop session transcript. Output only valid JSON.
-Rules:
-- Character sheets (HP, inventory, currency, XP, level, spell slots) are updated by a separate sheet-sync LLM step — omit the deltas array or use "deltas": [].
-- Align with AUTHORITATIVE PLAYER BEAT PLAN when present: only set partyRegroup when the beat plan has partyLayout.regroup or the narrative clearly reunites split groups at one location.
-- Do NOT emit xpAdd, xp, or level in deltas — the server awards experience automatically from entityStates and objectives.
-- Event text must not state mechanical numbers (HP, spell slots, XP, remaining gold) unless sheet-sync will reflect them in play.
-- Event actors and narrative references should use PC character names, not "you".
-- Only include deltas that actually changed.
-- When the narrative explicitly describes split groups reuniting at the same shared location (rendezvous, fork, meeting point) AND waiting there together for each other, set partyRegroup: true. Do NOT set partyRegroup if groups are merely in similar locations (e.g. both groups crossing similar bridges at different times or places) or if the narrative only mentions some characters without explicitly stating they've all met back together at one location.
-- visualEntities: when a new named creature or NPC appears with physical detail, add { "id": "stable-slug", "label": "Display Name", "appearance": "1-3 sentences, visual only" }. Reuse the same id for the same type across turns (e.g. all goblin scouts share "goblin-scout" unless individuals are distinguished). Do not re-send entries already in CURRENT VISUAL REGISTRY unless their look clearly changed (injury, disguise, polymorph)—then send the same id with updated appearance.
-${mapRules}
-${objectiveRules}${difficultyRules}`;
-}
-
-export function buildBookkeepingSchemaHint(ctx?: BookkeepingPromptContext): string {
-    const difficultyHint = formatDifficultyBookkeepingSchemaHint(ctx?.difficulty ?? 'easy');
-    return BOOKKEEPING_SCHEMA_HINT_BASE + difficultyHint;
-}
-
-const BOOKKEEPING_SCHEMA_HINT_BASE = `Schema: { "deltas": [], "events": [...], "visualEntities"?: [...], "mapUpdate"?: { "discover"?: [{ "id": string, "label": string, "connectFrom"?: string, "connectDirection"?: "n"|"s"|"e"|"w", "appearance"?: "dungeon"|"circle"|"cavern"|"outdoor", "levelDelta"?: "up"|"down"|"same" }], "reveal"?: [{ "roomId": string, "slot"?: string }], "move"?: [{ "slot": string, "locationId": string }], "doorStates"?: [...], "present"?: [{ "entityId": string, "label": string, "locationId": string, "count"?: number }], "clearPresent"?: [entityId], "landmarks"?: [...], "entityStates"?: [{ "entityId": string, "state": "hidden"|"discovered"|"active"|"defeated"|"looted"|"disarmed"|"solved"|"opened" }], "levelTransition"?: { "fromRoomId": string, "toLevelId"?: string, "toRoomId"?: string } }, "compressNow"?: boolean, "partyRegroup"?: boolean, "objectiveUpdate"?: {...} }
-Rules: Use "deltas": [] — character sheets are updated by sheet-sync. REQUIRED when prose confirms a door or blocked passage change from AUTHORITATIVE PLAYER BEAT PLAN doorStates: emit matching mapUpdate.doorStates (from/to room ids, open boolean). If beat plan already lists doorStates, repeat them here. REQUIRED when prose describes a door or gated passage opening, being pushed open, or becoming passable (even if the party has not moved on the map yet): emit mapUpdate.doorStates with from/to room ids from ROOM EXITS "to open" hints. REQUIRED when AUTHORITATIVE PLAYER BEAT PLAN lists defeatedEntities: emit matching mapUpdate.entityStates with state "defeated" for each id. REQUIRED after PC attack and damage rolls when monsters were slain: emit mapUpdate.entityStates with state "defeated" for each slain blueprint monster id. REQUIRED: when prose describes monsters killed, slain, or defeated -> mapUpdate.entityStates with state "defeated" using ids from BLUEPRINT ENTITIES (check each entity's current [state] in that list). When a BLUEPRINT ENTITIES monster has count > 1 and only some were slain this beat, emit mapUpdate.present with the same entityId/label/locationId and the reduced living count instead of entityStates defeated for the whole group. When the last one dies, use entityStates defeated. visualEntities: add new creatures/NPCs with visual detail; reuse ids from CURRENT VISUAL REGISTRY; only update appearance when look clearly changed. mapUpdate: in blueprint mode omit move/reveal/discover/levelTransition; use entityStates and doorStates for state changes; in freeform mode use discover/move only when the beat plan did not already move the party — discover entries with connectFrom from a stairs landmark require levelDelta ("down" when going deeper, "up" when returning toward surface, "same" for lateral). objectiveUpdate: use scenario id strings only; primaryComplete is boolean; subquestComplete is a string id (never true/false). REQUIRED when AUTHORITATIVE PLAYER BEAT PLAN lists objectivesComplete: set primaryComplete for the primary objective id and subquestComplete/subquestCompleteIds for subquest ids. REQUIRED when the narrative clearly completes a subquest or primary objective: set subquestComplete or primaryComplete using ids from SCENARIO OBJECTIVES. On OOC-only beats: when players ask to check off or mark an objective complete, set subquestComplete or primaryComplete (not objectiveRevealIds); omit mapUpdate except entityStates (blueprint defeats) and doorStates (blocked exit corrections per OOC rules—use ROOM EXITS "to open" hints).`;
-
-function formatSheetSnapshot(game: GameRecord): string {
-    const lines: string[] = [];
-    for (const [slotKey, sheet] of Object.entries(game.dnd.sheets)) {
-        const inv = sheet.inventory.map((i) => `${i.id}:${i.name}${(i.quantity ?? 1) > 1 ? `×${i.quantity}` : ''}`).join(', ');
-        const spells = sheet.spells.map((s) => `${s.id}:${s.name}(L${s.level})`).join(', ');
-        const slots = Object.entries(sheet.spellSlots?.byLevel ?? {})
-            .map(([lvl, s]) => formatSpellSlotForPrompt(lvl, s))
-            .join(', ');
-        lines.push(
-            `- sheetId "${slotKey}" (${sheet.name}, ${sheet.race} ${sheet.class}): ` +
-                `HP ${sheet.hp.current}/${sheet.hp.max}; XP ${sheet.xp ?? 0} (L${sheet.level}); ` +
-                `currency ${sheet.gold} gp, ${sheet.silver ?? 0} sp; inventory: ${inv || '(none)'}; ` +
-                `spells: ${spells || '(none)'}; slots: ${slots || '(none)'}; ` +
-                `languages: ${(sheet.languages ?? ['Common']).join(', ')}; ` +
-                `features: ${(sheet.features ?? []).join(', ') || '(none)'}`
-        );
-    }
-    return lines.join('\n');
-}
-
-export function buildBookkeepingUser(
-    narrative: string,
-    playerTurns: string,
-    game: GameRecord,
-    beatPlan?: PlayerBeatPlan
-): string {
-    const sheetsBlock = formatSheetSnapshot(game);
-    const visualBlock = formatVisualRegistryForPrompt(game.dnd.visualRegistry);
-    const mapBlock = formatExplorationMapForPrompt(game.dnd.explorationMap, {
-        blueprintMode: game.dnd.campaignLevels?.mode === 'blueprint'
-    });
-    const entitiesBlock =
-        game.dnd.campaignLevels?.mode === 'blueprint'
-            ? formatBlueprintEntitiesForPrompt(game)
-            : undefined;
-    const anchorSlot = Object.keys(game.dnd.sheets)
-        .map((k) => parseInt(k, 10))
-        .find((n) => !Number.isNaN(n));
-    const exitsBlock =
-        anchorSlot != null && game.dnd.campaignLevels?.mode === 'blueprint'
-            ? formatExitsForPrompt(game, anchorSlot)
-            : undefined;
-    const compassNavBlock =
-        anchorSlot != null && game.dnd.campaignLevels?.mode === 'blueprint'
-            ? formatCompassNavForPrompt(game, anchorSlot)
-            : undefined;
-    const scenario = getScenarioById(game.dnd.scenarioId);
-    const objectivesBlock = formatObjectivesForPrompt(scenario, game.dnd.objectiveProgress);
-    const beatPlanBlock = beatPlan
-        ? `\n\nAUTHORITATIVE PLAYER BEAT PLAN (server-validated intent; align bookkeeping with this):\n${formatBeatPlanForPrompt(beatPlan)}`
-        : '';
-    return `Narrative:\n"""${narrative}"""\n\nPlayer turns:\n"""${playerTurns}"""\n\nCURRENT SHEETS (use sheetId as the quoted slot key, e.g. "0"):\n${sheetsBlock || '(none)'}\n\nCURRENT VISUAL REGISTRY:\n${visualBlock}\n\nCURRENT EXPLORATION MAP:\n${mapBlock}\n\n${entitiesBlock !== undefined ? `BLUEPRINT ENTITIES (use these ids in mapUpdate.entityStates):\n${entitiesBlock}\n\n` : ''}${compassNavBlock !== undefined ? `${compassNavBlock}\n\n` : ''}${exitsBlock !== undefined ? `ROOM EXITS (from anchor PC — use "to open" hints for mapUpdate.doorStates):\n${exitsBlock}\n\n` : ''}SCENARIO OBJECTIVES (use these ids in objectiveUpdate.objectiveReveal, objectiveUpdate.subquestComplete, and objectiveUpdate.primaryComplete):\n${objectivesBlock}${beatPlanBlock}`;
-}
-
-export function buildBookkeepingUserFromBatch(
-    narrative: string,
-    userBatch: ChatMessage[],
-    game: GameRecord,
-    beatPlan?: PlayerBeatPlan
-): string {
-    const playerTurns = formatPlayerTurnsForBookkeeping(userBatch, game.dnd.sheets);
-    return buildBookkeepingUser(narrative, playerTurns, game, beatPlan);
-}
-
-export interface SheetSyncPromptContext {
-    oocOnlyBeat?: boolean;
-    oocKnowledgeBeat?: boolean;
-}
-
-export function buildSheetSyncSystem(ctx?: SheetSyncPromptContext): string {
-    const oocNote = ctx?.oocKnowledgeBeat
-        ? ' This is a WWIK ("What would I know?") beat — no sheet changes expected; return { "deltas": [] } unless the player explicitly reports a sheet mismatch unrelated to the knowledge check.'
-        : ctx?.oocOnlyBeat
-          ? ' This is an OOC-only beat: players may ask table questions or report that the character sheet panel does not match the story — interpret their wording and fix sheets when the narrative or prior fiction supports it.'
-          : '';
-    return `You interpret player messages and DM narrative for a D&D 5e session. Output only valid JSON with a "deltas" array.
-
-Your only job: decide character sheet changes for the witnessing sheetIds listed in the user prompt.${oocNote}
-
-Read player turns for intent (loot, purchases, damage, healing, level-up requests, inventory questions, "my sheet still shows…", opening containers, etc.). Read the narrative for what happened in fiction. Compare every witnessing PC to CURRENT SHEETS.
-
-Emit sheet deltas when fiction or the player indicates a change is needed:
-- goldAdd / silverAdd for coin gained or spent (positive to add, negative to spend; sp uses silverAdd)
-- inventoryAdd / inventoryRemove for items
-- hp.current / hp.max for wounds and healing (when not already reflected on the sheet)
-- level, xp, xpAdd for confirmed advancement on OOC beats
-- spellSlotUse when AUTHORITATIVE PLAYER BEAT PLAN lists spellCasts for that PC
-- longRest: true after a long rest
-
-Use sheetId keys exactly as in CURRENT SHEETS (e.g. "0"). If no sheet changes are needed, return { "deltas": [] }.
-
-Always wrap HP in a deltas entry with sheetId and an "hp" object — never return a bare {"current":N,"max":M} object at the top level or inside deltas without sheetId.
-
-Always wrap inventory in a deltas entry — never return a bare {"id":string,"name":string} object at the top level or as a lone deltas entry. Thrown, dropped, or consumed items use inventoryRemove with exact item ids from CURRENT SHEETS (e.g. "javelins" not "javelin").
-
-Do not emit events, mapUpdate, objectives, or visualEntities.`;
-}
-
-export function buildSheetSyncSchemaHint(): string {
-    return `Schema: { "deltas": [ { "sheetId": string, "hp"?: { "current"?: number, "max"?: number }, "inventoryAdd"?: [{ "id": string, "name": string }], "inventoryRemove"?: [string] (item ids only — not {id,name} objects), "goldAdd"?: number, "silverAdd"?: number, "gold"?: number, "silver"?: number, "level"?: number, "xp"?: number, "xpAdd"?: number, "spellSlotUse"?: { "level": number }, "longRest"?: boolean, ... } ] }
-Example: player looted 40 gp and 10 sp -> { "deltas": [{ "sheetId": "0", "goldAdd": 40, "silverAdd": 10 }] }
-Example: dropped dagger id "dagger" -> { "deltas": [{ "sheetId": "0", "inventoryRemove": ["dagger"] }] }
-Example: PC took damage to 4/12 HP -> { "deltas": [{ "sheetId": "0", "hp": { "current": 4, "max": 12 } }] }
-Example: threw javelin id "javelins" -> { "deltas": [{ "sheetId": "0", "inventoryRemove": ["javelins"] }] }
-Wrong (do not emit): { "current": 4, "max": 12 }
-Wrong (do not emit): { "id": "javelin", "name": "Javelin" }`;
-}
-
-export function buildSheetSyncUser(
-    narrative: string,
-    playerTurns: string,
-    game: GameRecord,
-    presentSlots: number[],
-    beatPlan?: PlayerBeatPlan
-): string {
-    const sheetsBlock = formatSheetSnapshot(game);
-    const witness =
-        presentSlots.length > 0
-            ? presentSlots.map((s) => `"${s}"`).join(', ')
-            : Object.keys(game.dnd.sheets)
-                  .map((k) => `"${k}"`)
-                  .join(', ');
-    const beatPlanBlock = beatPlan
-        ? `\n\nAUTHORITATIVE PLAYER BEAT PLAN (match spellCasts with spellSlotUse on the caster's sheetId):\n${formatBeatPlanForPrompt(beatPlan)}`
-        : '';
-    return `Witnessing sheetIds (emit deltas only for these): ${witness}
-
-Narrative:
-"""${narrative}"""
-
-Player turns:
-"""${playerTurns}"""
-
-CURRENT SHEETS:
-${sheetsBlock || '(none)'}${beatPlanBlock}`;
 }

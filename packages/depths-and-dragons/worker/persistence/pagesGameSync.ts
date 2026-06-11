@@ -1,7 +1,7 @@
 import { normalizeGameRecord } from '@dnd/game-core/game/normalizeGameRecord';
 import type { GameRecord } from '@dnd/game-core/types';
-import type { DndWorkerEnv } from './env';
-import { dndWarn } from './dndLog';
+import type { DndWorkerEnv } from '../env';
+import { dndWarn } from '../dndLog';
 
 /**
  * Pull a game snapshot from the Pages app's public game endpoint.

@@ -2,7 +2,7 @@
  * Host entitlement check for session worker (LLM gate)
  */
 
-import type { AuthConfig } from '../../multiplayer-framework/dist/shared/auth/types.js';
+import type { AuthConfig } from '../../../multiplayer-framework/src/shared/auth/types';
 
 export interface AuthKV {
     get(key: string): Promise<string | null>;

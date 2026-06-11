@@ -3,7 +3,7 @@ import {
     DEFAULT_CLAUDE_NARRATIVE_MODEL
 } from '@dnd/game-core/display/chat/claudeModels';
 import type { LLMProvider, NarrativeChunk, NarrativeRequest, StructuredRequest } from './types';
-import { buildNarrativeUserContent } from '../buildNarrativeUserContent';
+import { buildNarrativeUserContent } from './narrativeUserContent';
 import { parseStructuredResponse } from './parseStructuredResponse';
 import { anthropicFetch, anthropicErrorMessage } from './anthropicFetch';
 
@@ -19,7 +19,7 @@ export class ClaudeProvider implements LLMProvider {
     }
 
     async *streamNarrative(req: NarrativeRequest): AsyncIterable<NarrativeChunk> {
-        const userContent = buildUserContent(req);
+        const userContent = buildNarrativeUserContent(req);
         const res = await anthropicFetch('https://api.anthropic.com/v1/messages', {
             method: 'POST',
             headers: {
@@ -92,8 +92,4 @@ export class ClaudeProvider implements LLMProvider {
     async embed(texts: string[]): Promise<number[][]> {
         throw new Error('Use Workers AI for embeddings when using Claude narrative');
     }
-}
-
-function buildUserContent(req: NarrativeRequest): string {
-    return buildNarrativeUserContent(req);
 }

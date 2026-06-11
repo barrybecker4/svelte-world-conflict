@@ -1,6 +1,6 @@
-import type { NarrativeChunk } from './llm/types';
-import { coerceToNarrativeText } from './llm/coerceNarrativeText';
-import { dndLog } from './dndLog';
+import type { NarrativeChunk } from '../llm/types';
+import { coerceToNarrativeText } from '../llm/coerceNarrativeText';
+import { dndLog } from '../dndLog';
 import {
     narrativeHasRepeatedParagraph,
     trimRepetitiveNarrative

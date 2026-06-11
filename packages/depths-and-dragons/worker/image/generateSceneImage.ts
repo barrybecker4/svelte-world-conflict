@@ -4,21 +4,20 @@ import {
     sceneImageDimensions
 } from '@dnd/game-core/sceneImage/config';
 import { setPendingSceneImage } from '@dnd/game-core/sceneImage/state';
-import type { ImageProvider } from './image/index';
-import { sceneImageSeed } from './image/sceneImageSeed';
-import { collectSceneReferences } from './image/sceneImageReferences';
-import { ensureEntityReferenceImages } from './image/entityReferenceImage';
+import type { ImageProvider } from './index';
+import { sceneImageSeed } from './sceneImageSeed';
+import { collectSceneReferences } from './sceneImageReferences';
+import { ensureEntityReferenceImages } from './entityReferenceImage';
 import { buildSceneImagePrompt, softenSceneImagePrompt } from './buildSceneImagePrompt';
 import {
     recordLocationSceneNote,
     resolveAnchorRoomId
 } from '@dnd/game-core/sceneImage/environmentContext';
-import { presentSlotsForThread } from './prompts';
-import { saveGameWithRetry } from './gameStateClient';
-import { notifyMultiplayerGameUpdate } from './notifyMultiplayer';
-import { isWorkersAiModerationFlagged } from './llm/workersAiErrors';
-import { dndLog, dndWarn, dndError } from './dndLog';
-import type { DmTurnHost } from './dmTurn/types';
+import { presentSlotsForThread } from '../prompts';
+import { tryInterimPersist } from '../dmTurn/interimSave';
+import { isWorkersAiModerationFlagged } from '../llm/workersAiErrors';
+import { dndLog, dndWarn, dndError } from '../dndLog';
+import type { DmTurnHost } from '../dmTurn/types';
 
 export async function generateSceneImage(
     host: DmTurnHost,
@@ -66,15 +65,14 @@ export async function generateSceneImage(
                 images
             );
             if (refsChanged) {
-                try {
-                    await saveGameWithRetry(host.env, game);
-                    host.rememberGame(game);
-                } catch (e) {
-                    dndWarn(gameId, 'entity_ref_save_failed', {
-                        error: e instanceof Error ? e.message : String(e),
-                        threadId
-                    });
-                }
+                await tryInterimPersist(
+                    host,
+                    gameId,
+                    game,
+                    'entity_ref_save_failed',
+                    threadId,
+                    { notify: false }
+                );
             }
 
             references = await collectSceneReferences(host.env, gameId, game, prompt, presentSlots);
@@ -162,21 +160,7 @@ export async function generateSceneImage(
         }
         recordLocationSceneNote(game, anchorSlot, prompt);
         setPendingSceneImage(game.dnd, threadId, { prompt, status: 'ready', url });
-        try {
-            await saveGameWithRetry(host.env, game);
-            host.rememberGame(game);
-            host.broadcastGameUpdate(gameId, game, {
-                type: 'gameUpdate',
-                gameState: game,
-                timestamp: Date.now()
-            });
-            void notifyMultiplayerGameUpdate(host.env, game);
-        } catch (e) {
-            dndWarn(gameId, 'scene_image_save_failed', {
-                error: e instanceof Error ? e.message : String(e),
-                threadId
-            });
-        }
+        await tryInterimPersist(host, gameId, game, 'scene_image_save_failed', threadId);
         host.broadcastToThread(gameId, threadId, { type: 'sceneImage', url, prompt, threadId }, game);
         dndLog(gameId, 'scene_image_done', { url, threadId });
     } catch (e) {

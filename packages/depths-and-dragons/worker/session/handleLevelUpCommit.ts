@@ -23,10 +23,10 @@ import { pendingLevelUpPreview } from '@dnd/game-core/sheet/progression/pendingL
 import type { GameRecord } from '@dnd/game-core/types';
 import { z } from 'zod';
 import type { DndWorkerEnv } from '../env';
-import { persistGameRecord } from '../gameStateClient';
-import { pullGameFromPagesApp } from '../pagesGameSync';
+import { persistGameRecord } from '../persistence/saveGame';
 import { dndLog, dndWarn } from '../dndLog';
 import type { SessionGameCache } from './gameCache';
+import { resolveGameForHandler } from './resolveGameForHandler';
 
 const hpChoicesSchema = z.object({
     mode: z.enum(['average', 'roll']),
@@ -89,15 +89,7 @@ export async function handleLevelUpPreviewRoll(
     const slot = parseInt(playerId, 10);
     if (Number.isNaN(slot)) return { kind: 'ignored' };
 
-    let game = await gameCache.loadGameForSession(gameId);
-    if (!game) {
-        gameCache.invalidateGame(gameId);
-        game = await pullGameFromPagesApp(env, gameId);
-        if (game) {
-            await persistGameRecord(env, game);
-            gameCache.rememberGame(game);
-        }
-    }
+    const game = await resolveGameForHandler(gameCache, gameId);
     if (!game) return { kind: 'rejected', message: 'Game state not available.' };
     if (game.status !== 'ACTIVE') {
         return { kind: 'rejected', message: 'Game is not active.' };
@@ -139,15 +131,7 @@ export async function handleLevelUpCommit(
     const slot = parseInt(playerId, 10);
     if (Number.isNaN(slot)) return { kind: 'ignored' };
 
-    let game = await gameCache.loadGameForSession(gameId);
-    if (!game) {
-        gameCache.invalidateGame(gameId);
-        game = await pullGameFromPagesApp(env, gameId);
-        if (game) {
-            await persistGameRecord(env, game);
-            gameCache.rememberGame(game);
-        }
-    }
+    const game = await resolveGameForHandler(gameCache, gameId);
     if (!game) return { kind: 'rejected', message: 'Game state not available.' };
     if (game.status !== 'ACTIVE') {
         return { kind: 'rejected', message: 'Game is not active.' };

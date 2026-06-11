@@ -11,9 +11,9 @@ import {
     parseImageTag,
     batchNarrativeTokens,
     recoverNarrationAfterImageParse
-} from '../parseImageTag';
-import { consumeNarrativeStream } from '../consumeNarrativeStream';
-import { finalizeDmNarrative } from '../finalizeDmNarrative';
+} from '../image/parseImageTag';
+import { consumeNarrativeStream } from '../narrative/consumeNarrativeStream';
+import { finalizeDmNarrative } from '../narrative/finalizeDmNarrative';
 import { dndLog, dndWarn } from '../dndLog';
 import type { BeatPlanReady, DmTurnCtx, MovementPhaseResult, NarrativePhaseResult } from './types';
 

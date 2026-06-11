@@ -1,7 +1,5 @@
 import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
 import type { DndWorkerEnv } from '../env';
-import { persistGameRecord } from '../gameStateClient';
-import { pullGameFromPagesApp } from '../pagesGameSync';
 import { ensurePartyLayout } from '@dnd/game-core/party/partyMigration';
 import { activeThreadIdForSlot } from '@dnd/game-core/party/partyLayout';
 import { parseClientMovementIntent } from '@dnd/game-core/turn/plan/clientMovementIntent';
@@ -10,6 +8,7 @@ import { hasIncompletePendingLevelUp } from '@dnd/game-core/sheet/progression/pe
 import { dndLog, dndWarn } from '../dndLog';
 import type { SessionGameCache } from './gameCache';
 import type { TurnDebounce } from './turnDebounce';
+import { resolveGameForHandler } from './resolveGameForHandler';
 
 export type ChatHandleResult =
     | { kind: 'ignored' }
@@ -29,16 +28,7 @@ export async function handleChatMessage(
     const text = String(data.text ?? '').trim();
     if (!text || !gameId) return { kind: 'ignored' };
 
-    let game = await gameCache.loadGameForSession(gameId);
-    if (!game) {
-        gameCache.invalidateGame(gameId);
-        game = await pullGameFromPagesApp(env, gameId);
-        if (game) {
-            await persistGameRecord(env, game);
-            gameCache.rememberGame(game);
-            dndLog(gameId, 'chat_pages_recovered', { status: game.status });
-        }
-    }
+    const game = await resolveGameForHandler(gameCache, gameId);
     if (!game) {
         dndWarn(gameId, 'chat_ignored_no_game', { playerId });
         return {
