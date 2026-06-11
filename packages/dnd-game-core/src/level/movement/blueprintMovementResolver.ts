@@ -2,8 +2,8 @@ import type { MapUpdate } from '../../bookkeeping/schema';
 import type { GameRecord } from '../../types';
 import type { MovementIntent } from '../../turn/plan/playerBeatPlan';
 import type { MapDirection } from '../../map/directions/mapDirections';
+import { requireLevelConstraints, roomLevelId } from '../constraints/levelConstraints';
 import { resolveConnectedRoomInDirection } from '../blueprintMovement';
-import { requireLevelConstraints } from '../constraints/levelConstraints';
 import { getActiveLevelState } from '../levelState';
 import { buildAcceptedUpdate } from './movementResolutionHelpers';
 import type { PlayerMovementResolution, PlayerMovementResolutionRejected } from './movementResolutionTypes';
@@ -13,6 +13,43 @@ import {
     validateCrossLevelTransition,
     validateNamedDestinationPath
 } from './blueprintMovementTarget';
+
+function resolveBlueprintLevelTransition(
+    game: GameRecord,
+    levelId: string,
+    fromRoomId: string,
+    movement: MovementIntent,
+    movingSlots: number[]
+): PlayerMovementResolution {
+    const lt = movement.levelTransition;
+    const toRoomId = lt?.toRoomId?.trim();
+    if (!toRoomId) return { status: 'none' };
+
+    const constraints = requireLevelConstraints(game.dnd.scenarioId);
+    const fromLevelId = roomLevelId(constraints, fromRoomId) ?? levelId;
+    const match = constraints.levelTransitions.find(
+        (t) =>
+            t.fromLevelId === fromLevelId &&
+            t.fromRoomId === fromRoomId &&
+            t.toRoomId === toRoomId &&
+            (!lt?.toLevelId?.trim() || t.toLevelId === lt.toLevelId.trim())
+    );
+    if (!match) {
+        return rejectMovement('no_path');
+    }
+
+    return {
+        status: 'accepted',
+        mapUpdate: buildAcceptedUpdate(fromRoomId, match.toRoomId, movingSlots, {
+            fromRoomId,
+            toLevelId: match.toLevelId,
+            toRoomId: match.toRoomId
+        }),
+        fromRoomId,
+        toRoomId: match.toRoomId,
+        movingSlots
+    };
+}
 
 export function resolveBlueprintCompassSteps(
     game: GameRecord,
@@ -114,18 +151,7 @@ export function resolveBlueprintMovementFromIntent(
     const levelId = levels.activeLevelId;
 
     if (movement.levelTransition?.toRoomId) {
-        const lt = movement.levelTransition;
-        return {
-            status: 'accepted',
-            mapUpdate: buildAcceptedUpdate(fromRoomId, lt.toRoomId!, movingSlots, {
-                fromRoomId,
-                toLevelId: lt.toLevelId,
-                toRoomId: lt.toRoomId
-            }),
-            fromRoomId,
-            toRoomId: lt.toRoomId!,
-            movingSlots
-        };
+        return resolveBlueprintLevelTransition(game, levelId, fromRoomId, movement, movingSlots);
     }
 
     const steps = movement.steps ?? [];

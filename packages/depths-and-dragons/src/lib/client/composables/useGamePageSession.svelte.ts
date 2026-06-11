@@ -126,7 +126,10 @@ export function useGamePageSession(getGameId: () => string) {
             streamingText = '';
         },
         onPostDmSync: () => void loadGame({ silent: true }),
-        shouldPostDmSync: () => uiPhase === 'playing' && (dmPhase === 'idle' || dmPhase === 'committing')
+        shouldPostDmSync: () =>
+            uiPhase === 'playing' &&
+            (dmPhase === 'idle' || dmPhase === 'committing') &&
+            !sessionConnected
     });
 
     const syncPoll = createSyncPoll({
@@ -406,6 +409,10 @@ export function useGamePageSession(getGameId: () => string) {
     }
 
     function handleWsReconnect(): void {
+        if (sessionConnected) {
+            syncPoll.syncIfNeeded();
+            return;
+        }
         void loadGame({ silent: true }).catch(error => {
             reportClientError(errorReporter, error, 'background');
         });

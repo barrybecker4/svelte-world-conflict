@@ -80,6 +80,12 @@ function pickMapSnapshot(
 }
 
 function resolveByProgressScore(prev: GameRecord, incoming: GameRecord, playerSlot: number): ForwardMapState | null {
+    const prevLevelId = prev.dnd.campaignLevels?.activeLevelId;
+    const incomingLevelId = incoming.dnd.campaignLevels?.activeLevelId;
+    if (prevLevelId !== incomingLevelId) {
+        return null;
+    }
+
     const prevScore = combinedMapProgressScore(prev, playerSlot);
     const incomingScore = combinedMapProgressScore(incoming, playerSlot);
     if (incomingScore > prevScore) {
@@ -142,6 +148,20 @@ export function pickForwardMapState(
 ): ForwardMapState {
     const layoutChanged = explorationMapLayoutChanged(prev.dnd.explorationMap, incoming.dnd.explorationMap);
     const levelIdChanged = prev.dnd.campaignLevels?.activeLevelId !== incoming.dnd.campaignLevels?.activeLevelId;
+
+    if (levelIdChanged && incoming.dnd.campaignLevels?.activeLevelId && incoming.dnd.explorationMap) {
+        const prevLevelIdx = campaignLevelProgressScore(prev.dnd.scenarioId, prev.dnd.campaignLevels);
+        const incomingLevelIdx = campaignLevelProgressScore(
+            incoming.dnd.scenarioId,
+            incoming.dnd.campaignLevels
+        );
+        if (incomingLevelIdx < prevLevelIdx) {
+            return {
+                explorationMap: incoming.dnd.explorationMap,
+                campaignLevels: incoming.dnd.campaignLevels
+            };
+        }
+    }
 
     if (!layoutChanged && !levelIdChanged) {
         return pickMapSnapshot(

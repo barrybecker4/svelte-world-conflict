@@ -7,6 +7,11 @@ export function hydrateMapForRender(game: GameRecord): void {
     const map = game.dnd.explorationMap;
     if (!map) return;
     const scenario = getScenarioById(game.dnd.scenarioId);
-    if (scenario) hydrateCampaignLevels(game, scenario);
-    prepareExplorationMapForRender(map);
+    const levels = game.dnd.campaignLevels;
+    if (scenario && levels?.activeLevelId && levels.levelsById[levels.activeLevelId]) {
+        hydrateCampaignLevels(game, scenario);
+    }
+    if (game.dnd.explorationMap) {
+        prepareExplorationMapForRender(game.dnd.explorationMap);
+    }
 }

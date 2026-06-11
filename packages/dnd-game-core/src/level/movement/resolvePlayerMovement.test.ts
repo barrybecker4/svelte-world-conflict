@@ -271,25 +271,62 @@ describe('structured movement resolution', () => {
         expect(game.dnd.explorationMap?.locations['chasm-landing']).toBeUndefined();
     });
 
-    it('returns to ember hollow when party asks to go back to the nearest town from the crypt', () => {
+    it('ascends from entry-chamber to ravine after exploring south and back north', () => {
+        const game = ravineGame();
+        ensureLevelGenerated(game, sunlessScenario, 'citadel_l1', [0], undefined, 'a');
+        game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
+        projectActiveBlueprintMap(game, [0], { '0': 'entry-chamber' });
+
+        applyResolvedMove(game, { steps: ['s'] });
+        expect(game.dnd.explorationMap?.positions['0']).toBe('descent-stairs');
+        applyResolvedMove(game, { steps: ['n'] });
+        expect(game.dnd.explorationMap?.positions['0']).toBe('entry-chamber');
+
+        const result = applyResolvedMove(game, {
+            levelTransition: { toLevelId: 'ravine_approach', toRoomId: 'ravine-stairs' }
+        });
+        expect(result.status).toBe('accepted');
+        expect(game.dnd.campaignLevels?.activeLevelId).toBe('ravine_approach');
+        expect(game.dnd.explorationMap?.blueprintLevelId).toBe('ravine_approach');
+        expect(game.dnd.explorationMap?.positions['0']).toBe('ravine-stairs');
+        expect(game.dnd.explorationMap?.locations['entry-chamber']).toBeUndefined();
+    });
+
+    it('rejects level transition when party is not at the transition source room', () => {
+        const game = ravineGame();
+        ensureLevelGenerated(game, sunlessScenario, 'citadel_l1', [0], undefined, 'a');
+        game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
+        projectActiveBlueprintMap(game, [0], { '0': 'kobold-lair' });
+
+        const result = resolveMovementFromBeatPlan(
+            game,
+            { levelTransition: { toLevelId: 'ravine_approach', toRoomId: 'ravine-stairs' } },
+            [0],
+            game.dnd.sheets
+        );
+        expect(result.status).toBe('rejected');
+    });
+
+    it('ascends from rune-antechamber to outer halls via levelTransition', () => {
         const game = ravineGame();
         game.dnd.scenarioId = 'crypt-of-the-ember-king';
         ensureCampaignLevelsState(game, cryptScenario, [0], 'a');
-        game.dnd.campaignLevels!.activeLevelId = 'crypt_l2';
+        ensureLevelGenerated(game, cryptScenario, 'crypt_l1', [0], undefined, 'a');
         ensureLevelGenerated(game, cryptScenario, 'crypt_l2', [0], undefined, 'a');
-        projectActiveBlueprintMap(game, [0], { '0': 'cult-altar' });
+        game.dnd.campaignLevels!.activeLevelId = 'crypt_l2';
+        projectActiveBlueprintMap(game, [0], { '0': 'rune-antechamber' });
 
         const result = applyResolvedMove(game, {
-            levelTransition: { toLevelId: 'ember_hollow', toRoomId: 'village-square' }
+            levelTransition: { toLevelId: 'crypt_l1', toRoomId: 'descent-stairs' }
         });
         expect(result.status).toBe('accepted');
         if (result.status === 'accepted') {
-            expect(result.mapUpdate.levelTransition?.toLevelId).toBe('ember_hollow');
-            expect(result.mapUpdate.levelTransition?.toRoomId).toBe('village-square');
+            expect(result.mapUpdate.levelTransition?.toLevelId).toBe('crypt_l1');
+            expect(result.mapUpdate.levelTransition?.toRoomId).toBe('descent-stairs');
         }
-        expect(game.dnd.campaignLevels?.activeLevelId).toBe('ember_hollow');
-        expect(game.dnd.explorationMap?.blueprintLevelId).toBe('ember_hollow');
-        expect(game.dnd.explorationMap?.positions['0']).toBe('village-square');
-        expect(game.dnd.explorationMap?.locations['cult-altar']).toBeUndefined();
+        expect(game.dnd.campaignLevels?.activeLevelId).toBe('crypt_l1');
+        expect(game.dnd.explorationMap?.blueprintLevelId).toBe('crypt_l1');
+        expect(game.dnd.explorationMap?.positions['0']).toBe('descent-stairs');
+        expect(game.dnd.explorationMap?.locations['rune-antechamber']).toBeUndefined();
     });
 });

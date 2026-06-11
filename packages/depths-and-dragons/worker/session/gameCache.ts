@@ -47,9 +47,11 @@ export class SessionGameCache {
     }
 
     async bootstrapGameFromClient(game: GameRecord): Promise<void> {
-        const cached = this.cache.get(game.gameId);
-        const existing = cached ?? (await loadGame(this.env, game.gameId));
-        if (existing && (existing.lastUpdateAt ?? 0) > (game.lastUpdateAt ?? 0)) {
+        if (this.cache.has(game.gameId)) {
+            return;
+        }
+        const existing = await loadGame(this.env, game.gameId);
+        if (existing) {
             this.rememberGame(existing);
             return;
         }
