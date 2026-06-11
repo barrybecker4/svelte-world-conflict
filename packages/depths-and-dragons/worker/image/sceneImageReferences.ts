@@ -1,4 +1,4 @@
-import type { CharacterSheet, GameRecord, VisualEntity } from '@dnd/game-core/types';
+import type { CharacterSheet, GameRecord } from '@dnd/game-core/types';
 import { characterPortraitSlug } from '@dnd/game-core/character/visuals/characterPortraits';
 import {
     appearanceLabelForSheet,
