@@ -4,7 +4,8 @@
  * Add a file to static/policy/ named by policy id to show an image in the policy modal.
  */
 import { getStaticImagePath } from '$lib/game/utils/imagePaths';
+import { resolvePolicyQuestionId } from './policyOutcomeLedger';
 
 export function getPolicyImagePath(policyId: string): string {
-    return getStaticImagePath('policy', policyId);
+    return getStaticImagePath('policy', resolvePolicyQuestionId(policyId));
 }

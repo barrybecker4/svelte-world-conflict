@@ -2,9 +2,13 @@ import type { PendingPolicyQuestion, PolicyDecision } from '../types/policy';
 import type { MacroState } from '../types';
 
 /** Old policy question ids → current ids (migrated on load). */
-const POLICY_QUESTION_ID_RENAMES: Record<string, string> = {
+export const POLICY_QUESTION_ID_RENAMES: Record<string, string> = {
     btc_self_custody_tax_regime: 'wealth_taxes'
 };
+
+export function resolvePolicyQuestionId(questionId: string): string {
+    return POLICY_QUESTION_ID_RENAMES[questionId] ?? questionId;
+}
 
 export type PolicyIdMigrationTarget = {
     policyDecisions: Map<string, PolicyDecision>;
