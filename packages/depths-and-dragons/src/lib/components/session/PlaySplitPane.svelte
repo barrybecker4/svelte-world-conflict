@@ -135,28 +135,20 @@
         padding: 0;
         border: none;
         cursor: col-resize;
-        background: transparent;
-        position: relative;
-        z-index: 1;
-    }
-    .split-divider::after {
-        content: '';
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 2px;
-        width: 1px;
-        border-radius: 1px;
         background: #0d1526;
+        flex-shrink: 0;
         transition: background 0.15s;
     }
-    .split-divider:hover::after,
-    .split-divider:focus-visible::after,
-    .split-divider-active::after {
+    .split-divider:hover,
+    .split-divider:focus-visible,
+    .split-divider-active {
         background: #3b82f6;
     }
     .split-divider:focus-visible {
         outline: none;
+    }
+    .split-right {
+        background: #05090f;
     }
     .split-narrow .split-left {
         min-height: 40%;

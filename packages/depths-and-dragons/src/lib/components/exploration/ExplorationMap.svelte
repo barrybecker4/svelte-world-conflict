@@ -4,7 +4,6 @@
     import { computeTileBounds } from '@dnd/game-core/map/explorationMapGrid';
     import {
         activeBlueprintLevelLabel,
-        exitButtonLabel,
         listCompassNavSlots,
         listLevelTransitionExits,
         listRoomExitsForSlot,
@@ -34,7 +33,6 @@
         screenToTileCoords
     } from '@dnd/game-core/map/view/mapViewport';
     import { partyInActiveCombat } from '@dnd/game-core/turn/combat/activeCombat';
-    import { Button } from 'shared-ui';
     import {
         buildLocationLabels,
         buildOccupantsByLocation,
@@ -51,10 +49,10 @@
     let { game, playerSlot, onExit, onTransition }: Props = $props();
 
     const DIR_LABEL: Record<MapDirection, string> = {
-        n: 'North',
-        s: 'South',
-        e: 'East',
-        w: 'West'
+        n: '↑ North',
+        s: '↓ South',
+        e: '→ East',
+        w: '← West'
     };
     const DIR_ORDER: MapDirection[] = ['n', 's', 'e', 'w'];
 
@@ -105,6 +103,33 @@
     const combatLocksTravel = $derived(partyInActiveCombat(game, playerSlot));
     const travelLockedTitle =
         'Combat is active — type a flee or retreat action in chat to leave (e.g. "run east").';
+
+    const hereRoomId = $derived(map?.positions[String(playerSlot)] ?? null);
+    const hereLabel = $derived(
+        hereRoomId ? (locationLabels.get(hereRoomId) ?? hereRoomId) : ''
+    );
+
+    function compassButtonLabel(
+        direction: MapDirection,
+        slot: (typeof compassNav)[number]
+    ): string {
+        if (slot.status === 'no_passage') {
+            return `${DIR_LABEL[direction]} (no passage)`;
+        }
+        const exit = slot.exits[0];
+        if (!exit || exit.blocked || combatLocksTravel) {
+            return `${DIR_LABEL[direction]} (blocked)`;
+        }
+        return DIR_LABEL[direction];
+    }
+
+    function handleCompassClick(direction: MapDirection): void {
+        const slot = compassNav.find((s) => s.direction === direction);
+        if (!slot || slot.status === 'no_passage') return;
+        const exit = slot.exits[0];
+        if (!exit) return;
+        handleExitClick(exit);
+    }
 
     function handleExitClick(exit: RoomExitView): void {
         if (!exit.direction || exit.blocked || combatLocksTravel || !onExit) return;
@@ -314,78 +339,35 @@
 {#if map && view}
     <div class="map-panel">
         <div class="map-header">
-            <span class="map-label">MAP{levelLabel ? ` · ${levelLabel}` : ''}</span>
+            <div class="map-header-left">
+                <span class="map-label">Dungeon Map</span>
+                {#if levelLabel}
+                    <span class="map-sublabel">{levelLabel}</span>
+                {/if}
+            </div>
             {#if view.locations.length > 0}
                 <div class="map-zoom-btns">
-                    <Button variant="ghost" size="sm" title="Zoom in" onclick={() => zoomBy(ZOOM_STEP)}>+</Button>
-                    <Button variant="ghost" size="sm" title="Zoom out" onclick={() => zoomBy(1 / ZOOM_STEP)}>−</Button>
-                    <Button variant="ghost" size="sm" title="Fit all locations" onclick={resetViewport}>Fit</Button>
+                    <button
+                        type="button"
+                        class="zoom-btn"
+                        title="Zoom in"
+                        onclick={() => zoomBy(ZOOM_STEP)}>+</button
+                    >
+                    <button
+                        type="button"
+                        class="zoom-btn"
+                        title="Zoom out"
+                        onclick={() => zoomBy(1 / ZOOM_STEP)}>−</button
+                    >
+                    <button
+                        type="button"
+                        class="zoom-btn zoom-btn-fit"
+                        title="Fit all locations"
+                        onclick={resetViewport}>Fit</button
+                    >
                 </div>
             {/if}
         </div>
-        {#if onTransition && view.locations.length > 0 && levelTransitions.length > 0}
-            {@const hereId = map?.positions[String(playerSlot)]}
-            {@const hereLabel = hereId ? (locationLabels.get(hereId) ?? hereId) : ''}
-            <div class="exits-row" aria-label="Level transitions">
-                {#if hereLabel}
-                    <span class="at-label">At {hereLabel}</span>
-                {/if}
-                {#each levelTransitions as transition (transition.toRoomId)}
-                    <button
-                        type="button"
-                        class="exit-btn {combatLocksTravel ? 'exit-blocked' : 'exit-open'}"
-                        disabled={combatLocksTravel}
-                        title={combatLocksTravel ? travelLockedTitle : transition.label}
-                        onclick={() => onTransition?.(transition)}
-                    >
-                        {transition.actionText}
-                    </button>
-                {/each}
-            </div>
-        {/if}
-        {#if onExit && view.locations.length > 0 && roomExits.some((e) => e.direction)}
-            <div class="exits-section">
-                <div class="exits-row" aria-label="Room exits">
-                    {#each compassNav as slot (slot.direction)}
-                        {#if slot.status === 'no_passage'}
-                            <button
-                                type="button"
-                                class="exit-btn exit-blocked"
-                                disabled
-                                title={`${DIR_LABEL[slot.direction]}: no passage from here`}
-                            >
-                                {DIR_LABEL[slot.direction]} (no passage)
-                            </button>
-                        {:else}
-                            {#each slot.exits as exit (`${slot.direction}-${exit.roomId}`)}
-                                <button
-                                    type="button"
-                                    class="exit-btn {exit.blocked || combatLocksTravel ? 'exit-blocked' : 'exit-open'}"
-                                    disabled={exit.blocked || combatLocksTravel}
-                                    title={combatLocksTravel
-                                        ? travelLockedTitle
-                                        : exit.blocked
-                                          ? `${DIR_LABEL[slot.direction]} blocked (${exit.blockReason ?? 'blocked'})`
-                                          : `${DIR_LABEL[slot.direction]} to ${exit.label}`}
-                                    onclick={() => handleExitClick(exit)}
-                                >
-                                    {exitButtonLabel(exit, roomExits)}{exit.blocked ? ' (blocked)' : ''}
-                                </button>
-                            {/each}
-                        {/if}
-                    {/each}
-                </div>
-                {#if combatLocksTravel}
-                    <p class="map-hint combat-hint">
-                        Combat — map travel locked. Type flee/retreat in chat to leave the room.
-                    </p>
-                {:else if levelTransitions.length === 0}
-                    <p class="map-hint">
-                        Compass shows every direction from this spot; only unblocked buttons are passable.
-                    </p>
-                {/if}
-            </div>
-        {/if}
         {#if view.locations.length === 0}
             <p class="map-empty">No areas mapped yet — explore to reveal the world.</p>
         {:else}
@@ -414,6 +396,63 @@
                     </div>
                 {/if}
             </div>
+            {#if onExit && roomExits.some((e) => e.direction)}
+                <div class="dir-btns" aria-label="Room exits">
+                    {#each DIR_ORDER as direction (direction)}
+                        {@const slot = compassNav.find((s) => s.direction === direction)}
+                        {@const exit = slot?.exits[0]}
+                        {@const blocked =
+                            !slot ||
+                            slot.status === 'no_passage' ||
+                            !exit ||
+                            exit.blocked ||
+                            combatLocksTravel}
+                        <button
+                            type="button"
+                            class="exit-btn {blocked ? 'exit-blocked' : 'exit-open'}"
+                            disabled={blocked}
+                            title={combatLocksTravel
+                                ? travelLockedTitle
+                                : slot && slot.status !== 'no_passage' && exit
+                                  ? exit.blocked
+                                      ? `${direction} blocked (${exit.blockReason ?? 'blocked'})`
+                                      : `${direction} to ${exit.label}`
+                                  : `${direction}: no passage from here`}
+                            onclick={() => handleCompassClick(direction)}
+                        >
+                            {slot ? compassButtonLabel(direction, slot) : DIR_LABEL[direction]}
+                        </button>
+                    {/each}
+                </div>
+            {/if}
+            {#if hereLabel || levelTransitions.length > 0}
+                <p class="map-context">
+                    {#if hereLabel}
+                        At <strong>{hereLabel}</strong>
+                    {/if}
+                    {#each levelTransitions as transition, i (transition.toRoomId)}
+                        {#if hereLabel || i > 0}<span class="context-sep"> · </span>{/if}
+                        {#if onTransition}
+                            <button
+                                type="button"
+                                class="transition-link"
+                                disabled={combatLocksTravel}
+                                title={combatLocksTravel ? travelLockedTitle : transition.label}
+                                onclick={() => onTransition?.(transition)}
+                            >
+                                {transition.actionText}
+                            </button>
+                        {:else}
+                            <span class="transition-text">{transition.actionText}</span>
+                        {/if}
+                    {/each}
+                </p>
+            {/if}
+            {#if combatLocksTravel}
+                <p class="map-hint combat-hint">
+                    Combat — map travel locked. Type flee/retreat in chat to leave the room.
+                </p>
+            {/if}
         {/if}
     </div>
 {/if}
@@ -434,36 +473,58 @@
         margin-bottom: 0.45rem;
     }
 
+    .map-header-left {
+        display: flex;
+        align-items: baseline;
+        gap: 0.4rem;
+        min-width: 0;
+    }
+
     .map-label {
         font-size: 0.58rem;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.1em;
-        color: #1e3a5f;
+        color: #5b8fc9;
+    }
+
+    .map-sublabel {
+        font-size: 0.56rem;
+        color: #4a6a8a;
     }
 
     .map-zoom-btns {
         display: flex;
         gap: 0.2rem;
+        flex-shrink: 0;
     }
 
-
-    .exits-section {
-        margin-bottom: 0.5rem;
-    }
-
-    .exits-row {
+    .zoom-btn {
+        background: #0a0f1a;
+        border: 1px solid #0d1526;
+        color: #1e3a5f;
+        border-radius: 3px;
+        font-size: 0.58rem;
+        width: 18px;
+        height: 18px;
+        padding: 0;
+        cursor: pointer;
         display: flex;
-        flex-wrap: wrap;
-        gap: 0.3rem;
-        margin-bottom: 0.3rem;
         align-items: center;
+        justify-content: center;
+        font-family: inherit;
     }
 
-    .at-label {
-        font-size: 0.6rem;
-        color: #334155;
-        margin-right: 0.2rem;
+    .zoom-btn-fit {
+        width: auto;
+        padding: 0 5px;
+    }
+
+    .dir-btns {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.3rem;
+        margin-top: 0.5rem;
     }
 
     .exit-btn {
@@ -472,29 +533,72 @@
         font-weight: 600;
         padding: 0.22rem 0.5rem;
         cursor: pointer;
+        border-width: 1px;
+        border-style: solid;
+        font-family: inherit;
+        text-align: left;
     }
 
     .exit-open {
         background: rgba(59, 130, 246, 0.1);
-        border: 1px solid rgba(59, 130, 246, 0.35);
+        border-color: rgba(59, 130, 246, 0.35);
         color: #60a5fa;
     }
 
-    .exit-open:hover {
-        background: rgba(59, 130, 246, 0.18);
+    .exit-open:hover:not(:disabled) {
+        background: rgba(59, 130, 246, 0.2);
     }
 
     .exit-blocked {
         background: rgba(10, 15, 30, 0.6);
-        border: 1px solid rgba(30, 46, 80, 0.3);
-        color: #1a2d40;
+        border-color: rgba(30, 46, 80, 0.3);
+        color: #3d5a7a;
         cursor: not-allowed;
+    }
+
+    .map-context {
+        margin-top: 0.45rem;
+        font-size: 0.6rem;
+        color: #4a6a8a;
+    }
+
+    .map-context strong {
+        color: #7a9fc0;
+        font-weight: 700;
+    }
+
+    .context-sep {
+        color: #4a6a8a;
+    }
+
+    .transition-link {
+        background: none;
+        border: none;
+        padding: 0;
+        font: inherit;
+        color: #4a6a8a;
+        cursor: pointer;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+
+    .transition-link:hover:not(:disabled) {
+        color: #7a9fc0;
+    }
+
+    .transition-link:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .transition-text {
+        color: #4a6a8a;
     }
 
     .map-hint {
         font-size: 0.6rem;
-        color: #1e3a5f;
-        margin: 0;
+        color: #4a6a8a;
+        margin: 0.35rem 0 0;
     }
 
     .combat-hint {
@@ -503,7 +607,7 @@
 
     .map-empty {
         font-size: 0.68rem;
-        color: #1e3a5f;
+        color: #4a6a8a;
         margin: 0;
     }
 
@@ -518,7 +622,6 @@
         position: relative;
         touch-action: none;
         box-sizing: border-box;
-        margin-top: 0.5rem;
     }
 
     .hover-tip {

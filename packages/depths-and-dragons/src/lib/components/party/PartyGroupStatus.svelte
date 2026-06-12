@@ -19,19 +19,37 @@
     const otherGroups = $derived(party.groups.filter((g) => g.id !== myGroup?.id));
     const multipleGroups = $derived(party.groups.length > 1);
 
-    const myGroupLabel = $derived(
-        myGroup ? groupLabel(myGroup, game.dnd.sheets) : 'Unknown'
-    );
-
     const elsewhereSummary = $derived(
         otherGroups.map((g) => groupLabel(g, game.dnd.sheets)).join('; ')
     );
+
+    function isAiSlot(slot: number): boolean {
+        return game.players.find((p) => p.slotIndex === slot)?.isAI === true;
+    }
 </script>
 
 <div class="group-status">
     <div class="group-left">
-        <span class="group-section-label">Your group</span>
-        <span class="group-names">{myGroupLabel}</span>
+        <span class="group-section-label">Your Group</span>
+        {#if myGroup}
+            <span class="group-names">
+                {#each myGroup.memberSlots as slot, i (slot)}
+                    {#if i > 0}<span class="name-sep">, </span>{/if}
+                    {#if slot === playerSlot}
+                        <span class="name-own">{game.dnd.sheets[String(slot)]?.name ?? `Player ${slot}`}</span
+                        ><span class="you-suffix"> (you)</span>
+                    {:else if isAiSlot(slot)}
+                        <span class="name-companion"
+                            >{game.dnd.sheets[String(slot)]?.name ?? `Player ${slot}`}</span
+                        >
+                    {:else}
+                        <span class="name-member"
+                            >{game.dnd.sheets[String(slot)]?.name ?? `Player ${slot}`}</span
+                        >
+                    {/if}
+                {/each}
+            </span>
+        {/if}
         {#if multipleGroups && elsewhereSummary}
             <span class="elsewhere">· Elsewhere: {elsewhereSummary}</span>
         {/if}
@@ -42,9 +60,7 @@
             Together
         </div>
     {:else}
-        <div class="status-pill split">
-            Split
-        </div>
+        <div class="status-pill split">Split</div>
     {/if}
 </div>
 
@@ -61,7 +77,7 @@
     .group-left {
         display: flex;
         align-items: baseline;
-        gap: 0.4rem;
+        gap: 0.45rem;
         flex-wrap: wrap;
         min-width: 0;
         flex: 1;
@@ -71,20 +87,39 @@
         font-size: 0.58rem;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.07em;
-        color: #1e3a5f;
+        letter-spacing: 0.1em;
+        color: #5b8fc9;
         flex-shrink: 0;
     }
 
     .group-names {
         font-size: 0.72rem;
-        font-weight: 600;
+    }
+
+    .name-own,
+    .name-member {
         color: #e2e8f0;
+        font-weight: 600;
+    }
+
+    .you-suffix {
+        color: #7a92b0;
+        font-size: 0.62rem;
+        font-weight: 400;
+    }
+
+    .name-sep {
+        color: #64748b;
+    }
+
+    .name-companion {
+        color: #c4b5fd;
+        font-weight: 600;
     }
 
     .elsewhere {
         font-size: 0.62rem;
-        color: #475569;
+        color: #64748b;
     }
 
     .status-pill {
@@ -102,13 +137,13 @@
     .status-pill.together {
         background: rgba(34, 197, 94, 0.07);
         border: 1px solid rgba(34, 197, 94, 0.18);
-        color: #166534;
+        color: #4ade80;
     }
 
     .status-pill.split {
         background: rgba(251, 191, 36, 0.07);
         border: 1px solid rgba(251, 191, 36, 0.2);
-        color: #78350f;
+        color: #fbbf24;
     }
 
     .status-dot {

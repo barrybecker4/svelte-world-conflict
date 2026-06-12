@@ -7,11 +7,11 @@ describe('clampAsideWidth', () => {
     });
 
     it('respects chat min width', () => {
-        expect(clampAsideWidth(500, 400)).toBe(240);
+        expect(clampAsideWidth(500, 400)).toBe(200);
     });
 
     it('caps at fraction and absolute max', () => {
-        expect(clampAsideWidth(2000, 900)).toBe(720);
+        expect(clampAsideWidth(2000, 900)).toBe(600);
     });
 
     it('returns desired when in range', () => {

@@ -5,7 +5,6 @@
         isObjectiveRevealed,
         normalizeObjectiveProgress
     } from '@dnd/game-core/scenario/objectiveProgress';
-    import CollapsibleSection from '../shared/CollapsibleSection.svelte';
 
     interface Props {
         game: GameRecord;
@@ -43,11 +42,11 @@
 
 {#if scenario}
     <div class="objectives-section">
-    <CollapsibleSection title="Objectives" open={true}>
+        <span class="objectives-label">Objectives</span>
         {#if !hasRevealedObjectives}
             <p class="objectives-empty">No objectives discovered yet.</p>
         {:else}
-            <ul class="objectives-list mt-2 space-y-2 text-sm text-stone-300">
+            <ul class="objectives-list">
                 {#if primaryRevealed}
                     {@const done = progress?.primaryComplete ?? false}
                     <li class="objective-item" aria-label={done ? 'Completed objective' : 'Active objective'}>
@@ -59,12 +58,8 @@
                             {done ? '✓' : '○'}
                         </span>
                         <span class="min-w-0" class:objective-text-done={done}>
-                            <strong class="text-amber-200"
-                                >{scenario.primaryObjective.title}</strong
-                            >
-                            <span class="block text-xs text-stone-500"
-                                >{scenario.primaryObjective.description}</span
-                            >
+                            <strong class="objective-primary">{scenario.primaryObjective.title}</strong>
+                            <span class="objective-desc">{scenario.primaryObjective.description}</span>
                         </span>
                     </li>
                 {/if}
@@ -80,7 +75,7 @@
                         </span>
                         <span class="min-w-0" class:objective-text-done={done}>
                             <strong>{sq.title}</strong>
-                            <span class="block text-xs text-stone-500">{sq.description}</span>
+                            <span class="objective-desc">{sq.description}</span>
                         </span>
                     </li>
                 {/each}
@@ -89,13 +84,12 @@
                         <span class="objective-check" aria-hidden="true">○</span>
                         <span class="min-w-0">
                             <strong>{objective.title}</strong>
-                            <span class="block text-xs text-stone-500">{objective.description}</span>
+                            <span class="objective-desc">{objective.description}</span>
                         </span>
                     </li>
                 {/each}
             </ul>
         {/if}
-    </CollapsibleSection>
     </div>
 {/if}
 
@@ -105,38 +99,67 @@
         padding: 0.65rem 0.75rem;
     }
 
+    .objectives-label {
+        font-size: 0.58rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: #5b8fc9;
+    }
+
     .objectives-empty {
         font-size: 0.68rem;
-        color: #0f1e38;
+        color: #4a6080;
         font-style: italic;
-        margin: 0.25rem 0 0;
+        margin: 0.3rem 0 0;
     }
 
     .objectives-list {
         list-style: none;
         padding: 0;
-        margin: 0;
+        margin: 0.5rem 0 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
     }
+
     .objective-item {
         display: flex;
         gap: 0.5rem;
         align-items: flex-start;
+        font-size: 0.75rem;
+        color: #c9d1d9;
     }
+
     .objective-check {
         flex-shrink: 0;
         width: 1rem;
         font-weight: 700;
-        color: rgb(251 191 36);
+        color: #fbbf24;
     }
+
     .objective-check-done {
-        color: rgb(74 222 128);
+        color: #4ade80;
     }
+
+    .objective-primary {
+        color: #fde68a;
+    }
+
+    .objective-desc {
+        display: block;
+        font-size: 0.68rem;
+        color: #64748b;
+        margin-top: 0.15rem;
+    }
+
     .objective-text-done {
         opacity: 0.75;
     }
+
     .objective-text-done strong,
-    .objective-text-done .block {
+    .objective-text-done .objective-desc {
         text-decoration: line-through;
-        text-decoration-color: rgb(120 113 108);
+        text-decoration-color: #475569;
     }
 </style>

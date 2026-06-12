@@ -109,9 +109,10 @@
         padding: 3px 10px;
         font-size: 0.7rem;
         font-weight: 700;
-        color: #334155;
+        color: #64748b;
         background: transparent;
         cursor: pointer;
+        transition: border-color 0.15s, color 0.15s, background 0.15s;
     }
 
     .tab-btn:hover {

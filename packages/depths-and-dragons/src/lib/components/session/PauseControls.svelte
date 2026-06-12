@@ -69,6 +69,7 @@
     }
 
     .ctrl-btn:hover {
+        border-color: rgba(148, 163, 184, 0.6);
         color: #e2e8f0;
         background: rgba(30, 41, 59, 0.9);
     }
@@ -85,13 +86,13 @@
     }
 
     .ctrl-quit {
-        background: rgba(220, 38, 38, 0.08);
-        border-color: rgba(220, 38, 38, 0.3);
+        background: rgba(220, 38, 38, 0.07);
+        border-color: rgba(220, 38, 38, 0.25);
         color: #7f1d1d;
     }
 
     .ctrl-quit:hover {
-        background: rgba(220, 38, 38, 0.15);
+        background: rgba(220, 38, 38, 0.12);
         color: #ef4444;
     }
 

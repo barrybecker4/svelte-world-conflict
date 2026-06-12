@@ -3,6 +3,8 @@
     import CharacterPortrait from './CharacterPortrait.svelte';
     import CollapsibleSection from '../shared/CollapsibleSection.svelte';
     import { abilityEntries } from '@dnd/game-core/ability/abilityLabels';
+    import { classAbilityPriority } from '@dnd/game-core/ability/abilityGeneration';
+    import type { AbilityKey } from '@dnd/game-core/ability/abilityGeneration';
     import { formatItemLine } from '@dnd/game-core/sheet/display/formatInventory';
     import { canCastSpell, formatSpellSlotDisplay, showsSpellList } from '@dnd/game-core/spell/spellSlots';
     import SpellNameTooltip from './SpellNameTooltip.svelte';
@@ -51,6 +53,14 @@
     const ac = $derived(sheet.ac);
     const acPct = $derived(Math.max(0, Math.min(100, ((ac - 10) / 15) * 100)));
 
+    const primaryAbility = $derived(classAbilityPriority(sheet.class)[0] as AbilityKey);
+    const isSpellcaster = $derived(showsSpellList(sheet));
+
+    function abilityHighlightClass(key: string): string {
+        if (key !== primaryAbility) return '';
+        return isSpellcaster ? 'abbr-purple' : 'abbr-blue';
+    }
+
     function abilityMod(score: number): string {
         const mod = Math.floor((score - 10) / 2);
         if (mod > 0) return `(+${mod})`;
@@ -98,7 +108,7 @@
             <span class="sheet-subtitle">{subtitle}</span>
         </div>
         <div class="level-badge">
-            <span class="level-label">LVL</span>
+            <span class="level-label">Level</span>
             <span class="level-value">{sheet.level}</span>
         </div>
     </div>
@@ -117,7 +127,9 @@
             <div class="bar-track">
                 <div class="bar-fill xp-fill" style:width="{xpPct}%" style:transition="width 0.3s ease"></div>
             </div>
-            <span class="stat-value xp-value">{xpCurrent}</span>
+            <span class="stat-value xp-value"
+                >{xpCurrent}{#if xpNext !== null}<span class="stat-denom">/{xpNext}</span>{/if}</span
+            >
         </div>
         <div class="stat-row">
             <span class="stat-name ac-name">AC</span>
@@ -128,11 +140,13 @@
         </div>
     </div>
 
-    <!-- Compact abilities 3-col grid -->
+    <div class="abilities-label">Abilities</div>
     <div class="abilities-grid">
         {#each abilities as { key, label, score } (key)}
             <div class="ability-cell">
-                <span class="ability-abbr">{label.slice(0, 3).toUpperCase()}</span>
+                <span class="ability-abbr {abilityHighlightClass(key)}"
+                    >{label.slice(0, 3).toUpperCase()}</span
+                >
                 <span class="ability-score">{score}</span>
                 <span class="ability-mod {modClass(score)}">{abilityMod(score)}</span>
             </div>
@@ -153,7 +167,11 @@
 
     <!-- Gear -->
     {#if sheet.inventory.length}
-        <CollapsibleSection title="Gear">
+        <CollapsibleSection
+            title="Gear"
+            open={true}
+            count="{sheet.inventory.length} {sheet.inventory.length === 1 ? 'item' : 'items'}"
+        >
             <ul class="item-list">
                 {#each sheet.inventory as item (item.id)}
                     <li class="item-row">
@@ -206,7 +224,11 @@
 
     <!-- Features -->
     {#if showFeatures}
-        <CollapsibleSection title="Features">
+        <CollapsibleSection
+            title="Features"
+            open={true}
+            count="{sheet.features?.length ?? 0} {(sheet.features?.length ?? 0) === 1 ? 'feature' : 'features'}"
+        >
             {#if sheet.features?.length}
                 <ul class="item-list">
                     {#each sheet.features as feat}
@@ -252,8 +274,8 @@
     }
 
     .sheet-fixed-width {
-        width: 280px;
-        max-width: 280px;
+        width: 100%;
+        max-width: 100%;
     }
 
     /* Header */
@@ -286,7 +308,7 @@
 
     .sheet-subtitle {
         font-size: 0.6rem;
-        color: #475569;
+        color: #6b7fa8;
         margin-top: 0.1rem;
     }
 
@@ -294,15 +316,17 @@
         flex-shrink: 0;
         display: flex;
         flex-direction: column;
-        align-items: flex-end;
+        align-items: center;
         gap: 0;
+        text-align: center;
     }
 
     .level-label {
         font-size: 0.52rem;
-        color: #475569;
+        color: #6b7fa8;
+        font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.05em;
+        letter-spacing: 0.06em;
     }
 
     .level-value {
@@ -372,7 +396,17 @@
     .hp-value { color: #4ade80; }
     .hp-value .stat-denom { color: #166534; }
     .xp-value { color: #fbbf24; }
+    .xp-value .stat-denom { color: #78350f; font-weight: 400; }
     .ac-value { color: #60a5fa; }
+
+    .abilities-label {
+        font-size: 0.58rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #5b8fc9;
+        margin-bottom: 0.3rem;
+    }
 
     /* Abilities */
     .abilities-grid {
@@ -393,9 +427,17 @@
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.04em;
-        color: #334155;
+        color: #64748b;
         width: 22px;
         flex-shrink: 0;
+    }
+
+    .ability-abbr.abbr-blue {
+        color: #60a5fa;
+    }
+
+    .ability-abbr.abbr-purple {
+        color: #a78bfa;
     }
 
     .ability-score {
@@ -410,7 +452,7 @@
 
     .mod-pos { color: #4ade80; }
     .mod-neg { color: #f87171; }
-    .mod-zero { color: #475569; }
+    .mod-zero { color: #64748b; }
 
     /* Money */
     .money-row {
@@ -436,8 +478,8 @@
     }
 
     .money-sep {
-        color: #334155;
-        font-size: 0.65rem;
+        color: #64748b;
+        font-size: 0.62rem;
     }
 
     .silver-value {
@@ -458,14 +500,14 @@
         align-items: center;
         gap: 0.3rem;
         font-size: 0.7rem;
-        color: #475569;
+        color: #7a92b0;
         padding: 0.18rem 0.3rem;
     }
 
     .item-dot {
         width: 3px;
         height: 3px;
-        background: #334155;
+        background: #64748b;
         border-radius: 50%;
         flex-shrink: 0;
     }
@@ -488,7 +530,7 @@
     .spell-group-label {
         font-size: 0.58rem;
         font-weight: 700;
-        color: #334155;
+        color: #5b8fc9;
         text-transform: uppercase;
         letter-spacing: 0.06em;
         margin: 0.4rem 0 0.1rem;

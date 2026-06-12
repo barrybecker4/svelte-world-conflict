@@ -230,7 +230,7 @@
         flex-direction: column;
         flex: 1;
         min-height: 0;
-        background: #030712;
+        background: #05090f;
     }
 
     .narrative-log {
@@ -274,7 +274,7 @@
         display: flex;
         align-items: center;
         gap: 0.4rem;
-        margin-bottom: 0.2rem;
+        margin-bottom: 0.3rem;
     }
 
     .speaker-label {
@@ -294,8 +294,10 @@
 
     .model-chip {
         font-size: 0.55rem;
-        color: #334155;
+        color: #64748b;
         font-weight: 400;
+        text-transform: none;
+        letter-spacing: 0;
     }
 
     .action-badge {
@@ -414,13 +416,13 @@
     .mode-pill {
         background: transparent;
         border: 1px solid rgba(55, 65, 81, 0.4);
-        color: #2d3748;
+        color: #64748b;
         border-radius: 20px;
         font-size: 0.65rem;
         font-weight: 700;
         padding: 3px 12px;
         cursor: pointer;
-        transition: border-color 0.1s, color 0.1s;
+        transition: border-color 0.15s, color 0.15s, background 0.15s;
     }
 
     .mode-pill:hover:not(:disabled) {
@@ -448,7 +450,7 @@
 
     .prompt-glyph {
         font-size: 0.85rem;
-        color: #2d3748;
+        color: #64748b;
         font-family: monospace;
         flex-shrink: 0;
         user-select: none;
