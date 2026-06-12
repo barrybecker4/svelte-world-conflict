@@ -28,8 +28,8 @@
 
     let { gameId, initialGame = null }: Props = $props();
 
-    let game = $state<PendingGameData | null>(initialGame);
-    let loading = $state(!initialGame);
+    let game = $state<PendingGameData | null>(null);
+    let loading = $state(true);
     let isConnected = $state(false);
     let currentPlayerId = $state<number | null>(null);
     let isCreator = $state(false);
@@ -70,6 +70,10 @@
     }
 
     onMount(async () => {
+        if (initialGame) {
+            game = initialGame;
+        }
+
         const creatorInfo = loadGameCreator(gameId);
         if (creatorInfo) {
             currentPlayerId = creatorInfo.playerSlotIndex;
