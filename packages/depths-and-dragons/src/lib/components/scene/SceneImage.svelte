@@ -77,7 +77,7 @@
             />
             {#if locationName}
                 <div class="location-overlay">
-                    <span class="location-label">Location</span>
+                    <span class="location-label">Current Location</span>
                     <span class="location-name">{locationName}</span>
                 </div>
             {/if}
@@ -93,7 +93,7 @@
             />
             {#if locationName}
                 <div class="location-overlay">
-                    <span class="location-label">Location</span>
+                    <span class="location-label">Current Location</span>
                     <span class="location-name">{locationName}</span>
                 </div>
             {/if}
@@ -118,20 +118,51 @@
         </div>
     {/if}
 {:else}
-    <div
-        class="flex h-24 shrink-0 items-center justify-center rounded-lg border border-dashed border-stone-700 text-xs text-stone-500"
-    >
-        Scene art appears when the DM paints a new vista
+    <div class="scene-placeholder">
+        <div class="art-glow"></div>
+        <span class="placeholder-text">Scene art appears when the DM paints a new vista</span>
+        {#if locationName}
+            <div class="location-overlay">
+                <span class="location-label">Current Location</span>
+                <span class="location-name">{locationName}</span>
+            </div>
+        {/if}
     </div>
 {/if}
 
 <style>
-    .scene-image-wrap {
+    .scene-image-wrap,
+    .scene-placeholder {
         display: block;
         width: 100%;
         position: relative;
         aspect-ratio: 4/3;
         overflow: hidden;
+        flex-shrink: 0;
+    }
+
+    .scene-placeholder {
+        background: linear-gradient(160deg, #1c0800 0%, #3d1a00 40%, #1a0e00 70%, #0a0f1a 100%);
+    }
+
+    .art-glow {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(ellipse at 35% 35%, rgba(251, 191, 36, 0.07) 0%, transparent 60%);
+        pointer-events: none;
+    }
+
+    .placeholder-text {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        text-align: center;
+        font-size: 0.62rem;
+        line-height: 1.8;
+        color: rgba(148, 163, 184, 0.2);
     }
     .scene-image-expand {
         margin: 0;

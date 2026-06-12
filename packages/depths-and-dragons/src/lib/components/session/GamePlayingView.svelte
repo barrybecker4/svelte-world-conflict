@@ -209,28 +209,6 @@
 </script>
 
 <main class="play-layout" data-testid="game-interface">
-    <header class="top-bar">
-        <div class="top-bar-left">
-            <span class="top-bar-title">{scenarioTitle}</span>
-            <code class="top-bar-game-id">{game.gameId}</code>
-            <DMStatus
-                phase={dmPhase}
-                {dmError}
-                connected={tableConnected}
-                {sessionConnected}
-            />
-        </div>
-        <div class="top-bar-right">
-            <PauseControls
-                status={game.status}
-                onPause={onPause}
-                onResume={onResume}
-                onHelp={onShowInstructions}
-                onQuit={onLeave}
-            />
-            <FeedbackButton onclick={onFeedback} />
-        </div>
-    </header>
     {#if showInstructionsModal}
         <DndInstructionsModal
             isOpen={showInstructionsModal}
@@ -238,32 +216,6 @@
             onClose={onCloseInstructions}
         />
     {/if}
-    {#if sessionConnectError && !sessionConnected}
-        <p class="session-warn">
-            Live DM connection unavailable ({sessionConnectError}). Chat and actions will not reach the
-            game master until this is fixed. From the repo root run
-            <code>npm run dev:depths-session</code> (port 8788), then
-            <Button variant="ghost" size="sm" onclick={onConnectSession}>Retry DM connection</Button>
-        </p>
-    {/if}
-    {#each alerts as alert (alert.id)}
-        <div class="alerts-row">
-            <DismissibleAlert
-                message={alert.message}
-                variant={alert.variant}
-                role={alert.role}
-                onDismiss={alert.onDismiss}
-            />
-        </div>
-    {/each}
-
-    {#if otherPendingLevelUps.length > 0}
-        <p class="level-up-banner">
-            {otherPendingLevelUps.join(', ')} {otherPendingLevelUps.length === 1 ? 'is' : 'are'} completing a
-            level-up ceremony.
-        </p>
-    {/if}
-
     {#if isGameCompleted && displayOutcome}
         <GameEndOverlay outcome={displayOutcome} {scenarioTitle} onLeave={onLeave} />
     {/if}
@@ -283,6 +235,54 @@
     <PlaySplitPane>
         {#snippet left()}
             <div class="left-col">
+                <header class="top-bar">
+                    <div class="top-bar-left">
+                        <span class="top-bar-title">{scenarioTitle}</span>
+                        <code class="top-bar-game-id">{game.gameId}</code>
+                        <DMStatus
+                            phase={dmPhase}
+                            {dmError}
+                            connected={tableConnected}
+                            {sessionConnected}
+                        />
+                    </div>
+                    <div class="top-bar-right">
+                        <PauseControls
+                            status={game.status}
+                            onPause={onPause}
+                            onResume={onResume}
+                            onHelp={onShowInstructions}
+                            onQuit={onLeave}
+                        />
+                        <FeedbackButton onclick={onFeedback} />
+                    </div>
+                </header>
+                {#if sessionConnectError && !sessionConnected}
+                    <p class="session-warn">
+                        Live DM connection unavailable ({sessionConnectError}). Chat and actions will not
+                        reach the game master until this is fixed. From the repo root run
+                        <code>npm run dev:depths-session</code> (port 8788), then
+                        <Button variant="ghost" size="sm" onclick={onConnectSession}
+                            >Retry DM connection</Button
+                        >
+                    </p>
+                {/if}
+                {#each alerts as alert (alert.id)}
+                    <div class="alerts-row">
+                        <DismissibleAlert
+                            message={alert.message}
+                            variant={alert.variant}
+                            role={alert.role}
+                            onDismiss={alert.onDismiss}
+                        />
+                    </div>
+                {/each}
+                {#if otherPendingLevelUps.length > 0}
+                    <p class="level-up-banner">
+                        {otherPendingLevelUps.join(', ')}
+                        {otherPendingLevelUps.length === 1 ? 'is' : 'are'} completing a level-up ceremony.
+                    </p>
+                {/if}
                 <ChatPanel
                     messages={visibleMessages}
                     players={game.players}
@@ -344,7 +344,10 @@
         display: flex;
         flex-direction: column;
         overflow: hidden;
-        background: #030712;
+        background: #05090f;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        color: #e2e8f0;
+        line-height: 1.5;
     }
 
     .top-bar {
@@ -370,12 +373,13 @@
         font-size: 0.85rem;
         font-weight: 800;
         color: #f8fafc;
+        letter-spacing: 0.01em;
         white-space: nowrap;
     }
 
     .top-bar-game-id {
         font-size: 0.6rem;
-        color: #475569;
+        color: #64748b;
         font-family: monospace;
         background: rgba(96, 165, 250, 0.06);
         border: 1px solid rgba(96, 165, 250, 0.15);
@@ -393,7 +397,7 @@
 
     .alerts-row {
         flex-shrink: 0;
-        padding: 0 1rem;
+        padding: 0.35rem 1rem 0;
     }
 
     .left-col {
@@ -415,6 +419,7 @@
         overflow-x: hidden;
         overflow-y: auto;
         overscroll-behavior: contain;
+        background: #05090f;
     }
 
     .play-aside-visuals,

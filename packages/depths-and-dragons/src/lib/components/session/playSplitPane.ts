@@ -1,8 +1,8 @@
 export const ASIDE_WIDTH_STORAGE_KEY = 'dnd-play-aside-width';
 export const DEFAULT_ASIDE_WIDTH_PX = 320;
-export const MIN_CHAT_WIDTH_PX = 280;
-export const MIN_ASIDE_WIDTH_PX = 240;
-export const MAX_ASIDE_WIDTH_PX = 720;
+export const MIN_CHAT_WIDTH_PX = 300;
+export const MIN_ASIDE_WIDTH_PX = 200;
+export const MAX_ASIDE_WIDTH_PX = 600;
 export const ASIDE_MAX_FRACTION = 0.55;
 
 export function clampAsideWidth(containerWidth: number, desired: number): number {
