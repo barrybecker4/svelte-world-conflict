@@ -1,6 +1,7 @@
 <script lang="ts">
     import { createEventDispatcher, onMount } from 'svelte';
-    import { Button, Panel, Section } from 'shared-ui';
+    import { AudioButton, Button, Panel, Section } from 'shared-ui';
+    import { audioSystem, SOUNDS } from '$lib/client/audio';
     import type { PlayerSlot } from '$lib/game/entities/gameTypes';
     import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
@@ -103,6 +104,7 @@
         <Panel variant="dark" blur={true} customClass="config-panel">
             <div class="config-nav">
                 <Button variant="ghost" size="sm" onclick={handleBackHome}>Home</Button>
+                <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
             </div>
 
             <Section title="Configure Battle" borderBottom={true} padding="8px" />
@@ -154,7 +156,8 @@
 
     .config-nav {
         display: flex;
-        justify-content: flex-start;
+        justify-content: space-between;
+        align-items: center;
         margin-bottom: var(--space-2, 8px);
     }
 

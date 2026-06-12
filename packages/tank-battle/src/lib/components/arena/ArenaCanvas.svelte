@@ -3,17 +3,37 @@
     import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { getPlayerGlow } from '$lib/game/constants/playerConfigs';
     import { drawTank } from '$lib/game/rendering/drawTank';
+    import {
+        createExplosion,
+        getExplosionShakeOffset,
+        updateAndDrawExplosion,
+        type ExplosionEffect,
+        type ExplosionSpawn
+    } from '$lib/game/rendering/drawExplosion';
+    import { getTankDamageLevel } from '$lib/game/rendering/tankDamageLevel';
     import { healthBarColor } from '$lib/game/rendering/healthBarColor';
 
     interface Props {
         gameState: TankBattleState;
+        explosionSpawns?: ExplosionSpawn[];
         countdownText?: string;
     }
 
-    let { gameState, countdownText = '' }: Props = $props();
+    let { gameState, explosionSpawns = [], countdownText = '' }: Props = $props();
 
     let canvasEl: HTMLCanvasElement | undefined = $state();
-    let frameId: number | null = null;
+    let activeExplosions = $state<ExplosionEffect[]>([]);
+    let consumedSpawnCount = 0;
+
+    $effect(() => {
+        if (explosionSpawns.length <= consumedSpawnCount) return;
+        const now = performance.now();
+        const newEffects = explosionSpawns
+            .slice(consumedSpawnCount)
+            .map(spawn => createExplosion(spawn.x, spawn.y, spawn.color, now));
+        consumedSpawnCount = explosionSpawns.length;
+        activeExplosions = [...activeExplosions, ...newEffects];
+    });
 
     $effect(() => {
         if (!canvasEl) return;
@@ -23,14 +43,21 @@
         if (!ctx) return;
         const context = ctx;
 
+        let frameId: number | null = null;
+
         function draw() {
+            const now = performance.now();
             const w = gameState.arenaWidth;
             const h = gameState.arenaHeight;
             canvas.width = w;
             canvas.height = h;
 
+            const shake = getExplosionShakeOffset(activeExplosions, now);
+            context.save();
+            context.translate(shake.x, shake.y);
+
             context.fillStyle = '#0a0f1a';
-            context.fillRect(0, 0, w, h);
+            context.fillRect(-shake.x, -shake.y, w, h);
 
             drawGrid(context, w, h);
 
@@ -61,10 +88,30 @@
                 context.shadowBlur = 0;
             }
 
+            const remainingExplosions: ExplosionEffect[] = [];
+            for (const explosion of activeExplosions) {
+                if (updateAndDrawExplosion(context, explosion, now)) {
+                    remainingExplosions.push(explosion);
+                }
+            }
+            if (remainingExplosions.length !== activeExplosions.length) {
+                activeExplosions = remainingExplosions;
+            }
+
             for (const player of gameState.players) {
                 const tank = gameState.tanks[player.slotIndex];
                 if (!tank?.alive) continue;
-                drawTank(context, tank.x, tank.y, tank.angle, player.color, getPlayerGlow(player.slotIndex));
+                const damageLevel = getTankDamageLevel(tank.health, tank.maxHealth);
+                drawTank(
+                    context,
+                    tank.x,
+                    tank.y,
+                    tank.angle,
+                    player.color,
+                    getPlayerGlow(player.slotIndex),
+                    damageLevel,
+                    now
+                );
                 drawHealthBar(context, tank.x, tank.y - 20, tank.health, tank.maxHealth);
             }
 
@@ -81,10 +128,12 @@
                 context.shadowBlur = 0;
             }
 
+            context.restore();
+
             frameId = requestAnimationFrame(draw);
         }
 
-        draw();
+        frameId = requestAnimationFrame(draw);
 
         return () => {
             if (frameId !== null) cancelAnimationFrame(frameId);

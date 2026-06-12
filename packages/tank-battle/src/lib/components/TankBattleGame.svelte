@@ -7,8 +7,11 @@
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import type { ExplosionSpawn } from '$lib/game/rendering/drawExplosion';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
+
+    const RESULT_OVERLAY_DELAY_MS = 2000;
 
     interface Props {
         gameId: string;
@@ -19,10 +22,12 @@
 
     let battleState = $state<TankBattleState>({ ...initialState });
     let localSlotIndex = $state<number | null>(null);
+    let explosionSpawns = $state<ExplosionSpawn[]>([]);
+    let showResultOverlay = $state(false);
     let tickInterval: ReturnType<typeof setInterval> | null = null;
     let inputInterval: ReturnType<typeof setInterval> | null = null;
+    let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
     let lastBulletCount = $state(0);
-    let lastEliminatedCount = $state(0);
     let lastPhase = $state(initialState.phase);
     let lastSentInput = '';
 
@@ -54,10 +59,26 @@
         GameApiClient.sendInput(gameId, localSlotIndex, { ...input }).catch(() => {});
     }
 
+    function scheduleResultOverlay() {
+        if (resultDelayTimer) clearTimeout(resultDelayTimer);
+        showResultOverlay = false;
+        resultDelayTimer = setTimeout(() => {
+            showResultOverlay = true;
+            audioSystem.playSound(SOUNDS.VICTORY);
+            resultDelayTimer = null;
+        }, RESULT_OVERLAY_DELAY_MS);
+    }
+
     onMount(async () => {
         const creator = loadGameCreator(gameId);
         if (creator) {
             localSlotIndex = creator.playerSlotIndex;
+        }
+
+        await audioSystem.enable();
+
+        if (initialState.phase === 'finished') {
+            showResultOverlay = true;
         }
 
         await wsClient.connect(gameId);
@@ -69,6 +90,7 @@
             GameApiClient.processTicks().catch(() => {});
         }, TANK_BATTLE_CONSTANTS.TICK_MS * 2);
 
+        inputHandler.setUnlockCallback(() => audioSystem.unlockFromUserGesture());
         inputHandler.start(input => {
             if (!canControl) return;
             sendInput(input);
@@ -83,6 +105,7 @@
     onDestroy(() => {
         if (tickInterval) clearInterval(tickInterval);
         if (inputInterval) clearInterval(inputInterval);
+        if (resultDelayTimer) clearTimeout(resultDelayTimer);
         inputHandler.stop();
         wsClient.disconnect();
     });
@@ -95,24 +118,42 @@
         if (newState.bullets.length > lastBulletCount) {
             audioSystem.playSound(SOUNDS.FIRE);
         }
-        if (newState.eliminated.length > lastEliminatedCount) {
-            audioSystem.playSound(SOUNDS.EXPLOSION);
+
+        for (const player of newState.players) {
+            const prevTank = battleState.tanks[player.slotIndex];
+            const nextTank = newState.tanks[player.slotIndex];
+            if (prevTank?.alive && nextTank && !nextTank.alive) {
+                const deadPlayer = newState.players.find(p => p.slotIndex === player.slotIndex);
+                if (deadPlayer && nextTank) {
+                    explosionSpawns = [
+                        ...explosionSpawns,
+                        { x: nextTank.x, y: nextTank.y, color: deadPlayer.color }
+                    ];
+                    audioSystem.unlockFromUserGesture();
+                    audioSystem.playSound(SOUNDS.EXPLOSION);
+                }
+            }
         }
+
         if (newState.phase === 'finished' && lastPhase !== 'finished') {
-            audioSystem.playSound(SOUNDS.VICTORY);
+            scheduleResultOverlay();
         }
 
         lastBulletCount = newState.bullets.length;
-        lastEliminatedCount = newState.eliminated.length;
         lastPhase = newState.phase;
         battleState = newState;
     }
 </script>
 
 <div class="game-container" data-testid="game-interface">
-    <GameHUD state={battleState} {localSlotIndex} isSpectating={isSpectating()} />
+    <GameHUD
+        state={battleState}
+        {localSlotIndex}
+        isSpectating={isSpectating()}
+        {showResultOverlay}
+    />
 
-    <ArenaCanvas gameState={battleState} countdownText={countdownText()} />
+    <ArenaCanvas gameState={battleState} {explosionSpawns} countdownText={countdownText()} />
 
     <div class="controls-hint">
         <span>Arrows / WASD to drive · Space to fire</span>
