@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount, onDestroy } from 'svelte';
+    import { onMount, onDestroy, untrack } from 'svelte';
     import { goto } from '$app/navigation';
     import { GameInstructionsModal } from 'shared-ui';
     import type { TankBattleState, TankInput } from '$lib/game/entities/gameTypes';
@@ -26,7 +26,7 @@
 
     let { gameId, initialState }: Props = $props();
 
-    let battleState = $state<TankBattleState>({ ...initialState });
+    let battleState = $state<TankBattleState>(untrack(() => ({ ...initialState })));
     let localSlotIndex = $state<number | null>(null);
     let explosionSpawns = $state<ExplosionSpawn[]>([]);
     let showResultOverlay = $state(false);
@@ -36,9 +36,9 @@
     let tickInterval: ReturnType<typeof setInterval> | null = null;
     let inputInterval: ReturnType<typeof setInterval> | null = null;
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
-    const seenEliminated = new Set<number>(initialState.eliminated);
+    const seenEliminated = new Set<number>(untrack(() => initialState.eliminated));
     let lastBulletCount = $state(0);
-    let lastPhase = $state(initialState.phase);
+    let lastPhase = $state(untrack(() => initialState.phase));
     let lastSentInput = '';
 
     const wsClient = getWebSocketClient();
