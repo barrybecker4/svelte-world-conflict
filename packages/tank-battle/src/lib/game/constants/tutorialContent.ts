@@ -2,7 +2,7 @@ export const TUTORIAL_CARDS = [
     {
         title: 'Controls',
         content: [
-            'Use arrow keys to drive: Left/Right to rotate, Up to thrust forward, Down to reverse.',
+            'Use arrow keys to drive: Left/Right to rotate, Up to move forward, Down to reverse. Hold both to turn while moving.',
             'Press Space to fire. One bullet at a time.'
         ]
     },

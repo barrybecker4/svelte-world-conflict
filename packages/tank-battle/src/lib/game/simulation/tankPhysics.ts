@@ -13,13 +13,15 @@ export function applyTankInput(tank: TankState): void {
         tank.angle += rot;
     }
 
+    tank.vx = 0;
+    tank.vy = 0;
+
     if (input.thrustForward) {
-        tank.vx += Math.cos(tank.angle) * TANK_BATTLE_CONSTANTS.TANK_THRUST;
-        tank.vy += Math.sin(tank.angle) * TANK_BATTLE_CONSTANTS.TANK_THRUST;
-    }
-    if (input.thrustReverse) {
-        tank.vx -= Math.cos(tank.angle) * TANK_BATTLE_CONSTANTS.TANK_REVERSE_THRUST;
-        tank.vy -= Math.sin(tank.angle) * TANK_BATTLE_CONSTANTS.TANK_REVERSE_THRUST;
+        tank.vx = Math.cos(tank.angle) * TANK_BATTLE_CONSTANTS.TANK_MOVE_SPEED;
+        tank.vy = Math.sin(tank.angle) * TANK_BATTLE_CONSTANTS.TANK_MOVE_SPEED;
+    } else if (input.thrustReverse) {
+        tank.vx = -Math.cos(tank.angle) * TANK_BATTLE_CONSTANTS.TANK_REVERSE_SPEED;
+        tank.vy = -Math.sin(tank.angle) * TANK_BATTLE_CONSTANTS.TANK_REVERSE_SPEED;
     }
 }
 
@@ -29,15 +31,7 @@ export function updateTankPosition(
     arenaWidth: number,
     arenaHeight: number
 ): void {
-    tank.vx *= TANK_BATTLE_CONSTANTS.TANK_FRICTION;
-    tank.vy *= TANK_BATTLE_CONSTANTS.TANK_FRICTION;
-
-    const speed = Math.sqrt(tank.vx * tank.vx + tank.vy * tank.vy);
-    const maxSpeed = TANK_BATTLE_CONSTANTS.TANK_MAX_SPEED;
-    if (speed > maxSpeed) {
-        tank.vx = (tank.vx / speed) * maxSpeed;
-        tank.vy = (tank.vy / speed) * maxSpeed;
-    }
+    if (tank.vx === 0 && tank.vy === 0) return;
 
     tank.x += tank.vx;
     tank.y += tank.vy;
