@@ -136,7 +136,9 @@
 </svelte:head>
 
 {#if showNameInput}
-    <NameInput onsubmit={handleNameSubmitFromInput} title="Enter Your Callsign" />
+    <div class="name-entry-screen">
+        <NameInput onsubmit={handleNameSubmitFromInput} title="Enter Your Callsign" />
+    </div>
 {:else}
     <div class="page">
         {#if currentView === 'home'}
@@ -185,6 +187,15 @@
 {/if}
 
 <style>
+    .name-entry-screen {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        background: linear-gradient(135deg, var(--bg-lobby-overlay) 0%, var(--bg-lobby) 100%);
+    }
+
     .page {
         min-height: 100vh;
         padding-bottom: 2rem;

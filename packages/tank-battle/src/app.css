@@ -10,11 +10,11 @@
     --game-accent-selection: rgba(6, 182, 212, 0.3);
 }
 
-:global(html) {
+html {
     height: 100%;
 }
 
-:global(body) {
+body {
     min-height: 100%;
     background: var(--bg-page);
     color: var(--text-primary);
