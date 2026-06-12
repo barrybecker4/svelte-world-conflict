@@ -184,14 +184,13 @@
 
 <style>
     .arena-wrapper {
-        --arena-chrome: 10rem;
         width: min(
             100%,
-            calc((100dvh - var(--arena-chrome)) * var(--arena-w) / var(--arena-h))
+            calc(100% * var(--arena-w) / var(--arena-h)),
+            calc(100dvh * var(--arena-w) / var(--arena-h))
         );
         aspect-ratio: var(--arena-w) / var(--arena-h);
-        margin: 0 auto;
-        flex: 1;
+        max-height: 100%;
         display: flex;
         align-items: center;
         justify-content: center;

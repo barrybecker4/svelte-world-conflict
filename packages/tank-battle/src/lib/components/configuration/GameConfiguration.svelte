@@ -98,7 +98,9 @@
 </script>
 
 {#if showNamePrompt}
-    <NameInput onsubmit={handleNameSubmit} title="Enter Your Callsign" />
+    <div class="name-entry-screen">
+        <NameInput onsubmit={handleNameSubmit} title="Enter Your Callsign" />
+    </div>
 {:else}
     <div class="game-configuration">
         <Panel variant="dark" blur={true} customClass="config-panel">
@@ -138,6 +140,15 @@
 {/if}
 
 <style>
+    .name-entry-screen {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        background: linear-gradient(135deg, var(--bg-lobby-overlay) 0%, var(--bg-lobby) 100%);
+    }
+
     .game-configuration {
         min-height: 100vh;
         background: linear-gradient(135deg, var(--color-gray-800, #1e293b) 0%, var(--color-gray-700, #334155) 100%);
