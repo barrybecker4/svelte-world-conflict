@@ -1,7 +1,5 @@
 import { GameStorage } from '$lib/server/storage/GameStorage';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
-import { logger } from 'multiplayer-framework/shared';
-import { processGameTick } from './GameTickProcessor';
+import { processGameTickForGame } from './processGameTickForGame';
 
 export async function processAllGameTicks(platform: App.Platform): Promise<{
     processed: number;
@@ -15,17 +13,9 @@ export async function processAllGameTicks(platform: App.Platform): Promise<{
 
     for (const gameRecord of activeGames) {
         processed++;
-        const changed = processGameTick(gameRecord, now);
-        if (!changed) continue;
-
-        try {
-            await gameStorage.saveGame(gameRecord, gameRecord.lastUpdateAt);
-            if (gameRecord.gameState) {
-                await WebSocketNotifications.gameUpdate(gameRecord.gameId, gameRecord.gameState);
-            }
+        const saved = await processGameTickForGame(gameRecord.gameId, gameStorage, now);
+        if (saved) {
             updated++;
-        } catch (error) {
-            logger.warn(`Failed to save tick for game ${gameRecord.gameId}:`, error);
         }
     }
 
