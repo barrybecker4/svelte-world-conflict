@@ -6,6 +6,8 @@ export class InputHandler {
     private keys = new Set<string>();
     private enabled = true;
     private callback: InputCallback | null = null;
+    private unlockCallback: (() => void) | null = null;
+    private didUnlock = false;
     private boundKeyDown: (e: KeyboardEvent) => void;
     private boundKeyUp: (e: KeyboardEvent) => void;
 
@@ -32,7 +34,18 @@ export class InputHandler {
         if (!enabled) this.keys.clear();
     }
 
+    setUnlockCallback(callback: () => void): void {
+        this.unlockCallback = callback;
+    }
+
+    private maybeUnlock(): void {
+        if (this.didUnlock || !this.unlockCallback) return;
+        this.didUnlock = true;
+        this.unlockCallback();
+    }
+
     private onKeyDown(e: KeyboardEvent): void {
+        this.maybeUnlock();
         if (!this.enabled) return;
         if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
             e.preventDefault();

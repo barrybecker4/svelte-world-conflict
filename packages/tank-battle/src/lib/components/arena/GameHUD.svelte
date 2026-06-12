@@ -1,14 +1,17 @@
 <script lang="ts">
     import type { TankBattleState } from '$lib/game/entities/gameTypes';
+    import { audioSystem, SOUNDS } from '$lib/client/audio';
     import { healthBarColor } from '$lib/game/rendering/healthBarColor';
+    import { AudioButton } from 'shared-ui';
 
     interface Props {
         state: TankBattleState;
         localSlotIndex: number | null;
         isSpectating: boolean;
+        showResultOverlay?: boolean;
     }
 
-    let { state, localSlotIndex, isSpectating }: Props = $props();
+    let { state, localSlotIndex, isSpectating, showResultOverlay = false }: Props = $props();
 
     const aliveCount = $derived(
         state.players.filter(p => state.tanks[p.slotIndex]?.alive).length
@@ -24,9 +27,12 @@
 <div class="hud">
     <div class="status-bar">
         <span class="alive-count">{aliveCount} tank{aliveCount === 1 ? '' : 's'} remaining</span>
-        {#if isSpectating}
-            <span class="spectate-banner">Eliminated — spectating</span>
-        {/if}
+        <div class="status-actions">
+            {#if isSpectating}
+                <span class="spectate-banner">Eliminated — spectating</span>
+            {/if}
+            <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
+        </div>
     </div>
 
     <div class="player-bars">
@@ -47,7 +53,7 @@
         {/each}
     </div>
 
-    {#if state.phase === 'finished'}
+    {#if state.phase === 'finished' && showResultOverlay}
         <div class="overlay">
             <div class="result-card">
                 {#if winner}
@@ -71,6 +77,12 @@
         align-items: center;
         margin-bottom: 0.75rem;
         color: #94a3b8;
+    }
+
+    .status-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
     }
 
     .spectate-banner {
