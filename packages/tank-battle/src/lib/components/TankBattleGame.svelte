@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
+    import { goto } from '$app/navigation';
     import type { TankBattleState, TankInput } from '$lib/game/entities/gameTypes';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { getWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
@@ -143,6 +144,11 @@
         lastPhase = newState.phase;
         battleState = newState;
     }
+
+    function handlePlayAgain() {
+        audioSystem.playSound(SOUNDS.CLICK);
+        goto('/');
+    }
 </script>
 
 <div class="game-container" data-testid="game-interface">
@@ -151,6 +157,7 @@
         {localSlotIndex}
         isSpectating={isSpectating()}
         {showResultOverlay}
+        onPlayAgain={handlePlayAgain}
     />
 
     <ArenaCanvas gameState={battleState} {explosionSpawns} countdownText={countdownText()} />
