@@ -1,7 +1,8 @@
 <script lang="ts">
     import type { TankBattleState } from '$lib/game/entities/gameTypes';
     import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { getPlayerColor, getPlayerGlow } from '$lib/game/constants/playerConfigs';
+    import { getPlayerGlow } from '$lib/game/constants/playerConfigs';
+    import { drawTank } from '$lib/game/rendering/drawTank';
 
     interface Props {
         gameState: TankBattleState;
@@ -107,32 +108,6 @@
         }
     }
 
-    function drawTank(
-        ctx: CanvasRenderingContext2D,
-        x: number,
-        y: number,
-        angle: number,
-        color: string,
-        glow: string
-    ) {
-        const r = TANK_BATTLE_CONSTANTS.TANK_RADIUS;
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(angle);
-
-        ctx.shadowColor = glow;
-        ctx.shadowBlur = 12;
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = glow;
-        ctx.fillRect(r - 2, -3, r + 4, 6);
-
-        ctx.restore();
-    }
-
     function drawHealthBar(
         ctx: CanvasRenderingContext2D,
         x: number,
@@ -151,15 +126,27 @@
     }
 </script>
 
-<div class="arena-wrapper">
+<div
+    class="arena-wrapper"
+    style="--arena-w: {gameState.arenaWidth}; --arena-h: {gameState.arenaHeight}"
+>
     <canvas bind:this={canvasEl} class="arena-canvas" aria-label="Tank battle arena"></canvas>
 </div>
 
 <style>
     .arena-wrapper {
+        --arena-chrome: 10rem;
+        width: min(
+            100%,
+            calc((100dvh - var(--arena-chrome)) * var(--arena-w) / var(--arena-h))
+        );
+        aspect-ratio: var(--arena-w) / var(--arena-h);
+        margin: 0 auto;
+        flex: 1;
         display: flex;
+        align-items: center;
         justify-content: center;
-        overflow: auto;
+        overflow: hidden;
         border: 2px solid rgba(34, 211, 238, 0.3);
         border-radius: 8px;
         box-shadow: 0 0 30px rgba(34, 211, 238, 0.1);
@@ -167,7 +154,7 @@
 
     .arena-canvas {
         display: block;
-        max-width: 100%;
-        height: auto;
+        width: 100%;
+        height: 100%;
     }
 </style>

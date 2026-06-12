@@ -121,9 +121,14 @@
 
 <style>
     .game-container {
-        max-width: 900px;
+        --arena-chrome: 10rem;
+        width: 100%;
+        min-height: 100dvh;
         margin: 0 auto;
         padding: 1rem;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
     }
 
     .controls-hint {
