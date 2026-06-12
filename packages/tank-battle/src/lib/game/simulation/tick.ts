@@ -1,0 +1,102 @@
+import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { TankBattleState } from '$lib/game/entities/gameTypes';
+import { bulletHitsTank, bulletHitsWall, reflectBulletOffBoundary } from './collisions';
+import { damageTank, damageWall } from './damage';
+import { applyTankInput, tryFireBullet, updateTankPosition } from './tankPhysics';
+import { checkWinCondition } from './winCondition';
+
+export function advancePhase(state: TankBattleState, now: number): void {
+    if (state.phase === 'countdown' && state.countdownEndsAt && now >= state.countdownEndsAt) {
+        state.phase = 'playing';
+    }
+}
+
+export function simulateTick(state: TankBattleState, now: number): void {
+    advancePhase(state, now);
+
+    if (state.phase === 'finished') return;
+
+    const canMove = state.phase === 'playing';
+    const activeWalls = state.walls.filter(w => !w.destroyed);
+
+    for (const player of state.players) {
+        const tank = state.tanks[player.slotIndex];
+        if (!tank || !tank.alive) continue;
+
+        if (canMove) {
+            applyTankInput(tank);
+
+            const fireResult = tryFireBullet(tank, state.nextBulletId);
+            if (fireResult) {
+                state.bullets.push(fireResult.bullet);
+                state.nextBulletId = fireResult.nextId;
+                tank.hasActiveBullet = true;
+            }
+
+            updateTankPosition(tank, activeWalls, state.arenaWidth, state.arenaHeight);
+        }
+
+        tank.firePressed = false;
+    }
+
+    if (!canMove) {
+        state.tick++;
+        state.lastTickAt = now;
+        return;
+    }
+
+    const remainingBullets: typeof state.bullets = [];
+
+    for (const bullet of state.bullets) {
+        bullet.x += bullet.vx;
+        bullet.y += bullet.vy;
+        bullet.age++;
+
+        if (bullet.age > TANK_BATTLE_CONSTANTS.BULLET_MAX_AGE_TICKS) {
+            clearBulletOwner(state, bullet.ownerId);
+            continue;
+        }
+
+        reflectBulletOffBoundary(bullet, state.arenaWidth, state.arenaHeight);
+
+        let bulletDestroyed = false;
+
+        for (const wall of activeWalls) {
+            if (bulletHitsWall(bullet, wall)) {
+                damageWall(wall);
+                clearBulletOwner(state, bullet.ownerId);
+                bulletDestroyed = true;
+                break;
+            }
+        }
+
+        if (bulletDestroyed) continue;
+
+        for (const player of state.players) {
+            const tank = state.tanks[player.slotIndex];
+            if (!tank || !bulletHitsTank(bullet, tank)) continue;
+
+            damageTank(tank);
+            clearBulletOwner(state, bullet.ownerId);
+            bulletDestroyed = true;
+            break;
+        }
+
+        if (!bulletDestroyed) {
+            remainingBullets.push(bullet);
+        }
+    }
+
+    state.bullets = remainingBullets;
+    checkWinCondition(state);
+
+    state.tick++;
+    state.lastTickAt = now;
+}
+
+function clearBulletOwner(state: TankBattleState, ownerId: number): void {
+    const tank = state.tanks[ownerId];
+    if (tank) {
+        tank.hasActiveBullet = false;
+    }
+}

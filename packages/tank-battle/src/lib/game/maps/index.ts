@@ -1,0 +1,49 @@
+import { ARENA_CLASSIC } from './arena-classic';
+import { ARENA_CROSS } from './arena-cross';
+import { ARENA_OPEN } from './arena-open';
+import type { MapDefinition } from './types';
+import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { WallSegment } from '$lib/game/entities/gameTypes';
+
+export const MAP_DEFINITIONS: MapDefinition[] = [ARENA_CLASSIC, ARENA_CROSS, ARENA_OPEN];
+
+export function getMapById(mapId: string): MapDefinition {
+    const map = MAP_DEFINITIONS.find(m => m.id === mapId);
+    if (!map) {
+        return ARENA_CLASSIC;
+    }
+    return map;
+}
+
+export function buildWallsFromMap(map: MapDefinition): WallSegment[] {
+    const tileSize = TANK_BATTLE_CONSTANTS.TILE_SIZE;
+    const walls: WallSegment[] = [];
+    let id = 0;
+
+    for (let row = 0; row < map.grid.length; row++) {
+        for (let col = 0; col < map.grid[row]!.length; col++) {
+            if (map.grid[row]![col] === 1) {
+                walls.push({
+                    id: `wall-${id++}`,
+                    x: col * tileSize,
+                    y: row * tileSize,
+                    width: tileSize,
+                    height: tileSize,
+                    health: TANK_BATTLE_CONSTANTS.WALL_MAX_HP,
+                    maxHealth: TANK_BATTLE_CONSTANTS.WALL_MAX_HP,
+                    destroyed: false
+                });
+            }
+        }
+    }
+
+    return walls;
+}
+
+export function getArenaDimensions(map: MapDefinition): { width: number; height: number } {
+    const tileSize = TANK_BATTLE_CONSTANTS.TILE_SIZE;
+    return {
+        width: map.grid[0]!.length * tileSize,
+        height: map.grid.length * tileSize
+    };
+}

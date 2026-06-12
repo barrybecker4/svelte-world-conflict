@@ -1,0 +1,14 @@
+name = "tank-battle"
+compatibility_date = "2024-05-15"
+pages_build_output_dir = "dist"
+compatibility_flags = ["nodejs_compat"]
+
+[[kv_namespaces]]
+binding = "TANK_BATTLE_KV"
+id = "local-dev-storage"
+preview_id = "local-dev-storage"
+
+[env.production]
+kv_namespaces = [
+    { binding = "TANK_BATTLE_KV", id = "replace-with-production-kv-id" }
+]

@@ -1,0 +1,97 @@
+import type { GamePhase } from '$lib/game/constants/gameConstants';
+
+export type AiDifficulty = 'easy' | 'medium' | 'hard';
+
+export interface Player {
+    slotIndex: number;
+    name: string;
+    color: string;
+    isAI: boolean;
+    difficulty?: AiDifficulty;
+}
+
+export interface PlayerSlot {
+    slotIndex: number;
+    type: 'Set' | 'AI' | 'Open' | 'Disabled';
+    name?: string;
+    difficulty?: AiDifficulty;
+}
+
+export interface GameSettings {
+    mapId: string;
+}
+
+export interface PendingGameConfiguration {
+    playerSlots: PlayerSlot[];
+    settings: GameSettings;
+}
+
+export interface TankInput {
+    rotateLeft: boolean;
+    rotateRight: boolean;
+    thrustForward: boolean;
+    thrustReverse: boolean;
+    fire: boolean;
+}
+
+export interface TankState {
+    slotIndex: number;
+    x: number;
+    y: number;
+    angle: number;
+    vx: number;
+    vy: number;
+    health: number;
+    maxHealth: number;
+    alive: boolean;
+    input: TankInput;
+    hasActiveBullet: boolean;
+    firePressed: boolean;
+}
+
+export interface BulletState {
+    id: string;
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    ownerId: number;
+    age: number;
+}
+
+export interface WallSegment {
+    id: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    health: number;
+    maxHealth: number;
+    destroyed: boolean;
+}
+
+export interface TankBattleState {
+    gameId: string;
+    phase: GamePhase;
+    countdownEndsAt?: number;
+    mapId: string;
+    arenaWidth: number;
+    arenaHeight: number;
+    players: Player[];
+    tanks: Record<number, TankState>;
+    walls: WallSegment[];
+    bullets: BulletState[];
+    eliminated: number[];
+    winnerId?: number;
+    tick: number;
+    lastTickAt: number;
+    nextBulletId: number;
+}
+
+export interface PendingGameData {
+    status: 'PENDING';
+    gameId: string;
+    players: Array<{ slotIndex: number; name: string }>;
+    pendingConfiguration?: PendingGameConfiguration;
+    createdAt?: number;
+}
