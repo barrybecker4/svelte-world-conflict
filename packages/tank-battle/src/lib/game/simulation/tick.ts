@@ -1,6 +1,6 @@
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { TankBattleState } from '$lib/game/entities/gameTypes';
-import { bulletHitsTank, bulletHitsWall, reflectBulletOffBoundary } from './collisions';
+import type { TankBattleState, TankState } from '$lib/game/entities/gameTypes';
+import { bulletHitsTank, bulletHitsWall, clampTankToArena, reflectBulletOffBoundary, separateTankPair } from './collisions';
 import { damageTank, damageWall } from './damage';
 import { applyTankInput, tryFireBullet, updateTankPosition } from './tankPhysics';
 import { checkWinCondition } from './winCondition';
@@ -33,10 +33,30 @@ export function simulateTick(state: TankBattleState, now: number): void {
                 tank.hasActiveBullet = true;
             }
 
-            updateTankPosition(tank, activeWalls, state.arenaWidth, state.arenaHeight);
+            const otherTanks = state.players
+                .map(p => state.tanks[p.slotIndex])
+                .filter(
+                    (other): other is TankState =>
+                        other !== undefined && other.alive && other.slotIndex !== tank.slotIndex
+                );
+            updateTankPosition(tank, activeWalls, otherTanks, state.arenaWidth, state.arenaHeight);
         }
 
         tank.firePressed = false;
+    }
+
+    if (canMove) {
+        const aliveTanks = state.players
+            .map(p => state.tanks[p.slotIndex])
+            .filter((t): t is TankState => t !== undefined && t.alive);
+        for (let i = 0; i < aliveTanks.length; i++) {
+            for (let j = i + 1; j < aliveTanks.length; j++) {
+                separateTankPair(aliveTanks[i], aliveTanks[j]);
+            }
+        }
+        for (const tank of aliveTanks) {
+            clampTankToArena(tank, state.arenaWidth, state.arenaHeight);
+        }
     }
 
     if (!canMove) {
@@ -74,7 +94,7 @@ export function simulateTick(state: TankBattleState, now: number): void {
 
         for (const player of state.players) {
             const tank = state.tanks[player.slotIndex];
-            if (!tank || !bulletHitsTank(bullet, tank)) continue;
+            if (!tank || tank.slotIndex === bullet.ownerId || !bulletHitsTank(bullet, tank)) continue;
 
             damageTank(tank);
             clearBulletOwner(state, bullet.ownerId);
