@@ -2,16 +2,17 @@
     import type { TankBattleState } from '$lib/game/entities/gameTypes';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import { healthBarColor } from '$lib/game/rendering/healthBarColor';
-    import { AudioButton } from 'shared-ui';
+    import { AudioButton, Button } from 'shared-ui';
 
     interface Props {
         state: TankBattleState;
         localSlotIndex: number | null;
         isSpectating: boolean;
         showResultOverlay?: boolean;
+        onPlayAgain?: () => void;
     }
 
-    let { state, localSlotIndex, isSpectating, showResultOverlay = false }: Props = $props();
+    let { state, localSlotIndex, isSpectating, showResultOverlay = false, onPlayAgain }: Props = $props();
 
     const aliveCount = $derived(
         state.players.filter(p => state.tanks[p.slotIndex]?.alive).length
@@ -60,6 +61,16 @@
                     <h2>{winner.name} wins!</h2>
                 {:else}
                     <h2>Draw!</h2>
+                {/if}
+                {#if onPlayAgain}
+                    <Button
+                        variant="primary"
+                        size="lg"
+                        onclick={onPlayAgain}
+                        data-testid="play-again-btn"
+                    >
+                        Play again
+                    </Button>
                 {/if}
             </div>
         </div>
@@ -156,5 +167,6 @@
     .result-card h2 {
         color: var(--game-accent);
         font-size: 1.75rem;
+        margin: 0 0 1.5rem;
     }
 </style>
