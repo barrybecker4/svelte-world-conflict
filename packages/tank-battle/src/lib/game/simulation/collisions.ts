@@ -62,17 +62,16 @@ export function resolveTankWallCollision(
 
     if (minOverlap === overlapLeft) {
         tank.x = wall.x - r;
-        tank.vx = -Math.abs(tank.vx) * 0.5;
     } else if (minOverlap === overlapRight) {
         tank.x = wall.x + wall.width + r;
-        tank.vx = Math.abs(tank.vx) * 0.5;
     } else if (minOverlap === overlapTop) {
         tank.y = wall.y - r;
-        tank.vy = -Math.abs(tank.vy) * 0.5;
     } else {
         tank.y = wall.y + wall.height + r;
-        tank.vy = Math.abs(tank.vy) * 0.5;
     }
+
+    tank.vx = 0;
+    tank.vy = 0;
 
     clampTankToArena(tank, arenaWidth, arenaHeight);
 }
@@ -82,19 +81,19 @@ export function clampTankToArena(tank: TankState, arenaWidth: number, arenaHeigh
 
     if (tank.x - r < 0) {
         tank.x = r;
-        tank.vx = Math.abs(tank.vx) * 0.5;
+        tank.vx = 0;
     }
     if (tank.x + r > arenaWidth) {
         tank.x = arenaWidth - r;
-        tank.vx = -Math.abs(tank.vx) * 0.5;
+        tank.vx = 0;
     }
     if (tank.y - r < 0) {
         tank.y = r;
-        tank.vy = -Math.abs(tank.vy) * 0.5;
+        tank.vy = 0;
     }
     if (tank.y + r > arenaHeight) {
         tank.y = arenaHeight - r;
-        tank.vy = -Math.abs(tank.vy) * 0.5;
+        tank.vy = 0;
     }
 }
 
