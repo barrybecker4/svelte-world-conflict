@@ -1,3 +1,4 @@
+import type { TankBattleState } from '$lib/game/entities/gameTypes';
 import { GameStorage, VersionConflictError } from '$lib/server/storage/GameStorage';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { logger } from 'multiplayer-framework/shared';
@@ -9,25 +10,29 @@ export async function processGameTickForGame(
     gameId: string,
     gameStorage: GameStorage,
     now: number
-): Promise<boolean> {
+): Promise<{ updated: boolean; gameState: TankBattleState | null }> {
     for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
         const gameRecord = await gameStorage.loadGame(gameId);
         if (!gameRecord?.gameState || gameRecord.status !== 'ACTIVE') {
-            return false;
+            return { updated: false, gameState: null };
         }
 
         const expectedLastUpdateAt = gameRecord.lastUpdateAt;
         const changed = processGameTick(gameRecord, now);
         if (!changed) {
-            return false;
+            return { updated: false, gameState: gameRecord.gameState };
         }
 
         try {
             await gameStorage.saveGame(gameRecord, expectedLastUpdateAt);
             if (gameRecord.gameState) {
-                await WebSocketNotifications.gameUpdate(gameId, gameRecord.gameState);
+                try {
+                    await WebSocketNotifications.gameUpdate(gameId, gameRecord.gameState);
+                } catch (error) {
+                    logger.warn(`Failed to notify game update for ${gameId}:`, error);
+                }
             }
-            return true;
+            return { updated: true, gameState: gameRecord.gameState };
         } catch (error) {
             if (error instanceof VersionConflictError && attempt < MAX_RETRIES) {
                 logger.debug(
@@ -36,9 +41,9 @@ export async function processGameTickForGame(
                 continue;
             }
             logger.warn(`Failed to save tick for game ${gameId}:`, error);
-            return false;
+            return { updated: false, gameState: gameRecord.gameState };
         }
     }
 
-    return false;
+    return { updated: false, gameState: null };
 }

@@ -70,6 +70,17 @@
         }, RESULT_OVERLAY_DELAY_MS);
     }
 
+    async function runGameTick() {
+        try {
+            const result = await GameApiClient.processTicks(gameId);
+            if (result.gameState) {
+                handleStateUpdate(result.gameState);
+            }
+        } catch {
+            // Tick failures are retried on the next interval.
+        }
+    }
+
     onMount(async () => {
         const creator = loadGameCreator(gameId);
         if (creator) {
@@ -82,13 +93,12 @@
             showResultOverlay = true;
         }
 
-        await wsClient.connect(gameId);
-        wsClient.onStateUpdate(newState => {
-            handleStateUpdate(newState);
-        });
+        wsClient.onStateUpdate(handleStateUpdate);
+        wsClient.connect(gameId).catch(() => {});
 
+        void runGameTick();
         tickInterval = setInterval(() => {
-            GameApiClient.processTicks().catch(() => {});
+            void runGameTick();
         }, TANK_BATTLE_CONSTANTS.TICK_MS * 2);
 
         inputHandler.setUnlockCallback(() => audioSystem.unlockFromUserGesture());

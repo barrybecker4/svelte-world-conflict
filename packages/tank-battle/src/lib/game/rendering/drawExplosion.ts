@@ -124,8 +124,7 @@ export function updateAndDrawExplosion(
         const dist = particle.speed * age * 0.07 * (1 - t * 0.4);
         const px = x + Math.cos(particle.angle) * dist;
         const py = y + Math.sin(particle.angle) * dist;
-        const alpha = 1 - t;
-        ctx.globalAlpha = alpha;
+        ctx.globalAlpha = 1 - t;
         ctx.fillStyle = particle.isSpark ? '#fef08a' : color;
         if (particle.isSpark) {
             ctx.shadowColor = '#facc15';

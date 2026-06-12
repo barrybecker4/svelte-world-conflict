@@ -13,8 +13,8 @@ export async function processAllGameTicks(platform: App.Platform): Promise<{
 
     for (const gameRecord of activeGames) {
         processed++;
-        const saved = await processGameTickForGame(gameRecord.gameId, gameStorage, now);
-        if (saved) {
+        const result = await processGameTickForGame(gameRecord.gameId, gameStorage, now);
+        if (result.updated) {
             updated++;
         }
     }
