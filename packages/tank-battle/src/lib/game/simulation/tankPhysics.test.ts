@@ -33,7 +33,7 @@ describe('tankPhysics', () => {
         const startY = tank.y;
 
         applyTankInput(tank);
-        updateTankPosition(tank, [], 800, 600);
+        updateTankPosition(tank, [], [], 800, 600);
 
         expect(tank.vx).toBe(0);
         expect(tank.vy).toBe(0);
@@ -45,7 +45,7 @@ describe('tankPhysics', () => {
         const tank = makeTank({ angle: 0, input: { ...makeTank().input, thrustForward: true } });
 
         applyTankInput(tank);
-        updateTankPosition(tank, [], 800, 600);
+        updateTankPosition(tank, [], [], 800, 600);
 
         expect(tank.x).toBe(100 + TANK_BATTLE_CONSTANTS.TANK_MOVE_SPEED);
         expect(tank.y).toBe(100);
@@ -58,7 +58,7 @@ describe('tankPhysics', () => {
         });
 
         applyTankInput(tank);
-        updateTankPosition(tank, [], 800, 600);
+        updateTankPosition(tank, [], [], 800, 600);
 
         expect(tank.angle).toBe(-TANK_BATTLE_CONSTANTS.TANK_ROTATION_SPEED);
         expect(tank.x).toBeCloseTo(100 + Math.cos(tank.angle) * TANK_BATTLE_CONSTANTS.TANK_MOVE_SPEED);

@@ -1,6 +1,6 @@
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { TankState, WallSegment } from '$lib/game/entities/gameTypes';
-import { clampTankToArena, resolveTankWallCollision } from './collisions';
+import { clampTankToArena, resolveTankTankCollision, resolveTankWallCollision } from './collisions';
 
 export function applyTankInput(tank: TankState): void {
     const { input } = tank;
@@ -28,6 +28,7 @@ export function applyTankInput(tank: TankState): void {
 export function updateTankPosition(
     tank: TankState,
     walls: WallSegment[],
+    otherTanks: TankState[],
     arenaWidth: number,
     arenaHeight: number
 ): void {
@@ -38,6 +39,9 @@ export function updateTankPosition(
 
     for (const wall of walls) {
         resolveTankWallCollision(tank, wall, arenaWidth, arenaHeight);
+    }
+    for (const other of otherTanks) {
+        resolveTankTankCollision(tank, other);
     }
     clampTankToArena(tank, arenaWidth, arenaHeight);
 }
