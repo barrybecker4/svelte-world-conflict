@@ -1,0 +1,33 @@
+import { json } from '@sveltejs/kit';
+import type { RequestHandler } from './$types';
+import { GameStorage } from '$lib/server/storage/GameStorage';
+import { handleApiError } from '$lib/server/api-utils';
+
+export const GET: RequestHandler = async ({ params, platform }) => {
+    try {
+        const gameStorage = GameStorage.create(platform!);
+        const gameRecord = await gameStorage.loadGame(params.gameId);
+
+        if (!gameRecord) {
+            return json({ error: 'Game not found' }, { status: 404 });
+        }
+
+        if (gameRecord.status === 'PENDING') {
+            return json({
+                status: 'PENDING',
+                gameId: gameRecord.gameId,
+                players: gameRecord.players,
+                pendingConfiguration: gameRecord.pendingConfiguration,
+                createdAt: gameRecord.createdAt
+            });
+        }
+
+        return json({
+            status: gameRecord.status,
+            gameId: gameRecord.gameId,
+            gameState: gameRecord.gameState
+        });
+    } catch (error) {
+        return handleApiError(error, 'loading game');
+    }
+};

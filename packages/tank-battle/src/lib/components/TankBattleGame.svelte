@@ -1,0 +1,131 @@
+<script lang="ts">
+    import { onMount, onDestroy } from 'svelte';
+    import type { TankBattleState, TankInput } from '$lib/game/entities/gameTypes';
+    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+    import { getWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
+    import { InputHandler } from '$lib/client/input/InputHandler';
+    import { loadGameCreator } from '$lib/client/stores/clientStorage';
+    import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
+    import GameHUD from '$lib/components/arena/GameHUD.svelte';
+
+    interface Props {
+        gameId: string;
+        initialState: TankBattleState;
+    }
+
+    let { gameId, initialState }: Props = $props();
+
+    let battleState = $state<TankBattleState>({ ...initialState });
+    let localSlotIndex = $state<number | null>(null);
+    let tickInterval: ReturnType<typeof setInterval> | null = null;
+    let inputInterval: ReturnType<typeof setInterval> | null = null;
+    let lastBulletCount = $state(0);
+    let lastEliminatedCount = $state(0);
+    let lastPhase = $state(initialState.phase);
+
+    const wsClient = getWebSocketClient();
+    const inputHandler = new InputHandler();
+
+    const isSpectating = $derived(() => {
+        if (localSlotIndex === null) return false;
+        const tank = battleState.tanks[localSlotIndex];
+        return tank ? !tank.alive : false;
+    });
+
+    const countdownText = $derived(() => {
+        if (battleState.phase !== 'countdown' || !battleState.countdownEndsAt) return '';
+        const remaining = Math.ceil((battleState.countdownEndsAt - Date.now()) / 1000);
+        if (remaining > 0) return String(remaining);
+        return 'GO!';
+    });
+
+    const canControl = $derived(
+        battleState.phase === 'playing' && localSlotIndex !== null && battleState.tanks[localSlotIndex]?.alive
+    );
+
+    function sendInput(input: TankInput) {
+        if (localSlotIndex === null) return;
+        GameApiClient.sendInput(gameId, localSlotIndex, { ...input }).catch(() => {});
+    }
+
+    onMount(async () => {
+        const creator = loadGameCreator(gameId);
+        if (creator) {
+            localSlotIndex = creator.playerSlotIndex;
+        }
+
+        await wsClient.connect(gameId);
+        wsClient.onStateUpdate(newState => {
+            handleStateUpdate(newState);
+        });
+
+        tickInterval = setInterval(() => {
+            GameApiClient.processTicks().catch(() => {});
+        }, 1000);
+
+        inputHandler.start(input => {
+            if (!canControl) return;
+            sendInput(input);
+        });
+
+        inputInterval = setInterval(() => {
+            if (!canControl) return;
+            sendInput(inputHandler.getCurrentInput());
+        }, TANK_BATTLE_CONSTANTS.TICK_MS);
+    });
+
+    onDestroy(() => {
+        if (tickInterval) clearInterval(tickInterval);
+        if (inputInterval) clearInterval(inputInterval);
+        inputHandler.stop();
+        wsClient.disconnect();
+    });
+
+    $effect(() => {
+        inputHandler.setEnabled(!!canControl);
+    });
+
+    function handleStateUpdate(newState: TankBattleState) {
+        if (newState.bullets.length > lastBulletCount) {
+            audioSystem.playSound(SOUNDS.FIRE);
+        }
+        if (newState.eliminated.length > lastEliminatedCount) {
+            audioSystem.playSound(SOUNDS.EXPLOSION);
+        }
+        if (newState.phase === 'finished' && lastPhase !== 'finished') {
+            audioSystem.playSound(SOUNDS.VICTORY);
+        }
+
+        lastBulletCount = newState.bullets.length;
+        lastEliminatedCount = newState.eliminated.length;
+        lastPhase = newState.phase;
+        battleState = newState;
+    }
+</script>
+
+<div class="game-container" data-testid="game-interface">
+    <GameHUD state={battleState} {localSlotIndex} isSpectating={isSpectating()} />
+
+    <ArenaCanvas gameState={battleState} countdownText={countdownText()} />
+
+    <div class="controls-hint">
+        <span>Arrows / WASD to drive · Space to fire</span>
+    </div>
+</div>
+
+<style>
+    .game-container {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 1rem;
+    }
+
+    .controls-hint {
+        text-align: center;
+        color: #64748b;
+        font-size: 0.8rem;
+        margin-top: 0.75rem;
+    }
+</style>

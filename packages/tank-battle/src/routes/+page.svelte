@@ -1,0 +1,199 @@
+<script lang="ts">
+    import { onMount, onDestroy } from 'svelte';
+    import { goto } from '$app/navigation';
+    import { GameInstructionsModal, Lobby, NameInput, useLobbyWebSocket } from 'shared-ui';
+    import Home from '$lib/components/home/Home.svelte';
+    import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
+    import { OpenGamesManager, type OpenGame } from '$lib/components/lobby/OpenGamesManager';
+    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
+    import { VERSION } from '$lib/version';
+    import { saveGameCreator, loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
+    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+    import { logger } from 'multiplayer-framework/shared';
+    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+    import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
+
+    type View = 'home' | 'lobby' | 'configure';
+
+    let currentView = $state<View>('home');
+    let showInstructionsModal = $state(false);
+    let playerName = $state('');
+    let showNameInput = $state(true);
+    let gamesManager = $state<OpenGamesManager | undefined>(undefined);
+    let games: OpenGame[] = $state([]);
+    let loading = $state(true);
+    let error = $state<string | null>(null);
+    let wsConnected = $state(false);
+
+    let unsubGames: (() => void) | undefined;
+    let unsubLoading: (() => void) | undefined;
+    let unsubError: (() => void) | undefined;
+    let unsubWsConnected: (() => void) | undefined;
+
+    function initializeGamesManager() {
+        gamesManager = new OpenGamesManager();
+        gamesManager.initialize();
+
+        unsubGames = gamesManager.games.subscribe(value => {
+            games = value;
+        });
+        unsubLoading = gamesManager.loading.subscribe(value => {
+            loading = value;
+        });
+        unsubError = gamesManager.error.subscribe(value => {
+            error = value;
+        });
+        unsubWsConnected = gamesManager.wsConnected.subscribe(value => {
+            wsConnected = value;
+        });
+    }
+
+    onMount(async () => {
+        const storedName = loadPlayerName();
+        if (storedName) {
+            playerName = storedName;
+            showNameInput = false;
+            initializeGamesManager();
+        }
+    });
+
+    $effect(() => {
+        if (currentView === 'lobby' && !showNameInput && gamesManager) {
+            gamesManager.loadOpenGames();
+        }
+    });
+
+    useLobbyWebSocket({
+        config: WEBSOCKET_CONFIG,
+        gameIdentifier: 'tank-battle',
+        onUpdate: message => {
+            gamesManager?.handleLobbyUpdate(message);
+        },
+        enabled: () => currentView === 'lobby' && !showNameInput,
+        onConnectionChange: connected => {
+            gamesManager?.wsConnected.set(connected);
+        }
+    });
+
+    onDestroy(() => {
+        unsubGames?.();
+        unsubLoading?.();
+        unsubError?.();
+        unsubWsConnected?.();
+        gamesManager?.destroy();
+    });
+
+    function handleNameSubmitFromInput({ name }: { name: string }) {
+        playerName = name;
+        savePlayerName(name);
+        showNameInput = false;
+        initializeGamesManager();
+    }
+
+    function handleNameSubmit(name: string) {
+        playerName = name;
+        savePlayerName(name);
+    }
+
+    function handleRetry() {
+        gamesManager?.loadOpenGames();
+    }
+
+    function goHome() {
+        currentView = 'home';
+    }
+
+    async function handleGameCreated(event: CustomEvent<{ playerSlots: unknown[]; settings: { mapId: string } }>) {
+        try {
+            const result = (await GameApiClient.createGame({
+                playerName,
+                gameType: 'MULTIPLAYER',
+                playerSlots: event.detail.playerSlots,
+                settings: event.detail.settings
+            })) as {
+                gameId: string;
+                player: { slotIndex: number; name: string };
+                status: string;
+            };
+
+            saveGameCreator(result.gameId, {
+                playerId: result.player.slotIndex.toString(),
+                playerSlotIndex: result.player.slotIndex,
+                playerName: result.player.name,
+                isCreator: true
+            });
+
+            await goto(`/game/${result.gameId}`);
+        } catch (err) {
+            error = err instanceof Error ? err.message : 'Failed to create game';
+            logger.error(error);
+        }
+    }
+</script>
+
+<svelte:head>
+    <title>Tank Battle</title>
+</svelte:head>
+
+{#if showNameInput}
+    <NameInput onsubmit={handleNameSubmitFromInput} title="Enter Your Callsign" />
+{:else}
+    <div class="page">
+        {#if currentView === 'home'}
+            <Home
+                onPlayLobby={() => (currentView = 'lobby')}
+                onConfigureNewGame={() => (currentView = 'configure')}
+                onHowToPlay={() => (showInstructionsModal = true)}
+            />
+        {:else if currentView === 'configure'}
+            <GameConfiguration on:backHome={goHome} on:gameCreated={handleGameCreated} />
+        {:else if currentView === 'lobby'}
+            <Lobby
+                gameTitle="Tank Battle"
+                maxPlayers={TANK_BATTLE_CONSTANTS.MAX_PLAYERS}
+                {playerName}
+                showNameInput={false}
+                {games}
+                {loading}
+                {error}
+                {wsConnected}
+                gamesManager={gamesManager}
+                onNameSubmit={handleNameSubmit}
+                onNameChange={name => {
+                    playerName = name;
+                    savePlayerName(name);
+                }}
+                onRetry={handleRetry}
+                onbackHome={goHome}
+                onhowToPlay={() => (showInstructionsModal = true)}
+            />
+        {/if}
+
+        <footer class="version">v{VERSION}</footer>
+    </div>
+{/if}
+
+{#if showInstructionsModal}
+    <GameInstructionsModal
+        tutorialCards={TUTORIAL_CARDS}
+        gameTitle="Tank Battle"
+        subtitle="Neon Arena Combat"
+        userName={playerName}
+        version={VERSION}
+        oncomplete={() => (showInstructionsModal = false)}
+    />
+{/if}
+
+<style>
+    .page {
+        min-height: 100vh;
+        padding-bottom: 2rem;
+    }
+
+    .version {
+        text-align: center;
+        color: var(--text-tertiary);
+        font-size: 0.75rem;
+        margin-top: 2rem;
+    }
+</style>
