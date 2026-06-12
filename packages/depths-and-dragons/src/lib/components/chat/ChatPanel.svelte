@@ -13,11 +13,13 @@
         visibleChatMessages
     } from '@dnd/game-core/display/chat/chatPanelDisplay';
 
-    type InputMode = 'action' | 'speech' | 'ooc';
+    type InputMode = 'action' | 'speech' | 'ooc' | 'look';
+
     const MODE_PILLS: { label: string; value: InputMode }[] = [
         { label: 'Act', value: 'action' },
         { label: 'Say', value: 'speech' },
-        { label: 'Whisper', value: 'ooc' }
+        { label: 'Whisper', value: 'ooc' },
+        { label: 'Look around', value: 'look' }
     ];
 
     interface Props {
@@ -45,30 +47,24 @@
 
     let draft = $state('');
     let kind = $state<InputMode>('action');
-    let wwikOpen = $state(false);
-    let wwikSkill = $state<WwikSkill>('History');
-    let wwikTopic = $state('');
+    let lookSkill = $state<WwikSkill>('Investigation');
+
+    const isLook = $derived(kind === 'look');
+    const placeholder = $derived(isLook ? 'What are you looking for?' : 'What do you do?');
 
     function submit() {
         const text = draft.trim();
         if (!text || disabled) return;
-        onSend(text, kind);
+        if (kind === 'look') {
+            onSend(text, 'ooc', undefined, {
+                type: 'wwik',
+                skill: lookSkill,
+                topic: text
+            });
+        } else {
+            onSend(text, kind);
+        }
         draft = '';
-    }
-
-    function submitWwik() {
-        if (disabled) return;
-        const topic = wwikTopic.trim();
-        const text = topic
-            ? `What would I know about ${topic}?`
-            : `What would I know? (${wwikSkill})`;
-        onSend(text, 'ooc', undefined, {
-            type: 'wwik',
-            skill: wwikSkill,
-            ...(topic ? { topic } : {})
-        });
-        wwikTopic = '';
-        wwikOpen = false;
     }
 
     const streamingModelLabel = $derived(
@@ -93,7 +89,9 @@
 
     function messageBadge(m: ChatMessage): string {
         if (m.kind === 'action') return 'action';
-        if (m.kind === 'ooc') return 'ooc';
+        const intent = (m as { oocIntent?: OocIntent }).oocIntent;
+        if (intent?.type === 'wwik') return `${intent.skill} check`;
+        if (m.kind === 'ooc') return 'whisper';
         return 'say';
     }
 </script>
@@ -149,38 +147,6 @@
         {/if}
     </div>
 
-    {#if wwikOpen}
-        <form
-            class="wwik-panel"
-            onsubmit={(e) => {
-                e.preventDefault();
-                submitWwik();
-            }}
-        >
-            <p class="wwik-label">What would I know?</p>
-            <div class="wwik-row">
-                <select bind:value={wwikSkill} class="wwik-select" {disabled}>
-                    {#each WWIK_SKILLS as skill (skill)}
-                        <option value={skill}>{skill}</option>
-                    {/each}
-                </select>
-                <input
-                    bind:value={wwikTopic}
-                    class="wwik-input"
-                    placeholder="Topic (optional)"
-                    {disabled}
-                />
-                <button type="submit" class="wwik-submit" {disabled}>Check</button>
-                <button
-                    type="button"
-                    class="wwik-cancel"
-                    {disabled}
-                    onclick={() => { wwikOpen = false; }}
-                >Cancel</button>
-            </div>
-        </form>
-    {/if}
-
     <div class="input-area">
         <div class="mode-pills">
             {#each MODE_PILLS as pill}
@@ -191,13 +157,6 @@
                     {disabled}
                 >{pill.label}</button>
             {/each}
-            <button
-                type="button"
-                class="mode-pill {wwikOpen ? 'mode-pill-active' : ''}"
-                title="What would I know?"
-                onclick={() => { wwikOpen = !wwikOpen; }}
-                {disabled}
-            >Look around</button>
         </div>
         <form
             class="input-row"
@@ -206,11 +165,18 @@
                 submit();
             }}
         >
+            {#if isLook}
+                <select bind:value={lookSkill} class="skill-picker" {disabled}>
+                    {#each WWIK_SKILLS as skill (skill)}
+                        <option value={skill}>{skill}</option>
+                    {/each}
+                </select>
+            {/if}
             <span class="prompt-glyph" aria-hidden="true">›</span>
             <input
                 bind:value={draft}
                 class="chat-input"
-                placeholder="What do you do?"
+                {placeholder}
                 data-testid="chat-input"
                 {disabled}
             />
@@ -331,74 +297,6 @@
         opacity: 0.85;
     }
 
-    .wwik-panel {
-        flex-shrink: 0;
-        border-top: 1px solid #0d1526;
-        background: rgba(3, 7, 18, 0.95);
-        padding: 0.5rem 1rem;
-        display: flex;
-        flex-direction: column;
-        gap: 0.4rem;
-    }
-
-    .wwik-label {
-        font-size: 0.62rem;
-        font-weight: 700;
-        color: #475569;
-        margin: 0;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-    }
-
-    .wwik-row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.4rem;
-    }
-
-    .wwik-select,
-    .wwik-input {
-        background: rgba(30, 41, 59, 0.5);
-        border: 1px solid rgba(71, 85, 105, 0.4);
-        color: #cbd5e1;
-        border-radius: 4px;
-        padding: 3px 8px;
-        font-size: 0.75rem;
-    }
-
-    .wwik-input {
-        flex: 1;
-        min-width: 80px;
-    }
-
-    .wwik-submit {
-        background: rgba(124, 58, 237, 0.2);
-        border: 1px solid rgba(124, 58, 237, 0.4);
-        color: #a78bfa;
-        border-radius: 4px;
-        padding: 3px 10px;
-        font-size: 0.7rem;
-        font-weight: 700;
-        cursor: pointer;
-    }
-
-    .wwik-submit:hover {
-        background: rgba(124, 58, 237, 0.35);
-    }
-
-    .wwik-cancel {
-        color: #475569;
-        background: transparent;
-        border: none;
-        font-size: 0.7rem;
-        cursor: pointer;
-        padding: 3px 6px;
-    }
-
-    .wwik-cancel:hover {
-        color: #94a3b8;
-    }
-
     .input-area {
         flex-shrink: 0;
         border-top: 1px solid #0d1526;
@@ -446,6 +344,23 @@
         display: flex;
         align-items: center;
         gap: 0.5rem;
+    }
+
+    .skill-picker {
+        background: rgba(34, 197, 94, 0.07);
+        border: 1px solid rgba(34, 197, 94, 0.25);
+        color: #4ade80;
+        border-radius: 5px;
+        font-size: 0.68rem;
+        font-weight: 600;
+        padding: 3px 8px;
+        flex-shrink: 0;
+        cursor: pointer;
+        appearance: auto;
+    }
+
+    .skill-picker:hover {
+        border-color: rgba(34, 197, 94, 0.5);
     }
 
     .prompt-glyph {
