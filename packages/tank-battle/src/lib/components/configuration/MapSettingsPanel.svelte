@@ -1,5 +1,6 @@
 <script lang="ts">
     import { MAP_DEFINITIONS } from '$lib/game/maps';
+    import MapPreviewThumbnail from './MapPreviewThumbnail.svelte';
 
     interface Props {
         mapId: string;
@@ -9,72 +10,68 @@
     let { mapId = $bindable(), onMapChange }: Props = $props();
 
     const selectedMap = $derived(MAP_DEFINITIONS.find(m => m.id === mapId) ?? MAP_DEFINITIONS[0]);
+
+    function handleMapSelect(event: Event) {
+        const id = (event.currentTarget as HTMLSelectElement).value;
+        mapId = id;
+        onMapChange(id);
+    }
 </script>
 
 <div class="map-settings">
-    <div class="map-options">
-        {#each MAP_DEFINITIONS as map}
-            <button
-                type="button"
-                class="map-option"
-                class:selected={mapId === map.id}
-                onclick={() => {
-                    mapId = map.id;
-                    onMapChange(map.id);
-                }}
-            >
-                <span class="map-name">{map.name}</span>
-                <span class="map-desc">{map.description}</span>
-            </button>
+    <select
+        class="map-select"
+        aria-label="Arena map"
+        data-testid="map-select"
+        value={mapId}
+        onchange={handleMapSelect}
+    >
+        {#each MAP_DEFINITIONS as map (map.id)}
+            <option value={map.id}>{map.name}</option>
         {/each}
-    </div>
+    </select>
+
     {#if selectedMap}
-        <p class="map-preview-label">Selected: {selectedMap.name}</p>
+        <div class="map-preview">
+            <MapPreviewThumbnail map={selectedMap} />
+            <p class="map-description">{selectedMap.description}</p>
+        </div>
     {/if}
 </div>
 
 <style>
-    .map-options {
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
-    }
-
-    .map-option {
-        text-align: left;
-        padding: 0.75rem 1rem;
+    .map-select {
+        width: 100%;
+        padding: 0.6rem 0.75rem;
         background: var(--bg-panel-light, rgba(30, 41, 59, 0.6));
         border: 1px solid var(--border-light);
         border-radius: var(--radius-lg, 8px);
-        cursor: pointer;
-        transition: border-color 0.15s, box-shadow 0.15s;
-    }
-
-    .map-option:hover {
-        border-color: var(--game-accent);
-    }
-
-    .map-option.selected {
-        border-color: var(--game-accent);
-        box-shadow: 0 0 12px var(--game-accent-glow);
-    }
-
-    .map-name {
-        display: block;
         color: var(--text-primary);
-        font-weight: 600;
+        font-size: 0.95rem;
+        cursor: pointer;
     }
 
-    .map-desc {
-        display: block;
-        color: var(--text-tertiary);
-        font-size: 0.85rem;
-        margin-top: 0.25rem;
+    .map-select:hover {
+        border-color: var(--border-medium);
     }
 
-    .map-preview-label {
+    .map-select:focus {
+        outline: none;
+        border-color: var(--game-accent);
+        box-shadow: 0 0 0 2px var(--game-accent-glow);
+    }
+
+    .map-preview {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
         margin-top: 0.75rem;
-        color: var(--text-tertiary);
+    }
+
+    .map-description {
+        margin: 0;
+        color: var(--text-secondary);
         font-size: 0.85rem;
+        line-height: 1.45;
     }
 </style>
