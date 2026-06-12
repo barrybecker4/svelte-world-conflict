@@ -12,6 +12,7 @@
     import { VERSION } from '$lib/version';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import type { ExplosionSpawn } from '$lib/game/rendering/drawExplosion';
+    import { collectNewEliminationExplosions } from '$lib/game/rendering/explosionSpawns';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
@@ -35,6 +36,7 @@
     let tickInterval: ReturnType<typeof setInterval> | null = null;
     let inputInterval: ReturnType<typeof setInterval> | null = null;
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
+    const seenEliminated = new Set<number>(initialState.eliminated);
     let lastBulletCount = $state(0);
     let lastPhase = $state(initialState.phase);
     let lastSentInput = '';
@@ -140,19 +142,12 @@
             audioSystem.playSound(SOUNDS.FIRE);
         }
 
-        for (const player of newState.players) {
-            const prevTank = battleState.tanks[player.slotIndex];
-            const nextTank = newState.tanks[player.slotIndex];
-            if (prevTank?.alive && nextTank && !nextTank.alive) {
-                const deadPlayer = newState.players.find(p => p.slotIndex === player.slotIndex);
-                if (deadPlayer && nextTank) {
-                    explosionSpawns = [
-                        ...explosionSpawns,
-                        { x: nextTank.x, y: nextTank.y, color: deadPlayer.color }
-                    ];
-                    audioSystem.unlockFromUserGesture();
-                    audioSystem.playSound(SOUNDS.EXPLOSION);
-                }
+        const newExplosions = collectNewEliminationExplosions(newState, seenEliminated);
+        if (newExplosions.length > 0) {
+            explosionSpawns = [...explosionSpawns, ...newExplosions];
+            audioSystem.unlockFromUserGesture();
+            for (const _explosion of newExplosions) {
+                audioSystem.playSound(SOUNDS.EXPLOSION);
             }
         }
 
