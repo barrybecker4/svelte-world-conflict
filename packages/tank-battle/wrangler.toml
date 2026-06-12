@@ -10,5 +10,5 @@ preview_id = "local-dev-storage"
 
 [env.production]
 kv_namespaces = [
-    { binding = "TANK_BATTLE_KV", id = "replace-with-production-kv-id" }
+    { binding = "TANK_BATTLE_KV", id = "ede927ec9824480a826da32f105f4715" }
 ]
