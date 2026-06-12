@@ -31,9 +31,9 @@
                 {/if}
             </span>
             {#if slot.type === 'Set'}
-                {slot.name || `Player ${slot.slotIndex + 1}`}
+                <span class="player-name">{slot.name || `Player ${slot.slotIndex + 1}`}</span>
             {:else if slot.type === 'AI'}
-                {slot.name || `AI ${slot.slotIndex + 1}`}
+                <span class="player-name">{slot.name || `AI ${slot.slotIndex + 1}`}</span>
             {:else if slot.type === 'Open'}
                 <span class="open-text">&lt;Open&gt;</span>
             {/if}
@@ -108,6 +108,10 @@
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+    }
+
+    .player-name {
+        color: var(--text-primary);
     }
 
     .slot-icon {
