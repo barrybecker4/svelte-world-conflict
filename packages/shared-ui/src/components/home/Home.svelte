@@ -68,12 +68,10 @@
                 <p class="tagline">{tagline}</p>
             </header>
 
-            <div class="cta-primary">
+            <div class="cta-actions">
                 <Button variant="primary" size="lg" onclick={() => onPlayLobby?.()}>
                     Browse open games
                 </Button>
-            </div>
-            <div class="cta-secondary-row">
                 <Button variant="ghost" size="lg" onclick={() => onConfigureNewGame?.()}>
                     Configure new game
                 </Button>
@@ -147,28 +145,26 @@
         line-height: 1.4;
     }
 
-    .cta-primary {
-        margin: 1.25rem 0 0.75rem;
+    .cta-actions {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.75rem;
+        margin: 1.25rem 0 1.75rem;
     }
 
-    .cta-primary :global(.btn-base) {
-        display: block;
+    .cta-actions :global(.btn-base) {
         width: 100%;
+    }
+
+    .cta-actions :global(.btn-primary) {
         box-shadow: 0 0 24px var(--game-accent-glow);
         border-radius: 8px;
         padding: 16px 24px;
         font-size: 1.05rem;
     }
 
-    .cta-secondary-row {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 0.75rem;
-        margin-bottom: 1.75rem;
-    }
-
     @media (max-width: 820px) {
-        .cta-secondary-row {
+        .cta-actions {
             grid-template-columns: 1fr;
         }
     }
