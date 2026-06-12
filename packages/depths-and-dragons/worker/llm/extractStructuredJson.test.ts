@@ -69,6 +69,37 @@ describe('extractStructuredJson', () => {
         });
     });
 
+    it('repairs missing comma between properties on separate lines', () => {
+        const raw = extractJsonFromText(
+            '{\n"deltas":[{"sheetId":"0"\n"hp":{"current":8,"max":12}}]\n}'
+        );
+        expect(raw).toEqual({ deltas: [{ sheetId: '0', hp: { current: 8, max: 12 } }] });
+    });
+
+    it('repairs missing comma when number value is at end of line', () => {
+        const raw = extractJsonFromText(
+            '{\n"deltas":[{"sheetId":0\n"hp":{"current":8,"max":12}}]\n}'
+        );
+        expect(raw).toEqual({ deltas: [{ sheetId: 0, hp: { current: 8, max: 12 } }] });
+    });
+
+    it('repairs missing comma between properties on same line', () => {
+        const raw = extractJsonFromText('{"deltas":[] "events":[]}');
+        expect(raw).toEqual({ deltas: [], events: [] });
+    });
+
+    it('repairs missing comma after nested object', () => {
+        const raw = extractJsonFromText(
+            '{"deltas":[{"sheetId":"0","hp":{"current":8,"max":12}} {"sheetId":"1","hp":{"current":5,"max":10}}]}'
+        );
+        expect(raw).toEqual({
+            deltas: [
+                { sheetId: '0', hp: { current: 8, max: 12 } },
+                { sheetId: '1', hp: { current: 5, max: 10 } }
+            ]
+        });
+    });
+
     it('prefers the largest balanced object when LLM prefixes an empty object', () => {
         const raw = extractJsonFromText(
             '{}\n{"deltas":[],"events":[],"objectiveUpdate":{"subquestComplete":"belaks-journal"}}'
