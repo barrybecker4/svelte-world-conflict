@@ -78,14 +78,19 @@ export class ClaudeProvider implements LLMProvider {
                 messages: [
                     {
                         role: 'user',
-                        content: `${req.user}\n\nReturn ONLY valid JSON. ${req.schemaHint}`
+                        content: `${req.user}\n\nReturn ONLY valid JSON — no markdown, no commentary. ${req.schemaHint}`
+                    },
+                    {
+                        role: 'assistant',
+                        content: '{'
                     }
                 ]
             })
         });
         if (!res.ok) throw new Error(await anthropicErrorMessage(res));
         const data = (await res.json()) as { content?: { text?: string }[] };
-        const text = data.content?.[0]?.text ?? '';
+        // Prepend the prefilled opening brace; the model continues from there
+        const text = '{' + (data.content?.[0]?.text ?? '');
         return parseStructuredResponse(text, req.parse);
     }
 

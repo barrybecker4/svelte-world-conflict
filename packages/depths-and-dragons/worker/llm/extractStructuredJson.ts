@@ -60,13 +60,25 @@ function findBalancedJsonObjectCandidates(body: string): string[] {
     return out.sort((a, b) => b.length - a.length);
 }
 
+function repairMissingCommas(s: string): string {
+    // In JSON, a value end (", number, }, ]) can only be followed by , or } or ].
+    // If it's followed by a new key (") or a new object/array ({, [), insert the missing comma.
+    // Handles both newline-separated and same-line cases.
+    return s
+        .replace(/(["}\]0-9])([ \t]*\n[ \t]*)(["{[])/g, '$1,$2$3')
+        .replace(/(["}\]0-9])([ \t]+)(["{[])/g, '$1,$2$3');
+}
+
 function parseJsonLenient(candidate: string): unknown {
+    const repaired = repairLooseObjectLiteral(candidate);
     const attempts: Array<() => unknown> = [
         () => JSON.parse(candidate),
         () => JSON.parse(candidate.replace(/,(\s*[}\]])/g, '$1')),
-        () => JSON.parse(repairLooseObjectLiteral(candidate)),
+        () => JSON.parse(repairMissingCommas(candidate)),
+        () => JSON.parse(repaired),
+        () => JSON.parse(repairMissingCommas(repaired)),
         () => {
-            const once = JSON.parse(repairLooseObjectLiteral(candidate));
+            const once = JSON.parse(repairMissingCommas(repaired));
             if (typeof once === 'string') return parseJsonLenient(once.trim());
             return once;
         }
