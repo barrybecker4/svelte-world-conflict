@@ -24,6 +24,7 @@
     let lastBulletCount = $state(0);
     let lastEliminatedCount = $state(0);
     let lastPhase = $state(initialState.phase);
+    let lastSentInput = '';
 
     const wsClient = getWebSocketClient();
     const inputHandler = new InputHandler();
@@ -47,6 +48,9 @@
 
     function sendInput(input: TankInput) {
         if (localSlotIndex === null) return;
+        const serialized = JSON.stringify(input);
+        if (serialized === lastSentInput) return;
+        lastSentInput = serialized;
         GameApiClient.sendInput(gameId, localSlotIndex, { ...input }).catch(() => {});
     }
 
@@ -63,7 +67,7 @@
 
         tickInterval = setInterval(() => {
             GameApiClient.processTicks().catch(() => {});
-        }, 1000);
+        }, TANK_BATTLE_CONSTANTS.TICK_MS * 2);
 
         inputHandler.start(input => {
             if (!canControl) return;
