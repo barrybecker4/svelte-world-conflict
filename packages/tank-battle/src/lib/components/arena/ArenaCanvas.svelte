@@ -3,6 +3,7 @@
     import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { getPlayerGlow } from '$lib/game/constants/playerConfigs';
     import { drawTank } from '$lib/game/rendering/drawTank';
+    import { healthBarColor } from '$lib/game/rendering/healthBarColor';
 
     interface Props {
         gameState: TankBattleState;
@@ -64,7 +65,7 @@
                 const tank = gameState.tanks[player.slotIndex];
                 if (!tank?.alive) continue;
                 drawTank(context, tank.x, tank.y, tank.angle, player.color, getPlayerGlow(player.slotIndex));
-                drawHealthBar(context, tank.x, tank.y - 22, tank.health, tank.maxHealth, player.color);
+                drawHealthBar(context, tank.x, tank.y - 20, tank.health, tank.maxHealth);
             }
 
             if (countdownText) {
@@ -113,15 +114,14 @@
         x: number,
         y: number,
         health: number,
-        maxHealth: number,
-        color: string
+        maxHealth: number
     ) {
-        const barW = 28;
-        const barH = 4;
+        const barW = 20;
+        const barH = 2;
         const pct = health / maxHealth;
-        ctx.fillStyle = 'rgba(0,0,0,0.5)';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
         ctx.fillRect(x - barW / 2, y, barW, barH);
-        ctx.fillStyle = color;
+        ctx.fillStyle = healthBarColor(pct);
         ctx.fillRect(x - barW / 2, y, barW * pct, barH);
     }
 </script>
