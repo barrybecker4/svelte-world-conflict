@@ -8,6 +8,8 @@ export const TANK_BATTLE_CONSTANTS = {
     ARENA_WIDTH: 800,
     ARENA_HEIGHT: 600,
     TILE_SIZE: 40,
+    /** Each map wall tile is split into this many segments per axis (2 = 4 sub-blocks). */
+    WALL_SUBTILES: 2,
 
     TANK_RADIUS: 14,
     TANK_MAX_HP: 100,

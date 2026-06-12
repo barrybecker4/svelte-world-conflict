@@ -17,22 +17,31 @@ export function getMapById(mapId: string): MapDefinition {
 
 export function buildWallsFromMap(map: MapDefinition): WallSegment[] {
     const tileSize = TANK_BATTLE_CONSTANTS.TILE_SIZE;
+    const subTiles = TANK_BATTLE_CONSTANTS.WALL_SUBTILES;
+    const subSize = tileSize / subTiles;
     const walls: WallSegment[] = [];
     let id = 0;
 
     for (let row = 0; row < map.grid.length; row++) {
         for (let col = 0; col < map.grid[row]!.length; col++) {
-            if (map.grid[row]![col] === 1) {
-                walls.push({
-                    id: `wall-${id++}`,
-                    x: col * tileSize,
-                    y: row * tileSize,
-                    width: tileSize,
-                    height: tileSize,
-                    health: TANK_BATTLE_CONSTANTS.WALL_MAX_HP,
-                    maxHealth: TANK_BATTLE_CONSTANTS.WALL_MAX_HP,
-                    destroyed: false
-                });
+            if (map.grid[row]![col] !== 1) continue;
+
+            const baseX = col * tileSize;
+            const baseY = row * tileSize;
+
+            for (let subRow = 0; subRow < subTiles; subRow++) {
+                for (let subCol = 0; subCol < subTiles; subCol++) {
+                    walls.push({
+                        id: `wall-${id++}`,
+                        x: baseX + subCol * subSize,
+                        y: baseY + subRow * subSize,
+                        width: subSize,
+                        height: subSize,
+                        health: TANK_BATTLE_CONSTANTS.WALL_MAX_HP,
+                        maxHealth: TANK_BATTLE_CONSTANTS.WALL_MAX_HP,
+                        destroyed: false
+                    });
+                }
             }
         }
     }
