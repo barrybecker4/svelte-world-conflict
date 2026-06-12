@@ -1,5 +1,6 @@
 <script lang="ts">
-    import type { TankBattleState, Player } from '$lib/game/entities/gameTypes';
+    import type { TankBattleState } from '$lib/game/entities/gameTypes';
+    import { healthBarColor } from '$lib/game/rendering/healthBarColor';
 
     interface Props {
         state: TankBattleState;
@@ -36,7 +37,10 @@
                     <span class="player-dot" style="background: {player.color}"></span>
                     <span class="player-name">{player.name}</span>
                     <div class="hp-bar">
-                        <div class="hp-fill" style="width: {(tank.health / tank.maxHealth) * 100}%; background: {player.color}"></div>
+                        <div
+                            class="hp-fill"
+                            style="width: {(tank.health / tank.maxHealth) * 100}%; background: {healthBarColor(tank.health / tank.maxHealth)}"
+                        ></div>
                     </div>
                 </div>
             {/if}
@@ -106,9 +110,9 @@
     }
 
     .hp-bar {
-        width: 48px;
-        height: 4px;
-        background: rgba(0, 0, 0, 0.4);
+        width: 36px;
+        height: 2px;
+        background: rgba(0, 0, 0, 0.35);
         border-radius: 2px;
         overflow: hidden;
     }
