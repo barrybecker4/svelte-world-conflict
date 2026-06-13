@@ -20,21 +20,44 @@ export type TankLobbyGame = {
     };
 };
 
+function parseLobbyParticipants(
+    players: unknown,
+    pendingConfiguration: unknown
+): Pick<TankLobbyGame, 'players' | 'playerSlots' | 'pendingConfiguration'> {
+    const pending = pendingConfiguration as TankLobbyGame['pendingConfiguration'];
+    return {
+        players: (players as TankLobbyGame['players']) ?? [],
+        playerSlots: (pending?.playerSlots as TankLobbyGame['playerSlots']) ?? [],
+        pendingConfiguration: pending
+    };
+}
+
+export function maxPlayersFromSlots(
+    playerSlots: TankLobbyGame['playerSlots'],
+    playerCount: number
+): number {
+    const enabledSlots = playerSlots.filter(s => s.type !== 'Disabled').length;
+    return enabledSlots || playerCount;
+}
+
 export function summaryToTankLobbyGame(summary: LobbyGameSummary): TankLobbyGame {
-    const pending = summary.pendingConfiguration as TankLobbyGame['pendingConfiguration'];
+    const { players, playerSlots, pendingConfiguration } = parseLobbyParticipants(
+        summary.players,
+        summary.pendingConfiguration
+    );
     return {
         gameId: summary.gameId,
         status: summary.status,
         createdAt: summary.createdAt,
         playerCount: summary.playerCount,
         maxPlayers: summary.maxPlayers,
-        players: (summary.players as TankLobbyGame['players']) ?? [],
-        playerSlots: (pending?.playerSlots as TankLobbyGame['playerSlots']) ?? [],
-        pendingConfiguration: pending
+        players,
+        playerSlots,
+        pendingConfiguration
     };
 }
 
-function sortTankLobbyGames(games: TankLobbyGame[]): TankLobbyGame[] {
+export function sortTankLobbyGames(games: TankLobbyGame[]): TankLobbyGame[] {
     const now = Date.now();
     return [...games].sort((a, b) => now - (a.createdAt || 0) - (now - (b.createdAt || 0)));
 }
@@ -61,17 +84,18 @@ export function mergeFetchedTankGamesWithExisting(
 }
 
 export function apiRowToTankLobbyGame(row: Record<string, unknown>): TankLobbyGame {
-    const players = (row.players as TankLobbyGame['players']) ?? [];
-    const pending = row.pendingConfiguration as TankLobbyGame['pendingConfiguration'];
-    const playerSlots = (pending?.playerSlots as TankLobbyGame['playerSlots']) ?? [];
+    const { players, playerSlots, pendingConfiguration } = parseLobbyParticipants(
+        row.players,
+        row.pendingConfiguration
+    );
     return {
         gameId: String(row.gameId),
         status: String(row.status ?? 'PENDING'),
         createdAt: Number(row.createdAt ?? 0),
         playerCount: players.length,
-        maxPlayers: playerSlots.filter(s => s.type !== 'Disabled').length || players.length,
+        maxPlayers: maxPlayersFromSlots(playerSlots, players.length),
         players,
         playerSlots,
-        pendingConfiguration: pending
+        pendingConfiguration
     };
 }

@@ -63,7 +63,7 @@ export function loadGameConfiguration(): TankBattleGameConfiguration | null {
     }
 }
 
-export function clearGameCreator(_gameId?: string): void {
+export function clearGameCreator(): void {
     try {
         localStorage.removeItem(CREATOR_KEY);
     } catch {

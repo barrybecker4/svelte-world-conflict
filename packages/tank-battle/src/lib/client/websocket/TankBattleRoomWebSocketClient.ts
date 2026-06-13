@@ -1,10 +1,7 @@
 import { WebSocketClient } from 'multiplayer-framework/client';
 import type { TankBattleState, TankInput } from '$lib/game/entities/gameTypes';
-import type {
-    TankBattleGameUpdateMessage,
-    TankBattleInputAckMessage,
-    TankBattleOutgoingMessage
-} from '$lib/messages/tankBattleMessages';
+import { NEUTRAL_TANK_INPUT } from '$lib/game/constants/tankInput';
+import type { TankBattleInputAckMessage, TankBattleOutgoingMessage } from '$lib/messages/tankBattleMessages';
 import { ROOM_WORKER_CONFIG } from '$lib/room-config';
 
 let instance: TankBattleRoomWebSocketClient | null = null;
@@ -14,20 +11,24 @@ export class TankBattleRoomWebSocketClient {
     private gameId: string | null = null;
     private slotIndex: number | null = null;
     private inputSeq = 0;
+    private wasDisconnected = false;
     private stateCallback: ((state: TankBattleState) => void) | null = null;
     private ackCallback: ((ack: TankBattleInputAckMessage) => void) | null = null;
     private connectionCallback: ((connected: boolean) => void) | null = null;
-    private connected = false;
 
     constructor() {
-        this.client = new WebSocketClient<TankBattleState, TankBattleOutgoingMessage>(ROOM_WORKER_CONFIG, undefined, false);
+        this.client = new WebSocketClient<TankBattleState, TankBattleOutgoingMessage>(
+            ROOM_WORKER_CONFIG,
+            undefined,
+            false
+        );
         this.setupEventHandlers();
     }
 
     private setupEventHandlers(): void {
-        this.client.on('gameUpdate', (message: TankBattleGameUpdateMessage) => {
-            if (message.gameState && this.stateCallback) {
-                this.stateCallback(message.gameState);
+        this.client.onGameUpdate(gameState => {
+            if (gameState && this.stateCallback) {
+                this.stateCallback(gameState);
             }
         });
 
@@ -35,39 +36,37 @@ export class TankBattleRoomWebSocketClient {
             this.ackCallback?.(message);
         });
 
-        this.client.onConnected(() => {
-            this.connected = true;
-            this.connectionCallback?.(true);
-        });
-
-        this.client.onDisconnected(() => {
-            this.connected = false;
-            this.connectionCallback?.(false);
-
-            const gameId = this.gameId;
-            const slotIndex = this.slotIndex;
-            if (gameId !== null && slotIndex !== null) {
-                setTimeout(() => {
-                    if (!this.isConnected() && this.gameId === gameId) {
-                        this.connect(gameId, slotIndex).catch(() => {});
-                    }
-                }, 2000);
+        this.client.onConnectionChange(connected => {
+            if (connected) {
+                if (this.wasDisconnected && this.gameId !== null && this.slotIndex !== null) {
+                    void this.connect(this.gameId, this.slotIndex);
+                }
+                this.wasDisconnected = false;
+            } else {
+                this.wasDisconnected = true;
             }
+            this.connectionCallback?.(connected);
         });
     }
 
-    async connect(gameId: string, slotIndex: number): Promise<void> {
+    async connect(gameId: string, slotIndex: number | null): Promise<void> {
+        this.setupEventHandlers();
+        this.inputSeq = 0;
         this.gameId = gameId;
         this.slotIndex = slotIndex;
-        await this.client.connect(gameId, { slotIndex: String(slotIndex) });
+        const extras = slotIndex !== null ? { slotIndex: String(slotIndex) } : undefined;
+        await this.client.connect(gameId, extras);
     }
 
     disconnect(): void {
         this.gameId = null;
         this.slotIndex = null;
+        this.wasDisconnected = false;
+        this.inputSeq = 0;
+        this.stateCallback = null;
+        this.ackCallback = null;
+        this.connectionCallback = null;
         this.client.disconnect();
-        this.connected = false;
-        this.connectionCallback?.(false);
     }
 
     sendInput(input: TankInput): void {
@@ -82,13 +81,7 @@ export class TankBattleRoomWebSocketClient {
     }
 
     sendNeutralInput(): void {
-        this.sendInput({
-            rotateLeft: false,
-            rotateRight: false,
-            thrustForward: false,
-            thrustReverse: false,
-            fire: false
-        });
+        this.sendInput(NEUTRAL_TANK_INPUT);
     }
 
     onStateUpdate(callback: (state: TankBattleState) => void): void {
@@ -101,7 +94,7 @@ export class TankBattleRoomWebSocketClient {
 
     onConnectionChange(callback: (connected: boolean) => void): void {
         this.connectionCallback = callback;
-        callback(this.connected);
+        callback(this.isConnected());
     }
 
     isConnected(): boolean {

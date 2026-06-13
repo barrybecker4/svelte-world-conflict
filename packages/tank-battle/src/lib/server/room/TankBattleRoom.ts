@@ -7,7 +7,6 @@ import { simulateTick } from '$lib/game/simulation/tick';
 import { processTankAI } from '$lib/server/ai/TankAI';
 import {
     applyInputTTL,
-    NEUTRAL_INPUT,
     type SlotInputRecord
 } from '$lib/server/room/roomInput';
 import { notifyGameEnded, notifyGameUpdate } from '$lib/server/room/roomNotifier';
@@ -391,5 +390,3 @@ function json(body: unknown, status = 200): Response {
         headers: { 'Content-Type': 'application/json' }
     });
 }
-
-export { NEUTRAL_INPUT };

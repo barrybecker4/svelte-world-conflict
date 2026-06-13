@@ -5,7 +5,7 @@
     import { logger } from 'multiplayer-framework/shared';
     import type { TankBattleState, TankInput } from '$lib/game/entities/gameTypes';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-    import { getWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
+    import { TankBattleRoomWebSocketClient } from '$lib/client/websocket/TankBattleRoomWebSocketClient';
     import { InputHandler } from '$lib/client/input/InputHandler';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
@@ -41,17 +41,16 @@
     let showInstructionsModal = $state(false);
     let sidePanelOpen = $state(false);
     let isConnected = $state(false);
+    let roomError = $state<string | null>(null);
     let clockMs = $state(Date.now());
     let inputInterval: ReturnType<typeof setInterval> | null = null;
-    let tickInterval: ReturnType<typeof setInterval> | null = null;
     let countdownTimer: ReturnType<typeof setInterval> | null = null;
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
     const seenEliminated = new Set<number>(untrack(() => initialState.eliminated));
     let lastBulletCount = $state(0);
     let lastPhase = $state(untrack(() => initialState.phase));
-    let lastSentInput = '';
 
-    const wsClient = getWebSocketClient();
+    const roomClient = new TankBattleRoomWebSocketClient();
     const inputHandler = new InputHandler();
 
     const isSpectating = $derived(() => {
@@ -71,45 +70,32 @@
         battleState.phase === 'playing' && localSlotIndex !== null && battleState.tanks[localSlotIndex]?.alive
     );
 
-    function stopGameLoops() {
-        if (tickInterval) {
-            clearInterval(tickInterval);
-            tickInterval = null;
-        }
+    function stopInputLoop() {
         if (inputInterval) {
             clearInterval(inputInterval);
             inputInterval = null;
         }
     }
 
+    function isNeutralInput(input: TankInput): boolean {
+        return (
+            !input.rotateLeft &&
+            !input.rotateRight &&
+            !input.thrustForward &&
+            !input.thrustReverse &&
+            !input.fire
+        );
+    }
+
     function sendInput(input: TankInput) {
         if (localSlotIndex === null || battleState.phase !== 'playing') return;
-        const serialized = JSON.stringify(input);
-        if (serialized === lastSentInput) return;
-        lastSentInput = serialized;
 
-        GameApiClient.sendInput(gameId, localSlotIndex, { ...input }).catch(error => {
-            logger.debug('[TankBattleGame] Input send failed:', error);
-        });
+        roomClient.sendInput(input);
 
         if (canControl) {
             applyLocalInputPrediction(predictedState, localSlotIndex, input, Date.now());
             displayState = reconcilePredictedState(predictedState, battleState, localSlotIndex);
         }
-    }
-
-    function sendNeutralInput() {
-        if (localSlotIndex === null || battleState.phase !== 'playing') return;
-        lastSentInput = '';
-        GameApiClient.sendInput(gameId, localSlotIndex, {
-            rotateLeft: false,
-            rotateRight: false,
-            thrustForward: false,
-            thrustReverse: false,
-            fire: false
-        }).catch(error => {
-            logger.debug('[TankBattleGame] Neutral input send failed:', error);
-        });
     }
 
     function scheduleResultOverlay() {
@@ -120,17 +106,6 @@
             audioSystem.playSound(SOUNDS.VICTORY);
             resultDelayTimer = null;
         }, RESULT_OVERLAY_DELAY_MS);
-    }
-
-    async function runGameTick() {
-        try {
-            const result = await GameApiClient.processTicks(gameId);
-            if (result.gameState) {
-                handleStateUpdate(result.gameState);
-            }
-        } catch {
-            // Retried on the next interval.
-        }
     }
 
     onMount(async () => {
@@ -145,32 +120,44 @@
             showResultOverlay = true;
         }
 
-        wsClient.onStateUpdate(handleStateUpdate);
-        wsClient.onConnectionChange(connected => {
+        roomClient.onStateUpdate(handleStateUpdate);
+        roomClient.onConnectionChange(connected => {
             isConnected = connected;
+            if (connected) {
+                roomError = null;
+            }
         });
 
-        void GameApiClient.getGame(gameId).catch(error => {
-            logger.debug('[TankBattleGame] ensure room via getGame failed:', error);
-        });
+        try {
+            await GameApiClient.getGame(gameId);
+        } catch (error) {
+            roomError = `Failed to load game: ${error instanceof Error ? error.message : 'unknown error'}`;
+            logger.error('[TankBattleGame]', roomError);
+        }
 
-        wsClient.connect(gameId).catch(error => {
-            logger.debug('[TankBattleGame] WebSocket connect failed:', error);
-        });
+        if (!roomError) {
+            try {
+                await roomClient.connect(gameId, localSlotIndex);
+            } catch (error) {
+                roomError = `Room WebSocket connect failed: ${error instanceof Error ? error.message : 'unknown error'}`;
+                logger.error('[TankBattleGame]', roomError);
+            }
+        }
+
+        if (!roomError && !roomClient.isConnected()) {
+            roomError =
+                'Not connected to room worker (localhost:8789). Run npm run dev from packages/tank-battle and confirm the ROOM process is up.';
+            logger.error('[TankBattleGame]', roomError);
+        }
 
         countdownTimer = setInterval(() => {
             clockMs = Date.now();
         }, 100);
 
-        void runGameTick();
-        tickInterval = setInterval(() => {
-            void runGameTick();
-        }, TANK_BATTLE_CONSTANTS.TICK_MS * 2);
-
-        inputHandler.setNeutralCallback(sendNeutralInput);
         inputHandler.setUnlockCallback(() => audioSystem.unlockFromUserGesture());
         inputHandler.start(input => {
-            if (!canControl) return;
+            if (localSlotIndex === null || battleState.phase !== 'playing') return;
+            if (!canControl && !isNeutralInput(input)) return;
             sendInput(input);
         });
 
@@ -181,12 +168,11 @@
     });
 
     onDestroy(() => {
-        if (tickInterval) clearInterval(tickInterval);
         if (inputInterval) clearInterval(inputInterval);
         if (countdownTimer) clearInterval(countdownTimer);
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
         inputHandler.stop();
-        wsClient.disconnect();
+        roomClient.disconnect();
     });
 
     $effect(() => {
@@ -217,7 +203,7 @@
 
         if (justFinished) {
             scheduleResultOverlay();
-            stopGameLoops();
+            stopInputLoop();
         }
     }
 
@@ -233,6 +219,11 @@
 </script>
 
 <div class="game-container" data-testid="game-interface">
+    {#if roomError}
+        <div class="room-error-banner" role="alert" data-testid="room-error">
+            {roomError}
+        </div>
+    {/if}
     <div class="game-layout">
         {#if sidePanelOpen}
             <div
@@ -294,6 +285,15 @@
         height: 100dvh;
         overflow: hidden;
         background: #0a0a14;
+    }
+
+    .room-error-banner {
+        background: #450a0a;
+        border-bottom: 1px solid #991b1b;
+        color: #fecaca;
+        font-size: 0.85rem;
+        padding: 0.5rem 1rem;
+        text-align: center;
     }
 
     .game-layout {

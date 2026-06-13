@@ -12,7 +12,6 @@ export class GameWebSocketClient {
     private gameId: string | null = null;
     private stateCallback: ((state: TankBattleState) => void) | null = null;
     private connectionCallback: ((connected: boolean) => void) | null = null;
-    private connected = false;
 
     constructor() {
         this.client = new WebSocketClient<TankBattleState, TankBattleMessage>(WEBSOCKET_CONFIG);
@@ -26,23 +25,8 @@ export class GameWebSocketClient {
             }
         });
 
-        this.client.onConnected(() => {
-            this.connected = true;
-            this.connectionCallback?.(true);
-        });
-
-        this.client.onDisconnected(() => {
-            this.connected = false;
-            this.connectionCallback?.(false);
-
-            const gameId = this.gameId;
-            if (gameId) {
-                setTimeout(() => {
-                    if (!this.isConnected() && this.gameId === gameId) {
-                        this.connect(gameId).catch(() => {});
-                    }
-                }, 2000);
-            }
+        this.client.onConnectionChange(connected => {
+            this.connectionCallback?.(connected);
         });
     }
 
@@ -54,7 +38,6 @@ export class GameWebSocketClient {
     disconnect(): void {
         this.gameId = null;
         this.client.disconnect();
-        this.connected = false;
         this.connectionCallback?.(false);
     }
 
@@ -68,7 +51,7 @@ export class GameWebSocketClient {
 
     onConnectionChange(callback: (connected: boolean) => void): void {
         this.connectionCallback = callback;
-        callback(this.connected);
+        callback(this.isConnected());
     }
 
     isConnected(): boolean {
