@@ -44,9 +44,14 @@ export async function runNarrativePhase(
         beatPlan
     } = movement;
 
+    const recentPlayerSlots = userBatch
+        .filter((m): m is ChatMessage & { authorSlot: number } => m.authorSlot !== 'DM')
+        .map((m) => m.authorSlot);
+
     const system = buildDmSystemPrompt(game, rules, {
         threadId,
         presentSlots,
+        recentPlayerSlots,
         oocOnlyBeat,
         oocKnowledgeBeat,
         lore,
@@ -114,9 +119,6 @@ export async function runNarrativePhase(
             threadId
         });
     }
-    const recentPlayerSlots = userBatch
-        .filter((m): m is ChatMessage & { authorSlot: number } => m.authorSlot !== 'DM')
-        .map((m) => m.authorSlot);
     try {
         narrative = finalizeDmNarrative(textForFinalize, {
             userBatch,

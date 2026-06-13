@@ -350,6 +350,7 @@ describe('buildDmSystemPrompt', () => {
         const prompt = buildBookkeepingSystem({ oocOnlyBeat: false });
         expect(prompt).toContain('Never set objectiveUpdate on OOC-only beats');
         expect(prompt).toContain('Never set subquestComplete to true or false');
+        expect(prompt).toContain('CRITICAL: When narrative describes a creature as dead');
     });
 
     it('instructs DM never to speak for player characters', () => {
@@ -371,6 +372,86 @@ describe('buildDmSystemPrompt', () => {
         const prompt = buildDmSystemPrompt(game, []);
         expect(prompt).toContain('Never speak for player characters');
         expect(prompt).toContain('Quoted dialogue is only for NPCs');
+        expect(prompt).toContain('Only resolve actions for PCs who submitted PLAYER TURN(S)');
+        expect(prompt).toContain('EXACTLY as written in PRESENT IN THIS SCENE');
+        expect(prompt).toContain('DEFEATED IN THIS ROOM');
+    });
+
+    it('lists idle present PCs when only some players acted this beat', () => {
+        const game: GameRecord = {
+            gameId: 'dnd-idle-pc',
+            status: 'ACTIVE',
+            hostSlotIndex: 0,
+            maxPlayers: 2,
+            players: [
+                { slotIndex: 0, name: 'Kenta', color: '#f00' },
+                { slotIndex: 1, name: 'Friend', color: '#0f0' }
+            ],
+            dnd: {
+                scenarioId: 'sunless-citadel',
+                sheets: {
+                    '0': {
+                        id: 's0',
+                        ownerSlot: 0,
+                        name: 'Kenta',
+                        class: 'Fighter',
+                        race: 'Human',
+                        gender: 'Male',
+                        level: 1,
+                        hp: { current: 10, max: 10 },
+                        ac: 16,
+                        abilities: { STR: 14, DEX: 12, CON: 14, INT: 10, WIS: 10, CHA: 10 },
+                        savingThrows: [],
+                        skills: [],
+                        inventory: [],
+                        spells: [],
+                        spellSlots: { byLevel: {} },
+                        languages: ['Common'],
+                        features: [],
+                        conditions: [],
+                        xp: 0,
+                        gold: 0,
+                        notes: ''
+                    },
+                    '1': {
+                        id: 's1',
+                        ownerSlot: 1,
+                        name: 'Hogo',
+                        class: 'Wizard',
+                        race: 'Human',
+                        gender: 'Male',
+                        level: 1,
+                        hp: { current: 6, max: 6 },
+                        ac: 12,
+                        abilities: { STR: 8, DEX: 12, CON: 10, INT: 16, WIS: 12, CHA: 10 },
+                        savingThrows: [],
+                        skills: [],
+                        inventory: [],
+                        spells: [],
+                        spellSlots: { byLevel: {} },
+                        languages: ['Common'],
+                        features: [],
+                        conditions: [],
+                        xp: 0,
+                        gold: 0,
+                        notes: ''
+                    }
+                },
+                log: { compressedSummary: '', recentEvents: [] },
+                party: createUnifiedPartyLayout([0, 1]),
+                chatTail: []
+            },
+            createdAt: Date.now()
+        };
+        const prompt = buildDmSystemPrompt(game, [], {
+            threadId: 'main',
+            presentSlots: [0, 1],
+            recentPlayerSlots: [0]
+        });
+        expect(prompt).toContain('PLAYER TURN PARTICIPATION');
+        expect(prompt).toContain('Kenta (submitted PLAYER TURN this beat)');
+        expect(prompt).toContain('Hogo (present but did NOT submit a turn this beat)');
+        expect(prompt).toContain('"Hogo" is correct and is NOT "Hugo"');
     });
 
     it('includes scenario objectives in bookkeeping user prompt', () => {

@@ -44,6 +44,36 @@ function formatSheetLine(s: CharacterSheet): string {
     );
 }
 
+function formatPlayerTurnParticipationForPrompt(
+    sheets: GameRecord['dnd']['sheets'],
+    presentSlots: number[],
+    recentPlayerSlots: number[] | undefined
+): string | undefined {
+    if (recentPlayerSlots == null) return undefined;
+    const acted = new Set(recentPlayerSlots);
+    const idleSlots = presentSlots.filter((slot) => !acted.has(slot));
+    if (idleSlots.length === 0) return undefined;
+
+    const actedLines = presentSlots
+        .filter((slot) => acted.has(slot))
+        .map((slot) => {
+            const name = sheets[String(slot)]?.name ?? `slot ${slot}`;
+            return `- ${name} (submitted PLAYER TURN this beat)`;
+        });
+    const idleLines = idleSlots.map((slot) => {
+        const name = sheets[String(slot)]?.name ?? `slot ${slot}`;
+        return `- ${name} (present but did NOT submit a turn this beat)`;
+    });
+
+    return [
+        'PLAYER TURN PARTICIPATION (this beat — async play; only ACTED PCs chose actions):',
+        'ACTED:',
+        ...(actedLines.length ? actedLines : ['- (none)']),
+        'PRESENT BUT IDLE (may be mentioned as watching or waiting — do NOT move, attack, decide, or speak for them):',
+        ...idleLines
+    ].join('\n');
+}
+
 export function buildDmSystemPrompt(
     game: GameRecord,
     rules: RagSnippet[],
@@ -185,6 +215,12 @@ Characters listed in "ELSEWHERE" are in a completely different location — DO N
         ctx?.resolvedRolls
     );
 
+    const playerTurnParticipationBlock = formatPlayerTurnParticipationForPrompt(
+        sheets,
+        ctx?.presentSlots ?? allSheets.map((s) => s.ownerSlot),
+        ctx?.recentPlayerSlots
+    );
+
     const combatMandateBlock =
         ctx?.beatPlan &&
         !ctx.oocOnlyBeat &&
@@ -210,7 +246,7 @@ COMBAT MANDATE:
     return `You are the game master for a classic fantasy adventure using the D&D 5e System Reference Document (SRD) ruleset.
 ${consistentImageBlock}${soloSceneImageBlock}${oocBlock}${splitGroupWarning}
 SCENARIO: ${scenario?.systemPromptIntro ?? 'A classic fantasy adventure.'}
-${difficultyBlock}${combatSceneAuthorityBlock ? `\n${combatSceneAuthorityBlock}\n` : ''}${combatMandateBlock}
+${difficultyBlock}${combatSceneAuthorityBlock ? `\n${combatSceneAuthorityBlock}\n` : ''}${playerTurnParticipationBlock ? `\n${playerTurnParticipationBlock}\n` : ''}${combatMandateBlock}
 
 ${objectivesSectionLabel}:
 ${objectivesBlock}
@@ -266,6 +302,9 @@ STYLE GUIDE:
 - PLAYER TURN(S) lines are authoritative for each PC's action this beat — but not for which enemies are present. Enemy species and counts come from COMBAT SCENE AUTHORITY, MAP CREATURE TOKENS AT PARTY ROOM, and SERVER ROLLS; when a turn names off-room creatures (e.g. "zombies" while Wolves are in this room), narrate against the enemies actually here.
 - PLAYER CONSTRAINTS: When a PLAYER TURN states a voluntary handicap (hands behind back, bound, blindfolded, no weapons, unarmed only, etc.), narrate the entire beat within that limit — do not have that PC draw weapons, use their hands, or abandon the handicap unless their message explicitly changes it.
 - Never speak for player characters: do not put quoted dialogue in a PC's mouth or invent what they say. Players speak for themselves via PLAYER TURN(S). Describe PC actions, gestures, and outcomes in third person only. Quoted dialogue is only for NPCs, monsters, and other non-player characters.
+- Only resolve actions for PCs who submitted PLAYER TURN(S) this beat (see PLAYER TURN PARTICIPATION when present). A present PC who did not submit a turn has not acted — do not move them, attack for them, make decisions for them, or narrate them taking initiative. They may be mentioned as present (standing by, watching) but you must not choose their actions.
+- Use each PC's name EXACTLY as written in PRESENT IN THIS SCENE — character for character, including unusual spellings (e.g. "Hogo" is correct and is NOT "Hugo"). Never normalize, autocorrect, translate, or change the spelling or capitalization of a PC name.
+- ENTITY STATE: When COMBAT SCENE AUTHORITY lists creatures under DEFEATED IN THIS ROOM, treat them as dead — do not describe them as alive, attacking, or a threat. Active enemies come from "Active enemies in THIS room" and MAP CREATURE TOKENS only.
 - Never repeat, quote, or append PLAYER TURN(S) lines or "What do you do next?" prompts in your narration.
 - Never end with suggested courses of action, option lists, example player turns, or formatted [Name / action] or [Name / speech] lines—the players decide what to do next without prompts from you.
 - Never contradict a turn: do not describe a PC who just posted a combat or action line as uninvolved, idle, or unaware unless their message says so.
