@@ -1,14 +1,10 @@
 import type { TankBattleState, TankInput } from '$lib/game/entities/gameTypes';
+import { NEUTRAL_TANK_INPUT } from '$lib/game/constants/tankInput';
 
 export const INPUT_TTL_MS = 150;
 
-export const NEUTRAL_INPUT: TankInput = {
-    rotateLeft: false,
-    rotateRight: false,
-    thrustForward: false,
-    thrustReverse: false,
-    fire: false
-};
+/** @deprecated Use NEUTRAL_TANK_INPUT from $lib/game/constants/tankInput */
+export const NEUTRAL_INPUT = NEUTRAL_TANK_INPUT;
 
 export interface SlotInputRecord {
     input: TankInput;
@@ -29,7 +25,7 @@ export function applyInputTTL(
 
         const record = slotInputs.get(player.slotIndex);
         if (!record || now - record.receivedAt > INPUT_TTL_MS) {
-            tank.input = { ...NEUTRAL_INPUT };
+            tank.input = { ...NEUTRAL_TANK_INPUT };
             continue;
         }
 

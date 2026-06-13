@@ -123,7 +123,7 @@
         if (currentPlayerId !== null) {
             await GameApiClient.leaveGame(gameId, currentPlayerId);
         }
-        clearGameCreator(gameId);
+        clearGameCreator();
         dispatch('gameLeft');
     }
 </script>

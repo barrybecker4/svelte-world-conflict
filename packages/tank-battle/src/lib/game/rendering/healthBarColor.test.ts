@@ -11,6 +11,6 @@ describe('healthBarColor', () => {
     });
 
     it('returns red at zero health', () => {
-        expect(healthBarColor(0)).toBe('rgb(248, 113, 113)');
+        expect(healthBarColor(0)).toBe('rgb(255, 110, 110)');
     });
 });

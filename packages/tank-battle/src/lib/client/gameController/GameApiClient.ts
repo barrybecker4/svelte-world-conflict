@@ -1,5 +1,3 @@
-import type { TankBattleState } from '$lib/game/entities/gameTypes';
-
 export class GameApiClient {
     private static async makeApiRequest<T>(url: string, options?: RequestInit, errorMessage?: string): Promise<T> {
         const response = await fetch(url, options);
@@ -32,26 +30,6 @@ export class GameApiClient {
 
     static async startGame(gameId: string) {
         return this.makeApiRequest(`/api/game/${gameId}/start`, { method: 'POST' }, 'Failed to start game');
-    }
-
-    static async sendInput(gameId: string, slotIndex: number, input: Record<string, boolean>) {
-        return this.makeApiRequest(`/api/game/${gameId}/input`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ slotIndex, input })
-        }, 'Failed to send input');
-    }
-
-    static async processTicks(gameId?: string) {
-        return this.makeApiRequest<{ success: boolean; gameState?: TankBattleState }>(
-            '/api/admin/process-ticks',
-            {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(gameId ? { gameId } : {})
-            },
-            'Failed to process ticks'
-        );
     }
 
     static async getOpenGames() {

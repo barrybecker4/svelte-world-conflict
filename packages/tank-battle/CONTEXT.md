@@ -23,12 +23,12 @@ Real-time multiplayer tank arena inspired by classic arcade combat. Up to six pl
 ## Realtime architecture
 
 - **PENDING** lobby games: Cloudflare KV only (no shared game-state DO probe on read).
-- **ACTIVE** matches: `TankBattleRoom` DO when the room worker is running; otherwise Pages runs ticks/input against KV (client polls `/api/admin/process-ticks` as fallback).
+- **ACTIVE** matches: `TankBattleRoom` DO on the room worker (port 8789) runs 20 Hz authoritative ticks, accepts WebSocket input, and broadcasts `gameUpdate` to connected clients.
 - **COMPLETED** matches: KV only; room worker stopped.
-- **Lobby notifications**: shared multiplayer WebSocket worker (`/notify`).
-- **In-match transport**: shared WebSocket worker (8787) for `gameUpdate`; input via Pages API → room worker HTTP. Browser never connects to port 8789 directly.
+- **Lobby notifications**: shared multiplayer WebSocket worker (8787) for waiting-room events (`gameStarted`, `playerJoined`, etc.).
+- **In-match transport**: room worker WebSocket (8789) for `gameUpdate` and input during ACTIVE play. One `GET /api/game/:gameId` on mount ensures the room is started. No KV tick polling — if the room worker is unreachable, the client shows an error.
 
-Local dev: shared WS on port 8787 + app with KV and room worker via `npm run dev:wrangler` (mirrors Into the Singularity). Or `npm run dev:full -w tank-battle` for both in one command.
+Local dev: run `npm run dev` from `packages/tank-battle` (starts Vite, Pages/KV, and room worker on 8789). For lobby notifications too, use `npm run dev:full -w tank-battle`.
 
 ## Related
 
