@@ -1,30 +1,50 @@
 import { describe, expect, it } from 'vitest';
-import type { GameRecord, PendingLevelUp } from '@dnd/game-core/types';
+import type { CharacterSheet, GameRecord, PendingLevelUp } from '@dnd/game-core/types';
 import { mergeGameWhenIdle } from './mergeIncomingGameState';
+
+function sheet(overrides: Partial<CharacterSheet> = {}): CharacterSheet {
+    return {
+        id: '0',
+        ownerSlot: 0,
+        name: 'A',
+        class: 'Fighter',
+        race: 'Human',
+        gender: 'Female',
+        level: 1,
+        hp: { current: 10, max: 10 },
+        ac: 16,
+        abilities: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
+        savingThrows: [],
+        skills: [],
+        inventory: [],
+        spells: [],
+        spellSlots: { byLevel: {} },
+        languages: ['Common'],
+        features: [],
+        conditions: [],
+        xp: 250,
+        gold: 0,
+        notes: '',
+        ...overrides
+    };
+}
 
 function game(lastUpdateAt: number): GameRecord {
     return {
         gameId: 'g1',
         status: 'ACTIVE',
+        hostSlotIndex: 0,
+        maxPlayers: 1,
         lastUpdateAt,
-        players: [{ name: 'A', isAI: false }],
+        players: [{ slotIndex: 0, name: 'A', color: '#f00' }],
         dnd: {
             scenarioId: 'test',
             chatTail: [],
-            sheets: {
-                '0': {
-                    ownerSlot: 0,
-                    name: 'A',
-                    level: 1,
-                    xp: 250,
-                    class: 'Fighter',
-                    race: 'Human',
-                    hp: { current: 10, max: 10 }
-                } as GameRecord['dnd']['sheets'][string]
-            },
-            log: { recentEvents: [] }
-        }
-    } as GameRecord;
+            sheets: { '0': sheet() },
+            log: { compressedSummary: '', recentEvents: [] }
+        },
+        createdAt: 1
+    };
 }
 
 const pending: PendingLevelUp = {

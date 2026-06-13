@@ -15,11 +15,27 @@
 
     type InputMode = 'action' | 'speech' | 'ooc' | 'look';
 
-    const MODE_PILLS: { label: string; value: InputMode }[] = [
-        { label: 'Act', value: 'action' },
-        { label: 'Say', value: 'speech' },
-        { label: 'Whisper', value: 'ooc' },
-        { label: 'Look around', value: 'look' }
+    const MODE_PILLS: { label: string; value: InputMode; tooltip: string }[] = [
+        {
+            label: 'Act',
+            value: 'action',
+            tooltip: 'Describe what your character does—fight, explore, move, or interact with the world.'
+        },
+        {
+            label: 'Say',
+            value: 'speech',
+            tooltip: 'Speak out loud to anyone within hearing distance.'
+        },
+        {
+            label: 'Whisper',
+            value: 'ooc',
+            tooltip: 'Ask the DM something privately (out of character).'
+        },
+        {
+            label: 'Look around',
+            value: 'look',
+            tooltip: 'Ask what your character would notice; runs a skill check without moving on the map.'
+        }
     ];
 
     interface Props {
@@ -153,6 +169,7 @@
                 <button
                     type="button"
                     class="mode-pill {kind === pill.value ? 'mode-pill-active' : ''}"
+                    title={pill.tooltip}
                     onclick={() => { kind = pill.value; }}
                     {disabled}
                 >{pill.label}</button>
