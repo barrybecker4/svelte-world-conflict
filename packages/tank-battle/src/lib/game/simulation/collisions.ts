@@ -50,8 +50,6 @@ export function resolveTankWallCollision(
 
     const tankCenterX = tank.x;
     const tankCenterY = tank.y;
-    const wallCenterX = wall.x + wall.width / 2;
-    const wallCenterY = wall.y + wall.height / 2;
 
     const overlapLeft = tankCenterX + r - wall.x;
     const overlapRight = wall.x + wall.width - (tankCenterX - r);

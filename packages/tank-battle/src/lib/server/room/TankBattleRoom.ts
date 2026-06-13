@@ -1,7 +1,7 @@
 import type { DurableObjectState } from '@cloudflare/workers-types';
 import type { TankBattleRoomEnv } from '$lib/server/room/roomEnv';
 import type { GameRecord } from '$lib/server/storage/types';
-import type { TankBattleState, TankInput } from '$lib/game/entities/gameTypes';
+import type { TankInput } from '$lib/game/entities/gameTypes';
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { simulateTick } from '$lib/game/simulation/tick';
 import { processTankAI } from '$lib/server/ai/TankAI';
@@ -269,7 +269,7 @@ export class TankBattleRoom {
         applyInputTTL(this.slotInputs, state, now);
 
         if (state.phase === 'playing') {
-            processTankAI(state, now);
+            processTankAI(state);
         }
 
         simulateTick(state, now);

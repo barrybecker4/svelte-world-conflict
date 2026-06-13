@@ -5,7 +5,10 @@ describe('resolveRoomWorkerFetch', () => {
     it('uses the service binding when configured', async () => {
         const serviceFetch = vi.fn(async () => new Response('ok'));
         const platform = {
-            env: { TANK_BATTLE_ROOM_SERVICE: { fetch: serviceFetch } }
+            env: {
+                ROOM_WORKER_URL: 'https://tank-battle-room.barrybecker4.workers.dev',
+                TANK_BATTLE_ROOM_SERVICE: { fetch: serviceFetch }
+            }
         } as unknown as App.Platform;
 
         const roomFetch = resolveRoomWorkerFetch(platform);
@@ -25,8 +28,28 @@ describe('resolveRoomWorkerFetch', () => {
         await roomFetch(new Request('https://tank-battle-room.internal/start?gameId=abc', { method: 'POST' }));
 
         expect(fetchSpy).toHaveBeenCalled();
-        const calledRequest = fetchSpy.mock.calls[0]![0] as Request;
-        expect(calledRequest.url).toBe('http://127.0.0.1:8789/start?gameId=abc');
+        const [targetUrl, init] = fetchSpy.mock.calls[0]!;
+        expect(targetUrl).toBe('http://127.0.0.1:8789/start?gameId=abc');
+        expect((init as RequestInit).method).toBe('POST');
+
+        fetchSpy.mockRestore();
+    });
+
+    it('prefers localhost HTTP over service binding during local dev', async () => {
+        const serviceFetch = vi.fn(async () => new Response('ok'));
+        const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('ok'));
+        const platform = {
+            env: {
+                ROOM_WORKER_URL: 'http://127.0.0.1:8789',
+                TANK_BATTLE_ROOM_SERVICE: { fetch: serviceFetch }
+            }
+        } as unknown as App.Platform;
+
+        const roomFetch = resolveRoomWorkerFetch(platform);
+        await roomFetch(new Request('https://tank-battle-room.internal/state?gameId=abc'));
+
+        expect(fetchSpy).toHaveBeenCalled();
+        expect(serviceFetch).not.toHaveBeenCalled();
 
         fetchSpy.mockRestore();
     });

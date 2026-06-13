@@ -25,7 +25,7 @@ export function processGameTick(gameRecord: GameRecord, now: number): boolean {
 
     for (let i = 0; i < ticks; i++) {
         if (state.phase === 'playing') {
-            processTankAI(state, now);
+            processTankAI(state);
         }
         simulateTick(state, now);
         if (gameRecord.gameState.phase === 'finished') {
