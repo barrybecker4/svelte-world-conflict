@@ -1,10 +1,6 @@
 <script lang="ts">
-    import type { Player, TankState } from '$lib/game/entities/gameTypes';
-    import { healthBarColor } from '$lib/game/rendering/healthBarColor';
-
-    interface LeaderboardPlayer extends Player {
-        tank: TankState;
-    }
+    import type { LeaderboardPlayer } from '$lib/game/ui/leaderboard';
+    import TankHealthBar from '../common/TankHealthBar.svelte';
 
     interface Props {
         sortedPlayers: LeaderboardPlayer[];
@@ -33,12 +29,7 @@
                         {/if}
                     </span>
                     <div class="hp-row">
-                        <div class="hp-bar">
-                            <div
-                                class="hp-fill"
-                                style="width: {player.tank.alive ? (player.tank.health / player.tank.maxHealth) * 100 : 0}%; background: {healthBarColor(player.tank.health / player.tank.maxHealth)}"
-                            ></div>
-                        </div>
+                        <TankHealthBar tank={player.tank} />
                         <span class="hp-text">
                             {player.tank.alive ? player.tank.health : 0}/{player.tank.maxHealth}
                         </span>
@@ -131,17 +122,8 @@
         gap: 0.4rem;
     }
 
-    .hp-bar {
+    .hp-row :global(.hp-bar) {
         flex: 1;
-        height: 4px;
-        background: rgba(0, 0, 0, 0.35);
-        border-radius: 2px;
-        overflow: hidden;
-    }
-
-    .hp-fill {
-        height: 100%;
-        transition: width 0.15s;
     }
 
     .hp-text {

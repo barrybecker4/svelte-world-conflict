@@ -2,13 +2,23 @@
     import type { PlayerSlot as PlayerSlotType, AiDifficulty } from '$lib/game/entities/gameTypes';
     import { getPlayerColor } from '$lib/game/constants/playerConfigs';
 
-    export let slot: PlayerSlotType;
-    export let isCurrent: boolean = false;
-    export let showRemoveButton: boolean = false;
-    export let onRemove: (() => void) | null = null;
-    export let onDifficultyChange: ((difficulty: AiDifficulty) => void) | null = null;
+    interface Props {
+        slot: PlayerSlotType;
+        isCurrent?: boolean;
+        showRemoveButton?: boolean;
+        onRemove?: (() => void) | null;
+        onDifficultyChange?: ((difficulty: AiDifficulty) => void) | null;
+    }
 
-    $: slotColor = getPlayerColor(slot.slotIndex);
+    let {
+        slot,
+        isCurrent = false,
+        showRemoveButton = false,
+        onRemove = null,
+        onDifficultyChange = null
+    }: Props = $props();
+
+    const slotColor = $derived(getPlayerColor(slot.slotIndex));
 </script>
 
 <div
@@ -43,8 +53,8 @@
             <select
                 class="difficulty-select"
                 value={slot.difficulty || 'easy'}
-                on:change={e => onDifficultyChange?.(e.currentTarget.value as AiDifficulty)}
-                on:click|stopPropagation
+                onchange={e => onDifficultyChange?.(e.currentTarget.value as AiDifficulty)}
+                onclick={e => e.stopPropagation()}
             >
                 <option value="easy">Easy</option>
                 <option value="medium">Medium</option>
@@ -58,7 +68,7 @@
     {/if}
 
     {#if showRemoveButton && onRemove && slot.slotIndex !== 0}
-        <button class="remove-btn" on:click={onRemove} title="Remove player">×</button>
+        <button class="remove-btn" onclick={onRemove} title="Remove player">×</button>
     {/if}
 </div>
 

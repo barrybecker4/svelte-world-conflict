@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount, onDestroy, createEventDispatcher } from 'svelte';
+    import { onMount, onDestroy } from 'svelte';
     import {
         Button,
         GameInfoHeader,
@@ -8,33 +8,33 @@
         WaitingRoomStatusMessage,
         countOpenSlots,
         countActivePlayers,
-        countTotalActiveSlots,
-        getSlotInfoFromGame
+        countTotalActiveSlots
     } from 'shared-ui';
     import type { PendingGameData } from '$lib/game/entities/gameTypes';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { getWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
     import { loadGameCreator, clearGameCreator } from '$lib/client/stores/clientStorage';
+    import { buildWaitingRoomSlotInfo } from '$lib/client/waitingRoom/slotInfo';
     import { MAP_DEFINITIONS } from '$lib/game/maps';
     import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { getPlayerColor } from '$lib/game/constants/playerConfigs';
 
-    const dispatch = createEventDispatcher();
-
     interface Props {
         gameId: string;
         initialGame: PendingGameData | null;
+        onGameStarted?: (detail: { gameId: string }) => void;
+        onGameLeft?: () => void;
     }
 
-    let { gameId, initialGame = null }: Props = $props();
+    let { gameId, initialGame = null, onGameStarted, onGameLeft }: Props = $props();
 
     let game = $state<PendingGameData | null>(null);
     let loading = $state(true);
     let isConnected = $state(false);
     let currentPlayerId = $state<number | null>(null);
     let isCreator = $state(false);
-    let pollInterval: ReturnType<typeof setInterval> | null = null;
     let starting = $state(false);
+    let loadError = $state<string | null>(null);
 
     const wsClient = getWebSocketClient();
 
@@ -52,21 +52,12 @@
         [...(game?.pendingConfiguration?.playerSlots ?? [])].sort((a, b) => a.slotIndex - b.slotIndex)
     );
 
-    function buildSlotInfo(slotIndex: number) {
-        const slotInfo = getSlotInfoFromGame(game, slotIndex, {
+    function slotInfoFor(slotIndex: number) {
+        return buildWaitingRoomSlotInfo(game, slotIndex, {
             currentPlayerId,
             getPlayerColor,
             maxPlayers: TANK_BATTLE_CONSTANTS.MAX_PLAYERS
         });
-
-        if (slotInfo.type === 'open') {
-            slotInfo.name = 'Waiting...';
-        }
-
-        return {
-            ...slotInfo,
-            color: slotInfo.color ?? getPlayerColor(slotIndex)
-        };
     }
 
     onMount(async () => {
@@ -83,37 +74,41 @@
         try {
             await wsClient.connect(gameId);
             isConnected = true;
-            wsClient.on('gameStarted', () => dispatch('gameStarted', { gameId }));
+            wsClient.on('gameStarted', () => onGameStarted?.({ gameId }));
             wsClient.on('playerJoined', () => refreshGame());
             wsClient.on('playerLeft', () => refreshGame());
         } catch {
-            // polling fallback
+            isConnected = false;
         }
 
         await refreshGame();
-        pollInterval = setInterval(refreshGame, 2000);
     });
 
     onDestroy(() => {
-        if (pollInterval) clearInterval(pollInterval);
         wsClient.disconnect();
     });
 
     async function refreshGame() {
-        const data = (await GameApiClient.getGame(gameId)) as { status: string } & PendingGameData;
-        if (data.status !== 'PENDING') {
-            dispatch('gameStarted', { gameId });
-            return;
+        try {
+            const data = (await GameApiClient.getGame(gameId)) as { status: string } & PendingGameData;
+            if (data.status !== 'PENDING') {
+                onGameStarted?.({ gameId });
+                return;
+            }
+            game = data;
+            loadError = null;
+        } catch (err) {
+            loadError = err instanceof Error ? err.message : 'Failed to load game';
+        } finally {
+            loading = false;
         }
-        game = data;
-        loading = false;
     }
 
     async function startGame() {
         starting = true;
         try {
             await GameApiClient.startGame(gameId);
-            dispatch('gameStarted', { gameId });
+            onGameStarted?.({ gameId });
         } finally {
             starting = false;
         }
@@ -124,13 +119,16 @@
             await GameApiClient.leaveGame(gameId, currentPlayerId);
         }
         clearGameCreator();
-        dispatch('gameLeft');
+        onGameLeft?.();
     }
 </script>
 
 <div class="waiting-room-overlay">
     <div class="waiting-room-container" data-testid="waiting-room">
         <LoadingState {loading} loadingText="Loading arena...">
+            {#if loadError}
+                <p class="load-error" role="alert">{loadError}</p>
+            {/if}
             {#if game}
                 <GameInfoHeader
                     {gameId}
@@ -145,7 +143,7 @@
                     <h2>Players</h2>
                     <div class="player-slots">
                         {#each configuredSlots as slot (slot.slotIndex)}
-                            <PlayerSlotCard slotIndex={slot.slotIndex} slotInfo={buildSlotInfo(slot.slotIndex)} />
+                            <PlayerSlotCard slotIndex={slot.slotIndex} slotInfo={slotInfoFor(slot.slotIndex)} />
                         {/each}
                     </div>
                 </div>
@@ -197,6 +195,12 @@
         overflow-y: auto;
         color: var(--text-primary);
         box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+    }
+
+    .load-error {
+        color: var(--text-error);
+        font-size: 0.875rem;
+        margin: 0 0 1rem 0;
     }
 
     .map-info {

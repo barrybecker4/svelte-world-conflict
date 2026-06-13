@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { MapDefinition } from '$lib/game/maps/types';
+    import { drawMapPreview } from '$lib/game/rendering/mapPreview';
 
     interface Props {
         map: MapDefinition;
@@ -17,31 +18,9 @@
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
-        const rows = map.grid.length;
-        const cols = map.grid[0]?.length ?? 0;
-        if (rows === 0 || cols === 0) return;
-
         canvas.width = size;
         canvas.height = size;
-
-        const cellW = size / cols;
-        const cellH = size / rows;
-
-        ctx.fillStyle = '#0a0f1a';
-        ctx.fillRect(0, 0, size, size);
-
-        ctx.fillStyle = 'rgba(100, 116, 139, 0.9)';
-        for (let row = 0; row < rows; row++) {
-            for (let col = 0; col < cols; col++) {
-                if (map.grid[row]![col] === 1) {
-                    ctx.fillRect(col * cellW, row * cellH, cellW, cellH);
-                }
-            }
-        }
-
-        ctx.strokeStyle = 'rgba(34, 211, 238, 0.8)';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(1, 1, size - 2, size - 2);
+        drawMapPreview(ctx, map, size);
     });
 </script>
 

@@ -4,18 +4,11 @@
 
     interface Props {
         mapId: string;
-        onMapChange: (mapId: string) => void;
     }
 
-    let { mapId = $bindable(), onMapChange }: Props = $props();
+    let { mapId = $bindable() }: Props = $props();
 
     const selectedMap = $derived(MAP_DEFINITIONS.find(m => m.id === mapId) ?? MAP_DEFINITIONS[0]);
-
-    function handleMapSelect(event: Event) {
-        const id = (event.currentTarget as HTMLSelectElement).value;
-        mapId = id;
-        onMapChange(id);
-    }
 </script>
 
 <div class="map-settings">
@@ -23,8 +16,7 @@
         class="map-select"
         aria-label="Arena map"
         data-testid="map-select"
-        value={mapId}
-        onchange={handleMapSelect}
+        bind:value={mapId}
     >
         {#each MAP_DEFINITIONS as map (map.id)}
             <option value={map.id}>{map.name}</option>
