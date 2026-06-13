@@ -5,6 +5,7 @@ import {
     advanceBulletWithCollisions,
     bulletCircleRectCollision,
     bulletHitsWall,
+    circleInsideArena,
     resolveTankTankCollision,
     resolveTankSpawnPositions,
     separateTankPair,
@@ -13,6 +14,7 @@ import {
 } from './collisions';
 import { simulateTick } from './tick';
 import { createInitialState } from '$lib/game/state/TankBattleStateFactory';
+import { buildWallsFromMap, getMapById } from '$lib/game/maps';
 
 function makeTank(overrides: Partial<TankState> = {}): TankState {
     return {
@@ -173,14 +175,41 @@ describe('bullet wall collision', () => {
             vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
             vy: 0
         });
-        const origVx = bullet.vx;
-        const origVy = bullet.vy;
 
         const { hitWall } = advanceBulletWithCollisions(bullet, [wall], 800, 600);
 
         expect(hitWall?.id).toBe('wall-0');
-        expect(bullet.vx).toBeCloseTo(origVx, 5);
-        expect(bullet.vy).toBeCloseTo(origVy, 5);
+        expect(bullet.vx).toBe(0);
+        expect(bullet.vy).toBe(0);
+    });
+
+    it('stops on wall overlap at arena edge instead of boundary ricochet', () => {
+        const edgeWall = {
+            id: 'edge',
+            x: 780,
+            y: 40,
+            width: 20,
+            height: 20,
+            health: 50,
+            maxHealth: 50,
+            destroyed: false
+        };
+        const r = TANK_BATTLE_CONSTANTS.BULLET_RADIUS;
+        const bullet = makeBullet({
+            x: 797,
+            y: 50,
+            vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+            vy: 0
+        });
+
+        expect(circleInsideArena(bullet.x, bullet.y, r, 800, 600)).toBe(false);
+        expect(bulletCircleRectCollision(bullet.x, bullet.y, r, edgeWall)).toBe(true);
+
+        const { hitWall } = advanceBulletWithCollisions(bullet, [edgeWall], 800, 600);
+
+        expect(hitWall?.id).toBe('edge');
+        expect(bullet.vx).toBe(0);
+        expect(bullet.vy).toBe(0);
     });
 
     it('ricochets only off the arena boundary', () => {
@@ -238,6 +267,55 @@ describe('bullet wall collision', () => {
         }
 
         expect(passedThrough).toBe(false);
+    });
+
+    it('damages the sub-tile first contacted along the shot line', () => {
+        const walls = buildWallsFromMap(getMapById('arena-classic')).filter(w => !w.destroyed);
+        const target = walls.find(w => w.x === 240 && w.y === 40)!;
+        const bullet = makeBullet({
+            x: target.x - 12,
+            y: target.y + target.height / 2,
+            vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+            vy: 0
+        });
+
+        const { hitWall } = advanceBulletWithCollisions(bullet, walls, 800, 600);
+
+        expect(hitWall?.id).toBe(target.id);
+        expect(bullet.vx).toBe(0);
+    });
+
+    it('does not boundary-ricochet before hitting a wall on the shot path', () => {
+        const state = createInitialState('t', 'arena-classic', [
+            { slotIndex: 0, name: 'A', color: '#fff', isAI: false }
+        ]);
+        const walls = state.walls.filter(w => !w.destroyed);
+        const target = walls.find(w => w.x === 240 && w.y === 40)!;
+        const bullet = makeBullet({
+            x: target.x - 30,
+            y: target.y + target.height / 2,
+            vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+            vy: 0
+        });
+
+        let bounces = 0;
+        for (let t = 0; t < 10; t++) {
+            const prevVx = bullet.vx;
+            const { hitWall } = advanceBulletWithCollisions(
+                bullet,
+                walls,
+                state.arenaWidth,
+                state.arenaHeight
+            );
+            if (Math.sign(prevVx) !== Math.sign(bullet.vx) && bullet.vx !== 0) bounces++;
+            if (hitWall) {
+                expect(bounces).toBe(0);
+                expect(hitWall.id).toBe(target.id);
+                return;
+            }
+        }
+
+        expect.fail('bullet never hit target wall');
     });
 });
 

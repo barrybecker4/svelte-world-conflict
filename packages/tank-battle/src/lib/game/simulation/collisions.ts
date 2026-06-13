@@ -456,6 +456,24 @@ function reflectVelocityAtBoundary(
     }
 }
 
+function wallEntryScore(
+    hitX: number,
+    hitY: number,
+    dirX: number,
+    dirY: number,
+    wall: WallSegment
+): number {
+    const closestX = Math.max(wall.x, Math.min(hitX, wall.x + wall.width));
+    const closestY = Math.max(wall.y, Math.min(hitY, wall.y + wall.height));
+    let nx = hitX - closestX;
+    let ny = hitY - closestY;
+    const len = Math.hypot(nx, ny);
+    if (len < 1e-9) return 0;
+    nx /= len;
+    ny /= len;
+    return -(dirX * nx + dirY * ny);
+}
+
 function earliestWallHit(
     x0: number,
     y0: number,
@@ -464,21 +482,68 @@ function earliestWallHit(
     r: number,
     activeWalls: WallSegment[]
 ): { wall: WallSegment; t: number } | null {
-    let best: { wall: WallSegment; t: number } | null = null;
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const segLen = Math.hypot(dx, dy);
+    const dirX = segLen > 0 ? dx / segLen : 0;
+    const dirY = segLen > 0 ? dy / segLen : 0;
+    let best: { wall: WallSegment; t: number; score: number } | null = null;
 
     for (const wall of activeWalls) {
         if (wall.destroyed) continue;
         const t = sweptCircleRectEntryTime(x0, y0, x1, y1, r, wall);
         if (t === null) continue;
-        if (!best || t < best.t) {
-            best = { wall, t };
+        const hitX = x0 + dx * t;
+        const hitY = y0 + dy * t;
+        const score = wallEntryScore(hitX, hitY, dirX, dirY, wall);
+        if (
+            !best ||
+            t < best.t - 1e-9 ||
+            (Math.abs(t - best.t) <= 1e-9 && score > best.score)
+        ) {
+            best = { wall, t, score };
         }
     }
 
-    return best;
+    return best ? { wall: best.wall, t: best.t } : null;
 }
 
-/** Advance a bullet one tick with sub-segment wall and boundary resolution. */
+function stationaryWallOverlap(
+    x: number,
+    y: number,
+    r: number,
+    activeWalls: WallSegment[]
+): WallSegment | undefined {
+    for (const wall of activeWalls) {
+        if (wall.destroyed) continue;
+        if (
+            bulletCircleRectCollision(x, y, r, {
+                x: wall.x,
+                y: wall.y,
+                width: wall.width,
+                height: wall.height
+            })
+        ) {
+            return wall;
+        }
+    }
+    return undefined;
+}
+
+function stopBulletOnWall(
+    bullet: BulletState,
+    x: number,
+    y: number,
+    wall: WallSegment
+): { hitWall: WallSegment } {
+    bullet.x = x;
+    bullet.y = y;
+    bullet.vx = 0;
+    bullet.vy = 0;
+    return { hitWall: wall };
+}
+
+/** Advance a bullet one tick: walls stop the bullet; arena boundary allows one ricochet. */
 export function advanceBulletWithCollisions(
     bullet: BulletState,
     activeWalls: WallSegment[],
@@ -486,81 +551,62 @@ export function advanceBulletWithCollisions(
     arenaHeight: number
 ): { hitWall?: WallSegment } {
     const r = TANK_BATTLE_CONSTANTS.BULLET_RADIUS;
-    let vx = bullet.vx;
-    let vy = bullet.vy;
-    let currentSpeed = Math.hypot(vx, vy);
-    if (currentSpeed === 0) return {};
-
-    const stepLen = r / 2;
-    let remaining = currentSpeed;
     let x = bullet.x;
     let y = bullet.y;
+    let vx = bullet.vx;
+    let vy = bullet.vy;
+    let speed = Math.hypot(vx, vy);
 
-    while (remaining > 1e-9) {
+    if (speed === 0) {
+        const overlap = stationaryWallOverlap(x, y, r, activeWalls);
+        if (overlap) return stopBulletOnWall(bullet, x, y, overlap);
+        return {};
+    }
+
+    let remaining = speed;
+    let bouncesLeft = 1;
+
+    while (remaining > 1e-9 && speed > 0) {
         if (!circleInsideArena(x, y, r, arenaWidth, arenaHeight)) {
+            const overlap = stationaryWallOverlap(x, y, r, activeWalls);
+            if (overlap) return stopBulletOnWall(bullet, x, y, overlap);
+
             const snapped = { ...bullet, x, y, vx, vy };
             reflectBulletOffBoundary(snapped, arenaWidth, arenaHeight);
             x = snapped.x;
             y = snapped.y;
             vx = snapped.vx;
             vy = snapped.vy;
-            currentSpeed = Math.hypot(vx, vy);
-            if (currentSpeed === 0) break;
+            speed = Math.hypot(vx, vy);
+            if (speed === 0) break;
             continue;
         }
 
-        const stepDist = Math.min(stepLen, remaining);
-        const dirX = vx / currentSpeed;
-        const dirY = vy / currentSpeed;
-        const prevX = x;
-        const prevY = y;
-        const nextX = x + dirX * stepDist;
-        const nextY = y + dirY * stepDist;
+        const dirX = vx / speed;
+        const dirY = vy / speed;
+        const endX = x + dirX * remaining;
+        const endY = y + dirY * remaining;
 
-        const wallHit = earliestWallHit(prevX, prevY, nextX, nextY, r, activeWalls);
+        const wallHit = earliestWallHit(x, y, endX, endY, r, activeWalls);
+        if (wallHit) {
+            const hitX = x + (endX - x) * wallHit.t;
+            const hitY = y + (endY - y) * wallHit.t;
+            return stopBulletOnWall(bullet, hitX, hitY, wallHit.wall);
+        }
+
         const boundaryHit = segmentBoundaryEntry(
-            prevX,
-            prevY,
-            nextX,
-            nextY,
+            x,
+            y,
+            endX,
+            endY,
             r,
             arenaWidth,
             arenaHeight
         );
 
-        const wallT = wallHit?.t ?? Infinity;
-        const boundaryT = boundaryHit?.t ?? Infinity;
-
-        if (wallT <= boundaryT && wallHit) {
-            x = prevX + (nextX - prevX) * wallT;
-            y = prevY + (nextY - prevY) * wallT;
-            bullet.x = x;
-            bullet.y = y;
-            return { hitWall: wallHit.wall };
-        }
-
-        if (boundaryHit && boundaryT <= 1) {
-            if (boundaryT < 1e-6) {
-                const reflected = reflectVelocityAtBoundary(vx, vy, boundaryHit.side);
-                vx = reflected.vx;
-                vy = reflected.vy;
-                const snapped = snapBulletToBoundary(
-                    x,
-                    y,
-                    boundaryHit.side,
-                    r,
-                    arenaWidth,
-                    arenaHeight
-                );
-                x = snapped.x;
-                y = snapped.y;
-                currentSpeed = Math.hypot(vx, vy);
-                if (currentSpeed === 0) break;
-                continue;
-            }
-
-            x = prevX + (nextX - prevX) * boundaryT;
-            y = prevY + (nextY - prevY) * boundaryT;
+        if (boundaryHit && boundaryHit.t <= 1 && bouncesLeft > 0) {
+            x = x + (endX - x) * boundaryHit.t;
+            y = y + (endY - y) * boundaryHit.t;
             const snapped = snapBulletToBoundary(
                 x,
                 y,
@@ -571,18 +617,35 @@ export function advanceBulletWithCollisions(
             );
             x = snapped.x;
             y = snapped.y;
+
+            const overlap = stationaryWallOverlap(x, y, r, activeWalls);
+            if (overlap) return stopBulletOnWall(bullet, x, y, overlap);
+
             const reflected = reflectVelocityAtBoundary(vx, vy, boundaryHit.side);
             vx = reflected.vx;
             vy = reflected.vy;
-            remaining -= stepDist * boundaryT;
-            currentSpeed = Math.hypot(vx, vy);
-            if (currentSpeed === 0) break;
+            speed = Math.hypot(vx, vy);
+            remaining *= 1 - boundaryHit.t;
+            bouncesLeft -= 1;
+            if (speed === 0) break;
             continue;
         }
 
-        x = nextX;
-        y = nextY;
-        remaining -= stepDist;
+        x = endX;
+        y = endY;
+        break;
+    }
+
+    if (!circleInsideArena(x, y, r, arenaWidth, arenaHeight)) {
+        const overlap = stationaryWallOverlap(x, y, r, activeWalls);
+        if (overlap) return stopBulletOnWall(bullet, x, y, overlap);
+
+        const snapped = { ...bullet, x, y, vx, vy };
+        reflectBulletOffBoundary(snapped, arenaWidth, arenaHeight);
+        x = snapped.x;
+        y = snapped.y;
+        vx = snapped.vx;
+        vy = snapped.vy;
     }
 
     bullet.x = x;

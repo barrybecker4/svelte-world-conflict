@@ -182,6 +182,15 @@ export function buildDisplayState(
     displayTank.vx = predictedTank.vx;
     displayTank.vy = predictedTank.vy;
 
+    for (const wall of display.walls) {
+        const predictedWall = predicted.walls.find(w => w.id === wall.id);
+        if (!predictedWall) continue;
+        if (predictedWall.health < wall.health || predictedWall.destroyed !== wall.destroyed) {
+            wall.health = predictedWall.health;
+            wall.destroyed = predictedWall.destroyed;
+        }
+    }
+
     display.bullets = resolveDisplayBullets(predicted, authoritative, displayTank, localSlotIndex);
 
     return display;
@@ -224,20 +233,37 @@ export function mergeAuthoritativeIntoPredicted(
         serverTank.vy = predictedTank.vy;
     }
 
+    for (const wall of merged.walls) {
+        const predictedWall = predicted.walls.find(w => w.id === wall.id);
+        if (!predictedWall) continue;
+        if (predictedWall.health < wall.health || predictedWall.destroyed !== wall.destroyed) {
+            wall.health = predictedWall.health;
+            wall.destroyed = predictedWall.destroyed;
+        }
+    }
+
     const serverHasLocalBullet = merged.bullets.some(bullet => bullet.ownerId === localSlotIndex);
     const predictedLocalBullets = localBulletsFrom(predicted, localSlotIndex);
+    const serverTankAuth = authoritative.tanks[localSlotIndex];
+    const serverShotEnded = !serverHasLocalBullet && !serverTankAuth?.hasActiveBullet;
+    const clientShotEnded = !predictedTank.hasActiveBullet;
 
     merged.bullets = merged.bullets.filter(bullet => bullet.ownerId !== localSlotIndex);
 
-    if (serverHasLocalBullet) {
-        if (predictedLocalBullets.length > 0) {
-            merged.bullets.push(...predictedLocalBullets.map(bullet => ({ ...bullet })));
-            serverTank.hasActiveBullet = true;
-        } else if (predictedTank.hasActiveBullet) {
-            merged.bullets.push(
-                ...localBulletsFrom(authoritative, localSlotIndex).map(bullet => ({ ...bullet }))
-            );
-        }
+    if (clientShotEnded) {
+        serverTank.hasActiveBullet = false;
+    } else if (predictedLocalBullets.length > 0) {
+        merged.bullets.push(...predictedLocalBullets.map(bullet => ({ ...bullet })));
+        serverTank.hasActiveBullet = true;
+    } else if (serverShotEnded) {
+        serverTank.hasActiveBullet = false;
+    } else if (predictedTank.hasActiveBullet && serverHasLocalBullet) {
+        merged.bullets.push(
+            ...localBulletsFrom(authoritative, localSlotIndex).map(bullet => ({ ...bullet }))
+        );
+        serverTank.hasActiveBullet = true;
+    } else {
+        serverTank.hasActiveBullet = false;
     }
 
     return merged;
