@@ -40,6 +40,7 @@ Rules:
 - Event text must not state mechanical numbers (HP, spell slots, XP, remaining gold) unless sheet-sync will reflect them in play.
 - Event actors and narrative references should use PC character names, not "you".
 - Only include deltas that actually changed.
+- CRITICAL: When narrative describes a creature as dead, slain, killed, or defeated, emit mapUpdate.entityStates with state "defeated" for that entity id in the same response. A creature narrated as dead must not remain active in BLUEPRINT ENTITIES on the next beat.
 - When the narrative explicitly describes split groups reuniting at the same shared location (rendezvous, fork, meeting point) AND waiting there together for each other, set partyRegroup: true. Do NOT set partyRegroup if groups are merely in similar locations (e.g. both groups crossing similar bridges at different times or places) or if the narrative only mentions some characters without explicitly stating they've all met back together at one location.
 - visualEntities: when a new named creature or NPC appears with physical detail, add { "id": "stable-slug", "label": "Display Name", "appearance": "1-3 sentences, visual only" }. Reuse the same id for the same type across turns (e.g. all goblin scouts share "goblin-scout" unless individuals are distinguished). Do not re-send entries already in CURRENT VISUAL REGISTRY unless their look clearly changed (injury, disguise, polymorph)—then send the same id with updated appearance.
 ${mapRules}

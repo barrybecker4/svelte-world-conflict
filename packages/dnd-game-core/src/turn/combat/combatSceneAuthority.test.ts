@@ -110,4 +110,17 @@ describe('formatCombatSceneAuthorityForPrompt', () => {
         game.dnd.campaignLevels!.levelsById.citadel_l2!.revealState.entityStates = {};
         expect(formatCombatSceneAuthorityForPrompt(game, 0)).toBeUndefined();
     });
+
+    it('lists defeated entities in the party room even when no active hostiles remain', () => {
+        const game = gameInBeastPens();
+        game.dnd.explorationMap!.entityMarkers = {};
+        game.dnd.campaignLevels!.levelsById.citadel_l2!.revealState.entityStates = {
+            'beast-pens-monster-0': 'defeated'
+        };
+        const block = formatCombatSceneAuthorityForPrompt(game, 0);
+        expect(block).toContain('DEFEATED IN THIS ROOM');
+        expect(block).toContain('beast-pens-monster-0');
+        expect(block).toContain('Wolf');
+        expect(block).toContain('Never contradict DEFEATED IN THIS ROOM');
+    });
 });

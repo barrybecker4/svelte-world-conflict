@@ -7,6 +7,7 @@ import type { GameDifficulty } from '@dnd/game-core/game/difficulty';
 export interface DmPromptContext {
     threadId: string;
     presentSlots: number[];
+    recentPlayerSlots?: number[];
     oocOnlyBeat?: boolean;
     oocKnowledgeBeat?: boolean;
     lore?: RagSnippet[];
