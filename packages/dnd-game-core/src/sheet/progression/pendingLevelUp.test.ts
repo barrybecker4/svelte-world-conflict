@@ -5,7 +5,8 @@ import { applyHpRollPreview, applyLevelUpStepCommit, LevelUpCommitError } from '
 import {
     buildLevelUpSteps,
     enqueuePendingLevelUp,
-    hasIncompletePendingLevelUp
+    hasIncompletePendingLevelUp,
+    reconcilePendingLevelUps
 } from './pendingLevelUp';
 import { applySheetDelta } from '../apply/applySheetDelta';
 
@@ -38,6 +39,31 @@ describe('pendingLevelUp', () => {
         const enqueued = enqueuePendingLevelUp(game, '0');
         expect(enqueued?.pending.targetLevel).toBe(2);
         expect(game.dnd.sheets['0']!.level).toBe(1);
+    });
+});
+
+describe('reconcilePendingLevelUps', () => {
+    it('clears pending when sheet level already reached target before hp step', () => {
+        const game = ravineGame();
+        game.dnd.sheets['0']!.xp = 300;
+        enqueuePendingLevelUp(game, '0');
+        game.dnd.sheets['0']!.level = 2;
+
+        expect(reconcilePendingLevelUps(game)).toBe(true);
+        expect(game.dnd.pendingLevelUps?.['0']).toBeUndefined();
+        expect(hasIncompletePendingLevelUp(game, '0')).toBe(false);
+    });
+
+    it('keeps wizard spell step after hp raised level to target', () => {
+        const game = ravineGame();
+        const sheet = game.dnd.sheets['0']!;
+        sheet.class = 'Wizard';
+        sheet.xp = 300;
+        enqueuePendingLevelUp(game, '0');
+        applyLevelUpStepCommit(game, '0', 'hp', { mode: 'average' });
+
+        expect(reconcilePendingLevelUps(game)).toBe(false);
+        expect(hasIncompletePendingLevelUp(game, '0')).toBe(true);
     });
 });
 

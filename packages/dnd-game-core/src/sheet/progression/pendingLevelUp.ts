@@ -71,6 +71,42 @@ export function hasIncompletePendingLevelUp(game: GameRecord, sheetId: string): 
     return pending.completedSteps.length < pending.steps.length;
 }
 
+/** Drop orphaned or already-resolved ceremonies so chat is not blocked spuriously. */
+export function reconcilePendingLevelUps(game: GameRecord): boolean {
+    const pendingMap = game.dnd.pendingLevelUps;
+    if (!pendingMap) return false;
+
+    let changed = false;
+    for (const sheetId of Object.keys(pendingMap)) {
+        const pending = pendingMap[sheetId]!;
+        if (!hasIncompletePendingLevelUp(game, sheetId)) {
+            delete pendingMap[sheetId];
+            changed = true;
+            continue;
+        }
+        const sheet = game.dnd.sheets[sheetId];
+        if (!sheet) {
+            delete pendingMap[sheetId];
+            changed = true;
+            continue;
+        }
+        const step = currentPendingStep(pending);
+        if (sheet.level > pending.targetLevel) {
+            delete pendingMap[sheetId];
+            changed = true;
+            continue;
+        }
+        if (sheet.level >= pending.targetLevel && step === 'hp') {
+            delete pendingMap[sheetId];
+            changed = true;
+        }
+    }
+    if (changed && Object.keys(pendingMap).length === 0) {
+        delete game.dnd.pendingLevelUps;
+    }
+    return changed;
+}
+
 export function currentPendingStep(pending: PendingLevelUp): LevelUpStep | null {
     if (pending.completedSteps.length >= pending.steps.length) return null;
     return pending.steps[pending.completedSteps.length] ?? null;
