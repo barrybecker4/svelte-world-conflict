@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { PlayerSlot as PlayerSlotType, AiDifficulty } from '$lib/game/entities/gameTypes';
-    import PlayerSlotCard from '$lib/components/common/PlayerSlot.svelte';
+    import PlayerSlot from '$lib/components/common/PlayerSlot.svelte';
 
     interface Props {
         playerSlots: PlayerSlotType[];
@@ -13,7 +13,7 @@
 
 <div class="slots-grid">
     {#each playerSlots as slot (slot.slotIndex)}
-        <PlayerSlotCard
+        <PlayerSlot
             {slot}
             isCurrent={slot.slotIndex === 0}
             showRemoveButton={playerSlots.length > 2}

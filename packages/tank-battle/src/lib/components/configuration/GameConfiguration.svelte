@@ -1,26 +1,34 @@
 <script lang="ts">
-    import { createEventDispatcher, onMount } from 'svelte';
+    import { onMount } from 'svelte';
     import { AudioButton, Button, Panel, Section } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
-    import type { PlayerSlot } from '$lib/game/entities/gameTypes';
+    import type { AiDifficulty, PlayerSlot } from '$lib/game/entities/gameTypes';
     import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
-    import { loadPlayerName, savePlayerName, saveGameConfiguration, loadGameConfiguration } from '$lib/client/stores/clientStorage';
-    import { NameInput } from 'shared-ui';
+    import {
+        addAISlot,
+        addOpenSlot,
+        createDefaultSlots,
+        removeSlot,
+        setSlot0Name,
+        setSlotDifficulty
+    } from '$lib/client/configuration/playerSlots';
+    import { loadPlayerName, saveGameConfiguration, loadGameConfiguration } from '$lib/client/stores/clientStorage';
     import MapSettingsPanel from './MapSettingsPanel.svelte';
     import PlayerSlotsManager from './PlayerSlotsManager.svelte';
 
-    const dispatch = createEventDispatcher();
+    interface Props {
+        onBackHome?: () => void;
+        onGameCreated?: (detail: { playerSlots: PlayerSlot[]; settings: { mapId: string } }) => void;
+    }
 
-    let showNamePrompt = $state(false);
+    let { onBackHome, onGameCreated }: Props = $props();
+
     let mapId = $state<string>(TANK_BATTLE_CONSTANTS.DEFAULT_MAP_ID);
     let playerSlots: PlayerSlot[] = $state([]);
     let isInitialLoad = $state(true);
 
     onMount(() => {
-        const storedName = loadPlayerName();
-        showNamePrompt = !storedName?.trim();
-        const currentName = storedName?.trim() || '';
+        const currentName = loadPlayerName()?.trim() || '';
 
         const savedConfig = loadGameConfiguration();
         if (savedConfig) {
@@ -31,10 +39,9 @@
         }
 
         if (playerSlots.length === 0) {
-            playerSlots = [
-                { slotIndex: 0, type: 'Set', name: currentName },
-                { slotIndex: 1, type: 'AI', name: getPlayerDefaultName(1), difficulty: 'easy' }
-            ];
+            playerSlots = createDefaultSlots(currentName);
+        } else if (currentName) {
+            playerSlots = setSlot0Name(playerSlots, currentName);
         }
 
         isInitialLoad = false;
@@ -45,110 +52,67 @@
         saveGameConfiguration({ mapId, playerSlots });
     });
 
-    function handleNameSubmit({ name: submittedName }: { name: string }) {
-        savePlayerName(submittedName.trim());
-        playerSlots = playerSlots.map(slot =>
-            slot.slotIndex === 0 && slot.type === 'Set' ? { ...slot, name: submittedName.trim() } : slot
-        );
-        showNamePrompt = false;
+    function handleAddOpenSlot() {
+        const next = addOpenSlot(playerSlots);
+        if (next) playerSlots = next;
     }
 
-    function getNextSlotIndex(): number {
-        const used = new Set(playerSlots.map(s => s.slotIndex));
-        for (let i = 0; i < TANK_BATTLE_CONSTANTS.MAX_PLAYERS; i++) {
-            if (!used.has(i)) return i;
-        }
-        return TANK_BATTLE_CONSTANTS.MAX_PLAYERS - 1;
+    function handleAddAIPlayer() {
+        const next = addAISlot(playerSlots);
+        if (next) playerSlots = next;
     }
 
-    function addOpenSlot() {
-        if (playerSlots.length >= TANK_BATTLE_CONSTANTS.MAX_PLAYERS) return;
-        const idx = getNextSlotIndex();
-        playerSlots = [...playerSlots, { slotIndex: idx, type: 'Open' }];
+    function handleRemoveSlot(slotIndex: number) {
+        const next = removeSlot(playerSlots, slotIndex);
+        if (next) playerSlots = next;
     }
 
-    function addAIPlayer() {
-        if (playerSlots.length >= TANK_BATTLE_CONSTANTS.MAX_PLAYERS) return;
-        const idx = getNextSlotIndex();
-        playerSlots = [
-            ...playerSlots,
-            { slotIndex: idx, type: 'AI', name: getPlayerDefaultName(idx), difficulty: 'easy' }
-        ];
-    }
-
-    function removeSlot(slotIndex: number) {
-        if (slotIndex === 0 || playerSlots.length <= TANK_BATTLE_CONSTANTS.MIN_PLAYERS) return;
-        playerSlots = playerSlots.filter(s => s.slotIndex !== slotIndex);
-    }
-
-    function handleDifficultyChange(slotIndex: number, difficulty: import('$lib/game/entities/gameTypes').AiDifficulty) {
-        playerSlots = playerSlots.map(s => (s.slotIndex === slotIndex ? { ...s, difficulty } : s));
+    function handleDifficultyChange(slotIndex: number, difficulty: AiDifficulty) {
+        playerSlots = setSlotDifficulty(playerSlots, slotIndex, difficulty);
     }
 
     function createGame() {
-        dispatch('gameCreated', {
-            playerSlots,
-            settings: { mapId }
-        });
-    }
-
-    function handleBackHome() {
-        dispatch('backHome');
+        onGameCreated?.({ playerSlots, settings: { mapId } });
     }
 </script>
 
-{#if showNamePrompt}
-    <div class="name-entry-screen">
-        <NameInput onsubmit={handleNameSubmit} title="Enter Your Callsign" />
-    </div>
-{:else}
-    <div class="game-configuration">
-        <Panel variant="dark" blur={true} customClass="config-panel">
-            <div class="config-nav">
-                <Button variant="ghost" size="sm" onclick={handleBackHome}>Home</Button>
-                <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
+<div class="game-configuration">
+    <Panel variant="dark" blur={true} customClass="config-panel">
+        <div class="config-nav">
+            <Button variant="ghost" size="sm" onclick={() => onBackHome?.()}>Home</Button>
+            <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
+        </div>
+
+        <Section title="Configure Battle" borderBottom={true} padding="8px" />
+
+        <Section title="Arena Map" borderBottom={true}>
+            <MapSettingsPanel bind:mapId />
+        </Section>
+
+        <Section
+            title="Players ({playerSlots.length}/{TANK_BATTLE_CONSTANTS.MAX_PLAYERS})"
+            borderBottom={true}
+        >
+            <PlayerSlotsManager
+                {playerSlots}
+                onRemove={handleRemoveSlot}
+                onDifficultyChange={handleDifficultyChange}
+            />
+            <div class="slot-actions">
+                <Button variant="secondary" size="sm" onclick={handleAddOpenSlot}>+ Open Slot</Button>
+                <Button variant="secondary" size="sm" onclick={handleAddAIPlayer}>+ AI Tank</Button>
             </div>
+        </Section>
 
-            <Section title="Configure Battle" borderBottom={true} padding="8px" />
-
-            <Section title="Arena Map" borderBottom={true}>
-                <MapSettingsPanel bind:mapId onMapChange={id => (mapId = id)} />
-            </Section>
-
-            <Section
-                title="Players ({playerSlots.length}/{TANK_BATTLE_CONSTANTS.MAX_PLAYERS})"
-                borderBottom={true}
-            >
-                <PlayerSlotsManager
-                    {playerSlots}
-                    onRemove={removeSlot}
-                    onDifficultyChange={handleDifficultyChange}
-                />
-                <div class="slot-actions">
-                    <Button variant="secondary" size="sm" onclick={addOpenSlot}>+ Open Slot</Button>
-                    <Button variant="secondary" size="sm" onclick={addAIPlayer}>+ AI Tank</Button>
-                </div>
-            </Section>
-
-            <Section title="" borderBottom={false}>
-                <Button variant="primary" size="md" onclick={createGame} customClass="create-btn">
-                    Launch Battle
-                </Button>
-            </Section>
-        </Panel>
-    </div>
-{/if}
+        <Section title="" borderBottom={false}>
+            <Button variant="primary" size="md" onclick={createGame} customClass="create-btn">
+                Launch Battle
+            </Button>
+        </Section>
+    </Panel>
+</div>
 
 <style>
-    .name-entry-screen {
-        min-height: 100vh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 1rem;
-        background: linear-gradient(135deg, var(--bg-lobby-overlay) 0%, var(--bg-lobby) 100%);
-    }
-
     .game-configuration {
         min-height: 100vh;
         background: linear-gradient(135deg, var(--color-gray-800, #1e293b) 0%, var(--color-gray-700, #334155) 100%);

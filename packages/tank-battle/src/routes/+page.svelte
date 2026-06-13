@@ -103,13 +103,13 @@
         currentView = 'home';
     }
 
-    async function handleGameCreated(event: CustomEvent<{ playerSlots: unknown[]; settings: { mapId: string } }>) {
+    async function handleGameCreated(detail: { playerSlots: unknown[]; settings: { mapId: string } }) {
         try {
             const result = (await GameApiClient.createGame({
                 playerName,
                 gameType: 'MULTIPLAYER',
-                playerSlots: event.detail.playerSlots,
-                settings: event.detail.settings
+                playerSlots: detail.playerSlots,
+                settings: detail.settings
             })) as {
                 gameId: string;
                 player: { slotIndex: number; name: string };
@@ -148,7 +148,7 @@
                 onHowToPlay={() => (showInstructionsModal = true)}
             />
         {:else if currentView === 'configure'}
-            <GameConfiguration on:backHome={goHome} on:gameCreated={handleGameCreated} />
+            <GameConfiguration onBackHome={goHome} onGameCreated={handleGameCreated} />
         {:else if currentView === 'lobby'}
             <Lobby
                 gameTitle="Tank Battle"

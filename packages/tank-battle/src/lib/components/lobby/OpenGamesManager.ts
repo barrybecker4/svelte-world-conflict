@@ -1,4 +1,4 @@
-import { writable, type Writable } from 'svelte/store';
+import { get, writable, type Writable } from 'svelte/store';
 import {
     applyLobbyUpdateToStore,
     getDefaultPlayerName,
@@ -25,6 +25,7 @@ export type OpenGame = TankLobbyGame;
 
 export interface GameSlotInfo extends BaseSlotInfo {
     canJoin: boolean;
+    color?: string;
 }
 
 export class OpenGamesManager {
@@ -34,12 +35,19 @@ export class OpenGamesManager {
     public wsConnected: Writable<boolean> = writable(false);
 
     private refreshInterval: number | null = null;
+    private errorClearTimeout: ReturnType<typeof setTimeout> | null = null;
     private isDestroyed = false;
     private hasLoadedOnce = false;
 
     private setTemporaryError(message: string) {
+        if (this.errorClearTimeout !== null) {
+            clearTimeout(this.errorClearTimeout);
+        }
         this.error.set(message);
-        setTimeout(() => this.error.set(null), TANK_BATTLE_CONSTANTS.ERROR_MESSAGE_TIMEOUT_MS);
+        this.errorClearTimeout = setTimeout(() => {
+            this.error.set(null);
+            this.errorClearTimeout = null;
+        }, TANK_BATTLE_CONSTANTS.ERROR_MESSAGE_TIMEOUT_MS);
     }
 
     async initialize() {
@@ -65,11 +73,7 @@ export class OpenGamesManager {
                 return 0;
             }
 
-            let current: OpenGame[] = [];
-            const unsub = this.games.subscribe(v => {
-                current = v;
-            });
-            unsub();
+            const current = get(this.games);
             this.games.set(mergeFetchedTankGamesWithExisting(current, games));
             this.hasLoadedOnce = true;
             return games.length;
@@ -146,7 +150,8 @@ export class OpenGamesManager {
         return {
             type: slotInfo.type,
             name: slotInfo.name,
-            canJoin: slotInfo.canJoin ?? false
+            canJoin: slotInfo.canJoin ?? false,
+            color: slotInfo.color
         };
     }
 
@@ -160,6 +165,11 @@ export class OpenGamesManager {
         if (this.refreshInterval !== null) {
             window.clearInterval(this.refreshInterval);
             this.refreshInterval = null;
+        }
+
+        if (this.errorClearTimeout !== null) {
+            clearTimeout(this.errorClearTimeout);
+            this.errorClearTimeout = null;
         }
 
         this.wsConnected.set(false);

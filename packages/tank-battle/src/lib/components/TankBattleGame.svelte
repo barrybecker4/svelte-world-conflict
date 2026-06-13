@@ -1,9 +1,10 @@
 <script lang="ts">
     import { onMount, onDestroy, untrack } from 'svelte';
     import { goto } from '$app/navigation';
-    import { GameInstructionsModal } from 'shared-ui';
+    import { ConnectionError, GameInstructionsModal, IconButton } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
     import type { TankBattleState, TankInput } from '$lib/game/entities/gameTypes';
+    import { isNeutralTankInput } from '$lib/game/constants/tankInput';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { TankBattleRoomWebSocketClient } from '$lib/client/websocket/TankBattleRoomWebSocketClient';
     import { InputHandler } from '$lib/client/input/InputHandler';
@@ -13,17 +14,24 @@
     import { VERSION } from '$lib/version';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import type { ExplosionSpawn } from '$lib/game/rendering/drawExplosion';
-    import { collectNewEliminationExplosions } from '$lib/game/rendering/explosionSpawns';
     import {
         applyLocalInputPrediction,
         reconcilePredictedState,
         resetPredictedFromAuthoritative
     } from '$lib/client/prediction/gamePrediction';
+    import {
+        computeStateUpdateEffects,
+        connectTankBattleRoom,
+        formatCountdownText,
+        isPlayerSpectating
+    } from '$lib/client/gameSession/tankBattleSession';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
 
     const RESULT_OVERLAY_DELAY_MS = 2000;
+    const ROOM_WORKER_INSTRUCTIONS =
+        'To start the tank battle room worker, run from the repo root:\nnpm run dev -w tank-battle\nThen refresh this page.';
 
     interface Props {
         gameId: string;
@@ -53,18 +61,11 @@
     const roomClient = new TankBattleRoomWebSocketClient();
     const inputHandler = new InputHandler();
 
-    const isSpectating = $derived(() => {
-        if (localSlotIndex === null) return false;
-        const tank = battleState.tanks[localSlotIndex];
-        return tank ? !tank.alive : false;
-    });
+    const isSpectating = $derived(isPlayerSpectating(localSlotIndex, battleState.tanks));
 
-    const countdownText = $derived(() => {
-        if (displayState.phase !== 'countdown' || !displayState.countdownEndsAt) return '';
-        const remaining = Math.ceil((displayState.countdownEndsAt - clockMs) / 1000);
-        if (remaining > 0) return String(remaining);
-        return 'GO!';
-    });
+    const countdownText = $derived(
+        formatCountdownText(displayState.phase, displayState.countdownEndsAt, clockMs)
+    );
 
     const canControl = $derived(
         battleState.phase === 'playing' && localSlotIndex !== null && battleState.tanks[localSlotIndex]?.alive
@@ -75,16 +76,6 @@
             clearInterval(inputInterval);
             inputInterval = null;
         }
-    }
-
-    function isNeutralInput(input: TankInput): boolean {
-        return (
-            !input.rotateLeft &&
-            !input.rotateRight &&
-            !input.thrustForward &&
-            !input.thrustReverse &&
-            !input.fire
-        );
     }
 
     function sendInput(input: TankInput) {
@@ -128,25 +119,16 @@
             }
         });
 
-        try {
-            await GameApiClient.getGame(gameId);
-        } catch (error) {
-            roomError = `Failed to load game: ${error instanceof Error ? error.message : 'unknown error'}`;
-            logger.error('[TankBattleGame]', roomError);
-        }
+        const connectResult = await connectTankBattleRoom({
+            gameId,
+            localSlotIndex,
+            loadGame: GameApiClient.getGame.bind(GameApiClient),
+            connectRoom: roomClient.connect.bind(roomClient),
+            isRoomConnected: () => roomClient.isConnected()
+        });
 
-        if (!roomError) {
-            try {
-                await roomClient.connect(gameId, localSlotIndex);
-            } catch (error) {
-                roomError = `Room WebSocket connect failed: ${error instanceof Error ? error.message : 'unknown error'}`;
-                logger.error('[TankBattleGame]', roomError);
-            }
-        }
-
-        if (!roomError && !roomClient.isConnected()) {
-            roomError =
-                'Not connected to room worker (localhost:8789). Run npm run dev from packages/tank-battle and confirm the ROOM process is up.';
+        if (connectResult.roomError) {
+            roomError = connectResult.roomError;
             logger.error('[TankBattleGame]', roomError);
         }
 
@@ -157,7 +139,7 @@
         inputHandler.setUnlockCallback(() => audioSystem.unlockFromUserGesture());
         inputHandler.start(input => {
             if (localSlotIndex === null || battleState.phase !== 'playing') return;
-            if (!canControl && !isNeutralInput(input)) return;
+            if (!canControl && !isNeutralTankInput(input)) return;
             sendInput(input);
         });
 
@@ -180,20 +162,23 @@
     });
 
     function handleStateUpdate(newState: TankBattleState) {
-        if (newState.bullets.length > lastBulletCount) {
+        const effects = computeStateUpdateEffects(
+            { phase: lastPhase, bullets: { length: lastBulletCount } },
+            newState,
+            seenEliminated
+        );
+
+        if (effects.playFireSound) {
             audioSystem.playSound(SOUNDS.FIRE);
         }
 
-        const newExplosions = collectNewEliminationExplosions(newState, seenEliminated);
-        if (newExplosions.length > 0) {
-            explosionSpawns = [...explosionSpawns, ...newExplosions];
+        if (effects.newExplosions.length > 0) {
+            explosionSpawns = [...explosionSpawns, ...effects.newExplosions];
             audioSystem.unlockFromUserGesture();
-            for (const _explosion of newExplosions) {
+            for (const _explosion of effects.newExplosions) {
                 audioSystem.playSound(SOUNDS.EXPLOSION);
             }
         }
-
-        const justFinished = newState.phase === 'finished' && lastPhase !== 'finished';
 
         lastBulletCount = newState.bullets.length;
         lastPhase = newState.phase;
@@ -201,73 +186,70 @@
         predictedState = resetPredictedFromAuthoritative(newState);
         displayState = reconcilePredictedState(predictedState, newState, localSlotIndex);
 
-        if (justFinished) {
+        if (effects.justFinished) {
             scheduleResultOverlay();
             stopInputLoop();
         }
     }
 
-    function handlePlayAgain() {
-        audioSystem.playSound(SOUNDS.CLICK);
-        goto('/');
-    }
-
-    function handleLeave() {
+    function handleExitToHome() {
         audioSystem.playSound(SOUNDS.CLICK);
         goto('/');
     }
 </script>
 
-<div class="game-container" data-testid="game-interface">
-    {#if roomError}
-        <div class="room-error-banner" role="alert" data-testid="room-error">
-            {roomError}
-        </div>
-    {/if}
-    <div class="game-layout">
-        {#if sidePanelOpen}
-            <div
-                class="side-panel-backdrop"
-                onclick={() => (sidePanelOpen = false)}
-                onkeydown={e => e.key === 'Escape' && (sidePanelOpen = false)}
-                role="button"
-                tabindex="0"
-                aria-label="Close side panel"
-            ></div>
-        {/if}
+{#if roomError}
+    <div class="room-error-container" data-testid="room-error">
+        <ConnectionError errorMessage={roomError} instructions={ROOM_WORKER_INSTRUCTIONS} />
+    </div>
+{:else}
+    <div class="game-container" data-testid="game-interface">
+        <div class="game-layout">
+            {#if sidePanelOpen}
+                <div
+                    class="side-panel-backdrop"
+                    onclick={() => (sidePanelOpen = false)}
+                    onkeydown={e => e.key === 'Escape' && (sidePanelOpen = false)}
+                    role="button"
+                    tabindex="0"
+                    aria-label="Close side panel"
+                ></div>
+            {/if}
 
-        <div class="side-panel" class:open={sidePanelOpen}>
-            <GameInfoPanel
-                gameState={displayState}
-                {localSlotIndex}
-                isSpectating={isSpectating()}
-                {isConnected}
-                countdownText={countdownText()}
-                onPlayAgain={handlePlayAgain}
-                onLeave={handleLeave}
-                onShowInstructions={() => (showInstructionsModal = true)}
-            />
-        </div>
+            <div class="side-panel" class:open={sidePanelOpen}>
+                <GameInfoPanel
+                    gameState={displayState}
+                    {localSlotIndex}
+                    {isSpectating}
+                    {isConnected}
+                    {countdownText}
+                    onLeave={handleExitToHome}
+                    onShowInstructions={() => (showInstructionsModal = true)}
+                />
+            </div>
 
-        <div class="arena-area">
-            <button
-                class="side-panel-toggle"
-                onclick={() => (sidePanelOpen = !sidePanelOpen)}
-                aria-label="Toggle side panel"
-            >
-                {sidePanelOpen ? '✕' : '☰'}
-            </button>
+            <div class="arena-area">
+                <div class="side-panel-toggle">
+                    <IconButton
+                        title={sidePanelOpen ? 'Close side panel' : 'Open side panel'}
+                        onclick={() => (sidePanelOpen = !sidePanelOpen)}
+                        aria-label="Toggle side panel"
+                    >
+                        {sidePanelOpen ? '✕' : '☰'}
+                    </IconButton>
+                </div>
 
-            <ArenaCanvas gameState={displayState} {explosionSpawns} countdownText={countdownText()} />
+                <ArenaCanvas gameState={displayState} {explosionSpawns} {countdownText} />
 
-            <GameHUD
-                state={displayState}
-                {showResultOverlay}
-                onPlayAgain={handlePlayAgain}
-            />
+                <GameHUD
+                    state={displayState}
+                    {showResultOverlay}
+                    onPlayAgain={handleExitToHome}
+                />
+            </div>
         </div>
     </div>
-</div>
+{/if}
 
 {#if showInstructionsModal}
     <GameInstructionsModal
@@ -280,20 +262,17 @@
 {/if}
 
 <style>
+    .room-error-container {
+        width: 100vw;
+        height: 100dvh;
+        background: #0a0a14;
+    }
+
     .game-container {
         width: 100vw;
         height: 100dvh;
         overflow: hidden;
         background: #0a0a14;
-    }
-
-    .room-error-banner {
-        background: #450a0a;
-        border-bottom: 1px solid #991b1b;
-        color: #fecaca;
-        font-size: 0.85rem;
-        padding: 0.5rem 1rem;
-        text-align: center;
     }
 
     .game-layout {
@@ -364,18 +343,6 @@
             top: 1rem;
             left: 1rem;
             z-index: 1001;
-            background: rgba(15, 15, 26, 0.95);
-            border: 1px solid #374151;
-            color: #e5e7eb;
-            border-radius: 6px;
-            padding: 0.5rem 0.75rem;
-            font-size: 1.1rem;
-            cursor: pointer;
-        }
-
-        .side-panel-toggle:hover {
-            background: rgba(30, 30, 46, 0.95);
-            border-color: #4b5563;
         }
     }
 

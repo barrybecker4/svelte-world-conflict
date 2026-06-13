@@ -72,7 +72,12 @@
         <Button variant="primary" onclick={() => goto('/')}>Home</Button>
     </div>
 {:else if pendingGame && gameId}
-    <WaitingRoom {gameId} initialGame={pendingGame} on:gameStarted={loadGame} on:gameLeft={() => goto('/')} />
+    <WaitingRoom
+        {gameId}
+        initialGame={pendingGame}
+        onGameStarted={loadGame}
+        onGameLeft={() => goto('/')}
+    />
 {:else if gameState && gameId}
     <TankBattleGame {gameId} initialState={gameState} />
 {:else}
