@@ -16,6 +16,7 @@ declare global {
                     delete(key: string): Promise<void>;
                     list(options?: { prefix?: string }): Promise<{ keys: Array<{ name: string }> }>;
                 };
+                ROOM_WORKER_URL?: string;
             };
             context: {
                 waitUntil(promise: Promise<any>): void;

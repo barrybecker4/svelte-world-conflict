@@ -5,7 +5,9 @@
     "type": "module",
     "scripts": {
         "dev": "vite dev --port 5178",
-        "dev:wrangler": "wrangler pages dev --local --kv TANK_BATTLE_KV -- vite dev --port 5178",
+        "dev:room": "wrangler dev -c worker/wrangler.toml --port 8789",
+        "dev:wrangler": "concurrently -k -n VITE,WRANGLER,ROOM -c cyan,magenta,green \"vite dev --port 5178\" \"wrangler pages dev --local --kv TANK_BATTLE_KV --proxy 5178\" \"npm run dev:room\"",
+        "dev:full": "concurrently -k -n WS,APP -c green,magenta \"npm run dev:websocket --prefix ../..\" \"npm run dev:wrangler\"",
         "prebuild": "cd ../multiplayer-framework && npm run build",
         "build": "vite build",
         "preview": "wrangler pages dev --local --kv TANK_BATTLE_KV dist",
@@ -14,7 +16,8 @@
         "test": "vitest",
         "test:e2e": "playwright test",
         "test:e2e:smoke": "playwright test smoke --workers=1",
-        "deploy": "npm run build && wrangler pages deploy dist"
+        "deploy": "npm run build && wrangler pages deploy dist",
+        "deploy:room": "wrangler deploy --env production -c worker/wrangler.toml"
     },
     "devDependencies": {
         "@playwright/test": "^1.49.1",
@@ -24,6 +27,7 @@
         "@tailwindcss/vite": "^4.2.2",
         "@types/node": "^24.0.1",
         "e2e-shared": "*",
+        "concurrently": "^9.1.2",
         "svelte": "^5.55.10",
         "svelte-check": "^4.4.8",
         "tailwindcss": "^4.2.2",

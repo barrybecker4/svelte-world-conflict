@@ -11,8 +11,13 @@ export async function processGameTickForGame(
     gameStorage: GameStorage,
     now: number
 ): Promise<{ updated: boolean; gameState: TankBattleState | null }> {
-    for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    if (await gameStorage.isRoomSimulating(gameId)) {
         const gameRecord = await gameStorage.loadGame(gameId);
+        return { updated: false, gameState: gameRecord?.gameState ?? null };
+    }
+
+    for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+        const gameRecord = await gameStorage.loadGameFromKvForTicks(gameId);
         if (!gameRecord?.gameState || gameRecord.status !== 'ACTIVE') {
             return { updated: false, gameState: null };
         }
@@ -24,7 +29,7 @@ export async function processGameTickForGame(
         }
 
         try {
-            await gameStorage.saveGame(gameRecord, expectedLastUpdateAt);
+            await gameStorage.saveActiveGameToKv(gameRecord, expectedLastUpdateAt);
             if (gameRecord.gameState) {
                 try {
                     await WebSocketNotifications.gameUpdate(gameId, gameRecord.gameState);

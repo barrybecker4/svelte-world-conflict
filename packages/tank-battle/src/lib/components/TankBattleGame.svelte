@@ -2,6 +2,7 @@
     import { onMount, onDestroy, untrack } from 'svelte';
     import { goto } from '$app/navigation';
     import { GameInstructionsModal } from 'shared-ui';
+    import { logger } from 'multiplayer-framework/shared';
     import type { TankBattleState, TankInput } from '$lib/game/entities/gameTypes';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { getWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
@@ -13,6 +14,11 @@
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import type { ExplosionSpawn } from '$lib/game/rendering/drawExplosion';
     import { collectNewEliminationExplosions } from '$lib/game/rendering/explosionSpawns';
+    import {
+        applyLocalInputPrediction,
+        reconcilePredictedState,
+        resetPredictedFromAuthoritative
+    } from '$lib/client/prediction/gamePrediction';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
@@ -27,14 +33,18 @@
     let { gameId, initialState }: Props = $props();
 
     let battleState = $state<TankBattleState>(untrack(() => ({ ...initialState })));
+    let displayState = $state<TankBattleState>(untrack(() => ({ ...initialState })));
+    let predictedState = $state<TankBattleState>(untrack(() => resetPredictedFromAuthoritative(initialState)));
     let localSlotIndex = $state<number | null>(null);
     let explosionSpawns = $state<ExplosionSpawn[]>([]);
     let showResultOverlay = $state(false);
     let showInstructionsModal = $state(false);
     let sidePanelOpen = $state(false);
     let isConnected = $state(false);
-    let tickInterval: ReturnType<typeof setInterval> | null = null;
+    let clockMs = $state(Date.now());
     let inputInterval: ReturnType<typeof setInterval> | null = null;
+    let tickInterval: ReturnType<typeof setInterval> | null = null;
+    let countdownTimer: ReturnType<typeof setInterval> | null = null;
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
     const seenEliminated = new Set<number>(untrack(() => initialState.eliminated));
     let lastBulletCount = $state(0);
@@ -51,8 +61,8 @@
     });
 
     const countdownText = $derived(() => {
-        if (battleState.phase !== 'countdown' || !battleState.countdownEndsAt) return '';
-        const remaining = Math.ceil((battleState.countdownEndsAt - Date.now()) / 1000);
+        if (displayState.phase !== 'countdown' || !displayState.countdownEndsAt) return '';
+        const remaining = Math.ceil((displayState.countdownEndsAt - clockMs) / 1000);
         if (remaining > 0) return String(remaining);
         return 'GO!';
     });
@@ -61,12 +71,45 @@
         battleState.phase === 'playing' && localSlotIndex !== null && battleState.tanks[localSlotIndex]?.alive
     );
 
+    function stopGameLoops() {
+        if (tickInterval) {
+            clearInterval(tickInterval);
+            tickInterval = null;
+        }
+        if (inputInterval) {
+            clearInterval(inputInterval);
+            inputInterval = null;
+        }
+    }
+
     function sendInput(input: TankInput) {
-        if (localSlotIndex === null) return;
+        if (localSlotIndex === null || battleState.phase !== 'playing') return;
         const serialized = JSON.stringify(input);
         if (serialized === lastSentInput) return;
         lastSentInput = serialized;
-        GameApiClient.sendInput(gameId, localSlotIndex, { ...input }).catch(() => {});
+
+        GameApiClient.sendInput(gameId, localSlotIndex, { ...input }).catch(error => {
+            logger.debug('[TankBattleGame] Input send failed:', error);
+        });
+
+        if (canControl) {
+            applyLocalInputPrediction(predictedState, localSlotIndex, input, Date.now());
+            displayState = reconcilePredictedState(predictedState, battleState, localSlotIndex);
+        }
+    }
+
+    function sendNeutralInput() {
+        if (localSlotIndex === null || battleState.phase !== 'playing') return;
+        lastSentInput = '';
+        GameApiClient.sendInput(gameId, localSlotIndex, {
+            rotateLeft: false,
+            rotateRight: false,
+            thrustForward: false,
+            thrustReverse: false,
+            fire: false
+        }).catch(error => {
+            logger.debug('[TankBattleGame] Neutral input send failed:', error);
+        });
     }
 
     function scheduleResultOverlay() {
@@ -86,7 +129,7 @@
                 handleStateUpdate(result.gameState);
             }
         } catch {
-            // Tick failures are retried on the next interval.
+            // Retried on the next interval.
         }
     }
 
@@ -106,13 +149,25 @@
         wsClient.onConnectionChange(connected => {
             isConnected = connected;
         });
-        wsClient.connect(gameId).catch(() => {});
+
+        void GameApiClient.getGame(gameId).catch(error => {
+            logger.debug('[TankBattleGame] ensure room via getGame failed:', error);
+        });
+
+        wsClient.connect(gameId).catch(error => {
+            logger.debug('[TankBattleGame] WebSocket connect failed:', error);
+        });
+
+        countdownTimer = setInterval(() => {
+            clockMs = Date.now();
+        }, 100);
 
         void runGameTick();
         tickInterval = setInterval(() => {
             void runGameTick();
         }, TANK_BATTLE_CONSTANTS.TICK_MS * 2);
 
+        inputHandler.setNeutralCallback(sendNeutralInput);
         inputHandler.setUnlockCallback(() => audioSystem.unlockFromUserGesture());
         inputHandler.start(input => {
             if (!canControl) return;
@@ -128,6 +183,7 @@
     onDestroy(() => {
         if (tickInterval) clearInterval(tickInterval);
         if (inputInterval) clearInterval(inputInterval);
+        if (countdownTimer) clearInterval(countdownTimer);
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
         inputHandler.stop();
         wsClient.disconnect();
@@ -151,13 +207,18 @@
             }
         }
 
-        if (newState.phase === 'finished' && lastPhase !== 'finished') {
-            scheduleResultOverlay();
-        }
+        const justFinished = newState.phase === 'finished' && lastPhase !== 'finished';
 
         lastBulletCount = newState.bullets.length;
         lastPhase = newState.phase;
         battleState = newState;
+        predictedState = resetPredictedFromAuthoritative(newState);
+        displayState = reconcilePredictedState(predictedState, newState, localSlotIndex);
+
+        if (justFinished) {
+            scheduleResultOverlay();
+            stopGameLoops();
+        }
     }
 
     function handlePlayAgain() {
@@ -186,7 +247,7 @@
 
         <div class="side-panel" class:open={sidePanelOpen}>
             <GameInfoPanel
-                gameState={battleState}
+                gameState={displayState}
                 {localSlotIndex}
                 isSpectating={isSpectating()}
                 {isConnected}
@@ -206,10 +267,10 @@
                 {sidePanelOpen ? '✕' : '☰'}
             </button>
 
-            <ArenaCanvas gameState={battleState} {explosionSpawns} countdownText={countdownText()} />
+            <ArenaCanvas gameState={displayState} {explosionSpawns} countdownText={countdownText()} />
 
             <GameHUD
-                state={battleState}
+                state={displayState}
                 {showResultOverlay}
                 onPlayAgain={handlePlayAgain}
             />

@@ -6,7 +6,7 @@ import { handleApiError } from '$lib/server/api-utils';
 export const GET: RequestHandler = async ({ params, platform }) => {
     try {
         const gameStorage = GameStorage.create(platform!);
-        const gameRecord = await gameStorage.loadGame(params.gameId);
+        let gameRecord = await gameStorage.loadGame(params.gameId);
 
         if (!gameRecord) {
             return json({ error: 'Game not found' }, { status: 404 });
@@ -20,6 +20,14 @@ export const GET: RequestHandler = async ({ params, platform }) => {
                 pendingConfiguration: gameRecord.pendingConfiguration,
                 createdAt: gameRecord.createdAt
             });
+        }
+
+        if (gameRecord.status === 'ACTIVE') {
+            await gameStorage.ensureRoomStarted(params.gameId);
+            const refreshed = await gameStorage.loadGame(params.gameId);
+            if (refreshed?.gameState) {
+                gameRecord = refreshed;
+            }
         }
 
         return json({

@@ -18,5 +18,10 @@ test.describe('Smoke @smoke', () => {
         }
 
         await expect(page.getByTestId('game-interface')).toBeVisible({ timeout: 30000 });
+
+        await page.keyboard.press('ArrowLeft');
+        await page.waitForTimeout(300);
+        await page.keyboard.up('ArrowLeft');
+        await expect(page.getByTestId('game-interface')).toBeVisible();
     });
 });

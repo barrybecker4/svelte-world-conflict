@@ -24,6 +24,7 @@ import type { GameRecord } from './types';
 import { GameCacheCoordinator } from './GameCacheCoordinator';
 import { GameStatusHandler } from './GameStatusHandler';
 import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
+import { TankBattleRoomClient } from '$lib/server/room/TankBattleRoomClient';
 
 const GAME_KEY_PREFIX = 'tb_game:';
 
@@ -61,20 +62,26 @@ export class GameStorage {
      */
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
         const key = `${GAME_KEY_PREFIX}${game.gameId}`;
-        const existingGame = await this.loadGame(game.gameId);
 
-        // PENDING games: write to KV only
+        // PENDING games: write to KV only (skip DO /state probe)
         if (game.status === 'PENDING') {
+            const existingGame = await this.loadGameFromKVOnly(game.gameId);
             await this.storage.put(key, game);
-            // Delegate cache updates and status change handling
             await this.cacheCoordinator.onGameSaved(game, existingGame?.status);
             await this.statusHandler.handleStatusChange(game, existingGame?.status);
             return;
         }
 
-        // COMPLETED games: persist to KV and clear DO so loadGame uses KV only
+        const existingGame = await this.loadGame(game.gameId);
+
+        // COMPLETED games: persist to KV and clear remote stores
         if (game.status === 'COMPLETED') {
             await this.storage.put(key, game);
+            try {
+                await TankBattleRoomClient.create(this.platform).stop(game.gameId);
+            } catch (error) {
+                logger.warn(`[GameStorage] Room stop failed for completed game ${game.gameId}:`, error);
+            }
             try {
                 await this.remoteStore.deleteGame(game.gameId);
             } catch (error) {
@@ -85,51 +92,135 @@ export class GameStorage {
             return;
         }
 
-        // ACTIVE games: write to DO only (strongly consistent)
-        try {
-            await this.remoteStore.saveGame(game.gameId, game, expectedLastUpdateAt);
-        } catch (error) {
-            // Translate remote version conflicts into our standard error type
-            if (error instanceof Error && (error as any).name === 'RemoteVersionConflict') {
-                throw new VersionConflictError(
-                    game.gameId,
-                    (error as any).expectedLastUpdateAt ?? expectedLastUpdateAt ?? 0,
-                    (error as any).actualLastUpdateAt ?? existingGame?.lastUpdateAt ?? 0,
-                    'Game was modified by another request. Please retry.'
-                );
-            }
-            // Fail fast - no fallbacks
-            throw error;
+        // ACTIVE games: KV backup + TankBattleRoom DO for realtime sim
+        await this.storage.put(key, game);
+        const roomStarted = await TankBattleRoomClient.create(this.platform).tryStart(game);
+        if (!roomStarted) {
+            logger.warn(
+                `[GameStorage] Room worker unavailable for ${game.gameId}; game saved to KV. ` +
+                    'Start it with: npm run dev:wrangler -w tank-battle (or npm run dev:full -w tank-battle)'
+            );
         }
 
-        // Delegate cache updates and status change handling
         await this.cacheCoordinator.onGameSaved(game, existingGame?.status);
         await this.statusHandler.handleStatusChange(game, existingGame?.status);
+    }
+
+    /**
+     * Ensure an ACTIVE game's room DO is running (e.g. after create when worker was down).
+     * Returns true when the room has state.
+     */
+    async ensureRoomStarted(gameId: string): Promise<boolean> {
+        const kvRecord = await this.loadGameFromKVOnly(gameId);
+        if (!kvRecord || kvRecord.status !== 'ACTIVE' || !kvRecord.gameState) {
+            return false;
+        }
+
+        const roomClient = TankBattleRoomClient.create(this.platform);
+        const existing = await roomClient.loadGame(gameId);
+        if (existing?.gameState) return true;
+
+        return roomClient.tryStart(kvRecord);
+    }
+
+    /** True when the room DO is running this game's simulation. */
+    async isRoomSimulating(gameId: string): Promise<boolean> {
+        const roomRecord = await TankBattleRoomClient.create(this.platform).loadGame(gameId);
+        return !!roomRecord?.gameState && roomRecord.status === 'ACTIVE';
+    }
+
+    /**
+     * Persist ACTIVE/COMPLETED tick updates to KV only (Pages fallback when room worker is down).
+     */
+    async saveActiveGameToKv(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
+        const key = `${GAME_KEY_PREFIX}${game.gameId}`;
+        const existingGame = await this.loadGameFromKVOnly(game.gameId);
+
+        if (
+            expectedLastUpdateAt !== undefined &&
+            existingGame &&
+            existingGame.lastUpdateAt !== expectedLastUpdateAt
+        ) {
+            throw new VersionConflictError(
+                game.gameId,
+                expectedLastUpdateAt,
+                existingGame.lastUpdateAt,
+                'Game was modified by another request. Please retry.'
+            );
+        }
+
+        await this.storage.put(key, game);
+
+        if (game.status === 'COMPLETED' && existingGame?.status === 'ACTIVE') {
+            await this.cacheCoordinator.onGameSaved(game, existingGame.status);
+            await this.statusHandler.handleStatusChange(game, existingGame.status);
+        }
+    }
+
+    /** Apply player input to KV-backed state when the room worker is unavailable. */
+    async applyActiveInputToKv(
+        gameId: string,
+        slotIndex: number,
+        input: import('$lib/game/entities/gameTypes').TankInput
+    ): Promise<void> {
+        const gameRecord = await this.loadGameFromKVOnly(gameId);
+        if (!gameRecord?.gameState || gameRecord.status !== 'ACTIVE') {
+            return;
+        }
+
+        const expectedLastUpdateAt = gameRecord.lastUpdateAt;
+        const tank = gameRecord.gameState.tanks[slotIndex];
+        if (!tank?.alive) return;
+
+        tank.input = {
+            rotateLeft: !!input.rotateLeft,
+            rotateRight: !!input.rotateRight,
+            thrustForward: !!input.thrustForward,
+            thrustReverse: !!input.thrustReverse,
+            fire: !!input.fire
+        };
+        if (input.fire) {
+            tank.firePressed = true;
+        }
+
+        await this.saveActiveGameToKv(gameRecord, expectedLastUpdateAt);
     }
 
     /**
      * Load a game record
      *
      * Storage strategy:
-     * - Try DO first (for ACTIVE/COMPLETED games)
-     * - If DO returns null, try KV (for PENDING games)
-     * - Fail fast on errors (no fallbacks)
+     * - PENDING / COMPLETED: KV only (no DO /state probe)
+     * - ACTIVE: TankBattleRoom DO
      */
-    async loadGame(gameId: string): Promise<GameRecord | null> {
-        const key = `${GAME_KEY_PREFIX}${gameId}`;
+    async loadGame(gameId: string, options?: { preferKv?: boolean }): Promise<GameRecord | null> {
+        if (options?.preferKv) {
+            return this.loadGameFromKVOnly(gameId);
+        }
 
-        // Try DO first (for ACTIVE/COMPLETED games)
+        const kvRecord = await this.loadGameFromKVOnly(gameId);
+        if (kvRecord?.status === 'PENDING' || kvRecord?.status === 'COMPLETED') {
+            return kvRecord;
+        }
+
         try {
-            const remote = await this.remoteStore.loadGame(gameId);
-            if (remote) return remote;
+            const roomRecord = await TankBattleRoomClient.create(this.platform).loadGame(gameId);
+            if (roomRecord) return roomRecord;
         } catch (error) {
-            // Fail fast on errors - no fallbacks
             throw error;
         }
 
-        // DO returned null - try KV (for PENDING games)
-        const kvRecord = await this.storage.get<GameRecord>(key);
         return kvRecord;
+    }
+
+    /** Load PENDING lobby games from KV without probing shared game-state DO */
+    async loadPendingGame(gameId: string): Promise<GameRecord | null> {
+        return this.loadGameFromKVOnly(gameId);
+    }
+
+    /** KV-only load for Pages-side tick fallback (avoids room HTTP when worker is down). */
+    async loadGameFromKvForTicks(gameId: string): Promise<GameRecord | null> {
+        return this.loadGameFromKVOnly(gameId);
     }
 
     /**

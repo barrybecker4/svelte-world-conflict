@@ -12,6 +12,7 @@ function makeTank(overrides: Partial<TankState> = {}): TankState {
         vx: 3,
         vy: 2,
         health: 100,
+        maxHealth: 100,
         alive: true,
         hasActiveBullet: false,
         firePressed: false,
