@@ -1,5 +1,5 @@
 import { BaseAudioSystem } from 'multiplayer-framework/shared';
-import { SOUNDS, SOUND_CONFIGS, type SoundType } from './sounds';
+import { SOUND_CONFIGS, type SoundType } from './sounds';
 
 export class AudioSystem extends BaseAudioSystem {
     async playSound(soundType: SoundType | string): Promise<void> {

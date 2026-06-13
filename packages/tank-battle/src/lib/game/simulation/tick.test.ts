@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { Player, TankBattleState } from '$lib/game/entities/gameTypes';
+import type { Player } from '$lib/game/entities/gameTypes';
 import { createInitialState } from '$lib/game/state/TankBattleStateFactory';
 import { simulateTick } from './tick';
 
@@ -47,7 +47,6 @@ describe('simulateTick', () => {
     it('eliminates tank and declares winner', () => {
         const state = createInitialState('tb-test', 'arena-open', makePlayers(2));
         state.phase = 'playing';
-        const tank0 = state.tanks[0]!;
         const tank1 = state.tanks[1]!;
         tank1.health = 0;
         tank1.alive = false;

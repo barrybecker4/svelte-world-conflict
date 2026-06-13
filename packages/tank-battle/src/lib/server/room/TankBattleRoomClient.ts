@@ -8,21 +8,47 @@ type RoomWorkerEnv = {
     TANK_BATTLE_ROOM_SERVICE?: Fetcher;
 };
 
+function resolveRoomWorkerBaseUrl(env?: RoomWorkerEnv): string {
+    return env?.ROOM_WORKER_URL?.replace(/\/$/, '') ?? 'http://127.0.0.1:8789';
+}
+
+function isLocalRoomWorkerUrl(baseUrl: string): boolean {
+    try {
+        const { hostname } = new URL(baseUrl);
+        return hostname === '127.0.0.1' || hostname === 'localhost';
+    } catch {
+        return false;
+    }
+}
+
+async function roomRequestToHttpInit(request: Request): Promise<RequestInit> {
+    const init: RequestInit = {
+        method: request.method,
+        headers: request.headers,
+        signal: request.signal
+    };
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+        init.body = await request.text();
+    }
+    return init;
+}
+
 export function resolveRoomWorkerFetch(
     platform?: App.Platform
 ): (request: Request) => Promise<Response> {
     const env = platform?.env as RoomWorkerEnv | undefined;
+    const baseUrl = resolveRoomWorkerBaseUrl(env);
+    const useServiceBinding = !!env?.TANK_BATTLE_ROOM_SERVICE && !isLocalRoomWorkerUrl(baseUrl);
 
-    if (env?.TANK_BATTLE_ROOM_SERVICE) {
-        const service = env.TANK_BATTLE_ROOM_SERVICE;
+    if (useServiceBinding) {
+        const service = env!.TANK_BATTLE_ROOM_SERVICE!;
         return (request) =>
             service.fetch(request as unknown as Parameters<Fetcher['fetch']>[0]) as unknown as Promise<Response>;
     }
 
-    const baseUrl = env?.ROOM_WORKER_URL?.replace(/\/$/, '') ?? 'http://127.0.0.1:8789';
-    return (request) => {
+    return async (request) => {
         const url = new URL(request.url);
-        return fetch(new Request(`${baseUrl}${url.pathname}${url.search}`, request));
+        return fetch(`${baseUrl}${url.pathname}${url.search}`, await roomRequestToHttpInit(request));
     };
 }
 

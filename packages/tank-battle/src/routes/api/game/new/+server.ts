@@ -18,7 +18,7 @@ interface CreateGameRequest {
 export const POST: RequestHandler = async ({ request, platform }) => {
     try {
         const body = (await request.json()) as CreateGameRequest;
-        const { playerName, playerSlots = [], settings } = body;
+        const { playerName } = body;
 
         if (!playerName?.trim()) {
             return json({ error: 'Player name is required' }, { status: 400 });

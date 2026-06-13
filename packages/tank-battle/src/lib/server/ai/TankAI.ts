@@ -1,7 +1,7 @@
 import type { TankBattleState, TankInput } from '$lib/game/entities/gameTypes';
 import { getAiConfig } from './aiDifficultyConfig';
 
-export function processTankAI(state: TankBattleState, now: number): void {
+export function processTankAI(state: TankBattleState): void {
     for (const player of state.players) {
         if (!player.isAI) continue;
 

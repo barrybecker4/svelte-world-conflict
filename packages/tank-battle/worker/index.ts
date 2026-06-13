@@ -1,4 +1,4 @@
-import { TankBattleRoom } from '../src/lib/server/room/TankBattleRoom';
+import { TankBattleRoom } from '$lib/server/room/TankBattleRoom';
 import type { TankBattleRoomEnv } from './env';
 
 export { TankBattleRoom };

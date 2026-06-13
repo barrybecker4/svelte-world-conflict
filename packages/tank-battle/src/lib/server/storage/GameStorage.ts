@@ -173,11 +173,11 @@ export class GameStorage {
         if (!tank?.alive) return;
 
         tank.input = {
-            rotateLeft: !!input.rotateLeft,
-            rotateRight: !!input.rotateRight,
-            thrustForward: !!input.thrustForward,
-            thrustReverse: !!input.thrustReverse,
-            fire: !!input.fire
+            rotateLeft: input.rotateLeft,
+            rotateRight: input.rotateRight,
+            thrustForward: input.thrustForward,
+            thrustReverse: input.thrustReverse,
+            fire: input.fire
         };
         if (input.fire) {
             tank.firePressed = true;
