@@ -31,6 +31,28 @@ function objectiveCompletionScore(progress: ScenarioObjectiveProgress | undefine
     return progress.subquestsComplete.length + (progress.primaryComplete ? 1 : 0);
 }
 
+function hasAnyPendingLevelUps(dnd: GameRecord['dnd']): boolean {
+    return dnd.pendingLevelUps != null && Object.keys(dnd.pendingLevelUps).length > 0;
+}
+
+function mergeSheetsAndPendingLevelUps(
+    prev: GameRecord,
+    incoming: GameRecord,
+    incomingNewer: boolean
+): Pick<GameRecord['dnd'], 'sheets' | 'pendingLevelUps'> {
+    const pendingLevelUps = incoming.dnd.pendingLevelUps ?? prev.dnd.pendingLevelUps;
+    const useIncomingSheets =
+        incomingNewer ||
+        sheetsMateriallyChanged(prev.dnd.sheets, incoming.dnd.sheets) ||
+        hasAnyPendingLevelUps(incoming.dnd) ||
+        hasAnyPendingLevelUps(prev.dnd) ||
+        hasAnyPendingLevelUps({ ...incoming.dnd, pendingLevelUps });
+    return {
+        sheets: useIncomingSheets ? incoming.dnd.sheets : prev.dnd.sheets,
+        pendingLevelUps
+    };
+}
+
 function mergeObjectiveProgressDuringDmTurn(
     prev: ScenarioObjectiveProgress | undefined,
     incoming: ScenarioObjectiveProgress | undefined
@@ -54,18 +76,14 @@ export function mergeGameDuringDmTurn(
 ): MergeGameResult {
     const incomingNewer =
         incoming.lastUpdateAt != null && prev.lastUpdateAt != null && incoming.lastUpdateAt > prev.lastUpdateAt;
-    const useIncomingSheets =
-        incomingNewer ||
-        sheetsMateriallyChanged(prev.dnd.sheets, incoming.dnd.sheets) ||
-        (incoming.dnd.pendingLevelUps != null && Object.keys(incoming.dnd.pendingLevelUps).length > 0) ||
-        (prev.dnd.pendingLevelUps != null && Object.keys(prev.dnd.pendingLevelUps).length > 0);
+    const sheetMerge = mergeSheetsAndPendingLevelUps(prev, incoming, incomingNewer);
     const forwardMap = pickForwardMapState(prev, incoming, playerSlot, incomingNewer);
     const mergedGame = {
         ...incoming,
         lastUpdateAt: Math.max(incoming.lastUpdateAt ?? 0, prev.lastUpdateAt ?? 0),
         dnd: {
             ...incoming.dnd,
-            sheets: useIncomingSheets ? incoming.dnd.sheets : prev.dnd.sheets,
+            sheets: sheetMerge.sheets,
             explorationMap: forwardMap.explorationMap,
             campaignLevels: forwardMap.campaignLevels,
             objectiveProgress: mergeObjectiveProgressDuringDmTurn(
@@ -74,7 +92,7 @@ export function mergeGameDuringDmTurn(
             ),
             chatTail: mergeChatTailDuringDmTurn(prev.dnd.chatTail, incoming.dnd.chatTail),
             rollTheater: mergeRollTheaterState(prev.dnd.rollTheater, incoming.dnd.rollTheater),
-            pendingLevelUps: incoming.dnd.pendingLevelUps ?? prev.dnd.pendingLevelUps
+            pendingLevelUps: sheetMerge.pendingLevelUps
         }
     };
     hydrateMapForRender(mergedGame);
@@ -100,10 +118,17 @@ export function mergeGameWhenIdle(prev: GameRecord | null, incoming: GameRecord,
                   explorationMap: incoming.dnd.explorationMap,
                   campaignLevels: incoming.dnd.campaignLevels
               };
+    const sheetMerge =
+        prev != null ? mergeSheetsAndPendingLevelUps(prev, incoming, incomingNewer) : null;
     const mergedIdle = {
         ...incoming,
+        lastUpdateAt:
+            prev != null
+                ? Math.max(incoming.lastUpdateAt ?? 0, prev.lastUpdateAt ?? 0)
+                : incoming.lastUpdateAt,
         dnd: {
             ...incoming.dnd,
+            ...(sheetMerge ?? {}),
             explorationMap: forwardMap.explorationMap,
             campaignLevels: forwardMap.campaignLevels
         }

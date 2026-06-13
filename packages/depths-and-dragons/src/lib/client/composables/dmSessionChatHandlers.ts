@@ -45,8 +45,14 @@ export function onChatAppended(ctx: DmSessionHandlerContext, m: ChatMessage): vo
     ctx.startDmWatchdog();
 }
 
+const LEVEL_UP_CEREMONY_BLOCK =
+    'Finish your level-up ceremony before sending more messages.';
+
 export function onChatRejected(ctx: DmSessionHandlerContext, message: string, text: string): void {
     ctx.setCastError(message);
+    if (message === LEVEL_UP_CEREMONY_BLOCK) {
+        void ctx.loadGame({ silent: true });
+    }
     const game = ctx.getGame();
     if (game) {
         ctx.setGame({

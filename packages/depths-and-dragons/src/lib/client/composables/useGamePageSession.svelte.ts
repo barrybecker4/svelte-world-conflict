@@ -22,7 +22,7 @@ import type { AbilityKey } from '@dnd/game-core/sheet/progression/levelUpTypes';
 import type { MovementIntent } from '@dnd/game-core/turn/plan/playerBeatPlan';
 import { initializeDndAudio } from '$lib/client/audio/playTheaterRollSound';
 import { dndAudioSystem } from '$lib/client/audio/DndAudioSystem';
-import { hasIncompletePendingLevelUp } from '@dnd/game-core/sheet/progression/pendingLevelUp';
+import { hasIncompletePendingLevelUp, reconcilePendingLevelUps } from '@dnd/game-core/sheet/progression/pendingLevelUp';
 import { LOAD_TIMEOUT_MS, PRESENCE_HEARTBEAT_MS, SESSION_CONNECT_TIMEOUT_MS } from '$lib/client/gamePage/constants';
 import { withTimeout } from '$lib/client/gamePage/timeouts';
 import { formatClientError, reportClientError } from '$lib/client/gamePage/reportClientError';
@@ -201,7 +201,8 @@ export function useGamePageSession(getGameId: () => string) {
             lastSceneUrlByThread = patched.lastSceneUrlByThread;
         }
         game = result.game;
-        const ownPending = result.game.dnd.pendingLevelUps?.[String(playerSlot)];
+        reconcilePendingLevelUps(game);
+        const ownPending = game.dnd.pendingLevelUps?.[String(playerSlot)];
         if (ownPending && hasIncompletePendingLevelUp(result.game, String(playerSlot))) {
             levelUpHpRollTotal = ownPending.hpRollPreview ?? null;
             levelUpHpRolling = false;

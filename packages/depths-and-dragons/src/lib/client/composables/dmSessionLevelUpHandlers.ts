@@ -20,6 +20,7 @@ export function onLevelUpPending(
     const game = ctx.getGame();
     if (!game) return;
     ctx.setGame(mergePendingLevelUpIntoGame(game, payload.sheetId, payload.pending));
+    void ctx.loadGame({ silent: true });
 }
 
 export function onLevelUpHpPreview(ctx: DmSessionHandlerContext, rollTotal: number): void {
