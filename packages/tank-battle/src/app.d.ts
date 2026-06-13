@@ -17,6 +17,7 @@ declare global {
                     list(options?: { prefix?: string }): Promise<{ keys: Array<{ name: string }> }>;
                 };
                 ROOM_WORKER_URL?: string;
+                TANK_BATTLE_ROOM_SERVICE?: Fetcher;
             };
             context: {
                 waitUntil(promise: Promise<any>): void;
