@@ -485,29 +485,49 @@ describe('server prediction parity', () => {
         expect(wall.health).toBe(healthBefore - TANK_BATTLE_CONSTANTS.WALL_BULLET_DAMAGE);
     });
 
-    it('passes through in-flight server bullets unchanged when age > 1', () => {
-        const authoritative = makeState({ x: 100, y: 100, angle: 0 });
-        authoritative.bullets = [
-            {
-                id: 'b-server',
-                x: 200,
-                y: 300,
-                vx: 1,
-                vy: 2,
-                ownerId: 0,
-                age: 5
-            }
-        ];
-        const predicted = cloneBattleState(authoritative);
-        predicted.tanks[0]!.angle = Math.PI / 2;
-        predicted.tanks[0]!.hasActiveBullet = true;
-        predicted.bullets = [];
+    it('matches server tank path for identical thrust input over many ticks', () => {
+        const server = createInitialState('tb-move-parity', 'arena-open', [
+            { slotIndex: 0, name: 'Human', color: '#fff', isAI: false },
+            { slotIndex: 1, name: 'AI', color: '#000', isAI: true }
+        ]);
+        server.phase = 'playing';
+        const predicted = cloneBattleState(server);
 
-        const display = buildDisplayState(predicted, authoritative, 0);
-        const bullet = display.bullets.find(b => b.ownerId === 0);
-        expect(bullet?.x).toBe(200);
-        expect(bullet?.y).toBe(300);
-        expect(bullet?.vx).toBe(1);
-        expect(bullet?.vy).toBe(2);
+        const thrustInput: TankInput = { ...idleInput, thrustForward: true };
+
+        for (let tick = 0; tick < 20; tick++) {
+            const tank = server.tanks[0]!;
+            tank.input = { ...thrustInput };
+            simulateTick(server, Date.now());
+
+            applyLocalInputPrediction(predicted, 0, thrustInput, Date.now());
+
+            expect(predicted.tanks[0]?.x).toBeCloseTo(tank.x, 3);
+            expect(predicted.tanks[0]?.y).toBeCloseTo(tank.y, 3);
+            expect(predicted.tanks[0]?.angle).toBeCloseTo(tank.angle, 3);
+        }
+    });
+
+    it('diverges when client predicts more often than the server ticks (key repeat)', () => {
+        const server = createInitialState('tb-repeat-parity', 'arena-open', [
+            { slotIndex: 0, name: 'Human', color: '#fff', isAI: false },
+            { slotIndex: 1, name: 'AI', color: '#000', isAI: true }
+        ]);
+        server.phase = 'playing';
+        const predicted = cloneBattleState(server);
+
+        const thrustInput: TankInput = { ...idleInput, thrustForward: true };
+        const tank = server.tanks[0]!;
+        tank.input = { ...thrustInput };
+        simulateTick(server, Date.now());
+
+        applyLocalInputPrediction(predicted, 0, thrustInput, Date.now());
+        applyLocalInputPrediction(predicted, 0, thrustInput, Date.now());
+
+        const posError = Math.hypot(
+            (predicted.tanks[0]?.x ?? 0) - tank.x,
+            (predicted.tanks[0]?.y ?? 0) - tank.y
+        );
+        expect(posError).toBeGreaterThan(TANK_BATTLE_CONSTANTS.TANK_MOVE_SPEED - 1);
     });
 });

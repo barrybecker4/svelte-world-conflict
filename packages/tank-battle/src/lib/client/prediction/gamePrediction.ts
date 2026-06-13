@@ -1,5 +1,5 @@
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { advanceBulletWithCollisions } from '$lib/game/simulation/collisions';
+import { advanceBulletWithCollisions, clampTankToArena, separateTankPair } from '$lib/game/simulation/collisions';
 import { damageWall } from '$lib/game/simulation/damage';
 import { applyTankInput, tryFireBullet, updateTankPosition } from '$lib/game/simulation/tankPhysics';
 import type { BulletState, TankBattleState, TankInput, TankState } from '$lib/game/entities/gameTypes';
@@ -145,6 +145,19 @@ export function applyLocalInputPrediction(
                 other !== undefined && other.alive && other.slotIndex !== slotIndex
         );
     updateTankPosition(tank, activeWalls, otherTanks, predicted.arenaWidth, predicted.arenaHeight);
+
+    const aliveTanks = predicted.players
+        .map(p => predicted.tanks[p.slotIndex])
+        .filter((other): other is TankState => other !== undefined && other.alive);
+    for (let i = 0; i < aliveTanks.length; i++) {
+        for (let j = i + 1; j < aliveTanks.length; j++) {
+            separateTankPair(aliveTanks[i], aliveTanks[j]);
+        }
+    }
+    for (const aliveTank of aliveTanks) {
+        clampTankToArena(aliveTank, predicted.arenaWidth, predicted.arenaHeight);
+    }
+
     tank.firePressed = false;
 
     advancePredictedLocalBullets(predicted, slotIndex);

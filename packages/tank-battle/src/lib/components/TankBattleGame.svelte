@@ -141,7 +141,7 @@
         inputHandler.start(input => {
             if (localSlotIndex === null || battleState.phase !== 'playing') return;
             if (!canControl && !isNeutralTankInput(input)) return;
-            sendInput(input, true);
+            sendInput(input, false);
         });
 
         inputInterval = setInterval(() => {
