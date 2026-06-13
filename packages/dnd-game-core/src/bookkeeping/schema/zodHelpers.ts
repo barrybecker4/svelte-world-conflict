@@ -17,6 +17,17 @@ export const coerceNumber = z.union([z.number(), z.string()]).transform((v) => {
     return Number.isFinite(n) ? n : 0;
 });
 
+/** Optional numeric fields: LLMs often emit null instead of omitting the key. */
+export const optionalCoerceNumber = z
+    .union([z.number(), z.string(), z.null()])
+    .optional()
+    .transform((v) => {
+        if (v == null || v === '') return undefined;
+        if (typeof v === 'number') return Number.isFinite(v) ? v : undefined;
+        const n = Number.parseInt(String(v).trim(), 10);
+        return Number.isFinite(n) ? n : undefined;
+    });
+
 /** LLMs often mirror inventoryAdd shape; accept id strings or { id } objects. */
 export const idRefSchema = z.union([
     z.string(),

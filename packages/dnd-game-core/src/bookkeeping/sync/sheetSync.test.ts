@@ -16,6 +16,13 @@ describe('parseSheetSyncDiff', () => {
     it('returns null for invalid payload', () => {
         expect(parseSheetSyncDiff('not json')).toBeNull();
     });
+
+    it('treats null xp fields as omitted', () => {
+        const parsed = parseSheetSyncDiff({
+            deltas: [{ sheetId: '0', level: null, xp: null, xpAdd: null, goldAdd: 10 }]
+        });
+        expect(parsed?.deltas[0]).toEqual({ sheetId: '0', goldAdd: 10 });
+    });
 });
 
 describe('applySheetSyncToBookkeepingDiff', () => {

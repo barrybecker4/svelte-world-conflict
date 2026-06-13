@@ -94,6 +94,18 @@ describe('bookkeeping', () => {
         expect(diff!.deltas[1].spellSlotUse).toBeUndefined();
     });
 
+    it('treats null level, xp, and xpAdd as omitted (LLM optional-field quirk)', () => {
+        const diff = parseBookkeepingDiff({
+            deltas: [{ sheetId: '0', level: null, xp: null, xpAdd: null, goldAdd: 40 }],
+            events: []
+        });
+        expect(diff).not.toBeNull();
+        expect(diff!.deltas[0].level).toBeUndefined();
+        expect(diff!.deltas[0].xp).toBeUndefined();
+        expect(diff!.deltas[0].xpAdd).toBeUndefined();
+        expect(diff!.deltas[0].goldAdd).toBe(40);
+    });
+
     it('applies spell slot use and long rest', () => {
         const game = minimalGame();
         const useDiff = parseBookkeepingDiff({
