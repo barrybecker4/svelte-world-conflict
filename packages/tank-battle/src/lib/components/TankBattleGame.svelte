@@ -16,7 +16,8 @@
     import type { ExplosionSpawn } from '$lib/game/rendering/drawExplosion';
     import {
         applyLocalInputPrediction,
-        reconcilePredictedState,
+        buildDisplayState,
+        mergeAuthoritativeIntoPredicted,
         resetPredictedFromAuthoritative
     } from '$lib/client/prediction/gamePrediction';
     import {
@@ -78,14 +79,14 @@
         }
     }
 
-    function sendInput(input: TankInput) {
+    function sendInput(input: TankInput, predictLocally = true) {
         if (localSlotIndex === null || battleState.phase !== 'playing') return;
 
         roomClient.sendInput(input);
 
-        if (canControl) {
+        if (canControl && predictLocally) {
             applyLocalInputPrediction(predictedState, localSlotIndex, input, Date.now());
-            displayState = reconcilePredictedState(predictedState, battleState, localSlotIndex);
+            displayState = buildDisplayState(predictedState, battleState, localSlotIndex);
         }
     }
 
@@ -140,12 +141,12 @@
         inputHandler.start(input => {
             if (localSlotIndex === null || battleState.phase !== 'playing') return;
             if (!canControl && !isNeutralTankInput(input)) return;
-            sendInput(input);
+            sendInput(input, false);
         });
 
         inputInterval = setInterval(() => {
             if (!canControl) return;
-            sendInput(inputHandler.getCurrentInput());
+            sendInput(inputHandler.getCurrentInput(), true);
         }, TANK_BATTLE_CONSTANTS.TICK_MS);
     });
 
@@ -183,8 +184,8 @@
         lastBulletCount = newState.bullets.length;
         lastPhase = newState.phase;
         battleState = newState;
-        predictedState = resetPredictedFromAuthoritative(newState);
-        displayState = reconcilePredictedState(predictedState, newState, localSlotIndex);
+        predictedState = mergeAuthoritativeIntoPredicted(predictedState, newState, localSlotIndex);
+        displayState = buildDisplayState(predictedState, newState, localSlotIndex);
 
         if (effects.justFinished) {
             scheduleResultOverlay();
