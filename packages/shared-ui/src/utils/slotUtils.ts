@@ -26,9 +26,11 @@ export function getSlotInfoFromGame(game: any, slotIndex: number, options: SlotI
     const { currentPlayerId, getPlayerColor, maxPlayers = 4 } = options;
 
     if (game?.pendingConfiguration?.playerSlots) {
-        const slot = game.pendingConfiguration.playerSlots[slotIndex];
+        const slot = game.pendingConfiguration.playerSlots.find(
+            (s: { slotIndex?: number }) => s?.slotIndex === slotIndex
+        );
 
-        if (!slot || slot.type === 'Off') {
+        if (!slot || slot.type === 'Off' || slot.type === 'Disabled') {
             return {
                 type: 'disabled',
                 name: 'Disabled',
@@ -73,6 +75,32 @@ export function getSlotInfoFromGame(game: any, slotIndex: number, options: SlotI
                 color: '#10b981'
             };
         }
+
+        const player = game.players?.find((p: any) => p.slotIndex === slotIndex);
+        if (player) {
+            return {
+                type: 'taken',
+                name: player.name,
+                canJoin: false,
+                color: getPlayerColor?.(slotIndex) || '#94a3b8',
+                isCurrentPlayer: currentPlayerId === slotIndex
+            };
+        }
+        if (slotIndex < maxPlayers) {
+            return {
+                type: 'open',
+                name: 'Join',
+                canJoin: true,
+                color: '#10b981'
+            };
+        }
+
+        return {
+            type: 'disabled',
+            name: 'Disabled',
+            canJoin: false,
+            color: '#6b7280'
+        };
     }
 
     // Fallback for games without pendingConfiguration
@@ -135,9 +163,9 @@ export function getDefaultPlayerName(slotIndex: number): string {
 export function countOpenSlots(game: any): number {
     if (!game?.pendingConfiguration?.playerSlots) return 0;
 
-    return game.pendingConfiguration.playerSlots.filter((slot: { type?: string } | null, slotIndex: number) => {
+    return game.pendingConfiguration.playerSlots.filter((slot: { type?: string; slotIndex?: number } | null) => {
         if (!slot || slot.type !== 'Open') return false;
-        return !game.players?.some((p: { slotIndex?: number }) => p.slotIndex === slotIndex);
+        return !game.players?.some((p: { slotIndex?: number }) => p.slotIndex === slot.slotIndex);
     }).length;
 }
 

@@ -10,6 +10,9 @@ import {
     resetPredictedFromAuthoritative,
     shouldBlendPredictedPose
 } from '$lib/client/prediction/gamePrediction';
+import { createInitialState } from '$lib/game/state/TankBattleStateFactory';
+import { simulateTick } from '$lib/game/simulation/tick';
+import type { TankInput } from '$lib/game/entities/gameTypes';
 
 function makeState(overrides: Partial<TankBattleState['tanks'][0]> = {}): TankBattleState {
     return {
@@ -282,7 +285,7 @@ describe('buildDisplayState', () => {
         expect(display.tick).toBe(authoritative.tick);
     });
 
-    it('uses predicted local bullets for display', () => {
+    it('uses predicted local bullets aligned with the display turret', () => {
         const authoritative = makeState({ angle: 0 });
         authoritative.bullets = [
             {
@@ -312,10 +315,11 @@ describe('buildDisplayState', () => {
         const display = buildDisplayState(predicted, authoritative, 0);
         const bullet = display.bullets.find(b => b.ownerId === 0);
         expect(bullet?.id).toBe('b-local');
+        expect(bullet?.vx).toBeCloseTo(0, 5);
         expect(bullet?.vy).toBeCloseTo(TANK_BATTLE_CONSTANTS.BULLET_SPEED, 5);
     });
 
-    it('realigns server fallback bullets to the display turret when prediction is missing', () => {
+    it('aligns young server fallback bullets to the display turret barrel', () => {
         const authoritative = makeState({ x: 100, y: 100, angle: 0 });
         authoritative.bullets = [
             {
@@ -325,17 +329,43 @@ describe('buildDisplayState', () => {
                 vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
                 vy: 0,
                 ownerId: 0,
-                age: 0
+                age: 1
             }
         ];
         const predicted = cloneBattleState(authoritative);
         predicted.tanks[0]!.angle = Math.PI / 2;
+        predicted.tanks[0]!.hasActiveBullet = true;
         predicted.bullets = [];
 
         const display = buildDisplayState(predicted, authoritative, 0);
         const bullet = display.bullets.find(b => b.ownerId === 0);
         expect(bullet?.vx).toBeCloseTo(0, 5);
         expect(bullet?.vy).toBeCloseTo(TANK_BATTLE_CONSTANTS.BULLET_SPEED, 5);
+        expect(bullet?.x).toBeCloseTo(100, 5);
+        expect(bullet?.y).toBeCloseTo(100 + TANK_BATTLE_CONSTANTS.BARREL_TIP_OFFSET, 5);
+    });
+
+    it('hides local server bullets after the client shot ends on a wall', () => {
+        const authoritative = makeState({ x: 100, y: 100, angle: 0 });
+        authoritative.bullets = [
+            {
+                id: 'b-server',
+                x: 200,
+                y: 100,
+                vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+                vy: 0,
+                ownerId: 0,
+                age: 4
+            }
+        ];
+        authoritative.tanks[0]!.hasActiveBullet = true;
+
+        const predicted = cloneBattleState(authoritative);
+        predicted.bullets = [];
+        predicted.tanks[0]!.hasActiveBullet = false;
+
+        const display = buildDisplayState(predicted, authoritative, 0);
+        expect(display.bullets.some(b => b.ownerId === 0)).toBe(false);
     });
 
     it('returns authoritative state when local slot is null', () => {
@@ -378,5 +408,106 @@ describe('reconcilePredictedState', () => {
 
         const display = reconcilePredictedState(predicted, authoritative, 0);
         expect(display.tanks[0]?.x).toBe(100);
+    });
+});
+
+const idleInput: TankInput = {
+    rotateLeft: false,
+    rotateRight: false,
+    thrustForward: false,
+    thrustReverse: false,
+    fire: false
+};
+
+describe('server prediction parity', () => {
+    it('matches server bullet path for identical inputs over many ticks', () => {
+        const server = createInitialState('tb-parity', 'arena-open', [
+            { slotIndex: 0, name: 'Human', color: '#fff', isAI: false },
+            { slotIndex: 1, name: 'AI', color: '#000', isAI: true }
+        ]);
+        server.phase = 'playing';
+        const predicted = cloneBattleState(server);
+
+        for (let tick = 0; tick < 30; tick++) {
+            const input: TankInput =
+                tick === 0
+                    ? { ...idleInput, fire: true }
+                    : tick === 1
+                      ? { ...idleInput, fire: true }
+                      : idleInput;
+
+            const tank = server.tanks[0]!;
+            tank.input = { ...input };
+            if (input.fire) tank.firePressed = true;
+            simulateTick(server, Date.now());
+
+            applyLocalInputPrediction(predicted, 0, input, Date.now());
+
+            const serverBullet = server.bullets.find(b => b.ownerId === 0);
+            const predictedBullet = predicted.bullets.find(b => b.ownerId === 0);
+
+            if (!serverBullet && !predictedBullet) continue;
+
+            expect(predictedBullet).toBeDefined();
+            expect(serverBullet).toBeDefined();
+            expect(predictedBullet!.x).toBeCloseTo(serverBullet!.x, 3);
+            expect(predictedBullet!.y).toBeCloseTo(serverBullet!.y, 3);
+            expect(predictedBullet!.vx).toBeCloseTo(serverBullet!.vx, 3);
+            expect(predictedBullet!.vy).toBeCloseTo(serverBullet!.vy, 3);
+            expect(predictedBullet!.age).toBe(serverBullet!.age);
+        }
+    });
+
+    it('damages predicted walls when a local bullet hits', () => {
+        const predicted = createInitialState('tb-wall', 'arena-classic', [
+            { slotIndex: 0, name: 'Human', color: '#fff', isAI: false }
+        ]);
+        predicted.phase = 'playing';
+        const wall = predicted.walls.find(w => !w.destroyed && w.x > 40)!;
+        const healthBefore = wall.health;
+
+        predicted.bullets = [
+            {
+                id: 'b-local',
+                x: wall.x - 12,
+                y: wall.y + wall.height / 2,
+                vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+                vy: 0,
+                ownerId: 0,
+                age: 1
+            }
+        ];
+        predicted.tanks[0]!.hasActiveBullet = true;
+
+        applyLocalInputPrediction(predicted, 0, idleInput, Date.now());
+
+        expect(predicted.bullets.some(b => b.ownerId === 0)).toBe(false);
+        expect(wall.health).toBe(healthBefore - TANK_BATTLE_CONSTANTS.WALL_BULLET_DAMAGE);
+    });
+
+    it('passes through in-flight server bullets unchanged when age > 1', () => {
+        const authoritative = makeState({ x: 100, y: 100, angle: 0 });
+        authoritative.bullets = [
+            {
+                id: 'b-server',
+                x: 200,
+                y: 300,
+                vx: 1,
+                vy: 2,
+                ownerId: 0,
+                age: 5
+            }
+        ];
+        const predicted = cloneBattleState(authoritative);
+        predicted.tanks[0]!.angle = Math.PI / 2;
+        predicted.tanks[0]!.hasActiveBullet = true;
+        predicted.bullets = [];
+
+        const display = buildDisplayState(predicted, authoritative, 0);
+        const bullet = display.bullets.find(b => b.ownerId === 0);
+        expect(bullet?.x).toBe(200);
+        expect(bullet?.y).toBe(300);
+        expect(bullet?.vx).toBe(1);
+        expect(bullet?.vy).toBe(2);
     });
 });

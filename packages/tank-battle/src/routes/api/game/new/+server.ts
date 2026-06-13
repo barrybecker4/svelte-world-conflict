@@ -141,7 +141,7 @@ function determineGameAttributes(
                     const name = !creatorAdded ? playerName.trim() : slot.name || `Player ${slot.slotIndex + 1}`;
                     players.push(createPlayer(name, slot.slotIndex, false));
                     creatorAdded = true;
-                } else if (slot.type === 'AI') {
+                } else if (slot.type === 'AI' && !hasOpenSlots) {
                     players.push(
                         createPlayer(
                             slot.name || `AI ${slot.slotIndex + 1}`,

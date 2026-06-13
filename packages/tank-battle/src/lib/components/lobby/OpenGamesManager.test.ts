@@ -77,4 +77,29 @@ describe('OpenGamesManager', () => {
         expect(info.color).toBeDefined();
         manager.destroy();
     });
+
+    it('shows an open join slot for player 2 in a 1/2 game', () => {
+        const manager = new OpenGamesManager();
+        const game = {
+            gameId: 'tb-75a9cdb9',
+            status: 'PENDING',
+            playerCount: 1,
+            maxPlayers: 2,
+            createdAt: Date.now(),
+            players: [{ slotIndex: 0, name: 'Barry' }],
+            pendingConfiguration: {
+                settings: { mapId: 'arena-classic' }
+            }
+        } as never;
+
+        const host = manager.getSlotInfo(game, 0);
+        const guest = manager.getSlotInfo(game, 1);
+
+        expect(host.type).toBe('taken');
+        expect(host.canJoin).toBe(false);
+        expect(guest.type).toBe('open');
+        expect(guest.canJoin).toBe(true);
+
+        manager.destroy();
+    });
 });

@@ -44,6 +44,16 @@
             playerSlots = setSlot0Name(playerSlots, currentName);
         }
 
+        if (
+            playerSlots.length === 2 &&
+            playerSlots[0]?.type === 'Set' &&
+            playerSlots[1]?.type === 'AI'
+        ) {
+            playerSlots = playerSlots.map(slot =>
+                slot.slotIndex === 1 ? { slotIndex: 1, type: 'Open' } : slot
+            );
+        }
+
         isInitialLoad = false;
     });
 

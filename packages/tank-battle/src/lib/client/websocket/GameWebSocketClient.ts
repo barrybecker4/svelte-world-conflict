@@ -45,6 +45,14 @@ export class GameWebSocketClient {
         this.client.on(event, handler);
     }
 
+    onGameStarted(callback: (state: TankBattleState) => void): void {
+        this.client.onGameStarted(callback);
+    }
+
+    onPlayerJoined(callback: (state: TankBattleState) => void): void {
+        this.client.onPlayerJoined(callback);
+    }
+
     onStateUpdate(callback: (state: TankBattleState) => void): void {
         this.stateCallback = callback;
     }

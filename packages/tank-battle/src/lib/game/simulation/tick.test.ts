@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { Player } from '$lib/game/entities/gameTypes';
 import { createInitialState } from '$lib/game/state/TankBattleStateFactory';
+import { bulletHitsTank } from './collisions';
 import { simulateTick } from './tick';
 
 function makePlayers(count: number): Player[] {
@@ -73,5 +74,160 @@ describe('simulateTick', () => {
         tank.firePressed = true;
         simulateTick(state, Date.now());
         expect(state.bullets.length).toBe(1);
+    });
+
+    it('damages wall when bullet hits it', () => {
+        const state = createInitialState('tb-test', 'arena-classic', makePlayers(2));
+        state.phase = 'playing';
+        const wall = state.walls.find(w => !w.destroyed && w.x > 40)!;
+        const healthBefore = wall.health;
+
+        state.bullets = [
+            {
+                id: 'b-test',
+                x: wall.x - 12,
+                y: wall.y + wall.height / 2,
+                vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+                vy: 0,
+                ownerId: 0,
+                age: 1
+            }
+        ];
+
+        simulateTick(state, Date.now());
+
+        expect(state.bullets.length).toBe(0);
+        expect(wall.health).toBe(healthBefore - TANK_BATTLE_CONSTANTS.WALL_BULLET_DAMAGE);
+    });
+
+    it('destroys wall after enough bullet hits', () => {
+        const state = createInitialState('tb-test', 'arena-classic', makePlayers(2));
+        state.phase = 'playing';
+        const wall = state.walls.find(w => !w.destroyed && w.x > 40)!;
+        const hitsNeeded = Math.ceil(
+            TANK_BATTLE_CONSTANTS.WALL_MAX_HP / TANK_BATTLE_CONSTANTS.WALL_BULLET_DAMAGE
+        );
+
+        for (let i = 0; i < hitsNeeded; i++) {
+            state.bullets = [
+                {
+                    id: `b-test-${i}`,
+                    x: wall.x - 12,
+                    y: wall.y + wall.height / 2,
+                    vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+                    vy: 0,
+                    ownerId: 0,
+                    age: 1
+                }
+            ];
+            state.tanks[0]!.hasActiveBullet = false;
+            simulateTick(state, Date.now());
+        }
+
+        expect(wall.destroyed).toBe(true);
+        expect(wall.health).toBe(0);
+    });
+
+    it('damages a wall when fired from a tank input', () => {
+        const state = createInitialState('tb-test', 'arena-classic', makePlayers(2));
+        state.phase = 'playing';
+        const wall = state.walls.find(w => !w.destroyed && w.x > 200)!;
+        const tank = state.tanks[0]!;
+        const healthBefore = wall.health;
+
+        tank.x = wall.x - TANK_BATTLE_CONSTANTS.BARREL_TIP_OFFSET - 8;
+        tank.y = wall.y + wall.height / 2;
+        tank.angle = 0;
+        tank.input.fire = true;
+        tank.firePressed = true;
+
+        simulateTick(state, Date.now());
+
+        expect(wall.health).toBe(healthBefore - TANK_BATTLE_CONSTANTS.WALL_BULLET_DAMAGE);
+        expect(state.bullets.length).toBe(0);
+    });
+
+    it('damages a tank on oblique bullet approaches', () => {
+        const state = createInitialState('tb-test', 'arena-open', makePlayers(2));
+        state.phase = 'playing';
+        const tank = state.tanks[1]!;
+        const angles = [30, 45, 60];
+
+        for (const deg of angles) {
+            const radians = (deg * Math.PI) / 180;
+            const vx = Math.cos(radians) * TANK_BATTLE_CONSTANTS.BULLET_SPEED;
+            const vy = Math.sin(radians) * TANK_BATTLE_CONSTANTS.BULLET_SPEED;
+            const startX = tank.x - 40;
+            const startY = tank.y - 40;
+
+            state.bullets = [
+                {
+                    id: `b-angle-${deg}`,
+                    x: startX,
+                    y: startY,
+                    vx,
+                    vy,
+                    ownerId: 0,
+                    age: 1
+                }
+            ];
+            state.tanks[0]!.hasActiveBullet = true;
+            tank.health = 100;
+
+            let hit = false;
+            for (let tick = 0; tick < 20; tick++) {
+                simulateTick(state, Date.now());
+                if (tank.health < 100) {
+                    hit = true;
+                    break;
+                }
+            }
+
+            expect(hit, `expected hit at ${deg} degrees`).toBe(true);
+        }
+    });
+
+    it('detects grazed tank hits via swept collision helpers', () => {
+        const tank = {
+            slotIndex: 1,
+            x: 200,
+            y: 200,
+            angle: 0,
+            vx: 0,
+            vy: 0,
+            health: 100,
+            maxHealth: 100,
+            alive: true,
+            hasActiveBullet: false,
+            firePressed: false,
+            input: {
+                rotateLeft: false,
+                rotateRight: false,
+                thrustForward: false,
+                thrustReverse: false,
+                fire: false
+            }
+        };
+        const prevX = 150;
+        const prevY = 150;
+        const x = prevX + 60;
+        const y = prevY + 60;
+
+        expect(
+            bulletHitsTank(
+                {
+                    id: 'b-1',
+                    x,
+                    y,
+                    vx: x - prevX,
+                    vy: y - prevY,
+                    ownerId: 0,
+                    age: 1
+                },
+                tank,
+                prevX,
+                prevY
+            )
+        ).toBe(true);
     });
 });

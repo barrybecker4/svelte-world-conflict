@@ -9,6 +9,7 @@ import {
 } from '$lib/game/rendering/drawExplosion';
 import { getTankDamageLevel } from '$lib/game/rendering/tankDamageLevel';
 import { healthBarColor } from '$lib/game/rendering/healthBarColor';
+import { wallFillStyle, wallStrokeStyle } from '$lib/game/rendering/wallStyles';
 
 export function drawArenaGrid(ctx: CanvasRenderingContext2D, w: number, h: number): void {
     ctx.strokeStyle = 'rgba(34, 211, 238, 0.06)';
@@ -69,9 +70,9 @@ export function renderArenaFrame(
 
     for (const wall of gameState.walls) {
         if (wall.destroyed) continue;
-        const alpha = 0.4 + (wall.health / wall.maxHealth) * 0.6;
-        ctx.fillStyle = `rgba(100, 116, 139, ${alpha})`;
-        ctx.strokeStyle = `rgba(148, 163, 184, ${alpha})`;
+        const healthPct = wall.health / wall.maxHealth;
+        ctx.fillStyle = wallFillStyle(healthPct);
+        ctx.strokeStyle = wallStrokeStyle(healthPct);
         ctx.lineWidth = 1;
         ctx.fillRect(wall.x, wall.y, wall.width, wall.height);
         ctx.strokeRect(wall.x + 0.5, wall.y + 0.5, wall.width - 1, wall.height - 1);

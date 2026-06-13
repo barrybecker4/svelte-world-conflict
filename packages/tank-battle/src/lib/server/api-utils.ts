@@ -67,6 +67,27 @@ export async function withRetry<T>(
     throw new Error(`${operationName} failed unexpectedly`);
 }
 
+function buildPlayersForStart(gameRecord: GameRecord): Player[] {
+    const players = [...gameRecord.players];
+    const slots = gameRecord.pendingConfiguration?.playerSlots ?? [];
+
+    for (const slot of slots) {
+        if (slot.type !== 'AI') continue;
+        if (players.some(player => player.slotIndex === slot.slotIndex)) continue;
+
+        players.push(
+            createPlayer(
+                slot.name || `AI ${slot.slotIndex + 1}`,
+                slot.slotIndex,
+                true,
+                slot.difficulty || 'easy'
+            )
+        );
+    }
+
+    return players.sort((a, b) => a.slotIndex - b.slotIndex);
+}
+
 export async function startGame(
     gameId: string,
     gameStorage: GameStorage
@@ -79,7 +100,8 @@ export async function startGame(
         }
 
         const mapId = gameRecord.pendingConfiguration.settings.mapId;
-        const gameState = createInitialState(gameId, mapId, gameRecord.players);
+        const players = buildPlayersForStart(gameRecord);
+        const gameState = createInitialState(gameId, mapId, players);
 
         gameRecord.status = 'ACTIVE';
         gameRecord.gameState = gameState;

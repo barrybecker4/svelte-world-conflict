@@ -37,9 +37,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         const player = createPlayer(playerName.trim(), slotIndex, false);
-        const success = await gameStorage.addPlayerToGame(gameId, player, slotIndex);
-        if (!success) {
-            return json({ error: 'Failed to join game - slot may be taken' }, { status: 400 });
+        const joinResult = await gameStorage.addPlayerToGame(gameId, player, slotIndex);
+        if (!joinResult.ok) {
+            return json({ error: joinResult.error }, { status: 400 });
         }
 
         const canStart = await gameStorage.canGameStart(gameId);

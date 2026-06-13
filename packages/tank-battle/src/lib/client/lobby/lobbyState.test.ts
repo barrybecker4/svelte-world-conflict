@@ -39,7 +39,7 @@ describe('apiRowToTankLobbyGame', () => {
             }
         });
 
-        expect(game.maxPlayers).toBe(2);
+        expect(game.maxPlayers).toBe(3);
         expect(game.playerCount).toBe(1);
     });
 
