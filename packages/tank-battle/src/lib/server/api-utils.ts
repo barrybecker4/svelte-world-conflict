@@ -72,7 +72,7 @@ export async function startGame(
     gameStorage: GameStorage
 ): Promise<{ success: boolean; gameState?: import('$lib/game/entities/gameTypes').TankBattleState }> {
     try {
-        const gameRecord = await gameStorage.loadGame(gameId);
+        const gameRecord = await gameStorage.loadPendingGame(gameId);
 
         if (!gameRecord || gameRecord.status !== 'PENDING' || !gameRecord.pendingConfiguration) {
             return { success: false };
