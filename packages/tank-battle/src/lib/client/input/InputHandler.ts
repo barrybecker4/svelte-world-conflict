@@ -60,6 +60,7 @@ export class InputHandler {
     }
 
     private onKeyDown(e: KeyboardEvent): void {
+        if (e.repeat) return;
         this.maybeUnlock();
         if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
             e.preventDefault();
