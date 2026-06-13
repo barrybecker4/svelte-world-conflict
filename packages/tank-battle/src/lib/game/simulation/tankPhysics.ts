@@ -54,7 +54,7 @@ export function tryFireBullet(
 
     if (!tank.input.fire && !tank.firePressed) return null;
 
-    const barrelOffset = TANK_BATTLE_CONSTANTS.TANK_RADIUS + 4;
+    const barrelOffset = TANK_BATTLE_CONSTANTS.BARREL_TIP_OFFSET;
     const speed = TANK_BATTLE_CONSTANTS.BULLET_SPEED;
     const id = `b-${nextBulletId}`;
 

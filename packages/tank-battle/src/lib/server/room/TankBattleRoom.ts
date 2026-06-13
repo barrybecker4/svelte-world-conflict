@@ -121,7 +121,18 @@ export class TankBattleRoom {
             return json({ error: 'ACTIVE gameRecord with gameState required' }, 400);
         }
 
-        this.gameRecord = body.gameRecord;
+        await this.ensureLoaded();
+
+        const incoming = body.gameRecord;
+        if (
+            this.gameRecord?.gameState &&
+            this.running &&
+            incoming.lastUpdateAt <= this.gameRecord.lastUpdateAt
+        ) {
+            return json({ message: 'Room already running' });
+        }
+
+        this.gameRecord = incoming;
         this.slotInputs.clear();
         await this.state.storage.put(STORAGE_KEY, this.gameRecord);
 
@@ -275,6 +286,7 @@ export class TankBattleRoom {
         simulateTick(state, now);
         this.gameRecord.lastUpdateAt = now;
         await this.state.storage.put(STORAGE_KEY, this.gameRecord);
+        await this.persistActiveToKv();
 
         if (this.gameRecord.gameState.phase === 'finished') {
             await this.finishGame();
@@ -366,7 +378,19 @@ export class TankBattleRoom {
         if (stored) {
             this.gameRecord = stored;
             this.running = stored.status === 'ACTIVE' && stored.gameState?.phase !== 'finished';
+            if (this.running) {
+                const alarm = await this.state.storage.getAlarm();
+                if (alarm === null) {
+                    await this.state.storage.setAlarm(Date.now() + TANK_BATTLE_CONSTANTS.TICK_MS);
+                }
+            }
         }
+    }
+
+    private async persistActiveToKv(): Promise<void> {
+        if (!this.gameRecord || this.gameRecord.status !== 'ACTIVE') return;
+        const key = `${GAME_KEY_PREFIX}${this.gameRecord.gameId}`;
+        await this.env.TANK_BATTLE_KV.put(key, JSON.stringify(this.gameRecord));
     }
 
     private async persistCompleted(gameRecord: GameRecord): Promise<void> {

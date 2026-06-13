@@ -14,11 +14,18 @@ describe('playerSlots', () => {
         expect(getNextSlotIndex(slots)).toBe(2);
     });
 
-    it('creates default human + AI slots', () => {
+    it('creates default human + open slot for lobby join', () => {
         const slots = createDefaultSlots('Pilot');
         expect(slots).toHaveLength(2);
         expect(slots[0]).toMatchObject({ slotIndex: 0, type: 'Set', name: 'Pilot' });
-        expect(slots[1]?.type).toBe('AI');
+        expect(slots[1]?.type).toBe('Open');
+    });
+
+    it('replaces the first open slot when adding AI with only two slots', () => {
+        const slots = createDefaultSlots('Pilot');
+        const withAi = addAISlot(slots);
+        expect(withAi).toHaveLength(2);
+        expect(withAi?.[1]?.type).toBe('AI');
     });
 
     it('adds open and AI slots up to max players', () => {

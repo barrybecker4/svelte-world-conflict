@@ -1,5 +1,6 @@
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { reflectBulletOffBoundary } from '$lib/game/simulation/collisions';
+import { advanceBulletWithCollisions } from '$lib/game/simulation/collisions';
+import { damageWall } from '$lib/game/simulation/damage';
 import { applyTankInput, tryFireBullet, updateTankPosition } from '$lib/game/simulation/tankPhysics';
 import type { BulletState, TankBattleState, TankInput, TankState } from '$lib/game/entities/gameTypes';
 
@@ -32,56 +33,24 @@ function localBulletsFrom(state: TankBattleState, slotIndex: number): BulletStat
     return state.bullets.filter(bullet => bullet.ownerId === slotIndex);
 }
 
-function normalizeAngle(angle: number): number {
-    let a = angle;
-    while (a > Math.PI) a -= 2 * Math.PI;
-    while (a < -Math.PI) a += 2 * Math.PI;
-    return a;
-}
+/** Display-only: align a just-fired server bullet with the visible turret barrel. */
+export function alignBulletToDisplayTurret(bullet: BulletState, tank: TankState): BulletState {
+    if (bullet.age > 1) {
+        return { ...bullet };
+    }
 
-function cloneLocalBulletAlignedToTurret(bullet: BulletState, tank: TankState): BulletState {
-    const aligned = { ...bullet };
     const speed = Math.hypot(bullet.vx, bullet.vy) || TANK_BATTLE_CONSTANTS.BULLET_SPEED;
-    const barrelOffset = TANK_BATTLE_CONSTANTS.TANK_RADIUS + 4;
-    const bulletAngle = Math.atan2(bullet.vy, bullet.vx);
-    const aimDelta = Math.abs(normalizeAngle(bulletAngle - tank.angle));
+    const barrel = TANK_BATTLE_CONSTANTS.BARREL_TIP_OFFSET;
+    const vx = Math.cos(tank.angle) * speed;
+    const vy = Math.sin(tank.angle) * speed;
 
-    if (aimDelta < 0.02) return aligned;
-
-    aligned.vx = Math.cos(tank.angle) * speed;
-    aligned.vy = Math.sin(tank.angle) * speed;
-    if (aligned.age <= 1) {
-        aligned.x = tank.x + Math.cos(tank.angle) * barrelOffset;
-        aligned.y = tank.y + Math.sin(tank.angle) * barrelOffset;
-    }
-
-    return aligned;
-}
-
-function advancePredictedLocalBullets(predicted: TankBattleState, slotIndex: number): void {
-    const remaining: BulletState[] = [];
-
-    for (const bullet of predicted.bullets) {
-        if (bullet.ownerId !== slotIndex) {
-            remaining.push(bullet);
-            continue;
-        }
-
-        bullet.x += bullet.vx;
-        bullet.y += bullet.vy;
-        bullet.age += 1;
-
-        if (bullet.age > TANK_BATTLE_CONSTANTS.BULLET_MAX_AGE_TICKS) {
-            const tank = predicted.tanks[slotIndex];
-            if (tank) tank.hasActiveBullet = false;
-            continue;
-        }
-
-        reflectBulletOffBoundary(bullet, predicted.arenaWidth, predicted.arenaHeight);
-        remaining.push(bullet);
-    }
-
-    predicted.bullets = remaining;
+    return {
+        ...bullet,
+        x: tank.x + Math.cos(tank.angle) * barrel,
+        y: tank.y + Math.sin(tank.angle) * barrel,
+        vx,
+        vy
+    };
 }
 
 function resolveDisplayBullets(
@@ -90,18 +59,59 @@ function resolveDisplayBullets(
     displayTank: TankState,
     localSlotIndex: number
 ): BulletState[] {
-    const otherBullets = authoritative.bullets.filter(bullet => bullet.ownerId !== localSlotIndex);
-    const predictedLocalBullets = localBulletsFrom(predicted, localSlotIndex);
+    const otherBullets = authoritative.bullets
+        .filter(bullet => bullet.ownerId !== localSlotIndex)
+        .map(bullet => ({ ...bullet }));
 
+    const predictedLocalBullets = localBulletsFrom(predicted, localSlotIndex);
     if (predictedLocalBullets.length > 0) {
         return [...otherBullets, ...predictedLocalBullets.map(bullet => ({ ...bullet }))];
+    }
+
+    const predictedTank = predicted.tanks[localSlotIndex];
+    if (!predictedTank?.hasActiveBullet) {
+        return otherBullets;
     }
 
     const serverLocalBullets = localBulletsFrom(authoritative, localSlotIndex);
     return [
         ...otherBullets,
-        ...serverLocalBullets.map(bullet => cloneLocalBulletAlignedToTurret(bullet, displayTank))
+        ...serverLocalBullets.map(bullet => alignBulletToDisplayTurret(bullet, displayTank))
     ];
+}
+
+function advancePredictedLocalBullets(predicted: TankBattleState, slotIndex: number): void {
+    const remaining: BulletState[] = [];
+    const activeWalls = predicted.walls.filter(w => !w.destroyed);
+
+    for (const bullet of predicted.bullets) {
+        if (bullet.ownerId !== slotIndex) {
+            remaining.push(bullet);
+            continue;
+        }
+
+        const { hitWall } = advanceBulletWithCollisions(
+            bullet,
+            activeWalls,
+            predicted.arenaWidth,
+            predicted.arenaHeight
+        );
+        bullet.age += 1;
+
+        if (bullet.age > TANK_BATTLE_CONSTANTS.BULLET_MAX_AGE_TICKS || hitWall) {
+            const tank = predicted.tanks[slotIndex];
+            if (tank) tank.hasActiveBullet = false;
+            if (hitWall) {
+                const wall = predicted.walls.find(w => w.id === hitWall.id);
+                if (wall) damageWall(wall);
+            }
+            continue;
+        }
+
+        remaining.push(bullet);
+    }
+
+    predicted.bullets = remaining;
 }
 
 export function applyLocalInputPrediction(
@@ -210,7 +220,7 @@ export function mergeAuthoritativeIntoPredicted(
         if (predictedLocalBullets.length > 0) {
             merged.bullets.push(...predictedLocalBullets.map(bullet => ({ ...bullet })));
             serverTank.hasActiveBullet = true;
-        } else {
+        } else if (predictedTank.hasActiveBullet) {
             merged.bullets.push(
                 ...localBulletsFrom(authoritative, localSlotIndex).map(bullet => ({ ...bullet }))
             );

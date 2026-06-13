@@ -40,7 +40,7 @@
         let frameId: number | null = null;
 
         function draw() {
-            const now = performance.now();
+            const now = Date.now();
             const w = gameState.arenaWidth;
             const h = gameState.arenaHeight;
             if (canvas.width !== w) canvas.width = w;

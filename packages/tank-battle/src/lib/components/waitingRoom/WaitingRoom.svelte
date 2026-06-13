@@ -71,12 +71,13 @@
             isCreator = creatorInfo.isCreator;
         }
 
+        wsClient.onGameStarted(() => onGameStarted?.({ gameId }));
+        wsClient.onPlayerJoined(() => refreshGame());
+        wsClient.on('playerLeft', () => refreshGame());
+
         try {
             await wsClient.connect(gameId);
             isConnected = true;
-            wsClient.on('gameStarted', () => onGameStarted?.({ gameId }));
-            wsClient.on('playerJoined', () => refreshGame());
-            wsClient.on('playerLeft', () => refreshGame());
         } catch {
             isConnected = false;
         }

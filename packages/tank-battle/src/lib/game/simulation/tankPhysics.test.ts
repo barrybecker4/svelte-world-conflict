@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { TankState } from '$lib/game/entities/gameTypes';
-import { applyTankInput, updateTankPosition } from './tankPhysics';
+import { applyTankInput, tryFireBullet, updateTankPosition } from './tankPhysics';
 
 function makeTank(overrides: Partial<TankState> = {}): TankState {
     return {
@@ -64,5 +64,53 @@ describe('tankPhysics', () => {
         expect(tank.angle).toBe(-TANK_BATTLE_CONSTANTS.TANK_ROTATION_SPEED);
         expect(tank.x).toBeCloseTo(100 + Math.cos(tank.angle) * TANK_BATTLE_CONSTANTS.TANK_MOVE_SPEED);
         expect(tank.y).toBeCloseTo(100 + Math.sin(tank.angle) * TANK_BATTLE_CONSTANTS.TANK_MOVE_SPEED);
+    });
+});
+
+describe('tryFireBullet', () => {
+    it('spawns at the barrel tip along the tank heading', () => {
+        const barrel = TANK_BATTLE_CONSTANTS.BARREL_TIP_OFFSET;
+        const tank = makeTank({ x: 200, y: 150, angle: 0, hasActiveBullet: false, firePressed: true });
+
+        const result = tryFireBullet(tank, 1);
+        expect(result).not.toBeNull();
+        expect(result!.bullet.x).toBeCloseTo(200 + barrel);
+        expect(result!.bullet.y).toBeCloseTo(150);
+        expect(result!.bullet.vx).toBeCloseTo(TANK_BATTLE_CONSTANTS.BULLET_SPEED);
+        expect(result!.bullet.vy).toBeCloseTo(0);
+        expect(result!.bullet.age).toBe(0);
+    });
+
+    it('spawns with velocity along pi/2 and pi/4 headings', () => {
+        const barrel = TANK_BATTLE_CONSTANTS.BARREL_TIP_OFFSET;
+        const up = makeTank({ angle: Math.PI / 2, hasActiveBullet: false, firePressed: true });
+        const diag = makeTank({ angle: Math.PI / 4, hasActiveBullet: false, firePressed: true });
+
+        const upShot = tryFireBullet(up, 1)!;
+        const diagShot = tryFireBullet(diag, 2)!;
+
+        expect(upShot.bullet.x).toBeCloseTo(up.x);
+        expect(upShot.bullet.y).toBeCloseTo(up.y + barrel);
+        expect(upShot.bullet.vx).toBeCloseTo(0);
+        expect(upShot.bullet.vy).toBeCloseTo(TANK_BATTLE_CONSTANTS.BULLET_SPEED);
+
+        const speed = TANK_BATTLE_CONSTANTS.BULLET_SPEED;
+        expect(diagShot.bullet.vx).toBeCloseTo(Math.cos(Math.PI / 4) * speed);
+        expect(diagShot.bullet.vy).toBeCloseTo(Math.sin(Math.PI / 4) * speed);
+    });
+
+    it('does not fire while a bullet is active', () => {
+        const tank = makeTank({ hasActiveBullet: true, firePressed: true });
+        expect(tryFireBullet(tank, 1)).toBeNull();
+    });
+
+    it('does not fire without a fire input', () => {
+        const tank = makeTank({ hasActiveBullet: false, firePressed: false });
+        tank.input.fire = false;
+        expect(tryFireBullet(tank, 1)).toBeNull();
+    });
+
+    it('matches drawTank barrel length constant', () => {
+        expect(TANK_BATTLE_CONSTANTS.BARREL_TIP_OFFSET).toBe(18);
     });
 });

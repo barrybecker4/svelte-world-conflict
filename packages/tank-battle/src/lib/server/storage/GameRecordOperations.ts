@@ -6,6 +6,8 @@ import type { Player } from '$lib/game/entities/gameTypes';
 import type { GameRecord } from './GameStorage';
 import { logger } from 'multiplayer-framework/shared';
 
+export type AddPlayerResult = { ok: true } | { ok: false; error: string };
+
 /**
  * Add a player to a pending game
  */
@@ -14,42 +16,43 @@ export async function addPlayerToGame(
     player: Player,
     slotIndex: number,
     saveGame: (game: GameRecord) => Promise<void>
-): Promise<boolean> {
+): Promise<AddPlayerResult> {
     if (game.status !== 'PENDING') {
         logger.warn(`Cannot add player to game ${game.gameId}: game not pending`);
-        return false;
+        return { ok: false, error: 'Game is not accepting new players' };
     }
 
     if (!game.pendingConfiguration?.playerSlots) {
         logger.warn(`Cannot add player to game ${game.gameId}: no pending configuration`);
-        return false;
+        return { ok: false, error: 'Game is not configured for lobby join' };
     }
 
-    // Find the slot and verify it's open
     const slot = game.pendingConfiguration.playerSlots.find(s => s.slotIndex === slotIndex);
-    if (!slot || slot.type !== 'Open') {
-        logger.warn(`Cannot add player to slot ${slotIndex}: slot not found or not open`);
-        return false;
+    if (!slot) {
+        logger.warn(`Cannot add player to slot ${slotIndex}: slot not found`);
+        return { ok: false, error: 'Invalid slot' };
     }
 
-    // Check if slot is already occupied by a player
+    if (slot.type !== 'Open') {
+        logger.warn(`Cannot add player to slot ${slotIndex}: slot type is ${slot.type}`);
+        return { ok: false, error: 'Slot is not open for joining' };
+    }
+
     const existingPlayer = game.players.find(p => p.slotIndex === slotIndex);
     if (existingPlayer) {
         logger.warn(`Cannot add player to slot ${slotIndex}: slot already occupied by player ${existingPlayer.name}`);
-        return false;
+        return { ok: false, error: 'Slot is already taken' };
     }
 
-    // Update slot to Set (human player)
     slot.type = 'Set';
     slot.name = player.name;
 
-    // Add player to players array
     game.players.push(player);
 
     await saveGame(game);
     logger.debug(`Added player ${player.name} to game ${game.gameId} at slot ${slotIndex}`);
 
-    return true;
+    return { ok: true };
 }
 
 /**

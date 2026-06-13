@@ -47,6 +47,17 @@ export function defaultPreserveLobbySummaryFields<T extends LobbyGameSummary>(
     }
     if (updated.pendingConfiguration === undefined) {
         next.pendingConfiguration = prev.pendingConfiguration;
+    } else if (prev.pendingConfiguration !== undefined && updated.pendingConfiguration !== null) {
+        const prevConfig = prev.pendingConfiguration as Record<string, unknown>;
+        const updatedConfig = updated.pendingConfiguration as Record<string, unknown>;
+        next.pendingConfiguration = {
+            ...prevConfig,
+            ...updatedConfig,
+            ...(updatedConfig.playerSlots === undefined
+                ? { playerSlots: prevConfig.playerSlots }
+                : {}),
+            ...(updatedConfig.settings === undefined ? { settings: prevConfig.settings } : {})
+        };
     }
     if (updated.playerCount === undefined) {
         next.playerCount = prev.playerCount;

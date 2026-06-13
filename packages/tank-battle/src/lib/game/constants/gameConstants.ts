@@ -12,6 +12,8 @@ export const TANK_BATTLE_CONSTANTS = {
     WALL_SUBTILES: 2,
 
     TANK_RADIUS: 14,
+    /** Distance from tank center to barrel tip — must match drawTank barrel length. */
+    BARREL_TIP_OFFSET: 18,
     TANK_MAX_HP: 100,
     BULLET_DAMAGE: 25,
     BULLET_RADIUS: 4,

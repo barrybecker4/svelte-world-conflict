@@ -18,7 +18,8 @@ import { getActiveGamesCache, saveActiveGamesCache, removeFromActiveGamesCache }
 import {
     addPlayerToGame as addPlayerToGameOp,
     removePlayerFromGame as removePlayerFromGameOp,
-    canGameStart as canGameStartOp
+    canGameStart as canGameStartOp,
+    type AddPlayerResult
 } from './GameRecordOperations';
 import type { GameRecord } from './types';
 import { GameCacheCoordinator } from './GameCacheCoordinator';
@@ -554,12 +555,12 @@ export class GameStorage {
     /**
      * Add a player to a pending game
      */
-    async addPlayerToGame(gameId: string, player: Player, slotIndex: number): Promise<boolean> {
+    async addPlayerToGame(gameId: string, player: Player, slotIndex: number): Promise<AddPlayerResult> {
         const game = await this.loadGame(gameId);
 
         if (!game) {
             logger.warn(`Cannot add player to game ${gameId}: game not found`);
-            return false;
+            return { ok: false, error: 'Game not found' };
         }
 
         return await addPlayerToGameOp(game, player, slotIndex, g => this.saveGame(g));

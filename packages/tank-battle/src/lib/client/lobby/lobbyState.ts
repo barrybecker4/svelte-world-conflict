@@ -36,8 +36,10 @@ export function maxPlayersFromSlots(
     playerSlots: TankLobbyGame['playerSlots'],
     playerCount: number
 ): number {
-    const enabledSlots = playerSlots.filter(s => s.type !== 'Disabled').length;
-    return enabledSlots || playerCount;
+    if (!playerSlots.length) return playerCount;
+    const enabled = playerSlots.filter(s => s.type !== 'Disabled');
+    if (enabled.length === 0) return playerCount;
+    return Math.max(...enabled.map(s => s.slotIndex)) + 1;
 }
 
 export function summaryToTankLobbyGame(summary: LobbyGameSummary): TankLobbyGame {

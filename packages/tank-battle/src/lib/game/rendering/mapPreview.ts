@@ -1,4 +1,5 @@
 import type { MapDefinition } from '$lib/game/maps/types';
+import { MAP_PREVIEW_WALL_FILL } from '$lib/game/rendering/wallStyles';
 
 export function drawMapPreview(
     ctx: CanvasRenderingContext2D,
@@ -15,7 +16,7 @@ export function drawMapPreview(
     ctx.fillStyle = '#0a0f1a';
     ctx.fillRect(0, 0, size, size);
 
-    ctx.fillStyle = 'rgba(100, 116, 139, 0.9)';
+    ctx.fillStyle = MAP_PREVIEW_WALL_FILL;
     for (let row = 0; row < rows; row++) {
         for (let col = 0; col < cols; col++) {
             if (map.grid[row]![col] === 1) {

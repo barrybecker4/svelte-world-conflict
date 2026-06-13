@@ -1,6 +1,7 @@
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { Player, TankBattleState, TankInput, TankState } from '$lib/game/entities/gameTypes';
 import { buildWallsFromMap, getArenaDimensions, getMapById } from '$lib/game/maps';
+import { resolveTankSpawnPositions } from '$lib/game/simulation/collisions';
 
 const defaultInput = (): TankInput => ({
     rotateLeft: false,
@@ -16,8 +17,8 @@ export function createInitialState(gameId: string, mapId: string, players: Playe
     const now = Date.now();
     const tanks: Record<number, TankState> = {};
 
-    players.forEach((player, index) => {
-        const spawn = map.spawns[index] ?? map.spawns[0]!;
+    players.forEach(player => {
+        const spawn = map.spawns[player.slotIndex] ?? map.spawns[0]!;
         tanks[player.slotIndex] = {
             slotIndex: player.slotIndex,
             x: spawn.x,
@@ -34,6 +35,9 @@ export function createInitialState(gameId: string, mapId: string, players: Playe
         };
     });
 
+    const walls = buildWallsFromMap(map);
+    resolveTankSpawnPositions(Object.values(tanks), walls, width, height);
+
     return {
         gameId,
         phase: 'countdown',
@@ -43,7 +47,7 @@ export function createInitialState(gameId: string, mapId: string, players: Playe
         arenaHeight: height,
         players,
         tanks,
-        walls: buildWallsFromMap(map),
+        walls,
         bullets: [],
         eliminated: [],
         tick: 0,

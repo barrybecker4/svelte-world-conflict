@@ -2,7 +2,7 @@ import { get, writable, type Writable } from 'svelte/store';
 import {
     applyLobbyUpdateToStore,
     getDefaultPlayerName,
-    getSlotInfoFromGame,
+    getLobbySlotInfo,
     type BaseSlotInfo,
     type LobbyGameRow
 } from 'shared-ui';
@@ -143,9 +143,7 @@ export class OpenGamesManager {
     }
 
     getSlotInfo(game: LobbyGameRow, slotIndex: number): GameSlotInfo {
-        const slotInfo = getSlotInfoFromGame(game as OpenGame, slotIndex, {
-            maxPlayers: game.maxPlayers
-        });
+        const slotInfo = getLobbySlotInfo(game as OpenGame, slotIndex);
 
         return {
             type: slotInfo.type,

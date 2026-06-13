@@ -131,6 +131,50 @@ describe('mergeGameUpdateIntoGames', () => {
         expect(next[0].players).toEqual([{ slotIndex: 0, name: 'Host', playerId: 'h' }]);
         expect(next[0].playerCount).toBe(2);
     });
+
+    it('preserves playerSlots when an update sends partial pendingConfiguration', () => {
+        const current: TestLobbyGame[] = [
+            {
+                gameId: 'tb-1',
+                status: 'PENDING',
+                playerCount: 1,
+                maxPlayers: 2,
+                createdAt: 100,
+                players: [{ slotIndex: 0, name: 'Host' }],
+                pendingConfiguration: {
+                    playerSlots: [
+                        { slotIndex: 0, type: 'Set', name: 'Host' },
+                        { slotIndex: 1, type: 'Open' }
+                    ],
+                    settings: { mapId: 'arena-classic' }
+                }
+            }
+        ];
+        const next = mergeGameUpdateIntoGames(
+            current,
+            {
+                gameId: 'tb-1',
+                status: 'PENDING',
+                playerCount: 1,
+                maxPlayers: 2,
+                createdAt: 100,
+                pendingConfiguration: {
+                    settings: { mapId: 'arena-open' }
+                }
+            },
+            {
+                ...baseOptions,
+                preserveOnUpdate: defaultPreserveLobbySummaryFields
+            }
+        );
+        expect(next[0].pendingConfiguration).toEqual({
+            playerSlots: [
+                { slotIndex: 0, type: 'Set', name: 'Host' },
+                { slotIndex: 1, type: 'Open' }
+            ],
+            settings: { mapId: 'arena-open' }
+        });
+    });
 });
 
 describe('mergeFetchedWithExisting', () => {
