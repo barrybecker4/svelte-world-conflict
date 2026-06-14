@@ -152,7 +152,7 @@
                 <WaitingRoomStatusMessage {openSlotsCount} {gameId} />
 
                 <div class="action-buttons">
-                    {#if isCreator}
+                    {#if isCreator && openSlotsCount === 0}
                         <Button
                             variant="primary"
                             size="lg"
@@ -162,6 +162,21 @@
                         >
                             Start Battle
                         </Button>
+                    {/if}
+                    {#if isCreator && openSlotsCount > 0}
+                        <div class="start-anyway-wrapper">
+                            <Button
+                                variant="success"
+                                size="lg"
+                                disabled={starting}
+                                loading={starting}
+                                onclick={startGame}
+                                data-testid="start-game-btn"
+                            >
+                                Start Anyway
+                            </Button>
+                            <p class="start-anyway-hint">Empty slots will be filled with medium AI</p>
+                        </div>
                     {/if}
                     <Button variant="danger" size="lg" onclick={leaveGame}>Leave</Button>
                 </div>
@@ -229,9 +244,24 @@
     .action-buttons {
         display: flex;
         justify-content: center;
+        align-items: flex-start;
         gap: 1rem;
         flex-wrap: wrap;
         margin-top: 1rem;
+    }
+
+    .start-anyway-wrapper {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.375rem;
+    }
+
+    .start-anyway-hint {
+        margin: 0;
+        font-size: 0.75rem;
+        color: var(--text-tertiary);
+        text-align: center;
     }
 
     @media (max-width: 640px) {

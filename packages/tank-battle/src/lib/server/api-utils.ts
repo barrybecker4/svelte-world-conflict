@@ -72,15 +72,16 @@ function buildPlayersForStart(gameRecord: GameRecord): Player[] {
     const slots = gameRecord.pendingConfiguration?.playerSlots ?? [];
 
     for (const slot of slots) {
-        if (slot.type !== 'AI') continue;
+        if (slot.type !== 'AI' && slot.type !== 'Open') continue;
         if (players.some(player => player.slotIndex === slot.slotIndex)) continue;
 
+        const difficulty: AiDifficulty = slot.type === 'Open' ? 'medium' : slot.difficulty || 'easy';
         players.push(
             createPlayer(
-                slot.name || `AI ${slot.slotIndex + 1}`,
+                slot.name || getPlayerDefaultName(slot.slotIndex),
                 slot.slotIndex,
                 true,
-                slot.difficulty || 'easy'
+                difficulty
             )
         );
     }
