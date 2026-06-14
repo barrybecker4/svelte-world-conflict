@@ -6,6 +6,7 @@ function makeState(): TankBattleState {
     return {
         gameId: 'tb-test',
         phase: 'playing',
+        gameplaySettings: { bulletDamage: 10, tankSpeed: 7, bulletSpeed: 20 },
         mapId: 'arena-classic',
         arenaWidth: 800,
         arenaHeight: 600,

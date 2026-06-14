@@ -1,5 +1,5 @@
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { Player, TankBattleState, TankInput, TankState } from '$lib/game/entities/gameTypes';
+import type { GameSettings, Player, TankBattleState, TankInput, TankState } from '$lib/game/entities/gameTypes';
 import { buildWallsFromMap, getArenaDimensions, getMapById } from '$lib/game/maps';
 import { resolveTankSpawnPositions } from '$lib/game/simulation/collisions';
 
@@ -11,7 +11,18 @@ const defaultInput = (): TankInput => ({
     fire: false
 });
 
-export function createInitialState(gameId: string, mapId: string, players: Player[]): TankBattleState {
+export function createInitialState(
+    gameId: string,
+    mapId: string,
+    players: Player[],
+    settings?: Partial<GameSettings>
+): TankBattleState {
+    const gs = TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS;
+    const gameplaySettings = {
+        bulletDamage: settings?.bulletDamage ?? gs.BULLET_DAMAGE.default,
+        tankSpeed: settings?.tankSpeed ?? gs.TANK_SPEED.default,
+        bulletSpeed: settings?.bulletSpeed ?? gs.BULLET_SPEED.default
+    };
     const map = getMapById(mapId);
     const { width, height } = getArenaDimensions(map);
     const now = Date.now();
@@ -41,6 +52,7 @@ export function createInitialState(gameId: string, mapId: string, players: Playe
     return {
         gameId,
         phase: 'countdown',
+        gameplaySettings,
         countdownEndsAt: now + TANK_BATTLE_CONSTANTS.COUNTDOWN_SECONDS * 1000,
         mapId: map.id,
         arenaWidth: width,

@@ -125,7 +125,7 @@ describe('bullet wall behavior', () => {
         simulateTick(state, Date.now());
 
         expect(state.bullets).toHaveLength(0);
-        expect(target.health).toBe(healthBefore - TANK_BATTLE_CONSTANTS.WALL_BULLET_DAMAGE);
+        expect(target.health).toBe(healthBefore - state.gameplaySettings.bulletDamage);
     });
 
     it('hits the targeted sub-tile on a direct face-on shot', () => {

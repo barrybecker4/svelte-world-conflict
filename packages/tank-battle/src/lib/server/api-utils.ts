@@ -100,9 +100,9 @@ export async function startGame(
             return { success: false };
         }
 
-        const mapId = gameRecord.pendingConfiguration.settings.mapId;
+        const { settings } = gameRecord.pendingConfiguration;
         const players = buildPlayersForStart(gameRecord);
-        const gameState = createInitialState(gameId, mapId, players);
+        const gameState = createInitialState(gameId, settings.mapId, players, settings);
 
         gameRecord.status = 'ACTIVE';
         gameRecord.gameState = gameState;

@@ -31,6 +31,12 @@ export const TANK_BATTLE_CONSTANTS = {
 
     DEFAULT_MAP_ID: 'arena-classic',
 
+    GAMEPLAY_SETTINGS: {
+        BULLET_DAMAGE: { min: 1, max: 20, step: 1, default: 10 },
+        TANK_SPEED: { min: 1, max: 10, step: 1, default: 7 },
+        BULLET_SPEED: { min: 5, max: 100, step: 5, default: 20 }
+    },
+
     STALE_GAME_TIMEOUT_MS: 30 * 60 * 1000,
 
     ERROR_MESSAGE_TIMEOUT_MS: 3000,

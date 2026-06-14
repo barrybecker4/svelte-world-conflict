@@ -19,6 +19,15 @@ export interface PlayerSlot {
 
 export interface GameSettings {
     mapId: string;
+    bulletDamage?: number;
+    tankSpeed?: number;
+    bulletSpeed?: number;
+}
+
+export interface GameplaySettings {
+    bulletDamage: number;
+    tankSpeed: number;
+    bulletSpeed: number;
 }
 
 export interface PendingGameConfiguration {
@@ -73,6 +82,7 @@ export interface WallSegment {
 export interface TankBattleState {
     gameId: string;
     phase: GamePhase;
+    gameplaySettings: GameplaySettings;
     countdownEndsAt?: number;
     mapId: string;
     arenaWidth: number;
