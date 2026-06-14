@@ -60,8 +60,7 @@ export function summaryToTankLobbyGame(summary: LobbyGameSummary): TankLobbyGame
 }
 
 export function sortTankLobbyGames(games: TankLobbyGame[]): TankLobbyGame[] {
-    const now = Date.now();
-    return [...games].sort((a, b) => now - (a.createdAt || 0) - (now - (b.createdAt || 0)));
+    return [...games].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 }
 
 export function createTankLobbyMergeOptions(): LobbyMergeOptions<TankLobbyGame> {

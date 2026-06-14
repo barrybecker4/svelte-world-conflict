@@ -8,7 +8,7 @@ export class GameApiClient {
         return response.json();
     }
 
-    static async createGame(request: Record<string, unknown>) {
+    static async createGame(request: Record<string, unknown>): Promise<unknown> {
         return this.makeApiRequest('/api/game/new', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -16,11 +16,11 @@ export class GameApiClient {
         }, 'Failed to create game');
     }
 
-    static async getGame(gameId: string) {
+    static async getGame(gameId: string): Promise<unknown> {
         return this.makeApiRequest(`/api/game/${gameId}`, undefined, 'Failed to get game');
     }
 
-    static async joinGame(gameId: string, playerName: string, slotIndex: number) {
+    static async joinGame(gameId: string, playerName: string, slotIndex: number): Promise<unknown> {
         return this.makeApiRequest(`/api/game/${gameId}/join`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -28,7 +28,7 @@ export class GameApiClient {
         }, 'Failed to join game');
     }
 
-    static async startGame(gameId: string) {
+    static async startGame(gameId: string): Promise<unknown> {
         return this.makeApiRequest(`/api/game/${gameId}/start`, { method: 'POST' }, 'Failed to start game');
     }
 
@@ -36,7 +36,7 @@ export class GameApiClient {
         return this.makeApiRequest<{ games: Record<string, unknown>[] }>('/api/games/open');
     }
 
-    static async leaveGame(gameId: string, slotIndex: number) {
+    static async leaveGame(gameId: string, slotIndex: number): Promise<unknown> {
         return this.makeApiRequest(`/api/game/${gameId}/leave`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -44,7 +44,7 @@ export class GameApiClient {
         }, 'Failed to leave game');
     }
 
-    static async resign(gameId: string, slotIndex: number) {
+    static async resign(gameId: string, slotIndex: number): Promise<unknown> {
         return this.makeApiRequest(`/api/game/${gameId}/resign`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },

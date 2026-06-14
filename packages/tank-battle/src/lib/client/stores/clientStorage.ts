@@ -18,6 +18,7 @@ export interface TankBattleGameConfiguration {
 }
 
 const CREATOR_KEY = 'tb_creator';
+const GAME_CONFIG_KEY = 'tb_game_config';
 const storage = createClientStorage({ prefix: 'tb_' });
 
 export function loadPlayerName(): string | null {
@@ -51,7 +52,7 @@ export function loadGameCreator(gameId: string): GameCreatorInfo | null {
 
 export function saveGameConfiguration(config: TankBattleGameConfiguration): void {
     try {
-        localStorage.setItem('tb_game_config', JSON.stringify(config));
+        localStorage.setItem(GAME_CONFIG_KEY, JSON.stringify(config));
     } catch (error) {
         logger.error('Error saving game config:', error);
     }
@@ -59,7 +60,7 @@ export function saveGameConfiguration(config: TankBattleGameConfiguration): void
 
 export function loadGameConfiguration(): TankBattleGameConfiguration | null {
     try {
-        const raw = localStorage.getItem('tb_game_config');
+        const raw = localStorage.getItem(GAME_CONFIG_KEY);
         return raw ? (JSON.parse(raw) as TankBattleGameConfiguration) : null;
     } catch {
         return null;
