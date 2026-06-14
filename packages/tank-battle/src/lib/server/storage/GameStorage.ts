@@ -23,7 +23,6 @@ import {
 } from './GameRecordOperations';
 import type { GameRecord } from './types';
 import { GameCacheCoordinator } from './GameCacheCoordinator';
-import { GameStatusHandler } from './GameStatusHandler';
 import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
 import { TankBattleRoomClient } from '$lib/server/room/TankBattleRoomClient';
 
@@ -35,17 +34,13 @@ export class GameStorage {
     private storage: KVStorage;
     private platform: App.Platform;
     private cacheCoordinator: GameCacheCoordinator;
-    private statusHandler: GameStatusHandler;
     private remoteStore: WebSocketWorkerGameRecordStore;
 
     constructor(platform: App.Platform) {
         this.storage = new KVStorage(platform);
         this.platform = platform;
         this.remoteStore = new WebSocketWorkerGameRecordStore();
-
-        // Initialize cache coordinator and status handler
         this.cacheCoordinator = new GameCacheCoordinator(this.storage);
-        this.statusHandler = new GameStatusHandler(this.cacheCoordinator);
     }
 
     static create(platform: App.Platform): GameStorage {
@@ -69,11 +64,11 @@ export class GameStorage {
             const existingGame = await this.loadGameFromKVOnly(game.gameId);
             await this.storage.put(key, game);
             await this.cacheCoordinator.onGameSaved(game, existingGame?.status);
-            await this.statusHandler.handleStatusChange(game, existingGame?.status);
             return;
         }
 
-        const existingGame = await this.loadGame(game.gameId);
+        // For ACTIVE/COMPLETED we only need the previous status for cache bookkeeping; KV is sufficient.
+        const previousStatus = (await this.loadGameFromKVOnly(game.gameId))?.status;
 
         // COMPLETED games: persist to KV and clear remote stores
         if (game.status === 'COMPLETED') {
@@ -88,8 +83,10 @@ export class GameStorage {
             } catch (error) {
                 logger.warn(`[GameStorage] Error deleting from DO for completed game ${game.gameId}:`, error);
             }
-            await this.cacheCoordinator.onGameSaved(game, existingGame?.status);
-            await this.statusHandler.handleStatusChange(game, existingGame?.status);
+            await this.cacheCoordinator.onGameSaved(game, previousStatus);
+            if (previousStatus === 'ACTIVE') {
+                logger.info(`Game ${game.gameId} completed. Winner: ${game.gameState?.winnerId ?? 'draw'}`);
+            }
             return;
         }
 
@@ -103,8 +100,7 @@ export class GameStorage {
             );
         }
 
-        await this.cacheCoordinator.onGameSaved(game, existingGame?.status);
-        await this.statusHandler.handleStatusChange(game, existingGame?.status);
+        await this.cacheCoordinator.onGameSaved(game, previousStatus);
     }
 
     /**
@@ -154,7 +150,6 @@ export class GameStorage {
 
         if (game.status === 'COMPLETED' && existingGame?.status === 'ACTIVE') {
             await this.cacheCoordinator.onGameSaved(game, existingGame.status);
-            await this.statusHandler.handleStatusChange(game, existingGame.status);
         }
     }
 
@@ -204,14 +199,8 @@ export class GameStorage {
             return kvRecord;
         }
 
-        try {
-            const roomRecord = await TankBattleRoomClient.create(this.platform).loadGame(gameId);
-            if (roomRecord) return roomRecord;
-        } catch (error) {
-            throw error;
-        }
-
-        return kvRecord;
+        const roomRecord = await TankBattleRoomClient.create(this.platform).loadGame(gameId);
+        return roomRecord ?? kvRecord;
     }
 
     /** Load PENDING lobby games from KV without probing shared game-state DO */
@@ -292,24 +281,11 @@ export class GameStorage {
         return createdAt < staleThreshold;
     }
 
-    /**
-     * Check if a game has open slots that are actually available
-     * A slot is available if it's marked as 'Open' AND no player has taken it
-     */
-    private hasOpenSlots(game: GameRecord | OpenGamesList['games'][0]): boolean {
-        const config = 'pendingConfiguration' in game ? game.pendingConfiguration : game.pendingConfiguration;
-        if (!config?.playerSlots) return false;
-
-        const players = 'players' in game ? game.players : (game as OpenGamesList['games'][0]).players || [];
-
-        // Check if there's at least one slot that is:
-        // 1. Marked as 'Open'
-        // 2. Not already taken by a player
-        return config.playerSlots.some(slot => {
-            if (slot.type !== 'Open') return false;
-            // Verify no player has taken this slot
-            return !(players ?? []).some(p => p.slotIndex === slot.slotIndex);
-        });
+    private hasOpenSlots(game: GameRecord): boolean {
+        if (!game.pendingConfiguration?.playerSlots) return false;
+        return game.pendingConfiguration.playerSlots.some(
+            slot => slot.type === 'Open' && !(game.players ?? []).some(p => p.slotIndex === slot.slotIndex)
+        );
     }
 
     /**

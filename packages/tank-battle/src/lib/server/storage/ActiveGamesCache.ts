@@ -74,27 +74,3 @@ export async function saveActiveGamesCache(gameIds: string[], storage: KVStorage
     logger.info(`Rebuilt active games cache with ${gameIds.length} active games`);
 }
 
-/**
- * Rebuild the active games cache by performing a full KV scan
- * This should only be called when the cache is missing or suspected to be out of sync
- */
-export async function rebuildActiveGamesCache(storage: KVStorage, gameKeyPrefix: string): Promise<ActiveGamesList> {
-    logger.info('Rebuilding active games cache from full KV scan');
-
-    const result = await storage.list(gameKeyPrefix);
-    const activeGameIds: string[] = [];
-
-    for (const key of result.keys) {
-        const game = await storage.get<{ gameId: string; status: string }>(key.name);
-        if (game && game.status === 'ACTIVE') {
-            activeGameIds.push(game.gameId);
-        }
-    }
-
-    await saveActiveGamesCache(activeGameIds, storage);
-
-    return {
-        gameIds: activeGameIds,
-        lastUpdated: Date.now()
-    };
-}
