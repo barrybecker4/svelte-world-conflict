@@ -3,9 +3,6 @@ import { NEUTRAL_TANK_INPUT } from '$lib/game/constants/tankInput';
 
 export const INPUT_TTL_MS = 150;
 
-/** @deprecated Use NEUTRAL_TANK_INPUT from $lib/game/constants/tankInput */
-export const NEUTRAL_INPUT = NEUTRAL_TANK_INPUT;
-
 export interface SlotInputRecord {
     input: TankInput;
     receivedAt: number;
