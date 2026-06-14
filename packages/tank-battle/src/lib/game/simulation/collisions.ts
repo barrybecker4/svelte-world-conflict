@@ -374,6 +374,86 @@ export function bulletHitsTank(
     return sweptCircleCircleCollision(prevX, prevY, bullet.x, bullet.y, r, tank.x, tank.y, tankR);
 }
 
+function sweptBulletHitsMovingTank(
+    bulletStartX: number,
+    bulletStartY: number,
+    bulletEndX: number,
+    bulletEndY: number,
+    tankStartX: number,
+    tankStartY: number,
+    tankEndX: number,
+    tankEndY: number
+): boolean {
+    const r = TANK_BATTLE_CONSTANTS.BULLET_RADIUS;
+    const tankR = TANK_BATTLE_CONSTANTS.TANK_RADIUS;
+    const travel = Math.hypot(tankEndX - tankStartX, tankEndY - tankStartY);
+    const steps = Math.max(2, Math.ceil(travel / tankR));
+
+    for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const tankX = tankStartX + (tankEndX - tankStartX) * t;
+        const tankY = tankStartY + (tankEndY - tankStartY) * t;
+        if (
+            sweptCircleCircleCollision(
+                bulletStartX,
+                bulletStartY,
+                bulletEndX,
+                bulletEndY,
+                r,
+                tankX,
+                tankY,
+                tankR
+            )
+        ) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/** Swept bullet path for one tick against tank pose at start and end of the same tick. */
+export function bulletHitsTankThisTick(
+    bullet: BulletState,
+    tank: TankState,
+    bulletStartX: number,
+    bulletStartY: number,
+    tankStartX: number,
+    tankStartY: number
+): boolean {
+    if (!tank.alive || tank.slotIndex === bullet.ownerId) return false;
+
+    if (
+        bulletHitsTank(
+            bullet,
+            { ...tank, x: tankStartX, y: tankStartY },
+            bulletStartX,
+            bulletStartY
+        )
+    ) {
+        return true;
+    }
+
+    if (tankStartX === tank.x && tankStartY === tank.y) {
+        return false;
+    }
+
+    if (bulletHitsTank(bullet, tank, bulletStartX, bulletStartY)) {
+        return true;
+    }
+
+    return sweptBulletHitsMovingTank(
+        bulletStartX,
+        bulletStartY,
+        bullet.x,
+        bullet.y,
+        tankStartX,
+        tankStartY,
+        tank.x,
+        tank.y
+    );
+}
+
 type BoundarySide = 'left' | 'right' | 'top' | 'bottom';
 
 export function circleInsideArena(

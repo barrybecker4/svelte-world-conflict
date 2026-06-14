@@ -85,7 +85,7 @@
         roomClient.sendInput(input);
 
         if (canControl && predictLocally) {
-            applyLocalInputPrediction(predictedState, localSlotIndex, input, Date.now());
+            applyLocalInputPrediction(predictedState, battleState, localSlotIndex, input, Date.now());
             displayState = buildDisplayState(predictedState, battleState, localSlotIndex);
         }
     }

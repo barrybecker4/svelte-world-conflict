@@ -4,6 +4,8 @@ import type { BulletState, TankState } from '$lib/game/entities/gameTypes';
 import {
     advanceBulletWithCollisions,
     bulletCircleRectCollision,
+    bulletHitsTank,
+    bulletHitsTankThisTick,
     bulletHitsWall,
     circleInsideArena,
     resolveTankTankCollision,
@@ -331,3 +333,105 @@ function circleRectCollisionAt(
     const dy = cy - closestY;
     return dx * dx + dy * dy < radius * radius;
 }
+
+describe('bullet tank collision', () => {
+    function makeTank(overrides: Partial<TankState> = {}): TankState {
+        return {
+            slotIndex: 1,
+            x: 200,
+            y: 200,
+            angle: 0,
+            vx: 0,
+            vy: 0,
+            health: 100,
+            maxHealth: 100,
+            alive: true,
+            hasActiveBullet: false,
+            firePressed: false,
+            input: {
+                rotateLeft: false,
+                rotateRight: false,
+                thrustForward: false,
+                thrustReverse: false,
+                fire: false
+            },
+            ...overrides
+        };
+    }
+
+    function makeBullet(overrides: Partial<BulletState> = {}): BulletState {
+        return {
+            id: 'b-1',
+            x: 0,
+            y: 0,
+            vx: 0,
+            vy: 0,
+            ownerId: 0,
+            age: 1,
+            ...overrides
+        };
+    }
+
+    it('detects grazed tank hits via swept collision helpers', () => {
+        const tank = makeTank({ x: 200, y: 200 });
+        const prevX = 150;
+        const prevY = 150;
+        const x = prevX + 60;
+        const y = prevY + 60;
+
+        expect(
+            bulletHitsTank(
+                makeBullet({ x, y, vx: x - prevX, vy: y - prevY }),
+                tank,
+                prevX,
+                prevY
+            )
+        ).toBe(true);
+    });
+
+    it('uses the tick start pose after arena ricochet instead of vx-derived prev', () => {
+        const tank = makeTank({ x: 790, y: 295 });
+        const bullet = makeBullet({
+            x: 788,
+            y: 300,
+            vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+            vy: 0
+        });
+        const bulletStartX = bullet.x;
+        const bulletStartY = bullet.y;
+
+        advanceBulletWithCollisions(bullet, [], 800, 600);
+
+        expect(
+            bulletHitsTankThisTick(bullet, tank, bulletStartX, bulletStartY, tank.x, tank.y)
+        ).toBe(true);
+    });
+
+    it('detects hits when a tank crosses the bullet path during the same tick', () => {
+        const tank = makeTank({ x: 55, y: 210 });
+        const bullet = makeBullet({
+            x: 50,
+            y: 200,
+            vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+            vy: 0
+        });
+        const bulletStartX = bullet.x;
+        const bulletStartY = bullet.y;
+        const tankStartX = tank.x;
+        const tankStartY = tank.y;
+
+        advanceBulletWithCollisions(bullet, [], 800, 600);
+        tank.y -= TANK_BATTLE_CONSTANTS.TANK_MOVE_SPEED;
+
+        expect(
+            bulletHitsTankThisTick(
+                bullet,
+                tank,
+                bulletStartX,
+                bulletStartY,
+                tankStartX,
+                tankStartY
+            )
+        ).toBe(true);
+    });
+});

@@ -1,6 +1,10 @@
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { advanceBulletWithCollisions, clampTankToArena, separateTankPair } from '$lib/game/simulation/collisions';
-import { damageWall } from '$lib/game/simulation/damage';
+import {
+    advanceBulletWithCollisions,
+    bulletHitsTank,
+    clampTankToArena,
+    separateTankPair
+} from '$lib/game/simulation/collisions';
 import { applyTankInput, tryFireBullet, updateTankPosition } from '$lib/game/simulation/tankPhysics';
 import type { BulletState, TankBattleState, TankInput, TankState } from '$lib/game/entities/gameTypes';
 
@@ -90,6 +94,8 @@ function advancePredictedLocalBullets(predicted: TankBattleState, slotIndex: num
             continue;
         }
 
+        const prevX = bullet.x;
+        const prevY = bullet.y;
         const { hitWall } = advanceBulletWithCollisions(
             bullet,
             activeWalls,
@@ -98,13 +104,21 @@ function advancePredictedLocalBullets(predicted: TankBattleState, slotIndex: num
         );
         bullet.age += 1;
 
-        if (bullet.age > TANK_BATTLE_CONSTANTS.BULLET_MAX_AGE_TICKS || hitWall) {
+        let hitTank = false;
+        if (!hitWall) {
+            for (const player of predicted.players) {
+                const tank = predicted.tanks[player.slotIndex];
+                if (!tank || tank.slotIndex === slotIndex || !tank.alive) continue;
+                if (bulletHitsTank(bullet, tank, prevX, prevY)) {
+                    hitTank = true;
+                    break;
+                }
+            }
+        }
+
+        if (bullet.age > TANK_BATTLE_CONSTANTS.BULLET_MAX_AGE_TICKS || hitWall || hitTank) {
             const tank = predicted.tanks[slotIndex];
             if (tank) tank.hasActiveBullet = false;
-            if (hitWall) {
-                const wall = predicted.walls.find(w => w.id === hitWall.id);
-                if (wall) damageWall(wall);
-            }
             continue;
         }
 
@@ -116,6 +130,7 @@ function advancePredictedLocalBullets(predicted: TankBattleState, slotIndex: num
 
 export function applyLocalInputPrediction(
     predicted: TankBattleState,
+    authoritative: TankBattleState,
     slotIndex: number,
     input: TankInput,
     _now: number
@@ -130,11 +145,20 @@ export function applyLocalInputPrediction(
 
     applyTankInput(tank);
 
-    const fireResult = tryFireBullet(tank, predicted.nextBulletId);
-    if (fireResult) {
-        predicted.bullets.push(fireResult.bullet);
-        predicted.nextBulletId = fireResult.nextId;
-        tank.hasActiveBullet = true;
+    const authTank = authoritative.tanks[slotIndex];
+    if (authTank?.alive && !tank.hasActiveBullet) {
+        const fireTank: TankState = {
+            ...authTank,
+            hasActiveBullet: false,
+            input: { ...input },
+            firePressed: tank.firePressed || input.fire
+        };
+        const fireResult = tryFireBullet(fireTank, predicted.nextBulletId);
+        if (fireResult) {
+            predicted.bullets.push(fireResult.bullet);
+            predicted.nextBulletId = fireResult.nextId;
+            tank.hasActiveBullet = true;
+        }
     }
 
     const activeWalls = predicted.walls.filter(w => !w.destroyed);
@@ -182,15 +206,6 @@ export function buildDisplayState(
     displayTank.vx = predictedTank.vx;
     displayTank.vy = predictedTank.vy;
 
-    for (const wall of display.walls) {
-        const predictedWall = predicted.walls.find(w => w.id === wall.id);
-        if (!predictedWall) continue;
-        if (predictedWall.health < wall.health || predictedWall.destroyed !== wall.destroyed) {
-            wall.health = predictedWall.health;
-            wall.destroyed = predictedWall.destroyed;
-        }
-    }
-
     display.bullets = resolveDisplayBullets(predicted, authoritative, displayTank, localSlotIndex);
 
     return display;
@@ -231,15 +246,6 @@ export function mergeAuthoritativeIntoPredicted(
         serverTank.angle = predictedTank.angle;
         serverTank.vx = predictedTank.vx;
         serverTank.vy = predictedTank.vy;
-    }
-
-    for (const wall of merged.walls) {
-        const predictedWall = predicted.walls.find(w => w.id === wall.id);
-        if (!predictedWall) continue;
-        if (predictedWall.health < wall.health || predictedWall.destroyed !== wall.destroyed) {
-            wall.health = predictedWall.health;
-            wall.destroyed = predictedWall.destroyed;
-        }
     }
 
     const serverHasLocalBullet = merged.bullets.some(bullet => bullet.ownerId === localSlotIndex);
