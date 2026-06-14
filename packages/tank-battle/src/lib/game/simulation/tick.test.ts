@@ -187,6 +187,121 @@ describe('simulateTick', () => {
         }
     });
 
+    it('damages a tank in front of a wall on the same shot path', () => {
+        const state = createInitialState('tb-test', 'arena-open', makePlayers(2));
+        state.phase = 'playing';
+        state.walls = [
+            {
+                id: 'w-test',
+                x: 108,
+                y: 90,
+                width: 20,
+                height: 20,
+                health: 50,
+                maxHealth: 50,
+                destroyed: false
+            }
+        ];
+        const tank = state.tanks[1]!;
+        tank.x = 100;
+        tank.y = 100;
+
+        state.bullets = [
+            {
+                id: 'b-wall-order',
+                x: 91,
+                y: 100,
+                vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+                vy: 0,
+                ownerId: 0,
+                age: 1
+            }
+        ];
+
+        simulateTick(state, Date.now());
+
+        expect(tank.health).toBeLessThan(100);
+    });
+
+    it('damages a tank along the inbound path after an arena ricochet', () => {
+        const state = createInitialState('tb-test', 'arena-open', makePlayers(2));
+        state.phase = 'playing';
+        const tank = state.tanks[1]!;
+        tank.x = 790;
+        tank.y = 295;
+
+        state.bullets = [
+            {
+                id: 'b-ricochet',
+                x: 788,
+                y: 300,
+                vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+                vy: 0,
+                ownerId: 0,
+                age: 1
+            }
+        ];
+
+        simulateTick(state, Date.now());
+
+        expect(tank.health).toBeLessThan(100);
+    });
+
+    it('damages a tank that crosses into the bullet path during the same tick', () => {
+        const state = createInitialState('tb-test', 'arena-open', makePlayers(2));
+        state.phase = 'playing';
+        const tank = state.tanks[1]!;
+        tank.x = 55;
+        tank.y = 210;
+        tank.angle = -Math.PI / 2;
+        tank.input.thrustForward = true;
+
+        state.bullets = [
+            {
+                id: 'b-cross',
+                x: 50,
+                y: 200,
+                vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+                vy: 0,
+                ownerId: 0,
+                age: 1
+            }
+        ];
+
+        simulateTick(state, Date.now());
+
+        expect(tank.health).toBeLessThan(100);
+    });
+
+    it('damages a stationary tank when a bullet travels into it over multiple ticks', () => {
+        const state = createInitialState('tb-test', 'arena-open', [
+            { slotIndex: 0, name: 'A', color: '#fff', isAI: false },
+            { slotIndex: 1, name: 'B', color: '#000', isAI: false }
+        ]);
+        state.phase = 'playing';
+        const target = state.tanks[1]!;
+        target.x = 500;
+        target.y = 60;
+
+        state.bullets = [
+            {
+                id: 'b-direct',
+                x: 430,
+                y: 60,
+                vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+                vy: 0,
+                ownerId: 0,
+                age: 1
+            }
+        ];
+
+        for (let i = 0; i < 20 && target.health === 100; i++) {
+            simulateTick(state, Date.now());
+        }
+
+        expect(target.health).toBeLessThan(100);
+    });
+
     it('detects grazed tank hits via swept collision helpers', () => {
         const tank = {
             slotIndex: 1,

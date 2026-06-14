@@ -1,6 +1,11 @@
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { TankBattleState, TankState } from '$lib/game/entities/gameTypes';
-import { advanceBulletWithCollisions, bulletHitsTank, clampTankToArena, separateTankPair } from './collisions';
+import {
+    advanceBulletWithCollisions,
+    bulletHitsTankThisTick,
+    clampTankToArena,
+    separateTankPair
+} from './collisions';
 import { damageTank, damageWall } from './damage';
 import { applyTankInput, tryFireBullet, updateTankPosition } from './tankPhysics';
 import { checkWinCondition } from './winCondition';
@@ -18,6 +23,14 @@ export function simulateTick(state: TankBattleState, now: number): void {
 
     const canMove = state.phase === 'playing';
     const activeWalls = state.walls.filter(w => !w.destroyed);
+    const tankStartPositions = new Map<number, { x: number; y: number }>();
+
+    for (const player of state.players) {
+        const tank = state.tanks[player.slotIndex];
+        if (tank) {
+            tankStartPositions.set(player.slotIndex, { x: tank.x, y: tank.y });
+        }
+    }
 
     for (const player of state.players) {
         const tank = state.tanks[player.slotIndex];
@@ -68,6 +81,8 @@ export function simulateTick(state: TankBattleState, now: number): void {
     const remainingBullets: typeof state.bullets = [];
 
     for (const bullet of state.bullets) {
+        const bulletStartX = bullet.x;
+        const bulletStartY = bullet.y;
         const { hitWall } = advanceBulletWithCollisions(
             bullet,
             activeWalls,
@@ -83,23 +98,37 @@ export function simulateTick(state: TankBattleState, now: number): void {
 
         let bulletDestroyed = false;
 
-        if (hitWall) {
-            const wall = state.walls.find(w => w.id === hitWall.id);
-            if (wall) damageWall(wall);
-            clearBulletOwner(state, bullet.ownerId);
-            bulletDestroyed = true;
-        }
-
         if (!bulletDestroyed) {
             for (const player of state.players) {
                 const tank = state.tanks[player.slotIndex];
-                if (!tank || tank.slotIndex === bullet.ownerId || !bulletHitsTank(bullet, tank)) continue;
+                const tankStart = tankStartPositions.get(player.slotIndex);
+                if (
+                    !tank ||
+                    !tankStart ||
+                    !bulletHitsTankThisTick(
+                        bullet,
+                        tank,
+                        bulletStartX,
+                        bulletStartY,
+                        tankStart.x,
+                        tankStart.y
+                    )
+                ) {
+                    continue;
+                }
 
                 damageTank(tank);
                 clearBulletOwner(state, bullet.ownerId);
                 bulletDestroyed = true;
                 break;
             }
+        }
+
+        if (!bulletDestroyed && hitWall) {
+            const wall = state.walls.find(w => w.id === hitWall.id);
+            if (wall) damageWall(wall);
+            clearBulletOwner(state, bullet.ownerId);
+            bulletDestroyed = true;
         }
 
         if (!bulletDestroyed) {

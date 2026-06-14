@@ -78,6 +78,7 @@ describe('applyLocalInputPrediction', () => {
         const predicted = makeState();
         applyLocalInputPrediction(
             predicted,
+            predicted,
             0,
             {
                 rotateLeft: false,
@@ -96,6 +97,7 @@ describe('applyLocalInputPrediction', () => {
     it('spawns a predicted bullet aligned with the local turret angle', () => {
         const predicted = makeState({ angle: Math.PI / 2, hasActiveBullet: false });
         applyLocalInputPrediction(
+            predicted,
             predicted,
             0,
             {
@@ -130,6 +132,7 @@ describe('applyLocalInputPrediction', () => {
 
         applyLocalInputPrediction(
             predicted,
+            predicted,
             0,
             {
                 rotateLeft: false,
@@ -151,6 +154,7 @@ describe('applyLocalInputPrediction', () => {
 
         applyLocalInputPrediction(
             predicted,
+            predicted,
             0,
             {
                 rotateLeft: false,
@@ -171,6 +175,7 @@ describe('applyLocalInputPrediction', () => {
         const beforeTick = predicted.tick;
 
         applyLocalInputPrediction(
+            predicted,
             predicted,
             0,
             {
@@ -491,7 +496,7 @@ describe('server prediction parity', () => {
             if (input.fire) tank.firePressed = true;
             simulateTick(server, Date.now());
 
-            applyLocalInputPrediction(predicted, 0, input, Date.now());
+            applyLocalInputPrediction(predicted, server, 0, input, Date.now());
 
             const serverBullet = server.bullets.find(b => b.ownerId === 0);
             const predictedBullet = predicted.bullets.find(b => b.ownerId === 0);
@@ -508,7 +513,7 @@ describe('server prediction parity', () => {
         }
     });
 
-    it('damages predicted walls when a local bullet hits', () => {
+    it('removes local bullet on wall hit without mutating wall health', () => {
         const predicted = createInitialState('tb-wall', 'arena-classic', [
             { slotIndex: 0, name: 'Human', color: '#fff', isAI: false }
         ]);
@@ -529,13 +534,13 @@ describe('server prediction parity', () => {
         ];
         predicted.tanks[0]!.hasActiveBullet = true;
 
-        applyLocalInputPrediction(predicted, 0, idleInput, Date.now());
+        applyLocalInputPrediction(predicted, predicted, 0, idleInput, Date.now());
 
         expect(predicted.bullets.some(b => b.ownerId === 0)).toBe(false);
-        expect(wall.health).toBe(healthBefore - TANK_BATTLE_CONSTANTS.WALL_BULLET_DAMAGE);
+        expect(wall.health).toBe(healthBefore);
     });
 
-    it('buildDisplayState shows predicted wall damage and removes the local bullet on hit', () => {
+    it('buildDisplayState removes local bullet on wall hit but keeps authoritative wall health', () => {
         const authoritative = createInitialState('tb-wall-display', 'arena-classic', [
             { slotIndex: 0, name: 'Human', color: '#fff', isAI: false }
         ]);
@@ -556,15 +561,42 @@ describe('server prediction parity', () => {
         authoritative.tanks[0]!.hasActiveBullet = true;
 
         const predicted = cloneBattleState(authoritative);
-        applyLocalInputPrediction(predicted, 0, idleInput, Date.now());
+        applyLocalInputPrediction(predicted, authoritative, 0, idleInput, Date.now());
 
         const display = buildDisplayState(predicted, authoritative, 0);
 
         expect(display.bullets.some(b => b.ownerId === 0)).toBe(false);
-        expect(display.walls.find(w => w.id === wall.id)!.health).toBe(
-            healthBefore - TANK_BATTLE_CONSTANTS.WALL_BULLET_DAMAGE
-        );
+        expect(display.walls.find(w => w.id === wall.id)!.health).toBe(healthBefore);
         expect(authoritative.walls.find(w => w.id === wall.id)!.health).toBe(healthBefore);
+    });
+
+    it('removes local bullet when it hits an opponent tank during prediction', () => {
+        const predicted = createInitialState('tb-tank-hit', 'arena-open', [
+            { slotIndex: 0, name: 'Human', color: '#fff', isAI: false },
+            { slotIndex: 1, name: 'Other', color: '#000', isAI: false }
+        ]);
+        predicted.phase = 'playing';
+        const target = predicted.tanks[1]!;
+        target.x = 200;
+        target.y = 300;
+
+        predicted.bullets = [
+            {
+                id: 'b-local',
+                x: 182,
+                y: 300,
+                vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+                vy: 0,
+                ownerId: 0,
+                age: 1
+            }
+        ];
+        predicted.tanks[0]!.hasActiveBullet = true;
+
+        applyLocalInputPrediction(predicted, predicted, 0, idleInput, Date.now());
+
+        expect(predicted.bullets.some(b => b.ownerId === 0)).toBe(false);
+        expect(predicted.tanks[0]?.hasActiveBullet).toBe(false);
     });
 
     it('merge then display hides a stale bouncing server bullet after client wall hit', () => {
@@ -588,11 +620,11 @@ describe('server prediction parity', () => {
             }
         ];
         predicted.tanks[0]!.hasActiveBullet = true;
-        applyLocalInputPrediction(predicted, 0, idleInput, Date.now());
+        applyLocalInputPrediction(predicted, server, 0, idleInput, Date.now());
 
         expect(predicted.bullets.some(b => b.ownerId === 0)).toBe(false);
         expect(predicted.tanks[0]?.hasActiveBullet).toBe(false);
-        expect(predicted.walls.find(w => w.id === wall.id)!.health).toBeLessThan(healthBefore);
+        expect(predicted.walls.find(w => w.id === wall.id)!.health).toBe(healthBefore);
 
         server.bullets = [
             {
@@ -612,7 +644,71 @@ describe('server prediction parity', () => {
 
         expect(merged.tanks[0]?.hasActiveBullet).toBe(false);
         expect(display.bullets.some(b => b.ownerId === 0)).toBe(false);
-        expect(display.walls.find(w => w.id === wall.id)!.health).toBeLessThan(healthBefore);
+        expect(display.walls.find(w => w.id === wall.id)!.health).toBe(healthBefore);
+    });
+
+    it('buildDisplayState keeps server-destroyed walls when prediction has not caught up', () => {
+        const authoritative = createInitialState('tb-wall-destroyed', 'arena-classic', [
+            { slotIndex: 0, name: 'Human', color: '#fff', isAI: false },
+            { slotIndex: 1, name: 'Other', color: '#000', isAI: false }
+        ]);
+        authoritative.phase = 'playing';
+        const wall = authoritative.walls.find(w => !w.destroyed && w.x === 240 && w.y === 40)!;
+        wall.health = 0;
+        wall.destroyed = true;
+
+        const predicted = cloneBattleState(authoritative);
+        const predictedWall = predicted.walls.find(w => w.id === wall.id)!;
+        predictedWall.health = TANK_BATTLE_CONSTANTS.WALL_MAX_HP;
+        predictedWall.destroyed = false;
+
+        const display = buildDisplayState(predicted, authoritative, 0);
+
+        expect(display.walls.find(w => w.id === wall.id)!.destroyed).toBe(true);
+        expect(display.walls.find(w => w.id === wall.id)!.health).toBe(0);
+    });
+
+    it('mergeAuthoritativeIntoPredicted keeps server-destroyed walls when prediction is stale', () => {
+        const server = createInitialState('tb-wall-merge-destroyed', 'arena-classic', [
+            { slotIndex: 0, name: 'Human', color: '#fff', isAI: false },
+            { slotIndex: 1, name: 'Other', color: '#000', isAI: false }
+        ]);
+        server.phase = 'playing';
+        const wall = server.walls.find(w => !w.destroyed && w.x === 240 && w.y === 40)!;
+        wall.health = 0;
+        wall.destroyed = true;
+
+        const predicted = cloneBattleState(server);
+        const predictedWall = predicted.walls.find(w => w.id === wall.id)!;
+        predictedWall.health = TANK_BATTLE_CONSTANTS.WALL_MAX_HP;
+        predictedWall.destroyed = false;
+
+        const merged = mergeAuthoritativeIntoPredicted(predicted, server, 0);
+
+        expect(merged.walls.find(w => w.id === wall.id)!.destroyed).toBe(true);
+        expect(merged.walls.find(w => w.id === wall.id)!.health).toBe(0);
+    });
+
+    it('buildDisplayState shows other-player wall damage from authoritative state', () => {
+        const authoritative = createInitialState('tb-wall-other-damage', 'arena-classic', [
+            { slotIndex: 0, name: 'Human', color: '#fff', isAI: false },
+            { slotIndex: 1, name: 'Other', color: '#000', isAI: false }
+        ]);
+        authoritative.phase = 'playing';
+        const wall = authoritative.walls.find(w => !w.destroyed && w.x === 240 && w.y === 40)!;
+        wall.health = TANK_BATTLE_CONSTANTS.WALL_MAX_HP - TANK_BATTLE_CONSTANTS.WALL_BULLET_DAMAGE;
+
+        const predicted = cloneBattleState(authoritative);
+        const predictedWall = predicted.walls.find(w => w.id === wall.id)!;
+        predictedWall.health = TANK_BATTLE_CONSTANTS.WALL_MAX_HP;
+        predictedWall.destroyed = false;
+
+        const display = buildDisplayState(predicted, authoritative, 0);
+
+        expect(display.walls.find(w => w.id === wall.id)!.health).toBe(
+            TANK_BATTLE_CONSTANTS.WALL_MAX_HP - TANK_BATTLE_CONSTANTS.WALL_BULLET_DAMAGE
+        );
+        expect(display.walls.find(w => w.id === wall.id)!.destroyed).toBe(false);
     });
 
     it('matches server tank path for identical thrust input over many ticks', () => {
@@ -630,7 +726,7 @@ describe('server prediction parity', () => {
             tank.input = { ...thrustInput };
             simulateTick(server, Date.now());
 
-            applyLocalInputPrediction(predicted, 0, thrustInput, Date.now());
+            applyLocalInputPrediction(predicted, server, 0, thrustInput, Date.now());
 
             expect(predicted.tanks[0]?.x).toBeCloseTo(tank.x, 3);
             expect(predicted.tanks[0]?.y).toBeCloseTo(tank.y, 3);
@@ -651,8 +747,8 @@ describe('server prediction parity', () => {
         tank.input = { ...thrustInput };
         simulateTick(server, Date.now());
 
-        applyLocalInputPrediction(predicted, 0, thrustInput, Date.now());
-        applyLocalInputPrediction(predicted, 0, thrustInput, Date.now());
+        applyLocalInputPrediction(predicted, server, 0, thrustInput, Date.now());
+        applyLocalInputPrediction(predicted, server, 0, thrustInput, Date.now());
 
         const posError = Math.hypot(
             (predicted.tanks[0]?.x ?? 0) - tank.x,
