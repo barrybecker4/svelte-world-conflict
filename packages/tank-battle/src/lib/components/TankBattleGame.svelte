@@ -15,11 +15,9 @@
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import type { ExplosionSpawn } from '$lib/game/rendering/drawExplosion';
     import {
-        applyLocalInputPrediction,
-        buildDisplayState,
-        mergeAuthoritativeIntoPredicted,
-        resetPredictedFromAuthoritative
-    } from '$lib/client/prediction/gamePrediction';
+        lerpTankBattleState,
+        applyCosmeticOffset
+    } from '$lib/client/interpolation/snapshotInterpolation';
     import {
         computeStateUpdateEffects,
         connectTankBattleRoom,
@@ -41,9 +39,13 @@
 
     let { gameId, initialState }: Props = $props();
 
-    let battleState = $state<TankBattleState>(untrack(() => ({ ...initialState })));
+    /** Latest authoritative server snapshot — used for game-logic checks. */
+    let latestState = $state<TankBattleState>(untrack(() => ({ ...initialState })));
+    /** Interpolated rendering state updated every rAF frame. */
     let displayState = $state<TankBattleState>(untrack(() => ({ ...initialState })));
-    let predictedState = $state<TankBattleState>(untrack(() => resetPredictedFromAuthoritative(initialState)));
+    let snapshotA: { state: TankBattleState; time: number } | null = null;
+    let snapshotB: { state: TankBattleState; time: number } | null = null;
+    let rafId: number | null = null;
     let localSlotIndex = $state<number | null>(null);
     let explosionSpawns = $state<ExplosionSpawn[]>([]);
     let showResultOverlay = $state(false);
@@ -62,14 +64,14 @@
     const roomClient = new TankBattleRoomWebSocketClient();
     const inputHandler = new InputHandler();
 
-    const isSpectating = $derived(isPlayerSpectating(localSlotIndex, battleState.tanks));
+    const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState.tanks));
 
     const countdownText = $derived(
         formatCountdownText(displayState.phase, displayState.countdownEndsAt, clockMs)
     );
 
     const canControl = $derived(
-        battleState.phase === 'playing' && localSlotIndex !== null && battleState.tanks[localSlotIndex]?.alive
+        latestState.phase === 'playing' && localSlotIndex !== null && latestState.tanks[localSlotIndex]?.alive
     );
 
     function stopInputLoop() {
@@ -79,15 +81,9 @@
         }
     }
 
-    function sendInput(input: TankInput, predictLocally = true) {
-        if (localSlotIndex === null || battleState.phase !== 'playing') return;
-
+    function sendInput(input: TankInput) {
+        if (localSlotIndex === null || latestState.phase !== 'playing') return;
         roomClient.sendInput(input);
-
-        if (canControl && predictLocally) {
-            applyLocalInputPrediction(predictedState, battleState, localSlotIndex, input, Date.now());
-            displayState = buildDisplayState(predictedState, battleState, localSlotIndex);
-        }
     }
 
     function scheduleResultOverlay() {
@@ -137,20 +133,38 @@
             clockMs = Date.now();
         }, 100);
 
+        function renderLoop() {
+            if (snapshotB) {
+                const t = snapshotA
+                    ? Math.min(1, (performance.now() - snapshotB.time) / TANK_BATTLE_CONSTANTS.TICK_MS)
+                    : 1;
+                const base = snapshotA
+                    ? lerpTankBattleState(snapshotA.state, snapshotB.state, t)
+                    : snapshotB.state;
+                displayState =
+                    localSlotIndex !== null
+                        ? applyCosmeticOffset(base, localSlotIndex, inputHandler.getCurrentInput(), 4)
+                        : base;
+            }
+            rafId = requestAnimationFrame(renderLoop);
+        }
+        rafId = requestAnimationFrame(renderLoop);
+
         inputHandler.setUnlockCallback(() => audioSystem.unlockFromUserGesture());
         inputHandler.start(input => {
-            if (localSlotIndex === null || battleState.phase !== 'playing') return;
+            if (localSlotIndex === null || latestState.phase !== 'playing') return;
             if (!canControl && !isNeutralTankInput(input)) return;
-            sendInput(input, false);
+            sendInput(input);
         });
 
         inputInterval = setInterval(() => {
             if (!canControl) return;
-            sendInput(inputHandler.getCurrentInput(), true);
+            sendInput(inputHandler.getCurrentInput());
         }, TANK_BATTLE_CONSTANTS.TICK_MS);
     });
 
     onDestroy(() => {
+        if (rafId !== null) cancelAnimationFrame(rafId);
         if (inputInterval) clearInterval(inputInterval);
         if (countdownTimer) clearInterval(countdownTimer);
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
@@ -183,9 +197,9 @@
 
         lastBulletCount = newState.bullets.length;
         lastPhase = newState.phase;
-        battleState = newState;
-        predictedState = mergeAuthoritativeIntoPredicted(predictedState, newState, localSlotIndex);
-        displayState = buildDisplayState(predictedState, newState, localSlotIndex);
+        latestState = newState;
+        snapshotA = snapshotB;
+        snapshotB = { state: newState, time: performance.now() };
 
         if (effects.justFinished) {
             scheduleResultOverlay();
