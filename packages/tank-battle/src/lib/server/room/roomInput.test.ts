@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TankBattleState } from '$lib/game/entities/gameTypes';
-import { applyInputTTL, INPUT_TTL_MS, NEUTRAL_INPUT } from '$lib/server/room/roomInput';
+import { applyInputTTL, INPUT_TTL_MS } from '$lib/server/room/roomInput';
+import { NEUTRAL_TANK_INPUT } from '$lib/game/constants/tankInput';
 
 function makeState(): TankBattleState {
     return {
@@ -51,7 +52,7 @@ describe('applyInputTTL', () => {
         ]);
 
         applyInputTTL(slotInputs, state, Date.now());
-        expect(state.tanks[0]?.input).toEqual(NEUTRAL_INPUT);
+        expect(state.tanks[0]?.input).toEqual(NEUTRAL_TANK_INPUT);
     });
 
     it('keeps fresh human input within TTL window', () => {
