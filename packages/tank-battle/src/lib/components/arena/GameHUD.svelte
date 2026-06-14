@@ -1,14 +1,12 @@
 <script lang="ts">
     import type { TankBattleState } from '$lib/game/entities/gameTypes';
-    import { Button } from 'shared-ui';
 
     interface Props {
         state: TankBattleState;
         showResultOverlay?: boolean;
-        onPlayAgain?: () => void;
     }
 
-    let { state, showResultOverlay = false, onPlayAgain }: Props = $props();
+    let { state, showResultOverlay = $bindable(false) }: Props = $props();
 
     const winner = $derived(
         state.winnerId !== undefined
@@ -18,23 +16,21 @@
 </script>
 
 {#if state.phase === 'finished' && showResultOverlay}
-    <div class="overlay">
+    <div
+        class="overlay"
+        role="button"
+        tabindex="0"
+        aria-label="Dismiss result"
+        onclick={() => (showResultOverlay = false)}
+        onkeydown={e => e.key === 'Enter' || e.key === ' ' ? (showResultOverlay = false) : null}
+    >
         <div class="result-card">
             {#if winner}
                 <h2>{winner.name} wins!</h2>
             {:else}
                 <h2>Draw!</h2>
             {/if}
-            {#if onPlayAgain}
-                <Button
-                    variant="primary"
-                    size="lg"
-                    onclick={onPlayAgain}
-                    data-testid="play-again-btn"
-                >
-                    Play again
-                </Button>
-            {/if}
+            <p class="dismiss-hint">Click anywhere to dismiss</p>
         </div>
     </div>
 {/if}
@@ -48,6 +44,7 @@
         align-items: center;
         justify-content: center;
         z-index: 50;
+        cursor: pointer;
     }
 
     .result-card {
@@ -62,6 +59,12 @@
     .result-card h2 {
         color: var(--game-accent);
         font-size: 1.75rem;
-        margin: 0 0 1.5rem;
+        margin: 0 0 0.75rem;
+    }
+
+    .dismiss-hint {
+        color: #6b7280;
+        font-size: 0.8rem;
+        margin: 0;
     }
 </style>

@@ -11,8 +11,11 @@
         gameState: TankBattleState;
         localSlotIndex: number | null;
         isSpectating: boolean;
+        hasResigned?: boolean;
         isConnected?: boolean;
         countdownText?: string;
+        onNewGame?: () => void;
+        onResign?: () => void;
         onLeave?: () => void;
         onShowInstructions?: () => void;
     }
@@ -21,8 +24,11 @@
         gameState,
         localSlotIndex,
         isSpectating,
+        hasResigned = false,
         isConnected = false,
         countdownText = '',
+        onNewGame = undefined,
+        onResign = undefined,
         onLeave = undefined,
         onShowInstructions = undefined
     }: Props = $props();
@@ -81,7 +87,11 @@
         <span>Arrows to drive · Space to fire</span>
     </div>
 
-    {#if isSpectating && !isFinished && onLeave}
+    {#if isFinished && onNewGame}
+        <div class="action-section">
+            <Button variant="primary" size="md" onclick={onNewGame} customClass="new-game-btn" data-testid="new-game-btn">New Game</Button>
+        </div>
+    {:else if isSpectating && !isFinished && onLeave}
         <div class="action-section">
             <p class="action-notice">You can continue watching or leave the battle.</p>
             <Button variant="primary" size="md" onclick={onLeave} customClass="leave-btn">Leave</Button>
@@ -92,6 +102,9 @@
         <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
         {#if onShowInstructions}
             <IconButton title="Instructions" onclick={onShowInstructions}>❓</IconButton>
+        {/if}
+        {#if onResign && !isFinished && !isSpectating && !hasResigned}
+            <IconButton title="Resign" onclick={onResign} data-testid="resign-btn">🏳️</IconButton>
         {/if}
         <FeedbackButton onclick={() => (showFeedbackDialog = true)} />
     </div>
@@ -212,7 +225,8 @@
         text-align: center;
     }
 
-    :global(.leave-btn) {
+    :global(.leave-btn),
+    :global(.new-game-btn) {
         width: 100%;
     }
 

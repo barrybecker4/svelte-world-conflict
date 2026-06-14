@@ -4,6 +4,7 @@ import type { GameRecord } from '$lib/server/storage/types';
 import type { TankInput } from '$lib/game/entities/gameTypes';
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { simulateTick } from '$lib/game/simulation/tick';
+import { checkWinCondition } from '$lib/game/simulation/winCondition';
 import { processTankAI } from '$lib/server/ai/TankAI';
 import {
     applyInputTTL,
@@ -56,6 +57,10 @@ export class TankBattleRoom {
 
         if (url.pathname === '/state' && request.method === 'GET') {
             return this.handleGetState();
+        }
+
+        if (url.pathname === '/resign' && request.method === 'POST') {
+            return this.handleResign(request);
         }
 
         return new Response('Not found', { status: 404 });
@@ -155,6 +160,47 @@ export class TankBattleRoom {
             return json({ error: 'Game not found' }, 404);
         }
         return json({ gameRecord: this.gameRecord });
+    }
+
+    private async handleResign(request: Request): Promise<Response> {
+        const body = (await request.json()) as { slotIndex?: number };
+        const { slotIndex } = body;
+
+        if (slotIndex === undefined) {
+            return json({ error: 'slotIndex required' }, 400);
+        }
+
+        await this.ensureLoaded();
+        if (!this.gameRecord?.gameState || this.gameRecord.gameState.phase !== 'playing') {
+            return json({ error: 'Game not active' }, 400);
+        }
+
+        const state = this.gameRecord.gameState;
+        const tank = state.tanks[slotIndex];
+        if (!tank) {
+            return json({ error: 'Player not found' }, 400);
+        }
+        if (!tank.alive) {
+            return json({ error: 'Tank already destroyed' }, 400);
+        }
+
+        tank.alive = false;
+        tank.health = 0;
+
+        checkWinCondition(state);
+
+        const now = Date.now();
+        this.gameRecord.lastUpdateAt = now;
+
+        if (state.phase === 'finished') {
+            await this.finishGame();
+        } else {
+            await this.state.storage.put(STORAGE_KEY, this.gameRecord);
+            await this.persistActiveToKv();
+            await this.broadcastUpdate();
+        }
+
+        return json({ success: true });
     }
 
     private async handleWebSocket(request: Request): Promise<Response> {

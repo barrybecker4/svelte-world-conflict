@@ -157,4 +157,20 @@ export class TankBattleRoomClient {
             throw new Error(`TankBattleRoom input failed (${response.status}): ${text}`);
         }
     }
+
+    async resign(gameId: string, slotIndex: number): Promise<void> {
+        const response = await this.roomFetch(
+            createRoomRequest(`/resign?gameId=${encodeURIComponent(gameId)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ slotIndex }),
+                signal: AbortSignal.timeout(5000)
+            })
+        );
+
+        if (!response.ok) {
+            const text = await response.text().catch(() => '');
+            throw new Error(`TankBattleRoom resign failed (${response.status}): ${text}`);
+        }
+    }
 }
