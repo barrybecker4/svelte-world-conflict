@@ -4,8 +4,6 @@ import { NEUTRAL_TANK_INPUT } from '$lib/game/constants/tankInput';
 import type { TankBattleInputAckMessage, TankBattleOutgoingMessage } from '$lib/messages/tankBattleMessages';
 import { ROOM_WORKER_CONFIG } from '$lib/room-config';
 
-let instance: TankBattleRoomWebSocketClient | null = null;
-
 export class TankBattleRoomWebSocketClient {
     private client: WebSocketClient<TankBattleState, TankBattleOutgoingMessage>;
     private gameId: string | null = null;
@@ -50,7 +48,6 @@ export class TankBattleRoomWebSocketClient {
     }
 
     async connect(gameId: string, slotIndex: number | null): Promise<void> {
-        this.setupEventHandlers();
         this.inputSeq = 0;
         this.gameId = gameId;
         this.slotIndex = slotIndex;
@@ -100,11 +97,4 @@ export class TankBattleRoomWebSocketClient {
     isConnected(): boolean {
         return this.client.isConnected();
     }
-}
-
-export function getTankBattleRoomClient(): TankBattleRoomWebSocketClient {
-    if (!instance) {
-        instance = new TankBattleRoomWebSocketClient();
-    }
-    return instance;
 }

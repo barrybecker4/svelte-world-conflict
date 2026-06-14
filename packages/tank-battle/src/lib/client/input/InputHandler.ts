@@ -2,6 +2,8 @@ import type { TankInput } from '$lib/game/entities/gameTypes';
 import { NEUTRAL_TANK_INPUT } from '$lib/game/constants/tankInput';
 import { keysToTankInput } from './keysToTankInput';
 
+const PREVENT_DEFAULT_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ']);
+
 export type InputCallback = (input: TankInput) => void;
 
 export class InputHandler {
@@ -36,6 +38,7 @@ export class InputHandler {
         document.removeEventListener('visibilitychange', this.boundFocusLoss);
         this.keys.clear();
         this.callback = null;
+        this.didUnlock = false;
     }
 
     setEnabled(enabled: boolean): void {
@@ -62,7 +65,7 @@ export class InputHandler {
     private onKeyDown(e: KeyboardEvent): void {
         if (e.repeat) return;
         this.maybeUnlock();
-        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+        if (PREVENT_DEFAULT_KEYS.has(e.key)) {
             e.preventDefault();
         }
         this.keys.add(e.key.toLowerCase());

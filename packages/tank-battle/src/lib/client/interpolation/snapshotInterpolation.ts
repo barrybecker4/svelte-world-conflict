@@ -4,7 +4,7 @@ function lerp(a: number, b: number, t: number): number {
     return a + (b - a) * t;
 }
 
-export function lerpAngle(a: number, b: number, t: number): number {
+function lerpAngle(a: number, b: number, t: number): number {
     let diff = b - a;
     while (diff > Math.PI) diff -= 2 * Math.PI;
     while (diff < -Math.PI) diff += 2 * Math.PI;
