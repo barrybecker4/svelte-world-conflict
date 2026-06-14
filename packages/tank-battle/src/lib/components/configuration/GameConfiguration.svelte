@@ -15,16 +15,25 @@
     import { loadPlayerName, saveGameConfiguration, loadGameConfiguration } from '$lib/client/stores/clientStorage';
     import MapSettingsPanel from './MapSettingsPanel.svelte';
     import PlayerSlotsManager from './PlayerSlotsManager.svelte';
+    import GameSettingsPanel from './GameSettingsPanel.svelte';
+
+    const gs = TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS;
 
     interface Props {
         onBackHome?: () => void;
-        onGameCreated?: (detail: { playerSlots: PlayerSlot[]; settings: { mapId: string } }) => void;
+        onGameCreated?: (detail: {
+            playerSlots: PlayerSlot[];
+            settings: { mapId: string; bulletDamage: number; tankSpeed: number; bulletSpeed: number };
+        }) => void;
     }
 
     let { onBackHome, onGameCreated }: Props = $props();
 
     let mapId = $state<string>(TANK_BATTLE_CONSTANTS.DEFAULT_MAP_ID);
     let playerSlots: PlayerSlot[] = $state([]);
+    let bulletDamage = $state<number>(gs.BULLET_DAMAGE.default);
+    let tankSpeed = $state<number>(gs.TANK_SPEED.default);
+    let bulletSpeed = $state<number>(gs.BULLET_SPEED.default);
     let isInitialLoad = $state(true);
 
     onMount(() => {
@@ -36,6 +45,9 @@
             if (savedConfig.playerSlots?.length) {
                 playerSlots = savedConfig.playerSlots;
             }
+            if (savedConfig.bulletDamage != null) bulletDamage = savedConfig.bulletDamage;
+            if (savedConfig.tankSpeed != null) tankSpeed = savedConfig.tankSpeed;
+            if (savedConfig.bulletSpeed != null) bulletSpeed = savedConfig.bulletSpeed;
         }
 
         if (playerSlots.length === 0) {
@@ -59,7 +71,7 @@
 
     $effect(() => {
         if (isInitialLoad) return;
-        saveGameConfiguration({ mapId, playerSlots });
+        saveGameConfiguration({ mapId, playerSlots, bulletDamage, tankSpeed, bulletSpeed });
     });
 
     function handleAddOpenSlot() {
@@ -82,7 +94,7 @@
     }
 
     function createGame() {
-        onGameCreated?.({ playerSlots, settings: { mapId } });
+        onGameCreated?.({ playerSlots, settings: { mapId, bulletDamage, tankSpeed, bulletSpeed } });
     }
 </script>
 
@@ -97,6 +109,17 @@
 
         <Section title="Arena Map" borderBottom={true}>
             <MapSettingsPanel bind:mapId />
+        </Section>
+
+        <Section title="Battle Settings" borderBottom={true}>
+            <GameSettingsPanel
+                {bulletDamage}
+                {tankSpeed}
+                {bulletSpeed}
+                onBulletDamageChange={(v) => (bulletDamage = v)}
+                onTankSpeedChange={(v) => (tankSpeed = v)}
+                onBulletSpeedChange={(v) => (bulletSpeed = v)}
+            />
         </Section>
 
         <Section
@@ -134,7 +157,7 @@
 
     :global(.config-panel) {
         width: 100%;
-        max-width: 520px;
+        max-width: 600px;
         flex-direction: column;
         display: flex;
     }

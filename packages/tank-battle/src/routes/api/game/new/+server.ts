@@ -58,7 +58,10 @@ function createGameRecord(body: CreateGameRequest & { playerName: string }): Gam
     const gameId = generateGameId();
 
     const gameSettings: GameSettings = {
-        mapId: settings.mapId ?? TANK_BATTLE_CONSTANTS.DEFAULT_MAP_ID
+        mapId: settings.mapId ?? TANK_BATTLE_CONSTANTS.DEFAULT_MAP_ID,
+        bulletDamage: settings.bulletDamage,
+        tankSpeed: settings.tankSpeed,
+        bulletSpeed: settings.bulletSpeed
     };
 
     const players: Player[] = [];
@@ -73,7 +76,7 @@ function createGameRecord(body: CreateGameRequest & { playerName: string }): Gam
 
     let gameState;
     if (gameStatus === 'ACTIVE') {
-        gameState = createInitialState(gameId, gameSettings.mapId, players);
+        gameState = createInitialState(gameId, gameSettings.mapId, players, gameSettings);
     }
 
     return {

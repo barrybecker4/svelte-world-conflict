@@ -33,7 +33,7 @@ describe('tankPhysics', () => {
         const startX = tank.x;
         const startY = tank.y;
 
-        applyTankInput(tank);
+        applyTankInput(tank, TANK_BATTLE_CONSTANTS.TANK_MOVE_SPEED, TANK_BATTLE_CONSTANTS.TANK_REVERSE_SPEED);
         updateTankPosition(tank, [], [], 800, 600);
 
         expect(tank.vx).toBe(0);
@@ -45,7 +45,7 @@ describe('tankPhysics', () => {
     it('moves along current heading only while forward is held', () => {
         const tank = makeTank({ angle: 0, input: { ...makeTank().input, thrustForward: true } });
 
-        applyTankInput(tank);
+        applyTankInput(tank, TANK_BATTLE_CONSTANTS.TANK_MOVE_SPEED, TANK_BATTLE_CONSTANTS.TANK_REVERSE_SPEED);
         updateTankPosition(tank, [], [], 800, 600);
 
         expect(tank.x).toBe(100 + TANK_BATTLE_CONSTANTS.TANK_MOVE_SPEED);
@@ -58,7 +58,7 @@ describe('tankPhysics', () => {
             input: { ...makeTank().input, thrustForward: true, rotateLeft: true }
         });
 
-        applyTankInput(tank);
+        applyTankInput(tank, TANK_BATTLE_CONSTANTS.TANK_MOVE_SPEED, TANK_BATTLE_CONSTANTS.TANK_REVERSE_SPEED);
         updateTankPosition(tank, [], [], 800, 600);
 
         expect(tank.angle).toBe(-TANK_BATTLE_CONSTANTS.TANK_ROTATION_SPEED);
@@ -72,7 +72,7 @@ describe('tryFireBullet', () => {
         const barrel = TANK_BATTLE_CONSTANTS.BARREL_TIP_OFFSET;
         const tank = makeTank({ x: 200, y: 150, angle: 0, hasActiveBullet: false, firePressed: true });
 
-        const result = tryFireBullet(tank, 1);
+        const result = tryFireBullet(tank, 1, TANK_BATTLE_CONSTANTS.BULLET_SPEED);
         expect(result).not.toBeNull();
         expect(result!.bullet.x).toBeCloseTo(200 + barrel);
         expect(result!.bullet.y).toBeCloseTo(150);
@@ -86,8 +86,8 @@ describe('tryFireBullet', () => {
         const up = makeTank({ angle: Math.PI / 2, hasActiveBullet: false, firePressed: true });
         const diag = makeTank({ angle: Math.PI / 4, hasActiveBullet: false, firePressed: true });
 
-        const upShot = tryFireBullet(up, 1)!;
-        const diagShot = tryFireBullet(diag, 2)!;
+        const upShot = tryFireBullet(up, 1, TANK_BATTLE_CONSTANTS.BULLET_SPEED)!;
+        const diagShot = tryFireBullet(diag, 2, TANK_BATTLE_CONSTANTS.BULLET_SPEED)!;
 
         expect(upShot.bullet.x).toBeCloseTo(up.x);
         expect(upShot.bullet.y).toBeCloseTo(up.y + barrel);
@@ -101,13 +101,13 @@ describe('tryFireBullet', () => {
 
     it('does not fire while a bullet is active', () => {
         const tank = makeTank({ hasActiveBullet: true, firePressed: true });
-        expect(tryFireBullet(tank, 1)).toBeNull();
+        expect(tryFireBullet(tank, 1, TANK_BATTLE_CONSTANTS.BULLET_SPEED)).toBeNull();
     });
 
     it('does not fire without a fire input', () => {
         const tank = makeTank({ hasActiveBullet: false, firePressed: false });
         tank.input.fire = false;
-        expect(tryFireBullet(tank, 1)).toBeNull();
+        expect(tryFireBullet(tank, 1, TANK_BATTLE_CONSTANTS.BULLET_SPEED)).toBeNull();
     });
 
     it('matches drawTank barrel length constant', () => {

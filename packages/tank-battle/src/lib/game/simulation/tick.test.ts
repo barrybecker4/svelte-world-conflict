@@ -32,10 +32,11 @@ describe('simulateTick', () => {
         const state = createInitialState('tb-test', 'arena-classic', makePlayers(2));
         state.phase = 'playing';
         const wall = state.walls.find(w => !w.destroyed)!;
-        const hitsNeeded = Math.ceil(TANK_BATTLE_CONSTANTS.WALL_MAX_HP / TANK_BATTLE_CONSTANTS.WALL_BULLET_DAMAGE);
+        const damage = state.gameplaySettings.bulletDamage;
+        const hitsNeeded = Math.ceil(TANK_BATTLE_CONSTANTS.WALL_MAX_HP / damage);
 
         for (let i = 0; i < hitsNeeded; i++) {
-            wall.health -= TANK_BATTLE_CONSTANTS.WALL_BULLET_DAMAGE;
+            wall.health -= damage;
             if (wall.health <= 0) {
                 wall.destroyed = true;
                 wall.health = 0;
@@ -97,7 +98,7 @@ describe('simulateTick', () => {
         simulateTick(state, Date.now());
 
         expect(state.bullets.length).toBe(0);
-        expect(wall.health).toBe(healthBefore - TANK_BATTLE_CONSTANTS.WALL_BULLET_DAMAGE);
+        expect(wall.health).toBe(healthBefore - state.gameplaySettings.bulletDamage);
     });
 
     it('destroys wall after enough bullet hits', () => {
@@ -105,7 +106,7 @@ describe('simulateTick', () => {
         state.phase = 'playing';
         const wall = state.walls.find(w => !w.destroyed && w.x > 40)!;
         const hitsNeeded = Math.ceil(
-            TANK_BATTLE_CONSTANTS.WALL_MAX_HP / TANK_BATTLE_CONSTANTS.WALL_BULLET_DAMAGE
+            TANK_BATTLE_CONSTANTS.WALL_MAX_HP / state.gameplaySettings.bulletDamage
         );
 
         for (let i = 0; i < hitsNeeded; i++) {
@@ -143,7 +144,7 @@ describe('simulateTick', () => {
 
         simulateTick(state, Date.now());
 
-        expect(wall.health).toBe(healthBefore - TANK_BATTLE_CONSTANTS.WALL_BULLET_DAMAGE);
+        expect(wall.health).toBe(healthBefore - state.gameplaySettings.bulletDamage);
         expect(state.bullets.length).toBe(0);
     });
 

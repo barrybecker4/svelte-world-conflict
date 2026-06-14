@@ -422,6 +422,7 @@ export class TankBattleRoom {
         if (this.gameRecord) return;
         const stored = await this.state.storage.get<GameRecord>(STORAGE_KEY);
         if (stored) {
+            migrateGameRecord(stored);
             this.gameRecord = stored;
             this.running = stored.status === 'ACTIVE' && stored.gameState?.phase !== 'finished';
             if (this.running) {
@@ -442,6 +443,18 @@ export class TankBattleRoom {
     private async persistCompleted(gameRecord: GameRecord): Promise<void> {
         const key = `${GAME_KEY_PREFIX}${gameRecord.gameId}`;
         await this.env.TANK_BATTLE_KV.put(key, JSON.stringify(gameRecord));
+    }
+}
+
+function migrateGameRecord(record: GameRecord): void {
+    const gs = record.gameState as (typeof record.gameState & { gameplaySettings?: unknown }) | undefined;
+    if (gs && !gs.gameplaySettings) {
+        const defaults = TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS;
+        gs.gameplaySettings = {
+            bulletDamage: defaults.BULLET_DAMAGE.default,
+            tankSpeed: defaults.TANK_SPEED.default,
+            bulletSpeed: defaults.BULLET_SPEED.default
+        };
     }
 }
 

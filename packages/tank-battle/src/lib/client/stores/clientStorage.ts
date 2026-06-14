@@ -12,6 +12,9 @@ export interface GameCreatorInfo {
 export interface TankBattleGameConfiguration {
     mapId: string;
     playerSlots?: PlayerSlot[];
+    bulletDamage?: number;
+    tankSpeed?: number;
+    bulletSpeed?: number;
 }
 
 const CREATOR_KEY = 'tb_creator';

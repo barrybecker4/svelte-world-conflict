@@ -2,7 +2,7 @@ import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { TankState, WallSegment } from '$lib/game/entities/gameTypes';
 import { clampTankToArena, resolveTankTankCollision, resolveTankWallCollision } from './collisions';
 
-export function applyTankInput(tank: TankState): void {
+export function applyTankInput(tank: TankState, moveSpeed: number, reverseSpeed: number): void {
     const { input } = tank;
     const rot = TANK_BATTLE_CONSTANTS.TANK_ROTATION_SPEED;
 
@@ -17,11 +17,11 @@ export function applyTankInput(tank: TankState): void {
     tank.vy = 0;
 
     if (input.thrustForward) {
-        tank.vx = Math.cos(tank.angle) * TANK_BATTLE_CONSTANTS.TANK_MOVE_SPEED;
-        tank.vy = Math.sin(tank.angle) * TANK_BATTLE_CONSTANTS.TANK_MOVE_SPEED;
+        tank.vx = Math.cos(tank.angle) * moveSpeed;
+        tank.vy = Math.sin(tank.angle) * moveSpeed;
     } else if (input.thrustReverse) {
-        tank.vx = -Math.cos(tank.angle) * TANK_BATTLE_CONSTANTS.TANK_REVERSE_SPEED;
-        tank.vy = -Math.sin(tank.angle) * TANK_BATTLE_CONSTANTS.TANK_REVERSE_SPEED;
+        tank.vx = -Math.cos(tank.angle) * reverseSpeed;
+        tank.vy = -Math.sin(tank.angle) * reverseSpeed;
     }
 }
 
@@ -48,14 +48,15 @@ export function updateTankPosition(
 
 export function tryFireBullet(
     tank: TankState,
-    nextBulletId: number
+    nextBulletId: number,
+    bulletSpeed: number
 ): { bullet: import('$lib/game/entities/gameTypes').BulletState; nextId: number } | null {
     if (!tank.alive || tank.hasActiveBullet) return null;
 
     if (!tank.input.fire && !tank.firePressed) return null;
 
     const barrelOffset = TANK_BATTLE_CONSTANTS.BARREL_TIP_OFFSET;
-    const speed = TANK_BATTLE_CONSTANTS.BULLET_SPEED;
+    const speed = bulletSpeed;
     const id = `b-${nextBulletId}`;
 
     return {

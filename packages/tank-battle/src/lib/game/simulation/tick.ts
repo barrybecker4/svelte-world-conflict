@@ -32,14 +32,17 @@ export function simulateTick(state: TankBattleState, now: number): void {
         }
     }
 
+    const { bulletDamage, tankSpeed, bulletSpeed } = state.gameplaySettings;
+    const reverseSpeed = tankSpeed * 0.625;
+
     for (const player of state.players) {
         const tank = state.tanks[player.slotIndex];
         if (!tank || !tank.alive) continue;
 
         if (canMove) {
-            applyTankInput(tank);
+            applyTankInput(tank, tankSpeed, reverseSpeed);
 
-            const fireResult = tryFireBullet(tank, state.nextBulletId);
+            const fireResult = tryFireBullet(tank, state.nextBulletId, bulletSpeed);
             if (fireResult) {
                 state.bullets.push(fireResult.bullet);
                 state.nextBulletId = fireResult.nextId;
@@ -117,7 +120,7 @@ export function simulateTick(state: TankBattleState, now: number): void {
                     continue;
                 }
 
-                damageTank(tank);
+                damageTank(tank, bulletDamage);
                 clearBulletOwner(state, bullet.ownerId);
                 bulletDestroyed = true;
                 break;
@@ -126,7 +129,7 @@ export function simulateTick(state: TankBattleState, now: number): void {
 
         if (!bulletDestroyed && hitWall) {
             const wall = state.walls.find(w => w.id === hitWall.id);
-            if (wall) damageWall(wall);
+            if (wall) damageWall(wall, bulletDamage);
             clearBulletOwner(state, bullet.ownerId);
             bulletDestroyed = true;
         }
