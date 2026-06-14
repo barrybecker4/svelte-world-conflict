@@ -27,6 +27,7 @@
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
+    import ResignConfirmModal from '$lib/components/modals/ResignConfirmModal.svelte';
 
     const RESULT_OVERLAY_DELAY_MS = 2000;
     const ROOM_WORKER_INSTRUCTIONS =
@@ -50,6 +51,8 @@
     let explosionSpawns = $state<ExplosionSpawn[]>([]);
     let showResultOverlay = $state(false);
     let showInstructionsModal = $state(false);
+    let showResignConfirmModal = $state(false);
+    let hasResigned = $state(false);
     let sidePanelOpen = $state(false);
     let isConnected = $state(false);
     let roomError = $state<string | null>(null);
@@ -71,7 +74,10 @@
     );
 
     const canControl = $derived(
-        latestState.phase === 'playing' && localSlotIndex !== null && latestState.tanks[localSlotIndex]?.alive
+        latestState.phase === 'playing' &&
+        localSlotIndex !== null &&
+        latestState.tanks[localSlotIndex]?.alive &&
+        !hasResigned
     );
 
     function stopInputLoop() {
@@ -207,9 +213,31 @@
         }
     }
 
-    function handleExitToHome() {
+    function handleNewGame() {
         audioSystem.playSound(SOUNDS.CLICK);
+        roomClient.disconnect();
         goto('/');
+    }
+
+    function handleResignClick() {
+        showResignConfirmModal = true;
+    }
+
+    async function handleConfirmResign() {
+        if (localSlotIndex === null) return;
+        try {
+            await GameApiClient.resign(gameId, localSlotIndex);
+            hasResigned = true;
+            showResignConfirmModal = false;
+            stopInputLoop();
+            logger.debug('[TankBattleGame] Resigned from game');
+        } catch (error) {
+            logger.error('[TankBattleGame] Failed to resign:', error);
+        }
+    }
+
+    function handleCancelResign() {
+        showResignConfirmModal = false;
     }
 </script>
 
@@ -236,9 +264,12 @@
                     gameState={displayState}
                     {localSlotIndex}
                     {isSpectating}
+                    {hasResigned}
                     {isConnected}
                     {countdownText}
-                    onLeave={handleExitToHome}
+                    onNewGame={handleNewGame}
+                    onResign={handleResignClick}
+                    onLeave={handleNewGame}
                     onShowInstructions={() => (showInstructionsModal = true)}
                 />
             </div>
@@ -258,8 +289,7 @@
 
                 <GameHUD
                     state={displayState}
-                    {showResultOverlay}
-                    onPlayAgain={handleExitToHome}
+                    bind:showResultOverlay
                 />
             </div>
         </div>
@@ -275,6 +305,12 @@
         oncomplete={() => (showInstructionsModal = false)}
     />
 {/if}
+
+<ResignConfirmModal
+    isOpen={showResignConfirmModal}
+    onconfirm={handleConfirmResign}
+    oncancel={handleCancelResign}
+/>
 
 <style>
     .room-error-container {

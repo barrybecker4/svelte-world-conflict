@@ -43,4 +43,12 @@ export class GameApiClient {
             body: JSON.stringify({ slotIndex })
         }, 'Failed to leave game');
     }
+
+    static async resign(gameId: string, slotIndex: number) {
+        return this.makeApiRequest(`/api/game/${gameId}/resign`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ slotIndex })
+        }, 'Failed to resign');
+    }
 }
