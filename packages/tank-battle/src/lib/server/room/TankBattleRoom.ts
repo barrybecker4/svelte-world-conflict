@@ -101,13 +101,7 @@ export class TankBattleRoom {
             return json({ success: true });
         }
 
-        const normalized: TankInput = {
-            rotateLeft: !!input.rotateLeft,
-            rotateRight: !!input.rotateRight,
-            thrustForward: !!input.thrustForward,
-            thrustReverse: !!input.thrustReverse,
-            fire: !!input.fire
-        };
+        const normalized = normalizeInput(input);
 
         const now = Date.now();
         this.slotInputs.set(slotIndex, { input: normalized, receivedAt: now, seq: 0 });
@@ -196,7 +190,7 @@ export class TankBattleRoom {
             await this.finishGame();
         } else {
             await this.state.storage.put(STORAGE_KEY, this.gameRecord);
-            await this.persistActiveToKv();
+            await this.persistToKv(this.gameRecord);
             await this.broadcastUpdate();
         }
 
@@ -290,13 +284,7 @@ export class TankBattleRoom {
         const tank = this.gameRecord.gameState.tanks[slotIndex];
         if (!tank?.alive) return;
 
-        const normalized: TankInput = {
-            rotateLeft: !!input.rotateLeft,
-            rotateRight: !!input.rotateRight,
-            thrustForward: !!input.thrustForward,
-            thrustReverse: !!input.thrustReverse,
-            fire: !!input.fire
-        };
+        const normalized = normalizeInput(input);
 
         const now = Date.now();
         this.slotInputs.set(slotIndex, { input: normalized, receivedAt: now, seq });
@@ -332,7 +320,7 @@ export class TankBattleRoom {
         simulateTick(state, now);
         this.gameRecord.lastUpdateAt = now;
         await this.state.storage.put(STORAGE_KEY, this.gameRecord);
-        await this.persistActiveToKv();
+        await this.persistToKv(this.gameRecord);
 
         if (this.gameRecord.gameState.phase === 'finished') {
             await this.finishGame();
@@ -347,7 +335,7 @@ export class TankBattleRoom {
 
         this.running = false;
         this.gameRecord.status = 'COMPLETED';
-        await this.persistCompleted(this.gameRecord);
+        await this.persistToKv(this.gameRecord);
         await this.state.storage.delete(STORAGE_KEY);
 
         if (this.gameRecord.gameState) {
@@ -434,13 +422,7 @@ export class TankBattleRoom {
         }
     }
 
-    private async persistActiveToKv(): Promise<void> {
-        if (!this.gameRecord || this.gameRecord.status !== 'ACTIVE') return;
-        const key = `${GAME_KEY_PREFIX}${this.gameRecord.gameId}`;
-        await this.env.TANK_BATTLE_KV.put(key, JSON.stringify(this.gameRecord));
-    }
-
-    private async persistCompleted(gameRecord: GameRecord): Promise<void> {
+    private async persistToKv(gameRecord: GameRecord): Promise<void> {
         const key = `${GAME_KEY_PREFIX}${gameRecord.gameId}`;
         await this.env.TANK_BATTLE_KV.put(key, JSON.stringify(gameRecord));
     }
@@ -456,6 +438,16 @@ function migrateGameRecord(record: GameRecord): void {
             bulletSpeed: defaults.BULLET_SPEED.default
         };
     }
+}
+
+function normalizeInput(input: Partial<TankInput>): TankInput {
+    return {
+        rotateLeft: !!input.rotateLeft,
+        rotateRight: !!input.rotateRight,
+        thrustForward: !!input.thrustForward,
+        thrustReverse: !!input.thrustReverse,
+        fire: !!input.fire
+    };
 }
 
 function parseSlotIndex(value: unknown): number | null {
