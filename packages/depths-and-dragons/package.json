@@ -38,12 +38,14 @@
         "generate:map-variants": "tsx scripts/generate-map-variants.ts"
     },
     "devDependencies": {
+        "@playwright/test": "^1.49.1",
         "@sveltejs/adapter-cloudflare": "^7.2.0",
         "@sveltejs/kit": "^2.53.0",
         "@sveltejs/vite-plugin-svelte": "^7.0.0",
         "@tailwindcss/vite": "^4.2.2",
         "@types/node": "^24.0.1",
         "concurrently": "^9.1.2",
+        "e2e-shared": "*",
         "sharp": "^0.34.5",
         "svelte": "^5.55.10",
         "svelte-check": "^4.4.8",
@@ -51,13 +53,12 @@
         "tsx": "^4.19.0",
         "typescript": "6.0.3",
         "vite": "8.0.5",
-        "vitest": "4.1.7",
-        "@playwright/test": "^1.49.1",
-        "e2e-shared": "*"
+        "vitest": "4.1.7"
     },
     "dependencies": {
         "@cloudflare/workers-types": "^4.20250614.0",
         "@dnd/game-core": "*",
+        "marked": "^18.0.5",
         "multiplayer-framework": "*",
         "shared-ui": "*",
         "wrangler": "^4.94.0"

@@ -23,6 +23,10 @@
         subtitle="Enter your email and we will send a one-time link. Guests can join games without signing in."
         nextPath={nextPath}
     />
+    <p class="legal-links">
+        By signing in you agree to our
+        <a href="/terms">Terms of Service</a> and <a href="/privacy">Privacy Policy</a>.
+    </p>
     <p class="back-link"><a href="/">Back to home</a></p>
 </main>
 
@@ -34,6 +38,22 @@
         justify-content: center;
         padding: 2rem 1rem;
     }
+    .legal-links {
+        text-align: center;
+        margin-top: 1rem;
+        font-size: 0.8rem;
+        color: var(--text-tertiary, #64748b);
+    }
+
+    .legal-links a {
+        color: var(--text-tertiary, #64748b);
+        text-decoration: underline;
+    }
+
+    .legal-links a:hover {
+        color: var(--text-secondary, #94a3b8);
+    }
+
     .back-link {
         text-align: center;
         margin-top: 1.5rem;
