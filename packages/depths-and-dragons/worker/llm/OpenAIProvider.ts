@@ -21,6 +21,7 @@ export class OpenAIProvider implements LLMProvider {
             body: JSON.stringify({
                 model: NARRATIVE_MODEL,
                 stream: true,
+                ...(req.maxTokens ? { max_tokens: req.maxTokens } : {}),
                 messages: [
                     { role: 'system', content: req.system },
                     { role: 'user', content: userContent }

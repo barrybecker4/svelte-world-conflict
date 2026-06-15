@@ -30,6 +30,8 @@ import {
 } from '@dnd/game-core/scenario/objectiveProgress';
 import { resolveDifficulty } from '@dnd/game-core/game/difficulty';
 import { formatDifficultyNarrativeBlock } from './difficultyPrompts';
+import { formatVerbosityStyleLine, formatVerbosityLeadLine } from './verbosityPrompts';
+import { resolveNarrativeVerbosity } from '@dnd/game-core/game/narrativeVerbosity';
 import type { DmPromptContext } from './types';
 import { visibleThreadIdsForActiveThread } from './threadContext';
 
@@ -208,6 +210,9 @@ Characters listed in "ELSEWHERE" are in a completely different location — DO N
         : 'SCENARIO OBJECTIVES (guide pacing; do not railroad—players may ignore subquests)';
     const outcomesBlock = formatOutcomesForPrompt(scenario);
     const difficultyBlock = formatDifficultyNarrativeBlock(resolveDifficulty(game.dnd));
+    const verbosity = resolveNarrativeVerbosity(game.dnd);
+    const verbosityLeadLine = formatVerbosityLeadLine(verbosity);
+    const verbosityStyleLine = formatVerbosityStyleLine(verbosity);
 
     const combatSceneAuthorityBlock = formatCombatSceneAuthorityForPrompt(
         game,
@@ -244,6 +249,8 @@ COMBAT MANDATE:
               : '';
 
     return `You are the game master for a classic fantasy adventure using the D&D 5e System Reference Document (SRD) ruleset.
+
+${verbosityLeadLine}
 ${consistentImageBlock}${soloSceneImageBlock}${oocBlock}${splitGroupWarning}
 SCENARIO: ${scenario?.systemPromptIntro ?? 'A classic fantasy adventure.'}
 ${difficultyBlock}${combatSceneAuthorityBlock ? `\n${combatSceneAuthorityBlock}\n` : ''}${playerTurnParticipationBlock ? `\n${playerTurnParticipationBlock}\n` : ''}${combatMandateBlock}
@@ -296,7 +303,7 @@ STYLE GUIDE:
 - This narration is a shared log every player reads. Refer to each PC by character name from PRESENT IN THIS SCENE, not "you".
 - Use pronouns that match each PC's gender (Male: he/him; Female: she/her). Never use the wrong pronouns for a PC.
 - Reserve "you" only for rare table-wide moments (environment, unknown threats); never "you see {present PC name}"—describe what that PC does by name.
-- One beat per turn: resolve the players' actions, a brief enemy or scene reaction, then stop. Aim for roughly 80–250 words unless the scene is unusually complex.
+${verbosityStyleLine}
 - Format narration as short paragraphs: put a blank line between each paragraph (double newline). Keep paragraphs to one or two sentences or one beat of action—never one unbroken wall of text for the whole beat.
 - Never repeat, rephrase, or stack the same threat, pose, or closing line. Say each idea once; do not pad combat with several variations of "they close in".
 - PLAYER TURN(S) lines are authoritative for each PC's action this beat — but not for which enemies are present. Enemy species and counts come from COMBAT SCENE AUTHORITY, MAP CREATURE TOKENS AT PARTY ROOM, and SERVER ROLLS; when a turn names off-room creatures (e.g. "zombies" while Wolves are in this room), narrate against the enemies actually here.

@@ -1,6 +1,6 @@
 import { MAX_PLAYERS, MIN_PLAYERS } from '@dnd/game-core/player/limits';
 import type { CharacterClass, CharacterGender, CharacterRace } from '@dnd/game-core/character/characterOptions';
-import type { PlayerSetup, GameDifficulty } from '@dnd/game-core/types';
+import type { PlayerSetup, GameDifficulty, NarrativeVerbosity } from '@dnd/game-core/types';
 
 export function clampPlayerSeats(n: number): number {
     return Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, Math.trunc(n)));
@@ -15,6 +15,7 @@ export type CreateGameFormState = {
     maxPlayers: number;
     scenarioId: string;
     difficulty: GameDifficulty;
+    narrativeVerbosity: NarrativeVerbosity;
     consistentSceneImages: boolean;
     largeSceneImages: boolean;
     narrativeModel: string;
@@ -34,6 +35,7 @@ export function buildCreateGameRequest(form: CreateGameFormState, claimId: strin
         maxPlayers: seats,
         scenarioId: form.scenarioId,
         difficulty: form.difficulty,
+        narrativeVerbosity: form.narrativeVerbosity,
         claimId,
         consistentSceneImages: form.consistentSceneImages,
         largeSceneImages: form.largeSceneImages,

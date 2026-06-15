@@ -1,17 +1,20 @@
 <script lang="ts">
     import { MetricTooltip } from 'shared-ui';
     import { DEFAULT_GAME_DIFFICULTY, GAME_DIFFICULTIES, difficultyLabel } from '@dnd/game-core/game/difficulty';
-    import type { GameDifficulty } from '@dnd/game-core/types';
+    import { DEFAULT_NARRATIVE_VERBOSITY, NARRATIVE_VERBOSITIES, narrativeVerbosityLabel } from '@dnd/game-core/game/narrativeVerbosity';
+    import type { GameDifficulty, NarrativeVerbosity } from '@dnd/game-core/types';
     import { CONFIGURABLE_NARRATIVE_MODELS } from '@dnd/game-core/display/chat/configureNarrativeModels';
 
     let {
         difficulty = $bindable(DEFAULT_GAME_DIFFICULTY),
+        narrativeVerbosity = $bindable(DEFAULT_NARRATIVE_VERBOSITY),
         consistentSceneImages = $bindable(false),
         largeSceneImages = $bindable(false),
         narrativeModel = $bindable(''),
         onOpenCharacterImages
     }: {
         difficulty: GameDifficulty;
+        narrativeVerbosity: NarrativeVerbosity;
         consistentSceneImages: boolean;
         largeSceneImages: boolean;
         narrativeModel: string;
@@ -19,6 +22,7 @@
     } = $props();
 
     let difficultyOpen = $state(false);
+    let verbosityOpen = $state(false);
     let characterArtOpen = $state(false);
     let apiModelOpen = $state(false);
 </script>
@@ -37,6 +41,27 @@
                         Balanced — hazards and combat hurt, but not every fight swarms you.
                     {:else}
                         Lethal — tougher foes, harder hits, party wipe ends the adventure.
+                    {/if}
+                </span>
+            </label>
+        {/each}
+    </fieldset>
+</details>
+
+<details class="expandable-section" bind:open={verbosityOpen}>
+    <summary class="expandable-summary">Narrative verbosity</summary>
+    <fieldset class="radio-fieldset expandable-body" aria-label="Narrative verbosity">
+        {#each NARRATIVE_VERBOSITIES as level}
+            <label class="radio-option">
+                <input type="radio" name="dnd-verbosity" value={level} bind:group={narrativeVerbosity} />
+                <span class="radio-name">{narrativeVerbosityLabel(level)}</span>
+                <span class="radio-hint">
+                    {#if level === 'terse'}
+                        Short beats, 40–100 words. Action first, no purple prose.
+                    {:else if level === 'normal'}
+                        Balanced narration, 80–180 words per beat.
+                    {:else}
+                        Rich descriptions, 150–350 words with atmosphere and NPC voice.
                     {/if}
                 </span>
             </label>

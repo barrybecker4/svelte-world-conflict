@@ -2,6 +2,7 @@ import type { GameRecord, Player } from '../types';
 import type { SceneImageSize } from '../sceneImage/config';
 import { DEFAULT_SCENE_IMAGE_SIZE } from '../sceneImage/config';
 import { DEFAULT_GAME_DIFFICULTY, type GameDifficulty } from '../game/difficulty';
+import type { NarrativeVerbosity } from '../game/narrativeVerbosity';
 import { createLobbyDndState } from './phases';
 import { defaultScenarioId } from '../scenario/scenarios';
 
@@ -10,6 +11,7 @@ export interface SceneImageGameOptions {
     sceneImageSize?: SceneImageSize;
     difficulty?: GameDifficulty;
     narrativeModel?: string;
+    narrativeVerbosity?: NarrativeVerbosity;
     nearLevelUpStart?: boolean;
 }
 
@@ -47,6 +49,7 @@ export function createNewGameRecord(
             sceneImageSize: sceneImageOptions.sceneImageSize ?? DEFAULT_SCENE_IMAGE_SIZE,
             difficulty: sceneImageOptions.difficulty ?? DEFAULT_GAME_DIFFICULTY,
             narrativeModel: sceneImageOptions.narrativeModel,
+            narrativeVerbosity: sceneImageOptions.narrativeVerbosity,
             nearLevelUpStart: sceneImageOptions.nearLevelUpStart === true
         }),
         createdAt: now,

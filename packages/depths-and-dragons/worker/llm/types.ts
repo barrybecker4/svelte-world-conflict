@@ -17,6 +17,8 @@ export interface NarrativeRequest {
     resolvedRolls?: ResolvedRoll[];
     /** Combat scene mandate (party room + in-room enemies); duplicated in user content for small models. */
     combatSceneAuthority?: string;
+    /** Hard token ceiling for this request; derived from NarrativeVerbosity. Overrides provider defaults. */
+    maxTokens?: number;
 }
 
 export interface NarrativeChunk {

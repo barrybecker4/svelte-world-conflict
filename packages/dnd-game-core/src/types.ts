@@ -71,6 +71,7 @@ export type {
     DndOutgoingMessage,
     SceneImageSize,
     GameDifficulty,
+    NarrativeVerbosity,
     RollTheaterState,
     TheaterRollBatch,
     TheaterRollEntry,

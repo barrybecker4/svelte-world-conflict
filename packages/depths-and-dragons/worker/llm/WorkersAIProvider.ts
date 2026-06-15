@@ -75,7 +75,7 @@ export class WorkersAIProvider implements LLMProvider {
                 { role: 'user', content: userContent }
             ],
             stream: true,
-            max_tokens: this.narrativeMaxTokens,
+            max_tokens: req.maxTokens ?? this.narrativeMaxTokens,
             repetition_penalty: 1.12
         });
         logger.info('[WorkersAI] narrative_response_started', { ms: Date.now() - started });

@@ -7,6 +7,8 @@ import {
 } from '@dnd/game-core/turn/sessionConstants';
 import { formatCombatSceneAuthorityForPrompt } from '@dnd/game-core/turn/combat/combatSceneAuthority';
 import { buildDmSystemPrompt, selectHistoryForPrompt } from '../prompts';
+import { verbosityMaxTokens, truncateToVerbosityLimit } from '../prompts/verbosityPrompts';
+import { resolveNarrativeVerbosity } from '@dnd/game-core/game/narrativeVerbosity';
 import {
     parseImageTag,
     batchNarrativeTokens,
@@ -61,6 +63,7 @@ export async function runNarrativePhase(
         resolvedRolls: resolvedRolls.length > 0 ? resolvedRolls : undefined
     });
     const history = selectHistoryForPrompt(game, historyThreadIds);
+    const verbosity = resolveNarrativeVerbosity(game.dnd);
 
     host.broadcastToThread(
         gameId,
@@ -90,7 +93,8 @@ export async function runNarrativePhase(
                 game,
                 presentSlots[0],
                 resolvedRolls.length > 0 ? resolvedRolls : undefined
-            )
+            ),
+            maxTokens: verbosityMaxTokens(verbosity)
         }),
         {
             firstTokenMs: DM_FIRST_TOKEN_TIMEOUT_MS,
@@ -126,6 +130,7 @@ export async function runNarrativePhase(
             presentSlots,
             recentPlayerSlots
         });
+        narrative = truncateToVerbosityLimit(narrative, verbosity);
     } catch (e) {
         if (prompt && textForFinalize.trim().length < 24) {
             narrative = `The scene unfolds: ${prompt}`;
