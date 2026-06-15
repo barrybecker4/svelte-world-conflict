@@ -5,7 +5,8 @@ export const SOUNDS = {
     DICE_ROLL: 'dice-roll',
     DICE_DAMAGE: 'dice-damage',
     DICE_CRIT: 'dice-crit',
-    DICE_FUMBLE: 'dice-fumble'
+    DICE_FUMBLE: 'dice-fumble',
+    LEVEL_UP: 'level-up'
 } as const;
 
 export type DndSoundType = (typeof SOUNDS)[keyof typeof SOUNDS];
@@ -47,5 +48,17 @@ export const SOUND_CONFIGS: Record<DndSoundType, SoundConfig> = {
         endFreq: 55,
         volume: EFFECT * 0.75,
         length: 0.28
+    },
+    [SOUNDS.LEVEL_UP]: {
+        type: 'note',
+        frequencies: [
+            { t: 0.00, p: 392.00, d: 0.8 },
+            { t: 0.10, p: 523.25, d: 0.9 },
+            { t: 0.20, p: 659.25, d: 1.0 },
+            { t: 0.30, p: 783.99, d: 1.1 },
+            { t: 0.46, p: 1046.50, d: 2.5 }
+        ],
+        volume: VOLUME_LEVELS.VICTORY,
+        length: 1.4
     }
 };
