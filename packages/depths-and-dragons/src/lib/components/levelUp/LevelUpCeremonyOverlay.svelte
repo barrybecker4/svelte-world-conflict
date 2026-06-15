@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onMount } from 'svelte';
     import LevelUpHpStep from './LevelUpHpStep.svelte';
     import LevelUpAsiStep from './LevelUpAsiStep.svelte';
     import LevelUpSpellStep from './LevelUpSpellStep.svelte';
@@ -7,6 +8,8 @@
     import type { CharacterSheet } from '@dnd/game-core/types';
     import type { AbilityKey } from '@dnd/game-core/sheet/progression/levelUpTypes';
     import type { Spell } from '@dnd/game-core/types';
+    import { dndAudioSystem } from '$lib/client/audio/DndAudioSystem';
+    import { SOUNDS } from '$lib/client/audio/sounds';
 
     interface Props {
         pending: PendingLevelUp;
@@ -35,6 +38,10 @@
     const step = $derived(currentPendingStep(pending));
     const stepIndex = $derived(pending.completedSteps.length + 1);
     const stepCount = $derived(pending.steps.length);
+
+    onMount(() => {
+        dndAudioSystem.playSound(SOUNDS.LEVEL_UP);
+    });
 </script>
 
 <div class="level-up-overlay" role="dialog" aria-labelledby="level-up-title">
