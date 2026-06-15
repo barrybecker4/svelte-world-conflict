@@ -1,16 +1,16 @@
 import type { TankDamageLevel } from './tankDamageLevel';
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
 
-const HULL_LENGTH = 22;
-const HULL_WIDTH = 14;
-const HULL_RADIUS = 3;
-const TRACK_LENGTH = 22;
-const TRACK_WIDTH = 4;
-const TRACK_OFFSET = 7;
-const TURRET_RADIUS = 5;
-const BARREL_START = 5;
+const HULL_LENGTH = 17;
+const HULL_WIDTH = 11;
+const HULL_RADIUS = 2;
+const TRACK_LENGTH = 17;
+const TRACK_WIDTH = 3;
+const TRACK_OFFSET = 6;
+const TURRET_RADIUS = 4;
+const BARREL_START = 4;
 const BARREL_END = TANK_BATTLE_CONSTANTS.BARREL_TIP_OFFSET;
-const BARREL_HEIGHT = 4;
+const BARREL_HEIGHT = 3;
 
 const HULL_X = -HULL_LENGTH / 2;
 const HULL_Y = -HULL_WIDTH / 2;

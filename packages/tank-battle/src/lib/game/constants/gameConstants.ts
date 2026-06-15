@@ -11,9 +11,9 @@ export const TANK_BATTLE_CONSTANTS = {
     /** Each map wall tile is split into this many segments per axis (2 = 4 sub-blocks). */
     WALL_SUBTILES: 2,
 
-    TANK_RADIUS: 14,
+    TANK_RADIUS: 11,
     /** Distance from tank center to barrel tip — must match drawTank barrel length. */
-    BARREL_TIP_OFFSET: 18,
+    BARREL_TIP_OFFSET: 14,
     TANK_MAX_HP: 100,
     BULLET_DAMAGE: 25,
     BULLET_RADIUS: 4,

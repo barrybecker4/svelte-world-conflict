@@ -111,6 +111,6 @@ describe('tryFireBullet', () => {
     });
 
     it('matches drawTank barrel length constant', () => {
-        expect(TANK_BATTLE_CONSTANTS.BARREL_TIP_OFFSET).toBe(18);
+        expect(TANK_BATTLE_CONSTANTS.BARREL_TIP_OFFSET).toBe(14);
     });
 });
