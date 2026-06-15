@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { applyCosmeticOffset, lerpTankBattleState } from './snapshotInterpolation';
-import type { BulletState, TankBattleState, TankInput, TankState } from '$lib/game/entities/gameTypes';
+import { extrapolateByVelocity, lerpTankBattleState } from './snapshotInterpolation';
+import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { BulletState, TankBattleState, TankState } from '$lib/game/entities/gameTypes';
 
-const NEUTRAL_INPUT: TankInput = {
+const NEUTRAL_INPUT = {
     rotateLeft: false,
     rotateRight: false,
     thrustForward: false,
@@ -147,56 +148,64 @@ describe('lerpTankBattleState', () => {
     });
 });
 
-describe('applyCosmeticOffset', () => {
-    it('adds forward offset in the direction of tank angle', () => {
-        const state = makeState({ 0: makeTank({ x: 0, y: 0, angle: 0 }) });
-        const input: TankInput = { ...NEUTRAL_INPUT, thrustForward: true };
-        const result = applyCosmeticOffset(state, 0, input, 5);
-        expect(result.tanks[0].x).toBeCloseTo(5);
-        expect(result.tanks[0].y).toBeCloseTo(0);
+describe('extrapolateByVelocity', () => {
+    const TICK_MS = TANK_BATTLE_CONSTANTS.TICK_MS;
+
+    it('returns state unchanged when elapsedMs is 0', () => {
+        const state = makeState({ 0: makeTank({ x: 100, vx: 7 }) });
+        expect(extrapolateByVelocity(state, 0)).toBe(state);
     });
 
-    it('subtracts offset for reverse thrust', () => {
-        const state = makeState({ 0: makeTank({ x: 0, y: 0, angle: 0 }) });
-        const input: TankInput = { ...NEUTRAL_INPUT, thrustReverse: true };
-        const result = applyCosmeticOffset(state, 0, input, 5);
-        expect(result.tanks[0].x).toBeCloseTo(-5);
-        expect(result.tanks[0].y).toBeCloseTo(0);
+    it('returns state unchanged when all tanks have zero velocity', () => {
+        const state = makeState({ 0: makeTank({ x: 50, vx: 0, vy: 0 }) });
+        expect(extrapolateByVelocity(state, TICK_MS)).toBe(state);
     });
 
-    it('returns state unchanged when no thrust', () => {
-        const state = makeState({ 0: makeTank({ x: 10, y: 20 }) });
-        const result = applyCosmeticOffset(state, 0, NEUTRAL_INPUT, 5);
-        expect(result).toBe(state);
+    it('advances tank by velocity × 1 tick', () => {
+        const state = makeState({ 0: makeTank({ x: 100, y: 50, vx: 7, vy: 0 }) });
+        const result = extrapolateByVelocity(state, TICK_MS);
+        expect(result.tanks[0].x).toBeCloseTo(107);
+        expect(result.tanks[0].y).toBeCloseTo(50);
     });
 
-    it('returns state unchanged when tank is dead', () => {
-        const state = makeState({ 0: makeTank({ alive: false }) });
-        const input: TankInput = { ...NEUTRAL_INPUT, thrustForward: true };
-        const result = applyCosmeticOffset(state, 0, input, 5);
-        expect(result).toBe(state);
+    it('advances in both axes', () => {
+        const state = makeState({ 0: makeTank({ x: 0, y: 0, vx: 4, vy: 3 }) });
+        const result = extrapolateByVelocity(state, TICK_MS);
+        expect(result.tanks[0].x).toBeCloseTo(4);
+        expect(result.tanks[0].y).toBeCloseTo(3);
     });
 
-    it('returns state unchanged when slot does not exist', () => {
-        const state = makeState({});
-        const input: TankInput = { ...NEUTRAL_INPUT, thrustForward: true };
-        const result = applyCosmeticOffset(state, 99, input, 5);
-        expect(result).toBe(state);
+    it('skips dead tanks', () => {
+        const state = makeState({ 0: makeTank({ x: 0, vx: 7, alive: false }) });
+        const result = extrapolateByVelocity(state, TICK_MS);
+        expect(result.tanks[0].x).toBe(0);
     });
 
-    it('offsets in correct direction for angled tank', () => {
-        const angle = Math.PI / 2; // pointing down
-        const state = makeState({ 0: makeTank({ x: 0, y: 0, angle }) });
-        const input: TankInput = { ...NEUTRAL_INPUT, thrustForward: true };
-        const result = applyCosmeticOffset(state, 0, input, 10);
-        expect(result.tanks[0].x).toBeCloseTo(0);
-        expect(result.tanks[0].y).toBeCloseTo(10);
+    it('caps extrapolation at 3 ticks (150 ms)', () => {
+        const state = makeState({ 0: makeTank({ x: 0, vx: 7 }) });
+        const result = extrapolateByVelocity(state, 1000); // far beyond cap
+        expect(result.tanks[0].x).toBeCloseTo(21); // 7 × 3 ticks
     });
 
-    it('cancels out when both forward and reverse are held', () => {
-        const state = makeState({ 0: makeTank({ x: 5, y: 5, angle: 0 }) });
-        const input: TankInput = { ...NEUTRAL_INPUT, thrustForward: true, thrustReverse: true };
-        const result = applyCosmeticOffset(state, 0, input, 5);
-        expect(result).toBe(state);
+    it('clamps x to arena width', () => {
+        const state = makeState({ 0: makeTank({ x: 798, vx: 10 }) });
+        const result = extrapolateByVelocity(state, TICK_MS);
+        expect(result.tanks[0].x).toBeLessThanOrEqual(800);
+    });
+
+    it('clamps y to arena height', () => {
+        const state = makeState({ 0: makeTank({ y: 598, vy: 10 }) });
+        const result = extrapolateByVelocity(state, TICK_MS);
+        expect(result.tanks[0].y).toBeLessThanOrEqual(600);
+    });
+
+    it('extrapolates all tanks independently', () => {
+        const state = makeState({
+            0: makeTank({ x: 0, vx: 7, vy: 0 }),
+            1: makeTank({ slotIndex: 1, y: 0, vx: 0, vy: 5 })
+        });
+        const result = extrapolateByVelocity(state, TICK_MS);
+        expect(result.tanks[0].x).toBeCloseTo(7);
+        expect(result.tanks[1].y).toBeCloseTo(5);
     });
 });

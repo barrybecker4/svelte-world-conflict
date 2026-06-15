@@ -16,7 +16,7 @@
     import type { ExplosionSpawn } from '$lib/game/rendering/drawExplosion';
     import {
         lerpTankBattleState,
-        applyCosmeticOffset
+        extrapolateByVelocity
     } from '$lib/client/interpolation/snapshotInterpolation';
     import {
         computeStateUpdateEffects,
@@ -141,16 +141,14 @@
 
         function renderLoop() {
             if (snapshotB) {
-                const t = snapshotA
-                    ? Math.min(1, (performance.now() - snapshotB.time) / TANK_BATTLE_CONSTANTS.TICK_MS)
-                    : 1;
+                const elapsed = performance.now() - snapshotB.time;
+                const t = snapshotA ? Math.min(1, elapsed / TANK_BATTLE_CONSTANTS.TICK_MS) : 1;
                 const base = snapshotA
                     ? lerpTankBattleState(snapshotA.state, snapshotB.state, t)
                     : snapshotB.state;
-                displayState =
-                    localSlotIndex !== null
-                        ? applyCosmeticOffset(base, localSlotIndex, inputHandler.getCurrentInput(), 4)
-                        : base;
+                // Extrapolate only after the lerp window ends (overdue update / packet jitter).
+                const postLerpMs = Math.max(0, elapsed - TANK_BATTLE_CONSTANTS.TICK_MS);
+                displayState = extrapolateByVelocity(base, postLerpMs);
             }
             rafId = requestAnimationFrame(renderLoop);
         }
