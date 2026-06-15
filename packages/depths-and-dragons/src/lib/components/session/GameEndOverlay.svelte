@@ -1,5 +1,8 @@
 <script lang="ts">
+    import { onMount } from 'svelte';
     import { Button } from 'shared-ui';
+    import { dndAudioSystem } from '$lib/client/audio/DndAudioSystem';
+    import { SOUNDS } from '$lib/client/audio/sounds';
 
     interface Props {
         outcome: 'success' | 'failure';
@@ -12,6 +15,10 @@
     const headline = $derived(
         outcome === 'success' ? 'Adventure complete' : 'Adventure ended in defeat'
     );
+
+    onMount(() => {
+        dndAudioSystem.playSound(outcome === 'success' ? SOUNDS.GAME_VICTORY : SOUNDS.GAME_DEFEAT);
+    });
 </script>
 
 <div class="game-end-overlay" role="dialog" aria-labelledby="game-end-title">
