@@ -136,11 +136,3 @@ Game settings are configurable:
 ### Google AdSense
 
 The Google AdSense Publisher ID is configured in `src/app.html` as a meta tag. The AdSense script in `src/routes/+layout.svelte` automatically extracts the Publisher ID from this meta tag, so you only need to update it in one place.
-
-## License
-
-This project is licensed under the GNU Affero General Public License v3.0 - see the [LICENSE](../../LICENSE) file for details.
-
-**Important:** If you run this software as a network service (hosting it online for users), you must make your source code available under AGPL-3.0.
-
-For commercial licensing options, contact: barrybecker4@yahoo.com (GitHub: [@barrybecker4](https://github.com/barrybecker4))

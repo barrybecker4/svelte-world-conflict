@@ -1,4 +1,5 @@
-import type { BulletState, TankBattleState, TankInput } from '$lib/game/entities/gameTypes';
+import type { BulletState, TankBattleState } from '$lib/game/entities/gameTypes';
+import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
 
 function lerp(a: number, b: number, t: number): number {
     return a + (b - a) * t;
@@ -62,32 +63,28 @@ export function lerpTankBattleState(
 }
 
 /**
- * Applies a cosmetic-only visual offset to the local tank in the direction of held thrust input.
- * Does not affect game logic — purely a rendering hint so the tank feels responsive.
+ * Extrapolates all living tanks forward using their last-known velocity.
+ * Applied only after the normal lerp window ends (when the next server update is overdue)
+ * so it doesn't double-count movement during interpolation. Capped at 3 ticks (150 ms)
+ * to avoid large mispredictions on long outages.
  */
-export function applyCosmeticOffset(
-    state: TankBattleState,
-    slotIndex: number,
-    input: TankInput,
-    offsetPx: number
-): TankBattleState {
-    const tank = state.tanks[slotIndex];
-    if (!tank?.alive) return state;
+export function extrapolateByVelocity(state: TankBattleState, elapsedMs: number): TankBattleState {
+    const ticks = Math.min(elapsedMs / TANK_BATTLE_CONSTANTS.TICK_MS, 3);
+    if (ticks <= 0) return state;
 
-    let magnitude = 0;
-    if (input.thrustForward) magnitude += offsetPx;
-    if (input.thrustReverse) magnitude -= offsetPx;
-    if (magnitude === 0) return state;
+    const tanks = { ...state.tanks };
+    let changed = false;
 
-    return {
-        ...state,
-        tanks: {
-            ...state.tanks,
-            [slotIndex]: {
-                ...tank,
-                x: tank.x + Math.cos(tank.angle) * magnitude,
-                y: tank.y + Math.sin(tank.angle) * magnitude
-            }
-        }
-    };
+    for (const [slotStr, tank] of Object.entries(state.tanks)) {
+        if (!tank.alive || (tank.vx === 0 && tank.vy === 0)) continue;
+        const slot = Number(slotStr);
+        tanks[slot] = {
+            ...tank,
+            x: Math.max(0, Math.min(state.arenaWidth, tank.x + tank.vx * ticks)),
+            y: Math.max(0, Math.min(state.arenaHeight, tank.y + tank.vy * ticks))
+        };
+        changed = true;
+    }
+
+    return changed ? { ...state, tanks } : state;
 }
