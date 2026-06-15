@@ -6,7 +6,9 @@ export const SOUNDS = {
     DICE_DAMAGE: 'dice-damage',
     DICE_CRIT: 'dice-crit',
     DICE_FUMBLE: 'dice-fumble',
-    LEVEL_UP: 'level-up'
+    LEVEL_UP: 'level-up',
+    GAME_VICTORY: 'game-victory',
+    GAME_DEFEAT: 'game-defeat'
 } as const;
 
 export type DndSoundType = (typeof SOUNDS)[keyof typeof SOUNDS];
@@ -60,5 +62,31 @@ export const SOUND_CONFIGS: Record<DndSoundType, SoundConfig> = {
         ],
         volume: VOLUME_LEVELS.VICTORY,
         length: 1.4
+    },
+    // Grand ascending fanfare — grander and longer than the level-up sting.
+    [SOUNDS.GAME_VICTORY]: {
+        type: 'note',
+        frequencies: [
+            { t: 0.00, p: 523.25, d: 0.9 },
+            { t: 0.12, p: 659.25, d: 1.0 },
+            { t: 0.24, p: 783.99, d: 1.1 },
+            { t: 0.36, p: 1046.50, d: 1.5 },
+            { t: 0.62, p: 1318.51, d: 1.6 },
+            { t: 0.88, p: 1567.98, d: 3.5 }
+        ],
+        volume: VOLUME_LEVELS.VICTORY,
+        length: 2.6
+    },
+    // Slow descending arpeggio — heavy, mournful, ends on a very low note.
+    [SOUNDS.GAME_DEFEAT]: {
+        type: 'note',
+        frequencies: [
+            { t: 0.00, p: 392.00, d: 1.8 },
+            { t: 0.40, p: 329.63, d: 1.8 },
+            { t: 0.80, p: 261.63, d: 1.8 },
+            { t: 1.20, p: 196.00, d: 3.5 }
+        ],
+        volume: VOLUME_LEVELS.VICTORY * 0.65,
+        length: 2.6
     }
 };
