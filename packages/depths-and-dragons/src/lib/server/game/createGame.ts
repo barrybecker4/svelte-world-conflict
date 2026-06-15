@@ -10,9 +10,10 @@ import { defaultScenarioId, getScenarioById } from '@dnd/game-core/scenario/scen
 import { setPlayerSetup } from '@dnd/game-core/player/playerSetups';
 import { validatePlayerSetup } from '$lib/server/players/validatePlayerSetup';
 import { assignSlotClaim } from '@dnd/game-core/player/slotClaims';
-import type { GameDifficulty, GameRecord, PlayerSetup } from '@dnd/game-core/types';
+import type { GameDifficulty, GameRecord, NarrativeVerbosity, PlayerSetup } from '@dnd/game-core/types';
 import { sceneImageSizeFromLargeFlag } from '@dnd/game-core/sceneImage/config';
 import { DEFAULT_GAME_DIFFICULTY, parseGameDifficulty } from '@dnd/game-core/game/difficulty';
+import { parseNarrativeVerbosity } from '@dnd/game-core/game/narrativeVerbosity';
 import { parseConfigurableNarrativeModel } from '@dnd/game-core/display/chat/configureNarrativeModels';
 import type { HostAuthResult } from '$lib/server/auth/hostAuth';
 import { isNearLevelUpStartEnabled } from '$lib/server/devFlags';
@@ -31,6 +32,7 @@ export type CreateGameBody = {
     largeSceneImages?: boolean;
     difficulty?: string;
     narrativeModel?: string;
+    narrativeVerbosity?: string;
 };
 
 export type ParsedCreateGameBody =
@@ -42,6 +44,7 @@ export type ParsedCreateGameBody =
           scenarioId: string;
           difficulty: GameDifficulty;
           narrativeModel: ReturnType<typeof parseConfigurableNarrativeModel>;
+          narrativeVerbosity: NarrativeVerbosity | undefined;
           consistentSceneImages: boolean;
           largeSceneImages: boolean;
           claimId: string;
@@ -77,6 +80,7 @@ export function parseCreateGameBody(body: CreateGameBody): ParsedCreateGameBody 
         return { ok: false, error: 'Invalid narrative model', status: 400 };
     }
 
+    const narrativeVerbosity = parseNarrativeVerbosity(body.narrativeVerbosity) ?? undefined;
     const claimId = (body.claimId ?? '').trim() || crypto.randomUUID();
     return {
         ok: true,
@@ -85,6 +89,7 @@ export function parseCreateGameBody(body: CreateGameBody): ParsedCreateGameBody 
         scenarioId,
         difficulty,
         narrativeModel,
+        narrativeVerbosity,
         consistentSceneImages: body.consistentSceneImages === true,
         largeSceneImages: body.largeSceneImages === true,
         claimId
@@ -109,6 +114,7 @@ export async function buildNewGameRecord(
             sceneImageSize: sceneImageSizeFromLargeFlag(parsed.largeSceneImages),
             difficulty: parsed.difficulty,
             narrativeModel: parsed.narrativeModel,
+            narrativeVerbosity: parsed.narrativeVerbosity,
             nearLevelUpStart
         }
     );

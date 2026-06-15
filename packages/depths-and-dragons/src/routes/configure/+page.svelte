@@ -10,7 +10,8 @@
     import ConfigureBasicTab from '$lib/components/configure/ConfigureBasicTab.svelte';
     import ConfigureAdvancedTab from '$lib/components/configure/ConfigureAdvancedTab.svelte';
     import { DEFAULT_GAME_DIFFICULTY } from '@dnd/game-core/game/difficulty';
-    import type { GameDifficulty } from '@dnd/game-core/types';
+    import { DEFAULT_NARRATIVE_VERBOSITY } from '@dnd/game-core/game/narrativeVerbosity';
+    import type { GameDifficulty, NarrativeVerbosity } from '@dnd/game-core/types';
     import { DEFAULT_CONFIGURABLE_NARRATIVE_MODEL } from '@dnd/game-core/display/chat/configureNarrativeModels';
     import { createGameAndNavigate, getCreateGameErrorMessage } from '$lib/client/configure/createGameAndNavigate';
 
@@ -27,6 +28,7 @@
     let maxPlayers = $state(MIN_PLAYERS);
     let scenarioId = $state(defaultScenarioId);
     let difficulty: GameDifficulty = $state(DEFAULT_GAME_DIFFICULTY);
+    let narrativeVerbosity: NarrativeVerbosity = $state(DEFAULT_NARRATIVE_VERBOSITY);
     let narrativeModel = $state(DEFAULT_CONFIGURABLE_NARRATIVE_MODEL);
     let consistentSceneImages = $state(false);
     let largeSceneImages = $state(false);
@@ -73,6 +75,7 @@
                     maxPlayers,
                     scenarioId,
                     difficulty,
+                    narrativeVerbosity,
                     consistentSceneImages,
                     largeSceneImages,
                     narrativeModel
@@ -149,6 +152,7 @@
             >
                 <ConfigureAdvancedTab
                     bind:difficulty
+                    bind:narrativeVerbosity
                     bind:consistentSceneImages
                     bind:largeSceneImages
                     bind:narrativeModel

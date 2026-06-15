@@ -1,6 +1,8 @@
 import type { SceneImageSize } from '../sceneImage/config';
+import type { NarrativeVerbosity } from './narrativeVerbosity';
 
 export type GameDifficulty = 'easy' | 'medium' | 'hard';
+export type { NarrativeVerbosity } from './narrativeVerbosity';
 import type { CharacterSheet, PlayerSetup } from '../character/types';
 import type { ChatMessage, ChatKind } from '../chat/types';
 import type { EventLog } from '../event/types';
@@ -47,6 +49,8 @@ export interface DndGameState {
     locationSceneNotes?: Record<string, string>;
     /** Workers AI narrative model id chosen at game creation (overrides worker default). */
     narrativeModel?: string;
+    /** DM narration length: terse (default) | normal | expressive. */
+    narrativeVerbosity?: NarrativeVerbosity;
     /** Server-resolved roll batches for Dice Theater (capped history). */
     rollTheater?: RollTheaterState;
     /** Per-sheet level-up ceremonies awaiting player choices (key = sheetId / slot string). */

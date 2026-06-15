@@ -29,7 +29,7 @@ export class ClaudeProvider implements LLMProvider {
             },
             body: JSON.stringify({
                 model: this.narrativeModel,
-                max_tokens: 4096,
+                max_tokens: req.maxTokens ?? 4096,
                 stream: true,
                 system: req.system,
                 messages: [{ role: 'user', content: userContent }]

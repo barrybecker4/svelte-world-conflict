@@ -31,7 +31,7 @@ export { appendChatMessage };
 
 export type InitialDndStateOptions = Pick<
     DndGameState,
-    'consistentSceneImages' | 'sceneImageSize' | 'difficulty' | 'narrativeModel' | 'nearLevelUpStart'
+    'consistentSceneImages' | 'sceneImageSize' | 'difficulty' | 'narrativeModel' | 'narrativeVerbosity' | 'nearLevelUpStart'
 >;
 
 function applyNearLevelUpStartingXpToSheets(state: DndGameState): void {
@@ -123,6 +123,9 @@ export function createInitialDndState(
         ...(sceneImageOptions?.narrativeModel
             ? { narrativeModel: sceneImageOptions.narrativeModel }
             : {}),
+        ...(sceneImageOptions?.narrativeVerbosity
+            ? { narrativeVerbosity: sceneImageOptions.narrativeVerbosity }
+            : {}),
         objectiveProgress: createInitialObjectiveProgress(),
         sheets,
         log: { compressedSummary: '', recentEvents: [] },
@@ -198,6 +201,9 @@ export function createLobbyDndState(
         ...(sceneImageOptions?.narrativeModel
             ? { narrativeModel: sceneImageOptions.narrativeModel }
             : {}),
+        ...(sceneImageOptions?.narrativeVerbosity
+            ? { narrativeVerbosity: sceneImageOptions.narrativeVerbosity }
+            : {}),
         ...(sceneImageOptions?.nearLevelUpStart ? { nearLevelUpStart: true } : {}),
         objectiveProgress: createInitialObjectiveProgress(),
         sheets: {},
@@ -219,6 +225,7 @@ export function activateGameFromLobby(game: GameRecord, now: number): void {
             sceneImageSize: game.dnd.sceneImageSize,
             difficulty: game.dnd.difficulty,
             narrativeModel: game.dnd.narrativeModel,
+            narrativeVerbosity: game.dnd.narrativeVerbosity,
             nearLevelUpStart: game.dnd.nearLevelUpStart
         }, game.gameId);
         applyNearLevelUpStartingXpToSheets(game.dnd);

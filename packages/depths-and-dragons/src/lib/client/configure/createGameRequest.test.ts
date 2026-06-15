@@ -23,6 +23,7 @@ describe('buildCreateGameRequest', () => {
                 maxPlayers: 3,
                 scenarioId: 'test',
                 difficulty: 'medium',
+                narrativeVerbosity: 'terse',
                 consistentSceneImages: true,
                 largeSceneImages: false,
                 narrativeModel: 'default'

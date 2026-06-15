@@ -18,7 +18,8 @@ export class GeminiProvider implements LLMProvider {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 systemInstruction: { parts: [{ text: req.system }] },
-                contents: [{ role: 'user', parts: [{ text: userContent }] }]
+                contents: [{ role: 'user', parts: [{ text: userContent }] }],
+                ...(req.maxTokens ? { generationConfig: { maxOutputTokens: req.maxTokens } } : {})
             })
         });
         if (!res.ok) throw new Error(`Gemini API error: ${res.status}`);
