@@ -1,10 +1,10 @@
 <script lang="ts">
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { LoginForm } from 'shared-ui';
     import { GAME_TITLE } from '$lib/config/gameBranding';
 
-    const nextPath = $derived($page.url.searchParams.get('next') ?? '');
-    const reason = $derived($page.url.searchParams.get('reason') ?? '');
+    const nextPath = $derived(page.url.searchParams.get('next') ?? '');
+    const reason = $derived(page.url.searchParams.get('reason') ?? '');
 </script>
 
 <svelte:head>

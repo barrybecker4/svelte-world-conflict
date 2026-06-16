@@ -1,6 +1,6 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
-    import { page } from '$app/stores';
+    import { page } from '$app/state';
     import { AccountPanel } from 'shared-ui';
     import { GAME_TITLE } from '$lib/config/gameBranding';
 
@@ -9,7 +9,7 @@
     const requirePaid = $derived(data.requirePaid ?? false);
 
     $effect(() => {
-        const checkout = $page.url.searchParams.get('checkout');
+        const checkout = page.url.searchParams.get('checkout');
         if (checkout === 'success') {
             void goto('/account', { replaceState: true });
         }
@@ -34,7 +34,7 @@
 
 <main class="account-page">
     <h1>Account</h1>
-    {#if $page.url.searchParams.get('checkout') === 'success'}
+    {#if page.url.searchParams.get('checkout') === 'success'}
         <p class="success-msg">Payment received. Your account should be active shortly.</p>
     {/if}
     {#if logoutError}
