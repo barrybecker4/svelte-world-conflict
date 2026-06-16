@@ -1,5 +1,6 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
+    import { untrack } from 'svelte';
     import { Button, Panel } from 'shared-ui';
     import SubSkillPreview from '$lib/components/configure/SubSkillPreview.svelte';
     import { CURATED_TOPICS } from '@master-quest/game-core/topics';
@@ -26,25 +27,52 @@
     let observerNames = $state<string[]>([]);
 
     let subSkills = $state<SubSkill[]>([]);
-    let subSkillsGenerated = $state(false);
+    let generatedForTopic = $state<string | null>(null);
     let generatingSubSkills = $state(false);
     let generating = $state(false);
     let error = $state<string | null>(null);
 
-    const curatedTopicOptions = CURATED_TOPICS.map((t) => ({ value: t.id, label: `${t.label} (${t.category})` }));
+    const curatedTopicOptions = CURATED_TOPICS.map((t) => ({
+        value: t.id,
+        label: `${t.label} (${t.category})`
+    }));
 
+    const effectiveTopic = $derived(
+        topic.trim() || (curatedId ? (CURATED_TOPICS.find((t) => t.id === curatedId)?.label ?? '') : '')
+    );
+
+    const subSkillsGenerated = $derived(
+        generatedForTopic !== null && generatedForTopic === effectiveTopic
+    );
+
+    const canGenerate = $derived(!generatingSubSkills && effectiveTopic.length > 0);
+
+    // When a curated topic is selected, clear any custom topic text.
     $effect(() => {
-        const n = numStudents;
-        studentNames = Array.from({ length: n }, (_, i) => studentNames[i] ?? '');
+        const id = curatedId;
+        if (id) {
+            untrack(() => { topic = ''; });
+        }
     });
 
+    // Resize student names array without tracking studentNames (prevents infinite loop).
+    $effect(() => {
+        const n = numStudents;
+        untrack(() => {
+            studentNames = Array.from({ length: n }, (_, i) => studentNames[i] ?? '');
+        });
+    });
+
+    // Resize observer names array without tracking observerNames.
     $effect(() => {
         const n = numObservers;
-        observerNames = Array.from({ length: n }, (_, i) => observerNames[i] ?? '');
+        untrack(() => {
+            observerNames = Array.from({ length: n }, (_, i) => observerNames[i] ?? '');
+        });
     });
 
     async function generateSubSkills() {
-        const topicToUse = topic.trim() || (curatedId ? CURATED_TOPICS.find((t) => t.id === curatedId)?.label ?? '' : '');
+        const topicToUse = effectiveTopic;
         if (!topicToUse) {
             error = 'Enter a topic first';
             return;
@@ -57,13 +85,14 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ topic: topicToUse, curatedId: curatedId || undefined })
             });
-            const data = await res.json() as { subSkills?: SubSkill[]; error?: string };
-            if (!res.ok || !data.subSkills) {
-                error = data.error ?? 'Failed to generate sub-skills';
+            const json = await res.json() as { subSkills?: SubSkill[]; error?: string };
+            if (!res.ok || !json.subSkills) {
+                error = json.error ?? 'Failed to generate sub-skills';
                 return;
             }
-            subSkills = data.subSkills;
-            subSkillsGenerated = true;
+            subSkills = json.subSkills;
+            generatedForTopic = topicToUse;
+            // Materialise the topic text so it travels with the game payload.
             if (!topic.trim() && curatedId) {
                 topic = CURATED_TOPICS.find((t) => t.id === curatedId)?.label ?? '';
             }
@@ -140,9 +169,9 @@
             <h2>Topic</h2>
             <div class="field">
                 <label for="curated">Choose a preset topic</label>
-                <select id="curated" bind:value={curatedId} onchange={() => { topic = ''; subSkillsGenerated = false; }}>
+                <select id="curated" bind:value={curatedId}>
                     <option value="">— Custom topic —</option>
-                    {#each curatedTopicOptions as opt}
+                    {#each curatedTopicOptions as opt (opt.value)}
                         <option value={opt.value}>{opt.label}</option>
                     {/each}
                 </select>
@@ -155,14 +184,13 @@
                         bind:value={topic}
                         placeholder="e.g. Photosynthesis, JavaScript closures, World War II causes"
                         class="text-input"
-                        onchange={() => { subSkillsGenerated = false; }}
                     />
                 </div>
             {/if}
             <Button
                 variant="secondary"
                 onclick={generateSubSkills}
-                disabled={generatingSubSkills || (!topic.trim() && !curatedId)}
+                disabled={!canGenerate}
             >
                 {generatingSubSkills ? 'Generating sub-skills…' : 'Generate Sub-Skills'}
             </Button>

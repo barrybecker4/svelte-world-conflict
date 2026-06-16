@@ -19,7 +19,8 @@ export default {
         }
 
         if (url.pathname === '/notify' && request.method === 'POST') {
-            const body = (await request.json()) as { gameId: string };
+            const clone = request.clone();
+            const body = (await clone.json()) as { gameId: string };
             const gameId = body.gameId;
             if (!gameId) return new Response('gameId required', { status: 400 });
             const id = env.MQ_SESSION.idFromName(gameId);
