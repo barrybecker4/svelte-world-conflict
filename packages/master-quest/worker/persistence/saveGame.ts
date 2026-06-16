@@ -1,0 +1,118 @@
+import type { MasterQuestGameRecord } from '@master-quest/game-core/types';
+import type { MqWorkerEnv } from '../env';
+import { mqLog, mqWarn } from '../mqLog';
+import { gameKvKey, isLocalWorkerDev, sharedStateBase } from './gameKeys';
+
+async function mirrorGameToKv(env: MqWorkerEnv, game: MasterQuestGameRecord): Promise<void> {
+    const ttl = game.status === 'ACTIVE' ? 60 * 60 * 24 : 60 * 60;
+    await env.MQ_KV.put(gameKvKey(game.gameId), JSON.stringify(game), { expirationTtl: ttl });
+}
+
+async function tryMirrorGameToShared(
+    env: MqWorkerEnv,
+    game: MasterQuestGameRecord
+): Promise<void> {
+    try {
+        await fetch(`${sharedStateBase(env)}/state?gameId=${encodeURIComponent(game.gameId)}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ gameRecord: game })
+        });
+    } catch {
+        // best-effort mirror
+    }
+}
+
+export async function loadGame(
+    env: MqWorkerEnv,
+    gameId: string
+): Promise<MasterQuestGameRecord | null> {
+    const started = Date.now();
+    let shared: MasterQuestGameRecord | null = null;
+    try {
+        const res = await fetch(`${sharedStateBase(env)}/state?gameId=${encodeURIComponent(gameId)}`);
+        if (res.ok) {
+            const data = (await res.json()) as { gameRecord?: MasterQuestGameRecord };
+            shared = data.gameRecord ?? null;
+        }
+    } catch {
+        mqWarn(gameId, 'loadGame_shared_unreachable', { ms: Date.now() - started });
+    }
+
+    if (shared) {
+        mqLog(gameId, 'loadGame_ok', { source: 'shared', ms: Date.now() - started });
+        return shared;
+    }
+
+    const kvRaw = await env.MQ_KV.get(gameKvKey(gameId));
+    if (kvRaw) {
+        const kv = JSON.parse(kvRaw) as MasterQuestGameRecord;
+        mqLog(gameId, 'loadGame_ok', { source: 'kv', ms: Date.now() - started });
+        void tryMirrorGameToShared(env, kv);
+        return kv;
+    }
+
+    mqWarn(gameId, 'loadGame_miss', { ms: Date.now() - started });
+    return null;
+}
+
+export async function saveGame(
+    env: MqWorkerEnv,
+    game: MasterQuestGameRecord,
+    expectedLastUpdateAt?: number
+): Promise<number> {
+    const started = Date.now();
+    let res: Response | undefined;
+    try {
+        res = await fetch(`${sharedStateBase(env)}/state?gameId=${encodeURIComponent(game.gameId)}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ gameRecord: game, expectedLastUpdateAt })
+        });
+    } catch {
+        mqWarn(game.gameId, 'saveGame_shared_unreachable', { ms: Date.now() - started });
+    }
+
+    if (res?.status === 409) {
+        mqWarn(game.gameId, 'saveGame_conflict', { ms: Date.now() - started });
+        throw new Error('VERSION_CONFLICT');
+    }
+    if (res?.ok) {
+        const data = (await res.json()) as { lastUpdateAt?: number };
+        const ts = data.lastUpdateAt ?? Date.now();
+        game.lastUpdateAt = ts;
+        await mirrorGameToKv(env, game);
+        mqLog(game.gameId, 'saveGame_ok', { ms: Date.now() - started });
+        return ts;
+    }
+
+    if (!isLocalWorkerDev(env)) {
+        throw new Error(`Shared state worker save failed (status=${res?.status ?? 'unreachable'})`);
+    }
+
+    game.lastUpdateAt = Date.now();
+    await mirrorGameToKv(env, game);
+    mqLog(game.gameId, 'saveGame_kv_ok', { ms: Date.now() - started });
+    return game.lastUpdateAt;
+}
+
+export async function saveGameWithRetry(
+    env: MqWorkerEnv,
+    game: MasterQuestGameRecord,
+    maxAttempts = 5
+): Promise<number> {
+    let lastError: unknown;
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        try {
+            return await saveGame(env, game, game.lastUpdateAt);
+        } catch (e) {
+            lastError = e;
+            if (!String(e).includes('VERSION_CONFLICT') || attempt === maxAttempts - 1) throw e;
+            const fresh = await loadGame(env, game.gameId);
+            if (!fresh) throw e;
+            Object.assign(game, { ...fresh, mq: game.mq, lastUpdateAt: fresh.lastUpdateAt });
+            mqWarn(game.gameId, 'saveGame_conflict_retry', { attempt: attempt + 1 });
+        }
+    }
+    throw lastError;
+}
