@@ -1,0 +1,45 @@
+@import 'tailwindcss';
+@import '../../shared-ui/src/styles/tokens.css';
+@import '../../shared-ui/src/styles/base.css';
+
+:root {
+    --game-accent-primary: oklch(0.72 0.18 210);
+    --game-accent-secondary: oklch(0.65 0.22 270);
+    --bg-page: #09090b;
+}
+
+:global(html) {
+    height: 100%;
+}
+
+:global(body) {
+    min-height: 100%;
+    background: #09090b;
+    color: #e4e4e7;
+}
+
+.mastery-bar {
+    height: 8px;
+    border-radius: 4px;
+    background: oklch(0.25 0.02 240);
+    overflow: hidden;
+}
+
+.mastery-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: var(--game-accent-primary);
+    transition: width 0.5s ease;
+}
+
+.mastery-bar-fill.mastered {
+    background: oklch(0.72 0.22 145);
+}
+
+.broadcast-message {
+    border-left: 3px solid oklch(0.65 0.15 270);
+}
+
+.individual-message {
+    border-left: 3px solid oklch(0.72 0.18 210);
+}
