@@ -107,7 +107,10 @@ export function setSlotConnected(
 }
 
 export function isLobbyReadyToStart(game: MasteryQuestGameRecord): boolean {
-    return game.players.every((p) => p.name.trim().length > 0);
+    const studentSlots = Object.entries(game.playerRoles)
+        .filter(([, role]) => role === 'student')
+        .map(([slot]) => slot);
+    return studentSlots.length > 0 && studentSlots.every((slot) => !!game.slotClaims?.[slot]);
 }
 
 export function activateGame(game: MasteryQuestGameRecord): void {

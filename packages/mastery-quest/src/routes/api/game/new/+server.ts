@@ -81,7 +81,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
     if (game.status === 'ACTIVE') {
         void notifySessionWorker(platform, game.gameId, { type: 'gameStarted', gameState: game });
     } else {
-        void notifySessionWorker(platform, game.gameId, { type: 'lobbyUpdate', gameState: game });
+        void notifySessionWorker(platform, game.gameId, { type: 'gameUpdate', gameState: game });
     }
 
     return json({

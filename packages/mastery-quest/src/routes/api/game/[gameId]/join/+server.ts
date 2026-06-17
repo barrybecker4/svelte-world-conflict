@@ -21,14 +21,22 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
     const playerName = body.playerName?.trim();
     if (!playerName) return json({ error: 'playerName required' }, { status: 400 });
 
+    const studentSlots = Object.entries(game.playerRoles)
+        .filter(([, role]) => role === 'student')
+        .map(([s]) => Number(s))
+        .sort((a, b) => a - b);
+
     let slot = body.slotIndex;
     if (slot == null) {
-        slot = game.players.findIndex((p) => !p.name.trim());
+        slot = studentSlots.find((s) => !game.slotClaims?.[String(s)]) ?? -1;
     }
     if (slot < 0 || slot >= game.players.length) {
         return json({ error: 'No open slots available' }, { status: 400 });
     }
-    if (game.players[slot]!.name.trim()) {
+    if (game.playerRoles[String(slot)] !== 'student') {
+        return json({ error: 'Invalid slot' }, { status: 400 });
+    }
+    if (game.slotClaims?.[String(slot)]) {
         return json({ error: 'Slot already taken' }, { status: 400 });
     }
 
@@ -44,7 +52,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
     await saveGame(game, platform);
 
-    const notifyType = started ? 'gameStarted' : 'lobbyUpdate';
+    const notifyType = started ? 'gameStarted' : 'gameUpdate';
     void notifySessionWorker(platform, gameId, { type: notifyType, gameState: game });
 
     return json({

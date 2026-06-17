@@ -50,8 +50,10 @@ export function filterGameRecordForSlot(
         }
     }
 
+    const { slotClaims, ...rest } = game;
     return {
-        ...game,
+        ...rest,
+        claimedSlots: Object.keys(slotClaims ?? {}),
         mq: {
             ...game.mq,
             studentStates: filteredStudentStates,
@@ -60,7 +62,8 @@ export function filterGameRecordForSlot(
     };
 }
 
-/** Observers see everything unfiltered. */
+/** Observers see everything unfiltered except claim UUIDs. */
 export function filterGameRecordForObserver(game: MasteryQuestGameRecord): MasteryQuestGameRecord {
-    return game;
+    const { slotClaims, ...rest } = game;
+    return { ...rest, claimedSlots: Object.keys(slotClaims ?? {}) };
 }
