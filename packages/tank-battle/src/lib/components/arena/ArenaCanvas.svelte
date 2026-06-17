@@ -5,28 +5,46 @@
         type ExplosionEffect,
         type ExplosionSpawn
     } from '$lib/game/rendering/drawExplosion';
+    import {
+        createImpact,
+        type ImpactEffect,
+        type ImpactSpawn
+    } from '$lib/game/rendering/drawImpact';
     import { renderArenaFrame } from '$lib/game/rendering/arenaFrame';
 
     interface Props {
         gameState: TankBattleState;
         explosionSpawns?: ExplosionSpawn[];
+        impactSpawns?: ImpactSpawn[];
         countdownText?: string;
     }
 
-    let { gameState, explosionSpawns = [], countdownText = '' }: Props = $props();
+    let { gameState, explosionSpawns = [], impactSpawns = [], countdownText = '' }: Props = $props();
 
     let canvasEl: HTMLCanvasElement | undefined = $state();
     let activeExplosions = $state<ExplosionEffect[]>([]);
-    let consumedSpawnCount = 0;
+    let activeImpacts = $state<ImpactEffect[]>([]);
+    let consumedExplosionCount = 0;
+    let consumedImpactCount = 0;
 
     $effect(() => {
-        if (explosionSpawns.length <= consumedSpawnCount) return;
+        if (explosionSpawns.length <= consumedExplosionCount) return;
         const now = performance.now();
         const newEffects = explosionSpawns
-            .slice(consumedSpawnCount)
+            .slice(consumedExplosionCount)
             .map(spawn => createExplosion(spawn.x, spawn.y, spawn.color, now));
-        consumedSpawnCount = explosionSpawns.length;
+        consumedExplosionCount = explosionSpawns.length;
         activeExplosions = [...activeExplosions, ...newEffects];
+    });
+
+    $effect(() => {
+        if (impactSpawns.length <= consumedImpactCount) return;
+        const now = performance.now();
+        const newEffects = impactSpawns
+            .slice(consumedImpactCount)
+            .map(spawn => createImpact(spawn.x, spawn.y, spawn.kind, spawn.color, now));
+        consumedImpactCount = impactSpawns.length;
+        activeImpacts = [...activeImpacts, ...newEffects];
     });
 
     $effect(() => {
@@ -46,16 +64,20 @@
             if (canvas.width !== w) canvas.width = w;
             if (canvas.height !== h) canvas.height = h;
 
-            const { remainingExplosions } = renderArenaFrame(
+            const { remainingExplosions, remainingImpacts } = renderArenaFrame(
                 context,
                 gameState,
                 activeExplosions,
+                activeImpacts,
                 countdownText,
                 now
             );
 
             if (remainingExplosions.length !== activeExplosions.length) {
                 activeExplosions = remainingExplosions;
+            }
+            if (remainingImpacts.length !== activeImpacts.length) {
+                activeImpacts = remainingImpacts;
             }
 
             frameId = requestAnimationFrame(draw);
