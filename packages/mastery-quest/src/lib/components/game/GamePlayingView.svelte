@@ -20,6 +20,7 @@
         broadcastStreamingMsg: StreamingMsg | null;
         celebratingSubSkill: string | null;
         celebratingMastered: boolean;
+        latestConceptImageUrl: string | null;
         onSend: (text: string) => void;
         onRaiseHand: () => void;
     }
@@ -31,6 +32,7 @@
         broadcastStreamingMsg,
         celebratingSubSkill,
         celebratingMastered,
+        latestConceptImageUrl,
         onSend,
         onRaiseHand
     }: Props = $props();
@@ -78,7 +80,7 @@
             />
         </div>
         <aside class="side-panel">
-            <StudentProgressPanel {game} {mySlotIndex} />
+            <StudentProgressPanel {game} {mySlotIndex} {latestConceptImageUrl} />
         </aside>
     </main>
 

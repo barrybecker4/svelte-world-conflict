@@ -1,3 +1,5 @@
+/// <reference path="../../shared-ui/src/svelte-runes.d.ts" />
+/// <reference types="svelte" />
 declare global {
     namespace App {
         interface Platform {

@@ -5,9 +5,10 @@
     interface Props {
         game: MasteryQuestGameRecord;
         mySlotIndex: number;
+        latestConceptImageUrl?: string | null;
     }
 
-    let { game, mySlotIndex }: Props = $props();
+    let { game, mySlotIndex, latestConceptImageUrl = null }: Props = $props();
 
     const myState = $derived(game.mq.studentStates[String(mySlotIndex)]);
 
@@ -54,6 +55,13 @@
                 <span>Overall</span>
                 <strong style="color: {masteryColor(myState.overallMastery)}">{myState.overallMastery}%</strong>
             </div>
+        </div>
+    {/if}
+
+    {#if latestConceptImageUrl}
+        <div class="concept-image-section">
+            <h3>Concept</h3>
+            <img src={latestConceptImageUrl} alt="Concept diagram" class="concept-image" />
         </div>
     {/if}
 
@@ -111,6 +119,8 @@
         font-size: 0.85rem;
         color: oklch(0.7 0.02 240);
     }
+    .concept-image-section { display: flex; flex-direction: column; gap: 0.375rem; }
+    .concept-image { width: 100%; border-radius: 0.375rem; border: 1px solid oklch(0.28 0.02 240); display: block; }
     .peer-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.25rem; }
     .peer-row { display: flex; align-items: center; gap: 0.375rem; }
     .peer-name { font-size: 0.75rem; color: oklch(0.6 0.02 240); min-width: 5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
