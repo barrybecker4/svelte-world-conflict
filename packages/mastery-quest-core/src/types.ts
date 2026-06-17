@@ -61,6 +61,8 @@ export interface MasteryQuestGameRecord {
     playerRoles: Record<string, PlayerRole>;
     mq: MasteryQuestGameState;
     slotClaims?: Record<string, string>;
+    /** Slot indices that have been claimed — safe to send to clients (no UUIDs). */
+    claimedSlots?: string[];
     connectedSlots?: Record<string, true>;
     createdAt: number;
     lastUpdateAt?: number;

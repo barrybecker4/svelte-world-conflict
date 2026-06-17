@@ -150,8 +150,9 @@
                             <div class="game-slots">
                                 {#each game.players as player}
                                     {#if (game.playerRoles[String(player.slotIndex)] ?? 'student') === 'student'}
-                                        {#if player.name.trim()}
-                                            <span class="slot taken" title={player.name}>{player.name.slice(0, 8)}</span>
+                                        {@const claimed = (game.claimedSlots ?? []).includes(String(player.slotIndex))}
+                                        {#if claimed}
+                                            <span class="slot taken" title={player.name}>{player.name.slice(0, 8) || `Slot ${player.slotIndex + 1}`}</span>
                                         {:else}
                                             <button
                                                 class="slot open"
