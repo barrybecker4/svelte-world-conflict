@@ -55,6 +55,32 @@
 
     const myPlayer = $derived(game.players[mySlotIndex]);
     const streaming = $derived(!!(streamingMsg?.content || broadcastStreamingMsg?.content));
+
+    const PANEL_MIN = 200;
+    const PANEL_MAX = 600;
+    let panelWidth = $state(300);
+    let dragging = $state(false);
+
+    function onResizeStart(e: MouseEvent) {
+        e.preventDefault();
+        dragging = true;
+        const startX = e.clientX;
+        const startWidth = panelWidth;
+
+        function onMove(ev: MouseEvent) {
+            const delta = startX - ev.clientX;
+            panelWidth = Math.min(PANEL_MAX, Math.max(PANEL_MIN, startWidth + delta));
+        }
+
+        function onUp() {
+            dragging = false;
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup', onUp);
+        }
+
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+    }
 </script>
 
 <div class="game-view">
@@ -67,7 +93,7 @@
     </header>
 
     <!-- Main content -->
-    <main class="game-main">
+    <main class="game-main" class:dragging>
         <div class="chat-area">
             <TeacherChat
                 {game}
@@ -79,7 +105,14 @@
                 disabled={streaming}
             />
         </div>
-        <aside class="side-panel">
+        <div
+            class="resize-handle"
+            role="separator"
+            aria-label="Resize panel"
+            aria-orientation="vertical"
+            onmousedown={onResizeStart}
+        ></div>
+        <aside class="side-panel" style="width: {panelWidth}px">
             <StudentProgressPanel {game} {mySlotIndex} {latestConceptImageUrl} />
         </aside>
     </main>
@@ -137,14 +170,29 @@
         padding: 0.5rem;
         overflow: hidden;
     }
+    .resize-handle {
+        width: 5px;
+        flex-shrink: 0;
+        cursor: col-resize;
+        background: oklch(0.22 0.02 240);
+        transition: background 0.15s;
+    }
+    .resize-handle:hover,
+    .dragging .resize-handle {
+        background: oklch(0.55 0.18 210);
+    }
+    .dragging {
+        cursor: col-resize;
+        user-select: none;
+    }
     .side-panel {
-        width: 220px;
         flex-shrink: 0;
         padding: 0.5rem 0.5rem 0.5rem 0;
         overflow-y: auto;
     }
     @media (max-width: 640px) {
+        .resize-handle { display: none; }
         .game-main { flex-direction: column; }
-        .side-panel { width: 100%; padding: 0 0.5rem 0.5rem; }
+        .side-panel { width: 100% !important; padding: 0 0.5rem 0.5rem; }
     }
 </style>
