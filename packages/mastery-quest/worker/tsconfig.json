@@ -1,0 +1,18 @@
+{
+    "compilerOptions": {
+        "target": "ES2022",
+        "module": "ES2022",
+        "moduleResolution": "bundler",
+        "lib": ["ES2022", "DOM"],
+        "types": ["@cloudflare/workers-types", "@types/node"],
+        "strict": true,
+        "skipLibCheck": true,
+        "noEmit": true,
+        "resolveJsonModule": true,
+        "paths": {
+            "@mastery-quest/game-core": ["../../mastery-quest-core/src/index.ts"],
+            "@mastery-quest/game-core/*": ["../../mastery-quest-core/src/*"]
+        }
+    },
+    "include": ["./**/*.ts"]
+}
