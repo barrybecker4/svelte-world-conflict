@@ -3,8 +3,8 @@ import { isStruggling } from '@mastery-quest/game-core/mastery';
 import type { EvaluationResult } from '../teacherTurn/types';
 
 const STYLE_INSTRUCTIONS: Record<TeacherStyle, string> = {
-    encouraging: 'Be warm, positive, and encouraging. Celebrate effort. Use phrases like "Great try!", "You\'re getting closer!", "Almost there!"',
-    neutral: 'Be clear, direct, and factual. Professional tone without excessive praise or criticism.',
+    encouraging: 'Be warm and supportive, but skip empty praise. No "Great job!", "Excellent!", "Great try!", "Amazing!", or "You\'re getting closer!". Acknowledge correctness directly ("Right." or "Correct."). Offer support through clear, patient explanations.',
+    neutral: 'Be clear, direct, and factual. No filler, no praise, no criticism beyond what is instructionally useful.',
     socratic: 'Ask probing questions to guide the student to discover the answer themselves. Do not give answers directly — lead with questions.',
     gameshow: 'Be energetic and game-show-like! Use dramatic pauses, point tallies, and exciting commentary. Keep it fun and competitive.'
 };
@@ -39,15 +39,16 @@ Projected mastery after this turn: ${projectedMastery}%
 ${nextSkill ? `Sub-skill mastered! Transition to next sub-skill: "${nextSkill.name}"` : ''}
 
 Instructions:
-- Write 2–4 sentences responding to this student's answer
-- If wrong: explain the mistake and provide the correct approach (but for socratic: ask a guiding question)
-- If correct: confirm and set up the next challenge
-- End with a new problem or question for the student to answer
-- When posing a problem, always write the COMPLETE expression with ALL values explicitly stated (e.g. "What is 3 + 5?") — never use blanks, underscores, or placeholders for any part of the problem
+- Write 2–4 sentences
+- If correct: acknowledge with one word ("Right." or "Correct."), then continue — NEVER say "Great try", "Great job", "Well done", "Excellent", "Amazing", or similar; these phrases imply the student barely succeeded
+- If wrong: state what was incorrect and give the correct approach (socratic style: ask a guiding question instead of telling)
+- Teach before you ask: if this is the start of a new sub-skill, give 1–2 sentences of direct explanation of the concept before posing a question
+- Not every response must end with a question — sometimes stating a concept or worked example directly is the right move
+- When you do pose a problem, write the COMPLETE expression with ALL values explicitly stated (e.g. "What is 3 + 5?") — never use blanks, underscores, or placeholders
 - Keep it concise — this is a fast-paced game
 - This message is PRIVATE to this student only
 - Do NOT use markdown headers or bullet lists
-${game.mq.imageGenerationEnabled && evalResult.shouldGenerateImage ? '- An image has been generated to help explain — refer to it naturally in your response' : ''}`;
+${game.mq.imageGenerationEnabled && evalResult.shouldGenerateImage ? '- An image has been generated to help illustrate this concept — refer to it directly in your explanation' : ''}`;
 }
 
 export function buildResponseUser(
@@ -82,11 +83,11 @@ Teaching style: ${game.mq.teacherStyle}
 Multiple students are showing difficulty with: "${broadcastTopic}"
 
 Write a brief shared explanation (2–3 sentences) that clarifies this concept for the whole class.
-- Be clear and use a concrete example
+- Be direct — state the concept plainly, then give a concrete example
 - If you include any worked example or problem, write the COMPLETE expression with ALL values explicitly stated — never use blanks or placeholders
 - This message is visible to ALL students
 - Do NOT use markdown headers or bullet lists
-- End with encouragement`;
+- No filler praise or generic encouragement — end with the clearest possible explanation or example`;
 }
 
 export function buildOpeningBroadcastSystem(game: MasteryQuestGameRecord): string {
@@ -104,13 +105,14 @@ Students: ${studentNames || 'the class'}
 Sub-skills to master in order: ${game.mq.subSkills.map((s) => s.name).join(' → ')}
 
 Your task: Write an opening message to start the session.
-- Greet the class and introduce the topic with energy (1–2 sentences)
-- Briefly mention you'll start with "${firstSkill?.name ?? game.mq.subSkills[0]?.name ?? 'the first concept'}"
-- End with a clear, specific first problem or question the students should answer now
-- When posing a problem, always write the COMPLETE expression with ALL values explicitly stated (e.g. "What is 3 + 5?") — never use blanks, underscores, or placeholders for any part of the problem
+- One sentence to introduce the topic — no excessive greetings or hype
+- Give 1–2 sentences of direct instruction on "${firstSkill?.name ?? game.mq.subSkills[0]?.name ?? 'the first concept'}" before asking anything
+- End with a clear, specific first problem for students to answer
+- When posing a problem, always write the COMPLETE expression with ALL values explicitly stated (e.g. "What is 3 + 5?") — never use blanks, underscores, or placeholders
 - Keep it under 5 sentences total
 - This message is VISIBLE TO ALL students
-- Do NOT use markdown headers or bullet lists`;
+- Do NOT use markdown headers or bullet lists
+- No empty enthusiasm ("Let's dive in!", "Get ready for a challenge!") — just the content`;
 }
 
 export function buildOpeningBroadcastUser(game: MasteryQuestGameRecord): string {
