@@ -30,6 +30,7 @@ export function createGamePageSession(opts: {
     let error = $state<string | null>(null);
     let celebratingSubSkill = $state<string | null>(null);
     let celebratingMastered = $state(false);
+    let latestConceptImageUrl = $state<string | null>(null);
 
     const sessionClient = new MasteryQuestSessionClient({
         ...opts,
@@ -39,6 +40,8 @@ export function createGamePageSession(opts: {
                 if (g.status === 'ACTIVE') phase = 'playing';
                 else if (g.status === 'PENDING') phase = 'lobby';
                 else if (g.status === 'COMPLETED') phase = 'completed';
+                const pending = g.mq.pendingImagesBySlot[String(opts.slotIndex)];
+                if (pending?.url) latestConceptImageUrl = pending.url;
             },
             onTeacherStart(slotIndex, broadcast) {
                 const msg: StreamingMessage = {
@@ -77,6 +80,7 @@ export function createGamePageSession(opts: {
                 }
             },
             onConceptImage(_slotIndex, imageUrl, messageId) {
+                latestConceptImageUrl = imageUrl;
                 if (streamingMsg?.id === messageId) {
                     streamingMsg = { ...streamingMsg, imageUrl };
                 }
@@ -112,6 +116,7 @@ export function createGamePageSession(opts: {
         get error() { return error; },
         get celebratingSubSkill() { return celebratingSubSkill; },
         get celebratingMastered() { return celebratingMastered; },
+        get latestConceptImageUrl() { return latestConceptImageUrl; },
         sendAnswer,
         sendQuestion,
         raiseHand,
