@@ -164,7 +164,7 @@
         inputInterval = setInterval(() => {
             if (!canControl) return;
             sendInput(inputHandler.getCurrentInput());
-        }, TANK_BATTLE_CONSTANTS.TICK_MS);
+        }, TANK_BATTLE_CONSTANTS.INPUT_SEND_INTERVAL_MS);
     });
 
     onDestroy(() => {
