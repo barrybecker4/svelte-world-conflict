@@ -4,6 +4,8 @@ export const TANK_BATTLE_CONSTANTS = {
 
     TICK_RATE_HZ: 20,
     TICK_MS: 50,
+    /** Client sends input at this interval — half the tick rate for jitter resilience on high-latency connections. */
+    INPUT_SEND_INTERVAL_MS: 25,
 
     ARENA_WIDTH: 800,
     ARENA_HEIGHT: 600,

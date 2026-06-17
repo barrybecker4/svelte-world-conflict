@@ -1,7 +1,10 @@
 import type { TankBattleState, TankInput } from '$lib/game/entities/gameTypes';
 import { NEUTRAL_TANK_INPUT } from '$lib/game/constants/tankInput';
 
-export const INPUT_TTL_MS = 150;
+// 400ms gives ~8 send-intervals of buffer at the 50ms client poll rate.
+// 150ms was too tight for transcontinental latency (Japan → US West ~130–160ms
+// one-way), causing inputs to expire between consecutive packets under jitter.
+export const INPUT_TTL_MS = 400;
 
 export interface SlotInputRecord {
     input: TankInput;
