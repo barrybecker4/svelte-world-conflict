@@ -32,8 +32,8 @@ Rules:
 - masteryDelta: +10 to +20 for correct, -5 for wrong, 0 for "help request" or off-topic
 - triggerBroadcast: set to true if this misconception seems common (it also appeared in: ${otherStudentsMisconceptions.length > 0 ? otherStudentsMisconceptions.join(', ') : 'none so far'})
 - nextSubSkillId: set to the NEXT sub-skill id if current is now mastered (>= ${game.mq.masteryThreshold}% after delta), else null
-- shouldGenerateImage: true only if a visual diagram would genuinely help explain this concept (use sparingly)
-- imagePrompt: concise visual description if shouldGenerateImage is true, else null`;
+- shouldGenerateImage: true when the concept is inherently visual — anatomy/biology diagrams, scientific structures (cells, DNA, circuits), spatial or geometric relationships, charts, maps, or any time a picture is materially clearer than words alone; also use when introducing a new visual sub-skill for the first time
+- imagePrompt: concise description of exactly what to illustrate (e.g. "labeled diagram comparing prokaryotic and eukaryotic cell structure") if shouldGenerateImage is true, else null`;
 }
 
 export function buildEvaluationUser(
