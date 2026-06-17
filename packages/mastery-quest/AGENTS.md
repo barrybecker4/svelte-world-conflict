@@ -1,0 +1,42 @@
+# Mastery Quest — Agent Instructions
+
+This file gives coding agents the critical rules they must follow when working in this package.
+
+## LLM-Only Mastery State (Non-Negotiable)
+
+**Rule**: Mastery percentages and `consecutiveMisses` are updated exclusively from the Zod-validated output of the Evaluation Phase LLM call (`evaluationPhase.ts`). They are **never** derived by parsing the teacher's narrative text, counting words, or applying regex to streaming tokens.
+
+**Why**: The teacher's narrative is intentionally vague and adaptive. A student getting a "good try" message may still have answered incorrectly. The only reliable signal is the structured JSON from Phase 1.
+
+**What to do instead**: If the mastery progression feels wrong, improve the evaluation prompts in `worker/prompts/evaluationPrompts.ts`. Do not add string-matching logic to `masteryPhase.ts` or anywhere in the session.
+
+## Sub-Skill IDs Are Stable
+
+Sub-skill IDs are set at game creation and stored in `game.mq.subSkills[].id`. Never rename a sub-skill ID mid-game. If sub-skills need adjustment, the host should create a new game.
+
+## Observer Isolation
+
+Observers receive the full unfiltered game state. Students receive only their own `chatHistory` plus broadcasts. This filtering happens in `filterGameRecordForSlot` (in `mastery-quest-core`). Do not bypass this by sending full state to student WebSocket connections.
+
+## Per-Student Concurrency
+
+The `TurnDebounce` is keyed by `gameId:slotIndex`. Each student gets an independent queue. Do not share a single debounce timer across students. Do not block one student's turn waiting for another's.
+
+## Mastery Threshold Crossings
+
+Sub-skill mastery is considered reached when `state.subSkillMastery[subSkillId] >= game.mq.masteryThreshold`. Overall mastery is reached when `state.overallMastery >= game.mq.masteryThreshold`. These comparisons use `>=`, not `>`.
+
+## Image Generation Is Optional
+
+Image generation (`shouldGenerateImage: true` from Phase 1) is fire-and-forget after the turn completes. Never block the teacher turn waiting for an image. A null result from `generateConceptImage` is not an error.
+
+## Port Assignments (Local Dev)
+
+| Service | Port |
+|---|---|
+| Shared multiplayer worker | 8787 |
+| D&D session worker | 8788 |
+| Tank Battle room worker | 8789 |
+| Mastery Quest session worker | 8790 |
+| Mastery Quest Pages app (Vite dev) | 5178 |
+| Mastery Quest Pages app (wrangler proxy) | 5178 |

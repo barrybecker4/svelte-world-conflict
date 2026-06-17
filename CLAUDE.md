@@ -23,14 +23,14 @@ npm run dev -w into-the-singularity
 npm run dev -w fermi-showdown
 npm run dev -w depths-and-dragons
 npm run dev -w tank-battle
-npm run dev -w master-quest                         # Master Quest AI teaching game (port 5178)
+npm run dev -w mastery-quest                         # Mastery Quest AI teaching game (port 5178)
 
 # Alternative development with Cloudflare bindings
 npm run dev:wrangler -w world-conflict              # Run with KV bindings
 npm run dev:wrangler -w fermi-showdown              # Fermi Showdown with KV (port 5176)
 npm run dev:wrangler -w depths-and-dragons          # Depths & Dragons (5e SRD) with KV (port 5177)
-npm run dev:wrangler -w master-quest                # Master Quest with KV (port 5178)
-npm run dev:master-quest-session                    # Master Quest session worker (LLM + WebSocket, port 8790)
+npm run dev:wrangler -w mastery-quest                # Mastery Quest with KV (port 5178)
+npm run dev:mastery-quest-session                    # Mastery Quest session worker (LLM + WebSocket, port 8790)
 
 # Shared UI component catalog (Storybook, port 6006)
 npm run storybook -w shared-ui
@@ -54,8 +54,8 @@ npm run deploy -w world-conflict
 npm run deploy -w fermi-showdown
 npm run deploy -w depths-and-dragons
 npm run deploy:depths-session                        # Session worker (LLM + game WebSocket)
-npm run deploy -w master-quest                       # Master Quest Pages app
-npm run deploy:master-quest-session                  # Master Quest session worker
+npm run deploy -w mastery-quest                       # Mastery Quest Pages app
+npm run deploy:mastery-quest-session                  # Mastery Quest session worker
 ```
 
 For **fermi-showdown** production, create a Cloudflare KV namespace and set its id in [packages/fermi-showdown/wrangler.toml](packages/fermi-showdown/wrangler.toml) under `[env.production]` for `FERMI_SHOWDOWN_KV` (the repo uses a placeholder id until you replace it).
@@ -124,8 +124,8 @@ Ubiquitous language (what terms mean) lives in `CONTEXT.md` files, not in ADRs. 
 - **into-the-singularity/**: AI-themed strategy game
 - **fermi-showdown/**: Fermi estimation party game (calibration scoring)
 - **tank-battle/**: Real-time neon tank arena combat (up to 6 players, human or AI) inspired by classic arcade tank games
-- **master-quest/**: Master Quest — AI teaching game where students race to mastery on configurable topics (LLM session worker + per-student adaptive instruction). **State updates are LLM-only:** see [packages/master-quest/AGENTS.md](packages/master-quest/AGENTS.md) — do not infer mastery from narrative text; update prompts instead.
-- **master-quest-core/**: Pure types, mastery logic, curated topics, and visibility filters for Master Quest
+- **mastery-quest/**: Mastery Quest — AI teaching game where students race to mastery on configurable topics (LLM session worker + per-student adaptive instruction). **State updates are LLM-only:** see [packages/mastery-quest/AGENTS.md](packages/mastery-quest/AGENTS.md) — do not infer mastery from narrative text; update prompts instead.
+- **mastery-quest-core/**: Pure types, mastery logic, curated topics, and visibility filters for Mastery Quest
 - **depths-and-dragons/**: Depths & Dragons — unofficial 5e SRD multiplayer with AI game master (LLM session worker + SRD RAG). Production rules RAG requires local `packages/dnd-game-core/data/srd/raw/srd-5.2.md` plus `npm run ingest:srd`, `embed:srd`, and `upload:srd -w depths-and-dragons`. **State updates are LLM-only:** see [packages/depths-and-dragons/AGENTS.md](packages/depths-and-dragons/AGENTS.md) — do not infer HP, XP, map, or entity state from narrative with regex or string heuristics; improve bookkeeping prompts instead.
 - **quantum-tic-tac-toe/**: Quantum marks and collapse (smoke E2E)
 - **tic-tac-toe/**: Minimal grid template game

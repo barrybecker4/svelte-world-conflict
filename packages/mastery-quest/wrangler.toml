@@ -1,0 +1,25 @@
+name = "mastery-quest"
+compatibility_date = "2024-05-15"
+pages_build_output_dir = "dist"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+SESSION_WORKER_URL = "http://127.0.0.1:8790"
+MULTIPLAYER_WORKER_URL = "http://127.0.0.1:8787"
+
+[[kv_namespaces]]
+binding = "MQ_KV"
+id = "local-dev-mq-kv"
+preview_id = "local-dev-mq-kv"
+
+[[kv_namespaces]]
+binding = "AUTH_KV"
+id = "local-dev-auth-kv"
+preview_id = "local-dev-auth-kv"
+
+[env.production]
+kv_namespaces = [
+    { binding = "MQ_KV", id = "placeholder-mq-kv-id" },
+    { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
+]
+vars = { SESSION_WORKER_URL = "https://mastery-quest-session.barrybecker4.workers.dev", MULTIPLAYER_WORKER_URL = "https://multiplayer-games-websocket.barrybecker4.workers.dev" }

@@ -36,7 +36,7 @@ export const POLICY_QUESTIONS_BTC_MONETARY_FRAMEWORK: PolicyQuestion[] = [
                 value: 2,
                 description: 'Clear fiscal reporting anchor in fiat'
             },
-            {
+            {0
                 macroField: 'bitcoinAdoption',
                 type: 'macro_delta',
                 value: 1.5,
