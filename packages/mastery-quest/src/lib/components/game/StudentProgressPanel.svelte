@@ -99,7 +99,6 @@
         display: flex;
         flex-direction: column;
         gap: 1rem;
-        min-width: 200px;
     }
     h3 { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: oklch(0.55 0.02 240); margin-bottom: 0.5rem; }
     h4 { font-size: 0.75rem; font-weight: 600; color: oklch(0.5 0.02 240); margin-bottom: 0.375rem; }
