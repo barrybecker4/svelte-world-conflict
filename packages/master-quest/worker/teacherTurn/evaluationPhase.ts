@@ -51,7 +51,8 @@ export async function runEvaluationPhase(ctx: TeacherTurnCtx): Promise<Evaluatio
             consecutiveMisses: 0,
             chatHistory: []
         },
-        game.mq.subSkills
+        game.mq.subSkills,
+        game.mq.broadcastMessages
     );
 
     try {

@@ -15,6 +15,8 @@ import { TurnDebounce } from './session/TurnDebounce';
 import { routeClientMessage } from './session/clientMessageRouter';
 import type { ClientMessageHost } from './session/clientMessageRouter';
 import { executeTeacherTurn } from './teacherTurn/runTeacherTurn';
+import { runOpeningBroadcast } from './teacherTurn/responsePhase';
+import { createLLMProvider } from './llm/index';
 import type { TurnHost } from './teacherTurn/types';
 
 export class MasterQuestSessionDO {
@@ -54,9 +56,26 @@ export class MasterQuestSessionDO {
         if ((msg?.type === 'gameUpdate' || msg?.type === 'gameStarted') && state) {
             void this.gameCache.persistNotifiedGameState(state);
             this.broadcastGameUpdate(gameId, state, msg as Record<string, unknown>);
+            if (msg?.type === 'gameStarted') {
+                void this.triggerOpeningBroadcast(gameId, state);
+            }
             return;
         }
         this.broadcastToGame(gameId, message);
+    }
+
+    private async triggerOpeningBroadcast(gameId: string, game: MasterQuestGameRecord): Promise<void> {
+        try {
+            const provider = createLLMProvider(this.env);
+            const openingMessage = await runOpeningBroadcast(this.turnHost(), gameId, game, provider);
+            game.mq.broadcastMessages.push(openingMessage);
+            await saveGameWithRetry(this.env, game);
+            this.gameCache.rememberGame(game);
+            this.broadcastGameUpdate(gameId, game, { type: 'gameUpdate', gameState: game });
+            mqLog(gameId, 'opening_broadcast_saved', {});
+        } catch (e) {
+            mqError(gameId, 'opening_broadcast_error', e);
+        }
     }
 
     private async handleWebSocket(request: Request): Promise<Response> {

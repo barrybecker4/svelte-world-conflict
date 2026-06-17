@@ -39,20 +39,31 @@ Rules:
 export function buildEvaluationUser(
     studentMessages: Array<{ kind: string; text: string }>,
     state: StudentState,
-    subSkills: SubSkill[]
+    subSkills: SubSkill[],
+    recentBroadcasts: Array<{ content: string }> = []
 ): string {
     const currentSkill = subSkills.find((s) => s.id === state.currentSubSkillId);
     const recentHistory = state.chatHistory.slice(-6);
 
-    const historyText = recentHistory
-        .filter((m) => !m.broadcast)
-        .map((m) => `${m.role === 'teacher' ? 'Teacher' : 'Student'}: ${m.content}`)
+    const broadcastText = recentBroadcasts
+        .slice(-2)
+        .map((m) => `Teacher (to class): ${m.content}`)
         .join('\n');
+
+    const historyText = recentHistory
+        .map((m) => {
+            if (m.role === 'teacher' && m.broadcast) return `Teacher (to class): ${m.content}`;
+            if (m.role === 'teacher') return `Teacher (to student): ${m.content}`;
+            return `Student: ${m.content}`;
+        })
+        .join('\n');
+
+    const fullContext = [broadcastText, historyText].filter(Boolean).join('\n');
 
     const studentInput = studentMessages.map((m) => `[${m.kind}] ${m.text}`).join('\n');
 
     return `Recent conversation:
-${historyText || '(start of session)'}
+${fullContext || '(start of session)'}
 
 Student's current input:
 ${studentInput}

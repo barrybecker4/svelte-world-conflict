@@ -43,6 +43,7 @@ Instructions:
 - If wrong: explain the mistake and provide the correct approach (but for socratic: ask a guiding question)
 - If correct: confirm and set up the next challenge
 - End with a new problem or question for the student to answer
+- When posing a problem, always write the COMPLETE expression with ALL values explicitly stated (e.g. "What is 3 + 5?") — never use blanks, underscores, or placeholders for any part of the problem
 - Keep it concise — this is a fast-paced game
 - This message is PRIVATE to this student only
 - Do NOT use markdown headers or bullet lists
@@ -82,7 +83,37 @@ Multiple students are showing difficulty with: "${broadcastTopic}"
 
 Write a brief shared explanation (2–3 sentences) that clarifies this concept for the whole class.
 - Be clear and use a concrete example
+- If you include any worked example or problem, write the COMPLETE expression with ALL values explicitly stated — never use blanks or placeholders
 - This message is visible to ALL students
 - Do NOT use markdown headers or bullet lists
 - End with encouragement`;
+}
+
+export function buildOpeningBroadcastSystem(game: MasterQuestGameRecord): string {
+    const firstSkill = [...game.mq.subSkills].sort((a, b) => a.order - b.order)[0];
+    const styleInstruction = STYLE_INSTRUCTIONS[game.mq.teacherStyle];
+    const studentNames = Object.entries(game.playerRoles)
+        .filter(([, role]) => role === 'student')
+        .map(([slot]) => game.players[Number(slot)]?.name ?? `Student ${Number(slot) + 1}`)
+        .join(', ');
+
+    return `You are an AI teacher kicking off a multiplayer learning game called Master Quest.
+Topic: "${game.mq.topic}"
+Teaching style: ${game.mq.teacherStyle} — ${styleInstruction}
+Students: ${studentNames || 'the class'}
+Sub-skills to master in order: ${game.mq.subSkills.map((s) => s.name).join(' → ')}
+
+Your task: Write an opening message to start the session.
+- Greet the class and introduce the topic with energy (1–2 sentences)
+- Briefly mention you'll start with "${firstSkill?.name ?? game.mq.subSkills[0]?.name ?? 'the first concept'}"
+- End with a clear, specific first problem or question the students should answer now
+- When posing a problem, always write the COMPLETE expression with ALL values explicitly stated (e.g. "What is 3 + 5?") — never use blanks, underscores, or placeholders for any part of the problem
+- Keep it under 5 sentences total
+- This message is VISIBLE TO ALL students
+- Do NOT use markdown headers or bullet lists`;
+}
+
+export function buildOpeningBroadcastUser(game: MasterQuestGameRecord): string {
+    const firstSkill = [...game.mq.subSkills].sort((a, b) => a.order - b.order)[0];
+    return `Start the session. Give your opening welcome and first problem about "${firstSkill?.name ?? game.mq.topic}".`;
 }
