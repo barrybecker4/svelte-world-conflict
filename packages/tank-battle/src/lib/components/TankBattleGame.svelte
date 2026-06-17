@@ -223,15 +223,19 @@
     }
 
     async function handleConfirmResign() {
-        if (localSlotIndex === null) return;
+        if (localSlotIndex === null) {
+            showResignConfirmModal = false;
+            return;
+        }
         try {
             await GameApiClient.resign(gameId, localSlotIndex);
             hasResigned = true;
-            showResignConfirmModal = false;
             stopInputLoop();
             logger.debug('[TankBattleGame] Resigned from game');
         } catch (error) {
             logger.error('[TankBattleGame] Failed to resign:', error);
+        } finally {
+            showResignConfirmModal = false;
         }
     }
 
@@ -267,7 +271,7 @@
                     {isConnected}
                     {countdownText}
                     onNewGame={handleNewGame}
-                    onResign={handleResignClick}
+                    onResign={localSlotIndex !== null ? handleResignClick : undefined}
                     onLeave={handleNewGame}
                     onShowInstructions={() => (showInstructionsModal = true)}
                 />
