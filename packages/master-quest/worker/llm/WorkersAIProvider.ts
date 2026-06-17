@@ -90,7 +90,7 @@ export class WorkersAIProvider implements LLMProvider {
     }
 
     async generateStructured<T>(req: StructuredRequest<T>): Promise<T> {
-        const response = await runWorkersAi<Awaited<ReturnType<Ai['run']>>>(this.ai, this.evalModel, {
+        const response = await runWorkersAi<Awaited<ReturnType<Ai['run']>>>(this.ai, this.mainModel, {
             messages: [
                 { role: 'system', content: req.system },
                 {
@@ -129,6 +129,7 @@ function extractStreamText(line: string): string {
 
 function coerceText(v: unknown): string {
     if (typeof v === 'string') return v;
+    if (typeof v === 'number') return String(v);
     if (Array.isArray(v)) {
         const first = v[0] as Record<string, unknown> | undefined;
         return typeof first?.text === 'string' ? first.text : '';
