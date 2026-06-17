@@ -14,6 +14,7 @@
     import { VERSION } from '$lib/version';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import type { ExplosionSpawn } from '$lib/game/rendering/drawExplosion';
+    import type { ImpactSpawn } from '$lib/game/rendering/drawImpact';
     import {
         lerpTankBattleState,
         extrapolateByVelocity
@@ -49,6 +50,7 @@
     let rafId: number | null = null;
     let localSlotIndex = $state<number | null>(null);
     let explosionSpawns = $state<ExplosionSpawn[]>([]);
+    let impactSpawns = $state<ImpactSpawn[]>([]);
     let showResultOverlay = $state(false);
     let showInstructionsModal = $state(false);
     let showResignConfirmModal = $state(false);
@@ -61,8 +63,6 @@
     let countdownTimer: ReturnType<typeof setInterval> | null = null;
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
     const seenEliminated = new Set<number>(untrack(() => initialState.eliminated));
-    let lastBulletCount = $state(0);
-    let lastPhase = $state(untrack(() => initialState.phase));
 
     const roomClient = new TankBattleRoomWebSocketClient();
     const inputHandler = new InputHandler();
@@ -181,11 +181,7 @@
     });
 
     function handleStateUpdate(newState: TankBattleState) {
-        const effects = computeStateUpdateEffects(
-            { phase: lastPhase, bullets: { length: lastBulletCount } },
-            newState,
-            seenEliminated
-        );
+        const effects = computeStateUpdateEffects(latestState, newState, seenEliminated);
 
         if (effects.playFireSound) {
             audioSystem.playSound(SOUNDS.FIRE);
@@ -199,8 +195,13 @@
             }
         }
 
-        lastBulletCount = newState.bullets.length;
-        lastPhase = newState.phase;
+        if (effects.newImpacts.length > 0) {
+            impactSpawns = [...impactSpawns, ...effects.newImpacts];
+            for (const impact of effects.newImpacts) {
+                audioSystem.playSound(impact.kind === 'tank' ? SOUNDS.TANK_HIT : SOUNDS.WALL_HIT);
+            }
+        }
+
         latestState = newState;
         snapshotA = snapshotB;
         snapshotB = { state: newState, time: performance.now() };
@@ -283,7 +284,7 @@
                     </IconButton>
                 </div>
 
-                <ArenaCanvas gameState={displayState} {explosionSpawns} {countdownText} />
+                <ArenaCanvas gameState={displayState} {explosionSpawns} {impactSpawns} {countdownText} />
 
                 <GameHUD
                     state={displayState}

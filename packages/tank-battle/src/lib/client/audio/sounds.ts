@@ -6,6 +6,7 @@ export const SOUNDS = {
     EXPLOSION: 'explosion',
     RICOCHET: 'ricochet',
     WALL_HIT: 'wall_hit',
+    TANK_HIT: 'tank_hit',
     VICTORY: 'victory',
     CLICK: 'click'
 } as const;
@@ -38,10 +39,18 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
         length: 0.06
     },
     [SOUNDS.WALL_HIT]: {
-        type: 'note',
-        frequencies: [{ t: 0, p: 200, d: 1 }],
-        volume: EFFECT_VOLUME * 0.8,
-        length: 0.05
+        type: 'sliding',
+        startFreq: 260,
+        endFreq: 100,
+        volume: EFFECT_VOLUME * 0.6,
+        length: 0.09
+    },
+    [SOUNDS.TANK_HIT]: {
+        type: 'sliding',
+        startFreq: 360,
+        endFreq: 65,
+        volume: EFFECT_VOLUME * 1.1,
+        length: 0.18
     },
     [SOUNDS.VICTORY]: {
         type: 'note',
@@ -66,6 +75,7 @@ export const SOUND_ICONS: Record<string, string> = {
     EXPLOSION: '💥',
     RICOCHET: '↩️',
     WALL_HIT: '🧱',
+    TANK_HIT: '💢',
     VICTORY: '🏆',
     CLICK: '👆'
 };

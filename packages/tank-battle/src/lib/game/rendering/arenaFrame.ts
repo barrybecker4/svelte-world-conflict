@@ -7,6 +7,7 @@ import {
     updateAndDrawExplosion,
     type ExplosionEffect
 } from '$lib/game/rendering/drawExplosion';
+import { updateAndDrawImpact, type ImpactEffect } from '$lib/game/rendering/drawImpact';
 import { getTankDamageLevel } from '$lib/game/rendering/tankDamageLevel';
 import { healthBarColor } from '$lib/game/rendering/healthBarColor';
 import { wallFillStyle, wallStrokeStyle } from '$lib/game/rendering/wallStyles';
@@ -47,12 +48,14 @@ export function drawTankHealthBar(
 
 export interface RenderArenaFrameResult {
     remainingExplosions: ExplosionEffect[];
+    remainingImpacts: ImpactEffect[];
 }
 
 export function renderArenaFrame(
     ctx: CanvasRenderingContext2D,
     gameState: TankBattleState,
     activeExplosions: ExplosionEffect[],
+    activeImpacts: ImpactEffect[],
     countdownText: string,
     now: number
 ): RenderArenaFrameResult {
@@ -119,6 +122,13 @@ export function renderArenaFrame(
         drawTankHealthBar(ctx, tank.x, tank.y - 20, tank.health, tank.maxHealth);
     }
 
+    const remainingImpacts: ImpactEffect[] = [];
+    for (const impact of activeImpacts) {
+        if (updateAndDrawImpact(ctx, impact, now)) {
+            remainingImpacts.push(impact);
+        }
+    }
+
     if (countdownText) {
         ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
         ctx.fillRect(0, 0, w, h);
@@ -134,5 +144,5 @@ export function renderArenaFrame(
 
     ctx.restore();
 
-    return { remainingExplosions };
+    return { remainingExplosions, remainingImpacts };
 }

@@ -1,6 +1,7 @@
 import type { GamePhase } from '$lib/game/constants/gameConstants';
 import type { TankBattleState, TankState } from '$lib/game/entities/gameTypes';
 import type { ExplosionSpawn } from '$lib/game/rendering/drawExplosion';
+import type { ImpactSpawn } from '$lib/game/rendering/drawImpact';
 import { collectNewEliminationExplosions } from '$lib/game/rendering/explosionSpawns';
 
 export function isPlayerSpectating(
@@ -30,17 +31,47 @@ export function didPhaseJustFinish(prevPhase: GamePhase, newPhase: GamePhase): b
 export interface StateUpdateEffects {
     playFireSound: boolean;
     newExplosions: ExplosionSpawn[];
+    newImpacts: ImpactSpawn[];
     justFinished: boolean;
 }
 
+function collectHitImpacts(prevState: TankBattleState, newState: TankBattleState): ImpactSpawn[] {
+    const impacts: ImpactSpawn[] = [];
+
+    for (const player of newState.players) {
+        const slot = player.slotIndex;
+        const prevTank = prevState.tanks[slot];
+        const newTank = newState.tanks[slot];
+        if (prevTank && newTank && newTank.alive && newTank.health < prevTank.health) {
+            impacts.push({ x: newTank.x, y: newTank.y, kind: 'tank', color: player.color });
+        }
+    }
+
+    const prevWallMap = new Map(prevState.walls.map(w => [w.id, w]));
+    for (const wall of newState.walls) {
+        const prev = prevWallMap.get(wall.id);
+        if (prev && (wall.health < prev.health || (!prev.destroyed && wall.destroyed))) {
+            impacts.push({
+                x: wall.x + wall.width / 2,
+                y: wall.y + wall.height / 2,
+                kind: 'block',
+                color: '#8b7355'
+            });
+        }
+    }
+
+    return impacts;
+}
+
 export function computeStateUpdateEffects(
-    prevState: { phase: GamePhase; bullets: { length: number } },
+    prevState: TankBattleState,
     newState: TankBattleState,
     seenEliminated: Set<number>
 ): StateUpdateEffects {
     return {
         playFireSound: newState.bullets.length > prevState.bullets.length,
         newExplosions: collectNewEliminationExplosions(newState, seenEliminated),
+        newImpacts: collectHitImpacts(prevState, newState),
         justFinished: didPhaseJustFinish(prevState.phase, newState.phase)
     };
 }
