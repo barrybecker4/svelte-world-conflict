@@ -1,6 +1,5 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
-    import { untrack } from 'svelte';
     import { Button, Panel } from 'shared-ui';
     import SubSkillPreview from '$lib/components/configure/SubSkillPreview.svelte';
     import { CURATED_TOPICS } from '@mastery-quest/game-core/topics';
@@ -23,8 +22,7 @@
     let imageGenerationEnabled = $state(true);
     let numStudents = $state(2);
     let numObservers = $state(0);
-    let studentNames = $state<string[]>(['', '']);
-    let observerNames = $state<string[]>([]);
+    let hostName = $state((() => { try { return localStorage.getItem('mq_player_name') ?? ''; } catch { return ''; } })());
 
     let subSkills = $state<SubSkill[]>([]);
     let generatedForTopic = $state<string | null>(null);
@@ -49,26 +47,7 @@
 
     // When a curated topic is selected, clear any custom topic text.
     $effect(() => {
-        const id = curatedId;
-        if (id) {
-            untrack(() => { topic = ''; });
-        }
-    });
-
-    // Resize student names array without tracking studentNames (prevents infinite loop).
-    $effect(() => {
-        const n = numStudents;
-        untrack(() => {
-            studentNames = Array.from({ length: n }, (_, i) => studentNames[i] ?? '');
-        });
-    });
-
-    // Resize observer names array without tracking observerNames.
-    $effect(() => {
-        const n = numObservers;
-        untrack(() => {
-            observerNames = Array.from({ length: n }, (_, i) => observerNames[i] ?? '');
-        });
+        if (curatedId) topic = '';
     });
 
     async function generateSubSkills() {
@@ -107,17 +86,17 @@
         generating = true;
         error = null;
         try {
+            const name = hostName.trim() || 'Host';
+            try { localStorage.setItem('mq_player_name', name); } catch {}
+
+            // Slot 0 is the host (named). All other slots are empty — students/observers join via lobby.
             const players: Array<{ name: string; role: PlayerRole }> = [
-                ...studentNames.map((n, i) => ({
-                    name: n.trim() || `Student ${i + 1}`,
-                    role: 'student' as PlayerRole
-                })),
-                ...observerNames.map((n, i) => ({
-                    name: n.trim() || `Observer ${i + 1}`,
-                    role: 'observer' as PlayerRole
-                }))
+                { name, role: 'student' },
+                ...Array.from({ length: numStudents - 1 }, () => ({ name: '', role: 'student' as PlayerRole })),
+                ...Array.from({ length: numObservers }, () => ({ name: '', role: 'observer' as PlayerRole }))
             ];
 
+            const claimId = crypto.randomUUID();
             const res = await fetch('/api/game/new', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -131,7 +110,7 @@
                     masteryThreshold,
                     showPeerProgress,
                     imageGenerationEnabled,
-                    claimId: crypto.randomUUID()
+                    claimId
                 })
             });
             const result = await res.json() as { gameId?: string; error?: string };
@@ -139,10 +118,7 @@
                 error = result.error ?? 'Failed to create game';
                 return;
             }
-            localStorage.setItem(`mq_claim_${result.gameId}`, JSON.stringify({
-                slotIndex: 0,
-                claimId: result.claimId
-            }));
+            localStorage.setItem(`mq_claim_${result.gameId}`, JSON.stringify({ slotIndex: 0, claimId }));
             goto(`/game/${result.gameId}`);
         } catch {
             error = 'Failed to create game. Please try again.';
@@ -209,6 +185,15 @@
         <!-- Students & Observers -->
         <Panel>
             <h2>Participants</h2>
+            <div class="field">
+                <label for="host-name">Your name</label>
+                <input
+                    id="host-name"
+                    bind:value={hostName}
+                    placeholder="Your name"
+                    class="text-input"
+                />
+            </div>
             <div class="field-row">
                 <div class="field">
                     <label for="num-students">Students (1–{MAX_STUDENTS})</label>
@@ -233,28 +218,7 @@
                     />
                 </div>
             </div>
-            <div class="player-names">
-                {#each studentNames as _, idx}
-                    <div class="field">
-                        <label>Student {idx + 1} name</label>
-                        <input
-                            bind:value={studentNames[idx]}
-                            placeholder="Student {idx + 1}"
-                            class="text-input compact"
-                        />
-                    </div>
-                {/each}
-                {#each observerNames as _, idx}
-                    <div class="field">
-                        <label>Observer {idx + 1} name</label>
-                        <input
-                            bind:value={observerNames[idx]}
-                            placeholder="Observer {idx + 1}"
-                            class="text-input compact"
-                        />
-                    </div>
-                {/each}
-            </div>
+            <p class="join-hint">Other students and observers join via the lobby using their own names.</p>
         </Panel>
 
         <!-- Teacher Settings -->
@@ -354,7 +318,6 @@
         font-size: 0.9rem;
         color: oklch(0.9 0.02 240);
     }
-    .text-input.compact { padding: 0.375rem 0.625rem; font-size: 0.85rem; }
     .number-input {
         background: oklch(0.16 0.01 240);
         border: 1px solid oklch(0.3 0.02 240);
@@ -374,12 +337,7 @@
         font-size: 0.875rem;
     }
     .toggle-row label { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
-    .player-names {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 0.5rem 1rem;
-        margin-top: 0.5rem;
-    }
+    .join-hint { font-size: 0.8rem; color: oklch(0.5 0.02 240); margin-top: 0.25rem; }
     .error-msg { color: #f87171; font-size: 0.9rem; }
     .generate-hint { font-size: 0.85rem; color: oklch(0.55 0.02 240); text-align: center; }
 </style>
