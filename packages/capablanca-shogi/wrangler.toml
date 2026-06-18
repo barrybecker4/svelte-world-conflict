@@ -9,4 +9,4 @@ id = "local-dev-storage-capablanca-shogi"
 preview_id = "local-dev-storage-capablanca-shogi"
 
 [env.production]
-kv_namespaces = [{ binding = "CAPABLANCA_SHOGI_KV", id = "placeholder-replace-with-real-kv-id" }]
+kv_namespaces = [{ binding = "CAPABLANCA_SHOGI_KV", id = "c257679c7b8b4a50b7420014450e05fa" }]
