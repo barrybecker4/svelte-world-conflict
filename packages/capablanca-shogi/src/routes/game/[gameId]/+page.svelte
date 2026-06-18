@@ -33,6 +33,7 @@
     let joinError = $state<string | null>(null);
     let pendingDropPiece = $state<PieceType | null>(null);
     let lastMove = $state<{ from: [number, number]; to: [number, number] } | null>(null);
+    let pendingAiFrom = $state<[number, number] | null>(null);
 
     let wsClient: WebSocketClient<CSCState & { status?: string }> | null = null;
     let waitingPollId: ReturnType<typeof setInterval> | null = null;
@@ -242,6 +243,24 @@
                 const move = chooseAiMove(gs2, pl.aiDifficulty!);
                 if (!move) return;
 
+                // Glow the source square before executing so the player sees what's moving.
+                if (move.type === 'move') {
+                    pendingAiFrom = (move as NormalMove).from;
+                } else if (move.type === 'castle') {
+                    // Find the king on the board.
+                    outer: for (let r = 0; r < gs2.board.length; r++) {
+                        for (let c = 0; c < gs2.board[r].length; c++) {
+                            const p = gs2.board[r][c];
+                            if (p?.type === 'king' && p.player === actor) {
+                                pendingAiFrom = [r, c];
+                                break outer;
+                            }
+                        }
+                    }
+                }
+                await new Promise((r) => setTimeout(r, 700));
+                pendingAiFrom = null;
+
                 const api = new GameApiClient(gameId);
                 if (move.type === 'drop') {
                     const res = await api.drop((move as DropMove).pieceType, (move as DropMove).to, actor);
@@ -370,6 +389,7 @@
                     disabled={phase === 'completed'}
                     {pendingDropPiece}
                     {lastMove}
+                    {pendingAiFrom}
                     onMove={handleMove}
                     onCastle={handleCastle}
                     onDrop={handleDrop}

@@ -12,6 +12,7 @@
         disabled?: boolean;
         pendingDropPiece?: PieceType | null;
         lastMove?: { from: [number, number]; to: [number, number] } | null;
+        pendingAiFrom?: [number, number] | null;
         onMove?: (from: [number, number], to: [number, number]) => void;
         onCastle?: (side: 'kingside' | 'queenside') => void;
         onDrop?: (pieceType: PieceType, to: [number, number]) => void;
@@ -24,6 +25,7 @@
         disabled = false,
         pendingDropPiece = null,
         lastMove = null,
+        pendingAiFrom = null,
         onMove,
         onCastle,
         onDrop,
@@ -231,6 +233,7 @@
                         isDropTarget={dropTargetSet.has(sqKey)}
                         isLastMove={isLastMoveSq(row, col)}
                         {isPendingPawn}
+                        isPendingAiFrom={pendingAiFrom ? pendingAiFrom[0] === row && pendingAiFrom[1] === col : false}
                         squareSize={sqSize}
                         draggable={myTurn && !!piece && piece.player === cscState.currentPlayer}
                         onclick={() => handleSquareClick(row, col)}
