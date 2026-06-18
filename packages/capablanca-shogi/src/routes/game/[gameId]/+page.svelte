@@ -421,7 +421,6 @@
     }
 
     .board-area {
-        overflow-x: auto;
         max-width: 100%;
     }
 

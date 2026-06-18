@@ -11,7 +11,12 @@
         isDropTarget?: boolean;
         isPendingPawn?: boolean;
         squareSize: number;
+        draggable?: boolean;
         onclick?: () => void;
+        ondragstart?: (e: DragEvent) => void;
+        ondragover?: (e: DragEvent) => void;
+        ondrop?: (e: DragEvent) => void;
+        ondragend?: () => void;
     }
 
     let {
@@ -23,7 +28,12 @@
         isDropTarget = false,
         isPendingPawn = false,
         squareSize,
-        onclick
+        draggable = false,
+        onclick,
+        ondragstart,
+        ondragover,
+        ondrop,
+        ondragend
     }: Props = $props();
 </script>
 
@@ -35,7 +45,12 @@
     class:last-move={isLastMove}
     class:pending-pawn={isPendingPawn}
     style="width: {squareSize}px; height: {squareSize}px;"
+    draggable={draggable}
     {onclick}
+    {ondragstart}
+    {ondragover}
+    {ondrop}
+    {ondragend}
     type="button"
 >
     {#if piece}
