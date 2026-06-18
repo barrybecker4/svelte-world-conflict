@@ -31,6 +31,7 @@
     }: Props = $props();
 
     let selectedSq: [number, number] | null = $state(null);
+    let dragSource: [number, number] | null = $state(null);
     let sqSize = $state(52);
 
     /** Whether it's currently my turn */
@@ -90,6 +91,58 @@
             (lastMove.from[0] === row && lastMove.from[1] === col) ||
             (lastMove.to[0] === row && lastMove.to[1] === col)
         );
+    }
+
+    function handleDragStart(row: number, col: number, e: DragEvent) {
+        if (!myTurn) { e.preventDefault(); return; }
+        const piece = cscState.board[row][col];
+        if (!piece || piece.player !== cscState.currentPlayer) { e.preventDefault(); return; }
+        e.dataTransfer?.setData('text/plain', `${row},${col}`);
+        dragSource = [row, col];
+        selectedSq = [row, col];
+    }
+
+    function handleDragOver(row: number, col: number, e: DragEvent) {
+        if (!dragSource && !pendingDropPiece) return;
+        const sqKey = `${row},${col}`;
+        if (targetSet.has(sqKey) || dropTargetSet.has(sqKey)) {
+            e.preventDefault();
+        }
+    }
+
+    function handleDragDrop(row: number, col: number, e: DragEvent) {
+        e.preventDefault();
+        const sqKey = `${row},${col}`;
+
+        if (pendingDropPiece && dropTargetSet.has(sqKey)) {
+            onDrop?.(pendingDropPiece, [row, col]);
+            dragSource = null;
+            selectedSq = null;
+            return;
+        }
+
+        if (!dragSource) return;
+        const [sr, sc] = dragSource;
+        dragSource = null;
+
+        if (!targetSet.has(sqKey)) { selectedSq = null; return; }
+
+        const piece = cscState.board[sr][sc];
+        if (piece?.type === 'king') {
+            const castles = legalCastleMoves(cscState);
+            const castleMove = castles.find((m) => m.to[0] === row && m.to[1] === col);
+            if (castleMove) {
+                onCastle?.(castleMove.side);
+                selectedSq = null;
+                return;
+            }
+        }
+        onMove?.([sr, sc], [row, col]);
+        selectedSq = null;
+    }
+
+    function handleDragEnd() {
+        dragSource = null;
     }
 
     function handleSquareClick(row: number, col: number) {
@@ -158,30 +211,44 @@
     const fileLabel = (col: number) => FILE_LABELS[col];
 </script>
 
-<div class="board-wrap" style="width: {boardWidth}px;">
-    <div class="board" style="grid-template-columns: repeat({BOARD_COLS}, {sqSize}px);">
-        {#each displayRows() as row}
-            {#each displayCols() as col}
-                {@const piece = cscState.board[row][col]}
-                {@const sqKey = `${row},${col}`}
-                {@const light = (row + col) % 2 === 0}
-                {@const isSelected = selectedSq ? selectedSq[0] === row && selectedSq[1] === col : false}
-                {@const isPendingPawn = cscState.pendingPawnSquare
-                    ? cscState.pendingPawnSquare[0] === row && cscState.pendingPawnSquare[1] === col
-                    : false}
-                <Square
-                    {piece}
-                    isLight={light}
-                    {isSelected}
-                    isTarget={targetSet.has(sqKey)}
-                    isDropTarget={dropTargetSet.has(sqKey)}
-                    isLastMove={isLastMoveSq(row, col)}
-                    {isPendingPawn}
-                    squareSize={sqSize}
-                    onclick={() => handleSquareClick(row, col)}
-                />
+<div class="board-wrap">
+    <div class="board-row">
+        <div class="board" style="grid-template-columns: repeat({BOARD_COLS}, {sqSize}px);">
+            {#each displayRows() as row}
+                {#each displayCols() as col}
+                    {@const piece = cscState.board[row][col]}
+                    {@const sqKey = `${row},${col}`}
+                    {@const light = (row + col) % 2 === 0}
+                    {@const isSelected = selectedSq ? selectedSq[0] === row && selectedSq[1] === col : false}
+                    {@const isPendingPawn = cscState.pendingPawnSquare
+                        ? cscState.pendingPawnSquare[0] === row && cscState.pendingPawnSquare[1] === col
+                        : false}
+                    <Square
+                        {piece}
+                        isLight={light}
+                        {isSelected}
+                        isTarget={targetSet.has(sqKey)}
+                        isDropTarget={dropTargetSet.has(sqKey)}
+                        isLastMove={isLastMoveSq(row, col)}
+                        {isPendingPawn}
+                        squareSize={sqSize}
+                        draggable={myTurn && !!piece && piece.player === cscState.currentPlayer}
+                        onclick={() => handleSquareClick(row, col)}
+                        ondragstart={(e) => handleDragStart(row, col, e)}
+                        ondragover={(e) => handleDragOver(row, col, e)}
+                        ondrop={(e) => handleDragDrop(row, col, e)}
+                        ondragend={handleDragEnd}
+                    />
+                {/each}
             {/each}
-        {/each}
+        </div>
+
+        <!-- Rank labels (right side, in normal flow) -->
+        <div class="rank-labels" style="height: {sqSize * BOARD_ROWS}px;">
+            {#each displayRows() as row}
+                <span class="label" style="height: {sqSize}px;">{rankLabel(row)}</span>
+            {/each}
+        </div>
     </div>
 
     <!-- File labels -->
@@ -190,20 +257,18 @@
             <span class="label" style="width: {sqSize}px;">{fileLabel(col)}</span>
         {/each}
     </div>
-
-    <!-- Rank labels (right side) -->
-    <div class="rank-labels" style="height: {sqSize * BOARD_ROWS}px;">
-        {#each displayRows() as row}
-            <span class="label" style="height: {sqSize}px;">{rankLabel(row)}</span>
-        {/each}
-    </div>
 </div>
 
 <style>
     .board-wrap {
-        position: relative;
         display: inline-flex;
         flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .board-row {
+        display: flex;
+        flex-direction: row;
         align-items: flex-start;
     }
 
@@ -211,6 +276,7 @@
         display: grid;
         border: 2px solid #475569;
         box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+        flex-shrink: 0;
     }
 
     .file-labels {
@@ -219,11 +285,10 @@
     }
 
     .rank-labels {
-        position: absolute;
-        right: -20px;
-        top: 0;
         display: flex;
         flex-direction: column;
+        flex-shrink: 0;
+        width: 20px;
     }
 
     .label {
