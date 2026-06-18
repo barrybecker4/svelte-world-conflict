@@ -1,8 +1,9 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
-    import { Lobby, useLobbyWebSocket, Home } from 'shared-ui';
+    import { Lobby, useLobbyWebSocket, Home, GameInstructionsModal } from 'shared-ui';
     import { Button } from 'shared-ui';
+    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient, type CreateGameSeat } from '$lib/GameApiClient';
     import GameConfiguration from '$lib/components/GameConfiguration.svelte';
@@ -24,6 +25,7 @@
     let error = $state<string | null>(null);
     let wsConnected = $state(false);
     let configureBusy = $state(false);
+    let showInstructions = $state(false);
 
     let unsub: (() => void)[] = [];
 
@@ -122,6 +124,15 @@
     }
 </script>
 
+{#if showInstructions}
+    <GameInstructionsModal
+        tutorialCards={TUTORIAL_CARDS}
+        gameTitle="Capablanca Shogi Chess"
+        oncomplete={() => (showInstructions = false)}
+        onclose={() => (showInstructions = false)}
+    />
+{/if}
+
 {#if view === 'name'}
     <div class="name-screen">
         <h1 class="title">Capablanca<br/>Shogi Chess</h1>
@@ -149,6 +160,7 @@
         backgroundImageSrc="/images/capablanca-home-bg.png"
         onPlayLobby={goToLobby}
         onConfigureNewGame={goToConfigure}
+        onHowToPlay={() => (showInstructions = true)}
         onJoin={handleJoinByGameId}
     />
 {:else if view === 'configure'}

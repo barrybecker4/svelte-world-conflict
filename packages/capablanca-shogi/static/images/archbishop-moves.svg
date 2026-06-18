@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 322" role="img" aria-label="Archbishop move diagram: bishop diagonals plus knight leaps">
+  <rect width="300" height="322" fill="#111827"/>
+
+  <!-- Checkerboard pattern (7×7, 40px squares, offset 10,10) -->
+  <defs>
+    <pattern id="chk" x="10" y="10" width="80" height="80" patternUnits="userSpaceOnUse">
+      <rect x="0"  y="0"  width="40" height="40" fill="#f0d9b5"/>
+      <rect x="40" y="0"  width="40" height="40" fill="#b58863"/>
+      <rect x="0"  y="40" width="40" height="40" fill="#b58863"/>
+      <rect x="40" y="40" width="40" height="40" fill="#f0d9b5"/>
+    </pattern>
+  </defs>
+  <rect x="10" y="10" width="280" height="280" fill="url(#chk)"/>
+
+  <!-- Bishop-range squares (gold) — all diagonals from center (3,3) -->
+  <!-- x = 10 + col*40,  y = 10 + row*40 -->
+  <rect x="10"  y="10"  width="40" height="40" fill="#d4a853" opacity="0.70"/> <!-- 0,0 -->
+  <rect x="50"  y="50"  width="40" height="40" fill="#d4a853" opacity="0.70"/> <!-- 1,1 -->
+  <rect x="90"  y="90"  width="40" height="40" fill="#d4a853" opacity="0.70"/> <!-- 2,2 -->
+  <rect x="170" y="170" width="40" height="40" fill="#d4a853" opacity="0.70"/> <!-- 4,4 -->
+  <rect x="210" y="210" width="40" height="40" fill="#d4a853" opacity="0.70"/> <!-- 5,5 -->
+  <rect x="250" y="250" width="40" height="40" fill="#d4a853" opacity="0.70"/> <!-- 6,6 -->
+  <rect x="250" y="10"  width="40" height="40" fill="#d4a853" opacity="0.70"/> <!-- 0,6 -->
+  <rect x="210" y="50"  width="40" height="40" fill="#d4a853" opacity="0.70"/> <!-- 1,5 -->
+  <rect x="170" y="90"  width="40" height="40" fill="#d4a853" opacity="0.70"/> <!-- 2,4 -->
+  <rect x="90"  y="170" width="40" height="40" fill="#d4a853" opacity="0.70"/> <!-- 4,2 -->
+  <rect x="50"  y="210" width="40" height="40" fill="#d4a853" opacity="0.70"/> <!-- 5,1 -->
+  <rect x="10"  y="250" width="40" height="40" fill="#d4a853" opacity="0.70"/> <!-- 6,0 -->
+
+  <!-- Knight-leap squares (sage green) -->
+  <rect x="90"  y="50"  width="40" height="40" fill="#7c9f6e" opacity="0.80"/> <!-- 1,2 -->
+  <rect x="170" y="50"  width="40" height="40" fill="#7c9f6e" opacity="0.80"/> <!-- 1,4 -->
+  <rect x="50"  y="90"  width="40" height="40" fill="#7c9f6e" opacity="0.80"/> <!-- 2,1 -->
+  <rect x="210" y="90"  width="40" height="40" fill="#7c9f6e" opacity="0.80"/> <!-- 2,5 -->
+  <rect x="50"  y="170" width="40" height="40" fill="#7c9f6e" opacity="0.80"/> <!-- 4,1 -->
+  <rect x="210" y="170" width="40" height="40" fill="#7c9f6e" opacity="0.80"/> <!-- 4,5 -->
+  <rect x="90"  y="210" width="40" height="40" fill="#7c9f6e" opacity="0.80"/> <!-- 5,2 -->
+  <rect x="170" y="210" width="40" height="40" fill="#7c9f6e" opacity="0.80"/> <!-- 5,4 -->
+
+  <!-- Grid lines -->
+  <g stroke="#334155" stroke-width="0.6" opacity="0.7">
+    <line x1="50"  y1="10" x2="50"  y2="290"/>
+    <line x1="90"  y1="10" x2="90"  y2="290"/>
+    <line x1="130" y1="10" x2="130" y2="290"/>
+    <line x1="170" y1="10" x2="170" y2="290"/>
+    <line x1="210" y1="10" x2="210" y2="290"/>
+    <line x1="250" y1="10" x2="250" y2="290"/>
+    <line x1="10" y1="50"  x2="290" y2="50"/>
+    <line x1="10" y1="90"  x2="290" y2="90"/>
+    <line x1="10" y1="130" x2="290" y2="130"/>
+    <line x1="10" y1="170" x2="290" y2="170"/>
+    <line x1="10" y1="210" x2="290" y2="210"/>
+    <line x1="10" y1="250" x2="290" y2="250"/>
+  </g>
+
+  <!-- Board border -->
+  <rect x="10" y="10" width="280" height="280" fill="none" stroke="#475569" stroke-width="2"/>
+
+  <!-- Center piece (Archbishop) at (3,3) → cx=150, cy=150 -->
+  <circle cx="150" cy="150" r="18" fill="#0f172a" stroke="#d4a853" stroke-width="2.5"/>
+  <text x="150" y="156" text-anchor="middle" font-size="18" font-weight="bold"
+        font-family="Georgia, serif" fill="#d4a853">A</text>
+
+  <!-- Legend -->
+  <rect x="10"  y="300" width="13" height="13" fill="#d4a853" opacity="0.80" rx="2"/>
+  <text x="27"  y="312" fill="#d4a853" font-size="11" font-family="sans-serif">Bishop range</text>
+  <rect x="148" y="300" width="13" height="13" fill="#7c9f6e" opacity="0.80" rx="2"/>
+  <text x="165" y="312" fill="#7c9f6e" font-size="11" font-family="sans-serif">Knight leaps</text>
+</svg>
