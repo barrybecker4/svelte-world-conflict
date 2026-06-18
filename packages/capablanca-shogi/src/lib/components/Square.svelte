@@ -10,6 +10,7 @@
         isLastMove?: boolean;
         isDropTarget?: boolean;
         isPendingPawn?: boolean;
+        isPendingAiFrom?: boolean;
         squareSize: number;
         draggable?: boolean;
         onclick?: () => void;
@@ -27,6 +28,7 @@
         isLastMove = false,
         isDropTarget = false,
         isPendingPawn = false,
+        isPendingAiFrom = false,
         squareSize,
         draggable = false,
         onclick,
@@ -44,6 +46,7 @@
     class:selected={isSelected}
     class:last-move={isLastMove}
     class:pending-pawn={isPendingPawn}
+    class:pending-ai={isPendingAiFrom}
     style="width: {squareSize}px; height: {squareSize}px;"
     draggable={draggable}
     {onclick}
@@ -86,9 +89,24 @@
     .light { background-color: #f0d9b5; }
     .dark  { background-color: #b58863; }
 
-    .selected  { background-color: #7fc97f !important; }
-    .last-move { background-color: #cdd56e !important; }
+    .selected    { background-color: #7fc97f !important; }
+    .last-move   { background-color: #cdd56e !important; }
     .pending-pawn { background-color: #f6d860 !important; }
+
+    .pending-ai {
+        animation: ai-pulse 0.45s ease-in-out infinite alternate;
+    }
+
+    @keyframes ai-pulse {
+        from {
+            background-color: rgba(251, 191, 36, 0.25);
+            box-shadow: inset 0 0 0 2px rgba(251, 191, 36, 0.4);
+        }
+        to {
+            background-color: rgba(251, 191, 36, 0.65);
+            box-shadow: inset 0 0 14px rgba(251, 191, 36, 0.8), 0 0 12px rgba(251, 191, 36, 0.5);
+        }
+    }
 
     .dot {
         border-radius: 50%;
