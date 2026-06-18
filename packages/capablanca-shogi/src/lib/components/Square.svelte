@@ -54,7 +54,7 @@
     type="button"
 >
     {#if piece}
-        <PieceIcon type={piece.type} player={piece.player} size={squareSize * 0.82} />
+        <PieceIcon type={piece.type} player={piece.player} size={squareSize * 0.92} />
     {/if}
 
     {#if isTarget && !piece}
