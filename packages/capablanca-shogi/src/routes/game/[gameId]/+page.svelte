@@ -1,0 +1,445 @@
+<script lang="ts">
+    import { onMount, onDestroy } from 'svelte';
+    import { page } from '$app/stores';
+    import { goto } from '$app/navigation';
+    import { LoadingState, Button, GameInfoHeader, NameInput, PlayerSlotCard, WaitingRoomStatusMessage } from 'shared-ui';
+    import { WebSocketClient } from 'multiplayer-framework/client';
+    import { createClientStorage } from 'multiplayer-framework/shared';
+    import { GameApiClient } from '$lib/GameApiClient';
+    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+    import Board from '$lib/components/Board.svelte';
+    import CapturePool from '$lib/components/CapturePool.svelte';
+    import GameStatus from '$lib/components/GameStatus.svelte';
+    import PawnReplaceModal from '$lib/components/PawnReplaceModal.svelte';
+    import type { GameRecord, CSCState, PieceType } from '$lib/game/types';
+    import { chooseAiMove } from '$lib/game/ai';
+    import { applyMove, applyDrop, applyPawnReplace } from '$lib/game/logic/gameState';
+    import type { NormalMove, GameMove } from '$lib/game/logic/moves';
+    import type { DropMove } from '$lib/game/logic/drops';
+    import type { CastleMove } from '$lib/game/logic/castling';
+
+    const storage = createClientStorage({ prefix: 'csc_' });
+    const WAITING_POLL_MS = 1500;
+    const PLAYING_POLL_MS = 2500;
+
+    let phase = $state<'loading' | 'waiting' | 'playing' | 'completed' | 'error'>('loading');
+    let game = $state<GameRecord | null>(null);
+    let gameState = $state<CSCState | null>(null);
+    let mySlotIndex = $state<number | null>(null);
+    let error = $state<string | null>(null);
+    let wsConnected = $state(false);
+    let aiBusy = $state(false);
+    let joining = $state(false);
+    let joinError = $state<string | null>(null);
+    let pendingDropPiece = $state<PieceType | null>(null);
+    let lastMove = $state<{ from: [number, number]; to: [number, number] } | null>(null);
+
+    let wsClient: WebSocketClient<CSCState & { status?: string }> | null = null;
+    let waitingPollId: ReturnType<typeof setInterval> | null = null;
+    let playingPollId: ReturnType<typeof setInterval> | null = null;
+
+    const gameId = $derived($page.params.gameId as string);
+
+    const slotLabel = (idx: number) => idx === 0 ? 'White' : 'Black';
+
+    function getSlotInfo(slotIndex: number) {
+        if (!game) return { type: 'disabled' as const, name: '', canJoin: false, color: '#6b7280' };
+        const p = game.players.find((x) => x.slotIndex === slotIndex);
+        if (!p?.name) return { type: 'open' as const, name: 'Empty', canJoin: false, color: '#10b981', isCurrentPlayer: false };
+        if (p.isAI) return { type: 'ai' as const, name: p.name, canJoin: false, color: p.color, isCurrentPlayer: mySlotIndex === slotIndex };
+        if (slotIndex === (game.hostSlotIndex ?? 0)) return { type: 'creator' as const, name: p.name, canJoin: false, color: p.color, isCurrentPlayer: mySlotIndex === slotIndex };
+        return { type: 'taken' as const, name: p.name, canJoin: false, color: p.color, isCurrentPlayer: mySlotIndex === slotIndex };
+    }
+
+    function afterMoveResult(res: { gameState: CSCState; status: string }) {
+        gameState = res.gameState;
+        if (res.status === 'COMPLETED' && game) {
+            game = { ...game, status: 'COMPLETED', gameState: res.gameState };
+            phase = 'completed';
+            stopPlayingPoll();
+        }
+    }
+
+    async function loadGame(opts?: { silent?: boolean }) {
+        const silent = opts?.silent === true;
+        if (!silent) { phase = 'loading'; error = null; }
+        try {
+            const creator = storage.loadGameCreator(gameId);
+            const api = new GameApiClient(gameId);
+            const data = await api.getGameState();
+
+            if (data.status === 'PENDING') {
+                game = data;
+                mySlotIndex = creator?.playerSlotIndex ?? null;
+                phase = 'waiting';
+                connectWebSocket();
+                startWaitingPoll();
+                return;
+            }
+            if (data.status === 'ACTIVE') {
+                stopWaitingPoll();
+                game = data;
+                gameState = data.gameState;
+                mySlotIndex = creator?.playerSlotIndex ?? null;
+                phase = 'playing';
+                connectWebSocket();
+                startPlayingPoll();
+                return;
+            }
+            if (data.status === 'COMPLETED') {
+                stopWaitingPoll();
+                stopPlayingPoll();
+                game = data;
+                gameState = data.gameState;
+                mySlotIndex = creator?.playerSlotIndex ?? null;
+                phase = 'completed';
+                return;
+            }
+            if (!silent) { phase = 'error'; error = `Unexpected status: ${data.status}`; }
+        } catch (e) {
+            if (!silent) { phase = 'error'; error = e instanceof Error ? e.message : 'Failed to load game'; }
+        }
+    }
+
+    function connectWebSocket() {
+        if (typeof window === 'undefined' || wsClient) return;
+        wsClient = new WebSocketClient<CSCState & { status?: string }>(WEBSOCKET_CONFIG);
+        wsClient.onConnectionChange((c) => (wsConnected = c));
+        wsClient.onGameUpdate((raw) => {
+            if (raw && typeof raw === 'object' && 'board' in raw) {
+                const { status: _s, ...gs } = raw as CSCState & { status?: string };
+                const newState = gs as CSCState;
+                gameState = newState;
+                if (phase === 'playing' && newState.phase === 'completed') {
+                    phase = 'completed';
+                    if (game) game = { ...game, status: 'COMPLETED', gameState: newState };
+                    stopPlayingPoll();
+                }
+            }
+        });
+        wsClient.onGameStarted(() => loadGame());
+        wsClient.connect(gameId).catch(() => {});
+    }
+
+    function startWaitingPoll() {
+        stopWaitingPoll();
+        if (typeof window === 'undefined') return;
+        waitingPollId = setInterval(() => loadGame({ silent: true }), WAITING_POLL_MS);
+    }
+
+    function stopWaitingPoll() {
+        if (waitingPollId !== null) { clearInterval(waitingPollId); waitingPollId = null; }
+    }
+
+    function startPlayingPoll() {
+        stopPlayingPoll();
+        if (typeof window === 'undefined') return;
+        playingPollId = setInterval(() => loadGame({ silent: true }), PLAYING_POLL_MS);
+    }
+
+    function stopPlayingPoll() {
+        if (playingPollId !== null) { clearInterval(playingPollId); playingPollId = null; }
+    }
+
+    async function handleMove(from: [number, number], to: [number, number]) {
+        if (!game || mySlotIndex === null || !gameState) return;
+        error = null;
+        pendingDropPiece = null;
+        lastMove = { from, to };
+        try {
+            const api = new GameApiClient(gameId);
+            const res = await api.move(from, to, mySlotIndex);
+            afterMoveResult(res);
+        } catch (e) {
+            error = e instanceof Error ? e.message : 'Invalid move';
+        }
+    }
+
+    async function handleCastle(side: 'kingside' | 'queenside') {
+        if (!game || mySlotIndex === null || !gameState) return;
+        error = null;
+        pendingDropPiece = null;
+        try {
+            const api = new GameApiClient(gameId);
+            const res = await api.castle(side, mySlotIndex);
+            afterMoveResult(res);
+        } catch (e) {
+            error = e instanceof Error ? e.message : 'Castling failed';
+        }
+    }
+
+    async function handleDrop(pieceType: PieceType, to: [number, number]) {
+        if (!game || mySlotIndex === null || !gameState) return;
+        error = null;
+        pendingDropPiece = null;
+        try {
+            const api = new GameApiClient(gameId);
+            const res = await api.drop(pieceType, to, mySlotIndex);
+            afterMoveResult(res);
+        } catch (e) {
+            error = e instanceof Error ? e.message : 'Invalid drop';
+        }
+    }
+
+    async function handlePawnReplace(pieceType: PieceType) {
+        if (!game || mySlotIndex === null || !gameState) return;
+        error = null;
+        try {
+            const api = new GameApiClient(gameId);
+            const res = await api.pawnReplace(pieceType, mySlotIndex);
+            afterMoveResult(res);
+        } catch (e) {
+            error = e instanceof Error ? e.message : 'Replacement failed';
+        }
+    }
+
+    function handleSelectDropPiece(type: PieceType | null) {
+        pendingDropPiece = type;
+    }
+
+    async function handleJoinFromDeepLink(name: string) {
+        if (joining) return;
+        joining = true;
+        joinError = null;
+        try {
+            const result = await GameApiClient.joinGame(gameId, name);
+            storage.savePlayerName(name);
+            storage.saveGameCreator(gameId, {
+                playerId: String(result.player.slotIndex),
+                playerSlotIndex: result.player.slotIndex,
+                playerName: result.player.name
+            });
+            await loadGame({ silent: true });
+        } catch (e) {
+            joinError = e instanceof Error ? e.message : 'Failed to join game';
+        } finally {
+            joining = false;
+        }
+    }
+
+    // AI loop
+    $effect(() => {
+        const g = game;
+        const gs = gameState;
+        const ph = phase;
+        if (!g || !gs || g.status !== 'ACTIVE' || ph !== 'playing') return;
+        if (gs.phase !== 'playing') return; // pawn_replace: human must choose
+
+        const actor = gs.currentPlayer;
+        const pl = g.players.find((p) => p.slotIndex === actor);
+        if (!pl?.isAI || !pl.aiDifficulty) return;
+        if (aiBusy) return;
+
+        aiBusy = true;
+        void (async () => {
+            try {
+                await new Promise((r) => setTimeout(r, 350));
+                const gs2 = gameState;
+                const g2 = game;
+                if (!gs2 || !g2 || g2.status !== 'ACTIVE' || phase !== 'playing') return;
+                if (gs2.currentPlayer !== actor) return;
+
+                const move = chooseAiMove(gs2, pl.aiDifficulty!);
+                if (!move) return;
+
+                const api = new GameApiClient(gameId);
+                if (move.type === 'drop') {
+                    const res = await api.drop((move as DropMove).pieceType, (move as DropMove).to, actor);
+                    afterMoveResult(res);
+                } else if (move.type === 'castle') {
+                    const res = await api.castle((move as CastleMove).side, actor);
+                    afterMoveResult(res);
+                } else {
+                    const m = move as NormalMove;
+                    const res = await api.move(m.from, m.to, actor);
+                    afterMoveResult(res);
+                }
+            } catch (e) {
+                error = e instanceof Error ? e.message : 'AI move failed';
+            } finally {
+                aiBusy = false;
+            }
+        })();
+    });
+
+    onMount(() => loadGame());
+    onDestroy(() => {
+        stopWaitingPoll();
+        stopPlayingPoll();
+        wsClient?.disconnect();
+        wsClient = null;
+    });
+
+    const isMyTurn = $derived(
+        mySlotIndex !== null &&
+        gameState !== null &&
+        gameState.currentPlayer === mySlotIndex &&
+        gameState.phase === 'playing'
+    );
+
+    const showPawnReplaceModal = $derived(
+        mySlotIndex !== null &&
+        gameState !== null &&
+        gameState.phase === 'pawn_replace' &&
+        gameState.currentPlayer === mySlotIndex
+    );
+</script>
+
+{#if showPawnReplaceModal && gameState && mySlotIndex !== null}
+    <PawnReplaceModal
+        hand={gameState.captures[mySlotIndex as 0 | 1]}
+        player={mySlotIndex as 0 | 1}
+        onChoose={handlePawnReplace}
+    />
+{/if}
+
+{#if phase === 'loading'}
+    <div class="game-page">
+        <LoadingState loading={true} loadingText="Loading game..." />
+    </div>
+{:else if phase === 'error'}
+    <div class="game-page">
+        <p class="error">{error}</p>
+        <Button variant="secondary" onclick={() => goto('/')}>Back to home</Button>
+    </div>
+{:else if phase === 'waiting' && game}
+    <div class="game-page" data-testid="waiting-room">
+        <GameInfoHeader
+            gameId={gameId}
+            playerCount={game.players.filter((p) => p.name).length}
+            maxPlayers={2}
+            isConnected={wsConnected}
+        />
+        <WaitingRoomStatusMessage
+            openSlotsCount={2 - game.players.filter((p) => p.name).length}
+            gameId={gameId}
+            waitingText="Waiting for the other player to join..."
+        />
+        {#if mySlotIndex === null && game.players.some((p) => !p.name)}
+            <NameInput
+                title="Join this game"
+                buttonText="Join game"
+                initialName={storage.loadPlayerName() ?? ''}
+                loading={joining}
+                error={joinError}
+                onsubmit={({ name }) => handleJoinFromDeepLink(name)}
+            />
+        {/if}
+        <div class="slots">
+            {#each [0, 1] as slotIndex}
+                <PlayerSlotCard slotIndex={slotIndex} slotInfo={getSlotInfo(slotIndex)} {slotLabel} />
+            {/each}
+        </div>
+        <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
+    </div>
+{:else if (phase === 'playing' || phase === 'completed') && game && gameState}
+    <div class="game-page" data-testid="game-interface">
+        {#if error}
+            <p class="error-banner">{error}</p>
+        {/if}
+
+        <GameStatus state={gameState} players={game.players} mySlot={mySlotIndex} {aiBusy} />
+
+        <div class="play-area">
+            <!-- Black capture pool (opponent pieces, black's hand at top) -->
+            <div class="pools-row">
+                <CapturePool
+                    captures={gameState.captures[1]}
+                    player={1}
+                    label="Black's hand"
+                    isMyPool={mySlotIndex === 1 && phase === 'playing'}
+                    myTurn={isMyTurn && mySlotIndex === 1}
+                    selectedPiece={mySlotIndex === 1 ? pendingDropPiece : null}
+                    onSelectPiece={mySlotIndex === 1 ? handleSelectDropPiece : undefined}
+                />
+                <CapturePool
+                    captures={gameState.captures[0]}
+                    player={0}
+                    label="White's hand"
+                    isMyPool={mySlotIndex === 0 && phase === 'playing'}
+                    myTurn={isMyTurn && mySlotIndex === 0}
+                    selectedPiece={mySlotIndex === 0 ? pendingDropPiece : null}
+                    onSelectPiece={mySlotIndex === 0 ? handleSelectDropPiece : undefined}
+                />
+            </div>
+
+            <div class="board-area">
+                <Board
+                    cscState={gameState}
+                    mySlot={mySlotIndex}
+                    disabled={phase === 'completed'}
+                    {pendingDropPiece}
+                    {lastMove}
+                    onMove={handleMove}
+                    onCastle={handleCastle}
+                    onDrop={handleDrop}
+                />
+            </div>
+        </div>
+
+        <Button variant="secondary" onclick={() => goto('/')}>
+            {phase === 'completed' ? 'Play again' : 'Back to home'}
+        </Button>
+    </div>
+{:else}
+    <div class="game-page">
+        <LoadingState loading={true} loadingText="Loading..." />
+    </div>
+{/if}
+
+<style>
+    .game-page {
+        min-height: 100vh;
+        padding: 0.75rem 1rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .play-area {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.75rem;
+        width: 100%;
+    }
+
+    .pools-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        justify-content: center;
+        width: 100%;
+        max-width: 680px;
+    }
+
+    .pools-row > :global(*) {
+        flex: 1;
+        min-width: 140px;
+        max-width: 320px;
+    }
+
+    .board-area {
+        overflow-x: auto;
+        max-width: 100%;
+    }
+
+    .error {
+        color: #f87171;
+        margin: 0;
+    }
+
+    .error-banner {
+        color: #fca5a5;
+        margin: 0;
+        font-size: 0.9rem;
+    }
+
+    .slots {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+</style>
