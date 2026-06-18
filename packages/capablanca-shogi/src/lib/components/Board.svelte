@@ -5,6 +5,7 @@
     import { legalCastleMoves } from '$lib/game/logic/castling';
     import { BOARD_ROWS, BOARD_COLS, FILE_LABELS, RANK_LABELS } from '$lib/game/constants';
     import Square from './Square.svelte';
+    import PieceIcon from './PieceIcon.svelte';
 
     interface Props {
         cscState: CSCState;
@@ -13,6 +14,7 @@
         pendingDropPiece?: PieceType | null;
         lastMove?: { from: [number, number]; to: [number, number] } | null;
         pendingAiFrom?: [number, number] | null;
+        pendingAiAnim?: { from: [number, number]; to: [number, number] } | null;
         onMove?: (from: [number, number], to: [number, number]) => void;
         onCastle?: (side: 'kingside' | 'queenside') => void;
         onDrop?: (pieceType: PieceType, to: [number, number]) => void;
@@ -26,6 +28,7 @@
         pendingDropPiece = null,
         lastMove = null,
         pendingAiFrom = null,
+        pendingAiAnim = null,
         onMove,
         onCastle,
         onDrop,
@@ -211,39 +214,83 @@
     const boardWidth = $derived(sqSize * BOARD_COLS);
     const rankLabel = (row: number) => flipBoard ? RANK_LABELS[row] : RANK_LABELS[row];
     const fileLabel = (col: number) => FILE_LABELS[col];
+
+    // Flying piece animation
+    const flyingPiece = $derived(
+        pendingAiAnim ? cscState.board[pendingAiAnim.from[0]][pendingAiAnim.from[1]] : null
+    );
+    let animAtDest = $state(false);
+
+    $effect(() => {
+        if (!pendingAiAnim) { animAtDest = false; return; }
+        animAtDest = false;
+        let cancelled = false;
+        const id = requestAnimationFrame(() => {
+            if (cancelled) return;
+            requestAnimationFrame(() => {
+                if (cancelled) return;
+                animAtDest = true;
+            });
+        });
+        return () => { cancelled = true; cancelAnimationFrame(id); };
+    });
+
+    function squarePixelPos(row: number, col: number): { x: number; y: number } {
+        const dr = flipBoard ? BOARD_ROWS - 1 - row : row;
+        const dc = flipBoard ? BOARD_COLS - 1 - col : col;
+        return { x: dc * sqSize, y: dr * sqSize };
+    }
 </script>
 
 <div class="board-wrap">
     <div class="board-row">
-        <div class="board" style="grid-template-columns: repeat({BOARD_COLS}, {sqSize}px);">
-            {#each displayRows() as row}
-                {#each displayCols() as col}
-                    {@const piece = cscState.board[row][col]}
-                    {@const sqKey = `${row},${col}`}
-                    {@const light = (row + col) % 2 === 0}
-                    {@const isSelected = selectedSq ? selectedSq[0] === row && selectedSq[1] === col : false}
-                    {@const isPendingPawn = cscState.pendingPawnSquare
-                        ? cscState.pendingPawnSquare[0] === row && cscState.pendingPawnSquare[1] === col
-                        : false}
-                    <Square
-                        {piece}
-                        isLight={light}
-                        {isSelected}
-                        isTarget={targetSet.has(sqKey)}
-                        isDropTarget={dropTargetSet.has(sqKey)}
-                        isLastMove={isLastMoveSq(row, col)}
-                        {isPendingPawn}
-                        isPendingAiFrom={pendingAiFrom ? pendingAiFrom[0] === row && pendingAiFrom[1] === col : false}
-                        squareSize={sqSize}
-                        draggable={myTurn && !!piece && piece.player === cscState.currentPlayer}
-                        onclick={() => handleSquareClick(row, col)}
-                        ondragstart={(e) => handleDragStart(row, col, e)}
-                        ondragover={(e) => handleDragOver(row, col, e)}
-                        ondrop={(e) => handleDragDrop(row, col, e)}
-                        ondragend={handleDragEnd}
-                    />
+        <div class="board-container">
+            <div class="board" style="grid-template-columns: repeat({BOARD_COLS}, {sqSize}px);">
+                {#each displayRows() as row}
+                    {#each displayCols() as col}
+                        {@const piece = cscState.board[row][col]}
+                        {@const sqKey = `${row},${col}`}
+                        {@const light = (row + col) % 2 === 0}
+                        {@const isSelected = selectedSq ? selectedSq[0] === row && selectedSq[1] === col : false}
+                        {@const isPendingPawn = cscState.pendingPawnSquare
+                            ? cscState.pendingPawnSquare[0] === row && cscState.pendingPawnSquare[1] === col
+                            : false}
+                        {@const isAnimSource = pendingAiAnim
+                            ? pendingAiAnim.from[0] === row && pendingAiAnim.from[1] === col
+                            : false}
+                        <Square
+                            piece={isAnimSource ? null : piece}
+                            isLight={light}
+                            {isSelected}
+                            isTarget={targetSet.has(sqKey)}
+                            isDropTarget={dropTargetSet.has(sqKey)}
+                            isLastMove={isLastMoveSq(row, col)}
+                            {isPendingPawn}
+                            isPendingAiFrom={pendingAiFrom ? pendingAiFrom[0] === row && pendingAiFrom[1] === col : false}
+                            squareSize={sqSize}
+                            draggable={myTurn && !!piece && piece.player === cscState.currentPlayer}
+                            onclick={() => handleSquareClick(row, col)}
+                            ondragstart={(e) => handleDragStart(row, col, e)}
+                            ondragover={(e) => handleDragOver(row, col, e)}
+                            ondrop={(e) => handleDragDrop(row, col, e)}
+                            ondragend={handleDragEnd}
+                        />
+                    {/each}
                 {/each}
-            {/each}
+            </div>
+
+            {#if pendingAiAnim && flyingPiece}
+                {@const fromPos = squarePixelPos(pendingAiAnim.from[0], pendingAiAnim.from[1])}
+                {@const toPos = squarePixelPos(pendingAiAnim.to[0], pendingAiAnim.to[1])}
+                {@const dx = animAtDest ? toPos.x - fromPos.x : 0}
+                {@const dy = animAtDest ? toPos.y - fromPos.y : 0}
+                <div
+                    class="flying-piece"
+                    style="left: {fromPos.x}px; top: {fromPos.y}px; width: {sqSize}px; height: {sqSize}px; transform: translate({dx}px, {dy}px);"
+                >
+                    <PieceIcon type={flyingPiece.type} player={flyingPiece.player} size={sqSize * 0.92} />
+                </div>
+            {/if}
         </div>
 
         <!-- Rank labels (right side, in normal flow) -->
@@ -275,11 +322,27 @@
         align-items: flex-start;
     }
 
+    .board-container {
+        position: relative;
+        flex-shrink: 0;
+    }
+
     .board {
         display: grid;
         border: 2px solid #475569;
         box-shadow: 0 4px 24px rgba(0,0,0,0.4);
-        flex-shrink: 0;
+    }
+
+    .flying-piece {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        z-index: 10;
+        transition: transform 0.38s cubic-bezier(0.4, 0, 0.2, 1);
+        will-change: transform;
+        filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.6));
     }
 
     .file-labels {

@@ -34,6 +34,7 @@
     let pendingDropPiece = $state<PieceType | null>(null);
     let lastMove = $state<{ from: [number, number]; to: [number, number] } | null>(null);
     let pendingAiFrom = $state<[number, number] | null>(null);
+    let pendingAiAnim = $state<{ from: [number, number]; to: [number, number] } | null>(null);
 
     let wsClient: WebSocketClient<CSCState & { status?: string }> | null = null;
     let waitingPollId: ReturnType<typeof setInterval> | null = null;
@@ -261,6 +262,19 @@
                 await new Promise((r) => setTimeout(r, 700));
                 pendingAiFrom = null;
 
+                // Animate the piece flying from source to destination.
+                if (move.type === 'move') {
+                    const m = move as NormalMove;
+                    pendingAiAnim = { from: m.from, to: m.to };
+                } else if (move.type === 'castle') {
+                    const m = move as CastleMove;
+                    pendingAiAnim = { from: m.from, to: m.to };
+                }
+                if (pendingAiAnim) {
+                    await new Promise((r) => setTimeout(r, 420));
+                    pendingAiAnim = null;
+                }
+
                 const api = new GameApiClient(gameId);
                 if (move.type === 'drop') {
                     const res = await api.drop((move as DropMove).pieceType, (move as DropMove).to, actor);
@@ -390,6 +404,7 @@
                     {pendingDropPiece}
                     {lastMove}
                     {pendingAiFrom}
+                    {pendingAiAnim}
                     onMove={handleMove}
                     onCastle={handleCastle}
                     onDrop={handleDrop}
