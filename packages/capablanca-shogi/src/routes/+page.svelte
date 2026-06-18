@@ -146,6 +146,7 @@
         gameTitle="Capablanca Shogi Chess"
         tagline="Drop captured pieces anywhere. Capture the King to win."
         titleGradient={['#d4a853', '#7c9f6e']}
+        backgroundImageSrc="/images/capablanca-home-bg.png"
         onPlayLobby={goToLobby}
         onConfigureNewGame={goToConfigure}
         onJoin={handleJoinByGameId}
@@ -193,6 +194,11 @@
         justify-content: center;
         padding: 1rem;
         gap: 0.75rem;
+        background-image:
+            linear-gradient(135deg, rgba(2, 6, 23, 0.72), rgba(15, 23, 42, 0.50)),
+            url('/images/capablanca-home-bg.png');
+        background-size: cover;
+        background-position: center;
     }
 
     .title {
