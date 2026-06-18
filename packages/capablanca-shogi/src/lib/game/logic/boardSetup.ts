@@ -74,18 +74,16 @@ export function createInitialState(gameId: string, rng: () => number = Math.rand
         board[1][col] = { type: 'pawn', player: WHITE };
     }
 
-    // Black back row (row 7, mirrored = same piece layout), black pawns (row 6)
+    // Black back row (row 7) — same column order as White so piece in col N matches
     for (let col = 0; col < BOARD_COLS; col++) {
-        // Mirror: black's col 0 corresponds to white's col 9
-        const mirroredCol = BOARD_COLS - 1 - col;
-        board[7][col] = { type: pieces[mirroredCol], player: BLACK };
+        board[7][col] = { type: pieces[col], player: BLACK };
         board[6][col] = { type: 'pawn', player: BLACK };
     }
 
-    // Black's king and rook cols are mirrored
-    const blackKingCol = BOARD_COLS - 1 - kingCol;
-    const blackQueensideRookCol = BOARD_COLS - 1 - kingsideRookCol;
-    const blackKingsideRookCol = BOARD_COLS - 1 - queensideRookCol;
+    // Black's king and rook cols match White's
+    const blackKingCol = kingCol;
+    const blackQueensideRookCol = queensideRookCol;
+    const blackKingsideRookCol = kingsideRookCol;
 
     return {
         gameId,
