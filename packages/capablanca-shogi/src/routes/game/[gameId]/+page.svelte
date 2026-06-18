@@ -11,6 +11,8 @@
     import CapturePool from '$lib/components/CapturePool.svelte';
     import GameStatus from '$lib/components/GameStatus.svelte';
     import PawnReplaceModal from '$lib/components/PawnReplaceModal.svelte';
+    import VictoryOverlay from '$lib/components/VictoryOverlay.svelte';
+    import { audioSystem, SOUNDS } from '$lib/client/audio';
     import type { GameRecord, CSCState, PieceType } from '$lib/game/types';
     import { chooseAiMove } from '$lib/game/ai';
     import { applyMove, applyDrop, applyPawnReplace } from '$lib/game/logic/gameState';
@@ -35,6 +37,7 @@
     let lastMove = $state<{ from: [number, number]; to: [number, number] } | null>(null);
     let pendingAiFrom = $state<[number, number] | null>(null);
     let pendingAiAnim = $state<{ from: [number, number]; to: [number, number] } | null>(null);
+    let showVictoryOverlay = $state(false);
 
     let wsClient: WebSocketClient<CSCState & { status?: string }> | null = null;
     let waitingPollId: ReturnType<typeof setInterval> | null = null;
@@ -59,6 +62,8 @@
             game = { ...game, status: 'COMPLETED', gameState: res.gameState };
             phase = 'completed';
             stopPlayingPoll();
+            showVictoryOverlay = true;
+            audioSystem.playSound(SOUNDS.VICTORY);
         }
     }
 
@@ -116,6 +121,8 @@
                     phase = 'completed';
                     if (game) game = { ...game, status: 'COMPLETED', gameState: newState };
                     stopPlayingPoll();
+                    showVictoryOverlay = true;
+                    audioSystem.playSound(SOUNDS.VICTORY);
                 }
             }
         });
@@ -148,6 +155,9 @@
         error = null;
         pendingDropPiece = null;
         lastMove = { from, to };
+        const isCapture = gameState.board[to[0]][to[1]] !== null;
+        audioSystem.unlockFromUserGesture();
+        audioSystem.playSound(isCapture ? SOUNDS.CAPTURE : SOUNDS.MOVE);
         try {
             const api = new GameApiClient(gameId);
             const res = await api.move(from, to, mySlotIndex);
@@ -161,6 +171,8 @@
         if (!game || mySlotIndex === null || !gameState) return;
         error = null;
         pendingDropPiece = null;
+        audioSystem.unlockFromUserGesture();
+        audioSystem.playSound(SOUNDS.CASTLE);
         try {
             const api = new GameApiClient(gameId);
             const res = await api.castle(side, mySlotIndex);
@@ -174,6 +186,8 @@
         if (!game || mySlotIndex === null || !gameState) return;
         error = null;
         pendingDropPiece = null;
+        audioSystem.unlockFromUserGesture();
+        audioSystem.playSound(SOUNDS.DROP);
         try {
             const api = new GameApiClient(gameId);
             const res = await api.drop(pieceType, to, mySlotIndex);
@@ -277,13 +291,17 @@
 
                 const api = new GameApiClient(gameId);
                 if (move.type === 'drop') {
+                    audioSystem.playSound(SOUNDS.DROP);
                     const res = await api.drop((move as DropMove).pieceType, (move as DropMove).to, actor);
                     afterMoveResult(res);
                 } else if (move.type === 'castle') {
+                    audioSystem.playSound(SOUNDS.CASTLE);
                     const res = await api.castle((move as CastleMove).side, actor);
                     afterMoveResult(res);
                 } else {
                     const m = move as NormalMove;
+                    const isCapture = gs2.board[m.to[0]][m.to[1]] !== null;
+                    audioSystem.playSound(isCapture ? SOUNDS.CAPTURE : SOUNDS.MOVE);
                     const res = await api.move(m.from, m.to, actor);
                     afterMoveResult(res);
                 }
@@ -295,7 +313,10 @@
         })();
     });
 
-    onMount(() => loadGame());
+    onMount(() => {
+        loadGame();
+        audioSystem.enable();
+    });
     onDestroy(() => {
         stopWaitingPoll();
         stopPlayingPoll();
@@ -317,6 +338,19 @@
         gameState.currentPlayer === mySlotIndex
     );
 </script>
+
+{#if showVictoryOverlay && gameState && gameState.winner !== null && game}
+    {@const w = gameState.winner}
+    {@const winnerPlayer = typeof w === 'number'
+        ? game.players.find((p) => p.slotIndex === w) ?? null
+        : null}
+    <VictoryOverlay
+        winner={w}
+        winnerName={winnerPlayer?.name ?? ''}
+        ondismiss={() => (showVictoryOverlay = false)}
+        onplayagain={() => { showVictoryOverlay = false; goto('/'); }}
+    />
+{/if}
 
 {#if showPawnReplaceModal && gameState && mySlotIndex !== null}
     <PawnReplaceModal
