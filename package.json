@@ -22,6 +22,7 @@
     "dev:tank-battle-room": "wrangler dev -c packages/tank-battle/worker/wrangler.toml --port 8789",
     "dev:mastery-quest-session": "wrangler dev -c packages/mastery-quest/worker/wrangler.toml --port 8790",
     "deploy:mastery-quest-session": "wrangler deploy --env production -c packages/mastery-quest/worker/wrangler.toml",
+    "dev:capablanca-shogi-wrangler": "wrangler pages dev --local --kv CAPABLANCA_SHOGI_KV -- vite dev --port 5179",
     "deploy:worker": "cd packages/multiplayer-framework/src/worker && wrangler deploy",
     "test": "npm run test --workspaces --if-present",
     "test:e2e": "npm run test:e2e --workspaces --if-present",

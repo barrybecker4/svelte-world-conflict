@@ -1,0 +1,7 @@
+@import 'tailwindcss';
+@import '../../shared-ui/src/styles/tokens.css';
+@import '../../shared-ui/src/styles/base.css';
+
+:global(html) {
+    background-color: #111827;
+}

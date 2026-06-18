@@ -24,6 +24,7 @@ npm run dev -w fermi-showdown
 npm run dev -w depths-and-dragons
 npm run dev -w tank-battle
 npm run dev -w mastery-quest                         # Mastery Quest AI teaching game (port 5178)
+npm run dev -w capablanca-shogi                      # Capablanca Shogi Chess (port 5179)
 
 # Alternative development with Cloudflare bindings
 npm run dev:wrangler -w world-conflict              # Run with KV bindings
@@ -124,6 +125,7 @@ Ubiquitous language (what terms mean) lives in `CONTEXT.md` files, not in ADRs. 
 - **into-the-singularity/**: AI-themed strategy game
 - **fermi-showdown/**: Fermi estimation party game (calibration scoring)
 - **tank-battle/**: Real-time neon tank arena combat (up to 6 players, human or AI) inspired by classic arcade tank games
+- **capablanca-shogi/**: Capablanca Shogi Chess — hybrid game combining Shogi drops/capture-king rules with Capablanca pieces (Archbishop, Chancellor) on a 10×8 board; random back row (king between rooks, bishops opposite colors); client-side minimax AI (easy/medium/hard)
 - **mastery-quest/**: Mastery Quest — AI teaching game where students race to mastery on configurable topics (LLM session worker + per-student adaptive instruction). **State updates are LLM-only:** see [packages/mastery-quest/AGENTS.md](packages/mastery-quest/AGENTS.md) — do not infer mastery from narrative text; update prompts instead.
 - **mastery-quest-core/**: Pure types, mastery logic, curated topics, and visibility filters for Mastery Quest
 - **depths-and-dragons/**: Depths & Dragons — unofficial 5e SRD multiplayer with AI game master (LLM session worker + SRD RAG). Production rules RAG requires local `packages/dnd-game-core/data/srd/raw/srd-5.2.md` plus `npm run ingest:srd`, `embed:srd`, and `upload:srd -w depths-and-dragons`. **State updates are LLM-only:** see [packages/depths-and-dragons/AGENTS.md](packages/depths-and-dragons/AGENTS.md) — do not infer HP, XP, map, or entity state from narrative with regex or string heuristics; improve bookkeeping prompts instead.
