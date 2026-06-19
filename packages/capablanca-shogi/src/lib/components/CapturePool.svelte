@@ -9,6 +9,7 @@
         isMyPool: boolean;
         myTurn: boolean;
         selectedPiece?: PieceType | null;
+        poolEl?: HTMLElement;
         onSelectPiece?: (type: PieceType | null) => void;
     }
 
@@ -19,6 +20,7 @@
         isMyPool,
         myTurn,
         selectedPiece = null,
+        poolEl = $bindable<HTMLElement | undefined>(undefined),
         onSelectPiece
     }: Props = $props();
 
@@ -59,7 +61,7 @@
     }
 </script>
 
-<div class="pool" class:active={isMyPool && myTurn}>
+<div class="pool" class:active={isMyPool && myTurn} bind:this={poolEl}>
     <div class="pool-label">{label}</div>
     {#if displayPieces.length === 0}
         <span class="empty">—</span>

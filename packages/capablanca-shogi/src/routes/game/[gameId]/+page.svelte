@@ -12,14 +12,17 @@
     import GameStatus from '$lib/components/GameStatus.svelte';
     import PawnReplaceModal from '$lib/components/PawnReplaceModal.svelte';
     import VictoryOverlay from '$lib/components/VictoryOverlay.svelte';
+    import CaptureAnimation from '$lib/components/CaptureAnimation.svelte';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
-    import type { GameRecord, CSCState, PieceType } from '$lib/game/types';
+    import type { GameRecord, CSCState, PieceType, Piece, Player } from '$lib/game/types';
     import { chooseAiMove, chooseAiPawnReplace } from '$lib/game/ai';
     import { applyMove, applyDrop, applyPawnReplace } from '$lib/game/logic/gameState';
     import type { NormalMove, GameMove } from '$lib/game/logic/moves';
     import type { DropMove } from '$lib/game/logic/drops';
+    import { legalCastleMoves } from '$lib/game/logic/castling';
     import type { CastleMove } from '$lib/game/logic/castling';
+    import { BOARD_ROWS, BOARD_COLS } from '$lib/game/constants';
 
     const storage = createClientStorage({ prefix: 'csc_' });
     const WAITING_POLL_MS = 1500;
@@ -40,6 +43,21 @@
     let pendingAiAnim = $state<{ from: [number, number]; to: [number, number] } | null>(null);
     let showVictoryOverlay = $state(false);
     let showInstructions = $state(false);
+
+    // Element refs for capture animation coordinate calculation
+    let boardContainerEl = $state<HTMLElement | undefined>(undefined);
+    let boardSqSize = $state(52);
+    let whitePoolEl = $state<HTMLElement | undefined>(undefined);
+    let blackPoolEl = $state<HTMLElement | undefined>(undefined);
+
+    interface CaptureAnimState {
+        piece: Piece;
+        startX: number;
+        startY: number;
+        endX: number;
+        endY: number;
+    }
+    let captureAnim = $state<CaptureAnimState | null>(null);
 
     let wsClient: WebSocketClient<CSCState & { status?: string }> | null = null;
     let waitingPollId: ReturnType<typeof setInterval> | null = null;
@@ -152,20 +170,59 @@
         if (playingPollId !== null) { clearInterval(playingPollId); playingPollId = null; }
     }
 
+    function triggerCaptureAnimation(
+        capturedPiece: Piece,
+        captureSquare: [number, number],
+        capturingPlayer: Player
+    ) {
+        if (!boardContainerEl) return;
+        const boardRect = boardContainerEl.getBoundingClientRect();
+        const flipBoard = mySlotIndex === 0;
+        const dr = flipBoard ? BOARD_ROWS - 1 - captureSquare[0] : captureSquare[0];
+        const dc = flipBoard ? BOARD_COLS - 1 - captureSquare[1] : captureSquare[1];
+        const startX = boardRect.left + dc * boardSqSize + boardSqSize / 2;
+        const startY = boardRect.top + dr * boardSqSize + boardSqSize / 2;
+
+        const poolEl = capturingPlayer === 0 ? whitePoolEl : blackPoolEl;
+        if (!poolEl) return;
+        const poolRect = poolEl.getBoundingClientRect();
+        const endX = poolRect.left + poolRect.width / 2;
+        const endY = poolRect.top + poolRect.height / 2;
+
+        captureAnim = { piece: capturedPiece, startX, startY, endX, endY };
+    }
+
     async function handleMove(from: [number, number], to: [number, number]) {
         if (!game || mySlotIndex === null || !gameState) return;
         error = null;
         pendingDropPiece = null;
         lastMove = { from, to };
-        const isCapture = gameState.board[to[0]][to[1]] !== null;
+
+        const capturedPiece = gameState.board[to[0]][to[1]];
+        const isCapture = capturedPiece !== null;
+
         audioSystem.unlockFromUserGesture();
         audioSystem.playSound(isCapture ? SOUNDS.CAPTURE : SOUNDS.MOVE);
+
+        if (isCapture && capturedPiece) {
+            triggerCaptureAnimation(capturedPiece, to, mySlotIndex as Player);
+        }
+
+        // Optimistic update: apply move locally so the board responds instantly
+        const prevState = gameState;
+        try {
+            gameState = applyMove(gameState, { type: 'move', from, to });
+        } catch {
+            // If local apply fails for any reason, keep previous state
+        }
+
         try {
             const api = new GameApiClient(gameId);
             const res = await api.move(from, to, mySlotIndex);
             afterMoveResult(res);
         } catch (e) {
             error = e instanceof Error ? e.message : 'Invalid move';
+            gameState = prevState;
         }
     }
 
@@ -175,12 +232,22 @@
         pendingDropPiece = null;
         audioSystem.unlockFromUserGesture();
         audioSystem.playSound(SOUNDS.CASTLE);
+
+        const prevState = gameState;
+        try {
+            const castleMove = legalCastleMoves(gameState).find((m) => m.side === side);
+            if (castleMove) gameState = applyMove(gameState, castleMove);
+        } catch {
+            // keep previous state if local apply fails
+        }
+
         try {
             const api = new GameApiClient(gameId);
             const res = await api.castle(side, mySlotIndex);
             afterMoveResult(res);
         } catch (e) {
             error = e instanceof Error ? e.message : 'Castling failed';
+            gameState = prevState;
         }
     }
 
@@ -190,12 +257,21 @@
         pendingDropPiece = null;
         audioSystem.unlockFromUserGesture();
         audioSystem.playSound(SOUNDS.DROP);
+
+        const prevState = gameState;
+        try {
+            gameState = applyDrop(gameState, { type: 'drop', pieceType, to });
+        } catch {
+            // keep previous state if local apply fails
+        }
+
         try {
             const api = new GameApiClient(gameId);
             const res = await api.drop(pieceType, to, mySlotIndex);
             afterMoveResult(res);
         } catch (e) {
             error = e instanceof Error ? e.message : 'Invalid drop';
+            gameState = prevState;
         }
     }
 
@@ -313,10 +389,14 @@
                     afterMoveResult(res);
                 } else {
                     const m = move as NormalMove;
-                    const isCapture = gs2.board[m.to[0]][m.to[1]] !== null;
+                    const capturedPiece = gs2.board[m.to[0]][m.to[1]];
+                    const isCapture = capturedPiece !== null;
                     audioSystem.playSound(isCapture ? SOUNDS.CAPTURE : SOUNDS.MOVE);
                     const res = await api.move(m.from, m.to, actor);
                     afterMoveResult(res);
+                    if (isCapture && capturedPiece) {
+                        triggerCaptureAnimation(capturedPiece, m.to, actor as Player);
+                    }
                 }
             } catch (e) {
                 error = e instanceof Error ? e.message : 'AI move failed';
@@ -351,6 +431,17 @@
         gameState.currentPlayer === mySlotIndex
     );
 </script>
+
+{#if captureAnim}
+    <CaptureAnimation
+        piece={captureAnim.piece}
+        startX={captureAnim.startX}
+        startY={captureAnim.startY}
+        endX={captureAnim.endX}
+        endY={captureAnim.endY}
+        onDone={() => (captureAnim = null)}
+    />
+{/if}
 
 {#if showInstructions}
     <GameInstructionsModal
@@ -439,6 +530,7 @@
                     isMyPool={mySlotIndex === 1 && phase === 'playing'}
                     myTurn={isMyTurn && mySlotIndex === 1}
                     selectedPiece={mySlotIndex === 1 ? pendingDropPiece : null}
+                    bind:poolEl={blackPoolEl}
                     onSelectPiece={mySlotIndex === 1 ? handleSelectDropPiece : undefined}
                 />
                 <CapturePool
@@ -448,6 +540,7 @@
                     isMyPool={mySlotIndex === 0 && phase === 'playing'}
                     myTurn={isMyTurn && mySlotIndex === 0}
                     selectedPiece={mySlotIndex === 0 ? pendingDropPiece : null}
+                    bind:poolEl={whitePoolEl}
                     onSelectPiece={mySlotIndex === 0 ? handleSelectDropPiece : undefined}
                 />
             </div>
@@ -461,6 +554,8 @@
                     {lastMove}
                     {pendingAiFrom}
                     {pendingAiAnim}
+                    bind:boardContainerEl
+                    bind:currentSqSize={boardSqSize}
                     onMove={handleMove}
                     onCastle={handleCastle}
                     onDrop={handleDrop}
