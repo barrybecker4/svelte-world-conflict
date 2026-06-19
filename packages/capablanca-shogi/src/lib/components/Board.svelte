@@ -198,8 +198,10 @@
         }
     }
 
-    // Flip board for black (when player is black, show board from black's perspective)
-    const flipBoard = $derived(mySlot === 1);
+    // Flip board for white so the human player's pieces are always at the bottom.
+    // row 0 = White back rank; without flip it renders at the top, so we reverse for White.
+    // Black's back rank is row 7, which renders at the bottom without flipping — correct already.
+    const flipBoard = $derived(mySlot === 0);
 
     function displayRows(): number[] {
         const rows = Array.from({ length: BOARD_ROWS }, (_, i) => i);
