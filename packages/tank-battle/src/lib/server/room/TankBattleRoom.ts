@@ -190,8 +190,7 @@ export class TankBattleRoom {
 
         checkWinCondition(state);
 
-        const now = Date.now();
-        this.gameRecord.lastUpdateAt = now;
+        this.gameRecord.lastUpdateAt = Date.now();
 
         if (state.phase === 'finished') {
             await this.finishGame();
