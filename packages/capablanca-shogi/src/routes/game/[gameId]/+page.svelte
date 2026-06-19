@@ -374,10 +374,9 @@
 
                 const api = new GameApiClient(gameId);
 
-                // Handle pawn promotion: AI picks best piece from its hand.
+                // Handle pawn promotion: AI picks highest-value promotable piece.
                 if (gs2.phase === 'pawn_replace') {
                     const chosenType = chooseAiPawnReplace(gs2);
-                    if (!chosenType) return;
                     audioSystem.playSound(SOUNDS.DROP);
                     const res = await api.pawnReplace(chosenType, actor);
                     afterMoveResult(res);
@@ -511,7 +510,6 @@
 
 {#if showPawnReplaceModal && gameState && mySlotIndex !== null}
     <PawnReplaceModal
-        hand={gameState.captures[mySlotIndex as 0 | 1]}
         player={mySlotIndex as 0 | 1}
         onChoose={handlePawnReplace}
     />

@@ -1,44 +1,36 @@
 <script lang="ts">
     import type { PieceType, Player } from '$lib/game/types';
+    import { PROMOTABLE_PIECES } from '$lib/game/constants';
     import PieceIcon from './PieceIcon.svelte';
 
     interface Props {
-        hand: PieceType[];
         player: Player;
         onChoose: (type: PieceType) => void;
     }
 
-    let { hand, player, onChoose }: Props = $props();
+    let { player, onChoose }: Props = $props();
 
-    const pieceOrder: PieceType[] = [
-        'queen', 'chancellor', 'archbishop', 'rook', 'bishop', 'knight', 'pawn'
-    ];
-
-    const available = $derived(pieceOrder.filter((t) => hand.includes(t)));
-
-    const pieceLabels: Record<PieceType, string> = {
+    const pieceLabels: Record<string, string> = {
         queen: 'Queen',
         chancellor: 'Chancellor',
         archbishop: 'Archbishop',
         rook: 'Rook',
         bishop: 'Bishop',
-        knight: 'Knight',
-        pawn: 'Pawn',
-        king: 'King'
+        knight: 'Knight'
     };
 </script>
 
 <div class="modal-overlay">
-    <div class="modal" role="dialog" aria-modal="true" aria-label="Replace pawn">
-        <h2 class="title">Pawn reached the far rank!</h2>
-        <p class="sub">Choose a piece from your hand to replace it:</p>
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Promote pawn">
+        <h2 class="title">Pawn promotion!</h2>
+        <p class="sub">Choose a piece to promote your pawn to:</p>
         <div class="choices">
-            {#each available as type}
+            {#each PROMOTABLE_PIECES as type}
                 <button
                     class="choice-btn"
                     type="button"
                     onclick={() => onChoose(type)}
-                    aria-label="Replace with {pieceLabels[type]}"
+                    aria-label="Promote to {pieceLabels[type]}"
                 >
                     <PieceIcon {type} {player} size={44} />
                     <span class="label">{pieceLabels[type]}</span>

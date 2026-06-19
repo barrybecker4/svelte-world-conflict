@@ -5,6 +5,7 @@ import { applyPawnReplace } from '$lib/game/logic/gameState';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { handleApiError } from '$lib/server/api-utils';
 import type { PieceType } from '$lib/game/types';
+import { PROMOTABLE_PIECES } from '$lib/game/constants';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -14,8 +15,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             pieceType?: PieceType;
         };
 
-        if (!body.pieceType) {
-            return json({ error: 'Provide pieceType to replace pawn with' }, { status: 400 });
+        if (!body.pieceType || !(PROMOTABLE_PIECES as readonly string[]).includes(body.pieceType)) {
+            return json({ error: `pieceType must be one of: ${PROMOTABLE_PIECES.join(', ')}` }, { status: 400 });
         }
 
         const storage = GameStorage.create(platform!);
