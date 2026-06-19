@@ -8,7 +8,7 @@
 
 import type { EnvelopeParams, Note, SoundConfig } from './audioTypes';
 import { calculateEnvelope, getEnvelopeDuration } from './envelopeUtils';
-import { primeSpeechSynthesisFromUserGesture } from '../speech/speechSynthesis';
+import { primeSpeechSynthesisFromUserGesture } from '../speech';
 
 export class BaseAudioSystem {
     protected audioContext: AudioContext | null = null;
@@ -16,6 +16,10 @@ export class BaseAudioSystem {
     protected volume: number = 0.5;
     protected isInitialized: boolean = false;
     private unlockListenerAdded: boolean = false;
+    // Stores the Promise returned by audioContext.resume() when called inside a user
+    // gesture so that initializeAudio() can await it instead of calling a new resume()
+    // (which iOS rejects when invoked outside a gesture event).
+    private gestureResumePromise: Promise<void> | null = null;
 
     constructor() {}
 
@@ -147,6 +151,9 @@ export class BaseAudioSystem {
     /**
      * Unlock AudioContext from a user gesture (tap/click). Must be called synchronously
      * inside the gesture handler for iOS/iPad to allow sound. Creates context if needed.
+     *
+     * The Promise returned by resume() is stored so initializeAudio() can await it
+     * without making a second resume() call outside the gesture window.
      */
     unlockFromUserGesture(): void {
         if (typeof window === 'undefined') return;
@@ -158,7 +165,7 @@ export class BaseAudioSystem {
                 )();
             }
             if (this.audioContext.state === 'suspended') {
-                this.audioContext.resume();
+                this.gestureResumePromise = this.audioContext.resume();
             }
             this.isInitialized = true;
             primeSpeechSynthesisFromUserGesture();
@@ -173,7 +180,10 @@ export class BaseAudioSystem {
     private addUnlockListener(): void {
         if (this.unlockListenerAdded || typeof document === 'undefined') return;
         this.unlockListenerAdded = true;
-        const unlock = () => this.unlockFromUserGesture();
+        const unlock = () => {
+            this.gestureResumePromise = null; // clear any stale promise before re-unlocking
+            this.unlockFromUserGesture();
+        };
         document.addEventListener('touchstart', unlock, { once: true, passive: true });
         document.addEventListener('click', unlock, { once: true, passive: true });
     }
@@ -202,6 +212,13 @@ export class BaseAudioSystem {
             this.addUnlockListener();
 
             if (this.audioContext.state === 'suspended') {
+                // If a gesture-triggered resume() is already in flight, await it so the
+                // context is running before callers try to play sound. This is the correct
+                // iOS path: we must not call a *new* resume() outside the gesture window.
+                if (this.gestureResumePromise) {
+                    try { await this.gestureResumePromise; } catch { /* ignore */ }
+                    this.gestureResumePromise = null;
+                }
                 this.isInitialized = true;
                 return;
             }
@@ -281,5 +298,6 @@ export class BaseAudioSystem {
         }
         this.isInitialized = false;
         this.unlockListenerAdded = false;
+        this.gestureResumePromise = null;
     }
 }

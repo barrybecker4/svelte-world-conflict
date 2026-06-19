@@ -10,18 +10,21 @@
     let { type, player, size = 40 }: Props = $props();
 
     // Both players use the solid (filled) glyph variants so color is fully controlled by CSS.
+    // \uFE0E (text variation selector) forces text rendering instead of emoji on iOS,
+    // which would otherwise ignore CSS color for characters like ♟ (U+265F).
+    const VS15 = '\uFE0E';
     const WHITE_SYMBOLS: Partial<Record<PieceType, string>> = {
-        king: '♚', queen: '♛', rook: '♜', bishop: '♝', knight: '♞', pawn: '♟'
+        king: `♚${VS15}`, queen: `♛${VS15}`, rook: `♜${VS15}`, bishop: `♝${VS15}`, knight: `♞${VS15}`, pawn: `♟${VS15}`
     };
     const BLACK_SYMBOLS: Partial<Record<PieceType, string>> = {
-        king: '♚', queen: '♛', rook: '♜', bishop: '♝', knight: '♞', pawn: '♟'
+        king: `♚${VS15}`, queen: `♛${VS15}`, rook: `♜${VS15}`, bishop: `♝${VS15}`, knight: `♞${VS15}`, pawn: `♟${VS15}`
     };
 
     const isComposite = $derived(type === 'archbishop' || type === 'chancellor');
     const symbol = $derived(player === 0 ? WHITE_SYMBOLS[type] : BLACK_SYMBOLS[type]);
     const baseType = $derived<'bishop' | 'rook'>(type === 'archbishop' ? 'bishop' : 'rook');
     const baseSymbol = $derived(player === 0 ? WHITE_SYMBOLS[baseType] : BLACK_SYMBOLS[baseType]);
-    const knightSymbol = $derived(player === 0 ? '♘' : '♞');
+    const knightSymbol = $derived(player === 0 ? `♘${VS15}` : `♞${VS15}`);
 
     const fontSize = $derived(size * 0.70);
     const smallSize = $derived(size * 0.38);
