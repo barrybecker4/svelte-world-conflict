@@ -2,7 +2,9 @@ name = "tank-battle-room"
 main = "index.ts"
 compatibility_date = "2024-05-15"
 compatibility_flags = ["nodejs_compat"]
-persist_to = "../.wrangler/tank-battle-state"
+
+[dev]
+persist_to = ".wrangler/state"
 
 [vars]
 SHARED_STATE_WORKER_URL = "http://127.0.0.1:8787"

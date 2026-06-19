@@ -12,11 +12,23 @@ export interface SlotInputRecord {
     seq: number;
 }
 
+export interface InputTTLExpiry {
+    slotIndex: number;
+    /** Age of the last received input when it expired, -1 if no input was ever received */
+    ageMs: number;
+}
+
+/**
+ * Applies or expires per-slot inputs for the current tick.
+ * Returns any slots whose input expired this tick so callers can log them.
+ */
 export function applyInputTTL(
     slotInputs: Map<number, SlotInputRecord>,
     state: TankBattleState,
     now: number
-): void {
+): InputTTLExpiry[] {
+    const expired: InputTTLExpiry[] = [];
+
     for (const player of state.players) {
         if (player.isAI) continue;
 
@@ -25,12 +37,16 @@ export function applyInputTTL(
 
         const record = slotInputs.get(player.slotIndex);
         if (!record || now - record.receivedAt > INPUT_TTL_MS) {
+            const ageMs = record ? Math.round(now - record.receivedAt) : -1;
+            expired.push({ slotIndex: player.slotIndex, ageMs });
             tank.input = { ...NEUTRAL_TANK_INPUT };
             continue;
         }
 
         tank.input = { ...record.input };
     }
+
+    return expired;
 }
 
 export function isInputStale(record: SlotInputRecord | undefined, now: number): boolean {
