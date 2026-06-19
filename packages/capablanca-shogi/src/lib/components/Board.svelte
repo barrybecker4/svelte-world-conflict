@@ -79,7 +79,7 @@
 
     function squareSize(): number {
         if (typeof window === 'undefined') return 52;
-        const available = Math.min(window.innerWidth - 32, window.innerHeight - 120, 640);
+        const available = Math.min(window.innerWidth - 32, window.innerHeight - 120);
         return Math.floor(available / BOARD_COLS);
     }
 
