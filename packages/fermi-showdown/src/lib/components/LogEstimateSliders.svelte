@@ -178,13 +178,17 @@
 
     const TICKS = 9;
 
+    function formatTickLabel(value: number): string {
+        return formatFermiNumber(value).replace('×10^', 'e');
+    }
+
     const ticks = $derived.by(() => {
         const out: { step: number; label: string }[] = [];
         for (let i = 0; i < TICKS; i++) {
             const step = Math.round((i / (TICKS - 1)) * 1000);
             out.push({
                 step,
-                label: formatFermiNumber(stepToValue(axisMin, axisMax, step))
+                label: formatTickLabel(stepToValue(axisMin, axisMax, step))
             });
         }
         return out;
@@ -584,6 +588,19 @@
         color: #a1a1aa;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
+    }
+    /* Reduce tick density on narrow screens to prevent label overlap. */
+    /* With TICKS=9, hiding even children leaves 5 evenly-spaced ticks. */
+    @media (max-width: 30rem) {
+        .tick:nth-child(even) {
+            display: none;
+        }
+    }
+    /* On very narrow screens, keep only first, middle (5th), and last tick. */
+    @media (max-width: 20rem) {
+        .tick:not(:first-child):not(:last-child):not(:nth-child(5)) {
+            display: none;
+        }
     }
     .track-slot {
         position: absolute;
