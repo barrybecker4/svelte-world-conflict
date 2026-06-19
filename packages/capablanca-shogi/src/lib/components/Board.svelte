@@ -15,6 +15,8 @@
         lastMove?: { from: [number, number]; to: [number, number] } | null;
         pendingAiFrom?: [number, number] | null;
         pendingAiAnim?: { from: [number, number]; to: [number, number] } | null;
+        boardContainerEl?: HTMLElement;
+        currentSqSize?: number;
         onMove?: (from: [number, number], to: [number, number]) => void;
         onCastle?: (side: 'kingside' | 'queenside') => void;
         onDrop?: (pieceType: PieceType, to: [number, number]) => void;
@@ -29,11 +31,17 @@
         lastMove = null,
         pendingAiFrom = null,
         pendingAiAnim = null,
+        boardContainerEl = $bindable<HTMLElement | undefined>(undefined),
+        currentSqSize = $bindable(52),
         onMove,
         onCastle,
         onDrop,
         onPawnReplaceSquareSelect
     }: Props = $props();
+
+    $effect(() => {
+        currentSqSize = sqSize;
+    });
 
     let selectedSq: [number, number] | null = $state(null);
     let dragSource: [number, number] | null = $state(null);
@@ -246,7 +254,7 @@
 
 <div class="board-wrap">
     <div class="board-row">
-        <div class="board-container">
+        <div class="board-container" bind:this={boardContainerEl}>
             <div class="board" style="grid-template-columns: repeat({BOARD_COLS}, {sqSize}px);">
                 {#each displayRows() as row}
                     {#each displayCols() as col}

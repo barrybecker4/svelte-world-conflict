@@ -23,11 +23,14 @@ export const SOUND_CONFIGS: Record<SoundType, SoundConfig> = {
         length: 0.065
     },
     [SOUNDS.CAPTURE]: {
-        type: 'sliding',
-        startFreq: 240,
-        endFreq: 65,
-        volume: EFFECT * 1.5,
-        length: 0.15
+        type: 'note',
+        frequencies: [
+            { t: 0.00, p: 330, d: 2 },
+            { t: 0.00, p: 165, d: 4 },
+            { t: 0.04, p: 110, d: 5 }
+        ],
+        volume: EFFECT * 2.0,
+        length: 0.5
     },
     [SOUNDS.CASTLE]: {
         type: 'sliding',
