@@ -12,7 +12,7 @@
         mySlot: number | null;
         disabled?: boolean;
         pendingDropPiece?: PieceType | null;
-        lastMove?: { from: [number, number]; to: [number, number] } | null;
+        lastMove?: { from?: [number, number]; to: [number, number] } | null;
         pendingAiFrom?: [number, number] | null;
         pendingAiAnim?: { from: [number, number]; to: [number, number] } | null;
         boardContainerEl?: HTMLElement;
@@ -101,7 +101,7 @@
     function isLastMoveSq(row: number, col: number): boolean {
         if (!lastMove) return false;
         return (
-            (lastMove.from[0] === row && lastMove.from[1] === col) ||
+            (lastMove.from !== undefined && lastMove.from[0] === row && lastMove.from[1] === col) ||
             (lastMove.to[0] === row && lastMove.to[1] === col)
         );
     }

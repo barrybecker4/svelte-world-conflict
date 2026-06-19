@@ -38,7 +38,7 @@
     let joining = $state(false);
     let joinError = $state<string | null>(null);
     let pendingDropPiece = $state<PieceType | null>(null);
-    let lastMove = $state<{ from: [number, number]; to: [number, number] } | null>(null);
+    let lastMove = $state<{ from?: [number, number]; to: [number, number] } | null>(null);
     let pendingAiFrom = $state<[number, number] | null>(null);
     let pendingAiAnim = $state<{ from: [number, number]; to: [number, number] } | null>(null);
     let showVictoryOverlay = $state(false);
@@ -74,6 +74,38 @@
         if (p.isAI) return { type: 'ai' as const, name: p.name, canJoin: false, color: p.color, isCurrentPlayer: mySlotIndex === slotIndex };
         if (slotIndex === (game.hostSlotIndex ?? 0)) return { type: 'creator' as const, name: p.name, canJoin: false, color: p.color, isCurrentPlayer: mySlotIndex === slotIndex };
         return { type: 'taken' as const, name: p.name, canJoin: false, color: p.color, isCurrentPlayer: mySlotIndex === slotIndex };
+    }
+
+    function diffBoardsForLastMove(
+        oldBoard: (Piece | null)[][],
+        newBoard: (Piece | null)[][]
+    ): { from?: [number, number]; to: [number, number] } | null {
+        const froms: [number, number][] = [];
+        const tos: [number, number][] = [];
+        for (let r = 0; r < oldBoard.length; r++) {
+            for (let c = 0; c < oldBoard[r].length; c++) {
+                const o = oldBoard[r][c];
+                const n = newBoard[r][c];
+                if (o && !n) {
+                    froms.push([r, c]);
+                } else if (n && (!o || o.player !== n.player)) {
+                    tos.push([r, c]);
+                }
+            }
+        }
+        if (tos.length === 0) return null;
+        // For castling multiple squares change; prefer the king's destination.
+        if (tos.length > 1) {
+            const kingToIdx = tos.findIndex(([r, c]) => newBoard[r][c]?.type === 'king');
+            const kingFromIdx = froms.findIndex(([r, c]) => oldBoard[r][c]?.type === 'king');
+            if (kingToIdx >= 0) {
+                return {
+                    from: kingFromIdx >= 0 ? froms[kingFromIdx] : froms[0],
+                    to: tos[kingToIdx]
+                };
+            }
+        }
+        return { from: froms[0], to: tos[0] };
     }
 
     function afterMoveResult(res: { gameState: CSCState; status: string }) {
@@ -136,6 +168,9 @@
             if (raw && typeof raw === 'object' && 'board' in raw) {
                 const { status: _s, ...gs } = raw as CSCState & { status?: string };
                 const newState = gs as CSCState;
+                if (gameState) {
+                    lastMove = diffBoardsForLastMove(gameState.board, newState.board);
+                }
                 gameState = newState;
                 if (phase === 'playing' && newState.phase === 'completed') {
                     phase = 'completed';
@@ -236,7 +271,10 @@
         const prevState = gameState;
         try {
             const castleMove = legalCastleMoves(gameState).find((m) => m.side === side);
-            if (castleMove) gameState = applyMove(gameState, castleMove);
+            if (castleMove) {
+                lastMove = { from: castleMove.from, to: castleMove.to };
+                gameState = applyMove(gameState, castleMove);
+            }
         } catch {
             // keep previous state if local apply fails
         }
@@ -255,6 +293,7 @@
         if (!game || mySlotIndex === null || !gameState) return;
         error = null;
         pendingDropPiece = null;
+        lastMove = { to };
         audioSystem.unlockFromUserGesture();
         audioSystem.playSound(SOUNDS.DROP);
 
@@ -380,13 +419,17 @@
                 }
 
                 if (move.type === 'drop') {
+                    const dropTo = (move as DropMove).to;
                     audioSystem.playSound(SOUNDS.DROP);
-                    const res = await api.drop((move as DropMove).pieceType, (move as DropMove).to, actor);
+                    const res = await api.drop((move as DropMove).pieceType, dropTo, actor);
                     afterMoveResult(res);
+                    lastMove = { to: dropTo };
                 } else if (move.type === 'castle') {
+                    const cm = move as CastleMove;
                     audioSystem.playSound(SOUNDS.CASTLE);
-                    const res = await api.castle((move as CastleMove).side, actor);
+                    const res = await api.castle(cm.side, actor);
                     afterMoveResult(res);
+                    lastMove = { from: cm.from, to: cm.to };
                 } else {
                     const m = move as NormalMove;
                     const capturedPiece = gs2.board[m.to[0]][m.to[1]];
@@ -394,6 +437,7 @@
                     audioSystem.playSound(isCapture ? SOUNDS.CAPTURE : SOUNDS.MOVE);
                     const res = await api.move(m.from, m.to, actor);
                     afterMoveResult(res);
+                    lastMove = { from: m.from, to: m.to };
                     if (isCapture && capturedPiece) {
                         triggerCaptureAnimation(capturedPiece, m.to, actor as Player);
                     }
