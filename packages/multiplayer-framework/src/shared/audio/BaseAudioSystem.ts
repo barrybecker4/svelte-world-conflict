@@ -152,12 +152,24 @@ export class BaseAudioSystem {
      * Unlock AudioContext from a user gesture (tap/click). Must be called synchronously
      * inside the gesture handler for iOS/iPad to allow sound. Creates context if needed.
      *
-     * The Promise returned by resume() is stored so initializeAudio() can await it
-     * without making a second resume() call outside the gesture window.
+     * On iOS, a context created outside a user gesture (e.g. in onMount) may not resume
+     * reliably even when resume() is called inside a later gesture. We close any stale
+     * suspended context and create a fresh one here, inside the gesture window, which
+     * iOS honours unconditionally.
+     *
+     * The Promise returned by resume() is stored so playSound() can await it without
+     * making a second resume() call outside the gesture window.
      */
     unlockFromUserGesture(): void {
         if (typeof window === 'undefined') return;
         try {
+            // iOS workaround: drop any suspended context created outside a gesture and
+            // recreate it now, inside the gesture, so resume() is guaranteed to work.
+            if (this.audioContext?.state === 'suspended') {
+                this.audioContext.close().catch(() => {});
+                this.audioContext = null;
+                this.gestureResumePromise = null;
+            }
             if (!this.audioContext) {
                 this.audioContext = new (
                     window.AudioContext ||
