@@ -60,7 +60,7 @@
         <PieceIcon type={piece.type} player={piece.player} size={squareSize * 0.92} />
     {/if}
 
-    {#if isTarget && !piece}
+    {#if (isTarget || isDropTarget) && !piece}
         <span class="dot" style="width: {squareSize * 0.28}px; height: {squareSize * 0.28}px;"></span>
     {:else if (isTarget || isDropTarget) && piece}
         <span class="capture-ring" style="width: {squareSize * 0.82}px; height: {squareSize * 0.82}px;"></span>
