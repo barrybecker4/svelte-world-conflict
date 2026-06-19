@@ -2,7 +2,7 @@
     import { onMount, onDestroy } from 'svelte';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
-    import { LoadingState, Button, GameInfoHeader, NameInput, PlayerSlotCard, WaitingRoomStatusMessage } from 'shared-ui';
+    import { LoadingState, Button, GameInfoHeader, NameInput, PlayerSlotCard, WaitingRoomStatusMessage, GameInstructionsModal } from 'shared-ui';
     import { WebSocketClient } from 'multiplayer-framework/client';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
@@ -12,6 +12,7 @@
     import GameStatus from '$lib/components/GameStatus.svelte';
     import PawnReplaceModal from '$lib/components/PawnReplaceModal.svelte';
     import VictoryOverlay from '$lib/components/VictoryOverlay.svelte';
+    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import type { GameRecord, CSCState, PieceType } from '$lib/game/types';
     import { chooseAiMove } from '$lib/game/ai';
@@ -38,6 +39,7 @@
     let pendingAiFrom = $state<[number, number] | null>(null);
     let pendingAiAnim = $state<{ from: [number, number]; to: [number, number] } | null>(null);
     let showVictoryOverlay = $state(false);
+    let showInstructions = $state(false);
 
     let wsClient: WebSocketClient<CSCState & { status?: string }> | null = null;
     let waitingPollId: ReturnType<typeof setInterval> | null = null;
@@ -339,6 +341,15 @@
     );
 </script>
 
+{#if showInstructions}
+    <GameInstructionsModal
+        tutorialCards={TUTORIAL_CARDS}
+        gameTitle="Capablanca Shogi Chess"
+        oncomplete={() => (showInstructions = false)}
+        onclose={() => (showInstructions = false)}
+    />
+{/if}
+
 {#if showVictoryOverlay && gameState && gameState.winner !== null && game}
     {@const w = gameState.winner}
     {@const winnerPlayer = typeof w === 'number'
@@ -446,9 +457,12 @@
             </div>
         </div>
 
-        <Button variant="secondary" onclick={() => goto('/')}>
-            {phase === 'completed' ? 'Play again' : 'Back to home'}
-        </Button>
+        <div class="bottom-bar">
+            <Button variant="secondary" onclick={() => goto('/')}>
+                {phase === 'completed' ? 'Play again' : 'Back to home'}
+            </Button>
+            <Button variant="ghost" onclick={() => (showInstructions = true)}>How to play</Button>
+        </div>
     </div>
 {:else}
     <div class="game-page">
@@ -496,6 +510,14 @@
     .error {
         color: #f87171;
         margin: 0;
+    }
+
+    .bottom-bar {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
     }
 
     .error-banner {
