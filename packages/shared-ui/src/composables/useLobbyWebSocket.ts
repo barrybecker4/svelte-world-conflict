@@ -71,14 +71,18 @@ export function useLobbyWebSocket(options: UseLobbyWebSocketOptions) {
                 }
             });
 
+            // Reload game list on every connection (initial + auto-reconnect).
+            // Without this, games created during a brief disconnect are missed.
+            wsClient.onConnected(() => {
+                updateConnectionStatus(true);
+                onUpdate(undefined);
+            });
+
             // Connect and subscribe to lobby channel
             await wsClient.connect(lobbyGameId);
 
-            updateConnectionStatus(true);
-
-            // Load current games immediately when connecting
-            // This ensures new players see existing games that were created before they joined
-            onUpdate(undefined);
+            // onConnected fires synchronously during connect(), so no need to
+            // duplicate the updateConnectionStatus/onUpdate calls here.
         } catch (error) {
             const err = error instanceof Error ? error : new Error(String(error));
             updateConnectionStatus(false);

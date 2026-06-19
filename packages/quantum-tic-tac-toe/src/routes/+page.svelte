@@ -42,6 +42,12 @@
         }
     });
 
+    $effect(() => {
+        if (view === 'lobby' && gamesManager) {
+            gamesManager.loadOpenGames();
+        }
+    });
+
     function initGamesManager() {
         if (gamesManager) return;
         gamesManager = new OpenGamesManager();
@@ -52,6 +58,7 @@
             gamesManager.wsConnected.subscribe((v) => (wsConnected = v))
         ];
         gamesManager.loadOpenGames();
+        gamesManager.startAutoRefresh();
     }
 
     onMount(() => {
