@@ -43,6 +43,20 @@
         if (!isMyPool || !myTurn) return;
         onSelectPiece?.(selectedPiece === type ? null : type);
     }
+
+    function handleDragStart(type: PieceType, e: DragEvent) {
+        if (!isMyPool || !myTurn) { e.preventDefault(); return; }
+        e.dataTransfer?.setData('text/plain', `hand:${type}`);
+        onSelectPiece?.(type);
+    }
+
+    function handleDragEnd() {
+        if (!isMyPool || !myTurn) return;
+        // Clear selection whether the drop succeeded or was cancelled.
+        // If the drop landed on a valid square, the page has already cleared
+        // pendingDropPiece via handleDrop; calling null here is a no-op.
+        onSelectPiece?.(null);
+    }
 </script>
 
 <div class="pool" class:active={isMyPool && myTurn}>
@@ -58,7 +72,10 @@
                     class:selected={selectedPiece === type}
                     class:clickable={isMyPool && myTurn}
                     type="button"
+                    draggable={isMyPool && myTurn}
                     onclick={() => handleClick(type)}
+                    ondragstart={(e) => handleDragStart(type, e)}
+                    ondragend={handleDragEnd}
                     title="{type}{count > 1 ? ` ×${count}` : ''}"
                     aria-label="Drop {type}"
                     aria-pressed={selectedPiece === type}
