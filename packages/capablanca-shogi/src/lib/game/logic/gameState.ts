@@ -1,5 +1,5 @@
 import type { Piece, PieceType, Player, CSCState } from '$lib/game/types';
-import { BOARD_ROWS, BOARD_COLS } from '$lib/game/constants';
+import { BOARD_ROWS, BOARD_COLS, PROMOTABLE_PIECES } from '$lib/game/constants';
 import { legalMovesForPlayer } from './moves';
 import { allLegalDropMoves } from './drops';
 import { updateCastlingRights, type CastleMove } from './castling';
@@ -104,13 +104,10 @@ export function applyMove(state: CSCState, move: NormalMove | CastleMove): CSCSt
             );
         }
 
-        // Check if pawn reached far rank
+        // Check if pawn reached far rank — always trigger promotion
         if (movingPiece.type === 'pawn' && isOnFarRank(player, tr)) {
-            if (captures[player].length > 0) {
-                phase = 'pawn_replace';
-                pendingPawnSquare = [tr, tc];
-            }
-            // else: pawn stays as-is (no captures available)
+            phase = 'pawn_replace';
+            pendingPawnSquare = [tr, tc];
         }
     }
 
@@ -166,28 +163,24 @@ export function applyDrop(state: CSCState, drop: DropMove): CSCState {
 }
 
 /**
- * Applies the pawn-replace action: swaps the pending pawn for a chosen piece from hand.
+ * Applies the pawn-replace action: promotes the pending pawn to the chosen piece type.
+ * Follows standard chess rules — any non-king, non-pawn piece is valid regardless of hand.
  */
 export function applyPawnReplace(state: CSCState, chosenType: PieceType): CSCState {
     if (state.phase !== 'pawn_replace' || !state.pendingPawnSquare) return state;
+    if (!(PROMOTABLE_PIECES as readonly PieceType[]).includes(chosenType)) return state;
 
     const player = state.currentPlayer;
     const opp = opponent(player);
-    const hand = state.captures[player];
-    if (!hand.includes(chosenType)) return state;
 
     const board = cloneBoard(state.board);
     const [pr, pc] = state.pendingPawnSquare;
     board[pr][pc] = { type: chosenType, player };
 
-    const newCaptures = [...state.captures] as [PieceType[], PieceType[]];
-    newCaptures[player] = removeFromHand(newCaptures[player], chosenType);
-
     const newState: CSCState = {
         ...state,
         board,
         currentPlayer: opp,
-        captures: newCaptures,
         phase: 'playing',
         pendingPawnSquare: null
     };

@@ -54,7 +54,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         icon: '⬆',
         content: [
             'When a pawn reaches the <strong>far rank</strong> (rank 8 for White, rank 1 for Black) it must be <strong>promoted</strong>.',
-            'A modal appears letting you choose any piece currently in your hand to swap the pawn for. If your hand is empty you may choose any standard piece type.',
+            'A modal appears letting you choose any non-king piece — Queen, Chancellor, Archbishop, Rook, Bishop, or Knight. You can promote to a second Queen even if your original Queen is still on the board.',
             '<strong>Castling</strong> works as in Fischer Random Chess: the king slides to the standard castling destination square (c1/g1 for White, c8/g8 for Black) and the rook jumps to the other side, regardless of their starting columns.',
             '<strong>Threefold repetition</strong> and <strong>stalemate</strong> result in a draw.',
             'Remember — there is no checkmate. Keep hunting the king; the game only ends when it is <em>captured</em>.'
