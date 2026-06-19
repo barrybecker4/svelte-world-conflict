@@ -25,6 +25,7 @@
         formatCountdownText,
         isPlayerSpectating
     } from '$lib/client/gameSession/tankBattleSession';
+    import { NetworkDiagnostics, type DiagSnapshot } from '$lib/client/diagnostics/NetworkDiagnostics';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
@@ -62,7 +63,16 @@
     let inputInterval: ReturnType<typeof setInterval> | null = null;
     let countdownTimer: ReturnType<typeof setInterval> | null = null;
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
+    let diagUpdateInterval: ReturnType<typeof setInterval> | null = null;
     const seenEliminated = new Set<number>(untrack(() => initialState.eliminated));
+
+    // Diagnostics — enabled via ?diag query param or toggled with the D key.
+    const diagnostics = new NetworkDiagnostics();
+    let diagEnabled = $state(false);
+    let diagSnapshot = $state<DiagSnapshot | null>(null);
+    // Render-loop values captured for each incoming state update.
+    let _currentLerpT = 0;
+    let _currentExtMs = 0;
 
     const roomClient = new TankBattleRoomWebSocketClient();
     const inputHandler = new InputHandler();
@@ -108,6 +118,13 @@
             localSlotIndex = creator.playerSlotIndex;
         }
 
+        diagEnabled = new URLSearchParams(location.search).has('diag');
+        if (diagEnabled) {
+            diagUpdateInterval = setInterval(() => {
+                diagSnapshot = diagnostics.snapshot();
+            }, 1000);
+        }
+
         await audioSystem.enable();
 
         if (initialState.phase === 'finished') {
@@ -121,6 +138,9 @@
                 roomError = null;
             }
         });
+
+        roomClient.onRttMeasured(rttMs => diagnostics.recordRtt(rttMs));
+        roomClient.startPingInterval();
 
         const connectResult = await connectTankBattleRoom({
             gameId,
@@ -149,10 +169,25 @@
                 // Extrapolate only after the lerp window ends (overdue update / packet jitter).
                 const postLerpMs = Math.max(0, elapsed - TANK_BATTLE_CONSTANTS.TICK_MS);
                 displayState = extrapolateByVelocity(base, postLerpMs);
+                // Save for diagnostics — sampled at next incoming state update.
+                _currentLerpT = t;
+                _currentExtMs = postLerpMs;
             }
             rafId = requestAnimationFrame(renderLoop);
         }
         rafId = requestAnimationFrame(renderLoop);
+
+        function handleKeyDown(e: KeyboardEvent) {
+            if (e.key === 'd' || e.key === 'D') {
+                const json = diagnostics.dumpJson();
+                console.log('[TankBattle diagnostics]', json);
+                diagSnapshot = diagnostics.snapshot();
+                if (!diagEnabled) {
+                    diagEnabled = true;
+                }
+            }
+        }
+        document.addEventListener('keydown', handleKeyDown);
 
         inputHandler.setUnlockCallback(() => audioSystem.unlockFromUserGesture());
         inputHandler.start(input => {
@@ -172,6 +207,7 @@
         if (inputInterval) clearInterval(inputInterval);
         if (countdownTimer) clearInterval(countdownTimer);
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
+        if (diagUpdateInterval) clearInterval(diagUpdateInterval);
         inputHandler.stop();
         roomClient.disconnect();
     });
@@ -181,6 +217,10 @@
     });
 
     function handleStateUpdate(newState: TankBattleState) {
+        // Record diagnostic event BEFORE updating snapshots so we capture
+        // the lerp/extrapolation values that were active at the moment of arrival.
+        diagnostics.recordUpdate(_currentLerpT, _currentExtMs, newState.tick);
+
         const effects = computeStateUpdateEffects(latestState, newState, seenEliminated);
 
         if (effects.playFireSound) {
@@ -315,6 +355,59 @@
     oncancel={handleCancelResign}
 />
 
+{#if diagEnabled && diagSnapshot}
+    {@const s = diagSnapshot}
+    <div class="diag-overlay" role="status" aria-label="Network diagnostics">
+        <div class="diag-title">DIAGNOSTICS <span class="diag-hint">[D] dump JSON</span></div>
+        <div class="diag-row">
+            <span class="diag-label">RTT</span>
+            <span class="diag-val">
+                {s.rttLatestMs !== null ? `${Math.round(s.rttLatestMs)}ms` : '—'}
+                {#if s.rttAvgMs !== null}
+                    avg {Math.round(s.rttAvgMs)}ms
+                    [{Math.round(s.rttMinMs ?? 0)}–{Math.round(s.rttMaxMs ?? 0)}]
+                {/if}
+            </span>
+        </div>
+        <div class="diag-row">
+            <span class="diag-label">Update Δ</span>
+            <span class="diag-val">
+                avg {Math.round(s.dtAvgMs)}ms
+                σ{Math.round(s.dtStddevMs)}
+                [{Math.round(s.dtMinMs)}–{Math.round(s.dtMaxMs)}]
+                {#if s.dtLargeFraction > 0.05}
+                    <span class="diag-warn">{Math.round(s.dtLargeFraction * 100)}% &gt;75ms</span>
+                {/if}
+            </span>
+        </div>
+        <div class="diag-row">
+            <span class="diag-label">Extrapolation</span>
+            <span class="diag-val" class:diag-warn={s.extActiveFraction > 0.1}>
+                {Math.round(s.extActiveFraction * 100)}% active
+                avg {Math.round(s.extAvgMs)}ms max {Math.round(s.extMaxMs)}ms
+            </span>
+        </div>
+        <div class="diag-row">
+            <span class="diag-label">t@arrival</span>
+            <span class="diag-val" class:diag-warn={s.tBelowHalfFraction > 0.2}>
+                avg {s.tAvg.toFixed(2)}
+                {Math.round(s.tBelowHalfFraction * 100)}% &lt;0.5
+            </span>
+        </div>
+        <div class="diag-row">
+            <span class="diag-label">Lurch combo</span>
+            <span class="diag-val" class:diag-warn={s.lurchComboFraction > 0.05}>
+                {Math.round(s.lurchComboFraction * 100)}%
+                <span class="diag-hint">(ext&gt;0 AND t&lt;0.5)</span>
+            </span>
+        </div>
+        <div class="diag-row">
+            <span class="diag-label">Samples</span>
+            <span class="diag-val">{s.sampleCount}</span>
+        </div>
+    </div>
+{/if}
+
 <style>
     .room-error-container {
         width: 100vw;
@@ -406,5 +499,53 @@
             max-width: 100%;
             max-height: 100vh;
         }
+    }
+
+    .diag-overlay {
+        position: fixed;
+        bottom: 1rem;
+        right: 1rem;
+        z-index: 2000;
+        background: rgba(0, 0, 0, 0.82);
+        border: 1px solid #374151;
+        border-radius: 8px;
+        padding: 0.6rem 0.85rem;
+        font-family: monospace;
+        font-size: 0.72rem;
+        color: #94a3b8;
+        min-width: 320px;
+        pointer-events: none;
+    }
+
+    .diag-title {
+        color: #38bdf8;
+        font-weight: bold;
+        margin-bottom: 0.35rem;
+        letter-spacing: 0.05em;
+    }
+
+    .diag-row {
+        display: flex;
+        gap: 0.5rem;
+        line-height: 1.6;
+    }
+
+    .diag-label {
+        color: #64748b;
+        width: 100px;
+        flex-shrink: 0;
+    }
+
+    .diag-val {
+        color: #e2e8f0;
+    }
+
+    .diag-warn {
+        color: #fb923c;
+    }
+
+    .diag-hint {
+        color: #475569;
+        font-size: 0.65rem;
     }
 </style>

@@ -8,7 +8,8 @@ import { checkWinCondition } from '$lib/game/simulation/winCondition';
 import { processTankAI } from '$lib/server/ai/TankAI';
 import {
     applyInputTTL,
-    type SlotInputRecord
+    type SlotInputRecord,
+    INPUT_TTL_MS
 } from '$lib/server/room/roomInput';
 import { notifyGameEnded, notifyGameUpdate } from '$lib/server/room/roomNotifier';
 
@@ -28,6 +29,12 @@ export class TankBattleRoom {
     private sessions = new Map<string, RoomSession>();
     private slotInputs = new Map<number, SlotInputRecord>();
     private readonly gameId: string;
+    /** Tracks the last tick time for alarm-jitter logging. */
+    private lastTickMs = 0;
+    /** Throttle TTL expiry logs: maps slotIndex → last log timestamp (ms). */
+    private ttlLoggedAt = new Map<number, number>();
+    /** Throttle KV persistence to avoid SQLite lock contention at 50ms tick rate. */
+    private lastKvPersistAt = 0;
 
     constructor(
         private readonly state: DurableObjectState,
@@ -311,7 +318,38 @@ export class TankBattleRoom {
         }
 
         const now = Date.now();
-        applyInputTTL(this.slotInputs, state, now);
+
+        // Log if the alarm fired significantly later than the intended tick interval.
+        if (this.lastTickMs > 0) {
+            const actualIntervalMs = now - this.lastTickMs;
+            const jitterMs = actualIntervalMs - TANK_BATTLE_CONSTANTS.TICK_MS;
+            if (jitterMs > 25) {
+                console.warn(
+                    `[TankBattleRoom] ALARM_LATE gameId=${this.gameId}` +
+                    ` intended=${TANK_BATTLE_CONSTANTS.TICK_MS}ms` +
+                    ` actual=${Math.round(actualIntervalMs)}ms` +
+                    ` jitter=+${Math.round(jitterMs)}ms` +
+                    ` tick=${state.tick}`
+                );
+            }
+        }
+        this.lastTickMs = now;
+
+        const ttlExpired = applyInputTTL(this.slotInputs, state, now);
+        for (const { slotIndex, ageMs } of ttlExpired) {
+            // Throttle: log at most once per second per slot to avoid flooding.
+            const lastLog = this.ttlLoggedAt.get(slotIndex) ?? 0;
+            if (now - lastLog >= 1000) {
+                this.ttlLoggedAt.set(slotIndex, now);
+                const detail = ageMs < 0
+                    ? 'no input ever received'
+                    : `last input age=${ageMs}ms (TTL=${INPUT_TTL_MS}ms)`;
+                console.warn(
+                    `[TankBattleRoom] INPUT_TTL_EXPIRED gameId=${this.gameId}` +
+                    ` slot=${slotIndex} ${detail} tick=${state.tick}`
+                );
+            }
+        }
 
         if (state.phase === 'playing') {
             processTankAI(state);
@@ -320,7 +358,10 @@ export class TankBattleRoom {
         simulateTick(state, now);
         this.gameRecord.lastUpdateAt = now;
         await this.state.storage.put(STORAGE_KEY, this.gameRecord);
-        await this.persistToKv(this.gameRecord);
+        if (now - this.lastKvPersistAt >= 1000) {
+            await this.persistToKv(this.gameRecord);
+            this.lastKvPersistAt = now;
+        }
 
         if (this.gameRecord.gameState.phase === 'finished') {
             await this.finishGame();

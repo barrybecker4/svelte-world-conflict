@@ -13,6 +13,8 @@ export class TankBattleRoomWebSocketClient {
     private stateCallback: ((state: TankBattleState) => void) | null = null;
     private ackCallback: ((ack: TankBattleInputAckMessage) => void) | null = null;
     private connectionCallback: ((connected: boolean) => void) | null = null;
+    private rttCallback: ((rttMs: number) => void) | null = null;
+    private pingIntervalId: ReturnType<typeof setInterval> | null = null;
 
     constructor() {
         this.client = new WebSocketClient<TankBattleState, TankBattleOutgoingMessage>(
@@ -32,6 +34,12 @@ export class TankBattleRoomWebSocketClient {
 
         this.client.on('inputAck', (message: TankBattleInputAckMessage) => {
             this.ackCallback?.(message);
+        });
+
+        this.client.on('pong', (message: { timestamp?: number }) => {
+            if (typeof message.timestamp === 'number') {
+                this.rttCallback?.(performance.now() - message.timestamp);
+            }
         });
 
         this.client.onConnectionChange(connected => {
@@ -56,6 +64,7 @@ export class TankBattleRoomWebSocketClient {
     }
 
     disconnect(): void {
+        this.stopPingInterval();
         this.gameId = null;
         this.slotIndex = null;
         this.wasDisconnected = false;
@@ -63,7 +72,30 @@ export class TankBattleRoomWebSocketClient {
         this.stateCallback = null;
         this.ackCallback = null;
         this.connectionCallback = null;
+        this.rttCallback = null;
         this.client.disconnect();
+    }
+
+    /** Start sending periodic pings to measure RTT. Call onRttMeasured first. */
+    startPingInterval(intervalMs = 3000): void {
+        this.stopPingInterval();
+        this.pingIntervalId = setInterval(() => {
+            if (this.isConnected()) {
+                this.client.send({ type: 'ping', timestamp: performance.now() } as TankBattleOutgoingMessage);
+            }
+        }, intervalMs);
+    }
+
+    stopPingInterval(): void {
+        if (this.pingIntervalId !== null) {
+            clearInterval(this.pingIntervalId);
+            this.pingIntervalId = null;
+        }
+    }
+
+    /** Callback fires with measured RTT (ms) each time a pong is received. */
+    onRttMeasured(callback: (rttMs: number) => void): void {
+        this.rttCallback = callback;
     }
 
     sendInput(input: TankInput): void {
