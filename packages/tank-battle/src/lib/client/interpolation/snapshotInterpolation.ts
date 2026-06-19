@@ -1,16 +1,6 @@
 import type { BulletState, TankBattleState } from '$lib/game/entities/gameTypes';
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-
-function lerp(a: number, b: number, t: number): number {
-    return a + (b - a) * t;
-}
-
-function lerpAngle(a: number, b: number, t: number): number {
-    let diff = b - a;
-    while (diff > Math.PI) diff -= 2 * Math.PI;
-    while (diff < -Math.PI) diff += 2 * Math.PI;
-    return a + diff * t;
-}
+import { lerp, lerpAngle } from 'multiplayer-framework/shared';
 
 function lerpBullets(
     bulletsA: BulletState[],
