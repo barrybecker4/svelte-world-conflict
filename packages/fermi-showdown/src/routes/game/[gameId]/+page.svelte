@@ -1069,6 +1069,14 @@
         width: 100%;
         max-width: min(2000px, 100%);
     }
+    @media (max-width: 36rem) {
+        .primary-quit-row {
+            grid-template-columns: 1fr auto;
+        }
+        .primary-quit-leader {
+            display: none;
+        }
+    }
     .primary-quit-leader {
         min-width: 0;
     }
@@ -1086,7 +1094,7 @@
     }
     .help-quit-aside {
         display: flex;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         align-items: center;
         justify-content: flex-end;
         gap: 0.35rem;
