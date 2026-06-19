@@ -1,5 +1,6 @@
 import type { TankBattleState, TankInput } from '$lib/game/entities/gameTypes';
 import { getAiConfig } from './aiDifficultyConfig';
+import { normalizeAngle, dist2d } from 'multiplayer-framework/shared';
 
 export function processTankAI(state: TankBattleState): void {
     for (const player of state.players) {
@@ -28,8 +29,8 @@ export function processTankAI(state: TankBattleState): void {
         }
 
         const target = enemies.reduce((nearest, t) => {
-            const d1 = dist(tank, nearest!);
-            const d2 = dist(tank, t!);
+            const d1 = dist2d(tank, nearest!);
+            const d2 = dist2d(tank, t!);
             return d2 < d1 ? t! : nearest!;
         }, enemies[0]!);
 
@@ -57,12 +58,3 @@ export function processTankAI(state: TankBattleState): void {
     }
 }
 
-function dist(a: { x: number; y: number }, b: { x: number; y: number }): number {
-    return Math.hypot(b.x - a.x, b.y - a.y);
-}
-
-function normalizeAngle(a: number): number {
-    while (a > Math.PI) a -= 2 * Math.PI;
-    while (a < -Math.PI) a += 2 * Math.PI;
-    return a;
-}
