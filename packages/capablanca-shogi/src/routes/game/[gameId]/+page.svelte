@@ -15,7 +15,7 @@
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import type { GameRecord, CSCState, PieceType } from '$lib/game/types';
-    import { chooseAiMove } from '$lib/game/ai';
+    import { chooseAiMove, chooseAiPawnReplace } from '$lib/game/ai';
     import { applyMove, applyDrop, applyPawnReplace } from '$lib/game/logic/gameState';
     import type { NormalMove, GameMove } from '$lib/game/logic/moves';
     import type { DropMove } from '$lib/game/logic/drops';
@@ -241,7 +241,7 @@
         const gs = gameState;
         const ph = phase;
         if (!g || !gs || g.status !== 'ACTIVE' || ph !== 'playing') return;
-        if (gs.phase !== 'playing') return; // pawn_replace: human must choose
+        if (gs.phase !== 'playing' && gs.phase !== 'pawn_replace') return;
 
         const actor = gs.currentPlayer;
         const pl = g.players.find((p) => p.slotIndex === actor);
@@ -256,6 +256,18 @@
                 const g2 = game;
                 if (!gs2 || !g2 || g2.status !== 'ACTIVE' || phase !== 'playing') return;
                 if (gs2.currentPlayer !== actor) return;
+
+                const api = new GameApiClient(gameId);
+
+                // Handle pawn promotion: AI picks best piece from its hand.
+                if (gs2.phase === 'pawn_replace') {
+                    const chosenType = chooseAiPawnReplace(gs2);
+                    if (!chosenType) return;
+                    audioSystem.playSound(SOUNDS.DROP);
+                    const res = await api.pawnReplace(chosenType, actor);
+                    afterMoveResult(res);
+                    return;
+                }
 
                 const move = chooseAiMove(gs2, pl.aiDifficulty!);
                 if (!move) return;
@@ -291,7 +303,6 @@
                     pendingAiAnim = null;
                 }
 
-                const api = new GameApiClient(gameId);
                 if (move.type === 'drop') {
                     audioSystem.playSound(SOUNDS.DROP);
                     const res = await api.drop((move as DropMove).pieceType, (move as DropMove).to, actor);

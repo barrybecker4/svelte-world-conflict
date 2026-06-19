@@ -8,6 +8,13 @@ import type { NormalMove, GameMove } from '$lib/game/logic/moves';
 import type { DropMove } from '$lib/game/logic/drops';
 import type { CastleMove } from '$lib/game/logic/castling';
 
+/** Pick the highest-value piece from the AI's hand to replace a promoted pawn. */
+export function chooseAiPawnReplace(state: CSCState): PieceType | null {
+    const hand = state.captures[state.currentPlayer];
+    if (hand.length === 0) return null;
+    return hand.reduce((best, t) => (PIECE_VALUES[t] > PIECE_VALUES[best] ? t : best), hand[0]);
+}
+
 export type AnyMove = GameMove | DropMove;
 
 function allMoves(state: CSCState): AnyMove[] {
