@@ -17,9 +17,9 @@ export class BaseAudioSystem {
     protected isInitialized: boolean = false;
     private unlockListenerAdded: boolean = false;
     // Stores the Promise returned by audioContext.resume() when called inside a user
-    // gesture so that initializeAudio() can await it instead of calling a new resume()
-    // (which iOS rejects when invoked outside a gesture event).
-    private gestureResumePromise: Promise<void> | null = null;
+    // gesture so that playSound() can await it instead of calling a new resume()
+    // outside the gesture window (which iOS rejects silently).
+    protected gestureResumePromise: Promise<void> | null = null;
 
     constructor() {}
 
@@ -180,10 +180,7 @@ export class BaseAudioSystem {
     private addUnlockListener(): void {
         if (this.unlockListenerAdded || typeof document === 'undefined') return;
         this.unlockListenerAdded = true;
-        const unlock = () => {
-            this.gestureResumePromise = null; // clear any stale promise before re-unlocking
-            this.unlockFromUserGesture();
-        };
+        const unlock = () => this.unlockFromUserGesture();
         document.addEventListener('touchstart', unlock, { once: true, passive: true });
         document.addEventListener('click', unlock, { once: true, passive: true });
     }
