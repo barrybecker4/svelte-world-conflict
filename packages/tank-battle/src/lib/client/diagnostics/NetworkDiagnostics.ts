@@ -94,6 +94,10 @@ export class NetworkDiagnostics {
         if (this.rtts.length > MAX_RTTS) this.rtts.shift();
     }
 
+    lastEvent(): UpdateRecord | null {
+        return this.events.length > 0 ? this.events[this.events.length - 1] : null;
+    }
+
     reset(): void {
         this.events = [];
         this.rtts = [];

@@ -136,10 +136,16 @@
             isConnected = connected;
             if (connected) {
                 roomError = null;
+                console.log('[TB] ws connected');
+            } else {
+                console.log('[TB] ws disconnected');
             }
         });
 
-        roomClient.onRttMeasured(rttMs => diagnostics.recordRtt(rttMs));
+        roomClient.onRttMeasured(rttMs => {
+            diagnostics.recordRtt(rttMs);
+            console.log(`[TB] rtt=${Math.round(rttMs)}ms`);
+        });
         roomClient.startPingInterval();
 
         const connectResult = await connectTankBattleRoom({
@@ -180,10 +186,15 @@
         function handleKeyDown(e: KeyboardEvent) {
             if (e.key === 'd' || e.key === 'D') {
                 const json = diagnostics.dumpJson();
-                console.log('[TankBattle diagnostics]', json);
+                console.log('[TB] diagnostics dump', json);
                 diagSnapshot = diagnostics.snapshot();
                 if (!diagEnabled) {
                     diagEnabled = true;
+                }
+                if (!diagUpdateInterval) {
+                    diagUpdateInterval = setInterval(() => {
+                        diagSnapshot = diagnostics.snapshot();
+                    }, 1000);
                 }
             }
         }
@@ -220,6 +231,17 @@
         // Record diagnostic event BEFORE updating snapshots so we capture
         // the lerp/extrapolation values that were active at the moment of arrival.
         diagnostics.recordUpdate(_currentLerpT, _currentExtMs, newState.tick);
+
+        const lastEvent = diagnostics.lastEvent();
+        if (lastEvent) {
+            const flags =
+                (lastEvent.dt > 75 ? ' JITTER' : '') +
+                (lastEvent.extMs > 0 ? ` EXT=${Math.round(lastEvent.extMs)}ms` : '');
+            console.log(
+                `[TB] tick=${newState.tick} dt=${Math.round(lastEvent.dt)}ms` +
+                ` t=${lastEvent.t.toFixed(2)} phase=${newState.phase}${flags}`
+            );
+        }
 
         const effects = computeStateUpdateEffects(latestState, newState, seenEliminated);
 
