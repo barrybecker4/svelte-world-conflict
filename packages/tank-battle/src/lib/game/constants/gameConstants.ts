@@ -6,6 +6,8 @@ export const TANK_BATTLE_CONSTANTS = {
     TICK_MS: 50,
     /** Client sends input at this interval — half the tick rate for jitter resilience on high-latency connections. */
     INPUT_SEND_INTERVAL_MS: 25,
+    /** Safety resync: force a gameUpdate broadcast at least this often even if nothing non-positional changed. */
+    EVENT_RESYNC_INTERVAL_MS: 1000,
 
     ARENA_WIDTH: 800,
     ARENA_HEIGHT: 600,

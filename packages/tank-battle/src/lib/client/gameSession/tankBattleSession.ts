@@ -1,23 +1,17 @@
 import type { GamePhase } from '$lib/game/constants/gameConstants';
-import type { TankBattleState, TankState } from '$lib/game/entities/gameTypes';
+import type { BulletState, TankBattleState, TankState } from '$lib/game/entities/gameTypes';
 import type { ExplosionSpawn } from '$lib/game/rendering/drawExplosion';
 import type { ImpactSpawn } from '$lib/game/rendering/drawImpact';
 import { collectNewEliminationExplosions } from '$lib/game/rendering/explosionSpawns';
+import type { PositionSnapshot } from '$lib/client/interpolation/snapshotInterpolation';
 
-export function isPlayerSpectating(
-    localSlotIndex: number | null,
-    tanks: Record<number, TankState>
-): boolean {
+export function isPlayerSpectating(localSlotIndex: number | null, tanks: Record<number, TankState>): boolean {
     if (localSlotIndex === null) return false;
     const tank = tanks[localSlotIndex];
     return tank !== undefined && !tank.alive;
 }
 
-export function formatCountdownText(
-    phase: GamePhase,
-    countdownEndsAt: number | undefined,
-    clockMs: number
-): string {
+export function formatCountdownText(phase: GamePhase, countdownEndsAt: number | undefined, clockMs: number): string {
     if (phase !== 'countdown' || !countdownEndsAt) return '';
     const remaining = Math.ceil((countdownEndsAt - clockMs) / 1000);
     if (remaining > 0) return String(remaining);
@@ -36,6 +30,32 @@ export function didPhaseJustFinish(prevPhase: GamePhase, newPhase: GamePhase): b
  */
 export function isStaleStateUpdate(latestTick: number, newTick: number): boolean {
     return newTick < latestTick;
+}
+
+/**
+ * Merges the latest event snapshot (health/alive/phase/walls — from gameUpdate) with the
+ * latest interpolated position snapshot (tank/bullet motion — from positionUpdate) into a
+ * full TankBattleState for rendering. Bullets not present in the position snapshot are
+ * dropped; bullets present there but not yet known to the event snapshot (rare connection-
+ * timing race) get placeholder metadata, which is safe since rendering only reads x/y.
+ */
+export function mergeDisplayState(eventState: TankBattleState, position: PositionSnapshot): TankBattleState {
+    const tanks: Record<number, TankState> = {};
+    for (const [slotStr, tank] of Object.entries(eventState.tanks)) {
+        const slot = Number(slotStr);
+        const pos = position.tanks[slot];
+        tanks[slot] = pos ? { ...tank, x: pos.x, y: pos.y, angle: pos.angle, vx: pos.vx, vy: pos.vy } : { ...tank };
+    }
+
+    const eventBulletsById = new Map(eventState.bullets.map(b => [b.id, b]));
+    const bullets: BulletState[] = position.bullets.map(b => {
+        const existing = eventBulletsById.get(b.id);
+        return existing
+            ? { ...existing, x: b.x, y: b.y }
+            : { id: b.id, x: b.x, y: b.y, vx: 0, vy: 0, ownerId: 0, age: 0 };
+    });
+
+    return { ...eventState, tanks, bullets };
 }
 
 export interface StateUpdateEffects {

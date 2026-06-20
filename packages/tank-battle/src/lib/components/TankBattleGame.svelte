@@ -7,6 +7,8 @@
     import { isNeutralTankInput } from '$lib/game/constants/tankInput';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { TankBattleRoomWebSocketClient } from '$lib/client/websocket/TankBattleRoomWebSocketClient';
+    import { TankBattlePositionWebSocketClient } from '$lib/client/websocket/TankBattlePositionWebSocketClient';
+    import type { TankBattlePositionUpdateMessage } from '$lib/messages/tankBattleMessages';
     import { InputHandler } from '$lib/client/input/InputHandler';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
@@ -16,15 +18,17 @@
     import type { ExplosionSpawn } from '$lib/game/rendering/drawExplosion';
     import type { ImpactSpawn } from '$lib/game/rendering/drawImpact';
     import {
-        lerpTankBattleState,
-        extrapolateByVelocity
+        extrapolatePositionSnapshot,
+        lerpPositionSnapshot,
+        type PositionSnapshot
     } from '$lib/client/interpolation/snapshotInterpolation';
     import {
         computeStateUpdateEffects,
         connectTankBattleRoom,
         formatCountdownText,
         isPlayerSpectating,
-        isStaleStateUpdate
+        isStaleStateUpdate,
+        mergeDisplayState
     } from '$lib/client/gameSession/tankBattleSession';
     import { NetworkDiagnostics, type DiagSnapshot } from '$lib/client/diagnostics/NetworkDiagnostics';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
@@ -47,8 +51,8 @@
     let latestState = $state<TankBattleState>(untrack(() => ({ ...initialState })));
     /** Interpolated rendering state updated every rAF frame. */
     let displayState = $state<TankBattleState>(untrack(() => ({ ...initialState })));
-    let snapshotA: { state: TankBattleState; time: number } | null = null;
-    let snapshotB: { state: TankBattleState; time: number } | null = null;
+    let positionSnapshotA: { state: PositionSnapshot; time: number } | null = null;
+    let positionSnapshotB: { state: PositionSnapshot; time: number } | null = null;
     let rafId: number | null = null;
     let localSlotIndex = $state<number | null>(null);
     let explosionSpawns = $state<ExplosionSpawn[]>([]);
@@ -76,6 +80,7 @@
     let _currentExtMs = 0;
 
     const roomClient = new TankBattleRoomWebSocketClient();
+    const positionClient = new TankBattlePositionWebSocketClient();
     const inputHandler = new InputHandler();
 
     const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState.tanks));
@@ -149,6 +154,9 @@
         });
         roomClient.startPingInterval();
 
+        positionClient.onPositionUpdate(handlePositionUpdate);
+        positionClient.connect(gameId);
+
         const connectResult = await connectTankBattleRoom({
             gameId,
             localSlotIndex,
@@ -167,18 +175,26 @@
         }, 100);
 
         function renderLoop() {
-            if (snapshotB) {
-                const elapsed = performance.now() - snapshotB.time;
-                const t = snapshotA ? Math.min(1, elapsed / TANK_BATTLE_CONSTANTS.TICK_MS) : 1;
-                const base = snapshotA
-                    ? lerpTankBattleState(snapshotA.state, snapshotB.state, t)
-                    : snapshotB.state;
+            if (positionSnapshotB) {
+                const elapsed = performance.now() - positionSnapshotB.time;
+                const t = positionSnapshotA ? Math.min(1, elapsed / TANK_BATTLE_CONSTANTS.TICK_MS) : 1;
+                const base = positionSnapshotA
+                    ? lerpPositionSnapshot(positionSnapshotA.state, positionSnapshotB.state, t)
+                    : positionSnapshotB.state;
                 // Extrapolate only after the lerp window ends (overdue update / packet jitter).
                 const postLerpMs = Math.max(0, elapsed - TANK_BATTLE_CONSTANTS.TICK_MS);
-                displayState = extrapolateByVelocity(base, postLerpMs);
-                // Save for diagnostics — sampled at next incoming state update.
+                const interpolated = extrapolatePositionSnapshot(
+                    base,
+                    postLerpMs,
+                    latestState.arenaWidth,
+                    latestState.arenaHeight
+                );
+                displayState = mergeDisplayState(latestState, interpolated);
+                // Save for diagnostics — sampled at next incoming position update.
                 _currentLerpT = t;
                 _currentExtMs = postLerpMs;
+            } else {
+                displayState = latestState;
             }
             rafId = requestAnimationFrame(renderLoop);
         }
@@ -222,6 +238,7 @@
         if (diagUpdateInterval) clearInterval(diagUpdateInterval);
         inputHandler.stop();
         roomClient.disconnect();
+        positionClient.disconnect();
     });
 
     $effect(() => {
@@ -230,21 +247,6 @@
 
     function handleStateUpdate(newState: TankBattleState) {
         if (isStaleStateUpdate(latestState.tick, newState.tick)) return;
-
-        // Record diagnostic event BEFORE updating snapshots so we capture
-        // the lerp/extrapolation values that were active at the moment of arrival.
-        diagnostics.recordUpdate(_currentLerpT, _currentExtMs, newState.tick);
-
-        const lastEvent = diagnostics.lastEvent();
-        if (lastEvent) {
-            const flags =
-                (lastEvent.dt > 75 ? ' JITTER' : '') +
-                (lastEvent.extMs > 0 ? ` EXT=${Math.round(lastEvent.extMs)}ms` : '');
-            console.log(
-                `[TB] tick=${newState.tick} dt=${Math.round(lastEvent.dt)}ms` +
-                ` t=${lastEvent.t.toFixed(2)} phase=${newState.phase}${flags}`
-            );
-        }
 
         const effects = computeStateUpdateEffects(latestState, newState, seenEliminated);
 
@@ -268,8 +270,6 @@
         }
 
         latestState = newState;
-        snapshotA = snapshotB;
-        snapshotB = { state: newState, time: performance.now() };
 
         if (effects.justFinished) {
             scheduleResultOverlay();
@@ -277,9 +277,40 @@
         }
     }
 
+    function handlePositionUpdate(message: TankBattlePositionUpdateMessage) {
+        if (positionSnapshotB && isStaleStateUpdate(positionSnapshotB.state.tick, message.tick)) return;
+
+        // Record diagnostic event BEFORE updating snapshots so we capture
+        // the lerp/extrapolation values that were active at the moment of arrival.
+        diagnostics.recordUpdate(_currentLerpT, _currentExtMs, message.tick);
+
+        const lastEvent = diagnostics.lastEvent();
+        if (lastEvent) {
+            const flags =
+                (lastEvent.dt > 75 ? ' JITTER' : '') +
+                (lastEvent.extMs > 0 ? ` EXT=${Math.round(lastEvent.extMs)}ms` : '');
+            console.log(
+                `[TB] tick=${message.tick} dt=${Math.round(lastEvent.dt)}ms` +
+                ` t=${lastEvent.t.toFixed(2)} phase=${latestState.phase}${flags}`
+            );
+        }
+
+        const tanks: PositionSnapshot['tanks'] = {};
+        for (const t of message.tanks) {
+            tanks[t.slotIndex] = { x: t.x, y: t.y, angle: t.angle, vx: t.vx, vy: t.vy };
+        }
+
+        positionSnapshotA = positionSnapshotB;
+        positionSnapshotB = {
+            state: { tick: message.tick, tanks, bullets: message.bullets },
+            time: performance.now()
+        };
+    }
+
     function handleNewGame() {
         audioSystem.playSound(SOUNDS.CLICK);
         roomClient.disconnect();
+        positionClient.disconnect();
         goto('/');
     }
 

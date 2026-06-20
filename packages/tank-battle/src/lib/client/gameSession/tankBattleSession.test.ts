@@ -5,9 +5,11 @@ import {
     didPhaseJustFinish,
     formatCountdownText,
     isPlayerSpectating,
-    isStaleStateUpdate
+    isStaleStateUpdate,
+    mergeDisplayState
 } from './tankBattleSession';
 import type { TankBattleState, TankState } from '$lib/game/entities/gameTypes';
+import type { PositionSnapshot } from '$lib/client/interpolation/snapshotInterpolation';
 
 function minimalState(overrides: Partial<TankBattleState> = {}): TankBattleState {
     return {
@@ -49,6 +51,62 @@ describe('tankBattleSession', () => {
         expect(isStaleStateUpdate(10, 9)).toBe(true);
         expect(isStaleStateUpdate(10, 10)).toBe(false);
         expect(isStaleStateUpdate(10, 11)).toBe(false);
+    });
+
+    it('merges event-state health/alive with position-snapshot motion', () => {
+        const event = minimalState({
+            tanks: {
+                0: {
+                    slotIndex: 0,
+                    x: 1,
+                    y: 1,
+                    angle: 0,
+                    vx: 0,
+                    vy: 0,
+                    health: 80,
+                    maxHealth: 100,
+                    alive: true
+                } as TankState
+            },
+            bullets: [{ id: 'b1', x: 1, y: 1, vx: 1, vy: 0, ownerId: 0, age: 5 }]
+        });
+        const position: PositionSnapshot = {
+            tick: 5,
+            tanks: { 0: { x: 50, y: 60, angle: 1.5, vx: 2, vy: 3 } },
+            bullets: [
+                { id: 'b1', x: 10, y: 20 },
+                { id: 'b2', x: 30, y: 40 }
+            ]
+        };
+
+        const merged = mergeDisplayState(event, position);
+
+        expect(merged.tanks[0]).toMatchObject({ x: 50, y: 60, angle: 1.5, vx: 2, vy: 3, health: 80, alive: true });
+        expect(merged.bullets).toHaveLength(2);
+        expect(merged.bullets[0]).toMatchObject({ id: 'b1', x: 10, y: 20, age: 5 });
+        expect(merged.bullets[1]).toMatchObject({ id: 'b2', x: 30, y: 40, ownerId: 0 });
+    });
+
+    it('keeps a tank as-is when the position snapshot has no entry for its slot', () => {
+        const event = minimalState({
+            tanks: {
+                0: {
+                    slotIndex: 0,
+                    x: 1,
+                    y: 1,
+                    angle: 0,
+                    vx: 0,
+                    vy: 0,
+                    health: 80,
+                    maxHealth: 100,
+                    alive: true
+                } as TankState
+            }
+        });
+        const position: PositionSnapshot = { tick: 5, tanks: {}, bullets: [] };
+
+        const merged = mergeDisplayState(event, position);
+        expect(merged.tanks[0]).toMatchObject({ x: 1, y: 1, health: 80 });
     });
 
     it('computes fire sound and finish effects', () => {
