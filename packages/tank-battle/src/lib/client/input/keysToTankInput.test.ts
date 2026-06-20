@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { keysToTankInput } from '$lib/client/input/keysToTankInput';
+import { describeTankInputChange, keysToTankInput } from '$lib/client/input/keysToTankInput';
+import { NEUTRAL_TANK_INPUT } from '$lib/game/constants/tankInput';
 
 describe('keysToTankInput', () => {
     it('maps arrow keys and WASD', () => {
@@ -22,5 +23,24 @@ describe('keysToTankInput', () => {
             thrustReverse: false,
             fire: false
         });
+    });
+});
+
+describe('describeTankInputChange', () => {
+    it('returns no changes when inputs are identical', () => {
+        expect(describeTankInputChange(NEUTRAL_TANK_INPUT, NEUTRAL_TANK_INPUT)).toEqual([]);
+    });
+
+    it('describes a single changed field', () => {
+        const next = { ...NEUTRAL_TANK_INPUT, thrustForward: true };
+        expect(describeTankInputChange(NEUTRAL_TANK_INPUT, next)).toEqual(['thrustForward: false -> true']);
+    });
+
+    it('describes multiple changed fields', () => {
+        const next = { ...NEUTRAL_TANK_INPUT, thrustForward: true, rotateLeft: true };
+        const changes = describeTankInputChange(NEUTRAL_TANK_INPUT, next);
+        expect(changes).toContain('thrustForward: false -> true');
+        expect(changes).toContain('rotateLeft: false -> true');
+        expect(changes).toHaveLength(2);
     });
 });

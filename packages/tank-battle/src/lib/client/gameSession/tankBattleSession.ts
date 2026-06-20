@@ -32,6 +32,55 @@ export function isStaleStateUpdate(latestTick: number, newTick: number): boolean
     return newTick < latestTick;
 }
 
+export interface LocalTankMotion {
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+}
+
+/** Minimum dead-reckoning prediction error (px) worth flagging as a position correction. */
+const NOTABLE_CORRECTION_PX = 4;
+
+/**
+ * Describes a notable local-tank motion change between consecutive position updates, for
+ * diagnosing movement issues (e.g. input lag, rubber-banding) reported by remote players.
+ * Returns null when nothing notable changed, to keep logging output low-noise.
+ *
+ * "Notable" means either the velocity vector changed (input took effect / collision stopped
+ * it), or the server's reported position deviates from simple dead-reckoning prediction
+ * (prev position + prev velocity × elapsed time) by more than a few pixels — the latter is
+ * the direct signal for a visible rubber-band/correction.
+ */
+export function describeLocalTankMotionChange(
+    prev: LocalTankMotion | null,
+    next: LocalTankMotion,
+    elapsedMs: number,
+    tickMs: number
+): string | null {
+    if (!prev) return null;
+
+    const velocityChanged = prev.vx !== next.vx || prev.vy !== next.vy;
+    const ticks = elapsedMs / tickMs;
+    const predictedX = prev.x + prev.vx * ticks;
+    const predictedY = prev.y + prev.vy * ticks;
+    const correctionPx = Math.hypot(next.x - predictedX, next.y - predictedY);
+    const positionCorrected = correctionPx >= NOTABLE_CORRECTION_PX;
+
+    if (!velocityChanged && !positionCorrected) return null;
+
+    const parts: string[] = [];
+    if (velocityChanged) {
+        parts.push(
+            `velocity (${prev.vx.toFixed(1)},${prev.vy.toFixed(1)}) -> (${next.vx.toFixed(1)},${next.vy.toFixed(1)})`
+        );
+    }
+    if (positionCorrected) {
+        parts.push(`position corrected by ${correctionPx.toFixed(1)}px vs dead-reckoning`);
+    }
+    return parts.join('; ');
+}
+
 /**
  * Merges the latest event snapshot (health/alive/phase/walls — from gameUpdate) with the
  * latest interpolated position snapshot (tank/bullet motion — from positionUpdate) into a
