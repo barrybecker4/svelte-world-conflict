@@ -21,4 +21,12 @@ export interface TankBattleGameUpdateMessage extends BaseMessage {
     lastUpdateAt?: number;
 }
 
-export type TankBattleOutgoingMessage = TankBattleInputMessage | BaseMessage;
+export interface TankBattlePositionUpdateMessage extends BaseMessage {
+    type: 'positionUpdate';
+    gameId: string;
+    tick: number;
+    tanks: Array<{ slotIndex: number; x: number; y: number; angle: number; vx: number; vy: number }>;
+    bullets: Array<{ id: string; x: number; y: number }>;
+}
+
+export type TankBattleOutgoingMessage = TankBattleInputMessage | TankBattlePositionUpdateMessage | BaseMessage;
