@@ -2,7 +2,7 @@
  * Entitlement checks for host paywall
  */
 
-import type { AuthConfig, Entitlement, User } from '../../shared/auth/types';
+import type { AuthConfig, Entitlement, User } from '../../shared';
 import type { AuthKV } from './AuthStorage';
 import { AuthStorage } from './AuthStorage';
 

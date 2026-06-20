@@ -2,7 +2,7 @@
  * Session cookie parsing and lifecycle
  */
 
-import type { AuthConfig, AuthContext, HandlerResult, User, Entitlement } from '../../shared/auth/types';
+import type { AuthConfig, AuthContext, HandlerResult, User, Entitlement } from '../../shared';
 import type { AuthKV } from './AuthStorage';
 import { AuthStorage } from './AuthStorage';
 import { isEntitlementActive } from './entitlement';

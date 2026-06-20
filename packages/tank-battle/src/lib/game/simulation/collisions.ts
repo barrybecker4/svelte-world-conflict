@@ -197,16 +197,17 @@ export function resolveTankWallCollision(
 
     if (minOverlap === overlapLeft) {
         tank.x = wall.x - r;
+        tank.vx = 0;
     } else if (minOverlap === overlapRight) {
         tank.x = wall.x + wall.width + r;
+        tank.vx = 0;
     } else if (minOverlap === overlapTop) {
         tank.y = wall.y - r;
+        tank.vy = 0;
     } else {
         tank.y = wall.y + wall.height + r;
+        tank.vy = 0;
     }
-
-    tank.vx = 0;
-    tank.vy = 0;
 
     clampTankToArena(tank, arenaWidth, arenaHeight);
 }

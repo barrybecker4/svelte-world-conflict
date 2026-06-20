@@ -2,7 +2,7 @@
  * Load auth-related config from environment
  */
 
-import type { AuthConfig } from '../../shared/auth/types';
+import type { AuthConfig } from '../../shared';
 
 export function parseAuthConfigFromEnv(env: Record<string, unknown>, defaults: Partial<AuthConfig>): AuthConfig {
     const allowlistRaw = env.ENTITLEMENT_ALLOWLIST_EMAILS as string | undefined;

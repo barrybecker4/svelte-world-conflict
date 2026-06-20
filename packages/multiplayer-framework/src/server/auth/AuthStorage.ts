@@ -7,7 +7,7 @@ import type {
     Entitlement,
     MagicLinkRecord,
     User
-} from '../../shared/auth/types';
+} from '../../shared';
 import { normalizeEmail } from './crypto';
 
 export interface AuthKV {
