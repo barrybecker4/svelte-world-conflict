@@ -6,7 +6,7 @@ import { createEmailService } from '../email/emailService';
 import { getEnv } from '../envLoader';
 import { escapeHtml } from '../htmlUtils';
 import { logger } from '../../shared';
-import type { AuthConfig, HandlerResult } from '../../shared/auth/types';
+import type { AuthConfig, HandlerResult } from '../../shared';
 import { AuthStorage } from './AuthStorage';
 import { randomToken, sha256Hex, isValidEmail, normalizeEmail } from './crypto';
 import { createSignedSession, buildClearSessionCookie } from './sessionHandler';

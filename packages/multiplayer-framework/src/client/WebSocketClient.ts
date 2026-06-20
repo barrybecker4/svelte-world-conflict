@@ -11,10 +11,10 @@ import type { BaseMessage, SubscribeMessage, PingMessage, StandardMessage } from
 export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends BaseMessage = BaseMessage> {
     private ws: WebSocket | null = null;
     private gameId: string | null = null;
-    private playerId: string | null = null;
+    private readonly playerId: string | null = null;
     private messageHandler: MessageHandler<TGameState>;
     private connectionTimeout: ReturnType<typeof setTimeout> | null = null;
-    private config: WebSocketConfig;
+    private readonly config: WebSocketConfig;
     private _connected: boolean = false;
     private connectionChangeCallbacks: Set<(connected: boolean) => void> = new Set();
     private visibilityChangeHandler: (() => void) | null = null;

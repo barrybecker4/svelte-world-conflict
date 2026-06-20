@@ -4,8 +4,7 @@
 
 import { getEnv } from '../envLoader';
 import { logger } from '../../shared';
-import type { AuthConfig, HandlerResult, PaywallPlan } from '../../shared/auth/types';
-import type { AuthKV } from '../auth/AuthStorage';
+import type { AuthConfig, HandlerResult, PaywallPlan } from '../../shared';
 import { AuthStorage } from '../auth/AuthStorage';
 import { requireAuthUser } from '../auth/sessionHandler';
 import { type AuthPlatform, getAuthKv } from '../auth/authPlatform';
