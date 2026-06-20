@@ -23,7 +23,8 @@
         computeStateUpdateEffects,
         connectTankBattleRoom,
         formatCountdownText,
-        isPlayerSpectating
+        isPlayerSpectating,
+        isStaleStateUpdate
     } from '$lib/client/gameSession/tankBattleSession';
     import { NetworkDiagnostics, type DiagSnapshot } from '$lib/client/diagnostics/NetworkDiagnostics';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
@@ -228,6 +229,8 @@
     });
 
     function handleStateUpdate(newState: TankBattleState) {
+        if (isStaleStateUpdate(latestState.tick, newState.tick)) return;
+
         // Record diagnostic event BEFORE updating snapshots so we capture
         // the lerp/extrapolation values that were active at the moment of arrival.
         diagnostics.recordUpdate(_currentLerpT, _currentExtMs, newState.tick);

@@ -4,7 +4,8 @@ import {
     connectTankBattleRoom,
     didPhaseJustFinish,
     formatCountdownText,
-    isPlayerSpectating
+    isPlayerSpectating,
+    isStaleStateUpdate
 } from './tankBattleSession';
 import type { TankBattleState, TankState } from '$lib/game/entities/gameTypes';
 
@@ -42,6 +43,12 @@ describe('tankBattleSession', () => {
     it('detects phase finish transition', () => {
         expect(didPhaseJustFinish('playing', 'finished')).toBe(true);
         expect(didPhaseJustFinish('finished', 'finished')).toBe(false);
+    });
+
+    it('treats lower ticks as stale but allows equal or higher ticks through', () => {
+        expect(isStaleStateUpdate(10, 9)).toBe(true);
+        expect(isStaleStateUpdate(10, 10)).toBe(false);
+        expect(isStaleStateUpdate(10, 11)).toBe(false);
     });
 
     it('computes fire sound and finish effects', () => {

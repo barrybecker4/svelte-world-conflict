@@ -28,6 +28,16 @@ export function didPhaseJustFinish(prevPhase: GamePhase, newPhase: GamePhase): b
     return newPhase === 'finished' && prevPhase !== 'finished';
 }
 
+/**
+ * gameUpdate carries the server tick as a sequence number. A stale update (lower tick
+ * than what's already applied) should be dropped rather than rewinding rendering.
+ * Resign-triggered finishes reuse the current tick (no new simulation step), so equal
+ * ticks must still pass through.
+ */
+export function isStaleStateUpdate(latestTick: number, newTick: number): boolean {
+    return newTick < latestTick;
+}
+
 export interface StateUpdateEffects {
     playFireSound: boolean;
     newExplosions: ExplosionSpawn[];
