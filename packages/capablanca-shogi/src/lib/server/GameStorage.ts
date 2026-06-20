@@ -1,5 +1,6 @@
 import { KVStorage } from './KVStorage';
 import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
+import { GameStatsService } from './storage/GameStatsService';
 
 const OPEN_GAMES_KEY = 'csc_open_games';
 const GAME_KEY_PREFIX = 'csc_game:';
@@ -7,13 +8,15 @@ const OPEN_GAME_MAX_AGE_MS = 20 * 60 * 1000;
 
 export class GameStorage {
     private kv: KVStorage;
+    private platform: App.Platform;
 
-    constructor(kv: KVStorage) {
+    constructor(kv: KVStorage, platform: App.Platform) {
         this.kv = kv;
+        this.platform = platform;
     }
 
     static create(platform: App.Platform): GameStorage {
-        return new GameStorage(new KVStorage(platform));
+        return new GameStorage(new KVStorage(platform), platform);
     }
 
     async getGame(gameId: string): Promise<GameRecord | null> {
@@ -31,6 +34,13 @@ export class GameStorage {
                 await this.removeFromOpenGamesList(game.gameId);
             } else if (game.status === 'PENDING') {
                 await this.addToOpenGamesList(game);
+            }
+
+            const statsService = GameStatsService.create(this.platform);
+            if (game.status === 'ACTIVE') {
+                await statsService.recordGameStarted();
+            } else if (game.status === 'COMPLETED' && previous?.status !== 'COMPLETED') {
+                await statsService.recordGameCompleted(game);
             }
         }
     }
