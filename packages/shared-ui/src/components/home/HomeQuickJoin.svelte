@@ -47,11 +47,15 @@
 </script>
 
 <section class="quick-join">
-    {#if showHeader}
+    {#if showHeader || headerActions}
         <div class="quick-join-header">
-            <h2>Quick Join</h2>
+            {#if showHeader}
+                <h2>Quick Join</h2>
+            {/if}
             {#if headerActions}
-                {@render headerActions()}
+                <div class="header-actions">
+                    {@render headerActions()}
+                </div>
             {/if}
         </div>
     {/if}
@@ -89,6 +93,10 @@
         justify-content: space-between;
         gap: 1rem;
         margin-bottom: 0.75rem;
+    }
+
+    .header-actions {
+        margin-left: auto;
     }
 
     .quick-join h2 {

@@ -3,6 +3,7 @@
     import { goto } from '$app/navigation';
     import { Lobby, useLobbyWebSocket, Home, GameInstructionsModal } from 'shared-ui';
     import { Button } from 'shared-ui';
+    import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient, type CreateGameSeat } from '$lib/GameApiClient';
@@ -26,6 +27,7 @@
     let wsConnected = $state(false);
     let configureBusy = $state(false);
     let showInstructions = $state(false);
+    let showStats = $state(false);
 
     let unsub: (() => void)[] = [];
 
@@ -162,7 +164,14 @@
         onConfigureNewGame={goToConfigure}
         onHowToPlay={() => (showInstructions = true)}
         onJoin={handleJoinByGameId}
-    />
+    >
+        {#snippet statsButton()}
+            <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>Historical stats</Button>
+        {/snippet}
+        {#snippet statsModal()}
+            <HistoricalStatsModal bind:isOpen={showStats} />
+        {/snippet}
+    </Home>
 {:else if view === 'configure'}
     <GameConfiguration
         {playerName}
