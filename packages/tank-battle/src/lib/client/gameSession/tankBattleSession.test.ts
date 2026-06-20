@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
     computeStateUpdateEffects,
     connectTankBattleRoom,
+    describeLocalTankMotionChange,
     didPhaseJustFinish,
     formatCountdownText,
     isPlayerSpectating,
@@ -107,6 +108,30 @@ describe('tankBattleSession', () => {
 
         const merged = mergeDisplayState(event, position);
         expect(merged.tanks[0]).toMatchObject({ x: 1, y: 1, health: 80 });
+    });
+
+    it('returns null when there is no previous motion to compare against', () => {
+        expect(describeLocalTankMotionChange(null, { x: 0, y: 0, vx: 0, vy: 0 }, 50, 50)).toBeNull();
+    });
+
+    it('returns null when velocity is unchanged and position matches dead-reckoning', () => {
+        const prev = { x: 0, y: 0, vx: 4, vy: 0 };
+        const next = { x: 4, y: 0, vx: 4, vy: 0 }; // exactly 1 tick of travel at vx=4
+        expect(describeLocalTankMotionChange(prev, next, 50, 50)).toBeNull();
+    });
+
+    it('flags a velocity change', () => {
+        const prev = { x: 0, y: 0, vx: 0, vy: 0 };
+        const next = { x: 0, y: 0, vx: 4, vy: 0 };
+        const result = describeLocalTankMotionChange(prev, next, 50, 50);
+        expect(result).toContain('velocity (0.0,0.0) -> (4.0,0.0)');
+    });
+
+    it('flags a position correction beyond dead-reckoning prediction', () => {
+        const prev = { x: 0, y: 0, vx: 4, vy: 0 };
+        const next = { x: 50, y: 0, vx: 4, vy: 0 }; // way beyond predicted x=4
+        const result = describeLocalTankMotionChange(prev, next, 50, 50);
+        expect(result).toContain('position corrected by');
     });
 
     it('computes fire sound and finish effects', () => {
