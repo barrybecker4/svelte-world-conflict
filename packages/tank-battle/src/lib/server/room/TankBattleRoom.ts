@@ -401,6 +401,12 @@ export class TankBattleRoom {
         this.slotInputs.clear();
     }
 
+    // gameState.tick doubles as a sequence number for the client's stale-update guard
+    // (see isStaleStateUpdate in tank-battle's tankBattleSession.ts). This still shares
+    // one WebSocket/TCP connection with everything else, so it reduces wasted/rewound
+    // rendering but doesn't eliminate TCP head-of-line blocking under real packet loss.
+    // If that's measured to matter, the next step is a second WebSocket connection per
+    // client dedicated to position updates, isolating it at the transport level.
     private async broadcastUpdate(): Promise<void> {
         if (!this.gameRecord?.gameState) return;
 
