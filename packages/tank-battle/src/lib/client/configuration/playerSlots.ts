@@ -25,21 +25,6 @@ export function addOpenSlot(slots: PlayerSlot[]): PlayerSlot[] | null {
 
 export function addAISlot(slots: PlayerSlot[]): PlayerSlot[] | null {
     if (slots.length >= TANK_BATTLE_CONSTANTS.MAX_PLAYERS) return null;
-
-    const openSlot = slots.find(s => s.type === 'Open' && s.slotIndex !== 0);
-    if (openSlot) {
-        return slots.map(s =>
-            s.slotIndex === openSlot.slotIndex
-                ? {
-                      slotIndex: s.slotIndex,
-                      type: 'AI',
-                      name: getPlayerDefaultName(s.slotIndex),
-                      difficulty: 'easy' as const
-                  }
-                : s
-        );
-    }
-
     const idx = getNextSlotIndex(slots);
     return [...slots, { slotIndex: idx, type: 'AI', name: getPlayerDefaultName(idx), difficulty: 'easy' }];
 }

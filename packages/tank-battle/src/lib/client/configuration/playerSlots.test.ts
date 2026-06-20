@@ -21,11 +21,12 @@ describe('playerSlots', () => {
         expect(slots[1]?.type).toBe('Open');
     });
 
-    it('replaces the first open slot when adding AI with only two slots', () => {
+    it('adds AI as a new slot, leaving an existing open slot untouched', () => {
         const slots = createDefaultSlots('Pilot');
         const withAi = addAISlot(slots);
-        expect(withAi).toHaveLength(2);
-        expect(withAi?.[1]?.type).toBe('AI');
+        expect(withAi).toHaveLength(3);
+        expect(withAi?.[1]?.type).toBe('Open');
+        expect(withAi?.[2]?.type).toBe('AI');
     });
 
     it('adds open and AI slots up to max players', () => {
