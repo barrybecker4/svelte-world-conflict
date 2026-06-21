@@ -1,6 +1,6 @@
 import type { TankInput } from '$lib/game/entities/gameTypes';
 import { NEUTRAL_TANK_INPUT } from '$lib/game/constants/tankInput';
-import { describeTankInputChange, keysToTankInput } from './keysToTankInput';
+import { keysToTankInput } from './keysToTankInput';
 
 const PREVENT_DEFAULT_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ']);
 
@@ -12,7 +12,6 @@ export class InputHandler {
     private callback: InputCallback | null = null;
     private unlockCallback: (() => void) | null = null;
     private didUnlock = false;
-    private lastEmitted: TankInput = NEUTRAL_TANK_INPUT;
     private boundKeyDown: (e: KeyboardEvent) => void;
     private boundKeyUp: (e: KeyboardEvent) => void;
     private boundFocusLoss: () => void;
@@ -32,7 +31,7 @@ export class InputHandler {
     }
 
     stop(): void {
-        this.emit(NEUTRAL_TANK_INPUT, 'input stopped');
+        this.emit(NEUTRAL_TANK_INPUT);
         window.removeEventListener('keydown', this.boundKeyDown);
         window.removeEventListener('keyup', this.boundKeyUp);
         window.removeEventListener('blur', this.boundFocusLoss);
@@ -46,10 +45,10 @@ export class InputHandler {
         if (this.enabled === enabled) return;
         this.enabled = enabled;
         if (enabled) {
-            this.emit(undefined, 'input enabled');
+            this.emit();
         } else {
             this.keys.clear();
-            this.emit(NEUTRAL_TANK_INPUT, 'input disabled');
+            this.emit(NEUTRAL_TANK_INPUT);
         }
     }
 
@@ -71,34 +70,28 @@ export class InputHandler {
         }
         this.keys.add(e.key.toLowerCase());
         if (this.enabled) {
-            this.emit(undefined, `key down '${e.key}'`);
+            this.emit();
         }
     }
 
     private onKeyUp(e: KeyboardEvent): void {
         this.keys.delete(e.key.toLowerCase());
         if (this.enabled) {
-            this.emit(undefined, `key up '${e.key}'`);
+            this.emit();
         }
     }
 
     private handleFocusLoss(): void {
         if (!this.enabled) return;
         this.keys.clear();
-        this.emit(NEUTRAL_TANK_INPUT, 'focus lost');
+        this.emit(NEUTRAL_TANK_INPUT);
     }
 
     getCurrentInput(): TankInput {
         return keysToTankInput(this.keys);
     }
 
-    private emit(input?: TankInput, trigger = 'unknown'): void {
-        const resolved = input ?? this.getCurrentInput();
-        const changes = describeTankInputChange(this.lastEmitted, resolved);
-        if (changes.length > 0) {
-            console.log(`[TB-MOVE] input changed (${trigger}): ${changes.join(', ')}`);
-            this.lastEmitted = resolved;
-        }
-        this.callback?.(resolved);
+    private emit(input?: TankInput): void {
+        this.callback?.(input ?? this.getCurrentInput());
     }
 }
