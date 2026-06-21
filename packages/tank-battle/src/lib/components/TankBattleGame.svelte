@@ -25,7 +25,6 @@
     import {
         computeStateUpdateEffects,
         connectTankBattleRoom,
-        describeLocalTankMotionChange,
         formatCountdownText,
         isPlayerSpectating,
         isStaleStateUpdate,
@@ -279,12 +278,7 @@
     }
 
     function handlePositionUpdate(message: TankBattlePositionUpdateMessage) {
-        if (positionSnapshotB && isStaleStateUpdate(positionSnapshotB.state.tick, message.tick)) {
-            console.warn(
-                `[TB-MOVE] dropped stale position update tick=${message.tick} (current=${positionSnapshotB.state.tick})`
-            );
-            return;
-        }
+        if (positionSnapshotB && isStaleStateUpdate(positionSnapshotB.state.tick, message.tick)) return;
 
         // Record diagnostic event BEFORE updating snapshots so we capture
         // the lerp/extrapolation values that were active at the moment of arrival.
@@ -304,22 +298,6 @@
         const tanks: PositionSnapshot['tanks'] = {};
         for (const t of message.tanks) {
             tanks[t.slotIndex] = { x: t.x, y: t.y, angle: t.angle, vx: t.vx, vy: t.vy };
-        }
-
-        if (localSlotIndex !== null && tanks[localSlotIndex]) {
-            const prevLocal = positionSnapshotB?.state.tanks[localSlotIndex] ?? null;
-            const elapsedMs = positionSnapshotB
-                ? performance.now() - positionSnapshotB.time
-                : TANK_BATTLE_CONSTANTS.TICK_MS;
-            const description = describeLocalTankMotionChange(
-                prevLocal,
-                tanks[localSlotIndex],
-                elapsedMs,
-                TANK_BATTLE_CONSTANTS.TICK_MS
-            );
-            if (description) {
-                console.log(`[TB-MOVE] tick=${message.tick} local tank: ${description}`);
-            }
         }
 
         positionSnapshotA = positionSnapshotB;
