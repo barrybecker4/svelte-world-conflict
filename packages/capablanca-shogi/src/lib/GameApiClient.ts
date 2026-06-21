@@ -93,15 +93,21 @@ export class GameApiClient {
         return handleResponse(res, 'drop');
     }
 
-    async pawnReplace(
-        pieceType: PieceType,
-        playerSlotIndex: number
-    ): Promise<{ gameState: CSCState; status: string }> {
+    async pawnReplace(pieceType: PieceType, playerSlotIndex: number): Promise<{ gameState: CSCState; status: string }> {
         const res = await fetch(`/api/game/${this.gameId}/pawn-replace`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ pieceType, playerSlotIndex })
         });
         return handleResponse(res, 'pawn replace');
+    }
+
+    async resign(playerSlotIndex: number): Promise<{ gameState: CSCState; status: string }> {
+        const res = await fetch(`/api/game/${this.gameId}/resign`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerSlotIndex })
+        });
+        return handleResponse(res, 'resign');
     }
 }
