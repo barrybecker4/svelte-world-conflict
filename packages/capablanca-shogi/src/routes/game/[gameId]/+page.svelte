@@ -2,14 +2,14 @@
     import { onMount, onDestroy } from 'svelte';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
-    import { LoadingState, Button, GameInfoHeader, NameInput, PlayerSlotCard, WaitingRoomStatusMessage, GameInstructionsModal } from 'shared-ui';
+    import { LoadingState, Button, GameInfoHeader, NameInput, PlayerSlotCard, WaitingRoomStatusMessage, GameInstructionsModal, ConfirmationModal } from 'shared-ui';
     import { WebSocketClient } from 'multiplayer-framework/client';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import Board from '$lib/components/Board.svelte';
     import CapturePool from '$lib/components/CapturePool.svelte';
-    import GameStatus from '$lib/components/GameStatus.svelte';
+    import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
     import PawnReplaceModal from '$lib/components/PawnReplaceModal.svelte';
     import VictoryOverlay from '$lib/components/VictoryOverlay.svelte';
     import CaptureAnimation from '$lib/components/CaptureAnimation.svelte';
@@ -43,10 +43,12 @@
     let pendingAiAnim = $state<{ from: [number, number]; to: [number, number] } | null>(null);
     let showVictoryOverlay = $state(false);
     let showInstructions = $state(false);
+    let showResignConfirm = $state(false);
 
     // Element refs for capture animation coordinate calculation
     let boardContainerEl = $state<HTMLElement | undefined>(undefined);
     let boardSqSize = $state(52);
+    let boardAreaWidth = $state(0);
     let whitePoolEl = $state<HTMLElement | undefined>(undefined);
     let blackPoolEl = $state<HTMLElement | undefined>(undefined);
 
@@ -330,6 +332,23 @@
         pendingDropPiece = type;
     }
 
+    function requestResign() {
+        showResignConfirm = true;
+    }
+
+    async function confirmResign() {
+        showResignConfirm = false;
+        if (!game || mySlotIndex === null) return;
+        error = null;
+        try {
+            const api = new GameApiClient(gameId);
+            const res = await api.resign(mySlotIndex);
+            afterMoveResult(res);
+        } catch (e) {
+            error = e instanceof Error ? e.message : 'Resign failed';
+        }
+    }
+
     async function handleJoinFromDeepLink(name: string) {
         if (joining) return;
         joining = true;
@@ -495,6 +514,16 @@
     />
 {/if}
 
+<ConfirmationModal
+    isOpen={showResignConfirm}
+    title="Resign?"
+    message="Are you sure you want to resign? Your opponent will win the game."
+    confirmText="Resign"
+    variant="danger"
+    onconfirm={confirmResign}
+    oncancel={() => (showResignConfirm = false)}
+/>
+
 {#if showVictoryOverlay && gameState && gameState.winner !== null && game}
     {@const w = gameState.winner}
     {@const winnerPlayer = typeof w === 'number'
@@ -560,56 +589,62 @@
             <p class="error-banner">{error}</p>
         {/if}
 
-        <GameStatus state={gameState} players={game.players} mySlot={mySlotIndex} {aiBusy} />
+        <div class="game-layout">
+            <div class="play-area">
+                <!-- Black capture pool (opponent pieces, black's hand at top) -->
+                <div class="pools-row">
+                    <CapturePool
+                        captures={gameState.captures[1]}
+                        player={1}
+                        label="Black's hand"
+                        isMyPool={mySlotIndex === 1 && phase === 'playing'}
+                        myTurn={isMyTurn && mySlotIndex === 1}
+                        selectedPiece={mySlotIndex === 1 ? pendingDropPiece : null}
+                        bind:poolEl={blackPoolEl}
+                        onSelectPiece={mySlotIndex === 1 ? handleSelectDropPiece : undefined}
+                    />
+                    <CapturePool
+                        captures={gameState.captures[0]}
+                        player={0}
+                        label="White's hand"
+                        isMyPool={mySlotIndex === 0 && phase === 'playing'}
+                        myTurn={isMyTurn && mySlotIndex === 0}
+                        selectedPiece={mySlotIndex === 0 ? pendingDropPiece : null}
+                        bind:poolEl={whitePoolEl}
+                        onSelectPiece={mySlotIndex === 0 ? handleSelectDropPiece : undefined}
+                    />
+                </div>
 
-        <div class="play-area">
-            <!-- Black capture pool (opponent pieces, black's hand at top) -->
-            <div class="pools-row">
-                <CapturePool
-                    captures={gameState.captures[1]}
-                    player={1}
-                    label="Black's hand"
-                    isMyPool={mySlotIndex === 1 && phase === 'playing'}
-                    myTurn={isMyTurn && mySlotIndex === 1}
-                    selectedPiece={mySlotIndex === 1 ? pendingDropPiece : null}
-                    bind:poolEl={blackPoolEl}
-                    onSelectPiece={mySlotIndex === 1 ? handleSelectDropPiece : undefined}
-                />
-                <CapturePool
-                    captures={gameState.captures[0]}
-                    player={0}
-                    label="White's hand"
-                    isMyPool={mySlotIndex === 0 && phase === 'playing'}
-                    myTurn={isMyTurn && mySlotIndex === 0}
-                    selectedPiece={mySlotIndex === 0 ? pendingDropPiece : null}
-                    bind:poolEl={whitePoolEl}
-                    onSelectPiece={mySlotIndex === 0 ? handleSelectDropPiece : undefined}
-                />
+                <div class="board-area" bind:clientWidth={boardAreaWidth}>
+                    <Board
+                        cscState={gameState}
+                        mySlot={mySlotIndex}
+                        disabled={phase === 'completed'}
+                        {pendingDropPiece}
+                        {lastMove}
+                        {pendingAiFrom}
+                        {pendingAiAnim}
+                        availableWidth={boardAreaWidth}
+                        bind:boardContainerEl
+                        bind:currentSqSize={boardSqSize}
+                        onMove={handleMove}
+                        onCastle={handleCastle}
+                        onDrop={handleDrop}
+                    />
+                </div>
             </div>
 
-            <div class="board-area">
-                <Board
-                    cscState={gameState}
-                    mySlot={mySlotIndex}
-                    disabled={phase === 'completed'}
-                    {pendingDropPiece}
-                    {lastMove}
-                    {pendingAiFrom}
-                    {pendingAiAnim}
-                    bind:boardContainerEl
-                    bind:currentSqSize={boardSqSize}
-                    onMove={handleMove}
-                    onCastle={handleCastle}
-                    onDrop={handleDrop}
+            <div class="side-panel">
+                <GameInfoPanel
+                    {gameState}
+                    players={game.players}
+                    {mySlotIndex}
+                    isConnected={wsConnected}
+                    onShowInstructions={() => (showInstructions = true)}
+                    onResign={mySlotIndex !== null ? requestResign : undefined}
+                    onLeave={() => goto('/')}
                 />
             </div>
-        </div>
-
-        <div class="bottom-bar">
-            <Button variant="secondary" onclick={() => goto('/')}>
-                {phase === 'completed' ? 'Play again' : 'Back to home'}
-            </Button>
-            <Button variant="ghost" onclick={() => (showInstructions = true)}>How to play</Button>
         </div>
     </div>
 {:else}
@@ -628,12 +663,45 @@
         gap: 1rem;
     }
 
+    .game-layout {
+        display: flex;
+        flex-direction: row;
+        gap: 1rem;
+        width: 100%;
+        align-items: flex-start;
+        justify-content: center;
+    }
+
     .play-area {
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: 0.75rem;
-        width: 100%;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .side-panel {
+        width: 280px;
+        flex-shrink: 0;
+        order: -1;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid #374151;
+        border-radius: 8px;
+    }
+
+    @media (max-width: 768px) {
+        .game-layout {
+            flex-direction: column;
+            /* row mode's align-items:flex-start would otherwise shrink-wrap children to their
+               content width instead of the viewport's actual width once stacked vertically. */
+            align-items: stretch;
+        }
+
+        .side-panel {
+            order: 0;
+            width: 100%;
+        }
     }
 
     .pools-row {
@@ -652,20 +720,13 @@
     }
 
     .board-area {
+        width: 100%;
         max-width: 100%;
     }
 
     .error {
         color: #f87171;
         margin: 0;
-    }
-
-    .bottom-bar {
-        display: flex;
-        gap: 0.5rem;
-        align-items: center;
-        justify-content: center;
-        flex-wrap: wrap;
     }
 
     .error-banner {

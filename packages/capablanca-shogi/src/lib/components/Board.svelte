@@ -17,6 +17,8 @@
         pendingAiAnim?: { from: [number, number]; to: [number, number] } | null;
         boardContainerEl?: HTMLElement;
         currentSqSize?: number;
+        /** Actual available width (px) of the board's container, e.g. from bind:clientWidth on a wrapper. Falls back to the full window width when omitted. */
+        availableWidth?: number;
         onMove?: (from: [number, number], to: [number, number]) => void;
         onCastle?: (side: 'kingside' | 'queenside') => void;
         onDrop?: (pieceType: PieceType, to: [number, number]) => void;
@@ -33,6 +35,7 @@
         pendingAiAnim = null,
         boardContainerEl = $bindable<HTMLElement | undefined>(undefined),
         currentSqSize = $bindable(52),
+        availableWidth = undefined,
         onMove,
         onCastle,
         onDrop,
@@ -85,9 +88,18 @@
     /** Legal drop squares for pending drop piece */
     const dropTargetSet = $derived(computeDropTargetSet(pendingDropPiece, myTurn, cscState));
 
+    /** Width of the rank-labels strip beside the board (must match the .rank-labels CSS width). */
+    const RANK_LABELS_WIDTH = 20;
+
     function squareSize(): number {
         if (typeof window === 'undefined') return 52;
-        const available = Math.min(window.innerWidth - 32, window.innerHeight - 120);
+        // Prefer the board's actual container width (accounts for sidebars etc); fall back to
+        // the full window width if the caller hasn't measured a container yet.
+        const widthBasis =
+            availableWidth && availableWidth > 0
+                ? availableWidth - RANK_LABELS_WIDTH - 4
+                : window.innerWidth - 32;
+        const available = Math.min(widthBasis, window.innerHeight - 120);
         return Math.floor(available / BOARD_COLS);
     }
 
