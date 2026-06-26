@@ -13,6 +13,7 @@
         GameInstructionsModal
     } from 'shared-ui';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
+    import { VERSION } from '$lib/version';
     import { WebSocketClient } from 'multiplayer-framework/client';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
@@ -825,6 +826,7 @@
                 gameTitle="Fermi Estimate Showdown"
                 subtitle="Calibration party game"
                 userName={myDisplayName ?? undefined}
+                version={VERSION}
                 oncomplete={() => (showInstructionsModal = false)}
                 onclose={() => (showInstructionsModal = false)}
             />

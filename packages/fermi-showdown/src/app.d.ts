@@ -1,5 +1,7 @@
 /// <reference path="../../shared-ui/src/svelte-runes.d.ts" />
 declare global {
+    const __APP_VERSION__: string;
+
     function $state<T>(initial?: T): T;
     function $derived<T>(expression: T): T;
     namespace $derived {

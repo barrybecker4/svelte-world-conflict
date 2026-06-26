@@ -85,6 +85,12 @@
 
     const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState.tanks));
 
+    const myPlayerName = $derived(
+        localSlotIndex !== null
+            ? displayState.players.find(p => p.slotIndex === localSlotIndex)?.name
+            : undefined
+    );
+
     const countdownText = $derived(
         formatCountdownText(displayState.phase, displayState.countdownEndsAt, clockMs)
     );
@@ -400,6 +406,7 @@
         tutorialCards={TUTORIAL_CARDS}
         gameTitle="Tank Battle"
         subtitle="Neon Arena Combat"
+        userName={myPlayerName}
         version={VERSION}
         oncomplete={() => (showInstructionsModal = false)}
     />

@@ -11,6 +11,7 @@
     import { OpenGamesManager, type OpenGameDisplay } from '$lib/OpenGamesManager';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
+    import { VERSION } from '$lib/version';
 
     const storage = createClientStorage({ prefix: 'qttt_' });
 
@@ -143,6 +144,7 @@
         gameTitle="Quantum tic-tac-toe"
         subtitle="Linked pairs and loop resolutions"
         userName={playerName || undefined}
+        version={VERSION}
         assetBase={base}
         oncomplete={() => (showInstructionsModal = false)}
         onclose={() => (showInstructionsModal = false)}

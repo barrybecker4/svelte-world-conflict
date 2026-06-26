@@ -9,6 +9,7 @@
     import { OpenGamesManager, type OpenGameDisplay } from '$lib/OpenGamesManager';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
+    import { VERSION } from '$lib/version';
     import type { Difficulty } from '$lib/game/types';
 
     const storage = createClientStorage({ prefix: 'fermi_' });
@@ -136,6 +137,7 @@
         gameTitle="Fermi Estimate Showdown"
         subtitle="Calibration party game"
         userName={playerName || undefined}
+        version={VERSION}
         oncomplete={() => (showInstructionsModal = false)}
         onclose={() => (showInstructionsModal = false)}
     />

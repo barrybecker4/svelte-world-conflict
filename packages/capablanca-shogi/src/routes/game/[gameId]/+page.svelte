@@ -14,6 +14,7 @@
     import VictoryOverlay from '$lib/components/VictoryOverlay.svelte';
     import CaptureAnimation from '$lib/components/CaptureAnimation.svelte';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
+    import { VERSION } from '$lib/version';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import type { GameRecord, CSCState, PieceType, Piece, Player } from '$lib/game/types';
     import { chooseAiMove, chooseAiPawnReplace } from '$lib/game/ai';
@@ -44,6 +45,12 @@
     let showVictoryOverlay = $state(false);
     let showInstructions = $state(false);
     let showResignConfirm = $state(false);
+
+    const myPlayerName = $derived(
+        game && mySlotIndex !== null
+            ? game.players.find((p) => p.slotIndex === mySlotIndex)?.name
+            : storage.loadPlayerName() ?? undefined
+    );
 
     // Element refs for capture animation coordinate calculation
     let boardContainerEl = $state<HTMLElement | undefined>(undefined);
@@ -509,6 +516,8 @@
     <GameInstructionsModal
         tutorialCards={TUTORIAL_CARDS}
         gameTitle="Capablanca Shogi Chess"
+        userName={myPlayerName}
+        version={VERSION}
         oncomplete={() => (showInstructions = false)}
         onclose={() => (showInstructions = false)}
     />
