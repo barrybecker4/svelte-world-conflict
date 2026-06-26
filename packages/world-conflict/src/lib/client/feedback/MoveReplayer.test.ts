@@ -465,4 +465,108 @@ describe('MoveReplayer', () => {
             );
         });
     });
+
+    describe('reconcileArmyMoveForReplay', () => {
+        it('classifies defended attack as failed_attack when ownership unchanged', () => {
+            const previousState = {
+                ownersByRegion: { 0: 0, 1: 1 },
+                soldiersByRegion: { 0: [{ i: 1 }, { i: 2 }, { i: 3 }], 1: [{ i: 4 }] },
+                regions: [{ index: 0, neighbors: [1] }, { index: 1, neighbors: [0] }]
+            } as unknown as GameStateData;
+
+            const newState = {
+                ownersByRegion: { 0: 0, 1: 1 },
+                soldiersByRegion: { 0: [{ i: 1 }], 1: [{ i: 4 }] },
+                regions: previousState.regions
+            } as unknown as GameStateData;
+
+            const attackSequence = [
+                { floatingText: [{ text: 'Defended!', regionIdx: 1, color: '#fff', width: 7 }] }
+            ];
+
+            const move = replayer.reconcileArmyMoveForReplay(
+                { type: 'army_move', sourceRegion: 0, targetRegion: 1, soldierCount: 2 },
+                previousState,
+                newState,
+                {
+                    type: 'armyMove',
+                    slotIndex: 0,
+                    source: 0,
+                    destination: 1,
+                    count: 2,
+                    presentation: { attackSequence: attackSequence as any }
+                }
+            );
+
+            expect(move.type).toBe('failed_attack');
+            expect(move.targetRegion).toBe(1);
+        });
+
+        it('classifies ownership change as conquest', () => {
+            const previousState = {
+                ownersByRegion: { 0: 0, 1: 1 },
+                soldiersByRegion: { 0: [{ i: 1 }, { i: 2 }], 1: [] },
+                regions: [{ index: 0, neighbors: [1] }, { index: 1, neighbors: [0] }]
+            } as unknown as GameStateData;
+
+            const newState = {
+                ownersByRegion: { 0: 0, 1: 0 },
+                soldiersByRegion: { 0: [], 1: [{ i: 1 }, { i: 2 }] },
+                regions: previousState.regions
+            } as unknown as GameStateData;
+
+            const move = replayer.reconcileArmyMoveForReplay(
+                { type: 'army_move', sourceRegion: 0, targetRegion: 1, soldierCount: 2 },
+                previousState,
+                newState,
+                { type: 'armyMove', slotIndex: 0, source: 0, destination: 1, count: 2 }
+            );
+
+            expect(move.type).toBe('conquest');
+            expect(move.newOwner).toBe(0);
+        });
+        it('classifies each AI metadata move against its own before/after state', () => {
+            const players = [
+                { slotIndex: 0, name: 'Human', color: '#0f0', isAI: false },
+                { slotIndex: 1, name: 'AI', color: '#f0f', isAI: true }
+            ];
+            const baseline = {
+                players,
+                currentPlayerSlot: 1,
+                turnNumber: 1,
+                movesRemaining: 3,
+                ownersByRegion: { 0: 0, 1: 0, 2: 1 },
+                soldiersByRegion: {
+                    0: [{ i: 1 }, { i: 2 }, { i: 3 }],
+                    1: [{ i: 4 }],
+                    2: [{ i: 5 }, { i: 6 }]
+                },
+                regions: [
+                    { index: 0, neighbors: [1] },
+                    { index: 1, neighbors: [0, 2] },
+                    { index: 2, neighbors: [1] }
+                ],
+                rngSeed: 'test-seed',
+                rngState: 0
+            } as unknown as GameStateData;
+
+            const defendedSequence = [
+                { floatingText: [{ text: 'Defended!', regionIdx: 1, color: '#0f0', width: 7 }] }
+            ];
+
+            const steps = replayer.buildMovesWithStatesFromMetadata(baseline, [
+                {
+                    type: 'army_move',
+                    sourceRegion: 2,
+                    targetRegion: 1,
+                    soldierCount: 2,
+                    attackSequence: defendedSequence
+                }
+            ]);
+
+            expect(steps).toHaveLength(1);
+            expect(steps[0].move.type).toBe('failed_attack');
+            expect(steps[0].after.ownersByRegion?.[1]).toBe(0);
+        });
+    });
 });
