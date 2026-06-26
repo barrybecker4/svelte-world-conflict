@@ -1,38 +1,35 @@
 import type { TankBattleState } from '$lib/game/entities/gameTypes';
+import type { TankBattleAction } from '$lib/game/actions/types';
+import { createGameNotifier } from 'multiplayer-framework/shared';
 
-export async function notifySharedWorker(
-    workerUrl: string,
-    gameId: string,
-    type: string,
-    payload: Record<string, unknown>
-): Promise<void> {
-    const response = await fetch(`${workerUrl}/notify`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            gameId,
-            message: { type, ...payload }
-        }),
-        signal: AbortSignal.timeout(3000)
+/** Config unused when `workerUrl` is set; avoid importing websocket-config (Vite env) in the room worker. */
+const ROOM_NOTIFY_STUB_CONFIG = { workerUrl: '', localHost: 'localhost:8787' };
+
+function roomNotifier(workerUrl: string) {
+    return createGameNotifier<TankBattleState, TankBattleAction>({
+        config: ROOM_NOTIFY_STUB_CONFIG,
+        workerUrl
     });
-
-    if (!response.ok) {
-        const text = await response.text().catch(() => '');
-        throw new Error(`Shared worker notify failed (${response.status}): ${text}`);
-    }
 }
 
-export async function notifyGameUpdate(
+export async function notifyGameSnapshot(
     workerUrl: string,
     gameId: string,
     gameState: TankBattleState,
-    lastUpdateAt: number
+    seq: number,
+    lastUpdateAt?: number
 ): Promise<void> {
-    await notifySharedWorker(workerUrl, gameId, 'gameUpdate', {
-        gameId,
-        gameState,
-        lastUpdateAt
-    });
+    await roomNotifier(workerUrl).gameSnapshot(gameId, gameState, seq, { lastUpdateAt });
+}
+
+export async function notifyGameAction(
+    workerUrl: string,
+    gameId: string,
+    seq: number,
+    action: TankBattleAction,
+    lastUpdateAt?: number
+): Promise<void> {
+    await roomNotifier(workerUrl).gameAction(gameId, seq, action, { lastUpdateAt });
 }
 
 export async function notifyGameEnded(
@@ -40,5 +37,15 @@ export async function notifyGameEnded(
     gameId: string,
     gameState: TankBattleState
 ): Promise<void> {
-    await notifySharedWorker(workerUrl, gameId, 'gameEnded', { gameId, gameState });
+    await roomNotifier(workerUrl).gameEnded(gameId, gameState);
+}
+
+/** @deprecated Use gameSnapshot / gameAction for live play */
+export async function notifyGameUpdate(
+    workerUrl: string,
+    gameId: string,
+    gameState: TankBattleState,
+    lastUpdateAt: number
+): Promise<void> {
+    await roomNotifier(workerUrl).gameUpdate(gameId, gameState, { lastUpdateAt });
 }

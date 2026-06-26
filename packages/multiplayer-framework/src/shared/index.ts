@@ -12,6 +12,8 @@ export * from './validation';
 export * from './notifications';
 export * from './lobbyState';
 export * from './lobbyNotifier';
+export * from './gameNotifier';
+export * from './sync';
 export * from './formatTimeAgo';
 export * from './math';
 export * from './speech';

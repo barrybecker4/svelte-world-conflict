@@ -122,7 +122,7 @@ describe('bullet wall behavior', () => {
         ];
         state.tanks[0]!.hasActiveBullet = true;
 
-        simulateTick(state, Date.now());
+        simulateTick(state);
 
         expect(state.bullets).toHaveLength(0);
         expect(target.health).toBe(healthBefore - state.gameplaySettings.bulletDamage);
@@ -349,7 +349,7 @@ describe('bullet wall behavior', () => {
         ];
         state.tanks[0]!.hasActiveBullet = true;
 
-        simulateTick(state, Date.now());
+        simulateTick(state);
 
         expect(state.bullets).toHaveLength(0);
         expect(target.health).toBeLessThan(target.maxHealth);

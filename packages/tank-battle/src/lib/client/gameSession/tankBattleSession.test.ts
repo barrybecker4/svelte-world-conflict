@@ -5,15 +5,20 @@ import {
     didPhaseJustFinish,
     formatCountdownText,
     isPlayerSpectating,
-    isStaleStateUpdate,
-    mergeDisplayState
+    isStaleStateUpdate
 } from './tankBattleSession';
+import { mergeRenderState } from '$lib/client/interpolation/snapshotInterpolation';
 import type { TankBattleState, TankState } from '$lib/game/entities/gameTypes';
 import type { PositionSnapshot } from '$lib/client/interpolation/snapshotInterpolation';
+import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
 
 function minimalState(overrides: Partial<TankBattleState> = {}): TankBattleState {
     return {
+        gameId: 'tb-test',
         phase: 'playing',
+        gameplaySettings: { bulletDamage: 10, tankSpeed: 7, bulletSpeed: 20 },
+        countdownTicksRemaining: 0,
+        mapId: 'arena-open',
         bullets: [],
         eliminated: [],
         tanks: {} as Record<number, TankState>,
@@ -22,6 +27,10 @@ function minimalState(overrides: Partial<TankBattleState> = {}): TankBattleState
         arenaWidth: 800,
         arenaHeight: 600,
         tick: 0,
+        nextBulletId: 1,
+        rngSeed: 'tb-test',
+        rngState: null,
+        actionSeq: 0,
         ...overrides
     } as TankBattleState;
 }
@@ -37,9 +46,9 @@ describe('tankBattleSession', () => {
     });
 
     it('formats countdown text', () => {
-        expect(formatCountdownText('playing', undefined, Date.now())).toBe('');
-        expect(formatCountdownText('countdown', Date.now() + 2500, Date.now())).toBe('3');
-        expect(formatCountdownText('countdown', 1000, 1000)).toBe('GO!');
+        expect(formatCountdownText('playing', 60)).toBe('');
+        expect(formatCountdownText('countdown', TANK_BATTLE_CONSTANTS.TICK_RATE_HZ * 3)).toBe('3');
+        expect(formatCountdownText('countdown', 0)).toBe('GO!');
     });
 
     it('detects phase finish transition', () => {
@@ -79,12 +88,11 @@ describe('tankBattleSession', () => {
             ]
         };
 
-        const merged = mergeDisplayState(event, position);
+        const merged = mergeRenderState(event, position);
 
         expect(merged.tanks[0]).toMatchObject({ x: 50, y: 60, angle: 1.5, vx: 2, vy: 3, health: 80, alive: true });
-        expect(merged.bullets).toHaveLength(2);
+        expect(merged.bullets).toHaveLength(1);
         expect(merged.bullets[0]).toMatchObject({ id: 'b1', x: 10, y: 20, age: 5 });
-        expect(merged.bullets[1]).toMatchObject({ id: 'b2', x: 30, y: 40, ownerId: 0 });
     });
 
     it('keeps a tank as-is when the position snapshot has no entry for its slot', () => {
@@ -105,7 +113,7 @@ describe('tankBattleSession', () => {
         });
         const position: PositionSnapshot = { tick: 5, tanks: {}, bullets: [] };
 
-        const merged = mergeDisplayState(event, position);
+        const merged = mergeRenderState(event, position);
         expect(merged.tanks[0]).toMatchObject({ x: 1, y: 1, health: 80 });
     });
 

@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { TankBattleState } from '$lib/game/entities/gameTypes';
-import { applyInputTTL, INPUT_TTL_MS } from '$lib/server/room/roomInput';
+import { collectInputsForTick, INPUT_HOLD_TICKS } from '$lib/server/room/roomInput';
 import { NEUTRAL_TANK_INPUT } from '$lib/game/constants/tankInput';
 
-function makeState(): TankBattleState {
+function makeState(tick = 10): TankBattleState {
     return {
         gameId: 'tb-test',
         phase: 'playing',
         gameplaySettings: { bulletDamage: 10, tankSpeed: 7, bulletSpeed: 20 },
+        countdownTicksRemaining: 0,
         mapId: 'arena-classic',
         arenaWidth: 800,
         arenaHeight: 600,
@@ -23,7 +24,7 @@ function makeState(): TankBattleState {
                 health: 100,
                 maxHealth: 100,
                 alive: true,
-                input: { rotateLeft: true, rotateRight: false, thrustForward: false, thrustReverse: false, fire: false },
+                input: NEUTRAL_TANK_INPUT,
                 hasActiveBullet: false,
                 firePressed: false
             }
@@ -31,32 +32,34 @@ function makeState(): TankBattleState {
         walls: [],
         bullets: [],
         eliminated: [],
-        tick: 1,
-        lastTickAt: Date.now(),
-        nextBulletId: 1
+        tick,
+        nextBulletId: 1,
+        rngSeed: 'tb-test',
+        rngState: null,
+        actionSeq: 0
     };
 }
 
-describe('applyInputTTL', () => {
-    it('clears stale human rotation input after TTL expires', () => {
-        const state = makeState();
+describe('collectInputsForTick', () => {
+    it('returns neutral input when hold window expired', () => {
+        const state = makeState(20);
         const slotInputs = new Map([
             [
                 0,
                 {
                     input: { rotateLeft: true, rotateRight: false, thrustForward: false, thrustReverse: false, fire: false },
-                    receivedAt: Date.now() - INPUT_TTL_MS - 1,
+                    lastInputTick: 20 - INPUT_HOLD_TICKS - 1,
                     seq: 1
                 }
             ]
         ]);
 
-        applyInputTTL(slotInputs, state, Date.now());
-        expect(state.tanks[0]?.input).toEqual(NEUTRAL_TANK_INPUT);
+        const inputs = collectInputsForTick(slotInputs, state, state.tick);
+        expect(inputs).toEqual([{ slotIndex: 0, input: NEUTRAL_TANK_INPUT }]);
     });
 
-    it('keeps fresh human input within TTL window', () => {
-        const state = makeState();
+    it('keeps input within hold window', () => {
+        const state = makeState(20);
         const freshInput = {
             rotateLeft: false,
             rotateRight: true,
@@ -64,9 +67,9 @@ describe('applyInputTTL', () => {
             thrustReverse: false,
             fire: false
         };
-        const slotInputs = new Map([[0, { input: freshInput, receivedAt: Date.now(), seq: 2 }]]);
+        const slotInputs = new Map([[0, { input: freshInput, lastInputTick: 20, seq: 2 }]]);
 
-        applyInputTTL(slotInputs, state, Date.now());
-        expect(state.tanks[0]?.input).toEqual(freshInput);
+        const inputs = collectInputsForTick(slotInputs, state, state.tick);
+        expect(inputs).toEqual([{ slotIndex: 0, input: freshInput }]);
     });
 });

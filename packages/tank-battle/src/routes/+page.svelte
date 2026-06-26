@@ -179,7 +179,6 @@
     <GameInstructionsModal
         tutorialCards={TUTORIAL_CARDS}
         gameTitle="Tank Battle"
-        subtitle="Neon Arena Combat"
         userName={playerName}
         version={VERSION}
         oncomplete={() => (showInstructionsModal = false)}

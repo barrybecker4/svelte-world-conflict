@@ -76,6 +76,22 @@ export class MessageHandler<TGameState = unknown> {
                     this.callbacks.unsubscribed?.(message.gameId);
                     break;
 
+                case 'gameSnapshot': {
+                    const snapshotHandler = this.customHandlers.get('gameSnapshot');
+                    if (snapshotHandler) {
+                        snapshotHandler(message);
+                    }
+                    break;
+                }
+
+                case 'gameAction': {
+                    const actionHandler = this.customHandlers.get('gameAction');
+                    if (actionHandler) {
+                        actionHandler(message);
+                    }
+                    break;
+                }
+
                 case 'lobbyUpdate': {
                     const lobbyHandler = this.customHandlers.get('lobbyUpdate');
                     if (lobbyHandler) {

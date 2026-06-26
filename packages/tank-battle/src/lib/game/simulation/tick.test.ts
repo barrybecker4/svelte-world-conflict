@@ -15,16 +15,21 @@ function makePlayers(count: number): Player[] {
 }
 
 describe('simulateTick', () => {
-    it('stays in countdown until time elapses', () => {
+    it('stays in countdown until ticks elapse', () => {
         const state = createInitialState('tb-test', 'arena-open', makePlayers(2));
-        const now = Date.now();
-        simulateTick(state, now);
+        simulateTick(state);
         expect(state.phase).toBe('countdown');
+        expect(state.countdownTicksRemaining).toBe(
+            TANK_BATTLE_CONSTANTS.COUNTDOWN_SECONDS * TANK_BATTLE_CONSTANTS.TICK_RATE_HZ - 1
+        );
     });
 
     it('transitions to playing after countdown', () => {
         const state = createInitialState('tb-test', 'arena-open', makePlayers(2));
-        simulateTick(state, state.countdownEndsAt! + 1);
+        const ticks = TANK_BATTLE_CONSTANTS.COUNTDOWN_SECONDS * TANK_BATTLE_CONSTANTS.TICK_RATE_HZ;
+        for (let i = 0; i < ticks; i++) {
+            simulateTick(state);
+        }
         expect(state.phase).toBe('playing');
     });
 
@@ -53,7 +58,7 @@ describe('simulateTick', () => {
         tank1.health = 0;
         tank1.alive = false;
 
-        simulateTick(state, Date.now());
+        simulateTick(state);
 
         expect(state.eliminated).toContain(1);
         expect(state.phase).toBe('finished');
@@ -67,13 +72,13 @@ describe('simulateTick', () => {
         tank.input.fire = true;
         tank.firePressed = true;
 
-        simulateTick(state, Date.now());
+        simulateTick(state);
         expect(state.bullets.length).toBe(1);
         expect(tank.hasActiveBullet).toBe(true);
 
         tank.input.fire = true;
         tank.firePressed = true;
-        simulateTick(state, Date.now());
+        simulateTick(state);
         expect(state.bullets.length).toBe(1);
     });
 
@@ -95,7 +100,7 @@ describe('simulateTick', () => {
             }
         ];
 
-        simulateTick(state, Date.now());
+        simulateTick(state);
 
         expect(state.bullets.length).toBe(0);
         expect(wall.health).toBe(healthBefore - state.gameplaySettings.bulletDamage);
@@ -122,7 +127,7 @@ describe('simulateTick', () => {
                 }
             ];
             state.tanks[0]!.hasActiveBullet = false;
-            simulateTick(state, Date.now());
+            simulateTick(state);
         }
 
         expect(wall.destroyed).toBe(true);
@@ -142,7 +147,7 @@ describe('simulateTick', () => {
         tank.input.fire = true;
         tank.firePressed = true;
 
-        simulateTick(state, Date.now());
+        simulateTick(state);
 
         expect(wall.health).toBe(healthBefore - state.gameplaySettings.bulletDamage);
         expect(state.bullets.length).toBe(0);
@@ -177,7 +182,7 @@ describe('simulateTick', () => {
 
             let hit = false;
             for (let tick = 0; tick < 20; tick++) {
-                simulateTick(state, Date.now());
+                simulateTick(state);
                 if (tank.health < 100) {
                     hit = true;
                     break;
@@ -219,7 +224,7 @@ describe('simulateTick', () => {
             }
         ];
 
-        simulateTick(state, Date.now());
+        simulateTick(state);
 
         expect(tank.health).toBeLessThan(100);
     });
@@ -243,7 +248,7 @@ describe('simulateTick', () => {
             }
         ];
 
-        simulateTick(state, Date.now());
+        simulateTick(state);
 
         expect(tank.health).toBeLessThan(100);
     });
@@ -269,7 +274,7 @@ describe('simulateTick', () => {
             }
         ];
 
-        simulateTick(state, Date.now());
+        simulateTick(state);
 
         expect(tank.health).toBeLessThan(100);
     });
@@ -297,7 +302,7 @@ describe('simulateTick', () => {
         ];
 
         for (let i = 0; i < 20 && target.health === 100; i++) {
-            simulateTick(state, Date.now());
+            simulateTick(state);
         }
 
         expect(target.health).toBeLessThan(100);

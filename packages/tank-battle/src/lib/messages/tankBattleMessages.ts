@@ -1,5 +1,6 @@
-import type { BaseMessage } from 'multiplayer-framework/shared';
+import type { BaseMessage, GameActionMessage, GameSnapshotMessage } from 'multiplayer-framework/shared';
 import type { TankBattleState, TankInput } from '$lib/game/entities/gameTypes';
+import type { TankBattleAction } from '$lib/game/actions/types';
 
 export interface TankBattleInputMessage extends BaseMessage {
     type: 'input';
@@ -14,6 +15,11 @@ export interface TankBattleInputAckMessage extends BaseMessage {
     serverTick: number;
 }
 
+export type TankBattleGameSnapshotMessage = GameSnapshotMessage<TankBattleState>;
+
+export type TankBattleGameActionMessage = GameActionMessage<TankBattleAction>;
+
+/** @deprecated Use gameSnapshot */
 export interface TankBattleGameUpdateMessage extends BaseMessage {
     type: 'gameUpdate';
     gameId: string;
@@ -21,12 +27,4 @@ export interface TankBattleGameUpdateMessage extends BaseMessage {
     lastUpdateAt?: number;
 }
 
-export interface TankBattlePositionUpdateMessage extends BaseMessage {
-    type: 'positionUpdate';
-    gameId: string;
-    tick: number;
-    tanks: Array<{ slotIndex: number; x: number; y: number; angle: number; vx: number; vy: number }>;
-    bullets: Array<{ id: string; x: number; y: number }>;
-}
-
-export type TankBattleOutgoingMessage = TankBattleInputMessage | TankBattlePositionUpdateMessage | BaseMessage;
+export type TankBattleOutgoingMessage = TankBattleInputMessage | BaseMessage;

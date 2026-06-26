@@ -1,27 +1,58 @@
+import type { BaseMessage } from 'multiplayer-framework/shared';
 import type { TankBattleState, Player } from '$lib/game/entities/gameTypes';
-import { createLobbyNotifier, getWorkerHttpUrl, getLobbyGameId, logger } from 'multiplayer-framework/shared';
+import type { TankBattleAction } from '$lib/game/actions/types';
+import {
+    createGameNotifier,
+    createLobbyNotifier,
+    getLobbyGameId,
+    logger
+} from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 import type { GameRecord } from '$lib/server/storage/types';
 import { gameRecordToLobbySummary } from '$lib/server/lobby/lobbySummary';
 
+const gameNotifier = createGameNotifier<TankBattleState, TankBattleAction>({
+    config: WEBSOCKET_CONFIG
+});
+
 class WebSocketNotifier {
-    private readonly timeout = 3000;
-    private workerUrl: string | null = null;
+    async gameSnapshot(gameId: string, gameState: TankBattleState, seq: number): Promise<void> {
+        await this.withErrorHandling('gameSnapshot', () =>
+            gameNotifier.gameSnapshot(gameId, gameState, seq)
+        );
+    }
+
+    async gameAction(gameId: string, seq: number, action: TankBattleAction): Promise<void> {
+        await this.withErrorHandling('gameAction', () => gameNotifier.gameAction(gameId, seq, action));
+    }
 
     async gameUpdate(gameId: string, gameState: TankBattleState): Promise<void> {
-        await this.send(gameId, 'gameUpdate', { gameId, gameState });
+        await this.withErrorHandling('gameUpdate', () => gameNotifier.gameUpdate(gameId, gameState));
     }
 
     async playerJoined(gameId: string, player: Player): Promise<void> {
-        await this.send(gameId, 'playerJoined', { gameId, player });
+        await this.withErrorHandling('playerJoined', () =>
+            gameNotifier.notify(gameId, {
+                type: 'playerJoined',
+                gameId,
+                player,
+                timestamp: Date.now()
+            } as BaseMessage)
+        );
     }
 
     async playerLeft(gameId: string, playerId: string, game: unknown): Promise<void> {
-        await this.send(gameId, 'playerLeft', { gameId, playerId, gameData: game });
+        await gameNotifier.notify(gameId, {
+            type: 'playerLeft',
+            gameId,
+            playerId,
+            gameData: game,
+            timestamp: Date.now()
+        } as BaseMessage);
     }
 
     async gameStarted(gameId: string, gameState: TankBattleState): Promise<void> {
-        await this.send(gameId, 'gameStarted', { gameId, gameState });
+        await this.withErrorHandling('gameStarted', () => gameNotifier.gameStarted(gameId, gameState));
     }
 
     async lobbyGameCreated(game: GameRecord): Promise<void> {
@@ -42,49 +73,32 @@ class WebSocketNotifier {
             config: WEBSOCKET_CONFIG,
             toSummary: game => gameRecordToLobbySummary(game as GameRecord),
             sendLobbyMessage: message =>
-                this.send(
-                    getLobbyGameId('tank-battle'),
-                    'lobbyUpdate',
-                    message as unknown as Record<string, unknown>
-                )
+                gameNotifier.notify(getLobbyGameId('tank-battle'), message as BaseMessage)
         });
     }
 
-    private async send(gameId: string, type: string, payload: Record<string, unknown>): Promise<void> {
+    private async withErrorHandling(type: string, fn: () => Promise<void>): Promise<void> {
         try {
-            const workerUrl = this.getWorkerUrl();
-            const response = await fetch(`${workerUrl}/notify`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ gameId, message: { type, ...payload } }),
-                signal: AbortSignal.timeout(this.timeout)
-            });
-
-            if (!response.ok) {
-                const errorText = await response.text();
-                throw new Error(`WebSocket worker returned ${response.status}: ${errorText}`);
-            }
+            await fn();
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : String(error);
             logger.error(`[WebSocketNotifier] Failed to send ${type}: ${errorMessage}`);
             throw error;
         }
     }
-
-    private getWorkerUrl(): string {
-        if (this.workerUrl) return this.workerUrl;
-        const isLocal = import.meta.env.DEV ?? false;
-        this.workerUrl = getWorkerHttpUrl(WEBSOCKET_CONFIG, isLocal);
-        return this.workerUrl;
-    }
 }
 
 const notifier = new WebSocketNotifier();
 
 export const WebSocketNotifications = {
+    gameSnapshot: (gameId: string, gameState: TankBattleState, seq: number) =>
+        notifier.gameSnapshot(gameId, gameState, seq),
+    gameAction: (gameId: string, seq: number, action: TankBattleAction) =>
+        notifier.gameAction(gameId, seq, action),
     gameUpdate: (gameId: string, gameState: TankBattleState) => notifier.gameUpdate(gameId, gameState),
     playerJoined: (gameId: string, player: Player) => notifier.playerJoined(gameId, player),
-    playerLeft: (gameId: string, playerId: string, game: unknown) => notifier.playerLeft(gameId, playerId, game),
+    playerLeft: (gameId: string, playerId: string, game: unknown) =>
+        notifier.playerLeft(gameId, playerId, game),
     gameStarted: (gameId: string, gameState: TankBattleState) => notifier.gameStarted(gameId, gameState),
     lobbyGameCreated: (game: GameRecord) => notifier.lobbyGameCreated(game),
     lobbyGameUpdated: (game: GameRecord) => notifier.lobbyGameUpdated(game),

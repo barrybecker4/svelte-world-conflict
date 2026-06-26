@@ -1,4 +1,5 @@
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import type { GameSettings, Player, TankBattleState, TankInput, TankState } from '$lib/game/entities/gameTypes';
 import { buildWallsFromMap, getArenaDimensions, getMapById } from '$lib/game/maps';
 import { resolveTankSpawnPositions } from '$lib/game/simulation/collisions';
@@ -25,7 +26,6 @@ export function createInitialState(
     };
     const map = getMapById(mapId);
     const { width, height } = getArenaDimensions(map);
-    const now = Date.now();
     const tanks: Record<number, TankState> = {};
 
     players.forEach(player => {
@@ -49,11 +49,15 @@ export function createInitialState(
     const walls = buildWallsFromMap(map);
     resolveTankSpawnPositions(Object.values(tanks), walls, width, height);
 
+    const rngSeed = `tb-${gameId}`;
+    const rng = new RandomNumberGenerator(rngSeed);
+    const rngSaved = rng.getState();
+
     return {
         gameId,
         phase: 'countdown',
         gameplaySettings,
-        countdownEndsAt: now + TANK_BATTLE_CONSTANTS.COUNTDOWN_SECONDS * 1000,
+        countdownTicksRemaining: TANK_BATTLE_CONSTANTS.COUNTDOWN_SECONDS * TANK_BATTLE_CONSTANTS.TICK_RATE_HZ,
         mapId: map.id,
         arenaWidth: width,
         arenaHeight: height,
@@ -63,7 +67,9 @@ export function createInitialState(
         bullets: [],
         eliminated: [],
         tick: 0,
-        lastTickAt: now,
-        nextBulletId: 1
+        nextBulletId: 1,
+        rngSeed: rngSaved.seed,
+        rngState: rngSaved.state,
+        actionSeq: 0
     };
 }
