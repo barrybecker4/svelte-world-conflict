@@ -2,7 +2,7 @@
     import { onMount, onDestroy } from 'svelte';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
-    import { LoadingState, Button, GameInfoHeader, NameInput, PlayerSlotCard, WaitingRoomStatusMessage, GameInstructionsModal, ConfirmationModal } from 'shared-ui';
+    import { LoadingState, Spinner, Button, GameInfoHeader, NameInput, PlayerSlotCard, WaitingRoomStatusMessage, GameInstructionsModal, ConfirmationModal } from 'shared-ui';
     import { WebSocketClient } from 'multiplayer-framework/client';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
@@ -631,6 +631,18 @@
                         onCastle={handleCastle}
                         onDrop={handleDrop}
                     />
+                    {#if aiBusy}
+                        <div
+                            class="ai-thinking"
+                            role="status"
+                            aria-live="polite"
+                            aria-busy="true"
+                            data-testid="ai-thinking"
+                        >
+                            <Spinner size="sm" color="blue" />
+                            <span class="ai-thinking-label">AI is thinking…</span>
+                        </div>
+                    {/if}
                 </div>
             </div>
 
@@ -722,6 +734,31 @@
     .board-area {
         width: 100%;
         max-width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .ai-thinking {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.4rem 0.65rem;
+        border-radius: 6px;
+        background: rgba(30, 41, 59, 0.55);
+        border: 1px solid rgba(51, 65, 85, 0.85);
+    }
+
+    .ai-thinking :global(.loading-container) {
+        gap: 0;
+    }
+
+    .ai-thinking-label {
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #cbd5e1;
+        white-space: nowrap;
     }
 
     .error {
