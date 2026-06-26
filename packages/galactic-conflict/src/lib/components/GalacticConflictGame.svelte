@@ -20,6 +20,7 @@
         isConnected,
         updateGameState,
         clearGameStores,
+        currentPlayer,
     } from '$lib/client/stores/gameStateStore';
     import { logger } from 'multiplayer-framework/shared';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
@@ -590,6 +591,7 @@
         tutorialCards={TUTORIAL_CARDS}
         gameTitle="Galactic Conflict"
         subtitle="A Real-Time Space Strategy Game"
+        userName={$currentPlayer?.name}
         version={VERSION}
         onclose={() => showInstructionsModal = false}
     />

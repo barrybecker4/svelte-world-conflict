@@ -1,6 +1,7 @@
 <script lang="ts">
     import { GameInstructionsModal } from 'shared-ui';
     import { TUTORIAL_CARDS } from '$lib/content/tutorialContent';
+    import { VERSION } from '$lib/version';
     import { GAME_INSTRUCTIONS_SUBTITLE, GAME_TITLE } from '$lib/config/gameBranding';
     import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
 
@@ -21,6 +22,7 @@
         gameTitle={GAME_TITLE}
         subtitle={GAME_INSTRUCTIONS_SUBTITLE}
         {userName}
+        version={VERSION}
         oncomplete={() => onClose?.()}
         onclose={() => onClose?.()}
     >

@@ -287,6 +287,7 @@
             <GameInstructionsModal
                 tutorialCards={TUTORIAL_CARDS}
                 gameTitle="World Conflict"
+                userName={$players.find(p => p.slotIndex === playerSlotIndex)?.name}
                 version={VERSION}
                 onclose={() => controller.closeInstructions()}
             />

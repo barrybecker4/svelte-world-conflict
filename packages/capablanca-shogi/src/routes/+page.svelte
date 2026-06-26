@@ -5,6 +5,7 @@
     import { Button } from 'shared-ui';
     import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
+    import { VERSION } from '$lib/version';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient, type CreateGameSeat } from '$lib/GameApiClient';
     import GameConfiguration from '$lib/components/GameConfiguration.svelte';
@@ -130,6 +131,8 @@
     <GameInstructionsModal
         tutorialCards={TUTORIAL_CARDS}
         gameTitle="Capablanca Shogi Chess"
+        userName={playerName || undefined}
+        version={VERSION}
         oncomplete={() => (showInstructions = false)}
         onclose={() => (showInstructions = false)}
     />

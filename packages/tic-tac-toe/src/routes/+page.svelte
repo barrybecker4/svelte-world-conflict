@@ -8,6 +8,7 @@
     import { OpenGamesManager, type OpenGameDisplay } from '$lib/OpenGamesManager';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
+    import { VERSION } from '$lib/version';
 
     const storage = createClientStorage({ prefix: 'ttt_' });
 
@@ -117,6 +118,7 @@
         gameTitle="Tic-Tac-Toe"
         subtitle="Two-player game"
         userName={playerName || undefined}
+        version={VERSION}
         oncomplete={() => (showInstructionsModal = false)}
         onclose={() => (showInstructionsModal = false)}
     />
