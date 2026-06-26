@@ -44,6 +44,10 @@ export function simulateTick(state: TankBattleState): void {
         const tank = state.tanks[player.slotIndex];
         if (!tank || !tank.alive) continue;
 
+        if (tank.fireCooldownRemaining > 0) {
+            tank.fireCooldownRemaining--;
+        }
+
         if (canMove) {
             applyTankInput(tank, tankSpeed, reverseSpeed);
 

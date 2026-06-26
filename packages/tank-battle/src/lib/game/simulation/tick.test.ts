@@ -82,6 +82,28 @@ describe('simulateTick', () => {
         expect(state.bullets.length).toBe(1);
     });
 
+    it('throttles rapid refire at close range', () => {
+        const state = createInitialState('tb-test', 'arena-open', makePlayers(2));
+        state.phase = 'playing';
+        const shooter = state.tanks[0]!;
+        const target = state.tanks[1]!;
+        const damage = state.gameplaySettings.bulletDamage;
+
+        shooter.x = target.x - TANK_BATTLE_CONSTANTS.BARREL_TIP_OFFSET - 5;
+        shooter.y = target.y;
+        shooter.angle = 0;
+        shooter.input.fire = true;
+        shooter.firePressed = true;
+
+        for (let i = 0; i < TANK_BATTLE_CONSTANTS.FIRE_COOLDOWN_TICKS; i++) {
+            shooter.input.fire = true;
+            shooter.firePressed = true;
+            simulateTick(state);
+        }
+
+        expect(target.health).toBe(100 - damage);
+    });
+
     it('damages wall when bullet hits it', () => {
         const state = createInitialState('tb-test', 'arena-classic', makePlayers(2));
         state.phase = 'playing';
@@ -320,6 +342,7 @@ describe('simulateTick', () => {
             maxHealth: 100,
             alive: true,
             hasActiveBullet: false,
+            fireCooldownRemaining: 0,
             firePressed: false,
             input: {
                 rotateLeft: false,

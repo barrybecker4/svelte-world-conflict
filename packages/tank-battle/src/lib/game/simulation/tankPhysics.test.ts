@@ -15,6 +15,7 @@ function makeTank(overrides: Partial<TankState> = {}): TankState {
         maxHealth: 100,
         alive: true,
         hasActiveBullet: false,
+        fireCooldownRemaining: 0,
         firePressed: false,
         input: {
             rotateLeft: false,
@@ -102,6 +103,17 @@ describe('tryFireBullet', () => {
     it('does not fire while a bullet is active', () => {
         const tank = makeTank({ hasActiveBullet: true, firePressed: true });
         expect(tryFireBullet(tank, 1, TANK_BATTLE_CONSTANTS.BULLET_SPEED)).toBeNull();
+    });
+
+    it('does not fire while reload cooldown is active', () => {
+        const tank = makeTank({ hasActiveBullet: false, fireCooldownRemaining: 3, firePressed: true });
+        expect(tryFireBullet(tank, 1, TANK_BATTLE_CONSTANTS.BULLET_SPEED)).toBeNull();
+    });
+
+    it('starts reload cooldown when firing', () => {
+        const tank = makeTank({ firePressed: true });
+        tryFireBullet(tank, 1, TANK_BATTLE_CONSTANTS.BULLET_SPEED);
+        expect(tank.fireCooldownRemaining).toBe(TANK_BATTLE_CONSTANTS.FIRE_COOLDOWN_TICKS);
     });
 
     it('does not fire without a fire input', () => {

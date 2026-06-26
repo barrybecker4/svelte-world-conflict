@@ -20,6 +20,7 @@ function tank(overrides: Partial<TankState> & Pick<TankState, 'slotIndex'>): Tan
             fire: false
         },
         hasActiveBullet: false,
+        fireCooldownRemaining: 0,
         firePressed: false,
         ...overrides
     };

@@ -23,6 +23,8 @@ export const TANK_BATTLE_CONSTANTS = {
     BULLET_RADIUS: 4,
     BULLET_SPEED: 9,
     BULLET_MAX_AGE_TICKS: 60,
+    /** Minimum ticks between shots (20 Hz → 10 ticks ≈ 0.5s). */
+    FIRE_COOLDOWN_TICKS: 10,
 
     WALL_MAX_HP: 50,
     WALL_BULLET_DAMAGE: 25,

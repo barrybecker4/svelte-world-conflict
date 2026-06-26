@@ -26,6 +26,7 @@ function makeState(tick = 10): TankBattleState {
                 alive: true,
                 input: NEUTRAL_TANK_INPUT,
                 hasActiveBullet: false,
+                fireCooldownRemaining: 0,
                 firePressed: false
             }
         },

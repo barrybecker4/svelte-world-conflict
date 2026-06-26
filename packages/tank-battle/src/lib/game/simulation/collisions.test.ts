@@ -30,6 +30,7 @@ function makeTank(overrides: Partial<TankState> = {}): TankState {
         maxHealth: 100,
         alive: true,
         hasActiveBullet: false,
+        fireCooldownRemaining: 0,
         firePressed: false,
         input: {
             rotateLeft: false,
@@ -347,6 +348,7 @@ describe('bullet tank collision', () => {
             maxHealth: 100,
             alive: true,
             hasActiveBullet: false,
+            fireCooldownRemaining: 0,
             firePressed: false,
             input: {
                 rotateLeft: false,
