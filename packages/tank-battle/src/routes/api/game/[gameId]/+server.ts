@@ -24,7 +24,7 @@ export const GET: RequestHandler = async ({ params, platform }) => {
 
         if (gameRecord.status === 'ACTIVE') {
             await gameStorage.ensureRoomStarted(params.gameId);
-            const refreshed = await gameStorage.loadGame(params.gameId);
+            const refreshed = await gameStorage.loadGame(params.gameId, { preferRoom: true });
             if (refreshed?.gameState) {
                 gameRecord = refreshed;
             }

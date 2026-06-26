@@ -62,3 +62,11 @@ _Avoid_: polling-only lobby, bare `gameUpdated` without summary for slot UI
 - Create while accepting players → `lobbyGameCreated(summary)`
 - Join or leave while still in lobby → `lobbyGameUpdated(summary)`
 - Start, auto-start, or game leaves lobby → `lobbyGameRemoved(gameId)`
+
+**Action**:
+A typed, deterministic command (e.g. `tickFrame`, `attack_region`) that the authoritative server validates and applies via a game-specific reducer; broadcast to clients as `gameAction` with monotonic **seq** so clients replay the same transitions without full state diffs.
+_Avoid_: event (generic), patch, move (when you mean the wire command)
+
+**seq**:
+Monotonic per-game action sequence number. Snapshots (`gameSnapshot`) carry the seq they reflect; incremental updates use `gameAction.seq`. Clients ignore duplicates and request a snapshot on gap. Utilities live in `shared/sync/seq.ts`.
+_Avoid_: tick (tank-battle sim step — related but not identical), lastUpdateAt alone (version timestamp complements seq)

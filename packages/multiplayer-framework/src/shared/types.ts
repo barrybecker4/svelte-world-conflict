@@ -2,6 +2,8 @@
  * Base message interface for WebSocket communication
  * All messages should extend this interface
  */
+import type { GameActionMessage, GameSnapshotMessage } from './sync/types';
+
 export interface BaseMessage {
     type: string;
     timestamp?: number;
@@ -16,6 +18,8 @@ export interface GameStateMessage<TGameState = unknown> extends BaseMessage {
     gameState: TGameState;
     /** When set (e.g. from GameRecord), clients can ignore strictly older snapshots. */
     lastUpdateAt?: number;
+    /** Monotonic action sequence this snapshot reflects (action-sync games). */
+    seq?: number;
 }
 
 /**
@@ -125,7 +129,7 @@ export interface LobbyUpdateMessage extends BaseMessage {
 /**
  * Union type of all standard message types (framework-level messages)
  */
-export type StandardMessage<TGameState = unknown> =
+export type StandardMessage<TGameState = unknown, TAction = unknown> =
     | SubscribeMessage
     | SubscribedMessage
     | UnsubscribeMessage
@@ -137,7 +141,9 @@ export type StandardMessage<TGameState = unknown> =
     | GameStartedMessage<TGameState>
     | PlayerJoinedMessage<TGameState>
     | GameEndedMessage<TGameState>
-    | LobbyUpdateMessage;
+    | LobbyUpdateMessage
+    | GameSnapshotMessage<TGameState>
+    | GameActionMessage<TAction>;
 
 /**
  * Notification payload for HTTP notifications to the worker

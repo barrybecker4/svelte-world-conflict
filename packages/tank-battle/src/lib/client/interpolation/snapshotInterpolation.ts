@@ -1,3 +1,4 @@
+import type { TankBattleState } from '$lib/game/entities/gameTypes';
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { lerp, lerpAngle } from 'multiplayer-framework/shared';
 
@@ -96,4 +97,46 @@ export function extrapolatePositionSnapshot(
     }
 
     return changed ? { ...snapshot, tanks } : snapshot;
+}
+
+/** Extract render positions from an authoritative game state. */
+export function stateToPositionSnapshot(state: TankBattleState): PositionSnapshot {
+    const tanks: Record<number, PositionSnapshotTank> = {};
+    for (const [slotStr, tank] of Object.entries(state.tanks)) {
+        tanks[Number(slotStr)] = {
+            x: tank.x,
+            y: tank.y,
+            angle: tank.angle,
+            vx: tank.vx,
+            vy: tank.vy
+        };
+    }
+    return {
+        tick: state.tick,
+        tanks,
+        bullets: state.bullets.map(b => ({ id: b.id, x: b.x, y: b.y }))
+    };
+}
+
+/** Overlay interpolated positions onto authoritative state for rendering only. */
+export function mergeRenderState(
+    eventState: TankBattleState,
+    position: PositionSnapshot
+): TankBattleState {
+    const tanks = { ...eventState.tanks };
+    for (const [slotStr, tank] of Object.entries(eventState.tanks)) {
+        const slot = Number(slotStr);
+        const pos = position.tanks[slot];
+        if (pos) {
+            tanks[slot] = { ...tank, x: pos.x, y: pos.y, angle: pos.angle, vx: pos.vx, vy: pos.vy };
+        }
+    }
+
+    const eventBulletsById = new Map(eventState.bullets.map(b => [b.id, b]));
+    const bullets = position.bullets.map(b => {
+        const existing = eventBulletsById.get(b.id);
+        return existing ? { ...existing, x: b.x, y: b.y } : existing!;
+    }).filter(Boolean);
+
+    return { ...eventState, tanks, bullets };
 }

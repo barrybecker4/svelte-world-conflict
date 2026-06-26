@@ -15,6 +15,6 @@
         },
         "baseUrl": "."
     },
-    "include": ["**/*.ts", "../src/lib/server/room/**/*.ts", "../src/lib/game/**/*.ts", "../src/lib/server/ai/**/*.ts", "../src/lib/server/processing/GameTickProcessor.ts"],
+    "include": ["**/*.ts", "../src/lib/server/room/**/*.ts", "../src/lib/game/**/*.ts", "../src/lib/server/ai/**/*.ts"],
     "exclude": ["node_modules"]
 }

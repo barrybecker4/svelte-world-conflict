@@ -255,7 +255,7 @@ describe('bullet wall collision', () => {
         let passedThrough = false;
         for (let tick = 0; tick < 8; tick++) {
             const beforeX = state.bullets[0]?.x ?? Infinity;
-            simulateTick(state, Date.now());
+            simulateTick(state);
             const bullet = state.bullets[0];
             if (!bullet) break;
 

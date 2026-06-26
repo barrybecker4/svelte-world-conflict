@@ -1,7 +1,13 @@
 import { WebSocketClient } from 'multiplayer-framework/client';
 import type { TankBattleState, TankInput } from '$lib/game/entities/gameTypes';
+import type { TankBattleAction } from '$lib/game/actions/types';
 import { NEUTRAL_TANK_INPUT } from '$lib/game/constants/tankInput';
-import type { TankBattleInputAckMessage, TankBattleOutgoingMessage } from '$lib/messages/tankBattleMessages';
+import type {
+    TankBattleGameActionMessage,
+    TankBattleGameSnapshotMessage,
+    TankBattleInputAckMessage,
+    TankBattleOutgoingMessage
+} from '$lib/messages/tankBattleMessages';
 import { ROOM_WORKER_CONFIG } from '$lib/room-config';
 
 export class TankBattleRoomWebSocketClient {
@@ -10,7 +16,9 @@ export class TankBattleRoomWebSocketClient {
     private slotIndex: number | null = null;
     private inputSeq = 0;
     private wasDisconnected = false;
-    private stateCallback: ((state: TankBattleState) => void) | null = null;
+    private snapshotCallback: ((msg: TankBattleGameSnapshotMessage) => void) | null = null;
+    private actionCallback: ((msg: TankBattleGameActionMessage) => void) | null = null;
+    private legacyStateCallback: ((state: TankBattleState) => void) | null = null;
     private ackCallback: ((ack: TankBattleInputAckMessage) => void) | null = null;
     private connectionCallback: ((connected: boolean) => void) | null = null;
     private rttCallback: ((rttMs: number) => void) | null = null;
@@ -27,9 +35,17 @@ export class TankBattleRoomWebSocketClient {
 
     private setupEventHandlers(): void {
         this.client.onGameUpdate(gameState => {
-            if (gameState && this.stateCallback) {
-                this.stateCallback(gameState);
+            if (gameState && this.legacyStateCallback) {
+                this.legacyStateCallback(gameState);
             }
+        });
+
+        this.client.on('gameSnapshot', (message: TankBattleGameSnapshotMessage) => {
+            this.snapshotCallback?.(message);
+        });
+
+        this.client.on('gameAction', (message: TankBattleGameActionMessage) => {
+            this.actionCallback?.(message);
         });
 
         this.client.on('inputAck', (message: TankBattleInputAckMessage) => {
@@ -69,14 +85,15 @@ export class TankBattleRoomWebSocketClient {
         this.slotIndex = null;
         this.wasDisconnected = false;
         this.inputSeq = 0;
-        this.stateCallback = null;
+        this.snapshotCallback = null;
+        this.actionCallback = null;
+        this.legacyStateCallback = null;
         this.ackCallback = null;
         this.connectionCallback = null;
         this.rttCallback = null;
         this.client.disconnect();
     }
 
-    /** Start sending periodic pings to measure RTT. Call onRttMeasured first. */
     startPingInterval(intervalMs = 3000): void {
         this.stopPingInterval();
         this.pingIntervalId = setInterval(() => {
@@ -93,7 +110,6 @@ export class TankBattleRoomWebSocketClient {
         }
     }
 
-    /** Callback fires with measured RTT (ms) each time a pong is received. */
     onRttMeasured(callback: (rttMs: number) => void): void {
         this.rttCallback = callback;
     }
@@ -113,8 +129,17 @@ export class TankBattleRoomWebSocketClient {
         this.sendInput(NEUTRAL_TANK_INPUT);
     }
 
+    onGameSnapshot(callback: (msg: TankBattleGameSnapshotMessage) => void): void {
+        this.snapshotCallback = callback;
+    }
+
+    onGameAction(callback: (msg: TankBattleGameActionMessage) => void): void {
+        this.actionCallback = callback;
+    }
+
+    /** @deprecated Prefer onGameSnapshot */
     onStateUpdate(callback: (state: TankBattleState) => void): void {
-        this.stateCallback = callback;
+        this.legacyStateCallback = callback;
     }
 
     onInputAck(callback: (ack: TankBattleInputAckMessage) => void): void {

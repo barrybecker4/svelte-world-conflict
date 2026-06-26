@@ -411,6 +411,42 @@ describe('MessageHandler', () => {
             expect(callback).toHaveBeenCalledOnce();
             expect(callback).toHaveBeenCalledWith({ customField: 'value' });
         });
+
+        it('should pass full gameSnapshot envelope to custom handlers', () => {
+            const callback = vi.fn();
+            handler.on('gameSnapshot', callback);
+
+            const message = {
+                type: 'gameSnapshot',
+                gameId: 'g1',
+                gameState: { tick: 3 },
+                seq: 3,
+                lastUpdateAt: 100
+            } as StandardMessage;
+
+            handler.handleMessage(message);
+
+            expect(callback).toHaveBeenCalledOnce();
+            expect(callback).toHaveBeenCalledWith(message);
+        });
+
+        it('should pass full gameAction envelope to custom handlers', () => {
+            const callback = vi.fn();
+            handler.on('gameAction', callback);
+
+            const message = {
+                type: 'gameAction',
+                gameId: 'g1',
+                seq: 4,
+                action: { type: 'tickFrame', tick: 4, inputs: [] },
+                lastUpdateAt: 200
+            } as StandardMessage;
+
+            handler.handleMessage(message);
+
+            expect(callback).toHaveBeenCalledOnce();
+            expect(callback).toHaveBeenCalledWith(message);
+        });
     });
 
     describe('clearCallbacks', () => {

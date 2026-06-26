@@ -10,14 +10,19 @@ import { damageTank, damageWall } from './damage';
 import { applyTankInput, tryFireBullet, updateTankPosition } from './tankPhysics';
 import { checkWinCondition } from './winCondition';
 
-export function advancePhase(state: TankBattleState, now: number): void {
-    if (state.phase === 'countdown' && state.countdownEndsAt && now >= state.countdownEndsAt) {
-        state.phase = 'playing';
+export function advancePhase(state: TankBattleState): void {
+    if (state.phase === 'countdown') {
+        if (state.countdownTicksRemaining > 0) {
+            state.countdownTicksRemaining--;
+        }
+        if (state.countdownTicksRemaining <= 0) {
+            state.phase = 'playing';
+        }
     }
 }
 
-export function simulateTick(state: TankBattleState, now: number): void {
-    advancePhase(state, now);
+export function simulateTick(state: TankBattleState): void {
+    advancePhase(state);
 
     if (state.phase === 'finished') return;
 
@@ -77,7 +82,6 @@ export function simulateTick(state: TankBattleState, now: number): void {
 
     if (!canMove) {
         state.tick++;
-        state.lastTickAt = now;
         return;
     }
 
@@ -143,7 +147,6 @@ export function simulateTick(state: TankBattleState, now: number): void {
     checkWinCondition(state);
 
     state.tick++;
-    state.lastTickAt = now;
 }
 
 function clearBulletOwner(state: TankBattleState, ownerId: number): void {

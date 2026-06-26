@@ -122,6 +122,11 @@ export class GameStorage {
 
     /** True when the room DO is running this game's simulation. */
     async isRoomSimulating(gameId: string): Promise<boolean> {
+        const kvRecord = await this.loadGameFromKVOnly(gameId);
+        if (!kvRecord || kvRecord.status !== 'ACTIVE') {
+            return false;
+        }
+
         const roomRecord = await TankBattleRoomClient.create(this.platform).loadGame(gameId);
         return !!roomRecord?.gameState && roomRecord.status === 'ACTIVE';
     }
@@ -153,49 +158,31 @@ export class GameStorage {
         }
     }
 
-    /** Apply player input to KV-backed state when the room worker is unavailable. */
-    async applyActiveInputToKv(
-        gameId: string,
-        slotIndex: number,
-        input: import('$lib/game/entities/gameTypes').TankInput
-    ): Promise<void> {
-        const gameRecord = await this.loadGameFromKVOnly(gameId);
-        if (!gameRecord?.gameState || gameRecord.status !== 'ACTIVE') {
-            return;
-        }
-
-        const expectedLastUpdateAt = gameRecord.lastUpdateAt;
-        const tank = gameRecord.gameState.tanks[slotIndex];
-        if (!tank?.alive) return;
-
-        tank.input = {
-            rotateLeft: input.rotateLeft,
-            rotateRight: input.rotateRight,
-            thrustForward: input.thrustForward,
-            thrustReverse: input.thrustReverse,
-            fire: input.fire
-        };
-        if (input.fire) {
-            tank.firePressed = true;
-        }
-
-        await this.saveActiveGameToKv(gameRecord, expectedLastUpdateAt);
-    }
-
     /**
      * Load a game record
      *
      * Storage strategy:
-     * - PENDING / COMPLETED: KV only (no DO /state probe)
-     * - ACTIVE: TankBattleRoom DO
+     * - PENDING / COMPLETED: KV only (no room /state probe)
+     * - ACTIVE: KV by default; pass `preferRoom` to read authoritative sim state from TankBattleRoom
      */
-    async loadGame(gameId: string, options?: { preferKv?: boolean }): Promise<GameRecord | null> {
+    async loadGame(
+        gameId: string,
+        options?: { preferKv?: boolean; preferRoom?: boolean }
+    ): Promise<GameRecord | null> {
         if (options?.preferKv) {
             return this.loadGameFromKVOnly(gameId);
         }
 
         const kvRecord = await this.loadGameFromKVOnly(gameId);
-        if (kvRecord?.status === 'PENDING' || kvRecord?.status === 'COMPLETED') {
+        if (!kvRecord) {
+            return null;
+        }
+
+        if (kvRecord.status === 'PENDING' || kvRecord.status === 'COMPLETED') {
+            return kvRecord;
+        }
+
+        if (!options?.preferRoom) {
             return kvRecord;
         }
 
@@ -407,8 +394,7 @@ export class GameStorage {
             // Extract gameId from key name (key.name format: "tb_game:gameId")
             const gameId = key.name.startsWith(GAME_KEY_PREFIX) ? key.name.substring(GAME_KEY_PREFIX.length) : key.name;
 
-            // Use loadGame to get the most up-to-date version (checks DO first, then KV)
-            const game = await this.loadGame(gameId);
+            const game = await this.loadGameFromKVOnly(gameId);
             if (game && game.status === 'PENDING' && game.pendingConfiguration?.playerSlots) {
                 // Check if game is stale
                 if (this.isGameStale(game.createdAt, staleThreshold)) {
@@ -482,7 +468,7 @@ export class GameStorage {
         const games: GameRecord[] = [];
 
         for (const gameId of cachedGameIds) {
-            const game = await this.loadGame(gameId);
+            const game = await this.loadGameFromKVOnly(gameId);
             if (game && game.status === 'ACTIVE') {
                 games.push(game);
             } else if (game && game.status !== 'ACTIVE') {

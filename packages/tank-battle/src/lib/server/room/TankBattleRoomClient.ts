@@ -120,7 +120,7 @@ export class TankBattleRoomClient {
                 throw new Error(`TankBattleRoom load failed (${response.status}): ${text}`);
             }
 
-            const data = (await response.json()) as { gameRecord?: GameRecord };
+            const data = (await response.json()) as { gameRecord?: GameRecord | null };
             return data.gameRecord ?? null;
         } catch (error) {
             if (isRoomWorkerUnreachable(error)) return null;

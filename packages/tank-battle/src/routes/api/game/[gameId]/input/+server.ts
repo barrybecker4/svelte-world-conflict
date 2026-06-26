@@ -2,10 +2,10 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { TankBattleRoomClient, isRoomWorkerUnreachable } from '$lib/server/room/TankBattleRoomClient';
-import { handleApiError, withRetry } from '$lib/server/api-utils';
+import { handleApiError } from '$lib/server/api-utils';
 import type { TankInput } from '$lib/game/entities/gameTypes';
 
-/** Input via room worker HTTP, or KV fallback when room worker is down. */
+/** Input via room worker HTTP. ACTIVE games require the tank-battle room DO. */
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
         const { gameId } = params;
@@ -29,26 +29,33 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         const gameStorage = GameStorage.create(platform!);
 
-        if (await gameStorage.isRoomSimulating(gameId)) {
-            try {
-                await TankBattleRoomClient.create(platform).sendInput(
-                    gameId,
-                    slotIndex,
-                    normalized as unknown as Record<string, boolean>
-                );
-                return json({ success: true });
-            } catch (error) {
-                if (!isRoomWorkerUnreachable(error)) {
-                    throw error;
-                }
-            }
+        if (!(await gameStorage.isRoomSimulating(gameId))) {
+            return json(
+                {
+                    error: 'Tank battle room is not running for this game. Start the room worker (npm run dev -w tank-battle).'
+                },
+                { status: 503 }
+            );
         }
 
-        await withRetry(async () => {
-            await gameStorage.applyActiveInputToKv(gameId, slotIndex, normalized);
-        }, { operationName: 'input' });
-
-        return json({ success: true });
+        try {
+            await TankBattleRoomClient.create(platform).sendInput(
+                gameId,
+                slotIndex,
+                normalized as unknown as Record<string, boolean>
+            );
+            return json({ success: true });
+        } catch (error) {
+            if (isRoomWorkerUnreachable(error)) {
+                return json(
+                    {
+                        error: 'Tank battle room worker unreachable. Run npm run dev -w tank-battle and retry.'
+                    },
+                    { status: 503 }
+                );
+            }
+            throw error;
+        }
     } catch (error) {
         return handleApiError(error, 'processing input');
     }

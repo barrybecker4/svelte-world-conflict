@@ -3,11 +3,11 @@ import type { TankBattleRoomEnv } from '$lib/server/room/roomEnv';
 import type { GameRecord } from '$lib/server/storage/types';
 import type { TankBattleState, TankInput } from '$lib/game/entities/gameTypes';
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { simulateTick } from '$lib/game/simulation/tick';
-import { checkWinCondition } from '$lib/game/simulation/winCondition';
-import { processTankAI } from '$lib/server/ai/TankAI';
-import { applyInputTTL, type SlotInputRecord, INPUT_TTL_MS } from '$lib/server/room/roomInput';
-import { notifyGameEnded, notifyGameUpdate } from '$lib/server/room/roomNotifier';
+import { reduceTankBattle } from '$lib/game/actions/reduce';
+import type { TankBattleAction } from '$lib/game/actions/types';
+import { RandomNumberGenerator } from 'multiplayer-framework/shared';
+import { collectInputsForTick, type SlotInputRecord } from '$lib/server/room/roomInput';
+import { notifyGameEnded, notifyGameSnapshot, notifyGameAction } from '$lib/server/room/roomNotifier';
 
 const GAME_KEY_PREFIX = 'tb_game:';
 const STORAGE_KEY = 'gameRecord';
@@ -17,7 +17,6 @@ interface RoomSession {
     gameId: string;
     slotIndex: number | null;
     lastActivity: number;
-    channel: 'main' | 'position';
 }
 
 export class TankBattleRoom {
@@ -26,16 +25,8 @@ export class TankBattleRoom {
     private sessions = new Map<string, RoomSession>();
     private slotInputs = new Map<number, SlotInputRecord>();
     private readonly gameId: string;
-    /** Tracks the last tick time for alarm-jitter logging. */
     private lastTickMs = 0;
-    /** Throttle TTL expiry logs: maps slotIndex → last log timestamp (ms). */
-    private ttlLoggedAt = new Map<number, number>();
-    /** Throttle KV persistence to avoid SQLite lock contention at 50ms tick rate. */
     private lastKvPersistAt = 0;
-    /** Signature of the last non-positional state broadcast on the 'main' channel — used to gate gameUpdate sends. */
-    private lastBroadcastSignature: string | null = null;
-    /** Timestamp of the last gameUpdate broadcast, for the periodic safety resync. */
-    private lastEventBroadcastAt = 0;
 
     constructor(
         private readonly state: DurableObjectState,
@@ -95,7 +86,7 @@ export class TankBattleRoom {
         };
 
         await this.ensureLoaded();
-        if (!this.gameRecord?.gameState || this.gameRecord.gameState.phase !== 'playing') {
+        if (!this.gameRecord?.gameState || this.gameRecord.gameState.phase === 'finished') {
             return json({ error: 'Game not active' }, 400);
         }
 
@@ -109,15 +100,7 @@ export class TankBattleRoom {
             return json({ success: true });
         }
 
-        const normalized = normalizeInput(input);
-
-        const now = Date.now();
-        this.slotInputs.set(slotIndex, { input: normalized, receivedAt: now, seq: 0 });
-        tank.input = { ...normalized };
-        if (normalized.fire) {
-            tank.firePressed = true;
-        }
-
+        this.bufferInput(slotIndex, normalizeInput(input), 0);
         await this.state.storage.put(STORAGE_KEY, this.gameRecord);
         return json({ success: true });
     }
@@ -131,14 +114,13 @@ export class TankBattleRoom {
         await this.ensureLoaded();
 
         const incoming = body.gameRecord;
+        migrateGameRecord(incoming);
         if (this.gameRecord?.gameState && this.running && incoming.lastUpdateAt <= this.gameRecord.lastUpdateAt) {
             return json({ message: 'Room already running' });
         }
 
         this.gameRecord = incoming;
         this.slotInputs.clear();
-        this.lastBroadcastSignature = null;
-        this.lastEventBroadcastAt = 0;
         await this.state.storage.put(STORAGE_KEY, this.gameRecord);
 
         if (!this.running) {
@@ -157,7 +139,7 @@ export class TankBattleRoom {
     private async handleGetState(): Promise<Response> {
         await this.ensureLoaded();
         if (!this.gameRecord) {
-            return json({ error: 'Game not found' }, 404);
+            return json({ gameRecord: null });
         }
         return json({ gameRecord: this.gameRecord });
     }
@@ -184,21 +166,17 @@ export class TankBattleRoom {
             return json({ error: 'Tank already destroyed' }, 400);
         }
 
-        tank.alive = false;
-        tank.health = 0;
-
-        checkWinCondition(state);
-
+        const action: TankBattleAction = { type: 'resign', slotIndex };
+        reduceTankBattle(state, action);
         this.gameRecord.lastUpdateAt = Date.now();
 
         if (state.phase === 'finished') {
+            await this.broadcastSnapshot();
             await this.finishGame();
         } else {
             await this.state.storage.put(STORAGE_KEY, this.gameRecord);
             await this.persistToKv(this.gameRecord);
-            this.lastBroadcastSignature = this.buildEventSignature(state);
-            this.lastEventBroadcastAt = Date.now();
-            await this.broadcastUpdate();
+            await this.broadcastGameAction(action, state.actionSeq);
         }
 
         return json({ success: true });
@@ -208,19 +186,10 @@ export class TankBattleRoom {
         const pair = new WebSocketPair();
         const [client, server] = Object.values(pair);
         const sessionId = crypto.randomUUID();
-        const url = new URL(request.url);
-        const gameId = url.searchParams.get('gameId') ?? this.gameId;
-        const channel = url.searchParams.get('channel') === 'position' ? 'position' : 'main';
+        const gameId = new URL(request.url).searchParams.get('gameId') ?? this.gameId;
 
         server.accept();
-        this.sessions.set(sessionId, { ws: server, gameId, slotIndex: null, lastActivity: Date.now(), channel });
-
-        if (channel === 'position') {
-            await this.ensureLoaded();
-            if (this.gameRecord?.gameState) {
-                this.broadcastPositionUpdate();
-            }
-        }
+        this.sessions.set(sessionId, { ws: server, gameId, slotIndex: null, lastActivity: Date.now() });
 
         server.addEventListener('message', async event => {
             try {
@@ -250,12 +219,7 @@ export class TankBattleRoom {
             this.sendToSession(sessionId, { type: 'subscribed', gameId: session.gameId });
             await this.ensureLoaded();
             if (this.gameRecord?.gameState) {
-                this.sendToSession(sessionId, {
-                    type: 'gameUpdate',
-                    gameId: session.gameId,
-                    gameState: this.gameRecord.gameState,
-                    lastUpdateAt: this.gameRecord.lastUpdateAt
-                });
+                this.sendSnapshotToSession(sessionId, this.gameRecord);
             }
             return;
         }
@@ -282,13 +246,22 @@ export class TankBattleRoom {
         this.sendToSession(sessionId, { type: 'error', error: `Unknown message type: ${String(type)}` });
     }
 
+    private bufferInput(slotIndex: number, input: TankInput, seq: number): void {
+        if (!this.gameRecord?.gameState) return;
+        this.slotInputs.set(slotIndex, {
+            input,
+            lastInputTick: this.gameRecord.gameState.tick,
+            seq
+        });
+    }
+
     private async handleInputMessage(
         sessionId: string,
         session: RoomSession,
         data: Record<string, unknown>
     ): Promise<void> {
         await this.ensureLoaded();
-        if (!this.gameRecord?.gameState || this.gameRecord.gameState.phase !== 'playing') return;
+        if (!this.gameRecord?.gameState || this.gameRecord.gameState.phase === 'finished') return;
 
         const slotIndex = typeof data.slotIndex === 'number' ? data.slotIndex : null;
         const input = data.input as Partial<TankInput> | undefined;
@@ -300,14 +273,7 @@ export class TankBattleRoom {
         const tank = this.gameRecord.gameState.tanks[slotIndex];
         if (!tank?.alive) return;
 
-        const normalized = normalizeInput(input);
-
-        const now = Date.now();
-        this.slotInputs.set(slotIndex, { input: normalized, receivedAt: now, seq });
-        tank.input = { ...normalized };
-        if (normalized.fire) {
-            tank.firePressed = true;
-        }
+        this.bufferInput(slotIndex, normalizeInput(input), seq);
 
         this.sendToSession(sessionId, {
             type: 'inputAck',
@@ -328,7 +294,6 @@ export class TankBattleRoom {
 
         const now = Date.now();
 
-        // Log if the alarm fired significantly later than the intended tick interval.
         if (this.lastTickMs > 0) {
             const actualIntervalMs = now - this.lastTickMs;
             const jitterMs = actualIntervalMs - TANK_BATTLE_CONSTANTS.TICK_MS;
@@ -344,26 +309,10 @@ export class TankBattleRoom {
         }
         this.lastTickMs = now;
 
-        const ttlExpired = applyInputTTL(this.slotInputs, state, now);
-        for (const { slotIndex, ageMs } of ttlExpired) {
-            // Throttle: log at most once per second per slot to avoid flooding.
-            const lastLog = this.ttlLoggedAt.get(slotIndex) ?? 0;
-            if (now - lastLog >= 1000) {
-                this.ttlLoggedAt.set(slotIndex, now);
-                const detail =
-                    ageMs < 0 ? 'no input ever received' : `last input age=${ageMs}ms (TTL=${INPUT_TTL_MS}ms)`;
-                console.warn(
-                    `[TankBattleRoom] INPUT_TTL_EXPIRED gameId=${this.gameId}` +
-                        ` slot=${slotIndex} ${detail} tick=${state.tick}`
-                );
-            }
-        }
+        const inputs = collectInputsForTick(this.slotInputs, state, state.tick);
+        const action: TankBattleAction = { type: 'tickFrame', tick: state.tick, inputs };
+        reduceTankBattle(state, action);
 
-        if (state.phase === 'playing') {
-            processTankAI(state);
-        }
-
-        simulateTick(state, now);
         this.gameRecord.lastUpdateAt = now;
         await this.state.storage.put(STORAGE_KEY, this.gameRecord);
         if (now - this.lastKvPersistAt >= 1000) {
@@ -371,19 +320,11 @@ export class TankBattleRoom {
             this.lastKvPersistAt = now;
         }
 
+        await this.broadcastGameAction(action, state.actionSeq);
+
         if (this.gameRecord.gameState.phase === 'finished') {
+            await this.broadcastSnapshot();
             await this.finishGame();
-            return;
-        }
-
-        this.broadcastPositionUpdate();
-
-        const signature = this.buildEventSignature(this.gameRecord.gameState);
-        const dueForResync = now - this.lastEventBroadcastAt >= TANK_BATTLE_CONSTANTS.EVENT_RESYNC_INTERVAL_MS;
-        if (signature !== this.lastBroadcastSignature || dueForResync) {
-            this.lastBroadcastSignature = signature;
-            this.lastEventBroadcastAt = now;
-            await this.broadcastUpdate();
         }
     }
 
@@ -396,12 +337,7 @@ export class TankBattleRoom {
         await this.state.storage.delete(STORAGE_KEY);
 
         if (this.gameRecord.gameState) {
-            await this.broadcastToSessions({
-                type: 'gameUpdate',
-                gameId: this.gameRecord.gameId,
-                gameState: this.gameRecord.gameState,
-                lastUpdateAt: this.gameRecord.lastUpdateAt
-            });
+            await this.broadcastSnapshot();
 
             try {
                 await notifyGameEnded(
@@ -418,92 +354,78 @@ export class TankBattleRoom {
         this.slotInputs.clear();
     }
 
-    // gameState.tick doubles as a sequence number for the client's stale-update guard
-    // (see isStaleStateUpdate in tank-battle's tankBattleSession.ts). This still shares
-    // one WebSocket/TCP connection with everything else, so it reduces wasted/rewound
-    // rendering but doesn't eliminate TCP head-of-line blocking under real packet loss.
-    // If that's measured to matter, the next step is a second WebSocket connection per
-    // client dedicated to position updates, isolating it at the transport level.
-    private async broadcastUpdate(): Promise<void> {
+    private sendSnapshotToSession(sessionId: string, gameRecord: GameRecord): void {
+        if (!gameRecord.gameState) return;
+        this.sendToSession(sessionId, {
+            type: 'gameSnapshot',
+            gameId: gameRecord.gameId,
+            gameState: gameRecord.gameState,
+            seq: gameRecord.gameState.actionSeq,
+            lastUpdateAt: gameRecord.lastUpdateAt
+        });
+    }
+
+    private async broadcastSnapshot(): Promise<void> {
         if (!this.gameRecord?.gameState) return;
 
         const message = {
-            type: 'gameUpdate',
+            type: 'gameSnapshot',
             gameId: this.gameRecord.gameId,
             gameState: this.gameRecord.gameState,
+            seq: this.gameRecord.gameState.actionSeq,
             lastUpdateAt: this.gameRecord.lastUpdateAt
         };
 
         await this.broadcastToSessions(message);
 
         try {
-            await notifyGameUpdate(
+            await notifyGameSnapshot(
                 this.env.SHARED_STATE_WORKER_URL,
                 this.gameRecord.gameId,
                 this.gameRecord.gameState,
+                this.gameRecord.gameState.actionSeq,
                 this.gameRecord.lastUpdateAt
             );
         } catch (error) {
-            console.warn(`[TankBattleRoom] gameUpdate notify failed:`, error);
+            console.warn(`[TankBattleRoom] gameSnapshot notify failed:`, error);
         }
     }
 
-    private async broadcastToSessions(
-        message: Record<string, unknown>,
-        channel: 'main' | 'position' = 'main'
-    ): Promise<void> {
+    private async broadcastGameAction(action: TankBattleAction, seq: number): Promise<void> {
+        if (!this.gameRecord) return;
+
+        const message = {
+            type: 'gameAction',
+            gameId: this.gameRecord.gameId,
+            seq,
+            action,
+            lastUpdateAt: this.gameRecord.lastUpdateAt
+        };
+
+        await this.broadcastToSessions(message);
+
+        try {
+            await notifyGameAction(
+                this.env.SHARED_STATE_WORKER_URL,
+                this.gameRecord.gameId,
+                seq,
+                action,
+                this.gameRecord.lastUpdateAt
+            );
+        } catch (error) {
+            console.warn(`[TankBattleRoom] gameAction notify failed:`, error);
+        }
+    }
+
+    private async broadcastToSessions(message: Record<string, unknown>): Promise<void> {
         const payload = JSON.stringify(message);
         for (const session of this.sessions.values()) {
-            if (session.channel !== channel) continue;
             try {
                 session.ws.send(payload);
             } catch {
                 // Session may have closed.
             }
         }
-    }
-
-    private broadcastPositionUpdate(): void {
-        if (!this.gameRecord?.gameState) return;
-        const state = this.gameRecord.gameState;
-
-        const message = {
-            type: 'positionUpdate',
-            gameId: this.gameRecord.gameId,
-            tick: state.tick,
-            tanks: Object.values(state.tanks).map(t => ({
-                slotIndex: t.slotIndex,
-                x: t.x,
-                y: t.y,
-                angle: t.angle,
-                vx: t.vx,
-                vy: t.vy
-            })),
-            bullets: state.bullets.map(b => ({ id: b.id, x: b.x, y: b.y }))
-        };
-
-        void this.broadcastToSessions(message, 'position');
-    }
-
-    /** Signature of non-positional state, used to decide whether a gameUpdate broadcast is needed this tick. */
-    private buildEventSignature(state: TankBattleState): string {
-        return JSON.stringify({
-            phase: state.phase,
-            countdownEndsAt: state.countdownEndsAt,
-            eliminated: [...state.eliminated].sort((a, b) => a - b),
-            winnerId: state.winnerId,
-            tanks: Object.values(state.tanks)
-                .map(t => ({
-                    slotIndex: t.slotIndex,
-                    health: t.health,
-                    alive: t.alive,
-                    hasActiveBullet: t.hasActiveBullet,
-                    firePressed: t.firePressed
-                }))
-                .sort((a, b) => a.slotIndex - b.slotIndex),
-            bulletIds: state.bullets.map(b => b.id).sort(),
-            walls: state.walls.map(w => ({ id: w.id, health: w.health, destroyed: w.destroyed }))
-        });
     }
 
     private sendToSession(sessionId: string, message: Record<string, unknown>): void {
@@ -539,15 +461,44 @@ export class TankBattleRoom {
 }
 
 function migrateGameRecord(record: GameRecord): void {
-    const gs = record.gameState as (typeof record.gameState & { gameplaySettings?: unknown }) | undefined;
-    if (gs && !gs.gameplaySettings) {
+    const gs = record.gameState;
+    if (!gs) return;
+
+    const legacy = gs as TankBattleState & {
+        countdownEndsAt?: number;
+        lastTickAt?: number;
+        gameplaySettings?: unknown;
+    };
+
+    if (!legacy.gameplaySettings) {
         const defaults = TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS;
-        gs.gameplaySettings = {
+        legacy.gameplaySettings = {
             bulletDamage: defaults.BULLET_DAMAGE.default,
             tankSpeed: defaults.TANK_SPEED.default,
             bulletSpeed: defaults.BULLET_SPEED.default
         };
     }
+
+    if (legacy.countdownTicksRemaining === undefined) {
+        legacy.countdownTicksRemaining =
+            legacy.phase === 'playing' || legacy.phase === 'finished'
+                ? 0
+                : TANK_BATTLE_CONSTANTS.COUNTDOWN_SECONDS * TANK_BATTLE_CONSTANTS.TICK_RATE_HZ;
+    }
+
+    if (!legacy.rngSeed) {
+        const rng = new RandomNumberGenerator(`tb-${record.gameId}`);
+        const saved = rng.getState();
+        legacy.rngSeed = saved.seed;
+        legacy.rngState = saved.state;
+    }
+
+    if (legacy.actionSeq === undefined) {
+        legacy.actionSeq = legacy.tick ?? 0;
+    }
+
+    delete legacy.countdownEndsAt;
+    delete legacy.lastTickAt;
 }
 
 function normalizeInput(input: Partial<TankInput>): TankInput {

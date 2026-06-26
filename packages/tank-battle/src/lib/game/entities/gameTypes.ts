@@ -83,7 +83,8 @@ export interface TankBattleState {
     gameId: string;
     phase: GamePhase;
     gameplaySettings: GameplaySettings;
-    countdownEndsAt?: number;
+    /** Ticks remaining in countdown phase (decremented each simulateTick while countdown). */
+    countdownTicksRemaining: number;
     mapId: string;
     arenaWidth: number;
     arenaHeight: number;
@@ -94,8 +95,11 @@ export interface TankBattleState {
     eliminated: number[];
     winnerId?: number;
     tick: number;
-    lastTickAt: number;
     nextBulletId: number;
+    rngSeed: string;
+    rngState: unknown;
+    /** Monotonic action seq reflected by this state (incremented per applied action). */
+    actionSeq: number;
 }
 
 export interface PendingGameData {
