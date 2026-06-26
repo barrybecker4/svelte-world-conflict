@@ -10,6 +10,9 @@
     import BuildShipsModal from './modals/BuildShipsModal.svelte';
     import ResignConfirmModal from './modals/ResignConfirmModal.svelte';
     import { getWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
+    import { GalacticConflictSyncClient } from '$lib/client/sync/GalacticConflictSyncClient';
+    import { processSimulationPresentation } from '$lib/client/hooks/useBattleCoordinator';
+    import type { GalacticConflictAction } from '$lib/game/actions/types';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { RequestThrottler } from '$lib/client/utils/requestThrottler';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
@@ -36,10 +39,14 @@
 
     let { gameId, initialState }: Props = $props();
 
-    // Sync before first paint so a stale global store cannot flash a previous game's galaxy
-    $effect.pre(() => {
-        updateGameState(initialState, 'initialState');
-    });
+    let wsClient = getWebSocketClient();
+    const syncClient = new GalacticConflictSyncClient();
+    let syncInitialized = false;
+
+    function initializeSync(state: GalacticGameStateData) {
+        syncClient.reset(state, state.actionSeq ?? 0);
+        syncInitialized = true;
+    }
 
     let showSendArmadaModal = $state(false);
     let showBuildShipsModal = $state(false);
@@ -47,13 +54,94 @@
     let showInstructionsModal = $state(false);
     let sourcePlanet = $state<Planet | null>(null);
     let destinationPlanet = $state<Planet | null>(null);
-    let wsClient = getWebSocketClient();
+    let visibilityRefetchHandler: (() => void) | null = null;
+
+    function processPresentationEvents(action?: GalacticConflictAction) {
+        if (action?.type !== 'advanceSimulation' || !action.presentation) return;
+        const presentation = action.presentation;
+        processSimulationPresentation(presentation);
+
+        const myPlayerId = get(currentPlayerId);
+        if (myPlayerId === null) return;
+
+        for (const event of presentation.reinforcementEvents ?? []) {
+            if (!processedEventIds.has(event.id) && event.playerId === myPlayerId) {
+                processedEventIds.add(event.id);
+                audioSystem.playSound(SOUNDS.REINFORCEMENT_ARRIVED);
+            }
+        }
+        for (const event of presentation.conquestEvents ?? []) {
+            if (!processedEventIds.has(event.id) && event.attackerPlayerId === myPlayerId) {
+                processedEventIds.add(event.id);
+                audioSystem.playSound(SOUNDS.PLANET_CONQUERED);
+            }
+        }
+    }
+
+    function handleSyncStateChange(state: GalacticGameStateData, action?: GalacticConflictAction) {
+        updateGameState(state, action ? 'websocket:gameAction' : 'websocket:gameSnapshot');
+        processPresentationEvents(action);
+    }
+
+    async function refetchGameState() {
+        try {
+            const data = await GameApiClient.getGame(gameId);
+            if (data?.gameState) {
+                if (data.presentation) {
+                    processPresentationEvents({
+                        type: 'advanceSimulation',
+                        atTime: 0,
+                        presentation: data.presentation
+                    });
+                }
+                await syncClient.resyncFromRoom(
+                    async () => ({
+                        gameState: data.gameState,
+                        actionSeq: data.actionSeq ?? data.gameState.actionSeq
+                    }),
+                    gameId
+                );
+            }
+        } catch (error) {
+            logger.error('Refetch game state failed:', error);
+        }
+    }
+
+    async function processGameEventsAndSync() {
+        try {
+            const data = await GameApiClient.processGameEvents(gameId);
+            if (!data?.gameState) return;
+
+            if (data.presentation) {
+                processPresentationEvents({
+                    type: 'advanceSimulation',
+                    atTime: 0,
+                    presentation: data.presentation
+                });
+            }
+
+            await syncClient.resyncFromRoom(
+                async () => ({
+                    gameState: data.gameState,
+                    actionSeq: data.actionSeq ?? data.gameState.actionSeq
+                }),
+                gameId
+            );
+        } catch (error) {
+            logger.debug('Game event processing failed (non-critical):', error);
+        }
+    }
+
+    syncClient.onStateChange((state, _prev, action) => {
+        handleSyncStateChange(state, action);
+    });
 
     let connectionError = $state<string | null>(null);
     let hasResigned = $state(false);
     let gameEndSoundPlayed = $state(false);
     let devEventProcessingInterval: ReturnType<typeof setInterval> | null = null;
     let keepAliveCleanup: (() => void) | null = null;
+    let connectionUnsubscribe: (() => void) | null = null;
     const processedEventIds = new Set<string>();
     let sidePanelOpen = $state(false);
 
@@ -227,7 +315,7 @@
 
             // Trigger event processing (non-blocking, errors are handled server-side)
             try {
-                await GameApiClient.processEvents();
+                await processGameEventsAndSync();
             } catch (error) {
                 logger.debug('Event processing trigger failed (non-critical):', error);
             }
@@ -247,6 +335,10 @@
     }
 
     onMount(async () => {
+        if (!syncInitialized) {
+            initializeSync(initialState);
+        }
+
         // Get current player from local storage
         let creatorInfo = loadGameCreator(gameId);
 
@@ -263,8 +355,30 @@
         }
 
         // Connect to WebSocket for real-time updates
-        // Fail fast if websocket connection fails
         try {
+            wsClient.onGameUpdate(gameState => {
+                if (gameState.status === 'ACTIVE') {
+                    syncClient.reset(gameState, gameState.actionSeq ?? 0);
+                } else {
+                    updateGameState(gameState, 'websocket:lifecycle');
+                }
+            });
+            wsClient.onGameSnapshot(msg => {
+                syncClient.applySnapshot(msg.gameState, msg.seq, msg.lastUpdateAt);
+            });
+            wsClient.onGameAction(async msg => {
+                const result = syncClient.applyAction(msg.seq, msg.action, msg.lastUpdateAt);
+                if (result === 'duplicate' && msg.action.type === 'advanceSimulation') {
+                    processPresentationEvents(msg.action);
+                } else if (result === 'gap' || result === 'no_state') {
+                    await refetchGameState();
+                }
+            });
+
+            connectionUnsubscribe = wsClient.onConnectionChange(connected => {
+                isConnected.set(connected);
+            });
+
             await wsClient.connect(gameId);
         } catch (error) {
             const errorMsg = 'WebSocket connection failed. Make sure the WebSocket worker is running: npm run dev:websocket';
@@ -279,9 +393,22 @@
         if (cleanup) {
             keepAliveCleanup = cleanup;
         }
+
+        visibilityRefetchHandler = () => {
+            if (!document.hidden) {
+                refetchGameState();
+            }
+        };
+        document.addEventListener('visibilitychange', visibilityRefetchHandler);
     });
 
     onDestroy(() => {
+        connectionUnsubscribe?.();
+        connectionUnsubscribe = null;
+        if (visibilityRefetchHandler) {
+            document.removeEventListener('visibilitychange', visibilityRefetchHandler);
+            visibilityRefetchHandler = null;
+        }
         wsClient.disconnect();
         clearGameStores();
         if (keepAliveCleanup) {
@@ -395,7 +522,9 @@
                 )
             );
 
-            // Success - close modal and wait for WebSocket update
+            await refetchGameState();
+
+            // Success - close modal
             isThrottling = false;
             showSendArmadaModal = false;
             destinationPlanet = null;
@@ -439,7 +568,9 @@
                 shipCount
             );
 
-            // Success - close modal and wait for WebSocket update
+            await refetchGameState();
+
+            // Success - close modal
             showBuildShipsModal = false;
             sourcePlanet = null;
         } catch (error) {

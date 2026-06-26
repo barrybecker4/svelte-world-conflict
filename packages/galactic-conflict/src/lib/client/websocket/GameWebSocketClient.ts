@@ -1,45 +1,79 @@
 /**
  * WebSocket client for Galactic Conflict real-time updates
- * Provides full type safety for game state and messages
  */
 
 import { WebSocketClient } from 'multiplayer-framework/client';
-import type { BaseMessage } from 'multiplayer-framework/shared';
+import type { BaseMessage, GameActionMessage, GameSnapshotMessage } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-import { updateGameState, isConnected } from '$lib/client/stores/gameStateStore';
+import { isConnected } from '$lib/client/stores/gameStateStore';
 import type { GalacticGameStateData } from '$lib/game/entities/gameTypes';
+import type { GalacticConflictAction } from '$lib/game/actions/types';
 import { logger } from 'multiplayer-framework/shared';
 
-/**
- * Game-specific outgoing message types
- * Extend this as needed for custom WebSocket messages
- */
+export type GalacticConflictGameSnapshotMessage = GameSnapshotMessage<GalacticGameStateData>;
+export type GalacticConflictGameActionMessage = GameActionMessage<GalacticConflictAction>;
 export type GalacticConflictMessage = BaseMessage;
+
+export type GameUpdateHandler = (gameState: GalacticGameStateData, message?: GalacticConflictMessage) => void;
+export type GameActionHandler = (msg: GalacticConflictGameActionMessage) => void;
+export type GameSnapshotHandler = (msg: GalacticConflictGameSnapshotMessage) => void;
 
 export class GameWebSocketClient {
     private client: WebSocketClient<GalacticGameStateData, GalacticConflictMessage>;
     private gameId: string | null = null;
+    private onGameUpdateHandler: GameUpdateHandler | null = null;
+    private onGameActionHandler: GameActionHandler | null = null;
+    private onGameSnapshotHandler: GameSnapshotHandler | null = null;
+    private connectionCallback: ((connected: boolean) => void) | null = null;
 
     constructor() {
         this.client = new WebSocketClient<GalacticGameStateData, GalacticConflictMessage>(WEBSOCKET_CONFIG);
+        this.client.onConnectionChange(connected => {
+            isConnected.set(connected);
+            this.connectionCallback?.(connected);
+        });
         this.setupEventHandlers();
     }
 
+    onConnectionChange(callback: (connected: boolean) => void): () => void {
+        this.connectionCallback = callback;
+        callback(this.isConnected());
+        return () => {
+            if (this.connectionCallback === callback) {
+                this.connectionCallback = null;
+            }
+        };
+    }
+
     private isStaleGameState(stateGameId: string | null | undefined): boolean {
-        return (
-            this.gameId != null &&
-            stateGameId != null &&
-            stateGameId !== this.gameId
-        );
+        return this.gameId != null && stateGameId != null && stateGameId !== this.gameId;
+    }
+
+    onGameUpdate(handler: GameUpdateHandler): void {
+        this.onGameUpdateHandler = handler;
+    }
+
+    onGameAction(handler: GameActionHandler): void {
+        this.onGameActionHandler = handler;
+        this.registerSyncHandlers();
+    }
+
+    onGameSnapshot(handler: GameSnapshotHandler): void {
+        this.onGameSnapshotHandler = handler;
+        this.registerSyncHandlers();
+    }
+
+    private registerSyncHandlers(): void {
+        if (this.onGameActionHandler) {
+            this.client.on('gameAction', this.onGameActionHandler as (msg: GalacticConflictMessage) => void);
+        }
+        if (this.onGameSnapshotHandler) {
+            this.client.on('gameSnapshot', this.onGameSnapshotHandler as (msg: GalacticConflictMessage) => void);
+        }
     }
 
     private setupEventHandlers(): void {
         this.client.onGameUpdate((gameState, message) => {
-            console.log('[WebSocketClient] Received game update:', {
-                hasGameState: !!gameState,
-                recentBattleReplays: gameState?.recentBattleReplays?.length ?? 0,
-                armadas: gameState?.armadas?.length ?? 0
-            });
             if (!gameState) return;
 
             const msgGameId = message && 'gameId' in message ? (message.gameId as string) : null;
@@ -54,46 +88,46 @@ export class GameWebSocketClient {
                 );
                 return;
             }
-            updateGameState(gameState, 'websocket:gameUpdate');
+
+            if (gameState.status === 'ACTIVE') {
+                logger.debug('Ignoring legacy gameUpdate for ACTIVE play (action-sync)');
+                return;
+            }
+
+            this.onGameUpdateHandler?.(gameState, message);
         });
 
         this.client.onGameStarted(gameState => {
             logger.debug('Game started');
             if (!gameState || this.isStaleGameState(gameState.gameId)) {
                 if (gameState) {
-                    logger.warn(
-                        `Blocked WS gameStarted: client=${this.gameId} state=${gameState.gameId}`
-                    );
+                    logger.warn(`Blocked WS gameStarted: client=${this.gameId} state=${gameState.gameId}`);
                 }
                 return;
             }
-            updateGameState(gameState, 'websocket:gameStarted');
+            this.onGameUpdateHandler?.(gameState);
         });
 
         this.client.onPlayerJoined(gameState => {
             logger.debug('Player joined');
             if (!gameState || this.isStaleGameState(gameState.gameId)) {
                 if (gameState) {
-                    logger.warn(
-                        `Blocked WS playerJoined: client=${this.gameId} state=${gameState.gameId}`
-                    );
+                    logger.warn(`Blocked WS playerJoined: client=${this.gameId} state=${gameState.gameId}`);
                 }
                 return;
             }
-            updateGameState(gameState, 'websocket:playerJoined');
+            this.onGameUpdateHandler?.(gameState);
         });
 
         this.client.onGameEnded(gameState => {
             logger.debug('Game ended');
             if (!gameState || this.isStaleGameState(gameState.gameId)) {
                 if (gameState) {
-                    logger.warn(
-                        `Blocked WS gameEnded: client=${this.gameId} state=${gameState.gameId}`
-                    );
+                    logger.warn(`Blocked WS gameEnded: client=${this.gameId} state=${gameState.gameId}`);
                 }
                 return;
             }
-            updateGameState(gameState, 'websocket:gameEnded');
+            this.onGameUpdateHandler?.(gameState);
         });
 
         this.client.onError(error => {
@@ -102,12 +136,11 @@ export class GameWebSocketClient {
 
         this.client.onConnected(() => {
             logger.info('WebSocket connected');
-            isConnected.set(true);
+            this.registerSyncHandlers();
         });
 
         this.client.onDisconnected(() => {
             logger.warn('WebSocket disconnected');
-            isConnected.set(false);
 
             const gameId = this.gameId;
             if (gameId) {
@@ -121,30 +154,25 @@ export class GameWebSocketClient {
         });
     }
 
-    /**
-     * Connect to a game - throws if connection fails
-     */
     async connect(gameId: string): Promise<void> {
         this.gameId = gameId;
+        // Waiting room disconnect clears messageHandler callbacks; re-register before connect.
+        this.setupEventHandlers();
+        this.registerSyncHandlers();
 
         try {
-            this.setupEventHandlers();
             await this.client.connect(gameId);
             this.client.startKeepAlive(30000);
+            isConnected.set(this.client.isConnected());
         } catch (error) {
             logger.error('Failed to connect:', error);
             throw error;
         }
     }
 
-    /**
-     * Disconnect from the current game
-     */
     disconnect(): void {
-        // Clear gameId before disconnect so auto-reconnect cannot target a stale game
         this.gameId = null;
         this.client.disconnect();
-        isConnected.set(false);
     }
 
     isConnected(): boolean {
@@ -167,4 +195,8 @@ export function getWebSocketClient(): GameWebSocketClient {
         clientInstance = new GameWebSocketClient();
     }
     return clientInstance;
+}
+
+export function resetWebSocketClientForTests(): void {
+    clientInstance = null;
 }

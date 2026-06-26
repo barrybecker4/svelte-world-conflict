@@ -64,7 +64,8 @@ export class GalacticGameStateFactory {
             recentPlayerEliminationEvents: [],
             eliminatedPlayers: [],
             rngSeed: seed || `galactic-${gameId}`,
-            lastUpdateTime: now
+            lastUpdateTime: now,
+            actionSeq: 0
         };
 
         const state = new GalacticGameState(initialState);
