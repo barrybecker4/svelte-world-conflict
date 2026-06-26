@@ -8,6 +8,8 @@ import type { WorldConflictAction } from '$lib/game/actions/types';
 import type { MoveMetadata } from '$lib/server/storage/types';
 import { PlayerEliminationService } from '$lib/game/mechanics/PlayerEliminationService';
 import { clearBattleState, cloneGameState } from '$lib/game/utils/GameStateUtils';
+import { stripAnimationFlagsFromState } from '$lib/client/feedback/moveStateApplier';
+import { dispatchGameEvent } from '$lib/client/feedback/utils';
 import { checkGameEnd } from '$lib/game/mechanics/endGameLogic';
 import { getUpdateContext, findIntermediateAiSlots } from './updateContext';
 import { TurnTransitionHandler } from './TurnTransitionHandler';
@@ -366,6 +368,16 @@ export class GameStateUpdater {
         this.lastRawState = cleanState;
     }
 
+    private syncAuthoritativeStateToUi(state: GameStateData | null | undefined): void {
+        if (!state) return;
+        const clean = clearBattleState(state);
+        stripAnimationFlagsFromState(clean);
+        this.applyStateToStores(clean);
+        this.turnManager.updateGameState(clean);
+        dispatchGameEvent('battleStateUpdate', { gameState: clean });
+        this.lastRawState = clean;
+    }
+
     /** Defer action replay while a local battle animation is in progress. */
     private shouldDeferActionProcessing(): boolean {
         return !!this.isBattleInProgressCallback?.();
@@ -451,9 +463,13 @@ export class GameStateUpdater {
             }
 
             this.checkForEliminations(cleanState);
-            this.applyStateToStores(cleanState);
+            if (isOtherPlayer && action.type === 'armyMove') {
+                this.syncAuthoritativeStateToUi(cleanState);
+            } else {
+                this.applyStateToStores(cleanState);
+                this.lastRawState = cleanState;
+            }
             this.getMoveSystem()?.updateGameState(cleanState);
-            this.lastRawState = cleanState;
         }
 
         this.finishQueueItem();
@@ -583,6 +599,7 @@ export class GameStateUpdater {
                         slot => this.turnManager.setReplayingPlayerSlot(null),
                         item.aiReplayMoves
                     );
+                    this.syncAuthoritativeStateToUi(cleanState);
                     this.setReplayingMoves(false);
                     this.turnManager.clearReplayBannerTracking();
                     replayAlreadyHandled = true;

@@ -277,12 +277,13 @@ export class BattleReplayCoordinator {
     }
 
     /**
-     * Check if the conquest was successful
+     * Check if the conquest was successful (attackers now own the target).
      */
     private isConquestSuccessful(finalGameState: any, sourceRegion: number, targetRegion: number): boolean {
         const targetSoldiers = finalGameState.soldiersByRegion?.[targetRegion] || [];
+        const sourceOwner = finalGameState.ownersByRegion?.[sourceRegion];
         const targetOwner = finalGameState.ownersByRegion?.[targetRegion];
-        return targetSoldiers.length > 0 && targetOwner !== undefined;
+        return targetSoldiers.length > 0 && sourceOwner !== undefined && sourceOwner === targetOwner;
     }
 
     /**

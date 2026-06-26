@@ -13,7 +13,15 @@ import {
 } from './moveStateApplier';
 import type { GameStateData, MoveMetadata } from '$lib/game/entities/gameTypes';
 import type { WorldConflictAction } from '$lib/game/actions/types';
+import { reduceWorldConflict } from '$lib/game/actions/reduce';
 import { TEMPLE_UPGRADES_BY_NAME } from '$lib/game/constants/templeUpgradeDefinitions';
+
+/** One replay step with authoritative before/after snapshots for that move only. */
+export type MoveWithStates = {
+    move: DetectedMove;
+    before: GameStateData;
+    after: GameStateData;
+};
 
 /**
  * Orchestrates replay of other players' moves with audio and visual feedback
@@ -60,11 +68,8 @@ export class MoveReplayer {
         if (!metadata) return;
 
         const regions = (newState.regions || []) as unknown[];
-        const move = this.constructMoveFromMetadata(metadata, newState, previousState);
-        if (action.type === 'armyMove' && action.presentation?.attackSequence?.length) {
-            move.attackSequence = action.presentation.attackSequence;
-            move.regions = regions;
-        }
+        const move = this.reconcileArmyMoveForReplay(metadata, previousState, newState, action);
+        move.regions = regions;
 
         await this.playMovesSequentially([move], regions, previousState, newState);
     }
@@ -110,20 +115,19 @@ export class MoveReplayer {
             return;
         }
         const regions = (newState.regions || []) as unknown[];
-        const moves =
+        const moveStates =
             replayMoves && replayMoves.length > 0
-                ? this.movesFromMetadata(replayMoves, newState, previousState, regions)
-                : this.extractMoves(newState, previousState, regions);
-        if (moves.length === 0 || playerSlotsInOrder.length === 0) return;
-
-        const slotPerMove = this.attributeMovesToPlayers(moves, previousState);
-        let runningState = cloneState(previousState);
+                ? this.buildMovesWithStatesFromMetadata(previousState, replayMoves)
+                : this.buildMovesWithStatesFromStateDiff(previousState, newState, regions);
+        if (moveStates.length === 0 || playerSlotsInOrder.length === 0) return;
 
         for (const slot of playerSlotsInOrder) {
-            const movesForSlot = moves.filter((_, i) => slotPerMove[i] === slot);
+            const movesForSlot = moveStates.filter(
+                ms => this.getActorSlot(ms.move, ms.before) === slot
+            );
             if (movesForSlot.length === 0) continue;
             await onBeforePlayer(slot);
-            runningState = await this.playMovesSubset(movesForSlot, regions, runningState, newState);
+            await this.playMovesWithStates(movesForSlot, regions);
             onAfterPlayer?.(slot);
         }
     }
@@ -191,9 +195,7 @@ export class MoveReplayer {
 
             let stateAfterMove: GameStateData | undefined;
             if (move.type !== 'upgrade') {
-                stateAfterMove = applyMoveToStateImpl(currentAnimationState, move, () => nextReplaySoldierId--);
-                this.ensureConquestOrMovementApplied(stateAfterMove, move, currentAnimationState, finalState);
-                stripAnimationFlagsFromState(stateAfterMove);
+                stateAfterMove = this.resolveStateAfterMove(move, currentAnimationState, finalState);
             }
 
             await animationQueue.enqueue(0, async () => {
@@ -201,7 +203,7 @@ export class MoveReplayer {
             });
 
             if (move.type !== 'upgrade' && stateAfterMove) {
-                currentAnimationState = stateAfterMove;
+                currentAnimationState = cloneState(stateAfterMove);
                 dispatchGameEvent('battleStateUpdate', { gameState: currentAnimationState });
             }
 
@@ -239,13 +241,27 @@ export class MoveReplayer {
         previousState: GameStateData,
         regions: unknown[]
     ): DetectedMove[] {
-        const moves = turnMoves.map(move => this.constructMoveFromMetadata(move, newState, previousState));
+        const moves = turnMoves.map(turnMove => {
+            let detected = this.constructMoveFromMetadata(turnMove, newState, previousState);
+            if (turnMove.attackSequence) {
+                detected.attackSequence = turnMove.attackSequence;
+            }
+            if (turnMove.type === 'army_move') {
+                detected = this.reconcileDetectedArmyMove(
+                    detected,
+                    previousState,
+                    newState,
+                    turnMove.sourceRegion,
+                    turnMove.targetRegion
+                );
+            }
+            return detected;
+        });
 
-        // Attach attack sequences from individual moves
-        turnMoves.forEach((turnMove, index) => {
-            if (turnMove.attackSequence && moves[index]) {
-                moves[index].attackSequence = turnMove.attackSequence;
-                moves[index].regions = regions;
+        // Attach regions for battle replay
+        moves.forEach(detected => {
+            if (detected.attackSequence) {
+                detected.regions = regions;
             }
         });
 
@@ -326,9 +342,7 @@ export class MoveReplayer {
 
             let stateAfterMove: GameStateData | undefined;
             if (move.type !== 'upgrade') {
-                stateAfterMove = applyMoveToStateImpl(currentAnimationState, move, () => nextReplaySoldierId--);
-                this.ensureConquestOrMovementApplied(stateAfterMove, move, currentAnimationState, finalState);
-                stripAnimationFlagsFromState(stateAfterMove);
+                stateAfterMove = this.resolveStateAfterMove(move, currentAnimationState, finalState);
             }
 
             await animationQueue.enqueue(0, async () => {
@@ -336,7 +350,7 @@ export class MoveReplayer {
             });
 
             if (move.type !== 'upgrade' && stateAfterMove) {
-                currentAnimationState = stateAfterMove;
+                currentAnimationState = cloneState(stateAfterMove);
                 dispatchGameEvent('battleStateUpdate', {
                     gameState: currentAnimationState
                 });
@@ -348,6 +362,285 @@ export class MoveReplayer {
             if (move.type === 'recruitment') {
                 await delay(150);
             }
+        }
+    }
+
+    /**
+     * Post-animation state for replay: battles use authoritative server state so observers
+     * never infer the wrong outcome from animation helpers.
+     */
+    private resolveStateAfterMove(
+        move: DetectedMove,
+        currentAnimationState: GameStateData,
+        finalState: GameStateData
+    ): GameStateData {
+        const usedBattle =
+            move.type === 'failed_attack' ||
+            move.type === 'conquest' ||
+            (move.attackSequence?.length ?? 0) > 0;
+
+        if (usedBattle) {
+            const authoritative = cloneState(finalState);
+            stripAnimationFlagsFromState(authoritative);
+            return authoritative;
+        }
+
+        const stateAfterMove = applyMoveToStateImpl(currentAnimationState, move, () => nextReplaySoldierId--);
+        this.ensureConquestOrMovementApplied(stateAfterMove, move, currentAnimationState, finalState);
+        stripAnimationFlagsFromState(stateAfterMove);
+        return stateAfterMove;
+    }
+
+    /**
+     * Classify an army move for action-sync replay using authoritative before/after state
+     * and the server-provided attack sequence.
+     */
+    reconcileArmyMoveForReplay(
+        metadata: MoveMetadata,
+        previousState: GameStateData,
+        newState: GameStateData,
+        action: WorldConflictAction
+    ): DetectedMove {
+        let move = this.constructMoveFromMetadata(metadata, newState, previousState);
+        if (action.type === 'armyMove' && action.presentation?.attackSequence?.length) {
+            move.attackSequence = action.presentation.attackSequence;
+        }
+        const source =
+            action.type === 'armyMove' ? action.source : move.sourceRegion;
+        const target =
+            action.type === 'armyMove' ? action.destination : move.regionIndex;
+        return this.reconcileDetectedArmyMove(move, previousState, newState, source, target);
+    }
+
+    private reconcileDetectedArmyMove(
+        move: DetectedMove,
+        previousState: GameStateData,
+        newState: GameStateData,
+        sourceRegion?: number,
+        targetRegion?: number
+    ): DetectedMove {
+        const target = targetRegion ?? move.regionIndex;
+        const source = sourceRegion ?? move.sourceRegion;
+        if (target === undefined) return move;
+
+        const previousOwner = previousState.ownersByRegion?.[target];
+        const newOwner = newState.ownersByRegion?.[target];
+        const oldCount = (previousState.soldiersByRegion?.[target] || []).length;
+        const newCount = (newState.soldiersByRegion?.[target] || []).length;
+        const attackerOwner = source !== undefined ? previousState.ownersByRegion?.[source] : undefined;
+
+        if (previousOwner !== newOwner) {
+            return {
+                ...move,
+                type: 'conquest',
+                regionIndex: target,
+                sourceRegion: source,
+                oldOwner: previousOwner,
+                newOwner,
+                oldCount,
+                newCount,
+                soldierCount: move.soldierCount ?? (newCount > oldCount ? newCount - oldCount : 0)
+            };
+        }
+
+        const attackSequence = move.attackSequence;
+        const hasCombatSequence = (attackSequence?.length ?? 0) > 0;
+        const isRetreat = hasCombatSequence && attackSequence!.some(event => event.isRetreat === true);
+        const isDefended =
+            hasCombatSequence &&
+            attackSequence!.some(event =>
+                event.floatingText?.some(ft => ft.text === 'Defended!' || ft.text === 'Retreat!')
+            );
+        const defendersHeld = oldCount > newCount && newCount > 0;
+        const wasAttack =
+            attackerOwner !== undefined &&
+            (newOwner === undefined || attackerOwner !== newOwner) &&
+            (hasCombatSequence || defendersHeld);
+
+        if (wasAttack && (isRetreat || isDefended || defendersHeld)) {
+            return {
+                ...move,
+                type: 'failed_attack',
+                regionIndex: source ?? move.regionIndex,
+                sourceRegion: source,
+                targetRegion: target,
+                oldOwner: newOwner,
+                oldCount,
+                newCount,
+                soldierCount:
+                    move.soldierCount ??
+                    (source !== undefined
+                        ? (previousState.soldiersByRegion?.[source] || []).length -
+                          (newState.soldiersByRegion?.[source] || []).length
+                        : 0)
+            };
+        }
+
+        return move;
+    }
+
+    /**
+     * Build per-move before/after snapshots by replaying metadata through the same reducer as the server.
+     */
+    buildMovesWithStatesFromMetadata(
+        baseline: GameStateData,
+        metadata: MoveMetadata[]
+    ): MoveWithStates[] {
+        const regions = (baseline.regions || []) as unknown[];
+        let running = cloneState(baseline);
+        const result: MoveWithStates[] = [];
+
+        for (const meta of metadata) {
+            if (meta.type === 'end_turn') continue;
+
+            const before = cloneState(running);
+            const slot = this.inferActingSlot(meta, before);
+            const action = this.metadataToWorldConflictAction(meta, slot);
+            if (!action) continue;
+
+            try {
+                reduceWorldConflict(running, action);
+            } catch {
+                continue;
+            }
+            const after = cloneState(running);
+
+            let detected = this.constructMoveFromMetadata(meta, after, before);
+            if (meta.attackSequence?.length) {
+                detected.attackSequence = meta.attackSequence;
+                detected.regions = regions;
+            }
+            if (meta.type === 'army_move') {
+                detected = this.reconcileDetectedArmyMove(
+                    detected,
+                    before,
+                    after,
+                    meta.sourceRegion,
+                    meta.targetRegion
+                );
+            }
+
+            result.push({ move: detected, before, after });
+        }
+
+        return result;
+    }
+
+    private buildMovesWithStatesFromStateDiff(
+        previousState: GameStateData,
+        newState: GameStateData,
+        regions: unknown[]
+    ): MoveWithStates[] {
+        const moves = this.moveDetector.detectMoves(newState, previousState);
+        let running = cloneState(previousState);
+        const result: MoveWithStates[] = [];
+
+        for (const move of moves) {
+            const before = cloneState(running);
+            const after = applyMoveToStateImpl(running, move, () => nextReplaySoldierId--);
+            this.ensureConquestOrMovementApplied(after, move, before, newState);
+            stripAnimationFlagsFromState(after);
+            move.regions = regions;
+            result.push({ move, before, after: cloneState(after) });
+            running = after;
+        }
+
+        return result;
+    }
+
+    /**
+     * Play moves that each carry authoritative before/after snapshots (AI batch or reducer replay).
+     */
+    private async playMovesWithStates(
+        moveStates: MoveWithStates[],
+        regions: unknown[]
+    ): Promise<GameStateData> {
+        let currentAnimationState = moveStates[0]?.before ?? cloneState({} as GameStateData);
+
+        for (const { move, before, after } of moveStates) {
+            currentAnimationState = cloneState(before);
+            const stateForThisMove = cloneState(before);
+            this.attachConquestContext(move, stateForThisMove, after, regions);
+
+            if (move.type === 'upgrade') {
+                const stateWithUpgrade = cloneState(before);
+                const temple = after.templesByRegion?.[move.regionIndex];
+                if (temple) {
+                    stateWithUpgrade.templesByRegion = {
+                        ...stateWithUpgrade.templesByRegion,
+                        [move.regionIndex]: { ...temple }
+                    };
+                }
+                dispatchGameEvent('battleStateUpdate', { gameState: stateWithUpgrade });
+                currentAnimationState = stateWithUpgrade;
+                await waitForNextFrame();
+            }
+
+            const stateAfterMove =
+                move.type === 'upgrade' ? undefined : this.resolveStateAfterMove(move, before, after);
+
+            await animationQueue.enqueue(0, async () => {
+                await this.playMoveWithFeedback(move, regions, stateForThisMove, stateAfterMove);
+            });
+
+            if (move.type !== 'upgrade' && stateAfterMove) {
+                currentAnimationState = cloneState(stateAfterMove);
+                dispatchGameEvent('battleStateUpdate', { gameState: currentAnimationState });
+            }
+
+            await waitForNextFrame();
+            if (move.type === 'recruitment') {
+                await delay(150);
+            }
+        }
+
+        return currentAnimationState;
+    }
+
+    private inferActingSlot(meta: MoveMetadata, before: GameStateData): number {
+        if (meta.type === 'army_move' && meta.sourceRegion !== undefined) {
+            const owner = before.ownersByRegion?.[meta.sourceRegion];
+            if (owner !== undefined) return owner;
+        }
+        if (meta.targetRegion !== undefined && (meta.type === 'recruit' || meta.type === 'upgrade')) {
+            const owner = before.ownersByRegion?.[meta.targetRegion];
+            if (owner !== undefined) return owner;
+        }
+        return before.currentPlayerSlot;
+    }
+
+    private metadataToWorldConflictAction(
+        meta: MoveMetadata,
+        slotIndex: number
+    ): WorldConflictAction | null {
+        switch (meta.type) {
+            case 'army_move':
+                if (
+                    meta.sourceRegion === undefined ||
+                    meta.targetRegion === undefined ||
+                    meta.soldierCount === undefined
+                ) {
+                    return null;
+                }
+                return {
+                    type: 'armyMove',
+                    slotIndex,
+                    source: meta.sourceRegion,
+                    destination: meta.targetRegion,
+                    count: meta.soldierCount
+                };
+            case 'recruit':
+                if (meta.targetRegion === undefined) return null;
+                return {
+                    type: 'build',
+                    slotIndex,
+                    regionIndex: meta.targetRegion,
+                    upgradeIndex: TEMPLE_UPGRADES_BY_NAME.SOLDIER.index
+                };
+            case 'upgrade':
+                return null;
+            default:
+                return null;
         }
     }
 
@@ -518,7 +811,9 @@ export class MoveReplayer {
         previousState: GameStateData,
         stateAfterMove?: GameStateData
     ): Promise<void> {
-        switch (move.type) {
+        const playbackType = this.playbackTypeForMove(move, stateAfterMove);
+
+        switch (playbackType) {
             case 'conquest':
                 await this.battleCoordinator.playConquest(move, regions);
                 if (stateAfterMove) {
@@ -526,7 +821,17 @@ export class MoveReplayer {
                 }
                 break;
             case 'failed_attack':
-                await this.battleCoordinator.playFailedAttack(move, regions);
+                await this.battleCoordinator.playFailedAttack(
+                    {
+                        ...move,
+                        type: 'failed_attack',
+                        targetRegion: move.targetRegion ?? move.regionIndex
+                    },
+                    regions
+                );
+                if (stateAfterMove) {
+                    dispatchGameEvent('battleStateUpdate', { gameState: stateAfterMove });
+                }
                 break;
             case 'movement':
                 await this.feedbackPlayer.playMovement(move, previousState);
@@ -541,6 +846,36 @@ export class MoveReplayer {
                 await this.feedbackPlayer.playUpgrade(move);
                 break;
         }
+    }
+
+    /**
+     * Pick conquest vs failed_attack animation from authoritative post-move state.
+     * Classification heuristics can disagree across replay paths; ownership always wins.
+     */
+    private playbackTypeForMove(
+        move: DetectedMove,
+        stateAfterMove?: GameStateData
+    ): DetectedMove['type'] {
+        if (!stateAfterMove || !move.attackSequence?.length) {
+            return move.type;
+        }
+
+        const source = move.sourceRegion;
+        const target = move.type === 'failed_attack' ? (move.targetRegion ?? move.regionIndex) : move.regionIndex;
+        if (source === undefined || target === undefined) {
+            return move.type;
+        }
+
+        const sourceOwner = stateAfterMove.ownersByRegion?.[source];
+        const targetOwner = stateAfterMove.ownersByRegion?.[target];
+        if (sourceOwner !== undefined && sourceOwner === targetOwner) {
+            return 'conquest';
+        }
+        if (sourceOwner !== undefined && sourceOwner !== targetOwner) {
+            return 'failed_attack';
+        }
+
+        return move.type;
     }
 }
 
