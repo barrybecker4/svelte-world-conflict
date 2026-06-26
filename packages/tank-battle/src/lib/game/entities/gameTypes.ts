@@ -55,6 +55,8 @@ export interface TankState {
     alive: boolean;
     input: TankInput;
     hasActiveBullet: boolean;
+    /** Ticks until this tank may fire again (decremented each simulateTick). */
+    fireCooldownRemaining: number;
     firePressed: boolean;
 }
 

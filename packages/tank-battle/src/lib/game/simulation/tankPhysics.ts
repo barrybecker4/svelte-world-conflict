@@ -51,9 +51,11 @@ export function tryFireBullet(
     nextBulletId: number,
     bulletSpeed: number
 ): { bullet: import('$lib/game/entities/gameTypes').BulletState; nextId: number } | null {
-    if (!tank.alive || tank.hasActiveBullet) return null;
+    if (!tank.alive || tank.hasActiveBullet || tank.fireCooldownRemaining > 0) return null;
 
     if (!tank.input.fire && !tank.firePressed) return null;
+
+    tank.fireCooldownRemaining = TANK_BATTLE_CONSTANTS.FIRE_COOLDOWN_TICKS;
 
     const barrelOffset = TANK_BATTLE_CONSTANTS.BARREL_TIP_OFFSET;
     const speed = bulletSpeed;

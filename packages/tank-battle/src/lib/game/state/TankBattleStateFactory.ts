@@ -42,6 +42,7 @@ export function createInitialState(
             alive: true,
             input: defaultInput(),
             hasActiveBullet: false,
+            fireCooldownRemaining: 0,
             firePressed: false
         };
     });
