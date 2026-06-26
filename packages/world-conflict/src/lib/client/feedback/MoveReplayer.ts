@@ -12,6 +12,8 @@ import {
     transferSoldiers
 } from './moveStateApplier';
 import type { GameStateData, MoveMetadata } from '$lib/game/entities/gameTypes';
+import type { WorldConflictAction } from '$lib/game/actions/types';
+import { TEMPLE_UPGRADES_BY_NAME } from '$lib/game/constants/templeUpgradeDefinitions';
 
 /**
  * Orchestrates replay of other players' moves with audio and visual feedback
@@ -45,7 +47,29 @@ export class MoveReplayer {
     }
 
     /**
-     * Main entry point: Play sound effects and show visual feedback for other player moves
+     * Replay a single authoritative action (action-sync observers).
+     */
+    async replayAction(
+        previousState: GameStateData,
+        newState: GameStateData,
+        action: WorldConflictAction
+    ): Promise<void> {
+        if (action.type === 'endTurn') return;
+
+        const metadata = actionToMoveMetadata(action);
+        if (!metadata) return;
+
+        const regions = (newState.regions || []) as unknown[];
+        const move = this.constructMoveFromMetadata(metadata, newState, previousState);
+        if (action.type === 'armyMove' && action.presentation?.attackSequence?.length) {
+            move.attackSequence = action.presentation.attackSequence;
+            move.regions = regions;
+        }
+
+        await this.playMovesSequentially([move], regions, previousState, newState);
+    }
+
+    /**
      * Uses TaskQueue to ensure moves play sequentially without overlap
      */
     async replayMoves(newState: GameStateData, previousState: GameStateData | null): Promise<void> {
@@ -76,7 +100,8 @@ export class MoveReplayer {
         previousState: GameStateData,
         playerSlotsInOrder: number[],
         onBeforePlayer: (slot: number) => Promise<void>,
-        onAfterPlayer?: (slot: number) => void
+        onAfterPlayer?: (slot: number) => void,
+        replayMoves?: MoveMetadata[]
     ): Promise<void> {
         if (
             newState.turnNumber === previousState.turnNumber &&
@@ -85,7 +110,10 @@ export class MoveReplayer {
             return;
         }
         const regions = (newState.regions || []) as unknown[];
-        const moves = this.extractMoves(newState, previousState, regions);
+        const moves =
+            replayMoves && replayMoves.length > 0
+                ? this.movesFromMetadata(replayMoves, newState, previousState, regions)
+                : this.extractMoves(newState, previousState, regions);
         if (moves.length === 0 || playerSlotsInOrder.length === 0) return;
 
         const slotPerMove = this.attributeMovesToPlayers(moves, previousState);
@@ -187,24 +215,19 @@ export class MoveReplayer {
     }
 
     /**
-     * Extract moves from game state update
-     * Prefers server-provided metadata over client-side detection
+     * Extract moves from game state update (state-diff fallback).
      */
     private extractMoves(newState: GameStateData, previousState: GameStateData, regions: unknown[]): DetectedMove[] {
-        const { turnMoves, lastMove, attackSequence } = newState;
+        return this.extractFromStateDiff(newState, previousState, undefined, regions);
+    }
 
-        // Priority 1: Use turnMoves array (multiple moves from end-turn)
-        if (turnMoves && turnMoves.length > 0) {
-            return this.extractFromTurnMoves(turnMoves, newState, previousState, regions);
-        }
-
-        // Priority 2: Use single lastMove metadata
-        if (lastMove && lastMove.type !== 'end_turn') {
-            return this.extractFromLastMove(lastMove, newState, previousState, attackSequence, regions);
-        }
-
-        // Priority 3: Fallback to state-diff detection
-        return this.extractFromStateDiff(newState, previousState, attackSequence, regions);
+    private movesFromMetadata(
+        moveMetadata: MoveMetadata[],
+        newState: GameStateData,
+        previousState: GameStateData,
+        regions: unknown[]
+    ): DetectedMove[] {
+        return this.extractFromTurnMoves(moveMetadata, newState, previousState, regions);
     }
 
     /**
@@ -225,25 +248,6 @@ export class MoveReplayer {
                 moves[index].regions = regions;
             }
         });
-
-        return moves;
-    }
-
-    /**
-     * Extract move from single lastMove metadata
-     */
-    private extractFromLastMove(
-        lastMove: MoveMetadata,
-        newState: GameStateData,
-        previousState: GameStateData,
-        attackSequence: unknown[] | undefined,
-        regions: unknown[]
-    ): DetectedMove[] {
-        const moves = [this.constructMoveFromMetadata(lastMove, newState, previousState)];
-
-        if (attackSequence) {
-            this.attachAttackSequenceToConquest(moves, attackSequence, regions);
-        }
 
         return moves;
     }
@@ -537,5 +541,27 @@ export class MoveReplayer {
                 await this.feedbackPlayer.playUpgrade(move);
                 break;
         }
+    }
+}
+
+function actionToMoveMetadata(action: WorldConflictAction): MoveMetadata | null {
+    switch (action.type) {
+        case 'armyMove':
+            return {
+                type: 'army_move',
+                sourceRegion: action.source,
+                targetRegion: action.destination,
+                soldierCount: action.count
+            };
+        case 'build':
+            return {
+                type:
+                    action.upgradeIndex === TEMPLE_UPGRADES_BY_NAME.SOLDIER.index ? 'recruit' : 'upgrade',
+                targetRegion: action.regionIndex
+            };
+        case 'endTurn':
+            return { type: 'end_turn' };
+        default:
+            return null;
     }
 }

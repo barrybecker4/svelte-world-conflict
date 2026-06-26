@@ -1,20 +1,25 @@
 import { GameWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
-import type { GameStateData } from '$lib/game/entities/gameTypes';
+import type {
+    WorldConflictGameActionMessage,
+    WorldConflictGameSnapshotMessage
+} from '$lib/client/websocket/GameWebSocketClient';
 import { logger } from 'multiplayer-framework/shared';
 import { writable, type Writable } from 'svelte/store';
 
+export interface GameWebSocketCallbacks {
+    onGameSnapshot?: (msg: WorldConflictGameSnapshotMessage) => void;
+    onGameAction?: (msg: WorldConflictGameActionMessage) => void;
+}
+
 /**
- * Composable for managing WebSocket connection to a game
- * Handles connection lifecycle, error handling, and message routing
+ * Composable for managing WebSocket connection to a game.
+ * Routes gameSnapshot and gameAction messages (action-sync).
  */
-export function useGameWebSocket(gameId: string, onGameUpdate: (gameData: GameStateData) => void, playerId?: string) {
+export function useGameWebSocket(gameId: string, callbacks: GameWebSocketCallbacks, playerId?: string) {
     let wsClient: GameWebSocketClient | null = null;
     let connectionUnsubscribe: (() => void) | null = null;
     const connected: Writable<boolean> = writable(false);
 
-    /**
-     * Initialize and connect to the WebSocket server
-     */
     async function initialize(): Promise<void> {
         if (!gameId || gameId === 'null' || gameId === 'undefined' || gameId === '') {
             throw new Error(`Invalid gameId: "${gameId}"`);
@@ -23,7 +28,13 @@ export function useGameWebSocket(gameId: string, onGameUpdate: (gameData: GameSt
         wsClient = new GameWebSocketClient(playerId);
         connectionUnsubscribe = wsClient.onConnectionChange(isConnected => connected.set(isConnected));
         wsClient.onError(error => logger.error('[WS] Error:', error));
-        wsClient.onGameUpdate(onGameUpdate);
+
+        if (callbacks.onGameSnapshot) {
+            wsClient.onGameSnapshot(callbacks.onGameSnapshot);
+        }
+        if (callbacks.onGameAction) {
+            wsClient.onGameAction(callbacks.onGameAction);
+        }
 
         try {
             await wsClient.connect(gameId);
@@ -34,9 +45,6 @@ export function useGameWebSocket(gameId: string, onGameUpdate: (gameData: GameSt
         }
     }
 
-    /**
-     * Clean up WebSocket connection
-     */
     function cleanup(): void {
         connectionUnsubscribe?.();
         connectionUnsubscribe = null;
@@ -45,23 +53,14 @@ export function useGameWebSocket(gameId: string, onGameUpdate: (gameData: GameSt
         connected.set(false);
     }
 
-    /**
-     * Get the reactive connected store
-     */
     function getConnectedStore(): Writable<boolean> {
         return connected;
     }
 
-    /**
-     * Check if WebSocket is currently connected
-     */
     function isConnected(): boolean {
         return wsClient?.isConnected() ?? false;
     }
 
-    /**
-     * Manually reconnect (e.g. after tab switch when auto-reconnect did not run or failed)
-     */
     async function reconnect(): Promise<void> {
         if (!gameId || gameId === 'null' || gameId === 'undefined' || gameId === '') {
             throw new Error(`Invalid gameId: "${gameId}"`);

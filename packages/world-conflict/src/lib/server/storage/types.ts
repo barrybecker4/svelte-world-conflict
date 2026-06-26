@@ -24,12 +24,6 @@ export interface GameRecord {
     lastMoveAt: number;
     currentPlayerSlot: number;
     gameType: 'MULTIPLAYER' | 'AI';
-    /** Attack sequence from the last move for battle replay */
-    lastAttackSequence?: unknown[];
-    /** Metadata about the last move for animation */
-    lastMove?: MoveMetadata;
-    /** All moves executed in the turn for sequential replay */
-    turnMoves?: MoveMetadata[];
 
     /** When set, process-ai is running for this game; used to reject duplicate concurrent requests */
     aiProcessingStartedAt?: number;
@@ -48,10 +42,6 @@ export interface GameRecord {
             maxTurns?: number;
             timeLimit?: number;
         };
-        /** @deprecated Use settings instead */
-        mapSize?: string;
-        /** @deprecated Use settings instead */
-        aiDifficulty?: string;
     };
 }
 

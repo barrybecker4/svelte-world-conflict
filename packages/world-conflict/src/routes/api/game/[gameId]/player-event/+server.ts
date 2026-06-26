@@ -152,7 +152,8 @@ async function handlePlayerDisconnect(
     }
 
     await gameStorage.saveGame(updatedGame);
-    await WebSocketNotifications.gameUpdate(updatedGame);
+    const state = updatedGame.worldConflictState;
+    await WebSocketNotifications.gameSnapshot(gameId, state, state.actionSeq ?? 0);
 
     return json({
         success: true,

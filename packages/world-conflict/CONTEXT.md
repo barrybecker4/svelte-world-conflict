@@ -46,6 +46,14 @@ _Avoid_: reinforce, draft
 
 ## Turn and combat
 
+**Action**:
+An authoritative game transition applied by the server and replayed by clients (`armyMove`, `build`, `endTurn`). One action per command step; broadcast as `gameAction` with monotonic **seq**.
+_Avoid_: command (implementation detail), move (player-facing **Move**)
+
+**seq** (`actionSeq`):
+Monotonic counter on persisted game state; each applied **Action** increments it. Clients resync via `gameSnapshot` on gap.
+_Avoid_: version, tick
+
 **Turn**:
 One active **Player**’s phase with a fixed **Move** budget; ends with **End turn** (faith income, temple spawns, next slot).
 _Avoid_: round (see **Round**)

@@ -112,8 +112,6 @@ export interface GameStateData {
     rngSeed?: string;
     rngState?: any; // seedrandom state object
 
-    // Replay-specific optional properties
-    attackSequence?: unknown[];
-    lastMove?: MoveMetadata;
-    turnMoves?: MoveMetadata[];
+    /** Monotonic action sequence (authoritative transitions applied). */
+    actionSeq?: number;
 }

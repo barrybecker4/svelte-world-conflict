@@ -89,12 +89,8 @@ export class WaitingRoomManager {
         this.loadGameState({ showLoading: false });
     };
 
-    private handleGameUpdate = (data: any) => {
-        if (data.status === 'ACTIVE') {
-            this.triggerGameStartedOnce();
-        } else {
-            this.loadGameState({ showLoading: false });
-        }
+    private handlePlayerLeft = () => {
+        this.loadGameState({ showLoading: false });
     };
 
     private handleSubscribed = (message: any) => {
@@ -137,7 +133,7 @@ export class WaitingRoomManager {
 
             this.wsClient.onGameStarted(this.handleGameStarted);
             this.wsClient.onPlayerJoined(this.handlePlayerJoined);
-            this.wsClient.onGameUpdate(this.handleGameUpdate);
+            this.wsClient.on('playerLeft', this.handlePlayerLeft);
             this.wsClient.on('subscribed', this.handleSubscribed);
             this.wsClient.onDisconnected(this.handleDisconnected);
             this.wsClient.onError(this.handleError);

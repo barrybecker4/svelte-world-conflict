@@ -7,6 +7,8 @@ import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { GameStateUpdater } from './GameStateUpdater';
 import { GameApiClient } from '$lib/client/gameController/GameApiClient';
 import type { GameStateData, Player, Region } from '$lib/game/entities/gameTypes';
+import type { WorldConflictAction } from '$lib/game/actions/types';
+import type { MoveMetadata } from '$lib/server/storage/types';
 import type { BattleAnimationSystem } from '$lib/client/rendering/BattleAnimationSystem';
 import { logger } from 'multiplayer-framework/shared';
 
@@ -116,12 +118,28 @@ export function createGameStateStore(gameId: string, playerSlotIndex: number) {
         gameStateUpdater.handleGameStateUpdate(updatedState);
     }
 
+    function handleGameAction(previousState: GameStateData, newState: GameStateData, action: WorldConflictAction) {
+        gameStateUpdater.handleGameAction(previousState, newState, action);
+    }
+
     /**
      * Apply a local state update immediately (e.g. temple purchase).
      * Use this for local actions so the UI updates right away and is not blocked by the queue.
      */
     function applyLocalUpdate(updatedState: GameStateData) {
         gameStateUpdater.applyLocalUpdate(updatedState);
+    }
+
+    function applySnapshotCheckpoint(updatedState: GameStateData) {
+        gameStateUpdater.applySnapshotCheckpoint(updatedState);
+    }
+
+    function enqueueSnapshotCheckpoint(updatedState: GameStateData) {
+        gameStateUpdater.enqueueSnapshotCheckpoint(updatedState);
+    }
+
+    function hasPendingUpdates(): boolean {
+        return gameStateUpdater.hasPendingUpdates();
     }
 
     /**
@@ -142,9 +160,15 @@ export function createGameStateStore(gameId: string, playerSlotIndex: number) {
     function pushEndTurnResponseAndProcess(
         newState: GameStateData,
         stateBeforeEndTurn: GameStateData | null,
-        stateAfterHuman: GameStateData | null = null
+        stateAfterHuman: GameStateData | null = null,
+        aiReplayMoves?: MoveMetadata[]
     ): void {
-        gameStateUpdater.pushEndTurnResponseAndProcess(newState, stateBeforeEndTurn, stateAfterHuman);
+        gameStateUpdater.pushEndTurnResponseAndProcess(
+            newState,
+            stateBeforeEndTurn,
+            stateAfterHuman,
+            aiReplayMoves
+        );
     }
 
     /**
@@ -289,7 +313,11 @@ export function createGameStateStore(gameId: string, playerSlotIndex: number) {
         loadGameState,
         initializeGame,
         handleGameStateUpdate,
+        handleGameAction,
         applyLocalUpdate,
+        applySnapshotCheckpoint,
+        enqueueSnapshotCheckpoint,
+        hasPendingUpdates,
         whenQueueDrained,
         setEndTurnInProgress,
         pushEndTurnResponseAndProcess,

@@ -4,12 +4,18 @@ import type { GameStateData, PendingGameData, PlayerSlot } from '$lib/game/entit
 // Response Types
 // ============================================================================
 
+import type { MoveMetadata } from '$lib/server/storage/types';
+
 export interface EndTurnResponse {
     success?: boolean;
     gameState?: GameStateData;
-    /** State right after human end turn (income + temple soldiers), before AI moves. Used so temple soldiers show immediately. */
+    /** State right after human end turn (income + temple soldiers), before AI moves. */
     gameStateAfterHuman?: GameStateData;
+    /** AI moves with attack sequences for post-end-turn replay (acting player only). */
+    aiReplayMoves?: MoveMetadata[];
     message?: string;
+    actionSeq?: number;
+    actionsApplied?: number;
 }
 
 export interface ResignResponse {

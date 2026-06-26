@@ -101,7 +101,6 @@ export class TurnTransitionHandler {
             this.deps.turnManager.hideBanner();
             this.deps.turnManager.updatePlayerSlotTracking(cleanState.currentPlayerSlot);
             this.deps.updateUiState(cleanState);
-            this.triggerAiIfNeeded(cleanState);
         }
     }
 
@@ -116,7 +115,8 @@ export class TurnTransitionHandler {
         this.deps.turnManager.updateGameState(cleanState);
         this.deps.turnManager.updatePlayerSlotTracking(cleanState.currentPlayerSlot);
         this.deps.applyStateToStores(cleanState);
-        this.triggerAiIfNeeded(cleanState);
+        // AI turns are driven server-side (end-turn + gameAction stream). process-ai is only
+        // for the initial load when the first player is AI (see GameController.startInitialTurn).
     }
 
     handleLocalPlayerMove(cleanState: GameStateData): void {

@@ -27,12 +27,9 @@ export function getUpdateContext(
     const isOtherPlayerMove = previousPlayerSlot !== undefined && previousPlayerSlot !== playerSlotIndex;
     const isNowMyTurn = cleanState.currentPlayerSlot === playerSlotIndex;
 
-    const hasTurnMovesToReplay = !!(cleanState.turnMoves && cleanState.turnMoves.length > 0);
-    const turnMovesFromOtherPlayer =
-        hasTurnMovesToReplay && previousPlayerSlot !== undefined && previousPlayerSlot !== playerSlotIndex;
     const replayAfterOurEndTurn = previousPlayerSlot === playerSlotIndex && isNewTurn;
     const willReplayTurn =
-        (isOtherPlayerMove || turnMovesFromOtherPlayer || replayAfterOurEndTurn) && previousPlayerSlot !== undefined;
+        (isOtherPlayerMove || replayAfterOurEndTurn) && previousPlayerSlot !== undefined;
 
     const eliminatedInNewState = PlayerEliminationService.checkForEliminations(cleanState);
     const eliminatedInOldState = new Set(
@@ -53,10 +50,6 @@ export function getUpdateContext(
 
 /**
  * Find all AI players who had turns between the old state and the new state.
- * Walks the turn order from the player after oldState's current player up to
- * (but not including) newState's current player. Returns their slot indices in order.
- * When the game has ended (newState.endResult), uses oldState's turn order so we still
- * get the AI slots to replay (final state may have only the winner "active").
  */
 export function findIntermediateAiSlots(
     playerSlotIndex: number,

@@ -1,11 +1,14 @@
 import { GameStorage, type GameRecord } from '$lib/server/storage/GameStorage';
 import { GameState, type Player } from '$lib/game/state/GameState';
-import { EndTurnCommand, CommandProcessor, ArmyMoveCommand, BuildCommand, type Command } from '$lib/game/commands';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { TEMPLE_UPGRADES_BY_NAME } from '$lib/game/constants/templeUpgradeDefinitions';
 import { logger } from 'multiplayer-framework/shared';
 import type { MoveMetadata } from '$lib/server/storage/types';
+import { reduceWorldConflict } from '$lib/game/actions/reduce';
+import type { WorldConflictAction } from '$lib/game/actions/types';
+import {
+    broadcastGameAction,
+    broadcastGameSnapshot
+} from '$lib/server/websocket/gameBroadcast';
 
 export interface PendingMove {
     type: 'ARMY_MOVE' | 'BUILD';
@@ -57,98 +60,93 @@ export function validatePlayerTurn(game: GameRecord, gameState: GameState, playe
     return { game, player, playerSlotIndex };
 }
 
-function createMoveCommand(
+function pendingMoveToAction(
     move: PendingMove,
-    moveIndex: number,
-    gameState: GameState,
-    player: Player
-): { command?: Command; metadata?: MoveMetadata; error?: string } {
+    slotIndex: number
+): { action?: WorldConflictAction; error?: string } {
     if (move.type === 'ARMY_MOVE') {
         if (move.source === undefined || move.destination === undefined || move.count === undefined) {
             logger.error('Invalid ARMY_MOVE - missing parameters:', move);
-            return { error: `Invalid move ${moveIndex + 1}: missing parameters` };
+            return { error: 'missing parameters' };
         }
         return {
-            command: new ArmyMoveCommand(gameState, player, move.source, move.destination, move.count),
-            metadata: {
-                type: 'army_move',
-                sourceRegion: move.source,
-                targetRegion: move.destination,
-                soldierCount: move.count
+            action: {
+                type: 'armyMove',
+                slotIndex,
+                source: move.source,
+                destination: move.destination,
+                count: move.count
             }
         };
     }
     if (move.type === 'BUILD') {
         if (move.regionIndex === undefined || move.upgradeIndex === undefined) {
             logger.error('Invalid BUILD - missing parameters:', move);
-            return { error: `Invalid move ${moveIndex + 1}: missing parameters` };
+            return { error: 'missing parameters' };
         }
-        const isRecruit = move.upgradeIndex === TEMPLE_UPGRADES_BY_NAME.SOLDIER.index;
         return {
-            command: new BuildCommand(gameState, player, move.regionIndex, move.upgradeIndex),
-            metadata: {
-                type: isRecruit ? 'recruit' : 'upgrade',
-                targetRegion: move.regionIndex
+            action: {
+                type: 'build',
+                slotIndex,
+                regionIndex: move.regionIndex,
+                upgradeIndex: move.upgradeIndex
             }
         };
     }
     logger.error('Unknown move type:', move.type);
-    return { error: `Invalid move ${moveIndex + 1}: unknown type` };
+    return { error: 'unknown type' };
 }
 
-export function processPendingMoves(
+export async function processPendingMoves(
+    gameId: string,
     moves: PendingMove[],
     initialGameState: GameState,
-    player: Player,
-    commandProcessor: CommandProcessor
-): {
-    result?: { gameState: GameState; lastAttackSequence: unknown[] | undefined; turnMoves: MoveMetadata[] };
+    playerSlotIndex: number
+): Promise<{
+    result?: { gameState: GameState };
     error?: { message: string; status: number };
-} {
-    let gameState = initialGameState;
-    let lastAttackSequence: unknown[] | undefined;
-    const turnMoves: MoveMetadata[] = [];
+}> {
+    const stateData = initialGameState.toJSON();
 
     for (let i = 0; i < moves.length; i++) {
         const move = moves[i];
-        const { command, metadata, error } = createMoveCommand(move, i, gameState, player);
-        if (error || !command) {
-            return { error: { message: error!, status: 400 } };
+        const { action, error } = pendingMoveToAction(move, playerSlotIndex);
+        if (error || !action) {
+            return { error: { message: `Invalid move ${i + 1}: ${error}`, status: 400 } };
         }
-        const moveResult = commandProcessor.process(command);
-        if (!moveResult.success) {
-            logger.error(`Move ${i + 1} failed:`, moveResult.error);
-            return { error: { message: `Move ${i + 1} failed: ${moveResult.error}`, status: 400 } };
+
+        try {
+            const presentation = reduceWorldConflict(stateData, action);
+            await broadcastGameAction(gameId, stateData, action, presentation);
+        } catch (err) {
+            const message = err instanceof Error ? err.message : 'Action failed';
+            logger.error(`Move ${i + 1} failed:`, message);
+            return { error: { message: `Move ${i + 1} failed: ${message}`, status: 400 } };
         }
-        gameState = moveResult.newState!;
-        if (moveResult.attackSequence) {
-            lastAttackSequence = moveResult.attackSequence;
-            if (metadata) metadata.attackSequence = moveResult.attackSequence;
-        }
-        if (metadata) turnMoves.push(metadata);
     }
-    return { result: { gameState, lastAttackSequence, turnMoves } };
+
+    return { result: { gameState: GameState.fromJSON(stateData) } };
 }
 
-export function executeEndTurnCommand(
+export async function executeEndTurnCommand(
+    gameId: string,
     gameState: GameState,
-    player: Player,
-    commandProcessor: CommandProcessor
-): { stateAfterHuman?: GameState; error?: { message: string; status: number } } {
-    const endTurnCommand = new EndTurnCommand(gameState, player);
-    const result = commandProcessor.process(endTurnCommand);
-    if (!result.success) {
-        return { error: { message: result.error || 'Failed to end turn', status: 400 } };
+    playerSlotIndex: number
+): Promise<{ stateAfterHuman?: GameState; error?: { message: string; status: number } }> {
+    const stateData = gameState.toJSON();
+    const action: WorldConflictAction = { type: 'endTurn', slotIndex: playerSlotIndex };
+
+    try {
+        reduceWorldConflict(stateData, action);
+        await broadcastGameAction(gameId, stateData, action);
+        return { stateAfterHuman: GameState.fromJSON(stateData) };
+    } catch (err) {
+        const message = err instanceof Error ? err.message : 'Failed to end turn';
+        return { error: { message, status: 400 } };
     }
-    return { stateAfterHuman: result.newState! };
 }
 
-function buildUpdatedGame(
-    game: GameRecord,
-    finalGameState: GameState,
-    lastAttackSequence: unknown[] | undefined,
-    turnMoves: MoveMetadata[]
-): GameRecord {
+function buildUpdatedGame(game: GameRecord, finalGameState: GameState): GameRecord {
     const endResult = finalGameState.endResult;
     const gameStatus: 'ACTIVE' | 'COMPLETED' = endResult ? 'COMPLETED' : 'ACTIVE';
     return {
@@ -156,57 +154,55 @@ function buildUpdatedGame(
         status: gameStatus,
         worldConflictState: finalGameState.toJSON(),
         currentPlayerSlot: finalGameState.currentPlayerSlot,
-        lastMoveAt: Date.now(),
-        lastAttackSequence,
-        turnMoves: turnMoves.length > 0 ? turnMoves : undefined
+        lastMoveAt: Date.now()
     };
 }
 
-async function broadcastAndSave(updatedGame: GameRecord, gameStorage: GameStorage): Promise<void> {
-    await WebSocketNotifications.gameUpdate(updatedGame);
-    const gameForStorage = {
-        ...updatedGame,
-        lastAttackSequence: undefined,
-        turnMoves: undefined
-    };
-    await gameStorage.saveGame(gameForStorage);
+async function broadcastAndSave(
+    gameId: string,
+    updatedGame: GameRecord,
+    gameStorage: GameStorage
+): Promise<void> {
+    await broadcastGameSnapshot(gameId, updatedGame.worldConflictState);
+    await gameStorage.saveGame(updatedGame);
 }
 
 export async function runPostHumanTurn(
     game: GameRecord,
     finalGameState: GameState,
-    lastAttackSequence: unknown[] | undefined,
-    turnMoves: MoveMetadata[],
     gameStorage: GameStorage,
     gameId: string,
     platform: App.Platform
 ): Promise<{
     finalGameState: GameState;
     updatedGame: GameRecord;
-    /** All AI moves (with attack sequences) for client battle replay */
-    replayData?: { turnMoves: MoveMetadata[] };
+    aiReplayMoves?: MoveMetadata[];
 }> {
     const nextPlayer = finalGameState.getCurrentPlayer();
     const isNextPlayerAi = nextPlayer?.isAI;
 
-    if (isNextPlayerAi && turnMoves.length > 0) {
-        const afterHumanGame = buildUpdatedGame(game, finalGameState, lastAttackSequence, turnMoves);
-        await WebSocketNotifications.gameUpdate(afterHumanGame);
-    }
-
     let stateAfterAi = finalGameState;
-    let replayData: { turnMoves: MoveMetadata[] } | undefined;
+    let aiReplayMoves: MoveMetadata[] | undefined;
     if (isNextPlayerAi) {
-        const { processAiTurns } = await import('$lib/server/ai/AiTurnProcessor');
-        const result = await processAiTurns(finalGameState, gameStorage, gameId, platform);
-        stateAfterAi = result.finalState;
-        if (result.allMoves.length > 0) {
-            replayData = { turnMoves: result.allMoves };
+        game.aiProcessingStartedAt = Date.now();
+        await gameStorage.saveGame({ ...game, aiProcessingStartedAt: game.aiProcessingStartedAt });
+        try {
+            const { processAiTurns } = await import('$lib/server/ai/AiTurnProcessor');
+            const result = await processAiTurns(finalGameState, gameStorage, gameId, platform);
+            stateAfterAi = result.finalState;
+            if (result.allMoves.length > 0) {
+                aiReplayMoves = result.allMoves;
+            }
+        } finally {
+            const latest = await gameStorage.getGame(gameId);
+            if (latest) {
+                latest.aiProcessingStartedAt = undefined;
+                await gameStorage.saveGame(latest);
+            }
         }
     }
 
-    const finalTurnMoves = isNextPlayerAi ? [] : turnMoves;
-    const updatedGame = buildUpdatedGame(game, stateAfterAi, lastAttackSequence, finalTurnMoves);
-    await broadcastAndSave(updatedGame, gameStorage);
-    return { finalGameState: stateAfterAi, updatedGame, replayData };
+    const updatedGame = buildUpdatedGame(game, stateAfterAi);
+    await broadcastAndSave(gameId, updatedGame, gameStorage);
+    return { finalGameState: stateAfterAi, updatedGame, aiReplayMoves };
 }

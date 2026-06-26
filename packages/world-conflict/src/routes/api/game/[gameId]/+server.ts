@@ -105,7 +105,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
                 logger.debug('saveGame after removing player. gameId: ' + updatedGame.gameId);
                 await gameStorage.saveGame(updatedGame);
-                await WebSocketNotifications.gameUpdate(updatedGame);
+                await WebSocketNotifications.playerLeft(gameId, playerId, updatedGame);
+                await WebSocketNotifications.lobbyGameUpdated(updatedGame);
 
                 logger.info(`Player ${player.name} left pending game ${gameId}`);
 
@@ -127,7 +128,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
             logger.debug('saveGame after resign. gameId: ' + updatedGame.gameId);
             await gameStorage.saveGame(updatedGame);
-            await WebSocketNotifications.gameUpdate(updatedGame);
+            await WebSocketNotifications.gameEnded(gameId, updatedGame);
 
             logger.info(`Player ${player.name} ${reason.toLowerCase()} from active game ${gameId}`);
 
