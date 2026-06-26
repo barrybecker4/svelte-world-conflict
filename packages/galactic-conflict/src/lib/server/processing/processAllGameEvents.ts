@@ -37,9 +37,9 @@ export async function processAllGameEvents(platform: App.Platform): Promise<Proc
         const results = await Promise.allSettled(
             activeGames.map(async game => {
                 try {
-                    const hadEvents = await processGameEvents(game.gameId, gameStorage, platform);
+                    const result = await processGameEvents(game.gameId, gameStorage, platform);
                     gamesProcessed++;
-                    if (hadEvents) {
+                    if (result.processed) {
                         eventsProcessed++;
                     }
                     return { success: true, gameId: game.gameId };

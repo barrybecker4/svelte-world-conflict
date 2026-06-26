@@ -9,7 +9,6 @@ import { getAIDifficultyConfig, type AIDifficultyConfig } from './aiDifficultyCo
 import { AttackStrategy } from './AttackStrategy';
 import { BuildStrategy } from './BuildStrategy';
 import { DecisionExecutor } from './DecisionExecutor';
-import { logger } from 'multiplayer-framework/shared';
 
 export interface AIDecision {
     type: 'send_armada' | 'build_ships' | 'wait';

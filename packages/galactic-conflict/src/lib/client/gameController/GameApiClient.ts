@@ -2,7 +2,13 @@
  * API client for Galactic Conflict game actions
  */
 
-import type { CreateGameRequest, CreateGameResponse, JoinGameResponse } from '$lib/game/entities/gameTypes';
+import type {
+    CreateGameRequest,
+    CreateGameResponse,
+    GalacticGameStateData,
+    JoinGameResponse
+} from '$lib/game/entities/gameTypes';
+import type { AdvanceSimulationPresentation } from '$lib/game/actions/types';
 import { retryWithBackoff } from '$lib/client/utils/retryUtils';
 
 interface ApiErrorResponse {
@@ -207,6 +213,25 @@ export class GameApiClient {
                 headers: { 'Content-Type': 'application/json' }
             },
             'Failed to process events'
+        );
+    }
+
+    /**
+     * Process simulation events for one game and return presentation for battle animations.
+     */
+    static async processGameEvents(gameId: string): Promise<{
+        processed: boolean;
+        gameState: GalacticGameStateData;
+        actionSeq: number;
+        presentation?: AdvanceSimulationPresentation;
+    }> {
+        return this.makeApiRequest(
+            `/api/game/${gameId}/process-events`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            },
+            'Failed to process game events'
         );
     }
 }

@@ -6,8 +6,6 @@
 import { GameStorage, VersionConflictError } from '../storage';
 import type { GameRecord } from '../storage';
 import { GalacticGameState } from '$lib/game/state/GalacticGameState';
-import { processGameState } from './GameLoop';
-import { WebSocketNotifications } from '../websocket/WebSocketNotifier';
 import { logger } from 'multiplayer-framework/shared';
 import {
     captureGameStateBefore,
@@ -16,11 +14,29 @@ import {
     type GameStateSnapshot
 } from '../utils/detectGameStateChanges';
 import { formatEndResult } from '../utils/gameStateFormatters';
+import type { GalacticGameStateData } from '$lib/game/entities/gameTypes';
+import type { GalacticConflictAction, AdvanceSimulationPresentation } from '$lib/game/actions/types';
+import { reduceGalacticConflict } from '$lib/game/actions/reduce';
+import { persistAndBroadcastAction } from '$lib/server/api-utils';
+import type { ReduceGalacticConflictResult } from '$lib/game/actions/reduce';
 
-/**
- * Load and validate game record
- * @returns game record and state if valid, null otherwise
- */
+const EVENT_PROCESSING_TIME_BUFFER_MS = 100;
+
+export interface ProcessGameEventsResult {
+    processed: boolean;
+    presentation?: AdvanceSimulationPresentation;
+    gameState?: GalacticGameStateData;
+    actionSeq?: number;
+}
+
+function resolveSimulationTime(stateData: GalacticGameStateData, currentTime?: number): number {
+    if (currentTime !== undefined) {
+        return currentTime;
+    }
+    const baselineTime = stateData.lastUpdateTime + EVENT_PROCESSING_TIME_BUFFER_MS;
+    return Math.max(baselineTime, Date.now());
+}
+
 async function loadAndValidateGame(
     gameId: string,
     gameStorage: GameStorage
@@ -33,7 +49,6 @@ async function loadAndValidateGame(
     }
 
     if (gameRecord.status !== 'ACTIVE' || !gameRecord.gameState) {
-        // Game is not active, no events to process
         return null;
     }
 
@@ -41,51 +56,19 @@ async function loadAndValidateGame(
     return { gameRecord, gameState, expectedLastUpdateAt: gameRecord.lastUpdateAt };
 }
 
-/**
- * Process game state and detect changes
- * Uses game state's lastUpdateTime as baseline for consistent time tracking across distributed workers
- * @param currentTime - Optional current time. If provided, uses this instead of calculating from lastUpdateTime.
- *                      This is useful when processing events immediately after an action (e.g., sending an armada).
- * @returns state snapshots and whether changes were detected
- */
-function processAndDetectChanges(
-    gameState: GalacticGameState,
-    currentTime?: number
-): {
-    stateBefore: GameStateSnapshot;
-    stateAfter: GameStateSnapshot;
-    hasChanges: boolean;
-} {
-    // Track state before processing
-    const stateBefore = captureGameStateBefore(gameState);
+function simulationWouldChange(stateData: GalacticGameStateData, atTime: number): boolean {
+    const clone = JSON.parse(JSON.stringify(stateData)) as GalacticGameStateData;
+    const gs = GalacticGameState.fromJSON(clone);
+    const stateBefore = captureGameStateBefore(gs);
 
-    // Process any pending events (this may create battle replays, remove arrived armadas, etc.)
-    // Even if game is already COMPLETED, we need to process any remaining events (like final battles)
-    // If currentTime is provided, use it; otherwise let processGameState use game state's lastUpdateTime as baseline
-    processGameState(gameState, currentTime);
+    const action: GalacticConflictAction = { type: 'advanceSimulation', atTime };
+    reduceGalacticConflict(clone, action);
 
-    // Check if anything changed
-    const stateAfter = captureGameStateAfter(gameState);
-    const hasChanges = detectGameStateChanges(stateBefore, stateAfter);
-
-    return { stateBefore, stateAfter, hasChanges };
+    const gsAfter = GalacticGameState.fromJSON(clone);
+    const stateAfter = captureGameStateAfter(gsAfter);
+    return detectGameStateChanges(stateBefore, stateAfter);
 }
 
-/**
- * Prepare game state for broadcast by capturing state and clearing events
- */
-function prepareStateForBroadcast(gameState: GalacticGameState): ReturnType<typeof gameState.toJSON> {
-    const stateForBroadcast = gameState.toJSON();
-    gameState.clearBattleReplays();
-    gameState.clearReinforcementEvents();
-    gameState.clearConquestEvents();
-    gameState.clearPlayerEliminationEvents();
-    return stateForBroadcast;
-}
-
-/**
- * Log processing results
- */
 function logProcessingResults(
     gameId: string,
     stateBefore: GameStateSnapshot,
@@ -105,166 +88,134 @@ function logProcessingResults(
     );
 }
 
-/**
- * Save game state and broadcast updates
- * IMPORTANT: We save BEFORE broadcasting to prevent sending stale data.
- */
-async function saveAndBroadcast(
+async function applySimulationAndBroadcast(
     gameId: string,
     gameRecord: GameRecord,
-    gameState: GalacticGameState,
-    stateForBroadcast: ReturnType<typeof gameState.toJSON>,
-    stateAfter: GameStateSnapshot,
+    stateData: GalacticGameStateData,
+    atTime: number,
     gameStorage: GameStorage,
-    expectedLastUpdateAt: number
-): Promise<void> {
-    gameRecord.gameState = gameState.toJSON();
-    gameRecord.status = stateAfter.status as 'PENDING' | 'ACTIVE' | 'COMPLETED';
-    await gameStorage.saveGame(gameRecord, expectedLastUpdateAt);
+    expectedLastUpdateAt: number,
+    stateBefore: GameStateSnapshot
+): Promise<ReduceGalacticConflictResult> {
+    const action: GalacticConflictAction = { type: 'advanceSimulation', atTime };
+    const result = await persistAndBroadcastAction(gameId, gameRecord, stateData, action, gameStorage, expectedLastUpdateAt);
 
-    // Broadcast WebSocket update - this is critical for real-time gameplay
-    // If this fails, log but don't throw - game state is saved, client-side keep-alive will pick up changes
-    try {
-        await WebSocketNotifications.gameUpdate(gameId, stateForBroadcast);
-        logger.debug(`[EventProcessor] WebSocket notification sent for game ${gameId.substring(0, 12)}`);
-    } catch (error) {
-        logger.warn(
-            `[EventProcessor] WebSocket notification failed for game ${gameId.substring(0, 12)} (will be picked up by client keep-alive):`,
-            error
-        );
-        // Don't throw - game state is saved, client-side keep-alive will process events
-    }
+    const gsAfter = GalacticGameState.fromJSON(stateData);
+    const stateAfter = captureGameStateAfter(gsAfter);
+    logProcessingResults(gameId, stateBefore, stateAfter, 0);
+    return result;
 }
 
-/**
- * Broadcast updates and save game state
- *
- * IMPORTANT: We save BEFORE broadcasting to prevent sending stale data.
- * If there's a version conflict, we reload and retry (up to 2 retries) to ensure
- * we don't skip processing when there's a concurrent update.
- */
 async function broadcastAndSaveChanges(
     gameId: string,
     gameRecord: GameRecord,
     gameState: GalacticGameState,
-    stateBefore: GameStateSnapshot,
-    stateAfter: GameStateSnapshot,
+    atTime: number,
     gameStorage: GameStorage,
     expectedLastUpdateAt: number
-): Promise<void> {
+): Promise<ReduceGalacticConflictResult | null> {
     const MAX_RETRIES = 2;
     let currentRecord = gameRecord;
     let currentState = gameState;
-    let currentStateBefore = stateBefore;
-    let currentStateAfter = stateAfter;
     let currentExpectedVersion = expectedLastUpdateAt;
+    let currentAtTime = atTime;
 
     for (let retryCount = 0; retryCount <= MAX_RETRIES; retryCount++) {
         try {
-            const stateForBroadcast = prepareStateForBroadcast(currentState);
-            await saveAndBroadcast(
+            const stateData = currentState.toJSON();
+            const stateBefore = captureGameStateBefore(currentState);
+
+            if (!simulationWouldChange(stateData, currentAtTime)) {
+                logger.debug(`[EventProcessor] No changes detected for game ${gameId} on retry ${retryCount}`);
+                return null;
+            }
+
+            return await applySimulationAndBroadcast(
                 gameId,
                 currentRecord,
-                currentState,
-                stateForBroadcast,
-                currentStateAfter,
+                stateData,
+                currentAtTime,
                 gameStorage,
-                currentExpectedVersion
+                currentExpectedVersion,
+                stateBefore
             );
-            logProcessingResults(gameId, currentStateBefore, currentStateAfter, retryCount);
-            return;
         } catch (error) {
             if (!(error instanceof VersionConflictError) || retryCount >= MAX_RETRIES) {
                 if (error instanceof VersionConflictError) {
                     logger.debug(
-                        `[EventProcessor] Version conflict for game ${gameId} after ${MAX_RETRIES} retries, ` +
-                            `skipping save AND broadcast. Another process has newer data.`
+                        `[EventProcessor] Version conflict for game ${gameId} after ${MAX_RETRIES} retries, skipping.`
                     );
                 } else {
                     throw error;
                 }
-                return;
+                return null;
             }
 
-            // Handle version conflict - reload and retry
             logger.debug(
-                `[EventProcessor] Version conflict for game ${gameId} (attempt ${retryCount + 1}/${MAX_RETRIES}), ` +
-                    `reloading state and retrying. Expected: ${currentExpectedVersion}, Actual: ${error.actualVersion}`
+                `[EventProcessor] Version conflict for game ${gameId} (attempt ${retryCount + 1}/${MAX_RETRIES}), reloading.`
             );
 
             const reloaded = await loadAndValidateGame(gameId, gameStorage);
             if (!reloaded) {
                 logger.warn(`[EventProcessor] Could not reload game ${gameId} for retry`);
-                return;
+                return null;
             }
 
-            const {
-                gameRecord: reloadedRecord,
-                gameState: reloadedState,
-                expectedLastUpdateAt: newExpectedVersion
-            } = reloaded;
-            const {
-                stateBefore: newStateBefore,
-                stateAfter: newStateAfter,
-                hasChanges
-            } = processAndDetectChanges(reloadedState, undefined);
-
-            if (!hasChanges) {
-                logger.debug(`[EventProcessor] Reloaded game ${gameId} but no changes detected after retry`);
-                return;
-            }
-
-            // Update state for next iteration
-            currentRecord = reloadedRecord;
-            currentState = reloadedState;
-            currentStateBefore = newStateBefore;
-            currentStateAfter = newStateAfter;
-            currentExpectedVersion = newExpectedVersion;
+            currentRecord = reloaded.gameRecord;
+            currentState = reloaded.gameState;
+            currentExpectedVersion = reloaded.expectedLastUpdateAt;
+            currentAtTime = resolveSimulationTime(reloaded.gameState.toJSON(), undefined);
         }
     }
+    return null;
 }
 
-/**
- * Process events for a single game and broadcast updates if changes occurred
- * @param currentTime - Optional current time. If provided, uses this for event processing.
- *                      This ensures immediate processing of events (e.g., armada arrivals) after actions.
- * @returns true if events were processed and updates were broadcast
- */
 export async function processGameEvents(
     gameId: string,
     gameStorage: GameStorage,
     _platform: App.Platform,
     currentTime?: number
-): Promise<boolean> {
+): Promise<ProcessGameEventsResult> {
     try {
         const loaded = await loadAndValidateGame(gameId, gameStorage);
         if (!loaded) {
-            return false;
+            return { processed: false };
         }
 
         const { gameRecord, gameState, expectedLastUpdateAt } = loaded;
-        const { stateBefore, stateAfter, hasChanges } = processAndDetectChanges(gameState, currentTime);
+        const stateData = gameState.toJSON();
+        const atTime = resolveSimulationTime(stateData, currentTime);
+        const stateBefore = captureGameStateBefore(gameState);
 
-        if (hasChanges) {
-            await broadcastAndSaveChanges(
-                gameId,
-                gameRecord,
-                gameState,
-                stateBefore,
-                stateAfter,
-                gameStorage,
-                expectedLastUpdateAt
-            );
-            return true;
-        } else {
+        if (!simulationWouldChange(stateData, atTime)) {
             logger.debug(
                 `[EventProcessor] No changes detected for game ${gameId} (replays: ${stateBefore.replays}, armadas: ${stateBefore.armadas}, status: ${stateBefore.status})`
             );
+            return { processed: false };
         }
 
-        return false;
+        const result = await broadcastAndSaveChanges(
+            gameId,
+            gameRecord,
+            gameState,
+            atTime,
+            gameStorage,
+            expectedLastUpdateAt
+        );
+
+        if (!result) {
+            return { processed: false };
+        }
+
+        const updatedState = gameState.toJSON();
+        return {
+            processed: true,
+            presentation: result.presentation,
+            gameState: updatedState,
+            actionSeq: updatedState.actionSeq ?? 0
+        };
     } catch (error) {
         logger.error(`[EventProcessor] Error processing events for game ${gameId}:`, error);
-        return false;
+        return { processed: false };
     }
 }

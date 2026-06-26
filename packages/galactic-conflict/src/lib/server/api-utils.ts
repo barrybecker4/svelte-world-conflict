@@ -8,6 +8,14 @@ import { getPlayerColor, getPlayerDefaultName } from '$lib/game/constants/player
 import { logger } from 'multiplayer-framework/shared';
 import { GameStorage, VersionConflictError, type GameRecord } from '$lib/server/storage/GameStorage';
 import { GalacticGameState } from '$lib/game/state/GalacticGameState';
+import {
+    reduceGalacticConflict,
+    type ReduceGalacticConflictResult
+} from '$lib/game/actions/reduce';
+import { stateForPersistence } from '$lib/game/actions/stateForPersistence';
+import type { GalacticGameStateData } from '$lib/game/entities/gameTypes';
+import type { GalacticConflictAction } from '$lib/game/actions/types';
+import { broadcastGameAction, broadcastGameSnapshot } from '$lib/server/websocket/gameBroadcast';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { generateShortGameId } from 'shared-ui';
 
@@ -98,18 +106,31 @@ export async function loadActiveGame(
 }
 
 /**
- * Save game state and notify via WebSocket
+ * Apply one action, persist stripped state, and broadcast gameAction.
  */
-export async function saveAndNotify(
+export async function persistAndBroadcastAction(
     gameId: string,
     gameRecord: GameRecord,
-    gameState: GalacticGameState,
+    stateData: GalacticGameStateData,
+    action: GalacticConflictAction,
     gameStorage: GameStorage,
     expectedLastUpdateAt: number
-): Promise<void> {
-    gameRecord.gameState = gameState.toJSON();
+): Promise<ReduceGalacticConflictResult> {
+    const result = reduceGalacticConflict(stateData, action);
+    gameRecord.gameState = stateForPersistence(stateData);
+    gameRecord.status = stateData.status;
     await gameStorage.saveGame(gameRecord, expectedLastUpdateAt);
-    await WebSocketNotifications.gameUpdate(gameId, gameRecord.gameState);
+
+    try {
+        await broadcastGameAction(gameId, stateData, action, result);
+        if (stateData.status === 'COMPLETED') {
+            await broadcastGameSnapshot(gameId, stateData);
+        }
+    } catch (error) {
+        logger.warn(`WebSocket broadcast failed for ${action.type} on game ${gameId}:`, error);
+    }
+
+    return result;
 }
 
 /**
@@ -188,14 +209,14 @@ export async function startGame(
 
         // Update game record
         gameRecord.status = 'ACTIVE';
-        gameRecord.gameState = gameState.toJSON();
+        gameRecord.gameState = stateForPersistence(gameState.toJSON());
         gameRecord.players = gameState.players;
         delete gameRecord.pendingConfiguration;
 
         await gameStorage.saveGame(gameRecord);
 
-        // Notify all players via WebSocket
         await WebSocketNotifications.gameStarted(gameId, gameRecord.gameState);
+        await broadcastGameSnapshot(gameId, gameRecord.gameState);
         await WebSocketNotifications.lobbyGameRemoved(gameId);
 
         logger.info(`Game ${gameId} started with ${gameRecord.players.length} players`);

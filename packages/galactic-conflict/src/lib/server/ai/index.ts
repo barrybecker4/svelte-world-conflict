@@ -1,1 +1,1 @@
-export * from './RealTimeAI';
+export * from '$lib/game/ai';

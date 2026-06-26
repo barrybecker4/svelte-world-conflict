@@ -5,9 +5,10 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage, VersionConflictError } from '$lib/server/storage/GameStorage';
-import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { loadActiveGame, saveAndNotify, withRetry } from '$lib/server/api-utils';
+import { loadActiveGame, persistAndBroadcastAction, withRetry } from '$lib/server/api-utils';
 import { logger } from 'multiplayer-framework/shared';
+import type { GalacticConflictAction } from '$lib/game/actions/types';
+import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
 
 interface BuildShipsRequest {
     playerId: number;
@@ -21,7 +22,6 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const body = (await request.json()) as BuildShipsRequest;
         const { playerId, planetId, shipCount } = body;
 
-        // Validate required fields
         if (playerId === undefined) {
             return json({ error: 'Player ID is required' }, { status: 400 });
         }
@@ -37,45 +37,37 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const result = await withRetry(
             async () => {
                 const { gameRecord, gameState, expectedLastUpdateAt } = await loadActiveGame(gameStorage, gameId);
+                const stateData = gameState.toJSON();
 
-                // Validate the build (these are NOT retryable - they throw regular Errors)
-                const planet = gameState.getPlanet(planetId);
+                const action: GalacticConflictAction = {
+                    type: 'buildShips',
+                    slotIndex: playerId,
+                    planetId,
+                    shipCount
+                };
 
-                if (!planet) {
-                    throw new Error('Planet not found');
-                }
-                if (planet.ownerId !== playerId) {
-                    throw new Error('You do not own this planet');
-                }
+                await persistAndBroadcastAction(
+                    gameId,
+                    gameRecord,
+                    stateData,
+                    action,
+                    gameStorage,
+                    expectedLastUpdateAt
+                );
 
-                // Calculate cost
+                const planet = stateData.planets.find(p => p.id === planetId);
+                const updatedPlanet = stateData.planets.find(p => p.id === planetId);
+                const newPlayerResources = stateData.resourcesByPlayer[playerId] ?? 0;
                 const totalCost = shipCount * GALACTIC_CONSTANTS.SHIP_COST;
 
-                // Check player's global resources
-                const playerResources = gameState.getPlayerResources(playerId);
-                if (playerResources < totalCost) {
-                    throw new Error(
-                        `Not enough resources to build ${shipCount} ships. Need ${totalCost}, have ${Math.floor(playerResources)}.`
-                    );
-                }
-
-                // Spend resources from player's global pool and add ships to planet
-                gameState.spendPlayerResources(playerId, totalCost);
-                gameState.addPlanetShips(planetId, shipCount);
-
-                // Save updated state and notify
-                await saveAndNotify(gameId, gameRecord, gameState, gameStorage, expectedLastUpdateAt);
-
-                const updatedPlanet = gameState.getPlanet(planetId);
-                const newPlayerResources = gameState.getPlayerResources(playerId);
                 logger.debug(
                     `Built ${shipCount} ships at planet ${planetId}, cost: ${totalCost}, remaining resources: ${newPlayerResources}`
                 );
 
                 return {
                     newShipCount: updatedPlanet?.ships,
-                    newPlayerResources: newPlayerResources,
-                    planetName: planet.name,
+                    newPlayerResources,
+                    planetName: planet?.name ?? 'Unknown',
                     cost: totalCost
                 };
             },
@@ -89,16 +81,13 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             message: `Built ${shipCount} ships at ${result.planetName} for ${result.cost} resources`
         });
     } catch (error) {
-        // Version conflict - server was busy, client should retry
         if (error instanceof VersionConflictError) {
             return json({ error: 'Server busy - please try again' }, { status: 409 });
         }
-        // Validation or other known errors - return as 400
         if (error instanceof Error) {
             logger.warn(`Build ships failed: ${error.message}`);
             return json({ error: error.message }, { status: 400 });
         }
-        // Unknown error
         logger.error('Build ships unknown error:', error);
         return json({ error: 'An unexpected error occurred' }, { status: 500 });
     }

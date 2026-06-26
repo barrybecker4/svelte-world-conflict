@@ -243,6 +243,9 @@ export interface GalacticGameStateData {
     /** Last state update timestamp */
     lastUpdateTime: number;
 
+    /** Monotonic action sequence for action-sync (ADR 0005) */
+    actionSeq?: number;
+
     /**
      * Last decision time for each AI player (slot index -> timestamp)
      * Used to enforce cooldowns between AI decisions
@@ -284,7 +287,7 @@ export interface PendingGameData {
     pendingConfiguration?: PendingGameConfiguration;
 }
 
-// ==================== STATE UPDATES (FOR WEBSOCKET) ====================
+// ==================== STATE DELTA (legacy helpers) ====================
 
 export interface PlanetUpdate {
     id: number;
@@ -295,30 +298,13 @@ export interface PlanetUpdate {
 
 export interface StateUpdate {
     timestamp: number;
-    gameTime: number; // Elapsed time in milliseconds
+    gameTime: number;
     planets: PlanetUpdate[];
     armadas: Armada[];
     recentEvents: GameEvent[];
     eliminatedPlayers: number[];
     endResult?: Player | 'DRAWN_GAME' | null;
 }
-
-// ==================== MOVE TYPES ====================
-
-export interface SendArmadaAction {
-    type: 'send_armada';
-    sourcePlanetId: number;
-    destinationPlanetId: number;
-    shipCount: number;
-}
-
-export interface BuildShipsAction {
-    type: 'build_ships';
-    planetId: number;
-    shipCount: number;
-}
-
-export type PlayerAction = SendArmadaAction | BuildShipsAction;
 
 // ==================== API TYPES ====================
 

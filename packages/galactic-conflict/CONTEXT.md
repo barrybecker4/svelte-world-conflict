@@ -61,3 +61,17 @@ _Avoid_: resupply (when you mean the game event)
 **Dice combat**:
 Risk-style random losses applied during **Battle** resolution.
 _Avoid_: combat roll (in player-facing text)
+
+## Action-sync (real-time play)
+
+**Action**:
+An authoritative, serializable step applied by `reduceGalacticConflict` on server and clients (`sendArmada`, `buildShips`, `resign`, `advanceSimulation`).
+_Avoid_: move (World Conflict term), gameUpdate
+
+**seq** (`actionSeq`):
+Monotonic counter on game state; each applied action increments it. WebSocket `gameAction` carries the post-apply seq; `gameSnapshot` checkpoints at seq for join/reconnect.
+_Avoid_: version, turn number
+
+**Presentation** (wire-only):
+Battle replays and transient UI events attached to `advanceSimulation` actions for client animation; not stored in KV.
+_Avoid_: persisting replays in game state
