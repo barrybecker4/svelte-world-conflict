@@ -1,5 +1,10 @@
 import type { Piece, Player, CSCState } from '$lib/game/types';
-import { BOARD_COLS } from '$lib/game/constants';
+import {
+    CASTLE_KING_KINGSIDE,
+    CASTLE_KING_QUEENSIDE,
+    CASTLE_ROOK_KINGSIDE,
+    CASTLE_ROOK_QUEENSIDE
+} from '$lib/game/constants';
 import { allAttackedSquares } from './pieces';
 
 type Board = (Piece | null)[][];
@@ -14,7 +19,7 @@ export interface CastleMove {
     rookTo: Sq;
 }
 
-function colsBetween(a: number, b: number): number[] {
+function colsStrictlyBetween(a: number, b: number): number[] {
     const min = Math.min(a, b);
     const max = Math.max(a, b);
     const result: number[] = [];
@@ -22,10 +27,56 @@ function colsBetween(a: number, b: number): number[] {
     return result;
 }
 
+function colsKingCrosses(kingCol: number, kingDest: number): number[] {
+    const min = Math.min(kingCol, kingDest);
+    const max = Math.max(kingCol, kingDest);
+    const result: number[] = [];
+    for (let c = min + 1; c <= max; c++) result.push(c);
+    return result;
+}
+
+function squaresBetweenKingAndRookEmpty(
+    board: Board,
+    row: number,
+    kingCol: number,
+    rookCol: number
+): boolean {
+    return colsStrictlyBetween(kingCol, rookCol).every((c) => board[row][c] === null);
+}
+
+function castlingDestinationsAvailable(
+    board: Board,
+    row: number,
+    kingCol: number,
+    rookCol: number,
+    kingDest: number,
+    rookDest: number
+): boolean {
+    if (kingDest !== kingCol) {
+        const piece = board[row][kingDest];
+        if (piece !== null && kingDest !== rookCol) return false;
+    }
+    if (rookDest !== rookCol) {
+        const piece = board[row][rookDest];
+        if (piece !== null && rookDest !== kingCol) return false;
+    }
+    return true;
+}
+
+function kingCastlePathSafe(
+    attacked: Set<string>,
+    row: number,
+    kingCol: number,
+    kingDest: number
+): boolean {
+    return colsKingCrosses(kingCol, kingDest).every((c) => !attacked.has(`${row},${c}`));
+}
+
 /**
  * Returns valid castling moves for the current player.
- * Standard rules: king not in check, doesn't pass through or land on attacked square,
- * all squares between king and rook must be empty.
+ * Fischer Random rules: king/rook land on standard c/g and d/f files regardless of
+ * starting columns. King not in check, doesn't pass through or land on attacked square,
+ * all squares between king and castling rook must be empty.
  */
 export function legalCastleMoves(state: CSCState): CastleMove[] {
     const player = state.currentPlayer;
@@ -35,65 +86,56 @@ export function legalCastleMoves(state: CSCState): CastleMove[] {
     const [qsRookCol, ksRookCol] = state.initialRookCols[player];
     const board = state.board;
 
-    // Check king is still there
     const kingPiece = board[row][kingCol];
     if (!kingPiece || kingPiece.type !== 'king' || kingPiece.player !== player) return [];
 
     const opponent = (1 - player) as Player;
     const attacked = allAttackedSquares(board, opponent);
 
-    // King can't castle while in check
     if (attacked.has(`${row},${kingCol}`)) return [];
 
     const result: CastleMove[] = [];
 
-    // Kingside: king moves to kingCol + 2, rook moves to kingCol + 1
-    if (rights.kingside) {
+    if (rights.kingside && kingCol !== CASTLE_KING_KINGSIDE) {
         const rookPiece = board[row][ksRookCol];
         if (rookPiece && rookPiece.type === 'rook' && rookPiece.player === player) {
-            const kingDest = kingCol + 2;
-            const rookDest = kingCol + 1;
-            if (kingDest < BOARD_COLS) {
-                const between = colsBetween(kingCol, ksRookCol);
-                const clear = between.every((c) => board[row][c] === null || c === kingDest || c === rookDest);
-                // King must not pass through or land on attacked square
-                const kingPath = colsBetween(kingCol, kingDest);
-                const noAttack = [kingDest, ...kingPath].every((c) => !attacked.has(`${row},${c}`));
-                if (clear && noAttack) {
-                    result.push({
-                        type: 'castle',
-                        side: 'kingside',
-                        from: [row, kingCol],
-                        to: [row, kingDest],
-                        rookFrom: [row, ksRookCol],
-                        rookTo: [row, rookDest]
-                    });
-                }
+            const kingDest = CASTLE_KING_KINGSIDE;
+            const rookDest = CASTLE_ROOK_KINGSIDE;
+            const clear =
+                squaresBetweenKingAndRookEmpty(board, row, kingCol, ksRookCol) &&
+                castlingDestinationsAvailable(board, row, kingCol, ksRookCol, kingDest, rookDest);
+            const noAttack = kingCastlePathSafe(attacked, row, kingCol, kingDest);
+            if (clear && noAttack) {
+                result.push({
+                    type: 'castle',
+                    side: 'kingside',
+                    from: [row, kingCol],
+                    to: [row, kingDest],
+                    rookFrom: [row, ksRookCol],
+                    rookTo: [row, rookDest]
+                });
             }
         }
     }
 
-    // Queenside: king moves to kingCol - 2, rook moves to kingCol - 1
-    if (rights.queenside) {
+    if (rights.queenside && kingCol !== CASTLE_KING_QUEENSIDE) {
         const rookPiece = board[row][qsRookCol];
         if (rookPiece && rookPiece.type === 'rook' && rookPiece.player === player) {
-            const kingDest = kingCol - 2;
-            const rookDest = kingCol - 1;
-            if (kingDest >= 0) {
-                const between = colsBetween(qsRookCol, kingCol);
-                const clear = between.every((c) => board[row][c] === null || c === kingDest || c === rookDest);
-                const kingPath = colsBetween(kingDest, kingCol);
-                const noAttack = [kingDest, ...kingPath].every((c) => !attacked.has(`${row},${c}`));
-                if (clear && noAttack) {
-                    result.push({
-                        type: 'castle',
-                        side: 'queenside',
-                        from: [row, kingCol],
-                        to: [row, kingDest],
-                        rookFrom: [row, qsRookCol],
-                        rookTo: [row, rookDest]
-                    });
-                }
+            const kingDest = CASTLE_KING_QUEENSIDE;
+            const rookDest = CASTLE_ROOK_QUEENSIDE;
+            const clear =
+                squaresBetweenKingAndRookEmpty(board, row, kingCol, qsRookCol) &&
+                castlingDestinationsAvailable(board, row, kingCol, qsRookCol, kingDest, rookDest);
+            const noAttack = kingCastlePathSafe(attacked, row, kingCol, kingDest);
+            if (clear && noAttack) {
+                result.push({
+                    type: 'castle',
+                    side: 'queenside',
+                    from: [row, kingCol],
+                    to: [row, kingDest],
+                    rookFrom: [row, qsRookCol],
+                    rookTo: [row, rookDest]
+                });
             }
         }
     }

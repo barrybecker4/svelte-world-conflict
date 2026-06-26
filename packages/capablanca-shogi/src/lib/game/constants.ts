@@ -24,6 +24,12 @@ export const PLAYER_COLORS: [string, string] = ['#e2c084', '#4a7c59'];
 export const FILE_LABELS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
 export const RANK_LABELS = ['1', '2', '3', '4', '5', '6', '7', '8'];
 
+/** Fischer Random castling destinations (same as standard chess on the inner 8 files). */
+export const CASTLE_KING_QUEENSIDE = 2; // c-file
+export const CASTLE_ROOK_QUEENSIDE = 3; // d-file
+export const CASTLE_KING_KINGSIDE = 6; // g-file
+export const CASTLE_ROOK_KINGSIDE = 5; // f-file
+
 /** Pieces a pawn may promote to (standard chess rules — no king, no pawn). */
 export const PROMOTABLE_PIECES = [
     'queen', 'chancellor', 'archbishop', 'rook', 'bishop', 'knight'
