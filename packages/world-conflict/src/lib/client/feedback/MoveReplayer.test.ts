@@ -397,67 +397,45 @@ describe('MoveReplayer', () => {
             // Should complete without error
         });
 
-        it('should prefer turnMoves over lastMove', async () => {
+        it('should replay explicit move metadata from end-turn response', async () => {
             const previousState = {
                 ownersByRegion: { 0: 0 },
-                soldiersByRegion: { 0: [{ i: 1 }] }
+                soldiersByRegion: { 0: [{ i: 1 }] },
+                currentPlayerSlot: 0,
+                turnNumber: 1
             } as unknown as GameStateData;
 
             const newState = {
-                ownersByRegion: { 0: 0 },
+                ownersByRegion: { 0: 0, 1: 0 },
                 soldiersByRegion: { 0: [], 1: [{ i: 1 }] },
                 regions: [],
-                turnMoves: [
+                currentPlayerSlot: 1,
+                turnNumber: 1
+            } as unknown as GameStateData;
+
+            await replayer.replayMovesGroupedByPlayer(
+                newState,
+                previousState,
+                [1],
+                async () => {},
+                undefined,
+                [
                     {
                         type: 'army_move' as const,
                         sourceRegion: 0,
                         targetRegion: 1,
                         soldierCount: 1
                     }
-                ],
-                lastMove: {
-                    type: 'army_move' as const,
-                    sourceRegion: 99,
-                    targetRegion: 98,
-                    soldierCount: 99
-                }
-            } as unknown as GameStateData;
-
-            // The mock will track which moves are played
-            await replayer.replayMoves(newState, previousState);
-
-            // Should have used turnMoves (regionIndex 1), not lastMove (regionIndex 98)
-            // This is verified by the fact that the replay completed without error
+                ]
+            );
         });
 
-        it('should prefer lastMove over state detection', async () => {
+        it('should attach attack sequences from explicit replay metadata', async () => {
             const previousState = {
                 ownersByRegion: { 0: 0 },
-                soldiersByRegion: { 0: [{ i: 1 }] }
-            } as unknown as GameStateData;
-
-            const newState = {
-                ownersByRegion: { 0: 0 },
-                soldiersByRegion: { 0: [], 1: [{ i: 1 }] },
-                regions: [],
-                lastMove: {
-                    type: 'army_move' as const,
-                    sourceRegion: 0,
-                    targetRegion: 1,
-                    soldierCount: 1
-                }
-            } as unknown as GameStateData;
-
-            await replayer.replayMoves(newState, previousState);
-            // Should complete using lastMove
-        });
-    });
-
-    describe('move extraction priority', () => {
-        it('should attach attack sequences from turnMoves to individual moves', async () => {
-            const previousState = {
-                ownersByRegion: {},
-                soldiersByRegion: { 0: [{ i: 1 }] }
+                soldiersByRegion: { 0: [{ i: 1 }] },
+                currentPlayerSlot: 0,
+                turnNumber: 1
             } as unknown as GameStateData;
 
             const attackSequence = [{ type: 'attack', damage: 1 }];
@@ -465,7 +443,17 @@ describe('MoveReplayer', () => {
                 ownersByRegion: { 1: 0 },
                 soldiersByRegion: { 0: [], 1: [{ i: 1 }] },
                 regions: [{ index: 1 }],
-                turnMoves: [
+                currentPlayerSlot: 1,
+                turnNumber: 1
+            } as unknown as GameStateData;
+
+            await replayer.replayMovesGroupedByPlayer(
+                newState,
+                previousState,
+                [1],
+                async () => {},
+                undefined,
+                [
                     {
                         type: 'army_move' as const,
                         sourceRegion: 0,
@@ -474,10 +462,7 @@ describe('MoveReplayer', () => {
                         attackSequence
                     }
                 ]
-            } as unknown as GameStateData;
-
-            // The move should have attackSequence attached
-            await replayer.replayMoves(newState, previousState);
+            );
         });
     });
 });

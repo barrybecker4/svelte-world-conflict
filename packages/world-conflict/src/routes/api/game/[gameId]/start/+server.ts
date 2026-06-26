@@ -73,7 +73,11 @@ export const POST: RequestHandler = async ({ params, platform }) => {
 
         // Notify clients that the game has started
         await WebSocketNotifications.gameStarted(gameId, updatedGame);
-        await WebSocketNotifications.gameUpdate(updatedGame);
+        await WebSocketNotifications.gameSnapshot(
+            gameId,
+            updatedGame.worldConflictState,
+            updatedGame.worldConflictState.actionSeq ?? 0
+        );
         await WebSocketNotifications.lobbyGameRemoved(gameId);
 
         // AI turns will be triggered by the client after it loads the initial state and connects to WebSocket

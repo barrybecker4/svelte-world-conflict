@@ -2,6 +2,8 @@ import { get, writable } from 'svelte/store';
 import { audioSystem } from '$lib/client/audio/AudioSystem';
 import type { Player, GameStateData } from '$lib/game/entities/gameTypes';
 import { useGameWebSocket } from '$lib/client/composables/useGameWebsocket';
+import { WorldConflictSyncClient } from '$lib/client/sync/WorldConflictSyncClient';
+import type { WorldConflictAction } from '$lib/game/actions/types';
 import { ModalManager } from './ModalManager';
 import { GameApiClient } from './GameApiClient';
 import { UndoManager } from './UndoManager';
@@ -49,9 +51,11 @@ export class GameController {
     private hadConnectedOnce = false;
     private connectionUnsubscribe: (() => void) | null = null;
     private visibilityHandler: (() => void) | null = null;
+    private syncClient = new WorldConflictSyncClient();
+    private endTurnInProgressFlag = false;
 
     constructor(
-        gameId: string,
+        private gameId: string,
         private playerId: string,
         gameStore: any
     ) {
@@ -78,10 +82,22 @@ export class GameController {
             updater => gameStore.gameState.update(updater)
         );
 
+        this.syncClient.onStateChange((state, prev, action) => {
+            this.handleSyncStateChange(state, prev, action);
+        });
+
         this.websocket = useGameWebSocket(
             gameId,
-            gameData => {
-                this.handleWebSocketUpdate(gameData);
+            {
+                onGameSnapshot: msg => {
+                    this.syncClient.applySnapshot(msg.gameState, msg.seq, msg.lastUpdateAt);
+                },
+                onGameAction: async msg => {
+                    const applied = this.syncClient.applyAction(msg.seq, msg.action, msg.lastUpdateAt);
+                    if (!applied) {
+                        await this.syncClient.resyncFromRoom(async () => this.apiClient.getGameState(), this.gameId);
+                    }
+                }
             },
             playerId
         );
@@ -111,9 +127,9 @@ export class GameController {
 
         this.apiClient
             .getGameState()
-            .then(data => {
+            .then(async data => {
                 if (data?.worldConflictState) {
-                    this.gameStore.handleGameStateUpdate(data.worldConflictState);
+                    await this.syncClient.resyncFromRoom(async () => data, this.gameId);
                     this.moveQueue.clear();
                 }
             })
@@ -149,16 +165,53 @@ export class GameController {
     }
 
     /**
-     * Handle incoming WebSocket game state updates
+     * Apply authoritative state from action-sync client.
      */
-    private handleWebSocketUpdate(gameData: any): void {
-        if (gameData.turnNumber !== undefined && gameData.turnNumber !== this.lastTurnNumber) {
-            this.lastTurnNumber = gameData.turnNumber;
-            this.undoManager.reset();
-            this.moveQueue.clear();
+    private handleSyncStateChange(
+        state: GameStateData,
+        prev: GameStateData | null,
+        action?: WorldConflictAction
+    ): void {
+        if (state.turnNumber !== undefined && state.turnNumber !== this.lastTurnNumber) {
+            this.lastTurnNumber = state.turnNumber;
+            if (!this.endTurnInProgressFlag) {
+                this.undoManager.reset();
+                this.moveQueue.clear();
+            }
         }
-        this.gameStore.handleGameStateUpdate(gameData);
-        this.updateTooltips();
+
+        if (action) {
+            if (this.endTurnInProgressFlag) return;
+            if (prev) {
+                this.gameStore.handleGameAction(prev, state, action);
+            }
+            return;
+        }
+
+        if (!action) {
+            const incomingSeq = state.actionSeq ?? 0;
+            const localSeq = this.syncClient.getSnapshot().localSeq;
+            // Checkpoint snapshot after incremental gameActions — skip duplicate replay queue
+            if (prev !== null && incomingSeq > 0 && incomingSeq === localSeq) {
+                if (this.gameStore.hasPendingUpdates()) {
+                    this.gameStore.enqueueSnapshotCheckpoint(state);
+                } else {
+                    const stored = get(this.gameStore.gameState) as GameStateData | null;
+                    const needsTurnTransition =
+                        state.currentPlayerSlot === this.playerSlotIndex &&
+                        stored?.currentPlayerSlot !== this.playerSlotIndex;
+                    if (needsTurnTransition) {
+                        this.gameStore.applySnapshotCheckpoint(state);
+                    } else {
+                        this.gameStore.applyLocalUpdate(state);
+                    }
+                }
+                this.updateTooltips();
+                return;
+            }
+            this.gameStore.handleGameStateUpdate(state);
+            this.updateTooltips();
+        }
     }
 
     /**
@@ -193,6 +246,10 @@ export class GameController {
                 this.battleCoordinator.handleMoveComplete(source, target, count, () => this.updateTooltips()),
             (newState: any) => this.moveUICoordinator.handleMoveStateChange(newState, () => this.updateTooltips())
         );
+
+        if (initialGameState) {
+            this.syncClient.reset(initialGameState);
+        }
 
         this.gameStore.setIsBattleInProgressCallback(() => this.battleCoordinator.isBattleInProgress());
         this.gameStore.setTriggerAiProcessingCallback(() => this.triggerAiProcessing());
@@ -428,6 +485,7 @@ export class GameController {
 
         this.turnTimerCoordinator.stopTimer();
         this.endTurnInProgressStore.set(true);
+        this.endTurnInProgressFlag = true;
 
         try {
             const queuedMoves = this.moveQueue.getAll();
@@ -442,10 +500,13 @@ export class GameController {
             this.moveUICoordinator.resetMoveState();
 
             if (response?.gameState) {
+                const finalState = response.gameState as GameStateData;
+                this.syncClient.reset(finalState, finalState.actionSeq);
                 this.gameStore.pushEndTurnResponseAndProcess(
                     response.gameState,
                     stateBeforeAis,
-                    response.gameStateAfterHuman ?? null
+                    response.gameStateAfterHuman ?? null,
+                    response.aiReplayMoves
                 );
                 // State is in the queue and will be applied when replay finishes; no need to wait
                 // for WebSocket, so we avoid timeouts during long AI battle replays.
@@ -459,6 +520,7 @@ export class GameController {
         } finally {
             this.gameStore.setEndTurnInProgress(false);
             this.endTurnInProgressStore.set(false);
+            this.endTurnInProgressFlag = false;
         }
     }
 

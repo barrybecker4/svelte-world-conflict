@@ -29,20 +29,18 @@ export const POST: RequestHandler = async ({ params, platform }) => {
             });
         }
 
-        const AI_PROCESSING_LOCK_MS = 30000; // max time for one AI run
+        const AI_PROCESSING_LOCK_MS = 30000;
         const now = Date.now();
         if (game.aiProcessingStartedAt != null && now - game.aiProcessingStartedAt < AI_PROCESSING_LOCK_MS) {
             logger.debug(
-                `process-ai rejected: already in progress for game ${gameId} (started ${now - game.aiProcessingStartedAt}ms ago)`
+                `process-ai skipped: already in progress for game ${gameId} (started ${now - game.aiProcessingStartedAt}ms ago)`
             );
-            return json(
-                {
-                    success: false,
-                    message: 'AI turn already in progress',
-                    currentPlayerSlot: game.currentPlayerSlot
-                },
-                { status: 409 }
-            );
+            const gameState = new GameState(game.worldConflictState);
+            return json({
+                success: true,
+                message: 'AI turn already in progress',
+                currentPlayerSlot: gameState.currentPlayerSlot
+            });
         }
 
         game.aiProcessingStartedAt = now;

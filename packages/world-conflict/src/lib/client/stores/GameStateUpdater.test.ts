@@ -226,6 +226,88 @@ describe('GameStateUpdater', () => {
         });
     });
 
+    describe('handleGameAction', () => {
+        it('should process endTurn gameAction and advance currentPlayerSlot for observers', async () => {
+            const players = [createPlayer(0, 'Barry'), createPlayer(1, 'Com'), createPlayer(2, 'Lavendar', true)];
+            const observerUpdater = new GameStateUpdater(
+                gameStateStore,
+                regionsStore,
+                playersStore,
+                eliminationBannersStore,
+                1,
+                () => null,
+                moveReplayer,
+                showEliminationBanner,
+                turnManager
+            );
+            observerUpdater.initializeWithState(
+                createGameState({ currentPlayerSlot: 1, turnNumber: 1, players })
+            );
+
+            const beforeEndTurn = createGameState({ currentPlayerSlot: 2, turnNumber: 1, players });
+            const afterEndTurn = createGameState({ currentPlayerSlot: 0, turnNumber: 2, players });
+
+            observerUpdater.handleGameAction(beforeEndTurn, afterEndTurn, { type: 'endTurn', slotIndex: 2 });
+
+            await Promise.resolve();
+            await Promise.resolve();
+
+            const state = get(gameStateStore);
+            expect(state?.currentPlayerSlot).toBe(0);
+            expect(state?.turnNumber).toBe(2);
+        });
+    });
+
+    describe('enqueueSnapshotCheckpoint', () => {
+        it('defers same-seq checkpoint until pending gameActions finish', async () => {
+            const players = [createPlayer(0, 'Barry'), createPlayer(1, 'Com')];
+            const replaySpy = vi.spyOn(moveReplayer, 'replayAction').mockResolvedValue(undefined);
+
+            const observerUpdater = new GameStateUpdater(
+                gameStateStore,
+                regionsStore,
+                playersStore,
+                eliminationBannersStore,
+                1,
+                () => null,
+                moveReplayer,
+                showEliminationBanner,
+                turnManager
+            );
+            observerUpdater.initializeWithState(
+                createGameState({ currentPlayerSlot: 0, turnNumber: 1, players })
+            );
+
+            const beforeMove = createGameState({ currentPlayerSlot: 0, turnNumber: 1, players });
+            const afterMove = {
+                ...createGameState({ currentPlayerSlot: 0, turnNumber: 1, players }),
+                actionSeq: 1
+            };
+            const afterEndTurn = {
+                ...createGameState({ currentPlayerSlot: 1, turnNumber: 1, players }),
+                actionSeq: 2
+            };
+
+            observerUpdater.handleGameAction(beforeMove, afterMove, {
+                type: 'armyMove',
+                slotIndex: 0,
+                source: 0,
+                destination: 1,
+                count: 1
+            });
+            expect(observerUpdater.hasPendingUpdates()).toBe(true);
+
+            observerUpdater.enqueueSnapshotCheckpoint(afterEndTurn);
+
+            await Promise.resolve();
+            await Promise.resolve();
+            await Promise.resolve();
+
+            expect(replaySpy).toHaveBeenCalled();
+            replaySpy.mockRestore();
+        });
+    });
+
     describe('isCurrentlyReplayingMoves', () => {
         it('should return false initially', () => {
             expect(updater.isCurrentlyReplayingMoves()).toBe(false);

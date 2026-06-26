@@ -213,7 +213,11 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         if (shouldStart) {
             await WebSocketNotifications.gameStarted(gameId!, updatedGame);
-            await WebSocketNotifications.gameUpdate(updatedGame);
+            await WebSocketNotifications.gameSnapshot(
+                gameId!,
+                updatedGame.worldConflictState,
+                updatedGame.worldConflictState.actionSeq ?? 0
+            );
             await WebSocketNotifications.lobbyGameRemoved(gameId!);
         } else {
             await WebSocketNotifications.lobbyGameUpdated(updatedGame as GameRecord);

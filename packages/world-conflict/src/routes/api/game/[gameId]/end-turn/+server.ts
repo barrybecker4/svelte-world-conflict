@@ -2,7 +2,6 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { GameState } from '$lib/game/state/GameState';
-import { CommandProcessor } from '$lib/game/commands';
 import { handleApiError } from '$lib/server/api-utils';
 import { flushPendingUpdate } from '$lib/server/storage/PendingGameUpdates';
 import {
@@ -47,34 +46,24 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: turnValidation.error.message }, { status: turnValidation.error.status });
         }
 
-        const player = turnValidation.player!;
-        const commandProcessor = new CommandProcessor();
-
-        const movesResult = processPendingMoves(moves, gameState, player, commandProcessor);
+        const movesResult = await processPendingMoves(gameId!, moves, gameState, playerSlotIndex!);
         if (movesResult.error) {
             return json({ error: movesResult.error.message }, { status: movesResult.error.status });
         }
 
-        const { gameState: stateAfterMoves, lastAttackSequence, turnMoves } = movesResult.result!;
-        const endTurnResult = executeEndTurnCommand(stateAfterMoves, player, commandProcessor);
+        const { gameState: stateAfterMoves } = movesResult.result!;
+        const endTurnResult = await executeEndTurnCommand(gameId!, stateAfterMoves, playerSlotIndex!);
         if (endTurnResult.error) {
             return json({ error: endTurnResult.error.message }, { status: endTurnResult.error.status });
         }
 
-        const { finalGameState, replayData } = await runPostHumanTurn(
+        const { finalGameState, aiReplayMoves } = await runPostHumanTurn(
             game,
             endTurnResult.stateAfterHuman!,
-            lastAttackSequence,
-            turnMoves,
             gameStorage,
             gameId!,
             platform!
         );
-
-        const gameStatePayload = finalGameState.toJSON();
-        if (replayData) {
-            gameStatePayload.turnMoves = replayData.turnMoves;
-        }
 
         const response: {
             success: boolean;
@@ -82,13 +71,19 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             message: string;
             turnTransition: boolean;
             gameStateAfterHuman?: unknown;
+            actionSeq?: number;
+            actionsApplied?: number;
+            aiReplayMoves?: unknown;
         } = {
             success: true,
-            gameState: gameStatePayload,
+            gameState: finalGameState.toJSON(),
             message: 'Turn ended successfully',
-            turnTransition: true
+            turnTransition: true,
+            actionSeq: finalGameState.toJSON().actionSeq,
+            actionsApplied: moves.length + 1
         };
-        if (replayData) {
+        if (aiReplayMoves?.length) {
+            response.aiReplayMoves = aiReplayMoves;
             response.gameStateAfterHuman = endTurnResult.stateAfterHuman!.toJSON();
         }
         return json(response);

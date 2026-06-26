@@ -19,8 +19,14 @@ import {
 // Mock WebSocketNotifications
 vi.mock('$lib/server/websocket/WebSocketNotifier', () => ({
     WebSocketNotifications: {
-        gameUpdate: vi.fn(async () => {})
+        gameAction: vi.fn(async () => {}),
+        gameSnapshot: vi.fn(async () => {})
     }
+}));
+
+vi.mock('$lib/server/websocket/gameBroadcast', () => ({
+    broadcastGameAction: vi.fn(async () => {}),
+    broadcastGameSnapshot: vi.fn(async () => {})
 }));
 
 // Mock platform

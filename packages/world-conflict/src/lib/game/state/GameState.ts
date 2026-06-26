@@ -25,6 +25,7 @@ export class GameState {
         if (!this.state.faithByPlayer) this.state.faithByPlayer = {};
         if (!this.state.conqueredRegions) this.state.conqueredRegions = [];
         if (!this.state.eliminatedPlayers) this.state.eliminatedPlayers = [];
+        if (this.state.actionSeq === undefined) this.state.actionSeq = 0;
 
         if (this.state.rngSeed && this.state.rngState) {
             this.rng = new RandomNumberGenerator(this.state.rngSeed, this.state.rngState);
@@ -338,6 +339,7 @@ export class GameState {
             floatingText: this.state.floatingText ? [...this.state.floatingText] : undefined,
             conqueredRegions: this.state.conqueredRegions ? [...this.state.conqueredRegions] : undefined,
             eliminatedPlayers: this.state.eliminatedPlayers ? [...this.state.eliminatedPlayers] : undefined,
+            actionSeq: this.state.actionSeq ?? 0,
             rngSeed: rngState.seed,
             rngState: rngState.state
         };

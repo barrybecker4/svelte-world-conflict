@@ -1,23 +1,18 @@
 import type { Player, GameStateData } from '$lib/game/state/GameState';
 import type { GameRecord } from '../storage/GameStorage';
+import type { WorldConflictAction } from '$lib/game/actions/types';
 import {
+    createGameNotifier,
     createLobbyNotifier,
+    getLobbyGameId,
     getWorkerHttpUrl,
     isLocalDevelopment,
     logger,
-    getLobbyGameId
+    type BaseMessage
 } from 'multiplayer-framework/shared';
-import type { NotificationResponse, LobbyUpdateMessage } from 'multiplayer-framework/shared';
+import type { NotificationResponse } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 import { gameRecordToLobbySummary } from '$lib/server/lobby/lobbySummary';
-
-/** Payload for game state updates with battle replay data */
-interface GameUpdatePayload extends GameStateData {
-    attackSequence?: unknown[];
-    lastMove?: GameRecord['lastMove'];
-    turnMoves?: GameRecord['turnMoves'];
-    status?: 'PENDING' | 'ACTIVE' | 'COMPLETED'; // Include game status for waiting room detection
-}
 
 /** Payload for player events */
 interface PlayerEventPayload {
@@ -32,25 +27,25 @@ interface GameEventPayload {
     winner?: Player;
 }
 
-type NotificationPayload = GameUpdatePayload | PlayerEventPayload | GameEventPayload;
+type NotificationPayload = PlayerEventPayload | GameEventPayload;
+
+const gameNotifier = createGameNotifier<GameStateData, WorldConflictAction>({
+    config: WEBSOCKET_CONFIG
+});
 
 /**
- * Handles notifying WebSocket clients about game updates
- * Uses HTTP POST to the worker's /notify endpoint
+ * Notifies WebSocket clients via createGameNotifier (action-sync) and custom lifecycle payloads.
  */
 class WebSocketNotifier {
     private readonly timeout = 3000;
     private workerUrl: string | null = null;
 
-    async gameUpdate(game: GameRecord): Promise<void> {
-        const payload: GameUpdatePayload = {
-            ...game.worldConflictState,
-            attackSequence: game.lastAttackSequence,
-            lastMove: game.lastMove,
-            turnMoves: game.turnMoves,
-            status: game.status // Include status so waiting room can detect game start
-        };
-        await this.send(game.gameId, 'gameUpdate', payload);
+    async gameAction(gameId: string, seq: number, action: WorldConflictAction): Promise<void> {
+        await this.withErrorHandling('gameAction', () => gameNotifier.gameAction(gameId, seq, action));
+    }
+
+    async gameSnapshot(gameId: string, gameState: GameStateData, seq: number): Promise<void> {
+        await this.withErrorHandling('gameSnapshot', () => gameNotifier.gameSnapshot(gameId, gameState, seq));
     }
 
     async playerJoined(gameId: string, player: Player, game: GameRecord): Promise<void> {
@@ -85,53 +80,25 @@ class WebSocketNotifier {
         return createLobbyNotifier({
             gameIdentifier: 'world-conflict',
             config: WEBSOCKET_CONFIG,
-            toSummary: (game) => gameRecordToLobbySummary(game as GameRecord),
-            sendLobbyMessage: (message) =>
-                this.sendLobbyNotification(getLobbyGameId('world-conflict'), message)
+            toSummary: game => gameRecordToLobbySummary(game as GameRecord),
+            sendLobbyMessage: message =>
+                gameNotifier.notify(getLobbyGameId('world-conflict'), message as BaseMessage)
         });
     }
 
-    private async sendLobbyNotification(gameId: string, message: LobbyUpdateMessage): Promise<void> {
+    private async withErrorHandling(type: string, fn: () => Promise<void>): Promise<void> {
         try {
-            const workerUrl = this.getWorkerUrl();
-            logger.debug(`WebSocket notify: ${message.type} for game ${gameId}`);
-
-            const body = JSON.stringify({
-                gameId,
-                message
-            });
-
-            const response = await fetch(`${workerUrl}/notify`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body,
-                signal: AbortSignal.timeout(this.timeout)
-            });
-
-            if (!response.ok) {
-                const errorText = await response.text();
-                logger.error(`WebSocket worker error: ${response.status} - ${errorText}`);
-                return;
-            }
-
-            const result = (await response.json()) as NotificationResponse;
-            if (result.sentCount === 0) {
-                logger.debug(`No clients received ${message.type} for game ${gameId}`);
-            } else {
-                logger.debug(`Sent ${message.type} to ${result.sentCount} clients for game ${gameId}`);
-            }
+            await fn();
         } catch (error) {
             logger.error(
-                `WebSocket notification failed for ${message.type} game ${gameId}:`,
+                `[WebSocketNotifier] Failed to send ${type}:`,
                 error instanceof Error ? error.message : error
             );
-            // Don't throw - we don't want to fail the request if notifications fail
         }
     }
 
     private async send(gameId: string, type: string, payload: NotificationPayload): Promise<void> {
         try {
-            const workerUrl = this.getWorkerUrl();
             logger.debug(`WebSocket notify: ${type} for game ${gameId}`);
 
             const body = JSON.stringify({
@@ -143,6 +110,7 @@ class WebSocketNotifier {
                 }
             });
 
+            const workerUrl = this.getWorkerUrl();
             const response = await fetch(`${workerUrl}/notify`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -162,16 +130,11 @@ class WebSocketNotifier {
             }
         } catch (error) {
             logger.error('WebSocket notification failed:', error instanceof Error ? error.message : error);
-            // Don't throw - we don't want to fail the request if notifications fail
         }
     }
 
     private getWorkerUrl(): string {
-        // Cache the URL to avoid repeated lookups
         if (this.workerUrl) return this.workerUrl;
-
-        // Mirror the client-side selection logic: only use localhost when a local worker
-        // is explicitly configured. Otherwise, use the configured production workerUrl.
         const useLocalHost = isLocalDevelopment() && !!WEBSOCKET_CONFIG.localHost;
         this.workerUrl = getWorkerHttpUrl(WEBSOCKET_CONFIG, useLocalHost);
         return this.workerUrl;
@@ -181,7 +144,10 @@ class WebSocketNotifier {
 const notifier = new WebSocketNotifier();
 
 export const WebSocketNotifications = {
-    gameUpdate: (game: GameRecord) => notifier.gameUpdate(game),
+    gameAction: (gameId: string, seq: number, action: WorldConflictAction) =>
+        notifier.gameAction(gameId, seq, action),
+    gameSnapshot: (gameId: string, gameState: GameStateData, seq: number) =>
+        notifier.gameSnapshot(gameId, gameState, seq),
     playerJoined: (gameId: string, player: Player, game: GameRecord) => notifier.playerJoined(gameId, player, game),
     playerLeft: (gameId: string, playerId: string, game: GameRecord) => notifier.playerLeft(gameId, playerId, game),
     gameStarted: (gameId: string, game: GameRecord) => notifier.gameStarted(gameId, game),

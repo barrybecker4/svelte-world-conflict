@@ -20,7 +20,6 @@ function createGameState(options: {
     currentPlayerSlot?: number;
     turnNumber?: number;
     players?: Player[];
-    turnMoves?: GameStateData['turnMoves'];
     endResult?: GameStateData['endResult'];
     ownersByRegion?: Record<number, number>;
 }): GameStateData {
@@ -44,7 +43,6 @@ function createGameState(options: {
         conqueredRegions: [],
         eliminatedPlayers: [],
         rngSeed: 'test-seed',
-        turnMoves: options.turnMoves,
         endResult: options.endResult
     };
 }
@@ -87,7 +85,7 @@ describe('getUpdateContext', () => {
 
     it('should set willReplayTurn when previous was other player', () => {
         const currentState = createGameState({ currentPlayerSlot: 1, turnNumber: 1 });
-        const cleanState = createGameState({ currentPlayerSlot: 2, turnNumber: 2, turnMoves: [{ type: 'army_move' }] });
+        const cleanState = createGameState({ currentPlayerSlot: 2, turnNumber: 2 });
         const ctx = getUpdateContext(playerSlotIndex, currentState, cleanState, cleanState);
         expect(ctx.willReplayTurn).toBe(true);
         expect(ctx.previousPlayerSlot).toBe(1);
