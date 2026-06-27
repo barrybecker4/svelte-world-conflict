@@ -124,7 +124,7 @@ describe('bullet wall collision', () => {
     it('detects swept hits along the movement segment', () => {
         const prevX = 92;
         const prevY = 110;
-        const x = prevX + TANK_BATTLE_CONSTANTS.BULLET_SPEED;
+        const x = prevX + TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default;
         const y = prevY;
         const r = TANK_BATTLE_CONSTANTS.BULLET_RADIUS;
 
@@ -138,7 +138,7 @@ describe('bullet wall collision', () => {
     it('detects hits when the bullet ends inside the wall', () => {
         const prevX = 91;
         const prevY = 110;
-        const x = prevX + TANK_BATTLE_CONSTANTS.BULLET_SPEED;
+        const x = prevX + TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default;
         const y = prevY;
 
         expect(bulletHitsWall(makeBullet({ x, y, vx: x - prevX, vy: 0 }), wall, prevX, prevY)).toBe(
@@ -155,7 +155,7 @@ describe('bullet wall collision', () => {
         const bullet = makeBullet({
             x: 91,
             y: 110,
-            vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+            vx: TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default,
             vy: 0
         });
 
@@ -169,7 +169,7 @@ describe('bullet wall collision', () => {
         const bullet = makeBullet({
             x: 91,
             y: 110,
-            vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+            vx: TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default,
             vy: 0
         });
 
@@ -195,7 +195,7 @@ describe('bullet wall collision', () => {
         const bullet = makeBullet({
             x: 797,
             y: 50,
-            vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+            vx: TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default,
             vy: 0
         });
 
@@ -213,7 +213,7 @@ describe('bullet wall collision', () => {
         const bullet = makeBullet({
             x: 792,
             y: 300,
-            vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+            vx: TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default,
             vy: 0
         });
 
@@ -240,7 +240,7 @@ describe('bullet wall collision', () => {
                 id: 'b-test',
                 x: startX,
                 y: bulletY,
-                vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+                vx: TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default,
                 vy: 0,
                 ownerId: 0,
                 age: 1
@@ -272,7 +272,7 @@ describe('bullet wall collision', () => {
         const bullet = makeBullet({
             x: target.x - 12,
             y: target.y + target.height / 2,
-            vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+            vx: TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default,
             vy: 0
         });
 
@@ -291,7 +291,7 @@ describe('bullet wall collision', () => {
         const bullet = makeBullet({
             x: target.x - 30,
             y: target.y + target.height / 2,
-            vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+            vx: TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default,
             vy: 0
         });
 
@@ -383,7 +383,7 @@ describe('bullet tank collision', () => {
         const bullet = makeBullet({
             x: 788,
             y: 300,
-            vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+            vx: TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default,
             vy: 0
         });
         const bulletStartX = bullet.x;
@@ -401,7 +401,7 @@ describe('bullet tank collision', () => {
         const bullet = makeBullet({
             x: 50,
             y: 200,
-            vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+            vx: TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default,
             vy: 0
         });
         const bulletStartX = bullet.x;
@@ -410,7 +410,7 @@ describe('bullet tank collision', () => {
         const tankStartY = tank.y;
 
         advanceBulletWithCollisions(bullet, [], 800, 600);
-        tank.y -= TANK_BATTLE_CONSTANTS.TANK_MOVE_SPEED;
+        tank.y -= 4;
 
         expect(
             bulletHitsTankThisTick(

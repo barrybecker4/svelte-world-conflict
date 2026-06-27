@@ -12,7 +12,7 @@ import { getTankDamageLevel } from '$lib/game/rendering/tankDamageLevel';
 import { healthBarColor } from '$lib/game/rendering/healthBarColor';
 import { wallFillStyle, wallStrokeStyle } from '$lib/game/rendering/wallStyles';
 
-export function drawArenaGrid(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+function drawArenaGrid(ctx: CanvasRenderingContext2D, w: number, h: number): void {
     ctx.strokeStyle = 'rgba(34, 211, 238, 0.06)';
     ctx.lineWidth = 1;
     const step = TANK_BATTLE_CONSTANTS.TILE_SIZE;
@@ -30,7 +30,7 @@ export function drawArenaGrid(ctx: CanvasRenderingContext2D, w: number, h: numbe
     }
 }
 
-export function drawTankHealthBar(
+function drawTankHealthBar(
     ctx: CanvasRenderingContext2D,
     x: number,
     y: number,

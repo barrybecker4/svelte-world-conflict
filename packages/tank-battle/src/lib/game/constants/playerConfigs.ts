@@ -1,11 +1,11 @@
-export interface PlayerColorConfig {
+interface PlayerColorConfig {
     slotIndex: number;
     defaultName: string;
     color: string;
     glow: string;
 }
 
-export const PLAYER_CONFIGS: PlayerColorConfig[] = [
+const PLAYER_CONFIGS: PlayerColorConfig[] = [
     { slotIndex: 0, defaultName: 'Blaze', color: '#ef4449', glow: '#f87179' },
     { slotIndex: 1, defaultName: 'Frost', color: '#3b82f6', glow: '#60a5fa' },
     { slotIndex: 2, defaultName: 'Viper', color: '#22c55e', glow: '#4ade80' },

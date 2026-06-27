@@ -10,7 +10,7 @@ import { damageTank, damageWall } from './damage';
 import { applyTankControl, tryFireBullet, updateTankPosition } from './tankPhysics';
 import { checkWinCondition } from './winCondition';
 
-export function advancePhase(state: TankBattleState): void {
+function advancePhase(state: TankBattleState): void {
     if (state.phase === 'countdown') {
         if (state.countdownTicksRemaining > 0) {
             state.countdownTicksRemaining--;
@@ -100,7 +100,6 @@ export function simulateTick(state: TankBattleState): void {
         bullet.age++;
 
         if (bullet.age > TANK_BATTLE_CONSTANTS.BULLET_MAX_AGE_TICKS) {
-            clearBulletOwner(state, bullet.ownerId);
             continue;
         }
 
@@ -126,7 +125,6 @@ export function simulateTick(state: TankBattleState): void {
                 }
 
                 damageTank(tank, bulletDamage);
-                clearBulletOwner(state, bullet.ownerId);
                 bulletDestroyed = true;
                 break;
             }
@@ -135,7 +133,6 @@ export function simulateTick(state: TankBattleState): void {
         if (!bulletDestroyed && hitWall) {
             const wall = state.walls.find(w => w.id === hitWall.id);
             if (wall) damageWall(wall, bulletDamage);
-            clearBulletOwner(state, bullet.ownerId);
             bulletDestroyed = true;
         }
 
@@ -148,8 +145,4 @@ export function simulateTick(state: TankBattleState): void {
     checkWinCondition(state);
 
     state.tick++;
-}
-
-function clearBulletOwner(_state: TankBattleState, _ownerId: number): void {
-    // Bullet ownership is derived from state.bullets; no per-tank flag to clear.
 }
