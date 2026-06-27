@@ -4,7 +4,6 @@
  */
 import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
 import type { PlayerEvent } from '$lib/client/stores/playerEventStore';
-import { waitForPlayerAnimations } from '$lib/client/utils/gameStateUtils';
 import { logger } from 'multiplayer-framework/shared';
 
 export interface VictoryHandlerBag {

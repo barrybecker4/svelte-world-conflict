@@ -76,7 +76,7 @@ function resolveMoveSpaces(card: Card, currentPos: number, newPosition: number, 
     if (card.action.targetSpace !== undefined || card.action.moveToNearest !== undefined) {
         return spacesForTargetMove(currentPos, newPosition);
     }
-    if (card.action.value !== undefined && card.action.moveToNearest === undefined) {
+    if (card.action.value !== undefined) {
         return card.action.value;
     }
     return spacesForTargetMove(currentPos, newPosition);

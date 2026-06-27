@@ -196,7 +196,6 @@ describe('TaxManager', () => {
             // But we can't easily set propertyValue that high. Let's use multiple properties.
             const propertyIds = [1, 2, 3, 4, 5]; // Multiple properties
             createPropertyOwnershipScenario(state, 0, propertyIds);
-            const totalPropertyValue = propertyIds.reduce((sum, id) => sum + getPropertyPrice(id), 0);
 
             // Set credits low so that tax > credits
             // We want: (credits + totalPropertyValue - 1000) * 0.1 > credits
