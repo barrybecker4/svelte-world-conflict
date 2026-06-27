@@ -5,6 +5,7 @@ import type { TankBattleState, TankState } from '$lib/game/entities/gameTypes';
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { reduceTankBattle } from '$lib/game/actions/reduce';
 import type { SteerDirection, TankBattleAction, ThrustDirection } from '$lib/game/actions/types';
+import { isTankBattleQuiescent } from '$lib/game/simulation/quiescence';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { notifyGameEnded, notifyGameSnapshot, notifyGameAction } from '$lib/server/room/roomNotifier';
 
@@ -62,8 +63,6 @@ export class TankBattleRoom {
     async alarm(): Promise<void> {
         if (!this.running) return;
 
-        await this.state.storage.setAlarm(Date.now() + TANK_BATTLE_CONSTANTS.TICK_MS);
-
         try {
             await this.runTick();
         } catch (error) {
@@ -72,7 +71,10 @@ export class TankBattleRoom {
 
         if (!this.running) {
             await this.state.storage.deleteAlarm();
+            return;
         }
+
+        await this.scheduleNextTickIfActive();
     }
 
     private async handleStart(request: Request): Promise<Response> {
@@ -146,6 +148,7 @@ export class TankBattleRoom {
             await this.state.storage.put(STORAGE_KEY, this.gameRecord);
             await this.persistToKv(this.gameRecord);
             this.broadcastGameAction(action, state.actionSeq);
+            await this.scheduleNextTickIfActive();
         }
 
         return json({ success: true });
@@ -248,6 +251,17 @@ export class TankBattleRoom {
         this.gameRecord.lastUpdateAt = Date.now();
         await this.state.storage.put(STORAGE_KEY, this.gameRecord);
         this.broadcastGameAction(action, state.actionSeq);
+        await this.scheduleNextTickIfActive();
+    }
+
+    private async scheduleNextTickIfActive(): Promise<void> {
+        if (!this.running || !this.gameRecord?.gameState) return;
+        if (isTankBattleQuiescent(this.gameRecord.gameState)) return;
+
+        const alarm = await this.state.storage.getAlarm();
+        if (alarm !== null) return;
+
+        await this.state.storage.setAlarm(Date.now() + TANK_BATTLE_CONSTANTS.TICK_MS);
     }
 
     private async runTick(): Promise<void> {
@@ -257,6 +271,10 @@ export class TankBattleRoom {
         const state = this.gameRecord.gameState;
         if (state.phase === 'finished') {
             await this.finishGame();
+            return;
+        }
+
+        if (isTankBattleQuiescent(state)) {
             return;
         }
 
@@ -420,10 +438,7 @@ export class TankBattleRoom {
             this.gameRecord = stored;
             this.running = stored.status === 'ACTIVE' && stored.gameState?.phase !== 'finished';
             if (this.running) {
-                const alarm = await this.state.storage.getAlarm();
-                if (alarm === null) {
-                    await this.state.storage.setAlarm(Date.now() + TANK_BATTLE_CONSTANTS.TICK_MS);
-                }
+                await this.scheduleNextTickIfActive();
             }
         }
     }
