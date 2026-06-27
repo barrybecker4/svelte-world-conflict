@@ -7,6 +7,7 @@ import { GameApiClient } from '$lib/client/gameController/GameApiClient';
 import { waitForPlayerAnimations, queueApiMovementReplays } from '$lib/client/utils/gameStateUtils';
 import { useAudio, SOUNDS } from '$lib/client/audio';
 import { addEvent } from '$lib/client/stores/playerEventStore';
+import type { PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
 import { logger } from 'multiplayer-framework/shared';
 
 export interface UseGameActionsCallbacks {
@@ -41,6 +42,14 @@ async function processMovementReplays(
     movementReplays?: GalactopolyGameStateData['recentMovementReplays']
 ): Promise<void> {
     await queueApiMovementReplays(movementReplays, gameState);
+}
+
+function addPlayerEventsFromResponse(playerEvent: PlayerEventPayload | PlayerEventPayload[] | undefined): void {
+    if (!playerEvent) return;
+    const events = Array.isArray(playerEvent) ? playerEvent : [playerEvent];
+    for (const event of events) {
+        addEvent(event);
+    }
 }
 
 /**
@@ -93,6 +102,7 @@ export function useGameActions(
 
             // Update game state immediately - dice roll happens instantly
             if (result.gameState) {
+                addPlayerEventsFromResponse(result.playerEvent);
                 callbacks.onGameStateUpdate(result.gameState);
             }
 
@@ -158,16 +168,7 @@ export function useGameActions(
 
             // Update game state
             if (result.gameState) {
-                if (result.playerEvent) {
-                    // Handle both single event and array of events
-                    if (Array.isArray(result.playerEvent)) {
-                        for (const event of result.playerEvent) {
-                            addEvent(event);
-                        }
-                    } else {
-                        addEvent(result.playerEvent);
-                    }
-                }
+                addPlayerEventsFromResponse(result.playerEvent);
                 callbacks.onGameStateUpdate(result.gameState);
             }
 
