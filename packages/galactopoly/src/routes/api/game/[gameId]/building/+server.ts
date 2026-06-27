@@ -3,8 +3,8 @@
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { BuildingManager } from '$lib/game/mechanics/BuildingManager';
-import { validateAndLoadGame, saveGameState, handleApiError } from '$lib/server/api-utils';
+import { validateAndLoadGame, handleApiError } from '$lib/server/api-utils';
+import { executeGameAction } from '$lib/server/executeGameAction';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -15,7 +15,6 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             action: 'buildColony' | 'buildCity' | 'sellBuilding';
         };
 
-        // Validate and load game
         const validation = await validateAndLoadGame(gameId, platform, false);
         if ('error' in validation) {
             return validation.error;
@@ -23,30 +22,29 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const { gameStorage, game, gameState } = validation;
         const playerSlot = parseInt(body.playerId);
 
-        // Build colony, build city, or sell building
-        let result;
-        if (body.action === 'buildColony') {
-            result = BuildingManager.buildColony(gameState, playerSlot, body.propertyId);
-        } else if (body.action === 'buildCity') {
-            result = BuildingManager.buildCity(gameState, playerSlot, body.propertyId);
-        } else if (body.action === 'sellBuilding') {
-            result = BuildingManager.sellBuilding(gameState, playerSlot, body.propertyId);
-        } else {
+        if (body.action !== 'buildColony' && body.action !== 'buildCity' && body.action !== 'sellBuilding') {
             return json({ error: 'Invalid action' }, { status: 400 });
         }
 
-        if (!result.success) {
-            return json({ error: result.error }, { status: 400 });
-        }
-
-        // Save game state
-        await saveGameState(game, gameState, gameStorage);
+        const { result, gameState: stateData } = await executeGameAction({
+            gameId: gameId!,
+            game,
+            gameState,
+            gameStorage,
+            platform,
+            action: {
+                type: 'build',
+                playerSlot,
+                propertyId: body.propertyId,
+                action: body.action
+            }
+        });
 
         return json({
             success: true,
-            cost: result.cost,
-            amount: result.amount || result.cost,
-            gameState: game.gameState
+            cost: result.extra?.cost,
+            amount: result.extra?.amount,
+            gameState: stateData
         });
     } catch (error) {
         return handleApiError(error, 'building/selling colony/city');

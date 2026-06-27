@@ -196,8 +196,11 @@ export interface GalactopolyGameStateData {
     createdAt: number;
     lastUpdateTime: number;
 
-    // Movement replays for animation synchronization
+    // Movement replays for animation synchronization (stripped on persist; wire presentation only)
     recentMovementReplays: MovementReplay[];
+
+    /** Monotonic action log sequence for action-sync */
+    actionSeq?: number;
 
     // Negative credits timer (for auto-bankruptcy)
     negativeCreditsTimer?: Record<number, number>; // slotIndex -> timestamp when credits went negative
@@ -250,6 +253,7 @@ export type PlayerEventType =
     | 'trade-negotiate'
     | 'auction-start'
     | 'auction-bid'
+    | 'auction-pass'
     | 'auction-end'
     | 'bankrupt';
 

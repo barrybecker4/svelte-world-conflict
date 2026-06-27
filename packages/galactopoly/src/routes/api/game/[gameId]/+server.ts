@@ -56,7 +56,8 @@ export const GET: RequestHandler = async ({ params, platform }) => {
             return json({
                 gameId: game.gameId,
                 status: game.status,
-                gameState: game.gameState
+                gameState: game.gameState,
+                actionSeq: game.gameState.actionSeq ?? 0
             });
         }
 
@@ -68,7 +69,8 @@ export const GET: RequestHandler = async ({ params, platform }) => {
         return json({
             gameId: game.gameId,
             status: game.status,
-            gameState: game.gameState
+            gameState: game.gameState,
+            actionSeq: game.gameState.actionSeq ?? 0
         });
     } catch (error) {
         logger.error('Error getting Galactopoly game:', error);

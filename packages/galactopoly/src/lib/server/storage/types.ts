@@ -1,19 +1,7 @@
 /**
  * Storage types for Galactopoly game persistence
  */
-import type { Player, GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-
-/** Game record stored in KV storage */
-export interface GameRecord {
-    gameId: string;
-    status: 'PENDING' | 'ACTIVE' | 'COMPLETED';
-    players: Player[];
-    gameState?: GalactopolyGameStateData;
-    createdAt: number;
-    lastUpdateAt: number;
-    gameType: 'MULTIPLAYER' | 'AI';
-    pendingConfiguration?: any;
-}
+export type { GameRecord } from '$lib/game/entities/gameTypes';
 
 /** Error entry for daily statistics */
 export interface StatsError {

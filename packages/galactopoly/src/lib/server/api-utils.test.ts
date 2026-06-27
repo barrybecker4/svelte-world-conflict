@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { createPlayerEvent, handleApiError, validatePlatform } from './api-utils';
+import { handleApiError, validatePlatform } from './api-utils';
+import { createPlayerEvent } from '$lib/game/utils/playerEventFactory';
 import { VersionConflictError, GAME_SERVER_UNREACHABLE_MESSAGE } from '$lib/server/storage/GameStateStoreClient';
 
 describe('api-utils', () => {
@@ -21,7 +22,11 @@ describe('api-utils', () => {
             const err = new VersionConflictError('Version conflict', 1000, 2000);
             const res = handleApiError(err, 'save');
             expect(res.status).toBe(409);
-            const body = await res.json();
+            const body = (await res.json()) as {
+                error: string;
+                expectedLastUpdateAt: number;
+                actualLastUpdateAt: number;
+            };
             expect(body.error).toBe('Version conflict');
             expect(body.expectedLastUpdateAt).toBe(1000);
             expect(body.actualLastUpdateAt).toBe(2000);
@@ -31,22 +36,22 @@ describe('api-utils', () => {
             const err = new Error(GAME_SERVER_UNREACHABLE_MESSAGE);
             const res = handleApiError(err, 'load');
             expect(res.status).toBe(503);
-            const body = await res.json();
+            const body = (await res.json()) as { error: string };
             expect(body.error).toBe(GAME_SERVER_UNREACHABLE_MESSAGE);
         });
 
-        it('returns 500 and error message for generic Error', async () => {
+        it('returns 400 and error message for generic Error', async () => {
             const err = new Error('Something broke');
             const res = handleApiError(err, 'load');
-            expect(res.status).toBe(500);
-            const body = await res.json();
+            expect(res.status).toBe(400);
+            const body = (await res.json()) as { error: string };
             expect(body.error).toBe('Something broke');
         });
 
         it('returns 500 and Unknown error for non-Error throw', async () => {
             const res = handleApiError('string throw', 'validate');
             expect(res.status).toBe(500);
-            const body = await res.json();
+            const body = (await res.json()) as { error: string };
             expect(body.error).toBe('Unknown error');
         });
     });

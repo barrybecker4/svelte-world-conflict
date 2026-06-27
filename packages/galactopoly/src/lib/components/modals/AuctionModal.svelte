@@ -210,6 +210,16 @@
         }
     });
 
+    // Resume countdown when a new bid extends the auction after a premature local expiry
+    $effect(() => {
+        if (!auction?.lastBidTime || !gameState?.activeAuction || !hasCalledEndAuction) {
+            return;
+        }
+        hasCalledEndAuction = false;
+        hasPlayedOutOfTimeSound = false;
+        updateTimeRemaining();
+    });
+
     // Get highest bidder info (use explicit null check: highestBidderSlot can be 0)
     const highestBidder = $derived.by(() => {
         if (auction?.highestBidderSlot == null || !gameState) return null;

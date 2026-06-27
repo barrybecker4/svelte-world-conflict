@@ -3,7 +3,7 @@
  * Handles creation and storage of movement replays for AI player actions
  */
 import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { createMovementReplay, createGoToPrisonReplays, addReplayToState } from '../movementReplayUtils';
+import { createMovementReplay, createGoToPrisonReplays, addReplayToState } from '$lib/game/utils/movementReplayUtils';
 
 export class AiMovementReplayHandler {
     /**

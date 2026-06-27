@@ -66,6 +66,15 @@ _Avoid_: deal, swap
 One **Player**’s roll-and-move cycle on the **Board**; distinct from platform **Game** lifecycle.
 _Avoid_: round (when you mean full lap)
 
+**Action**:
+An authoritative, serializable step applied by `reduceGalactopoly` on server and clients (`roll`, `buyProperty`, `endTurn`, etc.).
+
+**seq**:
+Monotonic `actionSeq` on game state; one increment per applied action.
+
+**Presentation**:
+Wire-only metadata on actions (`movementReplays`, `playerEvents`, `landingAction`) for token animation and event log; not stored in DO/KV.
+
 **Lottery**:
 Shared pot funded by play; a **Player** may win it on certain outcomes.
 _Avoid_: jackpot, pool

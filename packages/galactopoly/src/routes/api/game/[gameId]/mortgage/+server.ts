@@ -3,8 +3,8 @@
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
-import { validateAndLoadGame, saveGameState, handleApiError } from '$lib/server/api-utils';
+import { validateAndLoadGame, handleApiError } from '$lib/server/api-utils';
+import { executeGameAction } from '$lib/server/executeGameAction';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -15,7 +15,6 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             action: 'mortgage' | 'unmortgage';
         };
 
-        // Validate and load game
         const validation = await validateAndLoadGame(gameId, platform, false);
         if ('error' in validation) {
             return validation.error;
@@ -23,30 +22,24 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const { gameStorage, game, gameState } = validation;
         const playerSlot = parseInt(body.playerId);
 
-        // Mortgage or unmortgage
-        let result;
-        if (body.action === 'mortgage') {
-            result = PropertyManager.mortgageProperty(gameState, playerSlot, body.propertyId);
-        } else {
-            result = PropertyManager.unmortgageProperty(gameState, playerSlot, body.propertyId);
-        }
-
-        if (!result.success) {
-            return json({ error: result.error }, { status: 400 });
-        }
-
-        // Clear timer if credits are now non-negative
-        if (gameState.getPlayerCredits(playerSlot) >= 0) {
-            gameState.clearNegativeCreditsTimer(playerSlot);
-        }
-
-        // Save game state
-        await saveGameState(game, gameState, gameStorage);
+        const { result, gameState: stateData } = await executeGameAction({
+            gameId: gameId!,
+            game,
+            gameState,
+            gameStorage,
+            platform,
+            action: {
+                type: 'mortgage',
+                playerSlot,
+                propertyId: body.propertyId,
+                action: body.action
+            }
+        });
 
         return json({
             success: true,
-            amount: result.amount || result.cost,
-            gameState: game.gameState
+            amount: result.extra?.amount,
+            gameState: stateData
         });
     } catch (error) {
         return handleApiError(error, 'mortgaging property');

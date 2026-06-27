@@ -80,7 +80,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             logger.info(`Player ${player.name} left pending game ${gameId}`);
 
             // Notify clients via WebSocket - send playerLeft with full game data
-            await WebSocketNotifications.notifyPlayerLeft(gameId, playerId, updatedGame);
+            await WebSocketNotifications.playerLeft(gameId, playerId, updatedGame);
             await WebSocketNotifications.lobbyGameUpdated(updatedGame);
 
             return json({

@@ -11,6 +11,9 @@
     import { useLandingActions } from '$lib/composables/useLandingActions';
     import { useGameModals } from '$lib/composables/useGameModals';
     import { useGameWebSocket } from '$lib/composables/useGameWebSocket';
+    import { GalactopolySyncClient } from '$lib/client/sync/GalactopolySyncClient';
+    import { processActionPresentation, resetPresentationTracking } from '$lib/client/sync/processActionPresentation';
+    import { normalizeGameState } from '$lib/client/gameController/GameApiClient';
     import { usePropertyActions } from '$lib/composables/usePropertyActions';
     import { useGameActions } from '$lib/composables/useGameActions';
     import { useTradeActions } from '$lib/composables/useTradeActions';
@@ -25,6 +28,8 @@
     import TokenIcon from './board/TokenIcon.svelte';
     import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
     import type { TradeOffer } from '$lib/game/entities/gameTypes';
+    import type { GalactopolyWireAction } from '$lib/game/actions/types';
+    import { syncTradeModalFromAction, syncTradeModalFromState } from '$lib/client/sync/tradeModalSync';
     import type { AuctionState } from '$lib/game/entities/gameTypes';
     import { movementAnimations } from '$lib/client/stores/movementAnimationStore';
 
@@ -92,8 +97,48 @@
         isProcessingEndTurn: false
     });
 
-    // WebSocket state (kept for backward compatibility with useGameWebSocket interface)
-    const websocketState = $state({});
+    // WebSocket + action-sync
+    const syncClient = new GalactopolySyncClient();
+
+    function applyGameStateFromSync(next: GalactopolyGameStateData, prev: GalactopolyGameStateData | null) {
+        visibleEliminatedPlayers = mergeVisibleEliminatedPlayers(
+            visibleEliminatedPlayers,
+            prev ?? gameState,
+            next
+        );
+        gameState = next;
+    }
+
+    function closeTradeModal(): void {
+        tradeModalState.isOpen = false;
+        tradeModalState.tradeOffer = null;
+        tradeModalState.mode = 'create';
+    }
+
+    function openIncomingTradeModal(trade: TradeOffer): void {
+        tradeModalState.isOpen = true;
+        tradeModalState.mode = 'view';
+        tradeModalState.tradeOffer = trade;
+        tradeModalState.selectedRecipientSlot = null;
+    }
+
+    function syncTradeModal(state: GalactopolyGameStateData | null, action?: GalactopolyWireAction): void {
+        syncTradeModalFromAction(state, action, playerSlotIndex, {
+            openIncomingTrade: openIncomingTradeModal,
+            closeTradeModal
+        });
+    }
+
+    syncClient.onStateChange((state, prev, action) => {
+        applyGameStateFromSync(state, prev);
+        processActionPresentation(action);
+        syncTradeModal(state, action);
+    });
+
+    function applyFromApi(state: GalactopolyGameStateData) {
+        const normalized = normalizeGameState(state);
+        syncClient.applySnapshot(normalized, normalized.actionSeq ?? 0);
+    }
 
     const { loadGame, refreshIfOutOfDate } = useGameLoad(() => gameId, {
         setGameState: (s) => {
@@ -101,21 +146,8 @@
                 gameState = s;
                 return;
             }
-            const current = gameState;
-            // Always accept state that includes an active auction so all clients show the auction modal
-            if (s.activeAuction) {
-                gameState = s;
-                return;
-            }
-            // Don't overwrite state that has an auction with stale state that doesn't (would hide modal)
-            if (
-                current?.activeAuction &&
-                !s.activeAuction &&
-                (s.turnNumber ?? 0) <= (current.turnNumber ?? 0)
-            ) {
-                return;
-            }
-            gameState = s;
+            resetPresentationTracking();
+            syncClient.reset(normalizeGameState(s), s.actionSeq ?? 0);
         },
         setLoading: (l) => { loading = l; },
         setError: (e) => { error = e; }
@@ -135,7 +167,7 @@
         () => gameId,
         () => playerId,
         {
-            onGameStateUpdate: (newState) => { gameState = newState; },
+            onGameStateUpdate: applyFromApi,
             onError: (err) => { error = err; },
             onPropertySold: () => { propertyDialogState.isOpen = false; }
         }
@@ -145,7 +177,7 @@
     // Note: gameId and playerId are props that don't change, so capturing them is safe
     const modalCallbacks = {
         onError: (err: string) => { error = err; },
-        onGameStateUpdate: (newState: GalactopolyGameStateData) => { gameState = newState; },
+        onGameStateUpdate: applyFromApi,
         onLandingAction: async (action: LandingAction, passedHyperwarp?: boolean) => {
             await landingActions.handleLandingAction(action, passedHyperwarp);
         },
@@ -193,7 +225,7 @@
         () => gameState,
         gameActionsState,
         {
-            onGameStateUpdate: (newState) => { gameState = newState; },
+            onGameStateUpdate: applyFromApi,
             onError: (err) => { error = err; },
             onLandingAction: async (action: LandingAction, passedHyperwarp?: boolean) => {
                 await landingActions.handleLandingAction(action, passedHyperwarp);
@@ -214,8 +246,9 @@
         () => gameState,
         tradeModalState,
         {
-            onGameStateUpdate: (newState) => { gameState = newState; },
-            onError: (err) => { error = err; }
+            onGameStateUpdate: applyFromApi,
+            onError: (err) => { error = err; },
+            refreshIfOutOfDate
         }
     );
 
@@ -224,7 +257,7 @@
         () => gameId,
         () => playerId,
         {
-            onGameStateUpdate: (newState) => { gameState = newState; },
+            onGameStateUpdate: applyFromApi,
             onError: (err) => { error = err; },
             refreshIfOutOfDate
         }
@@ -250,11 +283,20 @@
     const gameStateEffects = useGameStateEffects(
         () => gameId,
         {
-            onTradeDetected: (trade: TradeOffer) => {
-                tradeModalState.isOpen = true;
-                tradeModalState.mode = 'view';
-                tradeModalState.tradeOffer = trade;
-                tradeModalState.selectedRecipientSlot = null;
+            onTradeDetected: (trade: TradeOffer | null) => {
+                if (trade) {
+                    openIncomingTradeModal(trade);
+                    return;
+                }
+                if (tradeModalState.mode !== 'view' || !tradeModalState.tradeOffer) {
+                    return;
+                }
+                const stillPending = gameState?.pendingTrades?.some(
+                    t => t.id === tradeModalState.tradeOffer?.id && t.status === 'pending'
+                );
+                if (!stillPending) {
+                    closeTradeModal();
+                }
             },
             onVictoryDetected,
             onAuctionDetected: (auction: AuctionState | null) => {
@@ -265,7 +307,7 @@
                 }
             },
             onEliminationDetected,
-            onGameStateUpdate: (newState) => { gameState = newState; }
+            onGameStateUpdate: applyFromApi
         }
     );
 
@@ -273,16 +315,8 @@
     const websocket = useGameWebSocket(
         () => gameId,
         () => playerId,
-        websocketState,
+        syncClient,
         {
-            onGameStateUpdate: (newState: GalactopolyGameStateData) => {
-                visibleEliminatedPlayers = mergeVisibleEliminatedPlayers(
-                    visibleEliminatedPlayers,
-                    gameState,
-                    newState
-                );
-                gameState = newState;
-            },
             onConnectionRestored: async () => {
                 try {
                     await loadGame();
@@ -290,6 +324,20 @@
                 } catch (e) {
                     logger.warn('[GalactopolyGame] Failed to refresh after reconnect:', e);
                 }
+            },
+            onGap: async () => {
+                await loadGame();
+                syncTradeModalFromState(syncClient.getSnapshot().state, playerSlotIndex, {
+                    openIncomingTrade: openIncomingTradeModal
+                });
+            },
+            onGameActionApplied: (result, action, state) => {
+                if (result === 'ok') {
+                    syncTradeModal(state, action);
+                    return;
+                }
+                processActionPresentation(action);
+                syncTradeModal(state, action);
             }
         }
     );
@@ -338,11 +386,7 @@
 
     // Set up reactive effects
     $effect(() => {
-        gameStateEffects.setupTradeEffect(
-            () => gameState,
-            playerSlotIndex,
-            () => tradeModalState.isOpen
-        )();
+        gameStateEffects.setupTradeEffect(() => gameState, playerSlotIndex)();
     });
 
     $effect(() => {
@@ -512,8 +556,8 @@
         onPropertyBuildCity={propertyActions.handleBuildCity}
         onPropertySellBuilding={propertyActions.handleSellBuilding}
         onPropertySell={propertyActions.handleSellProperty}
-        onTradeClose={() => { 
-            tradeModalState.isOpen = false;
+        onTradeClose={() => {
+            closeTradeModal();
         }}
         onTradeOffer={tradeActions.handleTradeOffer}
         onTradeAccept={tradeActions.handleTradeAccept}

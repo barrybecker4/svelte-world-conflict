@@ -5,8 +5,14 @@ import { json } from '@sveltejs/kit';
 import { logger } from 'multiplayer-framework/shared';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
-import type { GameRecord, PlayerEventType, TokenType } from '$lib/game/entities/gameTypes';
+import {
+    reduceGalactopoly,
+    type ReduceGalactopolyResult
+} from '$lib/game/actions/reduce';
+import { stateForPersistence } from '$lib/game/actions/stateForPersistence';
+import type { GalactopolyAction } from '$lib/game/actions/types';
+import { broadcastGameAction, broadcastGameSnapshot } from '$lib/server/websocket/gameBroadcast';
+import type { GameRecord } from '$lib/game/entities/gameTypes';
 import { VersionConflictError, GAME_SERVER_UNREACHABLE_MESSAGE } from '$lib/server/storage/GameStateStoreClient';
 import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { generateShortGameId } from 'shared-ui';
@@ -36,6 +42,9 @@ export function handleApiError(error: unknown, operation: string, context?: Reco
     if (errorMessage === GAME_SERVER_UNREACHABLE_MESSAGE) {
         logger.warn(`Game server unreachable during ${operation}`, context ?? {});
         return json({ error: errorMessage }, { status: 503 });
+    }
+    if (error instanceof Error) {
+        return json({ error: errorMessage }, { status: 400 });
     }
     logger.error(`Error ${operation}:`, error, context);
     return json({ error: errorMessage }, { status: 500 });
@@ -105,78 +114,83 @@ export async function validateAndLoadGame(
 }
 
 /**
- * Saves game state with timestamp
- * Also records stats if the game just completed
+ * Apply one action, persist stripped state, and broadcast gameAction.
  */
-export async function saveGameState(
+export async function persistAndBroadcastAction(
+    gameId: string,
     game: GameRecord,
     gameState: GalactopolyGameState,
+    action: GalactopolyAction,
     gameStorage: GameStorage,
     platform?: App.Platform
-): Promise<void> {
+): Promise<ReduceGalactopolyResult> {
     const wasCompleted = game.status === 'COMPLETED';
-    game.gameState = gameState.toJSON();
-    game.status = gameState.state.status;
+    const stateData = gameState.state;
+    const result = reduceGalactopoly(stateData, action);
+
+    game.gameState = stateForPersistence(stateData);
+    game.status = stateData.status;
     const justCompleted = !wasCompleted && game.status === 'COMPLETED';
 
     const expectedLastUpdateAt = game.lastUpdateAt;
-    // lastUpdateAt is set by DO store on write (monotonic) and returned to us.
     const { lastUpdateAt } = await gameStorage.saveGameStrong(game, expectedLastUpdateAt);
     game.lastUpdateAt = lastUpdateAt;
 
-    // Record stats if game just completed
     if (justCompleted && platform) {
         try {
             const statsService = GameStatsService.create(platform);
             await statsService.recordGameCompleted(game);
         } catch (error) {
-            // Don't fail the save if stats recording fails
             logger.error('Error recording game completion stats:', error);
         }
     }
-}
 
-/**
- * Notifies clients via WebSocket with error handling
- */
-export async function notifyGameUpdate(
-    gameId: string,
-    gameState: any,
-    actionType?: string,
-    playerEvents?: any[]
-): Promise<void> {
     try {
-        await WebSocketNotifications.notifyGameUpdate(gameId, gameState, actionType, playerEvents);
-    } catch (wsError) {
-        logger.warn('WebSocket notification failed:', wsError);
+        await broadcastGameAction(gameId, stateData, action, result);
+        if (stateData.status === 'COMPLETED') {
+            await broadcastGameSnapshot(gameId, stateData);
+        }
+    } catch (error) {
+        logger.warn(`WebSocket broadcast failed for ${action.type} on game ${gameId}:`, error);
     }
+
+    return result;
 }
 
 /**
- * Creates a standardized player event object
+ * Persist current state and broadcast gameSnapshot (optional presentation for AI batches).
  */
-export function createPlayerEvent(
-    playerSlot: number,
-    playerName: string,
-    playerToken: TokenType,
-    eventType: PlayerEventType,
-    message: string
-): {
-    id: string;
-    timestamp: number;
-    playerSlotIndex: number;
-    playerName: string;
-    playerToken: TokenType;
-    eventType: PlayerEventType;
-    message: string;
-} {
-    return {
-        id: `pe-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
-        timestamp: Date.now(),
-        playerSlotIndex: playerSlot,
-        playerName,
-        playerToken,
-        eventType,
-        message
-    };
+export async function persistAndBroadcastSnapshot(
+    gameId: string,
+    game: GameRecord,
+    gameState: GalactopolyGameState,
+    gameStorage: GameStorage,
+    platform?: App.Platform,
+    presentation?: ReduceGalactopolyResult
+): Promise<void> {
+    const wasCompleted = game.status === 'COMPLETED';
+    const stateData = gameState.state;
+
+    game.gameState = stateForPersistence(stateData);
+    game.status = stateData.status;
+    const justCompleted = !wasCompleted && game.status === 'COMPLETED';
+
+    const expectedLastUpdateAt = game.lastUpdateAt;
+    const { lastUpdateAt } = await gameStorage.saveGameStrong(game, expectedLastUpdateAt);
+    game.lastUpdateAt = lastUpdateAt;
+
+    if (justCompleted && platform) {
+        try {
+            const statsService = GameStatsService.create(platform);
+            await statsService.recordGameCompleted(game);
+        } catch (error) {
+            logger.error('Error recording game completion stats:', error);
+        }
+    }
+
+    try {
+        await broadcastGameSnapshot(gameId, stateData, presentation);
+    } catch (error) {
+        logger.warn(`WebSocket snapshot broadcast failed for game ${gameId}:`, error);
+    }
 }

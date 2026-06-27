@@ -6,6 +6,7 @@ import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { createPlayerWithConfig } from '$lib/game/constants/playerConfigs';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
+import { broadcastGameSnapshot } from '$lib/server/websocket/gameBroadcast';
 import { processAiTurns } from '$lib/server/ai/aiTurnProcessingUtils';
 import { logger, validatePlayerNameNotDuplicate } from 'multiplayer-framework/shared';
 
@@ -28,7 +29,6 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         const gameStorage = GameStorage.create(platform!);
-        // PENDING games are stored in KV, so use getGame() instead of getGameStrong()
         const game = await gameStorage.getGame(gameId);
 
         if (!game) {
@@ -39,13 +39,11 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'Game is not accepting new players' }, { status: 400 });
         }
 
-        // Check if slot is available
         const existingPlayer = game.players.find(p => p.slotIndex === slotIndex);
         if (existingPlayer) {
             return json({ error: 'Slot is already taken' }, { status: 400 });
         }
 
-        // Validate that the slot is actually an Open slot
         const pendingConfig = (game as any).pendingConfiguration;
         if (pendingConfig?.playerSlots) {
             const slot = pendingConfig.playerSlots[slotIndex];
@@ -57,36 +55,34 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             }
         }
 
-        // Check for duplicate player name
-        const nameValidation = validatePlayerNameNotDuplicate(playerName, game.players);
+        const nameValidation = validatePlayerNameNotDuplicate(
+            playerName,
+            game.players as { name: string }[]
+        );
         if (!nameValidation.valid) {
             return json({ error: nameValidation.error }, { status: 400 });
         }
 
-        // Create player
         const player = createPlayerWithConfig(playerName.trim(), slotIndex, false);
         game.players.push(player);
         game.lastUpdateAt = Date.now();
 
-        // Check if game should start - all open slots are now filled
         let shouldStart = false;
         if (pendingConfig) {
             const openSlots =
                 pendingConfig.playerSlots?.filter((s: any, idx: number) => {
                     if (s.type !== 'Open') return false;
-                    // Check if this open slot is still available (not taken by a player)
                     return !game.players.some((p: any) => p.slotIndex === idx);
                 }) || [];
 
             if (openSlots.length === 0) {
-                // All open slots filled, start game
                 const { GalactopolyGameStateFactory } = await import('$lib/game/state/GalactopolyGameStateFactory');
                 const gameStateObj = GalactopolyGameStateFactory.createInitialState(
                     gameId,
                     pendingConfig.playerSlots,
                     pendingConfig.settings || {},
                     undefined,
-                    game.players // Pass existing players including the newly joined one
+                    game.players
                 );
 
                 game.status = 'ACTIVE';
@@ -94,7 +90,6 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 game.lastUpdateAt = Date.now();
                 shouldStart = true;
 
-                // If the first player is an AI, process their turn automatically
                 const currentPlayer = gameStateObj.getCurrentPlayer();
                 if (currentPlayer?.isAI) {
                     logger.info(`[join] First player is AI (slot ${currentPlayer.slotIndex}), processing their turn`);
@@ -102,18 +97,12 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                         gameStateObj,
                         gameId,
                         gameStorage,
-                        '[join]'
+                        '[join]',
+                        platform
                     );
 
-                    // Update game record with the AI turn results
-                    const updatedStateJson = updatedGameState.toJSON();
-                    game.gameState = updatedStateJson;
+                    game.gameState = updatedGameState.toJSON();
                     game.lastUpdateAt = Date.now();
-                    await gameStorage.saveGameStrong(game);
-
-                    logger.info(
-                        `[join] AI turn processed. Movement replays: ${updatedStateJson.recentMovementReplays?.length || 0}, hasRolled: ${updatedStateJson.hasRolled}, currentPlayerSlot: ${updatedStateJson.currentPlayerSlot}`
-                    );
                 }
             }
         }
@@ -124,20 +113,11 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             await gameStorage.saveGame(game);
         }
 
-        // Send WebSocket notifications
-        // Always notify when a player joins (even if game doesn't start)
-        // Send both playerJoined and gameUpdate to ensure waiting rooms get the update
-        await WebSocketNotifications.notifyPlayerJoined(gameId, game);
-        // Also send gameUpdate for pending games so waiting rooms can refresh
-        if (!shouldStart) {
-            await WebSocketNotifications.notifyGameUpdate(gameId, game, 'playerJoined');
-        }
+        await WebSocketNotifications.playerJoined(gameId, game);
 
         if (shouldStart) {
             logger.info('All open slots filled - auto-starting game');
-            // Notify clients that the game has started
-            // If AI turn was processed, the state already includes the AI's actions
-            await WebSocketNotifications.notifyGameStarted(gameId, game.gameState);
+            await broadcastGameSnapshot(gameId, game.gameState!);
             await WebSocketNotifications.lobbyGameRemoved(gameId);
         } else {
             await WebSocketNotifications.lobbyGameUpdated(game);

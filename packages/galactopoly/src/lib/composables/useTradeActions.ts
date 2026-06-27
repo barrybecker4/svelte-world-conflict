@@ -24,6 +24,7 @@ export interface TradeOfferData {
 export interface UseTradeActionsCallbacks {
     onGameStateUpdate: (gameState: GalactopolyGameStateData) => void;
     onError: (error: string) => void;
+    refreshIfOutOfDate: (err: unknown) => Promise<boolean>;
 }
 
 export interface UseTradeActionsReturn {
@@ -81,7 +82,13 @@ export function useTradeActions(
                 callbacks.onGameStateUpdate(result.gameState);
             }
             state.isOpen = false;
+            state.tradeOffer = null;
         } catch (err) {
+            if (await callbacks.refreshIfOutOfDate(err)) {
+                state.isOpen = false;
+                state.tradeOffer = null;
+                return;
+            }
             callbacks.onError(err instanceof Error ? err.message : 'Failed to offer trade');
         }
     };
@@ -98,7 +105,13 @@ export function useTradeActions(
                 callbacks.onGameStateUpdate(result.gameState);
             }
             state.isOpen = false;
+            state.tradeOffer = null;
         } catch (err) {
+            if (await callbacks.refreshIfOutOfDate(err)) {
+                state.isOpen = false;
+                state.tradeOffer = null;
+                return;
+            }
             callbacks.onError(err instanceof Error ? err.message : 'Failed to accept trade');
         }
     };
@@ -115,7 +128,13 @@ export function useTradeActions(
                 callbacks.onGameStateUpdate(result.gameState);
             }
             state.isOpen = false;
+            state.tradeOffer = null;
         } catch (err) {
+            if (await callbacks.refreshIfOutOfDate(err)) {
+                state.isOpen = false;
+                state.tradeOffer = null;
+                return;
+            }
             callbacks.onError(err instanceof Error ? err.message : 'Failed to reject trade');
         }
     };
@@ -147,7 +166,13 @@ export function useTradeActions(
                 callbacks.onGameStateUpdate(result.gameState);
             }
             state.isOpen = false;
+            state.tradeOffer = null;
         } catch (err) {
+            if (await callbacks.refreshIfOutOfDate(err)) {
+                state.isOpen = false;
+                state.tradeOffer = null;
+                return;
+            }
             callbacks.onError(err instanceof Error ? err.message : 'Failed to negotiate trade');
         }
     };

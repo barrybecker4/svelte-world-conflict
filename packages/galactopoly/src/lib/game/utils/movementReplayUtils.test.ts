@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createMovementReplay, createGoToPrisonReplays, addReplayToState, type DiceRoll } from './movementReplayUtils';
+import { createMovementReplay, createGoToPrisonReplays, addReplayToState, type DiceRoll } from '$lib/game/utils/movementReplayUtils';
 import type { MovementReplay } from '$lib/game/entities/gameTypes';
 
 describe('movementReplayUtils', () => {
