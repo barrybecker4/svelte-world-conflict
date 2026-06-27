@@ -1,8 +1,8 @@
 /**
  * Client-side network diagnostics for Tank Battle.
  *
- * Tracks per-update timing, snapshot interpolation state, extrapolation activity,
- * and round-trip time. Use snapshot() / dumpJson() to get a report.
+ * Tracks per-update timing, snapshot interpolation state, and round-trip time.
+ * Use snapshot() / dumpJson() to get a report.
  *
  * Key fields per event:
  *   dt       – wall-clock ms between consecutive server state updates as seen
@@ -13,10 +13,6 @@
  *              previous lerp window closes). t≈0 means the update arrived just
  *              after the previous one (burst). Low t at arrival → the display
  *              snaps back to snapshotA before re-lerping, producing the "lurch".
- *   extMs    – how many ms of velocity extrapolation were active at the moment
- *              the update arrived. extMs>0 means the previous update was
- *              overdue; receiving a new update while extrapolating causes a
- *              visible backward snap proportional to extMs × tank_velocity.
  */
 
 const MAX_EVENTS = 300;
@@ -29,8 +25,6 @@ export interface UpdateRecord {
     dt: number;
     /** lerp t [0,1] that was active in the render loop at the moment of receipt */
     t: number;
-    /** how many ms of extrapolation were active at the moment of receipt */
-    extMs: number;
     /** server game tick number embedded in the state */
     tick: number;
 }
@@ -46,11 +40,6 @@ export interface DiagSnapshot {
     /** Fraction of updates where dt > 75ms (1.5× tick), indicating bursting or stall */
     dtLargeFraction: number;
 
-    /** Extrapolation activity */
-    extActiveFraction: number;
-    extAvgMs: number;
-    extMaxMs: number;
-
     /**
      * Lerp-t distribution at update arrival.
      * Low t (<0.5) at arrival = update landed early in the lerp window,
@@ -58,13 +47,6 @@ export interface DiagSnapshot {
      */
     tAvg: number;
     tBelowHalfFraction: number;
-
-    /**
-     * Fraction where both extMs>0 AND t<0.5 — the "lurch combo":
-     * extrapolation was running AND the update arrived early in the next lerp.
-     * High values here are the direct cause of the backward snap.
-     */
-    lurchComboFraction: number;
 
     /** Round-trip time (ms) */
     rttLatestMs: number | null;
@@ -81,11 +63,11 @@ export class NetworkDiagnostics {
     private rtts: number[] = [];
     private lastAt = 0;
 
-    recordUpdate(t: number, extMs: number, tick: number): void {
+    recordUpdate(t: number, tick: number): void {
         const now = performance.now();
         const dt = this.lastAt === 0 ? 0 : now - this.lastAt;
         this.lastAt = now;
-        this.events.push({ at: now, dt, t, extMs, tick });
+        this.events.push({ at: now, dt, t, tick });
         if (this.events.length > MAX_EVENTS) this.events.shift();
     }
 
@@ -109,8 +91,7 @@ export class NetworkDiagnostics {
         if (n === 0) {
             return {
                 sampleCount: 0, dtAvgMs: 0, dtMinMs: 0, dtMaxMs: 0, dtStddevMs: 0,
-                dtLargeFraction: 0, extActiveFraction: 0, extAvgMs: 0, extMaxMs: 0,
-                tAvg: 0, tBelowHalfFraction: 0, lurchComboFraction: 0,
+                dtLargeFraction: 0, tAvg: 0, tBelowHalfFraction: 0,
                 rttLatestMs: null, rttAvgMs: null, rttMinMs: null, rttMaxMs: null,
                 events: []
             };
@@ -124,17 +105,10 @@ export class NetworkDiagnostics {
         const dtStddevMs = dts.length ? stddev(dts, dtAvgMs) : 0;
         const dtLargeFraction = dts.length ? dts.filter(d => d > 75).length / dts.length : 0;
 
-        // Extrapolation
-        const withExt = this.events.filter(e => e.extMs > 0);
-        const extActiveFraction = withExt.length / n;
-        const extAvgMs = withExt.length ? avg(withExt.map(e => e.extMs)) : 0;
-        const extMaxMs = withExt.length ? Math.max(...withExt.map(e => e.extMs)) : 0;
-
         // Lerp-t
         const ts = this.events.map(e => e.t);
         const tAvg = avg(ts);
         const tBelowHalfFraction = ts.filter(t => t < 0.5).length / n;
-        const lurchComboFraction = this.events.filter(e => e.extMs > 0 && e.t < 0.5).length / n;
 
         // RTT
         const rttLatestMs = this.rtts.length ? this.rtts[this.rtts.length - 1] : null;
@@ -144,8 +118,7 @@ export class NetworkDiagnostics {
 
         return {
             sampleCount: n, dtAvgMs, dtMinMs, dtMaxMs, dtStddevMs, dtLargeFraction,
-            extActiveFraction, extAvgMs, extMaxMs,
-            tAvg, tBelowHalfFraction, lurchComboFraction,
+            tAvg, tBelowHalfFraction,
             rttLatestMs, rttAvgMs, rttMinMs, rttMaxMs,
             events: [...this.events]
         };

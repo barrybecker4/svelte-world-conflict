@@ -1,15 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-    extrapolatePositionSnapshot,
     lerpPositionSnapshot,
     type PositionSnapshot,
     type PositionSnapshotBullet,
     type PositionSnapshotTank
 } from './snapshotInterpolation';
-import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-
-const ARENA_WIDTH = 800;
-const ARENA_HEIGHT = 600;
 
 function makeTank(overrides: Partial<PositionSnapshotTank> = {}): PositionSnapshotTank {
     return { x: 0, y: 0, angle: 0, vx: 0, vy: 0, ...overrides };
@@ -99,67 +94,5 @@ describe('lerpPositionSnapshot', () => {
         const b = makeSnapshot({}, [], 99);
         const result = lerpPositionSnapshot(a, b, 0.5);
         expect(result.tick).toBe(99);
-    });
-});
-
-describe('extrapolatePositionSnapshot', () => {
-    const TICK_MS = TANK_BATTLE_CONSTANTS.TICK_MS;
-
-    it('returns snapshot unchanged when elapsedMs is 0', () => {
-        const snapshot = makeSnapshot({ 0: makeTank({ x: 100, vx: 7 }) });
-        expect(extrapolatePositionSnapshot(snapshot, 0, ARENA_WIDTH, ARENA_HEIGHT)).toBe(snapshot);
-    });
-
-    it('returns snapshot unchanged when all tanks have zero velocity', () => {
-        const snapshot = makeSnapshot({ 0: makeTank({ x: 50, vx: 0, vy: 0 }) });
-        expect(extrapolatePositionSnapshot(snapshot, TICK_MS, ARENA_WIDTH, ARENA_HEIGHT)).toBe(snapshot);
-    });
-
-    it('advances tank by velocity × 1 tick', () => {
-        const snapshot = makeSnapshot({ 0: makeTank({ x: 100, y: 50, vx: 7, vy: 0 }) });
-        const result = extrapolatePositionSnapshot(snapshot, TICK_MS, ARENA_WIDTH, ARENA_HEIGHT);
-        expect(result.tanks[0].x).toBeCloseTo(107);
-        expect(result.tanks[0].y).toBeCloseTo(50);
-    });
-
-    it('advances in both axes', () => {
-        const snapshot = makeSnapshot({ 0: makeTank({ x: 0, y: 0, vx: 4, vy: 3 }) });
-        const result = extrapolatePositionSnapshot(snapshot, TICK_MS, ARENA_WIDTH, ARENA_HEIGHT);
-        expect(result.tanks[0].x).toBeCloseTo(4);
-        expect(result.tanks[0].y).toBeCloseTo(3);
-    });
-
-    it('skips tanks with zero velocity (e.g. dead tanks, whose velocity is zeroed on death)', () => {
-        const snapshot = makeSnapshot({ 0: makeTank({ x: 0, vx: 0, vy: 0 }) });
-        const result = extrapolatePositionSnapshot(snapshot, TICK_MS, ARENA_WIDTH, ARENA_HEIGHT);
-        expect(result.tanks[0].x).toBe(0);
-    });
-
-    it('caps extrapolation at 3 ticks (150 ms)', () => {
-        const snapshot = makeSnapshot({ 0: makeTank({ x: 0, vx: 7 }) });
-        const result = extrapolatePositionSnapshot(snapshot, 1000, ARENA_WIDTH, ARENA_HEIGHT); // far beyond cap
-        expect(result.tanks[0].x).toBeCloseTo(21); // 7 × 3 ticks
-    });
-
-    it('clamps x to arena width', () => {
-        const snapshot = makeSnapshot({ 0: makeTank({ x: 798, vx: 10 }) });
-        const result = extrapolatePositionSnapshot(snapshot, TICK_MS, ARENA_WIDTH, ARENA_HEIGHT);
-        expect(result.tanks[0].x).toBeLessThanOrEqual(ARENA_WIDTH);
-    });
-
-    it('clamps y to arena height', () => {
-        const snapshot = makeSnapshot({ 0: makeTank({ y: 598, vy: 10 }) });
-        const result = extrapolatePositionSnapshot(snapshot, TICK_MS, ARENA_WIDTH, ARENA_HEIGHT);
-        expect(result.tanks[0].y).toBeLessThanOrEqual(ARENA_HEIGHT);
-    });
-
-    it('extrapolates all tanks independently', () => {
-        const snapshot = makeSnapshot({
-            0: makeTank({ x: 0, vx: 7, vy: 0 }),
-            1: makeTank({ y: 0, vx: 0, vy: 5 })
-        });
-        const result = extrapolatePositionSnapshot(snapshot, TICK_MS, ARENA_WIDTH, ARENA_HEIGHT);
-        expect(result.tanks[0].x).toBeCloseTo(7);
-        expect(result.tanks[1].y).toBeCloseTo(5);
     });
 });
