@@ -1,25 +1,28 @@
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { TankState, WallSegment } from '$lib/game/entities/gameTypes';
+import type { BulletState, TankBattleState, TankState, WallSegment } from '$lib/game/entities/gameTypes';
 import { clampTankToArena, resolveTankTankCollision, resolveTankWallCollision } from './collisions';
 
-export function applyTankInput(tank: TankState, moveSpeed: number, reverseSpeed: number): void {
-    const { input } = tank;
+export function tankHasActiveBullet(state: TankBattleState, slotIndex: number): boolean {
+    return state.bullets.some(b => b.ownerId === slotIndex);
+}
+
+export function applyTankControl(tank: TankState, moveSpeed: number, reverseSpeed: number): void {
+    const { steer, thrust } = tank.control;
     const rot = TANK_BATTLE_CONSTANTS.TANK_ROTATION_SPEED;
 
-    if (input.rotateLeft) {
+    if (steer === 'left') {
         tank.angle -= rot;
-    }
-    if (input.rotateRight) {
+    } else if (steer === 'right') {
         tank.angle += rot;
     }
 
     tank.vx = 0;
     tank.vy = 0;
 
-    if (input.thrustForward) {
+    if (thrust === 'forwards') {
         tank.vx = Math.cos(tank.angle) * moveSpeed;
         tank.vy = Math.sin(tank.angle) * moveSpeed;
-    } else if (input.thrustReverse) {
+    } else if (thrust === 'backwards') {
         tank.vx = -Math.cos(tank.angle) * reverseSpeed;
         tank.vy = -Math.sin(tank.angle) * reverseSpeed;
     }
@@ -48,13 +51,17 @@ export function updateTankPosition(
 
 export function tryFireBullet(
     tank: TankState,
+    state: TankBattleState,
     nextBulletId: number,
     bulletSpeed: number
-): { bullet: import('$lib/game/entities/gameTypes').BulletState; nextId: number } | null {
-    if (!tank.alive || tank.hasActiveBullet || tank.fireCooldownRemaining > 0) return null;
+): { bullet: BulletState; nextId: number } | null {
+    if (!tank.alive || tankHasActiveBullet(state, tank.slotIndex) || tank.fireCooldownRemaining > 0) {
+        return null;
+    }
 
-    if (!tank.input.fire && !tank.firePressed) return null;
+    if (!tank.firePending) return null;
 
+    tank.firePending = false;
     tank.fireCooldownRemaining = TANK_BATTLE_CONSTANTS.FIRE_COOLDOWN_TICKS;
 
     const barrelOffset = TANK_BATTLE_CONSTANTS.BARREL_TIP_OFFSET;

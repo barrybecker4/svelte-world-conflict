@@ -1,10 +1,15 @@
-import type { TankInput } from '$lib/game/entities/gameTypes';
-import { NEUTRAL_TANK_INPUT } from '$lib/game/constants/tankInput';
-import { keysToTankInput } from './keysToTankInput';
+import type { TankControl } from '$lib/game/entities/gameTypes';
+import { NEUTRAL_TANK_CONTROL } from '$lib/game/constants/tankControl';
+import { keysFirePressed, keysToTankControl } from './keysToTankControl';
 
 const PREVENT_DEFAULT_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ']);
 
-export type InputCallback = (input: TankInput) => void;
+export interface InputChange {
+    control: TankControl;
+    fire: boolean;
+}
+
+export type InputCallback = (change: InputChange) => void;
 
 export class InputHandler {
     private keys = new Set<string>();
@@ -31,7 +36,7 @@ export class InputHandler {
     }
 
     stop(): void {
-        this.emit(NEUTRAL_TANK_INPUT);
+        this.emitControl(NEUTRAL_TANK_CONTROL);
         window.removeEventListener('keydown', this.boundKeyDown);
         window.removeEventListener('keyup', this.boundKeyUp);
         window.removeEventListener('blur', this.boundFocusLoss);
@@ -48,7 +53,7 @@ export class InputHandler {
             this.emit();
         } else {
             this.keys.clear();
-            this.emit(NEUTRAL_TANK_INPUT);
+            this.emitControl(NEUTRAL_TANK_CONTROL);
         }
     }
 
@@ -68,30 +73,42 @@ export class InputHandler {
         if (PREVENT_DEFAULT_KEYS.has(e.key)) {
             e.preventDefault();
         }
+        const fire = e.key === ' ';
         this.keys.add(e.key.toLowerCase());
         if (this.enabled) {
-            this.emit();
+            this.emit(fire);
         }
     }
 
     private onKeyUp(e: KeyboardEvent): void {
         this.keys.delete(e.key.toLowerCase());
         if (this.enabled) {
-            this.emit();
+            this.emit(false);
         }
     }
 
     private handleFocusLoss(): void {
         if (!this.enabled) return;
         this.keys.clear();
-        this.emit(NEUTRAL_TANK_INPUT);
+        this.emitControl(NEUTRAL_TANK_CONTROL);
     }
 
-    getCurrentInput(): TankInput {
-        return keysToTankInput(this.keys);
+    getCurrentControl(): TankControl {
+        return keysToTankControl(this.keys);
     }
 
-    private emit(input?: TankInput): void {
-        this.callback?.(input ?? this.getCurrentInput());
+    isFirePressed(): boolean {
+        return keysFirePressed(this.keys);
+    }
+
+    private emitControl(control: TankControl): void {
+        this.callback?.({ control, fire: false });
+    }
+
+    private emit(fire = false): void {
+        this.callback?.({
+            control: keysToTankControl(this.keys),
+            fire: fire && keysFirePressed(this.keys)
+        });
     }
 }

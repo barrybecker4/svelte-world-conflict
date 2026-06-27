@@ -6,8 +6,8 @@ import { TankBattleSyncClient } from './TankBattleSyncClient';
 
 function minimalState(): TankBattleState {
     return createInitialState('test-game', TANK_BATTLE_CONSTANTS.DEFAULT_MAP_ID, [
-        { slotIndex: 0, name: 'A', color: '#f00', type: 'human' },
-        { slotIndex: 1, name: 'B', color: '#0f0', type: 'ai', aiDifficulty: 'easy' }
+        { slotIndex: 0, name: 'A', color: '#f00', isAI: false },
+        { slotIndex: 1, name: 'B', color: '#0f0', isAI: true, difficulty: 'easy' }
     ]);
 }
 
@@ -25,6 +25,24 @@ describe('TankBattleSyncClient', () => {
         expect(onChange.mock.calls[0]![0].actionSeq).toBe(0);
     });
 
+    it('steer action does not advance simulation tick', () => {
+        const client = new TankBattleSyncClient();
+        const initial = minimalState();
+        initial.phase = 'playing';
+        client.reset(initial);
+
+        const tickBefore = client.getSnapshot().state!.tick;
+        const applied = client.applyAction(1, {
+            type: 'steer',
+            slotIndex: 0,
+            direction: 'left'
+        });
+
+        expect(applied).toBe(true);
+        expect(client.getSnapshot().state!.tick).toBe(tickBefore);
+        expect(client.getSnapshot().state!.tanks[0]!.control.steer).toBe('left');
+    });
+
     it('applyAction emits a new state reference each tick', () => {
         const client = new TankBattleSyncClient();
         const initial = minimalState();
@@ -37,9 +55,7 @@ describe('TankBattleSyncClient', () => {
 
         const before = client.getSnapshot().state;
         const applied = client.applyAction(1, {
-            type: 'tickFrame',
-            tick: 0,
-            inputs: []
+            type: 'tickFrame'
         });
 
         expect(applied).toBe(true);

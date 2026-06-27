@@ -120,8 +120,6 @@ describe('bullet wall behavior', () => {
                 vy: 0
             })
         ];
-        state.tanks[0]!.hasActiveBullet = true;
-
         simulateTick(state);
 
         expect(state.bullets).toHaveLength(0);
@@ -347,8 +345,6 @@ describe('bullet wall behavior', () => {
                 vy: 0
             })
         ];
-        state.tanks[0]!.hasActiveBullet = true;
-
         simulateTick(state);
 
         expect(state.bullets).toHaveLength(0);

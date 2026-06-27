@@ -120,6 +120,7 @@ export class OpenGamesManager {
             const result = (await GameApiClient.joinGame(gameId, playerName, slotIndex)) as {
                 success: boolean;
                 player?: { slotIndex: number; name: string };
+                gameStarted?: boolean;
             };
 
             if (!result.success || !result.player) {

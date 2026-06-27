@@ -1,4 +1,5 @@
 import type { GamePhase } from '$lib/game/constants/gameConstants';
+import type { SteerDirection, ThrustDirection } from '$lib/game/actions/types';
 
 export type AiDifficulty = 'easy' | 'medium' | 'hard';
 
@@ -35,12 +36,9 @@ export interface PendingGameConfiguration {
     settings: GameSettings;
 }
 
-export interface TankInput {
-    rotateLeft: boolean;
-    rotateRight: boolean;
-    thrustForward: boolean;
-    thrustReverse: boolean;
-    fire: boolean;
+export interface TankControl {
+    steer: SteerDirection;
+    thrust: ThrustDirection;
 }
 
 export interface TankState {
@@ -53,11 +51,11 @@ export interface TankState {
     health: number;
     maxHealth: number;
     alive: boolean;
-    input: TankInput;
-    hasActiveBullet: boolean;
+    control: TankControl;
+    /** Edge-triggered fire request; consumed on the next simulateTick. */
+    firePending: boolean;
     /** Ticks until this tank may fire again (decremented each simulateTick). */
     fireCooldownRemaining: number;
-    firePressed: boolean;
 }
 
 export interface BulletState {

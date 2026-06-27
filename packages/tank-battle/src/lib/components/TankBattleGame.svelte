@@ -3,8 +3,9 @@
     import { goto } from '$app/navigation';
     import { ConnectionError, GameInstructionsModal, IconButton } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
-    import type { TankBattleState, TankInput } from '$lib/game/entities/gameTypes';
-    import { isNeutralTankInput } from '$lib/game/constants/tankInput';
+    import type { TankBattleState } from '$lib/game/entities/gameTypes';
+    import type { SteerDirection, ThrustDirection } from '$lib/game/actions/types';
+    import { NEUTRAL_STEER, NEUTRAL_THRUST } from '$lib/game/constants/tankControl';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { TankBattleRoomWebSocketClient } from '$lib/client/websocket/TankBattleRoomWebSocketClient';
     import { TankBattleSyncClient } from '$lib/client/sync/TankBattleSyncClient';
@@ -16,6 +17,7 @@
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import type { ExplosionSpawn } from '$lib/game/rendering/drawExplosion';
     import type { ImpactSpawn } from '$lib/game/rendering/drawImpact';
+    import { shouldPushRenderSnapshot } from '$lib/client/interpolation/renderSnapshot';
     import {
         extrapolatePositionSnapshot,
         lerpPositionSnapshot,
@@ -64,7 +66,9 @@
     let isConnected = $state(false);
     let roomError = $state<string | null>(null);
     let clockMs = $state(Date.now());
-    let inputInterval: ReturnType<typeof setInterval> | null = null;
+    let lastSentSteer: SteerDirection = NEUTRAL_STEER;
+    let lastSentThrust: ThrustDirection = NEUTRAL_THRUST;
+    let fireInputInterval: ReturnType<typeof setInterval> | null = null;
     let countdownTimer: ReturnType<typeof setInterval> | null = null;
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
     let diagUpdateInterval: ReturnType<typeof setInterval> | null = null;
@@ -101,16 +105,35 @@
         !hasResigned
     );
 
-    function stopInputLoop() {
-        if (inputInterval) {
-            clearInterval(inputInterval);
-            inputInterval = null;
-        }
+    function submitSteer(direction: SteerDirection) {
+        if (localSlotIndex === null || latestState.phase !== 'playing') return;
+        if (direction === lastSentSteer) return;
+        lastSentSteer = direction;
+        roomClient.submitAction({ type: 'steer', slotIndex: localSlotIndex, direction });
     }
 
-    function sendInput(input: TankInput) {
+    function submitThrust(direction: ThrustDirection) {
         if (localSlotIndex === null || latestState.phase !== 'playing') return;
-        roomClient.sendInput(input);
+        if (direction === lastSentThrust) return;
+        lastSentThrust = direction;
+        roomClient.submitAction({ type: 'thrust', slotIndex: localSlotIndex, direction });
+    }
+
+    function submitFire() {
+        if (localSlotIndex === null || latestState.phase !== 'playing') return;
+        roomClient.submitAction({ type: 'fire', slotIndex: localSlotIndex });
+    }
+
+    function handleInputChange(change: { control: { steer: SteerDirection; thrust: ThrustDirection }; fire: boolean }) {
+        if (localSlotIndex === null || latestState.phase !== 'playing') return;
+        if (!canControl && (change.control.steer !== NEUTRAL_STEER || change.control.thrust !== NEUTRAL_THRUST)) {
+            return;
+        }
+        submitSteer(change.control.steer);
+        submitThrust(change.control.thrust);
+        if (change.fire) {
+            submitFire();
+        }
     }
 
     function scheduleResultOverlay() {
@@ -143,9 +166,9 @@
         }
 
         syncClient.onStateChange((newState, prev) => {
-            if (prev) {
+            if (prev && shouldPushRenderSnapshot(prev, newState)) {
                 pushRenderSnapshots(prev, newState);
-            } else {
+            } else if (!prev) {
                 positionSnapshotB = {
                     state: stateToPositionSnapshot(newState),
                     time: performance.now()
@@ -247,21 +270,17 @@
         document.addEventListener('keydown', handleKeyDown);
 
         inputHandler.setUnlockCallback(() => audioSystem.unlockFromUserGesture());
-        inputHandler.start(input => {
-            if (localSlotIndex === null || latestState.phase !== 'playing') return;
-            if (!canControl && !isNeutralTankInput(input)) return;
-            sendInput(input);
-        });
+        inputHandler.start(handleInputChange);
 
-        inputInterval = setInterval(() => {
-            if (!canControl) return;
-            sendInput(inputHandler.getCurrentInput());
+        fireInputInterval = setInterval(() => {
+            if (!inputHandler.isFirePressed()) return;
+            submitFire();
         }, TANK_BATTLE_CONSTANTS.INPUT_SEND_INTERVAL_MS);
     });
 
     onDestroy(() => {
         if (rafId !== null) cancelAnimationFrame(rafId);
-        if (inputInterval) clearInterval(inputInterval);
+        if (fireInputInterval) clearInterval(fireInputInterval);
         if (countdownTimer) clearInterval(countdownTimer);
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
         if (diagUpdateInterval) clearInterval(diagUpdateInterval);
@@ -294,7 +313,6 @@
         if (!prev) {
             if (newState.phase === 'finished') {
                 scheduleResultOverlay();
-                stopInputLoop();
             }
             return;
         }
@@ -322,7 +340,6 @@
 
         if (effects.justFinished) {
             scheduleResultOverlay();
-            stopInputLoop();
         }
     }
 
@@ -344,7 +361,8 @@
         try {
             await GameApiClient.resign(gameId, localSlotIndex);
             hasResigned = true;
-            stopInputLoop();
+            lastSentSteer = NEUTRAL_STEER;
+            lastSentThrust = NEUTRAL_THRUST;
             logger.debug('[TankBattleGame] Resigned from game');
         } catch (error) {
             logger.error('[TankBattleGame] Failed to resign:', error);

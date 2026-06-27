@@ -1,16 +1,9 @@
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { NEUTRAL_TANK_CONTROL } from '$lib/game/constants/tankControl';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import type { GameSettings, Player, TankBattleState, TankInput, TankState } from '$lib/game/entities/gameTypes';
+import type { GameSettings, Player, TankBattleState, TankState } from '$lib/game/entities/gameTypes';
 import { buildWallsFromMap, getArenaDimensions, getMapById } from '$lib/game/maps';
 import { resolveTankSpawnPositions } from '$lib/game/simulation/collisions';
-
-const defaultInput = (): TankInput => ({
-    rotateLeft: false,
-    rotateRight: false,
-    thrustForward: false,
-    thrustReverse: false,
-    fire: false
-});
 
 export function createInitialState(
     gameId: string,
@@ -40,10 +33,9 @@ export function createInitialState(
             health: TANK_BATTLE_CONSTANTS.TANK_MAX_HP,
             maxHealth: TANK_BATTLE_CONSTANTS.TANK_MAX_HP,
             alive: true,
-            input: defaultInput(),
-            hasActiveBullet: false,
-            fireCooldownRemaining: 0,
-            firePressed: false
+            control: { ...NEUTRAL_TANK_CONTROL },
+            firePending: false,
+            fireCooldownRemaining: 0
         };
     });
 

@@ -1,18 +1,13 @@
-import type { TankBattleState, TankInput } from '$lib/game/entities/gameTypes';
+import type { TankBattleState } from '$lib/game/entities/gameTypes';
 import { processTankAI } from '$lib/game/ai/TankAI';
 import { checkWinCondition } from '$lib/game/simulation/winCondition';
 import { simulateTick } from '$lib/game/simulation/tick';
 import type { TankBattleAction } from './types';
 
-function applyFrameInputs(state: TankBattleState, inputs: Array<{ slotIndex: number; input: TankInput }>): void {
-    for (const { slotIndex, input } of inputs) {
-        const tank = state.tanks[slotIndex];
-        if (!tank?.alive) continue;
-        tank.input = { ...input };
-        if (input.fire) {
-            tank.firePressed = true;
-        }
-    }
+function canAcceptPlayerAction(state: TankBattleState, slotIndex: number): boolean {
+    if (state.phase !== 'playing') return false;
+    const tank = state.tanks[slotIndex];
+    return tank?.alive === true;
 }
 
 function applyResign(state: TankBattleState, slotIndex: number): void {
@@ -29,8 +24,22 @@ function applyResign(state: TankBattleState, slotIndex: number): void {
 /** Deterministic state transition for one authoritative action. Mutates and returns `state`. */
 export function reduceTankBattle(state: TankBattleState, action: TankBattleAction): TankBattleState {
     switch (action.type) {
+        case 'steer': {
+            if (!canAcceptPlayerAction(state, action.slotIndex)) break;
+            state.tanks[action.slotIndex]!.control.steer = action.direction;
+            break;
+        }
+        case 'thrust': {
+            if (!canAcceptPlayerAction(state, action.slotIndex)) break;
+            state.tanks[action.slotIndex]!.control.thrust = action.direction;
+            break;
+        }
+        case 'fire': {
+            if (!canAcceptPlayerAction(state, action.slotIndex)) break;
+            state.tanks[action.slotIndex]!.firePending = true;
+            break;
+        }
         case 'tickFrame':
-            applyFrameInputs(state, action.inputs);
             processTankAI(state);
             simulateTick(state);
             break;

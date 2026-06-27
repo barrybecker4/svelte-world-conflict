@@ -4,10 +4,10 @@ export const TANK_BATTLE_CONSTANTS = {
 
     TICK_RATE_HZ: 20,
     TICK_MS: 50,
-    /** Client sends input at this interval — half the tick rate for jitter resilience on high-latency connections. */
-    INPUT_SEND_INTERVAL_MS: 25,
     /** Safety resync: force a gameUpdate broadcast at least this often even if nothing non-positional changed. */
     EVENT_RESYNC_INTERVAL_MS: 1000,
+    /** Client fire-hold poll interval while space is pressed. */
+    INPUT_SEND_INTERVAL_MS: 25,
 
     ARENA_WIDTH: 800,
     ARENA_HEIGHT: 600,
@@ -46,7 +46,9 @@ export const TANK_BATTLE_CONSTANTS = {
     STALE_GAME_TIMEOUT_MS: 30 * 60 * 1000,
 
     ERROR_MESSAGE_TIMEOUT_MS: 3000,
-    LOBBY_POLL_INTERVAL_MS: 10000
+    LOBBY_POLL_INTERVAL_MS: 10000,
+    /** Poll while in the waiting room so creators transition when another player auto-starts the game. */
+    WAITING_ROOM_POLL_INTERVAL_MS: 2000
 } as const;
 
 export type GamePhase = 'countdown' | 'playing' | 'finished';

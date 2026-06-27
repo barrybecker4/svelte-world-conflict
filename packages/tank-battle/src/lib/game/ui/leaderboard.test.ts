@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { Player, TankState } from '$lib/game/entities/gameTypes';
 import { countAliveTanks, sortPlayersByHealth, tankHealthPercent } from './leaderboard';
 
+import { NEUTRAL_TANK_CONTROL } from '$lib/game/constants/tankControl';
+
 function tank(overrides: Partial<TankState> & Pick<TankState, 'slotIndex'>): TankState {
     return {
         x: 0,
@@ -12,16 +14,9 @@ function tank(overrides: Partial<TankState> & Pick<TankState, 'slotIndex'>): Tan
         health: 100,
         maxHealth: 100,
         alive: true,
-        input: {
-            rotateLeft: false,
-            rotateRight: false,
-            thrustForward: false,
-            thrustReverse: false,
-            fire: false
-        },
-        hasActiveBullet: false,
+        control: { ...NEUTRAL_TANK_CONTROL },
+        firePending: false,
         fireCooldownRemaining: 0,
-        firePressed: false,
         ...overrides
     };
 }

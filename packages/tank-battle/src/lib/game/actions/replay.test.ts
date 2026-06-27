@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { NEUTRAL_TANK_INPUT } from '$lib/game/constants/tankInput';
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { Player, TankInput } from '$lib/game/entities/gameTypes';
+import type { Player } from '$lib/game/entities/gameTypes';
 import { reduceTankBattle } from '$lib/game/actions/reduce';
 import { createInitialState } from '$lib/game/state/TankBattleStateFactory';
 
@@ -14,32 +13,35 @@ function makePlayers(count: number): Player[] {
     }));
 }
 
-function tickWithInputs(
-    state: ReturnType<typeof createInitialState>,
-    inputs: Array<{ slotIndex: number; input: TankInput }>
-) {
-    reduceTankBattle(state, { type: 'tickFrame', tick: state.tick, inputs });
+function tick(state: ReturnType<typeof createInitialState>) {
+    reduceTankBattle(state, { type: 'tickFrame' });
 }
 
 describe('reduceTankBattle replay', () => {
-    it('produces identical state when replaying the same input sequence twice', () => {
+    it('produces identical state when replaying the same action sequence twice', () => {
         const players = makePlayers(2);
-        const sequence: TankInput[] = [
-            { ...NEUTRAL_TANK_INPUT, thrustForward: true },
-            { ...NEUTRAL_TANK_INPUT, thrustForward: true },
-            { ...NEUTRAL_TANK_INPUT, rotateRight: true, thrustForward: true }
+        const sequence = [
+            { thrust: 'forwards' as const },
+            { thrust: 'forwards' as const },
+            { steer: 'right' as const, thrust: 'forwards' as const }
         ];
 
         function runReplay() {
             const state = createInitialState('tb-replay', 'arena-open', players);
             const countdownTicks = TANK_BATTLE_CONSTANTS.COUNTDOWN_SECONDS * TANK_BATTLE_CONSTANTS.TICK_RATE_HZ;
             for (let i = 0; i < countdownTicks; i++) {
-                tickWithInputs(state, []);
+                tick(state);
             }
             expect(state.phase).toBe('playing');
 
-            for (const input of sequence) {
-                tickWithInputs(state, [{ slotIndex: 0, input }]);
+            for (const step of sequence) {
+                if (step.steer) {
+                    reduceTankBattle(state, { type: 'steer', slotIndex: 0, direction: step.steer });
+                }
+                if (step.thrust) {
+                    reduceTankBattle(state, { type: 'thrust', slotIndex: 0, direction: step.thrust });
+                }
+                tick(state);
             }
             return state;
         }

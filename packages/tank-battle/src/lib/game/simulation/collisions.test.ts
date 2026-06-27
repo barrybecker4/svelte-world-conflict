@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { NEUTRAL_TANK_CONTROL } from '$lib/game/constants/tankControl';
 import type { BulletState, TankState } from '$lib/game/entities/gameTypes';
 import {
     advanceBulletWithCollisions,
@@ -29,16 +30,9 @@ function makeTank(overrides: Partial<TankState> = {}): TankState {
         health: 100,
         maxHealth: 100,
         alive: true,
-        hasActiveBullet: false,
+        control: { ...NEUTRAL_TANK_CONTROL },
+        firePending: false,
         fireCooldownRemaining: 0,
-        firePressed: false,
-        input: {
-            rotateLeft: false,
-            rotateRight: false,
-            thrustForward: false,
-            thrustReverse: false,
-            fire: false
-        },
         ...overrides
     };
 }
@@ -347,16 +341,9 @@ describe('bullet tank collision', () => {
             health: 100,
             maxHealth: 100,
             alive: true,
-            hasActiveBullet: false,
+            control: { steer: 'straight', thrust: 'parked' },
+            firePending: false,
             fireCooldownRemaining: 0,
-            firePressed: false,
-            input: {
-                rotateLeft: false,
-                rotateRight: false,
-                thrustForward: false,
-                thrustReverse: false,
-                fire: false
-            },
             ...overrides
         };
     }
