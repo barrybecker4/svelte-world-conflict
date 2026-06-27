@@ -4,7 +4,16 @@
 import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
 import { GameApiClient } from '$lib/client/gameController/GameApiClient';
 import { addEvent } from '$lib/client/stores/playerEventStore';
+import type { PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
 import { logger } from 'multiplayer-framework/shared';
+
+function addPlayerEventsFromResponse(playerEvent: PlayerEventPayload | PlayerEventPayload[] | undefined): void {
+    if (!playerEvent) return;
+    const events = Array.isArray(playerEvent) ? playerEvent : [playerEvent];
+    for (const event of events) {
+        addEvent(event);
+    }
+}
 
 export interface UseAuctionActionsCallbacks {
     onGameStateUpdate: (gameState: GalactopolyGameStateData) => void;
@@ -36,7 +45,7 @@ export function useAuctionActions(
                 callbacks.onGameStateUpdate(result.gameState);
             }
             if (result?.playerEvent) {
-                addEvent(result.playerEvent);
+                addPlayerEventsFromResponse(result.playerEvent);
             }
         } catch (err) {
             if (await callbacks.refreshIfOutOfDate(err)) return;
@@ -55,7 +64,7 @@ export function useAuctionActions(
                 callbacks.onGameStateUpdate(result.gameState);
             }
             if (result?.playerEvent) {
-                addEvent(result.playerEvent);
+                addPlayerEventsFromResponse(result.playerEvent);
             }
         } catch (err) {
             if (await callbacks.refreshIfOutOfDate(err)) return;
@@ -73,7 +82,7 @@ export function useAuctionActions(
                 callbacks.onGameStateUpdate(result.gameState);
             }
             if (result?.playerEvent) {
-                addEvent(result.playerEvent);
+                addPlayerEventsFromResponse(result.playerEvent);
             }
         } catch (err) {
             if (await callbacks.refreshIfOutOfDate(err)) return;

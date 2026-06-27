@@ -138,7 +138,7 @@ export class AiActionExecutor {
                 const winningBid = endResult.winningBid ?? 0;
                 actions.push({
                     type: 'auction-end',
-                    message: `${formatPlayerNameForLog(winnerName, endResult.winnerSlot)} wins the auction for <strong>${winningBid} credits</strong>`
+                    message: `${formatPlayerNameForLog(winnerName, endResult.winnerSlot)} wins ${formatPropertyNameForLog(propertyName ?? 'property', propertyId)} at auction for <strong>${winningBid} credits</strong>`
                 });
             }
         }

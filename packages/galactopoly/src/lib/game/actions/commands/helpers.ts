@@ -47,14 +47,34 @@ export function clearNegativeCreditsIfNonNegative(gs: GalactopolyGameState, play
     }
 }
 
-export function pushAiAuctionEvents(gs: GalactopolyGameState, playerEvents: PlayerEventPayload[]): void {
+export function pushAiAuctionEvents(
+    gs: GalactopolyGameState,
+    playerEvents: PlayerEventPayload[]
+): ReturnType<typeof AuctionManager.endAuction> | undefined {
     const aiResult = AiAuctionStrategy.processAiAuctionBids(gs);
     for (const event of aiResult.events) {
         playerEvents.push(
             createPlayerEvent(event.playerSlot, event.playerName, event.playerToken, event.type, event.message)
         );
     }
-    if (AuctionManager.checkOnlyOnePlayerRemaining(gs)) AuctionManager.endAuction(gs);
+    if (AuctionManager.checkOnlyOnePlayerRemaining(gs)) {
+        return endAuctionWithWinnerEvents(gs, playerEvents);
+    }
+    return undefined;
+}
+
+export function endAuctionWithWinnerEvents(
+    gs: GalactopolyGameState,
+    playerEvents: PlayerEventPayload[]
+): ReturnType<typeof AuctionManager.endAuction> {
+    const endResult = AuctionManager.endAuction(gs);
+    if (!endResult.success) throw new Error(endResult.error || 'Failed to end auction');
+    if (endResult.winnerSlot !== undefined) {
+        playerEvents.push(
+            createAuctionWinnerEvent(gs, endResult.winnerSlot, endResult.winningBid || 0, endResult.propertyId)
+        );
+    }
+    return endResult;
 }
 
 export function calculateAdjustedPrice(gs: GalactopolyGameState, propertyId: number): number {
@@ -121,15 +141,17 @@ export function createJailSentEvent(player: Player, playerSlot: number, reason: 
 export function createAuctionWinnerEvent(
     gs: GalactopolyGameState,
     winnerSlot: number,
-    winningBid: number
+    winningBid: number,
+    propertyId?: number
 ): PlayerEventPayload {
     const winner = requirePlayer(gs, winnerSlot);
+    const propertyName = propertyId !== undefined ? getPropertyName(propertyId) : 'property';
     return createPlayerEvent(
         winnerSlot,
         winner.name,
         winner.token,
         'auction-end',
-        `${formatPlayerNameForLog(winner.name, winnerSlot)} wins the auction for <strong>${winningBid} credits</strong>`
+        `${formatPlayerNameForLog(winner.name, winnerSlot)} wins ${formatPropertyNameForLog(propertyName, propertyId)} at auction for <strong>${winningBid} credits</strong>`
     );
 }
 

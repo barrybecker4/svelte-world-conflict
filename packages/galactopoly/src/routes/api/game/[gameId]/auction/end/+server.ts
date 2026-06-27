@@ -35,6 +35,7 @@ export const POST: RequestHandler = async ({ params, platform }) => {
         return json({
             success: true,
             gameState: stateData,
+            playerEvent: result.presentation?.playerEvents,
             winner: result.extra?.winner,
             winningBid: result.extra?.winningBid
         });
