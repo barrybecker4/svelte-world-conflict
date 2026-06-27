@@ -1,6 +1,11 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { clearError, handleApiCall, handleGameStateApiCall } from '../utils/apiHelpers';
 import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+import { processNewMovementReplays } from '$lib/client/stores/movementAnimationStore';
+
+vi.mock('$lib/client/stores/movementAnimationStore', () => ({
+    processNewMovementReplays: vi.fn()
+}));
 
 describe('apiHelpers', () => {
     describe('clearError', () => {
@@ -45,6 +50,10 @@ describe('apiHelpers', () => {
     });
 
     describe('handleGameStateApiCall', () => {
+        beforeEach(() => {
+            vi.mocked(processNewMovementReplays).mockClear();
+        });
+
         it('calls onGameStateUpdate with result.gameState on success', async () => {
             const onError = vi.fn();
             const onGameStateUpdate = vi.fn();
@@ -67,6 +76,29 @@ describe('apiHelpers', () => {
             await handleGameStateApiCall(call, onError, onGameStateUpdate, 'Failed');
 
             expect(onGameStateUpdate).not.toHaveBeenCalled();
+        });
+
+        it('queues presentation movement replays before updating game state', async () => {
+            const onError = vi.fn();
+            const onGameStateUpdate = vi.fn();
+            const gameState = { gameId: 'g1', status: 'active' } as unknown as GalactopolyGameStateData;
+            const movementReplays = [
+                {
+                    id: 'replay-1',
+                    playerSlotIndex: 0,
+                    fromPosition: 0,
+                    toPosition: 5,
+                    spaces: 5,
+                    isDiagonal: false,
+                    timestamp: 1
+                }
+            ];
+            const call = vi.fn().mockResolvedValue({ gameState, movementReplays });
+
+            await handleGameStateApiCall(call, onError, onGameStateUpdate, 'Failed');
+
+            expect(processNewMovementReplays).toHaveBeenCalledWith(movementReplays);
+            expect(onGameStateUpdate).toHaveBeenCalledWith(gameState);
         });
 
         it('calls onError and returns null when call throws', async () => {

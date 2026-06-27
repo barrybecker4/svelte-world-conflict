@@ -2,7 +2,8 @@
  * Shared utility functions for API calls and error handling in composables
  */
 import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+import type { GalactopolyGameStateData, MovementReplay } from '$lib/game/entities/gameTypes';
+import { queueApiMovementReplays } from '$lib/client/utils/gameStateUtils';
 
 /**
  * Create a GameApiClient instance for the given game
@@ -47,15 +48,20 @@ export async function handleApiCall<T>(
  * @param errorMessage - Default error message if call fails
  * @returns The result of the API call, or null if it failed
  */
-export async function handleGameStateApiCall<T extends { gameState?: GalactopolyGameStateData }>(
+export async function handleGameStateApiCall<
+    T extends { gameState?: GalactopolyGameStateData; movementReplays?: MovementReplay[] }
+>(
     call: () => Promise<T>,
     onError: (error: string) => void,
     onGameStateUpdate: (gameState: GalactopolyGameStateData) => void,
     errorMessage: string
 ): Promise<T | null> {
     const result = await handleApiCall(call, onError, errorMessage);
-    if (result?.gameState) {
-        onGameStateUpdate(result.gameState);
+    if (result) {
+        await queueApiMovementReplays(result.movementReplays, result.gameState);
+        if (result.gameState) {
+            onGameStateUpdate(result.gameState);
+        }
     }
     return result;
 }

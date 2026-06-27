@@ -36,7 +36,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             gameState: stateData,
             playerEvent: result.presentation?.playerEvents,
             landingAction: result.presentation?.landingAction,
-            passedHyperwarp: result.presentation?.passedHyperwarp
+            passedHyperwarp: result.presentation?.passedHyperwarp,
+            movementReplays: result.presentation?.movementReplays
         });
     } catch (error) {
         return handleApiError(error, 'executing jail action');

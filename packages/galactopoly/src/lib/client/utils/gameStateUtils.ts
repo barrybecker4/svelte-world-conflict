@@ -1,9 +1,10 @@
 /**
  * Utility functions for game state management
  */
-import { isPlayerAnimating } from '$lib/client/stores/movementAnimationStore';
+import { tick } from 'svelte';
+import { isPlayerAnimating, processNewMovementReplays } from '$lib/client/stores/movementAnimationStore';
 import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+import type { GalactopolyGameStateData, MovementReplay } from '$lib/game/entities/gameTypes';
 
 /**
  * Merge visible eliminated players: add newly eliminated slots (compared to old state) to current set.
@@ -24,6 +25,23 @@ export function mergeVisibleEliminatedPlayers(
         if (!oldEliminated.has(slot)) result.add(slot);
     }
     return result;
+}
+
+/**
+ * Queue movement replays from API presentation before applying persisted game state.
+ * Replays are wire-only after the reducer pattern; they are not stored in gameState.
+ */
+export async function queueApiMovementReplays(
+    presentationReplays?: MovementReplay[],
+    gameState?: GalactopolyGameStateData
+): Promise<void> {
+    const replays =
+        presentationReplays && presentationReplays.length > 0
+            ? presentationReplays
+            : gameState?.recentMovementReplays;
+    if (!replays?.length) return;
+    processNewMovementReplays(replays);
+    await tick();
 }
 
 /**
