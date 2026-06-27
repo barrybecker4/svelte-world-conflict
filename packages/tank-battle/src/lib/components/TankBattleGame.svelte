@@ -19,7 +19,6 @@
     import type { ImpactSpawn } from '$lib/game/rendering/drawImpact';
     import { shouldPushRenderSnapshot } from '$lib/client/interpolation/renderSnapshot';
     import {
-        extrapolatePositionSnapshot,
         lerpPositionSnapshot,
         mergeRenderState,
         stateToPositionSnapshot,
@@ -78,9 +77,8 @@
     const diagnostics = new NetworkDiagnostics();
     let diagEnabled = $state(false);
     let diagSnapshot = $state<DiagSnapshot | null>(null);
-    // Render-loop values captured for each incoming state update.
+    // Render-loop lerp progress captured for each incoming state update.
     let _currentLerpT = 0;
-    let _currentExtMs = 0;
 
     const roomClient = new TankBattleRoomWebSocketClient();
     const syncClient = new TankBattleSyncClient();
@@ -230,21 +228,11 @@
             if (positionSnapshotB) {
                 const elapsed = performance.now() - positionSnapshotB.time;
                 const t = positionSnapshotA ? Math.min(1, elapsed / TANK_BATTLE_CONSTANTS.TICK_MS) : 1;
-                const base = positionSnapshotA
+                const interpolated = positionSnapshotA
                     ? lerpPositionSnapshot(positionSnapshotA.state, positionSnapshotB.state, t)
                     : positionSnapshotB.state;
-                // Extrapolate only after the lerp window ends (overdue update / packet jitter).
-                const postLerpMs = Math.max(0, elapsed - TANK_BATTLE_CONSTANTS.TICK_MS);
-                const interpolated = extrapolatePositionSnapshot(
-                    base,
-                    postLerpMs,
-                    latestState.arenaWidth,
-                    latestState.arenaHeight
-                );
                 displayState = mergeRenderState(latestState, interpolated);
-                // Save for diagnostics — sampled at next incoming position update.
                 _currentLerpT = t;
-                _currentExtMs = postLerpMs;
             } else {
                 displayState = latestState;
             }
@@ -293,7 +281,7 @@
     });
 
     function pushRenderSnapshots(prev: TankBattleState, next: TankBattleState) {
-        diagnostics.recordUpdate(_currentLerpT, _currentExtMs, next.tick);
+        diagnostics.recordUpdate(_currentLerpT, next.tick);
         positionSnapshotA = positionSnapshotB;
         positionSnapshotB = {
             state: stateToPositionSnapshot(next),
@@ -473,24 +461,10 @@
             </span>
         </div>
         <div class="diag-row">
-            <span class="diag-label">Extrapolation</span>
-            <span class="diag-val" class:diag-warn={s.extActiveFraction > 0.1}>
-                {Math.round(s.extActiveFraction * 100)}% active
-                avg {Math.round(s.extAvgMs)}ms max {Math.round(s.extMaxMs)}ms
-            </span>
-        </div>
-        <div class="diag-row">
             <span class="diag-label">t@arrival</span>
             <span class="diag-val" class:diag-warn={s.tBelowHalfFraction > 0.2}>
                 avg {s.tAvg.toFixed(2)}
                 {Math.round(s.tBelowHalfFraction * 100)}% &lt;0.5
-            </span>
-        </div>
-        <div class="diag-row">
-            <span class="diag-label">Lurch combo</span>
-            <span class="diag-val" class:diag-warn={s.lurchComboFraction > 0.05}>
-                {Math.round(s.lurchComboFraction * 100)}%
-                <span class="diag-hint">(ext&gt;0 AND t&lt;0.5)</span>
             </span>
         </div>
         <div class="diag-row">
