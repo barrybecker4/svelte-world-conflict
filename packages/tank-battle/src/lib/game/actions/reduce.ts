@@ -7,7 +7,7 @@ import type { TankBattleAction } from './types';
 function canAcceptPlayerAction(state: TankBattleState, slotIndex: number): boolean {
     if (state.phase !== 'playing') return false;
     const tank = state.tanks[slotIndex];
-    return tank?.alive === true;
+    return tank?.alive;
 }
 
 function applyResign(state: TankBattleState, slotIndex: number): void {
@@ -47,7 +47,6 @@ export function reduceTankBattle(state: TankBattleState, action: TankBattleActio
             applyResign(state, action.slotIndex);
             break;
         default: {
-            const _exhaustive: never = action;
             return state;
         }
     }

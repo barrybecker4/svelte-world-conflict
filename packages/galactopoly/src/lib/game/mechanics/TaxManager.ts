@@ -42,7 +42,6 @@ export class TaxManager {
         state: GalactopolyGameState,
         playerSlot: number,
         amount: number,
-        taxName: string
     ): { success: boolean; amount: number; error?: string } {
         if (amount === 0) {
             return { success: true, amount: 0 };
@@ -68,7 +67,7 @@ export class TaxManager {
         playerSlot: number
     ): { success: boolean; amount: number; error?: string } {
         const amount = this.calculateWealthTax(state, playerSlot);
-        return this.payTax(state, playerSlot, amount, 'wealth tax');
+        return this.payTax(state, playerSlot, amount);
     }
 
     /**
@@ -79,6 +78,6 @@ export class TaxManager {
         playerSlot: number
     ): { success: boolean; amount: number; error?: string } {
         const amount = this.calculateLuxuryTax(state, playerSlot);
-        return this.payTax(state, playerSlot, amount, 'luxury tax');
+        return this.payTax(state, playerSlot, amount);
     }
 }
